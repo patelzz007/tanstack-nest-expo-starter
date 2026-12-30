@@ -36,9 +36,10 @@ The API does not import this package.
 | `examples` | The code of the guides, type-checked and tested                               |
 | `test`     | The tests, and the fakes that the apps' tests use as well                     |
 
-### Ports and adapters
+### Inside `src`
 
-The core (the calls, the cache, the offline queue and the streams) depends only on the ports in `src/ports.ts`. It
+Reads are queries and changes are commands, each in its own folder: `api.todos.list.useQuery()` reads, and
+`api.todos.update.useMutation()` asks the server for a change. The core (the calls, the cache, the offline queue and the streams) depends only on the ports in `src/ports.ts`. It
 imports no adapter, nothing of React Native or Node, and no router. Each platform's adapters are chosen where a client is
 made:
 
@@ -47,6 +48,8 @@ made:
 | `ports.ts`                                                            | What the core needs: `fetch`, headers, storage, connectivity, app state, IDs, failure reports |
 | `adapters/`                                                           | The adapters of a browser and a server render. A phone's are in `apps/mobile/src/runtime`     |
 | `api-client.ts`, `admin/admin-client.ts`, `offline/offline-client.ts` | Where a client is made: each port the app left open gets its adapter                          |
+| `queries/`                                                            | The reads (GET and QUERY) and the streams: their calls, their hooks, `useCached`              |
+| `commands/`                                                           | The changes (POST, PUT, PATCH, DELETE and uploads): their calls and their hooks               |
 | `transport/`                                                          | From the contract to HTTP: requests, batches and streams, over the `fetch` port               |
 | `cache/`                                                              | TanStack Query as the cache: changes shown over what the server last said                     |
 | `offline/`                                                            | The stored cache and the queue of waiting changes, over the storage port                      |

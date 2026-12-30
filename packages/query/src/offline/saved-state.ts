@@ -4,7 +4,7 @@ import { type PersistedClient, type Persister, removeOldestQuery } from "@tansta
 import { z } from "zod";
 
 import type { PendingChanges } from "../cache/pending-changes.js";
-import { ChangeContextSchema, QUEUE_SCOPE } from "../changes.js";
+import { CommandContextSchema, QUEUE_SCOPE } from "../commands/command-calls.js";
 import type { StorageAdapter, StorageFailureNotifier } from "../ports.js";
 
 const STORAGE_KEY = "repo-query-cache";
@@ -57,7 +57,7 @@ const SavedChangeSchema = z
     state: z.object({
       variables: z.json().optional(),
       submittedAt: z.number(),
-      context: ChangeContextSchema.optional(),
+      context: CommandContextSchema.optional(),
     }),
   })
   .transform(({ mutationKey, meta, state: { variables, submittedAt, context } }): SavedChange => ({

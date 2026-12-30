@@ -1,21 +1,23 @@
 import type { contract, ContractTree, EndpointOutput, StreamEndpoint, UploadEndpoint } from "@repo/contracts";
 
-import type { ChangeEndpoint, UploadInput } from "./changes.js";
 import { ApiClientContext } from "./client-context.js";
-import { type ChangeHooks, type ChangeHooksOf, hooksFor, type PageHooks, type ReadHooks, type StreamHooks } from "./hooks.js";
-import type { PageEndpoint, ReadEndpoint } from "./reads.js";
+import type { CommandEndpoint, UploadInput } from "./commands/command-calls.js";
+import { type CommandHooks, type CommandHooksOf } from "./commands/command-hooks.js";
+import { hooksFor } from "./hooks.js";
+import type { PageQueryEndpoint, QueryEndpoint } from "./queries/query-calls.js";
+import type { PageQueryHooks, QueryHooks, StreamHooks } from "./queries/query-hooks.js";
 
-/** The hooks an endpoint has, by its kind. */
+/** The hooks an endpoint has, by its kind, as in `CallsOf`: a query reads, a command changes, a stream follows. */
 type HooksOf<TEndpoint> = TEndpoint extends StreamEndpoint
   ? StreamHooks<TEndpoint>
   : TEndpoint extends UploadEndpoint
-    ? ChangeHooks<EndpointOutput<TEndpoint>, UploadInput<TEndpoint>>
-    : TEndpoint extends PageEndpoint
-      ? PageHooks<TEndpoint>
-      : TEndpoint extends ReadEndpoint
-        ? ReadHooks<TEndpoint>
-        : TEndpoint extends ChangeEndpoint
-          ? ChangeHooksOf<TEndpoint>
+    ? CommandHooks<EndpointOutput<TEndpoint>, UploadInput<TEndpoint>>
+    : TEndpoint extends PageQueryEndpoint
+      ? PageQueryHooks<TEndpoint>
+      : TEndpoint extends QueryEndpoint
+        ? QueryHooks<TEndpoint>
+        : TEndpoint extends CommandEndpoint
+          ? CommandHooksOf<TEndpoint>
           : undefined;
 
 /** The hooks of every endpoint of a contract, under its own name. */
@@ -25,7 +27,7 @@ export type ApiHooksOf<TContract extends ContractTree> = {
   };
 };
 
-const { read, page, change, stream } = hooksFor(ApiClientContext);
+const { query, pageQuery, command, stream } = hooksFor(ApiClientContext);
 
 /**
  * The hooks of every endpoint: `api.todos.byId.useQuery({ params: { id } })`. They use the client of the nearest
@@ -35,16 +37,16 @@ const { read, page, change, stream } = hooksFor(ApiClientContext);
  */
 export const api: ApiHooksOf<typeof contract> = {
   health: {
-    check: read((client) => client.api.health.check),
+    check: query((client) => client.api.health.check),
   },
   todos: {
-    list: page((client) => client.api.todos.list),
-    byId: read((client) => client.api.todos.byId),
-    search: page((client) => client.api.todos.search),
-    create: change((client) => client.api.todos.create),
-    replace: change((client) => client.api.todos.replace),
-    update: change((client) => client.api.todos.update),
-    remove: change((client) => client.api.todos.remove),
+    list: pageQuery((client) => client.api.todos.list),
+    byId: query((client) => client.api.todos.byId),
+    search: pageQuery((client) => client.api.todos.search),
+    create: command((client) => client.api.todos.create),
+    replace: command((client) => client.api.todos.replace),
+    update: command((client) => client.api.todos.update),
+    remove: command((client) => client.api.todos.remove),
     changes: stream((client) => client.api.todos.changes),
   },
 };

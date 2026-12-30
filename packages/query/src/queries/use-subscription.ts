@@ -2,9 +2,9 @@ import { hashKey } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useState } from "react";
 import type { Subscription } from "rxjs";
 
-import type { RequestError } from "./request-error.js";
-import type { SubscriptionOptions } from "./subscriptions.js";
-import type { StreamSignal } from "./transport/event-stream.js";
+import type { RequestError } from "../request-error.js";
+import type { StreamSignal } from "../transport/event-stream.js";
+import type { SubscriptionOptions } from "./stream-calls.js";
 
 /** The state of a stream, for a sign that says whether the screen is live. */
 export type SubscriptionStatus =

@@ -1,7 +1,7 @@
 import type { Mutation, QueryKey } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 
-import { useApiClient } from "./client-context.js";
+import { useApiClient } from "../client-context.js";
 
 /** How long to collect what others changed before anything is fetched again. */
 const REFRESH_PAUSE_MS = 250;

@@ -1,4 +1,4 @@
-import { type RequestError, toRequestError } from "./request-error.js";
+import { type RequestError, toRequestError } from "../request-error.js";
 
 /**
  * Waits until changes that were made together are all done, and returns the errors of those that failed, the first to

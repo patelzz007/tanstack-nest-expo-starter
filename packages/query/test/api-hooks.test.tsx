@@ -9,14 +9,14 @@ import { withStandardAdapters } from "../src/adapters/standard.js";
 import { createApiClient } from "../src/api-client.js";
 import { api } from "../src/api-hooks.js";
 import { ApiProvider } from "../src/api-provider.js";
-import { type ChangeContext, uploadCalls } from "../src/changes.js";
 import { ApiClientContext } from "../src/client-context.js";
 import { type ApiClient, BROWSER_MODE, createClientParts } from "../src/client-parts.js";
+import { type CommandContext, uploadCalls } from "../src/commands/command-calls.js";
 import { hooksFor } from "../src/hooks.js";
-import { joinPages, type Pages } from "../src/reads.js";
+import { joinPages, type Pages } from "../src/queries/query-calls.js";
+import { useApiInfiniteQuery, useApiQuery } from "../src/queries/use-api-query.js";
+import type { SubscriptionStatus } from "../src/queries/use-subscription.js";
 import type { RequestError } from "../src/request-error.js";
-import { useApiInfiniteQuery, useApiQuery } from "../src/use-api-query.js";
-import type { SubscriptionStatus } from "../src/use-subscription.js";
 import { clientConfig, FakeApi, failure, type Handler, hold, success } from "./fake-api.js";
 import { FakeStream } from "./fake-stream.js";
 import { page, todo, uuid } from "./fixtures.js";
@@ -240,7 +240,7 @@ describe("the hook of an upload", () => {
     const server = new FakeApi(() => success(avatar, { url: "/a.png" }));
     const { client, runtime } = createClientParts(withStandardAdapters(clientConfig(server)), BROWSER_MODE);
     const calls = uploadCalls(runtime, ["people", "avatar"], avatar);
-    const useUpload = hooksFor(ApiClientContext).change(() => calls).useMutation;
+    const useUpload = hooksFor(ApiClientContext).command(() => calls).useMutation;
     const { result } = renderHook(() => useUpload(), {
       wrapper: ({ children }) => <ApiProvider client={client}>{children}</ApiProvider>,
     });
@@ -296,7 +296,7 @@ describe("types", () => {
       expectTypeOf(count.data).toEqualTypeOf<number | undefined>();
       expectTypeOf(update.data).toEqualTypeOf<Todo | undefined>();
       expectTypeOf(update.error).toEqualTypeOf<RequestError | null>();
-      expectTypeOf(update.context).toEqualTypeOf<ChangeContext | undefined>();
+      expectTypeOf(update.context).toEqualTypeOf<CommandContext | undefined>();
       expectTypeOf(update.mutate).parameter(0).toEqualTypeOf<{
         params: { id: string };
         body: { title?: string | undefined; done?: boolean | undefined };

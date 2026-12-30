@@ -20,16 +20,16 @@ import {
 } from "@tanstack/react-query";
 import type { z } from "zod";
 
-import type { RequestError } from "./request-error.js";
-import { limitRetries } from "./retries.js";
-import type { CallArgs, EndpointName, Runtime } from "./runtime.js";
-import type { SendOptions } from "./transport/connection.js";
+import type { RequestError } from "../request-error.js";
+import { limitRetries } from "../retries.js";
+import type { CallArgs, EndpointName, Runtime } from "../runtime.js";
+import type { SendOptions } from "../transport/connection.js";
 
-type ReadMethod = "GET" | "QUERY";
-/** An endpoint that changes nothing. */
-export type ReadEndpoint = HttpEndpoint<ReadMethod>;
-/** An endpoint that answers with one page of a list. */
-export type PageEndpoint = HttpEndpoint<ReadMethod, RoutePath, "page", InputParts, z.ZodType<{ meta: PageMeta }>>;
+type QueryMethod = "GET" | "QUERY";
+/** A query: an endpoint that only reads, and changes nothing. */
+export type QueryEndpoint = HttpEndpoint<QueryMethod>;
+/** A query that answers with one page of a list. */
+export type PageQueryEndpoint = HttpEndpoint<QueryMethod, RoutePath, "page", InputParts, z.ZodType<{ meta: PageMeta }>>;
 
 /** The position of a page. The first page has none; null and not undefined, because it must survive JSON. */
 export type PageCursor = string | null;
@@ -72,14 +72,14 @@ export type InfiniteCallOptions<TOutput, TData> = Omit<
   ReadOptions;
 
 /** What `queryOptions` returns. The tag on the key is how `getQueryData` and `setQueryData` know the type of the data. */
-export type QueryResultOptions<TEndpoint extends ReadEndpoint, TData> = UnusedSkipTokenOptions<
+export type QueryResultOptions<TEndpoint extends QueryEndpoint, TData> = UnusedSkipTokenOptions<
   EndpointOutput<TEndpoint>,
   RequestError,
   TData
 > & { queryKey: DataTag<QueryKey, EndpointOutput<TEndpoint>, RequestError> };
 
 /** What `infiniteQueryOptions` returns. */
-export type InfiniteResultOptions<TEndpoint extends PageEndpoint, TData> = UnusedSkipTokenInfiniteOptions<
+export type InfiniteResultOptions<TEndpoint extends PageQueryEndpoint, TData> = UnusedSkipTokenInfiniteOptions<
   EndpointOutput<TEndpoint>,
   RequestError,
   TData,
@@ -88,7 +88,7 @@ export type InfiniteResultOptions<TEndpoint extends PageEndpoint, TData> = Unuse
 > & { queryKey: DataTag<QueryKey, Pages<EndpointOutput<TEndpoint>>, RequestError> };
 
 /** The calls of an endpoint that only reads. */
-export interface ReadCalls<TEndpoint extends ReadEndpoint> {
+export interface QueryCalls<TEndpoint extends QueryEndpoint> {
   readonly endpoint: TEndpoint;
   /** The start of every key of this endpoint, for filters that cover all its inputs. */
   pathKey(): EndpointName;
@@ -102,7 +102,7 @@ export interface ReadCalls<TEndpoint extends ReadEndpoint> {
 }
 
 /** The calls of an endpoint that answers with pages. */
-export interface PageCalls<TEndpoint extends PageEndpoint> extends ReadCalls<TEndpoint> {
+export interface PageQueryCalls<TEndpoint extends PageQueryEndpoint> extends QueryCalls<TEndpoint> {
   infiniteQueryKey(...args: EndpointArgs<TEndpoint>): DataTag<QueryKey, Pages<EndpointOutput<TEndpoint>>, RequestError>;
   /** For `useApiInfiniteQuery`, `prefetchInfiniteQuery` and the like. It asks for each page with the cursor of the page before it. */
   infiniteQueryOptions<TData = Pages<EndpointOutput<TEndpoint>>>(
@@ -119,11 +119,11 @@ function resultKey<TInput>(name: EndpointName, kind: ResultKind, input: TInput |
 }
 
 /** Builds the calls of an endpoint that only reads. */
-export function readCalls<TEndpoint extends ReadEndpoint>(
+export function queryCalls<TEndpoint extends QueryEndpoint>(
   { connection }: Runtime,
   name: EndpointName,
   endpoint: TEndpoint,
-): ReadCalls<TEndpoint> {
+): QueryCalls<TEndpoint> {
   type Output = EndpointOutput<TEndpoint>;
   type Input = EndpointInput<TEndpoint> | undefined;
 
@@ -152,11 +152,11 @@ export function readCalls<TEndpoint extends ReadEndpoint>(
 }
 
 /** Builds the calls of an endpoint that answers with pages. */
-export function pageCalls<TEndpoint extends PageEndpoint>(
+export function pageQueryCalls<TEndpoint extends PageQueryEndpoint>(
   runtime: Runtime,
   name: EndpointName,
   endpoint: TEndpoint,
-): PageCalls<TEndpoint> {
+): PageQueryCalls<TEndpoint> {
   type Output = EndpointOutput<TEndpoint>;
   type Input = EndpointInput<TEndpoint> | undefined;
 
@@ -177,7 +177,7 @@ export function pageCalls<TEndpoint extends PageEndpoint>(
     });
 
   return {
-    ...readCalls(runtime, name, endpoint),
+    ...queryCalls(runtime, name, endpoint),
     infiniteQueryKey: (...[input]): InfiniteResultOptions<TEndpoint, Pages<EndpointOutput<TEndpoint>>>["queryKey"] =>
       build(input, {}).queryKey,
     infiniteQueryOptions: <TData = Pages<EndpointOutput<TEndpoint>>>(

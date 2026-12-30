@@ -1,11 +1,11 @@
 import { type EndpointOutput, type EndpointRequestInput, parseInput } from "@repo/contracts";
 import type { DataTag, Query, QueryClient, QueryKey, QueryState } from "@tanstack/react-query";
 
-import type { Pages, ReadCalls, ReadEndpoint, ResultKind } from "../reads.js";
+import type { Pages, QueryCalls, QueryEndpoint, ResultKind } from "../queries/query-calls.js";
 import type { RequestError } from "../request-error.js";
 
 /** Where a cached output came from. */
-export interface OutputPlace<TEndpoint extends ReadEndpoint> {
+export interface OutputPlace<TEndpoint extends QueryEndpoint> {
   /** What was asked for, so that a change can be left out of a list whose filters it does not match. */
   readonly input: EndpointRequestInput<TEndpoint>;
   /** The position of the page in a list that grows page by page. Always 0 for a single result. */
@@ -15,7 +15,7 @@ export interface OutputPlace<TEndpoint extends ReadEndpoint> {
 }
 
 /** Changes one cached output. Returning the same object leaves the cache alone. */
-export type OutputChange<TEndpoint extends ReadEndpoint> = (
+export type OutputChange<TEndpoint extends QueryEndpoint> = (
   output: EndpointOutput<TEndpoint>,
   place: OutputPlace<TEndpoint>,
 ) => EndpointOutput<TEndpoint>;
@@ -37,9 +37,9 @@ export function writeData<TData>(client: QueryClient, query: CachedQuery, data: 
 }
 
 /** Every cached output of an endpoint, whatever its input: each single result, and each page of each list. */
-export function cachedOutputs<TEndpoint extends ReadEndpoint>(
+export function cachedOutputs<TEndpoint extends QueryEndpoint>(
   client: QueryClient,
-  calls: ReadCalls<TEndpoint>,
+  calls: QueryCalls<TEndpoint>,
 ): EndpointOutput<TEndpoint>[] {
   type Output = EndpointOutput<TEndpoint>;
   /** Reads the data of every result of one kind. A result that is still being fetched has none. */
@@ -62,7 +62,7 @@ export class CacheEditor {
   ) {}
 
   /** Changes every cached output of an endpoint: each single result, and each page of each list. */
-  public edit<TEndpoint extends ReadEndpoint>(calls: ReadCalls<TEndpoint>, change: OutputChange<TEndpoint>): void {
+  public edit<TEndpoint extends QueryEndpoint>(calls: QueryCalls<TEndpoint>, change: OutputChange<TEndpoint>): void {
     type Output = EndpointOutput<TEndpoint>;
 
     this.editResults(calls, "query", (output: Output, input): Output => change(output, { input, page: 0, pages: [output] }));
@@ -91,8 +91,8 @@ export class CacheEditor {
   }
 
   /** Changes the data of every result of one kind. */
-  private editResults<TEndpoint extends ReadEndpoint, TData>(
-    calls: ReadCalls<TEndpoint>,
+  private editResults<TEndpoint extends QueryEndpoint, TData>(
+    calls: QueryCalls<TEndpoint>,
     kind: ResultKind,
     change: (data: TData, input: EndpointRequestInput<TEndpoint>) => TData,
   ): void {

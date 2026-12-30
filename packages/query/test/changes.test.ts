@@ -5,8 +5,8 @@ import { afterEach, describe, expect, expectTypeOf, it, vi } from "vite-plus/tes
 import { z } from "zod";
 
 import { createApiClient } from "../src/api-client.js";
-import { uploadCalls } from "../src/changes.js";
 import { type ApiClient } from "../src/client-parts.js";
+import { uploadCalls } from "../src/commands/command-calls.js";
 import { type ChangeFailure } from "../src/ports.js";
 import { type UploadFile } from "../src/ports.js";
 import { Connection } from "../src/transport/connection.js";

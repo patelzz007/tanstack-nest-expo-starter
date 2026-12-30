@@ -8,9 +8,9 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import { createApiClient } from "../src/api-client.js";
 import { ApiProvider } from "../src/api-provider.js";
 import { useApiClient } from "../src/client-context.js";
+import { type SubscriptionStatus, useSubscription } from "../src/queries/use-subscription.js";
 import { cancelled, type RequestError } from "../src/request-error.js";
 import type { StreamSignal } from "../src/transport/event-stream.js";
-import { type SubscriptionStatus, useSubscription } from "../src/use-subscription.js";
 import { clientConfig, FakeApi, failure } from "./fake-api.js";
 import { todo } from "./fixtures.js";
 

@@ -6,11 +6,11 @@ import {
   useQuery,
 } from "@tanstack/react-query";
 
-import type { Api } from "./api.js";
-import { useApiClient } from "./client-context.js";
-import type { PagesResult, ReadResult } from "./hooks.js";
-import type { PageCursor } from "./reads.js";
-import type { RequestError } from "./request-error.js";
+import type { Api } from "../api.js";
+import { useApiClient } from "../client-context.js";
+import type { RequestError } from "../request-error.js";
+import type { PageCursor } from "./query-calls.js";
+import type { PagesResult, ReadResult } from "./query-hooks.js";
 
 /**
  * Reads with options that a function builds, for what the hooks of one endpoint cannot do: the input decides which of

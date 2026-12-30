@@ -282,24 +282,27 @@ curl http://localhost:4000/notes
 
 ## 4. The client
 
-Two lines for each endpoint, and the compiler asks for both. Pick the function by what the endpoint does:
+Two lines for each endpoint, and the compiler asks for both. Pick the function by what the endpoint does. A read is a
+query, and a change is a command; the server decides either way, and the cache only holds what it last said:
 
-| The endpoint…          | In `api.ts`   | In `api-hooks.ts` |
-| ---------------------- | ------------- | ----------------- |
-| reads one thing        | `readCalls`   | `read`            |
-| reads a page of a list | `pageCalls`   | `page`            |
-| changes something      | `changeCalls` | `change`          |
-| receives a file        | `uploadCalls` | `change`          |
-| is a live stream       | `streamCalls` | `stream`          |
+| The endpoint…          | Kind    | In `api.ts`      | In `api-hooks.ts` |
+| ---------------------- | ------- | ---------------- | ----------------- |
+| reads one thing        | query   | `queryCalls`     | `query`           |
+| reads a page of a list | query   | `pageQueryCalls` | `pageQuery`       |
+| is a live stream       | query   | `streamCalls`    | `stream`          |
+| changes something      | command | `commandCalls`   | `command`         |
+| receives a file        | command | `uploadCalls`    | `command`         |
+
+The functions themselves are in `packages/query/src/queries` and `packages/query/src/commands`.
 
 In `packages/query/src/api.ts`, take `notes` out of `contract` beside `todos`, and add:
 
 ```ts
 notes: {
   pathKey: (): readonly ["notes"] => ["notes"],
-  list: pageCalls(runtime, ["notes", "list"], notes.list),
-  create: changeCalls(runtime, ["notes", "create"], notes.create),
-  remove: changeCalls(runtime, ["notes", "remove"], notes.remove),
+  list: pageQueryCalls(runtime, ["notes", "list"], notes.list),
+  create: commandCalls(runtime, ["notes", "create"], notes.create),
+  remove: commandCalls(runtime, ["notes", "remove"], notes.remove),
 },
 ```
 
@@ -307,9 +310,9 @@ In `packages/query/src/api-hooks.ts`:
 
 ```ts
 notes: {
-  list: page((client) => client.api.notes.list),
-  create: change((client) => client.api.notes.create),
-  remove: change((client) => client.api.notes.remove),
+  list: pageQuery((client) => client.api.notes.list),
+  create: command((client) => client.api.notes.create),
+  remove: command((client) => client.api.notes.remove),
 },
 ```
 

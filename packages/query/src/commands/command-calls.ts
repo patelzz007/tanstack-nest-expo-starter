@@ -10,14 +10,17 @@ import {
 import { type MutationFunctionContext, type MutationScope, onlineManager, type UseMutationOptions } from "@tanstack/react-query";
 import { z } from "zod";
 
-import type { UploadFile } from "./ports.js";
-import { offline, type RequestError } from "./request-error.js";
-import { limitRetries } from "./retries.js";
-import type { CallArgs, EndpointName, Runtime } from "./runtime.js";
-import type { SendOptions } from "./transport/connection.js";
+import type { UploadFile } from "../ports.js";
+import { offline, type RequestError } from "../request-error.js";
+import { limitRetries } from "../retries.js";
+import type { CallArgs, EndpointName, Runtime } from "../runtime.js";
+import type { SendOptions } from "../transport/connection.js";
 
-/** An endpoint that changes something. */
-export type ChangeEndpoint = HttpEndpoint<"POST" | "PUT" | "PATCH" | "DELETE">;
+/**
+ * A command: an endpoint that asks the server to change something. An upload is one too. The server decides; what the
+ * cache shows before it has answered is a guess that its answer replaces.
+ */
+export type CommandEndpoint = HttpEndpoint<"POST" | "PUT" | "PATCH" | "DELETE">;
 
 /** What an upload is called with: the endpoint's input, if it has any, and the file. */
 export type UploadInput<TEndpoint extends UploadEndpoint> = EndpointInput<TEndpoint> & { readonly file: UploadFile };
@@ -29,7 +32,7 @@ export const QUEUE_SCOPE: MutationScope = { id: "queued-changes" };
  * What is stored with a change besides its input. It is in the mutation's `meta`, because that is saved with a waiting
  * change, so that a change sent after a restart still behaves as its caller asked.
  */
-export const ChangeMetaSchema = z
+export const CommandMetaSchema = z
   .object({
     batch: z.boolean().default(true),
     optimistic: z.boolean().default(true),
@@ -40,12 +43,12 @@ export const ChangeMetaSchema = z
   .prefault({});
 
 /** What TanStack Query keeps for one change while it is under way. */
-export const ChangeContextSchema = z.object({ idempotencyKey: IdempotencyKeySchema.optional() });
-export type ChangeContext = z.infer<typeof ChangeContextSchema>;
+export const CommandContextSchema = z.object({ idempotencyKey: IdempotencyKeySchema.optional() });
+export type CommandContext = z.infer<typeof CommandContextSchema>;
 
 /** What a call of `mutationOptions` may set. */
-export type ChangeCallOptions<TOutput, TInput> = Omit<
-  UseMutationOptions<TOutput, RequestError, TInput, ChangeContext>,
+export type CommandCallOptions<TOutput, TInput> = Omit<
+  UseMutationOptions<TOutput, RequestError, TInput, CommandContext>,
   "mutationKey" | "mutationFn" | "onMutate" | "retry" | "scope" | "networkMode" | "meta"
 > & {
   /** How often to try again after a failure that may pass. None unless given; a 4xx is never tried again. */
@@ -59,20 +62,20 @@ export type ChangeCallOptions<TOutput, TInput> = Omit<
 };
 
 /** What `mutationOptions` returns. */
-export type ChangeResultOptions<TOutput, TInput> = UseMutationOptions<TOutput, RequestError, TInput, ChangeContext> & {
+export type CommandResultOptions<TOutput, TInput> = UseMutationOptions<TOutput, RequestError, TInput, CommandContext> & {
   mutationKey: EndpointName;
 };
 
 /** The calls of an endpoint that changes something. */
-export interface ChangeCalls<TEndpoint extends ChangeEndpoint> {
+export interface CommandCalls<TEndpoint extends CommandEndpoint> {
   readonly endpoint: TEndpoint;
   mutationKey(): EndpointName;
   /** Calls the endpoint directly: no optimistic update, no refresh of cached data and no report of a failure. */
   call(...args: CallArgs<TEndpoint, SendOptions>): Promise<EndpointOutput<TEndpoint>>;
   /** What the hook makes a change with. */
   mutationOptions(
-    options?: ChangeCallOptions<EndpointOutput<TEndpoint>, EndpointInput<TEndpoint>>,
-  ): ChangeResultOptions<EndpointOutput<TEndpoint>, EndpointInput<TEndpoint>>;
+    options?: CommandCallOptions<EndpointOutput<TEndpoint>, EndpointInput<TEndpoint>>,
+  ): CommandResultOptions<EndpointOutput<TEndpoint>, EndpointInput<TEndpoint>>;
 }
 
 /** The calls of an endpoint that receives a file. */
@@ -82,8 +85,8 @@ export interface UploadCalls<TEndpoint extends UploadEndpoint> {
   call(input: UploadInput<TEndpoint>, options?: SendOptions): Promise<EndpointOutput<TEndpoint>>;
   /** What the hook makes a change with. */
   mutationOptions(
-    options?: ChangeCallOptions<EndpointOutput<TEndpoint>, UploadInput<TEndpoint>>,
-  ): ChangeResultOptions<EndpointOutput<TEndpoint>, UploadInput<TEndpoint>>;
+    options?: CommandCallOptions<EndpointOutput<TEndpoint>, UploadInput<TEndpoint>>,
+  ): CommandResultOptions<EndpointOutput<TEndpoint>, UploadInput<TEndpoint>>;
 }
 
 /** What stays the same over every attempt to send one change. */
@@ -102,7 +105,7 @@ function buildMutationOptions<TOutput, TInput>(
   name: EndpointName,
   endpoint: Endpoint,
   send: (input: TInput, options: SendOptions) => Promise<TOutput>,
-): (options?: ChangeCallOptions<TOutput, TInput>) => ChangeResultOptions<TOutput, TInput> {
+): (options?: CommandCallOptions<TOutput, TInput>) => CommandResultOptions<TOutput, TInput> {
   const waits = queuesChanges && endpoint.queueable;
   // By the context object, because TanStack Query passes the same one to every step of one change.
   const attempts = new WeakMap<MutationFunctionContext, Attempt>();
@@ -116,7 +119,7 @@ function buildMutationOptions<TOutput, TInput>(
   };
 
   /** Builds the options that do not depend on the call. */
-  const build = (retry?: number): ChangeResultOptions<TOutput, TInput> => {
+  const build = (retry?: number): CommandResultOptions<TOutput, TInput> => {
     const mayRetry = limitRetries(retry);
 
     return {
@@ -124,12 +127,12 @@ function buildMutationOptions<TOutput, TInput>(
       mutationFn: async (input, context): Promise<TOutput> => {
         if (!waits && !onlineManager.isOnline()) throw offline();
 
-        const meta = ChangeMetaSchema.parse(context.meta);
+        const meta = CommandMetaSchema.parse(context.meta);
         const { idempotencyKey, signal } = attempts.get(context) ?? begin(context, meta.idempotencyKey);
         return send(input, { idempotencyKey, signal, batch: meta.batch });
       },
       // The returned key is stored with the change. `mutationFn` is not given it, hence `attempts`.
-      onMutate: (_input, context): ChangeContext => ({ idempotencyKey: begin(context).idempotencyKey }),
+      onMutate: (_input, context): CommandContext => ({ idempotencyKey: begin(context).idempotencyKey }),
       // A change that may wait is held back while offline. Any other must start, so that it can fail at once.
       networkMode: waits ? "online" : "always",
       // A change that may wait also survives a connection that drops, or a server that is away, while it is being sent:
@@ -142,7 +145,7 @@ function buildMutationOptions<TOutput, TInput>(
   const { mutationKey, ...defaults } = build();
   queryClient.setMutationDefaults(mutationKey, defaults);
 
-  return ({ retry, batch, optimistic, toast, ...others } = {}): ChangeResultOptions<TOutput, TInput> => ({
+  return ({ retry, batch, optimistic, toast, ...others } = {}): CommandResultOptions<TOutput, TInput> => ({
     ...others,
     ...build(retry),
     meta: { batch, optimistic, toast },
@@ -150,11 +153,11 @@ function buildMutationOptions<TOutput, TInput>(
 }
 
 /** Builds the calls of an endpoint that changes something. */
-export function changeCalls<TEndpoint extends ChangeEndpoint>(
+export function commandCalls<TEndpoint extends CommandEndpoint>(
   runtime: Runtime,
   name: EndpointName,
   endpoint: TEndpoint,
-): ChangeCalls<TEndpoint> {
+): CommandCalls<TEndpoint> {
   type Output = EndpointOutput<TEndpoint>;
   type Input = EndpointInput<TEndpoint>;
   const { connection, createId } = runtime;

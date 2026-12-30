@@ -15,9 +15,9 @@ import { online } from "./activity.js";
 import { type Api, createApi } from "./api.js";
 import { cachedOutputs, type CacheEditor } from "./cache/cache-editor.js";
 import { type CacheEdit, PendingChanges } from "./cache/pending-changes.js";
-import { type ChangeCalls, type ChangeEndpoint, ChangeMetaSchema } from "./changes.js";
+import { type CommandCalls, type CommandEndpoint, CommandMetaSchema } from "./commands/command-calls.js";
 import type { ChangeFailureNotifier, CreateId, FetchFunction, HeadersFunction } from "./ports.js";
-import type { ReadCalls, ReadEndpoint } from "./reads.js";
+import type { QueryCalls, QueryEndpoint } from "./queries/query-calls.js";
 import { toRequestError } from "./request-error.js";
 import type { Runtime } from "./runtime.js";
 import { Connection } from "./transport/connection.js";
@@ -56,7 +56,7 @@ export interface ClientPorts {
 export type ClientWiring = ApiClientConfig & ClientPorts;
 
 /** A change to show before the server has confirmed it. */
-export interface OptimisticChange<TEndpoint extends ChangeEndpoint> {
+export interface OptimisticChange<TEndpoint extends CommandEndpoint> {
   /** What the endpoint was called with, with defaults filled in. */
   readonly input: EndpointRequestInput<TEndpoint>;
   /** When the change was made, in epoch milliseconds. The same each time the update runs. */
@@ -67,7 +67,7 @@ export interface OptimisticChange<TEndpoint extends ChangeEndpoint> {
  * Applies a change to the cached results. It can run several times for one change, each time on data without that
  * change, so it must only depend on its arguments.
  */
-export type OptimisticUpdate<TEndpoint extends ChangeEndpoint> = (
+export type OptimisticUpdate<TEndpoint extends CommandEndpoint> = (
   cache: CacheEditor,
   change: OptimisticChange<TEndpoint>,
 ) => void;
@@ -81,8 +81,8 @@ export interface ApiClient {
    * Registers how an endpoint's change looks before the server has confirmed it. By endpoint and not by call, so that it
    * also works for a change that was made before the app restarted. Register everything before the first render.
    */
-  registerOptimisticUpdate<TEndpoint extends ChangeEndpoint>(
-    calls: ChangeCalls<TEndpoint>,
+  registerOptimisticUpdate<TEndpoint extends CommandEndpoint>(
+    calls: CommandCalls<TEndpoint>,
     update: OptimisticUpdate<TEndpoint>,
   ): void;
   /** Writes something the server has said, such as an event of a stream, into the cache. Pending changes stay visible. */
@@ -91,7 +91,7 @@ export interface ApiClient {
    * Every cached output of an endpoint, whatever its input: each single result, and each page of each list. It fetches
    * nothing. To follow it from a component, read it in `useCached`.
    */
-  cachedOutputs<TEndpoint extends ReadEndpoint>(calls: ReadCalls<TEndpoint>): readonly EndpointOutput<TEndpoint>[];
+  cachedOutputs<TEndpoint extends QueryEndpoint>(calls: QueryCalls<TEndpoint>): readonly EndpointOutput<TEndpoint>[];
   /** The keys of all data that a change to the resource of this key makes out of date. */
   outdatedKeys(key: QueryKey): readonly QueryKey[];
   /** Cancels every call and forgets all data and changes, for when the user signs out. */
@@ -151,7 +151,7 @@ export function createClientParts(wiring: ClientWiring, mode: ClientMode): ApiCl
   /** Shows a change right away, unless its call opted out or nobody said how. */
   const showChange = (mutation: ShownMutation): void => {
     const { mutationKey = [] } = mutation.options;
-    if (!ChangeMetaSchema.parse(mutation.meta).optimistic) return;
+    if (!CommandMetaSchema.parse(mutation.meta).optimistic) return;
 
     const { variables, submittedAt } = mutation.state;
     const edit = updates.get(mutationKey.join("."))?.(variables, submittedAt);
@@ -166,7 +166,7 @@ export function createClientParts(wiring: ClientWiring, mode: ClientMode): ApiCl
       pendingChanges.reject(mutation.mutationId);
 
       const failure = toRequestError(error);
-      const wanted = ChangeMetaSchema.parse(mutation.meta).toast && failure.reason !== "cancelled";
+      const wanted = CommandMetaSchema.parse(mutation.meta).toast && failure.reason !== "cancelled";
       if (wanted) wiring.onChangeFailed({ error: failure, mutationKey: mutation.options.mutationKey });
     },
     onSettled: (_data, _error, _input, _context, mutation): void => {
@@ -221,7 +221,7 @@ export function createClientParts(wiring: ClientWiring, mode: ClientMode): ApiCl
         }
       });
     },
-    cachedOutputs: <TEndpoint extends ReadEndpoint>(calls: ReadCalls<TEndpoint>): EndpointOutput<TEndpoint>[] =>
+    cachedOutputs: <TEndpoint extends QueryEndpoint>(calls: QueryCalls<TEndpoint>): EndpointOutput<TEndpoint>[] =>
       cachedOutputs(queryClient, calls),
     outdatedKeys,
     writeServerData: (edit): void => pendingChanges.writeServerData(edit),
