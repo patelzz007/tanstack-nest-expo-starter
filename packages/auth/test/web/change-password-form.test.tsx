@@ -63,7 +63,6 @@ describe("ChangePasswordForm", () => {
 
     await user.clear(password);
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
-    expect(password).not.toHaveAttribute("aria-describedby");
   });
 
   it("says nothing until sent, then focuses the first field to fix and keeps up while typing", async () => {

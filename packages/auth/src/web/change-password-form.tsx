@@ -3,13 +3,12 @@
 import { ChangePasswordSchema, type ChangePasswordInput } from "@repo/contracts";
 import { Button } from "@repo/ui/components/button";
 import { PasswordField } from "@repo/ui/components/password-field";
-import { PasswordStrengthMeter } from "@repo/ui/components/password-strength-meter";
 import { revalidateLogic, useForm, useStore } from "@tanstack/react-form";
 import { type JSX, useState } from "react";
 
-import { type PasswordStrengthLevel, passwordStrength } from "../application/password-strength";
 import { type AccountCommand, AccountSection, FormAlert, isFieldInvalid, settle, StatusMessage } from "./account-parts";
 import { useFormFeedback } from "./form-feedback";
+import { NewPasswordField } from "./new-password-field";
 
 /** The words of the change-password form. */
 export interface ChangePasswordFormLabels {
@@ -52,24 +51,6 @@ type PasswordFormField = keyof ChangePasswordInput;
 const FIELDS: readonly PasswordFormField[] = ["currentPassword", "password", "confirmPassword"];
 
 const EMPTY: ChangePasswordInput = { currentPassword: "", password: "", confirmPassword: "" };
-
-/** The meter's score, 1 to 4, for each level; it picks the colour and the icon. */
-const METER_SCORES: Readonly<Record<PasswordStrengthLevel, number>> = { weak: 1, fair: 2, good: 3, strong: 4 };
-
-/** The strength meter for a new password as it is typed: a bar, a word and the rules it meets. */
-function StrengthMeter({ password, title }: { readonly password: string; readonly title: string }): JSX.Element {
-  const strength = passwordStrength(password);
-  return (
-    <PasswordStrengthMeter
-      className="mt-1"
-      score={METER_SCORES[strength.level]}
-      label={strength.label}
-      percent={strength.percent}
-      criteria={strength.checks.map(({ label, isMet }) => ({ label, met: isMet }))}
-      labels={{ title }}
-    />
-  );
-}
 
 /** Changes the password. Errors appear when the form is sent, then while typing; the fields empty once it is done. */
 export function ChangePasswordForm({ changePassword, onDone, onSignedOut, labels }: ChangePasswordFormProps): JSX.Element {
@@ -131,14 +112,12 @@ export function ChangePasswordForm({ changePassword, onDone, onSignedOut, labels
         </form.Field>
         <form.Field name="password">
           {({ state, handleChange, handleBlur }): JSX.Element => (
-            <PasswordField
+            <NewPasswordField
               ref={feedback.inputRef("password")}
               label={text.password}
+              meterTitle={text.strength}
               name="password"
-              autoComplete="new-password"
               value={state.value}
-              // Nothing to measure, and nothing to read out, until something is typed.
-              description={state.value === "" ? undefined : <StrengthMeter password={state.value} title={text.strength} />}
               errors={state.meta.errors}
               onBlur={handleBlur}
               onChange={(event): void => handleChange(event.target.value)}
