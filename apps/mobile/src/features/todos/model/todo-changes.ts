@@ -1,6 +1,5 @@
 import type { CreateTodo, ReplaceTodo, UpdateTodo } from "@repo/contracts";
-import { useApi, useApiClient } from "@repo/query";
-import { useMutation } from "@tanstack/react-query";
+import { api, useApiClient } from "@repo/query";
 import { useCallback } from "react";
 
 /** A change to the todos, ready to use from a screen. */
@@ -17,8 +16,8 @@ export type WithId<TBody> = TBody & { readonly id: string };
 
 /** Adds a todo. */
 export function useCreateTodo(): TodoChangeHandle<Pick<CreateTodo, "title">> {
-  const { api, createId } = useApiClient();
-  const { mutate } = useMutation(api.todos.create.mutationOptions());
+  const { createId } = useApiClient();
+  const { mutate } = api.todos.create.useMutation();
   const run = useCallback(
     // The ID is made here, so that the todo can be changed before the server has seen it.
     ({ title }: Pick<CreateTodo, "title">): void => mutate({ body: { id: createId(), title } }),
@@ -30,7 +29,7 @@ export function useCreateTodo(): TodoChangeHandle<Pick<CreateTodo, "title">> {
 
 /** Replaces everything about a todo that can be changed, as a form that shows the whole todo does. */
 export function useReplaceTodo(): TodoChangeHandle<WithId<ReplaceTodo>> {
-  const { mutate } = useMutation(useApi().todos.replace.mutationOptions());
+  const { mutate } = api.todos.replace.useMutation();
   const run = useCallback(({ id, ...body }: WithId<ReplaceTodo>): void => mutate({ params: { id }, body }), [mutate]);
 
   return { run };
@@ -38,7 +37,7 @@ export function useReplaceTodo(): TodoChangeHandle<WithId<ReplaceTodo>> {
 
 /** Changes some fields of a todo. */
 export function useUpdateTodo(): TodoChangeHandle<WithId<UpdateTodo>> {
-  const { mutate } = useMutation(useApi().todos.update.mutationOptions());
+  const { mutate } = api.todos.update.useMutation();
   const run = useCallback(({ id, ...body }: WithId<UpdateTodo>): void => mutate({ params: { id }, body }), [mutate]);
 
   return { run };
@@ -46,7 +45,7 @@ export function useUpdateTodo(): TodoChangeHandle<WithId<UpdateTodo>> {
 
 /** Deletes a todo. */
 export function useRemoveTodo(): TodoChangeHandle<{ readonly id: string }> {
-  const { mutate } = useMutation(useApi().todos.remove.mutationOptions());
+  const { mutate } = api.todos.remove.useMutation();
   const run = useCallback(({ id }: { readonly id: string }): void => mutate({ params: { id } }), [mutate]);
 
   return { run };

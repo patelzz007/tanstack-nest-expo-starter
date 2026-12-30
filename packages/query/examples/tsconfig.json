@@ -1,0 +1,15 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "paths": {
+      "@repo/query": ["../src/index.ts"],
+      "@repo/query/admin": ["../src/admin/index.ts"],
+      "@repo/query/offline": ["../src/offline/index.ts"],
+      "@repo/query/proxy": ["../src/proxy/index.ts"]
+    }
+  },
+  "include": ["."]
+}

@@ -1,9 +1,8 @@
-import { useApi } from "@repo/query";
+import { api } from "@repo/query";
 import { useOnline } from "@repo/query/offline";
 import { Badge, type BadgeTone } from "@repo/ui-native/components/badge";
 import { Button } from "@repo/ui-native/components/button";
 import { MutedText, Subheading } from "@repo/ui-native/components/text";
-import { useQuery } from "@tanstack/react-query";
 import { type ReactElement, useCallback, useState } from "react";
 import { View } from "react-native";
 
@@ -35,8 +34,9 @@ interface HealthSummary {
 export function HealthCard(): ReactElement {
   const isOnline = useOnline();
   const [shownAt] = useState((): number => Date.now());
-  const { data, dataUpdatedAt, error, isFetchedAfterMount, isFetching, refetch } = useQuery(
-    useApi().health.check.queryOptions({}, { refetchOnMount: "always", refetchOnReconnect: "always" }),
+  const { data, dataUpdatedAt, error, isFetchedAfterMount, isFetching, refetch } = api.health.check.useQuery(
+    {},
+    { refetchOnMount: "always", refetchOnReconnect: "always" },
   );
   const checkAgain = useCallback((): void => void refetch(), [refetch]);
 

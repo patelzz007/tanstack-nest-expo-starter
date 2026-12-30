@@ -1,12 +1,11 @@
 import type { Todo } from "@repo/contracts";
-import type { RequestError } from "@repo/query";
+import type { PagesResult } from "@repo/query";
 import { useOnline } from "@repo/query/offline";
 import { Alert } from "@repo/ui-native/components/alert";
 import { Button } from "@repo/ui-native/components/button";
 import { EmptyState, ErrorState } from "@repo/ui-native/components/empty";
 import { SkeletonGroup, SkeletonText } from "@repo/ui-native/components/skeleton";
 import { Spinner } from "@repo/ui-native/components/spinner";
-import type { UseInfiniteQueryResult } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { type ReactElement, useCallback } from "react";
 import { FlatList, type ListRenderItemInfo, View } from "react-native";
@@ -26,7 +25,7 @@ const SEARCH_DELAY_MS = 300;
 const LOAD_MORE_AHEAD = 0.5;
 const PLACEHOLDER_ROWS: readonly string[] = ["w-2/3", "w-1/2", "w-3/4", "w-2/5", "w-3/5"];
 
-type TodosResult = UseInfiniteQueryResult<Todo[], RequestError>;
+type TodosResult = PagesResult<Todo[]>;
 
 /** Tells the rows apart. */
 function keyOf({ id }: Todo): string {

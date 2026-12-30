@@ -3,54 +3,31 @@ import {
   DEFAULT_TODO_ORDER,
   DEFAULT_TODO_SORT,
   MAX_PAGE_SIZE,
-  type Page,
   type SortOrder,
   type Todo,
   type TodoFilters,
   type TodoSort,
 } from "@repo/contracts";
 import type { Activity, TodoOverview, TrashedTodo } from "@repo/contracts/admin";
-import type { Api, InfiniteResultOptions, RequestError } from "@repo/query";
-import { type AdminApi, useAdminApi } from "@repo/query/admin";
-import {
-  type InfiniteData,
-  useInfiniteQuery,
-  type UseInfiniteQueryResult,
-  useQuery,
-  type UseQueryResult,
-} from "@tanstack/react-query";
+import { type Api, joinPages, type PagesResult, type ReadResult } from "@repo/query";
+import { adminApi } from "@repo/query/admin";
 
-/** How many entries of the activity log are fetched at a time. */
-const ACTIVITY_PAGE_SIZE = 20;
+/** What `useActivity` asks for. A route loader has to ask for the same: 20 entries at a time. */
+export const ACTIVITY_INPUT = { query: { limit: 20 } };
 
 /** The numbers about all todos. */
-export function useOverview(): UseQueryResult<TodoOverview, RequestError> {
-  return useQuery(useAdminApi().overview.queryOptions());
-}
-
-/** The items of every page that was fetched, in one list. */
-function joinPages<TItem>({ pages }: InfiniteData<Page<TItem>>): TItem[] {
-  return pages.flatMap(({ data }): TItem[] => data);
-}
-
-/** The options behind `useActivity`, for a route loader. */
-export function activityOptions(adminApi: AdminApi): InfiniteResultOptions<AdminApi["activity"]["endpoint"], Activity[]> {
-  return adminApi.activity.infiniteQueryOptions({ query: { limit: ACTIVITY_PAGE_SIZE } }, { select: joinPages });
+export function useOverview(): ReadResult<TodoOverview> {
+  return adminApi.overview.useQuery();
 }
 
 /** What happened to the todos, the newest first, as far back as was asked for. */
-export function useActivity(): UseInfiniteQueryResult<Activity[], RequestError> {
-  return useInfiniteQuery(activityOptions(useAdminApi()));
-}
-
-/** The options behind `useTrash`, for a route loader. */
-export function trashOptions(adminApi: AdminApi): InfiniteResultOptions<AdminApi["trash"]["endpoint"], TrashedTodo[]> {
-  return adminApi.trash.infiniteQueryOptions({}, { select: joinPages });
+export function useActivity(): PagesResult<Activity[]> {
+  return adminApi.activity.useInfiniteQuery(ACTIVITY_INPUT, { select: joinPages });
 }
 
 /** The deleted todos, the latest first, as far back as was asked for. */
-export function useTrash(): UseInfiniteQueryResult<TrashedTodo[], RequestError> {
-  return useInfiniteQuery(trashOptions(useAdminApi()));
+export function useTrash(): PagesResult<TrashedTodo[]> {
+  return adminApi.trash.useInfiniteQuery({}, { select: joinPages });
 }
 
 /** Which todos to fetch, and how to sort them. */

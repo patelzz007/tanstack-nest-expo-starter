@@ -1,6 +1,6 @@
 import type { AdminClient } from "@repo/query/admin";
 
-import { activityOptions, trashOptions } from "./model/admin-queries";
+import { ACTIVITY_INPUT } from "./model/admin-queries";
 import { todoPageOptions } from "./model/todo-queries";
 import { DEFAULT_TAB, toPageRequest, type TodosSearch } from "./todos-search";
 
@@ -18,11 +18,11 @@ async function prefetchTab({ api, adminApi, queryClient }: AdminClient, filters:
   switch (filters.tab ?? DEFAULT_TAB) {
     case "overview":
     case "activity":
-      return queryClient.prefetchInfiniteQuery(activityOptions(adminApi));
+      return queryClient.prefetchInfiniteQuery(adminApi.activity.infiniteQueryOptions(ACTIVITY_INPUT));
     case "todos":
       return queryClient.prefetchQuery(todoPageOptions(api, toPageRequest(filters)));
     case "trash":
-      return queryClient.prefetchInfiniteQuery(trashOptions(adminApi));
+      return queryClient.prefetchInfiniteQuery(adminApi.trash.infiniteQueryOptions());
   }
 }
 

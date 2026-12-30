@@ -1,23 +1,16 @@
 import type { Page, SortOrder, Todo, TodoFilters, TodoSort } from "@repo/contracts";
 import {
   type Api,
+  api,
+  type ApiClient,
   type QueryResultOptions,
-  type RequestError,
-  type SubscriptionStatus,
-  useApi,
+  type ReadResult,
+  type SubscriptionState,
   useApiClient,
-  useSubscription,
+  useApiQuery,
+  useCached,
+  useRefresh,
 } from "@repo/query";
-import {
-  keepPreviousData,
-  type Mutation,
-  notifyManager,
-  type QueryClient,
-  type QueryKey,
-  useQuery,
-  type UseQueryResult,
-} from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 
 import { applyTodoChange } from "./todo-cache";
 
@@ -45,40 +38,38 @@ export interface TodoPageRequest {
  * which are two endpoints with the same answer.
  */
 export function todoPageOptions(
-  api: Api,
+  { todos }: Api,
   { filters, page, limit, sort, order }: TodoPageRequest,
 ): QueryResultOptions<Api["todos"]["list"]["endpoint"], Page<Todo>> {
   const active = activeFilters(filters);
   const query = { page, limit, sort, order };
   // The page before stays on screen while the next one loads.
-  const options = { placeholderData: keepPreviousData };
+  const options = { keepPrevious: true };
 
   return active === undefined
-    ? api.todos.list.queryOptions({ query }, options)
-    : api.todos.search.queryOptions({ query, body: active }, options);
+    ? todos.list.queryOptions({ query }, options)
+    : todos.search.queryOptions({ query, body: active }, options);
 }
 
 /** One numbered page of the todos that match the filters, for a table. */
-export function useTodoPage(request: TodoPageRequest): UseQueryResult<Page<Todo>, RequestError> {
-  return useQuery(todoPageOptions(useApi(), request));
+export function useTodoPage(request: TodoPageRequest): ReadResult<Page<Todo>> {
+  return useApiQuery((calls) => todoPageOptions(calls, request));
 }
 
 /** Finds a todo on the pages that are cached. */
-function findCachedTodo(queryClient: QueryClient, api: Api, id: string): Todo | undefined {
-  return [api.todos.list.pathKey(), api.todos.search.pathKey()]
-    .flatMap((queryKey): [QueryKey, Page<Todo> | undefined][] => queryClient.getQueriesData<Page<Todo>>({ queryKey }))
-    .flatMap(([, page]): Todo[] => page?.data ?? [])
+function findCachedTodo(client: ApiClient, id: string): Todo | undefined {
+  const { list, search } = client.api.todos;
+
+  return [...client.cachedOutputs(list), ...client.cachedOutputs(search)]
+    .flatMap(({ data }): Todo[] => data)
     .find((todo): boolean => todo.id === id);
 }
 
 /** One todo. Until it is fetched, it is shown as the table has it. */
-export function useTodo(id: string): UseQueryResult<Todo, RequestError> {
-  const { api, queryClient } = useApiClient();
+export function useTodo(id: string): ReadResult<Todo> {
+  const client = useApiClient();
 
-  return useQuery({
-    ...api.todos.byId.queryOptions({ params: { id } }),
-    placeholderData: (): Todo | undefined => findCachedTodo(queryClient, api, id),
-  });
+  return api.todos.byId.useQuery({ params: { id } }, { placeholderData: (): Todo | undefined => findCachedTodo(client, id) });
 }
 
 /**
@@ -86,67 +77,25 @@ export function useTodo(id: string): UseQueryResult<Todo, RequestError> {
  * cached, which the live stream keeps up to date, and fetches nothing.
  */
 export function useIsLocked({ id, locked = false }: Todo): boolean {
-  const { api, queryClient } = useApiClient();
-  const subscribe = useCallback(
-    (onChange: () => void): (() => void) => queryClient.getQueryCache().subscribe(notifyManager.batchCalls(onChange)),
-    [queryClient],
-  );
-  const read = (): boolean => findCachedTodo(queryClient, api, id)?.locked ?? locked;
-
-  return useSyncExternalStore(subscribe, read, read);
+  return useCached((client): boolean => findCachedTodo(client, id)?.locked ?? locked);
 }
-
-/** How long to collect the changes of others before the pages are fetched again. */
-const REFRESH_PAUSE_MS = 250;
 
 /**
- * Fetches the page on screen again, once for all calls of a short time. An event says what became of one todo, but not
- * what that does to a sorted page: which todo moves onto it, or how many now match.
+ * Keeps the cached todos up to date with what others change. Use it once, on the screen that shows them. An event says
+ * what became of one todo, but not what that does to a sorted page: which todo moves onto it, or how many now match.
  */
-function useRefreshPages(): () => void {
-  const { api, queryClient } = useApiClient();
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const lastCallAt = useRef(0);
-  useEffect(
-    (): (() => void) => (): void => {
-      clearTimeout(timer.current);
-      timer.current = undefined;
-    },
-    [],
-  );
+export function useLiveTodos(): SubscriptionState {
+  const client = useApiClient();
+  const { list, search } = client.api.todos;
+  const refresh = useRefresh([list, search]);
 
-  /** Whether a change of our own makes this needless: once the last of them is done, everything is fetched again anyway. */
-  const isCovered = (isOwn: (mutation: Mutation) => boolean): boolean =>
-    queryClient.getMutationCache().findAll({ mutationKey: api.todos.pathKey() }).some(isOwn);
-
-  return (): void => {
-    if (isCovered(({ state }): boolean => state.status === "pending")) return;
-
-    lastCallAt.current = Date.now();
-    // Not started anew by each call, or a busy list would never be fetched.
-    timer.current ??= setTimeout((): void => {
-      timer.current = undefined;
-      if (isCovered(({ state }): boolean => state.submittedAt >= lastCallAt.current)) return;
-      void queryClient.invalidateQueries({ queryKey: api.todos.list.pathKey() });
-      void queryClient.invalidateQueries({ queryKey: api.todos.search.pathKey() });
-    }, REFRESH_PAUSE_MS);
-  };
-}
-
-/** Keeps the cached todos up to date with what others change. Use it once, on the screen that shows them. */
-export function useLiveTodos(): { readonly status: SubscriptionStatus } {
-  const { api, writeServerData } = useApiClient();
-  const refreshPages = useRefreshPages();
-
-  return useSubscription(
-    api.todos.changes.subscriptionOptions(
-      {},
-      {
-        onData: (change): void => {
-          writeServerData((cache): void => applyTodoChange(cache, api, change));
-          if (change.type !== "todos.changed.v1") refreshPages();
-        },
+  return api.todos.changes.useSubscription(
+    {},
+    {
+      onData: (change): void => {
+        client.writeServerData((cache): void => applyTodoChange(cache, client.api, change));
+        if (change.type !== "todos.changed.v1") refresh();
       },
-    ),
+    },
   );
 }

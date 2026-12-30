@@ -1,10 +1,10 @@
+import type { NextPage } from "@repo/query";
 import { Button } from "@repo/ui/components/button";
-import type { UseInfiniteQueryResult } from "@tanstack/react-query";
 import type { JSX } from "react";
 
 interface MoreButtonProps {
   readonly children: string;
-  readonly list: Pick<UseInfiniteQueryResult, "hasNextPage" | "isFetchingNextPage" | "fetchNextPage">;
+  readonly list: NextPage;
 }
 
 /** Fetches the next page of a list, and disappears after the last one. A failure is shown by the list. */

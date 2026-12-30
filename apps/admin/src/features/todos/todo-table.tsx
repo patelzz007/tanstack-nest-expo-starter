@@ -1,5 +1,5 @@
 import type { Page, Todo } from "@repo/contracts";
-import type { RequestError } from "@repo/query";
+import type { ReadResult } from "@repo/query";
 import {
   createLocalStorageDataTableStorage,
   DataTable,
@@ -19,7 +19,6 @@ import {
   type DataTableStatus,
 } from "@repo/ui/components/data-table";
 import { useIsClient } from "@repo/ui/hooks/use-is-client";
-import type { UseQueryResult } from "@tanstack/react-query";
 import { CircleCheck, CircleDashed, Eye, ListTodo, Lock, LockOpen, Pencil, Trash2 } from "lucide-react";
 import { type JSX, type RefObject, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 
@@ -204,7 +203,7 @@ function useSavedChoices(): { readonly key: string; readonly preferences: DataTa
 }
 
 /** What the table shows besides the todos: that they are loading, or why they are missing or old. */
-function describeStatus(page: UseQueryResult<Page<Todo>, RequestError>): DataTableStatus {
+function describeStatus(page: ReadResult<Page<Todo>>): DataTableStatus {
   const { data, error, isPlaceholderData, refetch } = page;
   if (error !== null) {
     const problem = data === undefined ? "The todos could not be loaded" : "This list may be out of date";

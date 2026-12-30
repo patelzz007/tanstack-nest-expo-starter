@@ -1,70 +1,65 @@
 # @repo/query
 
-TanStack Query over the REST API, called the way tRPC is: `api.<resource>.<action>`. The types come from
-`@repo/contracts`, so nothing is declared twice.
-
-| Entry                 | For                                                             |
-| --------------------- | --------------------------------------------------------------- |
-| `@repo/query`         | The client, `ApiProvider`, `useApi` and `useSubscription`       |
-| `@repo/query/offline` | A phone: the stored cache and the queue of changes made offline |
-| `@repo/query/admin`   | The client with the admin calls as well                         |
-| `@repo/query/proxy`   | Server only: the `/api` route of a web app                      |
-
-The apps run on the built `dist` of this package and of the contracts. `pnpm dev` rebuilds it on save.
-
-## Calling an endpoint
+Reads and changes the API's data, called the way tRPC is: `api.todos.list.useQuery()`. It holds everything the apps know
+about TanStack Query, HTTP, the cache and being offline. The types come from `@repo/contracts`, so nothing is declared twice.
 
 ```tsx
-const api = useApi();
+import { api } from "@repo/query";
 
-// Reads
-useQuery(api.todos.byId.queryOptions({ params: { id } }));
-useInfiniteQuery(api.todos.list.infiniteQueryOptions({ query: { limit: 20 } }));
-useQuery(api.todos.search.queryOptions({ body: { text: "milk" } })); // sent with the QUERY method
+const { data, error } = api.todos.byId.useQuery({ params: { id } });
+const { mutate } = api.todos.update.useMutation();
 
-// Changes
-const update = useMutation(api.todos.update.mutationOptions());
-update.mutate({ params: { id }, body: { done: true } });
-
-// Live events
-useSubscription(api.todos.changes.subscriptionOptions({}, { onData }));
-
-// Keys, for refreshing by hand
-queryClient.invalidateQueries({ queryKey: api.todos.pathKey() });
+mutate({ params: { id }, body: { done: true } }); // shown at once, taken back if the server refuses
 ```
 
-Input is `{ params, query, body }`, each only where the endpoint has it. Outside a component, such as in a route
-loader, take `api` from the client and use `call` or `queryClient.ensureQueryData`.
+- **[Use the API in a screen](../../docs/guides/use-the-api.md)**: every feature with code
+- **[Add a resource](../../docs/guides/add-a-resource.md)**: from the contract to web and mobile
+- **[Dos and don'ts](../../docs/guides/dos-and-donts.md)**
+- **[Run, deploy and troubleshoot](../../docs/guides/run-deploy-and-troubleshoot.md)**
+- **[Why it is built this way](../../docs/decisions/README.md)**
 
-## Defaults
+## Structure
 
-- Data is fresh for 30 seconds.
-- Nothing is retried unless the call asks (`retry: 2`), and a 4xx never is.
-- A change invalidates its resource's queries when it settles.
-- A failed change calls the client's `onChangeFailed`, which shows the toast. A call turns that off with
-  `toast: false`.
-- POST, PATCH and DELETE carry an `Idempotency-Key`, so sending one again changes nothing twice.
-- Calls made in the same tick travel as one `POST /batch`. A call turns that off with `batch: false`.
+| Import                | Runs on         | Contains                                                        | Who may import it |
+| --------------------- | --------------- | --------------------------------------------------------------- | ----------------- |
+| `@repo/query`         | Everywhere      | `api` with its hooks, the client, `ApiProvider`, `RequestError` | Every app         |
+| `@repo/query/router`  | Browser, server | `connectRouter`: sends what the server fetched to the browser   | Web, admin        |
+| `@repo/query/proxy`   | Server          | `forwardToApi`: the `/api` route                                | Web, admin        |
+| `@repo/query/offline` | Phone           | The stored cache, the queue of changes, `OfflineProvider`       | Mobile            |
+| `@repo/query/admin`   | Browser, server | `adminApi` and its client                                       | Admin only        |
 
-## Showing a change before the server confirms it
+The API does not import this package.
 
-Register it once per client, right after creating it. It also applies to changes restored after a restart.
+| Folder     | Holds                                                                         |
+| ---------- | ----------------------------------------------------------------------------- |
+| `src`      | The code. A new endpoint needs one line in `api.ts` and one in `api-hooks.ts` |
+| `examples` | The code of the guides, type-checked and tested                               |
+| `test`     | The tests, and the fakes that the apps' tests use as well                     |
 
-```ts
-registerOptimisticUpdate(api.todos.remove, (cache, { input: { params } }) => removeTodo(cache, api, params.id));
+## Getting started
+
+```sh
+pnpm --filter @repo/query build
+pnpm --filter @repo/query test
+pnpm --filter @repo/query typecheck   # also the examples
 ```
 
-A single call opts out with `optimistic: false`.
+The apps use the build in `dist`. `pnpm dev` rebuilds it when you save.
 
-## Adding an endpoint
+## Key conventions
 
-1. **Describe it** in `packages/contracts/src/contract.ts` with `defineHttp`, `defineStream` or `defineUpload`: method,
-   path, the input parts it reads and the output (`item(schema)` or `page(schema)`). Set `queueable` to whether a phone
-   may hold the change until it is online. An admin-only endpoint goes in `admin.ts` instead.
-2. **Add its line** in `src/api.ts` (`src/admin/` for an admin endpoint). The compiler asks for it.
-3. **Handle it** in `apps/api` with `@HttpHandler(contract.<resource>.<action>)`, `@StreamHandler` or
-   `@UploadHandler`. The handler takes `EndpointRequestInput<...>`; a wrong input or result fails to compile.
-4. **Call it** as above.
+| What                | Default                                                                           |
+| ------------------- | --------------------------------------------------------------------------------- |
+| Fresh for           | 30 seconds                                                                        |
+| Retries             | 0. `retry: 2` asks for two. Never after a 4xx                                     |
+| A change            | Is shown at once if an update is registered, and refreshes its resource when done |
+| A failed change     | Calls the client's `onChangeFailed`, which shows the toast                        |
+| Calls of one moment | Travel as one request, at most ten                                                |
+| A call may take     | 30 seconds, and a batch of changes longer. Uploads and streams have no limit      |
 
-The web apps' `/api` proxy forwards every path in the contract it is given, so it needs no change. A stream that shares
-a path shape with an `/:id` route must be declared before it in the controller.
+- Only this package imports TanStack Query. `pnpm lint` checks it.
+- Nothing here knows how a feature's screens use the cache. What a change does to it is in the app.
+- General rules: [rules](../../rules/README.md).
+
+This package reads no environment variables. The apps pass in the addresses and keys; see
+[the list](../../docs/guides/run-deploy-and-troubleshoot.md#environment-variables).

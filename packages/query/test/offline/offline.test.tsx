@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { contract, type Todo } from "@repo/contracts";
-import { focusManager, MutationObserver, onlineManager, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { focusManager, MutationObserver, onlineManager } from "@tanstack/react-query";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { type ReactNode, StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { ChangeFailure } from "../../src/api-client.js";
-import { useApi } from "../../src/api-provider.js";
+import { api as hooks } from "../../src/api-hooks.js";
 import { createOfflineClient, type OfflineClient } from "../../src/offline/offline-client.js";
 import { OfflineProvider, useOnline, useWaitingChanges } from "../../src/offline/offline-provider.js";
 import { clientConfig, FakeApi, failure, type Handler, hold, success } from "../fake-api.js";
@@ -353,9 +353,8 @@ describe("changes made offline", () => {
 describe("the stored cache", () => {
   /** Shows the first todo and the list, or why there is nothing. */
   function Screen(): ReactNode {
-    const api = useApi();
-    const one = useQuery(api.todos.byId.queryOptions({ params: { id: uuid(1) } }));
-    const list = useInfiniteQuery(api.todos.list.infiniteQueryOptions());
+    const one = hooks.todos.byId.useQuery({ params: { id: uuid(1) } });
+    const list = hooks.todos.list.useInfiniteQuery();
     return (
       <p>
         {one.data?.title ?? one.fetchStatus} {list.data?.pages.length ?? list.fetchStatus}

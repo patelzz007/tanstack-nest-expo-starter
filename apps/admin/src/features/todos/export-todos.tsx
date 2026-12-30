@@ -1,9 +1,8 @@
 import type { Todo } from "@repo/contracts";
-import { RequestError, useApi } from "@repo/query";
+import { RequestError, useApiClient, useTask } from "@repo/query";
 import { Button } from "@repo/ui/components/button";
 import { toastMessage } from "@repo/ui/components/toast";
 import { exportToCSV } from "@repo/ui/lib/table/export";
-import { useMutation } from "@tanstack/react-query";
 import { FileDown } from "lucide-react";
 import type { JSX } from "react";
 
@@ -51,13 +50,9 @@ interface ExportTodosProps {
 
 /** Downloads every todo that matches the search and the filter as a CSV file, in the order of the table. */
 export function ExportTodos({ search, total }: ExportTodosProps): JSX.Element {
-  const api = useApi();
-  const { mutate, isPending } = useMutation({
-    // Nothing is saved, so the message about a change that was not does not fit. `onError` has its own.
-    meta: { toast: false },
-    // Without a connection it fails at once, instead of starting a download whenever there is one again.
-    networkMode: "always",
-    mutationFn: async (): Promise<Todo[]> => {
+  const { api } = useApiClient();
+  const { start, isPending } = useTask({
+    run: async (): Promise<Todo[]> => {
       const { text, done } = search;
       return fetchMatchingTodos(api, { filters: { text, done }, ...toOrder(search) });
     },
@@ -69,7 +64,7 @@ export function ExportTodos({ search, total }: ExportTodosProps): JSX.Element {
   });
 
   return (
-    <Button variant="outline" size="sm" loading={isPending} disabled={total === 0} onClick={(): void => mutate()}>
+    <Button variant="outline" size="sm" loading={isPending} disabled={total === 0} onClick={start}>
       <FileDown aria-hidden="true" />
       Export {total} as CSV
     </Button>

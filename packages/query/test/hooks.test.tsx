@@ -6,7 +6,8 @@ import { Subject } from "rxjs";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { createApiClient } from "../src/api-client.js";
-import { ApiProvider, useApi, useApiClient } from "../src/api-provider.js";
+import { ApiProvider } from "../src/api-provider.js";
+import { useApiClient } from "../src/client-context.js";
 import type { StreamSignal } from "../src/event-stream.js";
 import { cancelled, type RequestError } from "../src/request-error.js";
 import { type SubscriptionStatus, useSubscription } from "../src/use-subscription.js";
@@ -20,15 +21,14 @@ afterEach(cleanup);
 describe("ApiProvider", () => {
   const client = createApiClient(clientConfig(new FakeApi(() => failure("NOT_FOUND"))));
 
-  it("gives components the client and its calls", () => {
+  it("gives components the client", () => {
     const wrapper = ({ children }: { children: ReactNode }): ReactNode => <ApiProvider client={client}>{children}</ApiProvider>;
 
     expect(renderHook(() => useApiClient(), { wrapper }).result.current).toBe(client);
-    expect(renderHook(() => useApi(), { wrapper }).result.current).toBe(client.api);
   });
 
   it("says what is missing", () => {
-    expect(() => renderHook(() => useApi())).toThrow("need an <ApiProvider>");
+    expect(() => renderHook(() => useApiClient())).toThrow("needs an <ApiProvider>");
   });
 });
 

@@ -1,4 +1,4 @@
-import { IsRestoringProvider, onlineManager, QueryClientProvider, useIsMutating } from "@tanstack/react-query";
+import { IsRestoringProvider, onlineManager, useIsMutating } from "@tanstack/react-query";
 import { type JSX, type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 
 import { ApiProvider } from "../api-provider.js";
@@ -6,8 +6,7 @@ import type { OfflineClient } from "./offline-client.js";
 import { isWaitingChange } from "./saved-state.js";
 
 /**
- * Runs a phone's client while the app is mounted, and provides everything the hooks need: `useApi`, `useQuery`,
- * `useMutation`. Queries wait until the stored cache has been read, so a stored result is shown before it is fetched.
+ * Runs a phone's client while the app is mounted, and provides everything the hooks need. Queries wait until the stored cache has been read, so a stored result is shown before it is fetched.
  */
 export function OfflineProvider({
   client,
@@ -22,9 +21,7 @@ export function OfflineProvider({
 
   return (
     <ApiProvider client={client}>
-      <QueryClientProvider client={client.queryClient}>
-        <IsRestoringProvider value={isRestoring}>{children}</IsRestoringProvider>
-      </QueryClientProvider>
+      <IsRestoringProvider value={isRestoring}>{children}</IsRestoringProvider>
     </ApiProvider>
   );
 }

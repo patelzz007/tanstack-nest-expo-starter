@@ -1,6 +1,5 @@
 import type { Page, Todo, UpdateTodo } from "@repo/contracts";
-import type { ApiClient, RequestError, SubscriptionStatus } from "@repo/query";
-import type { UseQueryResult } from "@tanstack/react-query";
+import type { ApiClient, ReadResult, SubscriptionState } from "@repo/query";
 import { act, cleanup, renderHook, type RenderHookResult, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
@@ -39,9 +38,9 @@ const NEWEST: Partial<TodoPageRequest> = { sort: "createdAt", order: "desc" };
 
 /** What the hooks return to a screen that uses all of them. */
 interface ScreenState {
-  readonly live: { readonly status: SubscriptionStatus };
-  readonly page: UseQueryResult<Page<Todo>, RequestError>;
-  readonly detail: UseQueryResult<Todo, RequestError>;
+  readonly live: SubscriptionState;
+  readonly page: ReadResult<Page<Todo>>;
+  readonly detail: ReadResult<Todo>;
   readonly create: CreateTodoHandle;
   readonly replace: ReplaceTodoHandle;
   readonly update: TodoChangeHandle<WithId<UpdateTodo>>;

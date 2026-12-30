@@ -72,6 +72,24 @@ export default defineConfig({
         },
       },
       {
+        // `@repo/query` is the only code that knows TanStack Query. Its devtools may stay in an app.
+        files: ["apps/*/src/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  regex: "^@tanstack/(query-.+|react-query|react-query-persist-client|react-router-ssr-query)(/|$)",
+                  message:
+                    "Only @repo/query may use TanStack Query. Call `api.<resource>.<action>.useQuery()` or one of its helpers.",
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
         files: ["**/test/**", "**/*.test.ts", "**/*.test.tsx"],
         rules: {
           "unicorn/consistent-function-scoping": "off",

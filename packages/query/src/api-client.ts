@@ -1,4 +1,4 @@
-import { type EndpointRequestInput, parseInput } from "@repo/contracts";
+import { type EndpointOutput, type EndpointRequestInput, parseInput } from "@repo/contracts";
 import {
   hashKey,
   MutationCache,
@@ -13,11 +13,12 @@ import type { Observable } from "rxjs";
 
 import { online } from "./activity.js";
 import { type Api, createApi } from "./api.js";
-import type { CacheEditor } from "./cache-editor.js";
+import { cachedOutputs, type CacheEditor } from "./cache-editor.js";
 import { type ChangeCalls, type ChangeEndpoint, ChangeMetaSchema } from "./changes.js";
 import { Connection } from "./connection.js";
 import type { FetchFunction, HeadersFunction } from "./http.js";
 import { type CacheEdit, PendingChanges } from "./pending-changes.js";
+import type { ReadCalls, ReadEndpoint } from "./reads.js";
 import { type RequestError, toRequestError } from "./request-error.js";
 import type { Runtime } from "./runtime.js";
 
@@ -82,6 +83,13 @@ export interface ApiClient {
   ): void;
   /** Writes something the server has said, such as an event of a stream, into the cache. Pending changes stay visible. */
   writeServerData(edit: CacheEdit): void;
+  /**
+   * Every cached output of an endpoint, whatever its input: each single result, and each page of each list. It fetches
+   * nothing. To follow it from a component, read it in `useCached`.
+   */
+  cachedOutputs<TEndpoint extends ReadEndpoint>(calls: ReadCalls<TEndpoint>): readonly EndpointOutput<TEndpoint>[];
+  /** The keys of all data that a change to the resource of this key makes out of date. */
+  outdatedKeys(key: QueryKey): readonly QueryKey[];
   /** Cancels every call and forgets all data and changes, for when the user signs out. */
   clear(): Promise<void>;
 }
@@ -211,6 +219,9 @@ export function createClientParts(config: ApiClientConfig, mode: ClientMode): Ap
         }
       });
     },
+    cachedOutputs: <TEndpoint extends ReadEndpoint>(calls: ReadCalls<TEndpoint>): EndpointOutput<TEndpoint>[] =>
+      cachedOutputs(queryClient, calls),
+    outdatedKeys,
     writeServerData: (edit): void => pendingChanges.writeServerData(edit),
     clear: async (): Promise<void> => {
       connection.endSession();

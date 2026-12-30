@@ -16,7 +16,7 @@ export interface SubscriptionCallOptions<TEvent> {
   readonly enabled?: boolean;
 }
 
-/** What `subscriptionOptions` returns, for `useSubscription`. */
+/** What `subscriptionOptions` returns, for the hook. */
 export interface SubscriptionOptions<TEvent> extends SubscriptionCallOptions<TEvent> {
   readonly subscriptionKey: QueryKey;
   /** Connects when it is subscribed to, and disconnects when it is not. */

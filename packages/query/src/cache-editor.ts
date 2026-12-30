@@ -1,7 +1,7 @@
 import { type EndpointOutput, type EndpointRequestInput, parseInput } from "@repo/contracts";
-import type { DataTag, InfiniteData, Query, QueryClient, QueryKey, QueryState } from "@tanstack/react-query";
+import type { DataTag, Query, QueryClient, QueryKey, QueryState } from "@tanstack/react-query";
 
-import type { PageCursor, ReadCalls, ReadEndpoint, ResultKind } from "./reads.js";
+import type { Pages, ReadCalls, ReadEndpoint, ResultKind } from "./reads.js";
 import type { RequestError } from "./request-error.js";
 
 /** Where a cached output came from. */
@@ -36,6 +36,21 @@ export function writeData<TData>(client: QueryClient, query: CachedQuery, data: 
   if (isInvalidated) query.invalidate();
 }
 
+/** Every cached output of an endpoint, whatever its input: each single result, and each page of each list. */
+export function cachedOutputs<TEndpoint extends ReadEndpoint>(
+  client: QueryClient,
+  calls: ReadCalls<TEndpoint>,
+): EndpointOutput<TEndpoint>[] {
+  type Output = EndpointOutput<TEndpoint>;
+  /** Reads the data of every result of one kind. A result that is still being fetched has none. */
+  const readKind = <TData>(kind: ResultKind): TData[] =>
+    client
+      .getQueriesData<TData>({ queryKey: [...calls.pathKey(), kind] })
+      .flatMap(([, data]): TData[] => (data === undefined ? [] : [data]));
+
+  return [...readKind<Output>("query"), ...readKind<Pages<Output>>("infinite").flatMap(({ pages }): Output[] => pages)];
+}
+
 /** Changes cached results by endpoint, whatever the inputs they were asked with. */
 export class CacheEditor {
   public constructor(
@@ -51,7 +66,7 @@ export class CacheEditor {
     type Output = EndpointOutput<TEndpoint>;
 
     this.editResults(calls, "query", (output: Output, input): Output => change(output, { input, page: 0, pages: [output] }));
-    this.editResults(calls, "infinite", (list: InfiniteData<Output, PageCursor>, input): InfiniteData<Output, PageCursor> => {
+    this.editResults(calls, "infinite", (list: Pages<Output>, input): Pages<Output> => {
       const pages = list.pages.map((output, page): Output => change(output, { input, page, pages: list.pages }));
       return pages.every((output, page): boolean => output === list.pages.at(page)) ? list : { ...list, pages };
     });

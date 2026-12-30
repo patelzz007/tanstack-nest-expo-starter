@@ -1,18 +1,9 @@
 import { contract, type ErrorCode, type Page, type SortOrder, type Todo, type TodoSort } from "@repo/contracts";
-import {
-  type InfiniteData,
-  InfiniteQueryObserver,
-  QueryObserver,
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-} from "@tanstack/react-query";
+import { InfiniteQueryObserver, QueryObserver } from "@tanstack/react-query";
 import { describe, expect, expectTypeOf, it, vi } from "vite-plus/test";
 
 import { type ApiClient, createApiClient } from "../src/api-client.js";
 import type { Api } from "../src/api.js";
-import type { ChangeContext } from "../src/changes.js";
-import type { RequestError } from "../src/request-error.js";
 import { clientConfig, FakeApi, failure, type Handler, success } from "./fake-api.js";
 import { page, todo, uuid } from "./fixtures.js";
 
@@ -203,29 +194,5 @@ describe("types", () => {
     expectTypeOf<Todos["create"]>().not.toHaveProperty("queryOptions");
     expectTypeOf<Todos["changes"]>().not.toHaveProperty("call");
     expectTypeOf<Todos>().not.toHaveProperty("rename");
-  });
-
-  it("carries the types into the hooks", () => {
-    /** Never called: only its types matter. */
-    const useEverything = (api: Api): void => {
-      const one = useQuery(api.todos.byId.queryOptions({ params: { id: ID } }));
-      const title = useQuery(api.todos.byId.queryOptions({ params: { id: ID } }, { select: (found) => found.title }));
-      const list = useInfiniteQuery(api.todos.list.infiniteQueryOptions());
-      const count = useInfiniteQuery(api.todos.list.infiniteQueryOptions({}, { select: ({ pages }) => pages.length }));
-      const update = useMutation(api.todos.update.mutationOptions());
-
-      expectTypeOf(one.data).toEqualTypeOf<Todo | undefined>();
-      expectTypeOf(one.error).toEqualTypeOf<RequestError | null>();
-      expectTypeOf(title.data).toEqualTypeOf<string | undefined>();
-      expectTypeOf(list.data).toEqualTypeOf<InfiniteData<Page<Todo>, string | null> | undefined>();
-      expectTypeOf(count.data).toEqualTypeOf<number | undefined>();
-      expectTypeOf(update.data).toEqualTypeOf<Todo | undefined>();
-      expectTypeOf(update.context).toEqualTypeOf<ChangeContext | undefined>();
-      expectTypeOf(update.mutate).parameter(0).toEqualTypeOf<{
-        params: { id: string };
-        body: { title?: string | undefined; done?: boolean | undefined };
-      }>();
-    };
-    expectTypeOf(useEverything).returns.toEqualTypeOf<void>();
   });
 });

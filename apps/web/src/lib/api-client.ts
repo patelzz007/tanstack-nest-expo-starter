@@ -1,4 +1,4 @@
-import { type ApiClient, createApiClient, RequestError } from "@repo/query";
+import { type ApiClient, createApiClient } from "@repo/query";
 import { toastMessage } from "@repo/ui/components/toast";
 
 import { registerTodoUpdates } from "../features/todos/model/todo-cache";
@@ -14,14 +14,6 @@ export function startApiClient(): ApiClient {
     onChangeFailed: ({ error }): void => {
       toastMessage.error({ title: "Your change was not saved", description: error.message });
     },
-  });
-
-  const { queries } = client.queryClient.getDefaultOptions();
-  client.queryClient.setDefaultOptions({
-    // Loaders do the fetching. A failure is shown with a way to try again, not as if it were still loading.
-    queries: { ...queries, retryOnMount: false },
-    // Our own errors are made to be shown. Any other could reveal something about the server.
-    dehydrate: { shouldRedactErrors: (error): boolean => !(error instanceof RequestError) },
   });
   registerTodoUpdates(client);
 

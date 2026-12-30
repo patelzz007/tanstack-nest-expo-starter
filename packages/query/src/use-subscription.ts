@@ -18,6 +18,11 @@ export type SubscriptionStatus =
   /** The server refused the stream, and it is not tried again. */
   | "failed";
 
+/** What `useSubscription` returns. */
+export interface SubscriptionState {
+  readonly status: SubscriptionStatus;
+}
+
 interface KnownStatus {
   /** The stream the status is about. */
   readonly streamId: string;
@@ -30,10 +35,10 @@ function statusAfter<TEvent>(signal: StreamSignal<TEvent>, status: SubscriptionS
 }
 
 /**
- * Listens to a stream while the component is mounted: `useSubscription(api.todos.changes.subscriptionOptions({}, { onData }))`.
+ * Listens to a stream while the component is mounted. Apps call it as `api.todos.changes.useSubscription({}, { onData })`.
  * It connects again only when the input changes, so `onData` may be a new function on every render.
  */
-export function useSubscription<TEvent>(options: SubscriptionOptions<TEvent>): { readonly status: SubscriptionStatus } {
+export function useSubscription<TEvent>(options: SubscriptionOptions<TEvent>): SubscriptionState {
   const { enabled = true, subscriptionKey } = options;
   const streamId = hashKey(subscriptionKey);
   const [known, setKnown] = useState<KnownStatus>({ streamId, status: "connecting" });

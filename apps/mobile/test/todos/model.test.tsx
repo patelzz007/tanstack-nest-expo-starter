@@ -1,6 +1,12 @@
 import type { ReplaceTodo, Todo, TodoFilters, UpdateTodo } from "@repo/contracts";
-import { type ApiClient, ApiProvider, createApiClient, type RequestError, type SubscriptionStatus } from "@repo/query";
-import { QueryClientProvider, type UseInfiniteQueryResult, type UseQueryResult } from "@tanstack/react-query";
+import {
+  type ApiClient,
+  ApiProvider,
+  createApiClient,
+  type PagesResult,
+  type ReadResult,
+  type SubscriptionState,
+} from "@repo/query";
 import { act, renderHook, type RenderHookResult, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 
@@ -26,10 +32,10 @@ const NEW_ID = uuid(9);
 
 /** What the hooks return to a screen that uses all of them. */
 interface ScreenState {
-  readonly live: { readonly status: SubscriptionStatus };
-  readonly all: UseInfiniteQueryResult<Todo[], RequestError>;
-  readonly found: UseInfiniteQueryResult<Todo[], RequestError>;
-  readonly detail: UseQueryResult<Todo, RequestError>;
+  readonly live: SubscriptionState;
+  readonly all: PagesResult<Todo[]>;
+  readonly found: PagesResult<Todo[]>;
+  readonly detail: ReadResult<Todo>;
   readonly create: TodoChangeHandle<{ readonly title: string }>;
   readonly replace: TodoChangeHandle<WithId<ReplaceTodo>>;
   readonly update: TodoChangeHandle<WithId<UpdateTodo>>;
@@ -53,11 +59,7 @@ interface OpenScreen extends RenderHookResult<ScreenState, ScreenProps> {
 
 /** Makes the providers that an app puts around its screens. */
 function providersOf(client: ApiClient): (props: { children: ReactNode }) => ReactNode {
-  return ({ children }) => (
-    <ApiProvider client={client}>
-      <QueryClientProvider client={client.queryClient}>{children}</QueryClientProvider>
-    </ApiProvider>
-  );
+  return ({ children }) => <ApiProvider client={client}>{children}</ApiProvider>;
 }
 
 /** The clients of this test. Unused data waits for minutes to be thrown away, and Jest would wait with it. */

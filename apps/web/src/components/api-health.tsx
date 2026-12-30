@@ -1,14 +1,13 @@
 import type { Health } from "@repo/contracts";
-import { useApi } from "@repo/query";
+import { api } from "@repo/query";
 import { Button } from "@repo/ui/components/button";
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Component, type JSX, type ReactNode, Suspense } from "react";
 
 const SECONDS_PER_MINUTE = 60;
 
 /** Whether the API answers, for a page whose loader waited for `api.health.check`. */
 export function ApiHealth(): JSX.Element {
-  const { data, isError, isFetching, refetch } = useQuery(useApi().health.check.queryOptions());
+  const { data, isError, isFetching, refetch } = api.health.check.useQuery();
 
   return (
     <div className="flex flex-wrap items-center gap-3">
@@ -34,7 +33,7 @@ function describeHealth({ status, uptime }: Health): string {
 
 /** Takes over once the API did not answer. It follows the API from then on, and can ask again. */
 function HealthAfterFailure(): JSX.Element {
-  const { data, isFetching, refetch } = useQuery(useApi().health.check.queryOptions());
+  const { data, isFetching, refetch } = api.health.check.useQuery();
   if (data !== undefined) return <>{describeHealth(data)}</>;
 
   return (
@@ -63,7 +62,7 @@ class HealthBoundary extends Component<{ readonly children: ReactNode }, { reado
 
 /** Waits for the answer of the API and describes it. */
 function Uptime(): string {
-  const { data } = useSuspenseQuery(useApi().health.check.queryOptions());
+  const { data } = api.health.check.useSuspenseQuery();
   return describeHealth(data);
 }
 

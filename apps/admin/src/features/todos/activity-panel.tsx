@@ -1,9 +1,8 @@
 import type { Activity } from "@repo/contracts/admin";
-import type { RequestError } from "@repo/query";
+import type { PagesResult } from "@repo/query";
 import { AnalyticsPanel } from "@repo/ui/components/analytics-panel";
 import { Button } from "@repo/ui/components/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@repo/ui/components/empty";
-import type { UseInfiniteQueryResult } from "@tanstack/react-query";
 import { History } from "lucide-react";
 import type { JSX } from "react";
 
@@ -17,7 +16,7 @@ import { MoreButton } from "./more-button";
 const LATEST_COUNT = 5;
 
 interface ActivityContentProps {
-  readonly log: UseInfiniteQueryResult<Activity[], RequestError>;
+  readonly log: PagesResult<Activity[]>;
   /** How many entries to show at most. All that were fetched unless given. */
   readonly limit?: number;
 }

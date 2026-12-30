@@ -120,10 +120,22 @@ packages/
 
 ## 🔌 Talking to the API
 
-Web, admin and mobile call the API the way tRPC is called, `api.todos.list.queryOptions()`, with types from
-`packages/contracts`. Web and admin render their data on the server and reach the API through their own `/api` route;
-mobile keeps its data and unsent changes on the phone. [packages/query](packages/query/README.md) shows how to call and
-how to add an endpoint. `/todos` in each app is a demo of all of it, held in the API's memory.
+```tsx
+const { data } = api.todos.list.useQuery();
+const { mutate } = api.todos.update.useMutation();
+```
+
+Web, admin and mobile call the API the way tRPC is called, with types from `packages/contracts`. Web and admin render their
+data on the server and reach the API through their own `/api` route; mobile keeps its data and unsent changes on the
+phone. `/todos` in each app is a demo of all of it, held in the API's memory.
+
+| Read                                                                       | For                                             |
+| -------------------------------------------------------------------------- | ----------------------------------------------- |
+| [Use the API in a screen](docs/guides/use-the-api.md)                      | Reading, changing, live updates, offline, tests |
+| [Add a resource](docs/guides/add-a-resource.md)                            | One example from the contract to the screens    |
+| [Dos and don'ts](docs/guides/dos-and-donts.md)                             | Mistakes that are easy to make                  |
+| [Run, deploy and troubleshoot](docs/guides/run-deploy-and-troubleshoot.md) | Variables, deployment, error messages           |
+| [Decision records](docs/decisions/README.md)                               | Why it is built this way                        |
 
 Admin can also lock, restore and reset todos. Set the same `ADMIN_API_KEY` for the API and the admin app in production.
 The admin site has no sign-in yet, so anyone who can open it can use those features.

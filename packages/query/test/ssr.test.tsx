@@ -1,12 +1,12 @@
 import { contract } from "@repo/contracts";
-import { dehydrate, hydrate, QueryClientProvider, QueryObserver, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { dehydrate, hydrate, QueryObserver } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 
 import { type ApiClient, createApiClient } from "../src/api-client.js";
-import { ApiProvider, useApi } from "../src/api-provider.js";
-import { useSubscription } from "../src/use-subscription.js";
+import { api } from "../src/api-hooks.js";
+import { ApiProvider } from "../src/api-provider.js";
 import { clientConfig, FakeApi, success } from "./fake-api.js";
 import { page, todo, uuid } from "./fixtures.js";
 
@@ -15,10 +15,9 @@ const params = { id: uuid(1) };
 
 /** Shows one todo and a list, and listens to changes. */
 function Screen(): ReactNode {
-  const api = useApi();
-  const one = useQuery(api.todos.byId.queryOptions({ params }));
-  const list = useInfiniteQuery(api.todos.list.infiniteQueryOptions());
-  const { status } = useSubscription(api.todos.changes.subscriptionOptions());
+  const one = api.todos.byId.useQuery({ params });
+  const list = api.todos.list.useInfiniteQuery();
+  const { status } = api.todos.changes.useSubscription();
   return <p>{[one.data?.title, list.data?.pages.length, status].join("|")}</p>;
 }
 
@@ -40,9 +39,7 @@ describe("server rendering", () => {
 
     const html = renderToString(
       <ApiProvider client={onServer}>
-        <QueryClientProvider client={onServer.queryClient}>
-          <Screen />
-        </QueryClientProvider>
+        <Screen />
       </ApiProvider>,
     );
     expect(html).toBe("<p>Todo 1|1|connecting</p>");

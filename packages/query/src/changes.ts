@@ -68,7 +68,7 @@ export interface ChangeCalls<TEndpoint extends ChangeEndpoint> {
   mutationKey(): EndpointName;
   /** Calls the endpoint directly: no optimistic update, no refresh of cached data and no report of a failure. */
   call(...args: CallArgs<TEndpoint, SendOptions>): Promise<EndpointOutput<TEndpoint>>;
-  /** For `useMutation`. */
+  /** What the hook makes a change with. */
   mutationOptions(
     options?: ChangeCallOptions<EndpointOutput<TEndpoint>, EndpointInput<TEndpoint>>,
   ): ChangeResultOptions<EndpointOutput<TEndpoint>, EndpointInput<TEndpoint>>;
@@ -79,7 +79,7 @@ export interface UploadCalls<TEndpoint extends UploadEndpoint> {
   readonly endpoint: TEndpoint;
   mutationKey(): EndpointName;
   call(input: UploadInput<TEndpoint>, options?: SendOptions): Promise<EndpointOutput<TEndpoint>>;
-  /** For `useMutation`. */
+  /** What the hook makes a change with. */
   mutationOptions(
     options?: ChangeCallOptions<EndpointOutput<TEndpoint>, UploadInput<TEndpoint>>,
   ): ChangeResultOptions<EndpointOutput<TEndpoint>, UploadInput<TEndpoint>>;

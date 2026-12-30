@@ -1,6 +1,6 @@
 import { ApiProvider } from "@repo/query";
+import { connectRouter } from "@repo/query/router";
 import { createRouter as createTanStackRouter, type Router } from "@tanstack/react-router";
-import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 import type { ReactElement, ReactNode } from "react";
 
 import { startApiClient } from "./lib/api-client";
@@ -21,8 +21,7 @@ export function getRouter(): Router<typeof routeTree, "never", false> {
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
   });
-  // Sends the queries of the server's render to the browser, and provides the QueryClient to the components.
-  setupRouterSsrQueryIntegration({ router, queryClient: client.queryClient });
+  connectRouter(router, client);
 
   return router;
 }

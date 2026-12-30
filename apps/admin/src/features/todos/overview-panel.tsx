@@ -1,9 +1,8 @@
 import type { TodoOverview } from "@repo/contracts/admin";
-import type { RequestError } from "@repo/query";
+import type { ReadResult } from "@repo/query";
 import { Skeleton } from "@repo/ui/components/skeleton";
 import { SkeletonRegion } from "@repo/ui/components/skeleton-region";
 import { StatCard } from "@repo/ui/components/stat-card";
-import type { UseQueryResult } from "@tanstack/react-query";
 import { CircleCheck, ListTodo, Lock, Trash2 } from "lucide-react";
 import type { JSX } from "react";
 
@@ -49,7 +48,7 @@ function OverviewSkeleton(): JSX.Element {
 }
 
 interface OverviewPanelProps {
-  readonly overview: UseQueryResult<TodoOverview, RequestError>;
+  readonly overview: ReadResult<TodoOverview>;
   readonly onShowActivity: () => void;
 }
 

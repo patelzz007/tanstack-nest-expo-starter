@@ -1,10 +1,10 @@
 import type {
-  Endpoint,
   EndpointArgs,
   EndpointInput,
   EndpointOutput,
   HttpEndpoint,
   InputParts,
+  Page,
   PageMeta,
   RoutePath,
 } from "@repo/contracts";
@@ -12,6 +12,7 @@ import {
   type DataTag,
   type InfiniteData,
   infiniteQueryOptions,
+  keepPreviousData,
   type QueryKey,
   queryOptions,
   type UnusedSkipTokenInfiniteOptions,
@@ -32,7 +33,13 @@ export type PageEndpoint = HttpEndpoint<ReadMethod, RoutePath, "page", InputPart
 
 /** The position of a page. The first page has none; null and not undefined, because it must survive JSON. */
 export type PageCursor = string | null;
-type Pages<TEndpoint extends Endpoint> = InfiniteData<EndpointOutput<TEndpoint>, PageCursor>;
+/** The pages of a list that were fetched, in order. */
+export type Pages<TOutput> = InfiniteData<TOutput, PageCursor>;
+
+/** The items of every page in one array. Pass it as `select` when a screen does not care about pages. */
+export function joinPages<TItem>({ pages }: Pages<Page<TItem>>): TItem[] {
+  return pages.flatMap(({ data }): TItem[] => data);
+}
 
 /** The options in which this package differs from TanStack Query. */
 interface ReadOptions {
@@ -40,6 +47,8 @@ interface ReadOptions {
   readonly retry?: number;
   /** False sends this call on its own instead of with the others of the same moment. */
   readonly batch?: boolean;
+  /** True keeps showing the result of the input before this one, with `isPlaceholderData`, until there is a new one. */
+  readonly keepPrevious?: boolean;
 }
 
 /** What a call of `queryOptions` may set: everything TanStack Query has, except what the endpoint decides. */
@@ -48,6 +57,12 @@ export type QueryCallOptions<TOutput, TData> = Omit<
   "queryKey" | "queryFn" | "retry"
 > &
   ReadOptions;
+
+/** What a call of `useSuspenseQuery` may set. It always fetches, and shows nothing until there is data. */
+export type SuspenseCallOptions<TOutput, TData> = Omit<
+  QueryCallOptions<TOutput, TData>,
+  "enabled" | "throwOnError" | "placeholderData" | "keepPrevious"
+>;
 
 /** What a call of `infiniteQueryOptions` may set. */
 export type InfiniteCallOptions<TOutput, TData> = Omit<
@@ -70,7 +85,7 @@ export type InfiniteResultOptions<TEndpoint extends PageEndpoint, TData> = Unuse
   TData,
   QueryKey,
   PageCursor
-> & { queryKey: DataTag<QueryKey, Pages<TEndpoint>, RequestError> };
+> & { queryKey: DataTag<QueryKey, Pages<EndpointOutput<TEndpoint>>, RequestError> };
 
 /** The calls of an endpoint that only reads. */
 export interface ReadCalls<TEndpoint extends ReadEndpoint> {
@@ -80,7 +95,7 @@ export interface ReadCalls<TEndpoint extends ReadEndpoint> {
   /** Calls the endpoint without the cache, outside components. */
   call(...args: CallArgs<TEndpoint, SendOptions>): Promise<EndpointOutput<TEndpoint>>;
   queryKey(...args: EndpointArgs<TEndpoint>): DataTag<QueryKey, EndpointOutput<TEndpoint>, RequestError>;
-  /** For `useQuery`, `useSuspenseQuery`, `prefetchQuery` and the like. */
+  /** For `useApiQuery`, and for the methods of the `QueryClient` such as `prefetchQuery`. */
   queryOptions<TData = EndpointOutput<TEndpoint>>(
     ...args: CallArgs<TEndpoint, QueryCallOptions<EndpointOutput<TEndpoint>, TData>>
   ): QueryResultOptions<TEndpoint, TData>;
@@ -88,9 +103,9 @@ export interface ReadCalls<TEndpoint extends ReadEndpoint> {
 
 /** The calls of an endpoint that answers with pages. */
 export interface PageCalls<TEndpoint extends PageEndpoint> extends ReadCalls<TEndpoint> {
-  infiniteQueryKey(...args: EndpointArgs<TEndpoint>): DataTag<QueryKey, Pages<TEndpoint>, RequestError>;
-  /** For `useInfiniteQuery` and the like. It asks for each page with the cursor of the page before it. */
-  infiniteQueryOptions<TData = Pages<TEndpoint>>(
+  infiniteQueryKey(...args: EndpointArgs<TEndpoint>): DataTag<QueryKey, Pages<EndpointOutput<TEndpoint>>, RequestError>;
+  /** For `useApiInfiniteQuery`, `prefetchInfiniteQuery` and the like. It asks for each page with the cursor of the page before it. */
+  infiniteQueryOptions<TData = Pages<EndpointOutput<TEndpoint>>>(
     ...args: CallArgs<TEndpoint, InfiniteCallOptions<EndpointOutput<TEndpoint>, TData>>
   ): InfiniteResultOptions<TEndpoint, TData>;
 }
@@ -115,10 +130,11 @@ export function readCalls<TEndpoint extends ReadEndpoint>(
   /** Builds the options of one result, with its key, because `queryOptions` is what gives the key its type. */
   const build = <TData = Output>(
     input: Input,
-    { retry, batch, ...others }: QueryCallOptions<Output, TData>,
+    { retry, batch, keepPrevious, ...others }: QueryCallOptions<Output, TData>,
   ): QueryResultOptions<TEndpoint, TData> =>
     queryOptions<Output, RequestError, TData>({
       ...others,
+      ...(keepPrevious ? { placeholderData: keepPreviousData } : {}),
       queryKey: resultKey(name, "query", input),
       queryFn: async ({ signal }): Promise<Output> => connection.send(endpoint, input, { signal, batch }),
       retry: limitRetries(retry),
@@ -145,12 +161,13 @@ export function pageCalls<TEndpoint extends PageEndpoint>(
   type Input = EndpointInput<TEndpoint> | undefined;
 
   /** Builds the options of one list. */
-  const build = <TData = Pages<TEndpoint>>(
+  const build = <TData = Pages<EndpointOutput<TEndpoint>>>(
     input: Input,
-    { retry, batch, ...others }: InfiniteCallOptions<Output, TData>,
+    { retry, batch, keepPrevious, ...others }: InfiniteCallOptions<Output, TData>,
   ): InfiniteResultOptions<TEndpoint, TData> =>
     infiniteQueryOptions<Output, RequestError, TData, QueryKey, PageCursor>({
       ...others,
+      ...(keepPrevious ? { placeholderData: keepPreviousData } : {}),
       queryKey: resultKey(name, "infinite", input),
       queryFn: async ({ signal, pageParam }): Promise<Output> =>
         runtime.connection.send(endpoint, input, { signal, batch, cursor: pageParam ?? undefined }),
@@ -161,8 +178,9 @@ export function pageCalls<TEndpoint extends PageEndpoint>(
 
   return {
     ...readCalls(runtime, name, endpoint),
-    infiniteQueryKey: (...[input]): InfiniteResultOptions<TEndpoint, Pages<TEndpoint>>["queryKey"] => build(input, {}).queryKey,
-    infiniteQueryOptions: <TData = Pages<TEndpoint>>(
+    infiniteQueryKey: (...[input]): InfiniteResultOptions<TEndpoint, Pages<EndpointOutput<TEndpoint>>>["queryKey"] =>
+      build(input, {}).queryKey,
+    infiniteQueryOptions: <TData = Pages<EndpointOutput<TEndpoint>>>(
       ...[input, options]: CallArgs<TEndpoint, InfiniteCallOptions<Output, TData>>
     ): InfiniteResultOptions<TEndpoint, TData> => build(input, options ?? {}),
   };

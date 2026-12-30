@@ -43,7 +43,7 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 - Event contracts: the todo changes stream (Server-Sent Events) in `packages/contracts`
 - API contract source: `packages/contracts`; every endpoint is defined there and clients reach it through
   `packages/query`, not with `fetch` of their own
-- ADRs: none yet; written as decisions are made
+- ADRs: `docs/decisions`, one per decision that is costly to change; its README is the index
 
 ## Approved decisions
 

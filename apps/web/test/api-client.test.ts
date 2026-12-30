@@ -6,6 +6,7 @@ import { failure } from "../../../packages/query/test/fake-api";
 import { DemoApi } from "../../../packages/query/test/stub-api";
 import { startApiClient } from "../src/lib/api-client";
 import { apiUrl } from "../src/lib/api-url";
+import { getRouter } from "../src/router";
 import { callsServerFunction, startInstance } from "../src/start";
 
 /** The error of a call that never arrived, with the API's address in its cause. */
@@ -79,7 +80,7 @@ describe("the API client", () => {
   });
 
   it("lets only our own errors through to the browser", () => {
-    const shouldRedact = startApiClient().queryClient.getDefaultOptions().dehydrate?.shouldRedactErrors;
+    const shouldRedact = getRouter().options.context.client.queryClient.getDefaultOptions().dehydrate?.shouldRedactErrors;
 
     expect(shouldRedact?.(unreachable)).toBe(false);
     expect(shouldRedact?.(new Error("connect ECONNREFUSED 10.0.0.5:4000"))).toBe(true);
