@@ -161,3 +161,8 @@ export function pagePaths(): RoutePath[] {
     ),
   ];
 }
+
+/** The title of the page shown when a page cannot be loaded. */
+export function errorPageTitle(): string {
+  return titled("Something went wrong");
+}

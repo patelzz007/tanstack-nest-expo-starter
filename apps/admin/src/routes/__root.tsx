@@ -5,6 +5,7 @@ import { noindexTag } from "@repo/seo";
 import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
+import { ErrorPage } from "../components/error-page";
 import { NotFound } from "../components/not-found";
 import { QueryDevtools } from "../components/query-devtools";
 import { RootDocument } from "../components/root-document";
@@ -50,6 +51,8 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     ],
   }),
   notFoundComponent: NotFound,
+  // A page that cannot be loaded, such as when the sign-in service does not answer, says so and offers a way on.
+  errorComponent: ErrorPage,
   shellComponent: RootDocument,
   component: Root,
 });
