@@ -1,6 +1,7 @@
 // /auth/verify-email: "Check your email" after registering, or after signing in with an address not verified yet, with
-// "Send it again" and "Wrong address? Start over". Opened from the emailed link (`?token=`), it verifies the address,
-// which signs the person in, and goes on to where they were headed.
+// "Send it again" and a way back for a wrong address: "Start over" on register after registering, "Back to sign in"
+// otherwise, where the address was typed. Opened from the emailed link (`?token=`), it verifies the address, which signs
+// the person in, and goes on to where they were headed.
 import type { Email } from "@repo/contracts";
 import { TextLink } from "@repo/ui-native/components/text-link";
 import { useLocalSearchParams } from "expo-router";
@@ -53,7 +54,13 @@ export function VerifyEmailScreen(): ReactElement {
           : (demo: AuthDemo): void =>
               navigation.open(AUTH_PATHS.verifyEmail, { token: demo.linkToken("verifyEmail", email, name) })
       }
-      footer={<TextLink leadIn="Wrong address?" label="Start over" onPress={(): void => navigation.swap(AUTH_PATHS.register)} />}
+      footer={
+        from === "register" ? (
+          <TextLink leadIn="Wrong address?" label="Start over" onPress={(): void => navigation.swap(AUTH_PATHS.register)} />
+        ) : (
+          <TextLink leadIn="Wrong address?" label="Back to sign in" onPress={signIn} />
+        )
+      }
       testID="verify-email"
     />
   );

@@ -29,13 +29,18 @@ describe("verifying an address", () => {
     await landsOn(app, "/todos");
   });
 
-  it("follows signing in with an address not verified yet", async () => {
-    await openAt("/auth/login");
+  it("follows signing in with an address not verified yet, and leads back to sign in for a wrong address", async () => {
+    const app = await openAt("/auth/login");
     await type("Email", "unverified@example.com");
     await type("Password", DEMO_PASSWORD);
     await press("Sign in");
 
     expect(await screen.findByText(AUTH_MESSAGES.emailNotVerified("unverified@example.com"))).toBeOnTheScreen();
+    expect(screen.queryByRole("link", { name: "Start over" })).toBeNull();
+    await press("Back to sign in");
+
+    await landsOn(app, "/auth/login");
+    expect(await screen.findByRole("header", { name: "Welcome back" })).toBeOnTheScreen();
   });
 
   it("says when to try again", async () => {
@@ -54,8 +59,9 @@ describe("verifying an address", () => {
     expect(within(screen.getByTestId("demo-note")).queryByRole("button", { name: "Open the link" })).toBeNull();
   });
 
-  it("starts over on register", async () => {
-    const app = await openAt("/auth/verify-email?email=new%40example.com");
+  it("starts over on register after registering", async () => {
+    const app = await openAt("/auth/verify-email?email=new%40example.com&from=register");
+    expect(screen.queryByRole("link", { name: "Back to sign in" })).toBeNull();
 
     await press("Start over");
 
