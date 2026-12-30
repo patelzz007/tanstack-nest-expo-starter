@@ -3,7 +3,7 @@
 // the field; a challenge that took too long leads back to sign in (`signIn`), and a right code signs in (`go`).
 import { type BackupCodeInput, BackupCodeSchema, type TwoFactorCodeInput, TwoFactorCodeSchema } from "@repo/contracts";
 import { Button } from "@repo/ui/components/button";
-import { Field, FieldError, FieldLabel } from "@repo/ui/components/field";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@repo/ui/components/field";
 import { FormShell } from "@repo/ui/components/form-shell";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@repo/ui/components/input-otp";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
@@ -119,48 +119,50 @@ function AppCodeEntry({
         void form.handleSubmit();
       }}
     >
-      <form.Field name="code">
-        {(field): JSX.Element => {
-          const errors = [...field.state.meta.errors, ...feedback.fieldErrors("code")];
-          const invalid = errors.some((error): boolean => Boolean(error?.message));
-          return (
-            <Field data-invalid={invalid} className="items-center gap-2">
-              <FieldLabel htmlFor={id} className="sr-only">
-                {text.code}
-              </FieldLabel>
-              <InputOTP
-                ref={(element: HTMLInputElement | null): void => {
-                  feedback.inputRef("code")(element);
-                  focusRef(element);
-                }}
-                id={id}
-                name="code"
-                maxLength={SLOTS.length}
-                pattern={DIGITS_ONLY}
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                pasteTransformer={withoutSpaces}
-                containerClassName="justify-center"
-                value={field.state.value}
-                aria-invalid={invalid}
-                aria-describedby={invalid ? `${id}-error` : undefined}
-                onBlur={field.handleBlur}
-                onChange={(code: string): void => {
-                  field.handleChange(code);
-                  feedback.clearField("code");
-                }}
-              >
-                <InputOTPGroup>
-                  {SLOTS.map((index: number): JSX.Element => (
-                    <InputOTPSlot key={index} index={index} aria-invalid={invalid} className="size-12 bg-card text-base" />
-                  ))}
-                </InputOTPGroup>
-              </InputOTP>
-              <FieldError id={`${id}-error`} className="text-center" errors={errors} />
-            </Field>
-          );
-        }}
-      </form.Field>
+      <FieldGroup className="pb-3">
+        <form.Field name="code">
+          {(field): JSX.Element => {
+            const errors = [...field.state.meta.errors, ...feedback.fieldErrors("code")];
+            const invalid = errors.some((error): boolean => Boolean(error?.message));
+            return (
+              <Field data-invalid={invalid} className="items-center gap-2">
+                <FieldLabel htmlFor={id} className="sr-only">
+                  {text.code}
+                </FieldLabel>
+                <InputOTP
+                  ref={(element: HTMLInputElement | null): void => {
+                    feedback.inputRef("code")(element);
+                    focusRef(element);
+                  }}
+                  id={id}
+                  name="code"
+                  maxLength={SLOTS.length}
+                  pattern={DIGITS_ONLY}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pasteTransformer={withoutSpaces}
+                  containerClassName="justify-center"
+                  value={field.state.value}
+                  aria-invalid={invalid}
+                  aria-describedby={invalid ? `${id}-error` : undefined}
+                  onBlur={field.handleBlur}
+                  onChange={(code: string): void => {
+                    field.handleChange(code);
+                    feedback.clearField("code");
+                  }}
+                >
+                  <InputOTPGroup>
+                    {SLOTS.map((index: number): JSX.Element => (
+                      <InputOTPSlot key={index} index={index} aria-invalid={invalid} className="size-12 bg-card text-base" />
+                    ))}
+                  </InputOTPGroup>
+                </InputOTP>
+                <FieldError id={`${id}-error`} className="text-center" errors={errors} />
+              </Field>
+            );
+          }}
+        </form.Field>
+      </FieldGroup>
     </FormShell>
   );
 }
@@ -200,29 +202,31 @@ function BackupCodeEntry({
         void form.handleSubmit();
       }}
     >
-      <form.Field name="code">
-        {(field): JSX.Element => (
-          <TextField
-            ref={(element: HTMLInputElement | null): void => {
-              feedback.inputRef("code")(element);
-              focusRef(element);
-            }}
-            label={text.backupCode}
-            name="code"
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            placeholder={text.backupCodePlaceholder}
-            value={field.state.value}
-            errors={[...field.state.meta.errors, ...feedback.fieldErrors("code")]}
-            onBlur={field.handleBlur}
-            onChange={(event): void => {
-              field.handleChange(event.target.value);
-              feedback.clearField("code");
-            }}
-          />
-        )}
-      </form.Field>
+      <FieldGroup className="pb-3">
+        <form.Field name="code">
+          {(field): JSX.Element => (
+            <TextField
+              ref={(element: HTMLInputElement | null): void => {
+                feedback.inputRef("code")(element);
+                focusRef(element);
+              }}
+              label={text.backupCode}
+              name="code"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              placeholder={text.backupCodePlaceholder}
+              value={field.state.value}
+              errors={[...field.state.meta.errors, ...feedback.fieldErrors("code")]}
+              onBlur={field.handleBlur}
+              onChange={(event): void => {
+                field.handleChange(event.target.value);
+                feedback.clearField("code");
+              }}
+            />
+          )}
+        </form.Field>
+      </FieldGroup>
     </FormShell>
   );
 }

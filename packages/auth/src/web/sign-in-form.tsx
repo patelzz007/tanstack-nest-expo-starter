@@ -132,7 +132,7 @@ export function SignInForm({
           void form.handleSubmit();
         }}
       >
-        <FieldGroup className="gap-5">
+        <FieldGroup className="pb-3">
           <form.Field name="email">
             {(field): JSX.Element => (
               <TextField

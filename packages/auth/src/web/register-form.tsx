@@ -126,7 +126,7 @@ export function RegisterForm({
           void form.handleSubmit();
         }}
       >
-        <FieldGroup className="gap-5">
+        <FieldGroup className="pb-3">
           <form.Field name="name">
             {(field): JSX.Element => (
               <TextField

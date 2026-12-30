@@ -82,7 +82,7 @@ export function AcceptInviteForm({ actions, onNextStep, email, copy }: AcceptInv
         void form.handleSubmit();
       }}
     >
-      <FieldGroup className="gap-5">
+      <FieldGroup className="pb-3">
         {/* Read only, and sent with the form, so that a password manager saves the new password under it. */}
         <TextField label={text.email} name="email" autoComplete="username" value={email} readOnly className="bg-muted" />
         <form.Field name="name">

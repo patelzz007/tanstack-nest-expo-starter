@@ -75,7 +75,7 @@ export function ResetPasswordForm({ actions, onNextStep, copy }: ResetPasswordFo
         void form.handleSubmit();
       }}
     >
-      <FieldGroup className="gap-5">
+      <FieldGroup className="pb-3">
         <form.Field name="password">
           {(field): JSX.Element => (
             <NewPasswordField

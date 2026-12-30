@@ -2,6 +2,7 @@
 // has an account, so the next step is always "check your email" (or too many tries). Presentation only: the action comes
 // in, the step goes out through `onNextStep`.
 import { type ForgotPasswordInput, ForgotPasswordSchema } from "@repo/contracts";
+import { FieldGroup } from "@repo/ui/components/field";
 import { FormShell } from "@repo/ui/components/form-shell";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import type { JSX } from "react";
@@ -73,28 +74,30 @@ export function ForgotPasswordForm({ actions, onNextStep, defaultEmail = "", cop
         void form.handleSubmit();
       }}
     >
-      <form.Field name="email">
-        {(field): JSX.Element => (
-          <TextField
-            ref={feedback.inputRef("email")}
-            label={text.email}
-            name="email"
-            type="text"
-            inputMode="email"
-            autoComplete="email"
-            autoCapitalize="none"
-            spellCheck={false}
-            placeholder={text.emailPlaceholder}
-            value={field.state.value}
-            errors={[...field.state.meta.errors, ...feedback.fieldErrors("email")]}
-            onBlur={field.handleBlur}
-            onChange={(event): void => {
-              field.handleChange(event.target.value);
-              feedback.clearField("email");
-            }}
-          />
-        )}
-      </form.Field>
+      <FieldGroup className="pb-3">
+        <form.Field name="email">
+          {(field): JSX.Element => (
+            <TextField
+              ref={feedback.inputRef("email")}
+              label={text.email}
+              name="email"
+              type="text"
+              inputMode="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder={text.emailPlaceholder}
+              value={field.state.value}
+              errors={[...field.state.meta.errors, ...feedback.fieldErrors("email")]}
+              onBlur={field.handleBlur}
+              onChange={(event): void => {
+                field.handleChange(event.target.value);
+                feedback.clearField("email");
+              }}
+            />
+          )}
+        </form.Field>
+      </FieldGroup>
     </FormShell>
   );
 }
