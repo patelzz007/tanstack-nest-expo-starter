@@ -10,7 +10,7 @@ export { ENABLE_MESSAGES, UNLOCK_LABELS, UNLOCK_MESSAGES, type UnlockOutcome } f
 
 /** The commands of the unlock screen and the setting's switch. */
 export interface UnlockCommands {
-  /** Prompts for the biometric; on a success, this launch is unlocked. */
+  /** Prompts for the biometric; on a success, this launch is unlocked. A sensor that breaks down reads as `failed`. */
   unlock(): Promise<UnlockOutcome>;
   /** Prompts first, and turns the setting on only after a success, so it is never on for a sensor that fails. */
   turnOn(): Promise<UnlockOutcome>;
@@ -37,7 +37,14 @@ export function useUnlockCommands(): UnlockCommands {
     };
 
     return {
-      unlock: async (): Promise<UnlockOutcome> => prompt(UNLOCK_REASON, async (): Promise<void> => unlock.markUnlocked()),
+      unlock: async (): Promise<UnlockOutcome> => {
+        try {
+          return await prompt(UNLOCK_REASON, async (): Promise<void> => unlock.markUnlocked());
+        } catch {
+          // The sensor broke down rather than answer: the person can try again, or use their password.
+          return "failed";
+        }
+      },
       turnOn: async (): Promise<UnlockOutcome> => {
         try {
           return await prompt(ENABLE_REASON, unlock.turnOn);

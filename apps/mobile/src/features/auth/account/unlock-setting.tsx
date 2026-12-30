@@ -17,7 +17,7 @@ function describe(availability: BiometricAvailability | null): { readonly label:
   const label = "Unlock with your fingerprint or face";
   if (availability === null) return { label, description: "Checking what this phone can do…" };
   if (availability.kind === "notEnrolled") return { label, description: UNLOCK_MESSAGES.notAvailable };
-  return { label, description: "This phone has no fingerprint or face sensor." };
+  return { label, description: "This phone cannot unlock with a fingerprint or face." };
 }
 
 /** The setting, in a group of its own. */

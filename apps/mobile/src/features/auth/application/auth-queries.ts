@@ -113,16 +113,22 @@ export function useUnlock(): UnlockSnapshot {
   return useSyncExternalStore(unlock.subscribe, unlock.getSnapshot);
 }
 
-/** Whether the phone can unlock with a biometric, or `null` until it has said. */
+/** Whether the phone can unlock with a biometric, or `null` until it has said. A failed check reads as unsupported. */
 export function useBiometricAvailability(): BiometricAvailability | null {
   const { biometrics } = useAuthRuntime();
   const [availability, setAvailability] = useState<BiometricAvailability | null>(null);
 
   useEffect((): (() => void) => {
     let isOpen = true;
-    void biometrics.availability().then((next: BiometricAvailability): void => {
-      if (isOpen) setAvailability(next);
-    });
+    // A sensor that breaks down instead of answering cannot unlock anything: the phone reads as unsupported.
+    void biometrics.availability().then(
+      (next: BiometricAvailability): void => {
+        if (isOpen) setAvailability(next);
+      },
+      (): void => {
+        if (isOpen) setAvailability({ kind: "unsupported" });
+      },
+    );
     return (): void => {
       isOpen = false;
     };

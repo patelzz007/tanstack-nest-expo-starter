@@ -141,6 +141,32 @@ describe("the unlock screen", () => {
     expect(screen.getByRole("button", { name: "Try again" })).toBeOnTheScreen();
   });
 
+  it("offers to try again when the prompt breaks down", async () => {
+    await lockedBeforeLaunch();
+    jest.spyOn(LocalAuthentication, "authenticateAsync").mockRejectedValueOnce(new Error("The sensor stopped answering"));
+    answerNext("success");
+    const app = await open("/account");
+
+    expect(await screen.findByText(UNLOCK_MESSAGES.failed)).toBeOnTheScreen();
+    await press("Try again");
+
+    await waitFor((): void => expect(app.getPathname()).toBe("/account"));
+  });
+
+  it("offers to try again when the check of the sensor breaks down", async () => {
+    await lockedBeforeLaunch();
+    // The screen checks the sensor twice as it opens: for its line of copy, and before the prompt.
+    const broken = new Error("The sensor stopped answering");
+    jest.spyOn(LocalAuthentication, "hasHardwareAsync").mockRejectedValueOnce(broken).mockRejectedValueOnce(broken);
+    answerNext("success");
+    const app = await open("/account");
+
+    expect(await screen.findByText(UNLOCK_MESSAGES.failed)).toBeOnTheScreen();
+    await press("Try again");
+
+    await waitFor((): void => expect(app.getPathname()).toBe("/account"));
+  });
+
   it("says when the phone has locked the sensor after too many tries", async () => {
     await lockedBeforeLaunch();
     answerNext("lockout");
@@ -289,7 +315,16 @@ describe("the unlock setting on the account screen", () => {
     setHardware({ hasSensor: false });
     await open("/account");
 
-    expect(await screen.findByText("This phone has no fingerprint or face sensor.")).toBeOnTheScreen();
+    expect(await screen.findByText("This phone cannot unlock with a fingerprint or face.")).toBeOnTheScreen();
+    expect(unlockSwitch()).toBeDisabled();
+  });
+
+  it("is disabled when the check of the sensor breaks down", async () => {
+    await signInBeforeLaunch();
+    jest.spyOn(LocalAuthentication, "hasHardwareAsync").mockRejectedValue(new Error("The sensor stopped answering"));
+    await open("/account");
+
+    expect(await screen.findByText("This phone cannot unlock with a fingerprint or face.")).toBeOnTheScreen();
     expect(unlockSwitch()).toBeDisabled();
   });
 
@@ -372,6 +407,21 @@ describe("the unlock hooks", () => {
 
     await unmount();
     await act(async (): Promise<void> => answer(true));
+
+    expect(result.current).toBeNull();
+  });
+
+  it("drop a failed check of the phone that comes after the screen has gone", async () => {
+    let fail = (_error: Error): void => undefined;
+    jest.spyOn(LocalAuthentication, "hasHardwareAsync").mockReturnValueOnce(
+      new Promise<boolean>((_resolve, reject): void => {
+        fail = reject;
+      }),
+    );
+    const { result, unmount } = await renderAuthHook(useBiometricAvailability);
+
+    await unmount();
+    await act(async (): Promise<void> => fail(new Error("The sensor stopped answering")));
 
     expect(result.current).toBeNull();
   });
