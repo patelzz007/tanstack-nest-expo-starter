@@ -213,22 +213,39 @@ describe("signing in", () => {
   it.each([
     { path: "/auth/reset-password?token=mock.abc", title: "Choose a new password", heading: "Choose a new password" },
     { path: "/auth/reset-password", title: "Choose a new password", heading: "This link no longer works" },
-    { path: "/auth/verify-email?token=mock.abc", title: "Verify your email", heading: "Verifying your email" },
+    {
+      path: "/auth/verify-email?token=mock.abc",
+      title: "Verify your email",
+      heading: "Verifying your email",
+      signedInHeading: "Open this link?",
+    },
     { path: "/auth/verify-email?email=sam%40example.com", title: "Verify your email", heading: "Check your email" },
-    { path: "/auth/magic-link?token=mock.abc", title: "Sign in with a link", heading: "Signing you in" },
-  ])("serves $path to anyone, signed in or not, without sending its address on", async ({ path, title, heading }) => {
-    for (const cookie of [undefined, SIGNED_IN]) {
-      const response = await request(path, cookie);
-      const page = readPage(await response.text());
+    {
+      path: "/auth/magic-link?token=mock.abc",
+      title: "Sign in with a link",
+      heading: "Signing you in",
+      signedInHeading: "Open this link?",
+    },
+  ])(
+    "serves $path to anyone, signed in or not, without sending its address on",
+    async ({ path, title, heading, signedInHeading = heading }) => {
+      for (const [cookie, expected] of [
+        [undefined, heading],
+        [SIGNED_IN, signedInHeading],
+      ]) {
+        const response = await request(path, cookie);
+        const page = readPage(await response.text());
 
-      expect(response.status).toBe(200);
-      expect(page.titles).toEqual([`${title} | TanStack Nest Expo Starter`]);
-      expect(page.meta.get("robots")).toEqual(["noindex, nofollow"]);
-      expect(page.meta.get("referrer")).toEqual(["no-referrer"]);
-      expect(page.canonicals).toEqual([]);
-      expect(page.headings).toEqual([heading]);
-    }
-  });
+        expect(response.status).toBe(200);
+        expect(page.titles).toEqual([`${title} | TanStack Nest Expo Starter`]);
+        expect(page.meta.get("robots")).toEqual(["noindex, nofollow"]);
+        expect(page.meta.get("referrer")).toEqual(["no-referrer"]);
+        expect(page.canonicals).toEqual([]);
+        // Signed in, a link that signs in asks first, and the server renders the question.
+        expect(page.headings).toEqual([expected]);
+      }
+    },
+  );
 
   it("keeps the two-factor page's challenge from the sites it links to", async () => {
     const page = readPage(await (await request("/auth/2fa?challenge=mock.abc")).text());

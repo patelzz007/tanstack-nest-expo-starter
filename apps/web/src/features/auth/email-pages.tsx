@@ -4,10 +4,11 @@ import type { AuthStep } from "@repo/auth";
 import { type CheckEmailActions, CheckEmailPanel } from "@repo/auth/web/check-email-panel";
 import { type OpenLinkActions, OpenLinkPanel } from "@repo/auth/web/open-link-panel";
 import type { Email } from "@repo/contracts";
+import { useRouteContext } from "@tanstack/react-router";
 import { LinkIcon, MailCheckIcon, MailWarningIcon } from "lucide-react";
 import { type ReactElement, type ReactNode, useCallback, useMemo, useState } from "react";
 
-import { useFollowStep, whenLinkExpired } from "./application/auth-steps";
+import { goTo, placeAfterStaying, useFollowStep, whenLinkExpired } from "./application/auth-steps";
 import type { DemoGuide, DemoLinkPurpose } from "./application/demo";
 import { AuthHeading, BackToSignIn } from "./auth-page";
 import { EmailDemoNote } from "./demo-notes";
@@ -44,16 +45,32 @@ export interface OpeningLinkProps {
   /** Opens the link: the token is bound in. */
   readonly open: () => Promise<AuthStep>;
   readonly onNextStep: (step: AuthStep) => void;
+  /** Who is signed in already, if anyone: the link then asks first, as it would sign in with another account. */
+  readonly signedIn?: SignedInVisitor | undefined;
+}
+
+/** Someone signed in already, and what staying signed in as them does. */
+export interface SignedInVisitor {
+  readonly email: string;
+  readonly onStay: () => void;
 }
 
 /** A link from an email being opened, once, in the browser. */
-export function OpeningLink({ title, open, onNextStep }: OpeningLinkProps): ReactElement {
+export function OpeningLink({ title, open, onNextStep, signedIn }: OpeningLinkProps): ReactElement {
   const actions = useMemo((): OpenLinkActions => ({ open }), [open]);
 
   return (
     <>
-      <AuthHeading title={title} description="This takes a moment." icon={<LinkIcon className="text-info" />} />
-      <OpenLinkPanel actions={actions} onNextStep={onNextStep} />
+      <AuthHeading
+        title={signedIn === undefined ? title : "Open this link?"}
+        description={signedIn === undefined ? "This takes a moment." : "You are signed in already."}
+        icon={<LinkIcon className="text-info" />}
+      />
+      {signedIn === undefined ? (
+        <OpenLinkPanel actions={actions} onNextStep={onNextStep} />
+      ) : (
+        <OpenLinkPanel actions={actions} onNextStep={onNextStep} signedInAs={signedIn.email} onStaySignedIn={signedIn.onStay} />
+      )}
     </>
   );
 }
@@ -108,15 +125,24 @@ export interface EmailLinkPageProps {
  */
 export function EmailLinkPage({ search, ...page }: EmailLinkPageProps): ReactElement {
   const { email, token, returnTo } = search;
-  const followStep = useFollowStep(useAuthNavigator(), returnTo);
+  const navigator = useAuthNavigator();
+  const followStep = useFollowStep(navigator, returnTo);
   const notice = useAuthNotice();
   const name = useRegisteredName();
+  const signedInAs = useRouteContext({ from: "__root__", select: (context): string | undefined => context.session?.user.email });
+  const signedIn = useMemo(
+    (): SignedInVisitor | undefined =>
+      signedInAs === undefined
+        ? undefined
+        : { email: signedInAs, onStay: (): void => goTo(navigator, placeAfterStaying(returnTo)) },
+    [signedInAs, navigator, returnTo],
+  );
   const [expired, setExpired] = useState<string | null>(null);
   const onNextStep = useMemo(() => whenLinkExpired(setExpired, followStep), [followStep]);
 
   if (expired !== null) return <LinkExpired message={`${expired} ${page.askAgain}`} returnTo={returnTo} />;
   if (token !== undefined) {
-    return <BoundOpening title={page.openingTitle} token={token} open={page.open} onNextStep={onNextStep} />;
+    return <BoundOpening title={page.openingTitle} token={token} open={page.open} onNextStep={onNextStep} signedIn={signedIn} />;
   }
   if (email === undefined) return <EmailSent message={page.withoutAddress} onNextStep={onNextStep} returnTo={returnTo} />;
 

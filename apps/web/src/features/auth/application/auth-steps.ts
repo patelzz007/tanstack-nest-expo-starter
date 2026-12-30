@@ -137,3 +137,8 @@ export function whenLinkExpired(
     else otherwise(step);
   };
 }
+
+/** Where someone goes who stays signed in rather than open an emailed link: on to `returnTo`, or home. */
+export function placeAfterStaying(returnTo: string | undefined): AuthPlace {
+  return { kind: "page", href: destinationAfterSignIn(returnTo) };
+}
