@@ -1,5 +1,8 @@
 // @repo/auth/mock: the gateway that stands in for the API's auth endpoints until #41. Only an app's composition root
-// imports it (apps/*/src/features/auth/infrastructure, and apps/mobile/src/runtime); lint refuses it anywhere else.
+// imports it: apps/*/src/features/auth/infrastructure, and apps/mobile/src/runtime. Lint (vite.config.ts) enforces this
+// in apps/*/src only. There it refuses the import everywhere else, except in features/todos, whose own blocks replace the
+// rule; the todos' application layer still refuses it through its allowlist. Other packages and app tests are not
+// checked.
 export { createMemorySessionStore } from "./memory-session-store";
 export { createMockAuthGateway, demoTokenFor, type MockAuthGatewayOptions } from "./mock-gateway";
 export { type MockTokenPurpose, MockTokenPurposeSchema } from "./mock-tokens";
