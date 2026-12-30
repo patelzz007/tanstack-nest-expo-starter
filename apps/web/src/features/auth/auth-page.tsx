@@ -2,6 +2,7 @@
 // renders its own heading with `AuthHeading`, then its form.
 import { AuthLayout } from "@repo/ui/components/auth-layout";
 import { ThemeToggleButton } from "@repo/ui/components/theme-toggle-button";
+import { useIsClient } from "@repo/ui/hooks/use-is-client";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeftIcon } from "lucide-react";
 import { type ReactElement, type ReactNode, useEffect, useRef } from "react";
@@ -32,16 +33,26 @@ export interface AuthHeadingProps {
   readonly icon?: ReactNode;
 }
 
+/** Whether the focus is in a field, where someone may be typing. */
+function isTypingInAField(): boolean {
+  return document.querySelector("input:focus, textarea:focus, select:focus, [contenteditable]:focus") !== null;
+}
+
 /**
- * The heading of an /auth page: its title and what it is for, centred above the form. The title takes the focus when it
- * appears. A move between these pages happens without a page load, and the element that had the focus is gone, so
- * without this the focus would fall back to the page itself. A screen reader then reads the new title, and Tab goes on
- * to the form's first field.
+ * The heading of an /auth page: its title and what it is for, centred above the form.
+ *
+ * The title takes the focus when it appears after a move without a page load: the element that had the focus is gone,
+ * so without this the focus would fall back to the page itself. A screen reader then reads the new title, and Tab goes
+ * on to the form's first field. On the page the server rendered it does not: someone may have started typing before
+ * the page hydrated. Nor does it take the focus from a field in use.
  */
 export function AuthHeading({ title, description, icon }: AuthHeadingProps): ReactElement {
   const titleRef = useRef<HTMLHeadingElement>(null);
+  // False on the render that hydrates the server's HTML, true when the heading first renders in the browser.
+  const isClient = useIsClient();
+  const openedInBrowser = useRef(isClient);
   useEffect((): void => {
-    titleRef.current?.focus();
+    if (openedInBrowser.current && !isTypingInAField()) titleRef.current?.focus();
   }, []);
 
   return (
