@@ -53,6 +53,8 @@ export interface OpeningLinkProps {
 export interface SignedInVisitor {
   readonly email: string;
   readonly onStay: () => void;
+  /** The page's question, such as "Sign in with this link?". The panel below it says who is signed in. */
+  readonly question: string;
 }
 
 /** A link from an email being opened, once, in the browser. */
@@ -62,8 +64,8 @@ export function OpeningLink({ title, open, onNextStep, signedIn }: OpeningLinkPr
   return (
     <>
       <AuthHeading
-        title={signedIn === undefined ? title : "Open this link?"}
-        description={signedIn === undefined ? "This takes a moment." : "You are signed in already."}
+        title={signedIn === undefined ? title : signedIn.question}
+        description={signedIn === undefined ? "This takes a moment." : "Choose which account to use."}
         icon={<LinkIcon className="text-info" />}
       />
       {signedIn === undefined ? (
@@ -104,6 +106,8 @@ export interface EmailLinkPageProps {
   readonly search: EmailLinkSearch;
   /** The heading while the link is opened, such as "Verifying your email". */
   readonly openingTitle: string;
+  /** The heading for someone signed in already, who is asked first, such as "Sign in with this link?". */
+  readonly askingTitle: string;
   /** Opens the link of `token`. */
   readonly open: (token: string) => Promise<AuthStep>;
   /** Sends the email to `email` again. */
@@ -134,8 +138,12 @@ export function EmailLinkPage({ search, ...page }: EmailLinkPageProps): ReactEle
     (): SignedInVisitor | undefined =>
       signedInAs === undefined
         ? undefined
-        : { email: signedInAs, onStay: (): void => goTo(navigator, placeAfterStaying(returnTo)) },
-    [signedInAs, navigator, returnTo],
+        : {
+            email: signedInAs,
+            onStay: (): void => goTo(navigator, placeAfterStaying(returnTo)),
+            question: page.askingTitle,
+          },
+    [signedInAs, navigator, returnTo, page.askingTitle],
   );
   const [expired, setExpired] = useState<string | null>(null);
   const onNextStep = useMemo(() => whenLinkExpired(setExpired, followStep), [followStep]);

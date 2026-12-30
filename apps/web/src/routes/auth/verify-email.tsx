@@ -27,6 +27,7 @@ function VerifyEmail(): ReactElement {
       demo={Route.useRouteContext({ select: (context): DemoGuide | undefined => context.demo })}
       demoPurpose="verifyEmail"
       openingTitle="Verifying your email"
+      askingTitle="Open this verification link?"
       open={verifyEmail}
       resend={resendVerification}
       sentMessage={EMAIL_SENT_COPY.verification}

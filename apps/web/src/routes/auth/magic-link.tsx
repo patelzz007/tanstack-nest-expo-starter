@@ -27,6 +27,7 @@ function MagicLink(): ReactElement {
       demo={Route.useRouteContext({ select: (context): DemoGuide | undefined => context.demo })}
       demoPurpose="magicLink"
       openingTitle="Signing you in"
+      askingTitle="Sign in with this link?"
       open={signInWithMagicLink}
       resend={requestMagicLink}
       sentMessage={EMAIL_SENT_COPY.magicLink}

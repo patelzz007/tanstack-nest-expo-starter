@@ -217,14 +217,14 @@ describe("signing in", () => {
       path: "/auth/verify-email?token=mock.abc",
       title: "Verify your email",
       heading: "Verifying your email",
-      signedInHeading: "Open this link?",
+      signedInHeading: "Open this verification link?",
     },
     { path: "/auth/verify-email?email=sam%40example.com", title: "Verify your email", heading: "Check your email" },
     {
       path: "/auth/magic-link?token=mock.abc",
       title: "Sign in with a link",
       heading: "Signing you in",
-      signedInHeading: "Open this link?",
+      signedInHeading: "Sign in with this link?",
     },
   ])(
     "serves $path to anyone, signed in or not, without sending its address on",

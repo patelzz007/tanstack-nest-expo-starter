@@ -19,17 +19,24 @@ function linkFor(purpose: "verifyEmail" | "magicLink"): string {
 }
 
 /** The pages of an emailed link that signs in. */
-const LINK_PAGES: readonly { readonly page: string; readonly purpose: "verifyEmail" | "magicLink" }[] = [
-  { page: "/auth/verify-email", purpose: "verifyEmail" },
-  { page: "/auth/magic-link", purpose: "magicLink" },
+const LINK_PAGES: readonly {
+  readonly page: string;
+  readonly purpose: "verifyEmail" | "magicLink";
+  readonly question: string;
+}[] = [
+  { page: "/auth/verify-email", purpose: "verifyEmail", question: "Open this verification link?" },
+  { page: "/auth/magic-link", purpose: "magicLink", question: "Sign in with this link?" },
 ];
 
-describe.each(LINK_PAGES)("$page, opened by someone signed in already", ({ page, purpose }) => {
+describe.each(LINK_PAGES)("$page, opened by someone signed in already", ({ page, purpose, question }) => {
   it("asks before it signs in with the account the link was sent to", async () => {
     await signInBrowser();
     const router = visit(`${page}?token=${linkFor(purpose)}&returnTo=%2Ftodos`);
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Open this link?" })).toBeDefined();
+    expect(await screen.findByRole("heading", { level: 1, name: question })).toBeDefined();
+    // The subtitle asks for a choice; the panel's sentence below says who is signed in, so the subtitle does not.
+    expect(screen.getByText("Choose which account to use.")).toBeDefined();
+    expect(screen.queryByText("You are signed in already.")).toBeNull();
     expect(
       await screen.findByText(
         `You are signed in as ${DEMO_EMAILS.signsIn}. Opening this link signs you in with the account it was sent to.`,
