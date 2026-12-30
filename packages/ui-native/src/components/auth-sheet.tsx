@@ -45,6 +45,12 @@ export type AuthSheetInstance = React.ComponentRef<typeof KeyboardAwareScrollVie
  */
 export const KEYBOARD_GAP = 56;
 
+/**
+ * Space above the mark, below the status bar, in points. It is added to the inset rather than standing in for it: with
+ * no inset (a window drawn below the status bar) the mark's live dot, which pokes out above the tile, still shows.
+ */
+export const HEADER_TOP_PADDING = 16;
+
 /** Space under the sheet's last control, above the home indicator, in points. */
 export const SHEET_BOTTOM_PADDING = 24;
 
@@ -81,7 +87,7 @@ export const AuthSheet = React.memo(
     ref,
   ): React.JSX.Element {
     const insets = useSafeAreaInsets();
-    const belowStatusBar = React.useMemo(() => ({ paddingTop: insets.top }), [insets.top]);
+    const belowStatusBar = React.useMemo(() => ({ paddingTop: insets.top + HEADER_TOP_PADDING }), [insets.top]);
     const aboveHomeIndicator = React.useMemo(() => ({ paddingBottom: insets.bottom + SHEET_BOTTOM_PADDING }), [insets.bottom]);
     const clearOfNotch = React.useMemo(
       () => ({ paddingLeft: insets.left, paddingRight: insets.right }),
@@ -101,7 +107,7 @@ export const AuthSheet = React.memo(
           testID={partTestId(testID, "scroll")}
         >
           <View
-            className="items-center gap-1 overflow-hidden px-8 pt-4 pb-11"
+            className="items-center gap-1 overflow-hidden px-8 pb-11"
             style={belowStatusBar}
             testID={partTestId(testID, "header")}
           >

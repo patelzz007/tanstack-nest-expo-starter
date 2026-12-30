@@ -3,7 +3,7 @@ import * as React from "react";
 import { StatusBar, StyleSheet, Text, TextInput } from "react-native";
 import { type Metrics, SafeAreaProvider } from "react-native-safe-area-context";
 
-import { AuthSheet, type AuthSheetInstance, KEYBOARD_GAP, SHEET_BOTTOM_PADDING } from "../auth-sheet";
+import { AuthSheet, type AuthSheetInstance, HEADER_TOP_PADDING, KEYBOARD_GAP, SHEET_BOTTOM_PADDING } from "../auth-sheet";
 import { BrandMark } from "../brand-mark";
 
 /** A phone with a notch and a home indicator, held in landscape so the side insets show too. */
@@ -80,7 +80,7 @@ describe("AuthSheet", () => {
     );
 
     expect(StyleSheet.flatten(screen.getByTestId("auth-header").props.style)).toMatchObject({
-      paddingTop: PHONE_METRICS.insets.top,
+      paddingTop: PHONE_METRICS.insets.top + HEADER_TOP_PADDING,
     });
     expect(StyleSheet.flatten(screen.getByTestId("auth-sheet").props.style)).toMatchObject({
       paddingBottom: PHONE_METRICS.insets.bottom + SHEET_BOTTOM_PADDING,
@@ -90,6 +90,20 @@ describe("AuthSheet", () => {
       paddingLeft: PHONE_METRICS.insets.left,
       paddingRight: PHONE_METRICS.insets.right,
     });
+  });
+
+  it("keeps room above the mark in a window drawn below the status bar, so its live dot is not cut off", async () => {
+    const belowStatusBar = { ...PHONE_METRICS, insets: { top: 0, right: 0, bottom: 0, left: 0 } };
+    await render(
+      <SafeAreaProvider initialMetrics={belowStatusBar}>
+        <AuthSheet title="Name" testID="auth">
+          <Text>Body</Text>
+        </AuthSheet>
+      </SafeAreaProvider>,
+    );
+
+    expect(StyleSheet.flatten(screen.getByTestId("auth-header").props.style)).toMatchObject({ paddingTop: HEADER_TOP_PADDING });
+    expect(HEADER_TOP_PADDING).toBeGreaterThan(0);
   });
 
   it("scrolls header and sheet as one piece, keeping a focused field and its error above the keyboard", async () => {
