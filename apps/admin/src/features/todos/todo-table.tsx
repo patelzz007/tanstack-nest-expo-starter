@@ -1,5 +1,4 @@
-import type { Page, Todo } from "@repo/contracts";
-import type { ReadResult } from "@repo/query";
+import type { Todo } from "@repo/contracts";
 import {
   createLocalStorageDataTableStorage,
   DataTable,
@@ -22,11 +21,11 @@ import { useIsClient } from "@repo/ui/hooks/use-is-client";
 import { CircleCheck, CircleDashed, Eye, ListTodo, Lock, LockOpen, Pencil, Trash2 } from "lucide-react";
 import { type JSX, type RefObject, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { useLockTodo, useLockTodos } from "./application/admin-commands";
+import { useUpdateTodos } from "./application/todo-commands";
+import { type TodoPageResult, useTodoPage } from "./application/todo-queries";
 import { ExportTodos } from "./export-todos";
 import { reportSkipped, splitLocked } from "./locked-todos";
-import { useLockTodo, useLockTodos } from "./model/admin-changes";
-import { useUpdateTodos } from "./model/todo-changes";
-import { useTodoPage } from "./model/todo-queries";
 import { RemoveTodos } from "./remove-todos";
 import { STATUS_FILTER, toTableQuery, withTableChange } from "./table-query";
 import { TodoMoment } from "./todo-moment";
@@ -203,7 +202,7 @@ function useSavedChoices(): { readonly key: string; readonly preferences: DataTa
 }
 
 /** What the table shows besides the todos: that they are loading, or why they are missing or old. */
-function describeStatus(page: ReadResult<Page<Todo>>): DataTableStatus {
+function describeStatus(page: TodoPageResult): DataTableStatus {
   const { data, error, isPlaceholderData, refetch } = page;
   if (error !== null) {
     const problem = data === undefined ? "The todos could not be loaded" : "This list may be out of date";

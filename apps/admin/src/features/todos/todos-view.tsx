@@ -3,10 +3,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/ta
 import type { JSX } from "react";
 
 import { ActivityPanel } from "./activity-panel";
+import { useOverview } from "./application/admin-queries";
+import { useLiveTodos } from "./application/todo-queries";
 import { ListPanel } from "./list-panel";
 import { LiveStatus } from "./live-status";
-import { useOverview } from "./model/admin-queries";
-import { useLiveTodos } from "./model/todo-queries";
 import { OverviewPanel } from "./overview-panel";
 import { DEFAULT_TAB, type TodosSearch, type TodosTab, TodosTabSchema, withoutDefaults } from "./todos-search";
 import { TrashPanel } from "./trash-panel";

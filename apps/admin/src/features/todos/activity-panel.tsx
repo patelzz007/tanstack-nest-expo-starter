@@ -1,5 +1,3 @@
-import type { Activity } from "@repo/contracts/admin";
-import type { PagesResult } from "@repo/query";
 import { AnalyticsPanel } from "@repo/ui/components/analytics-panel";
 import { Button } from "@repo/ui/components/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@repo/ui/components/empty";
@@ -7,16 +5,16 @@ import { History } from "lucide-react";
 import type { JSX } from "react";
 
 import { ActivityList } from "./activity-entry";
+import { type ActivityResult, useActivity } from "./application/admin-queries";
 import { ListSkeleton } from "./list-skeleton";
 import { LoadError } from "./load-error";
-import { useActivity } from "./model/admin-queries";
 import { MoreButton } from "./more-button";
 
 /** How many entries the overview shows. */
 const LATEST_COUNT = 5;
 
 interface ActivityContentProps {
-  readonly log: PagesResult<Activity[]>;
+  readonly log: ActivityResult;
   /** How many entries to show at most. All that were fetched unless given. */
   readonly limit?: number;
 }

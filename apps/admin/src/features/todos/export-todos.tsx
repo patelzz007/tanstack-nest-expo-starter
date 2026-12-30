@@ -1,12 +1,10 @@
 import type { Todo } from "@repo/contracts";
-import { RequestError, useApiClient, useTask } from "@repo/query";
 import { Button } from "@repo/ui/components/button";
-import { toastMessage } from "@repo/ui/components/toast";
 import { exportToCSV } from "@repo/ui/lib/table/export";
 import { FileDown } from "lucide-react";
 import type { JSX } from "react";
 
-import { fetchMatchingTodos } from "./model/admin-queries";
+import { useExportTodos } from "./application/export-todos";
 import { toOrder, type TodosSearch } from "./todos-search";
 
 /** One line of the file. Its keys are the names of the columns. */
@@ -50,18 +48,10 @@ interface ExportTodosProps {
 
 /** Downloads every todo that matches the search and the filter as a CSV file, in the order of the table. */
 export function ExportTodos({ search, total }: ExportTodosProps): JSX.Element {
-  const { api } = useApiClient();
-  const { start, isPending } = useTask({
-    run: async (): Promise<Todo[]> => {
-      const { text, done } = search;
-      return fetchMatchingTodos(api, { filters: { text, done }, ...toOrder(search) });
-    },
-    onSuccess: (todos): void => exportToCSV(todos.map(toLine), COLUMNS, "todos.csv"),
-    onError: (error): void => {
-      const description = error instanceof RequestError ? error.message : "The file could not be made";
-      toastMessage.error({ title: "The todos were not exported", description });
-    },
-  });
+  const { text, done } = search;
+  const { start, isPending } = useExportTodos({ filters: { text, done }, ...toOrder(search) }, (todos): void =>
+    exportToCSV(todos.map(toLine), COLUMNS, "todos.csv"),
+  );
 
   return (
     <Button variant="outline" size="sm" loading={isPending} disabled={total === 0} onClick={start}>

@@ -1,5 +1,4 @@
 import type { TodoOverview } from "@repo/contracts/admin";
-import type { ReadResult } from "@repo/query";
 import { Skeleton } from "@repo/ui/components/skeleton";
 import { SkeletonRegion } from "@repo/ui/components/skeleton-region";
 import { StatCard } from "@repo/ui/components/stat-card";
@@ -8,6 +7,7 @@ import type { JSX } from "react";
 
 import { LatestActivity } from "./activity-panel";
 import { AddedPerDay } from "./added-per-day";
+import type { OverviewResult } from "./application/admin-queries";
 import { LoadError } from "./load-error";
 import { ResetTodos } from "./reset-todos";
 
@@ -48,7 +48,7 @@ function OverviewSkeleton(): JSX.Element {
 }
 
 interface OverviewPanelProps {
-  readonly overview: ReadResult<TodoOverview>;
+  readonly overview: OverviewResult;
   readonly onShowActivity: () => void;
 }
 

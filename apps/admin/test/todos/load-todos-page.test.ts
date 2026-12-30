@@ -3,8 +3,8 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { failure, hold } from "../../../../packages/query/test/fake-api";
 import { DemoApi } from "../../../../packages/query/test/stub-api";
-import { loadTodosPage } from "../../src/features/todos/load-todos-page";
-import type { TodosTab } from "../../src/features/todos/todos-search";
+import { loadTodosPage } from "../../src/features/todos/application/load-todos-page";
+import { toPageLoad, type TodosTab } from "../../src/features/todos/todos-search";
 import { createTodoClient } from "./client";
 import { FakeAdminApi } from "./fake-admin-api";
 
@@ -20,7 +20,7 @@ describe("loadTodosPage", () => {
     const { api, client } = start();
     api.healthGate = hold<undefined>();
 
-    await loadTodosPage({ client, filters: { tab: "todos", done: false }, isOpening: true });
+    await loadTodosPage({ client, ...toPageLoad({ tab: "todos", done: false }), isOpening: true });
 
     expect(client.queryClient.isFetching()).toBe(1);
     expect(api.requests.map(({ path }) => path)).toEqual([
@@ -33,7 +33,7 @@ describe("loadTodosPage", () => {
   it("does not wait at all when only the filters change", async () => {
     const { client } = start();
 
-    await loadTodosPage({ client, filters: {}, isOpening: false });
+    await loadTodosPage({ client, ...toPageLoad({}), isOpening: false });
 
     expect(client.queryClient.isFetching()).toBe(3);
   });
@@ -46,7 +46,7 @@ describe("loadTodosPage", () => {
   ])("fetches only what the tab $tab shows, besides the numbers", async ({ tab, asks }) => {
     const { api, client } = start();
 
-    await loadTodosPage({ client, filters: { tab }, isOpening: true });
+    await loadTodosPage({ client, ...toPageLoad({ tab }), isOpening: true });
 
     const paths = api.requests.map(({ path }) => new URL(path, "https://api.test").pathname);
     expect(paths).toEqual(["/health", "/admin/overview", asks]);
@@ -57,6 +57,6 @@ describe("loadTodosPage", () => {
     const { api, client } = start();
     api.handler = (): Response => failure("NOT_FOUND");
 
-    await expect(loadTodosPage({ client, filters: {}, isOpening: true })).resolves.toBeUndefined();
+    await expect(loadTodosPage({ client, ...toPageLoad({}), isOpening: true })).resolves.toBeUndefined();
   });
 });

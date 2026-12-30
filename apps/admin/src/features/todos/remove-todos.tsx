@@ -11,8 +11,8 @@ import {
 } from "@repo/ui/components/alert-dialog";
 import { type JSX, type RefObject, useRef } from "react";
 
+import { useRemoveTodos } from "./application/todo-commands";
 import { describeSkipped, type SelectedTodos, splitLocked } from "./locked-todos";
-import { useRemoveTodos } from "./model/todo-changes";
 
 interface RemoveTodosProps {
   /** The selected todos that are still there, as they are now. Those that are locked stay. */

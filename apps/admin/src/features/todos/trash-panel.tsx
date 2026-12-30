@@ -5,10 +5,10 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@r
 import { ArchiveRestore, Trash2 } from "lucide-react";
 import { type JSX, useRef, useState } from "react";
 
+import { useRestoreTodo } from "./application/admin-commands";
+import { useTrash } from "./application/admin-queries";
 import { ListSkeleton } from "./list-skeleton";
 import { LoadError } from "./load-error";
-import { useRestoreTodo } from "./model/admin-changes";
-import { useTrash } from "./model/admin-queries";
 import { MoreButton } from "./more-button";
 import { PurgeTodo } from "./purge-todo";
 import { TimeAgo } from "./time-ago";

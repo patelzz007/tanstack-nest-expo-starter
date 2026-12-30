@@ -10,7 +10,10 @@ export interface SelectedTodos {
   readonly locked: readonly Todo[];
 }
 
-/** Sets the locked todos apart. The API refuses to change or delete them, also for an admin. */
+/**
+ * Sets the locked todos apart, so that a change to several is not tried in vain. The lock is shown as a capability: the
+ * API refuses to change or delete a locked todo, also for an admin, whatever a screen allows.
+ */
 export function splitLocked(todos: readonly Todo[]): SelectedTodos {
   return {
     free: todos.filter(({ locked }): boolean => locked !== true),

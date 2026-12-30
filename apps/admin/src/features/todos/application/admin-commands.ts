@@ -1,10 +1,12 @@
+// The admin commands of the todos feature: lock, unlock, restore, purge and reset. Screens call these and never
+// `@repo/query`. The API decides; what a screen shows before it has answered is a guess.
 import type { Todo } from "@repo/contracts";
 import type { TodosReset } from "@repo/contracts/admin";
 import { adminApi } from "@repo/query/admin";
 import { useCallback } from "react";
 
-import { reportTogether } from "../report-failures";
-import type { TodoChangeHandle } from "./todo-changes";
+import { reportTogether } from "./report-failures";
+import type { TodoChangeHandle } from "./todo-commands";
 
 /** Which todo to act on. */
 interface TodoReference {

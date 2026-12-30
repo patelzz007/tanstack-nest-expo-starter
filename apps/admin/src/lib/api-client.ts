@@ -2,7 +2,7 @@ import { adminHeaders } from "@repo/contracts/admin";
 import { type AdminClient, createAdminClient } from "@repo/query/admin";
 import { toastMessage } from "@repo/ui/components/toast";
 
-import { registerAdminUpdates, registerTodoUpdates } from "../features/todos/model/todo-cache";
+import { registerAdminUpdates, registerTodoUpdates } from "../features/todos/application/todo-cache";
 import { apiUrl } from "./api-url";
 
 /**

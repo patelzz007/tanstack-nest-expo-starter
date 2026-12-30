@@ -1,4 +1,3 @@
-import type { RequestError } from "@repo/query";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@repo/ui/components/alert";
 import { Button } from "@repo/ui/components/button";
 import type { JSX } from "react";
@@ -6,7 +5,8 @@ import type { JSX } from "react";
 interface LoadErrorProps {
   /** What could not be loaded, as a sentence. */
   readonly title: string;
-  readonly error: RequestError;
+  /** Why, in its message. */
+  readonly error: Error;
   readonly isRetrying: boolean;
   readonly onRetry: () => void;
 }

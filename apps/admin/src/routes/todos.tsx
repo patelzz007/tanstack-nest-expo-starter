@@ -3,8 +3,8 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { type ReactElement, useCallback } from "react";
 
 import { StreamedApiHealth } from "../components/api-health";
-import { loadTodosPage } from "../features/todos/load-todos-page";
-import { TodosSearchSchema } from "../features/todos/todos-search";
+import { loadTodosPage } from "../features/todos/application/load-todos-page";
+import { toPageLoad, TodosSearchSchema } from "../features/todos/todos-search";
 import { TodosView, type TodosViewProps } from "../features/todos/todos-view";
 import { todosPage } from "../lib/pages";
 import { SITE } from "../lib/site";
@@ -21,7 +21,7 @@ export const Route = createFileRoute("/todos")({
   loaderDeps: ({ search }): TodosViewProps["filters"] => search,
   // `cause` is "stay" when only the filters changed.
   loader: ({ context: { client }, deps, cause }): Promise<void> =>
-    loadTodosPage({ client, filters: deps, isOpening: cause !== "stay" }),
+    loadTodosPage({ client, ...toPageLoad(deps), isOpening: cause !== "stay" }),
   head: () => routeHead(SITE, todosPage()),
   component: Todos,
 });

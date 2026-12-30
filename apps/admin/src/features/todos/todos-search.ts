@@ -10,11 +10,12 @@ import {
 } from "@repo/contracts";
 import { z } from "zod";
 
-import type { TodoPageRequest } from "./model/todo-queries";
+import type { TodosPagePart, TodosPageRequest } from "./application/load-todos-page";
+import type { TodoPageRequest } from "./application/todo-queries";
 import type { TodoOrder } from "./todo-order";
 
 /** The parts of the page, each a tab. */
-export const TodosTabSchema = z.enum(["overview", "todos", "activity", "trash"]);
+export const TodosTabSchema = z.enum(["overview", "todos", "activity", "trash"]) satisfies z.ZodType<TodosPagePart>;
 export type TodosTab = z.infer<typeof TodosTabSchema>;
 
 /** The tab that is open when the address names none. */
@@ -90,4 +91,9 @@ export function toOrder({ sort, order }: TodosSearch): TodoOrder | undefined {
 export function toPageRequest(search: TodosSearch): TodoPageRequest {
   const { text, done, page = 1, size = DEFAULT_PAGE_SIZE } = search;
   return { filters: { text, done }, page, limit: size, ...toOrder(search) };
+}
+
+/** What the loader reads for an address: the part that is open, and the page of todos. */
+export function toPageLoad(search: TodosSearch): Pick<TodosPageRequest, "part" | "page"> {
+  return { part: search.tab ?? DEFAULT_TAB, page: toPageRequest(search) };
 }

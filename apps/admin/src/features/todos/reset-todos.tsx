@@ -14,7 +14,7 @@ import { Button } from "@repo/ui/components/button";
 import { toastMessage } from "@repo/ui/components/toast";
 import { type JSX, useState } from "react";
 
-import { useResetTodos } from "./model/admin-changes";
+import { useResetTodos } from "./application/admin-commands";
 
 /** Says what there is after the reset. */
 function reportReset({ total }: { readonly total: number }): void {
