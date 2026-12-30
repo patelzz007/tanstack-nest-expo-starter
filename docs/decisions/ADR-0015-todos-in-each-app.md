@@ -24,7 +24,7 @@ contract and the wrapper.
 ## Consequences
 
 - **Good:** mobile puts a new todo at the top, web puts it where the table sorts it, and neither knows about the other.
-- **Bad:** about 320 lines of `application/` are the same in web and admin. A bug fixed in one must be looked for in the other.
+- **Bad:** about 320 lines of `model/` are the same in web and admin. A bug fixed in one must be looked for in the other.
 - This is a choice for a demo that is meant to be copied. It is not a rule against sharing.
 
 ## Look at this again when
