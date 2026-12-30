@@ -266,6 +266,36 @@ export default defineConfig({
         ],
         rules: { "no-restricted-properties": "off" },
       },
+      // Code the phone runs. Hermes, the engine of Expo Go and the phone app, lacks the methods that change an array by
+      // copy, and Jest runs on Node, which has them, so only a phone would see the crash. `with` is left out: other
+      // APIs have a `with` method too, so a ban on the name would hit them. `findLast` and `findLastIndex` are fine.
+      // No earlier block sets `no-restricted-properties` for these files; a later one would replace this.
+      {
+        files: [
+          "apps/mobile/src/**",
+          "packages/auth/src/**",
+          "packages/contracts/src/**",
+          "packages/query/src/**",
+          "packages/ui-native/src/**",
+        ],
+        rules: {
+          "no-restricted-properties": [
+            "error",
+            {
+              property: "toSorted",
+              message: "Hermes lacks `toSorted`. Copy the array, then sort the copy as a statement: `copy.sort(...)`.",
+            },
+            {
+              property: "toReversed",
+              message: "Hermes lacks `toReversed`. Copy the array, then reverse the copy as a statement: `copy.reverse()`.",
+            },
+            {
+              property: "toSpliced",
+              message: "Hermes lacks `toSpliced`. Copy the array, then splice the copy as a statement: `copy.splice(...)`.",
+            },
+          ],
+        },
+      },
       // The clients' hexagon. The core of @repo/query depends only on its ports (src/ports.ts); the adapters are chosen
       // where a client is made. In the apps, the screens of the todos call their feature's application layer, which
       // alone knows @repo/query. A later block replaces `no-restricted-imports` of an earlier one, so each repeats
