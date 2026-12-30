@@ -10,7 +10,9 @@ The Expo app (expo-router, Uniwind). The start screen shows whether the API is u
 ## The API's address
 
 `EXPO_PUBLIC_API_URL`, see `.env.example`. A development build may leave it out: it then looks for the API on port 4000
-of the computer that runs the emulator. A real phone needs the computer's address on the network. A release build without
+of the computer that runs the emulator. An emulator with Android API 37 or later may block that until Expo Go is allowed
+to reach the local network: `adb shell pm grant host.exp.exponent android.permission.ACCESS_LOCAL_NETWORK`, then restart
+the app. A real phone needs the computer's address on the network. A release build without
 an address stops at the start. Expo writes the address into the bundle, so restart Metro after changing it.
 
 ## Offline

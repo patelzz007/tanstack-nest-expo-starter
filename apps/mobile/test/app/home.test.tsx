@@ -25,6 +25,21 @@ describe("the API's health", () => {
     expect(await screen.findByText("The API has been up for 2 hours.")).toBeOnTheScreen();
   });
 
+  it("does not show the stored answer of an earlier visit as the state of now", async () => {
+    await renderApp("/");
+    await screen.findByText("Running");
+    await waitFor((): void => expect(currentStorage().text).toContain("uptime"));
+    await screen.unmount();
+    // The API does not answer this time, so all there is to show is what was stored.
+    currentServer().handler = (): Promise<Response> => new Promise<Response>((): void => undefined);
+
+    await renderApp("/");
+    await act(async (): Promise<void> => void (await jest.advanceTimersByTimeAsync(1000)));
+
+    expect(screen.getByText("Checking…")).toBeOnTheScreen();
+    expect(screen.queryByText("Running")).toBeNull();
+  });
+
   it("says that the API does not answer", async () => {
     currentServer().reachable = false;
 

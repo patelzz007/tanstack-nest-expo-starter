@@ -4,7 +4,7 @@ import { Badge, type BadgeTone } from "@repo/ui-native/components/badge";
 import { Button } from "@repo/ui-native/components/button";
 import { MutedText, Subheading } from "@repo/ui-native/components/text";
 import { useQuery } from "@tanstack/react-query";
-import { type ReactElement, useCallback } from "react";
+import { type ReactElement, useCallback, useState } from "react";
 import { View } from "react-native";
 
 import { countLabel } from "../../lib/count-label";
@@ -34,16 +34,20 @@ interface HealthSummary {
  */
 export function HealthCard(): ReactElement {
   const isOnline = useOnline();
-  const { data, error, isFetchedAfterMount, isFetching, refetch } = useQuery(
+  const [shownAt] = useState((): number => Date.now());
+  const { data, dataUpdatedAt, error, isFetchedAfterMount, isFetching, refetch } = useQuery(
     useApi().health.check.queryOptions({}, { refetchOnMount: "always", refetchOnReconnect: "always" }),
   );
   const checkAgain = useCallback((): void => void refetch(), [refetch]);
+
+  // By its time, not by `isFetchedAfterMount`: the stored cache arrives after the card does, and would pass for a fetch.
+  const isAnsweredNow = dataUpdatedAt >= shownAt;
 
   /** Puts the state of the request into words. */
   const summarise = (): HealthSummary => {
     if (!isOnline) return { tone: "neutral", label: "Unknown", detail: "You are offline, so the API cannot be checked." };
     if (isFetchedAfterMount && error !== null) return { tone: "destructive", label: "Not reachable", detail: error.message };
-    if (isFetchedAfterMount && data !== undefined) {
+    if (isAnsweredNow && data !== undefined) {
       return { tone: "success", label: "Running", detail: `The API has been up for ${uptimeLabel(data.uptime)}.` };
     }
     return { tone: "neutral", label: "Checking…", detail: "Asking the API whether it is up." };
