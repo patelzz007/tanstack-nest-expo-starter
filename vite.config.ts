@@ -247,6 +247,25 @@ export default defineConfig({
           ],
         },
       },
+      // The controllers reach storage, the log and the stream only through the application. The module beside
+      // presentation/ is the composition root, so it alone binds adapters and stays outside this block.
+      {
+        files: ["apps/api/src/contexts/*/presentation/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  regex: "(^|/)infrastructure(/|$)",
+                  message:
+                    "A controller sends a command or a query, and injects a port of the application for anything else. Only the module binds an adapter.",
+                },
+              ],
+            },
+          ],
+        },
+      },
       {
         files: ["**/test/**", "**/*.test.ts", "**/*.test.tsx"],
         rules: {
