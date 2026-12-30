@@ -1,5 +1,9 @@
+import type { Command } from "@nestjs/cqrs";
+import type { Todo as TodoView } from "@repo/contracts";
+
 import { idOf, startTodoUseCases, stateOf, type TodoUseCases } from "../../../../test/support/todo-use-cases.js";
 import { TodoInTrashError, TodoLockedError } from "../domain/todo-errors.js";
+import type { TodoLock } from "../domain/todo-state.js";
 import { CreateTodoCommand } from "./commands/create-todo.js";
 import { LockTodoCommand } from "./commands/lock-todo.js";
 import { PurgeTodoCommand } from "./commands/purge-todo.js";
@@ -232,6 +236,27 @@ describe("the reset", () => {
     await commands.execute(new ResetTodosCommand());
 
     expect(changes).toEqual([{ type: "todos.changed.v1" }]);
+  });
+});
+
+describe("storing a change", () => {
+  // The fakes hand out a new aggregate on every read, so a handler that changed a todo but did not save it fails here.
+  it.each<{ name: string; lock: TodoLock; command: () => Command<TodoView> }>([
+    { name: "a new todo", lock: "never-locked", command: () => new CreateTodoCommand({ id: idOf(2), title: "New", done: true }) },
+    {
+      name: "a replaced todo",
+      lock: "never-locked",
+      command: () => new ReplaceTodoCommand(idOf(1), { title: "Put", done: true }),
+    },
+    { name: "an updated todo", lock: "never-locked", command: () => new UpdateTodoCommand(idOf(1), { done: true }) },
+    { name: "a locked todo", lock: "never-locked", command: () => new LockTodoCommand(idOf(1)) },
+    { name: "an unlocked todo", lock: "locked", command: () => new UnlockTodoCommand(idOf(1)) },
+  ])("keeps $name on the list as the command answered it", async ({ lock, command }) => {
+    const { commands, list } = await start([stateOf(1, { lock })]);
+    const todo = await commands.execute(command());
+
+    expect(list.viewOf(todo.id)).toEqual(todo);
+    expect(list.find(todo.id)).not.toBe(list.find(todo.id));
   });
 });
 

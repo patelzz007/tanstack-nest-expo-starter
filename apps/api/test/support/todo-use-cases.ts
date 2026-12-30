@@ -33,20 +33,28 @@ export function stateOf(index: number, changes: Partial<TodoState> = {}): TodoSt
   };
 }
 
-/** The list as a map of aggregates. It also knows the todos it started with. */
+/** A new aggregate of a stored state, as a store hands one out: what it held is not changed with it. */
+function readBack(state: TodoState | undefined): Todo | undefined {
+  return state === undefined ? undefined : Todo.rehydrate(state);
+}
+
+/**
+ * The list as a map of states. It also knows the todos it started with. Like the real adapter, it keeps the state a
+ * todo had when it was saved and hands out a new aggregate on every read, so a change that is not saved is lost.
+ */
 export class FakeTodoList implements TodoRepository, StartingTodos {
-  public readonly todos = new Map<string, Todo>();
+  public readonly todos = new Map<string, TodoState>();
 
   public constructor(
     private readonly starting: readonly TodoState[],
     private readonly capacity: number,
   ) {
-    for (const state of starting) this.todos.set(state.id, Todo.rehydrate(state));
+    for (const state of starting) this.todos.set(state.id, state);
   }
 
-  /** The todo with this ID, if there is one. */
+  /** A new aggregate of the todo with this ID, if there is one. */
   public find(id: string): Todo | undefined {
-    return this.todos.get(id);
+    return readBack(this.todos.get(id));
   }
 
   /** Whether the capacity is not reached. */
@@ -54,9 +62,9 @@ export class FakeTodoList implements TodoRepository, StartingTodos {
     return this.todos.size < this.capacity;
   }
 
-  /** Stores the todo. */
+  /** Stores the todo as it is now. A state never changes, so keeping it keeps a copy. */
   public save(todo: Todo): void {
-    this.todos.set(todo.id, todo);
+    this.todos.set(todo.id, todo.state);
   }
 
   /** Forgets the todo. */
@@ -64,9 +72,9 @@ export class FakeTodoList implements TodoRepository, StartingTodos {
     this.todos.delete(id);
   }
 
-  /** Every todo, in the order of the map. */
+  /** New aggregates of every todo, in the order of the map. */
   public all(): Todo[] {
-    return [...this.todos.values()];
+    return [...this.todos.values()].map((state): Todo => Todo.rehydrate(state));
   }
 
   /** Keeps only these. */
@@ -82,23 +90,23 @@ export class FakeTodoList implements TodoRepository, StartingTodos {
 
   /** How the todo with this ID is published, if it is on the list. */
   public viewOf(id: string): TodoView | undefined {
-    const todo = this.todos.get(id);
-    return todo === undefined ? undefined : toTodoView(todo.state);
+    const state = this.todos.get(id);
+    return state === undefined ? undefined : toTodoView(state);
   }
 }
 
-/** The trash as a map of aggregates. */
+/** The trash as a map of states. Like the list, it keeps copies and hands out a new aggregate on every read. */
 export class FakeTrash implements TrashRepository {
-  public readonly todos = new Map<string, Todo>();
+  public readonly todos = new Map<string, TodoState>();
 
-  /** The todo with this ID, if there is one. */
+  /** A new aggregate of the todo with this ID, if there is one. */
   public find(id: string): Todo | undefined {
-    return this.todos.get(id);
+    return readBack(this.todos.get(id));
   }
 
-  /** Keeps the todo. */
+  /** Keeps the todo as it is now. */
   public put(todo: Todo): void {
-    this.todos.set(todo.id, todo);
+    this.todos.set(todo.id, todo.state);
   }
 
   /** Forgets the todo. */
