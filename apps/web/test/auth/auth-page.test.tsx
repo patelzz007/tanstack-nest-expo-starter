@@ -1,3 +1,4 @@
+import { PROJECT_DISPLAY_NAME } from "@repo/tokens/project-identity";
 import { ThemeProvider } from "@repo/ui/components/theme-provider";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MailCheckIcon } from "lucide-react";
@@ -38,7 +39,8 @@ describe("the frame of the auth pages", () => {
       "No password neededSign in with a link or a provider you use.",
       "Every deviceOne account for web, admin and mobile.",
     ]);
-    expect(within(panel).getByText(/^© 2026 /u)).toBeDefined();
+    // No year, which would go stale.
+    expect(within(panel).getByText(`© ${PROJECT_DISPLAY_NAME}`)).toBeDefined();
     expect(within(screen.getByRole("main")).getByRole("heading", { level: 1, name: "Check your email" })).toBeDefined();
   });
 
