@@ -20,7 +20,8 @@ import { SearchTodosHandler } from "./queries/search-todos.js";
 
 /**
  * Every handler of the todos. A module that provides them, the ports and the CQRS buses can carry out every use case,
- * with or without HTTP. The log is written before the stream hears of a change, as the handlers are listed.
+ * with or without HTTP. The log is written before the stream hears of a change, as the handlers are listed, which
+ * `todo-commands.spec.ts` checks.
  */
 export const TODO_HANDLERS: readonly Type[] = [
   CreateTodoHandler,

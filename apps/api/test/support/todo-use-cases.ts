@@ -142,6 +142,9 @@ export class FakeReads implements TodoReader {
   }
 }
 
+/** A write to the log, or an announcement on the stream. */
+export type SideEffect = "logged" | "announced";
+
 export interface TodoUseCases {
   readonly commands: CommandBus;
   readonly queries: QueryBus;
@@ -152,6 +155,8 @@ export interface TodoUseCases {
   readonly activity: NewActivity[];
   /** What the stream was asked to announce, the earliest first. */
   readonly changes: TodoChange[];
+  /** The order in which the log wrote and the stream announced, the earliest first. */
+  readonly sideEffects: SideEffect[];
   /** The pages of the log and the trash that were asked for. */
   readonly pagesAsked: PageQuery[];
   /** Sets the time, which otherwise stands still at 1000. */
@@ -178,6 +183,7 @@ export async function startTodoUseCases({ starting = [], capacity = 1000 }: UseC
   const reads = new FakeReads(list);
   const activity: NewActivity[] = [];
   const changes: TodoChange[] = [];
+  const sideEffects: SideEffect[] = [];
   const pagesAsked: PageQuery[] = [];
 
   const clock: Clock = { now: (): number => now };
@@ -190,11 +196,13 @@ export async function startTodoUseCases({ starting = [], capacity = 1000 }: UseC
   const log: ActivityLog = {
     record: (entry): void => {
       activity.push(entry);
+      sideEffects.push("logged");
     },
   };
   const publisher: TodoChangePublisher = {
     publish: (change): void => {
       changes.push(change);
+      sideEffects.push("announced");
     },
   };
   const activityReader: ActivityReader = {
@@ -238,6 +246,7 @@ export async function startTodoUseCases({ starting = [], capacity = 1000 }: UseC
     reads,
     activity,
     changes,
+    sideEffects,
     pagesAsked,
     setTime: (time): void => {
       now = time;

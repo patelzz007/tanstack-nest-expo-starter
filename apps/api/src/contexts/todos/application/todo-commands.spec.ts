@@ -235,6 +235,18 @@ describe("the reset", () => {
   });
 });
 
+describe("the side effects of a change", () => {
+  it("are done when the command answers, and the log is written before the stream announces", async () => {
+    const { commands, sideEffects } = await start([stateOf(1), stateOf(2)]);
+    await commands.execute(new UpdateTodoCommand(idOf(1), { done: true }));
+    expect(sideEffects).toEqual(["logged", "announced"]);
+
+    sideEffects.length = 0;
+    await commands.execute(new ResetTodosCommand());
+    expect(sideEffects).toEqual(["logged", "announced", "announced"]);
+  });
+});
+
 describe("the failures", () => {
   it("name what went wrong", () => {
     const errors = [
