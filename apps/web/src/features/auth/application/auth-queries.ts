@@ -2,6 +2,7 @@
 // `SessionReader` port and change nothing, so a route may call them while rendering on the server, and again in the
 // browser, as often as it likes. Routes call these and never the gateway.
 import type { SessionReader } from "@repo/auth";
+import { useAuthGateway } from "@repo/auth/react";
 import type { Passkey, Session } from "@repo/contracts";
 
 /**
@@ -18,4 +19,12 @@ export function readSession(reader: Pick<SessionReader, "getSession">): Promise<
  */
 export function readPasskeys(context: { readonly auth: Pick<SessionReader, "listPasskeys"> }): Promise<Passkey[]> {
   return context.auth.listPasskeys();
+}
+
+/**
+ * Whether the gateway is the mock, which stands in for the API until #41. Every auth and account page then says so,
+ * so that nobody takes its accounts for real ones or waits for an email.
+ */
+export function useIsDemo(): boolean {
+  return useAuthGateway().mode === "mock";
 }

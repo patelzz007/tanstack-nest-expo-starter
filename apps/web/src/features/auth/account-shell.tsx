@@ -9,6 +9,7 @@ import { type ReactElement, type ReactNode, useState } from "react";
 
 import { useAccountCommands } from "./application/account-commands";
 import { THEME_TOGGLE_LABELS } from "./brand-copy";
+import { DemoModeBanner } from "./demo-notes";
 import { useAccountNavigator } from "./use-account-navigator";
 
 /** How a link to one of the account pages looks; the page shown is marked, for sight and for screen readers. */
@@ -38,7 +39,7 @@ function SignOutButton(): ReactElement {
   );
 }
 
-/** The account pages' frame, for `account`, around the page. */
+/** The account pages' frame, for `account`, around the page; with the demo banner while the mock signs in. */
 export function AccountShell({ account, children }: { readonly account: Session; readonly children: ReactNode }): ReactElement {
   return (
     <div className="min-h-svh bg-background text-foreground">
@@ -63,7 +64,10 @@ export function AccountShell({ account, children }: { readonly account: Session;
           </Link>
         </nav>
       </header>
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+      <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
+        <DemoModeBanner />
+        {children}
+      </main>
     </div>
   );
 }

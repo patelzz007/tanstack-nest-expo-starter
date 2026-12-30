@@ -1,9 +1,11 @@
 // The demo notes under the web sign-in forms, from the facts the composition root put in the router's context. None
 // shows once the API is live, since there is then no demo guide.
+import { DemoBanner } from "@repo/auth/web/demo-banner";
 import { DemoNote } from "@repo/auth/web/demo-note";
 import { ClientOnly } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
+import { useIsDemo } from "./application/auth-queries";
 import type { DemoGuide, DemoLinkPurpose, DemoScenario } from "./application/demo";
 
 /** The password and the addresses to try, under the sign-in form. */
@@ -49,4 +51,9 @@ export function EmailDemoNote({ demo, purpose, email, name }: EmailDemoNoteProps
       <DemoNote linkHref={demo.linkFor(purpose, email, name)} defaultOpen />
     </ClientOnly>
   );
+}
+
+/** The banner that stays above every auth and account page while the mock signs in, and nothing once the API does. */
+export function DemoModeBanner(): ReactElement | null {
+  return useIsDemo() ? <DemoBanner /> : null;
 }

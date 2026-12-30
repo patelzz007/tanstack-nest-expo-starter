@@ -8,8 +8,12 @@ import { ArrowLeftIcon } from "lucide-react";
 import { type ReactElement, type ReactNode, useEffect, useRef } from "react";
 
 import { BRAND_COPY, BRAND_POINTS, THEME_TOGGLE_LABELS } from "./brand-copy";
+import { DemoModeBanner } from "./demo-notes";
 
-/** The layout around the /auth pages. It renders the page's `main`, so a page must not add its own. */
+/**
+ * The layout around the /auth pages. It renders the page's `main`, so a page must not add its own. While the mock
+ * stands in for the API, a banner above the page says so.
+ */
 export function AuthFrame({ children }: { readonly children: ReactNode }): ReactElement {
   return (
     <AuthLayout
@@ -19,6 +23,7 @@ export function AuthFrame({ children }: { readonly children: ReactNode }): React
       footer={BRAND_COPY.footer}
       themeToggle={<ThemeToggleButton labels={THEME_TOGGLE_LABELS} />}
     >
+      <DemoModeBanner />
       {children}
     </AuthLayout>
   );
