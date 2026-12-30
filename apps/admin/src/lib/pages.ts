@@ -1,4 +1,4 @@
-import { breadcrumbJsonLd, type Crumb, type PageSeo, type RoutePath, webSiteJsonLd } from "@repo/seo";
+import type { PageSeo, RoutePath } from "@repo/seo";
 import { mapValue } from "@repo/ui-kit-logic";
 
 import { SHOWCASE_FEATURE_INDEX, SHOWCASE_FEATURE_PARTS } from "../features/showcase/generated/feature-index";
@@ -7,53 +7,42 @@ import type { ShowcaseFeatureSummary, ShowcasePart } from "../features/showcase/
 import { familyNames, getExamples } from "./examples";
 import { SITE } from "./site";
 
-const HOME_DESCRIPTION = "The admin app of a full-stack TypeScript starter: every component of its kit, live beside its code.";
-
-const HOME: Crumb = { name: "Home", path: "/" };
-const COMPONENTS: Crumb = { name: "Components", path: "/components" };
-
 /** A page's title, which names the application after the page. */
 const titled = (name: string): string => `${name} | ${SITE.name} admin`;
 
-/** A page under the component catalog, with the trail that leads to it. */
-function catalogPage(name: string, description: string, trail: readonly Crumb[], path: RoutePath): PageSeo {
-  return {
-    path,
-    title: titled(name),
-    description,
-    jsonLd: [breadcrumbJsonLd(SITE, [HOME, COMPONENTS, ...trail])],
-  };
+/**
+ * One admin page. None is `indexable`: the admin app is for the people who run the site, so no page of it belongs in
+ * search results, and none names a canonical address or structured data.
+ */
+function adminPage(path: RoutePath, title: string, description: string): PageSeo {
+  return { path, title, description, indexable: false };
 }
 
-/** The home page's title, description and structured data. */
+/** The home page's title and description. */
 export function homePage(): PageSeo {
-  return {
-    path: "/",
-    title: `${SITE.name} admin`,
-    description: HOME_DESCRIPTION,
-    jsonLd: [webSiteJsonLd(SITE, HOME_DESCRIPTION)],
-  };
+  return adminPage(
+    "/",
+    `${SITE.name} admin`,
+    "The admin app of a full-stack TypeScript starter: every component of its kit, live beside its code.",
+  );
 }
 
-/** The todos demo. Search engines see one page, whatever the filters in its address. */
+/** The todos demo. */
 export function todosPage(): PageSeo {
-  return {
-    path: "/todos",
-    title: titled("Todos"),
-    description:
-      "Everything about the shared todo list: numbers, a live activity log, the trash, locks, a CSV export and a reset.",
-    jsonLd: [breadcrumbJsonLd(SITE, [HOME, { name: "Todos", path: "/todos" }])],
-  };
+  return adminPage(
+    "/todos",
+    titled("Todos"),
+    "Everything about the shared todo list: numbers, a live activity log, the trash, locks, a CSV export and a reset.",
+  );
 }
 
 /** The catalog of every component. */
 export function componentsPage(): PageSeo {
-  return {
-    path: "/components",
-    title: titled("Components"),
-    description: `${SHOWCASE_CATALOG_ORDER.length} documented components, each example running live beside the code that renders it.`,
-    jsonLd: [breadcrumbJsonLd(SITE, [HOME, COMPONENTS])],
-  };
+  return adminPage(
+    "/components",
+    titled("Components"),
+    `${SHOWCASE_CATALOG_ORDER.length} documented components, each example running live beside the code that renders it.`,
+  );
 }
 
 /** One component, or a family of examples that has no documentation. */
@@ -61,9 +50,8 @@ export function familyPage(slug: string): PageSeo {
   const name = showcaseTitleOf(slug);
   const description =
     showcaseItemBySlug(slug)?.entry.description ?? `${getExamples(slug).length} live ${name} examples from the component kit.`;
-  const path: RoutePath = `/components/${slug}`;
 
-  return catalogPage(name, description, [{ name, path }], path);
+  return adminPage(`/components/${slug}`, titled(name), description);
 }
 
 /** One group of a component's examples. */
@@ -72,37 +60,30 @@ export function partPage(slug: string, part: ShowcasePart): PageSeo {
   const features = mapValue(SHOWCASE_FEATURE_INDEX, slug, [])
     .filter((feature: ShowcaseFeatureSummary): boolean => feature.part === part.id)
     .map((feature: ShowcaseFeatureSummary): string => feature.label);
-  const path: RoutePath = `/components/${slug}/${part.id}`;
 
-  return catalogPage(
-    `${name}: ${part.label}`,
+  return adminPage(
+    `/components/${slug}/${part.id}`,
+    titled(`${name}: ${part.label}`),
     `${part.label} examples of ${name}: ${features.join(", ")}.`,
-    [
-      { name, path: `/components/${slug}` },
-      { name: part.label, path },
-    ],
-    path,
   );
 }
 
 /** One component's documentation and API reference. */
 export function docsPage(slug: string): PageSeo {
   const name = showcaseTitleOf(slug);
-  const path: RoutePath = `/components/${slug}/docs`;
 
-  return catalogPage(
-    `${name} docs`,
+  return adminPage(
+    `/components/${slug}/docs`,
+    titled(`${name} docs`),
     `Documentation and API reference for ${name}. ${showcaseItemBySlug(slug)?.entry.description ?? ""}`.trim(),
-    [
-      { name, path: `/components/${slug}` },
-      { name: "Docs", path },
-    ],
-    path,
   );
 }
 
-/** Every address the sitemap lists: each page the router can serve. */
-export function publicPaths(): RoutePath[] {
+/**
+ * Every address of a page the router can serve. The sitemap lists none of them, since no admin page is indexed; the
+ * server-rendering tests walk this list to check each page instead.
+ */
+export function pagePaths(): RoutePath[] {
   const documented = SHOWCASE_CATALOG_ORDER.map((item): string => item.entry.slug);
   const families = [...new Set([...documented, ...familyNames])].toSorted();
 

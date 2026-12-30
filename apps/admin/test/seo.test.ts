@@ -2,8 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
 
 import { SHOWCASE_CATALOG_ORDER } from "../src/features/showcase/showcase-catalog";
-import { docsPage, familyPage, partPage, publicPaths } from "../src/lib/pages";
+import { componentsPage, docsPage, familyPage, homePage, pagePaths, partPage, todosPage } from "../src/lib/pages";
 import { getRouter } from "../src/router";
+import { Route as root } from "../src/routes/__root";
 import { Route as partRoute } from "../src/routes/components/$family/$part";
 import { Route as docsRoute } from "../src/routes/components/$family/docs";
 import { Route as familyRoute } from "../src/routes/components/$family/index";
@@ -27,8 +28,18 @@ describe("search engine files", () => {
     await expect(get(robots)).resolves.toContain("Sitemap: http://localhost:3001/sitemap.xml");
   });
 
-  it("lists the public pages in the sitemap", async () => {
-    await expect(get(sitemap)).resolves.toContain("<loc>http://localhost:3001/components/button/docs</loc>");
+  it("lets crawlers fetch every page, so that they can read its noindex tag", async () => {
+    const lines = (await get(robots)).split("\n");
+
+    expect(lines).toContain("Disallow:");
+    expect(lines.filter((line) => line.startsWith("Disallow: /"))).toEqual([]);
+  });
+
+  it("lists no page in the sitemap", async () => {
+    const xml = await get(sitemap);
+
+    expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
+    expect(xml).not.toContain("<url>");
   });
 
   it("uses the configured address", async () => {
@@ -40,8 +51,26 @@ describe("search engine files", () => {
 });
 
 describe("page descriptions", () => {
+  it.each([
+    ["the home page", homePage()],
+    ["the todos", todosPage()],
+    ["the catalog", componentsPage()],
+    ["a family", familyPage("button")],
+    ["a group of examples", partPage("button", { id: "basics", label: "Basics" })],
+    ["a docs page", docsPage("button")],
+  ])("keeps %s out of search results", (_kind, page) => {
+    expect(page.indexable).toBe(false);
+    expect(page.jsonLd).toBeUndefined();
+  });
+
+  it("asks crawlers from the root not to index any page, the 404 included", () => {
+    const head = z.custom<() => { meta: object[] }>().parse(root.options.head);
+
+    expect(head().meta).toContainEqual({ name: "robots", content: "noindex, nofollow" });
+  });
+
   it("lists every catalog component and its docs once", () => {
-    const paths = publicPaths();
+    const paths = pagePaths();
 
     expect(new Set(paths).size).toBe(paths.length);
     expect(paths).toContain("/todos");

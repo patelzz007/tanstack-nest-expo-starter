@@ -1,4 +1,5 @@
 import type { AdminClient } from "@repo/query/admin";
+import { noindexTag } from "@repo/seo";
 import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
@@ -23,6 +24,8 @@ export const Route = createRootRouteWithContext<RouterContext>()({
         name: "viewport",
         content: "width=device-width, initial-scale=1",
       },
+      // On every page, the 404 included. A page that names its own robots tag replaces this one rather than adding a second.
+      noindexTag(),
     ],
     links: [
       {

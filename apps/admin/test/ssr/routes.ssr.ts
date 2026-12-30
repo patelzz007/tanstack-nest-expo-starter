@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { todo } from "../../../../packages/query/test/fixtures";
 import { StubApi } from "../../../../packages/query/test/stub-api";
+import { pagePaths } from "../../src/lib/pages";
 import { FakeAdminApi } from "../todos/fake-admin-api";
 
 const server = await loadServer(new URL("../../dist/server/server.js", import.meta.url));
@@ -19,6 +20,7 @@ const request = async (path: string): Promise<Response> =>
 interface Served {
   readonly path: string;
   readonly status: number;
+  readonly robotsHeader: string | null;
   readonly page: CrawledPage;
 }
 
@@ -36,16 +38,19 @@ afterAll(async () => {
 });
 
 beforeAll(async () => {
-  const paths = sitemapPaths(await (await request("/sitemap.xml")).text());
-
-  for (const path of paths) {
+  for (const path of pagePaths()) {
     const response = await request(path);
-    served.push({ path, status: response.status, page: readPage(await response.text()) });
+    served.push({
+      path,
+      status: response.status,
+      robotsHeader: response.headers.get("x-robots-tag"),
+      page: readPage(await response.text()),
+    });
   }
 }, 600_000);
 
 describe("admin server rendering", () => {
-  it("serves every page the sitemap lists", () => {
+  it("serves every page the router can", () => {
     expect(served.length).toBeGreaterThan(100);
     expect(
       failing(
@@ -69,18 +74,22 @@ describe("admin server rendering", () => {
     expect(descriptions.filter((description, index) => descriptions.indexOf(description) !== index)).toEqual([]);
   });
 
-  it("names each page's canonical address and share image, and lets it be indexed", () => {
+  it("keeps every page out of search results, with one robots tag, the header, no canonical and no structured data", () => {
     expect(
       failing(
-        ({ page }) => [page.canonicals, page.meta.get("og:url"), page.meta.get("og:image"), page.meta.get("twitter:card")],
-        ({ path }) => {
-          const address = new URL(path, siteUrl).href;
-          return [[address], [address], [new URL("/og.png", siteUrl).href], ["summary_large_image"]];
-        },
+        ({ page, robotsHeader }) => [page.meta.get("robots"), robotsHeader, page.canonicals, page.jsonLdTypes],
+        () => [["noindex, nofollow"], "noindex, nofollow", [], []],
       ),
     ).toEqual([]);
-    expect(served.filter(({ page }) => page.meta.has("robots"))).toEqual([]);
-    expect(served.filter(({ page }) => page.jsonLdTypes.length !== 1)).toEqual([]);
+  });
+
+  it("still names each page's address and share image for a link shared by hand", () => {
+    expect(
+      failing(
+        ({ page }) => [page.meta.get("og:url"), page.meta.get("og:image"), page.meta.get("twitter:card")],
+        ({ path }) => [[new URL(path, siteUrl).href], [new URL("/og.png", siteUrl).href], ["summary_large_image"]],
+      ),
+    ).toEqual([]);
   });
 
   it("sends each page's whole content, with one main heading and no image lacking alt text", () => {
@@ -131,7 +140,8 @@ describe("admin server rendering", () => {
 
       expect(response.status).toBe(404);
       expect(page.titles).toEqual(["Page not found"]);
-      expect(page.meta.get("robots")).toEqual(["noindex"]);
+      expect(page.meta.get("robots")).toEqual(["noindex, nofollow"]);
+      expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
       expect(page.canonicals).toEqual([]);
     },
   );
@@ -142,10 +152,19 @@ describe("admin server rendering", () => {
     expect(response.headers.get("content-encoding")).toBe("gzip");
   });
 
-  it("points crawlers at the sitemap from robots.txt and ships the share image", async () => {
+  it("lets crawlers fetch every page from robots.txt, so that they see its noindex, and ships the share image", async () => {
     const robots = await (await request("/robots.txt")).text();
 
     expect(robots).toContain(`Sitemap: ${new URL("/sitemap.xml", siteUrl).href}`);
+    expect(robots.split("\n").filter((line) => line.startsWith("Disallow: /"))).toEqual([]);
     expect(existsSync(new URL("../../dist/client/og.png", import.meta.url))).toBe(true);
+  });
+
+  it("lists no page in the sitemap", async () => {
+    const response = await request("/sitemap.xml");
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(sitemapPaths(await response.text())).toEqual([]);
   });
 });
