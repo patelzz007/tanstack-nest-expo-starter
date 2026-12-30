@@ -636,6 +636,7 @@ export const NOT_SHOWN_MODULES: readonly NotShownModule[] = [
   { module: "icon", reason: "Icon: the glyph wrapper every component draws its icons through" },
   { module: "keyboard-avoiding-view", reason: "KeyboardAvoidingView: the frame every screen keeps clear of the keyboard" },
   { module: "brand-mark", reason: "BrandMark: the product's cube, shown on the sign-in screens' header" },
+  { module: "auth-sheet", reason: "AuthSheet: the sign-in screens' frame, a brand header over a rounded sheet" },
 ];
 
 /** One component in catalog order, with the family it belongs to. */

@@ -42,6 +42,10 @@ copy: the screens pass every string and the data in.
 
 - `brand-mark`: the product's cube from `@repo/tokens`, as the dark header's app tile (`tile`, with the decorative
   `live` dot) or bare in the theme's text colour (`glyph`). Decorative unless it gets a `label`.
+- `auth-sheet`: the frame of a sign-in screen. A dark brand header (mark, product name, one line about the screen) over a
+  rounded sheet that holds the screen. Header and sheet scroll together in keyboard-controller's
+  `KeyboardAwareScrollView`, which scrolls a focused field and its error line above the keyboard; it pads for the safe
+  areas and asks for light status bar icons. Needs the app's `KeyboardProvider` and `SafeAreaProvider`.
 
 The mobile showcase leaves them out (`NOT_SHOWN_MODULES`); the sign-in screens show them.
 
@@ -50,9 +54,9 @@ The mobile showcase leaves them out (`NOT_SHOWN_MODULES`); the sign-in screens s
 - Depend on `@repo/ui-native` and on the peer dependencies the imported files need: native modules must be the app's one copy.
   The Expo pickers, camera, constants, image and haptics are optional peers until an app imports code that uses them.
 - Add `@source "../../../packages/ui-native/src";` to the app's Uniwind stylesheet, or Tailwind never sees the kit's classes.
-- A screen that renders `keyboard-avoiding-view`, `sheet`, `bottom-sheet` or anything built on them needs
-  `react-native-keyboard-controller`'s `KeyboardProvider`, and `sheet` needs `react-native-safe-area-context`'s
-  `SafeAreaProvider`, each mounted once in the root layout.
+- A screen that renders `keyboard-avoiding-view`, `sheet`, `bottom-sheet`, `auth-sheet` or anything built on them needs
+  `react-native-keyboard-controller`'s `KeyboardProvider`, and `sheet` and `auth-sheet` need
+  `react-native-safe-area-context`'s `SafeAreaProvider`, each mounted once in the root layout.
 - Set `allowImportingTsExtensions` in the app's `tsconfig.json`: `@repo/tokens` imports its own files with `.ts`.
 
 ## Adding a component group
