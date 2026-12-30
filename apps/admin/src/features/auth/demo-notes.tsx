@@ -6,11 +6,18 @@ import type { ReactElement } from "react";
 
 import type { DemoGuide, DemoLinkPurpose } from "./application/demo";
 
-/** The password and the addresses to try, under the sign-in form. */
+/** The password and the addresses to try under the sign-in form, and the demo invitation, since admins join by one. */
 export function SignInDemoNote({ demo }: { readonly demo: DemoGuide | undefined }): ReactElement | null {
   if (demo === undefined) return null;
 
-  return <DemoNote password={demo.password} scenarios={demo.scenarios} />;
+  return (
+    <DemoNote
+      password={demo.password}
+      scenarios={demo.scenarios}
+      linkHref={demo.inviteLink}
+      copy={{ noEmail: "To join as a new admin:", openLink: "Open the demo invitation" }}
+    />
+  );
 }
 
 /** The demo's codes, under the two-factor form. */

@@ -1,5 +1,5 @@
 import { AuthUnavailableError, type AuthGateway } from "@repo/auth";
-import { createMemorySessionStore, createMockAuthGateway } from "@repo/auth/mock";
+import { createMemorySessionStore, createMockAuthGateway, DEMO_INVITE, DEMO_INVITE_TOKEN } from "@repo/auth/mock";
 import { AuthGatewayProvider } from "@repo/auth/react";
 import type { Session } from "@repo/contracts";
 import { act, renderHook } from "@testing-library/react";
@@ -8,15 +8,18 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { pageAfterSignIn, signInPageVisit, withReturnTo } from "../../src/features/auth/application/access";
 import { useSignOut } from "../../src/features/auth/application/auth-commands";
+import { readInvite } from "../../src/features/auth/application/auth-queries";
 import {
   type AuthNavigator,
   type AuthPlace,
   type AuthStep,
   goTo,
   hrefOf,
+  inviteExpiredMessage,
   linkExpiredMessage,
   magicLinkSentMessage,
   placeAfter,
+  unlessExpired,
 } from "../../src/features/auth/application/auth-steps";
 import { sessionValue } from "./sessions";
 
@@ -191,5 +194,41 @@ describe("signing out", () => {
 
     expect(signOut).toHaveBeenCalledOnce();
     expect(navigator.opened).toEqual([["/auth/login", "You are signed out."]]);
+  });
+});
+
+describe("an invitation", () => {
+  const gateway = createMockAuthGateway({ sessionStore: createMemorySessionStore() });
+
+  it("is open, with its token, while the server still has it", async () => {
+    const visit = await readInvite(gateway, DEMO_INVITE_TOKEN);
+
+    expect(visit.kind === "open" ? [visit.invite.email, visit.token] : []).toEqual([DEMO_INVITE.email, DEMO_INVITE_TOKEN]);
+  });
+
+  it.each([
+    ["an unknown token", "mock.old"],
+    ["no token", undefined],
+  ])("has expired for %s", async (_kind, token) => {
+    await expect(readInvite(gateway, token)).resolves.toEqual({ kind: "expired" });
+  });
+
+  it("is told apart from the other steps when it expires on accepting", () => {
+    const expired: string[] = [];
+    const followed: AuthStep[] = [];
+    const onNextStep = unlessExpired(
+      (message: string): void => {
+        expired.push(message);
+      },
+      (step: AuthStep): void => {
+        followed.push(step);
+      },
+    );
+
+    onNextStep({ kind: "linkExpired", message: inviteExpiredMessage() });
+    onNextStep({ kind: "error", message: "No" });
+
+    expect(expired).toEqual(["This invitation has expired or was used already. Ask an admin to send a new one."]);
+    expect(followed).toEqual([{ kind: "error", message: "No" }]);
   });
 });

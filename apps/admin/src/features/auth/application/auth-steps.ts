@@ -4,9 +4,9 @@
 import { AUTH_MESSAGES, type AuthStep } from "@repo/auth";
 import { useCallback } from "react";
 
-export type { AuthStep };
-
 import { pageAfterSignIn, SIGN_IN_PATH } from "./access";
+
+export type { AuthStep };
 
 /** The auth pages a step can lead to. */
 export const AUTH_PAGES = {
@@ -15,6 +15,7 @@ export const AUTH_PAGES = {
   forgotPassword: "/auth/forgot-password",
   resetPassword: "/auth/reset-password",
   magicLink: "/auth/magic-link",
+  acceptInvite: "/auth/accept-invite",
 };
 
 /** How a step moves the visitor: the routes fill it with the router, a test with spies. */
@@ -106,4 +107,20 @@ export function linkExpiredMessage(): string {
 /** What the forgot-password page says once a reset link is on its way to `email`, account or not. */
 export function passwordResetSentMessage(email: string): string {
   return AUTH_MESSAGES.passwordResetSent(email);
+}
+
+/** What the accept-invitation page says of an invitation that no longer works. */
+export function inviteExpiredMessage(): string {
+  return AUTH_MESSAGES.inviteExpired;
+}
+
+/**
+ * A step handler for a page opened from a link: an expired link goes to `onExpired`, for the page to show in place of
+ * its form, and every other step to `follow`.
+ */
+export function unlessExpired(onExpired: (message: string) => void, follow: (step: AuthStep) => void): (step: AuthStep) => void {
+  return (step: AuthStep): void => {
+    if (step.kind === "linkExpired") onExpired(step.message);
+    else follow(step);
+  };
 }

@@ -1,6 +1,6 @@
 // The queries of the auth feature: what the routes read about the visitor. They change nothing.
 import type { SessionReader } from "@repo/auth";
-import type { Session } from "@repo/contracts";
+import type { Invite, Session } from "@repo/contracts";
 
 /**
  * The session of the request being rendered, or of the browser tab, or `null` when nobody is signed in. The root route
@@ -8,4 +8,17 @@ import type { Session } from "@repo/contracts";
  */
 export async function readSession(reader: Pick<SessionReader, "getSession">): Promise<Session | null> {
   return reader.getSession();
+}
+
+/** An invitation as its page shows it: still open, with the token to accept it by, or no longer usable. */
+export type InviteVisit =
+  | { readonly kind: "open"; readonly invite: Invite; readonly token: string }
+  | { readonly kind: "expired" };
+
+/** The invitation behind `token`. A page opened without a token is treated as an expired invitation. */
+export async function readInvite(reader: Pick<SessionReader, "getInvite">, token: string | undefined): Promise<InviteVisit> {
+  if (token === undefined) return { kind: "expired" };
+
+  const lookup = await reader.getInvite(token);
+  return lookup.kind === "valid" ? { kind: "open", invite: lookup.invite, token } : { kind: "expired" };
 }

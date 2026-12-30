@@ -6,7 +6,7 @@ import { KeyRoundIcon, LinkIcon } from "lucide-react";
 import { type ReactElement, useState } from "react";
 
 import { useResetPasswordCommands } from "../../features/auth/application/auth-commands";
-import { type AuthStep, linkExpiredMessage, useFollowStep } from "../../features/auth/application/auth-steps";
+import { linkExpiredMessage, unlessExpired, useFollowStep } from "../../features/auth/application/auth-steps";
 import { TokenSearchSchema } from "../../features/auth/auth-search";
 import { AuthHeading, BackToSignIn } from "../../features/auth/auth-shell";
 import { useAuthNavigator } from "../../features/auth/use-auth-navigator";
@@ -40,12 +40,6 @@ function NewPassword({ token, returnTo }: { readonly token: string; readonly ret
   const followStep = useFollowStep(useAuthNavigator(), returnTo);
   const [expired, setExpired] = useState<string | null>(null);
 
-  /** An expired link replaces the form with a way to ask for a new one; every other step is followed. */
-  const onNextStep = (step: AuthStep): void => {
-    if (step.kind === "linkExpired") setExpired(step.message);
-    else followStep(step);
-  };
-
   if (expired !== null) return <LinkExpired message={expired} returnTo={returnTo} />;
 
   return (
@@ -55,7 +49,7 @@ function NewPassword({ token, returnTo }: { readonly token: string; readonly ret
         title="Choose a new password"
         description="You will be signed out on your other devices."
       />
-      <ResetPasswordForm actions={commands} onNextStep={onNextStep} />
+      <ResetPasswordForm actions={commands} onNextStep={unlessExpired(setExpired, followStep)} />
       <BackToSignIn returnTo={returnTo} />
     </>
   );

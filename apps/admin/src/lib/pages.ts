@@ -61,6 +61,15 @@ export function magicLinkPage(): PageSeo {
   return adminPage("/auth/magic-link", titled("Sign in with a link"), "Sign in to the admin app with a link sent to your email.");
 }
 
+/** Accepting an invitation to the admin app. */
+export function acceptInvitePage(): PageSeo {
+  return adminPage(
+    "/auth/accept-invite",
+    titled("Accept your invitation"),
+    "Join the admin app with the invitation you were sent.",
+  );
+}
+
 /**
  * The head of a page whose address carries a token or a challenge: it asks the browser not to send that address to
  * another site as the referrer, when a link on the page is followed.

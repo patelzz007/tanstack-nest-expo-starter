@@ -2,6 +2,7 @@
 // gateway the router built, and answers with the next step; none navigates, which the routes do with the step (see
 // auth-steps.ts). Screens call these and never the gateway.
 import {
+  acceptInvite,
   type AuthStep,
   redeemBackupCode,
   requestMagicLink,
@@ -16,6 +17,7 @@ import {
 } from "@repo/auth";
 import { useAuthGateway } from "@repo/auth/react";
 import type {
+  AcceptInviteInput,
   AuthProvider,
   BackupCodeInput,
   ForgotPasswordInput,
@@ -121,6 +123,23 @@ export function useMagicLinkCommands(): MagicLinkCommands {
       resend: (email: string): Promise<AuthStep> => requestMagicLink(gateway, { email }),
     }),
     [gateway],
+  );
+}
+
+/** What the accept-invitation page can do with the token of its invitation. */
+export interface AcceptInviteCommands {
+  readonly acceptInvite: (input: AcceptInviteInput) => Promise<AuthStep>;
+}
+
+/** The accept-invitation commands for `token`. */
+export function useAcceptInviteCommands(token: string): AcceptInviteCommands {
+  const gateway = useAuthGateway();
+
+  return useMemo(
+    (): AcceptInviteCommands => ({
+      acceptInvite: (input: AcceptInviteInput): Promise<AuthStep> => acceptInvite(gateway, token, input),
+    }),
+    [gateway, token],
   );
 }
 

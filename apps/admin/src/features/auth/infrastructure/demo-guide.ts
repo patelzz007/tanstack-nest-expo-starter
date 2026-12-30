@@ -3,18 +3,20 @@ import type { AuthMode } from "@repo/auth";
 import {
   DEMO_BACKUP_CODE,
   DEMO_EMAILS,
+  DEMO_INVITE_TOKEN,
   DEMO_PASSWORD,
   DEMO_SCENARIOS,
   DEMO_TWO_FACTOR_CODE,
   demoTokenFor,
 } from "@repo/auth/mock";
 
+import { AUTH_PAGES } from "../application/auth-steps";
 import type { DemoGuide, DemoLinkPurpose, DemoScenario } from "../application/demo";
 
 /** The page each emailed link opens. */
 const LINK_PAGES: Readonly<Record<DemoLinkPurpose, string>> = {
-  magicLink: "/auth/magic-link",
-  resetPassword: "/auth/reset-password",
+  magicLink: AUTH_PAGES.magicLink,
+  resetPassword: AUTH_PAGES.resetPassword,
 };
 
 /**
@@ -42,5 +44,6 @@ export function startDemoGuide(mode: AuthMode): DemoGuide | undefined {
     scenarios: ADMIN_SCENARIOS,
     linkFor: (purpose: DemoLinkPurpose, email: string): string =>
       `${LINK_PAGES[purpose]}?${new URLSearchParams({ token: demoTokenFor(purpose, email, Date.now()) }).toString()}`,
+    inviteLink: `${AUTH_PAGES.acceptInvite}?${new URLSearchParams({ token: DEMO_INVITE_TOKEN }).toString()}`,
   };
 }

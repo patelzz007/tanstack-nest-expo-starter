@@ -19,4 +19,6 @@ export interface DemoGuide {
   readonly scenarios: readonly DemoScenario[];
   /** The page an email to `email` would have linked to, with a fresh token. Changes with the time, so call it in the browser only. */
   readonly linkFor: (purpose: DemoLinkPurpose, email: string) => string;
+  /** The page of the demo invitation, which never expires. */
+  readonly inviteLink: string;
 }

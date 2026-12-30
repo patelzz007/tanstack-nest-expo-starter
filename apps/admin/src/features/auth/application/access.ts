@@ -32,6 +32,7 @@ export const PAGE_ACCESS: ReadonlyMap<string, PageAccess> = new Map<string, Page
   ["/auth/forgot-password", "public"],
   ["/auth/reset-password", "public"],
   ["/auth/magic-link", "public"],
+  ["/auth/accept-invite", "public"],
   [NO_ACCESS_PATH, "public"],
   ["/api/$", "public"],
   ["/robots.txt", "public"],

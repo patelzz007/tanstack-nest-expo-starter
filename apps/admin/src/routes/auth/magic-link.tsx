@@ -7,7 +7,7 @@ import { LinkIcon, MailIcon } from "lucide-react";
 import { type ReactElement, useState } from "react";
 
 import { useMagicLinkCommands } from "../../features/auth/application/auth-commands";
-import { type AuthStep, magicLinkSentMessage, useFollowStep } from "../../features/auth/application/auth-steps";
+import { type AuthStep, magicLinkSentMessage, unlessExpired, useFollowStep } from "../../features/auth/application/auth-steps";
 import { MagicLinkSearchSchema } from "../../features/auth/auth-search";
 import { AuthHeading, BackToSignIn } from "../../features/auth/auth-shell";
 import { EmailDemoNote } from "../../features/auth/demo-notes";
@@ -61,10 +61,7 @@ function OpenLink({ token, returnTo }: MagicLinkPartProps & { readonly token: st
       <AuthHeading icon={<MailIcon className="text-info" />} title="Signing you in" description="This takes a moment." />
       <OpenLinkPanel
         actions={{ open: (): Promise<AuthStep> => commands.open(token) }}
-        onNextStep={(step: AuthStep): void => {
-          if (step.kind === "linkExpired") setExpired(step.message);
-          else followStep(step);
-        }}
+        onNextStep={unlessExpired(setExpired, followStep)}
         copy={{ opening: "Signing you in…" }}
       />
       <BackToSignIn returnTo={returnTo} />

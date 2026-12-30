@@ -17,6 +17,7 @@ import { Route as TodosRouteImport } from './routes/todos'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as AuthIndexRouteImport } from './routes/auth/index'
 import { Route as Auth2faRouteImport } from './routes/auth/2fa'
+import { Route as AuthAcceptInviteRouteImport } from './routes/auth/accept-invite'
 import { Route as AuthForgotPasswordRouteImport } from './routes/auth/forgot-password'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthMagicLinkRouteImport } from './routes/auth/magic-link'
@@ -65,6 +66,11 @@ const AuthIndexRoute = AuthIndexRouteImport.update({
 const Auth2faRoute = Auth2faRouteImport.update({
   id: '/2fa',
   path: '/2fa',
+  getParentRoute: () => AuthRouteRoute,
+} as any)
+const AuthAcceptInviteRoute = AuthAcceptInviteRouteImport.update({
+  id: '/accept-invite',
+  path: '/accept-invite',
   getParentRoute: () => AuthRouteRoute,
 } as any)
 const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
@@ -121,6 +127,7 @@ export interface FileRoutesByFullPath {
   '/todos': typeof TodosRoute
   '/api/$': typeof ApiSplatRoute
   '/auth/2fa': typeof Auth2faRoute
+  '/auth/accept-invite': typeof AuthAcceptInviteRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/magic-link': typeof AuthMagicLinkRoute
@@ -139,6 +146,7 @@ export interface FileRoutesByTo {
   '/todos': typeof TodosRoute
   '/api/$': typeof ApiSplatRoute
   '/auth/2fa': typeof Auth2faRoute
+  '/auth/accept-invite': typeof AuthAcceptInviteRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/magic-link': typeof AuthMagicLinkRoute
@@ -159,6 +167,7 @@ export interface FileRoutesById {
   '/todos': typeof TodosRoute
   '/api/$': typeof ApiSplatRoute
   '/auth/2fa': typeof Auth2faRoute
+  '/auth/accept-invite': typeof AuthAcceptInviteRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/magic-link': typeof AuthMagicLinkRoute
@@ -180,6 +189,7 @@ export interface FileRouteTypes {
     | '/todos'
     | '/api/$'
     | '/auth/2fa'
+    | '/auth/accept-invite'
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/magic-link'
@@ -198,6 +208,7 @@ export interface FileRouteTypes {
     | '/todos'
     | '/api/$'
     | '/auth/2fa'
+    | '/auth/accept-invite'
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/magic-link'
@@ -217,6 +228,7 @@ export interface FileRouteTypes {
     | '/todos'
     | '/api/$'
     | '/auth/2fa'
+    | '/auth/accept-invite'
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/magic-link'
@@ -300,6 +312,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof Auth2faRouteImport
       parentRoute: typeof AuthRouteRoute
     }
+    '/auth/accept-invite': {
+      id: '/auth/accept-invite'
+      path: '/accept-invite'
+      fullPath: '/auth/accept-invite'
+      preLoaderRoute: typeof AuthAcceptInviteRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
     '/auth/forgot-password': {
       id: '/auth/forgot-password'
       path: '/forgot-password'
@@ -368,6 +387,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthRouteRouteChildren {
   Auth2faRoute: typeof Auth2faRoute
+  AuthAcceptInviteRoute: typeof AuthAcceptInviteRoute
   AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
   AuthLoginRoute: typeof AuthLoginRoute
   AuthMagicLinkRoute: typeof AuthMagicLinkRoute
@@ -378,6 +398,7 @@ interface AuthRouteRouteChildren {
 
 const AuthRouteRouteChildren: AuthRouteRouteChildren = {
   Auth2faRoute: Auth2faRoute,
+  AuthAcceptInviteRoute: AuthAcceptInviteRoute,
   AuthForgotPasswordRoute: AuthForgotPasswordRoute,
   AuthLoginRoute: AuthLoginRoute,
   AuthMagicLinkRoute: AuthMagicLinkRoute,

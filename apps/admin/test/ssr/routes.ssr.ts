@@ -237,6 +237,8 @@ describe("the sign-in pages, on the server", () => {
     ["/auth/2fa?challenge=mock.x", "Two-factor authentication"],
     ["/auth/reset-password?token=mock.x", "Choose a new password"],
     ["/auth/magic-link?email=admin%40example.com", "Check your email"],
+    ["/auth/accept-invite?token=mock.invite", "Accept your invitation"],
+    ["/auth/accept-invite?token=mock.old", "This invitation has expired"],
   ])("renders %s whole, kept out of search results", async (path, heading) => {
     const response = await request(path, null);
     const page = readPage(await response.text());
@@ -252,14 +254,16 @@ describe("the sign-in pages, on the server", () => {
     expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
   });
 
-  it.each(["/auth/2fa?challenge=mock.x", "/auth/reset-password?token=mock.x", "/auth/magic-link?token=mock.x"])(
-    "keeps the token in the address of %s from other sites",
-    async (path) => {
-      const page = readPage(await (await request(path, null)).text());
+  it.each([
+    "/auth/2fa?challenge=mock.x",
+    "/auth/reset-password?token=mock.x",
+    "/auth/magic-link?token=mock.x",
+    "/auth/accept-invite?token=mock.invite",
+  ])("keeps the token in the address of %s from other sites", async (path) => {
+    const page = readPage(await (await request(path, null)).text());
 
-      expect(page.meta.get("referrer")).toEqual(["no-referrer"]);
-    },
-  );
+    expect(page.meta.get("referrer")).toEqual(["no-referrer"]);
+  });
 
   it.each([
     ["/auth", null, "/auth/login"],
