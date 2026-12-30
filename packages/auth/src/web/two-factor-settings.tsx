@@ -269,8 +269,8 @@ function SetupStep({ setup, text }: SetupStepProps): JSX.Element {
             <CopyIcon aria-hidden="true" />
             {text.copySecret}
           </Button>
+          <StatusMessage message={copyFailed ? text.secretCopyFailed : isCopied ? text.secretCopied : null} />
         </div>
-        <StatusMessage message={copyFailed ? text.secretCopyFailed : isCopied ? text.secretCopied : null} />
       </div>
     </div>
   );
@@ -369,11 +369,15 @@ export function TwoFactorSettings({
   return (
     <AccountSection title={text.title} description={text.description}>
       <FormAlert message={failure} />
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <Badge variant={isOn ? "success-light" : "secondary"}>{isOn ? text.on : text.off}</Badge>
         <p ref={summary} tabIndex={-1} className="text-sm text-muted-foreground outline-none">
           {isOn ? text.onSummary : text.offSummary}
         </p>
+        {/* On a line of its own: what the last step did, announced politely. */}
+        <div className="basis-full">
+          <StatusMessage message={status} />
+        </div>
       </div>
 
       {view.step === "off" ? (
@@ -454,8 +458,6 @@ export function TwoFactorSettings({
           onSignedOut={onSignedOut}
         />
       ) : null}
-
-      <StatusMessage message={status} />
 
       <AlertDialog
         open={isAskingToRegenerate}

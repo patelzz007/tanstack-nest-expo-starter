@@ -100,8 +100,8 @@ export function BackupCodesPanel({ codes, labels, onSaved }: BackupCodesPanelPro
           {labels.download}
         </Button>
         <Button onClick={onSaved}>{labels.saved}</Button>
+        <StatusMessage message={copyFailed ? labels.copyFailed : isCopied ? labels.copied : null} />
       </div>
-      <StatusMessage message={copyFailed ? labels.copyFailed : isCopied ? labels.copied : null} />
     </div>
   );
 }
