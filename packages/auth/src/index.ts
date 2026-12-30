@@ -23,3 +23,4 @@ export * from "./application/register";
 export * from "./application/return-to";
 export * from "./application/sign-in";
 export * from "./application/two-factor";
+export * from "./providers";

@@ -19,6 +19,7 @@ It is consumed as source, like `@repo/ui`: there is no build step.
 | `src/outcomes.ts`  | The outcome unions, `AuthUnavailableError` and `SignedOutError`                  |
 | `src/application/` | Code that every app runs the same way                                            |
 | `src/mock/`        | The mock gateway, its scenarios and its `mock.` tokens                           |
+| `src/providers.ts` | `AUTH_PROVIDERS`: the six sign-in providers, with their logos as glyph data      |
 
 ## Key conventions
 
@@ -77,3 +78,17 @@ verified account. `demoTokenFor(purpose, email, now, name?)` gives the token an 
 
 What a stateless mock cannot do: a changed password or a turned-on two-factor is forgotten at the next sign-in, a backup
 code works more than once, and "sign out everywhere" ends only this session.
+
+## Provider logos
+
+`AUTH_PROVIDERS` holds each provider's name and logo as `{ viewBox, paths: { d, fill }[] }`, the shape of `SvgGlyph` in
+`@repo/ui` and `@repo/ui-native`, so both kits draw the same marks without depending on this package. Google, Microsoft
+and Facebook keep their brand colours. Apple, GitHub and X are single-colour marks in `currentColor`: black in light
+themes, white in dark.
+
+The Apple, GitHub and X paths are from Remix Icon 4.9.0, under the Remix Icon License 1.0: use inside a larger product
+is allowed, selling the icons on their own is not, and brand icons may only represent their brand. The relevant clauses
+are quoted in `src/providers.ts`.
+
+**Trademarks.** Every logo is a trademark of its owner and is shown only on the button that signs in with that service.
+Using it implies no endorsement. Google and Apple publish rules for their sign-in buttons; they are reviewed in #37.
