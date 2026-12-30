@@ -66,6 +66,8 @@ describe("AuthLayout", () => {
     renderLayout();
 
     expect(screen.getByRole("complementary")).toHaveClass("hidden", "lg:flex");
+    // It stretches with its grid row, so beside a long form it runs the page's full height rather than one screen's.
+    expect(screen.getByRole("complementary").className).not.toMatch(/sticky|h-svh|h-screen/u);
     const tile = within(screen.getByRole("main")).getByRole("img", { name: "Acme" });
     expect(tile).toHaveClass("lg:hidden");
     // The panel's own marks are decorative: the name is written beside them.

@@ -72,7 +72,7 @@ export const AuthLayout = React.forwardRef<HTMLDivElement, AuthLayoutProps>(func
     >
       <aside
         data-slot="auth-layout-panel"
-        className="relative hidden flex-col justify-between gap-12 overflow-hidden bg-auth-panel p-12 text-auth-panel-foreground lg:sticky lg:top-0 lg:flex lg:h-svh"
+        className="relative hidden flex-col justify-between gap-12 overflow-hidden bg-auth-panel p-12 text-auth-panel-foreground lg:flex"
       >
         <PanelBackdrop />
         <div className="relative flex items-center gap-3">
