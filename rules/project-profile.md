@@ -16,7 +16,7 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 
 ## Technology choices
 
-- Backend: NestJS 12 (port 4000)
+- Backend: NestJS 12 (port 4000); commands, queries and domain events on `@nestjs/cqrs` 12.2, chosen by the owner
 - Web: TanStack Start, React, SSR (`apps/web` 3000, `apps/admin` 3001)
 - Docs: Waku (3003, static)
 - SolidJS: **placeholder only**. Its rules and skill stay available in case it is needed; nothing uses it.
@@ -38,7 +38,15 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 ## Architecture decisions
 
 - Style: DDD, hexagonal and selective CQRS when domain behaviour justifies them
-- Bounded contexts, tenant model: none yet
+- Bounded contexts: `todos`, in `apps/api/src/contexts/todos`, as domain, application, infrastructure and
+  presentation layers with the module as composition root ([ADR-0019](../docs/decisions/ADR-0019-todos-context-ddd-hexagonal-cqrs.md)).
+  A new context gets a `domain/` only when it has rules of its own (rule 55); the other layers stay
+- Tenant model: none yet
+- Clients: `@repo/query` depends on its ports, with adapters chosen where a client is made; each app's todos have an
+  `application/` layer of queries and commands that the screens call, and no domain model
+  ([ADR-0020](../docs/decisions/ADR-0020-clients-hexagon.md))
+- Layering lint: `no-restricted-imports` blocks in the root `vite.config.ts` keep each layer of `apps/api/src/contexts/*`,
+  the core of `@repo/query`, and the todos' screens and application layer in each app to their allowed imports
 - Authorization: none for users yet; `/admin` endpoints need `ADMIN_API_KEY`, which the admin app's server adds
 - Event contracts: the todo changes stream (Server-Sent Events) in `packages/contracts`
 - API contract source: `packages/contracts`; every endpoint is defined there and clients reach it through
