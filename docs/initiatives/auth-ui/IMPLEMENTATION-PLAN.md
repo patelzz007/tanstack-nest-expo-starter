@@ -23,11 +23,11 @@ UI only: a mock stands in for the API's auth endpoints (#33), until #41 connects
 
 ## Design decisions
 
-The decisions as built. Records: ADR-0021 (D1–D3),
-ADR-0022 (D4, D5),
-ADR-0023 (D8),
-ADR-0024 (D5, D7, D9),
-ADR-0025 (review risks R2, R3).
+The decisions as built. Records: [ADR-0021](../../decisions/ADR-0021-shared-auth-package.md) (D1–D3),
+[ADR-0022](../../decisions/ADR-0022-mock-sign-in-until-41.md) (D4, D5),
+[ADR-0023](../../decisions/ADR-0023-admin-noindex.md) (D8),
+[ADR-0024](../../decisions/ADR-0024-phone-session-and-biometric-unlock.md) (D5, D7, D9),
+[ADR-0025](../../decisions/ADR-0025-links-and-redirects-from-outside.md) (review risks R2, R3).
 
 | #   | Decision                                                                                                                                                                                                                                                                                                                                                    |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -92,16 +92,16 @@ install, the root `vite.config.ts` after U0, rebases and the final checks.
 
 ## Changes after the plan
 
-| Date       | Change                                                                                                                                                                                      | Why                                                                         |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| 2026-12-31 | `AuthStep` gained `signIn` (after a reset or an expired challenge) and `linkExpired`; account commands throw `SignedOutError`, which the shared functions turn into `signedOut`             | States the plan's list did not cover                                        |
-| 2026-12-31 | Two generic web panels, `CheckEmailPanel` and `OpenLinkPanel`, in place of separate verify-email and magic-link panels                                                                      | Both pages need both                                                        |
-| 2026-12-31 | Web guards on each page rather than the `/auth` layout; `/auth` redirects to `/auth/login`                                                                                                  | The link pages stay open to someone signed in                               |
-| 2026-12-31 | Mobile account screens live in `src/features/auth/account/`; the route files re-export them. Mobile has one context of its own instead of `AuthGatewayProvider`                             | Thin routes; the phone needs the sensor and unlock state beside the gateway |
-| 2026-12-31 | A persistent demo notice on every auth and account page, on web, admin and mobile (R1)                                                                                                      | Review: a mock that looks real                                              |
-| 2026-12-31 | An emailed link asks a signed-in person before it runs (R2); a provider's redirect must be https (R3)                                                                                       | Review; ADR-0025                                                            |
-| 2026-12-31 | Lint refuses `@repo/auth/react` and `context.auth` outside the application layer, infrastructure and the composition root (R4)                                                              | Review: nothing kept screens from the gateway                               |
-| 2026-12-31 | A thrown sensor error shows the failed unlock state (R5). Unlock on return from the background stays open for the owner (R6)                                                                | Review                                                                      |
-| 2026-12-31 | The password rules show as a checklist from the first render, unmet until met; the meter appears once something is typed (U1). The web two-factor code switch waits while a check runs (U2) | Review: rule 51 asks for constraints up front                               |
-| 2026-12-31 | Title focus only after a move without a page load (B1); the mobile meter's colour follows its level (B2); mobile delete account parses its schema once (B3)                                 | Review bugs                                                                 |
-| 2026-12-31 | No year in the brand panel's footer; `/auth/2fa` sends no referrer; the web demo link after registering keeps the typed name                                                                | Review nits                                                                 |
+| Date       | Change                                                                                                                                                                                      | Why                                                                              |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| 2026-12-31 | `AuthStep` gained `signIn` (after a reset or an expired challenge) and `linkExpired`; account commands throw `SignedOutError`, which the shared functions turn into `signedOut`             | States the plan's list did not cover                                             |
+| 2026-12-31 | Two generic web panels, `CheckEmailPanel` and `OpenLinkPanel`, in place of separate verify-email and magic-link panels                                                                      | Both pages need both                                                             |
+| 2026-12-31 | Web guards on each page rather than the `/auth` layout; `/auth` redirects to `/auth/login`                                                                                                  | The link pages stay open to someone signed in                                    |
+| 2026-12-31 | Mobile account screens live in `src/features/auth/account/`; the route files re-export them. Mobile has one context of its own instead of `AuthGatewayProvider`                             | Thin routes; the phone needs the sensor and unlock state beside the gateway      |
+| 2026-12-31 | A persistent demo notice on every auth and account page, on web, admin and mobile (R1)                                                                                                      | Review: a mock that looks real                                                   |
+| 2026-12-31 | An emailed link asks a signed-in person before it runs (R2); a provider's redirect must be https (R3)                                                                                       | Review; [ADR-0025](../../decisions/ADR-0025-links-and-redirects-from-outside.md) |
+| 2026-12-31 | Lint refuses `@repo/auth/react` and `context.auth` outside the application layer, infrastructure and the composition root (R4)                                                              | Review: nothing kept screens from the gateway                                    |
+| 2026-12-31 | A thrown sensor error shows the failed unlock state (R5). Unlock on return from the background stays open for the owner (R6)                                                                | Review                                                                           |
+| 2026-12-31 | The password rules show as a checklist from the first render, unmet until met; the meter appears once something is typed (U1). The web two-factor code switch waits while a check runs (U2) | Review: rule 51 asks for constraints up front                                    |
+| 2026-12-31 | Title focus only after a move without a page load (B1); the mobile meter's colour follows its level (B2); mobile delete account parses its schema once (B3)                                 | Review bugs                                                                      |
+| 2026-12-31 | No year in the brand panel's footer; `/auth/2fa` sends no referrer; the web demo link after registering keeps the typed name                                                                | Review nits                                                                      |

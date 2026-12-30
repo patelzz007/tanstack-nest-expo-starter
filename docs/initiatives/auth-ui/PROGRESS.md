@@ -17,7 +17,7 @@ the check and reported it; the coordinator did not run it again.
 | 2026-12-31 | R1   | Done    | Independent review: 6 risks, 3 bugs, 2 UX findings, 6 nits; no open redirect, XSS path or account-revealing message found. Every fix but R4 has a test the agent saw fail without it; R4 was shown with probe files. R6 is left to the owner                                                |
 | 2026-12-31 | R1   | Done    | After the fixes, agents report: web 263 tests and 38 server-rendering tests; mobile 2111 tests in 75 suites at 100%; repo lint clean                                                                                                                                                        |
 | 2026-12-31 | E1   | Running | Android emulator pass by another agent. Its fixes so far are under "Late fixes" below; its results are not recorded here yet                                                                                                                                                                |
-| 2026-12-31 | U7   | Running | Plan and progress                                                                                                                                                                                                                                                                           |
+| 2026-12-31 | U7   | Running | Plan and progress (`55d83d8d`). Decision records ADR-0021 to ADR-0025, links checked                                                                                                                                                                                                        |
 | —          | G1   | Pending | Final gate: `pnpm ci:local`, the pull request and its pipeline                                                                                                                                                                                                                              |
 
 ## Commits
@@ -213,14 +213,14 @@ follow.
 
 ## Risks and open questions
 
-- **For the owner: unlock on return from the background** (ADR-0024).
+- **For the owner: unlock on return from the background** ([ADR-0024](../../decisions/ADR-0024-phone-session-and-biometric-unlock.md)).
 - **Expo typed routes.** After `expo start` generates `.expo/types`, `pnpm --filter @repo/mobile typecheck` fails on the
   auth hrefs (about 20 errors; three on `main` in showcase examples). CI never generates them, so it is green. Options:
   type every href with `Href` at the route files, turn `typedRoutes` off, or generate the types in CI.
 - **The mock ships in every build until #41,** with unsigned cookies and tokens, and admin's `/api` proxy adds the admin
-  key for any caller (ADR-0022).
+  key for any caller ([ADR-0022](../../decisions/ADR-0022-mock-sign-in-until-41.md)).
 - **Lint gaps:** the `context.auth` rule matches only an object named `context`, and the todos' blocks replace the auth
-  bans for `features/todos/**` (ADR-0021).
+  bans for `features/todos/**` ([ADR-0021](../../decisions/ADR-0021-shared-auth-package.md)).
 - **The email address is in the query** of the verify-email and magic-link pages. #41 can look it up on the server.
 - **`mobile://` is a custom scheme** any app can claim. Emailed links should use App Links and Universal Links once
   there is a domain (#33, #37).
