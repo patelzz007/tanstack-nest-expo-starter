@@ -12,6 +12,7 @@ import {
 import { type JSX, type RefObject, useRef } from "react";
 
 import { useRemoveTodos } from "./application/todo-commands";
+import { toastFailedChanges } from "./failed-changes";
 import { describeSkipped, type SelectedTodos, splitLocked } from "./locked-todos";
 
 interface RemoveTodosProps {
@@ -42,7 +43,7 @@ function describeRemoval({ free, locked }: SelectedTodos): string {
 
 /** Asks before deleting the todos that were selected, because they disappear for everyone at once. */
 export function RemoveTodos({ todos, isOpen, onClose, onRemoved, fallbackFocus }: RemoveTodosProps): JSX.Element {
-  const { run } = useRemoveTodos();
+  const { run } = useRemoveTodos(toastFailedChanges);
   const selected = splitLocked(todos);
   const { free } = selected;
   const isKept = useRef(false);

@@ -5,7 +5,7 @@ import type { TodosReset } from "@repo/contracts/admin";
 import { adminApi } from "@repo/query/admin";
 import { useCallback } from "react";
 
-import { reportTogether } from "./report-failures";
+import { type ReportFailedChanges, reportTogether } from "./report-failures";
 import type { TodoChangeHandle } from "./todo-commands";
 
 /** Which todo to act on. */
@@ -27,14 +27,17 @@ export function useLockTodo(): TodoChangeHandle<LockChange> {
   return { run };
 }
 
-/** Locks or unlocks several todos, and reports in one message what failed. */
-export function useLockTodos(): TodoChangeHandle<readonly LockChange[]> {
+/** Locks or unlocks several todos, and tells `report` once what failed. */
+export function useLockTodos(report: ReportFailedChanges): TodoChangeHandle<readonly LockChange[]> {
   const { mutateAsync: lock } = adminApi.lock.useMutation({ toast: false });
   const { mutateAsync: unlock } = adminApi.unlock.useMutation({ toast: false });
   const run = useCallback(
     (todos: readonly LockChange[]): void =>
-      void reportTogether(todos.map(({ id, locked }): Promise<Todo> => (locked ? lock : unlock)({ params: { id } }))),
-    [lock, unlock],
+      void reportTogether(
+        todos.map(({ id, locked }): Promise<Todo> => (locked ? lock : unlock)({ params: { id } })),
+        report,
+      ),
+    [lock, report, unlock],
   );
 
   return { run };
