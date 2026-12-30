@@ -16,6 +16,17 @@ jest.mock("uniwind", () => ({
   }),
 }));
 
+// A phone whose screens are drawn under the status bar, as a build of the app is: the auth header is under the bar.
+jest.mock("react-native-safe-area-context", () => ({
+  ...jest.requireActual<typeof import("react-native-safe-area-context")>("react-native-safe-area-context"),
+  useSafeAreaInsets: (): { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number } => ({
+    top: 47,
+    right: 0,
+    bottom: 34,
+    left: 0,
+  }),
+}));
+
 afterEach((): void => {
   mockTheme.name = "light";
 });

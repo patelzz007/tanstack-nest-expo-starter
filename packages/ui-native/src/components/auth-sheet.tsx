@@ -15,7 +15,10 @@
 // - Safe areas: the header starts below the status bar, the sheet ends above the
 //   home indicator, and the content keeps clear of a landscape notch.
 // - The header is dark in every theme, so the status bar draws light icons
-//   while the screen is shown.
+//   over it while the screen is shown. Only when the header is under the
+//   status bar, though (a top inset): in a window drawn below it, as in Expo Go
+//   on Android, the bar sits over the window's own background, and the app's
+//   status bar for its theme stays in charge.
 // - Behind the scroll view the top half is the panel colour and the bottom half
 //   the sheet's, so an overscroll at either end shows the colour it pulls from.
 // - On a tablet the content keeps a phone-width measure (`max-w-lg`), centred.
@@ -96,7 +99,7 @@ export const AuthSheet = React.memo(
 
     return (
       <View className="flex-1 bg-auth-panel" testID={testID}>
-        <StatusBar barStyle="light-content" />
+        {insets.top > 0 ? <StatusBar barStyle="light-content" /> : null}
         <View {...DECORATIVE} className="absolute inset-x-0 bottom-0 h-1/2 bg-background" />
         <StyledKeyboardAwareScrollView
           ref={ref}

@@ -106,6 +106,20 @@ describe("AuthSheet", () => {
     expect(HEADER_TOP_PADDING).toBeGreaterThan(0);
   });
 
+  it("leaves the status bar to the app when the header is not under it", async () => {
+    const pushed = jest.spyOn(StatusBar, "pushStackEntry");
+    const belowStatusBar = { ...PHONE_METRICS, insets: { top: 0, right: 0, bottom: 0, left: 0 } };
+    await render(
+      <SafeAreaProvider initialMetrics={belowStatusBar}>
+        <AuthSheet title="Name">
+          <Text>Body</Text>
+        </AuthSheet>
+      </SafeAreaProvider>,
+    );
+
+    expect(pushed).not.toHaveBeenCalled();
+  });
+
   it("scrolls header and sheet as one piece, keeping a focused field and its error above the keyboard", async () => {
     await render(
       onPhone(
