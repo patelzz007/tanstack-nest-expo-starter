@@ -23,7 +23,9 @@ async function signInWithTwoFactor(href: string): Promise<void> {
   fireEvent.change(await screen.findByRole("textbox", { name: "Email" }), { target: { value: DEMO_EMAILS.twoFactor } });
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: DEMO_PASSWORD } });
   fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
-  await screen.findByRole("heading", { level: 1, name: "Two-factor authentication" }, SLOW);
+  const heading = await screen.findByRole("heading", { level: 1, name: "Two-factor authentication" }, SLOW);
+  // The page changed without a load: its title has the focus, so Tab goes on to the code.
+  expect(document.activeElement).toBe(heading);
 }
 
 describe("two-factor authentication", () => {

@@ -52,7 +52,6 @@ function ForgotPassword(): ReactElement {
         resend={sent.resend}
         onNextStep={onNextStep}
         returnTo={returnTo}
-        focusOnMount
         note={<EmailDemoNote demo={demo} purpose="resetPassword" email={sent.email} />}
       />
     );

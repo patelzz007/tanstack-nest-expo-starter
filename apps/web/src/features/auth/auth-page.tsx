@@ -30,16 +30,19 @@ export interface AuthHeadingProps {
   readonly description: ReactNode;
   /** A decorative icon above the title, for the pages that announce something, such as "Check your email". */
   readonly icon?: ReactNode;
-  /** Moves focus to the title on arrival, for a page that replaces the form that was just sent, so a screen reader reads it. */
-  readonly focusOnMount?: boolean;
 }
 
-/** The heading of an /auth page: its title and what it is for, centred above the form. */
-export function AuthHeading({ title, description, icon, focusOnMount = false }: AuthHeadingProps): ReactElement {
+/**
+ * The heading of an /auth page: its title and what it is for, centred above the form. The title takes the focus when it
+ * appears. A move between these pages happens without a page load, and the element that had the focus is gone, so
+ * without this the focus would fall back to the page itself. A screen reader then reads the new title, and Tab goes on
+ * to the form's first field.
+ */
+export function AuthHeading({ title, description, icon }: AuthHeadingProps): ReactElement {
   const titleRef = useRef<HTMLHeadingElement>(null);
   useEffect((): void => {
-    if (focusOnMount) titleRef.current?.focus();
-  }, [focusOnMount]);
+    titleRef.current?.focus();
+  }, []);
 
   return (
     <header className="flex flex-col items-center gap-2 text-center">

@@ -20,24 +20,17 @@ export interface EmailSentProps {
   readonly resend?: () => Promise<AuthStep>;
   readonly onNextStep: (step: AuthStep) => void;
   readonly returnTo: string | undefined;
-  /** Moves focus to the heading, for a page that shows this in place of the form that was just sent. */
-  readonly focusOnMount?: boolean;
   /** Shown under "Send it again", such as the demo's link. */
   readonly note?: ReactNode;
 }
 
 /** "Check your email", with "Send it again" when the page knows the address. */
-export function EmailSent({ message, resend, onNextStep, returnTo, focusOnMount = false, note }: EmailSentProps): ReactElement {
+export function EmailSent({ message, resend, onNextStep, returnTo, note }: EmailSentProps): ReactElement {
   const actions = useMemo((): CheckEmailActions | undefined => (resend === undefined ? undefined : { resend }), [resend]);
 
   return (
     <>
-      <AuthHeading
-        title="Check your email"
-        description={message}
-        icon={<MailCheckIcon className="text-success" />}
-        focusOnMount={focusOnMount}
-      />
+      <AuthHeading title="Check your email" description={message} icon={<MailCheckIcon className="text-success" />} />
       {actions === undefined ? null : <CheckEmailPanel actions={actions} onNextStep={onNextStep} />}
       {note}
       <BackToSignIn returnTo={returnTo} />
