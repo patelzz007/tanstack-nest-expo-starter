@@ -1,6 +1,9 @@
 import { TodoTitleLengthError } from "./todo-errors.js";
 
-/** The most characters a title may have. The contract holds a title to the same limit where it enters the API. */
+/**
+ * The most characters a title may have. The contract holds a title to the same limit where it enters the API, and
+ * `infrastructure/todo-records.spec.ts` fails when the two disagree.
+ */
 export const MAX_TITLE_LENGTH = 200;
 
 /** What a todo says. It is never empty and never longer than `MAX_TITLE_LENGTH` characters. */
