@@ -161,6 +161,10 @@ export default defineConfig({
           ],
         },
       },
+      // The application layer of the todos imports its own files, @repo/query, @repo/contracts and React's hooks, and
+      // nothing else: not the feature's screens, the routes or the runtime, which call it, and not a UI kit, a toast,
+      // React Native, Expo, a router or TanStack Query. What it has to tell the person goes to a port the screen passes
+      // in. It is an allowlist, so that an alias path or a kit added later is refused too.
       {
         files: ["apps/{web,admin,mobile}/src/features/todos/application/**"],
         rules: {
@@ -169,12 +173,9 @@ export default defineConfig({
             {
               patterns: [
                 {
-                  regex: "^@tanstack/(query-.+|react-query|react-query-persist-client|react-router-ssr-query)(/|$)",
-                  message: "Only @repo/query may use TanStack Query.",
-                },
-                {
-                  regex: "^\\.\\./[^.]",
-                  message: "The application layer does not import the feature's screens or its address: they call it.",
+                  group: ["*", "!./*", "!@repo/query", "!@repo/query/*", "!@repo/contracts", "!@repo/contracts/*", "!react"],
+                  message:
+                    "The application layer imports only its own files (./), @repo/query, @repo/contracts and React. The screens call it and pass in how to tell the person: no screen, route, UI kit, toast, React Native, Expo or TanStack Query here.",
                 },
               ],
             },
