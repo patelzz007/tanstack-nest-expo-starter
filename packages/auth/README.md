@@ -31,6 +31,22 @@ It is consumed as source, like `@repo/ui`: there is no build step.
   `emailSent`, and a wrong email and a wrong password are the same `invalidCredentials`.
 - **A session store holds one opaque string.** The gateway encodes and validates what is in it.
 
+## The application functions
+
+Each app's `features/auth/application` wraps these with its own navigation; screens never call the gateway.
+
+| Function                                                                                                                                                                                                                                        | Gives                                           |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `signIn`, `verifyTwoFactor`, `redeemBackupCode`, `signInWithPasskey`, `signInWithProvider`, `requestMagicLink`, `signInWithMagicLink`, `register`, `verifyEmail`, `resendVerification`, `requestPasswordReset`, `resetPassword`, `acceptInvite` | `AuthStep`                                      |
+| `updateProfile`, `changePassword`, `startTwoFactorSetup`, `confirmTwoFactorSetup`, `disableTwoFactor`, `regenerateBackupCodes`, `addPasskey`, `removePasskey`, `signOut`, `signOutEverywhere`, `deleteAccount`                                  | `AccountResult<T>`                              |
+| `safeReturnTo(candidate)`                                                                                                                                                                                                                       | A safe path, or `undefined`                     |
+| `passwordStrength(password)`                                                                                                                                                                                                                    | The meter's level, label, percent and checklist |
+
+`AuthStep` says what the screen does next: `go` (signed in), `twoFactor`, `verifyEmail`, `checkEmail`, `signIn` (with
+a message, after a reset), `linkExpired`, `redirect` (to a provider) or `error` (with the field to show it beside, if
+any). `AccountResult` is `done`, `error` or `signedOut`. Every message is in `AUTH_MESSAGES`. A server that cannot be
+reached becomes an `error`, so the form keeps what was typed; any other exception is a bug and is not caught.
+
 ## The mock
 
 `createMockAuthGateway({ sessionStore, latencyMs, wait, now })` keeps no state of its own. The session record (the
