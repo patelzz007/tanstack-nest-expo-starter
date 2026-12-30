@@ -733,10 +733,12 @@ export const NOT_SHOWN_MODULES: readonly { readonly module: string; readonly rea
     module,
     reason: "App-level piece or specialised editor, with no standalone example.",
   })),
-  ...["auth-layout", "brand-mark"].map((module: string): { readonly module: string; readonly reason: string } => ({
-    module,
-    reason: "A piece of the sign-in screens, shown on the apps' /auth pages.",
-  })),
+  ...["auth-layout", "brand-mark", "provider-logo"].map(
+    (module: string): { readonly module: string; readonly reason: string } => ({
+      module,
+      reason: "A piece of the sign-in screens, shown on the apps' /auth pages.",
+    }),
+  ),
 ];
 
 /** One component in catalog order, with the family it belongs to. */
