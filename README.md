@@ -129,13 +129,29 @@ Web, admin and mobile call the API the way tRPC is called, with types from `pack
 data on the server and reach the API through their own `/api` route; mobile keeps its data and unsent changes on the
 phone. `/todos` in each app is a demo of all of it, held in the API's memory.
 
-| Read                                                                       | For                                             |
-| -------------------------------------------------------------------------- | ----------------------------------------------- |
-| [Use the API in a screen](docs/guides/use-the-api.md)                      | Reading, changing, live updates, offline, tests |
-| [Add a resource](docs/guides/add-a-resource.md)                            | One example from the contract to the screens    |
-| [Dos and don'ts](docs/guides/dos-and-donts.md)                             | Mistakes that are easy to make                  |
-| [Run, deploy and troubleshoot](docs/guides/run-deploy-and-troubleshoot.md) | Variables, deployment, error messages           |
-| [Decision records](docs/decisions/README.md)                               | Why it is built this way                        |
+Both sides are layered, and lint keeps each layer's imports pointing inward
+([ADR-0019](docs/decisions/ADR-0019-todos-context-ddd-hexagonal-cqrs.md), [ADR-0020](docs/decisions/ADR-0020-clients-hexagon.md)):
+
+```text
+API: apps/api/src/contexts/todos               Clients: web, admin and mobile
+  presentation/http   controllers                features/todos               screens
+  application         commands, queries, ports   features/todos/application   queries, commands, cache
+  domain              the Todo aggregate         @repo/query                  ports, queries/, commands/, cache
+  infrastructure      in-memory adapters         adapters                     browser, server render, phone
+```
+
+The API's rules live in its domain; the clients have none of their own, and what they show before an answer is a guess
+that the answer replaces.
+
+| Read                                                                             | For                                             |
+| -------------------------------------------------------------------------------- | ----------------------------------------------- |
+| [Use the API in a screen](docs/guides/use-the-api.md)                            | Reading, changing, live updates, offline, tests |
+| [Add a resource](docs/guides/add-a-resource.md)                                  | One example from the contract to the screens    |
+| [Dos and don'ts](docs/guides/dos-and-donts.md)                                   | Mistakes that are easy to make                  |
+| [Run, deploy and troubleshoot](docs/guides/run-deploy-and-troubleshoot.md)       | Variables, deployment, error messages           |
+| [Decision records](docs/decisions/README.md)                                     | Why it is built this way                        |
+| [Layers of the API](docs/decisions/ADR-0019-todos-context-ddd-hexagonal-cqrs.md) | DDD, hexagonal and CQRS in the todos            |
+| [Layers of the clients](docs/decisions/ADR-0020-clients-hexagon.md)              | Ports, queries and commands in the apps         |
 
 Admin can also lock, restore and reset todos. Set the same `ADMIN_API_KEY` for the API and the admin app in production.
 The admin site has no sign-in yet, so anyone who can open it can use those features.

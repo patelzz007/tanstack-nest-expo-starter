@@ -38,10 +38,21 @@ The API does not import this package.
 
 ### Inside `src`
 
-Reads are queries and changes are commands, each in its own folder: `api.todos.list.useQuery()` reads, and
-`api.todos.update.useMutation()` asks the server for a change. The core (the calls, the cache, the offline queue and the streams) depends only on the ports in `src/ports.ts`. It
-imports no adapter, nothing of React Native or Node, and no router. Each platform's adapters are chosen where a client is
-made:
+The package is hexagonal ([ADR-0020](../../docs/decisions/ADR-0020-clients-hexagon.md)). Reads are queries and changes
+are commands, each in its own folder: `api.todos.list.useQuery()` reads, and `api.todos.update.useMutation()` asks the
+server for a change. The core (the calls, the cache, the offline queue and the streams) depends only on the ports in
+`src/ports.ts`. It imports no adapter, nothing of React Native or Node, and no router. Each platform's adapters are
+chosen where a client is made:
+
+```text
+an app's features/<name>/application   queries, commands, cache: the part of a feature that imports this package
+        │
+queries/ · commands/                   the calls and hooks an app uses
+        │
+transport/ · cache/ · offline/         the core, which uses only ports.ts
+        ▲
+adapters/ · router/ · proxy/           browser and server render; a phone's come from apps/mobile/src/runtime
+```
 
 | In `src`                                                              | Holds                                                                                         |
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
@@ -56,6 +67,9 @@ made:
 | `router/`, `proxy/`                                                   | Adapters that use the core: the router's server rendering, and the `/api` route               |
 
 TanStack Query is the cache, not the source of truth: the API decides, and its answer replaces whatever was shown.
+Lint holds the boundaries: the core may not import an adapter, the router, React Native, Expo or `node:`, and inside
+each app's `features/todos` only the `application/` folder may import `@repo/query`. Add a new feature to those lint
+globs, as [Add a resource](../../docs/guides/add-a-resource.md) shows.
 
 ## Getting started
 
