@@ -23,7 +23,7 @@ export interface OpenedApp {
 }
 
 /** The auth screens later commits build; until then, stand-ins. */
-export const AUTH_STAND_INS: readonly string[] = ["auth/verify-email", "auth/magic-link", "auth/2fa"];
+export const AUTH_STAND_INS: readonly string[] = ["auth/2fa"];
 
 /** A screen that stands in for one the app does not have yet, named by its route ("auth/2fa"). */
 function standIn(route: string): () => ReactElement {
