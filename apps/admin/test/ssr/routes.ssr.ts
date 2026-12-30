@@ -193,6 +193,8 @@ describe("who may open which admin page, on the server", () => {
   it.each([
     ["/", "/auth/login"],
     ["/todos?tab=todos", "/auth/login?returnTo=%2Ftodos%3Ftab%3Dtodos"],
+    ["/account", "/auth/login?returnTo=%2Faccount"],
+    ["/account/security", "/auth/login?returnTo=%2Faccount%2Fsecurity"],
   ])("sends someone signed out from %s to sign in before rendering anything", async (path, target) => {
     const response = await request(path, null);
 
@@ -219,6 +221,16 @@ describe("who may open which admin page, on the server", () => {
     expect(page.headings).toEqual(["This account has no admin access"]);
     expect(page.text).toContain("alex@example.com");
     expect([page.meta.get("robots"), page.canonicals, page.jsonLdTypes]).toEqual([["noindex, nofollow"], [], []]);
+  });
+
+  it.each([
+    ["/account", "/auth/no-access?returnTo=%2Faccount"],
+    ["/account/security", "/auth/no-access?returnTo=%2Faccount%2Fsecurity"],
+  ])("refuses an account without the admin role %s", async (path, target) => {
+    const response = await request(path, "user");
+
+    expect(response.status).toBe(307);
+    expect(location(response)).toBe(target);
   });
 
   it("sends an admin on from the no-access page to the page they asked for", async () => {
