@@ -37,6 +37,23 @@ describe("who may open which admin page", () => {
     await waitFor(() => expect(address()).toBe(`/auth/login${returnTo}`));
   });
 
+  it.each(["/todos/", "/account/security/"])("guards %s with its trailing slash too", async (path) => {
+    visit(path);
+
+    await waitFor(() => expect(address()).toBe(`/auth/login?returnTo=${encodeURIComponent(path)}`));
+  });
+
+  it.each([
+    ["/todos/", "Todos"],
+    ["/account/security/", "Security"],
+  ])("opens %s with its trailing slash for an admin", async (path, heading) => {
+    await signInBrowser("admin");
+    visit(path);
+
+    expect(await screen.findByRole("heading", { level: 1, name: heading })).toBeDefined();
+    expect([path.slice(0, -1), path]).toContain(address());
+  });
+
   it("lets anyone browse the components", async () => {
     visit("/components");
 
