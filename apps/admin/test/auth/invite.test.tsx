@@ -35,6 +35,14 @@ describe("accepting an invitation", () => {
     await waitFor(() => expect(address()).toBe("/auth/login"));
   });
 
+  it("keeps the page asked for on its way to sign in", async () => {
+    visit("/auth/accept-invite?token=mock.old&returnTo=%2Ftodos");
+
+    expect((await screen.findByRole("link", { name: "Go to sign in" })).getAttribute("href")).toBe(
+      "/auth/login?returnTo=%2Ftodos",
+    );
+  });
+
   it("treats the page without a token as an expired invitation", async () => {
     visit("/auth/accept-invite");
 

@@ -61,12 +61,14 @@ function Invitation({ invite, token }: { readonly invite: Invite; readonly token
   );
 }
 
-/** An invitation that no longer works, and who can send a new one. */
+/** An invitation that no longer works, and who can send a new one; sign-in still leads back to the page asked for. */
 function InviteExpired({ message }: { readonly message: string }): ReactElement {
+  const { returnTo } = Route.useSearch();
+
   return (
     <>
       <AuthHeading icon={<MailXIcon className="text-warning" />} title="This invitation has expired" description={message} />
-      <Link to="/auth/login" className={buttonVariants({ size: "lg" })}>
+      <Link to="/auth/login" search={{ returnTo }} className={buttonVariants({ size: "lg" })}>
         Go to sign in
       </Link>
     </>
