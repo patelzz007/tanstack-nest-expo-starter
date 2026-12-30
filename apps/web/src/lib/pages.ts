@@ -30,7 +30,20 @@ export function todosPage(): PageSeo {
   };
 }
 
-/** Every address the sitemap lists. */
+/** The sign-in page. Like every auth page, it stays out of search results. */
+export function signInPage(): PageSeo {
+  return {
+    path: "/auth/login",
+    title: `Sign in | ${SITE.name}`,
+    description: `Sign in to ${SITE.name}.`,
+    indexable: false,
+  };
+}
+
+/**
+ * Every address the sitemap lists: the pages anyone may open that ask to be indexed. The todos need signing in, so a
+ * crawler would only be sent to the sign-in page.
+ */
 export function publicPaths(): RoutePath[] {
-  return ["/", "/todos"];
+  return ["/"];
 }

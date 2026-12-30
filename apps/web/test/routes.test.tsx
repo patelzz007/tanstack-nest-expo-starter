@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { todo } from "../../../packages/query/test/fixtures";
 import { browserFetch, DemoApi } from "../../../packages/query/test/stub-api";
 import { getRouter } from "../src/router";
+import { signInBrowser, signOutBrowser } from "./auth/session";
 
 vi.mock("@tanstack/react-query-devtools", () => ({ ReactQueryDevtools: () => null }));
 
@@ -25,12 +26,14 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  signOutBrowser();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
 
 describe("the home page", () => {
   it("shows the API status and leads to the todos", async () => {
+    await signInBrowser();
     visit("/");
 
     expect(await screen.findByText("API status: ok")).toBeDefined();
@@ -50,6 +53,10 @@ describe("the home page", () => {
 });
 
 describe("the todos page", () => {
+  beforeEach(async () => {
+    await signInBrowser();
+  });
+
   it("takes its filters from the address", async () => {
     visit("/todos?text=buy&done=true");
 

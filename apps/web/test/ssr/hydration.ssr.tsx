@@ -6,17 +6,21 @@ import { builtinEnvironments } from "vite-plus/test/runtime";
 
 import { todo } from "../../../../packages/query/test/fixtures";
 import { browserFetch, DemoApi, StubApi } from "../../../../packages/query/test/stub-api";
+import { sessionCookieFor } from "../auth/session";
 
 const TODOS = [todo(2, { title: "Buy milk" }), todo(1, { title: "Call Ann" })];
+/** The todos need signing in: the server reads this cookie, and the browser below has it too. */
+const SIGNED_IN = await sessionCookieFor();
 
 // The page is rendered before there is a browser, because the server must not see one.
 const stub = await StubApi.start(TODOS);
 vi.stubEnv("API_URL", stub.url);
 const server = await loadServer(new URL("../../dist/server/server.js", import.meta.url));
-const html = await (await server.fetch(new Request("http://localhost/todos"))).text();
+const html = await (await server.fetch(new Request("http://localhost/todos", { headers: { cookie: SIGNED_IN } }))).text();
 await stub.stop();
 
 const browser = await builtinEnvironments.jsdom.setup(globalThis, { jsdom: { url: "http://localhost/todos" } });
+document.cookie = `${SIGNED_IN}; Path=/`;
 
 afterAll(async () => {
   await browser.teardown(globalThis);
