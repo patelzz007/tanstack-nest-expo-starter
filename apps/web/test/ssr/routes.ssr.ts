@@ -230,6 +230,12 @@ describe("signing in", () => {
     }
   });
 
+  it("keeps the two-factor page's challenge from the sites it links to", async () => {
+    const page = readPage(await (await request("/auth/2fa?challenge=mock.abc")).text());
+
+    expect(page.meta.get("referrer")).toEqual(["no-referrer"]);
+  });
+
   it("keeps sending its address on from the sign-in pages, which hold no token", async () => {
     expect(readPage(await (await request("/auth/login")).text()).meta.get("referrer")).toBeUndefined();
   });

@@ -14,7 +14,7 @@ import { ChallengeSearchSchema } from "../../features/auth/auth-search";
 import { TwoFactorDemoNote } from "../../features/auth/demo-notes";
 import { requireSignedOut } from "../../features/auth/route-guards";
 import { useAuthNavigator } from "../../features/auth/use-auth-navigator";
-import { authPage } from "../../lib/pages";
+import { authPage, withoutReferrer } from "../../lib/pages";
 import { SITE } from "../../lib/site";
 
 /** What the page asks for, in each mode of the form. */
@@ -23,7 +23,8 @@ const DESCRIPTIONS: Readonly<Record<TwoFactorMode, string>> = {
   backup: "Enter one of the backup codes you saved when you turned on two-factor authentication.",
 };
 
-// The second step of a sign-in. Without the challenge of a sign-in there is nothing to finish, so it starts over.
+// The second step of a sign-in. Without the challenge of a sign-in there is nothing to finish, so it starts over. The
+// challenge is in the address, so the page sends no referrer.
 export const Route = createFileRoute("/auth/2fa")({
   validateSearch: ChallengeSearchSchema,
   beforeLoad: (options): void => {
@@ -31,7 +32,7 @@ export const Route = createFileRoute("/auth/2fa")({
     const { challenge, returnTo } = options.search;
     if (challenge === undefined) throw redirect({ to: "/auth/login", search: { returnTo }, replace: true });
   },
-  head: () => routeHead(SITE, authPage("/auth/2fa", "Two-factor authentication")),
+  head: () => withoutReferrer(routeHead(SITE, authPage("/auth/2fa", "Two-factor authentication"))),
   component: TwoFactor,
 });
 
