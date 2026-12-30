@@ -5,7 +5,7 @@ import { ThemeToggleButton } from "@repo/ui/components/theme-toggle-button";
 import { useIsClient } from "@repo/ui/hooks/use-is-client";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeftIcon } from "lucide-react";
-import { type ReactElement, type ReactNode, useEffect, useRef } from "react";
+import { type ReactElement, type ReactNode, useCallback, useRef } from "react";
 
 import { BRAND_COPY, BRAND_POINTS, THEME_TOGGLE_LABELS } from "./brand-copy";
 import { DemoModeBanner } from "./demo-notes";
@@ -46,18 +46,21 @@ function isTypingInAField(): boolean {
 /**
  * The heading of an /auth page: its title and what it is for, centred above the form.
  *
- * The title takes the focus when it appears after a move without a page load: the element that had the focus is gone,
- * so without this the focus would fall back to the page itself. A screen reader then reads the new title, and Tab goes
- * on to the form's first field. On the page the server rendered it does not: someone may have started typing before
- * the page hydrated. Nor does it take the focus from a field in use.
+ * The title takes the focus when it appears after a move without a page load, and again whenever it changes in place,
+ * as when a form gives way to "Check your email": the element that had the focus is gone, so without this the focus
+ * would fall back to the page itself and a screen reader would say nothing. It then reads the new title, and Tab goes
+ * on to the next control. On the page the server rendered it waits for the first change: someone may have started
+ * typing before the page hydrated. Nor does it take the focus from a field in use.
  */
 export function AuthHeading({ title, description, icon }: AuthHeadingProps): ReactElement {
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  // False on the render that hydrates the server's HTML, true when the heading first renders in the browser.
+  // The title the server rendered, if this heading hydrated its HTML: that one is left alone. Compared by text, so a
+  // ref attached twice, as StrictMode does in development, still leaves it alone.
   const isClient = useIsClient();
-  const openedInBrowser = useRef(isClient);
-  useEffect((): void => {
-    if (openedInBrowser.current && !isTypingInAField()) titleRef.current?.focus();
+  const hydratedTitle = useRef(isClient ? undefined : title);
+  // The `h1` is keyed by its title, so each new title is a new element, and this runs for it.
+  const focusTitle = useCallback((element: HTMLHeadingElement | null): void => {
+    if (element === null || element.textContent === hydratedTitle.current || isTypingInAField()) return;
+    element.focus();
   }, []);
 
   return (
@@ -67,7 +70,7 @@ export function AuthHeading({ title, description, icon }: AuthHeadingProps): Rea
           {icon}
         </span>
       )}
-      <h1 ref={titleRef} tabIndex={-1} className="text-2xl font-medium tracking-tight outline-none">
+      <h1 key={title} ref={focusTitle} tabIndex={-1} className="text-2xl font-medium tracking-tight outline-none">
         {title}
       </h1>
       <p className="text-sm text-muted-foreground">{description}</p>
