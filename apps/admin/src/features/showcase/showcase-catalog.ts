@@ -733,7 +733,7 @@ export const NOT_SHOWN_MODULES: readonly { readonly module: string; readonly rea
     module,
     reason: "App-level piece or specialised editor, with no standalone example.",
   })),
-  ...["brand-mark"].map((module: string): { readonly module: string; readonly reason: string } => ({
+  ...["auth-layout", "brand-mark"].map((module: string): { readonly module: string; readonly reason: string } => ({
     module,
     reason: "A piece of the sign-in screens, shown on the apps' /auth pages.",
   })),
