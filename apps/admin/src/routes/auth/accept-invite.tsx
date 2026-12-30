@@ -7,7 +7,7 @@ import { MailOpenIcon, MailXIcon } from "lucide-react";
 import { type ReactElement, useState } from "react";
 
 import { useAcceptInviteCommands } from "../../features/auth/application/auth-commands";
-import { readInvite } from "../../features/auth/application/auth-queries";
+import { loadInvite } from "../../features/auth/application/auth-queries";
 import { inviteExpiredMessage, unlessExpired, useFollowStep } from "../../features/auth/application/auth-steps";
 import { TokenSearchSchema } from "../../features/auth/auth-search";
 import { AuthHeading, BackToSignIn } from "../../features/auth/auth-shell";
@@ -19,7 +19,7 @@ export const Route = createFileRoute("/auth/accept-invite")({
   validateSearch: TokenSearchSchema,
   loaderDeps: ({ search }) => ({ token: search.token }),
   // Read on the server too, so that the page arrives saying whose invitation it is, or that it has expired.
-  loader: ({ context, deps }) => readInvite(context.auth, deps.token),
+  loader: loadInvite,
   // The address carries the invitation's token, which no other site should see.
   head: () => withoutReferrer(routeHead(SITE, acceptInvitePage())),
   component: AcceptInvite,

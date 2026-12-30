@@ -32,3 +32,11 @@ export interface ReaderContext<TQuery extends keyof SessionReader> {
 export async function loadPasskeys({ context }: ReaderContext<"listPasskeys">): Promise<Passkey[]> {
   return context.auth.listPasskeys();
 }
+
+/** The accept-invitation page's loader: the invitation behind the token of its address, read on the server too. */
+export async function loadInvite({
+  context,
+  deps,
+}: ReaderContext<"getInvite"> & { readonly deps: { readonly token: string | undefined } }): Promise<InviteVisit> {
+  return readInvite(context.auth, deps.token);
+}

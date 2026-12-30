@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { copyCodeAccess, pageAfterSignIn, signInPageVisit, withReturnTo } from "../../src/features/auth/application/access";
 import { useSignOut } from "../../src/features/auth/application/auth-commands";
-import { readInvite } from "../../src/features/auth/application/auth-queries";
+import { loadInvite, readInvite } from "../../src/features/auth/application/auth-queries";
 import {
   type AuthNavigator,
   type AuthPlace,
@@ -204,6 +204,12 @@ describe("an invitation", () => {
     const visit = await readInvite(gateway, DEMO_INVITE_TOKEN);
 
     expect(visit.kind === "open" ? [visit.invite.email, visit.token] : []).toEqual([DEMO_INVITE.email, DEMO_INVITE_TOKEN]);
+  });
+
+  it("is read for its page from the token of the address", async () => {
+    const visit = await loadInvite({ context: { auth: gateway }, deps: { token: DEMO_INVITE_TOKEN } });
+
+    expect(visit.kind).toBe("open");
   });
 
   it.each([
