@@ -171,6 +171,16 @@ describe("two-factor authentication", () => {
     await screen.findByTestId("backup-codes");
   }
 
+  it("says whether it is on in a line of its own, under the title that may wrap", async () => {
+    await openSignedIn("/account/two-factor");
+
+    const status = await screen.findByLabelText("Two-factor authentication is off");
+    expect(within(status).getByText("Off")).toBeOnTheScreen();
+    const titleRow = screen.getByRole("header", { name: "Two-factor authentication" }).parent;
+    expect(titleRow).not.toBeNull();
+    expect(titleRow === null ? null : within(titleRow).queryByText("Off")).toBeNull();
+  });
+
   it("is off at first, and sets up with a QR code, the key and a first code", async () => {
     await openSignedIn("/account/two-factor");
     expect(await screen.findByText("Off")).toBeOnTheScreen();
@@ -200,7 +210,7 @@ describe("two-factor authentication", () => {
   it("shows the backup codes once, to copy, then the settings of two-factor that is on", async () => {
     await turnOn();
 
-    expect(screen.getByText("On")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Two-factor authentication is on")).toBeOnTheScreen();
     expect(screen.getByText("ABCD-1234")).toBeOnTheScreen();
     await press("Copy codes");
     expect(await screen.findByText("Backup codes copied.")).toBeOnTheScreen();

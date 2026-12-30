@@ -208,6 +208,23 @@ function EnabledCard({ onNewCodes }: { readonly onNewCodes: (codes: BackupCodes)
   );
 }
 
+/**
+ * Whether two-factor is on, in a line of its own under the title: the title wraps on a phone, and a badge beside it
+ * would float at the top corner. Read as one sentence.
+ */
+function TwoFactorStatus({ isOn }: { readonly isOn: boolean }): ReactElement {
+  return (
+    <View
+      accessible
+      accessibilityLabel={`Two-factor authentication is ${isOn ? "on" : "off"}`}
+      className="flex-row items-center gap-2"
+    >
+      <MutedText>Status</MutedText>
+      <Badge label={isOn ? "On" : "Off"} tone={isOn ? "success" : "neutral"} />
+    </View>
+  );
+}
+
 /** The two-factor screen. */
 export function TwoFactorScreen(): ReactElement {
   const { user } = useSignedInSession();
@@ -227,9 +244,8 @@ export function TwoFactorScreen(): ReactElement {
 
   return (
     <Screen testID="two-factor">
-      <ScreenTitle title="Two-factor authentication" parent={ACCOUNT_PATHS.profile}>
-        <Badge label={user.twoFactorEnabled ? "On" : "Off"} tone={user.twoFactorEnabled ? "success" : "neutral"} />
-      </ScreenTitle>
+      <ScreenTitle title="Two-factor authentication" parent={ACCOUNT_PATHS.profile} />
+      <TwoFactorStatus isOn={user.twoFactorEnabled} />
       <DemoBanner />
       <BodyText>
         Signing in asks for a code from an authenticator app as well as your password, so a stolen password is not enough.
