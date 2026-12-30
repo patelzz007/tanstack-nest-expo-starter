@@ -1,8 +1,9 @@
+import { routeHead } from "@repo/seo";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
 import type { ApiEntry } from "../../../features/showcase/showcase-api";
-import { showcaseItemBySlug, showcaseTitleOf, type ShowcaseCatalogItem } from "../../../features/showcase/showcase-catalog";
+import { showcaseItemBySlug, type ShowcaseCatalogItem } from "../../../features/showcase/showcase-catalog";
 import type { ShowcaseDocs } from "../../../features/showcase/showcase-content";
 import { loadShowcaseApi, loadShowcaseContent } from "../../../features/showcase/showcase-docs-data";
 import { ShowcaseDocsPage } from "../../../features/showcase/showcase-docs-page";
@@ -12,6 +13,8 @@ interface DocsData {
   readonly docs: ShowcaseDocs;
   readonly apiEntries: readonly ApiEntry[];
 }
+import { docsPage } from "../../../lib/pages";
+import { SITE } from "../../../lib/site";
 
 export const Route = createFileRoute("/components/$family/docs")({
   loader: async ({ params }): Promise<DocsData> => {
@@ -20,7 +23,7 @@ export const Route = createFileRoute("/components/$family/docs")({
     if (item === undefined || content === null) throw notFound();
     return { item, docs: content.docs, apiEntries };
   },
-  head: ({ params }) => ({ meta: [{ title: `${showcaseTitleOf(params.family)} docs` }] }),
+  head: ({ params, loaderData }) => (loaderData === undefined ? {} : routeHead(SITE, docsPage(params.family))),
   component: ComponentDocs,
 });
 

@@ -1,7 +1,8 @@
+import { routeHead } from "@repo/seo";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
-import { showcaseItemBySlug, showcaseTitleOf, type ShowcaseCatalogItem } from "../../../features/showcase/showcase-catalog";
+import { showcaseItemBySlug, type ShowcaseCatalogItem } from "../../../features/showcase/showcase-catalog";
 import { ShowcaseComponentPage, showcasePartOf } from "../../../features/showcase/showcase-component-page";
 import type { ShowcaseOverview } from "../../../features/showcase/showcase-content";
 import { loadShowcaseContent } from "../../../features/showcase/showcase-docs-data";
@@ -12,6 +13,8 @@ interface PartData {
   readonly part: ShowcasePart;
   readonly overview: ShowcaseOverview | null;
 }
+import { partPage } from "../../../lib/pages";
+import { SITE } from "../../../lib/site";
 
 export const Route = createFileRoute("/components/$family/$part")({
   loader: async ({ params }): Promise<PartData> => {
@@ -21,9 +24,7 @@ export const Route = createFileRoute("/components/$family/$part")({
     const content = await loadShowcaseContent(params.family);
     return { item, part, overview: content?.overview ?? null };
   },
-  head: ({ params }) => ({
-    meta: [{ title: [showcaseTitleOf(params.family), showcasePartOf(params.family, params.part)?.label].join(": ") }],
-  }),
+  head: ({ params, loaderData }) => (loaderData === undefined ? {} : routeHead(SITE, partPage(params.family, loaderData.part))),
   component: ComponentPart,
 });
 

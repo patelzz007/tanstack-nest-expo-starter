@@ -31,6 +31,7 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 - Toolchain: Vite+ 1.12.0 (`vp`) supplies Vite, Vitest, Oxlint and Oxfmt; Turborepo still runs the tasks
 - Unit test runner: Vitest, run with `vp test`; `jest-expo` for `packages/ui-native` and `apps/mobile`
 - E2E test runner: Vitest e2e config in `apps/api` only
+- Server-rendering tests: `test/ssr` in web, admin and docs, run against the built apps
 
 ## Architecture decisions
 
@@ -48,6 +49,7 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 | Coverage | 100% statements, branches, functions and lines |
 | Delivery | One GitHub issue, one worktree and one pull request per meaningful change; a human merges |
 | Soft delete | Compulsory for business records |
+| Date and time | Every instant is epoch milliseconds in data, state, contracts and the database (`Int8Number`); it becomes text only where it is shown, or where a web standard requires ISO 8601 |
 | CI | GitHub Actions, required on `main`; Docker is deferred |
 | Vite+ scope | Turborepo stays, because `vp run` does not read its configuration. `apps/api` builds with the Nest CLI and SWC, `apps/docs` with the Waku CLI, `apps/mobile` with Expo (Metro), and native tests stay on Jest |
 | Vite+ versions | Exact, in the `pnpm-workspace.yaml` catalog; `vite-plus`, its `vite` alias, `vitest` and `@vitest/coverage-v8` move together |
@@ -60,6 +62,8 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 - Lint: `pnpm lint`
 - Type check: `pnpm typecheck`
 - Unit tests: `pnpm test`
+- Server-rendering tests: `pnpm test:ssr`
+- Stop the dev servers: `pnpm run pkill`
 - Build: `pnpm build`
 - Local CI: `pnpm ci:local` (the same checks as `.github/workflows/ci.yml`, which splits the tests over parallel jobs
   that report into `verify`)
@@ -71,7 +75,7 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 ## Important paths
 
 - Applications: `apps/*`
-- Packages: `packages/{ui,ui-native,showcase-generator,contracts,database,quality-gates,ui-kit-logic,upstream-sync,tokens,typescript-config}`
+- Packages: `packages/{ui,ui-native,showcase-generator,contracts,database,seo,quality-gates,ui-kit-logic,upstream-sync,tokens,typescript-config}`
 - Shared contracts: `packages/contracts`
 - Rules and values shared by the web and native UI kits: `packages/ui-kit-logic`
 - Database schema: `packages/database/src/prisma/contract.prisma`

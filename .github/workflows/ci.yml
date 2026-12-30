@@ -31,6 +31,8 @@ jobs:
       - run: pnpm strict
       - run: pnpm typecheck
       - run: pnpm build
+      # Requests every route from the built apps, so it follows the build.
+      - run: pnpm test:ssr
       - run: pnpm skills
 
   # The tests run once, with coverage, split so that each runner finishes well inside its limit.

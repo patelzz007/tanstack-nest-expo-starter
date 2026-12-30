@@ -13,6 +13,14 @@ function readSampleNow(): number {
   return sampleNowMs;
 }
 
+/**
+ * The server's "now". It is read afresh each time: a value cached here would stay at the moment of the server's first
+ * request. Previews are never hydrated, so the browser does not have to agree with it.
+ */
+function readServerNow(): number {
+  return Date.now();
+}
+
 /** The snapshot never changes after it is taken, so there is nothing to subscribe to. */
 function subscribeToNothing(): () => void {
   return (): void => undefined;
@@ -20,5 +28,5 @@ function subscribeToNothing(): () => void {
 
 /** The examples' shared "now", in epoch milliseconds: read once, then stable. */
 export function useSampleNow(): number {
-  return React.useSyncExternalStore(subscribeToNothing, readSampleNow, readSampleNow);
+  return React.useSyncExternalStore(subscribeToNothing, readSampleNow, readServerNow);
 }

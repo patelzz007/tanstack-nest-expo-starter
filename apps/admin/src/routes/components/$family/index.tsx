@@ -1,12 +1,15 @@
+import { routeHead } from "@repo/seo";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
 import { ExampleCard } from "../../../components/example-card";
-import { showcaseItemBySlug, showcaseTitleOf } from "../../../features/showcase/showcase-catalog";
+import { showcaseItemBySlug } from "../../../features/showcase/showcase-catalog";
 import { ShowcaseComponentPage } from "../../../features/showcase/showcase-component-page";
 import type { ShowcaseOverview } from "../../../features/showcase/showcase-content";
 import { loadShowcaseContent } from "../../../features/showcase/showcase-docs-data";
 import { getExamples } from "../../../lib/examples";
+import { familyPage } from "../../../lib/pages";
+import { SITE } from "../../../lib/site";
 
 export const Route = createFileRoute("/components/$family/")({
   loader: async ({ params }): Promise<{ readonly overview: ShowcaseOverview | null }> => {
@@ -14,7 +17,8 @@ export const Route = createFileRoute("/components/$family/")({
     const content = await loadShowcaseContent(params.family);
     return { overview: content?.overview ?? null };
   },
-  head: ({ params }) => ({ meta: [{ title: showcaseTitleOf(params.family) }] }),
+  // A missing family has no loader data, and no head of its own: the 404 page titles itself.
+  head: ({ params, loaderData }) => (loaderData === undefined ? {} : routeHead(SITE, familyPage(params.family))),
   component: ComponentFamily,
 });
 

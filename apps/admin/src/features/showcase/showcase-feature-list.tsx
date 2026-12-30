@@ -4,7 +4,7 @@ import { Code2, Eye } from "lucide-react";
 import { useEffect, type ReactElement } from "react";
 
 import { FeatureCode } from "./feature-code";
-import { LazyPreview } from "./lazy-preview";
+import { FeaturePreview } from "./feature-preview";
 import type { ShowcaseComponentModule, ShowcaseFeature } from "./showcase-feature";
 import { ShowcaseGuidelines } from "./showcase-guidelines";
 
@@ -41,7 +41,7 @@ function FeatureSection({ feature }: { readonly feature: ShowcaseFeature }): Rea
         <TabsContent value="preview">
           <Frame>
             <FramePanel aria-label={`${feature.label} preview`} role="region">
-              <LazyPreview name={feature.id} render={feature.render} />
+              <FeaturePreview name={feature.id} render={feature.render} />
             </FramePanel>
           </Frame>
         </TabsContent>

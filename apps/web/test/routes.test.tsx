@@ -24,14 +24,14 @@ describe("web routes", () => {
     vi.mocked(getHealth).mockResolvedValue({
       status: "ok",
       uptime: 1,
-      timestamp: "2026-01-02T03:04:05.000Z",
+      timestamp: 1_767_323_045_000,
     });
 
     visit("/");
 
     expect(await screen.findByText("API status: ok")).toBeDefined();
     expect(screen.getByRole("button", { name: "Button" })).toBeDefined();
-    await waitFor(() => expect(document.title).toBe("Web"));
+    await waitFor(() => expect(document.title).toBe("TanStack Nest Expo Starter"));
   });
 
   it("says when the API is unreachable", async () => {

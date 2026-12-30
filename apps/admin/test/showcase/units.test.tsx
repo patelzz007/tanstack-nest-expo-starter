@@ -3,8 +3,8 @@ import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { extractDocOutline, slugifyHeading } from "../../src/features/showcase/doc-outline";
+import { FeaturePreview } from "../../src/features/showcase/feature-preview";
 import { SHOWCASE_FEATURE_INDEX } from "../../src/features/showcase/generated/feature-index";
-import { LazyPreview } from "../../src/features/showcase/lazy-preview";
 import { anchorOf, apiAnchorOf } from "../../src/features/showcase/showcase-anchor";
 import type { ApiEntry } from "../../src/features/showcase/showcase-api";
 import { ShowcaseApiReference } from "../../src/features/showcase/showcase-api-reference";
@@ -164,7 +164,7 @@ describe("API reference", () => {
   });
 });
 
-describe("LazyPreview", () => {
+describe("FeaturePreview", () => {
   it.each([
     ["an error", new Error("broken demo"), "Failed to render: broken demo"],
     ["another value", "plain failure", "Failed to render: plain failure"],
@@ -173,7 +173,7 @@ describe("LazyPreview", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
 
     render(
-      <LazyPreview
+      <FeaturePreview
         name="broken"
         render={(): ReactElement => {
           throw thrown;
