@@ -1,11 +1,9 @@
 // What the account forms and settings share beyond `useFormFeedback`: the command types the app hands in, how a result is
-// told apart, the section each one sits in, a labelled text field, the polite status line and the alert above a form.
+// told apart, the section each one sits in, the polite status line and the alert above a form.
 // Nothing here knows a route or a gateway: the app binds the commands and decides where a person goes next.
 import { Alert, AlertDescription } from "@repo/ui/components/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@repo/ui/components/field";
-import { Input, type InputProps } from "@repo/ui/components/input";
-import { forwardRef, type JSX, type ReactNode, useId } from "react";
+import { type JSX, type ReactNode, useId } from "react";
 
 import type { AccountResult } from "../application/account";
 import type { SubmitError } from "./form-feedback";
@@ -49,53 +47,6 @@ export interface FieldMetaErrors {
 export function isFieldInvalid(meta: FieldMetaErrors | undefined): boolean {
   return meta !== undefined && meta.errors.length > 0;
 }
-
-/** One error as TanStack Form and the kit's fields carry it. */
-export interface FieldIssue {
-  readonly message?: string;
-}
-
-/** Whether some error has something to say. */
-function hasIssue(errors: readonly (FieldIssue | undefined)[]): boolean {
-  return errors.some((error: FieldIssue | undefined): boolean => Boolean(error?.message));
-}
-
-export interface TextFieldProps extends Omit<InputProps, "label" | "aria-invalid" | "aria-describedby"> {
-  readonly label: string;
-  /** Under the input, and read as its description. */
-  readonly description?: string;
-  readonly errors: readonly (FieldIssue | undefined)[];
-}
-
-/** A labelled text input with its hint and what is wrong with it, wired the way `PasswordField` wires a password. */
-export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function TextField(
-  { label, description, errors, id, ...props },
-  ref,
-): JSX.Element {
-  const generatedId = useId();
-  const inputId = id ?? generatedId;
-  const descriptionId = `${inputId}-description`;
-  const errorId = `${inputId}-error`;
-  const isInvalid = hasIssue(errors);
-  const describedBy = [description === undefined ? undefined : descriptionId, isInvalid ? errorId : undefined].filter(
-    (part: string | undefined): part is string => part !== undefined,
-  );
-
-  return (
-    <Field data-invalid={isInvalid}>
-      <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
-      <Input
-        ref={ref}
-        id={inputId}
-        aria-invalid={isInvalid}
-        aria-describedby={describedBy.length > 0 ? describedBy.join(" ") : undefined}
-        {...props}
-      />
-      {description === undefined ? null : <FieldDescription id={descriptionId}>{description}</FieldDescription>}
-      <FieldError id={errorId} errors={[...errors]} />
-    </Field>
-  );
-});
 
 interface AccountSectionProps {
   readonly title: string;

@@ -6,16 +6,9 @@ import { Button } from "@repo/ui/components/button";
 import { revalidateLogic, useForm, useStore } from "@tanstack/react-form";
 import { type JSX, useState } from "react";
 
-import {
-  type AccountCommand,
-  AccountSection,
-  FormAlert,
-  isFieldInvalid,
-  settle,
-  StatusMessage,
-  TextField,
-} from "./account-parts";
+import { type AccountCommand, AccountSection, FormAlert, isFieldInvalid, settle, StatusMessage } from "./account-parts";
 import { useFormFeedback } from "./form-feedback";
+import { TextField } from "./text-field";
 
 /** The words of the profile form. */
 export interface ProfileFormLabels {
