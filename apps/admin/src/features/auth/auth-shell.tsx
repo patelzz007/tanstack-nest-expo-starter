@@ -6,9 +6,6 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeftIcon, KeyRoundIcon, ShieldCheckIcon, ZapIcon } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 
-/** The year of the copyright line. Fixed, as on the web app, so the server and the browser never render different years. */
-const COPYRIGHT_YEAR = 2026;
-
 /** What the brand panel says about the admin app: who gets in, and how. */
 const ADMIN_POINTS: readonly AuthLayoutPoint[] = [
   {
@@ -34,7 +31,8 @@ export function AdminAuthLayout({ children }: { readonly children: ReactNode }):
       brandName={PROJECT_DISPLAY_NAME}
       headline="Run your product from one place."
       points={ADMIN_POINTS}
-      footer={`© ${COPYRIGHT_YEAR} ${PROJECT_DISPLAY_NAME}`}
+      // No year: a fixed one goes stale, and one read from the clock can differ between the server and the browser.
+      footer={`© ${PROJECT_DISPLAY_NAME}`}
       themeToggle={<ThemeToggleButton labels={THEME_TOGGLE_LABELS} />}
     >
       {children}

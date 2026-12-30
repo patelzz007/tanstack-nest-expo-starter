@@ -69,7 +69,8 @@ describe("an account without the admin role", () => {
     const panel = await screen.findByRole("complementary");
     expect(panel.textContent).toContain("Run your product from one place.");
     expect(panel.textContent).toContain("Invitation only");
-    expect(panel.textContent).toContain("© 2026 TanStack Nest Expo Starter");
+    expect(panel.textContent).toContain("© TanStack Nest Expo Starter");
+    expect(panel.textContent).not.toMatch(/\d{4}/u);
     await userEvent.click(await screen.findByRole("button", { name: "Switch to the dark theme" }));
 
     await waitFor(() => expect(document.documentElement.classList.contains("dark")).toBe(true));
