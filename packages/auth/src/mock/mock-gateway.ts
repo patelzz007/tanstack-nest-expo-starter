@@ -146,6 +146,16 @@ function refusalFor(email: Email): TooManyAttempts | undefined {
   return email === DEMO_EMAILS.rateLimited ? { kind: "tooManyAttempts", retryAfterMs: DEMO_RETRY_AFTER_MS } : undefined;
 }
 
+/**
+ * Passkeys newest first, as a new list: the caller's stays as it was. It copies and then sorts in place (a statement),
+ * not with `toSorted`, which Expo Go's Hermes lacks.
+ */
+export function newestFirst(passkeys: readonly Passkey[]): Passkey[] {
+  const ordered = [...passkeys];
+  ordered.sort((left, right) => right.createdAt - left.createdAt);
+  return ordered;
+}
+
 /** A token for an emailed link or a two-factor challenge, valid for `LINK_LIFETIME_MS` from `now`. */
 function linkToken(purpose: MockTokenPurpose, email: Email, now: number, name: string | undefined): string {
   return encodeMockValue({ purpose, email, ...(name === undefined ? {} : { name }), expiresAt: now + LINK_LIFETIME_MS });
@@ -251,8 +261,7 @@ export function createMockAuthGateway(options: MockAuthGatewayOptions): AuthGate
     },
 
     /** The signed-in account's passkeys, newest first. */
-    listPasskeys: async (): Promise<Passkey[]> =>
-      (await requireRecord()).passkeys.toSorted((left, right) => right.createdAt - left.createdAt),
+    listPasskeys: async (): Promise<Passkey[]> => newestFirst((await requireRecord()).passkeys),
 
     /** Checks the password and the scenario of the email. A wrong password and an unknown email answer alike. */
     signIn: async ({ email, password }: SignInInput): Promise<SignInOutcome> => {
