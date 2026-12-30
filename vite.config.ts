@@ -89,6 +89,96 @@ export default defineConfig({
           ],
         },
       },
+      // @repo/auth (#27). Its mock stands in for the API until #41, so only a composition root may choose it: an app's
+      // features/auth/infrastructure, and the phone's runtime. Its web form kit renders HTML, which a phone cannot.
+      // Each block repeats the TanStack Query rule above, which it replaces for its files. The todos' blocks further
+      // down replace these in turn; their screens never need the mock, and their application layer is an allowlist.
+      {
+        files: ["apps/*/src/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  regex: "^@tanstack/(query-.+|react-query|react-query-persist-client|react-router-ssr-query)(/|$)",
+                  message:
+                    "Only @repo/query may use TanStack Query. Call `api.<resource>.<action>.useQuery()` or one of its helpers.",
+                },
+                {
+                  regex: "^@repo/auth/mock(/|$)",
+                  message:
+                    "Only features/auth/infrastructure (and the phone's runtime) chooses the mock gateway. Everything else gets the gateway it built.",
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        files: ["apps/mobile/src/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  regex: "^@tanstack/(query-.+|react-query|react-query-persist-client|react-router-ssr-query)(/|$)",
+                  message:
+                    "Only @repo/query may use TanStack Query. Call `api.<resource>.<action>.useQuery()` or one of its helpers.",
+                },
+                {
+                  regex: "^@repo/auth/mock(/|$)",
+                  message:
+                    "Only features/auth/infrastructure and src/runtime choose the mock gateway. Everything else gets the gateway they built.",
+                },
+                {
+                  regex: "^@repo/auth/web(/|$)",
+                  message: "@repo/auth/web renders HTML for web and admin. The phone builds its forms from @repo/ui-native.",
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        files: ["apps/{web,admin}/src/features/auth/infrastructure/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  regex: "^@tanstack/(query-.+|react-query|react-query-persist-client|react-router-ssr-query)(/|$)",
+                  message:
+                    "Only @repo/query may use TanStack Query. Call `api.<resource>.<action>.useQuery()` or one of its helpers.",
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        files: ["apps/mobile/src/features/auth/infrastructure/**", "apps/mobile/src/runtime/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  regex: "^@tanstack/(query-.+|react-query|react-query-persist-client|react-router-ssr-query)(/|$)",
+                  message:
+                    "Only @repo/query may use TanStack Query. Call `api.<resource>.<action>.useQuery()` or one of its helpers.",
+                },
+                {
+                  regex: "^@repo/auth/web(/|$)",
+                  message: "@repo/auth/web renders HTML for web and admin. The phone builds its forms from @repo/ui-native.",
+                },
+              ],
+            },
+          ],
+        },
+      },
       // The clients' hexagon. The core of @repo/query depends only on its ports (src/ports.ts); the adapters are chosen
       // where a client is made. In the apps, the screens of the todos call their feature's application layer, which
       // alone knows @repo/query. A later block replaces `no-restricted-imports` of an earlier one, so each repeats

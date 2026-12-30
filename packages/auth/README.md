@@ -8,15 +8,17 @@ It is consumed as source, like `@repo/ui`: there is no build step.
 
 ## Structure
 
-| Import       | Contains                                                             | Who may import it                  |
-| ------------ | -------------------------------------------------------------------- | ---------------------------------- |
-| `@repo/auth` | Ports, outcomes, `createSessionState`. No React, DOM or React Native | Every app's auth application layer |
+| Import            | Contains                                                                | Who may import it                                                                 |
+| ----------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `@repo/auth`      | Ports, outcomes, `createSessionState`. No React, DOM or React Native    | Every app's auth application layer                                                |
+| `@repo/auth/mock` | `createMockAuthGateway`, the demo scenarios, `createMemorySessionStore` | An app's `features/auth/infrastructure` and the phone's `src/runtime` only (lint) |
 
 | Path               | Look here for                                                                    |
 | ------------------ | -------------------------------------------------------------------------------- |
 | `src/ports/`       | The narrow ports: one reader for queries, and one gateway per family of commands |
 | `src/outcomes.ts`  | The outcome unions, `AuthUnavailableError` and `SignedOutError`                  |
 | `src/application/` | Code that every app runs the same way                                            |
+| `src/mock/`        | The mock gateway, its scenarios and its `mock.` tokens                           |
 
 ## Key conventions
 
@@ -28,3 +30,34 @@ It is consumed as source, like `@repo/ui`: there is no build step.
 - **No answer says whether an email is registered.** Registering, a reset link and a magic link all answer
   `emailSent`, and a wrong email and a wrong password are the same `invalidCredentials`.
 - **A session store holds one opaque string.** The gateway encodes and validates what is in it.
+
+## The mock
+
+`createMockAuthGateway({ sessionStore, latencyMs, wait, now })` keeps no state of its own. The session record (the
+session, plus the passkeys an account page adds) is written to the `SessionStore`, and every link and two-factor
+challenge carries its data in a `mock.<base64url JSON>` token. A server render and the browser read the same cookie, and
+a reload loses nothing. Commands wait `latencyMs` (use about 400 ms in a browser, 0 on the server and in tests);
+queries never wait.
+
+Every demo account's password is `Correct-horse-battery-7`. None is a real credential.
+
+| Email or token                        | Result                                                             |
+| ------------------------------------- | ------------------------------------------------------------------ |
+| `alex@example.com`                    | Signs in                                                           |
+| `twofactor@example.com`               | Asks for a two-factor code: `123456`, or backup code `ABCD-1234`   |
+| `admin@example.com`                   | An admin, with two-factor on                                       |
+| `unverified@example.com`              | Has not verified the email address                                 |
+| `limited@example.com`                 | Too many attempts (15 minutes), for every form that takes an email |
+| `offline@example.com`                 | Throws `AuthUnavailableError`, for every form that takes an email  |
+| A wrong password, or any other email  | `invalidCredentials`                                               |
+| A passkey, any provider               | Signs in as alex                                                   |
+| Register, forgot password, magic link | Always `emailSent`                                                 |
+| `mock.invite`                         | A valid admin invitation for `new.admin@example.com`               |
+| `mock.expired`                        | Expired, on every token page                                       |
+
+Links expire after an hour. A magic link or verification link to an address without an account signs in as a new,
+verified account. `demoTokenFor(purpose, email, now, name?)` gives the token an email would hold, for the demo note's
+"Open the link".
+
+What a stateless mock cannot do: a changed password or a turned-on two-factor is forgotten at the next sign-in, a backup
+code works more than once, and "sign out everywhere" ends only this session.

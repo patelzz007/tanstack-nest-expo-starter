@@ -794,6 +794,9 @@ importers:
       '@repo/contracts':
         specifier: workspace:*
         version: link:../contracts
+      '@repo/tokens':
+        specifier: workspace:*
+        version: link:../tokens
       '@repo/ui':
         specifier: workspace:*
         version: link:../ui

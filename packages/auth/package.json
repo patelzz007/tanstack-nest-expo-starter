@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@repo/contracts": "workspace:*",
+    "@repo/tokens": "workspace:*",
     "@repo/ui": "workspace:*",
     "@tanstack/react-form": "^1.33.6",
     "zod": "^4.6.7"
