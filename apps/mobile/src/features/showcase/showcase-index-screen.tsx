@@ -172,7 +172,7 @@ export function ShowcaseIndexScreen(): React.JSX.Element {
           Not shown here
         </Text>
         <Text className="text-body font-sans text-muted-foreground">
-          {"The kit's infrastructure is built into every component above, so it has no standalone example:"}
+          These have no standalone example: they are built into every component above, or appear on the sign-in screens:
         </Text>
         {NOT_SHOWN_MODULES.map((item: NotShownModule): React.JSX.Element => (
           <Text key={item.module} className="text-body font-sans text-muted-foreground">

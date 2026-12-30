@@ -35,6 +35,16 @@ tooltip, trace, tree, tree-branch.
 Code blocks draw One Dark Pro on its own dark surface in every theme, light included, in the code face (`font-code`,
 JetBrains Mono in the mobile app).
 
+## Sign-in pieces
+
+Written here for the mobile sign-in screens rather than ported. Like the rest of the kit they hold no auth logic and no
+copy: the screens pass every string and the data in.
+
+- `brand-mark`: the product's cube from `@repo/tokens`, as the dark header's app tile (`tile`, with the decorative
+  `live` dot) or bare in the theme's text colour (`glyph`). Decorative unless it gets a `label`.
+
+The mobile showcase leaves them out (`NOT_SHOWN_MODULES`); the sign-in screens show them.
+
 ## Using it in an app
 
 - Depend on `@repo/ui-native` and on the peer dependencies the imported files need: native modules must be the app's one copy.

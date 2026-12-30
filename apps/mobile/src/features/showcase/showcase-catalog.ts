@@ -629,11 +629,13 @@ export interface NotShownModule {
 
 /**
  * Kit modules no entry demonstrates: infrastructure every other component is
- * built on, mounted once or composed rather than placed on a screen.
+ * built on, mounted once or composed rather than placed on a screen, and the
+ * sign-in screens' own pieces, which those screens (/auth/*) show in place.
  */
 export const NOT_SHOWN_MODULES: readonly NotShownModule[] = [
   { module: "icon", reason: "Icon: the glyph wrapper every component draws its icons through" },
   { module: "keyboard-avoiding-view", reason: "KeyboardAvoidingView: the frame every screen keeps clear of the keyboard" },
+  { module: "brand-mark", reason: "BrandMark: the product's cube, shown on the sign-in screens' header" },
 ];
 
 /** One component in catalog order, with the family it belongs to. */
