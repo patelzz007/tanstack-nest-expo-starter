@@ -26,6 +26,7 @@ export const PAGE_ACCESS: ReadonlyMap<string, PageAccess> = new Map<string, Page
   ["/auth/login", "signedOut"],
   ["/auth/register", "signedOut"],
   ["/auth/forgot-password", "signedOut"],
+  ["/auth/2fa", "signedOut"],
   // Opened from an email: the link proves who it is for, signed in or not.
   ["/auth/reset-password", "open"],
   ["/auth/verify-email", "open"],

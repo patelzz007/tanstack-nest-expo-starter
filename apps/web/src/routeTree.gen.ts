@@ -18,6 +18,7 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TodosRouteImport } from './routes/todos'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as AuthIndexRouteImport } from './routes/auth/index'
+import { Route as Auth2faRouteImport } from './routes/auth/2fa'
 import { Route as AuthForgotPasswordRouteImport } from './routes/auth/forgot-password'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthMagicLinkRouteImport } from './routes/auth/magic-link'
@@ -70,6 +71,11 @@ const AuthIndexRoute = AuthIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthRouteRoute,
 } as any)
+const Auth2faRoute = Auth2faRouteImport.update({
+  id: '/2fa',
+  path: '/2fa',
+  getParentRoute: () => AuthRouteRoute,
+} as any)
 const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
@@ -110,6 +116,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/todos': typeof TodosRoute
   '/api/$': typeof ApiSplatRoute
+  '/auth/2fa': typeof Auth2faRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/magic-link': typeof AuthMagicLinkRoute
@@ -126,6 +133,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/todos': typeof TodosRoute
   '/api/$': typeof ApiSplatRoute
+  '/auth/2fa': typeof Auth2faRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/magic-link': typeof AuthMagicLinkRoute
@@ -144,6 +152,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/todos': typeof TodosRoute
   '/api/$': typeof ApiSplatRoute
+  '/auth/2fa': typeof Auth2faRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/magic-link': typeof AuthMagicLinkRoute
@@ -163,6 +172,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/todos'
     | '/api/$'
+    | '/auth/2fa'
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/magic-link'
@@ -179,6 +189,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/todos'
     | '/api/$'
+    | '/auth/2fa'
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/magic-link'
@@ -196,6 +207,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/todos'
     | '/api/$'
+    | '/auth/2fa'
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/magic-link'
@@ -281,6 +293,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthIndexRouteImport
       parentRoute: typeof AuthRouteRoute
     }
+    '/auth/2fa': {
+      id: '/auth/2fa'
+      path: '/2fa'
+      fullPath: '/auth/2fa'
+      preLoaderRoute: typeof Auth2faRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
     '/auth/forgot-password': {
       id: '/auth/forgot-password'
       path: '/forgot-password'
@@ -327,6 +346,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthRouteRouteChildren {
+  Auth2faRoute: typeof Auth2faRoute
   AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
   AuthLoginRoute: typeof AuthLoginRoute
   AuthMagicLinkRoute: typeof AuthMagicLinkRoute
@@ -337,6 +357,7 @@ interface AuthRouteRouteChildren {
 }
 
 const AuthRouteRouteChildren: AuthRouteRouteChildren = {
+  Auth2faRoute: Auth2faRoute,
   AuthForgotPasswordRoute: AuthForgotPasswordRoute,
   AuthLoginRoute: AuthLoginRoute,
   AuthMagicLinkRoute: AuthMagicLinkRoute,

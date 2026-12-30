@@ -3,6 +3,7 @@
 // auth-steps.ts). Screens call these and never the gateway.
 import {
   type AuthStep,
+  redeemBackupCode,
   register,
   requestMagicLink,
   requestPasswordReset,
@@ -13,16 +14,19 @@ import {
   signInWithPasskey,
   signInWithProvider,
   verifyEmail,
+  verifyTwoFactor,
 } from "@repo/auth";
 import { useAuthGateway } from "@repo/auth/react";
 import type {
   AuthProvider,
+  BackupCodeInput,
   Email,
   ForgotPasswordInput,
   MagicLinkInput,
   RegisterInput,
   ResetPasswordInput,
   SignInInput,
+  TwoFactorCodeInput,
 } from "@repo/contracts";
 import { useMemo } from "react";
 
@@ -107,6 +111,27 @@ export function useEmailLinkCommands(): EmailLinkCommands {
       requestMagicLink: (email: Email): Promise<AuthStep> => requestMagicLink(gateway, { email }),
       verifyEmail: (token: string): Promise<AuthStep> => verifyEmail(gateway, token),
       signInWithMagicLink: (token: string): Promise<AuthStep> => signInWithMagicLink(gateway, token),
+    }),
+    [gateway],
+  );
+}
+
+/** What the two-factor page can do, for the sign-in its challenge belongs to. */
+export interface TwoFactorCommands {
+  readonly verifyTwoFactor: (challenge: string, input: TwoFactorCodeInput) => Promise<AuthStep>;
+  readonly redeemBackupCode: (challenge: string, input: BackupCodeInput) => Promise<AuthStep>;
+}
+
+/** The two-factor commands. The object stays the same while the gateway does. */
+export function useTwoFactorCommands(): TwoFactorCommands {
+  const gateway = useAuthGateway();
+
+  return useMemo(
+    (): TwoFactorCommands => ({
+      verifyTwoFactor: (challenge: string, input: TwoFactorCodeInput): Promise<AuthStep> =>
+        verifyTwoFactor(gateway, challenge, input),
+      redeemBackupCode: (challenge: string, input: BackupCodeInput): Promise<AuthStep> =>
+        redeemBackupCode(gateway, challenge, input),
     }),
     [gateway],
   );

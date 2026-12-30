@@ -188,6 +188,7 @@ describe("signing in", () => {
     { path: "/auth/login?returnTo=%2Ftodos", title: "Sign in", heading: "Sign in" },
     { path: "/auth/register", title: "Create your account", heading: "Create your account" },
     { path: "/auth/forgot-password", title: "Forgot your password?", heading: "Forgot your password?" },
+    { path: "/auth/2fa?challenge=mock.abc", title: "Two-factor authentication", heading: "Two-factor authentication" },
   ])("serves $path, which stays out of search results", async ({ path, title, heading }) => {
     const response = await request(path);
     const page = readPage(await response.text());
@@ -206,6 +207,7 @@ describe("signing in", () => {
     expect((await request("/auth/login", SIGNED_IN)).headers.get("location")).toBe("/");
     expect((await request("/auth/register?returnTo=%2Ftodos", SIGNED_IN)).headers.get("location")).toBe("/todos");
     expect((await request("/auth/forgot-password", SIGNED_IN)).headers.get("location")).toBe("/");
+    expect((await request("/auth/2fa?challenge=mock.abc", SIGNED_IN)).headers.get("location")).toBe("/");
   });
 
   it.each([
@@ -243,6 +245,7 @@ describe("signing in", () => {
     { path: "/todos/", to: "/todos" },
     { path: "/auth/login/", to: "/auth/login" },
     { path: "/auth", to: "/auth/login" },
+    { path: "/auth/2fa?returnTo=%2Ftodos", to: "/auth/login?returnTo=%2Ftodos" },
   ])("leads $path to $to", async ({ path, to }) => {
     const response = await request(path);
 
