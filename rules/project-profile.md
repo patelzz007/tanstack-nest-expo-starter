@@ -59,6 +59,10 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
   `routes/__root.tsx`, mobile `src/app/_layout.tsx`); no `@repo/auth/web` on mobile; no `context.auth` in web and admin
   routes and screens (`no-restricted-properties`). `features/auth/application/**` is an allowlist: `./`, `@repo/auth`,
   `@repo/auth/react`, `@repo/contracts` and `react`
+- Hermes lint: `toSorted`, `toReversed` and `toSpliced` are refused (`no-restricted-properties`) in code the phone runs:
+  `apps/mobile/src`, and the `src` of `packages/{auth,contracts,query,ui-native}`. Hermes, the engine of Expo Go and the
+  app, lacks them, and Jest on Node has them, so only a phone would show the crash. Copy the array and sort, reverse or
+  splice the copy
 - Authorization: none for users in the API yet; `/admin` endpoints need `ADMIN_API_KEY`, which the admin app's server
   adds to every request it forwards. On screen, admin pages other than the component showcase need the `admin` role;
   web's `/todos` and `/account*`, and mobile's `/account*`, need a session. Roles are `user` and `admin`

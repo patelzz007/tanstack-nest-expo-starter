@@ -54,10 +54,15 @@ domain (#33, #37).
 - `src/app/auth/_layout.tsx` sends someone already signed in on to `returnTo`, or home. It leaves `/auth/unlock` alone,
   and a reset, verify or magic-link screen that carries its `token`.
 - A `returnTo` is followed only through `returnToOrHome` (`application/access.ts`), which checks it with
-  `ReturnToSchema`; anything else goes home. Signing in uses `router.dismissTo`, so Back does not return to an auth
-  screen.
+  `ReturnToSchema`; anything else goes home. Signing in first removes every other auth screen from the app's stack,
+  then goes back to the destination with `router.dismissTo`, so Back never returns to an auth screen.
 - An emailed link opened while someone is signed in asks first: Continue, or "Stay signed in as …"
   ([ADR-0025](../../docs/decisions/ADR-0025-links-and-redirects-from-outside.md)).
+
+**The status bar.** `src/components/theme-status-bar.tsx`, mounted once in `src/app/_layout.tsx`, asks for dark icons
+on a light theme and light ones on a dark theme. It is the root entry of React Native's status bar stack: an auth
+screen's dark header asks for light icons while it is shown, only when the header sits under the bar, and the theme's
+come back once it is gone.
 
 **The demo notice.** While the gateway's `mode` is `"mock"`, every auth screen (unlock included) and the four account
 screens show "Demo sign-in: accounts are not real and no email is sent." It cannot be closed. The demo accounts and

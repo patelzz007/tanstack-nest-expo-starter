@@ -125,6 +125,9 @@ renders a page heading, a layout or a router link; links come in as props.
 | `demo-banner`                                                                                                                     | "Demo sign-in: accounts are not real and no email is sent." Show it while `mode` is `"mock"`                      |
 | `demo-note`                                                                                                                       | The demo accounts and "Open the link", from data the app's infrastructure passes in                               |
 
+`ProfileForm` takes `emailReadOnly` for an app that cannot open the link a new address is sent to, as admin: the address
+is shown but not sent as changed.
+
 Each file exports its English defaults (`SIGN_IN_FORM_COPY`, `PROFILE_FORM_LABELS` and so on). The forms validate with
 the schemas of `@repo/contracts` and send what the schema parsed, so an email is trimmed and lower-cased.
 

@@ -45,7 +45,7 @@ copy: the screens pass every string and the data in.
 - `auth-sheet`: the frame of a sign-in screen. A dark brand header (mark, product name, one line about the screen) over a
   rounded sheet that holds the screen. Header and sheet scroll together in keyboard-controller's
   `KeyboardAwareScrollView`, which scrolls a focused field and its error line above the keyboard; it pads for the safe
-  areas and asks for light status bar icons. Needs the app's `KeyboardProvider` and `SafeAreaProvider`.
+  areas, and asks for light status bar icons while the header sits under the status bar. Needs the app's `KeyboardProvider` and `SafeAreaProvider`.
 - `provider-logo`: a sign-in provider's logo from plain glyph data (`SvgGlyph`: a view box and paths, each filled with a
   hex colour or `currentColor`). Brand colours stay as they are; `currentColor` takes the theme's text colour. The kit
   owns only the shape; the providers and their marks live in `@repo/auth`.

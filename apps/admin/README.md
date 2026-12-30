@@ -37,12 +37,17 @@ seeded. Roles are `user` and `admin`.
 - **Who may open what** is decided in `features/auth/application/access.ts`. Its `PAGE_ACCESS` lists every route; a test
   walks the router and fails for a route that is missing.
 - **returnTo** is followed only when `ReturnToSchema` accepts it.
+- **The profile's email address is read-only.** Admin has no page to open the link a new address is sent to, so the
+  form shows the address with "Ask another admin to change the address you sign in with." and a save changes the name
+  only (`ProfileForm`'s `emailReadOnly`).
 - **The invitation.** `/auth/accept-invite?token=` reads the invitation in its loader, so the server renders it whole,
   valid or expired. The demo invitation is `mock.invite`, for `new.admin@example.com`.
 - **The demo notice.** While the gateway's `mode` is `"mock"`, every auth page (no-access included) and both account
   pages show "Demo sign-in: accounts are not real and no email is sent." It cannot be closed.
 - **A sign-in link opened while signed in asks first**
   ([ADR-0025](../../docs/decisions/ADR-0025-links-and-redirects-from-outside.md)).
+- **A page that fails to load,** such as when the sign-in service does not answer, shows `components/error-page.tsx`
+  in its place: plain words, never the error's own message, "Try again" and a link home.
 - **No admin page is indexed** ([ADR-0023](../../docs/decisions/ADR-0023-admin-noindex.md)): a robots tag on every page,
   `X-Robots-Tag` on every answer (`src/server.ts`), and an empty sitemap. `robots.txt` still lets crawlers in, so that
   they see the `noindex`.
