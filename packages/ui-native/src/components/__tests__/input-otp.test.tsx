@@ -96,6 +96,8 @@ describe("InputOTP", () => {
     await render(<InputOTP accessibilityLabel="Code" value="" onChange={jest.fn()} length={2} invalid testID="otp" />);
     const [cell] = screen.getAllByTestId("otp-cell", { includeHiddenElements: true });
     expect(cell).toHaveProp("className", expect.stringContaining("border-destructive"));
+    // The variant's border would otherwise come later in the stylesheet and win over the error's.
+    expect(cell).not.toHaveProp("className", expect.stringContaining("border-input"));
 
     await render(<InputOTP accessibilityLabel="Code" value="" onChange={jest.fn()} length={2} invalid loading testID="otp" />);
     expect(screen.getByLabelText("Code")).toBeBusy();

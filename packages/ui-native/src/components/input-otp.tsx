@@ -188,13 +188,16 @@ export const InputOTP = React.memo(
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
             testID={testID === undefined ? undefined : `${testID}-cell`}
-            className={inputOTPCellVariants({
-              variant,
-              size,
-              state,
-              surface,
-              active: isFocused && index === Math.min(value.length, length - 1),
-            })}
+            // Merged, so that the state's border (the error's red, the focus ring) wins over the variant's.
+            className={cn(
+              inputOTPCellVariants({
+                variant,
+                size,
+                state,
+                surface,
+                active: isFocused && index === Math.min(value.length, length - 1),
+              }),
+            )}
           >
             <Text className={inputOTPCharVariants({ size })}>{value.charAt(index)}</Text>
           </View>
