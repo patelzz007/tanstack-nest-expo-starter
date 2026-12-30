@@ -316,6 +316,7 @@ export function useDataTableState<TData extends RowData>(
     filters,
     paging,
     rowActions,
+    rowMenuLabel,
     selection,
     tree,
     detail,
@@ -416,7 +417,9 @@ export function useDataTableState<TData extends RowData>(
       built.push({
         id: DATA_TABLE_UTILITY_COLUMN_ID.actions,
         header: (): React.JSX.Element => <span className="sr-only">{labels.actionsColumnHeader}</span>,
-        cell: ({ row }): React.JSX.Element => <RowActionsMenu row={row.original} actions={rowActions} labels={labels} />,
+        cell: ({ row }): React.JSX.Element => (
+          <RowActionsMenu row={row.original} actions={rowActions} labels={labels} menuLabel={rowMenuLabel?.(row.original)} />
+        ),
         size: rowActionsColumnWidth(rowActions),
         meta: { headerTitle: labels.actionsColumnHeader },
         ...NO_UTILITY_OPTIONS,
@@ -444,6 +447,7 @@ export function useDataTableState<TData extends RowData>(
     detailRender,
     rowPinning,
     rowActions,
+    rowMenuLabel,
     labels,
     isServer,
     filters,
@@ -800,7 +804,8 @@ export function useDataTableState<TData extends RowData>(
   );
 
   // A server table shows other rows after every page, page-size, sort or filter change: a selection made on the
-  // rows before would name rows no longer on screen, so it is dropped. (The selection bar then drops an
+  // rows before is dropped. New rows for the same query (a refetch, a live update) keep the selection of those that
+  // are still there, and drop the ones that left, which nobody could see to untick. (The selection bar then drops an
   // "every matching row" scope back to the page, as it does whenever a ticked row is unticked.)
   // Keyed on the query's VALUE: a parent that rebuilds an equal query object on every render must not clear it.
   const serverQueryKey = serverQuery === undefined ? "" : JSON.stringify(serverQuery);
@@ -810,11 +815,22 @@ export function useDataTableState<TData extends RowData>(
   React.useEffect((): void => {
     tableRef.current = table;
   }, [table]);
-  /* A server page's selection does not outlive its query or its rows. */
-  const serverPage = React.useMemo(() => ({ isServer, serverQueryKey, data }), [isServer, serverQueryKey, data]);
+  /* A server page's selection does not outlive its query. */
+  const serverPage = React.useMemo(() => ({ isServer, serverQueryKey }), [isServer, serverQueryKey]);
   useTriggeredEffect(serverPage, (): undefined => {
     if (isServer) {
       tableRef.current.resetRowSelection();
+    }
+  });
+  /* Nor does the selection of one row outlive that row. */
+  useTriggeredEffect(data, (): undefined => {
+    if (isServer) {
+      const { rowsById } = tableRef.current.getCoreRowModel();
+      tableRef.current.setRowSelection((selected) => {
+        const kept = Object.entries(selected).filter(([rowId]) => Object.hasOwn(rowsById, rowId));
+        // The same object when nothing left, so that the table does not render again for it.
+        return kept.length === Object.keys(selected).length ? selected : Object.fromEntries(kept);
+      });
     }
   });
 

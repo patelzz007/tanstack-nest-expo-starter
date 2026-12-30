@@ -1,8 +1,34 @@
 # @repo/mobile
 
-The Expo app (expo-router, Uniwind). The start screen leads to the **component gallery** (`/showcase`): every component
-of `@repo/ui-native`, family by family, each with a screen of live examples, the exact source of each in a copyable code
-block, Do / Don't pairs, an overview and FAQ, and a docs screen with the API reference.
+The Expo app (expo-router, Uniwind). The start screen shows whether the API is up and leads to two places:
+
+- **Todos** (`/todos`): the demo of `@repo/query` on a phone. It works offline and follows what others change.
+- **Component gallery** (`/showcase`): every component of `@repo/ui-native`, family by family, each with a screen of live
+  examples, the exact source of each in a copyable code block, Do / Don't pairs, an overview and FAQ, and a docs screen
+  with the API reference.
+
+## The API's address
+
+`EXPO_PUBLIC_API_URL`, see `.env.example`. A development build may leave it out: it then looks for the API on port 4000
+of the computer that runs the emulator. A real phone needs the computer's address on the network. A release build without
+an address stops at the start. Expo writes the address into the bundle, so restart Metro after changing it.
+
+## Offline
+
+- Todos that were opened stay in AsyncStorage for 14 days. A new app version starts with an empty cache.
+- Changes made offline are visible at once, survive closing the app, and are sent one at a time in the order they were
+  made. The banner counts them. A change that the server refuses is taken back, and a toast says which one it was.
+- "Clear local data" on the start screen removes all of it, and warns when changes were not sent yet.
+
+`src/runtime/` connects the shared client to the phone (storage, connection, app state) and `src/features/todos/` holds
+the screens. The data logic is in `@repo/query`, and that of the todos in `src/features/todos/model`.
+
+## One copy of React and TanStack Query
+
+The web apps use another React version, so the shared packages have their own copies beside them. Two copies in one bundle
+break the hooks. Expo picks one `react`, and `metro.config.js` does the same for `@tanstack/react-query`. To check, export
+with `npx expo export --platform android --source-maps --no-bytecode --output-dir <folder>` and look for the package's
+paths in the source map: there must be one.
 
 ## The gallery
 

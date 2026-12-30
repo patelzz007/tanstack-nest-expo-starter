@@ -1,3 +1,4 @@
+import { Toaster } from "@repo/ui/components/toast";
 import { HeadContent, Scripts } from "@tanstack/react-router";
 import type { ReactElement, ReactNode } from "react";
 
@@ -11,6 +12,7 @@ export function RootDocument({ children }: { children: ReactNode }): ReactElemen
       {/* Extensions add attributes to <body> before React loads. This covers its own attributes only. */}
       <body suppressHydrationWarning>
         {children}
+        <Toaster />
         <Scripts />
       </body>
     </html>

@@ -54,6 +54,11 @@ export interface ToolbarResultCount {
 
 export interface ToolbarProps {
   readonly layout: DataTableToolbarLayout;
+  /**
+   * The table itself is narrow, whatever the window is: the controls stack, as they do on a phone. The `sm:` classes
+   * alone would only see the window, and a table is narrower than that by everything around it.
+   */
+  readonly isNarrow: boolean;
   readonly search: ToolbarSearch | null;
   readonly filters: readonly DataTableFilter[];
   /** Each filter's current value, by its `column`. */
@@ -74,6 +79,7 @@ export interface ToolbarProps {
 
 export const Toolbar = React.memo(function Toolbar({
   layout,
+  isNarrow,
   search,
   filters,
   filterValues,
@@ -101,20 +107,27 @@ export const Toolbar = React.memo(function Toolbar({
     return null;
   }
 
-  // `fill`: from `sm` a grid of equal columns, one per control (the search, then each filter). A grid, not `flex-1`:
-  // a flex item starts from its own padding, so padded filter buttons would come out wider than the search. On
-  // phones the toolbar stays a flex column, where the template does nothing.
+  // `fill`: in a wide table a grid of equal columns, one per control (the search, then each filter). A grid, not `flex-1`:
+  // a flex item starts from its own padding, so padded filter buttons would come out wider than the search. In a
+  // narrow table the toolbar stays a flex column, where the template does nothing.
   const fillColumnCount = (search === null ? 0 : 1) + filters.length;
+
+  // A row that is too full first narrows the search, then wraps: the card clips whatever sticks out.
+  const rowClassName = isFill ? "sm:grid sm:items-start" : "sm:flex-row sm:flex-wrap sm:items-start";
+  const searchClassName = isFill ? "sm:min-w-0" : "sm:max-w-64 sm:basis-40";
+  const filtersClassName = isFill
+    ? "sm:contents"
+    : "sm:min-w-min sm:flex-1 sm:flex-row sm:flex-wrap sm:items-center sm:*:shrink-0";
 
   return (
     <div
       data-slot="data-table-toolbar"
       data-layout={layout}
-      className={cn("mb-3 flex flex-col gap-2 print:hidden", isFill ? "sm:grid sm:items-start" : "sm:flex-row sm:items-start")}
+      className={cn("mb-3 flex flex-col gap-2 print:hidden", isNarrow ? undefined : rowClassName)}
       style={isFill ? { gridTemplateColumns: `repeat(${String(Math.max(fillColumnCount, 1))}, minmax(0, 1fr))` } : undefined}
     >
       {search === null ? null : (
-        <div className={cn("relative flex-1", isFill ? "sm:min-w-0" : "sm:w-64 sm:flex-none")}>
+        <div className={cn("relative flex-1", isNarrow ? undefined : searchClassName)}>
           <Search className="absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input
             aria-label={labels.searchAriaLabel}
@@ -138,17 +151,14 @@ export const Toolbar = React.memo(function Toolbar({
         </div>
       )}
 
-      {/* Stacked on phones; from `sm` the filters wrap onto further lines when there are more than fit, so every
+      {/* Stacked in a narrow table; otherwise the filters wrap onto further lines when there are more than fit, so every
 			    filter stays visible: no sideways scrolling, never clipped by the card around the table. They take the
 			    space left over, but never less than their widest control (`min-w-min`). */}
       {hasFilters ? (
         <div
           data-slot="data-table-filters"
           // `fill`: the wrapper steps out of the layout (`contents`), so every filter is its own grid column.
-          className={cn(
-            "flex flex-col gap-2",
-            isFill ? "sm:contents" : "sm:min-w-min sm:flex-1 sm:flex-row sm:flex-wrap sm:items-center sm:*:shrink-0",
-          )}
+          className={cn("flex flex-col gap-2", isNarrow ? undefined : filtersClassName)}
         >
           {filters.map((filter) => {
             const value = filterValues[filter.column] ?? null;
@@ -161,7 +171,7 @@ export const Toolbar = React.memo(function Toolbar({
                   value={isDataTableDateRange(value) ? value : null}
                   labels={labels}
                   onFilterChange={onFilterChange}
-                  fillWidth={isFill}
+                  fillWidth={isFill || isNarrow}
                 />
               );
             }
@@ -174,7 +184,7 @@ export const Toolbar = React.memo(function Toolbar({
                 totalCount={filteredCount}
                 labels={labels}
                 onFilterChange={onFilterChange}
-                fillWidth={isFill}
+                fillWidth={isFill || isNarrow}
               />
             ) : (
               <FilterMultiSelect
@@ -184,7 +194,7 @@ export const Toolbar = React.memo(function Toolbar({
                 counts={counts}
                 labels={engineLabels}
                 onFilterChange={onFilterChange}
-                fillWidth={isFill}
+                fillWidth={isFill || isNarrow}
               />
             );
           })}
@@ -199,7 +209,11 @@ export const Toolbar = React.memo(function Toolbar({
         </span>
       )}
 
-      {trailing === null ? null : <div className="mt-1 flex items-center gap-2 sm:ms-auto sm:mt-0">{trailing}</div>}
+      {trailing === null ? null : (
+        <div className={cn("mt-1 flex flex-wrap items-center gap-2", isNarrow ? undefined : "sm:ms-auto sm:mt-0")}>
+          {trailing}
+        </div>
+      )}
     </div>
   );
 });

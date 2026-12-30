@@ -46,7 +46,7 @@ export function AlertDialog10Example(): React.JSX.Element {
             `p-4`. This dialog uses `p-8`, so the breakout has to match it -
             otherwise the bar (and its top border) stops 1rem short on each
             side. `px-8` keeps the button aligned with the body above. */}
-        <AlertDialogFooter className="-mx-8 -mb-8 px-8">
+        <AlertDialogFooter className="-mx-8 px-8">
           <AlertDialogCancel size="lg" variant="default" className="w-full sm:w-full">
             Back to Home
           </AlertDialogCancel>

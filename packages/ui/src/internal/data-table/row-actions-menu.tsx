@@ -88,12 +88,15 @@ export interface RowActionsMenuProps<TData extends RowData> {
   readonly row: TData;
   readonly actions: readonly DataTableRowAction<TData>[];
   readonly labels: DataTableLabels;
+  /** The accessible name of the ⋯ button; `labels.openRowMenu` when it is left out. */
+  readonly menuLabel?: string | undefined;
 }
 
 export const RowActionsMenu = memoGeneric(function RowActionsMenu<TData extends RowData>({
   row,
   actions,
   labels,
+  menuLabel = labels.openRowMenu,
 }: RowActionsMenuProps<TData>): React.JSX.Element {
   const [runState, setRunState] = React.useState<RowActionRunState>(IDLE);
 
@@ -190,7 +193,7 @@ export const RowActionsMenu = memoGeneric(function RowActionsMenu<TData extends 
               />
             }
           >
-            <span className="sr-only">{labels.openRowMenu}</span>
+            <span className="sr-only">{menuLabel}</span>
             {isMenuActionPending ? <Spinner aria-hidden /> : <MoreHorizontal className="size-4" aria-hidden="true" />}
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-64 p-2">

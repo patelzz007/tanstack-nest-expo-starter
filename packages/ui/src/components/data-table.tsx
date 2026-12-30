@@ -38,7 +38,13 @@ import { ExportDialog } from "../internal/data-table/export-dialog";
 import { ExportMenu } from "../internal/data-table/export-menu";
 import { MobileCardView } from "../internal/data-table/mobile-card-view";
 import { Pager } from "../internal/data-table/pager";
-import type { DataTableLayout, DataTableProps, DataTableRowAction, DataTableRowStatus } from "../internal/data-table/props";
+import type {
+  DataTableLabelsOverride,
+  DataTableLayout,
+  DataTableProps,
+  DataTableRowAction,
+  DataTableRowStatus,
+} from "../internal/data-table/props";
 import {
   createDataTableRowDropHandler,
   getDataTableColumnTitle,
@@ -258,7 +264,16 @@ export function DataTable<TData extends RowData>(props: DataTableProps<TData>): 
     className,
   } = props;
   const labels = useUiKitLabels("dataTable", DEFAULT_DATA_TABLE_LABELS, labelsOverride);
-  const engineLabels = useUiKitLabels("tableEngine", DEFAULT_TABLE_ENGINE_LABELS, labelsOverride);
+  // The engine draws the selection checkboxes and names them from its own copy, so it is given this table's names for them.
+  const engineLabelsOverride = React.useMemo(
+    (): DataTableLabelsOverride => ({
+      selectAll: labels.selectAllAriaLabel,
+      selectRow: labels.selectRowAriaLabel,
+      ...labelsOverride,
+    }),
+    [labels.selectAllAriaLabel, labels.selectRowAriaLabel, labelsOverride],
+  );
+  const engineLabels = useUiKitLabels("tableEngine", DEFAULT_TABLE_ENGINE_LABELS, engineLabelsOverride);
   const controller = useDataTableState(props, labels);
   const { table, mode } = controller;
   // Server snapshot `true`: SSR and hydration render the desktop layout first.
@@ -496,7 +511,9 @@ export function DataTable<TData extends RowData>(props: DataTableProps<TData>): 
       ref={shellRef}
       state={hasError ? "error" : "default"}
       data-density={controller.density}
-      className={className}
+      // Receives the focus from the bar of bulk actions when that leaves. It is no stop for the Tab key.
+      tabIndex={selection === undefined ? undefined : -1}
+      className={cn("outline-none", className)}
       onKeyDown={hasHistory ? handleHistoryKeyDown : undefined}
     >
       {cellEditing.announcement === "" ? null : (
@@ -520,7 +537,7 @@ export function DataTable<TData extends RowData>(props: DataTableProps<TData>): 
           skeletonRowCount={status?.skeletonRows ?? DEFAULT_SKELETON_ROWS}
           emptyMessage={noResults}
           tableLayout={engineLayout}
-          labels={labelsOverride}
+          labels={engineLabelsOverride}
           onRowClick={isRowClickable ? handleRowClick : undefined}
           activeRowId={panelRowId ?? undefined}
           getRowStatus={rowStatus === undefined ? undefined : handleRowStatus}
@@ -545,6 +562,7 @@ export function DataTable<TData extends RowData>(props: DataTableProps<TData>): 
 
           <Toolbar
             layout={toolbar?.layout ?? "inline"}
+            isNarrow={isNarrow}
             search={controller.search}
             filters={filters ?? []}
             filterValues={controller.filterValues}

@@ -36,6 +36,7 @@ describe("compressResponse", () => {
 
   it.each([
     ["an image", page({ "content-type": "image/png" })],
+    ["a live stream", page({ "content-type": "text/event-stream; charset=utf-8" })],
     ["a response with no type", new Response(new Uint8Array([1]))],
     ["an empty response", new Response(null, { status: 204, headers: { "content-type": "text/plain" } })],
     ["a response already encoded", page({ "content-type": "text/html", "content-encoding": "br" })],

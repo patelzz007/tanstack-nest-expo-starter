@@ -27,7 +27,9 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 - Database: PostgreSQL planned, **not connected**
 - ORM: Prisma 8 (`contract.prisma`, `prisma contract emit`)
 - Validation and contracts: Zod 4 (`packages/contracts`)
-- State management, queue, cache: none
+- Server state: TanStack Query 5 through `packages/query`; web and admin render it on the server, mobile stores it with
+  AsyncStorage. URL state: TanStack Router `validateSearch` with Zod
+- State management, queue, cache: no other library
 - Toolchain: Vite+ 1.12.0 (`vp`) supplies Vite, Vitest, Oxlint and Oxfmt; Turborepo still runs the tasks
 - Unit test runner: Vitest, run with `vp test`; `jest-expo` for `packages/ui-native` and `apps/mobile`
 - E2E test runner: Vitest e2e config in `apps/api` only
@@ -36,8 +38,11 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 ## Architecture decisions
 
 - Style: DDD, hexagonal and selective CQRS when domain behaviour justifies them
-- Bounded contexts, tenant model, authorization model, event contracts: none yet
-- API contract source: `packages/contracts`
+- Bounded contexts, tenant model: none yet
+- Authorization: none for users yet; `/admin` endpoints need `ADMIN_API_KEY`, which the admin app's server adds
+- Event contracts: the todo changes stream (Server-Sent Events) in `packages/contracts`
+- API contract source: `packages/contracts`; every endpoint is defined there and clients reach it through
+  `packages/query`, not with `fetch` of their own
 - ADRs: none yet; written as decisions are made
 
 ## Approved decisions
@@ -75,8 +80,9 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 ## Important paths
 
 - Applications: `apps/*`
-- Packages: `packages/{ui,ui-native,showcase-generator,contracts,database,seo,quality-gates,ui-kit-logic,upstream-sync,tokens,typescript-config}`
+- Packages: `packages/{ui,ui-native,showcase-generator,contracts,query,database,seo,quality-gates,ui-kit-logic,upstream-sync,tokens,typescript-config}`
 - Shared contracts: `packages/contracts`
+- API client, offline queue and web proxy: `packages/query`
 - Rules and values shared by the web and native UI kits: `packages/ui-kit-logic`
 - Database schema: `packages/database/src/prisma/contract.prisma`
 - UI primitives: `packages/ui/src/components`

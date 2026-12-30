@@ -44,6 +44,7 @@ describe("page descriptions", () => {
     const paths = publicPaths();
 
     expect(new Set(paths).size).toBe(paths.length);
+    expect(paths).toContain("/todos");
     for (const { entry } of SHOWCASE_CATALOG_ORDER) {
       expect(paths).toContain(`/components/${entry.slug}`);
       expect(paths).toContain(`/components/${entry.slug}/docs`);

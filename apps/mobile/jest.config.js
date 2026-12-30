@@ -12,11 +12,15 @@ module.exports = {
   preset: "jest-expo",
   // Reanimated and Worklets run their JavaScript builds, and Lucide its CommonJS one.
   resolver: "<rootDir>/../../packages/ui-native/jest.resolver.js",
-  transformIgnorePatterns: [allowList.replace("(?!(", "(?!(marked|"), ...otherPatterns],
+  transformIgnorePatterns: [allowList.replace("(?!(", "(?!(marked|eventsource-parser|"), ...otherPatterns],
   setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
   moduleNameMapper: {
     // Uniwind compiles CSS in Metro; tests render without styles.
     "\\.css$": "<rootDir>/test/style-mock.js",
+    // One copy of each, as metro.config.js and Expo arrange it: the shared packages have the web's copies beside them.
+    "^react$": "<rootDir>/node_modules/react",
+    "^react/(.*)$": "<rootDir>/node_modules/react/$1",
+    "^@tanstack/react-query$": "<rootDir>/node_modules/@tanstack/react-query",
   },
   testMatch: ["<rootDir>/test/**/*.test.{ts,tsx}"],
   testTimeout: 120000,

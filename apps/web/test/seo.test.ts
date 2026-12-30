@@ -6,8 +6,8 @@ import { getRouter } from "../src/router";
 import { Route as robots } from "../src/routes/robots[.]txt";
 import { Route as sitemap } from "../src/routes/sitemap[.]xml";
 
-/** The routes that answer crawlers with a file rather than a page. */
-const CRAWLER_FILES = new Set(["/robots.txt", "/sitemap.xml"]);
+/** The routes that answer with something else than a page. */
+const NOT_PAGES = new Set(["/robots.txt", "/sitemap.xml", "/api/$"]);
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -28,7 +28,7 @@ describe("search engine files", () => {
   });
 
   it("lists the public pages in the sitemap", async () => {
-    await expect(get(sitemap)).resolves.toContain("<loc>http://localhost:3000/</loc>");
+    await expect(get(sitemap)).resolves.toContain("<loc>http://localhost:3000/todos</loc>");
   });
 
   it("uses the configured address", async () => {
@@ -47,7 +47,7 @@ describe("routes", () => {
   });
 
   it("lists every page route in the sitemap", () => {
-    const pages = routes.map((route) => route.fullPath).filter((path) => path !== "" && !CRAWLER_FILES.has(path));
+    const pages = routes.map((route) => route.fullPath).filter((path) => path !== "" && !NOT_PAGES.has(path));
 
     expect([...new Set(pages)]).toEqual(publicPaths());
   });

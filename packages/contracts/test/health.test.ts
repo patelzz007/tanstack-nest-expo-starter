@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { healthResponseSchema } from "../src/index.js";
+import { HealthSchema } from "../src/index.js";
 
 const healthy = { status: "ok", uptime: 12.5, timestamp: 1_767_323_045_000 };
 
-describe("healthResponseSchema", () => {
+describe("HealthSchema", () => {
   it("accepts a healthy response", () => {
-    expect(healthResponseSchema.parse(healthy)).toEqual(healthy);
+    expect(HealthSchema.parse(healthy)).toEqual(healthy);
   });
 
   it.each([
@@ -15,6 +15,6 @@ describe("healthResponseSchema", () => {
     ["a timestamp that is not epoch milliseconds", { ...healthy, timestamp: "2026-01-02T03:04:05.000Z" }],
     ["a missing field", { status: "ok", uptime: 1 }],
   ])("rejects %s", (_reason, response) => {
-    expect(healthResponseSchema.safeParse(response).success).toBe(false);
+    expect(HealthSchema.safeParse(response).success).toBe(false);
   });
 });

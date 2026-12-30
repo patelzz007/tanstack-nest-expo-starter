@@ -14,6 +14,7 @@ export default defineConfig({
       "packages/tokens",
       "packages/showcase-generator",
       "packages/seo",
+      "packages/query",
       "apps/web",
       "apps/admin",
       "apps/docs",

@@ -70,6 +70,13 @@ describe("Pager", () => {
     expect(onPageChange).toHaveBeenCalledTimes(2);
   });
 
+  it("lets the page numbers and the arrows wrap, so that a narrow table never clips them", (): void => {
+    renderPager();
+    const navigation = screen.getByRole("navigation");
+    expect(navigation.className).toContain("flex-wrap");
+    expect(pageButton(10).parentElement?.className).toContain("flex-wrap");
+  });
+
   it("changes the page size from the select", (): void => {
     const { onPageSizeChange } = renderPager();
     act((): void => {

@@ -10,6 +10,7 @@ import {
   type DataTableQueryChange,
   type DataTableRowAction,
   type DataTableStorageAdapter,
+  type DataTableToolbarLayout,
 } from "@repo/ui/components/data-table";
 import {
   availableRowActions,
@@ -417,6 +418,16 @@ describe("DataTable: filters", () => {
 });
 
 describe("DataTable: row actions and row click", () => {
+  it("names each row's menu after its row when it is told how", () => {
+    renderTable({
+      rowActions: [{ key: "open", label: "Open", description: "See the whole record", onSelect: noop }],
+      rowMenuLabel: ({ customer }) => `Actions for ${customer}`,
+    });
+
+    const names = screen.getAllByRole("button", { name: /^Actions for/u }).map(({ textContent }) => textContent);
+    expect(names).toEqual(["Actions for Cedar", "Actions for Aspen", "Actions for Birch"]);
+  });
+
   it("runs a row action with the row it belongs to, without firing the row's own click", async (): Promise<void> => {
     const onSelect = vi.fn<(invoice: Invoice) => void>();
     const onRowClick = vi.fn<(invoice: Invoice) => void>();
@@ -582,6 +593,30 @@ describe("DataTable: selection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
 
     expect(document.querySelector("[data-slot=data-table-selection-bar]")).toBeNull();
+  });
+
+  it.each(["Clear", "Archive"])("keeps the focus in the table when %s takes the bar away", async (name) => {
+    renderTable({ selection: { bulkActions: [{ key: "archive", label: "Archive", onSelect: noop }] } });
+    fireEvent.click(screen.getAllByRole("checkbox", { name: "Select row" }).at(LIST_SLOT_INDEX.first) ?? document.body);
+    const button = screen.getByRole("button", { name });
+    button.focus();
+    fireEvent.click(button);
+
+    await waitFor(() => {
+      expect(document.querySelector("[data-slot=data-table-selection-bar]")).toBeNull();
+    });
+    expect(document.activeElement).toBe(document.querySelector("[data-slot=data-table]"));
+  });
+
+  it("leaves the focus alone when it is not in the bar that goes away", () => {
+    renderTable({ selection: {} });
+    const box = screen.getAllByRole("checkbox", { name: "Select row" }).at(LIST_SLOT_INDEX.first) ?? document.body;
+    box.focus();
+    fireEvent.click(box);
+    fireEvent.click(box);
+
+    expect(document.querySelector("[data-slot=data-table-selection-bar]")).toBeNull();
+    expect(document.activeElement).toBe(box);
   });
 });
 
@@ -962,6 +997,38 @@ describe("DataTable: server source", () => {
     expect(onQueryChange).toHaveBeenLastCalledWith(expect.objectContaining({ pageSize: 5 }), { kind: "page-size" });
   });
 
+  it("keeps the selection of the rows that are still there after new data, and drops it with the query", () => {
+    const [cedar, aspen, birch] = INVOICES;
+    const onArchive = vi.fn();
+    const selection = { bulkActions: [{ key: "archive", label: "Archive", onSelect: onArchive }] };
+    const query = createDataTableQuery(SERVER_PAGE_SIZE);
+    const table = (data: readonly (Invoice | undefined)[], asked: DataTableQuery): React.JSX.Element => (
+      <DataTable
+        data={data.filter((invoice) => invoice !== undefined)}
+        columns={COLUMNS}
+        getRowId={getRowId}
+        source={{ mode: "server", totalCount: SERVER_TOTAL, query: asked, onQueryChange: noop }}
+        selection={selection}
+      />
+    );
+    const { rerender } = render(table([cedar, aspen], query));
+    fireEvent.click(screen.getAllByRole("checkbox", { name: "Select all" }).at(LIST_SLOT_INDEX.first) ?? document.body);
+    expect(screen.getByText("2 rows selected")).toBeTruthy();
+
+    // The same rows, one of them changed.
+    rerender(table([cedar === undefined ? cedar : { ...cedar, customer: "Cedar and sons" }, aspen], query));
+    expect(screen.getByText("Cedar and sons")).toBeTruthy();
+    expect(screen.getByText("2 rows selected")).toBeTruthy();
+
+    // One row made room for another.
+    rerender(table([birch, aspen], query));
+    fireEvent.click(screen.getByRole("button", { name: "Archive" }));
+    expect(onArchive).toHaveBeenCalledWith([aspen], { scope: "page", totalMatchingRows: 1 });
+
+    rerender(table([birch, aspen], { ...query, pageIndex: 1 }));
+    expect(document.querySelector("[data-slot=data-table-selection-bar]")).toBeNull();
+  });
+
   it("offers every matching row only when the parent can fetch them", () => {
     renderServerTable(noop, createDataTableQuery(SERVER_PAGE_SIZE), { selection: {} });
     fireEvent.click(screen.getAllByRole("checkbox", { name: "Select all" }).at(LIST_SLOT_INDEX.first) ?? document.body);
@@ -1041,6 +1108,47 @@ describe("DataTable: mobile cards", () => {
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.getAllByRole("article")).toHaveLength(INVOICES.length);
   });
+
+  /** The classes of the toolbar, its search, its filters and its menus: where each `sm:` one lays them out in a row. */
+  function toolbarClasses(): string {
+    const parts = document.querySelectorAll("[data-slot=data-table-toolbar], [data-slot=data-table-toolbar] > div");
+    return [...parts].map((part) => part.className).join(" ");
+  }
+
+  it.each([
+    { view: "table", isDesktop: true },
+    { view: "cards", isDesktop: false },
+  ])("names the selection checkboxes of the $view after its own labels", ({ isDesktop }) => {
+    stubViewport(isDesktop);
+    renderTable({
+      selection: {},
+      mobileCard: (invoice) => <article>{invoice.customer}</article>,
+      labels: { selectAllAriaLabel: "Select all invoices", selectRowAriaLabel: "Select invoice" },
+    });
+    expect(screen.getByRole("checkbox", { name: "Select all invoices" })).toBeTruthy();
+    expect(screen.getAllByRole("checkbox", { name: "Select invoice" })).toHaveLength(INVOICES.length);
+  });
+
+  it.each<DataTableToolbarLayout>(["inline", "fill"])(
+    "stacks the %s toolbar of a narrow table on a wide window",
+    (toolbarLayout) => {
+      const controls: TableOverrides = {
+        search: { keys: ["customer"] },
+        filters: [STATUS_FILTER],
+        columnControls: { visibility: true },
+        toolbar: { layout: toolbarLayout },
+      };
+      stubMeasuredWidth(639);
+      renderTable(controls);
+      expect(toolbarClasses()).toContain("flex-col");
+      expect(toolbarClasses()).not.toContain("sm:");
+      cleanup();
+
+      stubMeasuredWidth(640);
+      renderTable(controls);
+      expect(toolbarClasses()).toContain(toolbarLayout === "fill" ? "sm:grid" : "sm:flex-wrap");
+    },
+  );
 
   it("shows the table when the table itself is wide, even on a narrow window", () => {
     stubViewport(false);

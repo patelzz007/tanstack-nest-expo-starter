@@ -35,6 +35,17 @@ export function homePage(): PageSeo {
   };
 }
 
+/** The todos demo. Search engines see one page, whatever the filters in its address. */
+export function todosPage(): PageSeo {
+  return {
+    path: "/todos",
+    title: titled("Todos"),
+    description:
+      "Everything about the shared todo list: numbers, a live activity log, the trash, locks, a CSV export and a reset.",
+    jsonLd: [breadcrumbJsonLd(SITE, [HOME, { name: "Todos", path: "/todos" }])],
+  };
+}
+
 /** The catalog of every component. */
 export function componentsPage(): PageSeo {
   return {
@@ -97,6 +108,7 @@ export function publicPaths(): RoutePath[] {
 
   return [
     "/",
+    "/todos",
     "/components",
     ...families.map((slug: string): RoutePath => `/components/${slug}`),
     ...documented.map((slug: string): RoutePath => `/components/${slug}/docs`),

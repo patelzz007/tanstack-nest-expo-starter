@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "nest build",
-    "dev": "nest start --watch",
+    "dev": "NODE_ENV=development nest start --watch",
     "start": "node dist/main.js",
     "typecheck": "tsrs -p tsconfig.json --noEmit",
     "test": "vp test run && vp test run --config ./vitest.config.e2e.ts",
@@ -30,6 +30,7 @@
     "@swc/cli": "^0.8.2",
     "@swc/core": "^1.16.32",
     "@types/express": "^5.0.6",
+    "@types/multer": "^2.0.0",
     "@types/node": "^26.6.12",
     "@types/supertest": "^7.2.1",
     "supertest": "^7.3.2",

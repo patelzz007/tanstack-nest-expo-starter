@@ -358,7 +358,7 @@ export interface DataTableDetail<TData> {
   readonly hideColumnsWhileOpen?: readonly string[];
 }
 
-/** A row's name, for a panel's heading. */
+/** A row's name, for a panel's heading or a row's menu button. */
 export type DataTableRowTitleReader<TData> = { bivarianceHack(row: TData): string }["bivarianceHack"];
 
 /**
@@ -523,6 +523,11 @@ export interface DataTableFeatureProps<TData extends RowData> {
   readonly onRowClick?: DataTableRowHandler<TData>;
   /** The ⋯ menu at the end of each row. */
   readonly rowActions?: readonly DataTableRowAction<TData>[];
+  /**
+   * The accessible name of a row's ⋯ button, so that a screen reader can tell one row's button from the next ("Actions for
+   * invoice 12"). Without it every button is called `labels.openRowMenu`.
+   */
+  readonly rowMenuLabel?: DataTableRowTitleReader<TData>;
   /** Row checkboxes and bulk actions. */
   readonly selection?: DataTableSelection<TData>;
   /** The export menu. */

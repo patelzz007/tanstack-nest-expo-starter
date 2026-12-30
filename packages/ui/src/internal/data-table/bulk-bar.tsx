@@ -70,6 +70,48 @@ const BulkActionButton = memoGeneric(function BulkActionButton<TData extends Row
   );
 });
 
+interface BulkActionsProps<TData extends RowData> {
+  readonly actions: readonly DataTableBulkAction<TData>[];
+  readonly rows: TData[];
+  readonly context: DataTableBulkSelectionContext;
+  readonly clearLabel: string;
+  readonly onClear: () => void;
+}
+
+/**
+ * What can be done with the ticked rows. It is gone as soon as none is ticked, so a button that had the focus hands it to
+ * the table: the page would lose it, and with it the place of whoever uses the keyboard.
+ */
+function BulkActions<TData extends RowData>({
+  actions,
+  rows,
+  context,
+  clearLabel,
+  onClear,
+}: BulkActionsProps<TData>): React.JSX.Element {
+  const root = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect((): (() => void) => {
+    const buttons = root.current;
+    // This runs just before the buttons leave the page.
+    return (): void => {
+      if (buttons?.contains(document.activeElement) === true) {
+        buttons.closest<HTMLElement>("[data-slot=data-table]")?.focus();
+      }
+    };
+  }, []);
+
+  return (
+    <div ref={root} className="flex flex-wrap items-center gap-2">
+      {actions.map((action) => (
+        <BulkActionButton key={action.key} action={action} rows={rows} context={context} onDone={onClear} />
+      ))}
+      <Button variant="ghost" size="sm" onClick={onClear} className="shrink-0">
+        {clearLabel}
+      </Button>
+    </div>
+  );
+}
+
 export interface SelectionIslandProps<TData extends RowData> {
   readonly table: DataTableInstance<TData>;
   readonly selection: DataTableSelection<TData>;
@@ -162,7 +204,7 @@ function SelectionBars<TData extends RowData>({
         </div>
       ) : null}
       <div data-slot="data-table-selection-bar" className={SELECTION_SURFACE_CLASS_NAME}>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <TableEngineTableRowSelectAll />
             <span className="text-sm font-medium text-foreground" aria-live="polite">
@@ -170,14 +212,13 @@ function SelectionBars<TData extends RowData>({
             </span>
           </div>
           {hasSelection ? (
-            <div className="flex flex-wrap items-center gap-2">
-              {bulkActions.map((action) => (
-                <BulkActionButton key={action.key} action={action} rows={selectedRows} context={context} onDone={handleClear} />
-              ))}
-              <Button variant="ghost" size="sm" onClick={handleClear} className="shrink-0">
-                {labels.clearSelection}
-              </Button>
-            </div>
+            <BulkActions
+              actions={bulkActions}
+              rows={selectedRows}
+              context={context}
+              clearLabel={labels.clearSelection}
+              onClear={handleClear}
+            />
           ) : null}
         </div>
       </div>

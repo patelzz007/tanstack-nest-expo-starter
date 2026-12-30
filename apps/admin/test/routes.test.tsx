@@ -1,20 +1,16 @@
 import { RouterProvider } from "@tanstack/react-router";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { todo } from "../../../packages/query/test/fixtures";
+import { browserFetch, DemoApi } from "../../../packages/query/test/stub-api";
 import { getExamples } from "../src/lib/examples";
 import { getRouter } from "../src/router";
-import { getHealth } from "../src/server/health";
 
-vi.mock("../src/server/health", () => ({ getHealth: vi.fn() }));
+vi.mock("@tanstack/react-query-devtools", () => ({ ReactQueryDevtools: () => null }));
 
-vi.stubGlobal("scrollTo", () => {});
-vi.stubGlobal("matchMedia", () => ({
-  matches: false,
-  addEventListener: () => {},
-  removeEventListener: () => {},
-}));
+let api: DemoApi;
 
 /** Renders the whole application at `path`; the root route owns the document, so it mounts there. */
 const visit = (path: string): void => {
@@ -22,17 +18,26 @@ const visit = (path: string): void => {
   render(<RouterProvider router={getRouter()} />, { container: document });
 };
 
+beforeEach(() => {
+  api = new DemoApi([todo(2, { title: "Buy oats", done: true }), todo(1, { title: "Call Ann" })]);
+  vi.stubEnv("SSR", false);
+  vi.stubGlobal("fetch", browserFetch(api));
+  vi.stubGlobal("scrollTo", () => {});
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+});
+
 afterEach(() => {
   cleanup();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
 describe("admin routes", () => {
   it("shows the API status and leads to the components", async () => {
-    vi.mocked(getHealth).mockResolvedValue({
-      status: "ok",
-      uptime: 1,
-      timestamp: 1_767_323_045_000,
-    });
     visit("/");
 
     expect(await screen.findByText("API status: ok")).toBeDefined();
@@ -43,11 +48,56 @@ describe("admin routes", () => {
   });
 
   it("says when the API is unreachable", async () => {
-    vi.mocked(getHealth).mockResolvedValue(null);
-
+    api.reachable = false;
     visit("/");
 
     expect(await screen.findByText("API status: unreachable")).toBeDefined();
+  });
+
+  it("shows the todos that match the address, and writes new filters to it", async () => {
+    visit("/todos?tab=todos&done=true");
+
+    expect(await screen.findByText("Buy oats")).toBeDefined();
+    expect(screen.queryByText("Call Ann")).toBeNull();
+    await waitFor(() => expect(document.title).toBe("Todos | TanStack Nest Expo Starter admin"));
+    await userEvent.click(screen.getByRole("combobox", { name: /Status/ }));
+    await userEvent.click(await screen.findByRole("option", { name: "All" }));
+
+    expect(await screen.findByText("Call Ann")).toBeDefined();
+    expect(window.location.search).toBe("?tab=todos");
+  });
+
+  it("keeps the place before a search, and makes all of the typing one step", async () => {
+    visit("/todos?tab=todos&page=2&sort=title");
+    const search = await screen.findByRole("textbox", { name: "Search todos" });
+    await screen.findByRole("heading", { name: "All todos" });
+    const steps = window.history.length;
+    const text = (): string | null => new URLSearchParams(window.location.search).get("text");
+
+    fireEvent.change(search, { target: { value: "bu" } });
+    await waitFor(() => expect(text()).toBe("bu"));
+    fireEvent.change(search, { target: { value: "buy" } });
+    await waitFor(() => expect(text()).toBe("buy"));
+    expect(window.history.length).toBe(steps + 1);
+
+    window.history.back();
+    await waitFor(() => expect(window.location.search).toBe("?tab=todos&page=2&sort=title"));
+    await waitFor(() => expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Search todos" }).value).toBe(""));
+
+    fireEvent.change(search, { target: { value: "ann" } });
+    await waitFor(() => expect(text()).toBe("ann"));
+    window.history.back();
+    await waitFor(() => expect(window.location.search).toBe("?tab=todos&page=2&sort=title"));
+  });
+
+  it("shows a message when a change of a todo fails", async () => {
+    api.refusesChanges = true;
+    visit("/todos?tab=todos");
+    await userEvent.click(await screen.findByRole("button", { name: "Mark as done: Call Ann" }));
+
+    const { textContent } = await screen.findByRole("alert");
+    expect(textContent).toContain("Your change was not saved");
+    expect(textContent).toContain("The list is locked");
   });
 
   it("lists the documented components and, apart, the families that only have examples", async () => {

@@ -108,7 +108,8 @@ packages/
   ui-native/           React Native components
   ui-kit-logic/        logic shared by the two kits
   showcase-generator/  builds the showcases' source and API listings
-  contracts/           Zod schemas and types
+  contracts/           endpoint definitions, schemas and types
+  query/               TanStack Query over the API, offline queue and web proxy
   database/            Prisma 8 contract and client
   tokens/              design tokens, generated CSS and icons
   seo/                 head tags, sitemap, robots.txt and page compression
@@ -116,6 +117,16 @@ packages/
 ```
 
 </details>
+
+## 🔌 Talking to the API
+
+Web, admin and mobile call the API the way tRPC is called, `api.todos.list.queryOptions()`, with types from
+`packages/contracts`. Web and admin render their data on the server and reach the API through their own `/api` route;
+mobile keeps its data and unsent changes on the phone. [packages/query](packages/query/README.md) shows how to call and
+how to add an endpoint. `/todos` in each app is a demo of all of it, held in the API's memory.
+
+Admin can also lock, restore and reset todos. Set the same `ADMIN_API_KEY` for the API and the admin app in production.
+The admin site has no sign-in yet, so anyone who can open it can use those features.
 
 ## 🧩 UI components
 

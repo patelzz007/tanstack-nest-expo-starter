@@ -1,14 +1,34 @@
 import { existsSync } from "node:fs";
 
 import { loadServer, readPage, sitemapPaths } from "@repo/seo/testing";
-import { describe, expect, it } from "vite-plus/test";
+import { afterAll, afterEach, describe, expect, it, vi } from "vite-plus/test";
+
+import { hold } from "../../../../packages/query/test/fake-api";
+import { todo } from "../../../../packages/query/test/fixtures";
+import { StubApi } from "../../../../packages/query/test/stub-api";
 
 const server = await loadServer(new URL("../../dist/server/server.js", import.meta.url));
+const stub = await StubApi.start([
+  todo(3, { title: "Buy milk" }),
+  todo(2, { title: "Buy oats", done: true }),
+  todo(1, { title: "Call Ann" }),
+]);
 const siteUrl = process.env["VITE_SITE_URL"] ?? "http://localhost:3000";
+
+/** Only a browser is sent a page in parts. What looks like a crawler gets it in one piece, once it is complete. */
+const BROWSER = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0";
 
 /** Asks the built server for a path, as a crawler does. */
 const request = async (path: string): Promise<Response> =>
   server.fetch(new Request(new URL(path, "http://localhost"), { headers: { "user-agent": "Googlebot" } }));
+
+vi.stubEnv("API_URL", stub.url);
+
+afterEach(() => {
+  vi.stubEnv("API_URL", stub.url);
+});
+
+afterAll(() => stub.stop());
 
 describe("web server rendering", () => {
   it("serves the home page with its content and head", async () => {
@@ -25,7 +45,7 @@ describe("web server rendering", () => {
     expect(page.meta.get("twitter:card")).toEqual(["summary_large_image"]);
     expect(page.jsonLdTypes).toEqual(["WebSite"]);
     expect(page.headings).toEqual(["Web"]);
-    expect(page.text).toContain("API status:");
+    expect(page.text).toContain("API status: ok");
     expect(page.clientRendered).toBe(0);
   });
 
@@ -52,10 +72,96 @@ describe("web server rendering", () => {
 
     expect(robots).toContain(`Sitemap: ${new URL("/sitemap.xml", siteUrl).href}`);
     expect(sitemap.headers.get("content-type")).toContain("application/xml");
-    expect(sitemapPaths(await sitemap.text())).toEqual(["/"]);
+    expect(sitemapPaths(await sitemap.text())).toEqual(["/", "/todos"]);
   });
 
   it("ships the share image", () => {
     expect(existsSync(new URL("../../dist/client/og.png", import.meta.url))).toBe(true);
+  });
+});
+
+describe("the todos page", () => {
+  it("is served with its todos and its own head", async () => {
+    const response = await request("/todos");
+    const html = await response.text();
+    const page = readPage(html);
+
+    expect(response.status).toBe(200);
+    expect(page.titles).toEqual(["Todos | TanStack Nest Expo Starter"]);
+    expect(page.meta.get("description")).toHaveLength(1);
+    expect(page.canonicals).toEqual([new URL("/todos", siteUrl).href]);
+    expect(page.jsonLdTypes).toEqual(["BreadcrumbList"]);
+    expect(page.headings).toEqual(["Todos"]);
+    expect(page.clientRendered).toBe(0);
+    expect(page.text).toContain("Buy milk");
+    expect(page.text).toContain("Buy oats");
+    expect(html).not.toContain(stub.url);
+  });
+
+  it("applies the filters in the address, for which search engines are sent to the page without them", async () => {
+    const page = readPage(await (await request("/todos?text=buy&done=true")).text());
+
+    expect(page.text).toContain("Buy oats");
+    expect(page.text).not.toContain("Buy milk");
+    expect(page.canonicals).toEqual([new URL("/todos", siteUrl).href]);
+  });
+
+  it("renders the page and the order in the address", async () => {
+    const many = await StubApi.start(
+      Array.from({ length: 12 }, (_, index) => todo(index + 1, { title: `Task ${String(index + 1).padStart(2, "0")}` })),
+    );
+    vi.stubEnv("API_URL", many.url);
+    const { text } = readPage(await (await request("/todos?sort=title&order=asc&page=2")).text());
+    await many.stop();
+
+    expect(text).toContain("Task 11");
+    expect(text).toContain("Task 12");
+    expect(text).not.toContain("Task 10");
+  });
+
+  it("sends the page before the health check is answered, and the answer after it", async () => {
+    const gate = hold<undefined>();
+    stub.api.healthGate = gate;
+    const response = await server.fetch(new Request("http://localhost/todos", { headers: { "user-agent": BROWSER } }));
+    let html = "";
+
+    for await (const chunk of (response.body ?? new Blob().stream()).pipeThrough(new TextDecoderStream())) {
+      html += chunk;
+      if (!html.includes("API: checking…") || stub.api.healthGate === undefined) continue;
+      expect(html).toContain("Buy milk");
+      expect(html).not.toContain("API: ok");
+      stub.api.healthGate = undefined;
+      gate.resolve(undefined);
+    }
+
+    expect(stub.api.healthGate).toBeUndefined();
+    expect(html).toContain("API: ok, running for 2 minutes");
+  });
+
+  it.each(["/", "/todos"])("still serves %s when the API is down, without naming its address", async (path) => {
+    // Nothing listens on the discard port.
+    vi.stubEnv("API_URL", "http://127.0.0.1:9");
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const response = await request(path);
+    const html = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(readPage(html).headings).toHaveLength(1);
+    expect(html).toMatch(/API status: (?:<!-- -->)?unreachable|The todos could not be loaded/);
+    expect(html).not.toContain("127.0.0.1");
+  });
+});
+
+describe("/api", () => {
+  it("passes a QUERY on to the API", async () => {
+    const response = await server.fetch(
+      new Request("http://localhost/api/todos/search", {
+        method: "QUERY",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ text: "ann" }),
+      }),
+    );
+
+    expect(await response.json()).toMatchObject({ success: true, data: [{ title: "Call Ann" }] });
   });
 });

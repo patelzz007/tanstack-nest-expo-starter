@@ -1,9 +1,15 @@
 import { existsSync } from "node:fs";
 
 import { type CrawledPage, loadServer, readPage, sitemapPaths } from "@repo/seo/testing";
-import { beforeAll, describe, expect, it } from "vite-plus/test";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
+
+import { todo } from "../../../../packages/query/test/fixtures";
+import { StubApi } from "../../../../packages/query/test/stub-api";
+import { FakeAdminApi } from "../todos/fake-admin-api";
 
 const server = await loadServer(new URL("../../dist/server/server.js", import.meta.url));
+const stub = await StubApi.start([todo(2, { title: "Buy milk" }), todo(1, { title: "Call Ann" })]);
+FakeAdminApi.addTo(stub.api);
 const siteUrl = process.env["VITE_SITE_URL"] ?? "http://localhost:3001";
 
 /** Asks the built server for a path, as a crawler does. */
@@ -21,6 +27,13 @@ const served: Served[] = [];
 /** The pages for which `value` is not what `expected` returns, named so that a failure says which. */
 const failing = <T>(value: (entry: Served) => T, expected: (entry: Served) => T): string[] =>
   served.filter((entry) => JSON.stringify(value(entry)) !== JSON.stringify(expected(entry))).map((entry) => entry.path);
+
+vi.stubEnv("API_URL", stub.url);
+
+afterAll(async () => {
+  vi.unstubAllEnvs();
+  await stub.stop();
+});
 
 beforeAll(async () => {
   const paths = sitemapPaths(await (await request("/sitemap.xml")).text());
@@ -77,6 +90,28 @@ describe("admin server rendering", () => {
         () => ["en", 1, 0, 0],
       ),
     ).toEqual([]);
+  });
+
+  it("puts what the API answered into the HTML, but not where the API is", async () => {
+    const home = await (await request("/")).text();
+    const todos = await (await request("/todos?tab=todos")).text();
+    const overview = await (await request("/todos")).text();
+
+    expect(readPage(home).text).toContain("API status: ok");
+    expect(readPage(todos).text).toContain("Buy milk");
+    expect(readPage(overview).text).toContain("In the trash");
+    expect(home + todos + overview).not.toContain(stub.url);
+  });
+
+  it.each(["/", "/todos"])("still serves %s when the API is down", async (path) => {
+    // Nothing listens on the discard port.
+    vi.stubEnv("API_URL", "http://127.0.0.1:9");
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const response = await request(path);
+    vi.stubEnv("API_URL", stub.url);
+
+    expect(response.status).toBe(200);
+    expect(readPage(await response.text()).headings).toHaveLength(1);
   });
 
   it("includes the live previews, not only their frames", async () => {

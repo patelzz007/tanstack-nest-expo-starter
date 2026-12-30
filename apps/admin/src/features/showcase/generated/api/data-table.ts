@@ -116,6 +116,14 @@ export const API_ENTRIES: readonly ApiEntry[] = [
         required: false,
       },
       {
+        name: "rowMenuLabel",
+        type: "((row: TData) => string)",
+        defaultValue: null,
+        description:
+          "The accessible name of a row's ⋯ button, so that a screen reader can tell one row's button from the next (\"Actions for invoice 12\"). Without it every button is called `labels.openRowMenu`.",
+        required: false,
+      },
+      {
         name: "selection",
         type: "DataTableSelection<TData>",
         defaultValue: null,
