@@ -2,9 +2,10 @@
 import { PROJECT_DISPLAY_NAME } from "@repo/tokens/project-identity";
 import { AuthLayout, type AuthLayoutPoint } from "@repo/ui/components/auth-layout";
 import { ThemeToggleButton, type ThemeToggleButtonLabels } from "@repo/ui/components/theme-toggle-button";
+import { useIsClient } from "@repo/ui/hooks/use-is-client";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeftIcon, KeyRoundIcon, ShieldCheckIcon, ZapIcon } from "lucide-react";
-import type { ReactElement, ReactNode } from "react";
+import { type ReactElement, type ReactNode, useEffect, useRef } from "react";
 
 /** What the brand panel says about the admin app: who gets in, and how. */
 const ADMIN_POINTS: readonly AuthLayoutPoint[] = [
@@ -49,8 +50,28 @@ export interface AuthHeadingProps {
   readonly icon?: ReactNode;
 }
 
-/** The page's one `h1`, centred over its form, with the line that explains it. */
+/** Whether the focus is in a field, where someone may be typing. */
+function isTypingInAField(): boolean {
+  return document.querySelector("input:focus, textarea:focus, select:focus, [contenteditable]:focus") !== null;
+}
+
+/**
+ * The page's one `h1`, centred over its form, with the line that explains it.
+ *
+ * The title takes the focus when it appears after a move without a page load: the element that had the focus is gone,
+ * so without this the focus would fall back to the page itself. A screen reader then reads the new title, and Tab goes
+ * on to the form's first field. On the page the server rendered it does not, since someone may have started typing
+ * before the page hydrated; nor does it take the focus from a field in use.
+ */
 export function AuthHeading({ title, description, icon }: AuthHeadingProps): ReactElement {
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  // False on the render that hydrates the server's HTML, true when the heading first renders in the browser.
+  const isClient = useIsClient();
+  const openedInBrowser = useRef(isClient);
+  useEffect((): void => {
+    if (openedInBrowser.current && !isTypingInAField()) titleRef.current?.focus();
+  }, []);
+
   return (
     <header className="flex flex-col items-center gap-2 text-center">
       {icon === undefined ? null : (
@@ -58,7 +79,9 @@ export function AuthHeading({ title, description, icon }: AuthHeadingProps): Rea
           {icon}
         </span>
       )}
-      <h1 className="text-2xl font-medium tracking-tight">{title}</h1>
+      <h1 ref={titleRef} tabIndex={-1} className="text-2xl font-medium tracking-tight outline-none">
+        {title}
+      </h1>
       <p className="text-sm text-muted-foreground">{description}</p>
     </header>
   );
