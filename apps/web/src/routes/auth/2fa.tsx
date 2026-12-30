@@ -8,8 +8,10 @@ import { type ReactElement, useMemo, useState } from "react";
 
 import { useTwoFactorCommands } from "../../features/auth/application/auth-commands";
 import { useFollowStep } from "../../features/auth/application/auth-steps";
+import type { DemoGuide } from "../../features/auth/application/demo";
 import { AuthHeading, BackToSignIn } from "../../features/auth/auth-page";
 import { ChallengeSearchSchema } from "../../features/auth/auth-search";
+import { TwoFactorDemoNote } from "../../features/auth/demo-notes";
 import { requireSignedOut } from "../../features/auth/route-guards";
 import { useAuthNavigator } from "../../features/auth/use-auth-navigator";
 import { authPage } from "../../lib/pages";
@@ -36,6 +38,7 @@ export const Route = createFileRoute("/auth/2fa")({
 /** The code from the authenticator app, or a backup code, for the sign-in of the challenge. */
 function TwoFactor(): ReactElement {
   const { challenge = "", returnTo } = Route.useSearch();
+  const demo = Route.useRouteContext({ select: (context): DemoGuide | undefined => context.demo });
   const commands = useTwoFactorCommands();
   const followStep = useFollowStep(useAuthNavigator(), returnTo);
   const [mode, setMode] = useState<TwoFactorMode>("app");
@@ -55,6 +58,7 @@ function TwoFactor(): ReactElement {
         icon={<ShieldCheckIcon className="text-success" />}
       />
       <TwoFactorForm actions={actions} onNextStep={followStep} onModeChange={setMode} />
+      <TwoFactorDemoNote demo={demo} />
       <BackToSignIn returnTo={returnTo} />
     </>
   );

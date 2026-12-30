@@ -8,7 +8,9 @@ import { LinkIcon, MailCheckIcon, MailWarningIcon } from "lucide-react";
 import { type ReactElement, type ReactNode, useCallback, useMemo, useState } from "react";
 
 import { useFollowStep, whenLinkExpired } from "./application/auth-steps";
+import type { DemoGuide, DemoLinkPurpose } from "./application/demo";
 import { AuthHeading, BackToSignIn } from "./auth-page";
+import { EmailDemoNote } from "./demo-notes";
 import { useAuthNavigator, useAuthNotice } from "./use-auth-navigator";
 
 export interface EmailSentProps {
@@ -20,10 +22,12 @@ export interface EmailSentProps {
   readonly returnTo: string | undefined;
   /** Moves focus to the heading, for a page that shows this in place of the form that was just sent. */
   readonly focusOnMount?: boolean;
+  /** Shown under "Send it again", such as the demo's link. */
+  readonly note?: ReactNode;
 }
 
 /** "Check your email", with "Send it again" when the page knows the address. */
-export function EmailSent({ message, resend, onNextStep, returnTo, focusOnMount = false }: EmailSentProps): ReactElement {
+export function EmailSent({ message, resend, onNextStep, returnTo, focusOnMount = false, note }: EmailSentProps): ReactElement {
   const actions = useMemo((): CheckEmailActions | undefined => (resend === undefined ? undefined : { resend }), [resend]);
 
   return (
@@ -35,6 +39,7 @@ export function EmailSent({ message, resend, onNextStep, returnTo, focusOnMount 
         focusOnMount={focusOnMount}
       />
       {actions === undefined ? null : <CheckEmailPanel actions={actions} onNextStep={onNextStep} />}
+      {note}
       <BackToSignIn returnTo={returnTo} />
     </>
   );
@@ -99,6 +104,9 @@ export interface EmailLinkPageProps {
   readonly withoutAddress: string;
   /** Said after the expired link's message: how to get a new one. */
   readonly askAgain: string;
+  /** The demo's facts, which give the link the email would have carried. */
+  readonly demo: DemoGuide | undefined;
+  readonly demoPurpose: DemoLinkPurpose;
 }
 
 /**
@@ -125,6 +133,7 @@ export function EmailLinkPage({ search, ...page }: EmailLinkPageProps): ReactEle
       resend={page.resend}
       onNextStep={onNextStep}
       returnTo={returnTo}
+      note={<EmailDemoNote demo={page.demo} purpose={page.demoPurpose} email={email} />}
     />
   );
 }

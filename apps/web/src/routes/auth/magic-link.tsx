@@ -4,6 +4,7 @@ import type { ReactElement } from "react";
 
 import { useEmailLinkCommands } from "../../features/auth/application/auth-commands";
 import { EMAIL_SENT_COPY } from "../../features/auth/application/auth-copy";
+import type { DemoGuide } from "../../features/auth/application/demo";
 import { EmailLinkSearchSchema } from "../../features/auth/auth-search";
 import { EmailLinkPage } from "../../features/auth/email-pages";
 import { authPage, withoutReferrer } from "../../lib/pages";
@@ -23,6 +24,8 @@ function MagicLink(): ReactElement {
   return (
     <EmailLinkPage
       search={Route.useSearch()}
+      demo={Route.useRouteContext({ select: (context): DemoGuide | undefined => context.demo })}
+      demoPurpose="magicLink"
       openingTitle="Signing you in"
       open={signInWithMagicLink}
       resend={requestMagicLink}
