@@ -1,11 +1,15 @@
-import { AUTH_PROVIDERS as SHARED_PROVIDERS, passwordStrength as sharedStrength } from "@repo/auth";
+import {
+  AUTH_MESSAGES as SHARED_MESSAGES,
+  AUTH_PROVIDERS as SHARED_PROVIDERS,
+  passwordStrength as sharedStrength,
+} from "@repo/auth";
 import { DEMO_PASSWORD } from "@repo/auth/mock";
 import type { RegisterInput } from "@repo/contracts";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 
 import { HOME_PATH, returnToOrHome } from "../../src/features/auth/application/access";
 import { type AuthStep, type SignInCommands, useSignInCommands } from "../../src/features/auth/application/auth-commands";
-import { AUTH_PROVIDERS, passwordStrength } from "../../src/features/auth/application/auth-display";
+import { AUTH_MESSAGES, AUTH_PROVIDERS, passwordStrength } from "../../src/features/auth/application/auth-display";
 import { type SessionSnapshot, useAuthDemo, useAuthMode, useSession } from "../../src/features/auth/application/auth-queries";
 import type { AuthRuntime } from "../../src/features/auth/application/auth-runtime";
 import { MissingAuthRuntimeError } from "../../src/features/auth/application/auth-runtime-provider";
@@ -157,7 +161,8 @@ describe("where a person goes after signing in", () => {
 });
 
 describe("what the screens show without the gateway", () => {
-  it("are the providers and the password meter of @repo/auth", () => {
+  it("are the messages, the providers and the password meter of @repo/auth", () => {
+    expect(AUTH_MESSAGES).toBe(SHARED_MESSAGES);
     expect(AUTH_PROVIDERS).toBe(SHARED_PROVIDERS);
     expect(passwordStrength(STRONG_PASSWORD)).toEqual(sharedStrength(STRONG_PASSWORD));
   });
