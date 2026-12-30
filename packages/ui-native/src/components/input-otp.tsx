@@ -8,6 +8,10 @@
 // one accessible element, named by `accessibilityLabel` or the enclosing
 // field's label. Whether it has focus is display state (it marks the active
 // cell). The kit never validates the code; `normalize` only shapes it.
+//
+// The input is drawn with transparent text, caret and selection, never at
+// opacity 0: Android reports a view at alpha 0 as invisible, and TalkBack then
+// skips it, so the code could not be reached.
 
 import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
@@ -193,7 +197,7 @@ export const InputOTP = React.memo(
             <Text className={inputOTPCharVariants({ size })}>{value.charAt(index)}</Text>
           </View>
         ))}
-        {/* The one real input, stretched over the cells so a tap anywhere focuses it; drawn invisible. */}
+        {/* The one real input, stretched over the cells so a tap anywhere focuses it; its text is transparent. */}
         <TextInput
           ref={ref}
           accessibilityLabel={accessibilityLabel ?? field?.label}
@@ -212,8 +216,10 @@ export const InputOTP = React.memo(
           autoFocus={autoFocus}
           autoCorrect={false}
           caretHidden
+          selectionColor="transparent"
+          underlineColorAndroid="transparent"
           testID={testID}
-          className="absolute inset-0 font-sans opacity-0"
+          className="absolute inset-0 font-sans text-transparent"
         />
       </View>
     );

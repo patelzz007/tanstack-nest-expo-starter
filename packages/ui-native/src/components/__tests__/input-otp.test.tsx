@@ -22,6 +22,17 @@ describe("InputOTP", () => {
     expect(screen.getByText("2", { includeHiddenElements: true })).toBeOnTheScreen();
   });
 
+  it("stays visible to screen readers, drawing nothing of its own over the cells", async () => {
+    await render(<InputOTP accessibilityLabel="Code" value="48" onChange={jest.fn()} length={4} />);
+
+    const input = screen.getByLabelText("Code");
+    expect(input).toBeVisible();
+    expect(input).not.toHaveProp("className", expect.stringContaining("opacity-0"));
+    expect(input).toHaveProp("className", expect.stringContaining("text-transparent"));
+    expect(input).toHaveProp("caretHidden", true);
+    expect(input).toHaveProp("selectionColor", "transparent");
+  });
+
   it("reports changes, shaped and cut to its length, and completion", async () => {
     const onChange = jest.fn();
     const onComplete = jest.fn();
