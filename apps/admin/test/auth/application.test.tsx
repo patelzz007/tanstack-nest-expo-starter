@@ -6,7 +6,7 @@ import { act, renderHook } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { pageAfterSignIn, signInPageVisit, withReturnTo } from "../../src/features/auth/application/access";
+import { copyCodeAccess, pageAfterSignIn, signInPageVisit, withReturnTo } from "../../src/features/auth/application/access";
 import { useSignOut } from "../../src/features/auth/application/auth-commands";
 import { readInvite } from "../../src/features/auth/application/auth-queries";
 import {
@@ -230,5 +230,19 @@ describe("an invitation", () => {
 
     expect(expired).toEqual(["This invitation has expired or was used already. Ask an admin to send a new one."]);
     expect(followed).toEqual([{ kind: "error", message: "No" }]);
+  });
+});
+
+describe("copying the showcase's code", () => {
+  it("is open to an admin", () => {
+    expect(copyCodeAccess(sessionAs("admin"), "/components/button")).toEqual({ kind: "copy" });
+  });
+
+  it.each([
+    ["someone signed out", null, "/components/button?tab=code", "/components/button?tab=code"],
+    ["an account without the admin role", sessionAs("user"), "/docs/theming", "/docs/theming"],
+    ["anyone on the home page, which needs no return", null, "/", undefined],
+  ])("asks %s to sign in first, then come back", (_who, session, here, returnTo) => {
+    expect(copyCodeAccess(session, here)).toEqual({ kind: "signIn", returnTo });
   });
 });

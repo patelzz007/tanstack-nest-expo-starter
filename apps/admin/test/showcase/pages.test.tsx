@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { SHOWCASE_CATALOG_ORDER } from "../../src/features/showcase/showcase-catalog";
+import { signInBrowser, signOutBrowser } from "../auth/sessions";
 import { installJsdomUiShims } from "./jsdom-ui-shims";
 import { stubBrowser, visit } from "./visit";
 
@@ -56,8 +57,23 @@ describe("showcase pages", () => {
 
     await userEvent.click(codeTab ?? document.body);
 
-    expect(await screen.findByRole("button", { name: /copy/iu })).toBeTruthy();
     expect(document.body.textContent).toContain("@repo/ui/components/aspect-ratio");
+    expect((await screen.findAllByRole("link", { name: "Sign in to copy" })).at(0)?.getAttribute("href")).toBe(
+      "/auth/login?returnTo=%2Fcomponents%2Faspect-ratio",
+    );
+    expect(screen.queryByRole("button", { name: "Copy code" })).toBeNull();
+  });
+
+  it("offers an admin the copy button in place of sign-in", async () => {
+    await signInBrowser("admin");
+    visit("/components/aspect-ratio");
+    const [codeTab] = await screen.findAllByRole("tab", { name: "Code" }, LOADS);
+
+    await userEvent.click(codeTab ?? document.body);
+
+    expect((await screen.findAllByRole("button", { name: "Copy code" })).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("link", { name: "Sign in to copy" })).toBeNull();
+    signOutBrowser();
   });
 
   it("reveals and hides the code of a do or don't side", async () => {

@@ -54,10 +54,27 @@ export function isAdmin(session: Session | null): boolean {
  * where everyone lands anyway.
  */
 export function withReturnTo(path: string, returnTo: string | undefined): string {
-  const safe = safeReturnTo(returnTo);
-  if (safe === undefined || safe === ADMIN_HOME) return path;
+  const kept = keptReturnTo(returnTo);
+  if (kept === undefined) return path;
 
-  return `${path}?${new URLSearchParams({ returnTo: safe }).toString()}`;
+  return `${path}?${new URLSearchParams({ returnTo: kept }).toString()}`;
+}
+
+/** The page to come back to, as an address keeps it: `undefined` for an unsafe one, and for the home page. */
+export function keptReturnTo(returnTo: string | undefined): string | undefined {
+  const safe = safeReturnTo(returnTo);
+  return safe === ADMIN_HOME ? undefined : safe;
+}
+
+/** What a code block of the showcase offers: its copy button, or sign-in first and then back to the same page. */
+export type CopyAccess = { readonly kind: "copy" } | { readonly kind: "signIn"; readonly returnTo: string | undefined };
+
+/**
+ * Copying the showcase's code is for admins; the showcase itself stays open to everyone. Anyone else is offered sign-in,
+ * coming back to `here` afterwards.
+ */
+export function copyCodeAccess(session: Session | null, here: string): CopyAccess {
+  return isAdmin(session) ? { kind: "copy" } : { kind: "signIn", returnTo: keptReturnTo(here) };
 }
 
 /** Where to go once an admin is signed in: the page they came for, or the home page. */

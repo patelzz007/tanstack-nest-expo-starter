@@ -109,7 +109,7 @@ describe("Markdown", () => {
     expect(screen.queryByRole("link", { name: "missing" })).toBeNull();
     expect(screen.getByRole("link", { name: "section" }).getAttribute("target")).toBeNull();
     expect(screen.getByRole("link", { name: "site" }).getAttribute("target")).toBe("_blank");
-    expect(screen.getByRole("button", { name: /copy/iu })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Sign in to copy" }).getAttribute("href")).toBe("/auth/login");
   });
 });
 
