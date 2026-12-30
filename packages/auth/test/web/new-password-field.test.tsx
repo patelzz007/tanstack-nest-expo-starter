@@ -14,6 +14,14 @@ describe("NewPasswordField", () => {
     expect(screen.getByLabelText("Password")).toBe(ref.current);
     expect(screen.getByLabelText("Password")).toHaveAttribute("autocomplete", "new-password");
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Password")).not.toHaveAttribute("aria-describedby");
+  });
+
+  it("leaves the meter out while no rule is met, so nothing describes the input yet", () => {
+    render(<NewPasswordField label="Password" value="abc" onChange={() => undefined} />);
+
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Password")).not.toHaveAttribute("aria-describedby");
   });
 
   it("measures what is typed against the rules, with a tick for each one met, and passes axe", async () => {

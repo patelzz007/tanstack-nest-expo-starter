@@ -30,14 +30,17 @@ export const NewPasswordField = forwardRef<HTMLInputElement, NewPasswordFieldPro
       ref={ref}
       autoComplete="new-password"
       value={value}
+      // Nothing until a rule is met, as the meter draws nothing at 0%: an empty description would only add a gap.
       description={
-        <PasswordStrengthMeter
-          score={SCORE[strength.level]}
-          label={strength.label}
-          percent={strength.percent}
-          criteria={criteria}
-          labels={{ title: meterTitle }}
-        />
+        strength.percent === 0 ? undefined : (
+          <PasswordStrengthMeter
+            score={SCORE[strength.level]}
+            label={strength.label}
+            percent={strength.percent}
+            criteria={criteria}
+            labels={{ title: meterTitle }}
+          />
+        )
       }
       {...props}
     />
