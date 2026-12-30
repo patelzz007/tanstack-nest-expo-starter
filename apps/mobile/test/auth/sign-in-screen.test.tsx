@@ -1,5 +1,6 @@
 import { AUTH_MESSAGES } from "@repo/auth";
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
+import { router } from "expo-router";
 
 import { UNLOCK_SETTING_KEY } from "../../src/features/auth/infrastructure/biometric-authenticator";
 import { store, stored } from "../expo-secure-store-fake";
@@ -31,6 +32,25 @@ describe("signing in", () => {
     await signInAs("alex@example.com");
 
     await landsOn(app, "/todos");
+  });
+
+  it("leaves no sign-in behind, even one opened before a link to the account", async () => {
+    await signedInAlready();
+    const app = await openAt("/");
+    await act((): void => router.push("/account"));
+    await landsOn(app, "/account");
+    await press("Sign out");
+    await landsOn(app, "/auth/login");
+    // A link to the account while signed out: its guard opens a second sign-in.
+    await act((): void => router.push("/account"));
+    await landsOn(app, "/auth/login");
+
+    await signInAs("alex@example.com");
+    await landsOn(app, "/account");
+    await act((): void => router.back());
+
+    await landsOn(app, "/");
+    expect(screen.queryByRole("header", { name: "Welcome back" })).toBeNull();
   });
 
   it("goes home instead of to a page outside the app", async () => {

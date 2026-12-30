@@ -1,12 +1,15 @@
 // Where the auth screens go: the one place that turns an `AuthStep` into Expo Router's navigation. Every screen hands it
 // the steps its forms answer with, and the page to come back to (`returnTo`) travels with each move between the auth
 // screens, so that signing in after a two-factor code or an emailed link still lands where the person was going.
-import { useRouter } from "expo-router";
+import { useNavigation, useRouter } from "expo-router";
 import { useMemo } from "react";
 import { Linking } from "react-native";
 
 import { AUTH_PATHS, HOME_PATH, returnToOrHome } from "../application/access";
 import type { NextStep } from "./auth-command";
+
+/** The auth screens' stack, as its entry in the app's root stack is named (`src/app/auth/_layout.tsx`). */
+const AUTH_STACK = "auth";
 
 /** Values for a screen's address, beside `returnTo`. */
 export type AuthScreenParams = Readonly<Record<string, string>>;
@@ -33,6 +36,7 @@ export interface AuthNavigation {
 /** The navigation of a screen that was opened with `returnTo`. */
 export function useAuthNavigation(returnTo: string | undefined): AuthNavigation {
   const router = useRouter();
+  const navigation = useNavigation();
 
   return useMemo((): AuthNavigation => {
     const destination = returnToOrHome(returnTo);
@@ -40,7 +44,21 @@ export function useAuthNavigation(returnTo: string | undefined): AuthNavigation 
     const carry = (params: AuthScreenParams): AuthScreenParams =>
       destination === HOME_PATH ? params : { ...params, returnTo: destination };
 
-    const leave = (): void => router.dismissTo(destination);
+    /**
+     * Leaves for `destination`: back to it when it is below, else in place of this screen. First, every other visit to
+     * the auth screens goes from the app's stack too. A guard that sends someone to sign in replaces its own screen, so
+     * one that does so while an earlier sign-in is still open (a sign-out, then a link to the account) leaves two, and
+     * the one below would come back on Back, asking someone signed in to sign in.
+     */
+    const leave = (): void => {
+      const appStack = navigation.getParent();
+      if (appStack !== undefined) {
+        const state = appStack.getState();
+        const routes = state.routes.filter((route, index: number): boolean => route.name !== AUTH_STACK || index === state.index);
+        if (routes.length < state.routes.length) appStack.reset({ ...state, routes, index: routes.length - 1 });
+      }
+      router.dismissTo(destination);
+    };
     const open = (pathname: string, params: AuthScreenParams): void => router.push({ pathname, params: carry(params) });
     const swap = (pathname: string, params: AuthScreenParams = {}): void => router.replace({ pathname, params: carry(params) });
 
@@ -70,5 +88,5 @@ export function useAuthNavigation(returnTo: string | undefined): AuthNavigation 
     };
 
     return { destination, leave, open, swap, follow };
-  }, [returnTo, router]);
+  }, [navigation, returnTo, router]);
 }
