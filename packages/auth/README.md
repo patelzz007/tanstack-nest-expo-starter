@@ -8,10 +8,12 @@ It is consumed as source, like `@repo/ui`: there is no build step.
 
 ## Structure
 
-| Import            | Contains                                                                | Who may import it                                                                 |
-| ----------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `@repo/auth`      | Ports, outcomes, `createSessionState`. No React, DOM or React Native    | Every app's auth application layer                                                |
-| `@repo/auth/mock` | `createMockAuthGateway`, the demo scenarios, `createMemorySessionStore` | An app's `features/auth/infrastructure` and the phone's `src/runtime` only (lint) |
+| Import                                | Contains                                                                | Who may import it                                                                 |
+| ------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `@repo/auth`                          | Ports, outcomes, `createSessionState`. No React, DOM or React Native    | Every app's auth application layer                                                |
+| `@repo/auth/react`                    | `AuthGatewayProvider`, `useAuthGateway`                                 | Every app's root and auth application layer                                       |
+| `@repo/auth/web/cookie-session-store` | `createCookieSessionStore`: the session store of web and admin          | Web and admin's `features/auth/infrastructure`                                    |
+| `@repo/auth/mock`                     | `createMockAuthGateway`, the demo scenarios, `createMemorySessionStore` | An app's `features/auth/infrastructure` and the phone's `src/runtime` only (lint) |
 
 | Path               | Look here for                                                                    |
 | ------------------ | -------------------------------------------------------------------------------- |
@@ -92,3 +94,14 @@ are quoted in `src/providers.ts`.
 
 **Trademarks.** Every logo is a trademark of its owner and is shown only on the button that signs in with that service.
 Using it implies no endorsement. Google and Apple publish rules for their sign-in buttons; they are reviewed in #37.
+
+## The web session cookie
+
+`createCookieSessionStore({ name, readServerCookie })` keeps the session in one cookie: `Path=/`, `SameSite=Lax`,
+`Max-Age` 30 days, and `Secure` on https. Give each app its own name (`web_mock_session`, `admin_mock_session`), because
+cookies are shared by every port of a host. On the server pass `readServerCookie: () => getCookie(name)` from
+`@tanstack/react-start/server`, imported inside `import.meta.env.SSR`, so the server reads the request and never writes;
+in the browser leave it out, and the store reads and writes `document.cookie`.
+
+The browser can read this cookie, which is fine for the mock: its record holds no secret and opens nothing in the API.
+#41 replaces it with an HTTP-only cookie that the API sets.
