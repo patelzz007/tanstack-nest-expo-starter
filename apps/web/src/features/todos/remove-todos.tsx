@@ -12,6 +12,7 @@ import {
 import { type JSX, type RefObject, useRef } from "react";
 
 import { useRemoveTodos } from "./application/todo-commands";
+import { toastFailedChanges } from "./failed-changes";
 import { countLocked, isLocked } from "./todo-lock";
 
 interface RemoveTodosProps {
@@ -42,7 +43,7 @@ function describeRemoval(count: number, lockedCount: number): string {
 
 /** Asks before deleting the todos that were selected, because only an administrator can bring them back. */
 export function RemoveTodos({ todos, isOpen, onClose, onRemoved, fallbackFocus }: RemoveTodosProps): JSX.Element {
-  const { run } = useRemoveTodos();
+  const { run } = useRemoveTodos(toastFailedChanges);
   const isKept = useRef(false);
   const unlocked = todos.filter((todo): boolean => !isLocked(todo));
 

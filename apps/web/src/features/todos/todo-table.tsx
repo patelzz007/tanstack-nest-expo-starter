@@ -23,6 +23,7 @@ import { type JSX, type RefObject, useCallback, useLayoutEffect, useMemo, useRef
 
 import { useUpdateTodos } from "./application/todo-commands";
 import { type TodoPageResult, useTodoPage } from "./application/todo-queries";
+import { toastFailedChanges } from "./failed-changes";
 import { RemoveTodos } from "./remove-todos";
 import { STATUS_FILTER, toTableQuery, withTableChange } from "./table-query";
 import { isLocked, reportSkipped } from "./todo-lock";
@@ -220,7 +221,7 @@ interface TodoTableProps {
 /** All todos in a table, page by page. The API searches, filters, sorts and pages them, so each of these is over all todos. */
 export function TodoTable({ search, onSearchChange, onOpen, fallbackFocus }: TodoTableProps): JSX.Element {
   const page = useTodoPage(toPageRequest(search));
-  const { run: updateAll } = useUpdateTodos();
+  const { run: updateAll } = useUpdateTodos(toastFailedChanges);
   const { key, preferences } = useSavedChoices();
   const [typed, setTyped] = useState("");
   const [removal, setRemoval] = useState<Removal>();
