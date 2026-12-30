@@ -24,10 +24,14 @@ export function stopBrowser(): void {
   vi.unstubAllGlobals();
 }
 
-/** Opens the app at `href`, and gives its router; the root route owns the document, so it mounts there. */
-export function visit(href: string): ReturnType<typeof getRouter> {
+/**
+ * Opens the app at `href`, and gives its router; the root route owns the document, so it mounts there. `prepare` gets
+ * the router before it renders, for a test that changes what its gateway does.
+ */
+export function visit(href: string, prepare?: (router: ReturnType<typeof getRouter>) => void): ReturnType<typeof getRouter> {
   window.history.replaceState(null, "", href);
   const router = getRouter();
+  prepare?.(router);
   render(<RouterProvider router={router} />, { container: document });
 
   return router;

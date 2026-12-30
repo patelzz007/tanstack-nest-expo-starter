@@ -4,6 +4,7 @@ import type { ApiClient } from "@repo/query";
 import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
+import { ErrorPage } from "../components/error-page";
 import { NotFound } from "../components/not-found";
 import { QueryDevtools } from "../components/query-devtools";
 import { RootDocument } from "../components/root-document";
@@ -47,6 +48,8 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     ],
   }),
   notFoundComponent: NotFound,
+  // Any page that throws, this one's `beforeLoad` included: a plain page with a way to try again.
+  errorComponent: ErrorPage,
   shellComponent: RootDocument,
   component: Root,
 });
