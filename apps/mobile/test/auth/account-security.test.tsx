@@ -65,13 +65,24 @@ describe("changing the password", () => {
     expect(await screen.findAllByText("Enter your password")).not.toHaveLength(0);
   });
 
+  it("lists the rules of a new password before anything is typed, without a meter", async () => {
+    await openSignedIn("/account/password");
+    await screen.findByTestId("change-password");
+
+    for (const rule of ["At least 15 characters", "Upper and lower case letters", "A number", "A symbol"]) {
+      expect(screen.getByLabelText(`Not yet: ${rule}`)).toBeOnTheScreen();
+    }
+    expect(screen.queryByRole("progressbar")).toBeNull();
+  });
+
   it("shows how strong the new password is as it is typed", async () => {
     await openSignedIn("/account/password");
     await screen.findByTestId("change-password");
 
     await type("change-password-password", NEW_PASSWORD);
 
-    expect(screen.getByText("Strong")).toBeOnTheScreen();
+    expect(screen.getByRole("progressbar", { name: "Strength: Strong" })).toBeOnTheScreen();
+    expect(screen.getByLabelText("Done: A symbol")).toBeOnTheScreen();
   });
 
   it("says when the current password is wrong", async () => {

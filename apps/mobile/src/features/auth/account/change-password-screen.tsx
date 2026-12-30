@@ -1,9 +1,9 @@
-// Changing the password: the current one, to prove it is the person, then the new one twice, with the meter under it.
-// Once it is changed the screen goes back to the account, and the toast says so.
+// Changing the password: the current one, to prove it is the person, then the new one twice, with its rules under it
+// from the start and its meter once something is typed. Once it is changed the screen goes back to the account, and
+// the toast says so.
 import { type ChangePasswordInput, ChangePasswordSchema } from "@repo/contracts";
 import { Alert } from "@repo/ui-native/components/alert";
 import { Button } from "@repo/ui-native/components/button";
-import { PasswordStrengthMeter } from "@repo/ui-native/components/password-strength-meter";
 import { MutedText } from "@repo/ui-native/components/text";
 import { TextField } from "@repo/ui-native/components/text-field";
 import { revalidateLogic, useForm, useStore } from "@tanstack/react-form";
@@ -15,8 +15,8 @@ import { Screen } from "../../../components/screen";
 import { ScreenTitle } from "../../../components/screen-title";
 import { ACCOUNT_PATHS } from "../application/access";
 import { useAccountCommands } from "../application/account-commands";
-import { passwordMeter } from "../application/auth-display";
 import { messageFor, useFormFeedback } from "../forms/form-feedback";
+import { PasswordRules } from "../forms/password-rules";
 import { useAccountResult } from "./use-account-result";
 
 type PasswordField = keyof ChangePasswordInput;
@@ -88,7 +88,7 @@ export function ChangePasswordScreen(): ReactElement {
                   onSubmitEditing={name === "confirmPassword" ? submit : undefined}
                   testID={`change-password-${name}`}
                 />
-                {name === "password" ? <PasswordStrengthMeter title="Strength" {...passwordMeter(state.value)} /> : null}
+                {name === "password" ? <PasswordRules title="Strength" password={state.value} /> : null}
               </View>
             )}
           </form.Field>
