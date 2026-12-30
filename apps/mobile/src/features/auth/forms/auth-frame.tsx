@@ -9,6 +9,8 @@ import { Heading, MutedText } from "@repo/ui-native/components/text";
 import type { ReactElement, ReactNode } from "react";
 import { View } from "react-native";
 
+import { DemoBanner } from "./demo-banner";
+
 /** The product's name, in the header of every auth screen. */
 export const PRODUCT_NAME = "TanStack Nest Expo";
 
@@ -42,7 +44,7 @@ export interface AuthFrameProps {
   readonly testID: string;
 }
 
-/** An auth screen: the brand header, the heading, and the screen's content on the sheet below. */
+/** An auth screen: the brand header, the demo notice while the mock answers, the heading, and the screen's content. */
 export function AuthFrame({ tagline, title, description, badge, children, testID }: AuthFrameProps): ReactElement {
   return (
     <AuthSheet
@@ -52,6 +54,7 @@ export function AuthFrame({ tagline, title, description, badge, children, testID
       className="gap-5"
       testID={testID}
     >
+      <DemoBanner />
       <AuthHeading title={title} description={description} badge={badge} />
       {children}
     </AuthSheet>

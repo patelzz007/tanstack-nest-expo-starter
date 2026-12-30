@@ -11,6 +11,7 @@ import type { AuthRuntime } from "../../src/features/auth/application/auth-runti
 import { AuthRuntimeProvider } from "../../src/features/auth/application/auth-runtime-provider";
 import { PasswordField } from "../../src/features/auth/forms/auth-fields";
 import { AuthFrame, PRODUCT_NAME } from "../../src/features/auth/forms/auth-frame";
+import { DEMO_BANNER_MESSAGE } from "../../src/features/auth/forms/demo-banner";
 import { DemoNote } from "../../src/features/auth/forms/demo-note";
 import { EmailSent } from "../../src/features/auth/forms/email-sent";
 import { instantRuntime } from "./auth-harness";
@@ -59,6 +60,32 @@ describe("the auth frame", () => {
       "className",
       expect.stringContaining("text-center"),
     );
+  });
+});
+
+describe("the demo notice", () => {
+  const frame = (
+    <AuthFrame tagline="Welcome back." title="Sign in" description="Use your email." testID="frame">
+      <Text>Form</Text>
+    </AuthFrame>
+  );
+
+  it("says, above the heading, that accounts are not real while the demo gateway answers", async () => {
+    await renderInApp(frame);
+
+    const notice = within(screen.getByTestId("frame-sheet")).getByTestId("demo-banner");
+    expect(notice).toHaveTextContent(DEMO_BANNER_MESSAGE);
+    expect(DEMO_BANNER_MESSAGE).toBe("Demo sign-in: accounts are not real and no email is sent.");
+    expect(within(notice).queryByRole("button")).toBeNull();
+    expect(notice).not.toHaveProp("accessibilityLiveRegion");
+  });
+
+  it("is not there when a real API answers", async () => {
+    const runtime = instantRuntime();
+    await renderInApp(frame, { ...runtime, gateway: { ...runtime.gateway, mode: "live" } });
+
+    expect(screen.queryByTestId("demo-banner")).toBeNull();
+    expect(screen.getByText("Form")).toBeOnTheScreen();
   });
 });
 

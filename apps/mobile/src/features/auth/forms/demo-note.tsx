@@ -28,7 +28,7 @@ export function DemoNote({ hint, onOpenLink }: DemoNoteProps): ReactElement | nu
       tone="info"
       icon={FlaskConicalIcon}
       title="Demo"
-      message={`Nothing here is real and no email is sent. Every account's password is ${demo.password}.`}
+      message={`Every account's password is ${demo.password}.`}
       content={<DemoHint demo={demo} hint={hint} />}
       testID="demo-note"
     >
