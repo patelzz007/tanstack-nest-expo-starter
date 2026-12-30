@@ -83,6 +83,48 @@ const [todo, setTodo] = useState(data);
 
 The cache is the state. A form is the exception: it holds what the person is typing.
 
+## In a sign-in or account screen
+
+### Do call the auth feature's commands and queries. Don't import `@repo/auth/react` or reach the gateway
+
+```tsx
+// ✅ apps/web/src/routes/auth/login.tsx
+import { useSignInCommands } from "../../features/auth/application/auth-commands";
+
+<SignInForm actions={useSignInCommands()} onNextStep={followStep} />;
+```
+
+```tsx
+// ❌ `pnpm lint` refuses the import outside features/auth/application, infrastructure and the composition root
+import { useAuthGateway } from "@repo/auth/react";
+
+// ❌ `pnpm lint` refuses `context.auth` in a web or admin route
+loader: ({ context }) => context.auth.listPasskeys(),
+```
+
+The application layer binds the gateway once, and turns each answer into the step the screen shows. A route's loader
+hands `context` to an application query instead, as `/account/security` does with `readPasskeys(context)`. Lint
+matches only an object named `context`, so `Route.useRouteContext().auth` gets past it: don't write that either. Why:
+[ADR-0021](../decisions/ADR-0021-shared-auth-package.md).
+
+### Don't import `@repo/auth/mock` outside `features/auth/infrastructure`
+
+Only that folder, and the phone's `src/runtime`, chooses the gateway; #41 replaces it there and nowhere else
+([ADR-0022](../decisions/ADR-0022-mock-sign-in-until-41.md)). Lint refuses the import elsewhere in `apps/*/src`. On the
+phone, `@repo/auth/web` is refused too: it renders HTML.
+
+### Do follow a `returnTo` only through the app's check
+
+```ts
+// ✅ web: features/auth/application/access.ts
+const href = destinationAfterSignIn(returnTo); // safeReturnTo, or "/"
+
+// ❌ an address anyone can write, followed as it is
+navigate({ href: search.returnTo });
+```
+
+`ReturnToSchema` accepts only a path on the same site, outside `/auth`.
+
 ## Changing things
 
 ### Do make the ID of a new record. Don't wait for the server's
