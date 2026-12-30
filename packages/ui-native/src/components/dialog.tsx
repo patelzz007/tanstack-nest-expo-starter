@@ -13,7 +13,9 @@
 // Focus stays inside: the dialog is a Modal (a window of its own on Android)
 // and its card is `accessibilityViewIsModal` (iOS), so a screen reader never
 // wanders to the screen behind it. It fades in
-// and out, and simply appears and disappears under Reduce Motion.
+// and out, and simply appears and disappears under Reduce Motion. The card
+// rises above the keyboard (./keyboard-avoiding-view.tsx), so a field in it
+// and the buttons under the field stay in view while it is typed in.
 
 import { cva, type VariantProps } from "class-variance-authority";
 import XIcon from "lucide-react-native/icons/x";
@@ -34,6 +36,7 @@ import { resolveControlState } from "../lib/control-state";
 import { FieldSurfaceProvider } from "../lib/field-surface";
 import { useReduceMotion } from "../lib/use-reduce-motion";
 import { Icon } from "./icon";
+import { KeyboardAvoidingView } from "./keyboard-avoiding-view";
 
 export const dialogVariants = cva("w-full gap-4 rounded-3xl border bg-popover p-6 shadow-lg", {
   variants: {
@@ -143,7 +146,8 @@ export const Dialog = React.memo(
         onRequestClose={requestClose}
         statusBarTranslucent
       >
-        <View className="flex-1 items-center justify-center px-6">
+        {/* Padded by the keyboard, so the card rises above it: a field in it and the buttons under it stay in view. */}
+        <KeyboardAvoidingView className="items-center justify-center px-6">
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={closeLabel}
@@ -179,7 +183,7 @@ export const Dialog = React.memo(
               </Pressable>
             ) : null}
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     );
   }),
