@@ -29,6 +29,9 @@ function Home(): ReactElement {
         <Link to="/todos" className={buttonVariants({ variant: "outline" })}>
           Open the todos
         </Link>
+        <Link to="/account" className={buttonVariants({ variant: "ghost" })}>
+          Your account
+        </Link>
       </div>
     </main>
   );

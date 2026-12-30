@@ -78,6 +78,16 @@ export function withoutReferrer(head: RouteHead): RouteHead {
   return { ...head, meta: [...head.meta, { name: "referrer", content: "no-referrer" }] };
 }
 
+/** The admin's own profile. */
+export function accountPage(): PageSeo {
+  return adminPage("/account", titled("Account"), "Your name and the email address you sign in to admin with.");
+}
+
+/** How the admin signs in, and where. */
+export function securityPage(): PageSeo {
+  return adminPage("/account/security", titled("Security"), "Your password, two-factor authentication, passkeys and sessions.");
+}
+
 /** Where an account without the admin role is told so. */
 export function noAccessPage(): PageSeo {
   return adminPage(
@@ -141,6 +151,8 @@ export function pagePaths(): RoutePath[] {
   return [
     "/",
     "/todos",
+    "/account",
+    "/account/security",
     "/components",
     ...families.map((slug: string): RoutePath => `/components/${slug}`),
     ...documented.map((slug: string): RoutePath => `/components/${slug}/docs`),

@@ -10,10 +10,13 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AccountRouteRouteImport } from './routes/account/route'
 import { Route as AuthRouteRouteImport } from './routes/auth/route'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TodosRouteImport } from './routes/todos'
+import { Route as AccountIndexRouteImport } from './routes/account/index'
+import { Route as AccountSecurityRouteImport } from './routes/account/security'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as AuthIndexRouteImport } from './routes/auth/index'
 import { Route as Auth2faRouteImport } from './routes/auth/2fa'
@@ -31,6 +34,11 @@ import { Route as ComponentsFamilyDocsRouteImport } from './routes/components/$f
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountRouteRoute = AccountRouteRouteImport.update({
+  id: '/account',
+  path: '/account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRouteRoute = AuthRouteRouteImport.update({
@@ -52,6 +60,16 @@ const TodosRoute = TodosRouteImport.update({
   id: '/todos',
   path: '/todos',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AccountIndexRoute = AccountIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AccountRouteRoute,
+} as any)
+const AccountSecurityRoute = AccountSecurityRouteImport.update({
+  id: '/security',
+  path: '/security',
+  getParentRoute: () => AccountRouteRoute,
 } as any)
 const ApiSplatRoute = ApiSplatRouteImport.update({
   id: '/api/$',
@@ -121,10 +139,12 @@ const ComponentsFamilyDocsRoute = ComponentsFamilyDocsRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/account': typeof AccountRouteRouteWithChildren
   '/auth': typeof AuthRouteRouteWithChildren
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/todos': typeof TodosRoute
+  '/account/security': typeof AccountSecurityRoute
   '/api/$': typeof ApiSplatRoute
   '/auth/2fa': typeof Auth2faRoute
   '/auth/accept-invite': typeof AuthAcceptInviteRoute
@@ -133,6 +153,7 @@ export interface FileRoutesByFullPath {
   '/auth/magic-link': typeof AuthMagicLinkRoute
   '/auth/no-access': typeof AuthNoAccessRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
+  '/account/': typeof AccountIndexRoute
   '/auth/': typeof AuthIndexRoute
   '/components/': typeof ComponentsIndexRoute
   '/components/$family/$part': typeof ComponentsFamilyPartRoute
@@ -144,6 +165,7 @@ export interface FileRoutesByTo {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/todos': typeof TodosRoute
+  '/account/security': typeof AccountSecurityRoute
   '/api/$': typeof ApiSplatRoute
   '/auth/2fa': typeof Auth2faRoute
   '/auth/accept-invite': typeof AuthAcceptInviteRoute
@@ -152,6 +174,7 @@ export interface FileRoutesByTo {
   '/auth/magic-link': typeof AuthMagicLinkRoute
   '/auth/no-access': typeof AuthNoAccessRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
+  '/account': typeof AccountIndexRoute
   '/auth': typeof AuthIndexRoute
   '/components': typeof ComponentsIndexRoute
   '/components/$family/$part': typeof ComponentsFamilyPartRoute
@@ -161,10 +184,12 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/account': typeof AccountRouteRouteWithChildren
   '/auth': typeof AuthRouteRouteWithChildren
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/todos': typeof TodosRoute
+  '/account/security': typeof AccountSecurityRoute
   '/api/$': typeof ApiSplatRoute
   '/auth/2fa': typeof Auth2faRoute
   '/auth/accept-invite': typeof AuthAcceptInviteRoute
@@ -173,6 +198,7 @@ export interface FileRoutesById {
   '/auth/magic-link': typeof AuthMagicLinkRoute
   '/auth/no-access': typeof AuthNoAccessRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
+  '/account/': typeof AccountIndexRoute
   '/auth/': typeof AuthIndexRoute
   '/components/': typeof ComponentsIndexRoute
   '/components/$family/$part': typeof ComponentsFamilyPartRoute
@@ -183,10 +209,12 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/account'
     | '/auth'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/todos'
+    | '/account/security'
     | '/api/$'
     | '/auth/2fa'
     | '/auth/accept-invite'
@@ -195,6 +223,7 @@ export interface FileRouteTypes {
     | '/auth/magic-link'
     | '/auth/no-access'
     | '/auth/reset-password'
+    | '/account/'
     | '/auth/'
     | '/components/'
     | '/components/$family/$part'
@@ -206,6 +235,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/todos'
+    | '/account/security'
     | '/api/$'
     | '/auth/2fa'
     | '/auth/accept-invite'
@@ -214,6 +244,7 @@ export interface FileRouteTypes {
     | '/auth/magic-link'
     | '/auth/no-access'
     | '/auth/reset-password'
+    | '/account'
     | '/auth'
     | '/components'
     | '/components/$family/$part'
@@ -222,10 +253,12 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/account'
     | '/auth'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/todos'
+    | '/account/security'
     | '/api/$'
     | '/auth/2fa'
     | '/auth/accept-invite'
@@ -234,6 +267,7 @@ export interface FileRouteTypes {
     | '/auth/magic-link'
     | '/auth/no-access'
     | '/auth/reset-password'
+    | '/account/'
     | '/auth/'
     | '/components/'
     | '/components/$family/$part'
@@ -243,6 +277,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AccountRouteRoute: typeof AccountRouteRouteWithChildren
   AuthRouteRoute: typeof AuthRouteRouteWithChildren
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
@@ -261,6 +296,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account': {
+      id: '/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AccountRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -290,6 +332,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/todos'
       preLoaderRoute: typeof TodosRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/account/': {
+      id: '/account/'
+      path: '/'
+      fullPath: '/account/'
+      preLoaderRoute: typeof AccountIndexRouteImport
+      parentRoute: typeof AccountRouteRoute
+    }
+    '/account/security': {
+      id: '/account/security'
+      path: '/security'
+      fullPath: '/account/security'
+      preLoaderRoute: typeof AccountSecurityRouteImport
+      parentRoute: typeof AccountRouteRoute
     }
     '/api/$': {
       id: '/api/$'
@@ -385,6 +441,20 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AccountRouteRouteChildren {
+  AccountSecurityRoute: typeof AccountSecurityRoute
+  AccountIndexRoute: typeof AccountIndexRoute
+}
+
+const AccountRouteRouteChildren: AccountRouteRouteChildren = {
+  AccountSecurityRoute: AccountSecurityRoute,
+  AccountIndexRoute: AccountIndexRoute,
+}
+
+const AccountRouteRouteWithChildren = AccountRouteRoute._addFileChildren(
+  AccountRouteRouteChildren,
+)
+
 interface AuthRouteRouteChildren {
   Auth2faRoute: typeof Auth2faRoute
   AuthAcceptInviteRoute: typeof AuthAcceptInviteRoute
@@ -413,6 +483,7 @@ const AuthRouteRouteWithChildren = AuthRouteRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AccountRouteRoute: AccountRouteRouteWithChildren,
   AuthRouteRoute: AuthRouteRouteWithChildren,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,

@@ -1,3 +1,4 @@
+import type { AnyRoute } from "@tanstack/react-router";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -13,13 +14,19 @@ vi.mock("@tanstack/react-query-devtools", () => ({ ReactQueryDevtools: () => nul
 beforeEach(stubBrowser);
 afterEach(resetBrowser);
 
+/** Whether `route` or a route above it, such as the layout of the account pages, lets only admins in. */
+function isGuarded(route: AnyRoute): boolean {
+  if (route.options.beforeLoad === requireAdmin) return true;
+  return route.isRoot ? false : isGuarded(route.parentRoute);
+}
+
 describe("who may open which admin page", () => {
   it("names every route of the router, so that none goes out unguarded by mistake", () => {
     const routes = Object.entries(getRouter().routesByPath);
 
     expect(routes.map(([path]) => path).toSorted()).toEqual([...PAGE_ACCESS.keys()].toSorted());
     for (const [path, route] of routes) {
-      expect([path, route.options.beforeLoad === requireAdmin]).toEqual([path, PAGE_ACCESS.get(path) === "admin"]);
+      expect([path, isGuarded(route)]).toEqual([path, PAGE_ACCESS.get(path) === "admin"]);
     }
   });
 

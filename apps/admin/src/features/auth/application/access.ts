@@ -21,6 +21,9 @@ export type PageAccess = "public" | "admin";
 export const PAGE_ACCESS: ReadonlyMap<string, PageAccess> = new Map<string, PageAccess>([
   ["/", "admin"],
   ["/todos", "admin"],
+  // The layout of the account pages guards them both.
+  ["/account", "admin"],
+  ["/account/security", "admin"],
   ["/components", "public"],
   ["/components/$family", "public"],
   ["/components/$family/$part", "public"],
@@ -86,12 +89,17 @@ export function pageAfterSignIn(returnTo: string | undefined): string {
  * Who may open an admin-only page at `href`: an admin. Anyone signed out goes to sign in, and comes back here after;
  * anyone signed in without the admin role is told that the account has no access.
  */
-export function adminPageVisit(session: Session | null, href: string): Visit {
+export function adminPageVisit(session: Session | null, href: string): AdminPageVisit {
   if (session === null) return { kind: "leave", href: withReturnTo(SIGN_IN_PATH, href) };
   if (!isAdmin(session)) return { kind: "leave", href: withReturnTo(NO_ACCESS_PATH, href) };
 
-  return STAY;
+  return { kind: "stay", account: session };
 }
+
+/** A visit to an admin-only page: it is shown, for the admin `account`, or the visitor is sent to `href` instead. */
+export type AdminPageVisit =
+  | { readonly kind: "stay"; readonly account: Session }
+  | { readonly kind: "leave"; readonly href: string };
 
 /** A visit to the no-access page: it is shown for `account`, or the visitor is sent to `href` instead. */
 export type NoAccessVisit =

@@ -12,10 +12,12 @@ export interface GuardInput {
   readonly location: { readonly href: string };
 }
 
-/** For a page only admins may open. */
-export function requireAdmin({ context, location }: GuardInput): void {
+/** For a page only admins may open. Gives the admin's session to the page, and to the pages under it, as `account`. */
+export function requireAdmin({ context, location }: GuardInput): { readonly account: Session } {
   const visit = adminPageVisit(context.session, location.href);
   if (visit.kind === "leave") throw redirect({ href: visit.href });
+
+  return { account: visit.account };
 }
 
 /** For the no-access page, which only an account without the admin role sees. Gives that account to the page. */

@@ -1,6 +1,6 @@
 // The queries of the auth feature: what the routes read about the visitor. They change nothing.
 import type { SessionReader } from "@repo/auth";
-import type { Invite, Session } from "@repo/contracts";
+import type { Invite, Passkey, Session } from "@repo/contracts";
 
 /**
  * The session of the request being rendered, or of the browser tab, or `null` when nobody is signed in. The root route
@@ -21,4 +21,14 @@ export async function readInvite(reader: Pick<SessionReader, "getInvite">, token
 
   const lookup = await reader.getInvite(token);
   return lookup.kind === "valid" ? { kind: "open", invite: lookup.invite, token } : { kind: "expired" };
+}
+
+/** What a loader of an auth page reads from the router's context: the gateway's queries. */
+export interface ReaderContext<TQuery extends keyof SessionReader> {
+  readonly context: { readonly auth: Pick<SessionReader, TQuery> };
+}
+
+/** The passkeys of the admin signed in, for the security page; read on the server too, so the list is in the HTML. */
+export async function loadPasskeys({ context }: ReaderContext<"listPasskeys">): Promise<Passkey[]> {
+  return context.auth.listPasskeys();
 }

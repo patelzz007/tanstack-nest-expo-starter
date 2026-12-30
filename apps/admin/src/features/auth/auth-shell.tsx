@@ -22,7 +22,7 @@ const ADMIN_POINTS: readonly AuthLayoutPoint[] = [
 ];
 
 /** The theme toggle's names: each says which theme a press moves to. */
-const THEME_TOGGLE_LABELS: ThemeToggleButtonLabels = {
+export const THEME_TOGGLE_LABELS: ThemeToggleButtonLabels = {
   unresolved: "Change the theme",
   switchTo: { light: "Switch to the light theme", dark: "Switch to the dark theme", nord: "Switch to the Nord theme" },
 };
