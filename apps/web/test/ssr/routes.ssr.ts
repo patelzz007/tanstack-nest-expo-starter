@@ -254,6 +254,42 @@ describe("signing in", () => {
   });
 });
 
+describe("the account pages", () => {
+  it.each(["/account", "/account/security"])("send a signed-out visitor from %s to sign in", async (path) => {
+    const response = await request(path);
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(`/auth/login?returnTo=${encodeURIComponent(path)}`);
+  });
+
+  it.each([
+    { path: "/account", title: "Account", sections: ["Profile", "Delete account"] },
+    {
+      path: "/account/security",
+      title: "Security",
+      sections: ["Password", "Two-factor authentication", "Passkeys", "Sign out everywhere"],
+    },
+  ])("serve $path to someone signed in, out of search results", async ({ path, title, sections }) => {
+    const response = await request(path, SIGNED_IN);
+    const html = await response.text();
+    const page = readPage(html);
+
+    expect(response.status).toBe(200);
+    expect(page.titles).toEqual([`${title} | TanStack Nest Expo Starter`]);
+    expect(page.meta.get("robots")).toEqual(["noindex, nofollow"]);
+    expect(page.canonicals).toEqual([]);
+    expect(page.headings).toEqual([title]);
+    expect([...html.matchAll(/<h2[^>]*>([^<]*)<\/h2>/gu)].map((match) => match.at(1))).toEqual(sections);
+    expect(page.clientRendered).toBe(0);
+  });
+
+  it("has the passkeys in its HTML", async () => {
+    const html = await (await request("/account/security", SIGNED_IN)).text();
+
+    expect(html).toContain("No passkeys yet.");
+  });
+});
+
 describe("/api", () => {
   it("passes a QUERY on to the API", async () => {
     const response = await server.fetch(

@@ -30,6 +30,16 @@ export function todosPage(): PageSeo {
   };
 }
 
+/** The account page: private, so out of search results. */
+export function accountPage(): PageSeo {
+  return authPage("/account", "Account");
+}
+
+/** The account's security page, out of search results too. */
+export function securityPage(): PageSeo {
+  return authPage("/account/security", "Security");
+}
+
 /** The sign-in page. Like every auth page, it stays out of search results. */
 export function signInPage(): PageSeo {
   return {

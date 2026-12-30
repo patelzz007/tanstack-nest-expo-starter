@@ -18,6 +18,8 @@ export const PAGE_ACCESS: ReadonlyMap<string, PageAccess> = new Map<string, Page
   // Left open for now; its design is a later discussion (#26).
   ["/", "open"],
   ["/todos", "signedIn"],
+  ["/account", "signedIn"],
+  ["/account/security", "signedIn"],
   // The placeholders the sign-up form links to.
   ["/terms", "open"],
   ["/privacy", "open"],
@@ -33,12 +35,17 @@ export const PAGE_ACCESS: ReadonlyMap<string, PageAccess> = new Map<string, Page
   ["/auth/magic-link", "open"],
 ]);
 
+/** Send the visitor to sign in, and back to `returnTo` afterwards when there is one. */
+export interface SignInDecision {
+  readonly kind: "signIn";
+  readonly returnTo?: string;
+}
+
 /** What a route does with a visitor. */
 export type AccessDecision =
   /** Show the page. */
   | { readonly kind: "stay" }
-  /** Send the visitor to sign in, and back to `returnTo` afterwards when there is one. */
-  | { readonly kind: "signIn"; readonly returnTo?: string }
+  | SignInDecision
   /** Send the visitor on to `href`, a path on this site. */
   | { readonly kind: "leave"; readonly href: string };
 
@@ -57,7 +64,11 @@ export function destinationAfterSignIn(returnTo: string | undefined): string {
  * signing in; one that would not be safe to follow is left out.
  */
 export function decideSignedInPage(session: Session | null, href: string): AccessDecision {
-  if (session !== null) return STAY;
+  return session === null ? signInFrom(href) : STAY;
+}
+
+/** Signing in from the page at `href`, to come back to it afterwards when that is safe. */
+export function signInFrom(href: string): SignInDecision {
   const returnTo = safeReturnTo(href);
 
   return returnTo === undefined ? { kind: "signIn" } : { kind: "signIn", returnTo };

@@ -2,7 +2,7 @@
 // `SessionReader` port and change nothing, so a route may call them while rendering on the server, and again in the
 // browser, as often as it likes. Routes call these and never the gateway.
 import type { SessionReader } from "@repo/auth";
-import type { Session } from "@repo/contracts";
+import type { Passkey, Session } from "@repo/contracts";
 
 /**
  * Who is signed in, or `null`. The root route reads it before every page, so that a guard sees the same answer on the
@@ -10,4 +10,9 @@ import type { Session } from "@repo/contracts";
  */
 export function readSession(reader: Pick<SessionReader, "getSession">): Promise<Session | null> {
   return reader.getSession();
+}
+
+/** The passkeys of the account signed in, for the security page. */
+export function readPasskeys(reader: Pick<SessionReader, "listPasskeys">): Promise<Passkey[]> {
+  return reader.listPasskeys();
 }

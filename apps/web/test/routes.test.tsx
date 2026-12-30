@@ -38,7 +38,7 @@ describe("the home page", () => {
 
     expect(await screen.findByText("API status: ok")).toBeDefined();
     await waitFor(() => expect(document.title).toBe("TanStack Nest Expo Starter"));
-    fireEvent.click(screen.getByRole("button", { name: "Open the todos" }));
+    fireEvent.click(screen.getByRole("link", { name: "Open the todos" }));
 
     expect(await screen.findByRole("heading", { name: "Todos" })).toBeDefined();
     await waitFor(() => expect(document.title).toBe("Todos | TanStack Nest Expo Starter"));
