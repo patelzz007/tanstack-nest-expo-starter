@@ -6,11 +6,13 @@ import type { ReactElement, ReactNode } from "react";
 import { Text } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import type { AuthStep } from "../../src/features/auth/application/auth-commands";
 import type { AuthRuntime } from "../../src/features/auth/application/auth-runtime";
 import { AuthRuntimeProvider } from "../../src/features/auth/application/auth-runtime-provider";
 import { PasswordField } from "../../src/features/auth/forms/auth-fields";
 import { AuthFrame, PRODUCT_NAME } from "../../src/features/auth/forms/auth-frame";
 import { DemoNote } from "../../src/features/auth/forms/demo-note";
+import { EmailSent } from "../../src/features/auth/forms/email-sent";
 import { instantRuntime } from "./auth-harness";
 
 /** A phone's window, so that the safe area renders at once. */
@@ -107,5 +109,43 @@ describe("the demo note", () => {
     await renderInApp(<DemoNote hint="accounts" />, { ...instantRuntime(), demo: null });
 
     expect(screen.queryByTestId("demo-note")).toBeNull();
+  });
+});
+
+describe("the check-your-email screen", () => {
+  it("says when sending again fails, and offers nothing it cannot do", async () => {
+    const resend = jest.fn(async (): Promise<AuthStep> => ({ kind: "error", message: "Too many attempts." }));
+    await renderInApp(
+      <EmailSent
+        tagline="One more step."
+        message="Sent."
+        resentMessage="Sent again."
+        resend={resend}
+        onOpenLink={undefined}
+        footer={null}
+        testID="sent"
+      />,
+    );
+
+    await fireEvent.press(screen.getByRole("button", { name: "Send it again" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Too many attempts.");
+    expect(screen.queryByRole("button", { name: "Open the link" })).toBeNull();
+  });
+
+  it("offers no resend without an address", async () => {
+    await renderInApp(
+      <EmailSent
+        tagline="One more step."
+        message="Sent."
+        resentMessage="Sent again."
+        resend={undefined}
+        onOpenLink={undefined}
+        footer={null}
+        testID="sent"
+      />,
+    );
+
+    expect(screen.queryByRole("button", { name: "Send it again" })).toBeNull();
   });
 });
