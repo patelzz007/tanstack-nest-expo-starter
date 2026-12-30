@@ -40,6 +40,16 @@ export function signInPage(): PageSeo {
   };
 }
 
+/** The register page, out of search results like the other auth pages. */
+export function registerPage(): PageSeo {
+  return {
+    path: "/auth/register",
+    title: `Create your account | ${SITE.name}`,
+    description: `Create an account on ${SITE.name}.`,
+    indexable: false,
+  };
+}
+
 /** The terms of use: a placeholder, kept out of search results until it says something. */
 export function termsPage(): PageSeo {
   return {

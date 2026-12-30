@@ -44,3 +44,19 @@ export function AuthHeading({ title, description, icon }: AuthHeadingProps): Rea
     </header>
   );
 }
+
+export interface AuthFooterLinkProps {
+  /** The question before the link, such as "New here?". */
+  readonly prompt: string;
+  /** The link, such as "Create an account". */
+  readonly children: ReactNode;
+}
+
+/** The line under a form that leads to the other way in, such as "New here? Create an account". */
+export function AuthFooterLink({ prompt, children }: AuthFooterLinkProps): ReactElement {
+  return (
+    <p className="text-center text-sm text-muted-foreground">
+      {prompt} <span className="font-medium text-foreground [&_a]:underline-offset-4 [&_a]:hover:underline">{children}</span>
+    </p>
+  );
+}

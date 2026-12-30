@@ -24,6 +24,7 @@ export const PAGE_ACCESS: ReadonlyMap<string, PageAccess> = new Map<string, Page
   // Leads to signing in.
   ["/auth", "signedOut"],
   ["/auth/login", "signedOut"],
+  ["/auth/register", "signedOut"],
 ]);
 
 /** What a route does with a visitor. */

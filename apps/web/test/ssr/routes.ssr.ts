@@ -184,21 +184,26 @@ describe("signing in", () => {
     expect((await request("/todos?text=buy")).headers.get("location")).toBe("/auth/login?returnTo=%2Ftodos%3Ftext%3Dbuy");
   });
 
-  it("serves the sign-in page, which stays out of search results", async () => {
-    const response = await request("/auth/login?returnTo=%2Ftodos");
+  it.each([
+    { path: "/auth/login?returnTo=%2Ftodos", title: "Sign in", heading: "Sign in" },
+    { path: "/auth/register", title: "Create your account", heading: "Create your account" },
+  ])("serves $path, which stays out of search results", async ({ path, title, heading }) => {
+    const response = await request(path);
     const page = readPage(await response.text());
 
     expect(response.status).toBe(200);
-    expect(page.titles).toEqual(["Sign in | TanStack Nest Expo Starter"]);
+    expect(page.titles).toEqual([`${title} | TanStack Nest Expo Starter`]);
     expect(page.meta.get("robots")).toEqual(["noindex, nofollow"]);
     expect(page.canonicals).toEqual([]);
     expect(page.jsonLdTypes).toEqual([]);
-    expect(page.headings).toEqual(["Sign in"]);
+    expect(page.headings).toEqual([heading]);
+    expect(page.clientRendered).toBe(0);
   });
 
   it("sends someone signed in on from the sign-in page, to where they were headed or home", async () => {
     expect((await request("/auth/login?returnTo=%2Ftodos", SIGNED_IN)).headers.get("location")).toBe("/todos");
     expect((await request("/auth/login", SIGNED_IN)).headers.get("location")).toBe("/");
+    expect((await request("/auth/register?returnTo=%2Ftodos", SIGNED_IN)).headers.get("location")).toBe("/todos");
   });
 
   it("drops a returnTo that leads off the site, so it leads home", async () => {
