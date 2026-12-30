@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { SHOWCASE_CATALOG_ORDER } from "../../src/features/showcase/showcase-catalog";
 import { signInBrowser, signOutBrowser } from "../auth/sessions";
@@ -10,6 +10,9 @@ import { stubBrowser, visit } from "./visit";
 beforeAll((): void => {
   stubBrowser();
 });
+
+// A test that signs in leaves no session behind, even when it fails.
+afterEach(signOutBrowser);
 
 /** A generous wait: a page loads its examples on demand. */
 const LOADS = { timeout: 15_000 };
@@ -73,7 +76,6 @@ describe("showcase pages", () => {
 
     expect((await screen.findAllByRole("button", { name: "Copy code" })).length).toBeGreaterThan(0);
     expect(screen.queryByRole("link", { name: "Sign in to copy" })).toBeNull();
-    signOutBrowser();
   });
 
   it("reveals and hides the code of a do or don't side", async () => {
