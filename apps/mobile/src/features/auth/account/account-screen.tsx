@@ -20,6 +20,7 @@ import { Screen } from "../../../components/screen";
 import { ScreenTitle } from "../../../components/screen-title";
 import { ACCOUNT_PATHS, HOME_PATH } from "../application/access";
 import { useAccountCommands } from "../application/account-commands";
+import { DemoBanner } from "../forms/demo-banner";
 import type { SubmitError } from "../forms/form-feedback";
 import { ProfileForm } from "./profile-form";
 import { useSignedInSession } from "./signed-in-session";
@@ -178,6 +179,7 @@ export function AccountScreen(): ReactElement {
   return (
     <Screen testID="account">
       <ScreenTitle title="Account" parent={HOME_PATH} />
+      <DemoBanner />
       <ProfileForm />
       <SecurityRows />
       <UnlockSetting />

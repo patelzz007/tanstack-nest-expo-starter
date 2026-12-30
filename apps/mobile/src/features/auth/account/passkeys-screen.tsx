@@ -17,6 +17,7 @@ import { ScreenTitle } from "../../../components/screen-title";
 import { ACCOUNT_PATHS } from "../application/access";
 import { useAccountCommands } from "../application/account-commands";
 import { usePasskeys } from "../application/auth-queries";
+import { DemoBanner } from "../forms/demo-banner";
 import { useAccountResult } from "./use-account-result";
 
 const DATE_FORMAT = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" });
@@ -82,6 +83,7 @@ export function PasskeysScreen(): ReactElement {
   return (
     <Screen testID="passkeys">
       <ScreenTitle title="Passkeys" parent={ACCOUNT_PATHS.profile} />
+      <DemoBanner />
       <BodyText>A passkey signs you in with your fingerprint, face or screen lock, with no password to type or steal.</BodyText>
       <Button label="Add a passkey" icon={PlusIcon} loading={isAdding} onPress={(): void => void add()} />
       {snapshot.status === "loading" ? <LoadingState label="Loading your passkeys…" /> : null}

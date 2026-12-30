@@ -15,6 +15,7 @@ import { Screen } from "../../../components/screen";
 import { ScreenTitle } from "../../../components/screen-title";
 import { ACCOUNT_PATHS } from "../application/access";
 import { useAccountCommands } from "../application/account-commands";
+import { DemoBanner } from "../forms/demo-banner";
 import { messageFor, useFormFeedback } from "../forms/form-feedback";
 import { PasswordRules } from "../forms/password-rules";
 import { useAccountResult } from "./use-account-result";
@@ -63,6 +64,7 @@ export function ChangePasswordScreen(): ReactElement {
   return (
     <Screen testID="change-password">
       <ScreenTitle title="Password" parent={ACCOUNT_PATHS.profile} />
+      <DemoBanner />
       <MutedText>Choose a password you do not use anywhere else. Other devices stay signed in.</MutedText>
       <View className="gap-4">
         {feedback.formError === null ? null : <Alert tone="error" message={feedback.formError} />}
