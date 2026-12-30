@@ -89,6 +89,71 @@ export default defineConfig({
           ],
         },
       },
+      // The layers of a bounded context of the API depend inward only: presentation and infrastructure on the
+      // application, the application on the domain, and the domain on nothing.
+      {
+        files: ["apps/api/src/contexts/*/domain/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  regex: "^[^.]",
+                  message:
+                    "The domain is plain TypeScript: no framework, RxJS, Zod, contracts or Node. Pass in what it needs, such as the time.",
+                },
+                {
+                  regex: "^\\.\\./",
+                  message: "The domain imports only its own files, never the application, adapters, controllers or platform.",
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        files: ["apps/api/src/contexts/*/application/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  regex: "(^|/)(infrastructure|presentation|platform)(/|$)",
+                  message:
+                    "The application owns its ports and knows no HTTP. Bind an adapter in the module, and throw a TodoUseCaseError rather than an ApiException.",
+                },
+                {
+                  regex: "^(node:|zod(/|$))",
+                  message: "A use case does no I/O and no parsing. Put the work behind a port.",
+                },
+                {
+                  regex: "^@repo/contracts(/|$)",
+                  allowTypeImports: true,
+                  message: "The application may name the contract's types, but validating and encoding stay at the edge.",
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        files: ["apps/api/src/contexts/*/infrastructure/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  regex: "(^|/)presentation(/|$)",
+                  message: "An adapter implements a port of the application. It does not know the controllers.",
+                },
+              ],
+            },
+          ],
+        },
+      },
       {
         files: ["**/test/**", "**/*.test.ts", "**/*.test.tsx"],
         rules: {
