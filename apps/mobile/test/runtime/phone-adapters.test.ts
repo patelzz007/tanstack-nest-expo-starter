@@ -1,6 +1,6 @@
 import { AppState, type AppStateStatus } from "react-native";
 
-import { appState, connectivity } from "../../src/runtime/device-state";
+import { appState, connectivity } from "../../src/runtime/phone-adapters";
 import { setConnected } from "../fake-phone";
 
 describe("the connection", () => {

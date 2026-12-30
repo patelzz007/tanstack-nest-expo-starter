@@ -1,3 +1,4 @@
+// How a failed command of the todos is named in the message about it.
 import type { ChangeFailure } from "@repo/query";
 
 /** What did not happen, by the name of the endpoint. */

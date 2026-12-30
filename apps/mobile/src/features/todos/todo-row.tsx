@@ -6,9 +6,9 @@ import Trash2Icon from "lucide-react-native/icons/trash-2";
 import { memo, type ReactElement, useCallback } from "react";
 import { Pressable, Text, View } from "react-native";
 
+import { useUpdateTodo } from "./application/todo-commands";
 import { DeleteTodo } from "./delete-todo";
 import { LOCKED_REASON } from "./locked-reason";
-import { useUpdateTodo } from "./model/todo-changes";
 
 export interface TodoRowProps {
   readonly todo: Todo;

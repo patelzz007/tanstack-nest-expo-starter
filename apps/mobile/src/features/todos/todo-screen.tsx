@@ -1,6 +1,4 @@
 import type { Todo } from "@repo/contracts";
-import type { RequestError } from "@repo/query";
-import { useOnline } from "@repo/query/offline";
 import { Alert } from "@repo/ui-native/components/alert";
 import { Button } from "@repo/ui-native/components/button";
 import { EmptyState, ErrorState } from "@repo/ui-native/components/empty";
@@ -15,10 +13,10 @@ import { View } from "react-native";
 import { Screen } from "../../components/screen";
 import { ScreenTitle } from "../../components/screen-title";
 import { useRouteParams } from "../../lib/route-params";
+import { type TodoResult, useIsOnline, useTodo } from "./application/todo-queries";
 import { DeleteTodo } from "./delete-todo";
 import { EditTodoForm } from "./edit-todo-form";
 import { LOCKED_REASON } from "./locked-reason";
-import { useTodo } from "./model/todo-queries";
 import { TODO_ROUTES, TodoRouteParamsSchema } from "./todo-routes";
 
 /** The frame that the screen keeps in every state, so that the way back never moves. */
@@ -42,11 +40,11 @@ function AbsentTodo({
   isRetrying,
   onRetry,
 }: {
-  readonly error: RequestError | null;
+  readonly error: TodoResult["error"];
   readonly isRetrying: boolean;
   readonly onRetry: () => void;
 }): ReactElement {
-  const isOnline = useOnline();
+  const isOnline = useIsOnline();
   if (error?.code === "NOT_FOUND") return <MissingTodo />;
   if (!isOnline) return <EmptyState title="Not on this phone yet" message="Connect to the internet to load this todo." />;
   if (error !== null) {
@@ -88,7 +86,7 @@ function TodoDetail({ todo }: { readonly todo: Todo }): ReactElement {
 /** One todo, to read and to change. What a list knows is shown right away, also offline. */
 function TodoScreen({ id }: { readonly id: string }): ReactElement {
   const { data, error, isFetching, refetch } = useTodo(id);
-  const isOnline = useOnline();
+  const isOnline = useIsOnline();
   const retry = useCallback((): void => void refetch(), [refetch]);
   if (data === undefined) {
     return (

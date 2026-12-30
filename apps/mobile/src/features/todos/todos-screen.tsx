@@ -1,6 +1,4 @@
 import type { Todo } from "@repo/contracts";
-import type { PagesResult } from "@repo/query";
-import { useOnline } from "@repo/query/offline";
 import { Alert } from "@repo/ui-native/components/alert";
 import { Button } from "@repo/ui-native/components/button";
 import { EmptyState, ErrorState } from "@repo/ui-native/components/empty";
@@ -13,8 +11,8 @@ import { FlatList, type ListRenderItemInfo, View } from "react-native";
 import { ScreenFrame } from "../../components/screen";
 import { ScreenTitle } from "../../components/screen-title";
 import { useDebounced } from "../../lib/use-debounced";
+import { type TodosResult, useIsOnline, useLiveTodos, useTodos } from "./application/todo-queries";
 import { LiveBadge } from "./live-badge";
-import { useLiveTodos, useTodos } from "./model/todo-queries";
 import { NewTodoForm } from "./new-todo-form";
 import { TodoFilterBar } from "./todo-filter-bar";
 import { TODO_ROUTES, type TodoListParams, TodoListParamsSchema } from "./todo-routes";
@@ -25,8 +23,6 @@ const SEARCH_DELAY_MS = 300;
 const LOAD_MORE_AHEAD = 0.5;
 const PLACEHOLDER_ROWS: readonly string[] = ["w-2/3", "w-1/2", "w-3/4", "w-2/5", "w-3/5"];
 
-type TodosResult = PagesResult<Todo[]>;
-
 /** Tells the rows apart. */
 function keyOf({ id }: Todo): string {
   return id;
@@ -34,7 +30,7 @@ function keyOf({ id }: Todo): string {
 
 /** Shown in place of the rows when there are none: still loading, not on the phone, failed, or really none. */
 function NoTodos({ todos, isFiltered }: { readonly todos: TodosResult; readonly isFiltered: boolean }): ReactElement {
-  const isOnline = useOnline();
+  const isOnline = useIsOnline();
   const { data, error, isFetching, refetch } = todos;
   const retry = useCallback((): void => void refetch(), [refetch]);
 
@@ -61,7 +57,7 @@ function NoTodos({ todos, isFiltered }: { readonly todos: TodosResult; readonly 
 
 /** Says when the rows are not what was asked for: an old result, or the results of the search before this one. */
 function StaleNotice({ todos }: { readonly todos: TodosResult }): ReactElement | null {
-  const isOnline = useOnline();
+  const isOnline = useIsOnline();
   const { data, error, isFetching, isFetchNextPageError, isPlaceholderData, refetch } = todos;
   const retry = useCallback((): void => void refetch(), [refetch]);
 

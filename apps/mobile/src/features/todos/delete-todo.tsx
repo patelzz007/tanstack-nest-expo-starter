@@ -2,8 +2,8 @@ import type { Todo } from "@repo/contracts";
 import { AlertDialog } from "@repo/ui-native/components/alert-dialog";
 import { type ReactElement, useCallback, useState } from "react";
 
+import { useRemoveTodo } from "./application/todo-commands";
 import { LOCKED_REASON } from "./locked-reason";
-import { useRemoveTodo } from "./model/todo-changes";
 
 export interface DeleteTodoProps {
   readonly todo: Todo;

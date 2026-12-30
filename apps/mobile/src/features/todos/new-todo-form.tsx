@@ -5,7 +5,7 @@ import { useForm } from "@tanstack/react-form";
 import { type ReactElement, useCallback } from "react";
 import { View } from "react-native";
 
-import { useCreateTodo } from "./model/todo-changes";
+import { useCreateTodo } from "./application/todo-commands";
 
 const NewTodoSchema = CreateTodoSchema.pick({ title: true });
 

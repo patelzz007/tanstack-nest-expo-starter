@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { hold } from "../../../../packages/query/test/fake-api";
 import { FakeTodoApi } from "../../../../packages/query/test/fake-todo-api";
 import { todo, uuid } from "../../../../packages/query/test/fixtures";
-import { registerTodoUpdates } from "../../src/features/todos/model/todo-cache";
+import { registerTodoUpdates } from "../../src/features/todos/application/todo-cache";
 import {
   type TodoChangeHandle,
   useCreateTodo,
@@ -21,8 +21,8 @@ import {
   useReplaceTodo,
   useUpdateTodo,
   type WithId,
-} from "../../src/features/todos/model/todo-changes";
-import { useLiveTodos, useTodo, useTodos } from "../../src/features/todos/model/todo-queries";
+} from "../../src/features/todos/application/todo-commands";
+import { useLiveTodos, useTodo, useTodos } from "../../src/features/todos/application/todo-queries";
 
 const milk = todo(1, { title: "Buy milk" });
 const oats = todo(2, { title: "Buy oats", done: true });

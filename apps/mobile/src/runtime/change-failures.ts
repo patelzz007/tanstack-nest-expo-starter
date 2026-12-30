@@ -1,7 +1,7 @@
 import type { ChangeFailure } from "@repo/query";
 
 import { TOAST_DURATION_MS } from "../features/toast/toast-host";
-import { todoFailureTitle } from "../features/todos/todo-failures";
+import { todoFailureTitle } from "../features/todos/application/todo-failures";
 import { countLabel } from "../lib/count-label";
 
 /** The most reasons one message names. */

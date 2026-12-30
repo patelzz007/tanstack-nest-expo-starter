@@ -1,3 +1,6 @@
+// The commands of the todos feature: the changes its screens can ask for. Each is shown at once, waits while the phone
+// is offline, and is taken back when the API refuses it. Screens call these and never `@repo/query`. The API decides,
+// also whether a todo is locked: what a screen disables is only a hint.
 import type { CreateTodo, ReplaceTodo, UpdateTodo } from "@repo/contracts";
 import { api, useApiClient } from "@repo/query";
 import { useCallback } from "react";

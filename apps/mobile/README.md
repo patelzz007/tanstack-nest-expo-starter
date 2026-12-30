@@ -22,8 +22,10 @@ an address stops at the start. Expo writes the address into the bundle, so resta
   made. The banner counts them. A change that the server refuses is taken back, and a toast says which one it was.
 - "Clear local data" on the start screen removes all of it, and warns when changes were not sent yet.
 
-`src/runtime/` connects the shared client to the phone (storage, connection, app state) and `src/features/todos/` holds
-the screens. The data logic is in `@repo/query`, and that of the todos in `src/features/todos/model`.
+`src/runtime/` connects the shared client to the phone: `phone-adapters.ts` holds the phone's adapters for the ports of
+`@repo/query` (`fetch`, IDs, storage, connection, app state), and `app-client.ts` is where the client is made with them.
+`src/features/todos/` holds the screens, which call only the feature's `application/` folder: its queries, its commands,
+what they do to the cache and how a failure is named. The data logic is in `@repo/query`.
 
 ## One copy of React and TanStack Query
 
