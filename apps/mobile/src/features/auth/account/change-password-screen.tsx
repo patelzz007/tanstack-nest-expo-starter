@@ -60,6 +60,15 @@ export function ChangePasswordScreen(): ReactElement {
   const submit = useCallback((): void => {
     if (!form.state.isSubmitting) void form.handleSubmit();
   }, [form]);
+  /** The keyboard's key on `name`: Next focuses the field after it, and the last one sends the form. */
+  const advance = useCallback(
+    (name: PasswordField): void => {
+      const after = FIELDS.at(FIELDS.indexOf(name) + 1);
+      if (after === undefined) submit();
+      else feedback.focusFirst((field: PasswordField): boolean => field === after);
+    },
+    [feedback, submit],
+  );
 
   return (
     <Screen testID="change-password">
@@ -87,7 +96,7 @@ export function ChangePasswordScreen(): ReactElement {
                   autoComplete={name === "currentPassword" ? "current-password" : "new-password"}
                   textContentType={name === "currentPassword" ? "password" : "newPassword"}
                   returnKeyType={name === "confirmPassword" ? "done" : "next"}
-                  onSubmitEditing={name === "confirmPassword" ? submit : undefined}
+                  onSubmitEditing={(): void => advance(name)}
                   testID={`change-password-${name}`}
                 />
                 {name === "password" ? <PasswordRules title="Strength" password={state.value} /> : null}

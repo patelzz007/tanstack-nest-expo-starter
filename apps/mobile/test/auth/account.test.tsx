@@ -7,6 +7,7 @@ import { Text } from "react-native";
 import { DEMO_BANNER_MESSAGE } from "../../src/features/auth/forms/demo-banner";
 import { SESSION_KEY } from "../../src/features/auth/infrastructure/secure-session-store";
 import { stored } from "../expo-secure-store-fake";
+import { focusedInputs } from "./auth-screens";
 import type * as RuntimeCapture from "./runtime-capture";
 import { currentRuntime, resetLaunches, signInBeforeLaunch } from "./runtime-capture";
 
@@ -96,6 +97,17 @@ describe("the profile", () => {
 
     expect(await screen.findByText("Your profile is saved.")).toBeOnTheScreen();
     expect(screen.getByTestId("profile-name")).toHaveDisplayValue("Alex Rivera");
+  });
+
+  it("moves from the name to the address with the keyboard's Next", async () => {
+    await signInBeforeLaunch();
+    await open("/account");
+    const name = await screen.findByTestId("profile-name");
+    focusedInputs();
+
+    await fireEvent(name, "submitEditing");
+
+    expect(focusedInputs()).toEqual(["profile-email"]);
   });
 
   it("keeps the address in use until the new one is verified", async () => {

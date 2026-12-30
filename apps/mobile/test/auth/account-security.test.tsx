@@ -5,6 +5,7 @@ import { renderRouter } from "expo-router/testing-library";
 import { Text } from "react-native";
 
 import { createSecureSessionStore } from "../../src/features/auth/infrastructure/secure-session-store";
+import { focusedInputs } from "./auth-screens";
 import type * as RuntimeCapture from "./runtime-capture";
 import { currentRuntime, resetLaunches, signInBeforeLaunch } from "./runtime-capture";
 
@@ -83,6 +84,24 @@ describe("changing the password", () => {
 
     expect(screen.getByRole("progressbar", { name: "Strength: Strong" })).toBeOnTheScreen();
     expect(screen.getByLabelText("Done: A symbol")).toBeOnTheScreen();
+  });
+
+  it("moves to the next field with the keyboard's Next, and changes it from the last", async () => {
+    const app = await openSignedIn("/account/password");
+    await screen.findByTestId("change-password");
+    focusedInputs();
+
+    await type("change-password-currentPassword", "Correct-horse-battery-7");
+    await fireEvent(screen.getByTestId("change-password-currentPassword"), "submitEditing");
+    expect(focusedInputs()).toEqual(["change-password-password"]);
+    await type("change-password-password", NEW_PASSWORD);
+    await fireEvent(screen.getByTestId("change-password-password"), "submitEditing");
+    expect(focusedInputs()).toEqual(["change-password-confirmPassword"]);
+    await type("change-password-confirmPassword", NEW_PASSWORD);
+    await fireEvent(screen.getByTestId("change-password-confirmPassword"), "submitEditing");
+
+    expect(await screen.findByText("Your password is changed.")).toBeOnTheScreen();
+    await waitFor((): void => expect(app.getPathname()).toBe("/account"));
   });
 
   it("says when the current password is wrong", async () => {

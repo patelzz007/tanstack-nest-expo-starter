@@ -68,6 +68,7 @@ export function ProfileForm(): ReactElement {
               autoComplete="name"
               textContentType="name"
               returnKeyType="next"
+              onSubmitEditing={(): void => feedback.focusFirst((field: ProfileField): boolean => field === "email")}
               testID="profile-name"
             />
           )}
