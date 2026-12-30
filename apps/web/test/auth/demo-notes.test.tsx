@@ -55,3 +55,24 @@ describe("the demo notes on the pages", () => {
     expect(link.getAttribute("href")?.startsWith(`${page}?token=mock.`)).toBe(true);
   });
 });
+
+describe("the demo link after registering", () => {
+  beforeEach(startBrowser);
+  afterEach(stopBrowser);
+
+  it("carries the name typed in, so the account it verifies has it", async () => {
+    visit("/auth/register");
+    fireEvent.change(await screen.findByRole("textbox", { name: "Full name" }), { target: { value: "Sam Lee" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Email" }), { target: { value: "sam@example.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: DEMO_PASSWORD } });
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+
+    const link = await screen.findByRole("link", { name: "Open the link" }, SLOW);
+    const token = new URL(link.getAttribute("href") ?? "", window.location.origin).searchParams.get("token") ?? "";
+    const value: { readonly name?: string } = JSON.parse(
+      atob(token.slice("mock.".length).replaceAll("-", "+").replaceAll("_", "/")),
+    );
+    expect(value.name).toBe("Sam Lee");
+  });
+});

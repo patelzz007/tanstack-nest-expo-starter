@@ -17,6 +17,9 @@ export interface DemoGuide {
   readonly twoFactorCode: string;
   readonly backupCode: string;
   readonly scenarios: readonly DemoScenario[];
-  /** The page an email to `email` would have linked to, with a fresh token. Changes with the time, so call it in the browser only. */
-  readonly linkFor: (purpose: DemoLinkPurpose, email: string) => string;
+  /**
+   * The page an email to `email` would have linked to, with a fresh token; `name` names the account a verification link
+   * creates. Changes with the time, so call it in the browser only.
+   */
+  readonly linkFor: (purpose: DemoLinkPurpose, email: string, name?: string) => string;
 }

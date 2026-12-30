@@ -14,7 +14,7 @@ import {
   whenEmailSent,
   whenLinkExpired,
 } from "../../src/features/auth/application/auth-steps";
-import { useAuthNavigator, useAuthNotice } from "../../src/features/auth/use-auth-navigator";
+import { useAuthNavigator, useAuthNotice, useRegisteredName } from "../../src/features/auth/use-auth-navigator";
 
 /** A session of the demo account that signs in with a password. */
 function demoSession(): Session {
@@ -37,12 +37,12 @@ describe("where a step leads", () => {
     expect(placeAfter({ kind: "verifyEmail", email: "sam@example.com", message: "Sent" }, undefined)).toEqual({
       kind: "page",
       href: "/auth/verify-email?email=sam%40example.com",
-      notice: "Sent",
+      note: { notice: "Sent" },
     });
     expect(placeAfter({ kind: "signIn", message: "Your password is changed." }, "/todos")).toEqual({
       kind: "page",
       href: "/auth/login?returnTo=%2Ftodos",
-      notice: "Your password is changed.",
+      note: { notice: "Your password is changed." },
     });
   });
 
@@ -52,7 +52,7 @@ describe("where a step leads", () => {
     expect(placeAfter(sent, undefined, "/auth/magic-link")).toEqual({
       kind: "page",
       href: "/auth/magic-link?email=sam%40example.com",
-      notice: "Sent",
+      note: { notice: "Sent" },
     });
     expect(placeAfter(sent, undefined)).toEqual({ kind: "stay" });
   });
@@ -74,11 +74,11 @@ describe("where a step leads", () => {
   it("is followed through the navigator", () => {
     const navigator: AuthNavigator = { open: vi.fn(), leave: vi.fn() };
 
-    goTo(navigator, { kind: "page", href: "/", notice: "Hi" });
+    goTo(navigator, { kind: "page", href: "/", note: { notice: "Hi" } });
     goTo(navigator, { kind: "site", url: "https://accounts.example/" });
     goTo(navigator, { kind: "stay" });
 
-    expect(navigator.open).toHaveBeenCalledExactlyOnceWith("/", "Hi");
+    expect(navigator.open).toHaveBeenCalledExactlyOnceWith("/", { notice: "Hi" });
     expect(navigator.leave).toHaveBeenCalledExactlyOnceWith("https://accounts.example/");
   });
 });
@@ -116,13 +116,14 @@ describe("the router's navigator", () => {
     await waitFor(() => expect(held.navigator).toBeDefined());
     const steps = window.history.length;
 
-    act(() => held.navigator?.open("/?step=1", "Your password is changed."));
+    act(() => held.navigator?.open("/?step=1", { notice: "Your password is changed.", name: "Sam Lee" }));
 
     await waitFor(() => expect(router.state.location.state.authNotice).toBe("Your password is changed."));
     expect(window.history.length).toBe(steps);
     act(() => held.navigator?.open("/?step=2"));
     await waitFor(() => expect(router.state.location.searchStr).toBe("?step=2"));
     expect(router.state.location.state.authNotice).toBeUndefined();
+    expect(router.state.location.state.authName).toBeUndefined();
   });
 });
 
@@ -158,12 +159,12 @@ describe("the message a step leaves for the next page", () => {
   it("is left out of the server's HTML, which never has history state, so hydration agrees", async () => {
     /** Shows the message, as a page would. */
     function Probe(): string {
-      return useAuthNotice() ?? "no message";
+      return `${useAuthNotice() ?? "no message"}, ${useRegisteredName() ?? "no name"}`;
     }
     const router = createRouter({ routeTree: createRootRoute({ component: Probe }) });
-    await router.navigate({ to: "/", state: { authNotice: "Your password is changed." } });
+    await router.navigate({ to: "/", state: { authNotice: "Your password is changed.", authName: "Sam Lee" } });
 
     expect(router.state.location.state.authNotice).toBe("Your password is changed.");
-    expect(renderToString(<RouterProvider router={router} />)).toContain("no message");
+    expect(renderToString(<RouterProvider router={router} />)).toContain("no message, no name");
   });
 });

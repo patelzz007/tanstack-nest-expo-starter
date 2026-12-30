@@ -17,7 +17,7 @@ export function useAccountNavigator(): AccountNavigator {
       refresh: (): void => {
         void router.invalidate();
       },
-      signIn: (message: string, returnTo?: string): void => open(hrefOf(AUTH_PAGES.signIn, { returnTo }), message),
+      signIn: (message: string, returnTo?: string): void => open(hrefOf(AUTH_PAGES.signIn, { returnTo }), { notice: message }),
     }),
     [router, open],
   );

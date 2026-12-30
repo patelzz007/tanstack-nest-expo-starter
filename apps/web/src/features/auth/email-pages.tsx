@@ -11,7 +11,7 @@ import { useFollowStep, whenLinkExpired } from "./application/auth-steps";
 import type { DemoGuide, DemoLinkPurpose } from "./application/demo";
 import { AuthHeading, BackToSignIn } from "./auth-page";
 import { EmailDemoNote } from "./demo-notes";
-import { useAuthNavigator, useAuthNotice } from "./use-auth-navigator";
+import { useAuthNavigator, useAuthNotice, useRegisteredName } from "./use-auth-navigator";
 
 export interface EmailSentProps {
   /** What was sent, such as the message of the step that sent it. */
@@ -110,6 +110,7 @@ export function EmailLinkPage({ search, ...page }: EmailLinkPageProps): ReactEle
   const { email, token, returnTo } = search;
   const followStep = useFollowStep(useAuthNavigator(), returnTo);
   const notice = useAuthNotice();
+  const name = useRegisteredName();
   const [expired, setExpired] = useState<string | null>(null);
   const onNextStep = useMemo(() => whenLinkExpired(setExpired, followStep), [followStep]);
 
@@ -126,7 +127,7 @@ export function EmailLinkPage({ search, ...page }: EmailLinkPageProps): ReactEle
       resend={page.resend}
       onNextStep={onNextStep}
       returnTo={returnTo}
-      note={<EmailDemoNote demo={page.demo} purpose={page.demoPurpose} email={email} />}
+      note={<EmailDemoNote demo={page.demo} purpose={page.demoPurpose} email={email} name={name} />}
     />
   );
 }

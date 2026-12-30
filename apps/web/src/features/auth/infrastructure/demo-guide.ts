@@ -20,7 +20,7 @@ export function startDemoGuide(mode: AuthMode): DemoGuide | undefined {
     twoFactorCode: DEMO_TWO_FACTOR_CODE,
     backupCode: DEMO_BACKUP_CODE,
     scenarios: DEMO_SCENARIOS,
-    linkFor: (purpose: DemoLinkPurpose, email: string): string =>
-      `${LINK_PAGES[purpose]}?${new URLSearchParams({ token: demoTokenFor(purpose, email, Date.now()) }).toString()}`,
+    linkFor: (purpose: DemoLinkPurpose, email: string, name?: string): string =>
+      `${LINK_PAGES[purpose]}?${new URLSearchParams({ token: demoTokenFor(purpose, email, Date.now(), name) }).toString()}`,
   };
 }

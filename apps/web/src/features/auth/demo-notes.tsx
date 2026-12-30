@@ -33,18 +33,20 @@ export interface EmailDemoNoteProps {
   /** What the email that was not sent would have done. */
   readonly purpose: DemoLinkPurpose;
   readonly email: string;
+  /** The name typed in when registering, for a verification link. */
+  readonly name?: string | undefined;
 }
 
 /**
  * The link the email would have carried, since the demo sends none. Its token holds the time it was made, so it is made
  * in the browser only: made on the server too, the two would differ.
  */
-export function EmailDemoNote({ demo, purpose, email }: EmailDemoNoteProps): ReactElement | null {
+export function EmailDemoNote({ demo, purpose, email, name }: EmailDemoNoteProps): ReactElement | null {
   if (demo === undefined) return null;
 
   return (
     <ClientOnly fallback={null}>
-      <DemoNote linkHref={demo.linkFor(purpose, email)} defaultOpen />
+      <DemoNote linkHref={demo.linkFor(purpose, email, name)} defaultOpen />
     </ClientOnly>
   );
 }

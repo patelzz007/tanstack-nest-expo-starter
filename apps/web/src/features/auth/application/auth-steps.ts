@@ -15,20 +15,28 @@ export const AUTH_PAGES = {
   magicLink: "/auth/magic-link",
 };
 
+/** What a step leaves for the page it opens, kept out of the address. */
+export interface PageNote {
+  /** A message to show, such as "Your password is changed" or which address an email went to. */
+  readonly notice?: string;
+  /** The name typed in when registering, for the demo's verification link. */
+  readonly name?: string;
+}
+
 /** How a step moves the visitor: the routes fill it with the router, a test with spies. */
 export interface AuthNavigator {
   /**
    * Opens a page of this app in place of the current one, so that going back does not return to a form that is done
-   * with. `notice` is a message for that page to show, such as "Your password is changed" or which address an email went to.
+   * with, leaving `note` for it.
    */
-  readonly open: (href: string, notice?: string) => void;
+  readonly open: (href: string, note?: PageNote) => void;
   /** Leaves for another site, such as a provider's own sign-in page. */
   readonly leave: (url: string) => void;
 }
 
 /** Where a step leads. */
 export type AuthPlace =
-  | { readonly kind: "page"; readonly href: string; readonly notice?: string }
+  | { readonly kind: "page"; readonly href: string; readonly note?: PageNote }
   | { readonly kind: "site"; readonly url: string }
   /** The page that ran the command shows the step itself: an error, an email sent, a link that expired. */
   | { readonly kind: "stay" };
@@ -56,15 +64,19 @@ export function placeAfter(step: AuthStep, returnTo: string | undefined, emailSe
     case "twoFactor":
       return { kind: "page", href: hrefOf(AUTH_PAGES.twoFactor, { challenge: step.challenge, returnTo }) };
     case "verifyEmail":
-      return { kind: "page", href: hrefOf(AUTH_PAGES.verifyEmail, { email: step.email, returnTo }), notice: step.message };
+      return {
+        kind: "page",
+        href: hrefOf(AUTH_PAGES.verifyEmail, { email: step.email, returnTo }),
+        note: { notice: step.message },
+      };
     case "signIn":
-      return { kind: "page", href: hrefOf(AUTH_PAGES.signIn, { returnTo }), notice: step.message };
+      return { kind: "page", href: hrefOf(AUTH_PAGES.signIn, { returnTo }), note: { notice: step.message } };
     case "redirect":
       return { kind: "site", url: step.url };
     case "checkEmail":
       return emailSentPage === undefined
         ? STAY
-        : { kind: "page", href: hrefOf(emailSentPage, { email: step.email, returnTo }), notice: step.message };
+        : { kind: "page", href: hrefOf(emailSentPage, { email: step.email, returnTo }), note: { notice: step.message } };
     case "linkExpired":
     case "error":
       return STAY;
@@ -73,7 +85,7 @@ export function placeAfter(step: AuthStep, returnTo: string | undefined, emailSe
 
 /** Moves the visitor to `place` through `navigator`. */
 export function goTo(navigator: AuthNavigator, place: AuthPlace): void {
-  if (place.kind === "page") navigator.open(place.href, place.notice);
+  if (place.kind === "page") navigator.open(place.href, place.note);
   else if (place.kind === "site") navigator.leave(place.url);
 }
 

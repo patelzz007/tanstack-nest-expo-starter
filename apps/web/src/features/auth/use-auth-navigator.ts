@@ -3,12 +3,14 @@ import { useIsClient } from "@repo/ui/hooks/use-is-client";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMemo } from "react";
 
-import type { AuthNavigator } from "./application/auth-steps";
+import type { AuthNavigator, PageNote } from "./application/auth-steps";
 
 declare module "@tanstack/react-router" {
   interface HistoryState {
     /** A message for the page to show on arrival, such as "Your password is changed". Kept out of the address. */
     readonly authNotice?: string;
+    /** The name typed in when registering, for the demo's verification link. Kept out of the address. */
+    readonly authName?: string;
   }
 }
 
@@ -21,8 +23,12 @@ export function useAuthNavigator(): AuthNavigator {
 
   return useMemo(
     (): AuthNavigator => ({
-      open: (href: string, notice?: string): void => {
-        void navigate({ href, replace: true, state: notice === undefined ? {} : { authNotice: notice } });
+      open: (href: string, { notice, name }: PageNote = {}): void => {
+        void navigate({
+          href,
+          replace: true,
+          state: { ...(notice === undefined ? {} : { authNotice: notice }), ...(name === undefined ? {} : { authName: name }) },
+        });
       },
       leave: (url: string): void => {
         window.location.assign(url);
@@ -41,4 +47,12 @@ export function useAuthNotice(): string | undefined {
   const notice = useRouterState({ select: (state): string | undefined => state.location.state.authNotice });
 
   return isClient ? notice : undefined;
+}
+
+/** The name typed in when registering, if the step that led here left it; read in the browser only, as the notice is. */
+export function useRegisteredName(): string | undefined {
+  const isClient = useIsClient();
+  const name = useRouterState({ select: (state): string | undefined => state.location.state.authName });
+
+  return isClient ? name : undefined;
 }
