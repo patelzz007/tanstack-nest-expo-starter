@@ -16,6 +16,7 @@
   "dependencies": {
     "@headless-tree/core": "^1.8.1",
     "@headless-tree/react": "^1.8.1",
+    "@repo/auth": "workspace:*",
     "@repo/contracts": "workspace:*",
     "@repo/query": "workspace:*",
     "@repo/seo": "workspace:*",
