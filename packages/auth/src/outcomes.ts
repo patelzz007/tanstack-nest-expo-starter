@@ -58,7 +58,10 @@ export interface EmailSent {
 
 export type SignInOutcome = SignedIn | TwoFactorRequired | EmailNotVerified | InvalidCredentials | TooManyAttempts;
 
-/** A provider such as Google signs in elsewhere first: the browser goes to `url` and comes back signed in. */
+/**
+ * A provider such as Google signs in elsewhere first: the browser goes to `url` and comes back signed in. The app follows
+ * it only when it is an https page (`signInWithProvider` checks).
+ */
 export type ProviderSignInOutcome = SignInOutcome | { readonly kind: "redirect"; readonly url: string };
 
 /** A passkey signs in on its own: it is already a second factor, and only a verified account can register one. */

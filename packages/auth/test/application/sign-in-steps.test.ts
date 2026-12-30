@@ -177,6 +177,32 @@ describe("passkeys and providers", () => {
     expect(await signInWithProvider(live, "google")).toEqual({ kind: "redirect", url: "https://accounts.example/o" });
   });
 
+  it.each([
+    ["a script", "javascript:alert(document.cookie)"],
+    ["a script in capitals", "JAVASCRIPT:alert(1)"],
+    ["plain http", "http://accounts.example/o"],
+    ["a data URL", "data:text/html,<script>alert(1)</script>"],
+    ["a relative path", "/auth/callback"],
+    ["https without a host", "https:///path"],
+    ["a control character", "https://accounts.example/\u0000"],
+    ["a space", "https://accounts.example/a b"],
+    ["an address longer than any link", `https://accounts.example/${"a".repeat(2048)}`],
+  ])("refuses to leave for %s, and says so plainly", async (_case, url) => {
+    const gateway = { signInWithProvider: async (): Promise<ProviderSignInOutcome> => ({ kind: "redirect", url }) };
+
+    expect(await signInWithProvider(gateway, "google")).toEqual({
+      kind: "error",
+      message: "We could not start signing in with that provider. Try again, or sign in another way.",
+    });
+  });
+
+  it("leaves for an https page whatever the case of its scheme", async () => {
+    const url = "HTTPS://accounts.example/o?state=1#x";
+    const gateway = { signInWithProvider: async (): Promise<ProviderSignInOutcome> => ({ kind: "redirect", url }) };
+
+    expect(await signInWithProvider(gateway, "google")).toEqual({ kind: "redirect", url });
+  });
+
   it("keeps the form when a provider cannot be reached", async () => {
     expect(await signInWithProvider({ signInWithProvider: unreachable }, "apple")).toMatchObject({ kind: "error" });
   });

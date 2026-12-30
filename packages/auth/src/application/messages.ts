@@ -31,6 +31,8 @@ export const AUTH_MESSAGES = {
   linkExpired: "This link has expired or was used already. Ask for a new one.",
   inviteExpired: "This invitation has expired or was used already. Ask an admin to send a new one.",
   passwordReset: "Your password is changed. Sign in with the new one.",
+  /** A provider answered with a page that is not a safe https one, so it is not followed. */
+  providerUnavailable: "We could not start signing in with that provider. Try again, or sign in another way.",
   passkeyCancelled: "Passkey sign-in was cancelled. Try again, or sign in another way.",
   signedOut: "Your session has ended. Sign in again.",
   profileSaved: "Your profile is saved.",
