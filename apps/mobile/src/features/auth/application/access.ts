@@ -45,3 +45,8 @@ export interface ReturnToTarget {
 export function signInFor(pathname: string): ReturnToTarget {
   return { pathname: AUTH_PATHS.login, params: { returnTo: returnToOrHome(pathname) } };
 }
+
+/** The unlock screen, set to come back to `pathname` once the fingerprint or face matched. */
+export function unlockFor(pathname: string): ReturnToTarget {
+  return { pathname: AUTH_PATHS.unlock, params: { returnTo: returnToOrHome(pathname) } };
+}

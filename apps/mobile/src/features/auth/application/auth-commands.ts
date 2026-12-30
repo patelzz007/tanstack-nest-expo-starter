@@ -1,7 +1,8 @@
 // The commands of signing in, registering and recovering an account: what the auth screens can ask for. Each runs the
 // shared function of @repo/auth with the app's gateway and gives back the `AuthStep` that says what the screen does
 // next; the screen maps it to its navigation. When a step signs the person in, the session is read again first, so
-// that the guard of the account screens already sees it when the screen moves on.
+// that the guard of the account screens already sees it when the screen moves on, and this launch counts as unlocked,
+// because the person has just proved who they are.
 import {
   type AuthStep,
   redeemBackupCode,
@@ -54,13 +55,15 @@ export interface SignInCommands {
 
 /** The commands, bound to the app's gateway. The object stays the same between renders. */
 export function useSignInCommands(): SignInCommands {
-  const { gateway, session } = useAuthRuntime();
+  const { gateway, session, unlock } = useAuthRuntime();
 
   return useMemo((): SignInCommands => {
     /** Reads the session again when the step signed the person in, then hands the step on. */
     const settle = async (step: Promise<AuthStep>): Promise<AuthStep> => {
       const next = await step;
-      if (next.kind === "go") await session.refresh();
+      if (next.kind !== "go") return next;
+      unlock.markUnlocked();
+      await session.refresh();
       return next;
     };
 
@@ -78,5 +81,5 @@ export function useSignInCommands(): SignInCommands {
       requestPasswordReset: async (input): Promise<AuthStep> => settle(requestPasswordReset(gateway, input)),
       resetPassword: async (token, input): Promise<AuthStep> => settle(resetPassword(gateway, token, input)),
     };
-  }, [gateway, session]);
+  }, [gateway, session, unlock]);
 }

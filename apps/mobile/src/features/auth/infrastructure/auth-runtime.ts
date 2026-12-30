@@ -1,5 +1,6 @@
 // The phone's composition root for auth: the one place that chooses the gateway. Today that is the mock of
-// @repo/auth/mock over the secure session store; #41 puts the API client here, and nothing else changes.
+// @repo/auth/mock over the secure session store; #41 puts the API client here, and nothing else changes. The
+// biometric sensor and the unlock setting are the phone's own.
 import { createSessionState } from "@repo/auth";
 import {
   createMockAuthGateway,
@@ -11,6 +12,8 @@ import {
 } from "@repo/auth/mock";
 
 import type { AuthDemo, AuthRuntime } from "../application/auth-runtime";
+import { createUnlockState } from "../application/biometric-unlock";
+import { createBiometricAuthenticator, createUnlockSetting } from "./biometric-authenticator";
 import { createSecureSessionStore } from "./secure-session-store";
 
 /** How long each mock command takes, as a request to a server would, so that pending states can be seen. */
@@ -34,5 +37,11 @@ export interface AuthRuntimeOptions {
 /** Builds the runtime of one launch of the app. Nothing is read until the provider mounts. */
 export function createAuthRuntime({ latencyMs = MOCK_LATENCY_MS }: AuthRuntimeOptions = {}): AuthRuntime {
   const gateway = createMockAuthGateway({ sessionStore: createSecureSessionStore(), latencyMs });
-  return { gateway, session: createSessionState(gateway), demo: MOCK_DEMO };
+  return {
+    gateway,
+    session: createSessionState(gateway),
+    demo: MOCK_DEMO,
+    biometrics: createBiometricAuthenticator(),
+    unlock: createUnlockState(createUnlockSetting()),
+  };
 }

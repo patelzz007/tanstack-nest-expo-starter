@@ -1,5 +1,6 @@
-// The account screen, at /account: the profile, the ways into the security screens, signing out, and deleting the
-// account. Signing out or deleting ends the session, and the account guard then sends the person to sign in.
+// The account screen, at /account: the profile, the ways into the security screens, biometric unlock, signing out,
+// and deleting the account. Signing out or deleting ends the session, and the account guard then sends the person to
+// sign in.
 import type { DeleteAccountInput } from "@repo/contracts";
 import { AlertDialog } from "@repo/ui-native/components/alert-dialog";
 import { Button } from "@repo/ui-native/components/button";
@@ -22,6 +23,7 @@ import { useAccountCommands } from "../application/account-commands";
 import type { SubmitError } from "../forms/form-feedback";
 import { ProfileForm } from "./profile-form";
 import { useSignedInSession } from "./signed-in-session";
+import { UnlockSetting } from "./unlock-setting";
 import { useAccountResult } from "./use-account-result";
 
 /** The rows that open the security screens. */
@@ -165,6 +167,7 @@ export function AccountScreen(): ReactElement {
       <ScreenTitle title="Account" parent={HOME_PATH} />
       <ProfileForm />
       <SecurityRows />
+      <UnlockSetting />
       <SignOutCard />
       <DeleteAccountCard />
     </Screen>

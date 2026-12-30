@@ -21,14 +21,15 @@ export interface AuthRuntimeProviderProps {
 }
 
 /**
- * Makes the runtime available below it, and reads the stored session once it is mounted, which is when the app has
- * opened. One context carries the gateway and the session together, so `@repo/auth/react`'s gateway provider is not
- * needed on the phone.
+ * Makes the runtime available below it, and reads the stored session and the unlock setting once it is mounted, which
+ * is when the app has opened. One context carries the gateway, the session and the unlock state together, so
+ * `@repo/auth/react`'s gateway provider is not needed on the phone.
  */
 export function AuthRuntimeProvider({ runtime, children }: AuthRuntimeProviderProps): ReactElement {
   useEffect((): void => {
-    // The session is read from this phone's storage, which answers even offline, so a failure is a bug left to surface.
+    // Both are read from this phone's storage, which answers even offline, so a failure is a bug left to surface.
     void runtime.session.refresh();
+    void runtime.unlock.load();
   }, [runtime]);
 
   return <AuthRuntimeContext value={runtime}>{children}</AuthRuntimeContext>;

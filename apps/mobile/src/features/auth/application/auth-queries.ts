@@ -12,8 +12,10 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 
 import type { AuthDemo } from "./auth-runtime";
 import { useAuthRuntime } from "./auth-runtime-provider";
+import type { BiometricAvailability, UnlockSnapshot } from "./biometric-unlock";
 
 export type { SessionSnapshot } from "@repo/auth";
+export type { BiometricAvailability, BiometricKind, UnlockSnapshot } from "./biometric-unlock";
 
 /**
  * The session as the app knows it: `loading` until the stored one has been read at launch, then `signedOut` or
@@ -103,4 +105,28 @@ export function usePasskeys(): PasskeysQuery {
   }, [reload]);
 
   return { snapshot, reload };
+}
+
+/** Whether biometric unlock is on, and whether this launch is unlocked. */
+export function useUnlock(): UnlockSnapshot {
+  const { unlock } = useAuthRuntime();
+  return useSyncExternalStore(unlock.subscribe, unlock.getSnapshot);
+}
+
+/** Whether the phone can unlock with a biometric, or `null` until it has said. */
+export function useBiometricAvailability(): BiometricAvailability | null {
+  const { biometrics } = useAuthRuntime();
+  const [availability, setAvailability] = useState<BiometricAvailability | null>(null);
+
+  useEffect((): (() => void) => {
+    let isOpen = true;
+    void biometrics.availability().then((next: BiometricAvailability): void => {
+      if (isOpen) setAvailability(next);
+    });
+    return (): void => {
+      isOpen = false;
+    };
+  }, [biometrics]);
+
+  return availability;
 }

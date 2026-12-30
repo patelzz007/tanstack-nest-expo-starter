@@ -13,6 +13,8 @@ export interface RenderedAuthHook<TResult> {
   readonly result: { readonly current: TResult };
   /** Renders the hook again, as a screen does when something else changes. */
   readonly rerender: () => Promise<void>;
+  /** Takes the hook away, as leaving the screen does. */
+  readonly unmount: () => Promise<void>;
   readonly runtime: AuthRuntime;
 }
 
@@ -29,6 +31,6 @@ export async function renderAuthHook<TResult>(
   const wrapper = ({ children }: { readonly children: ReactNode }): ReactElement => (
     <AuthRuntimeProvider runtime={runtime}>{children}</AuthRuntimeProvider>
   );
-  const { result, rerender } = await renderHook<TResult, undefined>(hook, { wrapper });
-  return { result, rerender: async (): Promise<void> => rerender(undefined), runtime };
+  const { result, rerender, unmount } = await renderHook<TResult, undefined>(hook, { wrapper });
+  return { result, rerender: async (): Promise<void> => rerender(undefined), unmount, runtime };
 }

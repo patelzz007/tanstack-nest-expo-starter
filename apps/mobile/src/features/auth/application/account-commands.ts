@@ -2,6 +2,8 @@
 // gateway and gives back its `AccountResult`: done (with a message to announce), an error the person can fix, or
 // signed out. Whatever happened apart from an error, the session is read again before the result is handed back, so
 // that every screen shows the new name or two-factor state, and the account guard sees a session that has ended.
+// Signing out and deleting the account also turn biometric unlock off: the next person to sign in on this phone may
+// be someone else.
 import {
   type AccountResult,
   addPasskey,
@@ -53,9 +55,16 @@ export interface AccountCommands {
 
 /** The commands, bound to the app's gateway. The object stays the same between renders. */
 export function useAccountCommands(): AccountCommands {
-  const { gateway, session } = useAuthRuntime();
+  const { gateway, session, unlock } = useAuthRuntime();
 
   return useMemo((): AccountCommands => {
+    /** Turns biometric unlock off once the command ended the session, then hands the result on. */
+    const forgetUnlock = async <TValue>(result: Promise<AccountResult<TValue>>): Promise<AccountResult<TValue>> => {
+      const next = await result;
+      if (next.kind === "done") await unlock.turnOff();
+      return next;
+    };
+
     /** Reads the session again unless the command failed in a way the person can fix, then hands the result on. */
     const settle = async <TValue>(result: Promise<AccountResult<TValue>>): Promise<AccountResult<TValue>> => {
       const next = await result;
@@ -73,9 +82,9 @@ export function useAccountCommands(): AccountCommands {
       regenerateBackupCodes: async (): Promise<AccountResult<BackupCodes>> => settle(regenerateBackupCodes(gateway)),
       addPasskey: async (): Promise<AccountResult<Passkey>> => settle(addPasskey(gateway)),
       removePasskey: async (id): Promise<AccountResult<undefined>> => settle(removePasskey(gateway, id)),
-      signOut: async (): Promise<AccountResult<undefined>> => settle(signOut(gateway)),
-      signOutEverywhere: async (): Promise<AccountResult<undefined>> => settle(signOutEverywhere(gateway)),
-      deleteAccount: async (input): Promise<AccountResult<undefined>> => settle(deleteAccount(gateway, input)),
+      signOut: async (): Promise<AccountResult<undefined>> => settle(forgetUnlock(signOut(gateway))),
+      signOutEverywhere: async (): Promise<AccountResult<undefined>> => settle(forgetUnlock(signOutEverywhere(gateway))),
+      deleteAccount: async (input): Promise<AccountResult<undefined>> => settle(forgetUnlock(deleteAccount(gateway, input))),
     };
-  }, [gateway, session]);
+  }, [gateway, session, unlock]);
 }
