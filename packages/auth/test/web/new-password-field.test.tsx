@@ -7,21 +7,61 @@ import { NewPasswordField } from "../../src/web/new-password-field";
 import { accessibilityViolations } from "../axe";
 
 describe("NewPasswordField", () => {
-  it("asks a password manager for a new password and shows no meter until something is typed", () => {
+  it("asks a password manager for a new password, and lists every rule as unmet before anything is typed", async () => {
     const ref = createRef<HTMLInputElement>();
-    render(<NewPasswordField ref={ref} label="Password" value="" onChange={() => undefined} />);
+    const { container } = render(<NewPasswordField ref={ref} label="Password" value="" onChange={() => undefined} />);
+    const input = screen.getByLabelText("Password");
 
-    expect(screen.getByLabelText("Password")).toBe(ref.current);
-    expect(screen.getByLabelText("Password")).toHaveAttribute("autocomplete", "new-password");
+    expect(input).toBe(ref.current);
+    expect(input).toHaveAttribute("autocomplete", "new-password");
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Password")).not.toHaveAttribute("aria-describedby");
+    const rules = within(screen.getByRole("list")).getAllByRole("listitem");
+    expect(rules.map((rule) => rule.textContent)).toEqual([
+      "Not yet: At least 15 characters",
+      "Not yet: Upper and lower case letters",
+      "Not yet: A number",
+      "Not yet: A symbol",
+    ]);
+    expect(input).toHaveAccessibleDescription(
+      "Not yet: At least 15 characters Not yet: Upper and lower case letters Not yet: A number Not yet: A symbol",
+    );
+    expect(await accessibilityViolations(container)).toEqual([]);
   });
 
-  it("leaves the meter out while no rule is met, so nothing describes the input yet", () => {
+  it("keeps the bar out while no rule is met, with the rules still listed", () => {
     render(<NewPasswordField label="Password" value="abc" onChange={() => undefined} />);
 
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Password")).not.toHaveAttribute("aria-describedby");
+    expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(4);
+  });
+
+  it("points its description only at what has content: the rules, then the error while there is one", () => {
+    const { rerender } = render(<NewPasswordField id="pw" label="Password" value="" onChange={() => undefined} />);
+    const input = screen.getByLabelText("Password");
+    expect(input).toHaveAttribute("aria-describedby", "pw-description");
+
+    rerender(
+      <NewPasswordField id="pw" label="Password" value="" errors={[{ message: "Add a number" }]} onChange={() => undefined} />,
+    );
+    expect(input).toHaveAttribute("aria-describedby", "pw-description pw-error");
+    for (const id of (input.getAttribute("aria-describedby") ?? "").split(" ")) {
+      expect(document.getElementById(id)?.textContent).not.toBe("");
+    }
+  });
+
+  it("says each rule's state in words, in the copy given", () => {
+    render(
+      <NewPasswordField
+        label="Password"
+        value="aaaaaaaaaaaaaaa"
+        copy={{ ruleMet: "Met:", ruleUnmet: "Missing:", meterTitle: "Strength" }}
+        onChange={() => undefined}
+      />,
+    );
+
+    expect(screen.getByText("Met:")).toBeInTheDocument();
+    expect(screen.getAllByText("Missing:")).toHaveLength(3);
+    expect(screen.getByRole("progressbar", { name: "Strength: Weak" })).toBeInTheDocument();
   });
 
   it("measures what is typed against the rules, with a tick for each one met, and passes axe", async () => {
@@ -31,10 +71,10 @@ describe("NewPasswordField", () => {
     expect(bar).toHaveAttribute("aria-valuenow", "40");
     const rules = within(screen.getByRole("list")).getAllByRole("listitem");
     expect(rules.map((rule) => rule.textContent)).toEqual([
-      "At least 15 characters",
-      "Upper and lower case letters",
-      "A number",
-      "A symbol",
+      "Not yet: At least 15 characters",
+      "Done: Upper and lower case letters",
+      "Not yet: A number",
+      "Done: A symbol",
     ]);
     expect(screen.getByLabelText("Password")).toHaveAccessibleDescription(/Password strength/u);
     expect(await accessibilityViolations(container)).toEqual([]);
