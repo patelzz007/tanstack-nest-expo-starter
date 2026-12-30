@@ -5,11 +5,12 @@ import type { ViewInstance } from "react-native";
 import { PasswordStrengthMeter, passwordStrengthBarVariants, strengthToneOf } from "../password-strength-meter";
 
 describe("PasswordStrengthMeter", () => {
-  it("is a progress bar named by its title and the caller's label", async () => {
+  it("is a progress bar named by its title and the caller's label, which it says once", async () => {
     await render(<PasswordStrengthMeter score={3} label="Good" percent={75} />);
 
     const bar = screen.getByRole("progressbar", { name: "Password strength: Good" });
-    expect(bar).toHaveAccessibilityValue({ min: 0, max: 100, now: 75, text: "Good" });
+    // The label is in the name; a value text would make Android read it twice ("Password strength: Good, Good").
+    expect(bar).toHaveProp("accessibilityValue", { min: 0, max: 100, now: 75 });
     expect(screen.getByText("Good")).toBeOnTheScreen();
   });
 
