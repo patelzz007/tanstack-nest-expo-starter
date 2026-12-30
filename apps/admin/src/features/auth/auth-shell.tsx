@@ -66,7 +66,14 @@ function isTypingInAField(): boolean {
  * on to the form's first field. On the page the server rendered it does not, since someone may have started typing
  * before the page hydrated; nor does it take the focus from a field in use.
  */
-export function AuthHeading({ title, description, icon }: AuthHeadingProps): ReactElement {
+export function AuthHeading(props: AuthHeadingProps): ReactElement {
+  // Keyed by its title, a page that moves to another state in place, such as "Check your email", mounts a new heading,
+  // which takes the focus as a new page would.
+  return <StateHeading key={props.title} {...props} />;
+}
+
+/** One state's heading. It takes the focus as it mounts, unless it hydrates the server's page or a field is in use. */
+function StateHeading({ title, description, icon }: AuthHeadingProps): ReactElement {
   const titleRef = useRef<HTMLHeadingElement>(null);
   // False on the render that hydrates the server's HTML, true when the heading first renders in the browser.
   const isClient = useIsClient();

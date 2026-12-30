@@ -44,4 +44,14 @@ describe("the title of an auth page", () => {
 
     expect(document.activeElement).toBe(field);
   });
+
+  it("takes the focus again when its title changes in place", () => {
+    const { rerender } = render(<AuthHeading title="Forgot your password?" description="Enter your email." />);
+    // The focus leaves, as when the form that had it goes away.
+    screen.getByRole("heading", { level: 1, name: "Forgot your password?" }).blur();
+
+    rerender(<AuthHeading title="Check your email" description="We sent a link." />);
+
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "Check your email" }));
+  });
 });
