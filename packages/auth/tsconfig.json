@@ -1,0 +1,10 @@
+{
+  "extends": "@repo/typescript-config/react.json",
+  "compilerOptions": {
+    "paths": {
+      "@repo/ui/*": ["../ui/src/*"]
+    },
+    "types": ["node", "@testing-library/jest-dom/vitest"]
+  },
+  "include": ["src", "test", "vitest.config.ts"]
+}

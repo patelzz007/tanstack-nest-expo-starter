@@ -55,7 +55,7 @@ export default defineConfig({
       {
         files: [
           "apps/*/**",
-          "packages/{contracts,database,quality-gates,query,seo,tokens,ui-kit-logic,ui-native,upstream-sync}/**",
+          "packages/{auth,contracts,database,quality-gates,query,seo,tokens,ui-kit-logic,ui-native,upstream-sync}/**",
           "packages/ui/src/**",
           "packages/ui/test/**",
           "vitest.config.ts",

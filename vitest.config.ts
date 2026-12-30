@@ -15,6 +15,7 @@ export default defineConfig({
       "packages/showcase-generator",
       "packages/seo",
       "packages/query",
+      "packages/auth",
       "apps/web",
       "apps/admin",
       "apps/docs",
