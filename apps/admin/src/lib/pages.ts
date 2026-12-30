@@ -36,6 +36,15 @@ export function todosPage(): PageSeo {
   );
 }
 
+/** Where an account without the admin role is told so. */
+export function noAccessPage(): PageSeo {
+  return adminPage(
+    "/auth/no-access",
+    titled("No admin access"),
+    "This account cannot open the admin app. Sign out to use an admin account.",
+  );
+}
+
 /** The catalog of every component. */
 export function componentsPage(): PageSeo {
   return adminPage(

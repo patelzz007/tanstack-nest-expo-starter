@@ -4,10 +4,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
 import { ApiHealth } from "../components/api-health";
+import { requireAdmin } from "../features/auth/guards";
 import { homePage } from "../lib/pages";
 import { SITE } from "../lib/site";
 
 export const Route = createFileRoute("/")({
+  beforeLoad: requireAdmin,
   // Awaited, so that the status is in the HTML. An API that is down does not keep the page from rendering.
   loader: ({ context: { client } }): Promise<void> => client.queryClient.prefetchQuery(client.api.health.check.queryOptions()),
   head: () => routeHead(SITE, homePage()),

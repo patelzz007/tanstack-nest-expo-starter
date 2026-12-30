@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { todo } from "../../../../packages/query/test/fixtures";
 import { StubApi } from "../../../../packages/query/test/stub-api";
 import { pagePaths } from "../../src/lib/pages";
+import { type DemoAccount, sessionCookie } from "../auth/sessions";
 import { FakeAdminApi } from "../todos/fake-admin-api";
 
 const server = await loadServer(new URL("../../dist/server/server.js", import.meta.url));
@@ -13,9 +14,28 @@ const stub = await StubApi.start([todo(2, { title: "Buy milk" }), todo(1, { titl
 FakeAdminApi.addTo(stub.api);
 const siteUrl = process.env["VITE_SITE_URL"] ?? "http://localhost:3001";
 
-/** Asks the built server for a path, as a crawler does. */
-const request = async (path: string): Promise<Response> =>
-  server.fetch(new Request(new URL(path, "http://localhost"), { headers: { "user-agent": "Googlebot" } }));
+const cookies = new Map<DemoAccount, string>([
+  ["admin", await sessionCookie("admin")],
+  ["user", await sessionCookie("user")],
+]);
+
+/**
+ * Asks the built server for a path, as a crawler would if it were signed in as `account`: an admin unless told
+ * otherwise, since most pages need one, or nobody for `null`.
+ */
+const request = async (path: string, account: DemoAccount | null = "admin"): Promise<Response> => {
+  const cookie = account === null ? undefined : cookies.get(account);
+  const headers: Record<string, string> =
+    cookie === undefined ? { "user-agent": "Googlebot" } : { "user-agent": "Googlebot", cookie };
+
+  return server.fetch(new Request(new URL(path, "http://localhost"), { headers }));
+};
+
+/** Where a redirect leads, as a path on this site. */
+const location = (response: Response): string => {
+  const target = new URL(response.headers.get("location") ?? "", "http://localhost");
+  return `${target.pathname}${target.search}`;
+};
 
 interface Served {
   readonly path: string;
@@ -147,7 +167,7 @@ describe("admin server rendering", () => {
   );
 
   it("compresses pages for a client that accepts it", async () => {
-    const response = await server.fetch(new Request("http://localhost/", { headers: { "accept-encoding": "gzip" } }));
+    const response = await server.fetch(new Request("http://localhost/components", { headers: { "accept-encoding": "gzip" } }));
 
     expect(response.headers.get("content-encoding")).toBe("gzip");
   });
@@ -166,5 +186,45 @@ describe("admin server rendering", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
     expect(sitemapPaths(await response.text())).toEqual([]);
+  });
+});
+
+describe("who may open which admin page, on the server", () => {
+  it.each([
+    ["/", "/auth/login"],
+    ["/todos?tab=todos", "/auth/login?returnTo=%2Ftodos%3Ftab%3Dtodos"],
+  ])("sends someone signed out from %s to sign in before rendering anything", async (path, target) => {
+    const response = await request(path, null);
+
+    expect(response.status).toBe(307);
+    expect(location(response)).toBe(target);
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+  });
+
+  it("lets anyone signed out browse the components", async () => {
+    const response = await request("/components/button", null);
+
+    expect(response.status).toBe(200);
+  });
+
+  it("tells an account without the admin role that it has no access", async () => {
+    const refused = await request("/todos", "user");
+    expect(refused.status).toBe(307);
+    expect(location(refused)).toBe("/auth/no-access?returnTo=%2Ftodos");
+
+    const response = await request(location(refused), "user");
+    const page = readPage(await response.text());
+
+    expect(response.status).toBe(200);
+    expect(page.headings).toEqual(["This account has no admin access"]);
+    expect(page.text).toContain("alex@example.com");
+    expect([page.meta.get("robots"), page.canonicals, page.jsonLdTypes]).toEqual([["noindex, nofollow"], [], []]);
+  });
+
+  it("sends an admin on from the no-access page to the page they asked for", async () => {
+    const response = await request("/auth/no-access?returnTo=%2Ftodos");
+
+    expect(response.status).toBe(307);
+    expect(location(response)).toBe("/todos");
   });
 });

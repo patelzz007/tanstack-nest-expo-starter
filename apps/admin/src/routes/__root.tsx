@@ -1,3 +1,5 @@
+import type { AuthGateway } from "@repo/auth";
+import type { Session } from "@repo/contracts";
 import type { AdminClient } from "@repo/query/admin";
 import { noindexTag } from "@repo/seo";
 import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
@@ -6,15 +8,22 @@ import type { ReactElement } from "react";
 import { NotFound } from "../components/not-found";
 import { QueryDevtools } from "../components/query-devtools";
 import { RootDocument } from "../components/root-document";
+import { readSession } from "../features/auth/application/auth-queries";
 
 import appCss from "@repo/ui/globals.css?url";
 
 /** What every loader can use. */
 interface RouterContext {
   readonly client: AdminClient;
+  /** The gateway behind every auth screen; the root reads the visitor's session through it. */
+  readonly auth: AuthGateway;
 }
 
 export const Route = createRootRouteWithContext<RouterContext>()({
+  // Before every page, on the server and again in the browser, so that the guards of the pages below decide alike.
+  beforeLoad: async ({ context }): Promise<{ readonly session: Session | null }> => ({
+    session: await readSession(context.auth),
+  }),
   head: () => ({
     meta: [
       {

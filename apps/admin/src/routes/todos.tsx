@@ -3,6 +3,7 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { type ReactElement, useCallback } from "react";
 
 import { StreamedApiHealth } from "../components/api-health";
+import { requireAdmin } from "../features/auth/guards";
 import { loadTodosPage } from "../features/todos/application/load-todos-page";
 import { toPageLoad, TodosSearchSchema } from "../features/todos/todos-search";
 import { TodosView, type TodosViewProps } from "../features/todos/todos-view";
@@ -17,6 +18,7 @@ declare module "@tanstack/react-router" {
 }
 
 export const Route = createFileRoute("/todos")({
+  beforeLoad: requireAdmin,
   validateSearch: TodosSearchSchema,
   loaderDeps: ({ search }): TodosViewProps["filters"] => search,
   // `cause` is "stay" when only the filters changed.

@@ -14,6 +14,7 @@ import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TodosRouteImport } from './routes/todos'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
+import { Route as AuthNoAccessRouteImport } from './routes/auth/no-access'
 import { Route as ComponentsIndexRouteImport } from './routes/components/index'
 import { Route as ComponentsFamilyIndexRouteImport } from './routes/components/$family/index'
 import { Route as ComponentsFamilyPartRouteImport } from './routes/components/$family/$part'
@@ -44,6 +45,11 @@ const ApiSplatRoute = ApiSplatRouteImport.update({
   path: '/api/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthNoAccessRoute = AuthNoAccessRouteImport.update({
+  id: '/auth/no-access',
+  path: '/auth/no-access',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ComponentsIndexRoute = ComponentsIndexRouteImport.update({
   id: '/components/',
   path: '/components/',
@@ -71,6 +77,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/todos': typeof TodosRoute
   '/api/$': typeof ApiSplatRoute
+  '/auth/no-access': typeof AuthNoAccessRoute
   '/components/': typeof ComponentsIndexRoute
   '/components/$family/$part': typeof ComponentsFamilyPartRoute
   '/components/$family/docs': typeof ComponentsFamilyDocsRoute
@@ -82,6 +89,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/todos': typeof TodosRoute
   '/api/$': typeof ApiSplatRoute
+  '/auth/no-access': typeof AuthNoAccessRoute
   '/components': typeof ComponentsIndexRoute
   '/components/$family/$part': typeof ComponentsFamilyPartRoute
   '/components/$family/docs': typeof ComponentsFamilyDocsRoute
@@ -94,6 +102,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/todos': typeof TodosRoute
   '/api/$': typeof ApiSplatRoute
+  '/auth/no-access': typeof AuthNoAccessRoute
   '/components/': typeof ComponentsIndexRoute
   '/components/$family/$part': typeof ComponentsFamilyPartRoute
   '/components/$family/docs': typeof ComponentsFamilyDocsRoute
@@ -107,6 +116,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/todos'
     | '/api/$'
+    | '/auth/no-access'
     | '/components/'
     | '/components/$family/$part'
     | '/components/$family/docs'
@@ -118,6 +128,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/todos'
     | '/api/$'
+    | '/auth/no-access'
     | '/components'
     | '/components/$family/$part'
     | '/components/$family/docs'
@@ -129,6 +140,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/todos'
     | '/api/$'
+    | '/auth/no-access'
     | '/components/'
     | '/components/$family/$part'
     | '/components/$family/docs'
@@ -141,6 +153,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TodosRoute: typeof TodosRoute
   ApiSplatRoute: typeof ApiSplatRoute
+  AuthNoAccessRoute: typeof AuthNoAccessRoute
   ComponentsIndexRoute: typeof ComponentsIndexRoute
   ComponentsFamilyPartRoute: typeof ComponentsFamilyPartRoute
   ComponentsFamilyDocsRoute: typeof ComponentsFamilyDocsRoute
@@ -184,6 +197,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/auth/no-access': {
+      id: '/auth/no-access'
+      path: '/auth/no-access'
+      fullPath: '/auth/no-access'
+      preLoaderRoute: typeof AuthNoAccessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/components/': {
       id: '/components/'
       path: '/components'
@@ -221,6 +241,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TodosRoute: TodosRoute,
   ApiSplatRoute: ApiSplatRoute,
+  AuthNoAccessRoute: AuthNoAccessRoute,
   ComponentsIndexRoute: ComponentsIndexRoute,
   ComponentsFamilyPartRoute: ComponentsFamilyPartRoute,
   ComponentsFamilyDocsRoute: ComponentsFamilyDocsRoute,

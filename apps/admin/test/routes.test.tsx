@@ -7,6 +7,7 @@ import { todo } from "../../../packages/query/test/fixtures";
 import { browserFetch, DemoApi } from "../../../packages/query/test/stub-api";
 import { getExamples } from "../src/lib/examples";
 import { getRouter } from "../src/router";
+import { signInBrowser, signOutBrowser } from "./auth/sessions";
 
 vi.mock("@tanstack/react-query-devtools", () => ({ ReactQueryDevtools: () => null }));
 
@@ -18,7 +19,8 @@ const visit = (path: string): void => {
   render(<RouterProvider router={getRouter()} />, { container: document });
 };
 
-beforeEach(() => {
+beforeEach(async () => {
+  await signInBrowser("admin");
   api = new DemoApi([todo(2, { title: "Buy oats", done: true }), todo(1, { title: "Call Ann" })]);
   vi.stubEnv("SSR", false);
   vi.stubGlobal("fetch", browserFetch(api));
@@ -32,6 +34,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  signOutBrowser();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });

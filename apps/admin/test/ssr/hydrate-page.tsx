@@ -6,6 +6,7 @@ import { builtinEnvironments } from "vite-plus/test/runtime";
 
 import { todo } from "../../../../packages/query/test/fixtures";
 import { browserFetch, DemoApi, StubApi } from "../../../../packages/query/test/stub-api";
+import { sessionCookie } from "../auth/sessions";
 import { FakeAdminApi } from "../todos/fake-admin-api";
 
 const TODOS = [todo(2, { title: "Buy milk" }), todo(1, { title: "Call Ann" })];
@@ -24,9 +25,12 @@ export async function expectHydration(address: string, shown: string): Promise<v
   vi.stubEnv("API_URL", stub.url);
   const server = await loadServer(new URL("../../dist/server/server.js", import.meta.url));
   const url = `http://localhost${address}`;
-  const html = await (await server.fetch(new Request(url))).text();
+  // Signed in as an admin, since every todos page asks for one.
+  const cookie = await sessionCookie("admin");
+  const html = await (await server.fetch(new Request(url, { headers: { cookie } }))).text();
   await stub.stop();
   const browser = await builtinEnvironments.jsdom.setup(globalThis, { jsdom: { url } });
+  document.cookie = `${cookie}; Path=/`;
 
   try {
     const api = new DemoApi(TODOS);
