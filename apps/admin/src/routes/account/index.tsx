@@ -14,7 +14,10 @@ export const Route = createFileRoute("/account/")({
   component: Profile,
 });
 
-/** The admin's name and email address. Admins do not delete their own accounts: another admin removes them. */
+/**
+ * The admin's name, and the email address they sign in with, which only another admin changes. Admins do not delete
+ * their own accounts either: another admin removes them.
+ */
 function Profile(): ReactElement {
   const { user } = Route.useRouteContext({ select: (context) => context.account });
   const commands = useAccountCommands();
@@ -30,6 +33,9 @@ function Profile(): ReactElement {
         updateProfile={commands.updateProfile}
         onDone={outcomes.onSessionChange}
         onSignedOut={outcomes.onSignedOut}
+        // Admin has no page to open the link a new address is sent, so the address is changed by another admin.
+        emailReadOnly
+        labels={{ emailReadOnlyHint: "Ask another admin to change the address you sign in with." }}
       />
     </>
   );

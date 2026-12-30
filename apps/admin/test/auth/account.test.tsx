@@ -69,6 +69,20 @@ describe("the admin account pages", () => {
     expect(await screen.findByDisplayValue("Riley Okafor")).toBeDefined();
   });
 
+  it("show the email address read-only, and save the name without starting a change of address", async () => {
+    await signInBrowser("admin");
+    visit("/account");
+    const email = await screen.findByRole("textbox", { name: "Email" });
+    expect(email.hasAttribute("readonly")).toBe(true);
+    expect(screen.getByText("Ask another admin to change the address you sign in with.")).toBeDefined();
+    fireEvent.change(email, { target: { value: "riley@elsewhere.example" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByText(AUTH_MESSAGES.profileSaved, {}, SLOW)).toBeDefined();
+    expect(screen.queryByText(AUTH_MESSAGES.emailChangeSent("riley@elsewhere.example"))).toBeNull();
+  });
+
   it("send an admin whose session ended under the page to sign in, and back here", async () => {
     await signInBrowser("admin");
     visit("/account");
