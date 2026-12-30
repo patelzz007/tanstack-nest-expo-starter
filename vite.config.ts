@@ -241,12 +241,12 @@ export default defineConfig({
           ],
         },
       },
-      // The router's context carries the gateway, so a route could call it directly. A web route hands `context` to an
-      // application query instead; only that layer, infrastructure/ and the composition root read `context.auth`.
-      // Lint sees `context.auth` and `const { auth } = context`, not a parameter destructured as
-      // `({ context: { auth } })`. Admin joins once its accept-invite route passes `context` too.
+      // The router's context carries the gateway, so a route could call it directly. A web or admin route hands its
+      // loader to an application query instead; only that layer, infrastructure/ and the composition root read
+      // `context.auth`. Lint sees `context.auth` and `const { auth } = context`, not a parameter destructured as
+      // `({ context: { auth } })`.
       {
-        files: ["apps/web/src/**"],
+        files: ["apps/{web,admin}/src/**"],
         rules: {
           "no-restricted-properties": [
             "error",
@@ -254,13 +254,16 @@ export default defineConfig({
               object: "context",
               property: "auth",
               message:
-                "Hand `context` to a query in features/auth/application, as `readPasskeys(context)`; a route does not reach the gateway itself.",
+                "Hand `context` to a query in features/auth/application, such as a loader that reads the passkeys; a route does not reach the gateway itself.",
             },
           ],
         },
       },
       {
-        files: ["apps/web/src/features/auth/{application,infrastructure}/**", "apps/web/src/{router.tsx,routes/__root.tsx}"],
+        files: [
+          "apps/{web,admin}/src/features/auth/{application,infrastructure}/**",
+          "apps/{web,admin}/src/{router.tsx,routes/__root.tsx}",
+        ],
         rules: { "no-restricted-properties": "off" },
       },
       // The clients' hexagon. The core of @repo/query depends only on its ports (src/ports.ts); the adapters are chosen
