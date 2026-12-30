@@ -21,9 +21,11 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 - Docs: Waku (3003, static)
 - SolidJS: **placeholder only**. Its rules and skill stay available in case it is needed; nothing uses it.
 - Next.js: not used. Its rules and skill do not apply.
-- Mobile: Expo 58 with Uniwind
+- Mobile: Expo 58 with Uniwind; `expo-secure-store` keeps the session and `expo-local-authentication` asks for biometric
+  unlock, both approved by the owner for #32
 - Styling: Tailwind CSS v4
 - UI kit: ReUI and shadcn on Base UI only; no Radix
+- Icons: `lucide-react` on web (`packages/ui`, `packages/auth`, web, admin), `lucide-react-native` on mobile
 - Database: PostgreSQL planned, **not connected**
 - ORM: Prisma 8 (`contract.prisma`, `prisma contract emit`)
 - Validation and contracts: Zod 4 (`packages/contracts`)
@@ -47,7 +49,21 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
   ([ADR-0020](../docs/decisions/ADR-0020-clients-hexagon.md))
 - Layering lint: `no-restricted-imports` blocks in the root `vite.config.ts` keep each layer of `apps/api/src/contexts/*`,
   the core of `@repo/query`, and the todos' screens and application layer in each app to their allowed imports
-- Authorization: none for users yet; `/admin` endpoints need `ADMIN_API_KEY`, which the admin app's server adds
+- Auth on the clients: UI only until #41. `@repo/auth` holds the ports, outcomes and shared steps; each app's
+  `features/auth` has an `application/` layer the screens call and an `infrastructure/` folder that chooses the mock
+  gateway ([ADR-0021](../docs/decisions/ADR-0021-shared-auth-package.md),
+  [ADR-0022](../docs/decisions/ADR-0022-mock-sign-in-until-41.md)). Sessions: a mock cookie per app on web and admin,
+  secure storage on the phone ([ADR-0024](../docs/decisions/ADR-0024-phone-session-and-biometric-unlock.md))
+- Auth lint: in `apps/*/src`, `@repo/auth/mock` only in `features/auth/infrastructure` (and the phone's `src/runtime`);
+  `@repo/auth/react` only there, in `features/auth/application` and in the composition root (`router.tsx`,
+  `routes/__root.tsx`, mobile `src/app/_layout.tsx`); no `@repo/auth/web` on mobile; no `context.auth` in web and admin
+  routes and screens (`no-restricted-properties`). `features/auth/application/**` is an allowlist: `./`, `@repo/auth`,
+  `@repo/auth/react`, `@repo/contracts` and `react`
+- Authorization: none for users in the API yet; `/admin` endpoints need `ADMIN_API_KEY`, which the admin app's server
+  adds to every request it forwards. On screen, admin pages other than the component showcase need the `admin` role;
+  web's `/todos` and `/account*`, and mobile's `/account*`, need a session. Roles are `user` and `admin`
+- Indexing: no admin page is indexed ([ADR-0023](../docs/decisions/ADR-0023-admin-noindex.md)); web's auth, account,
+  terms and privacy pages are `noindex`
 - Event contracts: the todo changes stream (Server-Sent Events) in `packages/contracts`
 - API contract source: `packages/contracts`; every endpoint is defined there and clients reach it through
   `packages/query`, not with `fetch` of their own
@@ -88,7 +104,13 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 ## Important paths
 
 - Applications: `apps/*`
-- Packages: `packages/{ui,ui-native,showcase-generator,contracts,query,database,seo,quality-gates,ui-kit-logic,upstream-sync,tokens,typescript-config}`
+- Packages: `packages/{auth,ui,ui-native,showcase-generator,contracts,query,database,seo,quality-gates,ui-kit-logic,upstream-sync,tokens,typescript-config}`
+- Auth shared by the apps: `packages/auth`, consumed as source. Entry points: `@repo/auth` (ports, outcomes, application
+  functions, messages, providers; no React, DOM or React Native), `@repo/auth/react` (the gateway's context),
+  `@repo/auth/web/*` (the forms of web and admin, and `cookie-session-store`), `@repo/auth/mock` (the mock gateway)
+- Auth schemas and password rules: `packages/contracts/src/auth.ts`
+- Each app's auth: `apps/*/src/features/auth`; routes in `apps/{web,admin}/src/routes/{auth,account}` and
+  `apps/mobile/src/app/{auth,account}`
 - Shared contracts: `packages/contracts`
 - API client, offline queue and web proxy: `packages/query`
 - Rules and values shared by the web and native UI kits: `packages/ui-kit-logic`
@@ -125,3 +147,13 @@ The baselines in `quality/` are empty: any strict violation or uncovered line, b
 - Risk: the viewer accepts only `http`, `https`, `blob` and relative addresses, but a same-origin HTML page passed as a
   PDF would run as that origin. Pass it only addresses the app's own API issued.
 - Approved by: repository owner, 2026-12-28.
+
+- Rule: `38-design-rules.md`: no gradients, and no glow or bloom.
+- Reason: the auth mockups approved in #26 use a brand panel with soft glows and a gradient brand tile.
+- Scope: the brand panel's two glows in `packages/ui/src/components/auth-layout.tsx`; the gradient `tile` of
+  `packages/ui/src/components/brand-mark.tsx`, which shows in that panel and above the form on narrow screens; and the
+  soft circles and outlined square of the mobile header in `packages/ui-native/src/components/auth-sheet.tsx`. The
+  mobile tile is flat. Nothing else.
+- Risk: the decoration spreads to other screens. It is decorative, hidden from screen readers, and does not move.
+- Approved by: repository owner, in #26 ("an approved exception to the no-gradient, no-glow design rule, for this panel
+  only"), 2026-12-30. #26 names the panel; the tile and the mobile header follow its mockups.
