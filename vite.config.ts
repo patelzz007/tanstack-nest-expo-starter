@@ -272,6 +272,28 @@ export default defineConfig({
           ],
         },
       },
+      // The application layer of the auth feature (#26), in each app: the commands and queries its routes and screens
+      // call. It imports its own files, @repo/auth (the shared commands, queries and outcomes, and the gateway's React
+      // context), @repo/contracts and React, and nothing else: not the mock, which only infrastructure/ chooses, and not
+      // a router, a UI kit, a toast or an Expo module. Where to go next and what to tell the person come in through
+      // ports that the routes and screens fill. It is an allowlist, as the todos' is.
+      {
+        files: ["apps/{web,admin,mobile}/src/features/auth/application/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  group: ["*", "!./*", "!@repo/auth", "!@repo/auth/react", "!@repo/contracts", "!react"],
+                  message:
+                    "The auth application layer imports only its own files (./), @repo/auth, @repo/auth/react, @repo/contracts and React. Navigation and messages come in through ports the routes and screens fill: no router, UI kit, toast, Expo module or mock here.",
+                },
+              ],
+            },
+          ],
+        },
+      },
       // The layers of a bounded context of the API depend inward only: presentation and infrastructure on the
       // application, the application on the domain, and the domain on nothing.
       {
