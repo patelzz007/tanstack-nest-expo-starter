@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import * as React from "react";
-import type { TextInputInstance } from "react-native";
+import { StyleSheet, type TextInputInstance } from "react-native";
 
 import { Field } from "../field";
 import { InputOTP } from "../input-otp";
@@ -28,7 +28,9 @@ describe("InputOTP", () => {
     const input = screen.getByLabelText("Code");
     expect(input).toBeVisible();
     expect(input).not.toHaveProp("className", expect.stringContaining("opacity-0"));
-    expect(input).toHaveProp("className", expect.stringContaining("text-transparent"));
+    const { opacity } = StyleSheet.flatten(input.props.style);
+    expect(opacity).toBeGreaterThan(0);
+    expect(opacity).toBeLessThan(0.05);
     expect(input).toHaveProp("caretHidden", true);
     expect(input).toHaveProp("selectionColor", "transparent");
   });

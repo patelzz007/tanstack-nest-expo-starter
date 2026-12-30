@@ -9,9 +9,9 @@
 // field's label. Whether it has focus is display state (it marks the active
 // cell). The kit never validates the code; `normalize` only shapes it.
 //
-// The input is drawn with transparent text, caret and selection, never at
-// opacity 0: Android reports a view at alpha 0 as invisible, and TalkBack then
-// skips it, so the code could not be reached. Its caret stays at the end of
+// The input is drawn at next to no opacity, with no caret, selection or
+// underline, never at opacity 0: Android reports a view at alpha 0 as
+// invisible, and TalkBack then skips it, so the code could not be reached. Its caret stays at the end of
 // the code, so a tap on a cell never types into the middle of it.
 
 import { cva, type VariantProps } from "class-variance-authority";
@@ -22,6 +22,13 @@ import { cn } from "../lib/cn";
 import { isInactiveState, resolveControlState } from "../lib/control-state";
 import { FIELD_SURFACE_FILL, useFieldSurface } from "../lib/field-surface";
 import { useFieldContext } from "./field";
+
+/**
+ * The input's opacity: next to none, so that only the cells show the code, but not 0. Android reports a view at alpha 0
+ * as invisible and TalkBack skips it. A transparent text colour is not enough: on an Android emulator the code still
+ * showed over the first cell.
+ */
+const ALMOST_INVISIBLE = { opacity: 0.01 };
 
 /** A TOTP / email code's usual length. */
 const DEFAULT_OTP_LENGTH = 6;
@@ -202,7 +209,7 @@ export const InputOTP = React.memo(
             <Text className={inputOTPCharVariants({ size })}>{value.charAt(index)}</Text>
           </View>
         ))}
-        {/* The one real input, stretched over the cells so a tap anywhere focuses it; its text is transparent. */}
+        {/* The one real input, stretched over the cells so a tap anywhere focuses it; next to invisible. */}
         <TextInput
           ref={ref}
           accessibilityLabel={accessibilityLabel ?? field?.label}
@@ -225,7 +232,8 @@ export const InputOTP = React.memo(
           selectionColor="transparent"
           underlineColorAndroid="transparent"
           testID={testID}
-          className="absolute inset-0 font-sans text-transparent"
+          className="absolute inset-0 font-sans"
+          style={ALMOST_INVISIBLE}
         />
       </View>
     );
