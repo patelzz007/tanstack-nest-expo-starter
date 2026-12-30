@@ -6,6 +6,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { OfflineBanner } from "../components/offline-banner";
+import { ThemeStatusBar } from "../components/theme-status-bar";
 import { AuthRuntimeProvider } from "../features/auth/application/auth-runtime-provider";
 import { createAuthRuntime } from "../features/auth/infrastructure/auth-runtime";
 import { ToastProvider } from "../features/toast/facade";
@@ -33,6 +34,7 @@ export default function RootLayout(): ReactElement | null {
           <AppDataProvider>
             <AuthRuntimeProvider runtime={auth}>
               <View className="flex-1 bg-background">
+                <ThemeStatusBar />
                 <OfflineBanner />
                 {/* Measures again for the screens: under the banner, the status bar no longer covers them. */}
                 <SafeAreaProvider>

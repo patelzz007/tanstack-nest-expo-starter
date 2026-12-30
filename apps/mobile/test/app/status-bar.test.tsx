@@ -1,0 +1,55 @@
+// The status bar's icons follow the app's theme, and come back to it once the auth screens' dark header has gone.
+import { render } from "@testing-library/react-native";
+import { StatusBar } from "react-native";
+
+import * as mockUniwindDefaults from "../../../../packages/ui-native/test/uniwind-mock";
+import { ThemeStatusBar } from "../../src/components/theme-status-bar";
+import { DEMO_PASSWORD, landsOn, openAt, press, type } from "../auth/auth-screens";
+
+const mockTheme = { name: "light" };
+
+jest.mock("uniwind", () => ({
+  ...mockUniwindDefaults,
+  useUniwind: (): { readonly theme: string; readonly hasAdaptiveThemes: boolean } => ({
+    theme: mockTheme.name,
+    hasAdaptiveThemes: true,
+  }),
+}));
+
+afterEach((): void => {
+  mockTheme.name = "light";
+});
+
+describe("the status bar", () => {
+  it.each([
+    ["light", "dark-content"],
+    ["dark", "light-content"],
+    ["nord", "light-content"],
+    ["harbour", "light-content"],
+  ])("draws icons that read on the %s theme", async (theme: string, barStyle: string) => {
+    mockTheme.name = theme;
+    const pushed = jest.spyOn(StatusBar, "pushStackEntry");
+
+    await render(<ThemeStatusBar />);
+
+    expect(pushed).toHaveBeenCalledWith(expect.objectContaining({ barStyle }));
+  });
+
+  it("gives the theme's icons back once signing in has left the auth screens", async () => {
+    const pushed = jest.spyOn(StatusBar, "pushStackEntry");
+    const popped = jest.spyOn(StatusBar, "popStackEntry");
+    const app = await openAt("/auth/login");
+    expect(pushed).toHaveBeenCalledWith(expect.objectContaining({ barStyle: "dark-content" }));
+    expect(pushed).toHaveBeenCalledWith(expect.objectContaining({ barStyle: "light-content" }));
+
+    await type("Email", "alex@example.com");
+    await type("Password", DEMO_PASSWORD);
+    await press("Sign in");
+    await landsOn(app, "/");
+
+    // The stack keeps each entry's style as `{ value }`: the sheet's went, the root's stayed.
+    const styles = popped.mock.calls.map(([entry]) => entry.barStyle?.value);
+    expect(styles).toContain("light-content");
+    expect(styles).not.toContain("dark-content");
+  });
+});
