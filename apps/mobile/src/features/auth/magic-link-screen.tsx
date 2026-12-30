@@ -36,6 +36,7 @@ export function MagicLinkScreen(): ReactElement {
         open={() => commands.signInWithMagicLink(token)}
         onNextStep={navigation.follow}
         onSignIn={signIn}
+        onStay={navigation.leave}
       />
     );
   }

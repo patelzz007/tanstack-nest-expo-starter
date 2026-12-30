@@ -32,7 +32,13 @@ export function VerifyEmailScreen(): ReactElement {
 
   if (token !== undefined) {
     return (
-      <OpenLink tagline={TAGLINE} open={() => commands.verifyEmail(token)} onNextStep={navigation.follow} onSignIn={signIn} />
+      <OpenLink
+        tagline={TAGLINE}
+        open={() => commands.verifyEmail(token)}
+        onNextStep={navigation.follow}
+        onSignIn={signIn}
+        onStay={navigation.leave}
+      />
     );
   }
   return (

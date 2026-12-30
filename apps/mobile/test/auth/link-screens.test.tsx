@@ -1,8 +1,9 @@
 import { AUTH_MESSAGES } from "@repo/auth";
-import { DEMO_EXPIRED_TOKEN } from "@repo/auth/mock";
+import { DEMO_EXPIRED_TOKEN, demoTokenFor } from "@repo/auth/mock";
 import { fireEvent, screen, within } from "@testing-library/react-native";
 
-import { DEMO_PASSWORD, landsOn, openAt, press, STRONG_PASSWORD, type } from "./auth-screens";
+import { instantRuntime } from "./auth-harness";
+import { DEMO_PASSWORD, landsOn, openAt, press, signedInAlready, STRONG_PASSWORD, type } from "./auth-screens";
 
 /** Presses "Open the link" in the demo note. */
 async function openTheLink(): Promise<void> {
@@ -108,5 +109,58 @@ describe("signing in with an emailed link", () => {
     await press("Back to sign in");
 
     await landsOn(app, "/auth/login");
+  });
+});
+
+describe("an emailed link opened by someone already signed in", () => {
+  const signedInMessage =
+    "You are signed in as alex@example.com. Opening this link signs you in with the account it was sent to.";
+
+  /** The email of the account signed in on the phone now, or `null`. */
+  async function signedInEmail(): Promise<string | null> {
+    const session = await instantRuntime().gateway.getSession();
+    return session === null ? null : session.user.email;
+  }
+
+  it.each([
+    ["a magic link", "magic-link", "magicLink"],
+    ["an address to verify", "verify-email", "verifyEmail"],
+  ] satisfies readonly [string, string, "magicLink" | "verifyEmail"][])(
+    "does not open %s until asked, and staying keeps the account and goes back",
+    async (_name: string, path: string, purpose: "magicLink" | "verifyEmail") => {
+      await signedInAlready("alex@example.com");
+      const token = demoTokenFor(purpose, "other@example.com", Date.now(), "Other Person");
+      const app = await openAt(`/auth/${path}?token=${encodeURIComponent(token)}&returnTo=%2Ftodos`);
+
+      expect(screen.getByText(signedInMessage)).toBeOnTheScreen();
+      expect(screen.queryByLabelText("Checking your link")).toBeNull();
+      await press("Stay signed in as alex@example.com");
+
+      await landsOn(app, "/todos");
+      expect(await signedInEmail()).toBe("alex@example.com");
+    },
+  );
+
+  it("opens the link on Continue, and signs in with the account it was sent to", async () => {
+    await signedInAlready("alex@example.com");
+    const token = demoTokenFor("magicLink", "other@example.com", Date.now(), undefined);
+    const app = await openAt(`/auth/magic-link?token=${encodeURIComponent(token)}`);
+
+    await press("Continue");
+
+    await landsOn(app, "/");
+    expect(await signedInEmail()).toBe("other@example.com");
+  });
+
+  it("asks for the code when the link's account has two-factor on", async () => {
+    await signedInAlready("alex@example.com");
+    const token = demoTokenFor("magicLink", "twofactor@example.com", Date.now(), undefined);
+    const app = await openAt(`/auth/magic-link?token=${encodeURIComponent(token)}&returnTo=%2Ftodos`);
+
+    await press("Continue");
+
+    await landsOn(app, "/auth/2fa");
+    expect(app.params()).toEqual({ challenge: expect.stringMatching(/^mock\./u), returnTo: "/todos" });
+    expect(screen.getByLabelText("Six-digit code")).toBeOnTheScreen();
   });
 });

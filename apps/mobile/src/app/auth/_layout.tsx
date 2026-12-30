@@ -20,18 +20,20 @@ function isForSignedIn(pathname: string, token: string | undefined): boolean {
 }
 
 /**
- * The auth screens' layout. Someone who opens one while signed in already (a link, or a stale address) goes on to their
- * `returnTo`, or home. Someone who signs in here is moved on by the screen that signed them in, which knows the step,
- * so this leaves anyone it has seen signed out alone: two moves at once would open the destination twice. While the
+ * The auth screens' layout. Someone who opens one while signed in already (a stale address) goes on to their `returnTo`,
+ * or home. Once a screen leads (it has seen the person signed out and signs them in, or it opens a link for someone
+ * signed in), this leaves the moves to it, since it knows the step: two moves at once would open the destination twice,
+ * and a link that asks for a two-factor code must reach the code screen though someone is still signed in. While the
  * stored session is read, a spinner.
  */
 export default function AuthLayout(): ReactElement {
   const snapshot = useSession();
   const pathname = usePathname();
   const { returnTo, token } = LinkParamsSchema.parse(useGlobalSearchParams());
-  const [hasBeenSignedOut, setHasBeenSignedOut] = useState(false);
+  const [isScreenLed, setScreenLed] = useState(false);
+  const isLeading = snapshot.status === "signedOut" || (snapshot.status === "signedIn" && isForSignedIn(pathname, token));
   // Derived from the session while rendering, as React allows: it only ever turns on.
-  if (snapshot.status === "signedOut" && !hasBeenSignedOut) setHasBeenSignedOut(true);
+  if (isLeading && !isScreenLed) setScreenLed(true);
 
   if (snapshot.status === "loading") {
     return (
@@ -42,7 +44,7 @@ export default function AuthLayout(): ReactElement {
       </ScreenFrame>
     );
   }
-  if (snapshot.status === "signedIn" && !hasBeenSignedOut && !isForSignedIn(pathname, token)) {
+  if (snapshot.status === "signedIn" && !isScreenLed) {
     return <Redirect href={returnToOrHome(returnTo)} />;
   }
   return <Stack screenOptions={{ headerShown: false }} />;
