@@ -142,6 +142,21 @@ describe("the lock", () => {
     expect(changes).toHaveLength(1);
     expect(activity).toHaveLength(1);
   });
+
+  it("is not stored again when nothing changed, and answers as when it was", async () => {
+    const { commands, list } = await start([stateOf(1), stateOf(2, { lock: "locked" })]);
+    const save = vi.spyOn(list, "save");
+
+    expect(await commands.execute(new UnlockTodoCommand(idOf(1)))).toEqual(toTodoView(stateOf(1)));
+    expect(await commands.execute(new LockTodoCommand(idOf(2)))).toEqual(toTodoView(stateOf(2, { lock: "locked" })));
+    expect(save).not.toHaveBeenCalled();
+
+    const locked = await commands.execute(new LockTodoCommand(idOf(1)));
+    expect(await commands.execute(new LockTodoCommand(idOf(1)))).toEqual(locked);
+    const unlocked = await commands.execute(new UnlockTodoCommand(idOf(2)));
+    expect(await commands.execute(new UnlockTodoCommand(idOf(2)))).toEqual(unlocked);
+    expect(save).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe("the trash", () => {

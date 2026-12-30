@@ -22,8 +22,9 @@ export interface TodoChanges {
  * A todo: the root of its own small aggregate, and the only way to change one. It keeps its rules: a locked todo cannot
  * be changed or moved to the trash, and a todo in the trash can only be restored or deleted for good.
  *
- * Every change is recorded as an event, which the application takes with `pullEvents` once the todo is stored. The
- * moment of a change is passed in, so the domain has no clock of its own.
+ * Every change is recorded as an event, which the application takes with `pullEvents` and announces once the todo is
+ * stored. A todo with no events has not changed, so it need not be stored. The moment of a change is passed in, so the
+ * domain has no clock of its own.
  */
 export class Todo {
   private events: TodoEvent[] = [];

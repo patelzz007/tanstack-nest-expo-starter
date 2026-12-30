@@ -23,12 +23,15 @@ export class UnlockTodoHandler implements ICommandHandler<UnlockTodoCommand> {
     @Inject(EventBus) private readonly events: EventBus,
   ) {}
 
-  /** Unlocks the todo, stores it and announces it when that changed it. */
+  /** Unlocks the todo, and stores and announces it only when that changed it: the answer is the same either way. */
   public async execute({ id }: UnlockTodoCommand): Promise<TodoView> {
     const todo = findOnList(this.todos, id);
     todo.unlock(this.clock.now());
-    this.todos.save(todo);
-    this.events.publishAll(todo.pullEvents());
+    const events = todo.pullEvents();
+    if (events.length > 0) {
+      this.todos.save(todo);
+      this.events.publishAll(events);
+    }
 
     return toTodoView(todo.state);
   }
