@@ -11,9 +11,9 @@ import {
 } from "@tanstack/react-query";
 import type { Context } from "react";
 
-import type { ApiClient } from "./api-client.js";
 import type { ChangeCallOptions, ChangeContext, ChangeEndpoint, ChangeResultOptions } from "./changes.js";
 import { useProvided } from "./client-context.js";
+import type { ApiClient } from "./client-parts.js";
 import type {
   InfiniteCallOptions,
   PageCalls,

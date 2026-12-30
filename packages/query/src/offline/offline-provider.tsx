@@ -2,7 +2,7 @@ import { IsRestoringProvider, onlineManager, useIsMutating } from "@tanstack/rea
 import { type JSX, type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 
 import { ApiProvider } from "../api-provider.js";
-import type { OfflineClient } from "./offline-client.js";
+import type { OfflineClient } from "./persistent-client.js";
 import { isWaitingChange } from "./saved-state.js";
 
 /**

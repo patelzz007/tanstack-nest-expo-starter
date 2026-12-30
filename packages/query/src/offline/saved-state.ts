@@ -3,9 +3,9 @@ import { type DehydratedState, type Mutation, type Query } from "@tanstack/react
 import { type PersistedClient, type Persister, removeOldestQuery } from "@tanstack/react-query-persist-client";
 import { z } from "zod";
 
+import type { PendingChanges } from "../cache/pending-changes.js";
 import { ChangeContextSchema, QUEUE_SCOPE } from "../changes.js";
-import type { PendingChanges } from "../pending-changes.js";
-import type { StorageAdapter } from "./adapters.js";
+import type { StorageAdapter, StorageFailureNotifier } from "../ports.js";
 
 const STORAGE_KEY = "repo-query-cache";
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -102,7 +102,7 @@ export interface SavedStateConfig {
   readonly pendingChanges: PendingChanges;
   /** Stored results of another version are dropped, because their form may differ. Waiting changes are kept. */
   readonly cacheVersion: string;
-  readonly onStorageFailed: (error: Error) => void;
+  readonly onStorageFailed: StorageFailureNotifier;
 }
 
 /**

@@ -10,10 +10,11 @@ import {
 import { type MutationFunctionContext, type MutationScope, onlineManager, type UseMutationOptions } from "@tanstack/react-query";
 import { z } from "zod";
 
-import type { SendOptions, UploadFile } from "./connection.js";
+import type { UploadFile } from "./ports.js";
 import { offline, type RequestError } from "./request-error.js";
 import { limitRetries } from "./retries.js";
 import type { CallArgs, EndpointName, Runtime } from "./runtime.js";
+import type { SendOptions } from "./transport/connection.js";
 
 /** An endpoint that changes something. */
 export type ChangeEndpoint = HttpEndpoint<"POST" | "PUT" | "PATCH" | "DELETE">;

@@ -1,8 +1,8 @@
 import type { JsonValue } from "@repo/contracts";
 import { type InfiniteData, notifyManager, type QueryClient, type QueryKey } from "@tanstack/react-query";
 
+import type { PageCursor } from "../reads.js";
 import { CacheEditor, type CachedQuery, type CachedState, writeData } from "./cache-editor.js";
-import type { PageCursor } from "./reads.js";
 
 /** Applies one change to the cached results. It runs again whenever the data under it changes, so it must be repeatable. */
 export type CacheEdit = (cache: CacheEditor) => void;

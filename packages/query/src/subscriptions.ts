@@ -2,9 +2,9 @@ import type { EndpointOutput, StreamEndpoint } from "@repo/contracts";
 import type { QueryKey } from "@tanstack/react-query";
 import { defer, type Observable, tap } from "rxjs";
 
-import { keepAlive, type StreamSignal } from "./event-stream.js";
 import type { RequestError } from "./request-error.js";
 import type { CallArgs, EndpointName, Runtime } from "./runtime.js";
+import { keepAlive, type StreamSignal } from "./transport/event-stream.js";
 
 /** What a call of `subscriptionOptions` may set. */
 export interface SubscriptionCallOptions<TEvent> {

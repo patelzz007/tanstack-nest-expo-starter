@@ -1,4 +1,6 @@
-import { type ApiClient, type ApiClientConfig, BROWSER_MODE, createClientParts } from "../api-client.js";
+// Where the client of the admin app is made: the composition of the core with its adapters.
+import { withStandardAdapters } from "../adapters/standard.js";
+import { type ApiClient, type ApiClientConfig, BROWSER_MODE, createClientParts } from "../client-parts.js";
 import { ADMIN_RESOURCE, type AdminApi, createAdminApi } from "./admin-api.js";
 
 /** A client that can also call the admin endpoints. */
@@ -14,7 +16,10 @@ export interface AdminClient extends ApiClient {
  * proxy adds it.
  */
 export function createAdminClient(config: ApiClientConfig): AdminClient {
-  const { client, runtime } = createClientParts(config, { ...BROWSER_MODE, linkedResources: ["todos", ADMIN_RESOURCE] });
+  const { client, runtime } = createClientParts(withStandardAdapters(config), {
+    ...BROWSER_MODE,
+    linkedResources: ["todos", ADMIN_RESOURCE],
+  });
 
   return { ...client, adminApi: createAdminApi(runtime) };
 }

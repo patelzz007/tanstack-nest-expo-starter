@@ -36,6 +36,24 @@ The API does not import this package.
 | `examples` | The code of the guides, type-checked and tested                               |
 | `test`     | The tests, and the fakes that the apps' tests use as well                     |
 
+### Ports and adapters
+
+The core (the calls, the cache, the offline queue and the streams) depends only on the ports in `src/ports.ts`. It
+imports no adapter, nothing of React Native or Node, and no router. Each platform's adapters are chosen where a client is
+made:
+
+| In `src`                                                              | Holds                                                                                         |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `ports.ts`                                                            | What the core needs: `fetch`, headers, storage, connectivity, app state, IDs, failure reports |
+| `adapters/`                                                           | The adapters of a browser and a server render. A phone's are in `apps/mobile/src/runtime`     |
+| `api-client.ts`, `admin/admin-client.ts`, `offline/offline-client.ts` | Where a client is made: each port the app left open gets its adapter                          |
+| `transport/`                                                          | From the contract to HTTP: requests, batches and streams, over the `fetch` port               |
+| `cache/`                                                              | TanStack Query as the cache: changes shown over what the server last said                     |
+| `offline/`                                                            | The stored cache and the queue of waiting changes, over the storage port                      |
+| `router/`, `proxy/`                                                   | Adapters that use the core: the router's server rendering, and the `/api` route               |
+
+TanStack Query is the cache, not the source of truth: the API decides, and its answer replaces whatever was shown.
+
 ## Getting started
 
 ```sh

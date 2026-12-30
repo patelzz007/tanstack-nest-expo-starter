@@ -1,6 +1,6 @@
 import { type Context, createContext, useContext } from "react";
 
-import type { ApiClient } from "./api-client.js";
+import type { ApiClient } from "./client-parts.js";
 
 /** Holds the client that `ApiProvider` was given. */
 export const ApiClientContext = createContext<ApiClient | undefined>(undefined);

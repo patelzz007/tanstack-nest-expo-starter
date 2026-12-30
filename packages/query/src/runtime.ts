@@ -2,7 +2,8 @@ import type { Endpoint, EndpointArgs, EndpointInput } from "@repo/contracts";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import type { Observable } from "rxjs";
 
-import type { Connection } from "./connection.js";
+import type { CreateId } from "./ports.js";
+import type { Connection } from "./transport/connection.js";
 
 /** Where an endpoint sits in the contract, such as `["todos", "list"]`. Every key starts with it. */
 export type EndpointName = readonly [resource: string, action: string];
@@ -17,7 +18,7 @@ export type CallArgs<TEndpoint extends Endpoint, TOptions> =
 export interface Runtime {
   readonly connection: Connection;
   readonly queryClient: QueryClient;
-  readonly createId: () => string;
+  readonly createId: CreateId;
   /** Whether changes made offline wait and are sent later, one at a time. */
   readonly queuesChanges: boolean;
   /** Whether streams may be connected at the moment. */

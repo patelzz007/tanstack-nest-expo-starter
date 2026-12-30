@@ -1,7 +1,7 @@
 import type { AnyRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 
-import type { ApiClient } from "../api-client.js";
+import type { ApiClient } from "../client-parts.js";
 import { RequestError } from "../request-error.js";
 
 /**

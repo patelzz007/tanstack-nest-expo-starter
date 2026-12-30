@@ -12,7 +12,7 @@ import {
 } from "@repo/contracts";
 import { z } from "zod";
 
-import type { FetchInit, FetchResponse } from "../src/http.js";
+import type { FetchInit, FetchResponse } from "../src/ports.js";
 
 /** One call as the API sees it, whether it came alone or in a batch. */
 export interface ReceivedCall {

@@ -14,6 +14,7 @@ import {
   ResponseEnvelopeSchema,
 } from "@repo/contracts";
 
+import type { FetchFunction, FetchInit, FetchResponse, HeadersFunction } from "../ports.js";
 import {
   cancelled,
   rejected,
@@ -22,31 +23,8 @@ import {
   toError,
   undelivered,
   unreadable,
-} from "./request-error.js";
+} from "../request-error.js";
 import { linkSignals } from "./signals.js";
-
-/** What this package needs from a response. The browser's, Node's and Expo's all have it. */
-export interface FetchResponse {
-  readonly ok: boolean;
-  readonly status: number;
-  readonly body: ReadableStream<Uint8Array> | null;
-  text(): Promise<string>;
-}
-
-export interface FetchInit {
-  readonly method: string;
-  readonly headers: Record<string, string>;
-  readonly body?: string | FormData;
-  readonly signal: AbortSignal;
-  /** The API never redirects. Following a redirect would hand our headers, such as a key, to whoever it leads to. */
-  readonly redirect: "error";
-}
-
-/** The global `fetch`, or Expo's. */
-export type FetchFunction = (url: string, init: FetchInit) => Promise<FetchResponse>;
-
-/** Headers for every request, asked for each time so that a new session is picked up. */
-export type HeadersFunction = () => Record<string, string> | Promise<Record<string, string>>;
 
 export interface HttpConfig {
   /** Where the contract's paths start: `/api` in a browser, the API's own address on a server or a phone. */

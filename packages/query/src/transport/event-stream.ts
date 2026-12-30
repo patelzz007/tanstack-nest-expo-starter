@@ -2,8 +2,8 @@ import { type EndpointOutput, parseOutput, STREAM_PING_EVENT, type StreamEndpoin
 import { createParser, type EventSourceMessage } from "eventsource-parser";
 import { defer, distinctUntilChanged, Observable, of, retry, startWith, switchMap, tap, throwError, timer } from "rxjs";
 
+import { RequestError, toError, undelivered } from "../request-error.js";
 import type { HttpTransport } from "./http.js";
-import { RequestError, toError, undelivered } from "./request-error.js";
 
 /** What happens on one connection to a stream. */
 export type ConnectionSignal<TEvent> =

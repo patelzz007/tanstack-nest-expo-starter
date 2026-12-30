@@ -5,7 +5,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import type { JSX, ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { createApiClient, FRESH_MS } from "../../src/api-client.js";
+import { createApiClient } from "../../src/api-client.js";
+import { FRESH_MS } from "../../src/client-parts.js";
 import { api, ApiProvider } from "../../src/index.js";
 import { cancelled } from "../../src/request-error.js";
 import { connectRouter } from "../../src/router/index.js";

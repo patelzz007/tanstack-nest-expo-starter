@@ -20,10 +20,10 @@ import {
 } from "@tanstack/react-query";
 import type { z } from "zod";
 
-import type { SendOptions } from "./connection.js";
 import type { RequestError } from "./request-error.js";
 import { limitRetries } from "./retries.js";
 import type { CallArgs, EndpointName, Runtime } from "./runtime.js";
+import type { SendOptions } from "./transport/connection.js";
 
 type ReadMethod = "GET" | "QUERY";
 /** An endpoint that changes nothing. */

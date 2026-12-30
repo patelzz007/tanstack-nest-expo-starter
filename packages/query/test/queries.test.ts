@@ -2,8 +2,9 @@ import { contract, type ErrorCode, type Page, type SortOrder, type Todo, type To
 import { InfiniteQueryObserver, QueryObserver } from "@tanstack/react-query";
 import { describe, expect, expectTypeOf, it, vi } from "vite-plus/test";
 
-import { type ApiClient, createApiClient } from "../src/api-client.js";
+import { createApiClient } from "../src/api-client.js";
 import type { Api } from "../src/api.js";
+import { type ApiClient } from "../src/client-parts.js";
 import { clientConfig, FakeApi, failure, type Handler, success } from "./fake-api.js";
 import { page, todo, uuid } from "./fixtures.js";
 

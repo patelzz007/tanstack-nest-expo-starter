@@ -1,7 +1,7 @@
 import { type BatchCall, isReadMethod, MAX_BATCH_CALLS } from "@repo/contracts";
 
+import { cancelled, type RequestError, toRequestError } from "../request-error.js";
 import type { Answer, CallToSend, HttpTransport } from "./http.js";
-import { cancelled, type RequestError, toRequestError } from "./request-error.js";
 
 interface WaitingCall extends CallToSend {
   readonly resolve: (answer: Answer) => void;

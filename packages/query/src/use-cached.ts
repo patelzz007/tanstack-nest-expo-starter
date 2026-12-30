@@ -1,8 +1,8 @@
 import { notifyManager } from "@tanstack/react-query";
 import { useCallback, useSyncExternalStore } from "react";
 
-import type { ApiClient } from "./api-client.js";
 import { useApiClient } from "./client-context.js";
+import type { ApiClient } from "./client-parts.js";
 
 /**
  * Follows something that is in the cache, and fetches nothing: `useCached((client) => findTodo(client, id)?.locked)`.

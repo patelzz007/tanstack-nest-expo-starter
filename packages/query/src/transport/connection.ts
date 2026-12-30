@@ -15,19 +15,15 @@ import {
 import { defer, fromEvent, map, merge, type Observable } from "rxjs";
 import { z } from "zod";
 
+import type { UploadFile } from "../ports.js";
+import { cancelled, invalid, toError, undelivered } from "../request-error.js";
 import { Batcher } from "./batcher.js";
 import { type ConnectionSignal, openEventStream } from "./event-stream.js";
 import { type CallToSend, type HttpConfig, HttpTransport, readAnswer } from "./http.js";
-import { cancelled, invalid, toError, undelivered } from "./request-error.js";
 import { linkSignals } from "./signals.js";
 
 /** What a batch may hold. The API runs only calls of the public contract from a batch, so any other has to go alone. */
 const BATCHABLE: ReadonlySet<Endpoint> = new Set(listEndpoints(contract));
-
-/** A file to send. A browser's `File` is one, and so is the `File` of expo-file-system. */
-export interface UploadFile extends Blob {
-  readonly name: string;
-}
 
 export interface SendOptions {
   readonly signal?: AbortSignal | undefined;

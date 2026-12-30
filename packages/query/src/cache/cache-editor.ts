@@ -1,8 +1,8 @@
 import { type EndpointOutput, type EndpointRequestInput, parseInput } from "@repo/contracts";
 import type { DataTag, Query, QueryClient, QueryKey, QueryState } from "@tanstack/react-query";
 
-import type { Pages, ReadCalls, ReadEndpoint, ResultKind } from "./reads.js";
-import type { RequestError } from "./request-error.js";
+import type { Pages, ReadCalls, ReadEndpoint, ResultKind } from "../reads.js";
+import type { RequestError } from "../request-error.js";
 
 /** Where a cached output came from. */
 export interface OutputPlace<TEndpoint extends ReadEndpoint> {

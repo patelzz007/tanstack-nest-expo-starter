@@ -4,9 +4,10 @@ import { act, cleanup, renderHook, type RenderHookResult, waitFor } from "@testi
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { type ApiClient, createApiClient } from "../src/api-client.js";
+import { createApiClient } from "../src/api-client.js";
 import { api } from "../src/api-hooks.js";
 import { ApiProvider } from "../src/api-provider.js";
+import { type ApiClient } from "../src/client-parts.js";
 import { collectFailures } from "../src/failures.js";
 import { cancelled, RequestError } from "../src/request-error.js";
 import { useCached } from "../src/use-cached.js";

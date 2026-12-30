@@ -1,4 +1,4 @@
-import type { StateAdapter, StorageAdapter } from "../../src/offline/adapters.js";
+import type { StateAdapter, StorageAdapter } from "../../src/ports.js";
 
 /** A phone's storage that outlives the app. */
 export class FakeStorage implements StorageAdapter {

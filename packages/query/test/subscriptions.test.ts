@@ -4,9 +4,10 @@ import type { Subscription } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vite-plus/test";
 
 import { online, onlineAndFocused } from "../src/activity.js";
-import { type ApiClient, createClientParts } from "../src/api-client.js";
-import { STREAM_SILENCE_MS } from "../src/event-stream.js";
+import { withStandardAdapters } from "../src/adapters/standard.js";
+import { type ApiClient, createClientParts } from "../src/client-parts.js";
 import type { RequestError } from "../src/request-error.js";
+import { STREAM_SILENCE_MS } from "../src/transport/event-stream.js";
 import { clientConfig, FakeApi, failure } from "./fake-api.js";
 import { FakeStream } from "./fake-stream.js";
 import { todo, uuid } from "./fixtures.js";
@@ -38,7 +39,10 @@ function setUp(streamsAllowed = online, headers = (): Record<string, string> => 
     streams.push(stream);
     return stream.response;
   });
-  const { client } = createClientParts({ ...clientConfig(server), headers }, { queuesChanges: false, streamsAllowed });
+  const { client } = createClientParts(withStandardAdapters({ ...clientConfig(server), headers }), {
+    queuesChanges: false,
+    streamsAllowed,
+  });
   const invalidate = vi.spyOn(client.queryClient, "invalidateQueries");
   const signals: string[] = [];
   const events: TodoChange[] = [];
@@ -306,10 +310,10 @@ describe("closing a stream", () => {
   it("gives back a body that arrives after the end, from a fetch that ignores its signal", async () => {
     const stream = new FakeStream();
     const { client } = createClientParts(
-      {
+      withStandardAdapters({
         ...clientConfig(new FakeApi(() => failure("NOT_FOUND"))),
         fetch: () => new Promise((resolve) => setTimeout(() => resolve(stream.response), 100)),
-      },
+      }),
       { queuesChanges: false, streamsAllowed: online },
     );
     const early = client.api.todos.changes.subscriptionOptions().signals.subscribe();

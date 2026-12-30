@@ -4,8 +4,8 @@ import { InfiniteQueryObserver, MutationObserver, onlineManager, type QueryKey, 
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vite-plus/test";
 
 import { type AdminClient, createAdminClient } from "../../src/admin/index.js";
-import type { ChangeFailure } from "../../src/api-client.js";
 import { createApiClient, type RequestError } from "../../src/index.js";
+import type { ChangeFailure } from "../../src/ports.js";
 import { clientConfig, FakeApi, failure, type Handler, type Held, hold, success } from "../fake-api.js";
 import { FakeStream } from "../fake-stream.js";
 import { page, todo, uuid } from "../fixtures.js";

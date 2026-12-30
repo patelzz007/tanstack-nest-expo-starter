@@ -5,11 +5,13 @@ import { Component, type ReactNode, Suspense } from "react";
 import { afterEach, describe, expect, expectTypeOf, it } from "vite-plus/test";
 import { z } from "zod";
 
-import { type ApiClient, BROWSER_MODE, createApiClient, createClientParts } from "../src/api-client.js";
+import { withStandardAdapters } from "../src/adapters/standard.js";
+import { createApiClient } from "../src/api-client.js";
 import { api } from "../src/api-hooks.js";
 import { ApiProvider } from "../src/api-provider.js";
 import { type ChangeContext, uploadCalls } from "../src/changes.js";
 import { ApiClientContext } from "../src/client-context.js";
+import { type ApiClient, BROWSER_MODE, createClientParts } from "../src/client-parts.js";
 import { hooksFor } from "../src/hooks.js";
 import { joinPages, type Pages } from "../src/reads.js";
 import type { RequestError } from "../src/request-error.js";
@@ -236,7 +238,7 @@ describe("the hook of an upload", () => {
 
   it("sends the file and the input", async () => {
     const server = new FakeApi(() => success(avatar, { url: "/a.png" }));
-    const { client, runtime } = createClientParts(clientConfig(server), BROWSER_MODE);
+    const { client, runtime } = createClientParts(withStandardAdapters(clientConfig(server)), BROWSER_MODE);
     const calls = uploadCalls(runtime, ["people", "avatar"], avatar);
     const useUpload = hooksFor(ApiClientContext).change(() => calls).useMutation;
     const { result } = renderHook(() => useUpload(), {

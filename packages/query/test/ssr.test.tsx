@@ -4,9 +4,10 @@ import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 
-import { type ApiClient, createApiClient } from "../src/api-client.js";
+import { createApiClient } from "../src/api-client.js";
 import { api } from "../src/api-hooks.js";
 import { ApiProvider } from "../src/api-provider.js";
+import { type ApiClient } from "../src/client-parts.js";
 import { clientConfig, FakeApi, success } from "./fake-api.js";
 import { page, todo, uuid } from "./fixtures.js";
 

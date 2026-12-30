@@ -1,7 +1,8 @@
 import { contract } from "@repo/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { type ApiClient, createApiClient } from "../src/api-client.js";
+import { createApiClient } from "../src/api-client.js";
+import { type ApiClient } from "../src/client-parts.js";
 import { clientConfig, FakeApi, failure, type Handler, hold, success } from "./fake-api.js";
 import { countingIds, todo, uuid } from "./fixtures.js";
 
