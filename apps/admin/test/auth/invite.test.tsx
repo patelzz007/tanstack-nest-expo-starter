@@ -31,7 +31,7 @@ describe("accepting an invitation", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "This invitation has expired" })).toBeDefined();
     expect(screen.getByText("This invitation has expired or was used already. Ask an admin to send a new one.")).toBeDefined();
-    await userEvent.click(screen.getByRole("button", { name: "Go to sign in" }));
+    await userEvent.click(screen.getByRole("link", { name: "Go to sign in" }));
     await waitFor(() => expect(address()).toBe("/auth/login"));
   });
 

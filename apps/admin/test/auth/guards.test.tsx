@@ -71,7 +71,7 @@ describe("an account without the admin role", () => {
 
   it("can still browse the components from there", async () => {
     visit("/auth/no-access");
-    await userEvent.click(await screen.findByRole("button", { name: "Browse components" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Browse components" }));
 
     expect(await screen.findByRole("heading", { level: 1, name: "Components" })).toBeDefined();
   });

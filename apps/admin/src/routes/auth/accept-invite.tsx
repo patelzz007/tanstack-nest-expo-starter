@@ -1,7 +1,7 @@
 import { AcceptInviteForm } from "@repo/auth/web/accept-invite-form";
 import type { Invite } from "@repo/contracts";
 import { routeHead } from "@repo/seo";
-import { Button } from "@repo/ui/components/button";
+import { buttonVariants } from "@repo/ui/components/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { MailOpenIcon, MailXIcon } from "lucide-react";
 import { type ReactElement, useState } from "react";
@@ -66,9 +66,9 @@ function InviteExpired({ message }: { readonly message: string }): ReactElement 
   return (
     <>
       <AuthHeading icon={<MailXIcon className="text-warning" />} title="This invitation has expired" description={message} />
-      <Button size="lg" nativeButton={false} render={<Link to="/auth/login" />}>
+      <Link to="/auth/login" className={buttonVariants({ size: "lg" })}>
         Go to sign in
-      </Button>
+      </Link>
     </>
   );
 }

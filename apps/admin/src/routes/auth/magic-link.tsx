@@ -1,7 +1,7 @@
 import { CheckEmailPanel } from "@repo/auth/web/check-email-panel";
 import { OpenLinkPanel } from "@repo/auth/web/open-link-panel";
 import { routeHead } from "@repo/seo";
-import { Button } from "@repo/ui/components/button";
+import { buttonVariants } from "@repo/ui/components/button";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { LinkIcon, MailIcon } from "lucide-react";
 import { type ReactElement, useState } from "react";
@@ -49,9 +49,9 @@ function OpenLink({ token, returnTo }: MagicLinkPartProps & { readonly token: st
     return (
       <>
         <AuthHeading icon={<LinkIcon className="text-warning" />} title="This link has expired" description={expired} />
-        <Button size="lg" nativeButton={false} render={<Link to="/auth/login" search={{ returnTo }} />}>
+        <Link to="/auth/login" search={{ returnTo }} className={buttonVariants({ size: "lg" })}>
           Sign in another way
-        </Button>
+        </Link>
       </>
     );
   }

@@ -1,5 +1,5 @@
 import { Alert, AlertDescription } from "@repo/ui/components/alert";
-import { Button } from "@repo/ui/components/button";
+import { Button, buttonVariants } from "@repo/ui/components/button";
 import { Link } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
@@ -41,9 +41,9 @@ export function NoAccess({ email, returnTo }: NoAccessProps): ReactElement {
         <Button size="lg" loading={isPending} onClick={(): void => void signOut()}>
           Sign out
         </Button>
-        <Button size="lg" nativeButton={false} variant="outline" render={<Link to="/components" />}>
+        <Link to="/components" className={buttonVariants({ variant: "outline", size: "lg" })}>
           Browse components
-        </Button>
+        </Link>
       </div>
     </>
   );

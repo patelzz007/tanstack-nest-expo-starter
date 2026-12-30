@@ -1,5 +1,5 @@
 import { routeHead } from "@repo/seo";
-import { Button } from "@repo/ui/components/button";
+import { buttonVariants } from "@repo/ui/components/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
@@ -23,12 +23,12 @@ function Home(): ReactElement {
       <h1 className="text-2xl font-semibold">Admin</h1>
       <ApiHealth />
       <div className="flex flex-wrap gap-3">
-        <Button nativeButton={false} render={<Link to="/components" />}>
+        <Link to="/components" className={buttonVariants()}>
           Browse components
-        </Button>
-        <Button nativeButton={false} variant="outline" render={<Link to="/todos" />}>
+        </Link>
+        <Link to="/todos" className={buttonVariants({ variant: "outline" })}>
           Open the todos
-        </Button>
+        </Link>
       </div>
     </main>
   );

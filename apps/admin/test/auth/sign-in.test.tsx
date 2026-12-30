@@ -159,7 +159,7 @@ describe("a forgotten password", () => {
     await userEvent.type(screen.getByLabelText("Confirm new password"), "Correct-horse-battery-8x{Enter}");
 
     expect(await screen.findByRole("heading", { level: 1, name: "This link has expired" })).toBeDefined();
-    await userEvent.click(screen.getByRole("button", { name: "Send a new link" }));
+    await userEvent.click(screen.getByRole("link", { name: "Send a new link" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Forgot your password?" })).toBeDefined();
   });
 
@@ -196,7 +196,7 @@ describe("signing in with a link", () => {
     visit(`/auth/magic-link?token=${DEMO_EXPIRED_TOKEN}`);
 
     expect(await screen.findByRole("heading", { level: 1, name: "This link has expired" })).toBeDefined();
-    await userEvent.click(screen.getByRole("button", { name: "Sign in another way" }));
+    await userEvent.click(screen.getByRole("link", { name: "Sign in another way" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Sign in to admin" })).toBeDefined();
   });
 });

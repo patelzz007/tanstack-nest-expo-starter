@@ -1,6 +1,6 @@
 import { ResetPasswordForm } from "@repo/auth/web/reset-password-form";
 import { routeHead } from "@repo/seo";
-import { Button } from "@repo/ui/components/button";
+import { buttonVariants } from "@repo/ui/components/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { KeyRoundIcon, LinkIcon } from "lucide-react";
 import { type ReactElement, useState } from "react";
@@ -60,9 +60,9 @@ function LinkExpired({ message, returnTo }: { readonly message: string; readonly
   return (
     <>
       <AuthHeading icon={<LinkIcon className="text-warning" />} title="This link has expired" description={message} />
-      <Button size="lg" nativeButton={false} render={<Link to="/auth/forgot-password" search={{ returnTo }} />}>
+      <Link to="/auth/forgot-password" search={{ returnTo }} className={buttonVariants({ size: "lg" })}>
         Send a new link
-      </Button>
+      </Link>
       <BackToSignIn returnTo={returnTo} />
     </>
   );

@@ -42,7 +42,7 @@ describe("admin routes", () => {
 
     expect(await screen.findByText("API status: ok")).toBeDefined();
     await waitFor(() => expect(document.title).toBe("TanStack Nest Expo Starter admin"));
-    await userEvent.click(screen.getByRole("button", { name: "Browse components" }));
+    await userEvent.click(screen.getByRole("link", { name: "Browse components" }));
 
     expect(await screen.findByRole("heading", { name: "Components" })).toBeDefined();
   });
