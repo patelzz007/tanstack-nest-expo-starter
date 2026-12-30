@@ -1,4 +1,4 @@
-import { breadcrumbJsonLd, type PageSeo, type RoutePath, webSiteJsonLd } from "@repo/seo";
+import { breadcrumbJsonLd, type PageSeo, type RouteHead, type RoutePath, webSiteJsonLd } from "@repo/seo";
 
 import { SITE } from "./site";
 
@@ -48,6 +48,19 @@ export function registerPage(): PageSeo {
     description: `Create an account on ${SITE.name}.`,
     indexable: false,
   };
+}
+
+/** An auth page that is not one of the named ones above: out of search results, like all of them. */
+export function authPage(path: RoutePath, title: string): PageSeo {
+  return { path, title: `${title} | ${SITE.name}`, description: `${title} on ${SITE.name}.`, indexable: false };
+}
+
+/**
+ * The head of a page an emailed link opens, whose address holds a token: it also asks the browser not to send that
+ * address to any site the page links to or loads from.
+ */
+export function withoutReferrer(head: RouteHead): RouteHead {
+  return { ...head, meta: [...head.meta, { name: "referrer", content: "no-referrer" }] };
 }
 
 /** The terms of use: a placeholder, kept out of search results until it says something. */

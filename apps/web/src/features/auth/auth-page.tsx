@@ -2,7 +2,9 @@
 // renders its own heading with `AuthHeading`, then its form.
 import { AuthLayout } from "@repo/ui/components/auth-layout";
 import { ThemeToggleButton } from "@repo/ui/components/theme-toggle-button";
-import type { ReactElement, ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
+import { ArrowLeftIcon } from "lucide-react";
+import { type ReactElement, type ReactNode, useEffect, useRef } from "react";
 
 import { BRAND_COPY, BRAND_POINTS, THEME_TOGGLE_LABELS } from "./brand-copy";
 
@@ -28,10 +30,17 @@ export interface AuthHeadingProps {
   readonly description: ReactNode;
   /** A decorative icon above the title, for the pages that announce something, such as "Check your email". */
   readonly icon?: ReactNode;
+  /** Moves focus to the title on arrival, for a page that replaces the form that was just sent, so a screen reader reads it. */
+  readonly focusOnMount?: boolean;
 }
 
 /** The heading of an /auth page: its title and what it is for, centred above the form. */
-export function AuthHeading({ title, description, icon }: AuthHeadingProps): ReactElement {
+export function AuthHeading({ title, description, icon, focusOnMount = false }: AuthHeadingProps): ReactElement {
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useEffect((): void => {
+    if (focusOnMount) titleRef.current?.focus();
+  }, [focusOnMount]);
+
   return (
     <header className="flex flex-col items-center gap-2 text-center">
       {icon === undefined ? null : (
@@ -39,7 +48,9 @@ export function AuthHeading({ title, description, icon }: AuthHeadingProps): Rea
           {icon}
         </span>
       )}
-      <h1 className="text-2xl font-medium tracking-tight">{title}</h1>
+      <h1 ref={titleRef} tabIndex={-1} className="text-2xl font-medium tracking-tight outline-none">
+        {title}
+      </h1>
       <p className="text-sm text-muted-foreground">{description}</p>
     </header>
   );
@@ -58,5 +69,19 @@ export function AuthFooterLink({ prompt, children }: AuthFooterLinkProps): React
     <p className="text-center text-sm text-muted-foreground">
       {prompt} <span className="font-medium text-foreground [&_a]:underline-offset-4 [&_a]:hover:underline">{children}</span>
     </p>
+  );
+}
+
+/** "Back to sign in", still on the way to the page the visitor came for. */
+export function BackToSignIn({ returnTo }: { readonly returnTo: string | undefined }): ReactElement {
+  return (
+    <Link
+      to="/auth/login"
+      search={{ returnTo }}
+      className="inline-flex items-center justify-center gap-2 self-center text-sm font-medium underline-offset-4 hover:underline"
+    >
+      <ArrowLeftIcon aria-hidden className="size-4" />
+      Back to sign in
+    </Link>
   );
 }

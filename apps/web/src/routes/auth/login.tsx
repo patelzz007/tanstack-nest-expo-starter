@@ -6,11 +6,13 @@ import type { ReactElement } from "react";
 import { useSignInCommands } from "../../features/auth/application/auth-commands";
 import { AUTH_PAGES, useFollowStep } from "../../features/auth/application/auth-steps";
 import { AuthFooterLink, AuthHeading } from "../../features/auth/auth-page";
+import { requireSignedOut } from "../../features/auth/route-guards";
 import { useAuthNavigator, useAuthNotice } from "../../features/auth/use-auth-navigator";
 import { signInPage } from "../../lib/pages";
 import { SITE } from "../../lib/site";
 
 export const Route = createFileRoute("/auth/login")({
+  beforeLoad: requireSignedOut,
   head: () => routeHead(SITE, signInPage()),
   component: SignIn,
 });
@@ -25,7 +27,20 @@ function SignIn(): ReactElement {
   return (
     <>
       <AuthHeading title="Sign in" description="Welcome back. Sign in to continue." />
-      <SignInForm actions={commands} onNextStep={followStep} {...(notice === undefined ? {} : { notice })} />
+      <SignInForm
+        actions={commands}
+        onNextStep={followStep}
+        forgotPassword={
+          <Link
+            to="/auth/forgot-password"
+            search={{ returnTo }}
+            className="text-sm font-medium underline-offset-4 hover:underline"
+          >
+            Forgot password?
+          </Link>
+        }
+        {...(notice === undefined ? {} : { notice })}
+      />
       <AuthFooterLink prompt="New here?">
         <Link to="/auth/register" search={{ returnTo }}>
           Create an account

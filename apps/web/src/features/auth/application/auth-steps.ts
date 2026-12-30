@@ -2,6 +2,7 @@
 // comes next, and with what in its address, so that every route follows a step the same way. It goes through a
 // navigator port that the routes fill with the router, so this layer knows no router.
 import type { AuthStep } from "@repo/auth";
+import type { Email } from "@repo/contracts";
 import { useCallback } from "react";
 
 import { destinationAfterSignIn } from "./access";
@@ -18,7 +19,7 @@ export const AUTH_PAGES = {
 export interface AuthNavigator {
   /**
    * Opens a page of this app in place of the current one, so that going back does not return to a form that is done
-   * with. `notice` is a message for the page to show, which the sign-in page does.
+   * with. `notice` is a message for that page to show, such as "Your password is changed" or which address an email went to.
    */
   readonly open: (href: string, notice?: string) => void;
   /** Leaves for another site, such as a provider's own sign-in page. */
@@ -55,13 +56,15 @@ export function placeAfter(step: AuthStep, returnTo: string | undefined, emailSe
     case "twoFactor":
       return { kind: "page", href: hrefOf(AUTH_PAGES.twoFactor, { challenge: step.challenge, returnTo }) };
     case "verifyEmail":
-      return { kind: "page", href: hrefOf(AUTH_PAGES.verifyEmail, { email: step.email, returnTo }) };
+      return { kind: "page", href: hrefOf(AUTH_PAGES.verifyEmail, { email: step.email, returnTo }), notice: step.message };
     case "signIn":
       return { kind: "page", href: hrefOf(AUTH_PAGES.signIn, { returnTo }), notice: step.message };
     case "redirect":
       return { kind: "site", url: step.url };
     case "checkEmail":
-      return emailSentPage === undefined ? STAY : { kind: "page", href: hrefOf(emailSentPage, { email: step.email, returnTo }) };
+      return emailSentPage === undefined
+        ? STAY
+        : { kind: "page", href: hrefOf(emailSentPage, { email: step.email, returnTo }), notice: step.message };
     case "linkExpired":
     case "error":
       return STAY;
@@ -87,4 +90,38 @@ export function useFollowStep(
     (step: AuthStep): void => goTo(navigator, placeAfter(step, returnTo, emailSentPage)),
     [navigator, returnTo, emailSentPage],
   );
+}
+
+/** An email on its way, as a step reports it. */
+export interface EmailSentStep {
+  readonly email: Email;
+  readonly message: string;
+}
+
+/**
+ * A step handler for a page that says in place that an email is on its way: `onSent` takes that step, and every other
+ * step goes on through `otherwise`.
+ */
+export function whenEmailSent(
+  onSent: (sent: EmailSentStep) => void,
+  otherwise: (step: AuthStep) => void,
+): (step: AuthStep) => void {
+  return (step: AuthStep): void => {
+    if (step.kind === "checkEmail") onSent({ email: step.email, message: step.message });
+    else otherwise(step);
+  };
+}
+
+/**
+ * A step handler for a page of an emailed link that says in place that the link no longer works: `onExpired` takes its
+ * message, and every other step goes on through `otherwise`.
+ */
+export function whenLinkExpired(
+  onExpired: (message: string) => void,
+  otherwise: (step: AuthStep) => void,
+): (step: AuthStep) => void {
+  return (step: AuthStep): void => {
+    if (step.kind === "linkExpired") onExpired(step.message);
+    else otherwise(step);
+  };
 }

@@ -3,10 +3,18 @@ import { DEMO_ACCOUNTS, DEMO_EMAILS } from "@repo/auth/mock";
 import type { Session } from "@repo/contracts";
 import { createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
 import { act, cleanup, render, waitFor } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { type AuthNavigator, goTo, hrefOf, placeAfter } from "../../src/features/auth/application/auth-steps";
-import { useAuthNavigator } from "../../src/features/auth/use-auth-navigator";
+import {
+  type AuthNavigator,
+  goTo,
+  hrefOf,
+  placeAfter,
+  whenEmailSent,
+  whenLinkExpired,
+} from "../../src/features/auth/application/auth-steps";
+import { useAuthNavigator, useAuthNotice } from "../../src/features/auth/use-auth-navigator";
 
 /** A session of the demo account that signs in with a password. */
 function demoSession(): Session {
@@ -29,6 +37,7 @@ describe("where a step leads", () => {
     expect(placeAfter({ kind: "verifyEmail", email: "sam@example.com", message: "Sent" }, undefined)).toEqual({
       kind: "page",
       href: "/auth/verify-email?email=sam%40example.com",
+      notice: "Sent",
     });
     expect(placeAfter({ kind: "signIn", message: "Your password is changed." }, "/todos")).toEqual({
       kind: "page",
@@ -37,12 +46,13 @@ describe("where a step leads", () => {
     });
   });
 
-  it("goes to the page that says an email was sent, when the page that sent it names one", () => {
+  it("goes to the page that says an email was sent, with what was sent, when the page that sent it names one", () => {
     const sent: AuthStep = { kind: "checkEmail", email: "sam@example.com", message: "Sent" };
 
     expect(placeAfter(sent, undefined, "/auth/magic-link")).toEqual({
       kind: "page",
       href: "/auth/magic-link?email=sam%40example.com",
+      notice: "Sent",
     });
     expect(placeAfter(sent, undefined)).toEqual({ kind: "stay" });
   });
@@ -113,5 +123,47 @@ describe("the router's navigator", () => {
     act(() => held.navigator?.open("/?step=2"));
     await waitFor(() => expect(router.state.location.searchStr).toBe("?step=2"));
     expect(router.state.location.state.authNotice).toBeUndefined();
+  });
+});
+
+describe("a page that shows a step in place", () => {
+  it("takes an email on its way, and passes every other step on", () => {
+    const sent = vi.fn();
+    const otherwise = vi.fn();
+    const follow = whenEmailSent(sent, otherwise);
+
+    follow({ kind: "checkEmail", email: "sam@example.com", message: "Sent" });
+    follow({ kind: "signIn", message: "Sign in" });
+
+    expect(sent).toHaveBeenCalledWith({ email: "sam@example.com", message: "Sent" });
+    expect(otherwise).toHaveBeenCalledWith({ kind: "signIn", message: "Sign in" });
+  });
+
+  it("takes a link that no longer works, and passes every other step on", () => {
+    const expired = vi.fn();
+    const otherwise = vi.fn();
+    const follow = whenLinkExpired(expired, otherwise);
+
+    const signedIn: AuthStep = { kind: "go", session: demoSession() };
+
+    follow({ kind: "linkExpired", message: "Expired" });
+    follow(signedIn);
+
+    expect(expired).toHaveBeenCalledWith("Expired");
+    expect(otherwise).toHaveBeenCalledWith(signedIn);
+  });
+});
+
+describe("the message a step leaves for the next page", () => {
+  it("is left out of the server's HTML, which never has history state, so hydration agrees", async () => {
+    /** Shows the message, as a page would. */
+    function Probe(): string {
+      return useAuthNotice() ?? "no message";
+    }
+    const router = createRouter({ routeTree: createRootRoute({ component: Probe }) });
+    await router.navigate({ to: "/", state: { authNotice: "Your password is changed." } });
+
+    expect(router.state.location.state.authNotice).toBe("Your password is changed.");
+    expect(renderToString(<RouterProvider router={router} />)).toContain("no message");
   });
 });

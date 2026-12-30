@@ -1,4 +1,5 @@
 // The router side of the auth feature's navigator port (application/auth-steps.ts).
+import { useIsClient } from "@repo/ui/hooks/use-is-client";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMemo } from "react";
 
@@ -31,7 +32,13 @@ export function useAuthNavigator(): AuthNavigator {
   );
 }
 
-/** The message the step that led here left for this page, if any. */
+/**
+ * The message the step that led here left for this page, if any. History state never reaches the server, so it is read
+ * only once the page runs in the browser: the server's HTML and the first render in the browser then agree.
+ */
 export function useAuthNotice(): string | undefined {
-  return useRouterState({ select: (state): string | undefined => state.location.state.authNotice });
+  const isClient = useIsClient();
+  const notice = useRouterState({ select: (state): string | undefined => state.location.state.authNotice });
+
+  return isClient ? notice : undefined;
 }

@@ -6,11 +6,13 @@ import type { ReactElement } from "react";
 import { useRegisterCommands } from "../../features/auth/application/auth-commands";
 import { useFollowStep } from "../../features/auth/application/auth-steps";
 import { AuthFooterLink, AuthHeading } from "../../features/auth/auth-page";
+import { requireSignedOut } from "../../features/auth/route-guards";
 import { useAuthNavigator } from "../../features/auth/use-auth-navigator";
 import { registerPage } from "../../lib/pages";
 import { SITE } from "../../lib/site";
 
 export const Route = createFileRoute("/auth/register")({
+  beforeLoad: requireSignedOut,
   head: () => routeHead(SITE, registerPage()),
   component: Register,
 });

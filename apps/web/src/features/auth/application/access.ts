@@ -25,6 +25,11 @@ export const PAGE_ACCESS: ReadonlyMap<string, PageAccess> = new Map<string, Page
   ["/auth", "signedOut"],
   ["/auth/login", "signedOut"],
   ["/auth/register", "signedOut"],
+  ["/auth/forgot-password", "signedOut"],
+  // Opened from an email: the link proves who it is for, signed in or not.
+  ["/auth/reset-password", "open"],
+  ["/auth/verify-email", "open"],
+  ["/auth/magic-link", "open"],
 ]);
 
 /** What a route does with a visitor. */

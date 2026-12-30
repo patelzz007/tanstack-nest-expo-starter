@@ -187,6 +187,7 @@ describe("signing in", () => {
   it.each([
     { path: "/auth/login?returnTo=%2Ftodos", title: "Sign in", heading: "Sign in" },
     { path: "/auth/register", title: "Create your account", heading: "Create your account" },
+    { path: "/auth/forgot-password", title: "Forgot your password?", heading: "Forgot your password?" },
   ])("serves $path, which stays out of search results", async ({ path, title, heading }) => {
     const response = await request(path);
     const page = readPage(await response.text());
@@ -204,6 +205,31 @@ describe("signing in", () => {
     expect((await request("/auth/login?returnTo=%2Ftodos", SIGNED_IN)).headers.get("location")).toBe("/todos");
     expect((await request("/auth/login", SIGNED_IN)).headers.get("location")).toBe("/");
     expect((await request("/auth/register?returnTo=%2Ftodos", SIGNED_IN)).headers.get("location")).toBe("/todos");
+    expect((await request("/auth/forgot-password", SIGNED_IN)).headers.get("location")).toBe("/");
+  });
+
+  it.each([
+    { path: "/auth/reset-password?token=mock.abc", title: "Choose a new password", heading: "Choose a new password" },
+    { path: "/auth/reset-password", title: "Choose a new password", heading: "This link no longer works" },
+    { path: "/auth/verify-email?token=mock.abc", title: "Verify your email", heading: "Verifying your email" },
+    { path: "/auth/verify-email?email=sam%40example.com", title: "Verify your email", heading: "Check your email" },
+    { path: "/auth/magic-link?token=mock.abc", title: "Sign in with a link", heading: "Signing you in" },
+  ])("serves $path to anyone, signed in or not, without sending its address on", async ({ path, title, heading }) => {
+    for (const cookie of [undefined, SIGNED_IN]) {
+      const response = await request(path, cookie);
+      const page = readPage(await response.text());
+
+      expect(response.status).toBe(200);
+      expect(page.titles).toEqual([`${title} | TanStack Nest Expo Starter`]);
+      expect(page.meta.get("robots")).toEqual(["noindex, nofollow"]);
+      expect(page.meta.get("referrer")).toEqual(["no-referrer"]);
+      expect(page.canonicals).toEqual([]);
+      expect(page.headings).toEqual([heading]);
+    }
+  });
+
+  it("keeps sending its address on from the sign-in pages, which hold no token", async () => {
+    expect(readPage(await (await request("/auth/login")).text()).meta.get("referrer")).toBeUndefined();
   });
 
   it("drops a returnTo that leads off the site, so it leads home", async () => {

@@ -3,12 +3,11 @@ import type { ReactElement } from "react";
 
 import { AuthFrame } from "../../features/auth/auth-page";
 import { AuthSearchSchema } from "../../features/auth/auth-search";
-import { requireSignedOut } from "../../features/auth/route-guards";
 
-// Every page under /auth, in one frame. A visitor who is signed in already goes on to where they were headed.
+// Every page under /auth, in one frame. Each page guards itself: a signed-in visitor leaves the sign-in pages, but
+// not the pages an emailed link opens.
 export const Route = createFileRoute("/auth")({
   validateSearch: AuthSearchSchema,
-  beforeLoad: requireSignedOut,
   component: AuthPages,
 });
 
