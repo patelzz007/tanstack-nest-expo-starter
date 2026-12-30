@@ -23,6 +23,27 @@ export async function readSeed(file: URL): Promise<TodoRecord[]> {
   return SeedSchema.parse(JSON.parse(await readFile(file, "utf8")));
 }
 
+/**
+ * A stored todo that is no longer a todo by the rules of the domain. The store is at fault, not the caller, so the API
+ * answers it as an internal error rather than as invalid input.
+ */
+export class UnreadableTodoRecordError extends Error {
+  public override readonly name: string = "UnreadableTodoRecordError";
+
+  public constructor(id: string, options: ErrorOptions) {
+    super(`The stored todo ${id} cannot be read back`, options);
+  }
+}
+
+/** The title of a stored todo. Fails as unreadable when the domain does not take it. */
+function titleOf({ id, title }: TodoRecord): TodoTitle {
+  try {
+    return TodoTitle.of(title);
+  } catch (error) {
+    throw new UnreadableTodoRecordError(id, { cause: error });
+  }
+}
+
 /** The lock of a stored todo, which has no `locked` until it is first locked. */
 function lockOf(locked: boolean | undefined): TodoLock {
   if (locked === undefined) return "never-locked";
@@ -31,10 +52,13 @@ function lockOf(locked: boolean | undefined): TodoLock {
 
 /**
  * The aggregate of a stored todo. A todo is stored as the API publishes it, so the record is the contract's todo, and
- * one in the trash also has the moment it was deleted.
+ * one in the trash also has the moment it was deleted. Fails with `UnreadableTodoRecordError` for a record that breaks
+ * the rules of a todo.
  */
-export function toTodo({ id, title, done, createdAt, updatedAt, locked }: TodoRecord, trashedAt: number | null = null): Todo {
-  return Todo.rehydrate({ id, title: TodoTitle.of(title), done, createdAt, updatedAt, lock: lockOf(locked), trashedAt });
+export function toTodo(record: TodoRecord, trashedAt: number | null = null): Todo {
+  const { id, done, createdAt, updatedAt, locked } = record;
+
+  return Todo.rehydrate({ id, title: titleOf(record), done, createdAt, updatedAt, lock: lockOf(locked), trashedAt });
 }
 
 /** How a todo is stored. */

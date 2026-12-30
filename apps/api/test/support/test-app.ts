@@ -1,6 +1,6 @@
 import type { Type } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { Test } from "@nestjs/testing";
+import { Test, type TestingModuleBuilder } from "@nestjs/testing";
 import { ErrorEnvelopeSchema, type ApiError, type JsonValue } from "@repo/contracts";
 import { z } from "zod";
 
@@ -12,9 +12,18 @@ export interface TestApp {
   readonly origin: string;
 }
 
-/** Starts the whole application on a free port, with extra controllers for what the real ones cannot show. */
-export async function startApp(controllers: Type[] = []): Promise<TestApp> {
-  const testing = await Test.createTestingModule({ imports: [AppModule], controllers }).compile();
+/** Leaves the application's providers as they are. */
+const asItIs = (module: TestingModuleBuilder): TestingModuleBuilder => module;
+
+/**
+ * Starts the whole application on a free port, with extra controllers for what the real ones cannot show. `prepare` may
+ * replace providers, such as an adapter holding data that the API could not have stored itself.
+ */
+export async function startApp(
+  controllers: Type[] = [],
+  prepare: (module: TestingModuleBuilder) => TestingModuleBuilder = asItIs,
+): Promise<TestApp> {
+  const testing = await prepare(Test.createTestingModule({ imports: [AppModule], controllers })).compile();
   const app = testing.createNestApplication<NestExpressApplication>({ ...APP_OPTIONS, logger: false });
   configureApp(app);
   // On the address the tests call: a port picked for every address can be one another program already holds on this one.

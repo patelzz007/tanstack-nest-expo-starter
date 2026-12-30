@@ -1,8 +1,12 @@
 import { CreateTodoSchema, ReplaceTodoSchema, TodoSchema } from "@repo/contracts";
 import type { z } from "zod";
 
-import { TodoTitleLengthError } from "../domain/todo-errors.js";
+import { idOf } from "../../../../test/support/todo-use-cases.js";
+import { toApiException } from "../../../platform/errors/error-envelope.js";
+import { TodoRuleError, TodoTitleLengthError } from "../domain/todo-errors.js";
 import { MAX_TITLE_LENGTH, TodoTitle } from "../domain/todo-title.js";
+import type { Todo } from "../domain/todo.js";
+import { type TodoRecord, toTodo, UnreadableTodoRecordError } from "./todo-records.js";
 
 /** Every title of the contract: the stored todo's, and those a person types for a new todo or a replaced one. */
 const CONTRACT_TITLES: ReadonlyArray<z.ZodType<string>> = [
@@ -26,5 +30,22 @@ describe("the title rules of the contract and of a todo", () => {
 
     expect(() => TodoTitle.of(text)).toThrow(TodoTitleLengthError);
     for (const title of CONTRACT_TITLES) expect(title.safeParse(text).success).toBe(false);
+  });
+});
+
+describe("a stored todo that breaks the rules of a todo", () => {
+  const stored: TodoRecord = { id: idOf(1), title: "", done: false, createdAt: 0, updatedAt: 0 };
+  /** Reads the record back as a todo. */
+  const read = (): Todo => toTodo(stored);
+
+  it("cannot be read back, which the store is to blame for and not the caller", () => {
+    expect(read).toThrow(UnreadableTodoRecordError);
+    expect(read).toThrow(`The stored todo ${idOf(1)} cannot be read back`);
+    expect(read).toThrow(expect.objectContaining({ name: "UnreadableTodoRecordError", cause: expect.any(TodoTitleLengthError) }));
+    expect(read).not.toThrow(TodoRuleError);
+  });
+
+  it("is answered as an internal error", () => {
+    expect(toApiException(new UnreadableTodoRecordError(idOf(1), {})).code).toBe("INTERNAL_ERROR");
   });
 });
