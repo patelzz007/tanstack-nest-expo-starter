@@ -35,7 +35,8 @@ type-checked and tested.
 
 ```mermaid
 flowchart LR
-  screen["Screen<br/>api.todos.list.useQuery()"] --> query["@repo/query<br/>cache, batches, keys"]
+  screen["Screen<br/>useTodoPage(…)"] --> feature["The feature's application/<br/>api.todos.list.useQuery()"]
+  feature --> query["@repo/query<br/>cache, batches, keys"]
   query -- "browser" --> proxy["/api on the app's server"]
   query -- "server render, mobile" --> api[NestJS API]
   proxy --> api
@@ -43,6 +44,11 @@ flowchart LR
   contract -.-> proxy
   contract -.-> api
 ```
+
+In an app, the calls of a feature live in its `application/` folder, and the screens call that folder: in the todos,
+`application/todo-queries.ts` holds the reads and `application/todo-commands.ts` the changes. Lint refuses `@repo/query`
+in a screen of the todos ([Dos and don'ts](dos-and-donts.md),
+[ADR-0020](../decisions/ADR-0020-clients-hexagon.md)). The examples below call `api` in a component only to stay short.
 
 There are two objects named `api`. They have the same endpoints and different jobs:
 
@@ -235,7 +241,9 @@ const SearchSchema = z.object({
 export const Route = createFileRoute("/todos")({
   validateSearch: SearchSchema,
   loaderDeps: ({ search }) => search,
-  loader: ({ context: { client }, deps }) => loadTodosPage(client, deps),
+  // The route turns the address into the page it asks for. `cause` is "stay" when only the filters changed.
+  loader: ({ context: { client }, deps, cause }) =>
+    loadTodosPage({ client, page: toPageRequest(deps), isOpening: cause !== "stay" }),
   component: Todos,
 });
 
@@ -510,8 +518,13 @@ component goes away, opens again by itself, and then fetches what may have been 
 | `disabled`   | You passed `enabled: false`                            |
 
 To add a stream: `defineStream` in the contract, and `@StreamHandler` in a controller, which returns an `Observable`. It must
-stand before a route such as `/todos/:id`. See [todos.controller.ts](../../apps/api/src/contexts/todos/todos.controller.ts) and
-[todo-events.ts](../../apps/api/src/contexts/todos/todo-events.ts).
+stand before a route such as `/todos/:id`. The controller gets the `Observable` from a port of the application, and an
+adapter behind the port holds the stream. See
+[todos.controller.ts](../../apps/api/src/contexts/todos/presentation/http/todos.controller.ts), the port in
+[todo-changes.ts](../../apps/api/src/contexts/todos/application/ports/todo-changes.ts), its adapter
+[todo-change-stream.ts](../../apps/api/src/contexts/todos/infrastructure/todo-change-stream.ts), and
+[announce-changes.ts](../../apps/api/src/contexts/todos/application/events/announce-changes.ts), which publishes each
+change once it is stored.
 
 ## Server rendering
 
