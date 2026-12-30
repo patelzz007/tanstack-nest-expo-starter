@@ -61,7 +61,12 @@ export function toTodo(record: TodoRecord, trashedAt: number | null = null): Tod
   return Todo.rehydrate({ id, title: titleOf(record), done, createdAt, updatedAt, lock: lockOf(locked), trashedAt });
 }
 
-/** How a todo is stored. */
+/**
+ * How a todo on the list is stored. Only a todo that is not in the trash can be, because the record has no place for
+ * the moment it was deleted: the trash keeps its own records.
+ */
 export function toRecord(todo: Todo): TodoRecord {
+  if (todo.state.trashedAt !== null) throw new Error("A todo in the trash cannot be kept on the list");
+
   return toTodoView(todo.state);
 }

@@ -62,8 +62,9 @@ export class FakeTodoList implements TodoRepository, StartingTodos {
     return this.todos.size < this.capacity;
   }
 
-  /** Stores the todo as it is now. A state never changes, so keeping it keeps a copy. */
+  /** Stores the todo as it is now. A state never changes, so keeping it keeps a copy. Refuses one in the trash. */
   public save(todo: Todo): void {
+    if (todo.state.trashedAt !== null) throw new Error("A todo in the trash cannot be kept on the list");
     this.todos.set(todo.id, todo.state);
   }
 
@@ -104,8 +105,9 @@ export class FakeTrash implements TrashRepository {
     return readBack(this.todos.get(id));
   }
 
-  /** Keeps the todo as it is now. */
+  /** Keeps the todo as it is now. Refuses one that was not moved to the trash. */
   public put(todo: Todo): void {
+    if (todo.state.trashedAt === null) throw new Error("Only a todo that was moved to the trash can be kept in it");
     this.todos.set(todo.id, todo.state);
   }
 

@@ -4,9 +4,10 @@ import { type TrashedTodo, TrashedTodoSchema } from "@repo/contracts/admin";
 import { decodeCursor, pageOf } from "../../../platform/pagination/cursor.js";
 import type { TrashReader } from "../application/ports/todo-readers.js";
 import type { TrashRepository } from "../application/ports/trash-repository.js";
+import { toTodoView } from "../application/todo-view.js";
 import type { Todo } from "../domain/todo.js";
 import { compareTodos } from "./todo-position.js";
-import { toRecord, toTodo } from "./todo-records.js";
+import { toTodo } from "./todo-records.js";
 
 /** How many deleted todos are kept: as many as a full list holds, so that deleting all of it can be undone. */
 export const MAX_TRASHED_TODOS = 1000;
@@ -24,7 +25,7 @@ function toTrashedRecord(todo: Todo): TrashedTodo {
   const { trashedAt } = todo.state;
   if (trashedAt === null) throw new Error("Only a todo that was moved to the trash can be kept in it");
 
-  return { ...toRecord(todo), deletedAt: trashedAt };
+  return { ...toTodoView(todo.state), deletedAt: trashedAt };
 }
 
 /** Holds deleted todos in memory, until they are restored, deleted for good, or pushed out by later ones. */
