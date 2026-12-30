@@ -34,3 +34,14 @@ export const ACCOUNT_PATHS = {
 export function returnToOrHome(returnTo: string | undefined): string {
   return safeReturnTo(returnTo) ?? HOME_PATH;
 }
+
+/** A screen to open, with the page to come back to afterwards. */
+export interface ReturnToTarget {
+  readonly pathname: string;
+  readonly params: { readonly returnTo: string };
+}
+
+/** The sign-in screen, set to come back to `pathname`, the protected screen that sent the person there. */
+export function signInFor(pathname: string): ReturnToTarget {
+  return { pathname: AUTH_PATHS.login, params: { returnTo: returnToOrHome(pathname) } };
+}
