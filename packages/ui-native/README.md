@@ -49,6 +49,9 @@ copy: the screens pass every string and the data in.
 - `provider-logo`: a sign-in provider's logo from plain glyph data (`SvgGlyph`: a view box and paths, each filled with a
   hex colour or `currentColor`). Brand colours stay as they are; `currentColor` takes the theme's text colour. The kit
   owns only the shape; the providers and their marks live in `@repo/auth`.
+- `provider-buttons`: the "Or continue with" block. A labelled divider, then one outline button per provider with its
+  logo and written name, two to a row (a lone last one takes the row). `pendingId` puts a spinner on the provider under
+  way and makes the others wait; `disabled` turns them all off.
 
 The mobile showcase leaves them out (`NOT_SHOWN_MODULES`); the sign-in screens show them.
 
