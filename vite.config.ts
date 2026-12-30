@@ -89,6 +89,98 @@ export default defineConfig({
           ],
         },
       },
+      // The clients' hexagon. The core of @repo/query depends only on its ports (src/ports.ts); the adapters are chosen
+      // where a client is made. In the apps, the screens of the todos call their feature's application layer, which
+      // alone knows @repo/query. A later block replaces `no-restricted-imports` of an earlier one, so each repeats
+      // what still holds.
+      {
+        files: ["packages/query/src/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  regex: "^(react-native|expo)([-/]|$)|^@(react-native|expo)(-[^/]+)?/",
+                  message:
+                    "@repo/query runs on every platform. A phone's adapters live in apps/mobile/src/runtime and are passed in.",
+                },
+                { regex: "^node:", message: "@repo/query runs in a browser and on a phone too: no Node-only module." },
+                {
+                  regex: "^@tanstack/react-router",
+                  message: "Only router/ knows the router. The core never calls it, so it needs no port for it.",
+                },
+                {
+                  regex: "(^|/)(adapters|router|proxy)/",
+                  message:
+                    "The core depends on src/ports.ts, not on an adapter. Adapters are chosen where a client is made: api-client.ts, admin/admin-client.ts and offline/offline-client.ts.",
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        files: [
+          "packages/query/src/{adapters,router,proxy}/**",
+          "packages/query/src/{api-client.ts,admin/admin-client.ts,offline/offline-client.ts}",
+        ],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  regex: "^(react-native|expo)([-/]|$)|^@(react-native|expo)(-[^/]+)?/",
+                  message:
+                    "@repo/query runs on every platform. A phone's adapters live in apps/mobile/src/runtime and are passed in.",
+                },
+                { regex: "^node:", message: "@repo/query runs in a browser and on a phone too: no Node-only module." },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        files: ["apps/{web,admin,mobile}/src/features/todos/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  regex: "^@tanstack/(query-.+|react-query|react-query-persist-client|react-router-ssr-query)(/|$)",
+                  message: "Only @repo/query may use TanStack Query.",
+                },
+                {
+                  regex: "^@repo/query(/|$)",
+                  message: "Screens call the feature's application layer: a query or a command in its application/ folder.",
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        files: ["apps/{web,admin,mobile}/src/features/todos/application/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  regex: "^@tanstack/(query-.+|react-query|react-query-persist-client|react-router-ssr-query)(/|$)",
+                  message: "Only @repo/query may use TanStack Query.",
+                },
+                {
+                  regex: "^\\.\\./[^.]",
+                  message: "The application layer does not import the feature's screens or its address: they call it.",
+                },
+              ],
+            },
+          ],
+        },
+      },
       // The layers of a bounded context of the API depend inward only: presentation and infrastructure on the
       // application, the application on the domain, and the domain on nothing.
       {

@@ -26,6 +26,26 @@ A key of your own is not refreshed by changes and not updated by live events. Wh
 
 If the wrapper lacks something, add it to `packages/query`, so that all apps have it. The devtools are the one exception.
 
+### Do call the feature's queries and commands from a screen of the todos. Don't import `@repo/query` there
+
+```tsx
+// ✅ apps/web/src/features/todos/todo-details.tsx
+import { useTodo } from "./application/todo-queries";
+
+const { data, error } = useTodo(id);
+```
+
+```tsx
+// ❌ `pnpm lint` refuses the import in a screen of the todos
+import { api } from "@repo/query";
+```
+
+Each app's todos keep their reads in `application/todo-queries.ts`, their changes in `application/todo-commands.ts`, and
+what both do to the cache in `application/todo-cache.ts`. Only that folder imports `@repo/query`. A screen that called the
+wrapper itself would repeat what the feature decides once: which endpoint answers, the options the loader shares, and how
+several failures are reported together. The API remains the authority: a lock or a disabled button is a hint to the user,
+never the check.
+
 ### Do use the imported `api` for hooks. Don't look for them on the client
 
 ```tsx
