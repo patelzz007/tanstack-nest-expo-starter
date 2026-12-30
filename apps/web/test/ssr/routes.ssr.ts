@@ -83,6 +83,19 @@ describe("web server rendering", () => {
     expect(sitemapPaths(await sitemap.text())).toEqual(["/"]);
   });
 
+  it.each([
+    { path: "/terms", heading: "Terms of use" },
+    { path: "/privacy", heading: "Privacy policy" },
+  ])("serves the placeholder $path to anyone, out of search results", async ({ path, heading }) => {
+    const response = await request(path);
+    const page = readPage(await response.text());
+
+    expect(response.status).toBe(200);
+    expect(page.meta.get("robots")).toEqual(["noindex, nofollow"]);
+    expect(page.canonicals).toEqual([]);
+    expect(page.headings).toEqual([heading]);
+  });
+
   it("ships the share image", () => {
     expect(existsSync(new URL("../../dist/client/og.png", import.meta.url))).toBe(true);
   });

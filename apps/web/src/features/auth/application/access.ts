@@ -18,6 +18,9 @@ export const PAGE_ACCESS: ReadonlyMap<string, PageAccess> = new Map<string, Page
   // Left open for now; its design is a later discussion (#26).
   ["/", "open"],
   ["/todos", "signedIn"],
+  // The placeholders the sign-up form links to.
+  ["/terms", "open"],
+  ["/privacy", "open"],
   // Leads to signing in.
   ["/auth", "signedOut"],
   ["/auth/login", "signedOut"],
