@@ -108,7 +108,7 @@ describe("TwoFactorForm", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(AUTH_MESSAGES.unavailable);
   });
 
-  it("shows the pending state and sends once", async () => {
+  it("shows the pending state, sends once, and holds the switch to a backup code until the answer", async () => {
     const answer = deferred<AuthStep>();
     const send = vi.fn<TwoFactorActions["verifyTwoFactor"]>(() => answer.promise);
     const { user } = setup({ actions: { ...mockActions(), verifyTwoFactor: send } });
@@ -118,7 +118,9 @@ describe("TwoFactorForm", () => {
     const form = code().closest("form");
     if (form !== null) fireEvent.submit(form);
     expect(send).toHaveBeenCalledOnce();
+    expect(screen.getByRole("button", { name: "Use a backup code instead" })).toBeDisabled();
     await act(async () => answer.resolve({ kind: "error", message: "Later" }));
+    expect(screen.getByRole("button", { name: "Use a backup code instead" })).toBeEnabled();
   });
 
   it("switches to a backup code and back, telling the page and focusing the new field, and passes axe", async () => {
@@ -163,7 +165,7 @@ describe("TwoFactorForm", () => {
     expect(screen.queryByText(AUTH_MESSAGES.invalidBackupCode)).not.toBeInTheDocument();
   });
 
-  it("shows the backup code's pending state and sends it once", async () => {
+  it("shows the backup code's pending state, sends it once, and holds the switch back until the answer", async () => {
     const answer = deferred<AuthStep>();
     const send = vi.fn<TwoFactorActions["redeemBackupCode"]>(() => answer.promise);
     const { user } = setup({ actions: { ...mockActions(), redeemBackupCode: send }, onModeChange: undefined });
@@ -174,6 +176,8 @@ describe("TwoFactorForm", () => {
     const form = screen.getByLabelText("Backup code").closest("form");
     if (form !== null) fireEvent.submit(form);
     expect(send).toHaveBeenCalledOnce();
+    expect(screen.getByRole("button", { name: "Use your authenticator app instead" })).toBeDisabled();
     await act(async () => answer.resolve({ kind: "error", message: "Later" }));
+    expect(screen.getByRole("button", { name: "Use your authenticator app instead" })).toBeEnabled();
   });
 });

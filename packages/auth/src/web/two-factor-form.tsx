@@ -70,6 +70,13 @@ interface EntryProps {
   readonly onNextStep: (step: AuthStep) => void;
   /** Whether the field takes focus when it appears, as it does after the person switches codes. */
   readonly focusOnMount: boolean;
+  /** Told when a check starts and ends, so the switch to the other code waits for it. */
+  readonly onPendingChange: (pending: boolean) => void;
+}
+
+/** Tells the form whether this entry's check is running. */
+function useReportPending(pending: boolean, onPendingChange: (pending: boolean) => void): void {
+  useEffect((): void => onPendingChange(pending), [pending, onPendingChange]);
 }
 
 /** Focuses a field's input once it is mounted, if asked to. */
@@ -88,10 +95,12 @@ function AppCodeEntry({
   text,
   onNextStep,
   focusOnMount,
+  onPendingChange,
   verify,
 }: EntryProps & { readonly verify: TwoFactorActions["verifyTwoFactor"] }): JSX.Element {
   const feedback = useFormFeedback(FIELDS);
   const { pending, run } = useAuthCommand<"verify">(feedback, onNextStep);
+  useReportPending(pending !== null, onPendingChange);
   const focusRef = useFocusOnMount(focusOnMount);
   const id = useId();
 
@@ -172,10 +181,12 @@ function BackupCodeEntry({
   text,
   onNextStep,
   focusOnMount,
+  onPendingChange,
   redeem,
 }: EntryProps & { readonly redeem: TwoFactorActions["redeemBackupCode"] }): JSX.Element {
   const feedback = useFormFeedback(FIELDS);
   const { pending, run } = useAuthCommand<"redeem">(feedback, onNextStep);
+  useReportPending(pending !== null, onPendingChange);
   const focusRef = useFocusOnMount(focusOnMount);
 
   const form = useForm({
@@ -236,6 +247,8 @@ export function TwoFactorForm({ actions, onNextStep, onModeChange, copy }: TwoFa
   const text: TwoFactorFormCopy = { ...TWO_FACTOR_FORM_COPY, ...copy };
   const [mode, setMode] = useState<TwoFactorMode>("app");
   const [switched, setSwitched] = useState(false);
+  // While a code is being checked, switching would drop the check's answer with the field that asked.
+  const [checking, setChecking] = useState(false);
 
   /** Switches codes; the new field takes focus, so the person can type at once. */
   const switchTo = (next: TwoFactorMode): void => {
@@ -247,11 +260,28 @@ export function TwoFactorForm({ actions, onNextStep, onModeChange, copy }: TwoFa
   return (
     <div className="flex flex-col gap-4">
       {mode === "app" ? (
-        <AppCodeEntry text={text} onNextStep={onNextStep} focusOnMount={switched} verify={actions.verifyTwoFactor} />
+        <AppCodeEntry
+          text={text}
+          onNextStep={onNextStep}
+          focusOnMount={switched}
+          onPendingChange={setChecking}
+          verify={actions.verifyTwoFactor}
+        />
       ) : (
-        <BackupCodeEntry text={text} onNextStep={onNextStep} focusOnMount={switched} redeem={actions.redeemBackupCode} />
+        <BackupCodeEntry
+          text={text}
+          onNextStep={onNextStep}
+          focusOnMount={switched}
+          onPendingChange={setChecking}
+          redeem={actions.redeemBackupCode}
+        />
       )}
-      <Button variant="link" className="self-center" onClick={(): void => switchTo(mode === "app" ? "backup" : "app")}>
+      <Button
+        variant="link"
+        className="self-center"
+        disabled={checking}
+        onClick={(): void => switchTo(mode === "app" ? "backup" : "app")}
+      >
         {mode === "app" ? text.useBackupCode : text.useApp}
       </Button>
     </div>
