@@ -90,7 +90,7 @@ export function SignOutEverywhere({ signOutEverywhere, onDone, onSignedOut, labe
           <LogOutIcon aria-hidden="true" />
           {text.action}
         </AlertDialogTrigger>
-        <AlertDialogContent severity="warning" size="sm" className="w-[calc(100%-2rem)]">
+        <AlertDialogContent align="start" severity="warning" size="sm" className="w-[calc(100%-2rem)]">
           <AlertDialogHeader align="start">
             <AlertDialogTitle>{text.confirmTitle}</AlertDialogTitle>
             <AlertDialogDescription>{text.confirmDescription}</AlertDialogDescription>

@@ -91,7 +91,7 @@ export function StatusMessage({ message }: { readonly message: string | null }):
 export function FormAlert({ message }: { readonly message: string | null }): JSX.Element | null {
   if (message === null) return null;
   return (
-    <Alert variant="destructive">
+    <Alert variant="destructive" className="w-full">
       <AlertDescription>{message}</AlertDescription>
     </Alert>
   );

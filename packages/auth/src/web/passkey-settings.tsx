@@ -221,6 +221,7 @@ export function PasskeySettings({
           }}
         >
           <AlertDialogContent
+            align="start"
             severity="critical"
             size="sm"
             className="w-[calc(100%-2rem)]"

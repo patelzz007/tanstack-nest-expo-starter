@@ -465,6 +465,7 @@ export function TwoFactorSettings({
         }}
       >
         <AlertDialogContent
+          align="start"
           severity="warning"
           size="sm"
           className="w-[calc(100%-2rem)]"

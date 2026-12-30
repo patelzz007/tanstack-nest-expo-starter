@@ -105,7 +105,7 @@ function DeleteForm({ text, deleteAccount, onDone, onSignedOut, passwordInput, o
   return (
     <form
       noValidate
-      className="grid gap-4"
+      className="grid w-full gap-4"
       onSubmit={(event): void => {
         event.preventDefault();
         if (!form.state.isSubmitting) void form.handleSubmit();
@@ -162,12 +162,18 @@ export function DeleteAccountDialog({ deleteAccount, onDone, onSignedOut, labels
           <Trash2Icon aria-hidden="true" />
           {text.action}
         </AlertDialogTrigger>
-        <AlertDialogContent severity="critical" size="sm" className="w-[calc(100%-2rem)]" initialFocus={passwordInput}>
+        <AlertDialogContent
+          align="start"
+          severity="critical"
+          size="sm"
+          className="w-[calc(100%-2rem)]"
+          initialFocus={passwordInput}
+        >
           <AlertDialogHeader align="start">
             <AlertDialogTitle>{text.confirmTitle}</AlertDialogTitle>
             <AlertDialogDescription>{text.confirmDescription}</AlertDialogDescription>
           </AlertDialogHeader>
-          <ul className="ms-4 list-disc space-y-1 text-sm text-muted-foreground">
+          <ul className="w-full list-disc space-y-1 ps-4 text-sm text-muted-foreground">
             {text.consequences.map((line: string) => (
               <li key={line}>{line}</li>
             ))}
