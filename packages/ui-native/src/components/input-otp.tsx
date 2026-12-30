@@ -11,7 +11,8 @@
 //
 // The input is drawn with transparent text, caret and selection, never at
 // opacity 0: Android reports a view at alpha 0 as invisible, and TalkBack then
-// skips it, so the code could not be reached.
+// skips it, so the code could not be reached. Its caret stays at the end of
+// the code, so a tap on a cell never types into the middle of it.
 
 import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
@@ -161,6 +162,7 @@ export const InputOTP = React.memo(
     const [isFocused, setFocused] = React.useState(false);
     const accessibilityState = { disabled: isInactive, busy: isLoading };
     const cellIndexes: readonly number[] = Array.from({ length }, (_cell: undefined, index: number): number => index);
+    const atEnd = React.useMemo(() => ({ start: value.length, end: value.length }), [value.length]);
 
     const handleChangeText = (text: string): void => {
       const shaped = (normalize === undefined ? text : normalize(text)).slice(0, length);
@@ -216,6 +218,7 @@ export const InputOTP = React.memo(
           autoFocus={autoFocus}
           autoCorrect={false}
           caretHidden
+          selection={atEnd}
           selectionColor="transparent"
           underlineColorAndroid="transparent"
           testID={testID}

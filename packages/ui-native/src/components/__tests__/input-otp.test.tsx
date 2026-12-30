@@ -33,6 +33,18 @@ describe("InputOTP", () => {
     expect(input).toHaveProp("selectionColor", "transparent");
   });
 
+  it("keeps the caret at the end of the code, so a tap on a cell never types into the middle", async () => {
+    const onChange = jest.fn();
+    await render(<InputOTP accessibilityLabel="Code" value="4821" onChange={onChange} length={6} />);
+
+    const input = screen.getByLabelText("Code");
+    await fireEvent(input, "selectionChange", { nativeEvent: { selection: { start: 2, end: 2 } } });
+    expect(input).toHaveProp("selection", { start: 4, end: 4 });
+
+    await render(<InputOTP accessibilityLabel="Code" value="48219" onChange={onChange} length={6} />);
+    expect(screen.getByLabelText("Code")).toHaveProp("selection", { start: 5, end: 5 });
+  });
+
   it("reports changes, shaped and cut to its length, and completion", async () => {
     const onChange = jest.fn();
     const onComplete = jest.fn();
