@@ -1,3 +1,5 @@
+import type { AuthGateway } from "@repo/auth";
+import type { Session } from "@repo/contracts";
 import type { ApiClient } from "@repo/query";
 import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
 import type { ReactElement } from "react";
@@ -5,15 +7,22 @@ import type { ReactElement } from "react";
 import { NotFound } from "../components/not-found";
 import { QueryDevtools } from "../components/query-devtools";
 import { RootDocument } from "../components/root-document";
+import { readSession } from "../features/auth/application/auth-queries";
 
 import appCss from "../styles.css?url";
 
 /** What every loader can use. */
 interface RouterContext {
   readonly client: ApiClient;
+  /** The auth adapter of this render or tab. Routes hand it to the auth feature's application layer, never call it. */
+  readonly auth: AuthGateway;
 }
 
 export const Route = createRootRouteWithContext<RouterContext>()({
+  // Before every page, on the server and again in the browser, so that each guard below sees who is signed in.
+  beforeLoad: async ({ context }): Promise<{ readonly session: Session | null }> => ({
+    session: await readSession(context.auth),
+  }),
   head: () => ({
     meta: [
       {
