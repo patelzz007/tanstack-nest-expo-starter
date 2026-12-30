@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { FakeTodoApi } from "../../../../packages/query/test/fake-todo-api";
 import { todo } from "../../../../packages/query/test/fixtures";
-import { loadTodosPage } from "../../src/features/todos/load-todos-page";
+import { loadTodosPage } from "../../src/features/todos/application/load-todos-page";
 import { toTableQuery, withTableChange } from "../../src/features/todos/table-query";
 import { toOrder, toPageRequest, type TodosSearch, withoutDefaults } from "../../src/features/todos/todos-search";
 import { TodosView } from "../../src/features/todos/todos-view";
@@ -157,7 +157,7 @@ describe("the server", () => {
     { search: { sort: "createdAt", order: "desc" }, states: ["none", "none", "descending", "none"] },
   ])("renders the headings of $search as the browser does", async ({ search, states }) => {
     const { client } = createTodoClient(new FakeTodoApi(TODOS));
-    await loadTodosPage({ client, filters: search, isOpening: true });
+    await loadTodosPage({ client, page: toPageRequest(search), isOpening: true });
     const Providers = providersOf(client);
 
     const html = renderToString(

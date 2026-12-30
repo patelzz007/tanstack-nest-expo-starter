@@ -1,3 +1,5 @@
+// The queries of the todos feature: what its screens read, and what they work out from it. Screens call these and never
+// `@repo/query`. The cache only holds what the API last said; the API stays the source of truth.
 import type { Page, SortOrder, Todo, TodoFilters, TodoSort } from "@repo/contracts";
 import {
   type Api,
@@ -6,6 +8,7 @@ import {
   type QueryResultOptions,
   type ReadResult,
   type SubscriptionState,
+  type SubscriptionStatus,
   useApiClient,
   useApiQuery,
   useCached,
@@ -13,6 +16,12 @@ import {
 } from "@repo/query";
 
 import { applyTodoChange } from "./todo-cache";
+
+/** One page of the todos as a screen gets it: the todos, the error, and whether they are being fetched. */
+export type TodoPageResult = ReadResult<Page<Todo>>;
+
+/** Whether the screen follows what others change. */
+export type LiveTodosStatus = SubscriptionStatus;
 
 /** Leaves out filters that do not narrow anything, so that an empty search box means the ordinary list. */
 function activeFilters({ text, done }: TodoFilters): TodoFilters | undefined {
@@ -52,7 +61,7 @@ export function todoPageOptions(
 }
 
 /** One numbered page of the todos that match the filters, for a table. */
-export function useTodoPage(request: TodoPageRequest): ReadResult<Page<Todo>> {
+export function useTodoPage(request: TodoPageRequest): TodoPageResult {
   return useApiQuery((calls) => todoPageOptions(calls, request));
 }
 

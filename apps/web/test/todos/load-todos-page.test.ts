@@ -3,7 +3,8 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { failure, hold } from "../../../../packages/query/test/fake-api";
 import { DemoApi } from "../../../../packages/query/test/stub-api";
-import { loadTodosPage } from "../../src/features/todos/load-todos-page";
+import { loadTodosPage } from "../../src/features/todos/application/load-todos-page";
+import { toPageRequest } from "../../src/features/todos/todos-search";
 import { createTodoClient } from "./client";
 
 /** A client on a fake API. */
@@ -17,7 +18,7 @@ describe("loadTodosPage", () => {
     const { api, client } = start();
     api.healthGate = hold<undefined>();
 
-    await loadTodosPage({ client, filters: { done: false }, isOpening: true });
+    await loadTodosPage({ client, page: toPageRequest({ done: false }), isOpening: true });
 
     expect(client.queryClient.isFetching()).toBe(1);
     expect(api.requests.map(({ path }) => path)).toEqual(["/health", expect.stringContaining("/todos/search")]);
@@ -26,7 +27,7 @@ describe("loadTodosPage", () => {
   it("does not wait at all when only the filters change", async () => {
     const { client } = start();
 
-    await loadTodosPage({ client, filters: {}, isOpening: false });
+    await loadTodosPage({ client, page: toPageRequest({}), isOpening: false });
 
     expect(client.queryClient.isFetching()).toBe(2);
   });
@@ -35,6 +36,6 @@ describe("loadTodosPage", () => {
     const { api, client } = start();
     api.handler = (): Response => failure("NOT_FOUND");
 
-    await expect(loadTodosPage({ client, filters: {}, isOpening: true })).resolves.toBeUndefined();
+    await expect(loadTodosPage({ client, page: toPageRequest({}), isOpening: true })).resolves.toBeUndefined();
   });
 });

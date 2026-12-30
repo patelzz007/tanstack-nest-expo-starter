@@ -1,3 +1,5 @@
+// What the todos' commands and the live stream do to the cached reads before the API has answered. It is a guess, which
+// the API's next answer replaces. Registered once for each client, where the client is made.
 import {
   compareTodosBy,
   DEFAULT_TODO_ORDER,

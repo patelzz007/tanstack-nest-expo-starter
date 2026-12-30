@@ -9,7 +9,7 @@ import {
   TodoSortSchema,
 } from "@repo/contracts";
 
-import type { TodoPageRequest } from "./model/todo-queries";
+import type { TodoPageRequest } from "./application/todo-queries";
 import type { TodoOrder } from "./todo-order";
 
 /** The page sizes the table offers. */

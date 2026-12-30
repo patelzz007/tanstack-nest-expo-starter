@@ -1,8 +1,11 @@
+// The commands of the todos feature: the changes its screens can ask for. Each is shown at once and taken back when the
+// API refuses it, and a failure is reported here. Screens call these and never `@repo/query`. The API decides, also
+// whether a todo is locked: what a screen disables is only a hint.
 import type { CreateTodo, RemovedTodo, ReplaceTodo, Todo, UpdateTodo } from "@repo/contracts";
 import { api, useApiClient } from "@repo/query";
 import { useCallback } from "react";
 
-import { reportTogether } from "../report-failures";
+import { reportTogether } from "./report-failures";
 
 /** A change to the todos, ready to use from a screen. */
 export interface TodoChangeHandle<TInput> {

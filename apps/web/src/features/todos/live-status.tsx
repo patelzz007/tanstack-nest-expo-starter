@@ -1,8 +1,9 @@
-import type { SubscriptionStatus } from "@repo/query";
 import { StatusBadge, type StatusTone } from "@repo/ui/components/status-badge";
 import type { JSX } from "react";
 
-const SIGNS: Readonly<Record<SubscriptionStatus, { readonly tone: StatusTone; readonly label: string }>> = {
+import type { LiveTodosStatus } from "./application/todo-queries";
+
+const SIGNS: Readonly<Record<LiveTodosStatus, { readonly tone: StatusTone; readonly label: string }>> = {
   open: { tone: "success", label: "Live" },
   connecting: { tone: "muted", label: "Connecting…" },
   paused: { tone: "warning", label: "Offline" },
@@ -11,7 +12,7 @@ const SIGNS: Readonly<Record<SubscriptionStatus, { readonly tone: StatusTone; re
 };
 
 /** Whether the list follows what others change. */
-export function LiveStatus({ status }: { readonly status: SubscriptionStatus }): JSX.Element {
+export function LiveStatus({ status }: { readonly status: LiveTodosStatus }): JSX.Element {
   const { tone, label } = SIGNS[status];
 
   return (

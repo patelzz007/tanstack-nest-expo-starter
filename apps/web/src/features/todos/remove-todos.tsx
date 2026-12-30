@@ -11,7 +11,7 @@ import {
 } from "@repo/ui/components/alert-dialog";
 import { type JSX, type RefObject, useRef } from "react";
 
-import { useRemoveTodos } from "./model/todo-changes";
+import { useRemoveTodos } from "./application/todo-commands";
 import { countLocked, isLocked } from "./todo-lock";
 
 interface RemoveTodosProps {

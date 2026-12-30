@@ -2,7 +2,7 @@ import type { Todo } from "@repo/contracts";
 import { restoreStrandedFocus } from "@repo/ui/lib/core/restore-stranded-focus";
 import { type RefObject, useCallback, useLayoutEffect, useRef } from "react";
 
-import { useUpdateTodo } from "./model/todo-changes";
+import { useUpdateTodo } from "./application/todo-commands";
 import type { MarkTodo } from "./todo-row";
 
 /**

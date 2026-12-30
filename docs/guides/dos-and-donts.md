@@ -137,7 +137,7 @@ api.todos.list.useQuery();
 ```
 
 `useApiQuery` with a function that the loader uses too is the safe way. See `todoPageOptions` in
-[todo-queries.ts](../../apps/web/src/features/todos/model/todo-queries.ts).
+[todo-queries.ts](../../apps/web/src/features/todos/application/todo-queries.ts).
 
 ### Do give a streamed call `batch: false`
 

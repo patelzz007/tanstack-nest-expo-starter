@@ -1,7 +1,7 @@
 import { type ApiClient, createApiClient } from "@repo/query";
 import { toastMessage } from "@repo/ui/components/toast";
 
-import { registerTodoUpdates } from "../features/todos/model/todo-cache";
+import { registerTodoUpdates } from "../features/todos/application/todo-cache";
 import { apiUrl } from "./api-url";
 
 /**

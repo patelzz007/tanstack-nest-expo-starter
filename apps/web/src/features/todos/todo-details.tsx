@@ -2,8 +2,8 @@ import type { Todo } from "@repo/contracts";
 import { DialogDescription, DialogHeader, DialogTitle } from "@repo/ui/components/dialog";
 import type { JSX } from "react";
 
+import { useTodo } from "./application/todo-queries";
 import { LoadError } from "./load-error";
-import { useTodo } from "./model/todo-queries";
 import { isLocked, LOCKED_REASON } from "./todo-lock";
 
 /** A moment in the visitor's own language and time zone. The server knows neither, so this is only for the browser. */

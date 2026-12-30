@@ -1,3 +1,4 @@
+// How the commands of the todos feature report failures that belong together.
 import { collectFailures } from "@repo/query";
 import { toastMessage } from "@repo/ui/components/toast";
 

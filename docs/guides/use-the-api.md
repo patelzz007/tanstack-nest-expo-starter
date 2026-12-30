@@ -396,7 +396,7 @@ Rules for the function:
 - **Do not aim for perfect.** When the change is done, the server's version replaces the guess.
 
 A record that is new needs an ID from the client, or it cannot be recognised when the server returns it. The full version,
-with sorting, filters and totals, is [todo-cache.ts](../../apps/web/src/features/todos/model/todo-cache.ts).
+with sorting, filters and totals, is [todo-cache.ts](../../apps/web/src/features/todos/application/todo-cache.ts).
 
 ## Upload
 

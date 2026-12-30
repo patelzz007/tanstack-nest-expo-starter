@@ -1,8 +1,8 @@
 import { type JSX, useCallback, useRef, useState } from "react";
 
 import { AddTodo } from "./add-todo";
+import { useLiveTodos } from "./application/todo-queries";
 import { LiveStatus } from "./live-status";
-import { useLiveTodos } from "./model/todo-queries";
 import { type OpenedTodo, TodoDialogs } from "./todo-dialogs";
 import type { OpenTodo } from "./todo-row";
 import { TodoTable } from "./todo-table";

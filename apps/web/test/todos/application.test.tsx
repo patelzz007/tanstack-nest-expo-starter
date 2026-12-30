@@ -15,14 +15,14 @@ import {
   useReplaceTodo,
   useUpdateTodo,
   type WithId,
-} from "../../src/features/todos/model/todo-changes";
+} from "../../src/features/todos/application/todo-commands";
 import {
   todoPageOptions,
   type TodoPageRequest,
   useLiveTodos,
   useTodo,
   useTodoPage,
-} from "../../src/features/todos/model/todo-queries";
+} from "../../src/features/todos/application/todo-queries";
 import { createTodoClient } from "./client";
 import { providersOf } from "./providers";
 
