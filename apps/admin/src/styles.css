@@ -1,0 +1,4 @@
+@import "@repo/ui/globals.css";
+
+/* The auth form kit is consumed as source, so its classes are found here. */
+@source "../../../packages/auth/src/web";

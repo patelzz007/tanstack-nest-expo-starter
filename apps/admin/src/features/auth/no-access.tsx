@@ -5,7 +5,7 @@ import type { ReactElement } from "react";
 
 import { useSignOut } from "./application/auth-commands";
 import { AuthHeading } from "./auth-shell";
-import { useAuthNavigation } from "./use-auth-navigation";
+import { useAuthNavigator } from "./use-auth-navigator";
 
 export interface NoAccessProps {
   /** The address of the account that is signed in, so the person sees which one was refused. */
@@ -19,7 +19,7 @@ export interface NoAccessProps {
  * to use another. The public component showcase stays open to them.
  */
 export function NoAccess({ email, returnTo }: NoAccessProps): ReactElement {
-  const { signOut, isPending, error } = useSignOut(returnTo, useAuthNavigation());
+  const { signOut, isPending, error } = useSignOut(returnTo, useAuthNavigator());
 
   return (
     <>

@@ -228,3 +228,48 @@ describe("who may open which admin page, on the server", () => {
     expect(location(response)).toBe("/todos");
   });
 });
+
+describe("the sign-in pages, on the server", () => {
+  it.each([
+    ["/auth/login", "Sign in to admin"],
+    ["/auth/forgot-password", "Forgot your password?"],
+    ["/auth/forgot-password?email=admin%40example.com", "Check your email"],
+    ["/auth/2fa?challenge=mock.x", "Two-factor authentication"],
+    ["/auth/reset-password?token=mock.x", "Choose a new password"],
+    ["/auth/magic-link?email=admin%40example.com", "Check your email"],
+  ])("renders %s whole, kept out of search results", async (path, heading) => {
+    const response = await request(path, null);
+    const page = readPage(await response.text());
+
+    expect(response.status).toBe(200);
+    expect(page.headings).toEqual([heading]);
+    expect([page.meta.get("robots"), page.canonicals, page.jsonLdTypes, page.clientRendered]).toEqual([
+      ["noindex, nofollow"],
+      [],
+      [],
+      0,
+    ]);
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+  });
+
+  it.each(["/auth/2fa?challenge=mock.x", "/auth/reset-password?token=mock.x", "/auth/magic-link?token=mock.x"])(
+    "keeps the token in the address of %s from other sites",
+    async (path) => {
+      const page = readPage(await (await request(path, null)).text());
+
+      expect(page.meta.get("referrer")).toEqual(["no-referrer"]);
+    },
+  );
+
+  it.each([
+    ["/auth", null, "/auth/login"],
+    ["/auth/2fa", null, "/auth/login"],
+    ["/auth/magic-link?returnTo=%2Ftodos", null, "/auth/login?returnTo=%2Ftodos"],
+    ["/auth/login?returnTo=%2Ftodos", "admin", "/todos"],
+  ] satisfies [string, DemoAccount | null, string][])("sends %s on to %s", async (path, account, target) => {
+    const response = await request(path, account);
+
+    expect(response.status).toBe(307);
+    expect(location(response)).toBe(target);
+  });
+});

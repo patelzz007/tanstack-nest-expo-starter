@@ -15,7 +15,13 @@ import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TodosRouteImport } from './routes/todos'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
+import { Route as AuthIndexRouteImport } from './routes/auth/index'
+import { Route as Auth2faRouteImport } from './routes/auth/2fa'
+import { Route as AuthForgotPasswordRouteImport } from './routes/auth/forgot-password'
+import { Route as AuthLoginRouteImport } from './routes/auth/login'
+import { Route as AuthMagicLinkRouteImport } from './routes/auth/magic-link'
 import { Route as AuthNoAccessRouteImport } from './routes/auth/no-access'
+import { Route as AuthResetPasswordRouteImport } from './routes/auth/reset-password'
 import { Route as ComponentsIndexRouteImport } from './routes/components/index'
 import { Route as ComponentsFamilyIndexRouteImport } from './routes/components/$family/index'
 import { Route as ComponentsFamilyPartRouteImport } from './routes/components/$family/$part'
@@ -51,9 +57,39 @@ const ApiSplatRoute = ApiSplatRouteImport.update({
   path: '/api/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthIndexRoute = AuthIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthRouteRoute,
+} as any)
+const Auth2faRoute = Auth2faRouteImport.update({
+  id: '/2fa',
+  path: '/2fa',
+  getParentRoute: () => AuthRouteRoute,
+} as any)
+const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => AuthRouteRoute,
+} as any)
+const AuthLoginRoute = AuthLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => AuthRouteRoute,
+} as any)
+const AuthMagicLinkRoute = AuthMagicLinkRouteImport.update({
+  id: '/magic-link',
+  path: '/magic-link',
+  getParentRoute: () => AuthRouteRoute,
+} as any)
 const AuthNoAccessRoute = AuthNoAccessRouteImport.update({
   id: '/no-access',
   path: '/no-access',
+  getParentRoute: () => AuthRouteRoute,
+} as any)
+const AuthResetPasswordRoute = AuthResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => AuthRouteRoute,
 } as any)
 const ComponentsIndexRoute = ComponentsIndexRouteImport.update({
@@ -84,7 +120,13 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/todos': typeof TodosRoute
   '/api/$': typeof ApiSplatRoute
+  '/auth/2fa': typeof Auth2faRoute
+  '/auth/forgot-password': typeof AuthForgotPasswordRoute
+  '/auth/login': typeof AuthLoginRoute
+  '/auth/magic-link': typeof AuthMagicLinkRoute
   '/auth/no-access': typeof AuthNoAccessRoute
+  '/auth/reset-password': typeof AuthResetPasswordRoute
+  '/auth/': typeof AuthIndexRoute
   '/components/': typeof ComponentsIndexRoute
   '/components/$family/$part': typeof ComponentsFamilyPartRoute
   '/components/$family/docs': typeof ComponentsFamilyDocsRoute
@@ -92,12 +134,17 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/auth': typeof AuthRouteRouteWithChildren
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/todos': typeof TodosRoute
   '/api/$': typeof ApiSplatRoute
+  '/auth/2fa': typeof Auth2faRoute
+  '/auth/forgot-password': typeof AuthForgotPasswordRoute
+  '/auth/login': typeof AuthLoginRoute
+  '/auth/magic-link': typeof AuthMagicLinkRoute
   '/auth/no-access': typeof AuthNoAccessRoute
+  '/auth/reset-password': typeof AuthResetPasswordRoute
+  '/auth': typeof AuthIndexRoute
   '/components': typeof ComponentsIndexRoute
   '/components/$family/$part': typeof ComponentsFamilyPartRoute
   '/components/$family/docs': typeof ComponentsFamilyDocsRoute
@@ -111,7 +158,13 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/todos': typeof TodosRoute
   '/api/$': typeof ApiSplatRoute
+  '/auth/2fa': typeof Auth2faRoute
+  '/auth/forgot-password': typeof AuthForgotPasswordRoute
+  '/auth/login': typeof AuthLoginRoute
+  '/auth/magic-link': typeof AuthMagicLinkRoute
   '/auth/no-access': typeof AuthNoAccessRoute
+  '/auth/reset-password': typeof AuthResetPasswordRoute
+  '/auth/': typeof AuthIndexRoute
   '/components/': typeof ComponentsIndexRoute
   '/components/$family/$part': typeof ComponentsFamilyPartRoute
   '/components/$family/docs': typeof ComponentsFamilyDocsRoute
@@ -126,7 +179,13 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/todos'
     | '/api/$'
+    | '/auth/2fa'
+    | '/auth/forgot-password'
+    | '/auth/login'
+    | '/auth/magic-link'
     | '/auth/no-access'
+    | '/auth/reset-password'
+    | '/auth/'
     | '/components/'
     | '/components/$family/$part'
     | '/components/$family/docs'
@@ -134,12 +193,17 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/auth'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/todos'
     | '/api/$'
+    | '/auth/2fa'
+    | '/auth/forgot-password'
+    | '/auth/login'
+    | '/auth/magic-link'
     | '/auth/no-access'
+    | '/auth/reset-password'
+    | '/auth'
     | '/components'
     | '/components/$family/$part'
     | '/components/$family/docs'
@@ -152,7 +216,13 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/todos'
     | '/api/$'
+    | '/auth/2fa'
+    | '/auth/forgot-password'
+    | '/auth/login'
+    | '/auth/magic-link'
     | '/auth/no-access'
+    | '/auth/reset-password'
+    | '/auth/'
     | '/components/'
     | '/components/$family/$part'
     | '/components/$family/docs'
@@ -216,11 +286,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/auth/': {
+      id: '/auth/'
+      path: '/'
+      fullPath: '/auth/'
+      preLoaderRoute: typeof AuthIndexRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
+    '/auth/2fa': {
+      id: '/auth/2fa'
+      path: '/2fa'
+      fullPath: '/auth/2fa'
+      preLoaderRoute: typeof Auth2faRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
+    '/auth/forgot-password': {
+      id: '/auth/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/auth/forgot-password'
+      preLoaderRoute: typeof AuthForgotPasswordRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
+    '/auth/login': {
+      id: '/auth/login'
+      path: '/login'
+      fullPath: '/auth/login'
+      preLoaderRoute: typeof AuthLoginRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
+    '/auth/magic-link': {
+      id: '/auth/magic-link'
+      path: '/magic-link'
+      fullPath: '/auth/magic-link'
+      preLoaderRoute: typeof AuthMagicLinkRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
     '/auth/no-access': {
       id: '/auth/no-access'
       path: '/no-access'
       fullPath: '/auth/no-access'
       preLoaderRoute: typeof AuthNoAccessRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
+    '/auth/reset-password': {
+      id: '/auth/reset-password'
+      path: '/reset-password'
+      fullPath: '/auth/reset-password'
+      preLoaderRoute: typeof AuthResetPasswordRouteImport
       parentRoute: typeof AuthRouteRoute
     }
     '/components/': {
@@ -255,11 +367,23 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthRouteRouteChildren {
+  Auth2faRoute: typeof Auth2faRoute
+  AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
+  AuthLoginRoute: typeof AuthLoginRoute
+  AuthMagicLinkRoute: typeof AuthMagicLinkRoute
   AuthNoAccessRoute: typeof AuthNoAccessRoute
+  AuthResetPasswordRoute: typeof AuthResetPasswordRoute
+  AuthIndexRoute: typeof AuthIndexRoute
 }
 
 const AuthRouteRouteChildren: AuthRouteRouteChildren = {
+  Auth2faRoute: Auth2faRoute,
+  AuthForgotPasswordRoute: AuthForgotPasswordRoute,
+  AuthLoginRoute: AuthLoginRoute,
+  AuthMagicLinkRoute: AuthMagicLinkRoute,
   AuthNoAccessRoute: AuthNoAccessRoute,
+  AuthResetPasswordRoute: AuthResetPasswordRoute,
+  AuthIndexRoute: AuthIndexRoute,
 }
 
 const AuthRouteRouteWithChildren = AuthRouteRoute._addFileChildren(

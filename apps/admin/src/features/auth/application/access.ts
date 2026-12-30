@@ -25,8 +25,13 @@ export const PAGE_ACCESS: ReadonlyMap<string, PageAccess> = new Map<string, Page
   ["/components/$family", "public"],
   ["/components/$family/$part", "public"],
   ["/components/$family/docs", "public"],
-  // The layout of the sign-in pages; each of them guards itself.
+  // The layout of the sign-in pages, and the pages themselves. Each of them guards itself.
   ["/auth", "public"],
+  ["/auth/login", "public"],
+  ["/auth/2fa", "public"],
+  ["/auth/forgot-password", "public"],
+  ["/auth/reset-password", "public"],
+  ["/auth/magic-link", "public"],
   [NO_ACCESS_PATH, "public"],
   ["/api/$", "public"],
   ["/robots.txt", "public"],
@@ -84,4 +89,12 @@ export function noAccessPageVisit(session: Session | null, returnTo: string | un
   if (isAdmin(session)) return { kind: "leave", href: pageAfterSignIn(returnTo) };
 
   return { kind: "stay", account: session.user };
+}
+
+/**
+ * Who sees a page for signing in: anyone but an admin, who is signed in already and goes on to the page they came for.
+ * Someone signed in without the admin role stays, to sign in with an admin account.
+ */
+export function signInPageVisit(session: Session | null, returnTo: string | undefined): Visit {
+  return isAdmin(session) ? { kind: "leave", href: pageAfterSignIn(returnTo) } : STAY;
 }

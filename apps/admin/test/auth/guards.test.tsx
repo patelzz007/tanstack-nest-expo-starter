@@ -1,42 +1,17 @@
-import { RouterProvider } from "@tanstack/react-router";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { todo } from "../../../../packages/query/test/fixtures";
-import { browserFetch, DemoApi } from "../../../../packages/query/test/stub-api";
 import { PAGE_ACCESS } from "../../src/features/auth/application/access";
 import { requireAdmin } from "../../src/features/auth/guards";
 import { getRouter } from "../../src/router";
-import { unmatchedMedia } from "../match-media";
-import { signInBrowser, signOutBrowser } from "./sessions";
+import { address, resetBrowser, stubBrowser, visit } from "./app";
+import { signInBrowser } from "./sessions";
 
 vi.mock("@tanstack/react-query-devtools", () => ({ ReactQueryDevtools: () => null }));
 
-/** Renders the whole application at `path`; the root route owns the document, so it mounts there. */
-const visit = (path: string): void => {
-  window.history.replaceState(null, "", path);
-  render(<RouterProvider router={getRouter()} />, { container: document });
-};
-
-/** The address the browser shows, without the origin. */
-const address = (): string => `${window.location.pathname}${window.location.search}`;
-
-beforeEach(() => {
-  vi.stubEnv("SSR", false);
-  vi.stubGlobal("fetch", browserFetch(new DemoApi([todo(1, { title: "Call Ann" })])));
-  vi.stubGlobal("scrollTo", () => {});
-  vi.stubGlobal("matchMedia", unmatchedMedia);
-});
-
-afterEach(() => {
-  cleanup();
-  signOutBrowser();
-  // The theme toggle keeps its choice there.
-  localStorage.clear();
-  vi.unstubAllEnvs();
-  vi.unstubAllGlobals();
-});
+beforeEach(stubBrowser);
+afterEach(resetBrowser);
 
 describe("who may open which admin page", () => {
   it("names every route of the router, so that none goes out unguarded by mistake", () => {

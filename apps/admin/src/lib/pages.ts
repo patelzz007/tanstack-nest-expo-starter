@@ -1,4 +1,4 @@
-import type { PageSeo, RoutePath } from "@repo/seo";
+import type { PageSeo, RouteHead, RoutePath } from "@repo/seo";
 import { mapValue } from "@repo/ui-kit-logic";
 
 import { SHOWCASE_FEATURE_INDEX, SHOWCASE_FEATURE_PARTS } from "../features/showcase/generated/feature-index";
@@ -34,6 +34,39 @@ export function todosPage(): PageSeo {
     titled("Todos"),
     "Everything about the shared todo list: numbers, a live activity log, the trash, locks, a CSV export and a reset.",
   );
+}
+
+/** The sign-in page. */
+export function signInPage(): PageSeo {
+  return adminPage("/auth/login", titled("Sign in"), "Sign in to the admin app with the account you were invited with.");
+}
+
+/** The second step of signing in. */
+export function twoFactorPage(): PageSeo {
+  return adminPage("/auth/2fa", titled("Two-factor authentication"), "Enter the code from your authenticator app to sign in.");
+}
+
+/** Asking for a link to reset a forgotten password. */
+export function forgotPasswordPage(): PageSeo {
+  return adminPage("/auth/forgot-password", titled("Forgot password"), "Get a link to reset the password of your admin account.");
+}
+
+/** Choosing a new password from a reset link. */
+export function resetPasswordPage(): PageSeo {
+  return adminPage("/auth/reset-password", titled("Choose a new password"), "Choose a new password for your admin account.");
+}
+
+/** Signing in with an emailed link. */
+export function magicLinkPage(): PageSeo {
+  return adminPage("/auth/magic-link", titled("Sign in with a link"), "Sign in to the admin app with a link sent to your email.");
+}
+
+/**
+ * The head of a page whose address carries a token or a challenge: it asks the browser not to send that address to
+ * another site as the referrer, when a link on the page is followed.
+ */
+export function withoutReferrer(head: RouteHead): RouteHead {
+  return { ...head, meta: [...head.meta, { name: "referrer", content: "no-referrer" }] };
 }
 
 /** Where an account without the admin role is told so. */

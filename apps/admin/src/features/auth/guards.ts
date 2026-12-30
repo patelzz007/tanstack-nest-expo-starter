@@ -4,7 +4,7 @@
 import type { Session, SessionUser } from "@repo/contracts";
 import { redirect } from "@tanstack/react-router";
 
-import { adminPageVisit, noAccessPageVisit } from "./application/access";
+import { adminPageVisit, noAccessPageVisit, SIGN_IN_PATH, signInPageVisit, withReturnTo } from "./application/access";
 
 /** What a guard reads from `beforeLoad`: the session the root route put in the context, and the address asked for. */
 export interface GuardInput {
@@ -24,4 +24,30 @@ export function requireRefusedAccount({ context }: GuardInput, returnTo: string 
   if (visit.kind === "leave") throw redirect({ href: visit.href });
 
   return { account: visit.account };
+}
+
+/** What a sign-in page's guard reads: the session, and the page to return to from its search. */
+export interface SignInGuardInput {
+  readonly context: { readonly session: Session | null };
+  readonly search: { readonly returnTo?: string | undefined };
+}
+
+/** For a page for signing in: an admin, signed in already, goes on to the page they came for. */
+export function requireNoAdmin({ context, search }: SignInGuardInput): void {
+  const visit = signInPageVisit(context.session, search.returnTo);
+  if (visit.kind === "leave") throw redirect({ href: visit.href, replace: true });
+}
+
+/**
+ * For the two-factor page, which needs the challenge of a password step: without one, it is back to sign in. Gives the
+ * challenge to the page.
+ */
+export function requireChallenge({
+  search,
+}: {
+  readonly search: SignInGuardInput["search"] & { readonly challenge?: string | undefined };
+}): { readonly challenge: string } {
+  if (search.challenge === undefined) throw redirect({ href: withReturnTo(SIGN_IN_PATH, search.returnTo), replace: true });
+
+  return { challenge: search.challenge };
 }
