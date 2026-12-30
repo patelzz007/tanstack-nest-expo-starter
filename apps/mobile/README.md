@@ -28,6 +28,83 @@ an address stops at the start. Expo writes the address into the bundle, so resta
 and what they do to the cache. How a failed change is named is copy, so it stays beside the screens in `todo-failures.ts`.
 The data logic is in `@repo/query`.
 
+## Sign in and the account
+
+The auth and account screens (#26, #32), against a mock until #41 connects the API
+([ADR-0022](../../docs/decisions/ADR-0022-mock-sign-in-until-41.md)). The home screen shows a Sign in or an Account
+button. The gallery and the todos stay open; only the account screens need a session.
+
+| Path                                                                                      | Screen                                                         |
+| ----------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `/auth/login`, `/auth/register`                                                           | Sign in (password, emailed link, passkey, providers), register |
+| `/auth/forgot-password`, `/auth/reset-password`, `/auth/verify-email`, `/auth/magic-link` | Recovery and emailed links                                     |
+| `/auth/2fa`                                                                               | A two-factor code or a backup code                             |
+| `/auth/unlock`                                                                            | Biometric unlock                                               |
+| `/auth`                                                                                   | Opens `/auth/login` with the same `returnTo`                   |
+| `/account`, `/account/password`, `/account/two-factor`, `/account/passkeys`               | Profile, password, two-factor, passkeys                        |
+
+The paths are the web's, so `mobile://auth/login` opens the same screen. https App Links and Universal Links need a
+domain (#33, #37).
+
+**Guards and return-to.**
+
+- `src/app/account/_layout.tsx` shows a spinner while the stored session is read. Without a session it opens
+  `/auth/login?returnTo=<the screen asked for>`; with biometric unlock on and the launch still locked, it opens
+  `/auth/unlock?returnTo=…`. A session that ends under a screen leads to sign-in the same way.
+- `src/app/auth/_layout.tsx` sends someone already signed in on to `returnTo`, or home. It leaves `/auth/unlock` alone,
+  and a reset, verify or magic-link screen that carries its `token`.
+- A `returnTo` is followed only through `returnToOrHome` (`application/access.ts`), which checks it with
+  `ReturnToSchema`; anything else goes home. Signing in uses `router.dismissTo`, so Back does not return to an auth
+  screen.
+- An emailed link opened while someone is signed in asks first: Continue, or "Stay signed in as …"
+  ([ADR-0025](../../docs/decisions/ADR-0025-links-and-redirects-from-outside.md)).
+
+**The demo notice.** While the gateway's `mode` is `"mock"`, every auth screen (unlock included) and the four account
+screens show "Demo sign-in: accounts are not real and no email is sent." It cannot be closed. The demo accounts and
+their password are in [packages/auth](../../packages/auth/README.md#the-mock).
+
+**Biometric unlock** ([ADR-0024](../../docs/decisions/ADR-0024-phone-session-and-biometric-unlock.md)):
+
+1. The person turns it on with the switch on `/account`. It turns on only after a successful prompt. While off, it is
+   disabled, with the reason, when the phone has no sensor or nothing enrolled.
+2. At each launch, the first account screen opened goes to `/auth/unlock`, which prompts once. A fresh sign-in counts as
+   unlocked.
+3. On success the screen asked for opens. After a cancel, a mismatch or a lockout it offers "Try again", "Use your
+   password instead" (signs out on this phone and opens sign-in) and "Back to the app". When the phone cannot prompt
+   at all, "Try again" is left out.
+4. Signing out, signing out everywhere and deleting the account turn it off.
+
+It is not asked again when the app comes back from the background: that is open for the owner.
+
+**Secure storage keys**, through `expo-secure-store` with `WHEN_UNLOCKED_THIS_DEVICE_ONLY`:
+
+| Key                     | Holds                                                            |
+| ----------------------- | ---------------------------------------------------------------- |
+| `auth.session`          | The session record, as the gateway writes it                     |
+| `auth.biometric-unlock` | `on` while biometric unlock is on; deleted when it is turned off |
+
+**Where things are.** `src/features/auth/application/` holds what the screens call: the runtime's context
+(`auth-runtime-provider.tsx`), the queries (`useSession`, `useUnlock` and the rest), the commands, the paths and the
+unlock state. `src/features/auth/infrastructure/` is the only place that names the mock or an Expo module:
+`auth-runtime.ts` builds the runtime once per launch, `secure-session-store.ts` and `biometric-authenticator.ts` are
+the adapters. Screens are `features/auth/*-screen.tsx`, `forms/` and `account/`; the route files only re-export them. Lint
+keeps `@repo/auth/mock` and `@repo/auth/react` out of the screens, and `@repo/auth/web` out of the app.
+
+**Tests.** `jest.setup.ts` replaces both Expo modules with fakes, reset before every test:
+
+| Fake                                     | A test can                                                                                                                                                                                                      |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `test/expo-secure-store-fake.ts`         | `store` and read back (`stored`) a value, make the next call fail (`failNext`), read every call's options (`calls`)                                                                                             |
+| `test/expo-local-authentication-fake.ts` | Set what the phone has (`setHardware`), say how the next prompts end (`answerNext`), read the prompts (`prompts`). It starts as a phone with an enrolled fingerprint; a prompt nobody answered for is cancelled |
+
+`test/auth/runtime-capture.ts` replaces the runtime with one that answers at once (`capturingRuntimeModule()`), so a test
+can sign in before the app opens (`signInBeforeLaunch()`) or reach the gateway (`currentRuntime()`).
+`test/auth/auth-harness.tsx` renders a hook inside the runtime (`renderAuthHook`, `instantRuntime`). On an Android
+emulator, `adb -e emu finger touch 1` answers a fingerprint prompt.
+
+**Typed routes.** `app.json` turns on `experiments.typedRoutes`. Once `expo start` has written `.expo/types`,
+`pnpm --filter @repo/mobile typecheck` reports errors on the auth hrefs. CI does not generate those types and passes.
+
 ## One copy of React and TanStack Query
 
 The web apps use another React version, so the shared packages have their own copies beside them. Two copies in one bundle

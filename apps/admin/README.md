@@ -1,0 +1,61 @@
+# @repo/admin
+
+The admin app: TanStack Start, rendered on the server, on port 3001. It holds the web component showcase
+(`/components`), the admin todos, and the admin's sign-in and account screens of #26 and #31. The showcase's own
+README is [src/features/showcase](src/features/showcase/README.md).
+
+```sh
+pnpm turbo run dev --filter=@repo/admin
+pnpm --filter @repo/admin test       # jsdom
+pnpm --filter @repo/admin test:ssr   # requests every route from the built app; build first
+```
+
+| Variable        | Purpose                                                                             | Required           |
+| --------------- | ----------------------------------------------------------------------------------- | ------------------ |
+| `API_URL`       | Where the server finds the API. Browsers call `/api` on this app                    | No (local default) |
+| `VITE_SITE_URL` | The public address, for the sitemap and the `/api` origin check. Read at build time | No (local default) |
+| `ADMIN_API_KEY` | Opens the API's admin endpoints; the same value as the API's. Server only           | In production      |
+
+## Sign in and the account
+
+Against a mock until #41 connects the API ([ADR-0022](../../docs/decisions/ADR-0022-mock-sign-in-until-41.md)). The
+forms are `@repo/auth/web`'s, with admin copy on the brand panel. There is no register page: admins are invited or
+seeded. Roles are `user` and `admin`.
+
+| Path                                                              | Who may open it         | Page                                                                                                                      |
+| ----------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `/components`, `/components/*`                                    | Anyone                  | The showcase. Copying code needs an admin: anyone else sees "Sign in to copy", which comes back to the same page          |
+| `/`, `/todos`, `/account`, `/account/security`                    | An admin                | Home (with "Your account"), the todos, profile, security (password, two-factor, passkeys, sign out everywhere). No delete |
+| `/auth/login`, `/auth/2fa`, `/auth/forgot-password`               | Anyone but an admin     | Sign in, two-factor, recovery. `/auth` opens `/auth/login`                                                                |
+| `/auth/reset-password`, `/auth/magic-link`, `/auth/accept-invite` | Anyone                  | Opened from an email                                                                                                      |
+| `/auth/no-access`                                                 | Signed in, not an admin | "This account has no admin access", with Sign out                                                                         |
+
+- **Guards** (`features/auth/guards.ts`). The root route's `beforeLoad` reads the session. `requireAdmin` sends a
+  signed-out visitor to `/auth/login?returnTo=<the page>`, and a signed-in non-admin to `/auth/no-access?returnTo=…`.
+  On the server each is a 307. `requireNoAdmin` sends an admin from the sign-in pages to `returnTo`, or `/`; a non-admin
+  may stay, to sign in with another account.
+- **Who may open what** is decided in `features/auth/application/access.ts`. Its `PAGE_ACCESS` lists every route; a test
+  walks the router and fails for a route that is missing.
+- **returnTo** is followed only when `ReturnToSchema` accepts it.
+- **The invitation.** `/auth/accept-invite?token=` reads the invitation in its loader, so the server renders it whole,
+  valid or expired. The demo invitation is `mock.invite`, for `new.admin@example.com`.
+- **The demo notice.** While the gateway's `mode` is `"mock"`, every auth page (no-access included) and both account
+  pages show "Demo sign-in: accounts are not real and no email is sent." It cannot be closed.
+- **A sign-in link opened while signed in asks first**
+  ([ADR-0025](../../docs/decisions/ADR-0025-links-and-redirects-from-outside.md)).
+- **No admin page is indexed** ([ADR-0023](../../docs/decisions/ADR-0023-admin-noindex.md)): a robots tag on every page,
+  `X-Robots-Tag` on every answer (`src/server.ts`), and an empty sitemap. `robots.txt` still lets crawlers in, so that
+  they see the `noindex`.
+- **The `/api` proxy adds the admin key to every request it forwards,** signed in or not
+  ([ADR-0017](../../docs/decisions/ADR-0017-admin-key-until-sign-in.md)). Signing in does not protect the admin
+  features until #41; keep the admin site off the public internet.
+
+| Where                                           | What                                                                                                          |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `src/features/auth/infrastructure/`             | The only files that name the mock: the gateway over the `admin_mock_session` cookie, and the demo guide       |
+| `src/features/auth/application/`                | Who may open what, the commands and queries, and where each step leads                                        |
+| `src/features/auth/*.tsx`, `use-*-navigator.ts` | The auth layout with admin copy, the no-access page, the copy button, the demo notes                          |
+| `src/routes/auth/`, `src/routes/account/`       | The pages                                                                                                     |
+| `test/auth/`                                    | Route tests; `sessions.ts` makes an admin or user session through the mock (`signInBrowser`, `sessionCookie`) |
+
+`src/styles.css` has `@source "../../../packages/auth/src/web";`, without which the forms render unstyled in the build.

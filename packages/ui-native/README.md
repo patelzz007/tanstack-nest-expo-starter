@@ -53,7 +53,9 @@ copy: the screens pass every string and the data in.
   logo and written name, two to a row (a lone last one takes the row). `pendingId` puts a spinner on the provider under
   way and makes the others wait; `disabled` turns them all off.
 
-The mobile showcase leaves them out (`NOT_SHOWN_MODULES`); the sign-in screens show them.
+The header's soft circles and outlined square are an owner-approved exception to the design rules, for this header
+only (see "Explicit exceptions" in the [project profile](../../rules/project-profile.md#explicit-exceptions)). The
+mobile showcase leaves them out (`NOT_SHOWN_MODULES`); the sign-in screens show them.
 
 ## Using it in an app
 

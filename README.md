@@ -65,8 +65,9 @@ canonical link, sharing tags and structured data, and each app serves `sitemap.x
 Set the public address of each app before building it: `VITE_SITE_URL` for web and admin, `SITE_URL` for docs.
 Without it, links point at the local development address. `pnpm test:ssr` builds the apps and requests every route.
 
-All admin pages are indexable, because it has no sign-in or real data yet. Before adding either, decide which routes
-stay public, and require sign-in and `noindex` on the rest.
+No admin page is indexed: each has a `noindex` tag, every answer has an `X-Robots-Tag` header, and the sitemap is empty
+([ADR-0023](docs/decisions/ADR-0023-admin-noindex.md)). On web, the auth, account, terms and privacy pages are `noindex`
+too, and the sitemap lists `/`.
 
 ## 🏗 Architecture
 
@@ -110,6 +111,7 @@ packages/
   showcase-generator/  builds the showcases' source and API listings
   contracts/           endpoint definitions, schemas and types
   query/               TanStack Query over the API, offline queue and web proxy
+  auth/                auth ports, outcomes and steps, the mock gateway, and the web forms
   database/            Prisma 8 contract and client
   tokens/              design tokens, generated CSS and icons
   seo/                 head tags, sitemap, robots.txt and page compression
@@ -154,7 +156,21 @@ that the answer replaces.
 | [Layers of the clients](docs/decisions/ADR-0020-clients-hexagon.md)              | Ports, queries and commands in the apps         |
 
 Admin can also lock, restore and reset todos. Set the same `ADMIN_API_KEY` for the API and the admin app in production.
-The admin site has no sign-in yet, so anyone who can open it can use those features.
+Admin's `/api` proxy adds that key for any caller, and its sign-in is a mock until #41, so anyone who can open the admin
+site can use those features.
+
+## 🔐 Sign in
+
+Web, admin and mobile have sign-in, registration, recovery, two-factor, passkey and account screens (#26). They run
+against a mock until the API's auth endpoints are connected (#41), and every auth and account page says so. The shared
+pieces are in `packages/auth`; each app has its own `features/auth`, layered as its todos are.
+
+| Read                                                                                                              | For                                                     |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| [packages/auth](packages/auth/README.md)                                                                          | Entry points, wiring an app, the demo accounts, testing |
+| [ADR-0021](docs/decisions/ADR-0021-shared-auth-package.md)                                                        | Why one package, and how each app's auth is layered     |
+| [ADR-0022](docs/decisions/ADR-0022-mock-sign-in-until-41.md)                                                      | The mock, its cookie, and what #41 replaces             |
+| [web](apps/web/README.md), [admin](apps/admin/README.md), [mobile](apps/mobile/README.md#sign-in-and-the-account) | Routes, guards and return-to in each app                |
 
 ## 🧩 UI components
 

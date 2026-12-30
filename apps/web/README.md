@@ -1,0 +1,60 @@
+# @repo/web
+
+The public web app: TanStack Start, rendered on the server, on port 3000. It shows the todos demo of `@repo/query`
+(`/todos`) and the auth and account screens of #26.
+
+```sh
+pnpm turbo run dev --filter=@repo/web
+pnpm --filter @repo/web test       # jsdom
+pnpm --filter @repo/web test:ssr   # requests every route from the built app; build first
+```
+
+| Variable        | Purpose                                                                                              | Required           |
+| --------------- | ---------------------------------------------------------------------------------------------------- | ------------------ |
+| `API_URL`       | Where the server finds the API. Browsers call `/api` on this app                                     | No (local default) |
+| `VITE_SITE_URL` | The public address, for canonical links, the sitemap and the `/api` origin check. Read at build time | No (local default) |
+
+How a screen reads and changes data: [Use the API in a screen](../../docs/guides/use-the-api.md).
+
+## Sign in and the account
+
+Against a mock until #41 connects the API ([ADR-0022](../../docs/decisions/ADR-0022-mock-sign-in-until-41.md)). The
+forms are `@repo/auth/web`'s; this app gives them headings, the layout and where each step leads
+([ADR-0021](../../docs/decisions/ADR-0021-shared-auth-package.md)).
+
+| Path                                                                  | Who may open it | Page                                                                               |
+| --------------------------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------- |
+| `/`, `/terms`, `/privacy`                                             | Anyone          | Home (Sign in or Account link), terms and privacy placeholders                     |
+| `/todos`, `/account`, `/account/security`                             | Signed in       | The todos; profile and delete; password, two-factor, passkeys, sign out everywhere |
+| `/auth/login`, `/auth/register`, `/auth/forgot-password`, `/auth/2fa` | Signed out      | Sign in, register, recovery, two-factor. `/auth` opens `/auth/login`               |
+| `/auth/reset-password`, `/auth/verify-email`, `/auth/magic-link`      | Anyone          | Opened from an email: the link says who it is for                                  |
+
+- **Guards.** The root route's `beforeLoad` reads the session, on the server and again in the browser. A page that needs
+  a session puts `requireSignedIn` or `requireAccount` (`features/auth/route-guards.ts`) in its `beforeLoad`; a signed-out
+  visitor is redirected to `/auth/login?returnTo=<the page>`, a 307 on the server. `requireSignedOut` sends someone
+  signed in from the sign-in pages to `returnTo`, or home. `/auth/2fa` without a challenge goes back to sign in.
+- **Who may open what** is decided in `features/auth/application/access.ts`. Its `PAGE_ACCESS` lists every route; a test
+  walks the router and fails for a route that is missing or guarded otherwise.
+- **returnTo** is followed only when `ReturnToSchema` accepts it: a path on this site, not under `/auth`. Anything else
+  leads home.
+- **The demo notice.** While the gateway's `mode` is `"mock"`, every auth page and both account pages show "Demo
+  sign-in: accounts are not real and no email is sent." It cannot be closed. The demo notes under the forms list the
+  accounts, from `features/auth/infrastructure/demo-guide.ts`.
+- **An emailed link opened while signed in asks first**
+  ([ADR-0025](../../docs/decisions/ADR-0025-links-and-redirects-from-outside.md)).
+- **Search engines.** The auth, account, terms and privacy pages are `noindex`; the sitemap lists `/` only. Pages whose
+  address holds a token send no referrer.
+- **A page that fails to load,** such as when the sign-in service cannot be reached, shows `components/error-page.tsx`
+  in its place: plain words, never the error's own message, "Try again" and a link home.
+- **Focus.** An auth page's title takes the focus after a move without a page load, and when the page changes its state
+  in place; never on the first, server-rendered load, and never from a field in use.
+
+| Where                                           | What                                                                                                  |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `src/features/auth/infrastructure/`             | The only files that name the mock: the gateway over the `web_mock_session` cookie, and the demo guide |
+| `src/features/auth/application/`                | Who may open what, the commands and queries, and where each step leads                                |
+| `src/features/auth/*.tsx`, `use-*-navigator.ts` | The page frame, the demo notes, and the router's side of the navigator ports                          |
+| `src/routes/auth/`, `src/routes/account/`       | The pages                                                                                             |
+| `test/auth/`                                    | Route tests; `session.ts` signs a test in through the mock (`signInBrowser`, `sessionCookieFor`)      |
+
+`src/styles.css` has `@source "../../../packages/auth/src/web";`, without which the forms render unstyled in the build.
