@@ -124,3 +124,11 @@ export function unlessExpired(onExpired: (message: string) => void, follow: (ste
     else follow(step);
   };
 }
+
+/**
+ * "Stay signed in as …" on a page that opens an emailed sign-in link: the link is left unopened, and the visitor goes on
+ * to the page they came for, or the home page. Someone without the admin role is then told so by that page's guard.
+ */
+export function staySignedIn(navigator: AuthNavigator, returnTo: string | undefined): () => void {
+  return (): void => navigator.open(pageAfterSignIn(returnTo));
+}

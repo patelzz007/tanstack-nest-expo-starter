@@ -1,5 +1,5 @@
 import { CheckEmailPanel } from "@repo/auth/web/check-email-panel";
-import { OpenLinkPanel } from "@repo/auth/web/open-link-panel";
+import { OpenLinkPanel, type OpenLinkSignedIn } from "@repo/auth/web/open-link-panel";
 import { routeHead } from "@repo/seo";
 import { buttonVariants } from "@repo/ui/components/button";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
@@ -7,7 +7,13 @@ import { LinkIcon, MailIcon } from "lucide-react";
 import { type ReactElement, useState } from "react";
 
 import { useMagicLinkCommands } from "../../features/auth/application/auth-commands";
-import { type AuthStep, magicLinkSentMessage, unlessExpired, useFollowStep } from "../../features/auth/application/auth-steps";
+import {
+  type AuthStep,
+  magicLinkSentMessage,
+  staySignedIn,
+  unlessExpired,
+  useFollowStep,
+} from "../../features/auth/application/auth-steps";
 import { MagicLinkSearchSchema } from "../../features/auth/auth-search";
 import { AuthHeading, BackToSignIn } from "../../features/auth/auth-shell";
 import { EmailDemoNote } from "../../features/auth/demo-notes";
@@ -42,8 +48,13 @@ interface MagicLinkPartProps {
 /** Signs in with the link's token, then goes on; an expired link says so, with the way to a new one. */
 function OpenLink({ token, returnTo }: MagicLinkPartProps & { readonly token: string }): ReactElement {
   const commands = useMagicLinkCommands();
-  const followStep = useFollowStep(useAuthNavigator(), returnTo);
+  const navigator = useAuthNavigator();
+  const followStep = useFollowStep(navigator, returnTo);
   const [expired, setExpired] = useState<string | null>(null);
+  // Someone signed in already is asked first: the link signs in with the account it was sent to, which may be another.
+  const signedInAs = Route.useRouteContext({ select: (context): string | undefined => context.session?.user.email });
+  const signedIn: OpenLinkSignedIn =
+    signedInAs === undefined ? {} : { signedInAs, onStaySignedIn: staySignedIn(navigator, returnTo) };
 
   if (expired !== null) {
     return (
@@ -58,11 +69,16 @@ function OpenLink({ token, returnTo }: MagicLinkPartProps & { readonly token: st
 
   return (
     <>
-      <AuthHeading icon={<MailIcon className="text-info" />} title="Signing you in" description="This takes a moment." />
+      <AuthHeading
+        icon={<MailIcon className="text-info" />}
+        title={signedInAs === undefined ? "Signing you in" : "Sign in with this link?"}
+        description={signedInAs === undefined ? "This takes a moment." : "Choose which account to use."}
+      />
       <OpenLinkPanel
         actions={{ open: (): Promise<AuthStep> => commands.open(token) }}
         onNextStep={unlessExpired(setExpired, followStep)}
         copy={{ opening: "Signing you in…" }}
+        {...signedIn}
       />
       <BackToSignIn returnTo={returnTo} />
     </>
