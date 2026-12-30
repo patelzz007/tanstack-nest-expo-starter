@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthRouteRouteImport } from './routes/auth/route'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TodosRouteImport } from './routes/todos'
@@ -23,6 +24,11 @@ import { Route as ComponentsFamilyDocsRouteImport } from './routes/components/$f
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRouteRoute = AuthRouteRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
@@ -46,9 +52,9 @@ const ApiSplatRoute = ApiSplatRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthNoAccessRoute = AuthNoAccessRouteImport.update({
-  id: '/auth/no-access',
-  path: '/auth/no-access',
-  getParentRoute: () => rootRouteImport,
+  id: '/no-access',
+  path: '/no-access',
+  getParentRoute: () => AuthRouteRoute,
 } as any)
 const ComponentsIndexRoute = ComponentsIndexRouteImport.update({
   id: '/components/',
@@ -73,6 +79,7 @@ const ComponentsFamilyDocsRoute = ComponentsFamilyDocsRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRouteRouteWithChildren
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/todos': typeof TodosRoute
@@ -85,6 +92,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRouteRouteWithChildren
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/todos': typeof TodosRoute
@@ -98,6 +106,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/auth': typeof AuthRouteRouteWithChildren
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/todos': typeof TodosRoute
@@ -112,6 +121,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/auth'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/todos'
@@ -124,6 +134,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/auth'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/todos'
@@ -136,6 +147,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/auth'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/todos'
@@ -149,11 +161,11 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthRouteRoute: typeof AuthRouteRouteWithChildren
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TodosRoute: typeof TodosRoute
   ApiSplatRoute: typeof ApiSplatRoute
-  AuthNoAccessRoute: typeof AuthNoAccessRoute
   ComponentsIndexRoute: typeof ComponentsIndexRoute
   ComponentsFamilyPartRoute: typeof ComponentsFamilyPartRoute
   ComponentsFamilyDocsRoute: typeof ComponentsFamilyDocsRoute
@@ -167,6 +179,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/robots.txt': {
@@ -199,10 +218,10 @@ declare module '@tanstack/react-router' {
     }
     '/auth/no-access': {
       id: '/auth/no-access'
-      path: '/auth/no-access'
+      path: '/no-access'
       fullPath: '/auth/no-access'
       preLoaderRoute: typeof AuthNoAccessRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AuthRouteRoute
     }
     '/components/': {
       id: '/components/'
@@ -235,13 +254,25 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthRouteRouteChildren {
+  AuthNoAccessRoute: typeof AuthNoAccessRoute
+}
+
+const AuthRouteRouteChildren: AuthRouteRouteChildren = {
+  AuthNoAccessRoute: AuthNoAccessRoute,
+}
+
+const AuthRouteRouteWithChildren = AuthRouteRoute._addFileChildren(
+  AuthRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthRouteRoute: AuthRouteRouteWithChildren,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TodosRoute: TodosRoute,
   ApiSplatRoute: ApiSplatRoute,
-  AuthNoAccessRoute: AuthNoAccessRoute,
   ComponentsIndexRoute: ComponentsIndexRoute,
   ComponentsFamilyPartRoute: ComponentsFamilyPartRoute,
   ComponentsFamilyDocsRoute: ComponentsFamilyDocsRoute,

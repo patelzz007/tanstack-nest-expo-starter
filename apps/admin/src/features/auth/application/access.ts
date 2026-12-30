@@ -25,6 +25,8 @@ export const PAGE_ACCESS: ReadonlyMap<string, PageAccess> = new Map<string, Page
   ["/components/$family", "public"],
   ["/components/$family/$part", "public"],
   ["/components/$family/docs", "public"],
+  // The layout of the sign-in pages; each of them guards itself.
+  ["/auth", "public"],
   [NO_ACCESS_PATH, "public"],
   ["/api/$", "public"],
   ["/robots.txt", "public"],

@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
 import { useSignOut } from "./application/auth-commands";
+import { AuthHeading } from "./auth-shell";
 import { useAuthNavigation } from "./use-auth-navigation";
 
 export interface NoAccessProps {
@@ -21,25 +22,29 @@ export function NoAccess({ email, returnTo }: NoAccessProps): ReactElement {
   const { signOut, isPending, error } = useSignOut(returnTo, useAuthNavigation());
 
   return (
-    <main className="mx-auto flex min-h-svh w-full max-w-md flex-col justify-center gap-4 p-6">
-      <h1 className="text-2xl font-semibold">This account has no admin access</h1>
-      <p className="text-muted-foreground">
-        You are signed in as <span className="font-medium text-foreground">{email}</span>, which cannot open the admin app. Sign
-        out to use an admin account, or ask an admin to invite you.
-      </p>
+    <>
+      <AuthHeading
+        title="This account has no admin access"
+        description={
+          <>
+            You are signed in as <span className="font-medium text-foreground">{email}</span>, which cannot open the admin app.
+            Sign out to use an admin account, or ask an admin to invite you.
+          </>
+        }
+      />
       {error === undefined ? null : (
         <Alert variant="destructive">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
-      <div className="flex flex-wrap items-center gap-3">
-        <Button loading={isPending} onClick={(): void => void signOut()}>
+      <div className="flex flex-col gap-3">
+        <Button size="lg" loading={isPending} onClick={(): void => void signOut()}>
           Sign out
         </Button>
-        <Button nativeButton={false} variant="outline" render={<Link to="/components" />}>
+        <Button size="lg" nativeButton={false} variant="outline" render={<Link to="/components" />}>
           Browse components
         </Button>
       </div>
-    </main>
+    </>
   );
 }

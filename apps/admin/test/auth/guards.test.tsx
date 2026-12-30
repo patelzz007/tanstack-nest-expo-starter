@@ -8,6 +8,7 @@ import { browserFetch, DemoApi } from "../../../../packages/query/test/stub-api"
 import { PAGE_ACCESS } from "../../src/features/auth/application/access";
 import { requireAdmin } from "../../src/features/auth/guards";
 import { getRouter } from "../../src/router";
+import { unmatchedMedia } from "../match-media";
 import { signInBrowser, signOutBrowser } from "./sessions";
 
 vi.mock("@tanstack/react-query-devtools", () => ({ ReactQueryDevtools: () => null }));
@@ -25,12 +26,14 @@ beforeEach(() => {
   vi.stubEnv("SSR", false);
   vi.stubGlobal("fetch", browserFetch(new DemoApi([todo(1, { title: "Call Ann" })])));
   vi.stubGlobal("scrollTo", () => {});
-  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
+  vi.stubGlobal("matchMedia", unmatchedMedia);
 });
 
 afterEach(() => {
   cleanup();
   signOutBrowser();
+  // The theme toggle keeps its choice there.
+  localStorage.clear();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
@@ -76,6 +79,19 @@ describe("an account without the admin role", () => {
 
     await waitFor(() => expect(address()).toBe("/auth/login?returnTo=%2Ftodos%3Ftab%3Dtodos"));
     expect(document.cookie).not.toContain("admin_mock_session");
+  });
+
+  it("sees it on the admin app's brand panel, with a theme toggle", async () => {
+    visit("/auth/no-access");
+
+    const panel = await screen.findByRole("complementary");
+    expect(panel.textContent).toContain("Run your product from one place.");
+    expect(panel.textContent).toContain("Invitation only");
+    expect(panel.textContent).toContain("© 2026 TanStack Nest Expo Starter");
+    await userEvent.click(await screen.findByRole("button", { name: "Switch to the dark theme" }));
+
+    await waitFor(() => expect(document.documentElement.classList.contains("dark")).toBe(true));
+    expect(screen.getByRole("button", { name: "Switch to the Nord theme" })).toBeDefined();
   });
 
   it("can still browse the components from there", async () => {

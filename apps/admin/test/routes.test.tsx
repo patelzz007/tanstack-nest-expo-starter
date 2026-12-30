@@ -8,6 +8,7 @@ import { browserFetch, DemoApi } from "../../../packages/query/test/stub-api";
 import { getExamples } from "../src/lib/examples";
 import { getRouter } from "../src/router";
 import { signInBrowser, signOutBrowser } from "./auth/sessions";
+import { unmatchedMedia } from "./match-media";
 
 vi.mock("@tanstack/react-query-devtools", () => ({ ReactQueryDevtools: () => null }));
 
@@ -25,11 +26,7 @@ beforeEach(async () => {
   vi.stubEnv("SSR", false);
   vi.stubGlobal("fetch", browserFetch(api));
   vi.stubGlobal("scrollTo", () => {});
-  vi.stubGlobal("matchMedia", () => ({
-    matches: false,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  }));
+  vi.stubGlobal("matchMedia", unmatchedMedia);
 });
 
 afterEach(() => {
