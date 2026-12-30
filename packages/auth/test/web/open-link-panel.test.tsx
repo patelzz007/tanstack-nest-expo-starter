@@ -60,4 +60,60 @@ describe("OpenLinkPanel", () => {
     await waitFor(() => expect(onNextStep).toHaveBeenCalledWith({ kind: "twoFactor", challenge: "c" }));
     expect(open).toHaveBeenCalledTimes(2);
   });
+
+  describe("for someone already signed in", () => {
+    it("asks first and leaves the link unopened, and passes axe", async () => {
+      const open = vi.fn<() => Promise<AuthStep>>();
+      const onStaySignedIn = vi.fn<() => void>();
+      const { container } = render(
+        <OpenLinkPanel actions={{ open }} onNextStep={vi.fn()} signedInAs="alex@example.com" onStaySignedIn={onStaySignedIn} />,
+      );
+
+      expect(
+        screen.getByText(
+          "You are signed in as alex@example.com. Opening this link signs you in with the account it was sent to.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+      expect(open).not.toHaveBeenCalled();
+      expect(await accessibilityViolations(container)).toEqual([]);
+
+      await userEvent.setup().click(screen.getByRole("button", { name: "Stay signed in as alex@example.com" }));
+      expect(onStaySignedIn).toHaveBeenCalledOnce();
+      expect(open).not.toHaveBeenCalled();
+    });
+
+    it("opens the link once on Continue", async () => {
+      const gateway = mockGateway();
+      const token = demoTokenFor("magicLink", DEMO_EMAILS.twoFactor, Date.now());
+      const open = vi.fn<() => Promise<AuthStep>>(() => signInWithMagicLink(gateway, token));
+      const onNextStep = vi.fn<(step: AuthStep) => void>();
+      render(
+        <StrictMode>
+          <OpenLinkPanel actions={{ open }} onNextStep={onNextStep} signedInAs="alex@example.com" onStaySignedIn={vi.fn()} />
+        </StrictMode>,
+      );
+
+      await userEvent.setup().click(screen.getByRole("button", { name: "Continue" }));
+
+      await waitFor(() => expect(onNextStep).toHaveBeenCalledWith(expect.objectContaining({ kind: "twoFactor" })));
+      expect(open).toHaveBeenCalledOnce();
+    });
+
+    it("takes other words", () => {
+      render(
+        <OpenLinkPanel
+          actions={{ open: vi.fn() }}
+          onNextStep={vi.fn()}
+          signedInAs="a@example.com"
+          onStaySignedIn={vi.fn()}
+          copy={{ continue: "Use the link", stay: (email) => `Keep ${email}`, signedInAs: (email) => `Hello ${email}` }}
+        />,
+      );
+
+      expect(screen.getByText("Hello a@example.com")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Use the link" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Keep a@example.com" })).toBeInTheDocument();
+    });
+  });
 });
