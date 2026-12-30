@@ -38,6 +38,6 @@ describe("the words", () => {
 
   it("names the change that failed, also one it does not know", () => {
     expect(todoFailureTitle("todos.remove")).toBe("The todo was not deleted");
-    expect(todoFailureTitle("notes.create")).toBe("A change was not saved");
+    expect(todoFailureTitle("uploads.send")).toBe("A change was not saved");
   });
 });
