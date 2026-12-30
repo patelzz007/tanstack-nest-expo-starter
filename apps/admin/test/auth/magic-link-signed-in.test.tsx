@@ -28,6 +28,14 @@ describe("a sign-in link opened by someone signed in already", () => {
       ),
     ).toBeDefined();
     expect(address().startsWith("/auth/magic-link")).toBe(true);
+    // Long past the mock's latency, the link has still not been opened: the admin is still the one signed in.
+    const session = document.cookie;
+    await new Promise<void>((resolve): void => {
+      setTimeout(resolve, 1000);
+    });
+    expect(screen.getByRole("heading", { level: 1, name: "Sign in with this link?" })).toBeDefined();
+    expect(document.cookie).toBe(session);
+    expect(session).toContain("admin_mock_session=mock.");
   });
 
   it("leaves them signed in as they are, on the page they came for", async () => {
