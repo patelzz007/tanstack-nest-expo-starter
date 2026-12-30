@@ -37,6 +37,8 @@ describe("ProfileForm", () => {
     expect(email).toHaveValue("alex@example.com");
     expect(email).toHaveAttribute("type", "email");
     expect(email).toHaveAccessibleDescription("A new address takes effect once you open the link we send to it.");
+    expect(email).not.toHaveAttribute("readonly");
+    expect(email).not.toHaveClass("read-only:bg-muted");
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
     expect(await accessibilityViolations(container)).toEqual([]);
   });
@@ -173,6 +175,9 @@ describe("ProfileForm", () => {
       const email = screen.getByLabelText("Email");
       expect(email).toHaveValue("alex@example.com");
       expect(email).toHaveAttribute("readonly");
+      // The muted look hangs on that attribute, so it shows whenever the field cannot be changed.
+      expect(email).toHaveClass("read-only:bg-muted", "read-only:text-muted-foreground", "read-only:cursor-default");
+      expect(email).not.toBeDisabled();
       expect(email).toHaveAttribute("autocomplete", "email");
       expect(email).toHaveAccessibleDescription("Your email address is changed for you elsewhere.");
       expect(await accessibilityViolations(container)).toEqual([]);

@@ -55,6 +55,9 @@ export interface ProfileFormProps {
 
 type ProfileField = keyof ProfileInput;
 
+/** How a field that cannot be changed here looks, set by its `readonly` attribute in both themes. */
+const READ_ONLY_FIELD = "read-only:cursor-default read-only:bg-muted read-only:text-muted-foreground dark:read-only:bg-muted";
+
 /** The fields in the order they appear, which is the order the focus looks in. */
 const FIELDS: readonly ProfileField[] = ["name", "email"];
 
@@ -135,6 +138,9 @@ export function ProfileForm({
               label={text.email}
               description={emailReadOnly ? text.emailReadOnlyHint : text.emailHint}
               readOnly={emailReadOnly}
+              // Styled from the attribute itself, so the look cannot drift from the behaviour: muted, with no caret, yet
+              // still focusable and read out with its label and hint, which a disabled field may not be.
+              className={emailReadOnly ? READ_ONLY_FIELD : undefined}
               name="email"
               type="email"
               autoComplete="email"
