@@ -33,6 +33,13 @@ describe("createFailureReport", () => {
     ]);
   });
 
+  it("names a change without a key only as a change", () => {
+    const { report, shown } = setUp();
+    report({ ...refused("update", "Locked"), mutationKey: undefined });
+
+    expect(shown).toEqual([["A change was not saved", "Locked"]]);
+  });
+
   it("adds a failure to the message that is still on screen, and says each reason once", () => {
     const { report, shown } = setUp();
     for (const failure of [refused("update", "Locked"), refused("update", "Locked"), refused("remove", "Gone")]) {

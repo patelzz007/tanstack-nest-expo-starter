@@ -1,7 +1,7 @@
 import type { ChangeFailure } from "@repo/query";
 
 import { TOAST_DURATION_MS } from "../features/toast/toast-host";
-import { todoFailureTitle } from "../features/todos/application/todo-failures";
+import { todoFailureTitle } from "../features/todos/todo-failures";
 import { countLabel } from "../lib/count-label";
 
 /** The most reasons one message names. */
@@ -25,7 +25,8 @@ export function createFailureReport(show: ShowFailure): (failure: ChangeFailure)
       count = 0;
       reasons = new Set();
     }
-    const title = todoFailureTitle(mutationKey);
+    // A change is keyed by its endpoint, such as `["todos", "update"]`; one without a key has no name.
+    const title = todoFailureTitle((mutationKey ?? []).join("."));
     count += 1;
     shownAt = now;
     reasons.add(`${title}: ${error.message}`);

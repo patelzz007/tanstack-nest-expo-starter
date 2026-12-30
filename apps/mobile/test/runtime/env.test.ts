@@ -1,7 +1,7 @@
 import { Platform } from "react-native";
 
 import { uptimeLabel } from "../../src/features/home/health-card";
-import { todoFailureTitle } from "../../src/features/todos/application/todo-failures";
+import { todoFailureTitle } from "../../src/features/todos/todo-failures";
 import { countLabel } from "../../src/lib/count-label";
 import { readApiUrl } from "../../src/lib/env";
 
@@ -37,8 +37,7 @@ describe("the words", () => {
   });
 
   it("names the change that failed, also one it does not know", () => {
-    expect(todoFailureTitle(["todos", "remove"])).toBe("The todo was not deleted");
-    expect(todoFailureTitle(["notes", "create"])).toBe("A change was not saved");
-    expect(todoFailureTitle(undefined)).toBe("A change was not saved");
+    expect(todoFailureTitle("todos.remove")).toBe("The todo was not deleted");
+    expect(todoFailureTitle("notes.create")).toBe("A change was not saved");
   });
 });
