@@ -1,0 +1,147 @@
+// The profile on the account page: the name, and the email address used to sign in. A new address does not replace the
+// old one at once: the person must open the link sent to it first, so the form goes back to the address in use and says
+// where the link went.
+import { ProfileSchema, type ProfileInput, type Session, type SessionUser } from "@repo/contracts";
+import { Button } from "@repo/ui/components/button";
+import { revalidateLogic, useForm, useStore } from "@tanstack/react-form";
+import { type JSX, useState } from "react";
+
+import {
+  type AccountCommand,
+  AccountSection,
+  FormAlert,
+  isFieldInvalid,
+  settle,
+  StatusMessage,
+  TextField,
+} from "./account-parts";
+import { useFormFeedback } from "./form-feedback";
+
+/** The words of the profile form. */
+export interface ProfileFormLabels {
+  readonly title: string;
+  readonly description: string;
+  readonly name: string;
+  readonly email: string;
+  /** Under the email address: what changing it involves. */
+  readonly emailHint: string;
+  readonly submit: string;
+  readonly pending: string;
+}
+
+/** The profile form's words in English. */
+export const PROFILE_FORM_LABELS: ProfileFormLabels = {
+  title: "Profile",
+  description: "Your name, and the email address you sign in with.",
+  name: "Full name",
+  email: "Email",
+  emailHint: "A new address takes effect once you open the link we send to it.",
+  submit: "Save changes",
+  pending: "Saving…",
+};
+
+export interface ProfileFormProps {
+  /** Who is signed in, as the form starts. */
+  readonly user: Pick<SessionUser, "name" | "email">;
+  /** `updateProfile` from `@repo/auth`, with the app's gateway. */
+  readonly updateProfile: AccountCommand<ProfileInput, Session>;
+  /** After a save, with the session as it is now, so that the app can show the new name elsewhere. */
+  readonly onDone?: (session: Session) => void;
+  /** The session ended meanwhile: the app sends the person to sign in, with this message. */
+  readonly onSignedOut: (message: string) => void;
+  readonly labels?: Partial<ProfileFormLabels>;
+}
+
+type ProfileField = keyof ProfileInput;
+
+/** The fields in the order they appear, which is the order the focus looks in. */
+const FIELDS: readonly ProfileField[] = ["name", "email"];
+
+/** Changes the name and the email address. Errors appear when the form is sent, then while typing. */
+export function ProfileForm({ user, updateProfile, onDone, onSignedOut, labels }: ProfileFormProps): JSX.Element {
+  const text: ProfileFormLabels = { ...PROFILE_FORM_LABELS, ...labels };
+  const feedback = useFormFeedback(FIELDS);
+  const [status, setStatus] = useState<string | null>(null);
+  // What is saved, which the form starts from and goes back to; kept here so that a save shows at once, before the app
+  // hands in the new session, if it ever does.
+  const [saved, setSaved] = useState<ProfileInput>({ name: user.name, email: user.email });
+
+  const form = useForm({
+    defaultValues: saved,
+    validationLogic: revalidateLogic(),
+    validators: { onDynamic: ProfileSchema },
+    onSubmitInvalid: ({ formApi }): void => {
+      feedback.focusFirst((name: ProfileField): boolean => isFieldInvalid(formApi.getFieldMeta(name)));
+    },
+    onSubmit: async ({ value, formApi }): Promise<void> => {
+      feedback.clear();
+      setStatus(null);
+      settle(await updateProfile(ProfileSchema.parse(value)), {
+        onDone: (session: Session, message: string): void => {
+          // The address in use: a new one only takes over once its link is opened.
+          const values: ProfileInput = { name: session.user.name, email: session.user.email };
+          setSaved(values);
+          formApi.reset(values);
+          setStatus(message);
+          onDone?.(session);
+        },
+        onError: feedback.show,
+        onSignedOut,
+      });
+    },
+  });
+  const isSubmitting = useStore(form.store, (state): boolean => state.isSubmitting);
+
+  return (
+    <AccountSection title={text.title} description={text.description}>
+      <FormAlert message={feedback.formError} />
+      <form
+        noValidate
+        className="grid gap-4"
+        onSubmit={(event): void => {
+          event.preventDefault();
+          // Enter in a field while a save is on its way sends nothing more.
+          if (!form.state.isSubmitting) void form.handleSubmit();
+        }}
+      >
+        <form.Field name="name">
+          {({ state, handleChange, handleBlur }): JSX.Element => (
+            <TextField
+              ref={feedback.inputRef("name")}
+              label={text.name}
+              name="name"
+              autoComplete="name"
+              value={state.value}
+              errors={state.meta.errors}
+              onBlur={handleBlur}
+              onChange={(event): void => handleChange(event.target.value)}
+            />
+          )}
+        </form.Field>
+        <form.Field name="email">
+          {({ state, handleChange, handleBlur }): JSX.Element => (
+            <TextField
+              ref={feedback.inputRef("email")}
+              label={text.email}
+              description={text.emailHint}
+              name="email"
+              type="email"
+              autoComplete="email"
+              spellCheck={false}
+              value={state.value}
+              errors={state.meta.errors}
+              onBlur={handleBlur}
+              onChange={(event): void => handleChange(event.target.value)}
+            />
+          )}
+        </form.Field>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" loading={isSubmitting}>
+            {isSubmitting ? text.pending : text.submit}
+          </Button>
+          <StatusMessage message={status} />
+        </div>
+      </form>
+    </AccountSection>
+  );
+}
