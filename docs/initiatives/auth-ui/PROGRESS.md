@@ -1,0 +1,229 @@
+# Auth screens: progress
+
+Plan: [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md). Newest entries last. "Agent reports" means the unit's agent ran
+the check and reported it; the coordinator did not run it again.
+
+| Date       | Task | Status  | Evidence                                                                                                                                                                                                                                                                                    |
+| ---------- | ---- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-31 | U0   | Done    | Agent reports: contracts, seo and auth 404 tests in 25 files, 100% coverage in all three; repo lint clean; `pnpm strict` unchanged. Lint bans fired on throwaway files, which were deleted. `@repo/auth`, `/mock` and `/react` resolve under jest-expo with one copy of React               |
+| 2026-12-31 | U1   | Done    | Agent reports: 47 tests over the six components at 100%, axe in light and dark, whole `packages/ui` suite 5054 tests; `showcase --check` current. A throwaway page in Chrome matched the mockups at 1440×900 and 390×844, no horizontal overflow                                            |
+| 2026-12-31 | U2   | Done    | Agent reports: ui-native Jest 1725 tests at 100%; mobile typecheck; `showcase --check` current. One unexplained failure in one full run, not seen in the next four. No device run                                                                                                           |
+| 2026-12-31 | U3a  | Done    | Agent reports: `packages/auth` 273 tests, its 13 source files at 100%; screenshots of every form at 1440 and 390, light and dark, in a throwaway Vite page. No VoiceOver run                                                                                                                |
+| 2026-12-31 | U3b  | Done    | Agent reports: 143 tests in `packages/auth/test/web`, its files at 100%, axe on every form and dialog; screenshots at 1440 and 390, light and dark. No VoiceOver run                                                                                                                        |
+| 2026-12-31 | U4   | Done    | Agent reports: web 243 jsdom tests at 100%, 37 server-rendering tests on the built server; screenshots at 1440 and 390, light and dark, with no overflow or console errors; a keyboard-only path through sign-in, two-factor and the account, which found focus falling to `<body>` (fixed) |
+| 2026-12-31 | U5   | Done    | Agent reports: admin 5068 tests in 190 files, no admin source file under 100%; `test:ssr` 40 of 40 (one robots tag on every page, the header, no-referrer on token pages, 307s); admin build; screenshots of every page at 1440 and 390, light and dark                                     |
+| 2026-12-31 | U6b  | Done    | Agent reports: mobile Jest 2072 tests, its files at 100%; typecheck, lint, format, strict clean. 23 adapter and unlock-state tests against the fakes, 28 unlock tests through `renderRouter`. No device run                                                                                 |
+| 2026-12-31 | U6a  | Done    | Agent reports: mobile Jest 2083 tests in 72 suites at 100%, no console warnings; every route and step through `renderRouter`. No device run                                                                                                                                                 |
+| 2026-12-31 | R1   | Done    | Independent review: 6 risks, 3 bugs, 2 UX findings, 6 nits; no open redirect, XSS path or account-revealing message found. Every fix but R4 has a test the agent saw fail without it; R4 was shown with probe files. R6 is left to the owner                                                |
+| 2026-12-31 | R1   | Done    | After the fixes, agents report: web 263 tests and 38 server-rendering tests; mobile 2111 tests in 75 suites at 100%; repo lint clean                                                                                                                                                        |
+| 2026-12-31 | E1   | Running | Android emulator pass by another agent. Its fixes so far are under "Late fixes" below; its results are not recorded here yet                                                                                                                                                                |
+| 2026-12-31 | U7   | Running | Plan and progress                                                                                                                                                                                                                                                                           |
+| —          | G1   | Pending | Final gate: `pnpm ci:local`, the pull request and its pipeline                                                                                                                                                                                                                              |
+
+## Commits
+
+The subjects as they are on `task/auth-ui` after the rebase onto `task/tanstack-query`.
+
+### U0 Foundation
+
+- `efc4dac6` feat(contracts): auth schemas and the password rules (#27)
+- `d63f747b` feat(seo): let a page ask not to be indexed (#31)
+- `4d5a4d5e` feat(auth): add @repo/auth with the gateway ports, outcomes and session store (#27)
+- `a12fe7e1` feat(auth): a mock gateway with named scenarios and stateless tokens (#27)
+- `37c68353` feat(auth): next steps, messages, return-to and password strength (#27)
+- `b7b7cfc8` feat(auth): the six providers with their brand marks (#29)
+- `f176af0b` feat(auth): React context for the gateway, and the web cookie session store (#27)
+- `0ccf2426` build: depend on @repo/auth in web, admin and mobile (#26)
+
+Deviations: `SignedOutError`, and the `signIn` and `linkExpired` steps, beyond the plan's list. `createSessionState` takes
+the `SessionReader`, so the snapshot follows the gateway rather than raw storage. `limited@` and `offline@` act on every
+form that takes an email. Turning two-factor off asks for a current code, not the password. The first commit has no
+body: an amend that went wrong was undone.
+
+### U1 Web kit
+
+- `bffd37f4` feat(ui): brand mark from the token facets, bare or on the brand tile (#28)
+- `c720ac46` feat(ui): auth layout with the brand panel beside the form (#28)
+- `ba86a81a` feat(ui): provider logo drawn from plain glyph data (#29)
+- `f70da6be` feat(ui): provider buttons, labelled and two per row (#29)
+- `06c1c04f` feat(ui): theme toggle button named for the theme it moves to (#28)
+- `c260b44f` feat(ui): password field with its label, description and error wired (#28)
+- `b3a558c9` fix(ui): let the brand panel run the full height beside a long form (#28)
+
+Deviations: logo and buttons are two commits, not one. `password-field` was built, as the plan allowed. Each component
+is listed in admin's `NOT_SHOWN_MODULES`, so the showcase check passes.
+
+### U2 Native kit
+
+- `0cbad3d1` feat(ui-native): brand mark from the token facets, as the header tile or bare (#32)
+- `394ef9bb` feat(ui-native): auth sheet, a brand header over a rounded sheet that keeps fields above the keyboard (#32)
+- `ab57741e` feat(ui-native): provider logo drawn from plain glyph data (#32)
+- `7048f1dd` feat(ui-native): provider buttons, labelled and two per row (#32)
+
+Deviations: logo and buttons are two commits. The header and the sheet scroll together in `KeyboardAwareScrollView`. The
+tile is flat, without a gradient. Each component is listed in the mobile `NOT_SHOWN_MODULES`.
+
+### U3a Web sign-in forms
+
+- `2bfce38e` feat(auth/web): focus and server messages shared by the auth forms (#28)
+- `17a9241f` build(auth): depend on lucide-react for the forms' icons, as the UI kit does (#28)
+- `e3d96e43` feat(auth/web): a labelled text field with its hint and error (#28)
+- `0e6f4e67` feat(auth/web): sign-in form with link, passkey and providers (#28 #29)
+- `5c145ef1` feat(auth/web): a new-password field with the strength meter (#28)
+- `0c9b8b94` feat(auth/web): register form with terms and meter (#28)
+- `92469b62` feat(auth/web): forgot and reset password (#28)
+- `5fff68a0` feat(auth/web): verify email and magic link panels (#28)
+- `91637bd0` feat(auth/web): two-factor with backup code (#29)
+- `519e6604` feat(auth/web): accept invitation (#31)
+- `ed2e28c6` feat(auth/web): demo note (#27)
+- `7543cb64` fix(auth/web): leave the meter out until a password meets a rule (#28)
+- `6e8a0210` fix(auth/web): space the sign-in family's fields as the mockups do (#28)
+
+Deviations: two generic panels in place of a verify-email and a magic-link panel. Shared `text-field`,
+`new-password-field`, `form-feedback` and `auth-command` files. Default copy in each form file (`X_COPY`), not in the
+core. Email inputs are `type="text" inputMode="email"`, so the browser's own popup does not replace our messages. A full
+code does not send itself (WCAG 3.2.2). `lucide-react` was added by the coordinator.
+
+### U3b Web account forms
+
+- `561dc154` feat(auth/web): profile form (#30)
+- `ff03ae99` refactor(auth/web): the profile form uses the shared text field (#30)
+- `0d7a9eb7` feat(auth/web): change password (#30)
+- `07fd264a` refactor(auth/web): change password uses the shared new-password field (#30)
+- `131f9163` feat(auth/web): two-factor setup (#30)
+- `3edb1a86` feat(auth/web): passkeys (#30)
+- `c7672279` feat(auth/web): sign out everywhere and delete account (#30)
+- `d6752504` fix(auth/web): start-align the account dialogs and give their contents the full width (#30)
+- `ab4066aa` fix(auth/web): let an empty status line take no extra space in two-factor (#30)
+
+Deviations: `backup-codes-panel.tsx` and `account-parts.tsx` are files of their own. The plan's last commit became two
+layout fixes after a check in Chrome.
+
+### U4 Web app
+
+- `5d3729e7` build(lint): let the auth feature's application layer import only what it needs (#26)
+- `27008f59` feat(web): mock session cookie and the gateway in router context (#28)
+- `82dc5c91` feat(web): guard pages, return to them after sign-in, sitemap without /todos (#28)
+- `b3349df1` feat(web): theme provider and auth layout (#28)
+- `b9ff2622` feat(web): terms and privacy placeholders (#28)
+- `38f67b56` feat(web): sign-in and register (#28)
+- `9f36e2ee` feat(web): recovery, verification and magic link (#28)
+- `d4942703` feat(web): two-factor sign-in with a backup code (#28 #29)
+- `43880f1c` feat(web): demo notes under the sign-in forms (#27 #28)
+- `ea6994f1` feat(web): account screens, and a Sign in or Account link on home (#28 #30)
+- `ee562e5e` fix(web): move focus to the title of each auth page as it opens (#28)
+
+Deviations: terms and privacy came before sign-in, so the register links worked from the start. `/auth` redirects to
+`/auth/login`. Guards on each page, not on the `/auth` layout. Navigation comes in through `AuthNavigator` and
+`AccountNavigator` ports. Buttons that open a page are links. The terms and privacy links in register open a new tab.
+
+### U5 Admin
+
+- `a37e12b1` feat(admin): noindex every page and empty the sitemap (#31)
+- `050be0d8` feat(admin): mock session, guards with return-to, non-admins refused (#31)
+- `bc14e78d` feat(admin): theme provider and auth layout with admin copy (#28 #31)
+- `9f6fd8d9` feat(admin): sign-in, two-factor, recovery and magic link (#28 #29 #31)
+- `1060c988` feat(admin): accept an invitation (#31)
+- `d67682e8` feat(admin): copying showcase code asks for sign-in (#31)
+- `2d5f1670` fix(admin): buttons that open a page are links to screen readers (#31)
+- `7a81bbe1` feat(admin): account screens (#30 #31)
+
+Deviations: admin keeps all six providers, as the mockup shows; they sign in as a non-admin, who is refused. Non-admins
+go to `/auth/no-access?returnTo=`. Three cases the mock cannot produce are tested by wrapping `startAuthGateway`.
+
+### U6b Mobile runtime
+
+- `c6bff931` build(mobile): add expo-secure-store and expo-local-authentication (#32)
+- `6ed7d86e` feat(mobile): session in secure storage behind the session port (#32)
+- `08f3f37c` feat(mobile): give the auth screens the shared messages (#32)
+- `efe2b0cd` feat(mobile): account screens behind a guard with return-to (#30)
+- `54ba4412` feat(mobile): biometric unlock and its setting (#32)
+
+Deviations: `expo install` failed (ENOEXEC from the pnpm shim), so the versions Expo picked were added with
+`pnpm --filter @repo/mobile add`. Account screens live in `src/features/auth/account/`. One context of its own, not
+`AuthGatewayProvider`. The StrictMode guard on the unlock prompt was removed: router tests could not reach it.
+
+### U6a Mobile auth screens
+
+- `70a16bc2` feat(mobile): form feedback and one-at-a-time commands for the auth forms (#32)
+- `25617b9b` feat(mobile): sign in, under an auth layout that sends signed-in visitors on (#32)
+- `40a4ef20` feat(mobile): register, with the strength meter and the terms (#32)
+- `5b9dc776` feat(mobile): a Sign in or Account button on the home screen (#32)
+- `943f5642` feat(mobile): forgot and reset password (#32)
+- `0488be4c` feat(mobile): verify email and sign in with an emailed link (#32)
+- `709dc44a` feat(mobile): two-factor with a backup code (#32)
+
+Deviations: seven commits in place of three. The auth layout leaves link screens with a `token` alone, as web does.
+No message is read from the address. "Open email app" is dropped. A provider's redirect opens with React Native's
+`Linking.openURL` until #37.
+
+### R1 Review fixes
+
+- `4f2f473c` feat(auth/web): a demo banner that stays on screen while the mock signs in (#27)
+- `b4d85f89` fix(auth): follow a provider's redirect only to an https page (#29)
+- `6ce0a3c4` docs(auth): say exactly where lint keeps the mock out (#27)
+- `faf382ee` fix(auth/web): ask before an emailed link replaces the account signed in (#28)
+- `47b19699` fix(web): move focus to an auth page's title only after a move without a page load (#28)
+- `ebd8f478` fix(auth/web): list the password rules from the start, unmet until met (#27)
+- `8ac58949` fix(mobile): colour the password meter by its level, as web does (#32)
+- `0f260cec` fix(auth/web): hold the switch between codes while one is being checked (#27)
+- `99fbd27a` build(lint): keep the auth gateway's React context and the router's gateway out of screens and routes (#26)
+- `1d210ce3` fix(web): no year in the brand panel's footer (#28)
+- `457aeccd` fix(mobile): show a failed unlock when the sensor breaks down (#32)
+- `573f0ffa` fix(web): the two-factor page sends no referrer, as its challenge is in the address (#28)
+- `1b5603d8` feat(mobile): a demo notice on every auth screen (#32)
+- `b2ab02f5` fix(web): the demo link after registering names the account as typed (#27 #28)
+- `28ba02d4` refactor(admin): the invitation page reads the gateway only through the application layer (#31)
+- `5f2a1971` fix(admin): no year in the brand panel's footer (#31)
+- `c36d585d` feat(web): a demo banner above every auth and account page while the mock signs in (#27 #28)
+- `a0079d8f` fix(admin): move focus to an auth page's title only after a move without a page load (#31)
+- `fd6a13a5` fix(mobile): check the delete-account password against its schema, once (#30)
+- `4393f12f` fix(web): ask before an emailed link signs in over the account signed in (#28)
+- `dba80e7a` fix(mobile): ask before an emailed link swaps the signed-in account (#32)
+- `e13c84f4` feat(mobile): the rules of a new password, shown from the first render (#32)
+- `179e3b8d` feat(admin): a demo banner above every auth and account page while the mock signs in (#27 #31)
+- `86f9fcab` fix(mobile): show the password rules on the account's change-password field from the start (#30)
+- `a5eedb4e` feat(mobile): list the password rules from the first render on register and reset (#32)
+- `ce9108cf` fix(admin): ask someone signed in before a sign-in link switches accounts (#28 #31)
+- `7866dea1` build(lint): keep the router's gateway out of admin's screens and routes too (#26 #31)
+- `65529ef3` feat(mobile): the demo notice on every account screen (#30)
+
+Deviations: the web and admin link pages ask even when the link is for the account already signed in. The mobile demo
+notice is not a kit `Alert`, whose live region broke the "sent it again" checks. Mobile's auth layout now also leaves
+the moves to a link screen it let a signed-in person stay on, which fixed a two-factor link landing home.
+
+### Late fixes
+
+- `2f7cb2b6` fix(auth): list passkeys without toSorted, which Expo Go's Hermes lacks (#30)
+- `165435de` fix(mobile): the keyboard's Next moves to the next account field (#30)
+- `60ac6979` build(lint): refuse toSorted, toReversed and toSpliced in code the phone runs (#30)
+- `e2bf2677` fix(ui-native): keep room above the auth header's mark below the status bar (#32)
+- `037243ac` fix(web): an auth page's title takes the focus again when the page changes its state in place (#28)
+- `d4ca87fe` fix(ui-native): lift a dialog's card above the keyboard (#32)
+- `749e9c77` feat(web): a plain error page with Try again for any page that fails to load (#28)
+- `acc640e8` fix(ui-native): let screen readers reach the code input (#32)
+- `24d7815a` fix(ui-native): say the password strength once to screen readers (#32)
+- `846a0e60` fix(ui-native): keep the code input's caret at the end (#32)
+- `58eaed22` fix(mobile): put two-factor's On or Off on its own line under the title (#30)
+- `4ad94dd1` fix(admin): a page that changes its state in place moves focus to the new title (#31)
+- `84c151c6` fix(ui-native): draw the code cells' error border (#32)
+
+Found by the Android emulator pass and the final review of the screens. The emulator pass is still running; more may
+follow.
+
+## Risks and open questions
+
+- **For the owner: unlock on return from the background** (ADR-0024).
+- **Expo typed routes.** After `expo start` generates `.expo/types`, `pnpm --filter @repo/mobile typecheck` fails on the
+  auth hrefs (about 20 errors; three on `main` in showcase examples). CI never generates them, so it is green. Options:
+  type every href with `Href` at the route files, turn `typedRoutes` off, or generate the types in CI.
+- **The mock ships in every build until #41,** with unsigned cookies and tokens, and admin's `/api` proxy adds the admin
+  key for any caller (ADR-0022).
+- **Lint gaps:** the `context.auth` rule matches only an object named `context`, and the todos' blocks replace the auth
+  bans for `features/todos/**` (ADR-0021).
+- **The email address is in the query** of the verify-email and magic-link pages. #41 can look it up on the server.
+- **`mobile://` is a custom scheme** any app can claim. Emailed links should use App Links and Universal Links once
+  there is a domain (#33, #37).
+- **A signed-in admin who resets their own password** lands on `/` without the "password changed" notice, because the
+  login page's guard sends them on.
+- **Not tested:** iOS, Face ID, VoiceOver and TalkBack.
