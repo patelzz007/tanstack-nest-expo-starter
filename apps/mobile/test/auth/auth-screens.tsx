@@ -24,7 +24,6 @@ export interface OpenedApp {
 
 /** The auth screens later commits build; until then, stand-ins. */
 export const AUTH_STAND_INS: readonly string[] = [
-  "auth/register",
   "auth/forgot-password",
   "auth/reset-password",
   "auth/verify-email",

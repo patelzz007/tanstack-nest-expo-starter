@@ -9,6 +9,7 @@ import { Input } from "@repo/ui-native/components/input";
 import { PasswordInput } from "@repo/ui-native/components/password-input";
 import LockIcon from "lucide-react-native/icons/lock";
 import MailIcon from "lucide-react-native/icons/mail";
+import UserRoundIcon from "lucide-react-native/icons/user-round";
 import type { ReactElement, RefCallback } from "react";
 
 import type { Focusable } from "./form-feedback";
@@ -48,6 +49,22 @@ export function EmailField({ label, error, inputRef, ...input }: AuthFieldProps)
         textContentType="username"
         placeholder="name@example.com"
         leading={<Leading icon={MailIcon} color="accent-info" />}
+      />
+    </Field>
+  );
+}
+
+/** A person's full name, with capitals for each word. */
+export function NameField({ label, error, inputRef, ...input }: AuthFieldProps): ReactElement {
+  return (
+    <Field label={label} error={error}>
+      <Input
+        ref={inputRef}
+        {...input}
+        autoCapitalize="words"
+        autoComplete="name"
+        textContentType="name"
+        leading={<Leading icon={UserRoundIcon} color="accent-success" />}
       />
     </Field>
   );
