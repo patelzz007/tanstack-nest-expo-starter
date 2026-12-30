@@ -1,5 +1,6 @@
 import { AuthUnavailableError, type ChangePasswordOutcome } from "@repo/auth";
 import type { Passkey } from "@repo/contracts";
+import { KEYBOARD_GAP } from "@repo/ui-native/components/auth-sheet";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { renderRouter } from "expo-router/testing-library";
 import { Text } from "react-native";
@@ -158,6 +159,20 @@ describe("changing the password", () => {
     await press("Change password");
 
     expect(await screen.findByText(UNAVAILABLE)).toBeOnTheScreen();
+  });
+});
+
+describe("the keyboard on the account screens", () => {
+  it.each([
+    ["/account", "account"],
+    ["/account/password", "change-password"],
+    ["/account/two-factor", "two-factor"],
+  ])("does not cover the field typed in on %s: the screen scrolls it above the keyboard", async (url, testID) => {
+    await openSignedIn(url);
+
+    const content = await screen.findByTestId(`${testID}-content`);
+
+    expect(content).toHaveProp("bottomOffset", KEYBOARD_GAP);
   });
 });
 

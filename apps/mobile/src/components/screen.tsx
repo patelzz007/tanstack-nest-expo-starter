@@ -1,7 +1,9 @@
 // The frames of the app's screens: safe areas and the theme background, with or without scrolling.
 
+import { KEYBOARD_GAP } from "@repo/ui-native/components/auth-sheet";
 import * as React from "react";
 import { ScrollView, View, type ScrollViewInstance } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { withUniwind } from "uniwind";
 
@@ -45,6 +47,32 @@ export function Screen({ children, stickyHeader, scrollRef, testID }: ScreenProp
         {stickyHeader === undefined ? null : <View className="bg-background px-5 py-3">{stickyHeader}</View>}
         <View className="grow gap-6 px-5 py-6">{children}</View>
       </ScrollView>
+    </ScreenFrame>
+  );
+}
+
+export interface FormScreenProps {
+  readonly children: React.ReactNode;
+  /** The frame's; the scroll view gets `<testID>-content`. */
+  readonly testID: string;
+}
+
+/**
+ * A screen of fields to type in, such as an account form. It scrolls as one piece, as `Screen` does, and when a field
+ * takes focus it scrolls that field above the keyboard with the auth sheet's gap (react-native-keyboard-controller's
+ * KeyboardAwareScrollView, as the auth screens use), so no field is typed into blind.
+ */
+export function FormScreen({ children, testID }: FormScreenProps): React.JSX.Element {
+  return (
+    <ScreenFrame testID={testID}>
+      <KeyboardAwareScrollView
+        bottomOffset={KEYBOARD_GAP}
+        keyboardShouldPersistTaps="handled"
+        testID={`${testID}-content`}
+        contentContainerClassName="grow"
+      >
+        <View className="grow gap-6 px-5 py-6">{children}</View>
+      </KeyboardAwareScrollView>
     </ScreenFrame>
   );
 }

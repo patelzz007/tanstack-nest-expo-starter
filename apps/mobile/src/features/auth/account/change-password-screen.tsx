@@ -11,7 +11,7 @@ import { useRouter } from "expo-router";
 import { type ReactElement, useCallback } from "react";
 import { View } from "react-native";
 
-import { Screen } from "../../../components/screen";
+import { FormScreen } from "../../../components/screen";
 import { ScreenTitle } from "../../../components/screen-title";
 import { ACCOUNT_PATHS } from "../application/access";
 import { useAccountCommands } from "../application/account-commands";
@@ -71,7 +71,7 @@ export function ChangePasswordScreen(): ReactElement {
   );
 
   return (
-    <Screen testID="change-password">
+    <FormScreen testID="change-password">
       <ScreenTitle title="Password" parent={ACCOUNT_PATHS.profile} />
       <DemoBanner />
       <MutedText>Choose a password you do not use anywhere else. Other devices stay signed in.</MutedText>
@@ -106,6 +106,6 @@ export function ChangePasswordScreen(): ReactElement {
         ))}
         <Button label={isSubmitting ? "Changing…" : "Change password"} loading={isSubmitting} onPress={submit} />
       </View>
-    </Screen>
+    </FormScreen>
   );
 }

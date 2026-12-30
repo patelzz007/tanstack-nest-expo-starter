@@ -16,7 +16,7 @@ import ShieldCheckIcon from "lucide-react-native/icons/shield-check";
 import { type ReactElement, useCallback, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { Screen } from "../../../components/screen";
+import { FormScreen } from "../../../components/screen";
 import { ScreenTitle } from "../../../components/screen-title";
 import { ACCOUNT_PATHS, HOME_PATH } from "../application/access";
 import { useAccountCommands } from "../application/account-commands";
@@ -177,7 +177,7 @@ function DeleteAccountCard(): ReactElement {
 /** The account screen. */
 export function AccountScreen(): ReactElement {
   return (
-    <Screen testID="account">
+    <FormScreen testID="account">
       <ScreenTitle title="Account" parent={HOME_PATH} />
       <DemoBanner />
       <ProfileForm />
@@ -185,6 +185,6 @@ export function AccountScreen(): ReactElement {
       <UnlockSetting />
       <SignOutCard />
       <DeleteAccountCard />
-    </Screen>
+    </FormScreen>
   );
 }

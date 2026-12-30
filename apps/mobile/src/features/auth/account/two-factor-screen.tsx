@@ -11,7 +11,7 @@ import { BodyText, CodeText, MutedText } from "@repo/ui-native/components/text";
 import { type ReactElement, useCallback, useState } from "react";
 import { View } from "react-native";
 
-import { Screen } from "../../../components/screen";
+import { FormScreen } from "../../../components/screen";
 import { ScreenTitle } from "../../../components/screen-title";
 import { ACCOUNT_PATHS } from "../application/access";
 import { type AccountResult, useAccountCommands } from "../application/account-commands";
@@ -243,7 +243,7 @@ export function TwoFactorScreen(): ReactElement {
   }, [report, startTwoFactorSetup]);
 
   return (
-    <Screen testID="two-factor">
+    <FormScreen testID="two-factor">
       <ScreenTitle title="Two-factor authentication" parent={ACCOUNT_PATHS.profile} />
       <TwoFactorStatus isOn={user.twoFactorEnabled} />
       <DemoBanner />
@@ -256,6 +256,6 @@ export function TwoFactorScreen(): ReactElement {
       {stage.kind === "idle" && !user.twoFactorEnabled ? (
         <Button label="Set up two-factor" loading={isStarting} onPress={(): void => void start()} />
       ) : null}
-    </Screen>
+    </FormScreen>
   );
 }
