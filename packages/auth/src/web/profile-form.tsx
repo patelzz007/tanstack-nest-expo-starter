@@ -18,6 +18,8 @@ export interface ProfileFormLabels {
   readonly email: string;
   /** Under the email address: what changing it involves. */
   readonly emailHint: string;
+  /** Under the email address when it cannot be changed here: who changes it instead. */
+  readonly emailReadOnlyHint: string;
   readonly submit: string;
   readonly pending: string;
 }
@@ -29,6 +31,7 @@ export const PROFILE_FORM_LABELS: ProfileFormLabels = {
   name: "Full name",
   email: "Email",
   emailHint: "A new address takes effect once you open the link we send to it.",
+  emailReadOnlyHint: "Your email address is changed for you elsewhere.",
   submit: "Save changes",
   pending: "Saving…",
 };
@@ -42,6 +45,11 @@ export interface ProfileFormProps {
   readonly onDone?: (session: Session) => void;
   /** The session ended meanwhile: the app sends the person to sign in, with this message. */
   readonly onSignedOut: (message: string) => void;
+  /**
+   * Shows the email address without letting it be changed here, for an app that has no page to open the link a new
+   * address is sent: the name is all a save changes.
+   */
+  readonly emailReadOnly?: boolean;
   readonly labels?: Partial<ProfileFormLabels>;
 }
 
@@ -51,7 +59,14 @@ type ProfileField = keyof ProfileInput;
 const FIELDS: readonly ProfileField[] = ["name", "email"];
 
 /** Changes the name and the email address. Errors appear when the form is sent, then while typing. */
-export function ProfileForm({ user, updateProfile, onDone, onSignedOut, labels }: ProfileFormProps): JSX.Element {
+export function ProfileForm({
+  user,
+  updateProfile,
+  onDone,
+  onSignedOut,
+  emailReadOnly = false,
+  labels,
+}: ProfileFormProps): JSX.Element {
   const text: ProfileFormLabels = { ...PROFILE_FORM_LABELS, ...labels };
   const feedback = useFormFeedback(FIELDS);
   const [status, setStatus] = useState<string | null>(null);
@@ -69,7 +84,9 @@ export function ProfileForm({ user, updateProfile, onDone, onSignedOut, labels }
     onSubmit: async ({ value, formApi }): Promise<void> => {
       feedback.clear();
       setStatus(null);
-      settle(await updateProfile(ProfileSchema.parse(value)), {
+      // A read-only address is sent as saved, whatever the field holds, so that no change of address can start here.
+      const input: ProfileInput = emailReadOnly ? { ...value, email: saved.email } : value;
+      settle(await updateProfile(ProfileSchema.parse(input)), {
         onDone: (session: Session, message: string): void => {
           // The address in use: a new one only takes over once its link is opened.
           const values: ProfileInput = { name: session.user.name, email: session.user.email };
@@ -116,7 +133,8 @@ export function ProfileForm({ user, updateProfile, onDone, onSignedOut, labels }
             <TextField
               ref={feedback.inputRef("email")}
               label={text.email}
-              description={text.emailHint}
+              description={emailReadOnly ? text.emailReadOnlyHint : text.emailHint}
+              readOnly={emailReadOnly}
               name="email"
               type="email"
               autoComplete="email"

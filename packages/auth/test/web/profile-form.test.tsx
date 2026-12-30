@@ -163,4 +163,31 @@ describe("ProfileForm", () => {
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Your profile is saved.");
   });
+
+  describe("with a read-only email address", () => {
+    it("shows the address, labelled and read-only, and says who changes it", async () => {
+      const { container } = render(
+        <ProfileForm user={sessionFor().user} updateProfile={vi.fn<UpdateProfile>()} onSignedOut={vi.fn()} emailReadOnly />,
+      );
+
+      const email = screen.getByLabelText("Email");
+      expect(email).toHaveValue("alex@example.com");
+      expect(email).toHaveAttribute("readonly");
+      expect(email).toHaveAttribute("autocomplete", "email");
+      expect(email).toHaveAccessibleDescription("Your email address is changed for you elsewhere.");
+      expect(await accessibilityViolations(container)).toEqual([]);
+    });
+
+    it("sends the saved address even when the field's value was changed, so only the name can change", async () => {
+      const user = userEvent.setup();
+      const updateProfile = vi.fn<UpdateProfile>().mockResolvedValue(done(sessionFor(), AUTH_MESSAGES.profileSaved));
+      render(<ProfileForm user={sessionFor().user} updateProfile={updateProfile} onSignedOut={vi.fn()} emailReadOnly />);
+      fireEvent.change(screen.getByLabelText("Email"), { target: { value: "sam@example.com" } });
+      await user.clear(screen.getByLabelText("Full name"));
+      await user.type(screen.getByLabelText("Full name"), "Sam Morgan{Enter}");
+
+      expect(await screen.findByText(AUTH_MESSAGES.profileSaved)).toBeInTheDocument();
+      expect(updateProfile).toHaveBeenCalledWith({ name: "Sam Morgan", email: "alex@example.com" });
+    });
+  });
 });
