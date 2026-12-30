@@ -1,6 +1,7 @@
 import { AUTH_MESSAGES } from "@repo/auth";
 import { fireEvent, screen } from "@testing-library/react-native";
 
+import { passwordMeter } from "../../src/features/auth/application/auth-display";
 import { focusedInputs, landsOn, openAt, press, STRONG_PASSWORD, type } from "./auth-screens";
 
 /** Fills the form for `email`, ticking the terms. */
@@ -51,13 +52,18 @@ describe("registering", () => {
     expect(screen.queryByText("Accept the terms and privacy policy to continue")).toBeNull();
   });
 
-  it("measures the password as it is typed", async () => {
+  it("lists the password's rules before anything is typed, and measures it as it is typed", async () => {
     await openAt("/auth/register");
+    for (const { label } of passwordMeter("").criteria) {
+      expect(screen.getByLabelText(`Not yet: ${label}`)).toBeOnTheScreen();
+    }
+    expect(passwordMeter("").criteria).toHaveLength(4);
     expect(screen.queryByRole("progressbar")).toBeNull();
 
     await type("Password", "Correct-horse");
     expect(screen.getByRole("progressbar", { name: "Password strength: Fair" })).toBeOnTheScreen();
-    expect(screen.getByText("At least 15 characters")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Not yet: At least 15 characters")).toBeOnTheScreen();
+    expect(screen.getAllByLabelText(/^Done: /u).length).toBeGreaterThan(0);
 
     await type("Password", STRONG_PASSWORD);
     expect(screen.getByRole("progressbar", { name: "Password strength: Strong" })).toBeOnTheScreen();

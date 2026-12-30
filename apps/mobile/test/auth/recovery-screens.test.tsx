@@ -75,8 +75,11 @@ describe("asking for a reset link", () => {
 describe("choosing a new password", () => {
   it("saves it, says so, and leads to sign in", async () => {
     const app = await openAt(resetLink());
+    expect(screen.getByLabelText("Not yet: At least 15 characters")).toBeOnTheScreen();
+    expect(screen.queryByRole("progressbar")).toBeNull();
 
     await type("New password", STRONG_PASSWORD);
+    expect(screen.getByLabelText("Done: At least 15 characters")).toBeOnTheScreen();
     expect(screen.getByRole("progressbar", { name: "Password strength: Strong" })).toBeOnTheScreen();
     await type("Confirm new password", STRONG_PASSWORD);
     await press("Save password");
