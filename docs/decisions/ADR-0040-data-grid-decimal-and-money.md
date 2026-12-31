@@ -1,0 +1,73 @@
+# ADR-0040: Decimal maths and money: big.js, integer minor units, ISO 4217 exponents
+
+- **Status:** Accepted (2027-01-01, at the Phase 0 gate); built in Phases 5 and 9
+- **Decided by:** Owner (answer 42: big.js for aggregations and integer minor units for currency; answer 27: the
+  locale and currency come from the consumer; Phase 0 answer 11: the grid's currency renderer takes any ISO 4217 code,
+  with a minor-unit exponent table in `ui-kit-logic`, and `SaleCurrencySchema` stays the app's own list). Agent: the
+  four wrapped functions, the rounding modes and the use of `bigint`; the owner did not choose those separately.
+- **Related:** [ADR-0038](ADR-0038-data-grid-dates.md), [ADR-0047](ADR-0047-data-grid-formula-engine.md)
+- **Source:** [#51](https://github.com/patelzz007/tanstack-nest-expo-starter/issues/51); the
+  [dependency decisions](../initiatives/data-grid/DEPENDENCY-DECISIONS.md) §3; the
+  [audit](../initiatives/data-grid/DATA-GRID-AUDIT.md), finding 7 and defects D10 and D16
+
+## Context
+
+Every aggregate today is a float `reduce`: pivot (`packages/ui-kit-logic/src/table/pivot.ts:48-54`), the formula
+functions SUM and AVERAGE (`packages/ui-kit-logic/src/spreadsheet/formula-evaluator.ts:281-290`), and money, which
+divides minor units by `10 ** exponent` (`packages/ui/src/lib/format/money.ts:69-71`). `Math.min(...values)`
+(`packages/ui-kit-logic/src/table/pivot.ts:52-54`) throws `RangeError` on a very large group.
+
+`SaleCurrencySchema` allows only MYR (`packages/ui-kit-logic/src/money/sale-currency.ts:4`), with its exponent in
+`SALE_CURRENCY_MINOR_UNIT_EXPONENTS` (`:14`). The grid must show whatever currency the consumer has.
+
+## Options
+
+| Option                                                      | For                                              | Against                                                              |
+| ----------------------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------- |
+| Floats, as today                                            | No dependency                                    | Wrong sums and averages; not acceptable for money                    |
+| Integer minor units only                                    | Exact currency sums with no dependency           | No answer for averages, ratios, percentages or non-currency decimals |
+| **big.js for decimal maths, integer minor units for money** | Exact where it matters; rounding stated per call | One small dependency                                                 |
+| decimal.js or bignumber.js                                  | More functions                                   | Larger; the grid needs four operations                               |
+
+## Decision
+
+**`big.js` in `@repo/ui-kit-logic`** for sums, averages, weighted averages, percentages and running totals. It is used
+only inside `packages/ui-kit-logic/src/data-grid/aggregation/`, behind four functions (`add`, `divide`, `multiply`,
+`round`). Each call states its rounding mode: half-even for money, half-up for percentages shown to people, or what the
+column says.
+
+**Money is integer minor units**, a `bigint` when a total may pass `Number.MAX_SAFE_INTEGER`. Floats are never used for
+money. Aggregation never spreads a large array into a call.
+
+**The currency renderer takes any ISO 4217 code.** A minor-unit exponent table for every ISO 4217 currency lives in
+`ui-kit-logic`, built with the formatting work. `SaleCurrencySchema` stays the app's own list of currencies it sells in.
+
+**Already added:** `big.js` ^7.0.1 and `@types/big.js` ^7.0.0 (dev) are dependencies of `@repo/ui-kit-logic` on the
+branch `task/data-grid-deps` (whose tip is commit `087a8dea`; this package is commit `019f11c5`).
+
+### The spec's §7 criteria
+
+| Criterion                  | Answer                                                                                                     |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Missing capability         | Exact decimal sums, averages, weighted averages, percentages of total and running totals                   |
+| Existing dependencies      | None does it. Integer minor units fix currency sums, not averages, ratios or other decimals                |
+| Maintenance                | Mature and small; 7.0.1 published 2025-04-21; its author also keeps decimal.js and bignumber.js            |
+| React 19                   | Not relevant: no React dependency                                                                          |
+| Node and runtimes          | Pure JavaScript, no platform API; `import` and `require` entries; runs on browser, Node and React Native   |
+| Browser-only parts         | None                                                                                                       |
+| TypeScript strictness      | `@types/big.js` is fully typed                                                                             |
+| Bundle size                | About 6 KB minified, 3 KB gzip (estimate), in the main grid chunk                                          |
+| Licence                    | MIT, no dependencies                                                                                       |
+| If it becomes unmaintained | Four wrapped functions in one folder; replace them with decimal.js or a scaled-`bigint` routine of our own |
+
+## Consequences
+
+- **Good:** totals and averages are exact, with rounding written down.
+- **Good:** any currency the consumer has can be shown.
+- **Bad:** big.js values are slower than floats; aggregation is benchmarked in Phase 13.
+- **Bad:** an exponent table of every ISO 4217 currency must be kept when the standard changes.
+
+## Look at this again when
+
+- The aggregation benchmarks are too slow at 100,000 rows.
+- ISO 4217 adds or changes a currency's minor unit.

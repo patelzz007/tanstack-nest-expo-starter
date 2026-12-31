@@ -1,0 +1,99 @@
+# ADR-0031: Two public components, DataTable and Spreadsheet; the old ones move to `components/legacy/`
+
+- **Status:** Accepted (2027-01-01, at the Phase 0 gate); built in Phases 1 to 13
+- **Decided by:** Owner (answer 16: "combine `data-grid` and `data-table` into one"; Phase 0 answer 1: "If data-table
+  and data-grid are doing the same thing, why do I need data-grid..?"; Phase 0 answer 9: move the old components to
+  `components/legacy/`; answer 18: every consumer moves, no deprecation period, the old code is deleted in Phase 13;
+  Phase 0 answer 4: show every example in the showcase). Spec (§2 component responsibilities, §6 examples). Agent: the
+  entry names, what each entry exports, and which behaviours of the ReUI copy the engine keeps; the owner did not
+  choose those separately.
+- **Related:** [ADR-0030](ADR-0030-data-grid-engine.md), [ADR-0032](ADR-0032-data-grid-feature-registration.md),
+  [ADR-0034](ADR-0034-data-grid-ports.md), [ADR-0049](ADR-0049-nested-component-folders.md),
+  [ADR-0050](ADR-0050-reui-data-grid-not-vendored.md)
+- **Source:** [#51](https://github.com/patelzz007/tanstack-nest-expo-starter/issues/51); the
+  [audit](../initiatives/data-grid/DATA-GRID-AUDIT.md) §9; the
+  [owner's Phase 0 answers](../initiatives/data-grid/OWNER-ANSWERS-PHASE0.md)
+
+## Context
+
+The paths below are as they were on `main` at `3a6d0ec2`, before Phase 1 moves them.
+
+`DataTable` (`packages/ui/src/components/data-table.tsx:58-68`) and `Spreadsheet`
+(`packages/ui/src/components/spreadsheet.tsx:38-47`) stand on `packages/ui/src/internal/table-engine/` and
+`packages/ui/src/internal/spreadsheet/`. `DataGrid` (`packages/ui/src/components/data-grid/`) is ReUI's free data-grid
+on its own copy of the engine. Only the 34 showcase examples `packages/ui/src/components/examples/c-data-grid-*.tsx`
+use it; no app page does.
+
+The spec asked for three public components: `DataTable` for records, `DataGrid` for analytics and `Spreadsheet`. The
+Phase 0 audit proposed three thin shells over one engine. The owner saw no job that `DataGrid` does and `DataTable`
+cannot.
+
+## Options
+
+| Option                                                                       | For                                                          | Against                                                                                   |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `DataTable`, `DataGrid` and `Spreadsheet` as thin shells over one engine     | The spec's model                                             | Two names for one job; the docs must say when to choose which                             |
+| **`DataTable` (records and analytics) and `Spreadsheet`**                    | One table component to learn; analytics is a set of features | The spec's examples must be rewritten                                                     |
+| One component for everything                                                 | Fewest names                                                 | The boolean-prop explosion of spec §6; the spreadsheet's ARIA and keys differ             |
+| Old code: **move it to `components/legacy/` first**                          | Frees the names; a mechanical move with no behaviour change  | Every consumer's import changes twice                                                     |
+| Old code: build the new components under temporary names (`data-table-next`) | The old imports stay until Phase 13                          | A rename of every new import at the end, and two components with one name's job meanwhile |
+
+## Decision
+
+**Two public components: `DataTable` (records and analytics) and `Spreadsheet`.** There is no public `DataGrid`.
+Grouping, aggregation, pivot, faceting, the cell renderers and KPI cells are features that `DataTable` registers. The
+spec's `DataGrid` examples become `DataTable` with analytics features, for example
+`<DataTable features={[...analyticsPreset(), pivoting()]} />`.
+
+"Data grid" stays the name of the ecosystem, of the private engine (`packages/ui/src/internal/data-grid/`) and of the
+renderers' folder (`packages/ui/src/components/data-grid-cells/`).
+
+**Public entries**, each an explicit entry in `packages/ui/package.json` `exports`
+([ADR-0049](ADR-0049-nested-component-folders.md)):
+
+| Entry                                 | Folder                                | Exports                                                                                                    |
+| ------------------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `@repo/ui/components/data-table`      | `components/data-table/index.ts`      | The component, its types, its registration functions and presets, the port types from `@repo/ui-kit-logic` |
+| `@repo/ui/components/spreadsheet`     | `components/spreadsheet/index.ts`     | The same, for the spreadsheet                                                                              |
+| `@repo/ui/components/data-grid-cells` | `components/data-grid-cells/index.ts` | The cell renderers                                                                                         |
+
+A feature that both components use is exported from both entries. There is no separate `features` entry. The port
+types are re-exported so an app imports them from the component it uses (Phase 0 answer 3,
+[ADR-0034](ADR-0034-data-grid-ports.md)).
+
+**The old components move first (Phase 1).** `components/data-table.tsx`, `components/spreadsheet.tsx` and
+`components/data-grid/` move to `packages/ui/src/components/legacy/`, with no change in behaviour. Their imports become
+`@repo/ui/components/legacy/data-table`, `@repo/ui/components/legacy/spreadsheet` and
+`@repo/ui/components/legacy/data-grid/<file>`, and every consumer is updated in the same commit. Each consumer moves to
+the new components in the phase that brings the features it needs
+([migration plan](../initiatives/data-grid/DATA-GRID-MIGRATION-PLAN.md) §3).
+
+**The old code is deleted in Phase 13**: `components/legacy/`, `internal/table-engine/`, `internal/data-table/`,
+`internal/spreadsheet/`, `lib/table/` and the superseded files of `packages/ui-kit-logic/src/table/` and
+`packages/ui-kit-logic/src/spreadsheet/`. The table engine and the spreadsheet model are the base the new engine is
+built from. The ReUI copy gives only the behaviours they lack, which are rebuilt in the engine, not copied:
+
+- RTL handling in the scroll area, resizing and drag-and-drop
+  (`packages/ui/src/components/data-grid/data-grid-scroll-area.tsx:136-147`,
+  `packages/ui/src/components/data-grid/data-grid-table.tsx:240,1563`,
+  `packages/ui/src/components/data-grid/data-grid-table-dnd.tsx:227`);
+- row status classes, Enter-advance after an edit (`cellEditEnterAdvance`) and the fill-handle variant
+  (`packages/ui/src/components/data-grid/data-grid.tsx:947,954,966-968`);
+- the selection bar (`packages/ui/src/components/data-grid/data-grid-cell-selection.tsx:2374`).
+
+**The showcase shows every example** (Phase 0 answer 4): the 34 free `c-data-grid-*` examples rebuilt on the new
+`DataTable` with the same function, the 30 ReUI Advanced scenarios, and the 12 extra ones.
+
+## Consequences
+
+- **Good:** one table component and one spreadsheet; the names say what they are for.
+- **Good:** one engine and one codebase, as answer 16 asked.
+- **Good:** the moved code keeps working, under test, until each consumer has moved.
+- **Bad:** for most of the work, the old and new components live side by side, and the old imports change twice.
+- **Bad:** the spec's `DataGrid` examples and wording must be read as `DataTable` with analytics features.
+
+## Look at this again when
+
+- `DataTable` needs defaults for analytics that clash with its defaults for records: a preset should carry them, not a
+  second component.
+- Anything still imports `components/legacy/` when Phase 13 starts: it stops the deletion.

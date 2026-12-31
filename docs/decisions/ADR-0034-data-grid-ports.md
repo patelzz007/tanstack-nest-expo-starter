@@ -1,0 +1,173 @@
+# ADR-0034: Domain, ports and adapters: the data-source contract with CQRS read and write ports
+
+- **Status:** Accepted (2027-01-01, at the Phase 0 gate); built in Phases 1 and 3
+- **Decided by:** Owner (answer 13: `packages/ui` gets a data-source port and `@repo/query` the adapter; answer 14: a
+  router port filled by each app; answer 33: contracts in `@repo/contracts` with todos as the reference; answer 37:
+  conflicts are reported and the consumer chooses; answer 38: exporting everything matching goes through a consumer
+  callback; Phase 0 answer 3: the wire schema in `@repo/contracts`, the port interfaces in `@repo/ui-kit-logic`, the
+  dependencies between them, and the re-exports from `packages/ui`). The owner also asked, when Phases 1 to 13 were
+  started on 2027-01-01, that the work follow DDD, CQRS and hexagonal architecture as planned. Agent: the port names
+  and shapes, results as values, the command union, the adapters' homes and the lint set; the owner did not choose
+  those separately.
+- **Related:** [ADR-0003](ADR-0003-hooks-on-the-endpoint.md), [ADR-0007](ADR-0007-query-method-for-searches.md),
+  [ADR-0008](ADR-0008-two-kinds-of-pages.md), [ADR-0011](ADR-0011-optimistic-updates.md),
+  [ADR-0012](ADR-0012-no-retries-by-default.md), [ADR-0014](ADR-0014-url-state-with-the-router.md),
+  [ADR-0019](ADR-0019-todos-context-ddd-hexagonal-cqrs.md), [ADR-0020](ADR-0020-clients-hexagon.md),
+  [ADR-0027](ADR-0027-frontend-features-keep-their-layers.md), [ADR-0035](ADR-0035-data-grid-preferences.md),
+  [ADR-0036](ADR-0036-data-grid-platforms.md), [ADR-0046](ADR-0046-data-grid-spreadsheet-model.md)
+- **Source:** [#51](https://github.com/patelzz007/tanstack-nest-expo-starter/issues/51); the
+  [architecture](../initiatives/data-grid/DATA-GRID-ARCHITECTURE.md) §3 and §6; rules
+  [54](../../rules/01-architecture-and-domain-modeling/54-hexagonal-architecture-and-dependency-boundaries.md),
+  [55](../../rules/01-architecture-and-domain-modeling/55-domain-driven-design-and-hexagonal-integration.md) and
+  [56](../../rules/01-architecture-and-domain-modeling/56-selective-cqrs-and-read-models.md)
+
+## Context
+
+The grid must load, page, sort, filter, facet, group and aggregate on the server, cancel requests that no longer
+matter, and never fetch every row itself. It must also save edits, report a server's rejection or conflict, and keep
+its history honest about what the server did.
+
+The repository already has rules for this. Apps never import TanStack Query
+([ADR-0003](ADR-0003-hooks-on-the-endpoint.md)). `@repo/query` depends only on its own ports
+([ADR-0020](ADR-0020-clients-hexagon.md)). Features keep their `application/` and `infrastructure/` layers
+([ADR-0027](ADR-0027-frontend-features-keep-their-layers.md)). URL state goes through TanStack Router
+([ADR-0014](ADR-0014-url-state-with-the-router.md)). But nothing stops `packages/ui` from importing `@repo/query`, TanStack
+Query or a router: its lint set is `NEUTRAL_PACKAGE` and `NO_NATIVE` (`vite.config.ts:329`).
+
+Today the consumer passes rows and listens to query changes. Each todos screen maps the table's query to the URL and
+the endpoint itself (`apps/web/src/features/todos/utils/table-query.ts`,
+`apps/admin/src/features/todos/utils/table-query.ts`). There are two query models, neither complete: the flat one
+`DataTable` uses (`packages/ui-kit-logic/src/table/query.ts:13-27`) and a bounded filter tree that nothing evaluates
+(`packages/ui-kit-logic/src/filters/filters-model.ts`).
+
+`@repo/query` cannot import `@repo/ui` (rule 60 §13.1), and the native kit needs the same types, so the ports cannot
+live in `packages/ui`.
+
+## Options
+
+| Option                                                                           | For                                                                                       | Against                                                                          |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| The grid calls TanStack Query                                                    | What the spec's table names                                                               | Breaks [ADR-0003](ADR-0003-hooks-on-the-endpoint.md) and its lint                |
+| The consumer passes rows and listens to query changes (today)                    | Simple                                                                                    | Every screen wires paging, cancelling and URL state again                        |
+| One data-source port that both loads and saves                                   | One thing to implement                                                                    | A save would answer with rows, so the write side would shape the read model      |
+| **A framework-free domain, a read port and a write port, adapters at the edges** | Hexagonal like the API and the clients; testable with memory adapters; CQRS where it pays | `ui-kit-logic` depends on `@repo/contracts`, and `@repo/query` on `ui-kit-logic` |
+| A copy of the query shape in each package                                        | No new package dependency                                                                 | Two schemas that drift                                                           |
+
+## Decision
+
+```text
+apps/*/src/features/<f>        screens; application/ builds the data source, infrastructure/ the router adapter
+        │
+        ▼
+@repo/ui                       DataTable, Spreadsheet, the engine; web adapters (storage, clipboard, download, worker)
+        │   re-exports the port types
+        ▼
+@repo/ui-kit-logic             data-grid/: the domain (value objects, rules, commands) and the ports, memory adapters
+        │                                       ▲
+        ▼                                       │ implements GridQueryPort and GridCommandPort
+@repo/contracts                grid.ts ◄──── @repo/query: gridSource(endpoint)
+```
+
+### The domain
+
+`packages/ui-kit-logic/src/data-grid/` is the domain. It has no React, DOM, router, TanStack Query or I/O.
+
+- **Value objects and entities enforce their invariants when they are made**, by parsing with Zod, so an invalid
+  state cannot be represented. `GridQuery`, `GridSort`, `GridFilterGroup`, `GridFilterCondition`, `GridPage`,
+  `SelectionScope`, `GridTransaction` and `GridCommand` are the words the code, the tests and the docs share.
+- **Rules are pure functions.** Query normalisation, the query's identity, filter evaluation, aggregation, pivot and
+  history are pure.
+- **Domain errors are values**: `GridResult<T, E>` is `{ ok: true; value }` or `{ ok: false; error }`. Only duplicate
+  ids throw ([ADR-0039](ADR-0039-data-grid-errors.md)).
+
+### Commands and queries (CQRS, where it pays)
+
+- **The read side** takes a grid query and gives a page: the read model. It never changes anything.
+- **The write side** takes a command: an explicit typed object of the `GridCommand` union (an edit, a transaction, a
+  bulk action, an import). A command handler runs it and answers with a `GridCommandResult`: `applied`, `rejected` or
+  `conflict`. It never answers with the read model; the grid reloads through the read side.
+- **History, undo, redo and server compensation work on commands and transactions**
+  ([ADR-0046](ADR-0046-data-grid-spreadsheet-model.md)).
+- **Conflicts are reported, and the consumer chooses** (answer 37). The todos reference keeps last write wins
+  ([ADR-0011](ADR-0011-optimistic-updates.md)).
+- CQRS is not forced onto renderers or formatting, which are presentation.
+
+### The ports
+
+In `packages/ui-kit-logic/src/data-grid/ports/`:
+
+| Port                    | Shape                                                                                                                 | Adapters                                                                                                                              |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `GridQueryPort<TRow>`   | `load(query, { signal })` → `Promise<GridPage<TRow>>`; later, optional facets, aggregates and `exportAll` (answer 38) | An array read port in `ui-kit-logic`; `gridSource(endpoint)` in `@repo/query`                                                         |
+| `GridCommandPort<TRow>` | `execute(command, { signal })` → `Promise<GridCommandResult>`: `applied`, `rejected` or `conflict`                    | The consumer's application layer, through `@repo/query`                                                                               |
+| `GridPreferencesStore`  | Async `get`, `set` and `remove` of versioned preferences                                                              | Memory, `localStorage`, `sessionStorage`; AsyncStorage on the phone; remote after #41 ([ADR-0035](ADR-0035-data-grid-preferences.md)) |
+| `GridClipboard`         | `readText()`, `writeText(text)`: TSV and plain text only (answer 50)                                                  | `navigator.clipboard` in `packages/ui`                                                                                                |
+| `GridClock`             | `now()`: epoch ms                                                                                                     | A system clock and a fixed clock in `ui-kit-logic`                                                                                    |
+| `GridTimeZoneSource`    | The viewer's IANA time zone ([ADR-0038](ADR-0038-data-grid-dates.md))                                                 | A web adapter in `packages/ui`                                                                                                        |
+| `GridWarnings`          | `warn(warning)`, where a warning is a typed value with a `code`                                                       | Console and memory in `ui-kit-logic`                                                                                                  |
+
+The URL-state port comes with the URL-state feature in Phase 3. Its adapter is in each app's
+`features/<f>/infrastructure/`, on TanStack Router's `validateSearch`
+([ADR-0014](ADR-0014-url-state-with-the-router.md)). The file reader and writer, the PDF renderer and the XLSX workbook
+ports are defined by the export and import work ([ADR-0041](ADR-0041-data-grid-exceljs.md),
+[ADR-0042](ADR-0042-data-grid-jspdf.md), [ADR-0043](ADR-0043-data-grid-csv.md)), not in Phase 1.
+
+### The adapters, at the edges
+
+- **Memory and console** adapters in `ui-kit-logic`.
+- **Web** adapters in `packages/ui`: `localStorage`, `sessionStorage`, `navigator.clipboard`, the download, the Web
+  Worker, ExcelJS and the jsPDF save step.
+- **The data source** in `@repo/query`: `gridSource(endpoint)` loads with an `AbortSignal`, keeps "no retries by
+  default" ([ADR-0012](ADR-0012-no-retries-by-default.md)) and reports conflicts without resolving them.
+- **The router** in each app's `features/<f>/infrastructure/`; the data source is built in its `application/`
+  ([ADR-0027](ADR-0027-frontend-features-keep-their-layers.md)).
+- Third-party libraries sit behind a port or a wrapper that translates their types. The domain never sees them.
+
+### Where things live
+
+- `@repo/contracts` (`packages/contracts/src/grid.ts`): `GridQuerySchema`, `GridPageSchema` and the filter-expression
+  schema, with a bound on its depth. Also the todos grid endpoint, the reference (answer 33), and a test-only
+  endpoint that generates records for the million-record test (answer 34).
+- `@repo/ui-kit-logic` gains a dependency on `@repo/contracts`. Both run on browser, node and React Native, so the
+  `repo.runtimes` check passes.
+- `@repo/query` gains a dependency on `@repo/ui-kit-logic`, for the port types it implements.
+- `packages/ui` re-exports the port types from its component entries
+  ([ADR-0031](ADR-0031-data-grid-components.md)).
+- The API validates the filter tree with the contract and translates it in its own query code. It never runs SQL
+  written by a client.
+
+### Who builds what
+
+- **Phase 1** defines the interfaces the other work plugs into: `GridQueryPort`, `GridCommandPort`, the `GridCommand`
+  and `GridCommandResult` base types, `GridRowSelection`, `GridPreferencesStore`, `GridClipboard`, `GridClock`,
+  `GridTimeZoneSource` and `GridWarnings`. Its own adapters are the console and memory warnings, the system and fixed
+  clocks, and the array read port.
+- **The preferences work** builds versioned preferences, migrations, saved views and every storage adapter, the memory
+  store included ([ADR-0035](ADR-0035-data-grid-preferences.md)).
+- **The spreadsheet work** builds selection, the keyboard map, and the transactions and history on the command model
+  ([ADR-0046](ADR-0046-data-grid-spreadsheet-model.md)).
+- **Phase 3** builds `gridSource` in `@repo/query`, the URL-state port and the apps' router adapters, and the API's
+  translation of the filter tree.
+
+### The lint set
+
+- **`UI_HAS_NO_DATA_ACCESS`** for `packages/ui/src/**` refuses `@repo/query`, `@tanstack/react-query*`,
+  `@tanstack/react-router*` and `@tanstack/react-start`.
+- **`packages/ui-kit-logic/src/data-grid/**`** refuses `react`, `react-dom` and `react-native`, on top of
+  `NEUTRAL_PACKAGE`.
+- Each has a sample in the lint-boundary tests of `packages/quality-gates`.
+
+## Consequences
+
+- **Good:** a screen wires a grid in a few lines, and the same grid runs on memory adapters in tests.
+- **Good:** the grid's rules are tested without React, and the native kit can use them.
+- **Good:** a save never shapes what is read; the grid reloads through the one read path.
+- **Bad:** two new package dependencies: `ui-kit-logic` on `contracts`, and `query` on `ui-kit-logic`.
+- **Bad:** more types than a grid of local rows needs; the array read port keeps that case short.
+- **Bad:** a command's result does not carry the new row, so a save costs a reload of the page.
+
+## Look at this again when
+
+- A second resource uses the grid endpoint shape: generalise from two real uses, not one.
+- Reloading after each command is too slow for a screen: an `applied` result could carry the changed rows' versions.
+- The API gets a real database and its own grid queries: check the contract still fits them.
