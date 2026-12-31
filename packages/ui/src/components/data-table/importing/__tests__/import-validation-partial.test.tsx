@@ -177,6 +177,7 @@ describe("import with validation errors and partial import", () => {
       .getAllByRole("listitem")
       .map((item) => item.textContent);
     expect(problems).toHaveLength(5);
+    expect(problems).toContain("Row 3, Email: Invalid email address");
     expect(problems.join("\n")).toContain("The server refused this person.");
 
     await user.click(within(dialog).getByRole("button", { name: "Download the problems" }));

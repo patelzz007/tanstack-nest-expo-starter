@@ -182,7 +182,7 @@ export function DataTableImportDialog<TRecord>({ config, onFinished }: DataTable
       body = (
         <div className="grid gap-4">
           <ImportResultSummary result={result} labels={labels} />
-          {errors.length === 0 ? null : <ImportErrorList errors={errors} labels={labels} />}
+          {errors.length === 0 ? null : <ImportErrorList errors={errors} fields={config.fields} labels={labels} />}
         </div>
       );
       actions = (
@@ -220,7 +220,7 @@ export function DataTableImportDialog<TRecord>({ config, onFinished }: DataTable
       <DialogContent className="sm:max-w-2xl" data-slot="data-table-import-dialog">
         <DialogHeader>
           <DialogTitle>{labels.title}</DialogTitle>
-          <DialogDescription>{labels.chooseDescription}</DialogDescription>
+          {state.step === "choose" ? <DialogDescription>{labels.chooseDescription}</DialogDescription> : null}
         </DialogHeader>
         <div ref={bodyRef} tabIndex={-1} className="max-h-[60vh] overflow-y-auto outline-none">
           {body}

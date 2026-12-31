@@ -38,19 +38,22 @@ describe("ImportResultSummary", () => {
 });
 
 describe("ImportErrorList", () => {
-  it("names the row, and the field when there is one", () => {
+  it("names the row, and the field by its label when there is one", () => {
     render(
       <ImportErrorList
         errors={[
           { sourceRow: 2, fieldId: null, code: "duplicate-key", message: "Repeats row 1" },
           { sourceRow: 4, fieldId: "title", code: "required", message: "Required" },
+          { sourceRow: 5, fieldId: "owner", code: "required", message: "Required" },
         ]}
+        fields={[{ id: "title", label: "Title", type: "text" }]}
         labels={labels}
       />,
     );
     expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       "Row 2: Repeats row 1",
-      "Row 4, title: Required",
+      "Row 4, Title: Required",
+      "Row 5, owner: Required",
     ]);
   });
 });

@@ -263,7 +263,7 @@ describe("DataTableImportDialog", () => {
     await user.click(await within(dialog).findByRole("button", { name: "Import 2 rows" }));
     expect(await within(dialog).findByText("Saving the records: 0 of 2")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    expect(within(dialog).getByText("The import was cancelled. Nothing more is saved.")).toBeInTheDocument();
+    expect(within(dialog).getByText("The import was cancelled. Records already saved are kept.")).toBeInTheDocument();
     await act(async () => outcomes.at(0)?.({ kind: "committed", rejected: [] }));
     expect(within(dialog).queryByText(/Imported/)).toBeNull();
 

@@ -101,7 +101,7 @@ export const DEFAULT_IMPORTING_LABELS: ImportingLabels = {
   rejected: (count: number): string =>
     `Nothing was imported: ${count.toLocaleString("en")} ${rowsWord(count)} ${count === 1 ? "has" : "have"} problems. Fix the file, or import the valid rows.`,
   failed: "The records could not be saved",
-  cancelled: "The import was cancelled. Nothing more is saved.",
+  cancelled: "The import was cancelled. Records already saved are kept.",
   invalidMapping: "The columns do not fit the fields",
   errorsTitle: "Problems",
   errorRow: (row: number, field: string | null, message: string): string =>

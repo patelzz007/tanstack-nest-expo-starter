@@ -3,7 +3,7 @@
 // The import dialog's last step (#51, spec §5.10): what the run did, in a banner of its tone, and the rows it did not
 // import with what was wrong with each. The first rows are listed; the rest are counted and go in the report.
 
-import type { ImportResult, RowError } from "@repo/ui-kit-logic";
+import type { ImportField, ImportResult, RowError } from "@repo/ui-kit-logic";
 import { Alert, AlertDescription, AlertTitle } from "@repo/ui/components/alert";
 import type { ImportingLabels } from "@repo/ui/internal/data-grid/features/importing/importing-labels";
 import * as React from "react";
@@ -67,22 +67,27 @@ export function ImportResultSummary<TRecord>({
   }
 }
 
-/** The row errors of a result, the first few listed and the rest counted. */
+/** The row errors of a result, each named by its field's label, the first few listed and the rest counted. */
 export function ImportErrorList({
   errors,
+  fields,
   labels,
 }: {
   readonly errors: readonly RowError[];
+  readonly fields: readonly ImportField[];
   readonly labels: ImportingLabels;
 }): React.JSX.Element {
   const listed = errors.slice(0, IMPORT_LISTED_ERRORS);
+  const fieldLabels = new Map(fields.map((field: ImportField): [string, string] => [field.id, field.label]));
+  /** The label of the field a problem is in, or `null` when it is the whole row's. */
+  const fieldOf = (fieldId: string | null): string | null => (fieldId === null ? null : (fieldLabels.get(fieldId) ?? fieldId));
   return (
     <div className="grid gap-2">
       <p className="font-medium">{labels.errorsTitle}</p>
       <ul className="max-h-48 list-disc overflow-auto ps-5 text-muted-foreground">
         {listed.map((error: RowError, index: number) => (
           <li key={`${String(error.sourceRow)}-${String(index)}`}>
-            {labels.errorRow(error.sourceRow, error.fieldId, error.message)}
+            {labels.errorRow(error.sourceRow, fieldOf(error.fieldId), error.message)}
           </li>
         ))}
       </ul>
