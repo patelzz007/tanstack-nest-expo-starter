@@ -25,29 +25,35 @@ The clipboard, paste previews and copy are in [CLIPBOARD.md](CLIPBOARD.md); sele
 
 ## Architecture
 
-| File                  | What it holds                                                                                         |
-| --------------------- | ----------------------------------------------------------------------------------------------------- |
-| `record-model.ts`     | `GridRecordModel` (column ids, row ids in order, cell values) and its lazy-copy `GridModelDraft`      |
-| `commands.ts`         | The `GridCommand` union, `GridTransaction`, their schemas and limits                                  |
-| `command-handlers.ts` | `handleGridCommand`: one command against a draft → changes and inverse, or an error value             |
-| `transaction.ts`      | `applyGridTransaction`: all the commands, or none                                                     |
-| `history.ts`          | `GridHistory`: past and future steps, the limit, `serializeGridHistory` and `parseGridHistory`        |
-| `grid-document.ts`    | `GridDocument`, `executeGridTransaction`, undo, redo, settle, retry, conflicts, `GridTransactionPort` |
-| `fill-series.ts`      | `fillGridLine`: what a fill writes along one row or column                                            |
-| `edit-session.ts`     | `GridEditSession`: one cell's editor as a state machine                                               |
+| File                  | What it holds                                                                                            |
+| --------------------- | -------------------------------------------------------------------------------------------------------- |
+| `record-model.ts`     | `GridRecordModel` (column ids, row ids in order, cell values) and its lazy-copy `GridModelDraft`         |
+| `commands.ts`         | The `GridCommand` union, `GridTransaction`, their schemas and limits                                     |
+| `command-handlers.ts` | `handleGridCommand`: one command against a draft → changes and inverse, or an error value                |
+| `transaction.ts`      | `applyGridTransaction`: all the commands, or none                                                        |
+| `history.ts`          | `GridHistory`: past and future steps, the limit, `serializeGridHistory` and `parseGridHistory`           |
+| `grid-document.ts`    | `GridDocument`, `executeGridTransaction`, undo, redo, settle, retry, conflicts, `GridTransactionCommand` |
+| `fill-series.ts`      | `fillGridLine`: what a fill writes along one row or column                                               |
+| `edit-session.ts`     | `GridEditSession`: one cell's editor as a state machine                                                  |
 
 The layering is hexagonal. The domain (model, commands, handlers, history, document) is pure and synchronous. The
-server is a port the consumer implements:
+server is Phase 1's write port, `GridCommandPort` (`ports/grid-ports.ts`), which the consumer implements. A
+transaction travels as one command, and the answer is Phase 1's `GridCommandResult` (`types/grid-command.ts`):
 
 ```ts
-interface GridTransactionPort {
-  commit(transaction: GridTransaction, options: { signal?: AbortSignal }): Promise<GridCommitResult>;
+interface GridTransactionCommand extends GridCommandBase<"grid-transaction"> {
+  transaction: GridTransaction; // commandId is the transaction's id
 }
-type GridCommitResult =
-  | { status: "applied" }
-  | { status: "rejected"; reason: string; cells?: GridCellIssue[] }
-  | { status: "conflict"; conflicts: GridConflict[] };
+// GridCommandPort<GridTransactionCommand>:
+//   execute(command, { signal }): Promise<GridCommandResult>
+type GridCommandResult =
+  | { kind: "applied"; commandId: string }
+  | { kind: "rejected"; commandId: string; reason: string; issues: GridCommandIssue[] }
+  | { kind: "conflict"; commandId: string; conflicts: GridCommandIssue[]; cells: GridCommandConflictCell[] };
 ```
+
+A conflict's `cells` carry the server's values; the document puts the person's value beside each one
+(`GridConflict { rowId, columnId, local, server }`).
 
 A command never returns the read model: it returns changes and an inverse, or an error value
 (`unknown-row`, `unknown-column`, `duplicate-row`, `invalid-index`, `unconfirmed-bulk-action`, `invalid-fill`,
@@ -90,8 +96,8 @@ history can never inject a command the schemas do not accept.
   transaction with origin `undo` and `compensates` naming the original; redo sends the original again. Nothing is
   undone locally without the server. Undo and redo are refused while anything is pending (`reason: "pending"`), and an
   irreversible step refuses undo (`reason: "irreversible"`).
-- `commitGridTransaction(port, transaction, signal)` turns a thrown or rejected promise into
-  `{ status: "rejected", reason: "unreachable" }`, so a network error is an issue like any other.
+- `commitGridTransaction(port, transaction, { signal })` sends `gridTransactionCommand(transaction)` and turns a
+  thrown or rejected promise into `gridRejected(transaction.id, "unreachable")`, so a network error is an issue like any other.
 - `createGridSaveIndex(document)` gives each cell and row its mark: `saving`, `failed` or `conflict`.
 
 ### Fill
@@ -145,7 +151,7 @@ const result = executeGridTransaction(
 if (result.ok) {
   document = result.document; // the view shows document.model at once
   if (result.commit !== null) {
-    const answer = await commitGridTransaction(port, result.commit, signal);
+    const answer = await commitGridTransaction(port, result.commit, { signal });
     document = settleGridTransaction(document, result.commit.id, answer, {});
   }
 } else {
@@ -153,8 +159,9 @@ if (result.ok) {
 }
 ```
 
-The consumer's adapter implements `GridTransactionPort` over its API (for example a `@repo/query` mutation) and maps
-the server's validation errors to `rejected` with `cells`, and its version checks to `conflict`.
+The consumer's adapter implements `GridCommandPort<GridTransactionCommand>` over its API (for example a `@repo/query`
+mutation) and maps the server's validation errors to `gridRejected` with `issues`, and its version checks to
+`gridConflict` with the server's `cells`.
 
 ## How not to use it
 

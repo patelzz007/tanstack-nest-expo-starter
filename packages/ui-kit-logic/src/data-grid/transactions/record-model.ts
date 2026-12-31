@@ -6,9 +6,12 @@ import { z } from "zod";
 
 import { mapValue } from "../../list/map-value";
 import { GridDuplicateIdError } from "../selection/selection-layout";
+import type { GridCellValue } from "../types/grid-command";
 
-/** A cell's value: what a spreadsheet cell holds. Dates are numbers (epoch days for dates, epoch ms for instants). */
-export type GridCellValue = string | number | boolean | null;
+export type { GridCellValue } from "../types/grid-command";
+
+// A cell's value is Phase 1's `GridCellValue` (`types/grid-command.ts`), the same type the write port's answers carry.
+// Dates are numbers: epoch days for dates, epoch ms for instants.
 
 /** The longest text one cell holds (Excel's own limit). */
 export const GRID_MAX_CELL_TEXT_LENGTH = 32_767;

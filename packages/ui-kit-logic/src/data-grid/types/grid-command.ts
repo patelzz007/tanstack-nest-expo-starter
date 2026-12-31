@@ -30,11 +30,26 @@ export interface GridCommandRejected {
   readonly issues: readonly GridCommandIssue[];
 }
 
-/** Someone else changed what the command touched. The grid reports it; the consumer chooses (answer 37). */
+/** A value one cell holds: text, a finite number, a boolean, or `null` for an empty cell. */
+export type GridCellValue = string | number | boolean | null;
+
+/** A cell someone else changed: the value the server holds now, so the person can keep it or keep theirs. */
+export interface GridCommandConflictCell {
+  readonly rowId: string;
+  readonly columnId: string;
+  readonly server: GridCellValue;
+}
+
+/**
+ * Someone else changed what the command touched. The grid reports it; the consumer chooses (answer 37). `conflicts`
+ * says what, for people; `cells` gives the server's values of the cells that differ, empty when the conflict is not
+ * about cells.
+ */
 export interface GridCommandConflict {
   readonly kind: "conflict";
   readonly commandId: string;
   readonly conflicts: readonly GridCommandIssue[];
+  readonly cells: readonly GridCommandConflictCell[];
 }
 
 /** How a command ended. */
@@ -50,7 +65,11 @@ export function gridRejected(commandId: string, reason: string, issues: readonly
   return { kind: "rejected", commandId, reason, issues };
 }
 
-/** The command met changes made by someone else. */
-export function gridConflict(commandId: string, conflicts: readonly GridCommandIssue[]): GridCommandConflict {
-  return { kind: "conflict", commandId, conflicts };
+/** The command met changes made by someone else, with the server's values of the cells that differ. */
+export function gridConflict(
+  commandId: string,
+  conflicts: readonly GridCommandIssue[],
+  cells: readonly GridCommandConflictCell[] = [],
+): GridCommandConflict {
+  return { kind: "conflict", commandId, conflicts, cells };
 }

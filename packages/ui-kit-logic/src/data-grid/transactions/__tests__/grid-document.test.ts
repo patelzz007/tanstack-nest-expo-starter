@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import type { GridTransaction } from "../commands";
+import type { GridCommandPort } from "../../ports/grid-ports";
+import { gridApplied, gridConflict, gridRejected, type GridCommandResult } from "../../types/grid-command";
 import {
   acceptGridServerValues,
   commitGridTransaction,
@@ -14,6 +15,7 @@ import {
   undoGridDocument,
   type GridDocument,
   type GridDocumentResult,
+  type GridTransactionCommand,
 } from "../grid-document";
 import { recordGridHistory } from "../history";
 import { areGridModelsEqual, gridCellValue } from "../record-model";
@@ -97,20 +99,20 @@ describe("a server document", () => {
     expect(qty(document)).toBe(4);
     expect(gridCellValue(document.base, "r0", "qty")).toBe(3);
     expect(createGridSaveIndex(document).cell("r0", "qty")).toBe("saving");
-    const settled = settleGridTransaction(document, "t1", { status: "applied" }, {});
+    const settled = settleGridTransaction(document, "t1", gridApplied("c"), {});
     expect(settled.pending).toEqual([]);
     expect(gridCellValue(settled.base, "r0", "qty")).toBe(4);
     expect(createGridSaveIndex(settled).cell("r0", "qty")).toBeNull();
-    expect(settleGridTransaction(settled, "t1", { status: "applied" }, {})).toBe(settled);
+    expect(settleGridTransaction(settled, "t1", gridApplied("c"), {})).toBe(settled);
   });
 
   it("folds confirmations into the base in order, even when the server answers out of order", () => {
     const one = changed(executeGridTransaction(server, tx("t1", [setCell("r0", "qty", 4)]), {}));
     const two = changed(executeGridTransaction(one, tx("t2", [setCell("r0", "qty", 6)]), {}));
-    const second = settleGridTransaction(two, "t2", { status: "applied" }, {});
+    const second = settleGridTransaction(two, "t2", gridApplied("c"), {});
     expect(gridCellValue(second.base, "r0", "qty")).toBe(3);
     expect(second.pending.map((item) => item.status)).toEqual(["pending", "applied"]);
-    const both = settleGridTransaction(second, "t1", { status: "applied" }, {});
+    const both = settleGridTransaction(second, "t1", gridApplied("c"), {});
     expect(gridCellValue(both.base, "r0", "qty")).toBe(6);
     expect(both.pending).toEqual([]);
   });
@@ -120,7 +122,7 @@ describe("a server document", () => {
     const rejected = settleGridTransaction(
       document,
       "t1",
-      { status: "rejected", reason: "Quantity must be positive", cells: [{ rowId: "r0", columnId: "qty", message: "Too low" }] },
+      gridRejected("t1", "Quantity must be positive", [{ rowId: "r0", columnId: "qty", message: "Too low" }]),
       {},
     );
     expect(qty(rejected)).toBe(3);
@@ -131,7 +133,7 @@ describe("a server document", () => {
         transaction: document.pending.at(0)?.transaction,
         changes: [{ kind: "cell", rowId: "r0", columnId: "qty", previous: 3, value: -1 }],
         reason: "Quantity must be positive",
-        cells: [{ rowId: "r0", columnId: "qty", message: "Too low" }],
+        issues: [{ rowId: "r0", columnId: "qty", message: "Too low" }],
       },
     ]);
     expect(createGridSaveIndex(rejected).cell("r0", "qty")).toBe("failed");
@@ -149,7 +151,7 @@ describe("a server document", () => {
     );
     const typed = changed(executeGridTransaction(inserted, tx("t2", [setCell("n", "qty", 1)]), {}));
     expect(createGridSaveIndex(inserted).row("n")).toBe("saving");
-    const rejected = settleGridTransaction(typed, "t1", { status: "rejected", reason: "No" }, {});
+    const rejected = settleGridTransaction(typed, "t1", gridRejected("c", "No"), {});
     expect(rejected.model.rowIds).toEqual(["r0", "r1"]);
     expect(rejected.pending).toEqual([]);
     expect(rejected.issues.map((issue) => (issue.kind === "rejected" ? issue.reason : issue.kind))).toEqual([
@@ -159,22 +161,25 @@ describe("a server document", () => {
     expect(rejected.history.past).toEqual([]);
   });
 
-  it("reads a port that throws as unreachable, so nothing is lost", async () => {
-    const port = {
-      commit: async (transaction: GridTransaction): Promise<{ readonly status: "applied" }> => {
-        if (transaction.id === "down") {
+  it("sends a transaction through the write port as one command, and reads a port that throws as unreachable", async () => {
+    const sent: GridTransactionCommand[] = [];
+    const port: GridCommandPort<GridTransactionCommand> = {
+      execute: async (command: GridTransactionCommand): Promise<GridCommandResult> => {
+        sent.push(command);
+        if (command.transaction.id === "down") {
           throw new Error("offline");
         }
-        return { status: "applied" };
+        return gridApplied(command.commandId);
       },
     };
-    expect(await commitGridTransaction(port, tx("down", [setCell("r0", "qty", 1)]))).toEqual({
-      status: "rejected",
-      reason: "unreachable",
-    });
-    expect(await commitGridTransaction(port, tx("up", [setCell("r0", "qty", 1)]), new AbortController().signal)).toEqual({
-      status: "applied",
-    });
+    expect(await commitGridTransaction(port, tx("down", [setCell("r0", "qty", 1)]))).toEqual(gridRejected("down", "unreachable"));
+    expect(
+      await commitGridTransaction(port, tx("up", [setCell("r0", "qty", 1)]), { signal: new AbortController().signal }),
+    ).toEqual(gridApplied("up"));
+    expect(sent.map((command) => [command.type, command.commandId])).toEqual([
+      ["grid-transaction", "down"],
+      ["grid-transaction", "up"],
+    ]);
   });
 
   it("reports a conflict and lets the consumer keep theirs or keep the server's", () => {
@@ -182,16 +187,25 @@ describe("a server document", () => {
     const conflicted = settleGridTransaction(
       document,
       "t1",
-      {
-        status: "conflict",
-        conflicts: [
-          { rowId: "r0", columnId: "qty", local: 4, server: 7 },
-          { rowId: "gone", columnId: "qty", local: 1, server: 2 },
+      gridConflict(
+        "t1",
+        [{ rowId: "r0", columnId: "qty", message: "Someone else changed it" }],
+        [
+          { rowId: "r0", columnId: "qty", server: 7 },
+          { rowId: "gone", columnId: "qty", server: 2 },
         ],
-      },
+      ),
       {},
     );
     expect(qty(conflicted)).toBe(3);
+    expect(conflicted.issues.at(0)).toMatchObject({
+      kind: "conflict",
+      conflicts: [
+        { rowId: "r0", columnId: "qty", local: 4, server: 7 },
+        { rowId: "gone", columnId: "qty", local: null, server: 2 },
+      ],
+      issues: [{ rowId: "r0", columnId: "qty", message: "Someone else changed it" }],
+    });
     expect(createGridSaveIndex(conflicted).cell("r0", "qty")).toBe("conflict");
 
     const theirs = acceptGridServerValues(conflicted, "t1", {});
@@ -207,7 +221,7 @@ describe("a server document", () => {
 
   it("retries or dismisses a rejection, and ignores an unknown issue", () => {
     const document = changed(executeGridTransaction(server, tx("t1", [setCell("r0", "qty", 4)]), {}));
-    const rejected = settleGridTransaction(document, "t1", { status: "rejected", reason: "No" }, {});
+    const rejected = settleGridTransaction(document, "t1", gridRejected("c", "No"), {});
     expect(acceptGridServerValues(rejected, "t1", {})).toBeNull();
     expect(acceptGridServerValues(rejected, "zz", {})).toBeNull();
     expect(retryGridIssue(rejected, "zz", {}, "x")).toBeNull();
@@ -219,7 +233,7 @@ describe("a server document", () => {
     const confirmed = settleGridTransaction(
       changed(executeGridTransaction(server, tx("t1", [setCell("r0", "qty", 4)]), {})),
       "t1",
-      { status: "applied" },
+      gridApplied("c"),
       {},
     );
     const undo = undoGridDocument(confirmed, {}, "u1");
@@ -230,11 +244,11 @@ describe("a server document", () => {
     expect(undoGridDocument(undone, {}, "u2")).toEqual({ ok: false, reason: "pending" });
     expect(redoGridDocument(undone, {}, "r1")).toEqual({ ok: false, reason: "pending" });
 
-    const compensated = settleGridTransaction(undone, "u1", { status: "applied" }, {});
+    const compensated = settleGridTransaction(undone, "u1", gridApplied("c"), {});
     expect(gridCellValue(compensated.base, "r0", "qty")).toBe(3);
     const redo = redoGridDocument(compensated, {}, "r1");
     expect(redo.ok ? redo.commit : null).toMatchObject({ id: "r1", origin: "redo", compensates: "t1" });
-    const redone = settleGridTransaction(changed(redo), "r1", { status: "applied" }, {});
+    const redone = settleGridTransaction(changed(redo), "r1", gridApplied("c"), {});
     expect(qty(redone)).toBe(4);
     expect(redone.history.past.at(-1)?.transaction.id).toBe("r1");
   });
@@ -243,26 +257,16 @@ describe("a server document", () => {
     const confirmed = settleGridTransaction(
       changed(executeGridTransaction(server, tx("t1", [setCell("r0", "qty", 4)]), {})),
       "t1",
-      { status: "applied" },
+      gridApplied("c"),
       {},
     );
-    const undoRefused = settleGridTransaction(
-      changed(undoGridDocument(confirmed, {}, "u1")),
-      "u1",
-      { status: "rejected", reason: "No" },
-      {},
-    );
+    const undoRefused = settleGridTransaction(changed(undoGridDocument(confirmed, {}, "u1")), "u1", gridRejected("c", "No"), {});
     expect(qty(undoRefused)).toBe(4);
     expect(undoRefused.history.past.map((entry) => entry.transaction.id)).toEqual(["t1"]);
     expect(undoRefused.history.future).toEqual([]);
 
-    const undone = settleGridTransaction(changed(undoGridDocument(confirmed, {}, "u1")), "u1", { status: "applied" }, {});
-    const redoRefused = settleGridTransaction(
-      changed(redoGridDocument(undone, {}, "r1")),
-      "r1",
-      { status: "rejected", reason: "No" },
-      {},
-    );
+    const undone = settleGridTransaction(changed(undoGridDocument(confirmed, {}, "u1")), "u1", gridApplied("c"), {});
+    const redoRefused = settleGridTransaction(changed(redoGridDocument(undone, {}, "r1")), "r1", gridRejected("c", "No"), {});
     expect(qty(redoRefused)).toBe(3);
     expect(redoRefused.history.past).toEqual([]);
     expect(redoRefused.history.future.map((entry) => entry.transaction.id)).toEqual(["r1"]);
@@ -282,7 +286,7 @@ describe("a server document", () => {
       ],
       "bulk-action",
     );
-    const confirmed = settleGridTransaction(changed(executeGridTransaction(server, bulk, {})), "b1", { status: "applied" }, {});
+    const confirmed = settleGridTransaction(changed(executeGridTransaction(server, bulk, {})), "b1", gridApplied("c"), {});
     expect(undoGridDocument(confirmed, {}, "u")).toEqual({ ok: false, reason: "irreversible" });
     expect(areGridModelsEqual(confirmed.model, confirmed.base)).toBe(true);
   });

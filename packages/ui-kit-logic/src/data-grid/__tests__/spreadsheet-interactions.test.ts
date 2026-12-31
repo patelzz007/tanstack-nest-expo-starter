@@ -48,6 +48,7 @@ import {
   type GridSyncMode,
 } from "../transactions/grid-document";
 import { createGridRecordModel, gridCellValue, type GridCellValue } from "../transactions/record-model";
+import { gridApplied, gridRejected } from "../types/grid-command";
 
 const COLUMNS = ["name", "qty", "price"];
 
@@ -344,14 +345,14 @@ for (const { platform, name } of PLATFORMS) {
       sheet.press("Enter");
       expect([sheet.value("r0", "qty"), sheet.value("r1", "qty")]).toEqual([42, 7]);
       for (const id of sheet.sent) {
-        sheet.document = settleGridTransaction(sheet.document, id, { status: "applied" }, {});
+        sheet.document = settleGridTransaction(sheet.document, id, gridApplied("c"), {});
       }
       expect(gridCellValue(sheet.document.base, "r1", "qty")).toBe(7);
 
       sheet.press("z", { shortcut: true });
       expect(sheet.value("r1", "qty")).toBe(1);
       const compensation = sheet.sent.at(-1) ?? "";
-      sheet.document = settleGridTransaction(sheet.document, compensation, { status: "applied" }, {});
+      sheet.document = settleGridTransaction(sheet.document, compensation, gridApplied("c"), {});
       if (platform === "mac") {
         sheet.press("z", { shortcut: true, shift: true });
       } else {
@@ -373,7 +374,7 @@ for (const { platform, name } of PLATFORMS) {
       expect(sheet.value("r3", "qty")).toBe(8);
 
       const sent = sheet.sent.at(-1) ?? "";
-      sheet.document = settleGridTransaction(sheet.document, sent, { status: "rejected", reason: "Locked" }, {});
+      sheet.document = settleGridTransaction(sheet.document, sent, gridRejected("c", "Locked"), {});
       expect(sheet.value("r3", "qty")).toBe(3);
       const retried = retryGridIssue(sheet.document, sent, {}, "again");
       expect(retried?.ok ? gridCellValue(retried.document.model, "r3", "qty") : null).toBe(8);

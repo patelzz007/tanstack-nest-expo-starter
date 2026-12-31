@@ -2,7 +2,7 @@
 // the transactions it has not settled yet. Every change goes through a transaction.
 //
 // **Local** documents apply a transaction at once and undo it at once. **Server** documents apply it optimistically
-// (people see it straight away), send it through the consumer's `GridTransactionPort`, and settle it when the answer
+// (people see it straight away), send it through the consumer's `GridCommandPort` (Phase 1's write port), as a `GridTransactionCommand`, and settle it when the answer
 // comes:
 // - applied: it joins the settled model;
 // - rejected: it is rolled back, and kept as an issue, so the person's input can be restored, never silently lost;
@@ -10,6 +10,8 @@
 // Undoing a change the server accepted is never a local pretence (spec §5.7): it sends a compensating transaction,
 // and an irreversible change refuses to undo. Undo and redo wait while any transaction is in flight.
 
+import type { GridCallOptions, GridCommandPort } from "../ports/grid-ports";
+import { gridRejected, type GridCommandBase, type GridCommandIssue, type GridCommandResult } from "../types/grid-command";
 import type { GridCommandContext, GridCommandError, GridModelChange } from "./command-handlers";
 import type { GridTransaction } from "./commands";
 import {
@@ -21,7 +23,7 @@ import {
   undoGridHistory,
   type GridHistory,
 } from "./history";
-import { createGridModelDraft, type GridCellValue, type GridRecordModel } from "./record-model";
+import { createGridModelDraft, gridCellValue, type GridCellValue, type GridRecordModel } from "./record-model";
 import { applyGridTransaction, type GridTransactionRefused } from "./transaction";
 
 /** Whether a document's changes stay in memory or go to a server. */
@@ -35,25 +37,18 @@ export interface GridConflict {
   readonly server: GridCellValue;
 }
 
-/** A cell the server refused, and why, in the server's words. */
-export interface GridCellIssue {
-  readonly rowId: string;
-  readonly columnId: string;
-  readonly message: string;
+/**
+ * A transaction as the grid's write port carries it: one command, whose id is the transaction's. The consumer
+ * implements `GridCommandPort<GridTransactionCommand>` and answers with Phase 1's `GridCommandResult`; a conflict's
+ * `cells` give the server's values.
+ */
+export interface GridTransactionCommand extends GridCommandBase<"grid-transaction"> {
+  readonly transaction: GridTransaction;
 }
 
-/** The server's answer to one transaction. */
-export type GridCommitResult =
-  | { readonly status: "applied" }
-  | { readonly status: "rejected"; readonly reason: string; readonly cells?: readonly GridCellIssue[] | undefined }
-  | { readonly status: "conflict"; readonly conflicts: readonly GridConflict[] };
-
-/** The write side of the data source: the port the consumer implements to send a transaction to its server. */
-export interface GridTransactionPort {
-  readonly commit: (
-    transaction: GridTransaction,
-    options: { readonly signal?: AbortSignal | undefined },
-  ) => Promise<GridCommitResult>;
+/** The command that sends `transaction`. */
+export function gridTransactionCommand(transaction: GridTransaction): GridTransactionCommand {
+  return { type: "grid-transaction", commandId: transaction.id, transaction };
 }
 
 /** Why a pending transaction exists: a new step, or an undo or redo of one, which a refusal must take back. */
@@ -79,13 +74,17 @@ export type GridSettlementIssue =
       readonly transaction: GridTransaction;
       readonly changes: readonly GridModelChange[];
       readonly reason: string;
-      readonly cells: readonly GridCellIssue[];
+      /** The rows or cells the server named, in its words. */
+      readonly issues: readonly GridCommandIssue[];
     }
   | {
       readonly kind: "conflict";
       readonly transaction: GridTransaction;
       readonly changes: readonly GridModelChange[];
+      /** The cells that differ: the person's value and the server's. */
       readonly conflicts: readonly GridConflict[];
+      /** What the server said about the conflict, in its words. */
+      readonly issues: readonly GridCommandIssue[];
     };
 
 /** The document. `model` is what people see: `base` (settled) with the pending transactions applied in order. */
@@ -159,7 +158,7 @@ function rebuild(
         transaction: item.transaction,
         changes: item.changes,
         reason: "depends-on-refused",
-        cells: [],
+        issues: [],
       });
       continue;
     }
@@ -176,7 +175,7 @@ function rebuild(
 
 /**
  * Applies a transaction. A local document records it at once; a server document applies it optimistically, records it,
- * and returns it as `commit`, for the caller to send through its `GridTransactionPort`.
+ * and returns it as `commit`, for the caller to send through its `GridCommandPort`.
  */
 export function executeGridTransaction(
   document: GridDocument,
@@ -223,29 +222,32 @@ export function executeGridTransaction(
 export function settleGridTransaction(
   document: GridDocument,
   transactionId: string,
-  result: GridCommitResult,
+  result: GridCommandResult,
   context: GridCommandContext,
 ): GridDocument {
   const item = document.pending.find((candidate) => candidate.transaction.id === transactionId);
   if (item === undefined) {
     return document;
   }
-  if (result.status === "applied") {
+  if (result.kind === "applied") {
     const pending = document.pending.map((candidate): GridPendingTransaction =>
       candidate === item ? { ...candidate, status: "applied" } : candidate,
     );
     return rebuild(document, document.base, pending, context);
   }
   const issue: GridSettlementIssue =
-    result.status === "rejected"
-      ? {
-          kind: "rejected",
+    result.kind === "rejected"
+      ? { kind: "rejected", transaction: item.transaction, changes: item.changes, reason: result.reason, issues: result.issues }
+      : {
+          kind: "conflict",
           transaction: item.transaction,
           changes: item.changes,
-          reason: result.reason,
-          cells: result.cells ?? [],
-        }
-      : { kind: "conflict", transaction: item.transaction, changes: item.changes, conflicts: result.conflicts };
+          conflicts: result.cells.map((cell): GridConflict => ({
+            ...cell,
+            local: gridCellValue(document.model, cell.rowId, cell.columnId),
+          })),
+          issues: result.conflicts,
+        };
   return rebuild(
     withoutPending(document, item, issue),
     document.base,
@@ -255,18 +257,18 @@ export function settleGridTransaction(
 }
 
 /**
- * Sends a transaction through the port. A port that throws (the network is down, the request was aborted) is read as a
- * rejection, `unreachable`, so the change is rolled back and kept, never lost.
+ * Sends a transaction through the write port, as a `GridTransactionCommand`. A port that throws (the network is down,
+ * the request was aborted) is read as a rejection, `unreachable`, so the change is rolled back and kept, never lost.
  */
 export async function commitGridTransaction(
-  port: GridTransactionPort,
+  port: GridCommandPort<GridTransactionCommand>,
   transaction: GridTransaction,
-  signal?: AbortSignal,
-): Promise<GridCommitResult> {
+  options: GridCallOptions = {},
+): Promise<GridCommandResult> {
   try {
-    return await port.commit(transaction, { signal });
+    return await port.execute(gridTransactionCommand(transaction), options);
   } catch {
-    return { status: "rejected", reason: "unreachable" };
+    return gridRejected(transaction.id, "unreachable");
   }
 }
 

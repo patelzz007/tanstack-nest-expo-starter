@@ -27,7 +27,11 @@ describe("command results", () => {
       kind: "conflict",
       commandId: "c1",
       conflicts: [{ rowId: "r1", columnId: null, message: "Changed by someone else" }],
+      cells: [],
     });
+    expect(gridConflict("c2", [], [{ rowId: "r1", columnId: "title", server: "Theirs" }]).cells).toEqual([
+      { rowId: "r1", columnId: "title", server: "Theirs" },
+    ]);
   });
 });
 
