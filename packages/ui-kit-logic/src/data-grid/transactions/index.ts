@@ -6,3 +6,4 @@ export * from "./transaction";
 export * from "./history";
 export * from "./grid-document";
 export * from "./clipboard";
+export * from "./edit-session";
