@@ -542,7 +542,21 @@
     "sparklineEmpty": "无趋势数据",
     "bar": "{value} / {max}",
     "progressWithTarget": "{value} / {max}，目标 {target}",
-    "heatmap": "{value}，{level, select, veryLow {很低} low {低} medium {中} high {高} other {很高}}"
+    "heatmap": "{value}，{level, select, veryLow {很低} low {低} medium {中} high {高} other {很高}}",
+    "listSeparator": "，",
+    "labelledValue": "{label} {value}",
+    "check": "{answer, select, yes {是} no {否} other {不适用}}",
+    "rank": "第 {position} 名",
+    "rankMedal": "{medal, select, gold {金牌} silver {银牌} other {铜牌}}",
+    "rankMovement": "{direction, select, up {上升 {places, plural, other {# 位}}} down {下降 {places, plural, other {# 位}}} other {无变化}}",
+    "moreItems": "另有 {count} 项：{items}",
+    "strip": "{count, plural, other {# 项}}：{summary}",
+    "stripSwarm": "{count, plural, other {# 个标记}}，从 {low} 到 {high}，刻度 {min} 至 {max}",
+    "stripSpan": "从 {start} 到 {end}",
+    "ofTarget": "{value}，目标 {target}",
+    "stacked": "合计 {total}：{legend}",
+    "rangeBand": "范围 {low} 至 {high}，最新 {last}",
+    "dotMatrix": "{count, plural, other {# 个值}}，从 {low} 到 {high}，最新 {last}"
   },
   "kpiDirection": {
     "up": "上升",

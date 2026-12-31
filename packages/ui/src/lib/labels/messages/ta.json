@@ -542,7 +542,21 @@
     "sparklineEmpty": "போக்குத் தரவு இல்லை",
     "bar": "{max} இல் {value}",
     "progressWithTarget": "{max} இல் {value}, இலக்கு {target}",
-    "heatmap": "{value}, {level, select, veryLow {மிகக் குறைவு} low {குறைவு} medium {நடுத்தரம்} high {அதிகம்} other {மிக அதிகம்}}"
+    "heatmap": "{value}, {level, select, veryLow {மிகக் குறைவு} low {குறைவு} medium {நடுத்தரம்} high {அதிகம்} other {மிக அதிகம்}}",
+    "listSeparator": ", ",
+    "labelledValue": "{label} {value}",
+    "check": "{answer, select, yes {ஆம்} no {இல்லை} other {பொருந்தாது}}",
+    "rank": "தரவரிசை {position}",
+    "rankMedal": "{medal, select, gold {தங்கப் பதக்கம்} silver {வெள்ளிப் பதக்கம்} other {வெண்கலப் பதக்கம்}}",
+    "rankMovement": "{direction, select, up {{places, plural, one {# இடம்} other {# இடங்கள்}} மேலே} down {{places, plural, one {# இடம்} other {# இடங்கள்}} கீழே} other {மாற்றம் இல்லை}}",
+    "moreItems": "மேலும் {count}: {items}",
+    "strip": "{count, plural, one {# உருப்படி} other {# உருப்படிகள்}}: {summary}",
+    "stripSwarm": "{low} முதல் {high} வரை {count, plural, one {# குறி} other {# குறிகள்}}, அளவுகோல் {min} முதல் {max} வரை",
+    "stripSpan": "{start} முதல் {end} வரை",
+    "ofTarget": "இலக்கு {target} இல் {value}",
+    "stacked": "மொத்தம் {total}: {legend}",
+    "rangeBand": "வரம்பு {low} முதல் {high} வரை, சமீபத்தியது {last}",
+    "dotMatrix": "{low} முதல் {high} வரை {count, plural, one {# மதிப்பு} other {# மதிப்புகள்}}, சமீபத்தியது {last}"
   },
   "kpiDirection": {
     "up": "உயர்வு",

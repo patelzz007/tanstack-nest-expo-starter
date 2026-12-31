@@ -555,7 +555,21 @@
     "sparklineEmpty": "No trend data",
     "bar": "{value} of {max}",
     "progressWithTarget": "{value} of {max}, target {target}",
-    "heatmap": "{value}, {level, select, veryLow {very low} low {low} medium {medium} high {high} other {very high}}"
+    "heatmap": "{value}, {level, select, veryLow {very low} low {low} medium {medium} high {high} other {very high}}",
+    "listSeparator": ", ",
+    "labelledValue": "{label} {value}",
+    "check": "{answer, select, yes {Yes} no {No} other {Not applicable}}",
+    "rank": "Rank {position}",
+    "rankMedal": "{medal, select, gold {gold medal} silver {silver medal} other {bronze medal}}",
+    "rankMovement": "{direction, select, up {up {places, plural, one {# place} other {# places}}} down {down {places, plural, one {# place} other {# places}}} other {no change}}",
+    "moreItems": "{count} more: {items}",
+    "strip": "{count, plural, one {# item} other {# items}}: {summary}",
+    "stripSwarm": "{count, plural, one {# mark} other {# marks}} from {low} to {high}, on a scale of {min} to {max}",
+    "stripSpan": "From {start} to {end}",
+    "ofTarget": "{value} of target {target}",
+    "stacked": "Total {total}: {legend}",
+    "rangeBand": "Range {low} to {high}, latest {last}",
+    "dotMatrix": "{count, plural, one {# value} other {# values}} from {low} to {high}, latest {last}"
   },
   "kpiDirection": {
     "up": "Up",

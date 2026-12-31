@@ -555,7 +555,21 @@
     "sparklineEmpty": "Tiada data arah aliran",
     "bar": "{value} daripada {max}",
     "progressWithTarget": "{value} daripada {max}, sasaran {target}",
-    "heatmap": "{value}, {level, select, veryLow {sangat rendah} low {rendah} medium {sederhana} high {tinggi} other {sangat tinggi}}"
+    "heatmap": "{value}, {level, select, veryLow {sangat rendah} low {rendah} medium {sederhana} high {tinggi} other {sangat tinggi}}",
+    "listSeparator": ", ",
+    "labelledValue": "{label} {value}",
+    "check": "{answer, select, yes {Ya} no {Tidak} other {Tidak berkenaan}}",
+    "rank": "Kedudukan {position}",
+    "rankMedal": "{medal, select, gold {pingat emas} silver {pingat perak} other {pingat gangsa}}",
+    "rankMovement": "{direction, select, up {naik {places, plural, other {# tempat}}} down {turun {places, plural, other {# tempat}}} other {tiada perubahan}}",
+    "moreItems": "{count} lagi: {items}",
+    "strip": "{count, plural, other {# item}}: {summary}",
+    "stripSwarm": "{count, plural, other {# tanda}} dari {low} ke {high}, pada skala {min} hingga {max}",
+    "stripSpan": "Dari {start} hingga {end}",
+    "ofTarget": "{value} daripada sasaran {target}",
+    "stacked": "Jumlah {total}: {legend}",
+    "rangeBand": "Julat {low} hingga {high}, terkini {last}",
+    "dotMatrix": "{count, plural, other {# nilai}} dari {low} ke {high}, terkini {last}"
   },
   "kpiDirection": {
     "up": "Naik",
