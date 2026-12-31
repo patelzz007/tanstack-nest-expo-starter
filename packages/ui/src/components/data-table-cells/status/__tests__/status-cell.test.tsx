@@ -33,6 +33,7 @@ describe("StatusCell", () => {
       </>,
     );
     expect(screen.getByText("Paid").getAttribute("data-tone")).toBe("success");
+    expect(screen.getByText("Paid").getAttribute("data-slot")).toBe("cell-status");
     expect(screen.getByText("Overdue").getAttribute("data-tone")).toBe("danger");
     expect(screen.getByText("Level one").getAttribute("data-status")).toBe("1");
     expect(await accessibilityViolations(container)).toEqual([]);

@@ -55,6 +55,7 @@ export function StatusCell<TRow>({
       tone={option?.tone ?? "neutral"}
       size={format.density === "compact" ? "sm" : "default"}
       className={className}
+      data-slot="cell-status"
       data-status={status}
     >
       {option?.label ?? status}
