@@ -14,6 +14,7 @@ import { AvatarCell, type AvatarCellConfig } from "../avatar/avatar-cell";
 import { BadgeCell, type BadgeCellConfig } from "../badge/badge-cell";
 import { BarCell, type BarCellConfig } from "../bar/bar-cell";
 import { CheckCell, type CheckCellConfig } from "../check/check-cell";
+import { ChipsCell, type ChipsCellConfig } from "../chips/chips-cell";
 import { CurrencyCell, type CurrencyCellConfig } from "../currency/currency-cell";
 import { DateCell, type DateCellConfig } from "../date/date-cell";
 import { HeatmapCell, type HeatmapCellConfig } from "../heatmap/heatmap-cell";
@@ -49,6 +50,7 @@ export interface DataTableCellRendererConfigs<TRow> {
   readonly action: ActionCellConfig<TRow>;
   readonly check: CheckCellConfig;
   readonly rank: RankCellConfig<TRow>;
+  readonly chips: ChipsCellConfig<TRow>;
 }
 
 /** A renderer's key. */
@@ -85,6 +87,7 @@ export const DATA_TABLE_CELL_RENDERER_KEYS: readonly DataTableCellRendererKey[] 
   "action",
   "check",
   "rank",
+  "chips",
 ];
 
 /** A column's renderer: `cellRenderer("progress", { max: 100, target: 90 })`. The key decides the config's type. */
@@ -139,5 +142,7 @@ export function DataTableCell<TRow>({ spec, ...cell }: DataTableCellRendererProp
       return <CheckCell {...cell} config={spec.config} />;
     case "rank":
       return <RankCell {...cell} config={spec.config} />;
+    case "chips":
+      return <ChipsCell {...cell} config={spec.config} />;
   }
 }
