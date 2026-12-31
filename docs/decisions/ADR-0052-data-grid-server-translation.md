@@ -56,6 +56,15 @@ A server grid sends a `GridQuery`: its sort, a nested AND/OR filter, a search an
 8. **The million-row fixture** exists only with `GRID_FIXTURES_ENABLED=true` in development or test. It is refused in
    production.
 
+## As built (table track, 2027-01-01)
+
+- **Sorting compares text with `Intl.Collator` in a fixed locale.** `sorting({ locale })` defaults to `en`, with
+  numeric collation and base sensitivity. It replaces TanStack's alphanumeric comparison, so the order is natural,
+  ignores case, and is the same in the browser and on the server.
+- TanStack still does the sorting, the sort cycle and the stable tie-break.
+- Nulls have an explicit place (`nulls: "first" | "last"`, per column through `meta.nulls`), whatever the direction.
+  The query carries that place to the server.
+
 ## Consequences
 
 - **Good:** every grid resource shares one translation and one error shape. A new resource needs a catalogue and a

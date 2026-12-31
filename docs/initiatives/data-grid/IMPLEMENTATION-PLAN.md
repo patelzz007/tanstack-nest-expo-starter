@@ -52,9 +52,9 @@ The decisions are in [ADR-0030](../../decisions/ADR-0030-data-grid-engine.md) to
 | ----- | ------------------------------------------- | --------------------------------------- |
 | 0     | Discovery and audit                         | Done (gate approved 2027-01-01)         |
 | 1     | Core engine and public contracts            | Done (ci:local exit 0)                  |
-| 2     | Basic capabilities, first `DataTable`       | 2.4 harness done (visual)               |
+| 2     | Basic capabilities, first `DataTable`       | 2.1 to 2.3 done; 2.4 harness            |
 | 3     | Advanced filtering and query infrastructure | 3.1, 3.3, 3.4 done; 3.2, 3.5, 3.6 logic |
-| 4     | Advanced column and row management          | 4.3 scope logic done (sheet)            |
+| 4     | Advanced column and row management          | 4.1 to 4.6 done                         |
 | 5     | Grouping, aggregation and pivoting          | 5.1 and 5.2 done                        |
 | 6     | Spreadsheet selection and interaction       | 6.1 to 6.5 done                         |
 | 7     | Spreadsheet editing and transactions        | 7.1 to 7.6 done                         |
@@ -163,11 +163,16 @@ admin todos use it.
   the table engine), `rowSelection()` (explicit ids), `rowActions()`, `density()` (compact, default, spacious;
   `comfortable` renamed `default`, Phase 0 answer 10). **Verify:** per-feature tests; the moved engine tests keep their
   behaviour.
+  **Done** (table track): every feature listed, and `keyboardNavigation()`, `rowStatus()`, `sideSheet()` and the
+  column helpers besides. See ADR-0031 "As built (table track)".
 - **2.2 Rendering:** one renderer (head, body, footer) from the table engine; loading, error, empty and no-result
   states; `aria-rowindex` from the display order (audit D2, test first); `"use no memo"` on render modules (ADR-0037).
   **Verify:** jsdom tests with axe.
+  **Done** (table track): one renderer through the engine, with the read port's loading, refreshing, stale, error
+  and empty states.
 - **2.3 Entry:** toolbar, pager, mobile cards and `recordsPreset()` in `components/data-table/`. **Verify:** component
   tests (spec §11.2 for these features); server render.
+  **Done** (table track), with `minimalPreset()`.
 - **2.4 Visual regression** (visual track, ADR-0045): Playwright harness, `pnpm test:visual`, a separate CI job, first
   baselines (light, dark, three densities, empty, loading, error). **Verify:** the job passes against committed
   baselines.
@@ -224,11 +229,14 @@ Exit criterion: column and row operations work alone and together.
   `gridQueryKey`, reset on a filter change, and a count confirmation before an all-matching action (answer 56). Audit
   D1 test first. Bulk actions are `GridCommand`s sent through `GridCommandPort`.
   **The scope logic is done** (sheet track: `d7315f9e`, and `d921bd4b`, which makes Phase 1's `GridRowSelection` this
-  `SelectionScope`). `planBulkAction` asks for a `{ queryKey, count }` confirmation. The `bulkActions()` feature
-  remains, and so does `gridQueryKey` from 3.1.
+  `SelectionScope`). `planBulkAction` asks for a `{ queryKey, count }` confirmation. **Done** (table track):
+  `bulkActions()` over that scope, keyed by `gridQueryKey`.
 - **4.4** `draftRows()`, duplication, soft delete and restore as consumer commands with grid states.
+- **4.1, 4.2 and 4.4 done** (table track).
 - **4.5 Integration:** pinning + resizing + horizontal scroll; tree + selection + keyboard.
+  **Done** (table track, the §11.5 tests).
 - **4.6 Virtualisation** (ADR-0048): two-dimensional, one renderer composing DnD and pinning.
+  **Done** (table track): one `tbody` per windowed row (ADR-0048 "As built (table track)").
 - **4.7 Migrate** the matching admin examples.
 
 ## Phase 5: grouping, aggregation and pivoting
@@ -449,3 +457,12 @@ format. Each one was reconciled with Phase 1's definitions, which win:
   Hermes-safe `applyNegativeStyle`. The server pivot imports the aggregation schemas from `@repo/contracts`. The
   track's three ADR drafts are in "As built (analytics track)" sections of ADR-0031 (analytics over the group tree,
   and Recharts in a lazy panel) and ADR-0040 (the server pivot). The typed feature configuration is in ADR-0032.
+- **Table track, as integrated (2027-01-01).**
+  - The engine keeps one feature `config` mechanism: the table's and the analytics track's were the same.
+  - The provisional selection model became `selectionScopeModel`, an adapter over the sheet track's selection-scope
+    functions. `gridMatchKey` was replaced by the query track's `gridQueryKey`.
+  - The keyboard reads the spreadsheet's key map. Record targets extend the domain's `GridBulkTarget`.
+  - Commands and transactions share `newGridCommandId`, and every feature's option is `newCommandId`.
+  - `DataTable` draws the analytics view after its last hook. The analytics body does not yet run inside the table's
+    head, slots, selection and virtualiser, which is left for the demo wave.
+  - Still to do: migrating the todos and the admin examples (2.5, 2.6, 4.7).

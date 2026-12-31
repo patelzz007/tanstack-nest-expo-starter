@@ -187,6 +187,33 @@ ports are defined by the export and import work ([ADR-0041](ADR-0041-data-grid-e
   `gridQueryKey` (filter and search) holds. `gridViewKey` is the whole view.
 - **Not built yet:** the engine features that use these ports, and the todos screen on them.
 
+## As built (table track, 2027-01-01)
+
+- **Record commands are typed values.** They live in `@repo/ui-kit-logic` `data-grid/records/`, as
+  `GridCommandBase` values:
+  - create, with a `draftId` and an `afterRowId`;
+  - duplicate;
+  - delete, `soft` or `hard`;
+  - restore;
+  - move, with a `beforeRowId`;
+  - a row action;
+  - a bulk action.
+- **The grid never applies them itself.** It sends them through `GridCommandPort` and gets `gridApplied`,
+  `gridRejected` or `gridConflict` back, never rows. Then it reads the rows again through its read port.
+- **A bulk target is explicit.** It names the picked rows, or every row the query matches:
+  - all-matching carries the query key, the filter, the search, the excluded ids and the confirmed count;
+  - it extends the selection scope's `GridBulkTarget`, so `isBulkTargetConfirmed` checks it too;
+  - an all-matching action needs the count confirmed first (answer 56).
+- Command ids come from one generator, `newGridCommandId`. Over plain http, where the browser has no
+  `crypto.randomUUID`, it falls back to a time and a counter. Every feature takes it as `newCommandId`, and so does the
+  spreadsheet's `GridIdGenerator` adapter.
+- The read side is `useGridSource`, over the same `GridQueryPort`, and the latest query wins. `gridQueryOf` builds the
+  query from the table's state, keeps to the contract's bounds (`GRID_MAX_SORTS` and the others), and leaves out
+  with a warning what it cannot send.
+  - `normalizeGridQuery` is not used here: it reads a query from outside against a field catalogue, which a
+    `DataTable` does not have.
+  - The selection's key is the query track's `gridQueryKey`.
+
 ## Consequences
 
 - **Good:** a screen wires a grid in a few lines, and the same grid runs on memory adapters in tests.

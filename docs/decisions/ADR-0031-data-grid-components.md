@@ -101,6 +101,35 @@ built from. The ReUI copy gives only the behaviours they lack, which are rebuilt
   with `React.lazy` when the panel opens on the client, and the server draws a skeleton. A table with no open chart
   never downloads Recharts, and the chart's numbers are also given as text (spec §5.9).
 
+## As built (table track, 2027-01-01)
+
+- **Roles.** A `DataTable` is a plain `<table>` by default. `keyboardNavigation()` makes it `role="grid"`, with one
+  tab stop and roving focus.
+  - With tree rows (`expanding()`), it is a `treegrid`, and its rows carry `aria-level`, `aria-posinset` and
+    `aria-setsize`.
+  - Without keyboard navigation, tree rows carry `data-level`, `data-posinset` and `data-setsize` instead.
+- **Keys.** They come from the spreadsheet's key map (`resolveGridKey`, with the `webGridPlatform` port), so the
+  table and the sheet agree on every key and on the platform's shortcut modifier.
+- **One engine store.** The engine keeps every slice in one store. Features add options, column defaults, columns,
+  slots, `wrapRoot`, a starting state and typed `config`. Their filter, sort and aggregation functions are merged by
+  name.
+  - The analytics track's `GridFeatureConfig` declaration merging and `composeGridFeatureConfig` were the same
+    mechanism, so the engine keeps one.
+- **Selection.** It goes through `GridSelectionModel`, and `selectionScopeModel` is that model over the sheet track's
+  selection-scope functions.
+  - A selection made before the grid knows its query carries the unbound key `""`. It is bound at the next
+    reconcile, so `initialState`'s picks survive the first render.
+- **Warnings.** The once-filter keys a warning on its code, subject and message, so two problems of one subject are
+  both reported.
+- **Left as they are:**
+  - drafts render above the table, not as body rows;
+  - reordering is not optimistic;
+  - feature callbacks get TanStack's untyped `Row`;
+  - copy is English `GridLabels` with a `labels` prop per feature, until the i18n phase;
+  - the legacy table code stays until Phase 13.
+- **Analytics.** Its view does not yet run inside the table's head, slots, selection and virtualiser. That join is
+  left for the demo wave.
+
 ## Consequences
 
 - **Good:** one table component and one spreadsheet; the names say what they are for.

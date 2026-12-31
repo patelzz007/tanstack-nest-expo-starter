@@ -42,6 +42,18 @@ exception (`react/incompatible-library` off for `packages/ui/src/components/data
 
 The lint exception for `data-grid-table-virtual.tsx` goes in Phase 13, with the old code.
 
+## As built (table track, 2027-01-01)
+
+- **One `tbody` per windowed row.** Each windowed row is a row group, measured together with its detail panel.
+- **Pinned rows and the head stay put.** Pinned rows are sticky row groups under a sticky `thead`, whose height a CSS
+  variable gives.
+- **Columns window inside the same table.** A `colgroup` and a fixed layout keep the widths.
+- **Server render.** The first rectangle on the server equals the first client render, so hydration matches.
+- jsdom has no layout. In a consumer's jsdom test, a windowed table mounts no rows unless the test mocks
+  `clientHeight`, as the engine's own tests do.
+- The cascader keeps its own copy of the virtualiser driver, because it pins the highlighted row. Merging the two is
+  left for Phase 13.
+
 ## Consequences
 
 - **Good:** features combine, and the lint exception goes.
