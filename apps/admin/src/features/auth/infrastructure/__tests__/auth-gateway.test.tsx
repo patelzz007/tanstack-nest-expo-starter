@@ -26,7 +26,8 @@ afterEach(() => {
 
 /** An address and a password nobody chose in advance, as someone trying the app would type them. */
 const EMAIL = `someone.${Date.now().toString(36)}@example.com`;
-const PASSWORD = `Any-password-${Date.now().toString(36)}`;
+// Always meets the password rules: a random tail alone may have no digit, and a form that checks the rules refuses it.
+const PASSWORD = `Any-password-7-${Date.now().toString(36)}`;
 
 /** Signs in through the sign-in page with `EMAIL` and `PASSWORD`. */
 async function signInByHand(): Promise<void> {
