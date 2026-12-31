@@ -1,11 +1,13 @@
-// The grid query a server table sends (ADR-0034): the state's sorting, column filters, search and page, in the wire
-// contract's shape. A column filter the contract cannot carry (an id the wire refuses, an empty value, a value of
-// another shape) is left out with a warning instead of breaking the load (ADR-0039).
+// The grid query a server table sends (ADR-0034): the state's sorting, column filters (with the filter builder's tree,
+// kept as one reserved column-filter entry), search and page, in the wire contract's shape. A column filter the
+// contract cannot carry (an id the wire refuses, an empty value, a value of another shape) is left out with a warning
+// instead of breaking the load (ADR-0039).
 
 import {
   type GridFilterCondition,
   GridFilterConditionSchema,
   type GridFilterGroup,
+  GridFilterGroupSchema,
   type GridQuery,
   GridSortSchema,
   type GridSort,
@@ -17,6 +19,7 @@ import { gridWarning, type GridWarnings } from "@repo/ui-kit-logic";
 import type { ColumnFilter, ColumnSort } from "@tanstack/react-table";
 import { z } from "zod";
 
+import { filterTreeOf, GRID_FILTER_TREE_ID, isFilterTreeEntry } from "../features/filter-builder/filter-tree-slice";
 import type { GridState } from "../grid-state";
 import type { GridNullOrder } from "../grid-types";
 
@@ -73,7 +76,7 @@ function bounded<TItem>(items: readonly TItem[], limit: number, subject: string,
 }
 
 /** The column filters as one `and` group, or `null` when none can be sent. */
-function filterOf(filters: readonly ColumnFilter[], warnings: GridWarnings): GridFilterGroup | null {
+function columnFilterOf(filters: readonly ColumnFilter[], warnings: GridWarnings): GridFilterGroup | null {
   const conditions = filters.flatMap((filter: ColumnFilter): readonly GridFilterCondition[] => {
     const sent = conditionsOf(filter);
     if (sent !== null) return sent;
@@ -88,6 +91,31 @@ function filterOf(filters: readonly ColumnFilter[], warnings: GridWarnings): Gri
   });
   const kept = bounded(conditions, GRID_FILTER_MAX_CHILDREN, "columnFilters", warnings);
   return kept.length === 0 ? null : { kind: "group", combinator: "and", children: [...kept] };
+}
+
+/**
+ * The column filters and the filter builder's tree (its reserved entry), joined with AND: the tree's own AND parts
+ * join the column filters' directly, so nesting does not grow. A join past the contract's bounds sends the column
+ * filters alone, with a warning, so the server never refuses the query.
+ */
+export function gridFilterOf(filters: readonly ColumnFilter[], warnings: GridWarnings): GridFilterGroup | null {
+  const tree = filterTreeOf(filters);
+  const columns = columnFilterOf(
+    filters.filter((filter: ColumnFilter): boolean => !isFilterTreeEntry(filter)),
+    warnings,
+  );
+  if (tree === null || columns === null) return tree ?? columns;
+  const parts = tree.combinator === "and" ? tree.children : [tree];
+  const joined = GridFilterGroupSchema.safeParse({ kind: "group", combinator: "and", children: [...columns.children, ...parts] });
+  if (joined.success) return joined.data;
+  warnings.warn(
+    gridWarning(
+      "invalid-option",
+      GRID_FILTER_TREE_ID,
+      "The filter and the column filters together are past what a query carries; the filter is left out.",
+    ),
+  );
+  return columns;
 }
 
 /** The wire sort order, each column with its explicit place for empty values. */
@@ -124,7 +152,7 @@ function searchOf(text: string, warnings: GridWarnings): string {
 export function gridQueryOf(state: GridState, nullsOf: (columnId: string) => GridNullOrder, warnings: GridWarnings): GridQuery {
   return {
     sorting: [...bounded(sortingOf(state.sorting, nullsOf), GRID_MAX_SORTS, "sorting", warnings)],
-    filter: filterOf(state.columnFilters, warnings),
+    filter: gridFilterOf(state.columnFilters, warnings),
     search: searchOf(state.globalFilter, warnings),
     pagination: state.pagination,
     grouping: [],

@@ -2,13 +2,16 @@ import {
   GRID_FILTER_MAX_CHILDREN,
   GRID_MAX_SEARCH_LENGTH,
   GRID_MAX_SORTS,
+  type GridFilterCondition,
+  type GridFilterGroup,
   type GridQuery,
   GridQuerySchema,
 } from "@repo/contracts";
 import { createMemoryGridWarnings, gridQueryKey } from "@repo/ui-kit-logic";
 import { describe, expect, it } from "vite-plus/test";
 
-import { createInitialGridState } from "../../grid-state";
+import { GRID_FILTER_TREE_ID } from "../../features/filter-builder/filter-tree-slice";
+import { createInitialGridState, type GridState } from "../../grid-state";
 import { gridQueryOf } from "../grid-query-of";
 
 describe("gridQueryOf", () => {
@@ -118,5 +121,50 @@ describe("gridQueryOf, its bounds and its key", () => {
     const paged: GridQuery = { ...base, pagination: { kind: "offset", pageIndex: 3, pageSize: 10 } };
     expect(gridQueryKey(base)).toBe(gridQueryKey(paged));
     expect(gridQueryKey({ ...base, search: "x" })).not.toBe(gridQueryKey(base));
+  });
+
+  it("joins the filter builder's tree to the column filters with AND, and sends the column filters alone past the bounds", () => {
+    const warnings = createMemoryGridWarnings();
+    const title: GridFilterCondition = { kind: "condition", field: "title", operator: "contains", value: "milk" };
+    const done: GridFilterCondition = { kind: "condition", field: "done", operator: "eq", value: true };
+    const anyOf: GridFilterGroup = { kind: "group", combinator: "or", children: [title, done] };
+    const allOf: GridFilterGroup = { kind: "group", combinator: "and", children: [title] };
+    const of = (columnFilters: GridState["columnFilters"]): GridQuery["filter"] =>
+      gridQueryOf(createInitialGridState({ columnFilters }), () => "last", warnings).filter;
+
+    expect(of([{ id: GRID_FILTER_TREE_ID, value: anyOf }])).toEqual(anyOf);
+    expect(
+      of([
+        { id: "done", value: true },
+        { id: GRID_FILTER_TREE_ID, value: anyOf },
+      ]),
+    ).toEqual({
+      kind: "group",
+      combinator: "and",
+      children: [done, anyOf],
+    });
+    expect(
+      of([
+        { id: "done", value: true },
+        { id: GRID_FILTER_TREE_ID, value: allOf },
+      ]),
+    ).toEqual({
+      kind: "group",
+      combinator: "and",
+      children: [done, title],
+    });
+    let deep: GridFilterGroup = { kind: "group", combinator: "or", children: [title] };
+    for (let level = 0; level < 3; level += 1) deep = { kind: "group", combinator: "or", children: [deep] };
+    expect(
+      of([
+        { id: "done", value: true },
+        { id: GRID_FILTER_TREE_ID, value: deep },
+      ]),
+    ).toEqual({
+      kind: "group",
+      combinator: "and",
+      children: [done],
+    });
+    expect(warnings.list().map((warning) => [warning.code, warning.subject])).toEqual([["invalid-option", GRID_FILTER_TREE_ID]]);
   });
 });
