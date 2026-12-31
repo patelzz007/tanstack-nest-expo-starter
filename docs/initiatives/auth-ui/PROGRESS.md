@@ -21,6 +21,8 @@ the check and reported it; the coordinator did not run it again.
 | 2026-12-31 | U7   | Done   | Plan and progress (`bcec5987`); decision records ADR-0021 to ADR-0025 (`3ce2cb4c`); project profile (`ad2b0089`); READMEs of auth, ui, ui-native, contracts, web (new), admin (new), mobile and the root (`728d05a9`); the docs index, dos and don'ts and the deploy guide (`574abd24`). Each checked with `vp fmt --check` and a relative-link check; `pnpm skills` passed. Brought up to date with the late fixes in a later docs commit; not re-checked against commits after `9597d4d7`                                                                                                                                                     |
 | 2026-12-31 | G1   | Done   | `pnpm ci:local` passed on the branch before the push: 12,575 Vitest tests in 965 files, mobile Jest 2128 in 77 suites, ui-native Jest 1730, coverage and strict with no change from the baseline, the builds, server rendering (web 38, admin 44, docs 3) and 34 skills. The pipeline's result is in the pull request                                                                                                                                                                                                                                                                                                                           |
 | 2026-12-31 | U8   | Done   | No mock data in the apps (ADR-0026). The implementing agent ran: `vp fmt --check`, `vp lint` and `pnpm typecheck` clean; `pnpm strict` and `pnpm coverage` with no change from the baseline (Vitest 12,550 tests in 959 files, ui-native Jest 1730, mobile Jest 2131 in 78 suites, all at 100%); `pnpm build`; `pnpm test:ssr` web 29, admin 37, docs 3. Lint fired on probe files in every shipped block, which were deleted. No demo password, account or banner text in the web and admin builds; the only `alex@example.com` and `Correct-horse` there are showcase examples. Not run: `pnpm ci:local` as a whole, a device or browser pass |
+| 2026-12-31 | O1   | Done   | Owner's answers, typed links: every auth href and returnTo is typed against Expo Router's typed routes (`05389400`): fixed paths keep literal types, a link's `returnTo` passes `isAppPath` against `APP_SCREENS`, which a test holds to `src/app`. The typecheck generates the routes first with `expo customize tsconfig.json` (`c74c80da`), so local runs and CI check the same links. Typed routes found three showcase examples linking to screens that do not exist; fixed (`ca78a053`). Typecheck with the routes: 0 errors (23 before)                                                                                                  |
+| 2026-12-31 | O2   | Done   | Owner's answer, unlock after the background (R6): `UnlockState.follow` locks the account as the app goes to the background; iOS's inactive does not; the app's own prompt does not (`b3fa2977`). Four new tests failed with the lock removed. ADR-0024 revised and ADR-0025 confirmed by the owner (`a45a67da`). Not run on a device                                                                                                                                                                                                                                                                                                            |
 
 ## Commits
 
@@ -247,10 +249,9 @@ The cookie and secure session stores stay, unwired, for #41.
 
 ## Risks and open questions
 
-- **For the owner: unlock on return from the background** ([ADR-0024](../../decisions/ADR-0024-phone-session-and-biometric-unlock.md)).
-- **Expo typed routes.** After `expo start` generates `.expo/types`, `pnpm --filter @repo/mobile typecheck` fails on the
-  auth hrefs (about 20 errors; three on `main` in showcase examples). CI never generates them, so it is green. Options:
-  type every href with `Href` at the route files, turn `typedRoutes` off, or generate the types in CI.
+- **The background relock has not run on a phone yet** ([ADR-0024](../../decisions/ADR-0024-phone-session-and-biometric-unlock.md)):
+  unit and screen tests drive `AppState`. Since ADR-0026 nobody can sign in in the running app, so an emulator pass
+  waits for #41.
 - **Nobody can sign in in the running apps until #41,** so the account pages, two-factor and passkeys are seen only in
   tests, and `test:ssr` no longer checks the signed-in pages on the built server. Admin's `/api` proxy still adds the
   admin key for any caller ([ADR-0026](../../decisions/ADR-0026-auth-screens-ui-only.md),

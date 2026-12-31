@@ -107,8 +107,11 @@ so a test can sign in before the app opens (`signInBeforeLaunch()`) or reach the
 `test/auth/auth-harness.tsx` renders a hook inside the runtime (`renderAuthHook`, `instantRuntime`). On an Android
 emulator, `adb -e emu finger touch 1` answers a fingerprint prompt.
 
-**Typed routes.** `app.json` turns on `experiments.typedRoutes`. Once `expo start` has written `.expo/types`,
-`pnpm --filter @repo/mobile typecheck` reports errors on the auth hrefs. CI does not generate those types and passes.
+**Typed routes.** `app.json` turns on `experiments.typedRoutes`, and every link is typed. `pnpm --filter @repo/mobile
+typecheck` first writes `.expo/types` with `expo customize tsconfig.json` (`routes:types`, offline, about a second), so
+local runs and CI check the same links. A fixed path keeps its literal type; a path from outside, such as a link's
+`returnTo`, becomes an `AppPath` only after `isAppPath` matched it to `APP_SCREENS` in
+`features/auth/application/access.ts`. A test holds that list to the files under `src/app`.
 
 ## One copy of React and TanStack Query
 
