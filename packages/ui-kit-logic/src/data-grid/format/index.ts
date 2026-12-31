@@ -90,3 +90,11 @@ export {
   type DatePatternError,
   type DatePatternParse,
 } from "./date-pattern";
+export {
+  ColumnFormatSchema,
+  formatCellValue,
+  type ColumnFormat,
+  type ColumnFormatInput,
+  type ColumnFormatType,
+  type FormatContext,
+} from "./column-format";
