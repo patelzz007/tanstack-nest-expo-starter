@@ -39,5 +39,10 @@
     "vite": "catalog:",
     "vite-plus": "catalog:",
     "vitest": "catalog:"
+  },
+  "repo": {
+    "runtimes": [
+      "node"
+    ]
   }
 }

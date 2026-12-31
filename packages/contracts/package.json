@@ -25,5 +25,12 @@
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
     "vite-plus": "catalog:"
+  },
+  "repo": {
+    "runtimes": [
+      "browser",
+      "node",
+      "react-native"
+    ]
   }
 }

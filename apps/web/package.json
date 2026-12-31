@@ -49,5 +49,11 @@
     "typescript": "^6.0.3",
     "vite": "catalog:",
     "vite-plus": "catalog:"
+  },
+  "repo": {
+    "runtimes": [
+      "browser",
+      "node"
+    ]
   }
 }

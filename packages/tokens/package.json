@@ -26,5 +26,12 @@
     "@repo/typescript-config": "workspace:*",
     "@types/node": "^26.6.12",
     "vite-plus": "catalog:"
+  },
+  "repo": {
+    "runtimes": [
+      "browser",
+      "node",
+      "react-native"
+    ]
   }
 }

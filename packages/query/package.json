@@ -61,5 +61,12 @@
     "@tanstack/react-router": {
       "optional": true
     }
+  },
+  "repo": {
+    "runtimes": [
+      "browser",
+      "node",
+      "react-native"
+    ]
   }
 }

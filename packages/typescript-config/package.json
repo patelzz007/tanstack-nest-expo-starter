@@ -6,5 +6,8 @@
     "./base.json": "./base.json",
     "./library.json": "./library.json",
     "./react.json": "./react.json"
+  },
+  "repo": {
+    "runtimes": []
   }
 }
