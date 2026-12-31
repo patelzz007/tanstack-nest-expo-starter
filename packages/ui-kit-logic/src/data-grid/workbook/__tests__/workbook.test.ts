@@ -269,7 +269,7 @@ describe("the workbook's document commands", () => {
     ];
     expect(book.replaceRows("budget", shown)).toBe(false);
     expect(book.sheet("budget")?.document.history.past).toHaveLength(1);
-    expect(book.replaceRows("budget", shown.toReversed())).toBe(true);
+    expect(book.replaceRows("budget", [...shown].reverse())).toBe(true);
     expect(book.sheet("budget")?.document.history.past).toEqual([]);
     expect(book.replaceRows("budget", [{ rowId: "rent", values: [{ columnId: "amount", value: 5 }] }])).toBe(true);
     expect(book.result("rates", "taxed", "rate")).toEqual({ kind: "error", code: "#REF!", reason: "missing-reference" });
