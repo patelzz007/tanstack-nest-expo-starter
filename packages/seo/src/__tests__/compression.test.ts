@@ -3,7 +3,7 @@ import { constants, gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vite-plus/test";
 import { z } from "zod";
 
-import { compressResponse } from "../src/compression.js";
+import { compressResponse } from "../compression.js";
 
 const BODY = "<p>page</p>".repeat(100);
 

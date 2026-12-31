@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { loadServer, readPage, sitemapPaths } from "../src/testing.js";
+import { loadServer, readPage, sitemapPaths } from "../testing.js";
 
 const html = `<!doctype html><html lang="en"><head>
   <title>Guide</title>
@@ -39,14 +39,14 @@ describe("readPage", () => {
 
 describe("loadServer", () => {
   it("returns the built server's request handler", async () => {
-    const server = await loadServer(new URL("./server-entry.ts", import.meta.url));
+    const server = await loadServer(new URL("../../test/server-entry.ts", import.meta.url));
     const response = await server.fetch(new Request("http://localhost/"));
 
     await expect(response.text()).resolves.toBe("served /");
   });
 
   it("refuses a module that is not a server", async () => {
-    await expect(loadServer(new URL("../src/index.ts", import.meta.url))).rejects.toThrow();
+    await expect(loadServer(new URL("../index.ts", import.meta.url))).rejects.toThrow();
   });
 });
 

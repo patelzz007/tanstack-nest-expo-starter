@@ -11,7 +11,7 @@ import {
   siteUrlFrom,
   textResponse,
   webSiteJsonLd,
-} from "../src/index.js";
+} from "../index.js";
 
 const site: Site = {
   url: "https://example.test",
