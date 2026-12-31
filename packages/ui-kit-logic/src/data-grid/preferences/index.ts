@@ -10,3 +10,5 @@ export * from "./preferences-use-cases";
 export * from "./preferences-warnings";
 export * from "./saved-views";
 export * from "./saved-views-use-cases";
+export * from "./saved-filters";
+export * from "./saved-filters-use-cases";
