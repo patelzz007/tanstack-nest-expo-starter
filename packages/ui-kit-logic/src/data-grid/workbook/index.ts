@@ -3,3 +3,4 @@
 export * from "./workbook-column";
 export * from "./workbook-display";
 export * from "./selection-summary";
+export * from "./fill-plan";
