@@ -206,8 +206,11 @@ export interface GridPage<TRow> {
   readonly nextCursor: string | null;
 }
 
-/** The schema of a page whose rows have the endpoint's own `row` schema. */
-export function GridPageSchema<TRow>(row: z.ZodType<TRow>): z.ZodType<GridPage<TRow>> {
+/**
+ * The schema of a page whose rows have the endpoint's own `row` schema. `TWire` is a row as JSON carries it: give a
+ * row schema whose input is its output, and the page can be an endpoint's `item(…)` output, which encodes both ways.
+ */
+export function GridPageSchema<TRow, TWire = TRow>(row: z.ZodType<TRow, TWire>): z.ZodType<GridPage<TRow>, GridPage<TWire>> {
   return z
     .strictObject({
       rows: z.array(row).max(GRID_MAX_PAGE_SIZE),

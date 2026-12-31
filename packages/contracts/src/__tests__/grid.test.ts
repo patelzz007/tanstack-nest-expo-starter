@@ -21,6 +21,7 @@ import {
   type GridQuery,
   GridQuerySchema,
   GridSortSchema,
+  item,
 } from "../index.js";
 
 const condition: GridFilterCondition = { kind: "condition", field: "status", operator: "eq", value: "ACTIVE" };
@@ -257,5 +258,17 @@ describe("GridPageSchema", () => {
     expect(PageOfRows.safeParse({ rows: [{ id: "a" }, { id: "b" }], total: 1, nextCursor: null }).success).toBe(false);
     const rows = Array.from({ length: GRID_MAX_PAGE_SIZE + 1 }, (_: undefined, index: number) => ({ id: String(index) }));
     expect(PageOfRows.safeParse({ rows, total: null, nextCursor: null }).success).toBe(false);
+  });
+});
+
+describe("GridPageSchema as an endpoint's output", () => {
+  const Output = item(GridPageSchema(z.strictObject({ id: z.string() })));
+
+  it("puts the envelope on a page and takes it off again", () => {
+    const page: GridPage<{ id: string }> = { rows: [{ id: "a" }], total: 1, nextCursor: null };
+    const wire = z.encode(Output.schema, page);
+
+    expect(wire).toEqual({ success: true, data: page, meta: {} });
+    expect(Output.schema.parse(wire)).toEqual(page);
   });
 });
