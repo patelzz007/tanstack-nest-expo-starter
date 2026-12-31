@@ -1,5 +1,15 @@
 // @vitest-environment jsdom
-import { contract, type ErrorCode, type GridPage, type GridQuery, type Page, type Todo, type TodoSort } from "@repo/contracts";
+import {
+  contract,
+  type ErrorCode,
+  type GeneratedRecord,
+  gridContract,
+  type GridPage,
+  type GridQuery,
+  type Page,
+  type Todo,
+  type TodoSort,
+} from "@repo/contracts";
 import type { GridLoadError, GridQuerySnapshot } from "@repo/ui-kit-logic";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -8,7 +18,14 @@ import { FakeTodoApi } from "../../../test/fake-todo-api.js";
 import { page, todo } from "../../../test/fixtures.js";
 import { createApiClient } from "../../api-client.js";
 import type { Api } from "../../api.js";
-import { createGridQueryAdapter, type GridQuerySource, type GridReadOptions, type GridReadQuery } from "../grid-query-adapter.js";
+import {
+  createGridQueryAdapter,
+  gridEndpointSource,
+  type GridQuerySource,
+  type GridReadOptions,
+  type GridReadQuery,
+  SERVER_GRID_CAPABILITIES,
+} from "../grid-query-adapter.js";
 
 const CAPABILITIES = { sorting: true, filtering: true, search: true, grouping: false, totals: true };
 const seed = [todo(1), todo(2, { done: true }), todo(3), todo(4), todo(5)];
@@ -227,5 +244,47 @@ describe("createGridQueryAdapter: watch", () => {
     await vi.waitFor(() => expect(watch.current().status).toBe("error"));
     expect(watch.current()).toMatchObject({ page: null, error: { code: "forbidden", message: "No" } });
     watch.close();
+  });
+});
+
+describe("gridEndpointSource", () => {
+  const rows = [todo(1), todo(2)];
+
+  it("reads the todos' grid endpoint with the grid query as its body, and its answer as the page", async () => {
+    const api = new FakeApi(() => success(gridContract.todoGrid.page, { rows, total: 7, nextCursor: null }));
+    const client = createApiClient(clientConfig(api));
+    const port = createGridQueryAdapter(
+      client,
+      gridEndpointSource((calls) => calls.todoGrid.page, { prefetchNext: false }),
+    );
+    expect(port.capabilities).toEqual(SERVER_GRID_CAPABILITIES);
+    const query = todosQuery(0, 2, { search: "milk" });
+    expect(await port.load(query, {})).toEqual({ ok: true, value: { rows, total: 7, nextCursor: null } });
+    expect(api.requests.at(0)).toMatchObject({ method: "QUERY", path: "/todos/grid", body: query });
+  });
+
+  it("serves any endpoint of that shape, such as the generated records, with the source's own settings", async () => {
+    const record: GeneratedRecord = {
+      id: "GR-0000001",
+      index: 1,
+      name: "Record 1",
+      region: "APAC",
+      status: "ACTIVE",
+      amount: 100,
+      quantity: 1,
+      score: null,
+      active: true,
+      createdAt: 1,
+    };
+    const api = new FakeApi(() => success(gridContract.generatedRecords.page, { rows: [record], total: 1, nextCursor: null }));
+    const capabilities = { ...SERVER_GRID_CAPABILITIES, totals: false };
+    const port = createGridQueryAdapter(
+      createApiClient(clientConfig(api)),
+      gridEndpointSource((calls) => calls.generatedRecords.page, { capabilities }),
+    );
+    expect(port.capabilities).toEqual(capabilities);
+    const result = await port.load(todosQuery(0), {});
+    expect(result.ok && result.value.rows).toEqual([record]);
+    expect(api.requests.at(0)?.path).toBe("/grid-fixtures/records");
   });
 });

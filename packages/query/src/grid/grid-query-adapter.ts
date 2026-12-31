@@ -2,7 +2,9 @@
 // `GridLiveQueryPort` from `@repo/ui-kit-logic`, adapted to this package's cache. An app says which endpoint answers a
 // grid query and how its answer becomes a page; the adapter brings the rest of what the package does for every read:
 // one request for one input however many ask, cancellation, the retry policy, the next page fetched ahead, the last
-// page kept on screen while a new query loads, and background refreshes.
+// page kept on screen while a new query loads, and background refreshes. An endpoint that takes the grid query itself
+// and answers with a grid page, as `gridContract.todoGrid.page` and `gridContract.generatedRecords.page` do, needs only
+// `gridEndpointSource((api) => api.todoGrid.page)`.
 //
 // Only types come from `@repo/ui-kit-logic`, so the built package needs nothing of it at run time.
 
@@ -16,19 +18,14 @@ import type {
   GridQueryWatch,
   GridResult,
 } from "@repo/ui-kit-logic";
-import { keepPreviousData, QueryObserver, type QueryObserverResult, type UnusedSkipTokenOptions } from "@tanstack/react-query";
+import { keepPreviousData, QueryObserver, type QueryObserverResult } from "@tanstack/react-query";
 
 import type { Api } from "../api.js";
 import type { ApiClient } from "../client-parts.js";
-import { type RequestError, toRequestError } from "../request-error.js";
+import type { RequestError } from "../request-error.js";
+import { DEFAULT_GRID_RETRY, gridLoadError, type GridReadOptions, type GridReadQuery, readThroughCache } from "./grid-read.js";
 
-/** The options this package adds to a read, as the adapter passes them to `queryOptions`. */
-export interface GridReadOptions {
-  readonly retry: number;
-}
-
-/** The query options of one read, as `api.<resource>.<endpoint>.queryOptions(input, options)` returns them. */
-export type GridReadQuery<TOutput> = UnusedSkipTokenOptions<TOutput, RequestError, TOutput>;
+export type { GridReadOptions, GridReadQuery } from "./grid-read.js";
 
 /** What an app says about the endpoint that answers its grid. */
 export interface GridQuerySource<TOutput, TRow> {
@@ -47,18 +44,6 @@ export interface GridQuerySource<TOutput, TRow> {
   readonly prefetchNext?: boolean;
   /** While watched, how often to read the page again in the background, in milliseconds. Never unless given. */
   readonly refreshEveryMs?: number;
-}
-
-const DEFAULT_RETRY = 2;
-const FORBIDDEN = new Set(["UNAUTHENTICATED", "FORBIDDEN"]);
-const INVALID = new Set(["VALIDATION_FAILED", "NOT_FOUND"]);
-
-/** A failed read, as the grid's ports say it. */
-function loadError(error: RequestError, aborted: boolean): GridLoadError {
-  if (aborted || error.reason === "cancelled") return { code: "aborted", message: "The load was cancelled" };
-  if (FORBIDDEN.has(error.code)) return { code: "forbidden", message: error.message };
-  if (error.reason === "invalid" || INVALID.has(error.code)) return { code: "invalid-query", message: error.message };
-  return { code: "unavailable", message: error.message };
 }
 
 /** The query of the page after the one `page` answers, or `null` when there is none. */
@@ -81,7 +66,7 @@ export function createGridQueryAdapter<TOutput, TRow>(
   source: GridQuerySource<TOutput, TRow>,
 ): GridLiveQueryPort<TRow> {
   const { api, queryClient } = client;
-  const read: GridReadOptions = { retry: source.retry ?? DEFAULT_RETRY };
+  const read: GridReadOptions = { retry: source.retry ?? DEFAULT_GRID_RETRY };
   const optionsOf = (query: GridQuery): GridReadQuery<TOutput> => source.read(api, query, read);
 
   /** Fetches the page after this one into the cache, so moving to it shows it at once. */
@@ -98,22 +83,11 @@ export function createGridQueryAdapter<TOutput, TRow>(
   });
 
   const load = async (query: GridQuery, call: GridCallOptions): Promise<GridResult<GridPage<TRow>, GridLoadError>> => {
-    const { signal } = call;
-    /** Whether the caller has stopped waiting; read anew each time, since it changes while the read runs. */
-    const aborted = (): boolean => signal?.aborted === true;
-    if (aborted()) return { ok: false, error: { code: "aborted", message: "The load was cancelled" } };
-    const options = optionsOf(query);
-    const cancel = (): void => void queryClient.cancelQueries({ queryKey: options.queryKey, exact: true });
-    signal?.addEventListener("abort", cancel, { once: true });
-    try {
-      const page = source.page(await queryClient.fetchQuery(options));
-      prefetchAfter(query, page);
-      return { ok: true, value: page };
-    } catch (error) {
-      return { ok: false, error: loadError(toRequestError(error), aborted()) };
-    } finally {
-      signal?.removeEventListener("abort", cancel);
-    }
+    const output = await readThroughCache(queryClient, optionsOf(query), call.signal);
+    if (!output.ok) return output;
+    const page = source.page(output.value);
+    prefetchAfter(query, page);
+    return { ok: true, value: page };
   };
 
   const watch = (initial: GridQuery, listener: (snapshot: GridQuerySnapshot<TRow>) => void): GridQueryWatch<TRow> => {
@@ -123,7 +97,7 @@ export function createGridQueryAdapter<TOutput, TRow>(
     /** The snapshot of one result of the observer. */
     const snapshotOf = (result: QueryObserverResult<TOutput, RequestError>): GridQuerySnapshot<TRow> => {
       const page = result.data === undefined ? null : source.page(result.data);
-      const error = result.error === null ? null : loadError(result.error, false);
+      const error = result.error === null ? null : gridLoadError(result.error, false);
       let status: GridQuerySnapshot<TRow>["status"] = "ready";
       if (page === null) status = error === null ? "loading" : "error";
       return {
@@ -155,4 +129,35 @@ export function createGridQueryAdapter<TOutput, TRow>(
   };
 
   return { capabilities: source.capabilities, load, watch };
+}
+
+/** What a server endpoint that takes a grid query does: everything but grouping, which the engine does on the page. */
+export const SERVER_GRID_CAPABILITIES: GridQueryCapabilities = {
+  sorting: true,
+  filtering: true,
+  search: true,
+  grouping: false,
+  totals: true,
+};
+
+/** The calls of an endpoint whose input is `{ body: GridQuery }` and whose answer is a grid page. */
+export interface GridPageCalls<TRow> {
+  queryOptions(input: { body: GridQuery }, options: GridReadOptions): GridReadQuery<GridPage<TRow>>;
+}
+
+/**
+ * The source of an endpoint that takes the grid query as it is and answers with a grid page, such as
+ * `gridContract.todoGrid.page` or `gridContract.generatedRecords.page`: `gridEndpointSource((api) => api.todoGrid.page)`.
+ */
+export function gridEndpointSource<TRow>(
+  select: (api: Api) => GridPageCalls<TRow>,
+  options: Partial<Omit<GridQuerySource<GridPage<TRow>, TRow>, "read" | "page">> = {},
+): GridQuerySource<GridPage<TRow>, TRow> {
+  return {
+    capabilities: SERVER_GRID_CAPABILITIES,
+    ...options,
+    read: (api: Api, query: GridQuery, read: GridReadOptions): GridReadQuery<GridPage<TRow>> =>
+      select(api).queryOptions({ body: query }, read),
+    page: (output: GridPage<TRow>): GridPage<TRow> => output,
+  };
 }

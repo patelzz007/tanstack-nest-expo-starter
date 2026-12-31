@@ -20,6 +20,9 @@ export {
 } from "./grid/grid-command-adapter.js";
 export {
   createGridQueryAdapter,
+  gridEndpointSource,
+  type GridPageCalls,
+  SERVER_GRID_CAPABILITIES,
   type GridQuerySource,
   type GridReadOptions,
   type GridReadQuery,
