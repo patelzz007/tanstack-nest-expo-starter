@@ -16,3 +16,4 @@ export * from "./parser";
 export * from "./printer";
 export * from "./syntax";
 export * from "./values";
+export * from "./records";

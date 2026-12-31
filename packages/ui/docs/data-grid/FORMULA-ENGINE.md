@@ -48,6 +48,7 @@ no I/O, and the caller hands it everything.
 | `input.ts`     | `FormulaCellInput`, `readFormulaCellInput`: literal versus formula                                    |
 | `commands.ts`  | The commands, their results and rejections                                                            |
 | `engine.ts`    | `FormulaEngine`, the aggregate root                                                                   |
+| `records.ts`   | `formulaSheetFromRecords`: typed records as a sheet and its cell inputs                               |
 
 ```text
 text ──parseFormula──▶ tree of A1Reference ──bind (engine)──▶ tree of BoundCellReference (sheet, row and column ids)
@@ -105,6 +106,10 @@ The engine follows CQRS:
   - Only an input marked `{ kind: "formula" }` is evaluated. Text from an import or a record stays text even when it
     starts with `=`.
   - In the editor, a leading `'` forces text (`readFormulaCellInput`).
+- **Typed records (answer 31).**
+  - `formulaSheetFromRecords` lays records out as a sheet: one row per record, keyed by its id, and one column per
+    field reader.
+  - A field's text becomes a formula only in a column marked `formulas: true`.
 - **Errors are values.**
   - Nothing throws on what a person typed: every failure is an error value, and errors propagate (the left operand's
     first).
