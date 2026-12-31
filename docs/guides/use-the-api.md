@@ -115,7 +115,7 @@ export function ApiStatus(): JSX.Element {
 ```
 
 With `useSuspenseQuery` the data is always there, and the nearest `<Suspense>` shows the waiting. An error goes to the
-nearest error boundary, so there has to be one. [api-health.tsx](../../apps/web/src/components/api-health.tsx) is an example with both.
+nearest error boundary, so there has to be one. [api-health.tsx](../../apps/web/src/components/shared/api-health.tsx) is an example with both.
 
 ```tsx title="packages/query/examples/reads.tsx"
 /** Waits for the data in the nearest `<Suspense>`, so `data` is always there. */
@@ -257,11 +257,12 @@ function Todos(): ReactElement {
 ```
 
 This is shortened. The real ones are [routes/todos.tsx](../../apps/web/src/routes/todos.tsx) and
-[todos-search.ts](../../apps/web/src/features/todos/todos-search.ts). They also handle a text such as `2024`, which the router
+[todos-search.ts](../../apps/web/src/features/todos/models/todos-search.ts). They also handle a text such as `2024`, which the router
 reads as a number, and typing, which should not add a step for the Back button with each letter.
 
-On mobile the filters are parameters of Expo Router, checked with Zod in the same way:
-[todo-routes.ts](../../apps/mobile/src/features/todos/todo-routes.ts).
+On mobile the filters are parameters of Expo Router, checked with Zod in the same way by the route,
+[app/todos/index.tsx](../../apps/mobile/src/app/todos/index.tsx), with the schema in
+[todo-list-params.ts](../../apps/mobile/src/features/todos/models/todo-list-params.ts).
 
 ## Change
 
