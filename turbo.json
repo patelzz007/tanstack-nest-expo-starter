@@ -14,6 +14,10 @@
     "test": {
       "dependsOn": ["^build"]
     },
+    "bench": {
+      "dependsOn": ["^build"],
+      "cache": false
+    },
     "test:ssr": {
       "dependsOn": ["build"],
       "env": ["SITE_URL", "VITE_SITE_URL"]
