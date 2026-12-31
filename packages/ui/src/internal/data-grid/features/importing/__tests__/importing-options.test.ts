@@ -135,7 +135,5 @@ describe("DEFAULT_IMPORTING_LABELS", () => {
     expect(labels.errorRow(4, null, "Duplicate")).toBe("Row 4: Duplicate");
     expect(labels.errorRow(4, "title", "Required")).toBe("Row 4, title: Required");
     expect(labels.moreErrors(30)).toBe("And 30 more in the report.");
-    expect(labels.announceCommitted(1)).toBe("Imported 1 record");
-    expect(labels.announceCommitted(2)).toBe("Imported 2 records");
   });
 });

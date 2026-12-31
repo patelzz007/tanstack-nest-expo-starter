@@ -47,8 +47,6 @@ export interface ImportingLabels {
   readonly retry: string;
   readonly backToMapping: string;
   readonly done: string;
-  /** What the live region says when an import ends. */
-  readonly announceCommitted: (count: number) => string;
 }
 
 /** The phase of an import, as a person reads it. */
@@ -111,5 +109,4 @@ export const DEFAULT_IMPORTING_LABELS: ImportingLabels = {
   retry: "Try again",
   backToMapping: "Back to the columns",
   done: "Done",
-  announceCommitted: (count: number): string => `Imported ${count.toLocaleString("en")} ${count === 1 ? "record" : "records"}`,
 };
