@@ -18,8 +18,12 @@ describe("the keyboard table", () => {
     expect(formatGridKeyBinding(binding("Redo", "z", true), "other")).toBe("Ctrl+Shift+Z");
     expect(formatGridKeyBinding(binding("Redo", "z", true), "mac")).toBe("⌘⇧Z");
     expect(formatGridKeyBinding(binding("Move one cell", "ArrowUp"), "mac")).toBe("↑");
-    expect(formatGridKeyBinding(binding("Next cell down (inside a range: cycle it)", "Enter"), "mac")).toBe("Return");
-    expect(formatGridKeyBinding(binding("Next cell down (inside a range: cycle it)", "Enter"), "other")).toBe("Enter");
+    expect(formatGridKeyBinding(binding("Next cell down the column (inside a range: cycle through it)", "Enter"), "mac")).toBe(
+      "Return",
+    );
+    expect(formatGridKeyBinding(binding("Next cell down the column (inside a range: cycle through it)", "Enter"), "other")).toBe(
+      "Enter",
+    );
     expect(formatGridKeyBinding(binding("Select the whole columns", " "), "other")).toBe("Ctrl+Space");
     expect(formatGridKeyBinding(binding("Clear the selected cells", "Backspace"), "mac")).toBe("⌫");
   });
