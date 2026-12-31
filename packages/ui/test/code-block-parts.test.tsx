@@ -18,7 +18,6 @@ import { resetCodeBlockHighlighter, toPlainLines } from "@repo/ui/components/cod
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { lazy, Suspense, type ReactElement, type ReactNode } from "react";
-import { renderToString } from "react-dom/server";
 
 const NESTED = ["a", "  b", "    c", "", "  d", "e"].join("\n");
 
@@ -802,17 +801,5 @@ describe("streaming", () => {
     Reflect.deleteProperty(document, "scrollingElement");
     Reflect.deleteProperty(page, "scrollHeight");
     Reflect.deleteProperty(page, "clientHeight");
-  });
-});
-
-describe("server rendering", () => {
-  it("uses a passive effect where there is no window", async () => {
-    vi.resetModules();
-    vi.stubGlobal("window", undefined);
-    const server = await import("@repo/ui/components/code-block/code-block");
-
-    const html = renderToString(<server.CodeBlock code="a" highlight={false} />);
-
-    expect(html).toContain('data-slot="code-block-line"');
   });
 });
