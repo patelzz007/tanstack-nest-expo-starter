@@ -232,8 +232,8 @@ import { TodosScreen } from "@/features/todos";
 import { TodosScreen } from "@/features/todos/todos-screen";
 ```
 
-The feature can then move its files without breaking the routes and features that use it. Inside a feature, and in an app's
-`test/`, any path is fine. Start a feature with `pnpm generate:feature <name> --app web|admin|mobile` (`--dry-run` to
+The feature can then move its files without breaking the routes and features that use it. Inside a feature, and in a
+test, any path is fine. Start a feature with `pnpm generate:feature <name> --app web|admin|mobile` (`--dry-run` to
 see the files first): it writes the screen, the `index.ts` and a test, and never overwrites.
 
 ### Don't import Prisma, the API or NestJS in a frontend
@@ -268,6 +268,19 @@ not run there too. A package never imports an app, and no shipped code imports i
 
 TanStack Router's generator writes it from `src/routes` on every build and dev server. `pnpm architecture` regenerates it
 in a copy and refuses a tree that differs: change the routes, run the build or the dev server, and commit the tree it writes.
+
+### Do put a test in a `__tests__/` folder beside its code. Don't put it in `test/`
+
+```text
+apps/web/src/features/todos/components/todo-row.tsx
+apps/web/src/features/todos/components/__tests__/todo-row.test.tsx
+```
+
+A test beside its code moves and goes away with it. A route's test mirrors the route tree in `src/__tests__/routes/`
+(`src/__tests__/app/` on the phone), because TanStack Router reads every file under `src/routes` and Expo Router bundles
+every file under `src/app`. A package's `test/` keeps only what tests share: setup files, fakes, mocks and fixtures.
+`pnpm architecture` refuses a `*.test.ts(x)` anywhere else, and says where it belongs. The API's `*.spec.ts`, its
+`test/*.e2e-spec.ts` and the built-server suites (`*.ssr.ts(x)`) keep their places.
 
 ## Operating it
 

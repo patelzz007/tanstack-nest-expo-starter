@@ -180,7 +180,7 @@ pnpm --filter @repo/ui run add @reui/c-button-1 # install
 - Rebuilt `command` on Base UI instead of `cmdk`
 - Copied `shadcn/tailwind.css` to `styles/shadcn.css`
 - Replaced the shadcn `alert` and `badge` with the ReUI versions
-- Fixed bugs in several components, covered by tests in `packages/ui/test`
+- Fixed bugs in several components, covered by tests in `__tests__/` folders beside them
 
 </details>
 

@@ -69,15 +69,21 @@ How rule 60's names map to this repository. Where they differ, the names here wi
   exception ([ADR-0027](../docs/decisions/ADR-0027-frontend-features-keep-their-layers.md)); see "Explicit exceptions"
 - Route URLs: sign-in pages stay under `/auth/…` (`src/routes/auth/` in TanStack Start, `src/app/auth/` in Expo Router).
   Route groups are used only where they do not change a URL; see "Explicit exceptions"
-- Tests: in each app's and package's `test/` directory, not beside the code. This is the repository's convention, which
-  rule 60 §14 allows
+- Tests: rule 11's layout. Each unit test (`*.test.ts(x)`) of a front-end app or a package sits in a `__tests__/`
+  folder beside the code it tests (`components/x.tsx`, `components/__tests__/x.test.tsx`). Route tests mirror the route
+  tree in `src/__tests__/routes/` (TanStack Start) or `src/__tests__/app/` (Expo Router), because the routers read every
+  file under `src/routes` and `src/app`. A test of a root-level file, such as `vite.config.ts`, sits in the
+  workspace's `__tests__/`. A package's `test/` keeps only support files: setup, fakes, mocks, harnesses and fixtures.
+  The API's `*.spec.ts` and `test/*.e2e-spec.ts` and the built-server suites (`test/ssr/*.ssr.ts(x)`) keep their places.
+  `pnpm architecture` refuses a test anywhere else
 - Guardrails: the rule 60 §20 checks run in `pnpm check` (so in `pnpm ci:local`) and in CI's `checks` job, which the
   required `verify` job needs. `pnpm lint` refuses the forbidden imports (packages importing apps, Prisma or the API in
   a frontend, Node-only modules in client code, web and native kits crossing) and import cycles, through the
   `restrictImports(...)` sets in `vite.config.ts`. `pnpm architecture` checks the rest: imports into a feature only
   through its `index.ts`, no copy of a `@repo/contracts` schema in an app, route trees as TanStack Router generates them,
-  and each workspace's `repo.runtimes`. `pnpm generate:feature <name> --app web|admin|mobile [--dry-run]` scaffolds a
-  feature's screen, entry and test
+  and each workspace's `repo.runtimes`, and (rule 11) that every test sits in a `__tests__/` folder.
+  `pnpm generate:feature <name> --app web|admin|mobile [--dry-run]` scaffolds a feature's screen, entry and test, the
+  test in the feature's `__tests__/`
 
 ## Approved decisions
 
