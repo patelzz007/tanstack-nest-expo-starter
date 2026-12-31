@@ -1,5 +1,5 @@
-import { contract, type Todo } from "@repo/contracts";
-import type { GridCommandBase } from "@repo/ui-kit-logic";
+import { contract, GridBulkOutcomeSchema, gridContract, type GridSelectionScope, type Todo } from "@repo/contracts";
+import type { GridCommandBase, GridCommandPort } from "@repo/ui-kit-logic";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { clientConfig, FakeApi, failure, hold, success } from "../../../test/fake-api.js";
@@ -10,6 +10,7 @@ import type { Api } from "../../api.js";
 import type { ApiClient } from "../../client-parts.js";
 import {
   createGridCommandAdapter,
+  gridBulkChange,
   gridChange,
   type GridChange,
   type GridCommandAdapterOptions,
@@ -160,5 +161,56 @@ describe("createGridCommandAdapter", () => {
     const { port, onChangeFailed } = setUp(new FakeApi(() => failure("NOT_FOUND", "Gone")), { toast: true });
     await port.execute(setDone([ONE]), {});
     expect(onChangeFailed).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("gridBulkChange", () => {
+  interface CompleteAll extends GridCommandBase<"complete-all"> {
+    readonly expectedCount: number;
+  }
+  const selection: GridSelectionScope = {
+    kind: "all-matching",
+    match: { filter: null, search: "" },
+    excluded: [],
+    expectedCount: 2,
+  };
+
+  /** The bulk port over an API that answers every bulk change with `answer`. */
+  function bulkPort(answer: () => Response): { api: FakeApi; port: GridCommandPort<CompleteAll> } {
+    const api = new FakeApi(answer);
+    const client = createApiClient(clientConfig(api));
+    const port = createGridCommandAdapter<CompleteAll>(client, (calls, command) => [
+      gridBulkChange(calls.todoGrid.update, {
+        body: { selection: { ...selection, expectedCount: command.expectedCount }, changes: { done: true } },
+      }),
+    ]);
+    return { api, port };
+  }
+  const command: CompleteAll = { type: "complete-all", commandId: "b1", expectedCount: 2 };
+
+  it("sends one change for the whole selection and applies it", async () => {
+    const { api, port } = bulkPort(() => success(gridContract.todoGrid.update, { kind: "applied", affected: 2 }));
+    expect(await port.execute(command, {})).toEqual({ kind: "applied", commandId: "b1" });
+    expect(api.requests.at(0)).toMatchObject({ method: "POST", path: "/todos/grid/update" });
+  });
+
+  it("reports a refusal with the rows the server named", async () => {
+    const issues = [{ rowId: ONE, columnId: null, message: "Locked" }];
+    const { port } = bulkPort(() =>
+      success(gridContract.todoGrid.update, { kind: "rejected", reason: "Some are locked", issues }),
+    );
+    expect(await port.execute(command, {})).toEqual({ kind: "rejected", commandId: "b1", reason: "Some are locked", issues });
+  });
+
+  it("reports a conflict when the rows are not the ones confirmed", async () => {
+    const issues = [{ rowId: TWO, columnId: null, message: "Gone" }];
+    const outcome = { kind: "conflict", expectedCount: 2, actualCount: 3, issues };
+    const { port } = bulkPort(() => success(gridContract.todoGrid.update, GridBulkOutcomeSchema.parse(outcome)));
+    expect(await port.execute(command, {})).toEqual({ kind: "conflict", commandId: "b1", conflicts: issues, cells: [] });
+  });
+
+  it("rejects without row issues when the server refuses the request itself", async () => {
+    const { port } = bulkPort(() => failure("VALIDATION_FAILED", "Bad", { "body.selection": ["Too many"] }));
+    expect(await port.execute(command, {})).toEqual({ kind: "rejected", commandId: "b1", reason: "Bad", issues: [] });
   });
 });

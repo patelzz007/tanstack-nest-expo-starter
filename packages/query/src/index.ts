@@ -12,8 +12,11 @@ export type { DownloadCalls, DownloadedFile } from "./queries/download-calls.js"
 export type { LoadedResult, NextPage, PagesResult, ReadResult } from "./queries/query-hooks.js";
 export {
   createGridCommandAdapter,
+  type GridBulkCalls,
+  gridBulkChange,
   gridChange,
   type GridChange,
+  type GridChangeFailure,
   type GridChangeTarget,
   type GridCommandAdapterOptions,
   type GridCommandRoute,
