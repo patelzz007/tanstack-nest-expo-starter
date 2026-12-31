@@ -12,7 +12,7 @@ import {
 } from "@repo/contracts";
 
 import type { GridWarnings } from "../ports/grid-ports";
-import { gridMatchKey } from "../query/grid-query-key";
+import { gridQueryKey } from "../query/grid-query-key";
 import { gridWarning } from "../types/grid-warning";
 import { removeGridFilterAt } from "./grid-filter-chips";
 import { canonicalGridFilterKey, simplifyGridFilter } from "./grid-filter-simplify";
@@ -65,7 +65,7 @@ export function isGridQuickFilterOn(filter: GridFilterGroup | null, quickFilter:
 
 /** Whether a preset is what the grid shows: whether the query matches exactly the rows the preset does. */
 export function isGridPresetOn(query: Pick<GridQuery, "filter" | "search">, preset: GridFilterPreset): boolean {
-  return gridMatchKey(query) === gridMatchKey(preset);
+  return gridQueryKey(query) === gridQueryKey(preset);
 }
 
 /** The filter with a quick filter turned on (its missing parts added) or off (its parts removed). */
@@ -127,5 +127,5 @@ function filterAndSearchAfter(
  */
 export function applyGridFilterCommand(query: GridQuery, command: GridFilterCommand, warnings: GridWarnings): GridQuery {
   const next = { ...query, ...filterAndSearchAfter(query, command, warnings) };
-  return gridMatchKey(next) === gridMatchKey(query) ? next : firstPage(next);
+  return gridQueryKey(next) === gridQueryKey(query) ? next : firstPage(next);
 }

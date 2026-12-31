@@ -7,7 +7,7 @@ import { GRID_MAX_SEARCH_LENGTH, GridFilterGroupSchema, type GridQuery } from "@
 import { z } from "zod";
 
 import { type GridQueryInvalid, type GridQueryIssue } from "../query/grid-query";
-import { gridMatchKey } from "../query/grid-query-key";
+import { gridQueryKey } from "../query/grid-query-key";
 import { gridErr, gridOk, type GridResult } from "../types/grid-result";
 import type { GridFilterPreset } from "./grid-filter-commands";
 import { simplifyGridFilter } from "./grid-filter-simplify";
@@ -46,7 +46,7 @@ export function nameGridFilter(
 
 /** Whether two named filters match the same rows, whatever their names and however their filters are written. */
 export function isSameGridNamedFilter(left: GridNamedFilter, right: GridNamedFilter): boolean {
-  return gridMatchKey(left) === gridMatchKey(right);
+  return gridQueryKey(left) === gridQueryKey(right);
 }
 
 /** A named filter as a preset the toolbar can apply and mark as on (`applyGridFilterCommand`, `isGridPresetOn`). */
