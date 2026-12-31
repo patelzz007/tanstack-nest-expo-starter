@@ -5,9 +5,7 @@ import type { ReactElement } from "react";
 
 import { useSignInCommands } from "../../features/auth/application/auth-commands";
 import { AUTH_PAGES, useFollowStep } from "../../features/auth/application/auth-steps";
-import type { DemoGuide } from "../../features/auth/application/demo";
 import { AuthFooterLink, AuthHeading } from "../../features/auth/auth-page";
-import { SignInDemoNote } from "../../features/auth/demo-notes";
 import { requireSignedOut } from "../../features/auth/route-guards";
 import { useAuthNavigator, useAuthNotice } from "../../features/auth/use-auth-navigator";
 import { signInPage } from "../../lib/pages";
@@ -22,7 +20,6 @@ export const Route = createFileRoute("/auth/login")({
 /** Signing in with a password, an emailed link, a passkey or a provider; then on to the page the visitor came for. */
 function SignIn(): ReactElement {
   const { returnTo } = Route.useSearch();
-  const demo = Route.useRouteContext({ select: (context): DemoGuide | undefined => context.demo });
   const commands = useSignInCommands();
   const followStep = useFollowStep(useAuthNavigator(), returnTo, AUTH_PAGES.magicLink);
   const notice = useAuthNotice();
@@ -49,7 +46,6 @@ function SignIn(): ReactElement {
           Create an account
         </Link>
       </AuthFooterLink>
-      <SignInDemoNote demo={demo} />
     </>
   );
 }

@@ -1,6 +1,3 @@
-import type { AuthGateway, AuthMode } from "@repo/auth";
-import { createMemorySessionStore, createMockAuthGateway } from "@repo/auth/mock";
-import { AuthGatewayProvider } from "@repo/auth/react";
 import { PROJECT_DISPLAY_NAME } from "@repo/tokens/project-identity";
 import { ThemeProvider } from "@repo/ui/components/theme-provider";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -16,30 +13,18 @@ afterEach(() => {
   localStorage.clear();
 });
 
-/** An /auth page in its frame, under the app's theme provider, with a gateway of `mode`. */
-function renderPage(mode: AuthMode = "mock"): void {
-  const gateway: AuthGateway = { ...createMockAuthGateway({ sessionStore: createMemorySessionStore() }), mode };
+/** An /auth page in its frame, under the app's theme provider. */
+function renderPage(): void {
   render(
-    <AuthGatewayProvider gateway={gateway}>
-      <ThemeProvider defaultTheme="light">
-        <AuthFrame>
-          <AuthHeading title="Check your email" description="We sent you a link." icon={<MailCheckIcon />} />
-        </AuthFrame>
-      </ThemeProvider>
-    </AuthGatewayProvider>,
+    <ThemeProvider defaultTheme="light">
+      <AuthFrame>
+        <AuthHeading title="Check your email" description="We sent you a link." icon={<MailCheckIcon />} />
+      </AuthFrame>
+    </ThemeProvider>,
   );
 }
 
 describe("the frame of the auth pages", () => {
-  it("says the accounts are not real while the mock signs in, and not once the API does", () => {
-    renderPage("mock");
-    expect(screen.getByRole("note").textContent).toContain("Demo sign-in");
-    cleanup();
-
-    renderPage("live");
-    expect(screen.queryByRole("note")).toBeNull();
-  });
-
   it("names the product and makes its points beside the page", () => {
     renderPage();
     const panel = screen.getByRole("complementary");

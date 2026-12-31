@@ -19,8 +19,6 @@ export const AUTH_PAGES = {
 export interface PageNote {
   /** A message to show, such as "Your password is changed" or which address an email went to. */
   readonly notice?: string;
-  /** The name typed in when registering, for the demo's verification link. */
-  readonly name?: string;
 }
 
 /** How a step moves the visitor: the routes fill it with the router, a test with spies. */

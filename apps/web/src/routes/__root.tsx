@@ -9,7 +9,6 @@ import { NotFound } from "../components/not-found";
 import { QueryDevtools } from "../components/query-devtools";
 import { RootDocument } from "../components/root-document";
 import { readSession } from "../features/auth/application/auth-queries";
-import type { DemoGuide } from "../features/auth/application/demo";
 
 import appCss from "../styles.css?url";
 
@@ -18,8 +17,6 @@ interface RouterContext {
   readonly client: ApiClient;
   /** The auth adapter of this render or tab. Routes hand it to the auth feature's application layer, never call it. */
   readonly auth: AuthGateway;
-  /** What the sign-in pages may say about the demo, while the mock stands in for the API. */
-  readonly demo: DemoGuide | undefined;
 }
 
 export const Route = createRootRouteWithContext<RouterContext>()({

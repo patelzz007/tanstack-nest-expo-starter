@@ -5,7 +5,6 @@ import { createRouter as createTanStackRouter, type Router } from "@tanstack/rea
 import type { ReactElement, ReactNode } from "react";
 
 import { startAuthGateway } from "./features/auth/infrastructure/auth-gateway";
-import { startDemoGuide } from "./features/auth/infrastructure/demo-guide";
 import { startApiClient } from "./lib/api-client";
 import { routeTree } from "./routeTree.gen";
 
@@ -19,7 +18,7 @@ export function getRouter(): Router<typeof routeTree, "never", false> {
   const router = createTanStackRouter({
     routeTree,
     // The session is not kept here: the root route reads it before every page, so it is never out of date.
-    context: { client, auth, demo: startDemoGuide(auth.mode) },
+    context: { client, auth },
     Wrap: ({ children }: { children: ReactNode }): ReactElement => (
       <ApiProvider client={client}>
         <AuthGatewayProvider gateway={auth}>{children}</AuthGatewayProvider>

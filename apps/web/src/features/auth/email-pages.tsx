@@ -9,10 +9,8 @@ import { LinkIcon, MailCheckIcon, MailWarningIcon } from "lucide-react";
 import { type ReactElement, type ReactNode, useCallback, useMemo, useState } from "react";
 
 import { goTo, placeAfterStaying, useFollowStep, whenLinkExpired } from "./application/auth-steps";
-import type { DemoGuide, DemoLinkPurpose } from "./application/demo";
 import { AuthHeading, BackToSignIn } from "./auth-page";
-import { EmailDemoNote } from "./demo-notes";
-import { useAuthNavigator, useAuthNotice, useRegisteredName } from "./use-auth-navigator";
+import { useAuthNavigator, useAuthNotice } from "./use-auth-navigator";
 
 export interface EmailSentProps {
   /** What was sent, such as the message of the step that sent it. */
@@ -21,19 +19,16 @@ export interface EmailSentProps {
   readonly resend?: () => Promise<AuthStep>;
   readonly onNextStep: (step: AuthStep) => void;
   readonly returnTo: string | undefined;
-  /** Shown under "Send it again", such as the demo's link. */
-  readonly note?: ReactNode;
 }
 
 /** "Check your email", with "Send it again" when the page knows the address. */
-export function EmailSent({ message, resend, onNextStep, returnTo, note }: EmailSentProps): ReactElement {
+export function EmailSent({ message, resend, onNextStep, returnTo }: EmailSentProps): ReactElement {
   const actions = useMemo((): CheckEmailActions | undefined => (resend === undefined ? undefined : { resend }), [resend]);
 
   return (
     <>
       <AuthHeading title="Check your email" description={message} icon={<MailCheckIcon className="text-success" />} />
       {actions === undefined ? null : <CheckEmailPanel actions={actions} onNextStep={onNextStep} />}
-      {note}
       <BackToSignIn returnTo={returnTo} />
     </>
   );
@@ -118,9 +113,6 @@ export interface EmailLinkPageProps {
   readonly withoutAddress: string;
   /** Said after the expired link's message: how to get a new one. */
   readonly askAgain: string;
-  /** The demo's facts, which give the link the email would have carried. */
-  readonly demo: DemoGuide | undefined;
-  readonly demoPurpose: DemoLinkPurpose;
 }
 
 /**
@@ -132,7 +124,6 @@ export function EmailLinkPage({ search, ...page }: EmailLinkPageProps): ReactEle
   const navigator = useAuthNavigator();
   const followStep = useFollowStep(navigator, returnTo);
   const notice = useAuthNotice();
-  const name = useRegisteredName();
   const signedInAs = useRouteContext({ from: "__root__", select: (context): string | undefined => context.session?.user.email });
   const signedIn = useMemo(
     (): SignedInVisitor | undefined =>
@@ -161,7 +152,6 @@ export function EmailLinkPage({ search, ...page }: EmailLinkPageProps): ReactEle
       resend={page.resend}
       onNextStep={onNextStep}
       returnTo={returnTo}
-      note={<EmailDemoNote demo={page.demo} purpose={page.demoPurpose} email={email} name={name} />}
     />
   );
 }

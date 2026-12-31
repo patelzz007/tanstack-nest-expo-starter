@@ -2,7 +2,7 @@
 // has signed in, for the browser's `document.cookie` or a request's `cookie` header.
 import { createMemorySessionStore, createMockAuthGateway, DEMO_EMAILS, DEMO_PASSWORD } from "@repo/auth/mock";
 
-import { SESSION_COOKIE } from "../../src/features/auth/infrastructure/auth-gateway";
+import { TEST_SESSION_COOKIE } from "./fake-gateway";
 
 /** The stored session of a demo account that signs in with its password alone, as the mock keeps it. */
 export async function sessionValueFor(email: string = DEMO_EMAILS.signsIn): Promise<string> {
@@ -16,7 +16,7 @@ export async function sessionValueFor(email: string = DEMO_EMAILS.signsIn): Prom
 
 /** `name=value` of the session cookie of `email`, as a browser sends it. */
 export async function sessionCookieFor(email: string = DEMO_EMAILS.signsIn): Promise<string> {
-  return `${SESSION_COOKIE}=${encodeURIComponent(await sessionValueFor(email))}`;
+  return `${TEST_SESSION_COOKIE}=${encodeURIComponent(await sessionValueFor(email))}`;
 }
 
 /** Signs the test's browser in as `email`. */
@@ -26,5 +26,5 @@ export async function signInBrowser(email: string = DEMO_EMAILS.signsIn): Promis
 
 /** Signs the test's browser out, whoever was signed in. */
 export function signOutBrowser(): void {
-  document.cookie = `${SESSION_COOKIE}=; Path=/; Max-Age=0`;
+  document.cookie = `${TEST_SESSION_COOKIE}=; Path=/; Max-Age=0`;
 }

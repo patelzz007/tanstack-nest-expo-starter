@@ -6,21 +6,18 @@ import { builtinEnvironments } from "vite-plus/test/runtime";
 
 import { todo } from "../../../../packages/query/test/fixtures";
 import { browserFetch, DemoApi, StubApi } from "../../../../packages/query/test/stub-api";
-import { sessionCookieFor } from "../auth/session";
 
 const TODOS = [todo(2, { title: "Buy milk" }), todo(1, { title: "Call Ann" })];
-/** The todos need signing in: the server reads this cookie, and the browser below has it too. */
-const SIGNED_IN = await sessionCookieFor();
 
 // The page is rendered before there is a browser, because the server must not see one.
 const stub = await StubApi.start(TODOS);
 vi.stubEnv("API_URL", stub.url);
 const server = await loadServer(new URL("../../dist/server/server.js", import.meta.url));
-const html = await (await server.fetch(new Request("http://localhost/todos", { headers: { cookie: SIGNED_IN } }))).text();
+// The home page: the todos need signing in, and nobody can sign in until #41.
+const html = await (await server.fetch(new Request("http://localhost/"))).text();
 await stub.stop();
 
-const browser = await builtinEnvironments.jsdom.setup(globalThis, { jsdom: { url: "http://localhost/todos" } });
-document.cookie = `${SIGNED_IN}; Path=/`;
+const browser = await builtinEnvironments.jsdom.setup(globalThis, { jsdom: { url: "http://localhost/" } });
 
 afterAll(async () => {
   await browser.teardown(globalThis);
@@ -28,7 +25,7 @@ afterAll(async () => {
   vi.unstubAllGlobals();
 });
 
-describe("the todos page in the browser", () => {
+describe("the home page in the browser", () => {
   it("takes the server's data over and fetches none of it again", async () => {
     const api = new DemoApi(TODOS);
     vi.stubGlobal("fetch", browserFetch(api));
@@ -58,11 +55,10 @@ describe("the todos page in the browser", () => {
       hydrateRoot(document, <RouterClient router={getRouter()} />, { onRecoverableError: recovered }),
     );
 
-    // The live stream only starts once the page works, so everything before it has had its chance to fetch.
-    expect(await screen.findByText("Live")).toBeDefined();
-    expect(screen.getByText("Buy milk")).toBeDefined();
-    expect(screen.getByText("API: ok, running for 2 minutes")).toBeDefined();
-    expect(api.log).toEqual(["GET /todos/changes"]);
+    expect(await screen.findByText("API status: ok")).toBeDefined();
+    // Every effect of the first render has run, so a query that was to fetch again has asked by now.
+    await act(async () => undefined);
+    expect(api.log).toEqual([]);
     expect(recovered).not.toHaveBeenCalled();
     expect(failures.mock.calls.map(String).filter((call) => /hydrat|didn't match/i.test(call))).toEqual([]);
 

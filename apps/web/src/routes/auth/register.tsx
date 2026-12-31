@@ -3,7 +3,8 @@ import { routeHead } from "@repo/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
-import { useRegistration } from "../../features/auth/application/registration";
+import { useRegisterCommands } from "../../features/auth/application/auth-commands";
+import { useFollowStep } from "../../features/auth/application/auth-steps";
 import { AuthFooterLink, AuthHeading } from "../../features/auth/auth-page";
 import { requireSignedOut } from "../../features/auth/route-guards";
 import { useAuthNavigator } from "../../features/auth/use-auth-navigator";
@@ -19,14 +20,15 @@ export const Route = createFileRoute("/auth/register")({
 /** Creating an account, which then asks to verify the email address. */
 function Register(): ReactElement {
   const { returnTo } = Route.useSearch();
-  const { actions, onNextStep } = useRegistration(useAuthNavigator(), returnTo);
+  const commands = useRegisterCommands();
+  const followStep = useFollowStep(useAuthNavigator(), returnTo);
 
   return (
     <>
       <AuthHeading title="Create your account" description="It takes less than a minute." />
       <RegisterForm
-        actions={actions}
-        onNextStep={onNextStep}
+        actions={commands}
+        onNextStep={followStep}
         termsLink={<NewTabLink to="/terms">terms</NewTabLink>}
         privacyLink={<NewTabLink to="/privacy">privacy policy</NewTabLink>}
       />

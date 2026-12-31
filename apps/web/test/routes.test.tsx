@@ -108,6 +108,37 @@ describe("the todos page", () => {
     await waitFor(() => expect(window.location.search).toBe("?page=2&sort=title"));
   });
 
+  // The built server is asked only for the pages anyone may open (test/ssr): nobody can sign in there until #41. These
+  // check here, signed in through the fake, what its tests of the todos checked there.
+  it("has its own head: title, description, address for search engines, and breadcrumbs", async () => {
+    visit("/todos?text=buy");
+
+    await waitFor(() => expect(document.title).toBe("Todos | TanStack Nest Expo Starter"));
+    expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe("http://localhost:3000/todos");
+    expect(document.head.querySelectorAll('meta[name="description"]')).toHaveLength(1);
+    expect(document.head.querySelector('script[type="application/ld+json"]')?.textContent).toContain('"BreadcrumbList"');
+  });
+
+  it("shows the page and the order in the address", async () => {
+    api = new DemoApi(
+      Array.from({ length: 12 }, (_, index) => todo(index + 1, { title: `Task ${String(index + 1).padStart(2, "0")}` })),
+    );
+    vi.stubGlobal("fetch", browserFetch(api));
+    visit("/todos?sort=title&order=asc&page=2");
+
+    expect(await screen.findByText("Task 11")).toBeDefined();
+    expect(screen.getByText("Task 12")).toBeDefined();
+    expect(screen.queryByText("Task 10")).toBeNull();
+  });
+
+  it("still opens when the API is down, and says the todos could not be loaded", async () => {
+    api.reachable = false;
+    visit("/todos");
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Todos" })).toBeDefined();
+    expect(await screen.findByText(/The todos could not be loaded/u)).toBeDefined();
+  });
+
   it("shows a message when a change fails", async () => {
     api.refusesChanges = true;
     visit("/todos");
