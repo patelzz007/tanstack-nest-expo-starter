@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { createRepository, item } from "../../test/fixtures/repository.ts";
 import { flatten } from "../add.ts";
 import { createContext } from "../context.ts";
 import { listFiles } from "../files.ts";
 import { vendoredPath } from "../layout.ts";
 import { download, fetchIndex } from "../registry.ts";
 import { formatFiles, mergeFile, ToolError, transformItems } from "../tools.ts";
-import { createRepository, item } from "../../test/fixtures/repository.ts";
 
 const URL = "https://registry.test/x.json";
 

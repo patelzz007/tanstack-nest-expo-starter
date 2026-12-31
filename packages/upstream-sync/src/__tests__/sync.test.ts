@@ -2,10 +2,10 @@ import { rmSync } from "node:fs";
 
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
+import { createRepository, item, type Repository } from "../../test/fixtures/repository.ts";
 import { run } from "../cli.ts";
 import { record } from "../record.ts";
 import { update } from "../update.ts";
-import { createRepository, item, type Repository } from "../../test/fixtures/repository.ts";
 
 const SRC = "packages/ui/src";
 const UPSTREAM = "packages/ui/upstream";
