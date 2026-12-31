@@ -8,6 +8,7 @@
     "./theme.css": "./src/styles/theme.css",
     "./lib/*": "./src/lib/*.ts",
     "./components/data-table": "./src/components/data-table/index.ts",
+    "./components/spreadsheet": "./src/components/spreadsheet/index.ts",
     "./components/*": "./src/components/*.tsx",
     "./hooks/*": "./src/hooks/*.ts"
   },

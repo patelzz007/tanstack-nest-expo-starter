@@ -1,0 +1,300 @@
+"use client";
+
+// Spreadsheet (#51, Phases 6 and 7): typed records edited as a sheet, with A1 addresses, ranges, the clipboard,
+// editing with validation, fills, undo and redo, formulas across sheets, formats and a status bar. Built on the grid
+// engine (`useGrid` takes the records in and checks their ids; `useGridState` holds the selection and the active sheet,
+// each controllable on its own or as a whole) and on the framework-free workbook in @repo/ui-kit-logic, which decides
+// every change. Changes go out through `onTransaction` and, for a server-backed sheet, the `commandPort`.
+
+import {
+  compileConditionalRules,
+  consoleGridWarnings,
+  createSpreadsheetWorkbook,
+  gridWarning,
+  resolveCellStyle,
+  summarizeGridSelection,
+  workbookScalarOf,
+  type FormatContext,
+  type GridCellSelection,
+  type GridCommandPort,
+  type GridIdGenerator,
+  type GridPlatformPort,
+  type GridStateChange,
+  type GridTransactionCommand,
+  type GridWarnings,
+  type SpreadsheetWorkbook,
+  type SpreadsheetSheetInput,
+} from "@repo/ui-kit-logic";
+import { cn } from "@repo/ui/lib/utils";
+import type { RowData } from "@tanstack/react-table";
+import * as React from "react";
+
+import { createWebGridClipboard } from "../../internal/data-grid/adapters/clipboard/web-grid-clipboard";
+import { webGridIdGenerator } from "../../internal/data-grid/adapters/ids/web-grid-ids";
+import { webGridPlatform } from "../../internal/data-grid/adapters/platform/web-grid-platform";
+import {
+  spreadsheetCapabilities,
+  spreadsheetPreset,
+  type SpreadsheetCapabilities,
+  type SpreadsheetFeature,
+} from "../../internal/data-grid/features/spreadsheet/spreadsheet-features";
+import {
+  resolveSpreadsheetLabels,
+  type SpreadsheetLabels,
+} from "../../internal/data-grid/features/spreadsheet/spreadsheet-labels";
+import {
+  orderSpreadsheetColumns,
+  SPREADSHEET_COLUMN_WIDTH,
+  spreadsheetPinnedCounts,
+  toRowSnapshot,
+  toWorkbookColumn,
+  type SpreadsheetColumn,
+} from "../../internal/data-grid/features/spreadsheet/spreadsheet-model";
+import {
+  useSpreadsheetController,
+  type SpreadsheetState,
+  type SpreadsheetTransactionEvent,
+} from "../../internal/data-grid/features/spreadsheet/use-spreadsheet-controller";
+import { useGrid, type GridColumnDef } from "../../internal/data-grid/use-grid";
+import { useGridState } from "../../internal/data-grid/use-grid-state";
+import { useViewerDisplayRegion } from "../data-table-cells/shared/cell-format-context";
+import { resolvedStyleClass } from "../data-table-cells/shared/cell-style";
+import { SpreadsheetFormulaBar } from "./spreadsheet-formula-bar";
+import { SpreadsheetGrid, type SpreadsheetDensity } from "./spreadsheet-grid";
+import { SpreadsheetIssues } from "./spreadsheet-issues";
+import { SpreadsheetPasteDialog } from "./spreadsheet-paste-dialog";
+import { SpreadsheetSheetTabs } from "./spreadsheet-sheet-tabs";
+import { SpreadsheetStatusBar } from "./spreadsheet-status-bar";
+import { SpreadsheetToolbar } from "./spreadsheet-toolbar";
+
+/** The id of the sheet the records fill. */
+export const SPREADSHEET_DATA_SHEET_ID = "data";
+
+/** The Spreadsheet's props. */
+export interface SpreadsheetProps<TRow extends RowData> {
+  readonly data: readonly TRow[];
+  /** Read once, when the Spreadsheet mounts; remount (a new `key`) to change them. */
+  readonly columns: readonly SpreadsheetColumn<TRow>[];
+  readonly getRowId: (row: TRow, index: number) => string;
+  /** The features, read once. `spreadsheetPreset()` by default. */
+  readonly features?: readonly SpreadsheetFeature[] | undefined;
+  /** The records' sheet's tab name. `Sheet1` by default. */
+  readonly sheetName?: string | undefined;
+  /** More sheets after the records' sheet, read once. */
+  readonly sheets?: readonly SpreadsheetSheetInput[] | undefined;
+  /** Saves the records' sheet's changes; without it the sheet is local and changes apply at once. */
+  readonly commandPort?: GridCommandPort<GridTransactionCommand> | undefined;
+  /** Every change applied, with the sheet's document after it. */
+  readonly onTransaction?: ((event: SpreadsheetTransactionEvent) => void) | undefined;
+  /** The selection on the active sheet; `null` stands for its first cell. */
+  readonly selection?: GridCellSelection | null | undefined;
+  readonly onSelectionChange?: ((selection: GridCellSelection | null, change: GridStateChange<"selection">) => void) | undefined;
+  readonly activeSheet?: string | undefined;
+  readonly onActiveSheetChange?: ((sheetId: string, change: GridStateChange<"activeSheet">) => void) | undefined;
+  /** The whole state, controlled. A slice prop wins over it. */
+  readonly state?: Partial<SpreadsheetState> | undefined;
+  readonly onStateChange?:
+    | ((state: SpreadsheetState, change: GridStateChange<keyof SpreadsheetState & string>) => void)
+    | undefined;
+  /** BCP 47 locale numbers and dates are written in. `en-US` by default. */
+  readonly locale?: string | undefined;
+  /** An IANA zone for instants; left out, each viewer's own zone. */
+  readonly timeZone?: string | undefined;
+  readonly density?: SpreadsheetDensity | undefined;
+  readonly dir?: "ltr" | "rtl" | undefined;
+  /** The grid's height in pixels. 420 by default. */
+  readonly height?: number | undefined;
+  readonly labels?: Partial<SpreadsheetLabels> | undefined;
+  readonly warnings?: GridWarnings | undefined;
+  /** The keyboard convention; the browser's by default. */
+  readonly platform?: GridPlatformPort | undefined;
+  /** Transaction ids; `crypto.randomUUID` by default. */
+  readonly ids?: GridIdGenerator | undefined;
+  readonly "aria-label"?: string | undefined;
+  readonly className?: string | undefined;
+}
+
+const PRESET = spreadsheetPreset();
+const NO_PINS = { start: 0, end: 0 };
+
+/** What the Spreadsheet sets up once, on its first render. */
+interface SpreadsheetSetup {
+  readonly workbook: SpreadsheetWorkbook;
+  readonly capabilities: SpreadsheetCapabilities;
+  readonly cellClass: (sheetId: string, rowId: string, columnId: string) => string;
+}
+
+/** A Spreadsheet over typed records. */
+export function Spreadsheet<TRow extends RowData>(props: SpreadsheetProps<TRow>): React.JSX.Element {
+  const {
+    data,
+    columns,
+    getRowId,
+    features = PRESET,
+    sheetName = "Sheet1",
+    sheets: extraSheets = [],
+    commandPort,
+    onTransaction,
+    locale = "en-US",
+    timeZone,
+    density = "default",
+    dir = "ltr",
+    height = 420,
+    warnings = consoleGridWarnings,
+    platform = webGridPlatform,
+    ids = webGridIdGenerator,
+    className,
+  } = props;
+  const labels = resolveSpreadsheetLabels(props.labels);
+  const gridId = React.useId();
+  const [ordered] = React.useState(() => orderSpreadsheetColumns(columns));
+  const [gridColumns] = React.useState((): GridColumnDef<TRow>[] =>
+    ordered.map((column) => ({
+      id: column.id,
+      accessorFn: column.accessor,
+      header: column.header,
+      meta: { label: column.header },
+    })),
+  );
+  const grid = useGrid({ data, columns: gridColumns, getRowId, features, warnings });
+  const rows = grid.table.getCoreRowModel().rows;
+  const snapshots = React.useMemo(() => rows.map((row) => toRowSnapshot(row.id, row.original, ordered)), [rows, ordered]);
+
+  const [setup] = React.useState((): SpreadsheetSetup => {
+    const capabilities = spreadsheetCapabilities(features, grid.features);
+    const workbook = createSpreadsheetWorkbook({
+      sheets: [
+        {
+          id: SPREADSHEET_DATA_SHEET_ID,
+          name: sheetName,
+          columns: ordered.map((column) => toWorkbookColumn(column, warnings)),
+          rows: snapshots,
+          mode: commandPort === undefined ? "local" : "server",
+        },
+        ...extraSheets,
+      ],
+      formulas: capabilities.formulas !== null,
+      historyLimit: capabilities.history?.limit,
+      functions: capabilities.formulas?.functions,
+      formulaLimits: capabilities.formulas?.limits,
+      names: capabilities.formulas?.names,
+    });
+    for (const warning of workbook.warnings) warnings.warn(gridWarning("invalid-option", warning.code, warning.message));
+    const rules = compileConditionalRules(capabilities.formatting?.rules ?? [], {
+      columnIds: new Set(ordered.map((column) => column.id)),
+    });
+    for (const warning of rules.warnings) warnings.warn(gridWarning("invalid-option", "conditional-formatting", warning.message));
+    const cellClass = (sheetId: string, rowId: string, columnId: string): string =>
+      sheetId === SPREADSHEET_DATA_SHEET_ID
+        ? resolvedStyleClass(
+            resolveCellStyle(rules.compiled, columnId, {
+              row: rowId,
+              rowId,
+              getValue: (other: string) => workbookScalarOf(workbook.result(SPREADSHEET_DATA_SHEET_ID, rowId, other)),
+            }),
+          )
+        : "";
+    return { workbook, capabilities, cellClass };
+  });
+  const { workbook, capabilities, cellClass } = setup;
+  React.useSyncExternalStore(
+    workbook.subscribe,
+    () => workbook.version,
+    () => workbook.version,
+  );
+  React.useEffect((): void => {
+    workbook.replaceRows(SPREADSHEET_DATA_SHEET_ID, snapshots);
+  }, [workbook, snapshots]);
+
+  const state = useGridState<SpreadsheetState>({
+    keys: ["selection", "activeSheet"],
+    initialState: { selection: null, activeSheet: SPREADSHEET_DATA_SHEET_ID },
+    state: props.state,
+    onStateChange: props.onStateChange,
+    slices: {
+      selection: { value: props.selection, onChange: props.onSelectionChange },
+      activeSheet: { value: props.activeSheet, onChange: props.onActiveSheetChange },
+    },
+  });
+  const [counts] = React.useState(() => spreadsheetPinnedCounts(ordered));
+  const pinned = React.useCallback((sheetId: string) => (sheetId === SPREADSHEET_DATA_SHEET_ID ? counts : NO_PINS), [counts]);
+  const [clipboard] = React.useState(() => capabilities.clipboard?.clipboard ?? createWebGridClipboard());
+  const controller = useSpreadsheetController({
+    workbook,
+    capabilities,
+    labels,
+    state,
+    platform,
+    ids,
+    clipboard,
+    commandPort,
+    onTransaction,
+    direction: dir,
+    pinned,
+  });
+  const { sheet, layout, selection } = controller;
+  const region = useViewerDisplayRegion(locale, timeZone);
+  const format: FormatContext = { locale: region.locale, timeZone: region.timeZone, nowMs: null };
+  const [widths] = React.useState(() => new Map(ordered.map((column) => [column.id, column.width ?? SPREADSHEET_COLUMN_WIDTH])));
+  const summary = summarizeGridSelection(selection, layout, (rowId, columnId) => workbook.result(sheet.id, rowId, columnId));
+  const active = selection?.active ?? null;
+  const activeFormat = active === null ? null : workbook.formatOf(sheet.id, active.rowId, active.columnId);
+  const sheetList = workbook.sheetList();
+  const platformName = platform.platform();
+
+  return (
+    <div dir={dir} data-density={density} className={cn("flex flex-col gap-2", className)}>
+      <SpreadsheetToolbar
+        controller={controller}
+        capabilities={capabilities}
+        labels={labels}
+        platform={platformName}
+        activeFormat={activeFormat}
+      />
+      <SpreadsheetFormulaBar
+        id={gridId}
+        controller={controller}
+        workbook={workbook}
+        capabilities={capabilities}
+        labels={labels}
+        platform={platformName}
+        format={format}
+      />
+      <SpreadsheetIssues issues={sheet.document.issues} layout={layout} controller={controller} labels={labels} />
+      <SpreadsheetGrid
+        id={gridId}
+        controller={controller}
+        workbook={workbook}
+        capabilities={capabilities}
+        labels={labels}
+        platform={platform}
+        format={format}
+        density={density}
+        height={height}
+        label={props["aria-label"] ?? labels.grid}
+        widths={widths}
+        cellClass={cellClass}
+      />
+      {capabilities.sheets || sheetList.length > 1 ? (
+        <SpreadsheetSheetTabs
+          gridId={gridId}
+          sheets={sheetList}
+          active={sheet}
+          controller={controller}
+          labels={labels}
+          editable={capabilities.sheets}
+          direction={dir}
+        />
+      ) : null}
+      <SpreadsheetStatusBar labels={labels} message={controller.message} summary={summary} locale={locale} />
+      <SpreadsheetPasteDialog
+        review={controller.review}
+        layout={layout}
+        labels={labels}
+        policy={capabilities.clipboard?.pastePolicy ?? "valid-cells"}
+        onConfirm={controller.confirmPaste}
+        onCancel={controller.cancelPaste}
+      />
+    </div>
+  );
+}
