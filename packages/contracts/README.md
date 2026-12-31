@@ -12,16 +12,17 @@ It runs on Node, in browsers and on phones, and depends on `zod` only. Keep Nest
 | `@repo/contracts`       | `contract`, the schemas and types, envelopes, error codes, pagination | Everyone                                       |
 | `@repo/contracts/admin` | `adminContract` and the admin key's header                            | The API, the admin app and `@repo/query/admin` |
 
-| File            | Look here for                                                                                                                                         |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `contract.ts`   | The list of endpoints                                                                                                                                 |
-| `todos.ts`      | An example of a resource's schemas                                                                                                                    |
-| `auth.ts`       | The auth schemas: email, name, password and its four rules, session, roles, providers, every auth form's input, `ReturnToSchema`                      |
-| `endpoint.ts`   | `defineHttp`, `defineStream`, `defineUpload` and the types of an endpoint                                                                             |
-| `envelope.ts`   | `item(schema)` for one value, `page(schema)` for a list                                                                                               |
-| `pagination.ts` | Cursor pages, and numbered pages with sorting                                                                                                         |
-| `grid.ts`       | The data grid's query (sorting with null order, a filter tree bounded in depth and size, search, offset or cursor pages, grouping) and its page (#51) |
-| `error.ts`      | The error codes and the HTTP status of each                                                                                                           |
+| File               | Look here for                                                                                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `contract.ts`      | The list of endpoints                                                                                                                                                    |
+| `todos.ts`         | An example of a resource's schemas                                                                                                                                       |
+| `auth.ts`          | The auth schemas: email, name, password and its four rules, session, roles, providers, every auth form's input, `ReturnToSchema`                                         |
+| `endpoint.ts`      | `defineHttp`, `defineStream`, `defineUpload`, `defineDownload` (a file, such as a CSV export) and the types of an endpoint                                               |
+| `envelope.ts`      | `item(schema)` for one value, `page(schema)` for a list                                                                                                                  |
+| `pagination.ts`    | Cursor pages, and numbered pages with sorting                                                                                                                            |
+| `grid.ts`          | The data grid's query (sorting with null order, a filter tree bounded in depth and size, search, offset or cursor pages, grouping) and its page (#51)                    |
+| `grid-contract.ts` | `gridContract`: the todos' grid endpoints (pages, facets, CSV export, bulk update and remove by selection scope) and the generated records of the million-row test (#51) |
+| `error.ts`         | The error codes and the HTTP status of each                                                                                                                              |
 
 ## Getting started
 
