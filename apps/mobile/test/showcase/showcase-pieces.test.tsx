@@ -2,21 +2,21 @@ import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@te
 import * as React from "react";
 import { Linking, Text } from "react-native";
 
-import { codeLinesOf, FeatureCode, loadHighlightedCode } from "../../src/features/showcase/feature-code";
+import { codeLinesOf, FeatureCode, loadHighlightedCode } from "../../src/features/showcase/components/feature-code";
+import { ShowcaseApiReference } from "../../src/features/showcase/components/showcase-api-reference";
+import { PREVIEW_BATCH, useProgressiveCount } from "../../src/features/showcase/components/showcase-feature-list";
+import { ShowcaseMarkdown } from "../../src/features/showcase/components/showcase-markdown";
+import { groupShowcaseResults } from "../../src/features/showcase/components/showcase-search";
 import { SHOWCASE_CODE } from "../../src/features/showcase/generated/code";
-import { anchorOf } from "../../src/features/showcase/showcase-anchor";
+import { useLoaded } from "../../src/features/showcase/hooks/use-loaded";
 import type { ApiEntry } from "../../src/features/showcase/showcase-api";
-import { ShowcaseApiReference } from "../../src/features/showcase/showcase-api-reference";
 import { codeRoleAt, decodeHighlightedCode, TOKEN_SEPARATOR } from "../../src/features/showcase/showcase-code";
 import { docsFencesOf } from "../../src/features/showcase/showcase-docs-screen";
-import { PREVIEW_BATCH, useProgressiveCount } from "../../src/features/showcase/showcase-feature-list";
-import { API_FENCE, EXAMPLE_FENCE } from "../../src/features/showcase/showcase-fences";
-import { showcaseHrefOf } from "../../src/features/showcase/showcase-links";
-import { ShowcaseMarkdown } from "../../src/features/showcase/showcase-markdown";
 import { SHOWCASE_ROUTES } from "../../src/features/showcase/showcase-routes";
-import { groupShowcaseResults } from "../../src/features/showcase/showcase-search";
-import type { ShowcaseSearchEntry } from "../../src/features/showcase/showcase-search-index";
-import { useLoaded } from "../../src/features/showcase/use-loaded";
+import { anchorOf } from "../../src/features/showcase/utils/showcase-anchor";
+import { API_FENCE, EXAMPLE_FENCE } from "../../src/features/showcase/utils/showcase-fences";
+import { showcaseHrefOf } from "../../src/features/showcase/utils/showcase-links";
+import type { ShowcaseSearchEntry } from "../../src/features/showcase/utils/showcase-search-index";
 
 /** Where a link in the showcase's Markdown takes the reader: recorded, never followed. */
 const mockPush = jest.fn<undefined, [string]>();

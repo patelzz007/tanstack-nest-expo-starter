@@ -1,9 +1,9 @@
 import { CodeBlock, type CodeBlockLine, type CodeBlockToken } from "@repo/ui-native/components/code-block";
 import * as React from "react";
 
-import { SHOWCASE_CODE } from "./generated/code";
-import { decodeHighlightedCode, type CodeToken, type HighlightedCode } from "./showcase-code";
-import { useCopyText } from "./showcase-copy";
+import { SHOWCASE_CODE } from "../generated/code";
+import { useCopyText } from "../hooks/use-copy-text";
+import { decodeHighlightedCode, type CodeToken, type HighlightedCode } from "../showcase-code";
 
 /** Lines a code view shows before "Show all" (the web's `COLLAPSED_LINES`). */
 export const COLLAPSED_LINES = 24;

@@ -2,7 +2,7 @@ import { Badge } from "@repo/ui-native/components/badge";
 import * as React from "react";
 import { Text, View } from "react-native";
 
-import type { ApiEntry, ApiProp } from "./showcase-api";
+import type { ApiEntry, ApiProp } from "../showcase-api";
 
 /** The anchor of one entry's section (the web's `api-<name>`). */
 export function apiAnchorOf(name: string): string {

@@ -11,8 +11,8 @@ import { useRouter, type Href } from "expo-router";
 import * as React from "react";
 import { Linking, ScrollView, Text, View } from "react-native";
 
-import { openableHref, parseMarkdown, type MarkdownBlock, type MarkdownInline } from "./markdown-parse";
-import { showcaseHrefOf } from "./showcase-links";
+import { openableHref, parseMarkdown, type MarkdownBlock, type MarkdownInline } from "../utils/markdown-parse";
+import { showcaseHrefOf } from "../utils/showcase-links";
 
 /** How a fenced block of one of the showcase's own languages is drawn, from its body. */
 export type MarkdownFences = Readonly<Record<string, (body: string) => React.ReactNode>>;

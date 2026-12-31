@@ -5,8 +5,8 @@ import CircleXIcon from "lucide-react-native/icons/circle-x";
 import * as React from "react";
 import { Pressable, Text, View } from "react-native";
 
+import type { ShowcaseGuideline, ShowcaseGuidelineSide } from "../showcase-feature";
 import { FeatureCode } from "./feature-code";
-import type { ShowcaseGuideline, ShowcaseGuidelineSide } from "./showcase-feature";
 import { ShowcaseMarkdown } from "./showcase-markdown";
 
 /** Which side of a pair: the right way or the wrong way. */

@@ -2,7 +2,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@r
 import * as React from "react";
 import { Text, View } from "react-native";
 
-import type { ShowcaseFaqEntry } from "./showcase-content";
+import type { ShowcaseFaqEntry } from "../showcase-content";
 import { ShowcaseMarkdown } from "./showcase-markdown";
 
 const NONE_OPEN: readonly string[] = [];

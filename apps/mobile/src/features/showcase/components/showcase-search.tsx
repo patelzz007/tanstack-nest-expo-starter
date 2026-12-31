@@ -4,13 +4,13 @@ import SearchIcon from "lucide-react-native/icons/search";
 import * as React from "react";
 import { Keyboard, Pressable, ScrollView, Text, View } from "react-native";
 
-import { SHOWCASE_ROUTES } from "./showcase-routes";
+import { SHOWCASE_ROUTES } from "../showcase-routes";
 import {
   buildShowcaseSearchEntries,
   searchShowcase,
   type ShowcaseSearchEntry,
   type ShowcaseSearchKind,
-} from "./showcase-search-index";
+} from "../utils/showcase-search-index";
 
 const PLACEHOLDER = "Search components and features…";
 const GROUP_TITLES: Readonly<Record<ShowcaseSearchKind, string>> = { component: "Components", feature: "Features" };

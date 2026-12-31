@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react-native";
 
-import { COPY_FEEDBACK_MS, useCopyText } from "../../src/features/showcase/showcase-copy";
+import { COPY_FEEDBACK_MS, useCopyText } from "../../src/features/showcase/hooks/use-copy-text";
 
 /** Whether the next copy is refused by the clipboard. */
 let mockRefuseCopy = false;

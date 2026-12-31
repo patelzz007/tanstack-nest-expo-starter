@@ -7,7 +7,7 @@ import {
   SHOWCASE_SEARCH_LIMIT,
   searchShowcase,
   type ShowcaseSearchEntry,
-} from "../../src/features/showcase/showcase-search-index";
+} from "../../src/features/showcase/utils/showcase-search-index";
 
 const ENTRIES: readonly ShowcaseSearchEntry[] = buildShowcaseSearchEntries(SHOWCASE_ROUTES);
 const TOTAL_FEATURES = [...SHOWCASE_FEATURE_INDEX.values()].reduce((sum, features) => sum + features.length, 0);

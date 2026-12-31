@@ -40,12 +40,15 @@ paths in the source map: there must be one.
 
 ## The gallery
 
-| Where                                 | What it holds                                                                 |
-| ------------------------------------- | ----------------------------------------------------------------------------- |
-| `src/app/showcase/`                   | The routes                                                                    |
-| `src/features/showcase/examples/`     | One folder per component: examples, `features.json`, `guidelines.json`, prose |
-| `src/features/showcase/generated/`    | Written by `@repo/showcase-generator`. Do not edit                            |
-| `src/features/showcase/showcase-*.ts` | Catalog, search and screens                                                   |
+| Where                                                              | What it holds                                                                                   |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `src/app/showcase/`                                                | The routes: they read the address and render a screen from the feature's `index.ts`             |
+| `src/features/showcase/showcase-*-screen.tsx`                      | The index, a component's screen, its docs, and the screen for a slug the showcase does not have |
+| `src/features/showcase/components/`, `hooks/`, `utils/`            | The screens' pieces, their hooks (loading, copying) and pure helpers (Markdown, links, search)  |
+| `src/features/showcase/examples/`                                  | One folder per component: examples, `features.json`, `guidelines.json`, prose                   |
+| `src/features/showcase/generated/`                                 | Written by `@repo/showcase-generator`. Do not edit                                              |
+| `src/features/showcase/showcase-{api,code,content,feature}.ts`     | The shapes the generated modules import as `../../showcase-*`, so they stay at the root         |
+| `src/features/showcase/showcase-catalog.ts`, `showcase-loaders.ts` | The catalog, and the loaders of the generated modules                                           |
 
 After changing an example, its manifests or prose, or a kit component's props:
 

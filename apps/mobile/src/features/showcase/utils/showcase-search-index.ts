@@ -1,9 +1,9 @@
 import { mapValue } from "@repo/ui-native/lib/map";
 import type { Href } from "expo-router";
 
-import { SHOWCASE_FEATURE_INDEX } from "./generated/feature-index";
-import { SHOWCASE_CATALOG_ORDER, type ShowcaseCatalogItem } from "./showcase-catalog";
-import type { ShowcaseFeatureSummary } from "./showcase-feature";
+import { SHOWCASE_FEATURE_INDEX } from "../generated/feature-index";
+import { SHOWCASE_CATALOG_ORDER, type ShowcaseCatalogItem } from "../showcase-catalog";
+import type { ShowcaseFeatureSummary } from "../showcase-feature";
 
 /** What a search result points at: a whole component, or one feature on its screen. */
 export type ShowcaseSearchKind = "component" | "feature";

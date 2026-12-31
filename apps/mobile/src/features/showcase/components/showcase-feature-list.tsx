@@ -5,9 +5,9 @@ import EyeIcon from "lucide-react-native/icons/eye";
 import * as React from "react";
 import { Text, View, type ScrollViewInstance, type ViewInstance } from "react-native";
 
-import { scrollToSection } from "../../lib/scroll-to-section";
+import { scrollToSection } from "../../../lib/scroll-to-section";
+import type { ShowcaseFeature } from "../showcase-feature";
 import { FeatureCode } from "./feature-code";
-import type { ShowcaseFeature } from "./showcase-feature";
 
 /** The tabs of one example. */
 export type FeatureView = "preview" | "code";
