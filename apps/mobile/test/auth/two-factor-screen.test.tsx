@@ -1,14 +1,14 @@
 import { AUTH_MESSAGES } from "@repo/auth";
-import { DEMO_EXPIRED_TOKEN } from "@repo/auth/mock";
+import { TEST_EXPIRED_TOKEN } from "@repo/auth/testing";
 import { fireEvent, screen } from "@testing-library/react-native";
 
-import { DEMO_PASSWORD, focusedInputs, landsOn, openAt, type OpenedApp, press, type } from "./auth-screens";
+import { TEST_PASSWORD, focusedInputs, landsOn, openAt, type OpenedApp, press, type } from "./auth-screens";
 
 /** Signs in as an account with two-factor on, which leads to the code. */
 async function startSignIn(url = "/auth/login?returnTo=%2Ftodos", email = "twofactor@example.com"): Promise<OpenedApp> {
   const app = await openAt(url);
   await type("Email", email);
-  await type("Password", DEMO_PASSWORD);
+  await type("Password", TEST_PASSWORD);
   await press("Sign in");
   expect(await screen.findByRole("header", { name: "Two-factor authentication" })).toBeOnTheScreen();
   return app;
@@ -59,7 +59,7 @@ describe("the two-factor code", () => {
   });
 
   it("says to sign in again once the challenge has expired", async () => {
-    await openAt(`/auth/2fa?challenge=${DEMO_EXPIRED_TOKEN}`);
+    await openAt(`/auth/2fa?challenge=${TEST_EXPIRED_TOKEN}`);
 
     await enterCode("123456");
 
@@ -96,7 +96,7 @@ describe("a backup code", () => {
   });
 
   it("says to sign in again once the challenge has expired, and goes back to the app's code", async () => {
-    await openAt(`/auth/2fa?challenge=${DEMO_EXPIRED_TOKEN}`);
+    await openAt(`/auth/2fa?challenge=${TEST_EXPIRED_TOKEN}`);
     await press("Use a backup code instead");
 
     await type("Backup code", "ABCD-1234");

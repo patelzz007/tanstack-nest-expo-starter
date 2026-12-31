@@ -3,9 +3,9 @@ import { z } from "zod";
 import type { SessionStore } from "../ports/session-store";
 
 // The session store of web and admin: one cookie, read on the server for each request and in the browser, so a guard
-// sees the same session in both. The browser writes it through `document.cookie`, so it is readable from scripts: fine
-// for the mock, whose record carries no secret and grants no access to the API, and replaced in #41 by an HTTP-only
-// cookie that the API sets.
+// sees the same session in both. The browser writes it through `document.cookie`, so it is readable from scripts. No app
+// wires it today: the apps' tests keep the fake's record in it, which carries no secret and grants no access to
+// anything. #41 decides whether the API client keeps it or an HTTP-only cookie that the API sets replaces it.
 
 /** A cookie name the browser and the server agree on: letters, digits, `_` and `-`. */
 const CookieNameSchema = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/u);
@@ -22,7 +22,7 @@ export interface CookieDocument {
 
 export interface CookieSessionStoreOptions {
   /**
-   * The cookie's name. Give each app its own, such as `web_mock_session` and `admin_mock_session`: cookies are shared by
+   * The cookie's name. Give each app its own, such as `web_session` and `admin_session`: cookies are shared by
    * every port of a host, so two apps on localhost would otherwise sign each other in.
    */
   readonly name: string;

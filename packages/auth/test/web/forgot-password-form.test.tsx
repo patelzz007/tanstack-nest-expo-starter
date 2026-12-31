@@ -4,14 +4,14 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { AUTH_MESSAGES, type AuthStep, requestPasswordReset } from "../../src/index";
-import { DEMO_EMAILS } from "../../src/mock/index";
+import { TEST_EMAILS } from "../../src/testing/index";
 import { type ForgotPasswordActions, ForgotPasswordForm, type ForgotPasswordFormProps } from "../../src/web/forgot-password-form";
 import { accessibilityViolations } from "../axe";
-import { deferred, mockGateway } from "./support";
+import { deferred, fakeGateway } from "./support";
 
-/** The form's action over the mock gateway. */
+/** The form's action over the fake gateway. */
 function mockActions(): ForgotPasswordActions {
-  const gateway = mockGateway();
+  const gateway = fakeGateway();
   return { requestPasswordReset: (input) => requestPasswordReset(gateway, input) };
 }
 
@@ -47,14 +47,14 @@ describe("ForgotPasswordForm", () => {
   });
 
   it("says the same for an address with an account and one without", async () => {
-    const { user, onNextStep } = setup({ defaultEmail: DEMO_EMAILS.signsIn });
+    const { user, onNextStep } = setup({ defaultEmail: TEST_EMAILS.signsIn });
 
     await user.type(email(), "{Enter}");
     await waitFor(() =>
       expect(onNextStep).toHaveBeenLastCalledWith({
         kind: "checkEmail",
-        email: DEMO_EMAILS.signsIn,
-        message: AUTH_MESSAGES.passwordResetSent(DEMO_EMAILS.signsIn),
+        email: TEST_EMAILS.signsIn,
+        message: AUTH_MESSAGES.passwordResetSent(TEST_EMAILS.signsIn),
       }),
     );
 
@@ -72,17 +72,17 @@ describe("ForgotPasswordForm", () => {
   it("shows when the server cannot be reached above the form, and keeps the address", async () => {
     const { user } = setup();
 
-    await user.type(email(), `${DEMO_EMAILS.offline}{Enter}`);
+    await user.type(email(), `${TEST_EMAILS.offline}{Enter}`);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(AUTH_MESSAGES.unavailable);
-    expect(email()).toHaveValue(DEMO_EMAILS.offline);
+    expect(email()).toHaveValue(TEST_EMAILS.offline);
   });
 
   it("shows the pending state and sends once", async () => {
     const answer = deferred<AuthStep>();
     const send = vi.fn<ForgotPasswordActions["requestPasswordReset"]>(() => answer.promise);
     const { user } = setup({ actions: { requestPasswordReset: send }, copy: { submitting: "Sending the link…" } });
-    await user.type(email(), `${DEMO_EMAILS.signsIn}{Enter}`);
+    await user.type(email(), `${TEST_EMAILS.signsIn}{Enter}`);
 
     expect(await screen.findByRole("button", { name: "Sending the link…" })).toBeDisabled();
     const form = email().closest("form");

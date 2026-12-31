@@ -15,8 +15,6 @@ async function notConnected<TValue>(): Promise<TValue> {
 /** Creates the unconnected gateway. It keeps nothing, so one can be shared by every request, tab and launch. */
 export function createUnconnectedAuthGateway(): AuthGateway {
   return {
-    mode: "unconnected",
-
     /** Nobody is signed in. */
     getSession: async (): Promise<Session | null> => null,
     /** An invitation is looked up on the server, which is not there. */

@@ -1,30 +1,29 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 
-import type { AuthGateway } from "../src/index";
-import { createMemorySessionStore, createMockAuthGateway } from "../src/mock/index";
+import { type AuthGateway, createUnconnectedAuthGateway } from "../src/index";
 import { AuthGatewayProvider, MissingAuthGatewayError, useAuthGateway } from "../src/react/index";
 
-/** Shows the mode of the gateway it finds, to prove which one it got. */
-function Mode(): React.JSX.Element {
-  return <p>{useAuthGateway().mode}</p>;
+const GATEWAY: AuthGateway = createUnconnectedAuthGateway();
+
+/** Says whether the gateway it finds is the one given to the provider, to prove which one it got. */
+function Found(): React.JSX.Element {
+  return <p>{useAuthGateway() === GATEWAY ? "given" : "other"}</p>;
 }
 
 describe("AuthGatewayProvider", () => {
   it("gives its gateway to the screens below it, on the server too", () => {
-    const gateway: AuthGateway = createMockAuthGateway({ sessionStore: createMemorySessionStore() });
-
     expect(
       renderToStaticMarkup(
-        <AuthGatewayProvider gateway={gateway}>
-          <Mode />
+        <AuthGatewayProvider gateway={GATEWAY}>
+          <Found />
         </AuthGatewayProvider>,
       ),
-    ).toBe("<p>mock</p>");
+    ).toBe("<p>given</p>");
   });
 
   it("names the missing provider when there is none", () => {
-    expect(() => renderToStaticMarkup(<Mode />)).toThrow(MissingAuthGatewayError);
-    expect(() => renderToStaticMarkup(<Mode />)).toThrow("useAuthGateway needs an AuthGatewayProvider above it");
+    expect(() => renderToStaticMarkup(<Found />)).toThrow(MissingAuthGatewayError);
+    expect(() => renderToStaticMarkup(<Found />)).toThrow("useAuthGateway needs an AuthGatewayProvider above it");
   });
 });

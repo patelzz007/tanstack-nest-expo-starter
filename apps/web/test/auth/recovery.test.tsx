@@ -1,4 +1,4 @@
-import { demoTokenFor, DEMO_EMAILS, DEMO_EXPIRED_TOKEN, DEMO_PASSWORD } from "@repo/auth/mock";
+import { testTokenFor, TEST_EMAILS, TEST_EXPIRED_TOKEN, TEST_PASSWORD } from "@repo/auth/testing";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -11,12 +11,12 @@ beforeEach(startBrowser);
 afterEach(stopBrowser);
 
 const NEW_PASSWORD = "Another-horse-battery-8";
-/** Long enough for the mock's latency in the browser. */
+/** Long enough for the fake's latency in the browser. */
 const SLOW = { timeout: 3000 };
 
-/** A link of the demo's emails, as the mock would put in one. */
+/** A link of the fake's emails, as the fake would put in one. */
 function linkToken(purpose: "verifyEmail" | "resetPassword" | "magicLink", email: string): string {
-  return encodeURIComponent(demoTokenFor(purpose, email, Date.now()));
+  return encodeURIComponent(testTokenFor(purpose, email, Date.now()));
 }
 
 describe("forgetting the password", () => {
@@ -46,7 +46,7 @@ describe("forgetting the password", () => {
 
 describe("resetting the password", () => {
   it("leads to signing in with the new password, which the sign-in page says", async () => {
-    visit(`/auth/reset-password?token=${linkToken("resetPassword", DEMO_EMAILS.signsIn)}&returnTo=%2Ftodos`);
+    visit(`/auth/reset-password?token=${linkToken("resetPassword", TEST_EMAILS.signsIn)}&returnTo=%2Ftodos`);
     expect(await screen.findByRole("heading", { level: 1, name: "Choose a new password" })).toBeDefined();
 
     fireEvent.change(screen.getByLabelText("New password"), { target: { value: NEW_PASSWORD } });
@@ -58,7 +58,7 @@ describe("resetting the password", () => {
   });
 
   it("offers a new link when this one has expired", async () => {
-    visit(`/auth/reset-password?token=${DEMO_EXPIRED_TOKEN}`);
+    visit(`/auth/reset-password?token=${TEST_EXPIRED_TOKEN}`);
     fireEvent.change(await screen.findByLabelText("New password"), { target: { value: NEW_PASSWORD } });
     fireEvent.change(screen.getByLabelText("Confirm new password"), { target: { value: NEW_PASSWORD } });
 
@@ -78,7 +78,7 @@ describe("resetting the password", () => {
 
   it("works for someone signed in too", async () => {
     await signInBrowser();
-    visit(`/auth/reset-password?token=${linkToken("resetPassword", DEMO_EMAILS.signsIn)}`);
+    visit(`/auth/reset-password?token=${linkToken("resetPassword", TEST_EMAILS.signsIn)}`);
 
     expect(await screen.findByRole("heading", { level: 1, name: "Choose a new password" })).toBeDefined();
   });
@@ -87,13 +87,13 @@ describe("resetting the password", () => {
 describe("verifying the email address", () => {
   it("says the link is on its way after signing in unverified, in the words of the step", async () => {
     visit("/auth/login");
-    fireEvent.change(await screen.findByRole("textbox", { name: "Email" }), { target: { value: DEMO_EMAILS.unverified } });
-    fireEvent.change(screen.getByLabelText("Password"), { target: { value: DEMO_PASSWORD } });
+    fireEvent.change(await screen.findByRole("textbox", { name: "Email" }), { target: { value: TEST_EMAILS.unverified } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: TEST_PASSWORD } });
 
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
     expect(await screen.findByRole("heading", { level: 1, name: "Check your email" }, SLOW)).toBeDefined();
-    expect(screen.getByText(`Verify your email address to sign in. We sent a link to ${DEMO_EMAILS.unverified}.`)).toBeDefined();
+    expect(screen.getByText(`Verify your email address to sign in. We sent a link to ${TEST_EMAILS.unverified}.`)).toBeDefined();
   });
 
   it("says so in its own words after a reload, and sends the link again", async () => {
@@ -112,7 +112,7 @@ describe("verifying the email address", () => {
   });
 
   it("says when the link has expired, and how to get a new one", async () => {
-    visit(`/auth/verify-email?token=${DEMO_EXPIRED_TOKEN}`);
+    visit(`/auth/verify-email?token=${TEST_EXPIRED_TOKEN}`);
 
     expect(await screen.findByRole("heading", { level: 1, name: "This link no longer works" }, SLOW)).toBeDefined();
     expect(screen.getByText(/Sign in to get a new one\.$/u)).toBeDefined();
@@ -136,13 +136,13 @@ describe("signing in with a link", () => {
   });
 
   it("opens the link, which signs in", async () => {
-    visit(`/auth/magic-link?token=${linkToken("magicLink", DEMO_EMAILS.signsIn)}&returnTo=%2Ftodos`);
+    visit(`/auth/magic-link?token=${linkToken("magicLink", TEST_EMAILS.signsIn)}&returnTo=%2Ftodos`);
 
     expect(await screen.findByRole("heading", { level: 1, name: "Todos" }, SLOW)).toBeDefined();
   });
 
   it("says when the link has expired", async () => {
-    visit(`/auth/magic-link?token=${DEMO_EXPIRED_TOKEN}`);
+    visit(`/auth/magic-link?token=${TEST_EXPIRED_TOKEN}`);
 
     expect(await screen.findByText(/Sign in to have a new one sent\.$/u, {}, SLOW)).toBeDefined();
   });

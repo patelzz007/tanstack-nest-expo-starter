@@ -4,7 +4,7 @@ import { StatusBar } from "react-native";
 
 import * as mockUniwindDefaults from "../../../../packages/ui-native/test/uniwind-mock";
 import { ThemeStatusBar } from "../../src/components/theme-status-bar";
-import { DEMO_PASSWORD, landsOn, openAt, press, type } from "../auth/auth-screens";
+import { TEST_PASSWORD, landsOn, openAt, press, type } from "../auth/auth-screens";
 
 const mockTheme = { name: "light" };
 
@@ -54,7 +54,7 @@ describe("the status bar", () => {
     expect(pushed).toHaveBeenCalledWith(expect.objectContaining({ barStyle: "light-content" }));
 
     await type("Email", "alex@example.com");
-    await type("Password", DEMO_PASSWORD);
+    await type("Password", TEST_PASSWORD);
     await press("Sign in");
     await landsOn(app, "/");
 

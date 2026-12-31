@@ -1,12 +1,12 @@
 import { AUTH_MESSAGES } from "@repo/auth";
-import { DEMO_EXPIRED_TOKEN, demoTokenFor } from "@repo/auth/mock";
+import { TEST_EXPIRED_TOKEN, testTokenFor } from "@repo/auth/testing";
 import { fireEvent, screen } from "@testing-library/react-native";
 
 import { focusedInputs, landsOn, openAt, press, STRONG_PASSWORD, type } from "./auth-screens";
 
 /** A reset link for alex, as the email would hold it. */
 function resetLink(): string {
-  return `/auth/reset-password?token=${encodeURIComponent(demoTokenFor("resetPassword", "alex@example.com", Date.now()))}`;
+  return `/auth/reset-password?token=${encodeURIComponent(testTokenFor("resetPassword", "alex@example.com", Date.now()))}`;
 }
 
 describe("asking for a reset link", () => {
@@ -98,7 +98,7 @@ describe("choosing a new password", () => {
   });
 
   it("says when the link has expired, and offers a new one", async () => {
-    const app = await openAt(`/auth/reset-password?token=${DEMO_EXPIRED_TOKEN}`);
+    const app = await openAt(`/auth/reset-password?token=${TEST_EXPIRED_TOKEN}`);
 
     await type("New password", STRONG_PASSWORD);
     await type("Confirm new password", STRONG_PASSWORD);

@@ -4,19 +4,19 @@ import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { AUTH_MESSAGES, type AuthStep, redeemBackupCode, verifyTwoFactor } from "../../src/index";
-import { DEMO_BACKUP_CODE, DEMO_EMAILS, DEMO_EXPIRED_TOKEN, DEMO_TWO_FACTOR_CODE, demoTokenFor } from "../../src/mock/index";
+import { TEST_BACKUP_CODE, TEST_EMAILS, TEST_EXPIRED_TOKEN, TEST_TWO_FACTOR_CODE, testTokenFor } from "../../src/testing/index";
 import { type TwoFactorActions, TwoFactorForm, type TwoFactorFormProps, type TwoFactorMode } from "../../src/web/two-factor-form";
 import { accessibilityViolations } from "../axe";
-import { deferred, mockGateway } from "./support";
+import { deferred, fakeGateway } from "./support";
 
 beforeAll(() => {
   // input-otp looks for password-manager badges with this; jsdom has none.
   document.elementFromPoint = (): null => null;
 });
 
-/** The form's actions over the mock gateway, with a challenge bound in as the app binds it. */
-function mockActions(challenge: string = demoTokenFor("twoFactor", DEMO_EMAILS.twoFactor, Date.now())): TwoFactorActions {
-  const gateway = mockGateway();
+/** The form's actions over the fake gateway, with a challenge bound in as the app binds it. */
+function mockActions(challenge: string = testTokenFor("twoFactor", TEST_EMAILS.twoFactor, Date.now())): TwoFactorActions {
+  const gateway = fakeGateway();
   return {
     verifyTwoFactor: (input) => verifyTwoFactor(gateway, challenge, input),
     redeemBackupCode: (input) => redeemBackupCode(gateway, challenge, input),
@@ -72,7 +72,7 @@ describe("TwoFactorForm", () => {
     await user.clear(code());
     await user.click(code());
     await user.paste("123 456");
-    expect(code()).toHaveValue(DEMO_TWO_FACTOR_CODE);
+    expect(code()).toHaveValue(TEST_TWO_FACTOR_CODE);
 
     await user.click(verify());
     await waitFor(() => expect(onNextStep).toHaveBeenCalledWith(expect.objectContaining({ kind: "go" })));
@@ -91,9 +91,9 @@ describe("TwoFactorForm", () => {
   });
 
   it("leads back to sign in when the challenge has expired", async () => {
-    const { user, onNextStep } = setup({ actions: mockActions(DEMO_EXPIRED_TOKEN) });
+    const { user, onNextStep } = setup({ actions: mockActions(TEST_EXPIRED_TOKEN) });
 
-    await user.type(code(), `${DEMO_TWO_FACTOR_CODE}{Enter}`);
+    await user.type(code(), `${TEST_TWO_FACTOR_CODE}{Enter}`);
 
     await waitFor(() => expect(onNextStep).toHaveBeenCalledWith({ kind: "signIn", message: AUTH_MESSAGES.challengeExpired }));
   });
@@ -103,7 +103,7 @@ describe("TwoFactorForm", () => {
       actions: { ...mockActions(), verifyTwoFactor: async () => ({ kind: "error", message: AUTH_MESSAGES.unavailable }) },
     });
 
-    await user.type(code(), `${DEMO_TWO_FACTOR_CODE}{Enter}`);
+    await user.type(code(), `${TEST_TWO_FACTOR_CODE}{Enter}`);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(AUTH_MESSAGES.unavailable);
   });
@@ -112,7 +112,7 @@ describe("TwoFactorForm", () => {
     const answer = deferred<AuthStep>();
     const send = vi.fn<TwoFactorActions["verifyTwoFactor"]>(() => answer.promise);
     const { user } = setup({ actions: { ...mockActions(), verifyTwoFactor: send } });
-    await user.type(code(), `${DEMO_TWO_FACTOR_CODE}{Enter}`);
+    await user.type(code(), `${TEST_TWO_FACTOR_CODE}{Enter}`);
 
     expect(await screen.findByRole("button", { name: "Verifying…" })).toBeDisabled();
     const form = code().closest("form");
@@ -144,7 +144,7 @@ describe("TwoFactorForm", () => {
     const { user, onNextStep } = setup();
     await user.click(screen.getByRole("button", { name: "Use a backup code instead" }));
 
-    await user.type(screen.getByLabelText("Backup code"), `${DEMO_BACKUP_CODE.toLowerCase()}{Enter}`);
+    await user.type(screen.getByLabelText("Backup code"), `${TEST_BACKUP_CODE.toLowerCase()}{Enter}`);
 
     await waitFor(() => expect(onNextStep).toHaveBeenCalledWith(expect.objectContaining({ kind: "go" })));
   });
@@ -170,7 +170,7 @@ describe("TwoFactorForm", () => {
     const send = vi.fn<TwoFactorActions["redeemBackupCode"]>(() => answer.promise);
     const { user } = setup({ actions: { ...mockActions(), redeemBackupCode: send }, onModeChange: undefined });
     await user.click(screen.getByRole("button", { name: "Use a backup code instead" }));
-    await user.type(screen.getByLabelText("Backup code"), `${DEMO_BACKUP_CODE}{Enter}`);
+    await user.type(screen.getByLabelText("Backup code"), `${TEST_BACKUP_CODE}{Enter}`);
 
     expect(await screen.findByRole("button", { name: "Verifying…" })).toBeDisabled();
     const form = screen.getByLabelText("Backup code").closest("form");

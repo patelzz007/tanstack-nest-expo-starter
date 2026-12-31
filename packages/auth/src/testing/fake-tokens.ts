@@ -1,40 +1,40 @@
 import { EmailSchema, EpochMsSchema, NameSchema, PasskeySchema, SessionSchema } from "@repo/contracts";
 import { z } from "zod";
 
-// The mock keeps no state on a server, so everything it hands out carries its own data: a token in a link, a two-factor
-// challenge, and the session record in the store. Each is `mock.` and base64url JSON. Nothing is signed, because nothing
-// here is secret: the mock grants no access to the API, and a record someone edits by hand only changes their own demo.
+// The fake keeps no state on a server, so everything it hands out carries its own data: a token in a link, a two-factor
+// challenge, and the session record in the store. Each is `fake.` and base64url JSON. Nothing is signed, because nothing
+// here is secret: the fake grants no access to anything, and a record someone edits by hand only changes their own test.
 
-const PREFIX = "mock.";
+const PREFIX = "fake.";
 
 /** What a link or a challenge is for. A token for one purpose is refused for another. */
-export const MockTokenPurposeSchema = z.enum(["twoFactor", "verifyEmail", "resetPassword", "magicLink"]);
-export type MockTokenPurpose = z.infer<typeof MockTokenPurposeSchema>;
+export const FakeTokenPurposeSchema = z.enum(["twoFactor", "verifyEmail", "resetPassword", "magicLink"]);
+export type FakeTokenPurpose = z.infer<typeof FakeTokenPurposeSchema>;
 
-const MockTokenSchema = z.object({
-  purpose: MockTokenPurposeSchema,
+const FakeTokenSchema = z.object({
+  purpose: FakeTokenPurposeSchema,
   email: EmailSchema,
   /** The name given when registering, so the verified account keeps it. */
   name: NameSchema.optional(),
   expiresAt: EpochMsSchema,
 });
-export type MockToken = z.infer<typeof MockTokenSchema>;
+export type FakeToken = z.infer<typeof FakeTokenSchema>;
 
-/** Passkeys kept per demo account. A cookie holds about 4 KB, and a real person rarely has more. */
-export const MAX_MOCK_PASSKEYS = 10;
+/** Passkeys kept per test account. A cookie holds about 4 KB, and a real person rarely has more. */
+export const MAX_FAKE_PASSKEYS = 10;
 
 /**
- * What the mock keeps in the session store: the session, and the account data a stateless mock cannot keep anywhere
+ * What the fake keeps in the session store: the session, and the account data a stateless fake cannot keep anywhere
  * else. A server render reads it from the cookie, so the account pages show the same on the server and in the browser.
  */
-export const MockSessionRecordSchema = z.object({
+export const FakeSessionRecordSchema = z.object({
   session: SessionSchema,
-  passkeys: z.array(PasskeySchema).max(MAX_MOCK_PASSKEYS),
+  passkeys: z.array(PasskeySchema).max(MAX_FAKE_PASSKEYS),
 });
-export type MockSessionRecord = z.infer<typeof MockSessionRecordSchema>;
+export type FakeSessionRecord = z.infer<typeof FakeSessionRecordSchema>;
 
-/** Everything the mock writes as a `mock.` string. */
-type MockValue = MockToken | MockSessionRecord;
+/** Everything the fake writes as a `fake.` string. */
+type FakeValue = FakeToken | FakeSessionRecord;
 
 /** Anything but printable ASCII. `JSON.stringify` has already escaped the control characters below the space. */
 const NOT_PRINTABLE_ASCII = /[^ -~]/gu;
@@ -57,7 +57,7 @@ function escapeCharacter(character: string): string {
  * JSON as base64url. Non-ASCII characters are escaped first, because `btoa` takes Latin-1 only, and this keeps it free of
  * `TextEncoder`, which not every phone runtime has. The result is safe in a URL and in a cookie.
  */
-function toBase64Url(value: MockValue): string {
+function toBase64Url(value: FakeValue): string {
   const ascii = JSON.stringify(value).replaceAll(NOT_PRINTABLE_ASCII, escapeCharacter);
   return btoa(ascii).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 }
@@ -73,13 +73,13 @@ function fromBase64Url<TSchema extends z.ZodType>(text: string, schema: TSchema)
   }
 }
 
-/** Writes a token or a session record as a `mock.` string. */
-export function encodeMockValue(value: MockValue): string {
+/** Writes a token or a session record as a `fake.` string. */
+export function encodeFakeValue(value: FakeValue): string {
   return `${PREFIX}${toBase64Url(value)}`;
 }
 
-/** Reads a `mock.` string through a schema. Anything else, a tampered value included, gives `undefined`. */
-export function decodeMockValue<TSchema extends z.ZodType>(text: string, schema: TSchema): z.output<TSchema> | undefined {
+/** Reads a `fake.` string through a schema. Anything else, a tampered value included, gives `undefined`. */
+export function decodeFakeValue<TSchema extends z.ZodType>(text: string, schema: TSchema): z.output<TSchema> | undefined {
   return text.startsWith(PREFIX) ? fromBase64Url(text.slice(PREFIX.length), schema) : undefined;
 }
 
@@ -87,7 +87,7 @@ export function decodeMockValue<TSchema extends z.ZodType>(text: string, schema:
  * Reads a token for one purpose. It gives `undefined`, which the gateway answers as `expired`, for a token that has
  * expired, is meant for something else, or is not a token at all, as the API will not say which either.
  */
-export function decodeMockToken(text: string, purpose: MockTokenPurpose, now: number): MockToken | undefined {
-  const token = decodeMockValue(text, MockTokenSchema);
+export function decodeFakeToken(text: string, purpose: FakeTokenPurpose, now: number): FakeToken | undefined {
+  const token = decodeFakeValue(text, FakeTokenSchema);
   return token?.purpose === purpose && token.expiresAt > now ? token : undefined;
 }

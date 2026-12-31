@@ -4,14 +4,14 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { AUTH_MESSAGES, type AuthStep, resetPassword } from "../../src/index";
-import { DEMO_EMAILS, DEMO_EXPIRED_TOKEN, DEMO_PASSWORD, demoTokenFor } from "../../src/mock/index";
+import { TEST_EMAILS, TEST_EXPIRED_TOKEN, TEST_PASSWORD, testTokenFor } from "../../src/testing/index";
 import { type ResetPasswordActions, ResetPasswordForm, type ResetPasswordFormProps } from "../../src/web/reset-password-form";
 import { accessibilityViolations } from "../axe";
-import { deferred, mockGateway } from "./support";
+import { deferred, fakeGateway } from "./support";
 
-/** The form's action over the mock gateway, with a link's token bound in as the app binds it. */
-function mockActions(token: string = demoTokenFor("resetPassword", DEMO_EMAILS.signsIn, Date.now())): ResetPasswordActions {
-  const gateway = mockGateway();
+/** The form's action over the fake gateway, with a link's token bound in as the app binds it. */
+function mockActions(token: string = testTokenFor("resetPassword", TEST_EMAILS.signsIn, Date.now())): ResetPasswordActions {
+  const gateway = fakeGateway();
   return { resetPassword: (input) => resetPassword(gateway, token, input) };
 }
 
@@ -56,8 +56,8 @@ describe("ResetPasswordForm", () => {
   it("says when the two do not match, beside the second, and focuses it", async () => {
     const { user } = setup();
 
-    await user.type(password(), DEMO_PASSWORD);
-    await user.type(confirm(), `${DEMO_PASSWORD}x{Enter}`);
+    await user.type(password(), TEST_PASSWORD);
+    await user.type(confirm(), `${TEST_PASSWORD}x{Enter}`);
 
     expect(await screen.findByText("The passwords do not match")).toBeInTheDocument();
     expect(confirm()).toHaveFocus();
@@ -69,17 +69,17 @@ describe("ResetPasswordForm", () => {
   it("leads back to sign in once the password is changed", async () => {
     const { user, onNextStep } = setup();
 
-    await user.type(password(), DEMO_PASSWORD);
-    await user.type(confirm(), `${DEMO_PASSWORD}{Enter}`);
+    await user.type(password(), TEST_PASSWORD);
+    await user.type(confirm(), `${TEST_PASSWORD}{Enter}`);
 
     await waitFor(() => expect(onNextStep).toHaveBeenCalledWith({ kind: "signIn", message: AUTH_MESSAGES.passwordReset }));
   });
 
   it("passes an expired link on, for the app to offer a new one", async () => {
-    const { user, onNextStep } = setup({ actions: mockActions(DEMO_EXPIRED_TOKEN) });
+    const { user, onNextStep } = setup({ actions: mockActions(TEST_EXPIRED_TOKEN) });
 
-    await user.type(password(), DEMO_PASSWORD);
-    await user.type(confirm(), `${DEMO_PASSWORD}{Enter}`);
+    await user.type(password(), TEST_PASSWORD);
+    await user.type(confirm(), `${TEST_PASSWORD}{Enter}`);
 
     await waitFor(() => expect(onNextStep).toHaveBeenCalledWith({ kind: "linkExpired", message: AUTH_MESSAGES.linkExpired }));
   });
@@ -90,8 +90,8 @@ describe("ResetPasswordForm", () => {
       { kind: "error", message: AUTH_MESSAGES.unavailable },
     ];
     const { user } = setup({ actions: { resetPassword: async () => answers.shift() ?? { kind: "error", message: "" } } });
-    await user.type(password(), DEMO_PASSWORD);
-    await user.type(confirm(), `${DEMO_PASSWORD}{Enter}`);
+    await user.type(password(), TEST_PASSWORD);
+    await user.type(confirm(), `${TEST_PASSWORD}{Enter}`);
 
     expect(await screen.findByText("Used before")).toBeInTheDocument();
     expect(password()).toHaveFocus();
@@ -100,15 +100,15 @@ describe("ResetPasswordForm", () => {
 
     await user.click(submit());
     expect(await screen.findByRole("alert")).toHaveTextContent(AUTH_MESSAGES.unavailable);
-    expect(password()).toHaveValue(DEMO_PASSWORD);
+    expect(password()).toHaveValue(TEST_PASSWORD);
   });
 
   it("shows the pending state and saves once", async () => {
     const answer = deferred<AuthStep>();
     const send = vi.fn<ResetPasswordActions["resetPassword"]>(() => answer.promise);
     const { user } = setup({ actions: { resetPassword: send } });
-    await user.type(password(), DEMO_PASSWORD);
-    await user.type(confirm(), `${DEMO_PASSWORD}{Enter}`);
+    await user.type(password(), TEST_PASSWORD);
+    await user.type(confirm(), `${TEST_PASSWORD}{Enter}`);
 
     expect(await screen.findByRole("button", { name: "Saving…" })).toBeDisabled();
     const form = password().closest("form");

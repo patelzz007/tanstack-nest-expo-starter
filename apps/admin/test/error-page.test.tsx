@@ -1,4 +1,4 @@
-// When the sign-in service does not answer, every page fails as the root reads the session. The mock always answers,
+// When the sign-in service does not answer, every page fails as the root reads the session. The fake always answers,
 // so this file wraps the gateway the app builds and has it fail the first time it is asked.
 import type { AuthGateway } from "@repo/auth";
 import type { Session } from "@repo/contracts";

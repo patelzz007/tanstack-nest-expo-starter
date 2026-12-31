@@ -1,4 +1,4 @@
-import { DEMO_EMAILS } from "@repo/auth/mock";
+import { TEST_EMAILS } from "@repo/auth/testing";
 import type { Session } from "@repo/contracts";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -25,6 +25,6 @@ describe("the router", () => {
 
     await signInBrowser();
     await router.invalidate();
-    expect(rootSession()).toMatchObject({ user: { email: DEMO_EMAILS.signsIn } });
+    expect(rootSession()).toMatchObject({ user: { email: TEST_EMAILS.signsIn } });
   });
 });

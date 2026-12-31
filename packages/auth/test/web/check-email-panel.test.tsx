@@ -4,17 +4,17 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { AUTH_MESSAGES, type AuthStep, requestMagicLink, resendVerification } from "../../src/index";
-import { DEMO_EMAILS } from "../../src/mock/index";
+import { TEST_EMAILS } from "../../src/testing/index";
 import { CheckEmailPanel, type CheckEmailPanelProps } from "../../src/web/check-email-panel";
 import { accessibilityViolations } from "../axe";
-import { deferred, mockGateway } from "./support";
+import { deferred, fakeGateway } from "./support";
 
 /** Renders the panel resending a verification email to `email` unless other actions are given. */
 function setup(
   email: string,
   props: Partial<CheckEmailPanelProps> = {},
 ): { readonly onNextStep: ReturnType<typeof vi.fn<(step: AuthStep) => void>>; readonly container: HTMLElement } {
-  const gateway = mockGateway();
+  const gateway = fakeGateway();
   const onNextStep = vi.fn<(step: AuthStep) => void>();
   const { container } = render(
     <CheckEmailPanel actions={{ resend: () => resendVerification(gateway, email) }} onNextStep={onNextStep} {...props} />,
@@ -40,26 +40,26 @@ describe("CheckEmailPanel", () => {
   });
 
   it("works for a magic link too", async () => {
-    const gateway = mockGateway();
+    const gateway = fakeGateway();
     render(
       <CheckEmailPanel
-        actions={{ resend: () => requestMagicLink(gateway, { email: DEMO_EMAILS.signsIn }) }}
+        actions={{ resend: () => requestMagicLink(gateway, { email: TEST_EMAILS.signsIn }) }}
         onNextStep={vi.fn()}
       />,
     );
 
     await userEvent.setup().click(resend());
 
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(AUTH_MESSAGES.magicLinkSent(DEMO_EMAILS.signsIn)));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(AUTH_MESSAGES.magicLinkSent(TEST_EMAILS.signsIn)));
   });
 
   it("says when there were too many tries, clearing what it said before, and passes axe", async () => {
     const user = userEvent.setup();
     const answers: AuthStep[] = [
-      { kind: "checkEmail", email: DEMO_EMAILS.signsIn, message: "Sent" },
+      { kind: "checkEmail", email: TEST_EMAILS.signsIn, message: "Sent" },
       { kind: "error", message: AUTH_MESSAGES.tooManyAttempts(60_000) },
     ];
-    const { container } = setup(DEMO_EMAILS.signsIn, {
+    const { container } = setup(TEST_EMAILS.signsIn, {
       actions: { resend: async () => answers.shift() ?? { kind: "error", message: "" } },
     });
 
@@ -73,7 +73,7 @@ describe("CheckEmailPanel", () => {
   });
 
   it("says when the server cannot be reached", async () => {
-    setup(DEMO_EMAILS.offline);
+    setup(TEST_EMAILS.offline);
 
     await userEvent.setup().click(resend());
 
@@ -84,7 +84,7 @@ describe("CheckEmailPanel", () => {
     const user = userEvent.setup();
     const answer = deferred<AuthStep>();
     const send = vi.fn<() => Promise<AuthStep>>(() => answer.promise);
-    const { onNextStep } = setup(DEMO_EMAILS.signsIn, { actions: { resend: send }, copy: { resending: "Sending again…" } });
+    const { onNextStep } = setup(TEST_EMAILS.signsIn, { actions: { resend: send }, copy: { resending: "Sending again…" } });
 
     await user.click(resend());
     const pending = screen.getByRole("button", { name: "Sending again…" });

@@ -4,18 +4,18 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { acceptInvite, AUTH_MESSAGES, type AuthStep } from "../../src/index";
-import { DEMO_EXPIRED_TOKEN, DEMO_INVITE, DEMO_INVITE_TOKEN, DEMO_PASSWORD } from "../../src/mock/index";
+import { TEST_EXPIRED_TOKEN, TEST_INVITE, TEST_INVITE_TOKEN, TEST_PASSWORD } from "../../src/testing/index";
 import { type AcceptInviteActions, AcceptInviteForm, type AcceptInviteFormProps } from "../../src/web/accept-invite-form";
 import { accessibilityViolations } from "../axe";
-import { deferred, mockGateway } from "./support";
+import { deferred, fakeGateway } from "./support";
 
-/** The form's action over the mock gateway, with the invitation's token bound in. */
-function mockActions(token: string = DEMO_INVITE_TOKEN): AcceptInviteActions {
-  const gateway = mockGateway();
+/** The form's action over the fake gateway, with the invitation's token bound in. */
+function mockActions(token: string = TEST_INVITE_TOKEN): AcceptInviteActions {
+  const gateway = fakeGateway();
   return { acceptInvite: (input) => acceptInvite(gateway, token, input) };
 }
 
-/** Renders the form for the demo invitation, and a spy for the next step. */
+/** Renders the form for the test invitation, and a spy for the next step. */
 function setup(props: Partial<AcceptInviteFormProps> = {}): {
   readonly onNextStep: ReturnType<typeof vi.fn<(step: AuthStep) => void>>;
   readonly user: ReturnType<typeof userEvent.setup>;
@@ -23,7 +23,7 @@ function setup(props: Partial<AcceptInviteFormProps> = {}): {
 } {
   const onNextStep = vi.fn<(step: AuthStep) => void>();
   const { container } = render(
-    <AcceptInviteForm actions={mockActions()} onNextStep={onNextStep} email={DEMO_INVITE.email} {...props} />,
+    <AcceptInviteForm actions={mockActions()} onNextStep={onNextStep} email={TEST_INVITE.email} {...props} />,
   );
   return { onNextStep, user: userEvent.setup(), container };
 }
@@ -36,8 +36,8 @@ const submit = (): HTMLElement => screen.getByRole("button", { name: "Accept inv
 /** Fills every field validly. */
 async function fill(user: ReturnType<typeof userEvent.setup>): Promise<void> {
   await user.type(name(), "Sam Rivera");
-  await user.type(password(), DEMO_PASSWORD);
-  await user.type(confirm(), DEMO_PASSWORD);
+  await user.type(password(), TEST_PASSWORD);
+  await user.type(confirm(), TEST_PASSWORD);
 }
 
 describe("AcceptInviteForm", () => {
@@ -45,7 +45,7 @@ describe("AcceptInviteForm", () => {
     const { container } = setup();
     const email = screen.getByLabelText("Email");
 
-    expect(email).toHaveValue(DEMO_INVITE.email);
+    expect(email).toHaveValue(TEST_INVITE.email);
     expect(email).toHaveAttribute("readonly");
     expect(email).toHaveAttribute("autocomplete", "username");
     expect(name()).toHaveAttribute("autocomplete", "name");
@@ -69,7 +69,7 @@ describe("AcceptInviteForm", () => {
   it("says when the passwords differ, beside the second", async () => {
     const { user } = setup();
     await user.type(name(), "Sam Rivera");
-    await user.type(password(), DEMO_PASSWORD);
+    await user.type(password(), TEST_PASSWORD);
     await user.type(confirm(), "Correct-horse-battery-8{Enter}");
 
     expect(await screen.findByText("The passwords do not match")).toBeInTheDocument();
@@ -86,14 +86,14 @@ describe("AcceptInviteForm", () => {
       expect(onNextStep).toHaveBeenCalledWith(
         expect.objectContaining({
           kind: "go",
-          session: expect.objectContaining({ user: expect.objectContaining({ email: DEMO_INVITE.email, name: "Sam Rivera" }) }),
+          session: expect.objectContaining({ user: expect.objectContaining({ email: TEST_INVITE.email, name: "Sam Rivera" }) }),
         }),
       ),
     );
   });
 
   it("hands an invitation that expired meanwhile on", async () => {
-    const { user, onNextStep } = setup({ actions: mockActions(DEMO_EXPIRED_TOKEN) });
+    const { user, onNextStep } = setup({ actions: mockActions(TEST_EXPIRED_TOKEN) });
     await fill(user);
 
     await user.click(submit());

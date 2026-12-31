@@ -1,4 +1,4 @@
-import { DEMO_PASSWORD } from "@repo/auth/mock";
+import { TEST_PASSWORD } from "@repo/auth/testing";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import * as LocalAuthentication from "expo-local-authentication";
 import { router } from "expo-router";
@@ -419,7 +419,7 @@ describe("the unlock hooks", () => {
     expect(result.current.unlock.isUnlocked).toBe(false);
 
     await act(async (): Promise<void> => {
-      await result.current.commands.signIn({ email: "alex@example.com", password: DEMO_PASSWORD });
+      await result.current.commands.signIn({ email: "alex@example.com", password: TEST_PASSWORD });
     });
 
     expect(result.current.unlock.isUnlocked).toBe(true);

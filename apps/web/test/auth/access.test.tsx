@@ -1,4 +1,4 @@
-import { DEMO_ACCOUNTS, DEMO_EMAILS } from "@repo/auth/mock";
+import { TEST_ACCOUNTS, TEST_EMAILS } from "@repo/auth/testing";
 import type { Session } from "@repo/contracts";
 import { RouterProvider } from "@tanstack/react-router";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -118,8 +118,8 @@ describe("the access decisions", () => {
   });
 
   it("let someone signed in stay, and send them on from a signed-out page", () => {
-    const user = DEMO_ACCOUNTS.get(DEMO_EMAILS.signsIn);
-    if (user === undefined) throw new Error("The demo has no account that signs in");
+    const user = TEST_ACCOUNTS.get(TEST_EMAILS.signsIn);
+    if (user === undefined) throw new Error("The fake has no account that signs in");
     const session: Session = { user, expiresAt: Date.now() + 60_000 };
 
     expect(decideSignedInPage(session, "/todos")).toEqual({ kind: "stay" });

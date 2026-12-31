@@ -1,7 +1,7 @@
-// The auth screens as a person uses them: the app's real routes opened at an address, with the mock gateway answering
+// The auth screens as a person uses them: the app's real routes opened at an address, with the fake gateway answering
 // after its 400 ms (Expo Router's test renderer runs fake timers, which `findBy` and `waitFor` move on).
 
-import { DEMO_PASSWORD } from "@repo/auth/mock";
+import { TEST_PASSWORD } from "@repo/auth/testing";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { renderRouter } from "expo-router/testing-library";
 import { TextInput } from "react-native";
@@ -9,7 +9,7 @@ import { TextInput } from "react-native";
 import { useSignInCommands } from "../../src/features/auth/application/auth-commands";
 import { renderAuthHook } from "./auth-harness";
 
-export { DEMO_PASSWORD };
+export { TEST_PASSWORD };
 
 /** A password every rule accepts. */
 export const STRONG_PASSWORD = "A-new-password-that-is-long-9";
@@ -32,7 +32,7 @@ export async function openAt(url: string): Promise<OpenedApp> {
 /** Signs `email` in on this phone before the app opens, as an earlier launch would have. */
 export async function signedInAlready(email = "alex@example.com"): Promise<void> {
   const { result, runtime } = await renderAuthHook(useSignInCommands);
-  await act(async (): Promise<void> => void (await result.current.signIn({ email, password: DEMO_PASSWORD })));
+  await act(async (): Promise<void> => void (await result.current.signIn({ email, password: TEST_PASSWORD })));
   expect(await runtime.gateway.getSession()).not.toBeNull();
   await screen.unmount();
 }

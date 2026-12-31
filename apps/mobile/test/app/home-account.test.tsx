@@ -1,7 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 
-import { DEMO_PASSWORD, landsOn, openAt, press, signedInAlready, type } from "../auth/auth-screens";
+import { TEST_PASSWORD, landsOn, openAt, press, signedInAlready, type } from "../auth/auth-screens";
 
 describe("the way to the account on the home screen", () => {
   it("signs in, and comes back home with nothing of signing in left behind", async () => {
@@ -10,7 +10,7 @@ describe("the way to the account on the home screen", () => {
     await press("Sign in");
     await landsOn(app, "/auth/login");
     await type("Email", "alex@example.com");
-    await type("Password", DEMO_PASSWORD);
+    await type("Password", TEST_PASSWORD);
     await fireEvent.press(screen.getByRole("button", { name: "Sign in" }));
 
     await landsOn(app, "/");

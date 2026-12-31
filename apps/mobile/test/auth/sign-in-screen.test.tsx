@@ -4,12 +4,12 @@ import { router } from "expo-router";
 
 import { UNLOCK_SETTING_KEY } from "../../src/features/auth/infrastructure/biometric-authenticator";
 import { store, stored } from "../expo-secure-store-fake";
-import { DEMO_PASSWORD, focusedInputs, landsOn, openAt, press, signedInAlready, type } from "./auth-screens";
+import { TEST_PASSWORD, focusedInputs, landsOn, openAt, press, signedInAlready, type } from "./auth-screens";
 
 /** Signs in with `email` and the fake's password. */
 async function signInAs(email: string): Promise<void> {
   await type("Email", email);
-  await type("Password", DEMO_PASSWORD);
+  await type("Password", TEST_PASSWORD);
   await press("Sign in");
 }
 
@@ -107,7 +107,7 @@ describe("signing in", () => {
     await type("Email", "alex@example.com");
     await fireEvent(screen.getByLabelText("Email"), "submitEditing");
     expect(focusedInputs()).toEqual(["sign-in-password"]);
-    await type("Password", DEMO_PASSWORD);
+    await type("Password", TEST_PASSWORD);
     await fireEvent(screen.getByLabelText("Password"), "submitEditing");
 
     await landsOn(app, "/");
@@ -119,7 +119,7 @@ describe("signing in", () => {
     await signInAs("twofactor@example.com");
 
     await landsOn(app, "/auth/2fa");
-    expect(app.params()).toEqual({ challenge: expect.stringMatching(/^mock\./u), returnTo: "/todos" });
+    expect(app.params()).toEqual({ challenge: expect.stringMatching(/^fake\./u), returnTo: "/todos" });
   });
 
   it("asks to verify an address that is not verified yet", async () => {
@@ -227,7 +227,7 @@ describe("the auth screens' layout", () => {
   it("leaves a signed-in person on a screen an emailed link opened", async () => {
     await signedInAlready();
 
-    const app = await openAt("/auth/verify-email?token=mock.expired");
+    const app = await openAt("/auth/verify-email?token=fake.expired");
 
     await act(async (): Promise<void> => void (await jest.advanceTimersByTimeAsync(1000)));
     expect(app.pathname()).toBe("/auth/verify-email");

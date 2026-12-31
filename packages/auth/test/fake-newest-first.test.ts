@@ -1,8 +1,8 @@
 import type { Passkey } from "@repo/contracts";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { createMemorySessionStore, createMockAuthGateway, DEMO_EMAILS, DEMO_PASSWORD } from "../src/mock/index";
-import { newestFirst } from "../src/mock/mock-gateway";
+import { newestFirst } from "../src/testing/fake-gateway";
+import { createMemorySessionStore, createFakeAuthGateway, TEST_EMAILS, TEST_PASSWORD } from "../src/testing/index";
 
 const NOW = 1_800_000_000_000;
 
@@ -34,8 +34,8 @@ describe("newestFirst", () => {
 describe("the passkeys list on a phone", () => {
   it("works where Array.prototype.toSorted fails, as in Expo Go's Hermes, which lacks it", async () => {
     let time = NOW;
-    const gateway = createMockAuthGateway({ sessionStore: createMemorySessionStore(), now: () => time });
-    await gateway.signIn({ email: DEMO_EMAILS.signsIn, password: DEMO_PASSWORD });
+    const gateway = createFakeAuthGateway({ sessionStore: createMemorySessionStore(), now: () => time });
+    await gateway.signIn({ email: TEST_EMAILS.signsIn, password: TEST_PASSWORD });
     await gateway.addPasskey();
     time += 1;
     await gateway.addPasskey();

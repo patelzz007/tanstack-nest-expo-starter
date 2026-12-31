@@ -4,14 +4,14 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { AUTH_MESSAGES, type AuthStep, requestMagicLink, signIn, signInWithPasskey, signInWithProvider } from "../../src/index";
-import { DEMO_EMAILS, DEMO_PASSWORD } from "../../src/mock/index";
+import { TEST_EMAILS, TEST_PASSWORD } from "../../src/testing/index";
 import { type SignInActions, SignInForm, type SignInFormProps } from "../../src/web/sign-in-form";
 import { accessibilityViolations } from "../axe";
-import { deferred, mockGateway } from "./support";
+import { deferred, fakeGateway } from "./support";
 
-/** The form's actions, each the real application function over the mock gateway. */
+/** The form's actions, each the real application function over the fake gateway. */
 function mockActions(): SignInActions {
-  const gateway = mockGateway();
+  const gateway = fakeGateway();
   return {
     signIn: (input) => signIn(gateway, input),
     requestMagicLink: (input) => requestMagicLink(gateway, input),
@@ -20,7 +20,7 @@ function mockActions(): SignInActions {
   };
 }
 
-/** Renders the form with the mock's actions unless others are given, and a spy for the next step. */
+/** Renders the form with the fake's actions unless others are given, and a spy for the next step. */
 function setup(props: Partial<SignInFormProps> = {}): {
   readonly onNextStep: ReturnType<typeof vi.fn<(step: AuthStep) => void>>;
   readonly user: ReturnType<typeof userEvent.setup>;
@@ -95,13 +95,13 @@ describe("SignInForm", () => {
     const { user, onNextStep } = setup();
 
     await user.type(email(), "  Alex@Example.com ");
-    await user.type(password(), `${DEMO_PASSWORD}{Enter}`);
+    await user.type(password(), `${TEST_PASSWORD}{Enter}`);
 
     await waitFor(() => expect(onNextStep).toHaveBeenCalledOnce());
     expect(onNextStep).toHaveBeenCalledWith(
       expect.objectContaining({
         kind: "go",
-        session: expect.objectContaining({ user: expect.objectContaining({ email: DEMO_EMAILS.signsIn }) }),
+        session: expect.objectContaining({ user: expect.objectContaining({ email: TEST_EMAILS.signsIn }) }),
       }),
     );
   });
@@ -109,15 +109,15 @@ describe("SignInForm", () => {
   it("passes on a two-factor challenge and an unverified address", async () => {
     const { user, onNextStep } = setup();
 
-    await user.type(email(), DEMO_EMAILS.twoFactor);
-    await user.type(password(), `${DEMO_PASSWORD}{Enter}`);
+    await user.type(email(), TEST_EMAILS.twoFactor);
+    await user.type(password(), `${TEST_PASSWORD}{Enter}`);
     await waitFor(() => expect(onNextStep).toHaveBeenLastCalledWith(expect.objectContaining({ kind: "twoFactor" })));
 
     await user.clear(email());
-    await user.type(email(), `${DEMO_EMAILS.unverified}{Enter}`);
+    await user.type(email(), `${TEST_EMAILS.unverified}{Enter}`);
     await waitFor(() =>
       expect(onNextStep).toHaveBeenLastCalledWith(
-        expect.objectContaining({ kind: "verifyEmail", email: DEMO_EMAILS.unverified }),
+        expect.objectContaining({ kind: "verifyEmail", email: TEST_EMAILS.unverified }),
       ),
     );
   });
@@ -139,12 +139,12 @@ describe("SignInForm", () => {
   it("says how long to wait after too many tries, and when the server cannot be reached", async () => {
     const { user } = setup();
 
-    await user.type(email(), DEMO_EMAILS.rateLimited);
-    await user.type(password(), `${DEMO_PASSWORD}{Enter}`);
+    await user.type(email(), TEST_EMAILS.rateLimited);
+    await user.type(password(), `${TEST_PASSWORD}{Enter}`);
     expect(await screen.findByRole("alert")).toHaveTextContent("Too many attempts. Try again in 15 minutes.");
 
     await user.clear(email());
-    await user.type(email(), `${DEMO_EMAILS.offline}{Enter}`);
+    await user.type(email(), `${TEST_EMAILS.offline}{Enter}`);
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(AUTH_MESSAGES.unavailable));
   });
 
@@ -153,8 +153,8 @@ describe("SignInForm", () => {
       actions: { ...mockActions(), signIn: async () => ({ kind: "error", message: "Not this one", field: "password" }) },
     });
 
-    await user.type(email(), DEMO_EMAILS.signsIn);
-    await user.type(password(), `${DEMO_PASSWORD}{Enter}`);
+    await user.type(email(), TEST_EMAILS.signsIn);
+    await user.type(password(), `${TEST_PASSWORD}{Enter}`);
 
     expect(await screen.findByText("Not this one")).toBeInTheDocument();
     expect(password()).toHaveFocus();
@@ -168,8 +168,8 @@ describe("SignInForm", () => {
     const answer = deferred<AuthStep>();
     const send = vi.fn<SignInActions["signIn"]>(() => answer.promise);
     const { user, onNextStep } = setup({ actions: { ...mockActions(), signIn: send } });
-    await user.type(email(), DEMO_EMAILS.signsIn);
-    await user.type(password(), `${DEMO_PASSWORD}{Enter}`);
+    await user.type(email(), TEST_EMAILS.signsIn);
+    await user.type(password(), `${TEST_PASSWORD}{Enter}`);
 
     const pending = await screen.findByRole("button", { name: "Signing in…" });
     expect(pending).toBeDisabled();
@@ -190,8 +190,8 @@ describe("SignInForm", () => {
     const passkey = vi.fn<SignInActions["signInWithPasskey"]>(() => answer.promise);
     const send = vi.fn<SignInActions["signIn"]>();
     const { user } = setup({ actions: { ...mockActions(), signIn: send, signInWithPasskey: passkey } });
-    await user.type(email(), DEMO_EMAILS.signsIn);
-    await user.type(password(), DEMO_PASSWORD);
+    await user.type(email(), TEST_EMAILS.signsIn);
+    await user.type(password(), TEST_PASSWORD);
 
     await user.click(screen.getByRole("button", { name: "Use a passkey" }));
     await user.type(password(), "{Enter}");
@@ -227,8 +227,8 @@ describe("SignInForm", () => {
     const answer = deferred<AuthStep>();
     const send = vi.fn<SignInActions["signIn"]>();
     const { user } = setup({ actions: { ...mockActions(), signIn: send, requestMagicLink: () => answer.promise } });
-    await user.type(email(), DEMO_EMAILS.signsIn);
-    await user.type(password(), DEMO_PASSWORD);
+    await user.type(email(), TEST_EMAILS.signsIn);
+    await user.type(password(), TEST_PASSWORD);
 
     await user.click(screen.getByRole("button", { name: "Email me a link" }));
 
@@ -265,13 +265,13 @@ describe("SignInForm", () => {
   it("shows a notice, starts from a given email, offers only the providers given, and takes other words", () => {
     setup({
       notice: AUTH_MESSAGES.passwordReset,
-      defaultEmail: DEMO_EMAILS.signsIn,
+      defaultEmail: TEST_EMAILS.signsIn,
       providers: [],
       copy: { submit: "Sign in to admin" },
     });
 
     expect(screen.getByRole("status")).toHaveTextContent(AUTH_MESSAGES.passwordReset);
-    expect(email()).toHaveValue(DEMO_EMAILS.signsIn);
+    expect(email()).toHaveValue(TEST_EMAILS.signsIn);
     expect(screen.queryByRole("group", { name: "Or continue with" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sign in to admin" })).toBeInTheDocument();
   });

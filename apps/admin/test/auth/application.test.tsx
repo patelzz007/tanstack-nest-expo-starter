@@ -5,8 +5,8 @@ import {
   createUnconnectedAuthGateway,
   type InviteLookup,
 } from "@repo/auth";
-import { createMemorySessionStore, createMockAuthGateway, DEMO_INVITE, DEMO_INVITE_TOKEN } from "@repo/auth/mock";
 import { AuthGatewayProvider } from "@repo/auth/react";
+import { createMemorySessionStore, createFakeAuthGateway, TEST_INVITE, TEST_INVITE_TOKEN } from "@repo/auth/testing";
 import type { Session } from "@repo/contracts";
 import { act, renderHook } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
@@ -151,7 +151,7 @@ describe("where a step leads", () => {
 describe("signing out", () => {
   it("goes to sign in with the page to return to, and says it worked", async () => {
     const navigator = recordingNavigator();
-    const gateway = createMockAuthGateway({ sessionStore: createMemorySessionStore(await sessionValue("user")) });
+    const gateway = createFakeAuthGateway({ sessionStore: createMemorySessionStore(await sessionValue("user")) });
     const { result } = renderHook(() => useSignOut("/todos", navigator), { wrapper: providing(gateway) });
 
     await act(result.current.signOut);
@@ -163,7 +163,7 @@ describe("signing out", () => {
   it("stays on the page and says why when the server cannot be reached", async () => {
     const navigator = recordingNavigator();
     const gateway = {
-      ...createMockAuthGateway({ sessionStore: createMemorySessionStore() }),
+      ...createFakeAuthGateway({ sessionStore: createMemorySessionStore() }),
       signOut: async (): Promise<void> => {
         throw new AuthUnavailableError();
       },
@@ -186,7 +186,7 @@ describe("signing out", () => {
         }),
     );
     const navigator = recordingNavigator();
-    const gateway = { ...createMockAuthGateway({ sessionStore: createMemorySessionStore() }), signOut };
+    const gateway = { ...createFakeAuthGateway({ sessionStore: createMemorySessionStore() }), signOut };
     const { result } = renderHook(() => useSignOut(undefined, navigator), { wrapper: providing(gateway) });
 
     let first = Promise.resolve();
@@ -204,22 +204,22 @@ describe("signing out", () => {
 });
 
 describe("an invitation", () => {
-  const gateway = createMockAuthGateway({ sessionStore: createMemorySessionStore() });
+  const gateway = createFakeAuthGateway({ sessionStore: createMemorySessionStore() });
 
   it("is open, with its token, while the server still has it", async () => {
-    const visit = await readInvite(gateway, DEMO_INVITE_TOKEN);
+    const visit = await readInvite(gateway, TEST_INVITE_TOKEN);
 
-    expect(visit.kind === "open" ? [visit.invite.email, visit.token] : []).toEqual([DEMO_INVITE.email, DEMO_INVITE_TOKEN]);
+    expect(visit.kind === "open" ? [visit.invite.email, visit.token] : []).toEqual([TEST_INVITE.email, TEST_INVITE_TOKEN]);
   });
 
   it("is read for its page from the token of the address", async () => {
-    const visit = await loadInvite({ context: { auth: gateway }, deps: { token: DEMO_INVITE_TOKEN } });
+    const visit = await loadInvite({ context: { auth: gateway }, deps: { token: TEST_INVITE_TOKEN } });
 
     expect(visit.kind).toBe("open");
   });
 
   it.each([
-    ["an unknown token", "mock.old"],
+    ["an unknown token", "fake.old"],
     ["no token", undefined],
   ])("has expired for %s", async (_kind, token) => {
     await expect(readInvite(gateway, token)).resolves.toEqual({ kind: "expired" });

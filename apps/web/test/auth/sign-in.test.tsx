@@ -1,4 +1,4 @@
-import { DEMO_EMAILS, DEMO_PASSWORD } from "@repo/auth/mock";
+import { TEST_EMAILS, TEST_PASSWORD } from "@repo/auth/testing";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -21,7 +21,7 @@ describe("signing in", () => {
     visit("/todos?text=milk");
     expect(await screen.findByRole("heading", { level: 1, name: "Sign in" })).toBeDefined();
 
-    await signInWith(DEMO_EMAILS.signsIn, DEMO_PASSWORD);
+    await signInWith(TEST_EMAILS.signsIn, TEST_PASSWORD);
 
     expect(await screen.findByRole("heading", { level: 1, name: "Todos" }, { timeout: 3000 })).toBeDefined();
     expect(here()).toBe("/todos?text=milk");
@@ -31,7 +31,7 @@ describe("signing in", () => {
     visit("/auth/login");
     const steps = window.history.length;
 
-    await signInWith(DEMO_EMAILS.signsIn, DEMO_PASSWORD);
+    await signInWith(TEST_EMAILS.signsIn, TEST_PASSWORD);
 
     expect(await screen.findByRole("heading", { level: 1, name: "Web" }, { timeout: 3000 })).toBeDefined();
     expect(here()).toBe("/");
@@ -41,7 +41,7 @@ describe("signing in", () => {
   it("says the email or the password is wrong, without saying which, and keeps what was typed", async () => {
     visit("/auth/login");
 
-    await signInWith("nobody@example.com", DEMO_PASSWORD);
+    await signInWith("nobody@example.com", TEST_PASSWORD);
 
     expect(await screen.findByText("Email or password is incorrect.", {}, { timeout: 3000 })).toBeDefined();
     expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Email" }).value).toBe("nobody@example.com");
@@ -51,10 +51,10 @@ describe("signing in", () => {
   it("asks an unverified account to verify its address first", async () => {
     visit("/auth/login?returnTo=%2Ftodos");
 
-    await signInWith(DEMO_EMAILS.unverified, DEMO_PASSWORD);
+    await signInWith(TEST_EMAILS.unverified, TEST_PASSWORD);
 
     await waitFor(() => expect(window.location.pathname).toBe("/auth/verify-email"), { timeout: 3000 });
-    expect(new URLSearchParams(window.location.search).get("email")).toBe(DEMO_EMAILS.unverified);
+    expect(new URLSearchParams(window.location.search).get("email")).toBe(TEST_EMAILS.unverified);
     expect(new URLSearchParams(window.location.search).get("returnTo")).toBe("/todos");
   });
 
@@ -77,12 +77,12 @@ describe("signing in", () => {
 
   it("emails a link to the address typed, and says so on the next page", async () => {
     visit("/auth/login?returnTo=%2Ftodos");
-    fireEvent.change(await screen.findByRole("textbox", { name: "Email" }), { target: { value: DEMO_EMAILS.signsIn } });
+    fireEvent.change(await screen.findByRole("textbox", { name: "Email" }), { target: { value: TEST_EMAILS.signsIn } });
 
     fireEvent.click(screen.getByRole("button", { name: "Email me a link" }));
 
     await waitFor(() => expect(window.location.pathname).toBe("/auth/magic-link"), { timeout: 3000 });
-    expect(new URLSearchParams(window.location.search).get("email")).toBe(DEMO_EMAILS.signsIn);
+    expect(new URLSearchParams(window.location.search).get("email")).toBe(TEST_EMAILS.signsIn);
   });
 
   it("shows the message a step left for it", async () => {
@@ -109,7 +109,7 @@ describe("registering", () => {
     visit("/auth/register?returnTo=%2Ftodos");
     fireEvent.change(await screen.findByRole("textbox", { name: "Full name" }), { target: { value: "Sam Lee" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Email" }), { target: { value: "sam@example.com" } });
-    fireEvent.change(screen.getByLabelText("Password"), { target: { value: DEMO_PASSWORD } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: TEST_PASSWORD } });
     fireEvent.click(screen.getByRole("checkbox"));
 
     fireEvent.click(screen.getByRole("button", { name: "Create account" }));

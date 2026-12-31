@@ -89,17 +89,17 @@ describe("following a step", () => {
   });
 
   it("opens the two-factor screen with the challenge, and the page to return to", async () => {
-    expect(await follow({ kind: "twoFactor", challenge: "mock.c" }, "/todos")).toEqual({
+    expect(await follow({ kind: "twoFactor", challenge: "fake.c" }, "/todos")).toEqual({
       pathname: "/auth/2fa",
-      params: { challenge: "mock.c", returnTo: "/todos" },
+      params: { challenge: "fake.c", returnTo: "/todos" },
       canGoBack: true,
     });
   });
 
   it("does not carry a page to return to that leads home anyway", async () => {
-    expect(await follow({ kind: "twoFactor", challenge: "mock.c" }, "https://evil.example")).toEqual({
+    expect(await follow({ kind: "twoFactor", challenge: "fake.c" }, "https://evil.example")).toEqual({
       pathname: "/auth/2fa",
-      params: { challenge: "mock.c" },
+      params: { challenge: "fake.c" },
       canGoBack: true,
     });
   });

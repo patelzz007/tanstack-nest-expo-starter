@@ -4,14 +4,14 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { AUTH_MESSAGES, type AuthStep, register, signInWithProvider } from "../../src/index";
-import { DEMO_EMAILS, DEMO_PASSWORD } from "../../src/mock/index";
+import { TEST_EMAILS, TEST_PASSWORD } from "../../src/testing/index";
 import { type RegisterActions, RegisterForm, type RegisterFormProps } from "../../src/web/register-form";
 import { accessibilityViolations } from "../axe";
-import { deferred, mockGateway } from "./support";
+import { deferred, fakeGateway } from "./support";
 
-/** The form's actions over the mock gateway. */
+/** The form's actions over the fake gateway. */
 function mockActions(): RegisterActions {
-  const gateway = mockGateway();
+  const gateway = fakeGateway();
   return {
     register: (input) => register(gateway, input),
     signInWithProvider: (provider) => signInWithProvider(gateway, provider),
@@ -47,7 +47,7 @@ const submit = (): HTMLElement => screen.getByRole("button", { name: "Create acc
 async function fill(user: ReturnType<typeof userEvent.setup>, address: string = "New.Person@Example.com"): Promise<void> {
   await user.type(name(), "Alex Morgan");
   await user.type(email(), address);
-  await user.type(password(), DEMO_PASSWORD);
+  await user.type(password(), TEST_PASSWORD);
   await user.click(terms());
 }
 
@@ -85,7 +85,7 @@ describe("RegisterForm", () => {
     const { user } = setup();
     await user.type(name(), "Alex Morgan");
     await user.type(email(), "alex@example.com");
-    await user.type(password(), DEMO_PASSWORD);
+    await user.type(password(), TEST_PASSWORD);
 
     await user.click(submit());
 
@@ -117,20 +117,20 @@ describe("RegisterForm", () => {
     );
 
     await user.clear(email());
-    await user.type(email(), `${DEMO_EMAILS.signsIn}{Enter}`);
+    await user.type(email(), `${TEST_EMAILS.signsIn}{Enter}`);
     await waitFor(() =>
-      expect(onNextStep).toHaveBeenLastCalledWith(expect.objectContaining({ kind: "verifyEmail", email: DEMO_EMAILS.signsIn })),
+      expect(onNextStep).toHaveBeenLastCalledWith(expect.objectContaining({ kind: "verifyEmail", email: TEST_EMAILS.signsIn })),
     );
   });
 
   it("shows too many tries above the form, and keeps what was typed", async () => {
     const { user } = setup();
-    await fill(user, DEMO_EMAILS.rateLimited);
+    await fill(user, TEST_EMAILS.rateLimited);
 
     await user.click(submit());
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Too many attempts.");
-    expect(email()).toHaveValue(DEMO_EMAILS.rateLimited);
+    expect(email()).toHaveValue(TEST_EMAILS.rateLimited);
     expect(terms()).toHaveAttribute("aria-checked", "true");
   });
 

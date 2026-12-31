@@ -11,10 +11,10 @@ describe("the session in secure storage", () => {
   it("keeps the session under its own key, for this phone only and while it is unlocked", async () => {
     const sessions = createSecureSessionStore();
 
-    await sessions.write("mock.session");
+    await sessions.write("fake.session");
 
-    expect(stored(SESSION_KEY)).toBe("mock.session");
-    expect(await sessions.read()).toBe("mock.session");
+    expect(stored(SESSION_KEY)).toBe("fake.session");
+    expect(await sessions.read()).toBe("fake.session");
     expect(calls()).toEqual([
       { kind: "set", key: "auth.session", options: { keychainAccessible: WHEN_UNLOCKED_THIS_DEVICE_ONLY } },
       { kind: "get", key: "auth.session", options: { keychainAccessible: WHEN_UNLOCKED_THIS_DEVICE_ONLY } },
@@ -31,7 +31,7 @@ describe("the session in secure storage", () => {
 
   it("forgets the session when cleared", async () => {
     const sessions = createSecureSessionStore();
-    await sessions.write("mock.session");
+    await sessions.write("fake.session");
 
     await sessions.clear();
 
@@ -63,7 +63,7 @@ describe("the session in secure storage", () => {
   it("lets a failed write fail, because the session would not survive a restart", async () => {
     failNext("set", new Error("The keychain is full"));
 
-    await expect(createSecureSessionStore().write("mock.session")).rejects.toThrow("The keychain is full");
+    await expect(createSecureSessionStore().write("fake.session")).rejects.toThrow("The keychain is full");
   });
 
   it("keeps any other value of the feature under the key it is given", async () => {

@@ -1,12 +1,12 @@
 import { AUTH_MESSAGES, AuthNotConnectedError, signIn } from "@repo/auth";
-import { DEMO_PASSWORD } from "@repo/auth/mock";
+import { TEST_PASSWORD } from "@repo/auth/testing";
 
 import { createAuthRuntime } from "../../src/features/auth/infrastructure/auth-runtime";
 import { SESSION_KEY } from "../../src/features/auth/infrastructure/secure-session-store";
 import { stored } from "../expo-secure-store-fake";
 import { fakeAuthGateway } from "./fake-gateway";
 
-const ALEX = { email: "alex@example.com", password: DEMO_PASSWORD };
+const ALEX = { email: "alex@example.com", password: TEST_PASSWORD };
 
 // The app's own composition root, not the fake that jest.setup.ts puts in its place.
 jest.unmock("../../src/features/auth/infrastructure/auth-runtime");

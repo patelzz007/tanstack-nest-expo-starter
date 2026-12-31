@@ -1,6 +1,6 @@
 // @repo/auth: what every app's auth screens share, free of React, the DOM and React Native, so that it runs on a server,
-// in a browser and on a phone. The mock adapter is `@repo/auth/mock`, the React context `@repo/auth/react` and the web
-// form kit `@repo/auth/web/*`.
+// in a browser and on a phone. The React context is `@repo/auth/react`, the web form kit `@repo/auth/web/*`, and the
+// tests' fake gateway `@repo/auth/testing`.
 export * from "./adapters/unconnected-auth-gateway";
 export * from "./outcomes";
 export type * from "./ports/account-gateway";

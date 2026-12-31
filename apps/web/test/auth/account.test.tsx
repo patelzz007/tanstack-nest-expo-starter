@@ -1,5 +1,5 @@
 import { AUTH_MESSAGES, AuthUnavailableError } from "@repo/auth";
-import { DEMO_PASSWORD, DEMO_TWO_FACTOR_CODE } from "@repo/auth/mock";
+import { TEST_PASSWORD, TEST_TWO_FACTOR_CODE } from "@repo/auth/testing";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -15,7 +15,7 @@ beforeEach(() => {
 });
 afterEach(stopBrowser);
 
-/** Long enough for the mock's latency in the browser. */
+/** Long enough for the fake's latency in the browser. */
 const SLOW = { timeout: 3000 };
 
 /** The account section titled `name`. */
@@ -59,7 +59,7 @@ describe("the account pages", () => {
     visit("/account");
     fireEvent.click(await screen.findByRole("button", { name: "Delete account" }));
     const dialog = await screen.findByRole("alertdialog");
-    fireEvent.change(within(dialog).getByLabelText("Password"), { target: { value: DEMO_PASSWORD } });
+    fireEvent.change(within(dialog).getByLabelText("Password"), { target: { value: TEST_PASSWORD } });
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete my account" }));
 
@@ -106,7 +106,7 @@ describe("the security page", () => {
     await signInBrowser();
     visit("/account/security");
     const password = await screen.findByRole("region", { name: "Password" });
-    fireEvent.change(within(password).getByLabelText("Current password"), { target: { value: DEMO_PASSWORD } });
+    fireEvent.change(within(password).getByLabelText("Current password"), { target: { value: TEST_PASSWORD } });
     fireEvent.change(within(password).getByLabelText("New password"), { target: { value: "Another-horse-battery-8" } });
     fireEvent.change(within(password).getByLabelText("Confirm new password"), {
       target: { value: "Another-horse-battery-8" },
@@ -123,7 +123,7 @@ describe("the security page", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Set up two-factor authentication" }));
     const twoFactor = section("Two-factor authentication");
     fireEvent.change(await within(twoFactor).findByLabelText("Code from the app", {}, SLOW), {
-      target: { value: DEMO_TWO_FACTOR_CODE },
+      target: { value: TEST_TWO_FACTOR_CODE },
     });
 
     fireEvent.click(within(twoFactor).getByRole("button", { name: "Turn on" }));
@@ -138,7 +138,7 @@ describe("the security page", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Set up two-factor authentication" }));
     const twoFactor = section("Two-factor authentication");
     fireEvent.change(await within(twoFactor).findByLabelText("Code from the app", {}, SLOW), {
-      target: { value: DEMO_TWO_FACTOR_CODE },
+      target: { value: TEST_TWO_FACTOR_CODE },
     });
     fireEvent.click(within(twoFactor).getByRole("button", { name: "Turn on" }));
     fireEvent.click(await within(twoFactor).findByRole("button", { name: "I have saved them" }, SLOW));
@@ -148,7 +148,7 @@ describe("the security page", () => {
     expect(await screen.findByText(AUTH_MESSAGES.backupCodesRegenerated, {}, SLOW)).toBeDefined();
     fireEvent.click(await within(twoFactor).findByRole("button", { name: "I have saved them" }));
     fireEvent.click(within(twoFactor).getByRole("button", { name: "Turn off" }));
-    fireEvent.change(within(twoFactor).getByLabelText("Code from the app"), { target: { value: DEMO_TWO_FACTOR_CODE } });
+    fireEvent.change(within(twoFactor).getByLabelText("Code from the app"), { target: { value: TEST_TWO_FACTOR_CODE } });
     fireEvent.click(within(twoFactor).getByRole("button", { name: "Turn off" }));
 
     expect(await within(twoFactor).findByText(AUTH_MESSAGES.twoFactorDisabled, {}, SLOW)).toBeDefined();

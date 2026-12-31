@@ -1,14 +1,14 @@
 import { AUTH_MESSAGES } from "@repo/auth";
-import { DEMO_EXPIRED_TOKEN, demoTokenFor } from "@repo/auth/mock";
+import { TEST_EXPIRED_TOKEN, testTokenFor } from "@repo/auth/testing";
 import { fireEvent, screen } from "@testing-library/react-native";
 
 import { instantRuntime } from "./auth-harness";
-import { DEMO_PASSWORD, landsOn, type OpenedApp, openAt, press, signedInAlready, STRONG_PASSWORD, type } from "./auth-screens";
+import { TEST_PASSWORD, landsOn, type OpenedApp, openAt, press, signedInAlready, STRONG_PASSWORD, type } from "./auth-screens";
 
 /** The link an email to `email` holds, which carries the page to return to. Tapping it in the mail app opens the app at it. */
 function emailedLink(purpose: "verifyEmail" | "magicLink", email: string, returnTo?: string): string {
   const path = purpose === "verifyEmail" ? "/auth/verify-email" : "/auth/magic-link";
-  const search = new URLSearchParams({ token: demoTokenFor(purpose, email, Date.now()) });
+  const search = new URLSearchParams({ token: testTokenFor(purpose, email, Date.now()) });
   if (returnTo !== undefined) search.set("returnTo", returnTo);
   return `${path}?${search.toString()}`;
 }
@@ -42,7 +42,7 @@ describe("verifying an address", () => {
   it("follows signing in with an address not verified yet, and leads back to sign in for a wrong address", async () => {
     const app = await openAt("/auth/login");
     await type("Email", "unverified@example.com");
-    await type("Password", DEMO_PASSWORD);
+    await type("Password", TEST_PASSWORD);
     await press("Sign in");
 
     expect(await screen.findByText(AUTH_MESSAGES.emailNotVerified("unverified@example.com"))).toBeOnTheScreen();
@@ -78,7 +78,7 @@ describe("verifying an address", () => {
   });
 
   it("says when the link no longer works, and leads back to sign in", async () => {
-    const app = await openAt(`/auth/verify-email?token=${DEMO_EXPIRED_TOKEN}`);
+    const app = await openAt(`/auth/verify-email?token=${TEST_EXPIRED_TOKEN}`);
 
     expect(await screen.findByRole("header", { name: "This link no longer works" })).toBeOnTheScreen();
     await press("Back to sign in");
@@ -106,11 +106,11 @@ describe("signing in with an emailed link", () => {
     const app = await openAt(emailedLink("magicLink", "twofactor@example.com", "/todos"));
 
     await landsOn(app, "/auth/2fa");
-    expect(app.params()).toEqual({ challenge: expect.stringMatching(/^mock\./u), returnTo: "/todos" });
+    expect(app.params()).toEqual({ challenge: expect.stringMatching(/^fake\./u), returnTo: "/todos" });
   });
 
   it("says when the link no longer works", async () => {
-    await openAt(`/auth/magic-link?token=${DEMO_EXPIRED_TOKEN}`);
+    await openAt(`/auth/magic-link?token=${TEST_EXPIRED_TOKEN}`);
 
     expect(await screen.findByText(AUTH_MESSAGES.linkExpired)).toBeOnTheScreen();
   });
@@ -143,7 +143,7 @@ describe("an emailed link opened by someone already signed in", () => {
     "does not open %s until asked, and staying keeps the account and goes back",
     async (_name: string, path: string, purpose: "magicLink" | "verifyEmail") => {
       await signedInAlready("alex@example.com");
-      const token = demoTokenFor(purpose, "other@example.com", Date.now(), "Other Person");
+      const token = testTokenFor(purpose, "other@example.com", Date.now(), "Other Person");
       const app = await openAt(`/auth/${path}?token=${encodeURIComponent(token)}&returnTo=%2Ftodos`);
 
       expect(screen.getByText(signedInMessage)).toBeOnTheScreen();
@@ -157,7 +157,7 @@ describe("an emailed link opened by someone already signed in", () => {
 
   it("opens the link on Continue, and signs in with the account it was sent to", async () => {
     await signedInAlready("alex@example.com");
-    const token = demoTokenFor("magicLink", "other@example.com", Date.now(), undefined);
+    const token = testTokenFor("magicLink", "other@example.com", Date.now(), undefined);
     const app = await openAt(`/auth/magic-link?token=${encodeURIComponent(token)}`);
 
     await press("Continue");
@@ -168,13 +168,13 @@ describe("an emailed link opened by someone already signed in", () => {
 
   it("asks for the code when the link's account has two-factor on", async () => {
     await signedInAlready("alex@example.com");
-    const token = demoTokenFor("magicLink", "twofactor@example.com", Date.now(), undefined);
+    const token = testTokenFor("magicLink", "twofactor@example.com", Date.now(), undefined);
     const app = await openAt(`/auth/magic-link?token=${encodeURIComponent(token)}&returnTo=%2Ftodos`);
 
     await press("Continue");
 
     await landsOn(app, "/auth/2fa");
-    expect(app.params()).toEqual({ challenge: expect.stringMatching(/^mock\./u), returnTo: "/todos" });
+    expect(app.params()).toEqual({ challenge: expect.stringMatching(/^fake\./u), returnTo: "/todos" });
     expect(screen.getByLabelText("Six-digit code")).toBeOnTheScreen();
   });
 });

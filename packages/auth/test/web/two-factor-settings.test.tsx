@@ -29,7 +29,7 @@ interface Commands {
   readonly onSignedOut: Mock<(message: string) => void>;
 }
 
-/** Commands that work, as the mock gateway's do. */
+/** Commands that work, as the fake gateway's do. */
 function commands(): Commands {
   return {
     startTwoFactorSetup: vi

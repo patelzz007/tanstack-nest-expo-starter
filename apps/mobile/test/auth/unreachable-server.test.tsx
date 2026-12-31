@@ -3,7 +3,7 @@
 // keeps what was typed, says so, and can try again.
 
 import { AUTH_MESSAGES, AuthUnavailableError } from "@repo/auth";
-import { demoTokenFor } from "@repo/auth/mock";
+import { testTokenFor } from "@repo/auth/testing";
 import { screen } from "@testing-library/react-native";
 
 import type * as Infrastructure from "../../src/features/auth/infrastructure/auth-runtime";
@@ -44,7 +44,7 @@ afterEach(() => mockFailing.clear());
 describe("when the server cannot be reached", () => {
   it("an emailed link says so, and works when tried again", async () => {
     mockFailing.add("verifyEmail");
-    const token = demoTokenFor("verifyEmail", "new@example.com", Date.now());
+    const token = testTokenFor("verifyEmail", "new@example.com", Date.now());
     const app = await openAt(`/auth/verify-email?token=${encodeURIComponent(token)}&returnTo=%2Ftodos`);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(AUTH_MESSAGES.unavailable);
@@ -56,7 +56,7 @@ describe("when the server cannot be reached", () => {
 
   it("the new password stays typed, with the reason above the button", async () => {
     mockFailing.add("resetPassword");
-    const token = demoTokenFor("resetPassword", "alex@example.com", Date.now());
+    const token = testTokenFor("resetPassword", "alex@example.com", Date.now());
     await openAt(`/auth/reset-password?token=${encodeURIComponent(token)}`);
 
     await type("New password", STRONG_PASSWORD);

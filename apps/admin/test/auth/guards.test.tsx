@@ -77,7 +77,7 @@ describe("an account without the admin role", () => {
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
     await waitFor(() => expect(address()).toBe("/auth/login?returnTo=%2Ftodos%3Ftab%3Dtodos"));
-    expect(document.cookie).not.toContain("admin_mock_session");
+    expect(document.cookie).not.toContain("admin_test_session");
   });
 
   it("sees it on the admin app's brand panel, with a theme toggle", async () => {

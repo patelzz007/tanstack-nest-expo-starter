@@ -1,5 +1,5 @@
 import type { AuthStep } from "@repo/auth";
-import { DEMO_ACCOUNTS, DEMO_EMAILS } from "@repo/auth/mock";
+import { TEST_ACCOUNTS, TEST_EMAILS } from "@repo/auth/testing";
 import type { Session } from "@repo/contracts";
 import { createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
 import { act, cleanup, render, waitFor } from "@testing-library/react";
@@ -16,23 +16,23 @@ import {
 } from "../../src/features/auth/application/auth-steps";
 import { useAuthNavigator, useAuthNotice } from "../../src/features/auth/use-auth-navigator";
 
-/** A session of the demo account that signs in with a password. */
-function demoSession(): Session {
-  const user = DEMO_ACCOUNTS.get(DEMO_EMAILS.signsIn);
-  if (user === undefined) throw new Error("The demo has no account that signs in");
+/** A session of the test account that signs in with a password. */
+function testSession(): Session {
+  const user = TEST_ACCOUNTS.get(TEST_EMAILS.signsIn);
+  if (user === undefined) throw new Error("The fake has no account that signs in");
   return { user, expiresAt: Date.now() + 60_000 };
 }
 
 describe("where a step leads", () => {
   it("goes to the page the visitor came for once signed in, or home", () => {
-    expect(placeAfter({ kind: "go", session: demoSession() }, "/todos")).toEqual({ kind: "page", href: "/todos" });
-    expect(placeAfter({ kind: "go", session: demoSession() }, undefined)).toEqual({ kind: "page", href: "/" });
+    expect(placeAfter({ kind: "go", session: testSession() }, "/todos")).toEqual({ kind: "page", href: "/todos" });
+    expect(placeAfter({ kind: "go", session: testSession() }, undefined)).toEqual({ kind: "page", href: "/" });
   });
 
   it("carries the page to return to through the pages in between", () => {
-    expect(placeAfter({ kind: "twoFactor", challenge: "mock.abc" }, "/todos")).toEqual({
+    expect(placeAfter({ kind: "twoFactor", challenge: "fake.abc" }, "/todos")).toEqual({
       kind: "page",
-      href: "/auth/2fa?challenge=mock.abc&returnTo=%2Ftodos",
+      href: "/auth/2fa?challenge=fake.abc&returnTo=%2Ftodos",
     });
     expect(placeAfter({ kind: "verifyEmail", email: "sam@example.com", message: "Sent" }, undefined)).toEqual({
       kind: "page",
@@ -144,7 +144,7 @@ describe("a page that shows a step in place", () => {
     const otherwise = vi.fn();
     const follow = whenLinkExpired(expired, otherwise);
 
-    const signedIn: AuthStep = { kind: "go", session: demoSession() };
+    const signedIn: AuthStep = { kind: "go", session: testSession() };
 
     follow({ kind: "linkExpired", message: "Expired" });
     follow(signedIn);

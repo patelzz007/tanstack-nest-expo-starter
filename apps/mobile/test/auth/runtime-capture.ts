@@ -6,7 +6,7 @@
 //     jest.requireActual<typeof RuntimeCapture>("./runtime-capture").capturingRuntimeModule(),
 //   );
 
-import { DEMO_PASSWORD } from "@repo/auth/mock";
+import { TEST_PASSWORD } from "@repo/auth/testing";
 
 import type { AuthRuntime } from "../../src/features/auth/application/auth-runtime";
 import type * as AuthRuntimeModule from "../../src/features/auth/infrastructure/auth-runtime";
@@ -41,6 +41,6 @@ export function resetLaunches(): void {
 
 /** Signs in on the phone before the app opens, as an earlier launch would have, as `email`. */
 export async function signInBeforeLaunch(email = "alex@example.com"): Promise<void> {
-  const outcome = await fakeAuthGateway().signIn({ email, password: DEMO_PASSWORD });
+  const outcome = await fakeAuthGateway().signIn({ email, password: TEST_PASSWORD });
   if (outcome.kind !== "signedIn") throw new Error(`${email} does not sign in at once`);
 }

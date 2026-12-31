@@ -5,10 +5,10 @@ import { StrictMode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { AUTH_MESSAGES, type AuthStep, signInWithMagicLink, verifyEmail } from "../../src/index";
-import { DEMO_EMAILS, DEMO_EXPIRED_TOKEN, demoTokenFor } from "../../src/mock/index";
+import { TEST_EMAILS, TEST_EXPIRED_TOKEN, testTokenFor } from "../../src/testing/index";
 import { OpenLinkPanel } from "../../src/web/open-link-panel";
 import { accessibilityViolations } from "../axe";
-import { deferred, mockGateway } from "./support";
+import { deferred, fakeGateway } from "./support";
 
 describe("OpenLinkPanel", () => {
   it("says it is opening the link while it waits, and passes axe", async () => {
@@ -23,8 +23,8 @@ describe("OpenLinkPanel", () => {
   });
 
   it("opens the link once, even when React runs its effects twice, and signs in", async () => {
-    const gateway = mockGateway();
-    const token = demoTokenFor("magicLink", DEMO_EMAILS.signsIn, Date.now());
+    const gateway = fakeGateway();
+    const token = testTokenFor("magicLink", TEST_EMAILS.signsIn, Date.now());
     const open = vi.fn<() => Promise<AuthStep>>(() => signInWithMagicLink(gateway, token));
     const onNextStep = vi.fn<(step: AuthStep) => void>();
 
@@ -39,10 +39,10 @@ describe("OpenLinkPanel", () => {
   });
 
   it("hands an expired verification link on, for the app to offer a new one", async () => {
-    const gateway = mockGateway();
+    const gateway = fakeGateway();
     const onNextStep = vi.fn<(step: AuthStep) => void>();
 
-    render(<OpenLinkPanel actions={{ open: () => verifyEmail(gateway, DEMO_EXPIRED_TOKEN) }} onNextStep={onNextStep} />);
+    render(<OpenLinkPanel actions={{ open: () => verifyEmail(gateway, TEST_EXPIRED_TOKEN) }} onNextStep={onNextStep} />);
 
     await waitFor(() => expect(onNextStep).toHaveBeenCalledWith({ kind: "linkExpired", message: AUTH_MESSAGES.linkExpired }));
   });
@@ -84,8 +84,8 @@ describe("OpenLinkPanel", () => {
     });
 
     it("opens the link once on Continue", async () => {
-      const gateway = mockGateway();
-      const token = demoTokenFor("magicLink", DEMO_EMAILS.twoFactor, Date.now());
+      const gateway = fakeGateway();
+      const token = testTokenFor("magicLink", TEST_EMAILS.twoFactor, Date.now());
       const open = vi.fn<() => Promise<AuthStep>>(() => signInWithMagicLink(gateway, token));
       const onNextStep = vi.fn<(step: AuthStep) => void>();
       render(

@@ -6,7 +6,7 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
-    "./mock": "./src/mock/index.ts",
+    "./testing": "./src/testing/index.ts",
     "./react": "./src/react/index.ts",
     "./web/cookie-session-store": "./src/web/cookie-session-store.ts",
     "./web/*": "./src/web/*.tsx"

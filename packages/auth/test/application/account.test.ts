@@ -20,32 +20,32 @@ import {
 } from "../../src/index";
 import {
   createMemorySessionStore,
-  createMockAuthGateway,
-  DEMO_BACKUP_CODE,
-  DEMO_EMAILS,
-  DEMO_PASSWORD,
-  DEMO_TWO_FACTOR_CODE,
-} from "../../src/mock/index";
+  createFakeAuthGateway,
+  TEST_BACKUP_CODE,
+  TEST_EMAILS,
+  TEST_PASSWORD,
+  TEST_TWO_FACTOR_CODE,
+} from "../../src/testing/index";
 
 const NOW = 1_800_000_000_000;
 
-/** The mock, signed in as alex. */
+/** The fake, signed in as alex. */
 async function signedIn(): Promise<AuthGateway> {
-  const gateway = createMockAuthGateway({ sessionStore: createMemorySessionStore(), now: () => NOW });
-  await gateway.signIn({ email: DEMO_EMAILS.signsIn, password: DEMO_PASSWORD });
+  const gateway = createFakeAuthGateway({ sessionStore: createMemorySessionStore(), now: () => NOW });
+  await gateway.signIn({ email: TEST_EMAILS.signsIn, password: TEST_PASSWORD });
   return gateway;
 }
 
-/** The mock with nobody signed in. */
+/** The fake with nobody signed in. */
 function signedOut(): AuthGateway {
-  return createMockAuthGateway({ sessionStore: createMemorySessionStore(), now: () => NOW });
+  return createFakeAuthGateway({ sessionStore: createMemorySessionStore(), now: () => NOW });
 }
 
 describe("account commands", () => {
   it("save the profile, and say when a new email waits for verification", async () => {
     const gateway = await signedIn();
 
-    expect(await updateProfile(gateway, { name: "Alex M.", email: DEMO_EMAILS.signsIn })).toMatchObject({
+    expect(await updateProfile(gateway, { name: "Alex M.", email: TEST_EMAILS.signsIn })).toMatchObject({
       kind: "done",
       message: "Your profile is saved.",
       value: { user: { name: "Alex M." } },
@@ -60,7 +60,7 @@ describe("account commands", () => {
     const gateway = await signedIn();
     const next = { password: "Another-horse-battery-8", confirmPassword: "Another-horse-battery-8" };
 
-    expect(await changePassword(gateway, { ...next, currentPassword: DEMO_PASSWORD })).toEqual({
+    expect(await changePassword(gateway, { ...next, currentPassword: TEST_PASSWORD })).toEqual({
       kind: "done",
       value: undefined,
       message: AUTH_MESSAGES.passwordChanged,
@@ -82,14 +82,14 @@ describe("account commands", () => {
       field: "code",
     });
 
-    const enabled = await confirmTwoFactorSetup(gateway, { code: DEMO_TWO_FACTOR_CODE });
+    const enabled = await confirmTwoFactorSetup(gateway, { code: TEST_TWO_FACTOR_CODE });
     if (enabled.kind !== "done") throw new Error(enabled.kind);
     expect(enabled.value.session.user.twoFactorEnabled).toBe(true);
-    expect(enabled.value.backupCodes).toContain(DEMO_BACKUP_CODE);
+    expect(enabled.value.backupCodes).toContain(TEST_BACKUP_CODE);
     expect(await regenerateBackupCodes(gateway)).toMatchObject({ kind: "done", message: AUTH_MESSAGES.backupCodesRegenerated });
 
     expect(await disableTwoFactor(gateway, { code: "000000" })).toMatchObject({ kind: "error", field: "code" });
-    expect(await disableTwoFactor(gateway, { code: DEMO_TWO_FACTOR_CODE })).toMatchObject({
+    expect(await disableTwoFactor(gateway, { code: TEST_TWO_FACTOR_CODE })).toMatchObject({
       kind: "done",
       value: { user: { twoFactorEnabled: false } },
     });
@@ -126,7 +126,7 @@ describe("account commands", () => {
       message: "That password is incorrect.",
       field: "password",
     });
-    expect(await deleteAccount(gateway, { password: DEMO_PASSWORD })).toMatchObject({ kind: "done" });
+    expect(await deleteAccount(gateway, { password: TEST_PASSWORD })).toMatchObject({ kind: "done" });
   });
 
   it("send someone whose session ended to sign in", async () => {

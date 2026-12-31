@@ -3,7 +3,7 @@ import {
   AUTH_PROVIDERS as SHARED_PROVIDERS,
   passwordStrength as sharedStrength,
 } from "@repo/auth";
-import { DEMO_PASSWORD, demoTokenFor } from "@repo/auth/mock";
+import { TEST_PASSWORD, testTokenFor } from "@repo/auth/testing";
 import type { RegisterInput } from "@repo/contracts";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 
@@ -34,7 +34,7 @@ async function run(command: () => Promise<AuthStep>): Promise<AuthStep> {
 
 /** The challenge of a sign-in that asks for a second step. */
 async function twoFactorChallenge(runtime: AuthRuntime): Promise<string> {
-  const outcome = await runtime.gateway.signIn({ email: "twofactor@example.com", password: DEMO_PASSWORD });
+  const outcome = await runtime.gateway.signIn({ email: "twofactor@example.com", password: TEST_PASSWORD });
   return outcome.kind === "twoFactorRequired" ? outcome.challenge : "";
 }
 
@@ -47,7 +47,7 @@ describe("the auth feature's session", () => {
 
   it("shows a session an earlier launch stored", async () => {
     const earlier = await renderAuthHook(useSignInScreen);
-    await run(async () => earlier.result.current.commands.signIn({ email: ALEX, password: DEMO_PASSWORD }));
+    await run(async () => earlier.result.current.commands.signIn({ email: ALEX, password: TEST_PASSWORD }));
 
     const { result } = await renderAuthHook(useSession);
 
@@ -63,7 +63,7 @@ describe("the sign-in commands", () => {
   it("sign in, and the session shows it before the screen moves on", async () => {
     const { result } = await renderAuthHook(useSignInScreen);
 
-    const step = await run(async () => result.current.commands.signIn({ email: ALEX, password: DEMO_PASSWORD }));
+    const step = await run(async () => result.current.commands.signIn({ email: ALEX, password: TEST_PASSWORD }));
 
     expect(step).toMatchObject({ kind: "go", session: { user: { email: ALEX } } });
     expect(result.current.session).toMatchObject({ status: "signedIn" });
@@ -103,7 +103,7 @@ describe("the sign-in commands", () => {
 
   it("send a magic link, and sign in with it", async () => {
     const { result } = await renderAuthHook(useSignInCommands);
-    const token = demoTokenFor("magicLink", ALEX, Date.now());
+    const token = testTokenFor("magicLink", ALEX, Date.now());
 
     expect(await run(async () => result.current.requestMagicLink({ email: ALEX }))).toMatchObject({ kind: "checkEmail" });
     expect(await run(async () => result.current.signInWithMagicLink(token))).toMatchObject({ kind: "go" });
@@ -116,13 +116,13 @@ describe("the sign-in commands", () => {
 
     expect(await run(async () => result.current.register(input))).toMatchObject({ kind: "verifyEmail", email });
     expect(await run(async () => result.current.resendVerification(email))).toMatchObject({ kind: "checkEmail" });
-    const token = demoTokenFor("verifyEmail", email, Date.now(), "Sam Rivera");
+    const token = testTokenFor("verifyEmail", email, Date.now(), "Sam Rivera");
     expect(await run(async () => result.current.verifyEmail(token))).toMatchObject({ kind: "go" });
   });
 
   it("ask for a reset link, and set a new password with it", async () => {
     const { result } = await renderAuthHook(useSignInCommands);
-    const token = demoTokenFor("resetPassword", ALEX, Date.now());
+    const token = testTokenFor("resetPassword", ALEX, Date.now());
 
     expect(await run(async () => result.current.requestPasswordReset({ email: ALEX }))).toMatchObject({ kind: "checkEmail" });
     expect(
