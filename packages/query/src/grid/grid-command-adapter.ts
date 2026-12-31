@@ -1,0 +1,123 @@
+// The data grid's write port over the API (#51, ADR draft "the grid's data-source contract"): `GridCommandPort` from
+// `@repo/ui-kit-logic`, where each grid command becomes one or more of this package's changes. A change runs as any
+// other does: shown at once by the endpoint's registered optimistic update, taken back if the server refuses, and the
+// lists of its resource read again when it settles. The grid gets how the command ended, never rows (CQRS): applied,
+// rejected with the rows and cells at fault, or a conflict when someone else changed what it touched (answer 37).
+//
+// Only types come from `@repo/ui-kit-logic`, so the built package needs nothing of it at run time.
+
+import type { EndpointInput } from "@repo/contracts";
+import type { GridCallOptions, GridCommandBase, GridCommandIssue, GridCommandPort, GridCommandResult } from "@repo/ui-kit-logic";
+import { MutationObserver, type QueryClient } from "@tanstack/react-query";
+
+import type { Api } from "../api.js";
+import type { ApiClient } from "../client-parts.js";
+import type { CommandCalls, CommandEndpoint } from "../commands/command-calls.js";
+import { type RequestError, toRequestError } from "../request-error.js";
+
+/** What a change touches in the grid: the row, and the cell when it edits one. */
+export interface GridChangeTarget {
+  readonly rowId: string;
+  readonly columnId?: string;
+}
+
+/** One change of a command, ready to send. Made by `gridChange`, which keeps the endpoint's types inside. */
+export interface GridChange {
+  readonly target: GridChangeTarget;
+  /** Sends the change through the cache and settles when the server has answered. */
+  readonly send: (queryClient: QueryClient, toast: boolean) => Promise<void>;
+}
+
+/** A change of `calls`'s endpoint with `input`, on `target`. */
+export function gridChange<TEndpoint extends CommandEndpoint>(
+  calls: CommandCalls<TEndpoint>,
+  input: EndpointInput<TEndpoint>,
+  target: GridChangeTarget,
+): GridChange {
+  return {
+    target,
+    send: async (queryClient: QueryClient, toast: boolean): Promise<void> => {
+      await new MutationObserver(queryClient, calls.mutationOptions({ toast })).mutate(input);
+    },
+  };
+}
+
+/** How a consumer maps a grid command to its changes; `null` for a command this source cannot carry out. */
+export type GridCommandRoute<TCommand> = (api: Api, command: TCommand) => readonly GridChange[] | null;
+
+/** What an app may set on the command adapter. */
+export interface GridCommandAdapterOptions {
+  /** True also reports a failure in the app's toast; the grid shows each result itself unless set. */
+  readonly toast?: boolean;
+}
+
+/** The kind of ending one failed change has. */
+interface Failure {
+  readonly kind: "conflict" | "rejected";
+  readonly issues: readonly GridCommandIssue[];
+  readonly reason: string;
+}
+
+/** The column a field of the input names: `body.title` is `title`. */
+function columnOf(field: string): string {
+  return field.replace(/^body\./u, "");
+}
+
+/** The issues of a failed change: one per field the server named, or one for the change as a whole. */
+function issuesOf(error: RequestError, target: GridChangeTarget): GridCommandIssue[] {
+  const byField = Object.entries(error.fieldErrors).flatMap(([field, messages]): GridCommandIssue[] =>
+    messages.map((message): GridCommandIssue => ({ rowId: target.rowId, columnId: columnOf(field), message })),
+  );
+  return byField.length > 0 ? byField : [{ rowId: target.rowId, columnId: target.columnId ?? null, message: error.message }];
+}
+
+/** How one change ended: `null` when it was applied. */
+async function sendOne(change: GridChange, queryClient: QueryClient, toast: boolean): Promise<Failure | null> {
+  try {
+    await change.send(queryClient, toast);
+    return null;
+  } catch (thrown) {
+    const error = toRequestError(thrown);
+    const kind = error.code === "CONFLICT" ? "conflict" : "rejected";
+    return { kind, issues: issuesOf(error, change.target), reason: error.message };
+  }
+}
+
+/**
+ * A grid's write port over the API. The changes of one command are sent together (the package batches the calls of
+ * one moment). If any meets a conflict the command is a conflict; else if any is refused it is rejected, with the
+ * issues of each; changes that succeeded stay made, and the issues say which rows did not. A command whose signal has
+ * already aborted is not sent; once sent, a change is never cancelled halfway, since the server may have made it.
+ */
+export function createGridCommandAdapter<TCommand extends GridCommandBase<string>>(
+  client: Pick<ApiClient, "api" | "queryClient">,
+  route: GridCommandRoute<TCommand>,
+  options: GridCommandAdapterOptions = {},
+): GridCommandPort<TCommand> {
+  const { api, queryClient } = client;
+  const toast = options.toast ?? false;
+
+  return {
+    execute: async (command: TCommand, call: GridCallOptions): Promise<GridCommandResult> => {
+      const { commandId } = command;
+      if (call.signal?.aborted === true) {
+        return { kind: "rejected", commandId, reason: "The command was cancelled", issues: [] };
+      }
+      const changes = route(api, command);
+      if (changes === null) {
+        return { kind: "rejected", commandId, reason: `This grid cannot carry out "${command.type}"`, issues: [] };
+      }
+      const failures = (await Promise.all(changes.map(async (change) => sendOne(change, queryClient, toast)))).filter(
+        (failure): failure is Failure => failure !== null,
+      );
+      const conflicts = failures.filter((failure): boolean => failure.kind === "conflict");
+      if (conflicts.length > 0) {
+        // A 409 names the conflict but not the server's cell values, so `cells` is empty and the grid reads again.
+        return { kind: "conflict", commandId, conflicts: conflicts.flatMap((failure) => failure.issues), cells: [] };
+      }
+      const first = failures.at(0);
+      if (first === undefined) return { kind: "applied", commandId };
+      return { kind: "rejected", commandId, reason: first.reason, issues: failures.flatMap((failure) => failure.issues) };
+    },
+  };
+}

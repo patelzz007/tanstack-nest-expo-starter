@@ -10,6 +10,14 @@ export { collectFailures } from "./commands/collect-failures.js";
 export type { ChangeResult } from "./commands/command-hooks.js";
 export type { LoadedResult, NextPage, PagesResult, ReadResult } from "./queries/query-hooks.js";
 export {
+  createGridCommandAdapter,
+  gridChange,
+  type GridChange,
+  type GridChangeTarget,
+  type GridCommandAdapterOptions,
+  type GridCommandRoute,
+} from "./grid/grid-command-adapter.js";
+export {
   createGridQueryAdapter,
   type GridQuerySource,
   type GridReadOptions,
