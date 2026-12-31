@@ -14,7 +14,9 @@
     "typecheck": "tsrs -p tsconfig.json --noEmit",
     "test": "vp test run",
     "showcase": "node scripts/showcase.ts",
-    "test:ssr": "vp test run -c vitest.ssr.config.ts"
+    "test:ssr": "vp test run -c vitest.ssr.config.ts",
+    "test:visual": "playwright test",
+    "test:visual:update": "playwright test --update-snapshots=changed"
   },
   "dependencies": {
     "@headless-tree/core": "^1.8.1",
