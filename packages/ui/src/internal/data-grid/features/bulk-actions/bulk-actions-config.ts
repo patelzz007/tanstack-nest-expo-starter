@@ -1,0 +1,28 @@
+// What the bulk-action feature tells its bar. Kept apart from the feature function, so the bar and the feature import
+// it without importing each other.
+
+import type { GridBulkActionCommand, GridCommandPort, GridRecordTarget } from "@repo/ui-kit-logic";
+import type * as React from "react";
+
+import type { BulkActionsLabels } from "./bulk-actions-labels";
+
+/** One action on the selected rows. */
+export interface BulkAction {
+  /** The command's `actionId`. */
+  readonly id: string;
+  readonly label: string;
+  /** An icon before the label, such as `<ArchiveIcon />`; hidden from assistive technology. */
+  readonly icon?: React.ReactNode;
+  /** Whether the action destroys data: its button and confirmation are styled as dangerous. */
+  readonly destructive?: boolean;
+  /** Whether the action can run on this target, such as "merge needs two rows"; always by default. */
+  readonly enabled?: (target: GridRecordTarget) => boolean;
+}
+
+/** What the bulk-action feature tells its bar. */
+export interface BulkActionsConfig {
+  readonly port: GridCommandPort<GridBulkActionCommand>;
+  readonly actions: readonly BulkAction[];
+  readonly commandId: () => string;
+  readonly labels: BulkActionsLabels;
+}

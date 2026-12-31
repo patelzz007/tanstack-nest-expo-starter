@@ -7,3 +7,9 @@ export function focusSelectionStart(from: Element | null): void {
   const root = from?.closest('[data-slot="data-table-root"]');
   root?.querySelector<HTMLElement>('[data-slot="data-table-select-page"], [data-slot="data-table-row-checkbox"]')?.focus();
 }
+
+/** Whether focus is inside `element`, or was lost to the page's body, so moving it takes nothing from the person. */
+export function focusWithinOrLost(element: Element): boolean {
+  const active = element.ownerDocument.activeElement;
+  return active === element.ownerDocument.body || element.contains(active);
+}
