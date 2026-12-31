@@ -30,6 +30,10 @@ It is consumed as source, like `@repo/ui`: there is no build step.
 | `src/providers.ts` | `AUTH_PROVIDERS`: the six sign-in providers, with their logos as glyph data              |
 | `src/react/`       | The gateway's React context                                                              |
 | `src/web/`         | The web forms (React DOM, `@repo/ui`, TanStack Form) and the cookie store                |
+| `test/`            | The tests' support files: setup, axe, and the web forms' helpers and account fixtures    |
+
+Each test sits in a `__tests__/` folder beside the code it tests, such as `src/web/__tests__/sign-in-form.test.tsx`
+and `src/testing/__tests__/fake-gateway.test.ts` (rule 11).
 
 ## Key conventions
 
@@ -166,9 +170,9 @@ typed. Why: [ADR-0026](../../docs/decisions/ADR-0026-auth-screens-ui-only.md).
 - **In this package.** `test/web/support.ts` wraps the fake as `fakeGateway()`, and `deferred()` gives a promise a test
   settles by hand, to look at a form while a command runs. A form's test passes actions that bind the real application
   functions to it, as an app does; for a state the fake cannot reach, an action returns that step itself.
-- **Environments.** Tests run in Node. A web form's test starts with `/** @vitest-environment jsdom */`. jest-dom is set
-  up in `test/setup.ts`, and `test/axe.ts` runs axe. The two-factor form's code input needs
-  `document.elementFromPoint = () => null` in jsdom.
+- **Environments.** Tests run in Node. A web form's test, in `src/web/__tests__/`, starts with
+  `/** @vitest-environment jsdom */`. jest-dom is set up in `test/setup.ts`, and `test/axe.ts` runs axe. The two-factor
+  form's code input needs `document.elementFromPoint = () => null` in jsdom.
 - **In the apps:** a setup file puts the fake in place of the app's gateway: `test/setup.ts` on web,
   `test/setup-auth.ts` on admin, `jest.setup.ts` on the phone. Web `test/auth/session.ts` and admin
   `test/auth/sessions.ts` make a signed-in cookie through it. A test of the app as it ships unmocks it and sees the
