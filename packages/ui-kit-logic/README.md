@@ -3,30 +3,35 @@
 What the web kit (`@repo/ui`) and the native kit (`@repo/ui-native`) share, so both lay out, validate and serialise the same way.
 Plain TypeScript: no React, no React Native. It depends on `date-fns`, `zod`, `intl-messageformat` and `@repo/contracts`.
 
-| Folder                | What it holds                                                                                                                        |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `gantt/`              | Ranges, the time axis, rows and lanes, bars, baselines, dependencies, recurrence, the Gantt's copy                                   |
-| `event-calendar/`     | View ranges, occurrences and recurrence, packing overlapping events, the calendar's copy                                             |
-| `filters/`            | The query model (rules, groups, operators by value type), drafts, dates, serialisation, copy                                         |
-| `table/`              | Data table rules: column ids, selection, the server query, pagination, saved preferences, export text                                |
-| `data-grid/`          | The data grid's domain (#51): the query value object, ports and adapters, feature registry, ids, events, lifecycle, state precedence |
-| `data-grid/csv/`      | CSV and TSV for the data grid: a streaming parser, dialect detection, a guarded writer, clipboard                                    |
-| `data-grid/formulas/` | The formula engine: A1 grammar, id-bound references, evaluation, dependency order and `#CYCLE!`, fill                                |
-| `spreadsheet/`        | Cell addresses, formulas and clipboard text                                                                                          |
-| `kanban/`             | Moving cards and columns                                                                                                             |
-| `file-type/`          | The file-type table and how a name or MIME type resolves to one                                                                      |
-| `emoji-search/`       | Emoji search                                                                                                                         |
-| `time/`               | Units of time, UTC instants, wall clocks in a zone, calendar dates (`LocalDate`), `DisplayRegion`                                    |
-| `rich-text/`          | The rich-text document (ProseMirror/Tiptap JSON) and its schema, `DataValue`                                                         |
-| `image-resize/`       | Drag-to-resize geometry                                                                                                              |
-| `media/`              | Picking one rendition of an image                                                                                                    |
-| `pdf/`                | PDF file checks, names and failure reasons, and a text-only PDF writer for demos and tests                                           |
-| `qr/`                 | QR encoder and SVG path                                                                                                              |
-| `i18n/`               | Formatting one ICU message, and checking a translated catalogue against English                                                      |
-| `money/`              | Currency codes and their minor-unit exponents                                                                                        |
-| `entity-avatar/`      | The tint of a name's monogram                                                                                                        |
-| `list/`               | `itemAt`, `mapValue`, `requireMapValue`, `applyStateUpdate`, `LIST_SLOT_INDEX`                                                       |
-| `browser/`            | `isBrowserRuntime`                                                                                                                   |
+| Folder                   | What it holds                                                                                                                        |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `gantt/`                 | Ranges, the time axis, rows and lanes, bars, baselines, dependencies, recurrence, the Gantt's copy                                   |
+| `event-calendar/`        | View ranges, occurrences and recurrence, packing overlapping events, the calendar's copy                                             |
+| `filters/`               | The query model (rules, groups, operators by value type), drafts, dates, serialisation, copy                                         |
+| `table/`                 | Data table rules: column ids, selection, the server query, pagination, saved preferences, export text                                |
+| `data-grid/`             | The data grid's domain (#51): the query value object, ports and adapters, feature registry, ids, events, lifecycle, state precedence |
+| `data-grid/csv/`         | CSV and TSV for the data grid: a streaming parser, dialect detection, a guarded writer, clipboard                                    |
+| `data-grid/formulas/`    | The formula engine: A1 grammar, id-bound references, evaluation, dependency order and `#CYCLE!`, fill                                |
+| `data-grid/decimal/`     | `GridDecimal`, exact decimals over big.js, and the rounding modes                                                                    |
+| `data-grid/money/`       | `Money` in integer minor units, currency units and the minor-unit lookup port                                                        |
+| `data-grid/aggregation/` | Measures, aggregators and their registry, aggregate values, the server aggregation contract                                          |
+| `data-grid/grouping/`    | Group keys, multi-level grouping with subtotals and totals, expand and collapse, the in-memory aggregation source                    |
+| `data-grid/pivot/`       | The versioned pivot configuration and the pivot engine                                                                               |
+| `spreadsheet/`           | Cell addresses, formulas and clipboard text                                                                                          |
+| `kanban/`                | Moving cards and columns                                                                                                             |
+| `file-type/`             | The file-type table and how a name or MIME type resolves to one                                                                      |
+| `emoji-search/`          | Emoji search                                                                                                                         |
+| `time/`                  | Units of time, UTC instants, wall clocks in a zone, calendar dates (`LocalDate`), `DisplayRegion`                                    |
+| `rich-text/`             | The rich-text document (ProseMirror/Tiptap JSON) and its schema, `DataValue`                                                         |
+| `image-resize/`          | Drag-to-resize geometry                                                                                                              |
+| `media/`                 | Picking one rendition of an image                                                                                                    |
+| `pdf/`                   | PDF file checks, names and failure reasons, and a text-only PDF writer for demos and tests                                           |
+| `qr/`                    | QR encoder and SVG path                                                                                                              |
+| `i18n/`                  | Formatting one ICU message, and checking a translated catalogue against English                                                      |
+| `money/`                 | Currency codes and their minor-unit exponents                                                                                        |
+| `entity-avatar/`         | The tint of a name's monogram                                                                                                        |
+| `list/`                  | `itemAt`, `mapValue`, `requireMapValue`, `applyStateUpdate`, `LIST_SLOT_INDEX`                                                       |
+| `browser/`               | `isBrowserRuntime`                                                                                                                   |
 
 Import everything from the one entry point:
 
