@@ -162,6 +162,23 @@ describe("DataTable column filters", () => {
     expect(onColumnFiltersChange).toHaveBeenLastCalledWith([], { slice: "columnFilters", source: "user" });
   });
 
+  it("is operated from the keyboard: the select's list and the multi-select's options", async () => {
+    const user = userEvent.setup();
+    renderTasks();
+    screen.getByRole("combobox", { name: /Status/u }).focus();
+    await user.keyboard("{ArrowDown}");
+    await waitFor(() => expect(screen.getByRole("option", { name: "Done" })).toBeInTheDocument());
+    await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
+    expect(rowIds()).toEqual(["2"]);
+    screen.getByRole("button", { name: "Tags" }).focus();
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Tags" })).toHaveFocus());
+    await user.tab();
+    await user.keyboard(" ");
+    expect(screen.getByRole("button", { name: "Home" })).toHaveAttribute("aria-pressed", "true");
+    expect(rowIds()).toEqual(["2"]);
+  });
+
   it("clears every filter at once, says so, and keeps focus in the filters", async () => {
     const user = userEvent.setup();
     const { container } = renderTasks(vi.fn(), [
