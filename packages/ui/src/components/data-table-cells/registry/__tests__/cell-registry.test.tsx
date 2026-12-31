@@ -40,6 +40,10 @@ const COLUMNS: readonly { readonly spec: CellRendererSpec<Account>; readonly val
   { spec: cellRenderer("check", { goodAnswer: "no" }), value: "na" },
   { spec: cellRenderer("rank", { medals: true }), value: 1 },
   { spec: cellRenderer("chips", { chips: (row: Account) => [{ label: row.name }] }), value: null },
+  {
+    spec: cellRenderer("strip", { tiles: (row: Account) => row.history.map((point) => ({ label: String(point) })) }),
+    value: null,
+  },
 ];
 
 afterEach(() => {
@@ -53,7 +57,7 @@ describe("cellRenderer", () => {
   });
 
   it("lists every renderer once", () => {
-    expect(new Set(DATA_TABLE_CELL_RENDERER_KEYS).size).toBe(19);
+    expect(new Set(DATA_TABLE_CELL_RENDERER_KEYS).size).toBe(20);
     expect(COLUMNS.map((column) => column.spec.renderer)).toEqual(DATA_TABLE_CELL_RENDERER_KEYS);
   });
 });

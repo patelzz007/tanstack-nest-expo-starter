@@ -27,6 +27,7 @@ import { RatingCell, type RatingCellConfig } from "../rating/rating-cell";
 import type { DataTableCellProps } from "../shared/cell-types";
 import { SparklineCell, type SparklineCellConfig } from "../sparkline/sparkline-cell";
 import { StatusCell, type StatusCellConfig } from "../status/status-cell";
+import { StripCell, type StripCellConfig } from "../strip/strip-cell";
 import { TextCell, type TextCellConfig } from "../text/text-cell";
 import { TrendCell, type TrendCellConfig } from "../trend/trend-cell";
 
@@ -51,6 +52,7 @@ export interface DataTableCellRendererConfigs<TRow> {
   readonly check: CheckCellConfig;
   readonly rank: RankCellConfig<TRow>;
   readonly chips: ChipsCellConfig<TRow>;
+  readonly strip: StripCellConfig<TRow>;
 }
 
 /** A renderer's key. */
@@ -88,6 +90,7 @@ export const DATA_TABLE_CELL_RENDERER_KEYS: readonly DataTableCellRendererKey[] 
   "check",
   "rank",
   "chips",
+  "strip",
 ];
 
 /** A column's renderer: `cellRenderer("progress", { max: 100, target: 90 })`. The key decides the config's type. */
@@ -144,5 +147,7 @@ export function DataTableCell<TRow>({ spec, ...cell }: DataTableCellRendererProp
       return <RankCell {...cell} config={spec.config} />;
     case "chips":
       return <ChipsCell {...cell} config={spec.config} />;
+    case "strip":
+      return <StripCell {...cell} config={spec.config} />;
   }
 }

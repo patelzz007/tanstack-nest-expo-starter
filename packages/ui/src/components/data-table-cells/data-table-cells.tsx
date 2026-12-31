@@ -42,5 +42,17 @@ export { DATA_TABLE_CELL_DENSITIES, type DataTableCellDensity, type DataTableCel
 export { safeImageSource, safeLinkHref, type SafeUrl } from "./shared/safe-url";
 export { SparklineCell, type SparklineCellConfig, type SparklineCellVariant } from "./sparkline/sparkline-cell";
 export { StatusCell, type StatusCellConfig, type StatusCellOption } from "./status/status-cell";
+export {
+  StripCell,
+  type StripCellConfig,
+  type StripCellVariant,
+  type StripImage,
+  type StripImagesCellConfig,
+  type StripSpanCellConfig,
+  type StripSwarmCellConfig,
+  type StripTile,
+  type StripTileFill,
+  type StripTilesCellConfig,
+} from "./strip/strip-cell";
 export { TextCell, type TextCellConfig } from "./text/text-cell";
 export { TrendCell, type TrendCellConfig } from "./trend/trend-cell";

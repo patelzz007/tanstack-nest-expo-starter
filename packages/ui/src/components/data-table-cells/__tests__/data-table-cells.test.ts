@@ -26,6 +26,7 @@ describe("the data-table-cells entry", () => {
       "RatingCell",
       "SparklineCell",
       "StatusCell",
+      "StripCell",
       "TextCell",
       "TrendCell",
       "cellRenderer",
