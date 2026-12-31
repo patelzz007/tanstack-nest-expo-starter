@@ -151,5 +151,9 @@ A test in `packages/showcase-generator` fails when the committed modules are out
 
 - `pnpm --filter @repo/mobile test`: jest-expo (Vitest cannot load React Native's sources). The showcase tests render
   every example and use its controls.
+- Each test sits in a `__tests__/` folder beside the code it tests (rule 11), such as
+  `src/features/showcase/examples/chart/__tests__/` or `src/runtime/__tests__/`. Expo Router bundles every file in
+  `src/app`, so the routes' tests mirror it in `src/__tests__/app/` instead. The setup's fakes and the shared harnesses
+  (`render-app.ts`, `fake-phone.ts`, the showcase's sweep and play-outs) stay in `test/`.
 - `pnpm coverage` at the root also writes this app's Jest report, held to the same baseline as the Vitest one.
 - `npx expo export --platform android` checks that the app bundles. Device behaviour is checked by hand.

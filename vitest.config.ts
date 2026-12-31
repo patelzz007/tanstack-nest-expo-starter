@@ -26,9 +26,10 @@ export default defineConfig({
       provider: "v8",
       // Listing the sources makes files that no test imports count as uncovered.
       include: ["apps/*/src/**/*.{ts,tsx}", "packages/*/src/**/*.{ts,tsx}"],
-      // Generated code, and the React Native kit and app: only Jest can run them, so each has its own report,
-      // which the coverage gate reads beside this one (COVERAGE_REPORTS in packages/quality-gates).
-      exclude: ["**/*.d.ts", "**/*.gen.ts", "packages/ui-native/**", "apps/mobile/**"],
+      // Generated code; the tests, which sit beside the code in `__tests__/` folders (rule 11); and the React Native
+      // kit and app: only Jest can run them, so each has its own report, which the coverage gate reads beside this
+      // one (COVERAGE_REPORTS in packages/quality-gates).
+      exclude: ["**/*.d.ts", "**/*.gen.ts", "**/__tests__/**", "packages/ui-native/**", "apps/mobile/**"],
       reporter: ["text-summary", "json-summary"],
     },
   },

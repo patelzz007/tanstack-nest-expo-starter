@@ -77,11 +77,13 @@ function architecture(root: string, log: (line: string) => void): number {
   if (violations.length > 0) {
     violations.forEach((violation) => explain(violation).forEach((line) => log(line)));
     log(
-      `architecture: ${violations.length} boundary violation(s) of rule 60. Each says why the boundary exists and what to do instead.`,
+      `architecture: ${violations.length} violation(s) of rules 60 and 11. Each says why the rule exists and what to do instead.`,
     );
     return 1;
   }
-  log("architecture: feature entries, contract schemas, route trees and package runtimes keep to rule 60.");
+  log(
+    "architecture: feature entries, contract schemas, route trees and package runtimes keep to rule 60, and every test sits in a __tests__ folder (rule 11).",
+  );
   return 0;
 }
 

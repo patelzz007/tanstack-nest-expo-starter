@@ -11,8 +11,8 @@
   },
   "scripts": {
     "contract:emit": "prisma contract emit",
-    "build": "tsrs -p tsconfig.json && cp src/prisma/contract.d.ts dist/prisma/",
-    "typecheck": "tsrs -p tsconfig.json --noEmit && tsrs -p test/tsconfig.json",
+    "build": "tsrs -p tsconfig.build.json && cp src/prisma/contract.d.ts dist/prisma/",
+    "typecheck": "tsrs -p tsconfig.build.json --noEmit && tsrs -p tsconfig.json",
     "test": "vp test run"
   },
   "dependencies": {

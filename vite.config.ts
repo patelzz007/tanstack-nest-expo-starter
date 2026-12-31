@@ -11,7 +11,7 @@ interface ImportPattern {
 // The import boundaries of rule 60 (rules/02-platforms-and-technical-stack/60-frontend-architecture-and-folder-structure.md,
 // §20.1). Each set is a list of patterns, and each override below lists every set that holds for its files: a later
 // block replaces `no-restricted-imports` of an earlier one, so a block that left a set out would switch it off for its
-// files. packages/quality-gates/test/lint-boundaries.test.ts lints a sample of each set in each block to prove it.
+// files. packages/quality-gates/src/__tests__/lint-boundaries.test.ts lints a sample of each set in each block to prove it.
 
 /** TanStack Query is an implementation detail of @repo/query. */
 const ONLY_REPO_QUERY: ImportPattern[] = [
@@ -255,6 +255,7 @@ export default defineConfig({
           "packages/{auth,contracts,database,quality-gates,query,seo,tokens,ui-kit-logic,ui-native,upstream-sync}/**",
           "packages/ui/src/**",
           "packages/ui/test/**",
+          "**/__tests__/**",
           "vitest.config.ts",
         ],
         rules: {
@@ -430,7 +431,7 @@ export default defineConfig({
       // Code the phone runs. Hermes, the engine of Expo Go and the phone app, lacks the methods that change an array by
       // copy, and Jest runs on Node, which has them, so only a phone would see the crash. `with` is left out: other
       // APIs have a `with` method too, so a ban on the name would hit them. `findLast` and `findLastIndex` are fine.
-      // No other block sets `no-restricted-properties` for these files; a later one would replace this.
+      // Only the tests' block below sets `no-restricted-properties` again for these files; any other would replace this.
       {
         files: [
           "apps/mobile/src/**",
@@ -457,6 +458,9 @@ export default defineConfig({
           ],
         },
       },
+      // A test runs on Node under Jest or Vitest, never on a phone, and is not a route or a screen (rule 11 puts it beside
+      // the code it tests, so the two blocks above match it).
+      { files: ["**/__tests__/**"], rules: { "no-restricted-properties": "off" } },
       // The layers of a bounded context of the API depend inward only: presentation and infrastructure on the
       // application, the application on the domain, and the domain on nothing.
       {
@@ -521,8 +525,29 @@ export default defineConfig({
           ]),
         },
       },
+      // Tests sit in a `__tests__/` folder beside the code (rule 11), so the blocks above cover them too; these replace
+      // `no-restricted-imports` for them. A test runs in Node and may read files, and the todos' tests reach the
+      // application layer and @repo/query, but each keeps its app's or its kit's platform: an app's test still uses
+      // @repo/query rather than TanStack Query, and imports neither Prisma nor the API.
       {
-        files: ["**/test/**", "**/*.test.ts", "**/*.test.tsx"],
+        files: ["packages/*/src/**/__tests__/**", "packages/*/__tests__/**"],
+        rules: { "no-restricted-imports": restrictImports(NO_APPS) },
+      },
+      { files: ["packages/ui/src/**/__tests__/**"], rules: { "no-restricted-imports": restrictImports(NO_APPS, NO_NATIVE) } },
+      { files: ["packages/ui-native/src/**/__tests__/**"], rules: { "no-restricted-imports": restrictImports(NO_APPS, NO_DOM) } },
+      {
+        // WEB_APP without TEST_ONLY_AUTH: a test may use @repo/auth/testing, the fake gateway.
+        files: ["apps/{web,admin,docs}/src/**/__tests__/**"],
+        rules: { "no-restricted-imports": restrictImports(ONLY_REPO_QUERY, NO_PRISMA, NO_BACKEND, NO_NATIVE) },
+      },
+      {
+        files: ["apps/mobile/src/**/__tests__/**"],
+        rules: { "no-restricted-imports": restrictImports(ONLY_REPO_QUERY, NO_PRISMA, NO_BACKEND, NO_DOM, NO_AUTH_WEB) },
+      },
+      // Check 5 covers the code that ships, not its tests.
+      { files: ["**/__tests__/**"], rules: { "import/no-cycle": "off" } },
+      {
+        files: ["**/test/**", "**/__tests__/**", "**/*.test.ts", "**/*.test.tsx"],
         rules: {
           "unicorn/consistent-function-scoping": "off",
         },

@@ -12,5 +12,5 @@ export default defineConfig({
       { find: /^@repo\/query\/(admin|offline|proxy)$/, replacement: sourceOf("$1/index.ts") },
     ],
   },
-  test: { testTimeout: 20_000, include: ["{test,examples}/**/*.test.{ts,tsx}"] },
+  test: { testTimeout: 20_000, include: ["{src,examples}/**/__tests__/**/*.test.{ts,tsx}"] },
 });

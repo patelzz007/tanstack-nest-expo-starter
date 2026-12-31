@@ -4,8 +4,8 @@ import ts from "typescript";
 
 import type { Violation } from "./violation.ts";
 
-/** The source of the apps whose code is split into features. Tests, in each app's test/, may reach inside one. */
-const APP_SOURCE = /^(?<app>apps\/(?:web|admin|mobile))\/src\/.+\.tsx?$/;
+/** The source of the apps whose code is split into features. Tests, in `__tests__/` folders, may reach inside one. */
+const APP_SOURCE = /^(?<app>apps\/(?:web|admin|mobile))\/src\/(?!(?:.+\/)?__tests__\/).+\.tsx?$/;
 /** A path inside a feature: the app, the feature's name, and the path inside it. */
 const FEATURE_PATH = /^(?<app>apps\/[^/]+)\/src\/features\/(?<feature>[^/]+)(?:\/(?<inside>.*))?$/;
 const PUBLIC_ENTRY = /^index(?:\.[jt]sx?)?$/;

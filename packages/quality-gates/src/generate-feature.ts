@@ -97,7 +97,7 @@ function webTest(name: string, component: string, heading: string): string {
   return `import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { ${component} } from "../../src/features/${name}";
+import { ${component} } from "../${name}-screen";
 
 afterEach(cleanup);
 
@@ -115,7 +115,7 @@ describe("${component}", () => {
 function mobileTest(name: string, component: string, heading: string): string {
   return `import { render, screen } from "@testing-library/react-native";
 
-import { ${component} } from "../../src/features/${name}";
+import { ${component} } from "../${name}-screen";
 
 describe("${component}", () => {
   it("names the screen in its heading", async () => {
@@ -141,7 +141,7 @@ export function featureFiles({ name, app }: Options): GeneratedFile[] {
     { path: `${feature}/${name}-screen.tsx`, text: mobile ? mobileScreen(component, heading) : webScreen(component, heading) },
     { path: `${feature}/index.ts`, text: publicEntry(name, component) },
     {
-      path: `apps/${app}/test/${name}/${name}-screen.test.tsx`,
+      path: `${feature}/__tests__/${name}-screen.test.tsx`,
       text: mobile ? mobileTest(name, component, heading) : webTest(name, component, heading),
     },
   ];

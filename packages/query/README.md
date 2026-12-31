@@ -34,7 +34,10 @@ The API does not import this package.
 | ---------- | ----------------------------------------------------------------------------- |
 | `src`      | The code. A new endpoint needs one line in `api.ts` and one in `api-hooks.ts` |
 | `examples` | The code of the guides, type-checked and tested                               |
-| `test`     | The tests, and the fakes that the apps' tests use as well                     |
+| `test`     | The fakes and fixtures that this package's tests and the apps' tests use      |
+
+Each test sits in a `__tests__/` folder beside the code it tests, such as `src/transport/__tests__/http.test.ts`
+(rule 11). The build reads `tsconfig.build.json`, which leaves them out of `dist`.
 
 ### Inside `src`
 

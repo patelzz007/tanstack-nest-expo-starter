@@ -9,3 +9,6 @@
    the examples themselves are scanned. */
 @source not "../../../../apps/admin/src/features/showcase/generated";
 @source "..";
+/* The tests (rule 11: in __tests__ folders beside the code) are never shipped, so their class names must not be either. */
+@source not "../**/__tests__";
+@source not "../../../../apps/{web,admin}/src/**/__tests__";

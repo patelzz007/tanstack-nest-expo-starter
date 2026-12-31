@@ -95,7 +95,7 @@ is now `application/`, and the repetition is still there. ADR-0015's decision st
 - **Good:** a screen of the todos cannot import TanStack Query, `@repo/query`, or put a toast into what decides: lint
   refuses it.
 - **Good:** the feature's queries and commands are tested without its screens, as in
-  [application.test.tsx](../../apps/web/test/todos/application.test.tsx).
+  [application.test.tsx](../../apps/web/src/features/todos/application/__tests__/application.test.tsx).
 - **Bad:** screens still see TanStack Query's results: `ReadResult` and `PagesResult` are `UseQueryResult` and
   `UseInfiniteQueryResult`, with `isPending`, `refetch` and `fetchNextPage`. Changing the cache library would reach the
   screens.

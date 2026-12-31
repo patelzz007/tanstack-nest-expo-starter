@@ -920,17 +920,18 @@ Two things to do after that:
 
 `FakeApi` stands behind `fetch`. It checks each answer against the contract and understands batches, so the page cannot
 tell it from the real API. `hold` keeps an answer back, which shows what the page looks like before the answer.
+The test sits in a `__tests__/` folder beside the screen it tests; `pnpm architecture` refuses a test anywhere else.
 
-```tsx title="apps/web/test/notes.test.tsx"
+```tsx title="apps/web/src/features/notes/__tests__/notes-screen.test.tsx"
 import { contract } from "@repo/contracts";
 import { ApiProvider, createApiClient } from "@repo/query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it } from "vite-plus/test";
 
-import { clientConfig, FakeApi, failure, hold, success } from "../../../packages/query/test/fake-api";
-import { uuid } from "../../../packages/query/test/fixtures";
-import { registerNoteUpdates } from "../src/features/notes/application/note-cache";
-import { NotesScreen } from "../src/features/notes/notes-screen";
+import { clientConfig, FakeApi, failure, hold, success } from "../../../../../../packages/query/test/fake-api";
+import { uuid } from "../../../../../../packages/query/test/fixtures";
+import { registerNoteUpdates } from "../application/note-cache";
+import { NotesScreen } from "../notes-screen";
 
 const { notes } = contract;
 

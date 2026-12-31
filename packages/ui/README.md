@@ -30,6 +30,19 @@ The panel's glows and the tile's gradient are an owner-approved exception to the
 (see "Explicit exceptions" in the [project profile](../../rules/project-profile.md#explicit-exceptions)). The admin
 showcase lists them in `NOT_SHOWN_MODULES`; the sign-in pages show them.
 
+## Tests
+
+A test sits in a `__tests__/` folder beside the code it tests (rule 11): `src/components/code-block/code-block.tsx` is tested in `src/components/code-block/__tests__/code-block.test.tsx`, `src/lib/table/storage.ts` in `src/lib/table/__tests__/table-storage.test.ts`. A test of several modules sits beside the one it is mainly about. Tests import the kit as `@repo/ui/...`, as an app does.
+
+A fixture or harness that only one folder's tests use sits in that `__tests__/` folder (`cascader-fixtures.tsx`, `gantt-testing.tsx`). `test/` holds the setup and the helpers that tests in several folders share (`axe.ts`, `table-engine-test-harness.tsx`, `resize-observer-stub.ts` and the like); the tests of those helpers sit in `test/__tests__/`. Vitest collects only `src/**/__tests__/` and `test/__tests__/`, coverage leaves `__tests__/` out, and nothing outside this package imports a `__tests__/` folder.
+
+```sh
+pnpm --filter @repo/ui test       # every test of the kit
+pnpm --filter @repo/ui coverage   # the same, with a coverage summary of the kit alone
+```
+
+The coverage gate reads the root run (`pnpm coverage`), where every workspace's tests count: a few lines of the kit are covered only by tests outside it, so the summary of the kit alone is just under 100%.
+
 ## Adding and updating vendored code
 
 `upstream/` holds an untouched registry copy of every vendored file, and `upstream/manifest.json` says which registry item each one came from. It is the base of a three-way merge, so never edit it by hand. Lint, formatting, type checks, tests, coverage, the strict check and Tailwind all ignore it.
