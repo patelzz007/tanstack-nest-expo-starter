@@ -322,8 +322,8 @@ Exit criterion: every renderer works with generic typed data and no business dep
 - **9.2 Renderers (format track):** `components/data-table-cells/`, SVG on `chart-marks.tsx` (answer 55), each with axe
   and WCAG 2.2 AA (answer 58).
   **Done** (format track, `dbdcbe24` to `bbc7af7d`): sixteen renderers and a typed registry, in
-  `components/data-table-cells/` (see "Changes after the plan"). Not built: the check, rank, chips and image-strip
-  renderers.
+  `components/data-table-cells/` (see "Changes after the plan"). The cells2 track added the check, rank, chips and
+  strip renderers (twenty in all) and the gauge, bullet, split, stacked, dots, range-band and dot-matrix variants.
 - **9.3** `conditionalFormatting()` and `summaryBand()`; the `GridTimeZoneSource` web adapter and the apps' `tz` cookie
   (ADR-0038). **Verify:** server render and first client render match with and without the cookie.
   **Partly done** (analytics track): `conditionalFormatting()` in the design system's tones, and `analytics()` with a
@@ -466,3 +466,9 @@ format. Each one was reconciled with Phase 1's definitions, which win:
   - `DataTable` draws the analytics view after its last hook. The analytics body does not yet run inside the table's
     head, slots, selection and virtualiser, which is left for the demo wave.
   - Still to do: migrating the todos and the admin examples (2.5, 2.6, 4.7).
+- **Cells2 track, as integrated (2027-01-01).**
+  - Its renderers' copy was appended to the four ICU catalogues without conflict.
+  - Its `test/server-render.tsx` is now the one server-render helper: the table track's `hydrateFromServer` moved
+    into it.
+  - The sample datasets name the twenty renderers, and every `planned` hint became its real renderer and variant.
+    Reshaping the row values for the new renderers is left to the demos.
