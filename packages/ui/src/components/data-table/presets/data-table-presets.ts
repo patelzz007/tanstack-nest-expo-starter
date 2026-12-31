@@ -4,6 +4,7 @@
 
 import type { GridFeature } from "@repo/ui/internal/data-grid";
 import { bulkActions, type BulkActionsOptions } from "@repo/ui/internal/data-grid/features/bulk-actions/bulk-actions";
+import { columnOrdering, type ColumnOrderingOptions } from "@repo/ui/internal/data-grid/features/column-ordering/column-ordering";
 import { columnSizing, type ColumnSizingOptions } from "@repo/ui/internal/data-grid/features/column-sizing/column-sizing";
 import {
   columnVisibility,
@@ -32,6 +33,7 @@ export interface MinimalPresetOptions {
 export interface RecordsPresetOptions extends MinimalPresetOptions {
   readonly globalSearch?: GlobalSearchOptions | false;
   readonly columnVisibility?: ColumnVisibilityOptions | false;
+  readonly columnOrdering?: ColumnOrderingOptions | false;
   readonly columnSizing?: ColumnSizingOptions | false;
   readonly rowSelection?: RowSelectionOptions | false;
   readonly density?: DensityOptions | false;
@@ -62,7 +64,7 @@ export function minimalPreset(options: MinimalPresetOptions = {}): readonly Grid
 }
 
 /**
- * A records table (plan 2.3): search, sorting, pages, the columns menu, resizable columns, row selection, density,
+ * A records table (plan 2.3): search, sorting, pages, the columns menu, column reordering, resizable columns, row selection, density,
  * cards on small screens and keyboard navigation; column filters, row actions and bulk actions when given.
  */
 export function recordsPreset(options: RecordsPresetOptions = {}): readonly GridFeature[] {
@@ -72,6 +74,7 @@ export function recordsPreset(options: RecordsPresetOptions = {}): readonly Grid
     ...featureOf(options.sorting, sorting, {}),
     ...featureOf(options.pagination, pagination, {}),
     ...featureOf(options.columnVisibility, columnVisibility, {}),
+    ...featureOf(options.columnOrdering, columnOrdering, {}),
     ...featureOf(options.columnSizing, columnSizing, {}),
     ...featureOf(options.rowSelection, rowSelection, {}),
     ...featureOf(options.bulkActions, bulkActions),

@@ -142,6 +142,27 @@ export {
   type GridGroupColumnDef,
 } from "@repo/ui/internal/data-grid/features/column-helpers/column-defs";
 
+export {
+  columnOrdering,
+  type ColumnOrderingConfig,
+  type ColumnOrderingOptions,
+} from "@repo/ui/internal/data-grid/features/column-ordering/column-ordering";
+export {
+  DEFAULT_COLUMN_ORDERING_LABELS,
+  type ColumnOrderingLabels,
+} from "@repo/ui/internal/data-grid/features/column-ordering/column-ordering-labels";
+export type { GridColumnBlock } from "@repo/ui/internal/data-grid/features/column-ordering/column-order";
+export {
+  columnLayout,
+  type ColumnLayoutConfig,
+  type ColumnLayoutOptions,
+} from "@repo/ui/internal/data-grid/features/column-layout/column-layout";
+export {
+  DEFAULT_COLUMN_LAYOUT_LABELS,
+  type ColumnLayoutLabels,
+} from "@repo/ui/internal/data-grid/features/column-layout/column-layout-labels";
+export type { GridColumnLayout, GridLayoutPreset } from "@repo/ui/internal/data-grid/features/column-layout/column-layout-state";
+
 // Rows.
 export {
   ROW_SELECTION_COLUMN_ID,
@@ -226,6 +247,7 @@ export {
   DEFAULT_DRAFT_ROWS_LABELS,
   type DraftRowsLabels,
 } from "@repo/ui/internal/data-grid/features/draft-rows/draft-rows-labels";
+export type { GridRowCommand } from "@repo/ui/internal/data-grid/features/draft-rows/row-commands-state";
 export type { GridDraft } from "@repo/ui/internal/data-grid/features/draft-rows/draft-rows-state";
 export {
   ROW_COMMANDS_COLUMN_ID,
