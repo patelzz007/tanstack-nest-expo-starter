@@ -6,7 +6,7 @@ import { MutedText, Subheading } from "@repo/ui-native/components/text";
 import { type ReactElement, useCallback, useState } from "react";
 import { View } from "react-native";
 
-import { countLabel } from "../../lib/count-label";
+import { countLabel } from "../../../lib/count-label";
 
 const SECONDS_PER_MINUTE = 60;
 const MINUTES_PER_HOUR = 60;

@@ -1,6 +1,6 @@
 import { Platform } from "react-native";
 
-import { uptimeLabel } from "../../src/features/home/health-card";
+import { uptimeLabel } from "../../src/features/home/components/health-card";
 import { todoFailureTitle } from "../../src/features/todos/utils/todo-failures";
 import { countLabel } from "../../src/lib/count-label";
 import { readApiUrl } from "../../src/lib/env";
