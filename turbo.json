@@ -18,6 +18,18 @@
       "dependsOn": ["build"],
       "env": ["SITE_URL", "VITE_SITE_URL"]
     },
+    "test:visual": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "env": ["VISUAL_PORT", "CI"],
+      "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"]
+    },
+    "test:visual:update": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "env": ["VISUAL_PORT", "CI"],
+      "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"]
+    },
     "dev": {
       "dependsOn": ["^build"],
       "cache": false,

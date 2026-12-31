@@ -8,6 +8,8 @@
     "pkill": "lsof -t -iTCP:3000,3001,3002,3003,4000,4173,5173,8080,8081 -sTCP:LISTEN | xargs kill 2>/dev/null; true",
     "test": "turbo run test",
     "test:ssr": "turbo run test:ssr",
+    "test:visual": "turbo run test:visual",
+    "test:visual:update": "turbo run test:visual:update",
     "typecheck": "turbo run typecheck",
     "lint": "vp lint",
     "lint:fix": "vp lint --fix",
