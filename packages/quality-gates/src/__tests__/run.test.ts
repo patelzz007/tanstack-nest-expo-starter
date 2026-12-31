@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { run } from "../src/run.ts";
+import { run } from "../run.ts";
 
 let root: string;
 let output: string[];
@@ -153,12 +153,12 @@ describe("run", () => {
 describe("bin", () => {
   it("passes the process arguments to run and sets the exit code", async () => {
     const spy = vi.fn(() => 3);
-    vi.doMock("../src/run.ts", () => ({ run: spy }));
-    await import("../src/bin.ts");
+    vi.doMock("../run.ts", () => ({ run: spy }));
+    await import("../bin.ts");
 
     expect(spy).toHaveBeenCalledWith(process.argv.slice(2), process.cwd(), console.log);
     expect(process.exitCode).toBe(3);
     process.exitCode = 0;
-    vi.doUnmock("../src/run.ts");
+    vi.doUnmock("../run.ts");
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { countViolations } from "../src/strict.ts";
+import { countViolations } from "../strict.ts";
 
 describe("countViolations", () => {
   it.each([

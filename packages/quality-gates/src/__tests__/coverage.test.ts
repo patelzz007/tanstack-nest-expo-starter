@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { uncovered } from "../src/coverage.ts";
+import { uncovered } from "../coverage.ts";
 
 const full = { total: 4, covered: 4 };
 const partial = { total: 4, covered: 1 };

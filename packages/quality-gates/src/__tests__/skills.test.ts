@@ -4,8 +4,8 @@ import { dirname, join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { run } from "../src/run.ts";
-import { checkSkills } from "../src/skills.ts";
+import { run } from "../run.ts";
+import { checkSkills } from "../skills.ts";
 
 let root: string;
 

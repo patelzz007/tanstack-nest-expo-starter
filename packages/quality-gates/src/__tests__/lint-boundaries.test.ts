@@ -12,7 +12,7 @@ import { z } from "zod";
 // `no-restricted-imports` of an earlier one, so a block that forgot a set would switch that set off for its files:
 // each row below is one such file and one import, and says which message must refuse it, or that it must pass.
 
-const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
+const ROOT = fileURLToPath(new URL("../../../..", import.meta.url));
 const VP = join(ROOT, "node_modules/.bin/vp");
 
 const MESSAGES = {

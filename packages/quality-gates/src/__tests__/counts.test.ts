@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { compare } from "../src/counts.ts";
+import { compare } from "../counts.ts";
 
 describe("compare", () => {
   it("reports nothing when the counts match", () => {

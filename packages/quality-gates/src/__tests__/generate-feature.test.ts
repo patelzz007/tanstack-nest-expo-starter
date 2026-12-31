@@ -7,12 +7,12 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { z } from "zod";
 
-import { checkFeatureImports } from "../src/features.ts";
-import { featureFiles, generateFeature } from "../src/generate-feature.ts";
-import { run } from "../src/run.ts";
-import { countViolations } from "../src/strict.ts";
+import { checkFeatureImports } from "../features.ts";
+import { featureFiles, generateFeature } from "../generate-feature.ts";
+import { run } from "../run.ts";
+import { countViolations } from "../strict.ts";
 
-const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
+const ROOT = fileURLToPath(new URL("../../../..", import.meta.url));
 const VP = join(ROOT, "node_modules/.bin/vp");
 
 /** What `vp lint -f json` reports, as far as these tests read it: each problem's rule and message. */

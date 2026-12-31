@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { checkContractCopies, contractSchemas } from "../src/contracts.ts";
+import { checkContractCopies, contractSchemas } from "../contracts.ts";
 
 const CONTRACTS = `
 import { z } from "zod";

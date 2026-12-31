@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { checkFeatureImports } from "../src/features.ts";
-import { explain } from "../src/violation.ts";
+import { checkFeatureImports } from "../features.ts";
+import { explain } from "../violation.ts";
 
 /** The specifiers that one file's imports are refused for. */
 function refused(file: string, ...specifiers: string[]): string[] {

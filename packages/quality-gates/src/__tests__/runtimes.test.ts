@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { checkRuntimes, type Workspace } from "../src/runtimes.ts";
+import { checkRuntimes, type Workspace } from "../runtimes.ts";
 
 /** A workspace whose package.json says only its name, dependencies and runtimes. */
 function workspace(name: string, runtimes: string[] | undefined, dependencies: Record<string, string> = {}): Workspace {

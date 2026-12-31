@@ -6,10 +6,10 @@ import { fileURLToPath } from "node:url";
 
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { checkArchitecture } from "../src/architecture.ts";
-import { run } from "../src/run.ts";
+import { checkArchitecture } from "../architecture.ts";
+import { run } from "../run.ts";
 
-const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
+const ROOT = fileURLToPath(new URL("../../../..", import.meta.url));
 
 let root: string;
 

@@ -5,9 +5,9 @@ import { fileURLToPath } from "node:url";
 
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { checkRouteTrees, startFooter } from "../src/route-trees.ts";
+import { checkRouteTrees, startFooter } from "../route-trees.ts";
 
-const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
+const ROOT = fileURLToPath(new URL("../../../..", import.meta.url));
 const TREE = "apps/web/src/routeTree.gen.ts";
 
 let root: string;
