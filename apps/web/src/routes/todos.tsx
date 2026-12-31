@@ -2,7 +2,7 @@ import { routeHead } from "@repo/seo";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { type ReactElement, useCallback } from "react";
 
-import { StreamedApiHealth } from "../components/api-health";
+import { StreamedApiHealth } from "../components/shared/api-health";
 import { loadTodosPage, toPageRequest, TodosScreen, type TodosScreenProps, TodosSearchSchema } from "../features/todos";
 import { todosPage } from "../lib/pages";
 import { SITE } from "../lib/site";

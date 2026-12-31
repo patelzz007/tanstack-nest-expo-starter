@@ -3,11 +3,11 @@ import type { ApiClient } from "@repo/query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { failure, success } from "../../../packages/query/test/fake-api";
-import { DemoApi } from "../../../packages/query/test/stub-api";
-import { ApiHealth, StreamedApiHealth } from "../src/components/api-health";
-import { createTodoClient } from "./todos/client";
-import { providersOf } from "./todos/providers";
+import { failure, success } from "../../../../../packages/query/test/fake-api";
+import { DemoApi } from "../../../../../packages/query/test/stub-api";
+import { ApiHealth, StreamedApiHealth } from "../../../src/components/shared/api-health";
+import { createTodoClient } from "../../todos/client";
+import { providersOf } from "../../todos/providers";
 
 /** A client on a fake API. */
 function start(): { api: DemoApi; client: ApiClient } {
