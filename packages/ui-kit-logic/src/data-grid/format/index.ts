@@ -139,3 +139,20 @@ export {
   type ResolvedCellStyle,
   type RowPredicate,
 } from "./conditional-format";
+export {
+  deriveKpiDisplay,
+  historyDirectionOf,
+  KpiPolaritySchema,
+  KpiValueSchema,
+  MAX_KPI_HISTORY,
+  safePercentage,
+  sentimentOf,
+  trendDirectionOf,
+  type KpiDisplay,
+  type KpiPolarity,
+  type KpiSentiment,
+  type KpiValue,
+  type KpiValueInput,
+  type SafePercentage,
+  type TrendDirection,
+} from "./kpi";
