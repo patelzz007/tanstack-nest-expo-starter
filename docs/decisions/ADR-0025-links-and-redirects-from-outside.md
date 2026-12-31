@@ -1,8 +1,8 @@
 # ADR-0025: An emailed link asks before it switches accounts, and a provider's redirect must be https
 
-- **Status:** Accepted (accepted 2026-12-31)
-- **Decided by:** Agent: the coordinating agent decided both after an independent review (risks R2 and R3). The owner
-  did not choose them separately.
+- **Status:** Accepted (accepted 2026-12-31; confirmed by the owner 2026-12-31)
+- **Decided by:** Agent, confirmed by the owner: the coordinating agent decided both after an independent review
+  (risks R2 and R3), and the owner confirmed them on 2026-12-31.
 - **Related:** [ADR-0021](ADR-0021-shared-auth-package.md), [ADR-0022](ADR-0022-mock-sign-in-until-41.md)
 - **Source:** [#28](https://github.com/patelzz007/tanstack-nest-expo-starter/issues/28),
   [#29](https://github.com/patelzz007/tanstack-nest-expo-starter/issues/29),
