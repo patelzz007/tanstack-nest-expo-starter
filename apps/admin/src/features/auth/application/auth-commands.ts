@@ -1,6 +1,6 @@
 // The commands of the auth feature: what its screens can ask for. Each runs a shared command of @repo/auth against the
-// gateway the router built, and answers with the next step; none navigates, which the routes do with the step (see
-// auth-steps.ts). Screens call these and never the gateway.
+// gateway the router built, and answers with the next step; none navigates, which the screens do with the step (see
+// auth-steps.ts and hooks/use-follow-step.ts). Screens call these and never the gateway.
 import {
   acceptInvite,
   type AuthStep,
@@ -28,8 +28,7 @@ import type {
 } from "@repo/contracts";
 import { useMemo, useState } from "react";
 
-import { SIGN_IN_PATH, withReturnTo } from "./access";
-import type { AuthNavigator } from "./auth-steps";
+import { type AuthPlace, signInAgain } from "./auth-steps";
 
 /** What the sign-in page can do. */
 export interface SignInCommands {
@@ -153,10 +152,10 @@ export interface SignOutHandle {
 }
 
 /**
- * Signs out of this browser and goes to sign in, with `returnTo` kept so that another account can pick up where this one
- * was refused, and a notice that says it worked.
+ * Signs out of this browser and goes to sign in through `goTo`, which the screen fills with the router, with `returnTo`
+ * kept so that another account can pick up where this one was refused, and a notice that says it worked.
  */
-export function useSignOut(returnTo: string | undefined, navigator: AuthNavigator): SignOutHandle {
+export function useSignOut(returnTo: string | undefined, goTo: (place: AuthPlace) => void): SignOutHandle {
   const gateway = useAuthGateway();
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
@@ -172,7 +171,7 @@ export function useSignOut(returnTo: string | undefined, navigator: AuthNavigato
       setIsPending(false);
       return;
     }
-    navigator.open(withReturnTo(SIGN_IN_PATH, returnTo), result.message);
+    goTo(signInAgain(result.message, returnTo));
   };
 
   return { signOut: run, isPending, error };

@@ -1,7 +1,7 @@
 import { CodeBlock, CodeBlockHeader, CodeBlockLanguage, CodeBlockTitle } from "@repo/ui/components/code-block/code-block";
 import type { ReactElement } from "react";
 
-import { CopyCodeButton } from "../../auth/copy-code-button";
+import { CopyCodeButton } from "../../auth";
 
 /** Source longer than this is collapsed behind "Show more". */
 export const COLLAPSED_LINES = 30;

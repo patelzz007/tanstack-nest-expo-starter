@@ -1,8 +1,7 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
-import { AccountShell } from "../../features/auth/account-shell";
-import { requireAdmin } from "../../features/auth/guards";
+import { AccountShell, requireAdmin } from "../../features/auth";
 
 // The account pages, for an admin. Their guard gives them the session as `account`, read again whenever a form changes
 // it.

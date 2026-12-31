@@ -8,7 +8,7 @@ import { Link, rootRouteId, useLocation, useRouteContext } from "@tanstack/react
 import { LockIcon } from "lucide-react";
 import type { ReactElement } from "react";
 
-import { copyCodeAccess, SIGN_IN_PATH } from "./application/access";
+import { copyCodeAccess, SIGN_IN_PATH } from "../application/access";
 
 export interface CopyCodeButtonProps {
   readonly className?: string;

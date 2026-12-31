@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
-import { AdminAuthLayout } from "../../features/auth/auth-shell";
+import { AdminAuthLayout } from "../../features/auth";
 
 // Every page under /auth shares the brand panel and the theme toggle. Who may see each page is the page's own guard.
 export const Route = createFileRoute("/auth")({

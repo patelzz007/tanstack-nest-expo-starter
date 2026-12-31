@@ -7,9 +7,9 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeftIcon, LogOutIcon } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 
-import { useSignOut } from "./application/auth-commands";
+import { useSignOut } from "../application/auth-commands";
+import { useGoTo } from "../hooks/use-follow-step";
 import { THEME_TOGGLE_LABELS } from "./auth-shell";
-import { useAuthNavigator } from "./use-auth-navigator";
 
 /** How a link to one of the account pages looks; the page shown is marked, for sight and for screen readers. */
 const TAB_CLASS =
@@ -17,7 +17,7 @@ const TAB_CLASS =
 
 /** "Sign out", which goes to the sign-in page, saying so; a failure stays here and says why. */
 function SignOutButton(): ReactElement {
-  const { signOut, isPending, error } = useSignOut(undefined, useAuthNavigator());
+  const { signOut, isPending, error } = useSignOut(undefined, useGoTo());
 
   return (
     <>

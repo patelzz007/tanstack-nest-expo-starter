@@ -4,7 +4,7 @@
 import type { Session, SessionUser } from "@repo/contracts";
 import { redirect } from "@tanstack/react-router";
 
-import { adminPageVisit, noAccessPageVisit, SIGN_IN_PATH, signInPageVisit, withReturnTo } from "./application/access";
+import { adminPageVisit, noAccessPageVisit, SIGN_IN_PATH, signInPageVisit, withReturnTo } from "../application/access";
 
 /** What a guard reads from `beforeLoad`: the session the root route put in the context, and the address asked for. */
 export interface GuardInput {

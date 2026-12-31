@@ -3,11 +3,11 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { PAGE_ACCESS } from "../../src/features/auth/application/access";
-import { requireAdmin } from "../../src/features/auth/guards";
-import { getRouter } from "../../src/router";
-import { address, resetBrowser, stubBrowser, visit } from "./app";
-import { signInBrowser } from "./sessions";
+import { PAGE_ACCESS } from "../../../src/features/auth/application/access";
+import { requireAdmin } from "../../../src/features/auth/utils/guards";
+import { getRouter } from "../../../src/router";
+import { address, resetBrowser, stubBrowser, visit } from "../app";
+import { signInBrowser } from "../sessions";
 
 vi.mock("@tanstack/react-query-devtools", () => ({ ReactQueryDevtools: () => null }));
 

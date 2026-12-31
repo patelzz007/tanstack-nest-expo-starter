@@ -12,35 +12,30 @@ import { act, renderHook } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { copyCodeAccess, pageAfterSignIn, signInPageVisit, withReturnTo } from "../../src/features/auth/application/access";
-import { useSignOut } from "../../src/features/auth/application/auth-commands";
-import { loadInvite, readInvite } from "../../src/features/auth/application/auth-queries";
+import { copyCodeAccess, pageAfterSignIn, signInPageVisit, withReturnTo } from "../../../src/features/auth/application/access";
+import { useSignOut } from "../../../src/features/auth/application/auth-commands";
+import { loadInvite, readInvite } from "../../../src/features/auth/application/auth-queries";
 import {
-  type AuthNavigator,
   type AuthPlace,
   type AuthStep,
-  goTo,
   hrefOf,
   inviteExpiredMessage,
   linkExpiredMessage,
   magicLinkSentMessage,
   placeAfter,
+  placeAfterStaying,
+  signInAgain,
   unlessExpired,
-} from "../../src/features/auth/application/auth-steps";
-import { sessionValue } from "./sessions";
+} from "../../../src/features/auth/application/auth-steps";
+import { sessionValue } from "../sessions";
 
-/** A navigator that records where it was sent. */
-function recordingNavigator(): AuthNavigator & { readonly opened: [string, string | undefined][]; readonly left: string[] } {
-  const opened: [string, string | undefined][] = [];
-  const left: string[] = [];
+/** A `goTo` that records the places it was given, as a screen's `useGoTo` would go to them. */
+function recordingGoTo(): { readonly goTo: (place: AuthPlace) => void; readonly places: AuthPlace[] } {
+  const places: AuthPlace[] = [];
   return {
-    opened,
-    left,
-    open: (href: string, notice?: string): void => {
-      opened.push([href, notice]);
-    },
-    leave: (url: string): void => {
-      left.push(url);
+    places,
+    goTo: (place: AuthPlace): void => {
+      places.push(place);
     },
   };
 }
@@ -126,15 +121,19 @@ describe("where a step leads", () => {
     });
   });
 
-  it("moves through the navigator", () => {
-    const navigator = recordingNavigator();
+  it("leads someone who stays signed in on to the page asked for, or home", () => {
+    expect(placeAfterStaying("/todos")).toEqual({ kind: "page", href: "/todos" });
+    expect(placeAfterStaying("https://evil.example")).toEqual({ kind: "page", href: "/" });
+  });
 
-    goTo(navigator, { kind: "page", href: "/todos" });
-    goTo(navigator, { kind: "site", url: "https://id.example" });
-    goTo(navigator, { kind: "stay" });
-
-    expect(navigator.opened).toEqual([["/todos", undefined]]);
-    expect(navigator.left).toEqual(["https://id.example"]);
+  it("leads a session that ended to sign in, keeping only a safe page to return to", () => {
+    expect(signInAgain("Signed out")).toEqual({ kind: "page", href: "/auth/login", notice: "Signed out" });
+    expect(signInAgain("Signed out", "/account/security")).toEqual({
+      kind: "page",
+      href: "/auth/login?returnTo=%2Faccount%2Fsecurity",
+      notice: "Signed out",
+    });
+    expect(signInAgain("Signed out", "/auth/no-access")).toEqual({ kind: "page", href: "/auth/login", notice: "Signed out" });
   });
 
   it("builds addresses without the empty parts", () => {
@@ -150,31 +149,31 @@ describe("where a step leads", () => {
 
 describe("signing out", () => {
   it("goes to sign in with the page to return to, and says it worked", async () => {
-    const navigator = recordingNavigator();
+    const { goTo, places } = recordingGoTo();
     const gateway = createFakeAuthGateway({ sessionStore: createMemorySessionStore(await sessionValue("user")) });
-    const { result } = renderHook(() => useSignOut("/todos", navigator), { wrapper: providing(gateway) });
+    const { result } = renderHook(() => useSignOut("/todos", goTo), { wrapper: providing(gateway) });
 
     await act(result.current.signOut);
 
-    expect(navigator.opened).toEqual([["/auth/login?returnTo=%2Ftodos", "You are signed out."]]);
+    expect(places).toEqual([{ kind: "page", href: "/auth/login?returnTo=%2Ftodos", notice: "You are signed out." }]);
     await expect(gateway.getSession()).resolves.toBeNull();
   });
 
   it("stays on the page and says why when the server cannot be reached", async () => {
-    const navigator = recordingNavigator();
+    const { goTo, places } = recordingGoTo();
     const gateway = {
       ...createFakeAuthGateway({ sessionStore: createMemorySessionStore() }),
       signOut: async (): Promise<void> => {
         throw new AuthUnavailableError();
       },
     };
-    const { result } = renderHook(() => useSignOut(undefined, navigator), { wrapper: providing(gateway) });
+    const { result } = renderHook(() => useSignOut(undefined, goTo), { wrapper: providing(gateway) });
 
     await act(result.current.signOut);
 
     expect(result.current.error).toBe("We could not reach the server. Check your connection and try again.");
     expect(result.current.isPending).toBe(false);
-    expect(navigator.opened).toEqual([]);
+    expect(places).toEqual([]);
   });
 
   it("does nothing on a second press while the first is running", async () => {
@@ -185,9 +184,9 @@ describe("signing out", () => {
           finish = resolve;
         }),
     );
-    const navigator = recordingNavigator();
+    const { goTo, places } = recordingGoTo();
     const gateway = { ...createFakeAuthGateway({ sessionStore: createMemorySessionStore() }), signOut };
-    const { result } = renderHook(() => useSignOut(undefined, navigator), { wrapper: providing(gateway) });
+    const { result } = renderHook(() => useSignOut(undefined, goTo), { wrapper: providing(gateway) });
 
     let first = Promise.resolve();
     act(() => {
@@ -199,7 +198,7 @@ describe("signing out", () => {
     await act(async () => first);
 
     expect(signOut).toHaveBeenCalledOnce();
-    expect(navigator.opened).toEqual([["/auth/login", "You are signed out."]]);
+    expect(places).toEqual([{ kind: "page", href: "/auth/login", notice: "You are signed out." }]);
   });
 });
 

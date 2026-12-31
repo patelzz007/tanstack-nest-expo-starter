@@ -8,7 +8,7 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { z } from "zod";
 
-import { CopyCodeButton } from "../../auth/copy-code-button";
+import { CopyCodeButton } from "../../auth";
 import { familyNames } from "../plain-examples";
 import { showcaseItemBySlug } from "../showcase-catalog";
 import { remarkHeadingIds } from "../utils/doc-outline";

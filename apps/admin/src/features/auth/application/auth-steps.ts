@@ -1,10 +1,9 @@
 // Where each step of signing in leads. The shared commands answer with an `AuthStep`; this decides which admin page comes
-// next, and with what in its address, so that every route follows a step the same way. It goes through a navigator
-// port that the routes fill with the router, so this layer knows no router.
+// next, and with what in its address, so that every screen follows a step the same way. It answers with a place
+// (`AuthPlace`), and the feature's hooks/use-follow-step.ts moves there with the router, so this layer knows no router.
 import { AUTH_MESSAGES, type AuthStep } from "@repo/auth";
-import { useCallback } from "react";
 
-import { pageAfterSignIn, SIGN_IN_PATH } from "./access";
+import { pageAfterSignIn, SIGN_IN_PATH, withReturnTo } from "./access";
 
 export type { AuthStep };
 
@@ -18,20 +17,14 @@ export const AUTH_PAGES = {
   acceptInvite: "/auth/accept-invite",
 };
 
-/** How a step moves the visitor: the routes fill it with the router, a test with spies. */
-export interface AuthNavigator {
-  /**
-   * Opens a page of this app in place of the current one, so that going back does not return to a form that is done
-   * with. `notice` is a message for the page to show, which the sign-in page does.
-   */
-  readonly open: (href: string, notice?: string) => void;
-  /** Leaves for another site, such as a provider's own sign-in page. */
-  readonly leave: (url: string) => void;
-}
-
 /** Where a step leads. */
 export type AuthPlace =
+  /**
+   * A page of this app, opened in place of the current one, so that going back does not return to a form that is done
+   * with. `notice` is a message for the page to show, which the sign-in page does.
+   */
   | { readonly kind: "page"; readonly href: string; readonly notice?: string }
+  /** Another site, such as a provider's own sign-in page. */
   | { readonly kind: "site"; readonly url: string }
   /** The page that ran the command shows the step itself: an error, an email sent, a link that expired. */
   | { readonly kind: "stay" };
@@ -73,27 +66,6 @@ export function placeAfter(step: AuthStep, returnTo: string | undefined, emailSe
   }
 }
 
-/** Moves the visitor to `place` through `navigator`. */
-export function goTo(navigator: AuthNavigator, place: AuthPlace): void {
-  if (place.kind === "page") navigator.open(place.href, place.notice);
-  else if (place.kind === "site") navigator.leave(place.url);
-}
-
-/**
- * A function that follows each step a form hands on, for the forms' `onNextStep`, as `placeAfter` says. It stays the same
- * between renders.
- */
-export function useFollowStep(
-  navigator: AuthNavigator,
-  returnTo: string | undefined,
-  emailSentPage?: string,
-): (step: AuthStep) => void {
-  return useCallback(
-    (step: AuthStep): void => goTo(navigator, placeAfter(step, returnTo, emailSentPage)),
-    [navigator, returnTo, emailSentPage],
-  );
-}
-
 /** What the magic-link page says once a link is on its way to `email`, the same whether or not it has an account. */
 export function magicLinkSentMessage(email: string): string {
   return AUTH_MESSAGES.magicLinkSent(email);
@@ -126,9 +98,18 @@ export function unlessExpired(onExpired: (message: string) => void, follow: (ste
 }
 
 /**
- * "Stay signed in as …" on a page that opens an emailed sign-in link: the link is left unopened, and the visitor goes on
- * to the page they came for, or the home page. Someone without the admin role is then told so by that page's guard.
+ * Where "Stay signed in as …" leads on a page that opens an emailed sign-in link: the link is left unopened, and the
+ * visitor goes on to the page they came for, or the home page. Someone without the admin role is then told so by that
+ * page's guard.
  */
-export function staySignedIn(navigator: AuthNavigator, returnTo: string | undefined): () => void {
-  return (): void => navigator.open(pageAfterSignIn(returnTo));
+export function placeAfterStaying(returnTo: string | undefined): AuthPlace {
+  return { kind: "page", href: pageAfterSignIn(returnTo) };
+}
+
+/**
+ * Where someone goes whose session ended: to sign in, with `message`, such as "You are signed out.", and `returnTo` to
+ * come back to, kept only when it is a safe admin page.
+ */
+export function signInAgain(message: string, returnTo?: string): AuthPlace {
+  return { kind: "page", href: withReturnTo(SIGN_IN_PATH, returnTo), notice: message };
 }

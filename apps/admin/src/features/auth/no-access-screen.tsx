@@ -4,10 +4,10 @@ import { Link } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
 import { useSignOut } from "./application/auth-commands";
-import { AuthHeading } from "./auth-shell";
-import { useAuthNavigator } from "./use-auth-navigator";
+import { AuthHeading } from "./components/auth-shell";
+import { useGoTo } from "./hooks/use-follow-step";
 
-export interface NoAccessProps {
+export interface NoAccessScreenProps {
   /** The address of the account that is signed in, so the person sees which one was refused. */
   readonly email: string;
   /** The admin page that was refused, to return to after signing in with another account. */
@@ -18,8 +18,8 @@ export interface NoAccessProps {
  * Tells someone signed in without the admin role that this account cannot open the admin app, and lets them sign out
  * to use another. The public component showcase stays open to them.
  */
-export function NoAccess({ email, returnTo }: NoAccessProps): ReactElement {
-  const { signOut, isPending, error } = useSignOut(returnTo, useAuthNavigator());
+export function NoAccessScreen({ email, returnTo }: NoAccessScreenProps): ReactElement {
+  const { signOut, isPending, error } = useSignOut(returnTo, useGoTo());
 
   return (
     <>

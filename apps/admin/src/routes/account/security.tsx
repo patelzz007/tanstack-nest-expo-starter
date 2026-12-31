@@ -1,59 +1,21 @@
-import { ChangePasswordForm } from "@repo/auth/web/change-password-form";
-import { PasskeySettings } from "@repo/auth/web/passkey-settings";
-import { SignOutEverywhere } from "@repo/auth/web/sign-out-everywhere";
-import { TwoFactorSettings } from "@repo/auth/web/two-factor-settings";
 import { routeHead } from "@repo/seo";
-import { createFileRoute, useLocation } from "@tanstack/react-router";
-import { type ReactElement, useMemo } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import type { ReactElement } from "react";
 
-import { AccountHeading } from "../../features/auth/account-shell";
-import { accountOutcomes, useAccountCommands } from "../../features/auth/application/account-commands";
-import { loadPasskeys } from "../../features/auth/application/auth-queries";
-import { useAccountNavigator } from "../../features/auth/use-account-navigator";
+import { AccountSecurityScreen, loadPasskeys } from "../../features/auth";
 import { securityPage } from "../../lib/pages";
 import { SITE } from "../../lib/site";
 
 export const Route = createFileRoute("/account/security")({
-  // Read again whenever a passkey is added or removed.
+  // Read on the server too, so the list is in the HTML; read again whenever a passkey is added or removed.
   loader: loadPasskeys,
   head: () => routeHead(SITE, securityPage()),
   component: Security,
 });
 
-/** The password, two-factor authentication, passkeys, and the sessions of the admin's account. */
+/** The security screen, for the session the account route's guard read and the passkeys the loader read. */
 function Security(): ReactElement {
   const { user } = Route.useRouteContext({ select: (context) => context.account });
-  const passkeys = Route.useLoaderData();
-  const commands = useAccountCommands();
-  const navigator = useAccountNavigator();
-  const href = useLocation({ select: (location) => location.href });
-  const outcomes = useMemo(() => accountOutcomes(navigator, href), [navigator, href]);
 
-  return (
-    <>
-      <AccountHeading title="Security" description="How you sign in to admin, and where you are signed in." />
-      <ChangePasswordForm changePassword={commands.changePassword} onSignedOut={outcomes.onSignedOut} />
-      <TwoFactorSettings
-        isEnabled={user.twoFactorEnabled}
-        startTwoFactorSetup={commands.startTwoFactorSetup}
-        confirmTwoFactorSetup={commands.confirmTwoFactorSetup}
-        disableTwoFactor={commands.disableTwoFactor}
-        regenerateBackupCodes={commands.regenerateBackupCodes}
-        onSessionChange={outcomes.onSessionChange}
-        onSignedOut={outcomes.onSignedOut}
-      />
-      <PasskeySettings
-        passkeys={passkeys}
-        addPasskey={commands.addPasskey}
-        removePasskey={commands.removePasskey}
-        onChange={outcomes.onSessionChange}
-        onSignedOut={outcomes.onSignedOut}
-      />
-      <SignOutEverywhere
-        signOutEverywhere={commands.signOutEverywhere}
-        onDone={outcomes.onEnded}
-        onSignedOut={outcomes.onSignedOut}
-      />
-    </>
-  );
+  return <AccountSecurityScreen user={user} passkeys={Route.useLoaderData()} />;
 }

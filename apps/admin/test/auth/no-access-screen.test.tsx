@@ -7,7 +7,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { NoAccess } from "../../src/features/auth/no-access";
+import { NoAccessScreen } from "../../src/features/auth/no-access-screen";
 
 afterEach(cleanup);
 
@@ -21,7 +21,7 @@ describe("the no-access screen", () => {
     };
     const router = createRouter({
       routeTree: createRootRoute({
-        component: (): ReactElement => <NoAccess email="alex@example.com" returnTo="/todos" />,
+        component: (): ReactElement => <NoAccessScreen email="alex@example.com" returnTo="/todos" />,
       }),
       history: createMemoryHistory({ initialEntries: ["/auth/no-access"] }),
     });

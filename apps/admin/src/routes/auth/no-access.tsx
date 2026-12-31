@@ -2,9 +2,7 @@ import { routeHead } from "@repo/seo";
 import { createFileRoute } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
-import { AuthSearchSchema } from "../../features/auth/auth-search";
-import { requireRefusedAccount } from "../../features/auth/guards";
-import { NoAccess } from "../../features/auth/no-access";
+import { AuthSearchSchema, NoAccessScreen, requireRefusedAccount } from "../../features/auth";
 import { noAccessPage } from "../../lib/pages";
 import { SITE } from "../../lib/site";
 
@@ -20,5 +18,5 @@ function NoAccessPage(): ReactElement {
   const { account } = Route.useRouteContext();
   const { returnTo } = Route.useSearch();
 
-  return <NoAccess email={account.email} returnTo={returnTo} />;
+  return <NoAccessScreen email={account.email} returnTo={returnTo} />;
 }

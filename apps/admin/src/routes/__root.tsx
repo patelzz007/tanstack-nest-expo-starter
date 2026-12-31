@@ -9,7 +9,7 @@ import { RootDocument } from "../components/layouts/root-document";
 import { ErrorPage } from "../components/shared/error-page";
 import { NotFound } from "../components/shared/not-found";
 import { QueryDevtools } from "../components/shared/query-devtools";
-import { readSession } from "../features/auth/application/auth-queries";
+import { readSession } from "../features/auth";
 
 import appCss from "../styles.css?url";
 

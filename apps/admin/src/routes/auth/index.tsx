@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import { type AuthSearch, AuthSearchSchema } from "../../features/auth/auth-search";
+import { type AuthSearch, AuthSearchSchema } from "../../features/auth";
 
 // /auth on its own has no page: it is where signing in starts.
 export const Route = createFileRoute("/auth/")({
