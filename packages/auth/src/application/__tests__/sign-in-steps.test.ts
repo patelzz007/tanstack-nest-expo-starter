@@ -168,6 +168,18 @@ describe("passkeys and providers", () => {
     });
   });
 
+  it("says that a passkey or a provider's account is linked to no account here, on the email form", async () => {
+    expect(
+      await signInWithPasskey({ signInWithPasskey: async (): Promise<PasskeySignInOutcome> => ({ kind: "notLinked" }) }),
+    ).toEqual({ kind: "error", message: AUTH_MESSAGES.passkeyNotLinked });
+    expect(
+      await signInWithProvider(
+        { signInWithProvider: async (): Promise<ProviderSignInOutcome> => ({ kind: "notLinked" }) },
+        "github",
+      ),
+    ).toEqual({ kind: "error", message: AUTH_MESSAGES.providerNotLinked });
+  });
+
   it("goes on with a provider the fake signs in at once, and leaves for a real one's page", async () => {
     expect(await signInWithProvider(fake(), "google")).toMatchObject({ kind: "go" });
 

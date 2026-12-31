@@ -23,7 +23,7 @@ function isSafeRedirect(url: string): boolean {
 
 /**
  * Signs in with Google, Apple and the rest. A real provider answers with a page to go to first, which is followed only
- * when it is an https page; anything else is refused with a plain message.
+ * when it is an https page; anything else is refused with a plain message, as is an account linked to none here.
  */
 export async function signInWithProvider(
   gateway: Pick<SignInGateway, "signInWithProvider">,
@@ -31,6 +31,7 @@ export async function signInWithProvider(
 ): Promise<AuthStep> {
   return stepOrUnavailable(async (): Promise<AuthStep> => {
     const outcome = await gateway.signInWithProvider(provider);
+    if (outcome.kind === "notLinked") return { kind: "error", message: AUTH_MESSAGES.providerNotLinked };
     if (outcome.kind !== "redirect") return stepAfterSignIn(outcome);
     return isSafeRedirect(outcome.url)
       ? { kind: "redirect", url: outcome.url }

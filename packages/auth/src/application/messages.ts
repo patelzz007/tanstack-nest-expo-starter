@@ -38,6 +38,10 @@ export const AUTH_MESSAGES = {
   /** A provider answered with a page that is not a safe https one, so it is not followed. */
   providerUnavailable: "We could not start signing in with that provider. Try again, or sign in another way.",
   passkeyCancelled: "Passkey sign-in was cancelled. Try again, or sign in another way.",
+  /** The passkey belongs to no account here, such as on a device where none was added. */
+  passkeyNotLinked: "No passkey here is linked to an account yet. Sign in another way, then add one in your security settings.",
+  /** The provider's account belongs to no account here. */
+  providerNotLinked: "No account here is linked to that sign-in yet. Sign in with your email and a password first.",
   signedOut: "Your session has ended. Sign in again.",
   profileSaved: "Your profile is saved.",
   /** A new email address takes effect once it is verified. */

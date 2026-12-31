@@ -45,6 +45,14 @@ export interface Cancelled {
   readonly kind: "cancelled";
 }
 
+/**
+ * The passkey, or the provider's account, belongs to no account here: it was never added, or was removed. The person
+ * signs in with an email address first.
+ */
+export interface NotLinked {
+  readonly kind: "notLinked";
+}
+
 /** A wrong or expired code from the authenticator app, or an unknown backup code. */
 export interface InvalidCode {
   readonly kind: "invalidCode";
@@ -62,10 +70,10 @@ export type SignInOutcome = SignedIn | TwoFactorRequired | EmailNotVerified | In
  * A provider such as Google signs in elsewhere first: the browser goes to `url` and comes back signed in. The app follows
  * it only when it is an https page (`signInWithProvider` checks).
  */
-export type ProviderSignInOutcome = SignInOutcome | { readonly kind: "redirect"; readonly url: string };
+export type ProviderSignInOutcome = SignInOutcome | { readonly kind: "redirect"; readonly url: string } | NotLinked;
 
 /** A passkey signs in on its own: it is already a second factor, and only a verified account can register one. */
-export type PasskeySignInOutcome = SignedIn | Cancelled;
+export type PasskeySignInOutcome = SignedIn | Cancelled | NotLinked;
 
 /** The answer to a code or a backup code on the two-factor step. */
 export type TwoFactorOutcome = SignedIn | InvalidCode | Expired | TooManyAttempts;
