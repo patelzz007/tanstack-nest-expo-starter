@@ -2,6 +2,8 @@
 
 ## Principle
 
+**Canonical package:** `@repo/contracts` (workspace path `packages/contracts`). Do not introduce a parallel `packages/shared` schema location. Frontend folder and import boundaries are specified in `60-frontend-architecture-and-folder-structure.md`.
+
 Zod is the **single** runtime boundary contract — not one of several sources of truth. A schema defined once in `packages/contracts` drives, in order: request validation on the API, response typing on the API, the frontend's TanStack Query/TanStack Form types, and the published Swagger/OpenAPI documentation.
 
 ```text
@@ -487,6 +489,27 @@ Three apps, one schema, one place a field ever gets added/changed/removed — th
 ## Documenting an endpoint's contract completely
 
 For each endpoint, the contract package (and therefore Swagger) should answer: input shape and bounds, output shape, every possible error code, the required permission, whether it is idempotent, its rate limit, and its pagination/sorting/filter allowlist. If a frontend developer has to read backend source to learn any of these, the contract is incomplete.
+
+## Do's — contract ownership
+
+- **DO** define each public request/response schema once in `@repo/contracts`.
+- **DO** infer transport types from the Zod schema rather than maintaining a parallel interface.
+- **DO** validate untrusted inputs on the backend even when the frontend validates the same schema for UX.
+- **DO** derive Swagger/OpenAPI from the same Zod schema used at runtime.
+- **DO** map Prisma persistence records to explicit domain and transport representations.
+- **DO** keep UI-only form state separate from public transport contracts.
+- **DO** add schema tests for valid, invalid, boundary, refinement and transform cases.
+- **DO** coordinate contract changes across API, web, admin and mobile consumers.
+
+## Don'ts — contract ownership
+
+- **DON'T** create duplicate API schemas in individual apps.
+- **DON'T** use Prisma models or generated Prisma types as request, response or Swagger contracts.
+- **DON'T** hand-maintain a parallel Swagger DTO schema.
+- **DON'T** put React, NestJS, Prisma, browser or native runtime dependencies in `@repo/contracts`.
+- **DON'T** treat frontend validation as security or business-rule enforcement.
+- **DON'T** conflate domain entities with transport schemas.
+- **DON'T** add UI-only fields to a shared API schema unless they genuinely cross the API boundary.
 
 ## Red Flags & Anti-Patterns
 
