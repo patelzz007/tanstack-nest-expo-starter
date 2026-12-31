@@ -210,3 +210,79 @@ describe("the facets of the todos' grid (e2e)", () => {
     expect(errorOf(reply).fieldErrors).toEqual({ "body.fields": ["No column secret can be counted"] });
   });
 });
+
+describe("the export of the todos' grid (e2e)", () => {
+  let server: TestApp;
+
+  beforeEach(async () => {
+    server = await startApp();
+  });
+
+  afterEach(async () => {
+    await server.app.close();
+  });
+
+  const request = {
+    sorting: [{ field: "createdAt", direction: "asc", nulls: "last" }],
+    filter: {
+      kind: "group",
+      combinator: "and",
+      children: [{ kind: "condition", field: "title", operator: "startsWith", value: "=" }],
+    },
+    search: "",
+    columns: [
+      { field: "title", header: "Title" },
+      { field: "done", header: "Done" },
+      { field: "createdAt", header: "Created, in KL" },
+    ],
+    timeZone: "Asia/Kuala_Lumpur",
+  };
+
+  /** Sends an export request and reads the answer as text. */
+  const download = (body: object): Promise<Response> =>
+    fetch(`${server.origin}/todos/grid/export`, {
+      method: "QUERY",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+  it("QUERY streams every matching todo as CSV, guarded against formulas, instants in the viewer's zone", async () => {
+    const created = await send(`${server.origin}/todos`, "POST", { title: '=HYPERLINK("http://evil.test","Click")' });
+    const { createdAt } = parseOutput(contract.todos.create, created.json);
+    const response = await download(request);
+    const kl = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Kuala_Lumpur", dateStyle: "short", timeStyle: "medium" });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("text/csv; charset=utf-8");
+    expect(response.headers.get("content-disposition")).toBe('attachment; filename="todos.csv"');
+    const bytes = Buffer.from(await response.arrayBuffer());
+
+    // The byte order mark first, which a reader of the text drops.
+    expect([...bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    expect(bytes.subarray(3).toString("utf8")).toBe(
+      `Title,Done,"Created, in KL"\r\n"'=HYPERLINK(""http://evil.test"",""Click"")",false,${kl.format(createdAt).replace(" ", "T")}.${String(createdAt % 1000).padStart(3, "0")}+08:00\r\n`,
+    );
+  });
+
+  it("QUERY exports every todo when nothing is filtered, one line each after the headings", async () => {
+    const text = await (await download({ ...request, filter: null })).text();
+
+    expect(text.split("\r\n")).toHaveLength(32);
+  });
+
+  it("QUERY refuses a column outside the allow-list with the JSON error envelope, before it writes anything", async () => {
+    const response = await download({ ...request, columns: [{ field: "secret", header: "Secret" }] });
+
+    expect(response.status).toBe(400);
+    expect(response.headers.get("content-type")).toContain("application/json");
+    expect(errorOf({ json: z.json().parse(await response.json()) }).fieldErrors).toEqual({
+      "body.columns.0.field": ["No column secret can be exported"],
+    });
+  });
+
+  it("QUERY refuses an unknown time zone", async () => {
+    const response = await download({ ...request, timeZone: "Mars/Olympus_Mons" });
+
+    expect(response.status).toBe(400);
+  });
+});

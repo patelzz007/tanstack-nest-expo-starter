@@ -83,6 +83,7 @@ describe("bootstrap", () => {
         "delete /todos/{id}",
         "query /todos/grid",
         "query /todos/grid/facets",
+        "query /todos/grid/export",
         "get /admin/overview",
         "get /admin/activity",
         "get /admin/trash",
@@ -111,5 +112,6 @@ describe("bootstrap", () => {
     });
     expect(paths["/admin/overview"]?.get?.parameters).toEqual([{ name: ADMIN_KEY_HEADER, in: "header", required: false }]);
     expect(paths["/todos/{id}"]?.get?.parameters).toEqual([{ name: "id", in: "path", required: true }]);
+    expect(Object.keys(paths["/todos/grid/export"]?.query?.responses["200"]?.content ?? {})).toEqual(["text/csv"]);
   });
 });
