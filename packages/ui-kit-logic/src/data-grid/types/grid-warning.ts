@@ -13,8 +13,14 @@ export type GridWarningCode =
   | "filter-without-column"
   /** Saved preferences name a column that no longer exists; it is dropped. */
   | "unknown-saved-column"
+  /** A saved filter names a column that no longer exists; it is dropped. */
+  | "orphan-saved-filter"
   /** Saved preferences could not be read or migrated; they are discarded. */
   | "preferences-discarded"
+  /** The preferences store could not read, write or remove; the grid carries on without it. */
+  | "preferences-store-failed"
+  /** Saved views could not be read or migrated; the grid starts with none. */
+  | "saved-views-discarded"
   /** An option has a value the feature cannot use; the default is used. */
   | "invalid-option";
 
