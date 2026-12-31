@@ -14,13 +14,13 @@ export function Breadcrumb3Example(): React.JSX.Element {
         },
       },
       {
-        key: "settings",
-        label: "Settings",
+        key: "account",
+        label: "Account",
         onPress: (): void => {
-          router.navigate("/settings");
+          router.navigate("/account");
         },
       },
-      { key: "profile", label: "Profile" },
+      { key: "password", label: "Password" },
     ],
     [router],
   );
