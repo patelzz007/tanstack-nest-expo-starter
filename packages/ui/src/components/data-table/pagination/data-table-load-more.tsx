@@ -39,18 +39,25 @@ function boundedViewportOf(element: HTMLElement): HTMLElement | null {
 }
 
 /**
- * Calls `load` when `element` nears the window or its bounded box is scrolled near its end. Where neither an observer
- * nor a box exists (a server render, an old browser), it does nothing and the button remains.
+ * While `active`, calls `load` when `element` nears the window or its bounded box is scrolled near its end. Where
+ * neither an observer nor a box exists (a server render, an old browser), it does nothing and the button remains.
+ * The latest `load` is called, so a new render does not set the observer up again.
  */
-function useNearEnd(element: React.RefObject<HTMLElement | null>, load: (() => void) | null, margin: number): void {
+function useNearEnd(element: React.RefObject<HTMLElement | null>, active: boolean, load: () => void, margin: number): void {
+  const latest = React.useRef(load);
+  React.useEffect((): void => {
+    latest.current = load;
+  });
   React.useEffect((): (() => void) | undefined => {
     const target = element.current;
-    if (load === null || target === null) return undefined;
+    if (!active || target === null) return undefined;
+    /** Asks for the next page. */
+    const near = (): void => latest.current();
     const viewport = boundedViewportOf(target);
     if (viewport !== null) {
       /** Loads when the box is scrolled to within `margin` of its end. */
       const onScroll = (): void => {
-        if (viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight <= margin) load();
+        if (viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight <= margin) near();
       };
       viewport.addEventListener("scroll", onScroll, { passive: true });
       return (): void => viewport.removeEventListener("scroll", onScroll);
@@ -58,13 +65,13 @@ function useNearEnd(element: React.RefObject<HTMLElement | null>, load: (() => v
     if (globalThis.IntersectionObserver === undefined) return undefined;
     const observer = new IntersectionObserver(
       (entries: readonly IntersectionObserverEntry[]): void => {
-        if (entries.some((entry: IntersectionObserverEntry): boolean => entry.isIntersecting)) load();
+        if (entries.some((entry: IntersectionObserverEntry): boolean => entry.isIntersecting)) near();
       },
       { rootMargin: `${String(margin)}px` },
     );
     observer.observe(target);
     return (): void => observer.disconnect();
-  }, [element, load, margin]);
+  }, [element, active, margin]);
 }
 
 /** The end of an infinitely loading table: the sentinel, the status and the "Load more" button. */
@@ -98,12 +105,9 @@ export function DataTableLoadMore<TData extends RowData>(props: DataTableLoadMor
 
   const busy = data.kind === "loading" || data.kind === "refreshing";
   const next = server && !offset && !busy ? data.nextCursor : null;
-  const load = React.useMemo(
-    (): (() => void) | null =>
-      next === null ? null : (): void => update("pagination", { kind: "cursor", cursor: next, pageSize }, "user"),
-    [next, pageSize, update],
-  );
-  useNearEnd(sentinel, load, margin);
+  /** Asks for the page after the rows loaded; only offered while there is one and nothing is loading. */
+  const loadNext = (): void => update("pagination", { kind: "cursor", cursor: next, pageSize }, "user");
+  useNearEnd(sentinel, next !== null, loadNext, margin);
 
   // Each appended page is announced; the first page and a fresh query are not, as the table shows them in place.
   const loaded = table.getCoreRowModel().rows.length;
@@ -125,13 +129,7 @@ export function DataTableLoadMore<TData extends RowData>(props: DataTableLoadMor
         {status}
       </p>
       {more && !offset ? (
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={load === null}
-          focusableWhenDisabled
-          {...(load === null ? {} : { onClick: load })}
-        >
+        <Button variant="outline" size="sm" disabled={next === null} focusableWhenDisabled onClick={loadNext}>
           {busy ? <Spinner aria-hidden className="size-4" /> : null}
           {labels.loadMore}
         </Button>
