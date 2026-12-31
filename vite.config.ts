@@ -1,5 +1,16 @@
 import { defineConfig } from "vite-plus";
 
+/**
+ * @repo/auth/testing is the tests' fake of the API's auth endpoints (ADR-0026). No app or package ships it: every
+ * composition root wires the unconnected gateway until #41. Each block below that sets `no-restricted-imports` for
+ * shipped code lists this pattern, because a later block replaces an earlier one's list for its files.
+ */
+const TEST_ONLY_AUTH = {
+  regex: "^@repo/auth/testing(/|$)",
+  message:
+    "@repo/auth/testing is the tests' fake gateway. Shipped code gets the gateway its composition root wires: the unconnected one until #41.",
+};
+
 export default defineConfig({
   fmt: {
     singleQuote: false,
@@ -84,17 +95,17 @@ export default defineConfig({
                   message:
                     "Only @repo/query may use TanStack Query. Call `api.<resource>.<action>.useQuery()` or one of its helpers.",
                 },
+                TEST_ONLY_AUTH,
               ],
             },
           ],
         },
       },
-      // @repo/auth (#27). Its mock stands in for the API until #41, so only a composition root may choose it: an app's
-      // features/auth/infrastructure, and the phone's runtime. Its web form kit renders HTML, which a phone cannot. Its
-      // React context hands out the gateway itself, so only the feature's application/ and infrastructure/ and the
-      // composition root use it: a screen or route calls a command or query instead (rule 54).
+      // @repo/auth (#27). No shipped code imports its tests' fake (TEST_ONLY_AUTH above). Its web form kit renders HTML,
+      // which a phone cannot. Its React context hands out the gateway itself, so only the feature's application/ and
+      // infrastructure/ and the composition root use it: a screen or route calls a command or query instead (rule 54).
       // Each block repeats the TanStack Query rule above, which it replaces for its files. The todos' blocks further
-      // down replace these in turn; their screens never need the mock, and their application layer is an allowlist.
+      // down replace these in turn and repeat TEST_ONLY_AUTH; their application layer is an allowlist.
       {
         files: ["apps/*/src/**"],
         rules: {
@@ -107,11 +118,7 @@ export default defineConfig({
                   message:
                     "Only @repo/query may use TanStack Query. Call `api.<resource>.<action>.useQuery()` or one of its helpers.",
                 },
-                {
-                  regex: "^@repo/auth/mock(/|$)",
-                  message:
-                    "Only features/auth/infrastructure (and the phone's runtime) chooses the mock gateway. Everything else gets the gateway it built.",
-                },
+                TEST_ONLY_AUTH,
                 {
                   regex: "^@repo/auth/react(/|$)",
                   message:
@@ -134,11 +141,7 @@ export default defineConfig({
                   message:
                     "Only @repo/query may use TanStack Query. Call `api.<resource>.<action>.useQuery()` or one of its helpers.",
                 },
-                {
-                  regex: "^@repo/auth/mock(/|$)",
-                  message:
-                    "Only features/auth/infrastructure and src/runtime choose the mock gateway. Everything else gets the gateway they built.",
-                },
+                TEST_ONLY_AUTH,
                 {
                   regex: "^@repo/auth/web(/|$)",
                   message: "@repo/auth/web renders HTML for web and admin. The phone builds its forms from @repo/ui-native.",
@@ -165,6 +168,7 @@ export default defineConfig({
                   message:
                     "Only @repo/query may use TanStack Query. Call `api.<resource>.<action>.useQuery()` or one of its helpers.",
                 },
+                TEST_ONLY_AUTH,
               ],
             },
           ],
@@ -182,6 +186,7 @@ export default defineConfig({
                   message:
                     "Only @repo/query may use TanStack Query. Call `api.<resource>.<action>.useQuery()` or one of its helpers.",
                 },
+                TEST_ONLY_AUTH,
                 {
                   regex: "^@repo/auth/web(/|$)",
                   message: "@repo/auth/web renders HTML for web and admin. The phone builds its forms from @repo/ui-native.",
@@ -192,7 +197,7 @@ export default defineConfig({
         },
       },
       // The router (web, admin) or root layout (mobile) composes the gateway infrastructure/ built into the app, so it
-      // may use @repo/auth/react to provide it. It still does not choose the mock.
+      // may use @repo/auth/react to provide it. It still does not import the tests' fake.
       {
         files: ["apps/{web,admin}/src/{router.tsx,routes/__root.tsx}"],
         rules: {
@@ -205,11 +210,7 @@ export default defineConfig({
                   message:
                     "Only @repo/query may use TanStack Query. Call `api.<resource>.<action>.useQuery()` or one of its helpers.",
                 },
-                {
-                  regex: "^@repo/auth/mock(/|$)",
-                  message:
-                    "Only features/auth/infrastructure (and the phone's runtime) chooses the mock gateway. Everything else gets the gateway it built.",
-                },
+                TEST_ONLY_AUTH,
               ],
             },
           ],
@@ -227,11 +228,7 @@ export default defineConfig({
                   message:
                     "Only @repo/query may use TanStack Query. Call `api.<resource>.<action>.useQuery()` or one of its helpers.",
                 },
-                {
-                  regex: "^@repo/auth/mock(/|$)",
-                  message:
-                    "Only features/auth/infrastructure and src/runtime choose the mock gateway. Everything else gets the gateway they built.",
-                },
+                TEST_ONLY_AUTH,
                 {
                   regex: "^@repo/auth/web(/|$)",
                   message: "@repo/auth/web renders HTML for web and admin. The phone builds its forms from @repo/ui-native.",
@@ -296,6 +293,34 @@ export default defineConfig({
           ],
         },
       },
+      // The packages ship to the apps, so none imports the tests' fake either. Inside @repo/auth, a relative path to
+      // src/testing is refused too; the testing entry itself is free to use its own files. The blocks of @repo/query
+      // below replace this one for their files and repeat it.
+      {
+        files: ["packages/*/src/**"],
+        rules: { "no-restricted-imports": ["error", { patterns: [TEST_ONLY_AUTH] }] },
+      },
+      {
+        files: ["packages/auth/src/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                TEST_ONLY_AUTH,
+                {
+                  regex: "^\\.\\.?/(.+/)?testing(/|$)",
+                  message: "src/testing is the tests' fake. Nothing that @repo/auth ships may import it.",
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        files: ["packages/auth/src/testing/**"],
+        rules: { "no-restricted-imports": "off" },
+      },
       // The clients' hexagon. The core of @repo/query depends only on its ports (src/ports.ts); the adapters are chosen
       // where a client is made. In the apps, the screens of the todos call their feature's application layer, which
       // alone knows @repo/query. A later block replaces `no-restricted-imports` of an earlier one, so each repeats
@@ -307,6 +332,7 @@ export default defineConfig({
             "error",
             {
               patterns: [
+                TEST_ONLY_AUTH,
                 {
                   regex: "^(react-native|expo)([-/]|$)|^@(react-native|expo)(-[^/]+)?/",
                   message:
@@ -337,6 +363,7 @@ export default defineConfig({
             "error",
             {
               patterns: [
+                TEST_ONLY_AUTH,
                 {
                   regex: "^(react-native|expo)([-/]|$)|^@(react-native|expo)(-[^/]+)?/",
                   message:
@@ -355,6 +382,7 @@ export default defineConfig({
             "error",
             {
               patterns: [
+                TEST_ONLY_AUTH,
                 {
                   regex: "^@tanstack/(query-.+|react-query|react-query-persist-client|react-router-ssr-query)(/|$)",
                   message: "Only @repo/query may use TanStack Query.",
@@ -391,9 +419,9 @@ export default defineConfig({
       },
       // The application layer of the auth feature (#26), in each app: the commands and queries its routes and screens
       // call. It imports its own files, @repo/auth (the shared commands, queries and outcomes, and the gateway's React
-      // context), @repo/contracts and React, and nothing else: not the mock, which only infrastructure/ chooses, and not
-      // a router, a UI kit, a toast or an Expo module. Where to go next and what to tell the person come in through
-      // ports that the routes and screens fill. It is an allowlist, as the todos' is.
+      // context), @repo/contracts and React, and nothing else: not the tests' fake, and not a router, a UI kit, a toast
+      // or an Expo module. Where to go next and what to tell the person come in through ports that the routes and
+      // screens fill. It is an allowlist, as the todos' is.
       {
         files: ["apps/{web,admin,mobile}/src/features/auth/application/**"],
         rules: {
@@ -404,7 +432,7 @@ export default defineConfig({
                 {
                   group: ["*", "!./*", "!@repo/auth", "!@repo/auth/react", "!@repo/contracts", "!react"],
                   message:
-                    "The auth application layer imports only its own files (./), @repo/auth, @repo/auth/react, @repo/contracts and React. Navigation and messages come in through ports the routes and screens fill: no router, UI kit, toast, Expo module or mock here.",
+                    "The auth application layer imports only its own files (./), @repo/auth, @repo/auth/react, @repo/contracts and React. Navigation and messages come in through ports the routes and screens fill: no router, UI kit, toast, Expo module or test fake here.",
                 },
               ],
             },
@@ -441,6 +469,7 @@ export default defineConfig({
             "error",
             {
               patterns: [
+                TEST_ONLY_AUTH,
                 {
                   regex: "(^|/)(infrastructure|presentation|platform)(/|$)",
                   message:
@@ -467,6 +496,7 @@ export default defineConfig({
             "error",
             {
               patterns: [
+                TEST_ONLY_AUTH,
                 {
                   regex: "(^|/)presentation(/|$)",
                   message: "An adapter implements a port of the application. It does not know the controllers.",
@@ -485,6 +515,7 @@ export default defineConfig({
             "error",
             {
               patterns: [
+                TEST_ONLY_AUTH,
                 {
                   regex: "(^|/)infrastructure(/|$)",
                   message:
