@@ -46,6 +46,14 @@ describe("useGrid", () => {
     expect(result.current.features.has("sorting")).toBe(true);
   });
 
+  it("merges the active features' configuration, and leaves out a feature that is off", () => {
+    const configured: GridFeature = { id: "configured", requires: [], tableFeatures: {}, config: { __grid: true } };
+    const stranded: GridFeature = { id: "stranded", requires: ["missing"], tableFeatures: {}, config: { __grid: true } };
+    expect(renderGrid([configured]).result.current.config).toEqual({ __grid: true });
+    expect(renderGrid([stranded]).result.current.config).toEqual({});
+    expect(renderGrid([]).result.current.config).toEqual({});
+  });
+
   it("turns off a feature whose dependency is missing, and warns once", () => {
     const multiSort: GridFeature = { id: "multiSort", requires: ["sorting"], tableFeatures: {} };
     const { result, warnings, rerender } = renderGrid([multiSort]);

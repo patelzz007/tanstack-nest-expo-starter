@@ -1,10 +1,14 @@
 // The engine's half of feature registration (ADR-0030, ADR-0032). A grid feature is the framework-free descriptor
-// (`id`, `requires`) plus the TanStack Table features it registers and an optional setup. Only the active features'
+// (`id`, `requires`) plus the TanStack Table features it registers, its typed configuration and an optional setup. Only the active features'
 // TanStack parts are composed into the table's `features` object, so a grid with no optional feature registers none
 // and TanStack's core stubs render it.
 
 import type { GridCoreEvent, GridEventBus, GridFeatureDescriptor, GridWarnings } from "@repo/ui-kit-logic";
 import { metaHelper, type TableFeatures } from "@tanstack/react-table";
+
+import type { GridFeatureConfig } from "./grid-types";
+
+export type { GridFeatureConfig } from "./grid-types";
 
 /** What every column may say about itself; features extend it as they arrive. */
 export interface GridColumnMeta {
@@ -25,9 +29,11 @@ export interface GridFeatureContext {
   readonly warnings: GridWarnings;
 }
 
-/** One grid feature: its descriptor, the TanStack features it registers, and what it sets up after mount. */
+/** One grid feature: its descriptor, the TanStack features it registers, its configuration, and its setup. */
 export interface GridFeature extends GridFeatureDescriptor {
   readonly tableFeatures: TableFeatures;
+  /** What the feature tells the rest of the grid, under its own key of `GridFeatureConfig`. */
+  readonly config?: Partial<GridFeatureConfig>;
   readonly setup?: (context: GridFeatureContext) => (() => void) | undefined;
 }
 
@@ -38,6 +44,14 @@ export function composeGridTableFeatures(parts: readonly TableFeatures[]): GridT
     {
       columnMeta: metaHelper<GridColumnMeta>(),
     },
+  );
+}
+
+/** The active features' configuration: each built-in feature's key is set exactly when it is on. */
+export function composeGridFeatureConfig(features: readonly GridFeature[]): Partial<GridFeatureConfig> {
+  return features.reduce<Partial<GridFeatureConfig>>(
+    (all: Partial<GridFeatureConfig>, feature: GridFeature): Partial<GridFeatureConfig> => ({ ...all, ...feature.config }),
+    {},
   );
 }
 

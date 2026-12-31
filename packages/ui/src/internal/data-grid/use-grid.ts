@@ -22,7 +22,13 @@ import {
 import { type Column, type ColumnDef, type ReactTable, type Row, type RowData, useTable } from "@tanstack/react-table";
 import * as React from "react";
 
-import { composeGridTableFeatures, type GridFeature, type GridTableFeatures } from "./grid-feature";
+import {
+  composeGridFeatureConfig,
+  composeGridTableFeatures,
+  type GridFeature,
+  type GridFeatureConfig,
+  type GridTableFeatures,
+} from "./grid-feature";
 
 /** A column definition of the grid. */
 export type GridColumnDef<TData extends RowData> = ColumnDef<GridTableFeatures, TData>;
@@ -42,12 +48,15 @@ export interface UseGridOptions<TData extends RowData> {
 export interface GridHandle<TData extends RowData> {
   readonly table: ReactTable<GridTableFeatures, TData>;
   readonly features: GridIntrospection;
+  /** The active features' configuration, by feature id. */
+  readonly config: Partial<GridFeatureConfig>;
   readonly events: GridEventBus<GridCoreEvent>;
 }
 
 /** The parts of a grid made once, on its first render. */
 interface GridSetup {
   readonly tableFeatures: GridTableFeatures;
+  readonly config: Partial<GridFeatureConfig>;
   readonly introspection: GridIntrospection;
   readonly events: GridEventBus<GridCoreEvent>;
   readonly lifecycle: GridLifecycle;
@@ -74,6 +83,7 @@ function createGridSetup(features: readonly GridFeature[], warnings: GridWarning
   );
   return {
     tableFeatures: composeGridTableFeatures(resolved.active.map((feature: GridFeature) => feature.tableFeatures)),
+    config: composeGridFeatureConfig(resolved.active),
     introspection: createGridIntrospection(resolved),
     events,
     lifecycle,
@@ -101,5 +111,5 @@ export function useGrid<TData extends RowData>(options: UseGridOptions<TData>): 
     return (): void => lifecycle.unmount();
   }, [lifecycle]);
 
-  return { table, features: setup.introspection, events: setup.events };
+  return { table, features: setup.introspection, config: setup.config, events: setup.events };
 }
