@@ -9,6 +9,12 @@ import {
   GridBulkOutcomeSchema,
   type GridExportRequest,
   GridExportRequestSchema,
+  GRID_MAX_FACET_FIELDS,
+  GRID_MAX_FACET_VALUES,
+  GridFacetRequestSchema,
+  type GridFacets,
+  GridFacetsSchema,
+  type GridFacetValue,
   type GridMatch,
   GridMatchSchema,
   type GridSelectionScope,
@@ -131,5 +137,42 @@ describe("GridExportRequestSchema", () => {
   it("refuses a page or a grouping, which an export has no use for, and an unknown time zone", () => {
     expect(GridExportRequestSchema.safeParse({ ...request, grouping: [] }).success).toBe(false);
     expect(GridExportRequestSchema.safeParse({ ...request, timeZone: "Nowhere/Else" }).success).toBe(false);
+  });
+});
+
+describe("GridFacetRequestSchema and GridFacetsSchema", () => {
+  it("reads the columns to count among the matching rows, each once and at most the bound", () => {
+    expect(GridFacetRequestSchema.parse({ match, fields: ["done", "locked"] })).toEqual({ match, fields: ["done", "locked"] });
+    const many = Array.from({ length: GRID_MAX_FACET_FIELDS + 1 }, (_: undefined, index: number): string => `f${index}`);
+    for (const fields of [[], ["done", "done"], many]) {
+      expect(GridFacetRequestSchema.safeParse({ match, fields }).success).toBe(false);
+    }
+  });
+
+  it("reads the counts of each value, an empty value included, and encodes them as an endpoint's output", () => {
+    const facets: GridFacets = {
+      facets: [
+        {
+          field: "done",
+          values: [
+            { value: true, count: 2 },
+            { value: null, count: 1 },
+          ],
+          otherCount: 0,
+        },
+        { field: "amount", values: [{ value: 5, count: 1 }], otherCount: 7 },
+      ],
+    };
+    const { schema } = item(GridFacetsSchema);
+
+    expect(schema.parse(z.encode(schema, facets))).toEqual(facets);
+  });
+
+  it("refuses a value without rows, and more values than the bound", () => {
+    const facet = (values: GridFacetValue[]): GridFacets => ({ facets: [{ field: "a", values, otherCount: 0 }] });
+    const many = Array.from({ length: GRID_MAX_FACET_VALUES + 1 }, (_: undefined, index: number) => ({ value: index, count: 1 }));
+
+    expect(GridFacetsSchema.safeParse(facet([{ value: "a", count: 0 }])).success).toBe(false);
+    expect(GridFacetsSchema.safeParse(facet(many)).success).toBe(false);
   });
 });

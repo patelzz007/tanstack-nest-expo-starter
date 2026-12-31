@@ -340,3 +340,34 @@ export const GridExportRequestSchema = GridQuerySchema.pick({ sorting: true, fil
   timeZone: GridTimeZoneSchema,
 });
 export type GridExportRequest = z.infer<typeof GridExportRequestSchema>;
+
+/** How many columns one facet request may count. */
+export const GRID_MAX_FACET_FIELDS = 8;
+/** How many values one facet lists, the most frequent first. */
+export const GRID_MAX_FACET_VALUES = 100;
+
+/** The columns whose values to count, among the rows `match` matches. */
+export const GridFacetRequestSchema = z.strictObject({
+  match: GridMatchSchema,
+  fields: z.array(GridFieldSchema).min(1).max(GRID_MAX_FACET_FIELDS).refine(isDistinct, { error: "Count each column once" }),
+});
+export type GridFacetRequest = z.infer<typeof GridFacetRequestSchema>;
+
+/** One value of a column and how many matching rows have it. `null` stands for an empty value. */
+export const GridFacetValueSchema = z.strictObject({
+  value: z.union([TextSchema, FiniteSchema, z.boolean(), z.null()]),
+  count: z.number().int().positive(),
+});
+export type GridFacetValue = z.infer<typeof GridFacetValueSchema>;
+
+/** The values of one column, the most frequent first. `otherCount` counts the rows whose values did not fit the list. */
+export const GridFacetSchema = z.strictObject({
+  field: GridFieldSchema,
+  values: z.array(GridFacetValueSchema).max(GRID_MAX_FACET_VALUES),
+  otherCount: CountSchema,
+});
+export type GridFacet = z.infer<typeof GridFacetSchema>;
+
+/** The facets a request asked for, in its order. */
+export const GridFacetsSchema = z.strictObject({ facets: z.array(GridFacetSchema).max(GRID_MAX_FACET_FIELDS) });
+export type GridFacets = z.infer<typeof GridFacetsSchema>;
