@@ -1,4 +1,4 @@
-# Spreadsheet: selection, keyboard and row selection
+# Spreadsheet: selection, keyboard, row selection and the component
 
 ## Purpose
 
@@ -19,9 +19,11 @@ It covers (spec §5.7 "Selection", §5.8 "Bulk selection semantics", owner answe
 - the **keyboard map**: Excel-style keys as data, Cmd on macOS and Ctrl elsewhere, and the table below, generated from
   the map.
 
-It does not cover the DOM: focus, `aria-activedescendant`, scrolling, the pointer events and the drawing of the
-selection belong to `packages/ui` (Phase 6 wiring). Editing, the clipboard and undo are in
-[TRANSACTIONS.md](TRANSACTIONS.md) and [CLIPBOARD.md](CLIPBOARD.md).
+The model does not touch the DOM: focus, `aria-activedescendant`, scrolling, the pointer events and the drawing of the
+selection belong to the web component, described in [The Spreadsheet component](#the-spreadsheet-component) below
+(Phases 6 and 7). Editing, the clipboard and undo are in [TRANSACTIONS.md](TRANSACTIONS.md) and
+[CLIPBOARD.md](CLIPBOARD.md); formulas in [FORMULA-ENGINE.md](FORMULA-ENGINE.md); formats in
+[FORMATTING.md](FORMATTING.md).
 
 ## Architecture
 
@@ -246,3 +248,144 @@ keyboard depends on the selection types; the transactions depend on the selectio
 - `selectedAll: boolean` anywhere near a bulk action.
 - A key handler that checks `navigator.platform` itself instead of using the platform port.
 - A selection kept across a filter change without `reconcileSelectionScope`.
+
+## The Spreadsheet component
+
+`Spreadsheet` (`@repo/ui/components/spreadsheet`, ADR-0049's explicit entry) is the second public data component
+beside `DataTable` (Phase 0 answer 1). It edits typed records as a sheet with A1 addresses, several sheets with
+cross-sheet formulas (answer 32), and sends every change out as a transaction.
+
+### Using it
+
+```tsx
+import {
+  Spreadsheet,
+  spreadsheetPreset,
+  validation,
+  type SpreadsheetCellValidator,
+  type SpreadsheetColumn,
+  type SpreadsheetTransactionEvent,
+} from "@repo/ui/components/spreadsheet";
+
+interface Line {
+  readonly id: string;
+  readonly item: string;
+  readonly amount: number | string | null;
+}
+
+const columns: readonly SpreadsheetColumn<Line>[] = [
+  { id: "item", header: "Item", accessor: (line) => line.item, type: "text", pin: "start" },
+  {
+    id: "amount",
+    header: "Amount",
+    accessor: (line) => line.amount,
+    type: "number",
+    formulas: true,
+    format: { type: "currency", currency: "MYR" },
+  },
+];
+
+const validator: SpreadsheetCellValidator = {
+  validate: ({ value }) => (Number(value) < 0 ? { ok: false, message: "Amounts can't be negative" } : { ok: true }),
+};
+
+<Spreadsheet
+  data={lines}
+  columns={columns}
+  getRowId={(line) => line.id}
+  features={[...spreadsheetPreset(), validation({ validator })]}
+  onTransaction={(event: SpreadsheetTransactionEvent) => save(event)}
+  locale="en-MY"
+/>;
+```
+
+A formula column holds `=` text in the record (`"=SUM(B1:B3)"`); the workbook works it out. Money is in major units
+(`12.5` is RM 12.50); the display converts to exact minor units for the shared currency formatter. A `date` column
+holds calendar dates as epoch days.
+
+### Features
+
+| Feature            | Needs            | What it adds                                                                                                                       |
+| ------------------ | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `rangeSelection()` |                  | Drag, Shift to extend, Ctrl/Cmd to add a range, row and column headers, select all                                                 |
+| `clipboard(opts)`  | `rangeSelection` | Copy, cut, paste (TSV and plain text only), the paste preview; `pastePolicy`, `confirmAbove`, `clipboard` (a `GridClipboard` port) |
+| `editing()`        | `rangeSelection` | Typing, F2, Enter, Tab, Escape, Ctrl/Cmd+Enter for the range, Delete                                                               |
+| `history(opts)`    | `editing`        | Undo and redo per sheet, `limit` 100 by default (answer 48)                                                                        |
+| `fillHandle()`     | `editing`        | The fill handle, Ctrl/Cmd+D and R, the toolbar's fills                                                                             |
+| `formatting(opts)` |                  | The format menu (`currency` for its Currency choice) and conditional `rules`                                                       |
+| `formulas(opts)`   |                  | Formulas in `formulas: true` columns, `functions`, `limits`, `names`; names in the name box                                        |
+| `validation(opts)` | `editing`        | The consumer's `SpreadsheetCellValidator`: `validate`, `validateAsync`, `asyncColumns`                                             |
+| `sheets()`         |                  | Add, rename and remove sheets; without it the tabs only switch                                                                     |
+
+`spreadsheetPreset()` is every feature but `validation`, which needs the consumer's rules. A feature missing what it
+needs is turned off with a warning, never an error (answer 30).
+
+### Architecture
+
+The domain decides and the adapters translate. Every rule is in `packages/ui-kit-logic/src/data-grid/workbook/`:
+
+| File                     | What it holds                                                                                                                                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `workbook.ts`            | `SpreadsheetWorkbook`, the aggregate: sheet documents and the formula engine kept in step; commands (execute, undo, redo, settle, retry, keep theirs, dismiss, sheets, names, cell formats) and queries |
+| `workbook-column.ts`     | Column kinds, typed text to value and back, formula inputs, fill kinds                                                                                                                                  |
+| `workbook-display.ts`    | What a cell shows in its format and the viewer's locale; the value conditional rules read                                                                                                               |
+| `workbook-validation.ts` | The validator port, the paste validator (moving copied formulas), Ctrl/Cmd+Enter, read-only guards                                                                                                      |
+| `fill-plan.ts`           | Fill down, up, left, right and the fill handle's drag as FillRange commands                                                                                                                             |
+| `selection-summary.ts`   | The status bar's count, sum, average, min and max in GridDecimal                                                                                                                                        |
+
+The web side is in `packages/ui`:
+
+| File                                                                     | Role                                                                      |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| `internal/data-grid/features/spreadsheet/spreadsheet-features.ts`        | The features, the preset, the capabilities the view reads                 |
+| `internal/data-grid/features/spreadsheet/use-spreadsheet-controller.ts`  | The application layer: intents in, workbook commands out                  |
+| `internal/data-grid/features/spreadsheet/spreadsheet-keyboard.ts`        | Keyboard adapter: DOM key → `GridKeyInput`; the editor's keys             |
+| `internal/data-grid/features/spreadsheet/spreadsheet-pointer.ts`         | Pointer adapter: what an event is over, select mode, edge scroll          |
+| `internal/data-grid/features/spreadsheet/use-spreadsheet-virtualizer.ts` | Row window; the active row always rendered                                |
+| `internal/data-grid/adapters/platform/web-grid-platform.ts`              | `GridPlatformPort` from `navigator.userAgentData` or `navigator.platform` |
+| `internal/data-grid/adapters/clipboard/web-grid-clipboard.ts`            | `GridClipboard` over the Clipboard API, text only                         |
+| `internal/data-grid/adapters/ids/web-grid-ids.ts`                        | Transaction ids from `crypto.randomUUID`                                  |
+| `components/spreadsheet/*.tsx`                                           | The grid, toolbar, formula bar, tabs, status bar, paste dialog, issues    |
+
+`useGrid` takes the records in (and throws for duplicate row or column ids); `useGridState` holds the `selection` and
+`activeSheet` slices, each controllable with `selection`/`onSelectionChange` and `activeSheet`/`onActiveSheetChange`,
+or both with `state`/`onStateChange`.
+
+### Changes out
+
+Every applied change calls `onTransaction({ sheetId, kind, transaction, document })`: `kind` is `change`, `undo`,
+`redo` or `retry`, and `document` is the sheet's document after it. With a `commandPort`
+(`GridCommandPort<GridTransactionCommand>`), the records' sheet is server-backed: each transaction is sent, its cells
+marked Saving; an applied answer clears the mark, a rejection rolls the change back and lists it with Try again and
+Dismiss, and a conflict shows both values with Keep mine, Keep theirs and Dismiss. Undo waits while a save is pending
+and refuses an irreversible change, saying so. A port that throws counts as a rejection (`unreachable`), so nothing is
+lost.
+
+### Accessibility
+
+- The WAI-ARIA grid pattern: `role="grid"` with `aria-rowcount` and `aria-colcount` counting the headers, rows with
+  their true `aria-rowindex` under virtualisation, row and column headers, `aria-selected` with ranges on,
+  `aria-readonly` and `aria-invalid` on cells.
+- One tab stop; `aria-activedescendant` names the active cell, which is always rendered. Focus goes to the editor when
+  it opens and back to the grid when it closes.
+- Every result and refusal is announced in the status bar's `role="status"` region and shown there.
+- An editor's refusal is its accessible description; error values give their reason in the formula bar, not only in a
+  tooltip; save marks carry visually hidden words.
+- Keyboard: everything is reachable; toolbar buttons name their shortcut in `aria-keyshortcuts` (Cmd on macOS, Ctrl
+  elsewhere). Sheet tabs are a tab list with roving focus, arrows mirrored right to left.
+- `dir="rtl"` swaps the arrows and mirrors sticky columns through logical insets; smooth scrolling only without reduced
+  motion.
+
+### Known limitations of the component
+
+- `columns`, `features`, `sheets` and `sheetName` are read once, when it mounts; give it a new `key` to change them.
+- A new `data` that differs from what the sheet shows restarts that sheet (its history goes); the same data keeps it.
+- Rows keep the records' order: no sorting, inserting or deleting rows from the Spreadsheet yet.
+- Columns are not virtualised; a sheet of thousands of columns draws them all.
+- In the editor the arrows move the caret (Excel's edit mode); Enter, Tab and Escape leave it.
+- Ctrl/Cmd+Enter checks only the synchronous rules; asynchronous rules run for single-cell edits.
+- Cut clears the cells at once (as Google Sheets does on paste, Excel waits); a cut formula pasted elsewhere moves its
+  references like a copy.
+- Conditional formatting applies to the records' sheet only.
+- A grid with no height (inside a hidden panel) draws no rows until it is shown.
+- Words come from the `labels` prop with English defaults; they are not yet in the kit's `UiKitLabels` packs.
