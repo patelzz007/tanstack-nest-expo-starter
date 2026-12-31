@@ -1,6 +1,8 @@
 // Sample people shared by the data-grid examples: the web showcase's rows, so both show the same records.
 // Sample data only: avatars come from Unsplash (as the kanban examples' do), and countries render as emoji flags.
 
+import { CurrencyFormatSpecSchema, formatCurrencyValue, formatResultText } from "@repo/ui-kit-logic";
+
 export type DataGridSampleAvailability = "online" | "away" | "busy" | "offline";
 
 export type DataGridSampleStatus = "active" | "inactive";
@@ -50,11 +52,12 @@ export const DATA_GRID_SAMPLE_AVAILABILITY_CLASS_NAMES: Readonly<Record<DataGrid
 /** Rows per page every basic example starts with. */
 export const DATA_GRID_SAMPLE_PAGE_SIZE = 5;
 
-const BALANCE_FORMAT = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+/** US dollars with the currency's symbol, the shared money format's default. */
+const BALANCE_FORMAT = CurrencyFormatSpecSchema.parse({});
 
-/** A balance as US dollars, e.g. `$5,143.03`. */
+/** A balance as US dollars, e.g. `$5,143.03`: whole cents through the data grid's shared money formatter. */
 export function formatDataGridSampleBalance(balance: number): string {
-  return BALANCE_FORMAT.format(balance);
+  return formatResultText(formatCurrencyValue(Math.round(balance * 100), "USD", BALANCE_FORMAT, "en-US"), "");
 }
 
 /** The avatar fallback: the first letter of every word of the name. */

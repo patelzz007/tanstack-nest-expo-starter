@@ -3,6 +3,7 @@
 // generated lists (infinite scroll, column virtualisation), and a simulated server that pages, sorts and filters.
 // Sample data only, generated deterministically so every run shows the same rows.
 
+import { CurrencyFormatSpecSchema, formatCurrencyValue, formatResultText } from "@repo/ui-kit-logic";
 import type { SortingState } from "@tanstack/react-table";
 
 import { itemAt, type NonEmpty } from "../example-support";
@@ -101,10 +102,12 @@ export function employeeId(employee: Employee): string {
   return employee.id;
 }
 
-const USD = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 });
+/** US dollars with the currency's symbol, the shared money format's default. */
+const USD = CurrencyFormatSpecSchema.parse({});
 
+/** An amount as US dollars, e.g. `$1,234.50`: whole cents through the data grid's shared money formatter. */
 export function formatUsd(amount: number): string {
-  return USD.format(amount);
+  return formatResultText(formatCurrencyValue(Math.round(amount * 100), "USD", USD, "en-US"), "");
 }
 
 // ── Summary statistics ─────────────────────────────────────────────────────
