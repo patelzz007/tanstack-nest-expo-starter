@@ -334,6 +334,8 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
     revealRow: reveal,
     revealColumn: windows.scrollToColumn,
   });
+  // A navigable grid of tree rows is a treegrid, whose rows carry their level and place among their siblings.
+  const tree = keyboard.role === "grid" && grid.features.has("expanding");
 
   const toolbarStart = renderViewSlots(slots, (slot) => slot.toolbarStart, view);
   const toolbarEnd = renderViewSlots(slots, (slot) => slot.toolbarEnd, view);
@@ -355,7 +357,7 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
       <table
         ref={tableRef}
         data-slot="data-table"
-        role={keyboard.role}
+        role={tree ? "treegrid" : keyboard.role}
         onKeyDown={keyboard.onKeyDown}
         onFocus={keyboard.onFocus}
         aria-label={ariaLabel}
@@ -384,6 +386,7 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
           offset={offset}
           emptyMessage={emptyMessage ?? labels.empty}
           rowWindow={rowWindow}
+          tree={tree}
           columnWindow={columnWindow}
         />
       </table>

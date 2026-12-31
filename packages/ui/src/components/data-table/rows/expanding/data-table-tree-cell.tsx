@@ -8,9 +8,10 @@
 // it; ArrowRight opens it, and ArrowLeft closes it or, on a closed row, moves to the parent's toggle, as in a tree. A
 // row without children keeps the toggle's room, so the names line up. A screen reader hears the row's level and its
 // place among its siblings after the cell's text: `aria-level` and its kin are valid on the rows of a treegrid only,
-// and the DataTable is a table.
+// and the DataTable is a table unless keyboard navigation makes it a treegrid, when the rows carry them instead.
 
 import type { ExpandingLabels } from "@repo/ui/internal/data-grid/features/expanding/expanding-labels";
+import { useGridRuntime } from "@repo/ui/internal/data-grid/grid-runtime";
 import type { GridTableFeatures } from "@repo/ui/internal/data-grid/grid-types";
 import type { Row, RowData } from "@tanstack/react-table";
 import { cn } from "cn";
@@ -49,6 +50,9 @@ function toggleOf(from: HTMLElement, rowId: string): HTMLElement | undefined {
 export function DataTableTreeCell<TData extends RowData>(props: DataTableTreeCellProps<TData>): React.JSX.Element {
   const { row, labels, label, position, children } = props;
   const expanded = row.getIsExpanded();
+  // With keyboard navigation the table is a treegrid, whose rows carry aria-level and its kin; the words are then
+  // only for a plain table, whose rows may not.
+  const treegrid = useGridRuntime().features.has("keyboardNavigation");
   const style: TreeCellStyle = { "--data-table-depth": String(row.depth) };
 
   /** Opens with ArrowRight; closes with ArrowLeft, or moves to the parent's toggle when already closed. */
@@ -102,7 +106,9 @@ export function DataTableTreeCell<TData extends RowData>(props: DataTableTreeCel
         <span aria-hidden className="inline-block size-6 shrink-0" />
       )}
       <span className="min-w-0 truncate">{children}</span>
-      <span className="sr-only">{`, ${labels.position(position.level, position.posInSet, position.setSize)}`}</span>
+      {treegrid ? null : (
+        <span className="sr-only">{`, ${labels.position(position.level, position.posInSet, position.setSize)}`}</span>
+      )}
     </span>
   );
 }

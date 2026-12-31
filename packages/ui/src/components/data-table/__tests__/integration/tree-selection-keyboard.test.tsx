@@ -56,7 +56,8 @@ describe("tree rows, selection and the keyboard together", () => {
         onRowSelectionChange={onRowSelectionChange}
       />,
     );
-    expect(screen.getByRole("grid", { name: "Teams" })).toBeInTheDocument();
+    // A navigable tree is a treegrid.
+    expect(screen.getByRole("treegrid", { name: "Teams" })).toBeInTheDocument();
     // Past the toolbar's "Expand all", the grid's one tab stop is the header's "select all" checkbox.
     await user.tab();
     expect(screen.getByRole("button", { name: "Expand all" })).toHaveFocus();
@@ -68,6 +69,13 @@ describe("tree rows, selection and the keyboard together", () => {
     expect(toggle).toHaveFocus();
     await user.keyboard("{Enter}");
     expect(rowIds()).toEqual(["eng", "web", "api", "ops"]);
+    const apiRow = document.querySelector('[data-row-id="api"]');
+    expect(apiRow).toHaveAttribute("aria-level", "2");
+    expect(apiRow).toHaveAttribute("aria-posinset", "2");
+    expect(apiRow).toHaveAttribute("aria-setsize", "2");
+    expect(document.querySelector('[data-row-id="ops"]')).toHaveAttribute("aria-level", "1");
+    // The rows say their place, so the cells no longer repeat it in words.
+    expect(apiRow?.textContent).not.toContain("level");
     // Down to Web, back to its checkbox, and select it.
     await user.keyboard("{ArrowDown}{ArrowLeft}");
     const web = screen.getByRole("checkbox", { name: "Select row web" });

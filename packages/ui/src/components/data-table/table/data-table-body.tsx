@@ -20,6 +20,7 @@ import {
   type GridTableFeatures,
   type GridView,
 } from "@repo/ui/internal/data-grid";
+import { gridTreePositionOf } from "@repo/ui/internal/data-grid/features/expanding/expanding";
 import { cn } from "@repo/ui/lib/utils";
 import { type Cell, flexRender, type Row, type RowData } from "@tanstack/react-table";
 import { CircleAlert } from "lucide-react";
@@ -43,6 +44,8 @@ export interface DataTableBodyProps<TData extends RowData> {
   readonly slots: readonly GridSlots[];
   readonly edges: GridPinnedEdges | null;
   readonly columnIndex: ReadonlyMap<string, number>;
+  /** Whether the table is a treegrid, so each row says its level and its place among its siblings. */
+  readonly tree?: boolean;
   /** How many header rows come first, so the first body row's `aria-rowindex` follows them. */
   readonly headerRowCount: number;
   /** The display position of the first scrolling row across every page: the page's offset. */
@@ -84,6 +87,7 @@ interface RowContext<TData extends RowData> {
   readonly columnCount: number;
   /** Whether a pinned row sticks by itself; in a windowed body its row group sticks instead. */
   readonly stickyRows: boolean;
+  readonly tree: boolean;
 }
 
 /** One body row and the row its features add below it. */
@@ -98,7 +102,8 @@ function DataTableRow<TData extends RowData>({
   readonly pinned: "top" | "bottom" | null;
   readonly context: RowContext<TData>;
 }): React.JSX.Element {
-  const { view, slots, edges, columnIndex, columnWindow, columnCount, stickyRows } = context;
+  const { view, slots, edges, columnIndex, columnWindow, columnCount, stickyRows, tree } = context;
+  const position = tree ? gridTreePositionOf(row) : null;
   const { runtime } = view;
   const attributes = rowAttributesOf(slots, row, view);
   const selected =
@@ -136,6 +141,9 @@ function DataTableRow<TData extends RowData>({
       data-state={selected ? "selected" : undefined}
       data-pinned={pinned ?? undefined}
       aria-rowindex={rowIndex}
+      aria-level={position?.level}
+      aria-posinset={position?.posInSet}
+      aria-setsize={position?.setSize}
       {...dataProps(attributes.data)}
       className={cn(
         "group/row",
@@ -232,6 +240,7 @@ export function DataTableBody<TData extends RowData>(props: DataTableBodyProps<T
     columnWindow,
     columnCount,
     stickyRows: rowWindow === undefined,
+    tree: props.tree ?? false,
   };
   const message = stateOf(view, top.length + center.length + bottom.length, emptyMessage);
   const first = headerRowCount + 1;
