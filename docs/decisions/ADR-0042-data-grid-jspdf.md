@@ -66,6 +66,17 @@ outcome the owner asked for is unchanged: the lockfile has none of the four, and
 | Licence                    | MIT, both; jsPDF's own dependencies are `@babel/runtime`, `fflate` and `fast-png`                                       |
 | If it becomes unmaintained | The document model is ours; jsPDF is one renderer behind a port; `buildTextPdf` remains for ASCII                       |
 
+## As built (export track, 2027-01-01)
+
+- `createTablePdfRenderer` in `packages/ui-kit-logic/src/pdf/table-pdf.ts` is the `PdfRenderer` adapter. It loads
+  jsPDF and jspdf-autotable through `import()` on the first PDF. When it fails, `buildTextPdf` is the fallback.
+- **It is its own entry, `@repo/ui-kit-logic/table-pdf`.** jsPDF's module imports `canvg`, `dompurify` and
+  `html2canvas`, which are never installed. With the adapter in the package root, `expo export` failed with 'Unable to
+  resolve "html2canvas"', and so did the web build. The phone never reaches the entry (answer 19). `apps/web` and
+  `apps/admin` list the three in `build.rolldownOptions.external`, as jsPDF's README advises, for when the web draws
+  PDFs in Phase 10.
+- The import and export engine around it is [ADR-0051](ADR-0051-data-grid-import-export.md).
+
 ## Consequences
 
 - **Good:** a real PDF of what the grid shows, on the web, with no cost until it is made.

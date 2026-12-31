@@ -55,6 +55,7 @@ Small implementation details are not here; they are in comments beside the code.
 | [ADR-0048](ADR-0048-data-grid-virtualisation.md)            | One grid renderer, virtualised with TanStack Virtual's core class                                                | Spec and agent        | Accepted               |
 | [ADR-0049](ADR-0049-nested-component-folders.md)            | Low-level components in `@repo/ui` may be nested folders                                                         | Owner                 | Accepted               |
 | [ADR-0050](ADR-0050-reui-data-grid-not-vendored.md)         | The ReUI data-grid is no longer vendored or synced                                                               | Owner                 | Accepted               |
+| [ADR-0051](ADR-0051-data-grid-import-export.md)             | The grid's import and export: one table document, a port per format                                              |
 
 ## Reading them honestly
 

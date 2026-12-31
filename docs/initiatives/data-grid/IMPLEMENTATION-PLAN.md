@@ -48,22 +48,22 @@ The decisions are in [ADR-0030](../../decisions/ADR-0030-data-grid-engine.md) to
 
 ## Status
 
-| Phase | Name                                        | Status                                |
-| ----- | ------------------------------------------- | ------------------------------------- |
-| 0     | Discovery and audit                         | Done (gate approved 2027-01-01)       |
-| 1     | Core engine and public contracts            | Done (ci:local exit 0)                |
-| 2     | Basic capabilities, first `DataTable`       | 2.4 harness done (visual)             |
-| 3     | Advanced filtering and query infrastructure | 3.6 logic done (preferences)          |
-| 4     | Advanced column and row management          | 4.3 scope logic done (sheet)          |
-| 5     | Grouping, aggregation and pivoting          | 5.1 done (decimal)                    |
-| 6     | Spreadsheet selection and interaction       | 6.1 done (sheet)                      |
-| 7     | Spreadsheet editing and transactions        | 7.1 done (sheet)                      |
-| 8     | Formula engine                              | 8.1 done (formulas)                   |
-| 9     | Analytics and visual rendering              | 9.1 and 9.2 done (format)             |
-| 10    | Import and export                           | 10.1 done (CSV); export track started |
-| 11    | Presets and showcase scenarios              | Not started                           |
-| 12    | Cross-platform and accessibility            | Not started                           |
-| 13    | Hardening, migration and removal            | Not started                           |
+| Phase | Name                                        | Status                              |
+| ----- | ------------------------------------------- | ----------------------------------- |
+| 0     | Discovery and audit                         | Done (gate approved 2027-01-01)     |
+| 1     | Core engine and public contracts            | Done (ci:local exit 0)              |
+| 2     | Basic capabilities, first `DataTable`       | 2.4 harness done (visual)           |
+| 3     | Advanced filtering and query infrastructure | 3.6 logic done (preferences)        |
+| 4     | Advanced column and row management          | 4.3 scope logic done (sheet)        |
+| 5     | Grouping, aggregation and pivoting          | 5.1 done (decimal)                  |
+| 6     | Spreadsheet selection and interaction       | 6.1 done (sheet)                    |
+| 7     | Spreadsheet editing and transactions        | 7.1 done (sheet)                    |
+| 8     | Formula engine                              | 8.1 done (formulas)                 |
+| 9     | Analytics and visual rendering              | 9.1 and 9.2 done (format)           |
+| 10    | Import and export                           | 10.1 and 10.2 done; 10.3 logic done |
+| 11    | Presets and showcase scenarios              | Not started                         |
+| 12    | Cross-platform and accessibility            | Not started                         |
+| 13    | Hardening, migration and removal            | Not started                         |
 
 ## Phase 0: discovery and audit (done)
 
@@ -301,10 +301,14 @@ Exit criterion: round-trip and security tests pass.
 - **10.1 CSV (CSV track):** parser and writer with the formula guard (ADR-0043). **Done** (CSV track, `dc430bcb` to
   `20d392f6`), with TSV clipboard paste and copy on the same scanner. The worker host and the import feature are 10.3.
 - **10.2 Export model, XLSX, PDF, JSON (export track):** the ExcelJS adapter (ADR-0041); jsPDF in `ui-kit-logic`, loaded
-  on demand (ADR-0042).
+  on demand (ADR-0042). **Done** (export track, `b05ed221` to `37ace742`, and the integration commits to `3e1cb85b`;
+  ADR-0051). CSV goes through the same export and import ports. The jsPDF adapter is the entry
+  `@repo/ui-kit-logic/table-pdf`.
 - **10.3** `exporting()` (current page, selected, all matching through the consumer's server export, answer 38) and
   `importing()` (preview, mapping, inference, validation, row errors, progress, cancel, a Web Worker with 100 MB and
   500,000-row limits, answer 49).
+  **Logic done** (export track): the import pipeline, mapping, inference, validation, the error report and the Web
+  Worker host. Not built: the `exporting()` and `importing()` features in `DataTable`.
 - **10.4 Migrate** `apps/admin/src/features/todos/components/export-todos.tsx` and the CSV-import recipe.
 - **10.5 Integration:** pivot + export.
 
@@ -374,3 +378,12 @@ format. Each one was reconciled with Phase 1's definitions, which win:
 
   The renderers are in `components/data-table-cells/` (entry `data-table-cells.tsx`), not `components/data-grid-cells/`.
   That folder fits the package's `./components/*` export pattern with no `package.json` change.
+
+- **Export track, as integrated (2027-01-01).** The track's ports sit beside Phase 1's `grid-ports.ts` and duplicate
+  none of them. Its `DuplicateIdError` is gone: duplicate ids throw through Phase 1's checks. Four more changes:
+  - one formula-injection guard, `data-grid/security/formula-guard.ts`, for CSV, TSV and XLSX;
+  - CSV behind the same `TableExportWriter` and `ImportRecordParser` ports;
+  - jsPDF's renderers removed with `overrides` and `:optional`, which pnpm 13 needs in place of
+    `ignoredOptionalDependencies`;
+  - the jsPDF adapter as its own entry, `@repo/ui-kit-logic/table-pdf`, because Metro could not bundle the root once
+    jsPDF was in it. The record is [ADR-0051](../../decisions/ADR-0051-data-grid-import-export.md).
