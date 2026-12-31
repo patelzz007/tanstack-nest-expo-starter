@@ -24,7 +24,7 @@ import { type Cell, flexRender, type Row, type RowData } from "@tanstack/react-t
 import { CircleAlert } from "lucide-react";
 import * as React from "react";
 
-import { alignClassOf, densityCellClassOf, type GridPinnedEdges, placementOf } from "./data-table-cells";
+import { alignClassOf, densityCellClassOf, type GridPinnedEdges, placementOf, sizeStyleOf } from "./data-table-cells";
 
 /** A window of the scrolling rows, from the virtualiser: the rows to mount and the space the others take. */
 export interface DataTableRowWindow<TData extends RowData> {
@@ -66,7 +66,11 @@ function rowAttributesOf<TData extends RowData>(
   return slots.reduce<GridRowAttributes>((all: GridRowAttributes, slot: GridSlots): GridRowAttributes => {
     const part = slot.rowAttributes?.(row, view);
     if (part === undefined) return all;
-    return { className: cn(all.className, part.className), data: { ...all.data, ...part.data } };
+    return {
+      className: cn(all.className, part.className),
+      data: { ...all.data, ...part.data },
+      style: { ...all.style, ...part.style },
+    };
   }, {});
 }
 
@@ -108,49 +112,57 @@ function DataTableRow<TData extends RowData>({
     const node = slot.afterRow?.(row, view);
     return node === undefined || node === null ? [] : [<React.Fragment key={index}>{node}</React.Fragment>];
   });
+  const element = (
+    <TableRow
+      ref={measure}
+      data-row-id={row.id}
+      data-index={rowIndex}
+      data-state={selected ? "selected" : undefined}
+      data-pinned={pinned ?? undefined}
+      aria-rowindex={rowIndex}
+      {...dataProps(attributes.data)}
+      className={cn(
+        "group/row",
+        pinned === "top" ? "sticky top-[var(--data-table-head-height,0px)] z-[1] bg-background" : "",
+        pinned === "bottom" ? "sticky bottom-0 z-[1] bg-background" : "",
+        attributes.className,
+      )}
+      style={attributes.style}
+    >
+      {columnWindow === undefined || columnWindow.before === 0 ? null : (
+        <td aria-hidden="true" style={{ width: columnWindow.before, padding: 0 }} />
+      )}
+      {cells.map((cell: Cell<GridTableFeatures, TData>): React.JSX.Element => {
+        const placement = placementOf(cell.column, edges, false);
+        return (
+          <TableCell
+            key={cell.id}
+            aria-colindex={columnIndex.get(cell.column.id)}
+            data-column-id={cell.column.id}
+            data-pinned={placement.pinned ?? undefined}
+            style={{ ...sizeStyleOf(cell.column), ...placement.style }}
+            className={cn(
+              alignClassOf(cell.column.columnDef.meta?.align),
+              densityCellClassOf(runtime.state.density),
+              placement.className,
+            )}
+          >
+            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+          </TableCell>
+        );
+      })}
+      {columnWindow === undefined || columnWindow.after === 0 ? null : (
+        <td aria-hidden="true" style={{ width: columnWindow.after, padding: 0 }} />
+      )}
+    </TableRow>
+  );
+  const wrapped = slots.reduce<React.ReactElement>(
+    (node: React.ReactElement, slot: GridSlots): React.ReactElement => slot.wrapRow?.(node, row, view) ?? node,
+    element,
+  );
   return (
     <>
-      <TableRow
-        ref={measure}
-        data-row-id={row.id}
-        data-index={rowIndex}
-        data-state={selected ? "selected" : undefined}
-        data-pinned={pinned ?? undefined}
-        aria-rowindex={rowIndex}
-        {...dataProps(attributes.data)}
-        className={cn(
-          "group/row",
-          pinned === "top" ? "sticky top-[var(--data-table-head-height,0px)] z-[1] bg-background" : "",
-          pinned === "bottom" ? "sticky bottom-0 z-[1] bg-background" : "",
-          attributes.className,
-        )}
-      >
-        {columnWindow === undefined || columnWindow.before === 0 ? null : (
-          <td aria-hidden="true" style={{ width: columnWindow.before, padding: 0 }} />
-        )}
-        {cells.map((cell: Cell<GridTableFeatures, TData>): React.JSX.Element => {
-          const placement = placementOf(cell.column, edges, false);
-          return (
-            <TableCell
-              key={cell.id}
-              aria-colindex={columnIndex.get(cell.column.id)}
-              data-column-id={cell.column.id}
-              data-pinned={placement.pinned ?? undefined}
-              style={placement.style}
-              className={cn(
-                alignClassOf(cell.column.columnDef.meta?.align),
-                densityCellClassOf(runtime.state.density),
-                placement.className,
-              )}
-            >
-              {flexRender(cell.column.columnDef.cell, cell.getContext())}
-            </TableCell>
-          );
-        })}
-        {columnWindow === undefined || columnWindow.after === 0 ? null : (
-          <td aria-hidden="true" style={{ width: columnWindow.after, padding: 0 }} />
-        )}
-      </TableRow>
+      {wrapped}
       {below.length === 0 ? null : (
         <TableRow data-detail-for={row.id} className="hover:bg-transparent">
           <TableCell colSpan={columnCount} className="p-0 whitespace-normal">

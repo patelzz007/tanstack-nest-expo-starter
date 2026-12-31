@@ -1,6 +1,6 @@
 // The data grid's shared types, with no imports of the engine's modules, so every module can use them without a cycle.
 
-import type { ColumnDef, RowData, TableFeatures, TableOptions } from "@tanstack/react-table";
+import type { ColumnDef, Row, RowData, TableFeatures, TableOptions } from "@tanstack/react-table";
 
 /** Where a column's empty values go when it is sorted. */
 export type GridNullOrder = "first" | "last";
@@ -53,10 +53,12 @@ export interface GridTableOptionsPart {
   readonly enableColumnPinning?: boolean;
   readonly enableRowPinning?: boolean;
   readonly keepPinnedRows?: boolean;
-  readonly enableRowSelection?: boolean;
+  readonly enableRowSelection?: boolean | (<TData extends RowData>(row: Row<GridTableFeatures, TData>) => boolean);
   readonly enableMultiRowSelection?: boolean;
   readonly enableSubRowSelection?: boolean;
   readonly enableExpanding?: boolean;
+  /** Whether a row can expand when it has no sub-rows, such as for a detail panel. */
+  readonly getRowCanExpand?: <TData extends RowData>(row: Row<GridTableFeatures, TData>) => boolean;
   readonly paginateExpandedRows?: boolean;
   readonly filterFromLeafRows?: boolean;
   readonly enableHiding?: boolean;
@@ -70,3 +72,12 @@ export type GridColumnDefaults<TData extends RowData> = NonNullable<TableOptions
 
 /** Builds a feature's column defaults for any row type. */
 export type GridColumnDefaultsSlot = <TData extends RowData>() => GridColumnDefaults<TData>;
+
+/**
+ * Changes the consumer's columns before the table sees them, such as hiding a collapsed group's columns. It reads only
+ * the collapsed groups, so the columns are rebuilt when those change and not on every render.
+ */
+export type GridColumnsTransform = <TData extends RowData>(
+  columns: readonly GridColumnDef<TData>[],
+  collapsedGroups: readonly string[],
+) => readonly GridColumnDef<TData>[];

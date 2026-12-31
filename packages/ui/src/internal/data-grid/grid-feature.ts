@@ -11,6 +11,7 @@ import type { GridSlots } from "./grid-slots";
 import type {
   GridColumnDefaultsSlot,
   GridColumnMeta,
+  GridColumnsTransform,
   GridFeatureConfig,
   GridTableFeatures,
   GridTableOptionsPart,
@@ -21,6 +22,7 @@ export type {
   GridColumnDefaults,
   GridColumnDefaultsSlot,
   GridColumnMeta,
+  GridColumnsTransform,
   GridFeatureConfig,
   GridNullOrder,
   GridTableFeatures,
@@ -41,6 +43,8 @@ export interface GridFeature extends GridFeatureDescriptor {
   readonly slots?: GridSlots;
   /** Defaults for every column, such as the sorting feature's comparator; built for the grid's row type. */
   readonly columnDefaults?: GridColumnDefaultsSlot;
+  /** Changes the consumer's columns, in the order the features are listed. */
+  readonly transformColumns?: GridColumnsTransform;
   readonly setup?: (context: GridFeatureContext) => (() => void) | undefined;
 }
 

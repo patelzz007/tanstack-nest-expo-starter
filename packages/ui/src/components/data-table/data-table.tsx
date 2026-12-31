@@ -28,6 +28,7 @@ import {
   type GridDataStatus,
   type GridFeature,
   gridErrorMessage,
+  hasTableFeature,
   gridFeatureSignature,
   gridVisibleLeafColumns,
   type GridLabels,
@@ -195,7 +196,9 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
   // page goes out once, from the store, and the grid shows the page that comes back.
   const [query, setQuery] = React.useState<GridQuery | null>(null);
   const [noRows] = React.useState<readonly TData[]>([]);
-  const page = useGridSource<TData>(source, query ?? QUERY_PLACEHOLDER, { accumulate: false });
+  const page = useGridSource<TData>(source, query ?? QUERY_PLACEHOLDER, {
+    accumulate: features.some((feature: DataTableFeature): boolean => feature.id === "infiniteScroll"),
+  });
   const server = source === undefined ? null : { rowCount: page.total };
 
   const grid = useGrid<TData>({
@@ -290,6 +293,7 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
     visible.map((column: Column<GridTableFeatures, TData>, index: number): readonly [string, number] => [column.id, index + 1]),
   );
   const edges = grid.features.has("columnPinning") ? pinnedEdgesOf(table) : null;
+  const sized = hasTableFeature(table, "columnSizingFeature");
   const headerRowCount = table.getHeaderGroups().length;
   const offset = state.pagination.kind === "offset" ? state.pagination.pageIndex * state.pagination.pageSize : 0;
   const total = data.total;
@@ -315,7 +319,8 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
         aria-busy={busy || undefined}
         aria-rowcount={total === null ? -1 : headerRowCount + total}
         aria-colcount={visible.length}
-        className={cn("w-full caption-bottom text-sm", className)}
+        style={sized ? { width: table.getTotalSize(), tableLayout: "fixed" } : undefined}
+        className={cn(sized ? "min-w-full" : "w-full", "caption-bottom text-sm", className)}
       >
         {caption === undefined ? null : <caption className="mt-4 text-sm text-muted-foreground">{caption}</caption>}
         <DataTableHead view={view} slots={slots} edges={edges} columnIndex={columnIndex} sticky={maxHeight !== undefined} />

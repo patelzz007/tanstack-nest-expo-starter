@@ -12,7 +12,7 @@ import { cn } from "@repo/ui/lib/utils";
 import { flexRender, type Header, type HeaderGroup, type RowData } from "@tanstack/react-table";
 import * as React from "react";
 
-import { alignClassOf, densityHeadClassOf, type GridPinnedEdges, placementOf } from "./data-table-cells";
+import { alignClassOf, densityHeadClassOf, type GridPinnedEdges, headerSizeStyleOf, placementOf } from "./data-table-cells";
 
 /** The props of `DataTableHead`. */
 export interface DataTableHeadProps<TData extends RowData> {
@@ -82,7 +82,7 @@ function DataTableHeadCell<TData extends RowData>({
       aria-sort={attributes.ariaSort}
       data-column-id={column.id}
       data-pinned={placement.pinned ?? undefined}
-      style={placement.style}
+      style={{ ...headerSizeStyleOf(header), ...placement.style }}
       className={cn(
         "relative bg-background",
         alignClassOf(column.columnDef.meta?.align),

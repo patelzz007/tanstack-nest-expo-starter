@@ -22,10 +22,11 @@ export type GridHeaderSlot = <TData extends RowData>(
 /** Renders something below a row, as a row of its own that spans every column. */
 export type GridRowSlot = <TData extends RowData>(row: Row<GridTableFeatures, TData>, view: GridView<TData>) => React.ReactNode;
 
-/** Data attributes and classes a feature puts on a body row. */
+/** Data attributes, classes and inline style a feature puts on a body row. */
 export interface GridRowAttributes {
   readonly className?: string;
   readonly data?: Readonly<Record<string, string>>;
+  readonly style?: React.CSSProperties;
 }
 
 /** The attributes a feature gives one body row. */
@@ -33,6 +34,16 @@ export type GridRowAttributesSlot = <TData extends RowData>(
   row: Row<GridTableFeatures, TData>,
   view: GridView<TData>,
 ) => GridRowAttributes;
+
+/**
+ * Wraps a body row's `<tr>` element, such as in a context-menu trigger or a sortable item. The wrapper must render that
+ * element itself (Base UI's `render` prop, or a component that adds a ref and a style), never another element around it.
+ */
+export type GridRowWrapSlot = <TData extends RowData>(
+  element: React.ReactElement,
+  row: Row<GridTableFeatures, TData>,
+  view: GridView<TData>,
+) => React.ReactElement;
 
 /** Wraps the rendered table, such as in a drag-and-drop context. */
 export type GridWrapSlot = <TData extends RowData>(children: React.ReactNode, view: GridView<TData>) => React.ReactNode;
@@ -73,5 +84,6 @@ export interface GridSlots {
   readonly wrapHeaderLabel?: GridHeaderLabelSlot;
   readonly rowAttributes?: GridRowAttributesSlot;
   readonly afterRow?: GridRowSlot;
+  readonly wrapRow?: GridRowWrapSlot;
   readonly wrapTable?: GridWrapSlot;
 }

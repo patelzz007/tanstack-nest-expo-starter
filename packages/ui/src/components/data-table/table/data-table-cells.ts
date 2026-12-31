@@ -2,8 +2,8 @@
 // offset and the edge shadow of the last pinned column on each side. Pure functions of TanStack's column API, so the
 // header and the body place a column the same way.
 
-import type { GridDensity, GridTableFeatures } from "@repo/ui/internal/data-grid";
-import type { Column, RowData, Table } from "@tanstack/react-table";
+import { type GridDensity, type GridTableFeatures, hasTableFeature } from "@repo/ui/internal/data-grid";
+import type { Column, Header, RowData, Table } from "@tanstack/react-table";
 import type * as React from "react";
 
 const ALIGN_CLASS = { start: "text-start", center: "text-center", end: "text-end" } satisfies Record<string, string>;
@@ -86,4 +86,21 @@ export function placementOf<TData extends RowData>(
     className: edges.end === column.id ? `${background} ${END_EDGE}` : background,
     pinned: "end",
   };
+}
+
+/**
+ * A column's width when the grid sizes its columns (the column-sizing feature): fixed at its size, so the table's
+ * fixed layout keeps it; nothing otherwise, and the browser sizes the column to its content.
+ */
+export function sizeStyleOf<TData extends RowData>(column: Column<GridTableFeatures, TData>): React.CSSProperties {
+  if (!hasTableFeature(column.table, "columnSizingFeature")) return {};
+  const width = column.getSize();
+  return { width, minWidth: width, maxWidth: width };
+}
+
+/** A header's width when the grid sizes its columns: a group header spans its columns' sizes. */
+export function headerSizeStyleOf<TData extends RowData>(header: Header<GridTableFeatures, TData>): React.CSSProperties {
+  if (!hasTableFeature(header.column.table, "columnSizingFeature")) return {};
+  const width = header.getSize();
+  return { width, minWidth: width, maxWidth: width };
 }

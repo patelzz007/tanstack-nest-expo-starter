@@ -53,7 +53,14 @@ import {
   tanstackPaginationOf,
   tanstackRowSelectionOf,
 } from "./grid-state";
-import type { GridColumnDef, GridColumnDefaults, GridFeatureConfig, GridTableFeatures, GridTableOptionsPart } from "./grid-types";
+import type {
+  GridColumnDef,
+  GridColumnDefaults,
+  GridColumnsTransform,
+  GridFeatureConfig,
+  GridTableFeatures,
+  GridTableOptionsPart,
+} from "./grid-types";
 import { type GridSlicePairs, type GridStateHandle, useGridState } from "./use-grid-state";
 
 export type { GridColumnDef } from "./grid-types";
@@ -109,6 +116,7 @@ interface GridSetup<TData extends RowData> {
   readonly leading: readonly GridColumnDef<TData>[];
   readonly trailing: readonly GridColumnDef<TData>[];
   readonly defaultColumn: GridColumnDefaults<TData>;
+  readonly transforms: readonly GridColumnsTransform[];
   readonly introspection: GridIntrospection;
   readonly events: GridEventBus<GridCoreEvent>;
   readonly lifecycle: GridLifecycle;
@@ -147,6 +155,9 @@ function createGridSetup<TData extends RowData>(features: readonly GridFeature[]
         ...feature.columnDefaults?.<TData>(),
       }),
       {},
+    ),
+    transforms: resolved.active.flatMap((feature: GridFeature): readonly GridColumnsTransform[] =>
+      feature.transformColumns === undefined ? [] : [feature.transformColumns],
     ),
     introspection: createGridIntrospection(resolved),
     events,
@@ -190,10 +201,15 @@ export function useGrid<TData extends RowData>(options: UseGridOptions<TData>): 
   });
   const { state, update } = handle;
 
-  const allColumns = React.useMemo(
-    (): GridColumnDef<TData>[] => [...setup.leading, ...visibleByAccess(columns), ...setup.trailing],
-    [setup, columns],
-  );
+  const { collapsedColumnGroups } = state;
+  const allColumns = React.useMemo((): GridColumnDef<TData>[] => {
+    const shown = setup.transforms.reduce<readonly GridColumnDef<TData>[]>(
+      (all: readonly GridColumnDef<TData>[], transform: GridColumnsTransform): readonly GridColumnDef<TData>[] =>
+        transform<TData>(all, collapsedColumnGroups),
+      visibleByAccess(columns),
+    );
+    return [...setup.leading, ...shown, ...setup.trailing];
+  }, [setup, columns, collapsedColumnGroups]);
   const loadedIds = loadedRowIdsOf(data, getRowId, getSubRows);
 
   const table = useTable<GridTableFeatures, TData>({
