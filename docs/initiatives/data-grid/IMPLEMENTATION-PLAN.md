@@ -51,7 +51,7 @@ The decisions are in [ADR-0030](../../decisions/ADR-0030-data-grid-engine.md) to
 | Phase | Name                                        | Status                                |
 | ----- | ------------------------------------------- | ------------------------------------- |
 | 0     | Discovery and audit                         | Done (gate approved 2027-01-01)       |
-| 1     | Core engine and public contracts            | Done, pending ci:local                |
+| 1     | Core engine and public contracts            | Done (ci:local exit 0)                |
 | 2     | Basic capabilities, first `DataTable`       | Visual track started (harness)        |
 | 3     | Advanced filtering and query infrastructure | Preferences track started             |
 | 4     | Advanced column and row management          | Sheet track started (selection scope) |
