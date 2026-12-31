@@ -803,7 +803,7 @@ expect(server.log).toEqual([`GET /todos/${uuid(1)}`]); // what was sent
 `server.reachable = false` cuts the connection. `server.requests` has what went over the wire, where a batch counts once,
 and `server.calls` has the single calls.
 
-More: [examples.test.tsx](../../packages/query/examples/examples.test.tsx) for a screen,
-[load-todos-page.test.ts](../../apps/web/test/todos/load-todos-page.test.ts) for a loader,
+More: [examples.test.tsx](../../packages/query/examples/__tests__/examples.test.tsx) for a screen,
+[load-todos-page.test.ts](../../apps/web/src/features/todos/application/__tests__/load-todos-page.test.ts) for a loader,
 [fake-phone.ts](../../apps/mobile/test/fake-phone.ts) for mobile, and
 [test-app.ts](../../apps/api/test/support/test-app.ts) for the API over HTTP.
