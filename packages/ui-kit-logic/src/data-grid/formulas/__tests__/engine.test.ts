@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { setFormulaCellInput, setFormulaCellInputs } from "../commands";
+import { setFormulaCellInput, setFormulaCellInputs, type FormulaCellEdit } from "../commands";
 import {
   createFormulaEngine,
   FormulaEngine,
@@ -333,6 +333,42 @@ describe("ranges", () => {
     expect(engine.valueOf(at(engine, "D1"))).toEqual(formulaError("#NUM!", "range-too-large"));
     type(engine, "A1", "2");
     expect(show(engine, "D1")).toBe("#NUM!");
+  });
+});
+
+describe("long dependency chains", () => {
+  it("recalculate a chain that crosses sheets in order, every cell from the one it reads", () => {
+    const rows = 300;
+    const chain = Array.from({ length: rows }, (_, index: number): FormulaCellEdit[] => [
+      {
+        cell: { sheetId: "s1", rowId: `s1-r${String(index + 1)}`, columnId: "s1-c1" },
+        input: { kind: "number", value: 1 },
+      },
+      {
+        cell: { sheetId: "s1", rowId: `s1-r${String(index + 1)}`, columnId: "s1-c2" },
+        input: { kind: "formula", text: index === 0 ? "=A1" : `=B${String(index)}+A${String(index + 1)}` },
+      },
+    ]).flat();
+    const engine = createFormulaEngine({
+      sheets: [sheet("s1", "Sheet1", rows, 2), sheet("s2", "Totals", 2, 2)],
+      cells: [
+        ...chain,
+        {
+          cell: { sheetId: "s2", rowId: "s2-r1", columnId: "s2-c1" },
+          input: { kind: "formula", text: `=Sheet1!B${String(rows)}*2` },
+        },
+        { cell: { sheetId: "s2", rowId: "s2-r2", columnId: "s2-c1" }, input: { kind: "formula", text: "=A1+Sheet1!B1" } },
+      ],
+    });
+    expect(show(engine, `B${String(rows)}`)).toBe(String(rows));
+    expect(show(engine, "A1", "s2")).toBe(String(rows * 2));
+    const result = type(engine, "A1", "11");
+    expect(show(engine, `B${String(rows)}`)).toBe(String(rows + 10));
+    expect(show(engine, "A1", "s2")).toBe(String((rows + 10) * 2));
+    expect(show(engine, "A2", "s2")).toBe(String((rows + 10) * 2 + 11));
+    expect(changedAddresses(engine, result)).toHaveLength(rows + 1 + 2);
+    undo(engine, result);
+    expect(show(engine, "A2", "s2")).toBe(String(rows * 2 + 1));
   });
 });
 
