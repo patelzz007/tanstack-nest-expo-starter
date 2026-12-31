@@ -155,6 +155,6 @@ describe("bin", () => {
     expect(spy).toHaveBeenCalledWith(process.argv.slice(2), expect.objectContaining({ root: expect.any(String) }));
     expect(process.exitCode).toBe(3);
     process.exitCode = 0;
-    vi.doUnmock("../src/cli.ts");
+    vi.doUnmock("../cli.ts");
   });
 });
