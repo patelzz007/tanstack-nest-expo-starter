@@ -176,8 +176,8 @@ export type Passkey = z.infer<typeof PasskeySchema>;
 export const InviteSchema = z.object({
   email: EmailSchema,
   role: RoleSchema,
-  /** The name of the admin who sent it. */
-  invitedBy: NameSchema,
+  /** The name of the admin who sent it, when the link says; the accept screen then names them. */
+  invitedBy: NameSchema.optional(),
   expiresAt: EpochMsSchema,
 });
 export type Invite = z.infer<typeof InviteSchema>;

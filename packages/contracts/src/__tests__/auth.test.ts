@@ -249,6 +249,11 @@ describe("the answers", () => {
     expect(InviteSchema.parse(invite)).toEqual(invite);
   });
 
+  it("InviteSchema needs no sender when the link does not say who sent it", () => {
+    const invite = { email: "new@example.com", role: "admin", expiresAt: 1 };
+    expect(InviteSchema.parse(invite)).toEqual(invite);
+  });
+
   it("TwoFactorSetupSchema and BackupCodesSchema hold what the setup screen shows", () => {
     expect(TwoFactorSetupSchema.parse({ secret: "JBSWY3DP", otpauthUri: "otpauth://totp/x" }).secret).toBe("JBSWY3DP");
     expect(BackupCodesSchema.parse(["abcd-1234"])).toEqual(["ABCD-1234"]);
