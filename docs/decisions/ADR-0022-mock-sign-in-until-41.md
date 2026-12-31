@@ -36,7 +36,7 @@ and the browser must agree on who is signed in, and a reload must lose nothing.
   its purpose, email and expiry (one hour). The session record (the session, and the passkeys an account page adds) is
   written to the `SessionStore`. Nothing is signed.
 - **Fixed demo accounts give each state.** Every account uses the password `Correct-horse-battery-7`; the scenarios are
-  listed in [packages/auth](../../packages/auth/README.md#the-mock). No real credentials are handled.
+  listed in packages/auth (removed by [ADR-0026](ADR-0026-auth-screens-ui-only.md)). No real credentials are handled.
 - **On web and admin the session is a cookie** of each app's own: `web_mock_session` and `admin_mock_session`, because
   cookies are shared by every port of a host. `Path=/`, `SameSite=Lax`, `Max-Age` 30 days, `Secure` on https. The
   browser reads and writes it through `document.cookie`; a server render reads it with `getCookie` and never writes. A
