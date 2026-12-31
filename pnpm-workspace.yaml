@@ -16,3 +16,10 @@ catalog:
 overrides:
   vite@*: "catalog:"
   vitest@*: "catalog:"
+# jsPDF's optional HTML and SVG renderers. The grid never calls doc.html() or renders SVG through
+# jsPDF (it never renders untrusted HTML), so they are never installed (#51, owner's Phase 0 answer 8).
+ignoredOptionalDependencies:
+  - canvg
+  - core-js
+  - dompurify
+  - html2canvas
