@@ -18,8 +18,8 @@ export interface Page<TItem> {
 /** `meta` of a single item. It says nothing yet; it is there so that adding a field later breaks no client. */
 export type ItemMeta = Record<string, z.core.util.JSONType>;
 
-/** How an endpoint answers: with one item, one page of a list, or a series of events. */
-export type OutputShape = "item" | "page" | "event";
+/** How an endpoint answers: with one item, one page of a list, a series of events, or a file. */
+export type OutputShape = "item" | "page" | "event" | "file";
 
 /** An output schema together with the shape it describes. */
 export interface Output<TShape extends OutputShape, TSchema extends z.ZodType> {

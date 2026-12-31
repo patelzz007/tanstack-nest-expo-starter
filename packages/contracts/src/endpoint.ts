@@ -63,7 +63,26 @@ export interface UploadEndpoint<
   readonly file: UploadRules;
 }
 
-export type Endpoint = HttpEndpoint | StreamEndpoint | UploadEndpoint;
+/** The methods that may answer with a file: a file is read, never changed. */
+export type DownloadMethod = "GET" | "QUERY";
+
+/**
+ * A request whose answer is a file, written as it is read, such as a CSV export. `output` describes the file's text; a
+ * failure is the JSON error envelope, as for every endpoint. The answer has no envelope, so a batch cannot carry it.
+ */
+export interface DownloadEndpoint<
+  TMethod extends DownloadMethod = DownloadMethod,
+  TPath extends RoutePath = RoutePath,
+  TInput extends InputParts = InputParts,
+  TOutput extends z.ZodType = z.ZodType,
+> extends EndpointBase<"download", TMethod, TPath, "file", TInput, TOutput, false> {
+  /** The media type of the file, such as `text/csv`. */
+  readonly mediaType: string;
+  /** The name a browser saves it under. */
+  readonly fileName: string;
+}
+
+export type Endpoint = HttpEndpoint | StreamEndpoint | UploadEndpoint | DownloadEndpoint;
 
 /** Endpoints by resource and action: `contract.todos.byId`. */
 export type ContractTree = Readonly<Record<string, Readonly<Record<string, Endpoint>>>>;
@@ -145,6 +164,29 @@ export function defineUpload<
     output: output.schema,
     queueable: false,
     file,
+  };
+}
+
+/** Defines a request that answers with a file. Its input is read as a JSON endpoint's is. */
+export function defineDownload<TMethod extends DownloadMethod, TPath extends RoutePath, TInput extends InputParts>(definition: {
+  method: TMethod;
+  path: TPath;
+  input: TInput;
+  mediaType: string;
+  fileName: string;
+}): DownloadEndpoint<TMethod, TPath, TInput, z.ZodString> {
+  const { method, path, input, mediaType, fileName } = definition;
+
+  return {
+    kind: "download",
+    method,
+    path,
+    shape: "file",
+    input: z.object(input),
+    output: z.string(),
+    queueable: false,
+    mediaType,
+    fileName,
   };
 }
 
