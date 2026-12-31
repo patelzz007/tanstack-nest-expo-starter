@@ -4,10 +4,8 @@
 
 import { z } from "zod";
 
+import { CurrencyCodeSchema } from "../format/currency";
 import type { MoneyResult } from "./money-error";
-
-/** An ISO 4217 alphabetic code: three capital letters (`MYR`, `JPY`, `KWD`). */
-export const CurrencyCodeSchema = z.string().regex(/^[A-Z]{3}$/);
 
 /** The exponents ISO 4217 uses: 0 (JPY), 2 (MYR), 3 (KWD) and 4 (CLF, UYW). */
 export const MinorUnitExponentSchema = z.number().int().min(0).max(4);

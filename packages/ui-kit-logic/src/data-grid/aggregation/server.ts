@@ -12,8 +12,9 @@ import { z } from "zod";
 
 import type { DataValue } from "../../rich-text/data-value";
 import { GridDecimal } from "../decimal/decimal";
+import { CurrencyCodeSchema } from "../format/currency";
 import { GroupKeySchema, groupPathId, type GroupKey } from "../grouping/group-key";
-import { CurrencyCodeSchema, resolveCurrencyUnit, type CurrencyMinorUnitLookup } from "../money/currency";
+import { resolveCurrencyUnit, type CurrencyMinorUnitLookup } from "../money/currency";
 import { Money } from "../money/money";
 import { AggregationRequestSchema } from "./aggregate";
 import type { AggregateEntry, AggregateValue } from "./aggregate-value";

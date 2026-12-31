@@ -1,0 +1,11 @@
+import { describe, expect, it } from "vite-plus/test";
+
+import * as kit from "../../../index";
+
+describe("the formatting domain's entry", () => {
+  it("is reachable from the package entry point", () => {
+    expect(kit.minorUnitExponentOf("MYR")).toEqual({ kind: "known", code: "MYR", exponent: 2 });
+    expect(kit.ISO_4217_MINOR_UNIT_EXPONENTS.get("JPY")).toBe(0);
+    expect(kit.minorUnitsToDecimalString(5, 2)).toBe("0.05");
+  });
+});
