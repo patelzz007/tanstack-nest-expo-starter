@@ -4,6 +4,7 @@
 import type { GridPage, GridQuery } from "@repo/contracts";
 
 import { PLATFORM_DISPLAY_REGION } from "../../time/display-region";
+import type { GridFieldCatalog } from "../filtering/grid-field";
 import type {
   GridCallOptions,
   GridClock,
@@ -12,7 +13,9 @@ import type {
   GridTimeZoneSource,
   GridWarnings,
 } from "../ports/grid-ports";
-import { gridErr, gridOk, type GridResult } from "../types/grid-result";
+import { paginateGridRows, runGridQuery } from "../query/grid-query-run";
+import type { GridSortOptions } from "../query/grid-sort";
+import { gridErr, type GridResult } from "../types/grid-result";
 import type { GridWarning } from "../types/grid-warning";
 
 /** The runtime's own clock. */
@@ -87,30 +90,28 @@ export function createMemoryGridWarnings(): MemoryGridWarnings {
   };
 }
 
-/** The offset of a cursor this adapter gave out (the index of the first row), or `null` for any other text. */
-function cursorOffset(cursor: string, rowCount: number): number | null {
-  const offset = Number(cursor);
-  return /^\d+$/u.test(cursor) && offset <= rowCount ? offset : null;
+/** What a local read port needs to run queries itself; without it, the port only pages. */
+export interface ArrayGridQueryOptions<TRow> extends GridSortOptions {
+  /** The grid's fields. With them the port filters, searches and sorts, as a server would. */
+  readonly catalog?: GridFieldCatalog<TRow>;
 }
 
 /**
- * A read port over a local array: it pages and counts, and leaves sorting, filtering, search and grouping to the
- * client, as its capabilities say. Cursors are row offsets as text.
+ * A read port over a local array. Without a catalogue it pages and counts, and leaves sorting, filtering, search and
+ * grouping to the client, as its capabilities say. With one it runs the whole query (`runGridQuery`): the same
+ * operators and order a server applies. Cursors are row offsets as text. Grouping is always the engine's.
  */
-export function createArrayGridQueryPort<TRow>(rows: readonly TRow[]): GridQueryPort<TRow> {
+export function createArrayGridQueryPort<TRow>(
+  rows: readonly TRow[],
+  options: ArrayGridQueryOptions<TRow> = {},
+): GridQueryPort<TRow> {
+  const { catalog } = options;
+  const runs = catalog !== undefined;
   return {
-    capabilities: { sorting: false, filtering: false, search: false, grouping: false, totals: true },
-    load: async (query: GridQuery, options: GridCallOptions): Promise<GridResult<GridPage<TRow>, GridLoadError>> => {
-      if (options.signal?.aborted === true) return gridErr({ code: "aborted", message: "The load was cancelled" });
-      const { pagination } = query;
-      const start =
-        pagination.kind === "offset"
-          ? pagination.pageIndex * pagination.pageSize
-          : cursorOffset(pagination.cursor ?? "0", rows.length);
-      if (start === null) return gridErr({ code: "invalid-query", message: "Unknown cursor" });
-      const end = start + pagination.pageSize;
-      const nextCursor = pagination.kind === "cursor" && end < rows.length ? String(end) : null;
-      return gridOk({ rows: rows.slice(start, end), total: rows.length, nextCursor });
+    capabilities: { sorting: runs, filtering: runs, search: runs, grouping: false, totals: true },
+    load: async (query: GridQuery, call: GridCallOptions): Promise<GridResult<GridPage<TRow>, GridLoadError>> => {
+      if (call.signal?.aborted === true) return gridErr({ code: "aborted", message: "The load was cancelled" });
+      return catalog === undefined ? paginateGridRows(rows, query.pagination) : runGridQuery(rows, query, catalog, options);
     },
   };
 }

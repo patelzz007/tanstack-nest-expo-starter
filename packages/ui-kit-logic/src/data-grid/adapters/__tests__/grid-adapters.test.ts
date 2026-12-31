@@ -1,6 +1,7 @@
 import type { GridQuery } from "@repo/contracts";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { sampleCatalog, type SampleRow } from "../../../../test/data-grid/grid-fixtures";
 import {
   consoleGridWarnings,
   createArrayGridQueryPort,
@@ -108,5 +109,30 @@ describe("createArrayGridQueryPort", () => {
       ok: false,
       error: { code: "aborted", message: "The load was cancelled" },
     });
+  });
+});
+
+describe("createArrayGridQueryPort with a catalogue", () => {
+  const catalog = sampleCatalog();
+  const sample: SampleRow[] = [
+    { id: "a", title: "Milk", revenue: 3 },
+    { id: "b", title: "Bread", revenue: 1 },
+    { id: "c", title: "Milk powder", revenue: 2 },
+  ];
+  const local = createArrayGridQueryPort(sample, { catalog });
+
+  it("says it filters, searches and sorts itself, and leaves grouping to the engine", () => {
+    expect(local.capabilities).toEqual({ sorting: true, filtering: true, search: true, grouping: false, totals: true });
+  });
+
+  it("runs the whole query as a server would", async () => {
+    const query: GridQuery = {
+      ...emptyGridQuery(10),
+      search: "milk",
+      sorting: [{ field: "revenue", direction: "asc", nulls: "last" }],
+    };
+    const result = await local.load(query, {});
+    expect(result.ok && result.value.rows.map((row: SampleRow): string => row.id)).toEqual(["c", "a"]);
+    expect(result.ok && result.value.total).toBe(2);
   });
 });

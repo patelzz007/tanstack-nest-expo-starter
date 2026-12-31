@@ -15,6 +15,7 @@ export * from "./ports/import-ports";
 export * from "./query/grid-query";
 export * from "./query/grid-query-key";
 export * from "./query/grid-query-normalize";
+export * from "./query/grid-query-run";
 export * from "./query/grid-sort";
 export * from "./types/grid-command";
 export * from "./types/grid-result";
