@@ -1,6 +1,6 @@
 // The phone's adapter for the `SessionStore` port of @repo/auth: one value in the iOS keychain or the Android keystore,
-// through expo-secure-store. AsyncStorage would keep the session in plain text (D5). The API client of #41 keeps its
-// session here; until then the unconnected gateway has no session to keep, and only the tests' fake uses it.
+// through expo-secure-store. AsyncStorage would keep the session in plain text (D5). The local gateway keeps its
+// record here until #41, and the API client of #41 keeps its session here too.
 import type { SessionStore } from "@repo/auth";
 import {
   deleteItemAsync,

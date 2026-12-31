@@ -1,4 +1,4 @@
-// The tests' composition root for auth. The app wires the unconnected gateway, so nobody can sign in; the tests pass
+// The tests' composition root for auth. The app wires the local gateway, which signs in whatever is typed; the tests pass
 // `createAuthRuntime` the fake of @repo/auth's tests instead, over the phone's secure session store (the fake keychain),
 // so that every screen and step can be reached and a session outlives a launch, as it will with the API.
 import type { AuthGateway } from "@repo/auth";

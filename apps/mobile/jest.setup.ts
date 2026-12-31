@@ -2,8 +2,8 @@
 // Jest: Uniwind (compiled by Metro) renders unstyled, the file and photo pickers are fakes a test can fill, the network,
 // the storage and the connection are those of a fake phone, the keychain is a map, the fingerprint sensor answers as a
 // test says, IDs come from Node, and Reanimated's worklet runtime runs on the JS thread. The auth runtime gets the tests'
-// fake gateway in place of the app's unconnected one, so that a test can sign in; a test of the unconnected gateway
-// itself calls `jest.unmock` on it.
+// fake gateway, whose fixed accounts reach every state, in place of the app's local one; a test of the app's own
+// gateway calls `jest.unmock` on it.
 
 import { randomUUID as mockRandomUUID } from "node:crypto";
 

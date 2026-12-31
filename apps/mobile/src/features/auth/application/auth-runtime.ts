@@ -1,5 +1,5 @@
 // What the phone's auth screens run on, as the composition root hands it over. This layer names only these ports;
-// features/auth/infrastructure builds them, from the unconnected gateway today and from the API client in #41.
+// features/auth/infrastructure builds them, from the local gateway today and from the API client in #41.
 import type { AuthGateway, SessionState } from "@repo/auth";
 
 import type { AppPresence, BiometricAuthenticator, UnlockState } from "./biometric-unlock";

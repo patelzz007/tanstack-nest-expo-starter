@@ -1,4 +1,4 @@
-import { AUTH_MESSAGES, AuthNotConnectedError, signIn } from "@repo/auth";
+import { signIn } from "@repo/auth";
 import { TEST_PASSWORD } from "@repo/auth/testing";
 
 import { fakeAuthGateway } from "../../../../../test/auth/fake-gateway";
@@ -12,12 +12,17 @@ const ALEX = { email: "alex@example.com", password: TEST_PASSWORD };
 jest.unmock("../auth-runtime");
 
 describe("the phone's auth runtime", () => {
-  it("connects to no server until #41: nobody is signed in, and signing in says so", async () => {
+  it("signs in whatever is typed until #41, into secure storage, where the next launch finds it", async () => {
     const { gateway, session } = createAuthRuntime();
-
     expect(await session.refresh()).toEqual({ status: "signedOut" });
-    await expect(gateway.signIn(ALEX)).rejects.toBeInstanceOf(AuthNotConnectedError);
-    expect(await signIn(gateway, ALEX)).toEqual({ kind: "error", message: AUTH_MESSAGES.notConnected });
+
+    expect(await signIn(gateway, { email: "sam@example.com", password: "Typed-on-the-phone-1" })).toMatchObject({ kind: "go" });
+
+    expect(stored(SESSION_KEY)).toContain("sam@example.com");
+    expect(await createAuthRuntime().session.refresh()).toMatchObject({
+      status: "signedIn",
+      session: { user: { email: "sam@example.com", role: "user" } },
+    });
   });
 
   it("runs on the gateway it is given, whose session a later launch reads from secure storage", async () => {
