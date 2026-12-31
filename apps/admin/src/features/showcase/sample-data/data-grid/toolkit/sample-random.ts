@@ -81,8 +81,8 @@ export class SampleRandom {
     return this.next() < probability;
   }
 
-  /** One item of `items`, each as likely as the others. */
-  public pick<TItem>(items: NonEmptyList<TItem>): TItem {
+  /** One item of `items`, each as likely as the others. Throws for an empty list. */
+  public pick<TItem>(items: readonly TItem[]): TItem {
     return items[this.integer(0, items.length - 1)];
   }
 

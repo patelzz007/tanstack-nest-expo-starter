@@ -77,7 +77,7 @@ export type SampleAggregation = z.output<typeof SampleAggregationSchema>;
 /** One column as a scenario wants it. */
 export const SampleColumnHintSchema = z
   .object({
-    /** The row's field (or, with `repeat`, the stem of each repeated column's id). */
+    /** The row's field. With `repeat`, the field is a map from each repeated column's key to its value. */
     id: z.string().regex(/^[a-z][A-Za-z0-9]*$/u),
     header: z.string().min(1),
     renderer: SampleRendererKeySchema,
@@ -87,7 +87,7 @@ export const SampleColumnHintSchema = z
     aggregation: SampleAggregationSchema.optional(),
     pin: z.enum(["left", "right"]).optional(),
     editable: z.boolean().default(false),
-    /** One column per entry of this exported list (days, months, brands), whose values sit in a map on the row. */
+    /** One column per entry of this exported list (days, months, brands): the name of the export that lists them. */
     repeat: z.string().min(1).optional(),
   })
   .refine((hint): boolean => hint.variant === undefined || (RENDERER_VARIANTS.get(hint.renderer) ?? []).includes(hint.variant), {

@@ -50,7 +50,6 @@ export const COMMON_REAL_NAMES: ReadonlySet<string> = new Set([
   "mei",
   "ling",
   "hui",
-  "jun",
   // Indian
   "kumar",
   "raj",

@@ -110,6 +110,7 @@ describe("SampleRandom", () => {
     const random = createSampleRandom(13);
     const picked = new Set(Array.from({ length: 200 }, (): string => random.pick(["a", "b", "c"])));
     expect([...picked].toSorted()).toEqual(["a", "b", "c"]);
+    expect(() => random.pick([])).toThrow(RangeError);
   });
 
   it("draws by weight, never a zero weight, and refuses weights that are not whole and at least 0", () => {
