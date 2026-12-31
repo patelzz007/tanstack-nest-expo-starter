@@ -11,6 +11,7 @@ import {
   savedFiltersDiscardedWarning,
   savedFiltersKey,
   type SavedFiltersDependencies,
+  type SavedFiltersService,
 } from "../saved-filters-use-cases";
 
 const DEALS = { gridId: "deals" };
@@ -41,7 +42,7 @@ function brokenStore(broken: "get" | "set"): GridPreferencesStore {
 }
 
 /** A service over a store that already holds `text` under the saved filters' key. */
-function serviceHolding(text: string, warnings: MemoryGridWarnings) {
+function serviceHolding(text: string, warnings: MemoryGridWarnings): SavedFiltersService {
   const store = createMemoryGridPreferencesStore(new Map([[savedFiltersKey(DEALS), text]]));
   return createSavedFiltersService(dependenciesOver(store, warnings), DEALS);
 }
