@@ -98,7 +98,7 @@ describe("DeleteAccountDialog", () => {
     const deleteAccount = vi.fn<DeleteAccount>().mockReturnValue(answer.promise);
     const { onDone } = setup(deleteAccount);
     const dialog = await open(user);
-    await user.type(within(dialog).getByLabelText("Password"), "Correct-horse-battery-7");
+    await user.type(within(dialog).getByLabelText("Password"), "Fake-gateway-passphrase-9");
     const form = within(dialog).getByRole("button", { name: "Delete my account" }).closest("form");
 
     await act(async (): Promise<void> => {
@@ -107,7 +107,7 @@ describe("DeleteAccountDialog", () => {
     });
     fireEvent.submit(form ?? document.body);
 
-    expect(deleteAccount).toHaveBeenCalledExactlyOnceWith({ password: "Correct-horse-battery-7" });
+    expect(deleteAccount).toHaveBeenCalledExactlyOnceWith({ password: "Fake-gateway-passphrase-9" });
     expect(within(dialog).getByRole("button", { name: "Deleting…" })).toBeDisabled();
     expect(within(dialog).getByRole("button", { name: "Keep my account" })).toBeDisabled();
     await user.keyboard("{Escape}");
@@ -142,9 +142,9 @@ describe("DeleteAccountDialog", () => {
     const dialog = await open(user);
     const password = within(dialog).getByLabelText("Password");
 
-    await user.type(password, "Correct-horse-battery-7{Enter}");
+    await user.type(password, "Fake-gateway-passphrase-9{Enter}");
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(AUTH_MESSAGES.unavailable);
-    expect(password).toHaveValue("Correct-horse-battery-7");
+    expect(password).toHaveValue("Fake-gateway-passphrase-9");
 
     await user.click(within(dialog).getByRole("button", { name: "Delete my account" }));
     expect(onSignedOut).toHaveBeenCalledWith(AUTH_MESSAGES.signedOut);

@@ -60,7 +60,7 @@ describe("registering", () => {
     expect(passwordMeter("").criteria).toHaveLength(4);
     expect(screen.queryByRole("progressbar")).toBeNull();
 
-    await type("Password", "Correct-horse");
+    await type("Password", "Fake-gateways");
     expect(screen.getByRole("progressbar", { name: "Password strength: Fair" })).toBeOnTheScreen();
     expect(screen.getByLabelText("Not yet: At least 15 characters")).toBeOnTheScreen();
     expect(screen.getAllByLabelText(/^Done: /u).length).toBeGreaterThan(0);

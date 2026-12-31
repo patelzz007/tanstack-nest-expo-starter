@@ -98,7 +98,7 @@ describe("RegisterForm", () => {
   it("measures the password as it is typed", async () => {
     const { user } = setup();
 
-    await user.type(password(), "Correct-horse-7");
+    await user.type(password(), "Fake-gateway-79");
 
     expect(screen.getByRole("progressbar", { name: "Password strength: Good" })).toBeInTheDocument();
   });

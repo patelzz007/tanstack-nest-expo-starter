@@ -92,7 +92,7 @@ describe("changing the password", () => {
     await screen.findByTestId("change-password");
     focusedInputs();
 
-    await type("change-password-currentPassword", "Correct-horse-battery-7");
+    await type("change-password-currentPassword", "Fake-gateway-passphrase-9");
     await fireEvent(screen.getByTestId("change-password-currentPassword"), "submitEditing");
     expect(focusedInputs()).toEqual(["change-password-password"]);
     await type("change-password-password", NEW_PASSWORD);
@@ -115,14 +115,14 @@ describe("changing the password", () => {
     await press("Change password");
 
     expect(await screen.findByText("Your current password is incorrect.")).toBeOnTheScreen();
-    await type("change-password-currentPassword", "Correct-horse-battery-7");
+    await type("change-password-currentPassword", "Fake-gateway-passphrase-9");
     expect(screen.queryByText("Your current password is incorrect.")).toBeNull();
   });
 
   it("changes it, says so, and goes back to the account", async () => {
     const app = await openSignedIn("/account/password");
     await screen.findByTestId("change-password");
-    await type("change-password-currentPassword", "Correct-horse-battery-7");
+    await type("change-password-currentPassword", "Fake-gateway-passphrase-9");
     await type("change-password-password", NEW_PASSWORD);
     await type("change-password-confirmPassword", NEW_PASSWORD);
 
@@ -138,7 +138,7 @@ describe("changing the password", () => {
     const changing = jest
       .spyOn(currentRuntime().gateway, "changePassword")
       .mockReturnValue(new Promise<ChangePasswordOutcome>((): void => undefined));
-    await type("change-password-currentPassword", "Correct-horse-battery-7");
+    await type("change-password-currentPassword", "Fake-gateway-passphrase-9");
     await type("change-password-password", NEW_PASSWORD);
     await type("change-password-confirmPassword", NEW_PASSWORD);
 
@@ -152,7 +152,7 @@ describe("changing the password", () => {
     await openSignedIn("/account/password");
     await screen.findByTestId("change-password");
     jest.spyOn(currentRuntime().gateway, "changePassword").mockRejectedValueOnce(new AuthUnavailableError());
-    await type("change-password-currentPassword", "Correct-horse-battery-7");
+    await type("change-password-currentPassword", "Fake-gateway-passphrase-9");
     await type("change-password-password", NEW_PASSWORD);
     await type("change-password-confirmPassword", NEW_PASSWORD);
 

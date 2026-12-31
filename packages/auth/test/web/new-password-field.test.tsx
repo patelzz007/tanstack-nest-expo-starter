@@ -65,7 +65,7 @@ describe("NewPasswordField", () => {
   });
 
   it("measures what is typed against the rules, with a tick for each one met, and passes axe", async () => {
-    const { container } = render(<NewPasswordField label="Password" value="Correct-horse" onChange={() => undefined} />);
+    const { container } = render(<NewPasswordField label="Password" value="Fake-gateways" onChange={() => undefined} />);
 
     const bar = screen.getByRole("progressbar", { name: "Password strength: Fair" });
     expect(bar).toHaveAttribute("aria-valuenow", "40");
@@ -91,17 +91,17 @@ describe("NewPasswordField", () => {
     expect(chip()).toHaveClass("text-tone-red");
 
     rerender(
-      <NewPasswordField label="Password" meterTitle="Strength" value="Correct-horse-battery" onChange={() => undefined} />,
+      <NewPasswordField label="Password" meterTitle="Strength" value="Fake-gateway-passphra" onChange={() => undefined} />,
     );
     expect(screen.getByRole("progressbar", { name: "Strength: Fair" })).toBeInTheDocument();
     expect(chip()).toHaveClass("text-tone-yellow");
 
-    rerender(<NewPasswordField label="Password" meterTitle="Strength" value="Correct-horse-7" onChange={() => undefined} />);
+    rerender(<NewPasswordField label="Password" meterTitle="Strength" value="Fake-gateway-79" onChange={() => undefined} />);
     expect(screen.getByRole("progressbar", { name: "Strength: Good" })).toHaveAttribute("aria-valuenow", "80");
     expect(chip()).toHaveClass("text-tone-blue");
 
     rerender(
-      <NewPasswordField label="Password" meterTitle="Strength" value="Correct-horse-battery-7" onChange={() => undefined} />,
+      <NewPasswordField label="Password" meterTitle="Strength" value="Fake-gateway-passphrase-9" onChange={() => undefined} />,
     );
     expect(screen.getByRole("progressbar", { name: "Strength: Strong" })).toHaveAttribute("aria-valuenow", "100");
     expect(chip()).toHaveClass("text-tone-green");

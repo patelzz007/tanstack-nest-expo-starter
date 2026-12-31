@@ -19,8 +19,8 @@ describe("accepting an invitation", () => {
     const email = screen.getByRole("textbox", { name: "Email" });
     expect([email.getAttribute("value"), email.hasAttribute("readonly")]).toEqual([TEST_INVITE.email, true]);
     await userEvent.type(screen.getByRole("textbox", { name: "Full name" }), "Sam Okafor");
-    await userEvent.type(screen.getByLabelText("Password"), "Correct-horse-battery-8x");
-    await userEvent.type(screen.getByLabelText("Confirm password"), "Correct-horse-battery-8x{Enter}");
+    await userEvent.type(screen.getByLabelText("Password"), "Fake-gateway-passphrase-8x");
+    await userEvent.type(screen.getByLabelText("Confirm password"), "Fake-gateway-passphrase-8x{Enter}");
 
     expect(await screen.findByText("API status: ok")).toBeDefined();
     expect(address()).toBe("/");

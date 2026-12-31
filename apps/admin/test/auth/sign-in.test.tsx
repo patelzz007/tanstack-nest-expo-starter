@@ -135,8 +135,8 @@ describe("a forgotten password", () => {
     const token = testTokenFor("resetPassword", TEST_EMAILS.admin, Date.now());
     visit(`/auth/reset-password?token=${token}`);
     expect(await screen.findByRole("heading", { level: 1, name: "Choose a new password" })).toBeDefined();
-    await userEvent.type(screen.getByLabelText("New password"), "Correct-horse-battery-8x");
-    await userEvent.type(screen.getByLabelText("Confirm new password"), "Correct-horse-battery-8x{Enter}");
+    await userEvent.type(screen.getByLabelText("New password"), "Fake-gateway-passphrase-8x");
+    await userEvent.type(screen.getByLabelText("Confirm new password"), "Fake-gateway-passphrase-8x{Enter}");
 
     expect(await screen.findByText("Your password is changed. Sign in with the new one.")).toBeDefined();
     expect(address()).toBe("/auth/login");
@@ -144,8 +144,8 @@ describe("a forgotten password", () => {
 
   it("offers a new link when the reset link has expired", async () => {
     visit(`/auth/reset-password?token=${TEST_EXPIRED_TOKEN}`);
-    await userEvent.type(await screen.findByLabelText("New password"), "Correct-horse-battery-8x");
-    await userEvent.type(screen.getByLabelText("Confirm new password"), "Correct-horse-battery-8x{Enter}");
+    await userEvent.type(await screen.findByLabelText("New password"), "Fake-gateway-passphrase-8x");
+    await userEvent.type(screen.getByLabelText("Confirm new password"), "Fake-gateway-passphrase-8x{Enter}");
 
     expect(await screen.findByRole("heading", { level: 1, name: "This link has expired" })).toBeDefined();
     await userEvent.click(screen.getByRole("link", { name: "Send a new link" }));

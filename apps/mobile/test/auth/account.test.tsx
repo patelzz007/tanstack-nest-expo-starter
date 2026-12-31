@@ -218,7 +218,7 @@ describe("deleting the account", () => {
     await fireEvent.changeText(screen.getByTestId("delete-account-password"), "wrong password");
     await pressIn("delete-account-dialog", "Delete account");
     expect(await screen.findByText("That password is incorrect.")).toBeOnTheScreen();
-    await fireEvent.changeText(screen.getByTestId("delete-account-password"), "Correct-horse-battery-7");
+    await fireEvent.changeText(screen.getByTestId("delete-account-password"), "Fake-gateway-passphrase-9");
     expect(screen.queryByText("That password is incorrect.")).toBeNull();
     await pressIn("delete-account-dialog", "Delete account");
 
@@ -268,7 +268,7 @@ describe("deleting the account", () => {
         }),
     );
     await press("Delete account");
-    await fireEvent.changeText(screen.getByTestId("delete-account-password"), "Correct-horse-battery-7");
+    await fireEvent.changeText(screen.getByTestId("delete-account-password"), "Fake-gateway-passphrase-9");
 
     await pressIn("delete-account-dialog", "Delete account");
     await fireEvent(screen.getByTestId("delete-account-password"), "submitEditing");
@@ -284,7 +284,7 @@ describe("deleting the account", () => {
     await screen.findByTestId("account");
     jest.spyOn(currentRuntime().gateway, "deleteAccount").mockRejectedValueOnce(new AuthUnavailableError());
     await press("Delete account");
-    await fireEvent.changeText(screen.getByTestId("delete-account-password"), "Correct-horse-battery-7");
+    await fireEvent.changeText(screen.getByTestId("delete-account-password"), "Fake-gateway-passphrase-9");
 
     await pressIn("delete-account-dialog", "Delete account");
 

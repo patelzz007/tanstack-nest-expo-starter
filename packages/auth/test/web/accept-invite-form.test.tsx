@@ -70,7 +70,7 @@ describe("AcceptInviteForm", () => {
     const { user } = setup();
     await user.type(name(), "Sam Rivera");
     await user.type(password(), TEST_PASSWORD);
-    await user.type(confirm(), "Correct-horse-battery-8{Enter}");
+    await user.type(confirm(), "Fake-gateway-passphrase-8{Enter}");
 
     expect(await screen.findByText("The passwords do not match")).toBeInTheDocument();
     expect(confirm()).toHaveFocus();
@@ -112,11 +112,11 @@ describe("AcceptInviteForm", () => {
     await user.click(submit());
     expect(await screen.findByText("Too common")).toBeInTheDocument();
     expect(password()).toHaveFocus();
-    await user.type(password(), "{Backspace}7");
+    await user.type(password(), "{Backspace}9");
     expect(screen.queryByText("Too common")).not.toBeInTheDocument();
 
     await user.type(name(), "{Backspace}a");
-    await user.type(confirm(), "{Backspace}7{Enter}");
+    await user.type(confirm(), "{Backspace}9{Enter}");
     expect(await screen.findByRole("alert")).toHaveTextContent(AUTH_MESSAGES.unavailable);
     expect(name()).toHaveValue("Sam Rivera");
   });

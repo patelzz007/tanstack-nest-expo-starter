@@ -83,7 +83,7 @@ describe("choosing a new password", () => {
     await openAt(resetLink());
     focusedInputs();
 
-    await type("New password", "Correct-horse");
+    await type("New password", "Fake-gateways");
     await press("Save password");
     expect(await screen.findByText("Use at least 15 characters")).toBeOnTheScreen();
     expect(focusedInputs()).toEqual(["reset-password-password"]);

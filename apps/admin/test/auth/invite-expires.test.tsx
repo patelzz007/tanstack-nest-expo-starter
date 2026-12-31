@@ -26,8 +26,8 @@ describe("an invitation that expires while its page is open", () => {
   it("says so in place of the form", async () => {
     visit(`/auth/accept-invite?token=${TEST_INVITE_TOKEN}`);
     await userEvent.type(await screen.findByRole("textbox", { name: "Full name" }), "Sam Okafor");
-    await userEvent.type(screen.getByLabelText("Password"), "Correct-horse-battery-8x");
-    await userEvent.type(screen.getByLabelText("Confirm password"), "Correct-horse-battery-8x{Enter}");
+    await userEvent.type(screen.getByLabelText("Password"), "Fake-gateway-passphrase-8x");
+    await userEvent.type(screen.getByLabelText("Confirm password"), "Fake-gateway-passphrase-8x{Enter}");
 
     expect(await screen.findByRole("heading", { level: 1, name: "This invitation has expired" })).toBeDefined();
   });

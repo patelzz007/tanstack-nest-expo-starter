@@ -29,7 +29,7 @@ import {
 } from "../src/index.js";
 
 /** A password that passes every rule, 23 characters long. */
-const STRONG = "Correct-horse-battery-7";
+const STRONG = "Fake-gateway-passphrase-9";
 
 /** The messages a schema gives for a value, in order, so a test can say which rules failed. */
 function messagesOf(result: { error?: { issues: ReadonlyArray<{ message: string }> } | undefined }): string[] {

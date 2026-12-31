@@ -8,8 +8,8 @@ describe("passwordStrength", () => {
     ["one rule met", "abc1", "weak", "Weak", 20],
     ["two rules met", "Abc1", "fair", "Fair", 40],
     ["three rules met", "Abc1!", "fair", "Fair", 60],
-    ["all four, short of 20 characters", "Correct-horse-7", "good", "Good", 80],
-    ["all four, at 20 characters", "Correct-horse-batt-7", "strong", "Strong", 100],
+    ["all four, short of 20 characters", "Fake-gateway-79", "good", "Good", 80],
+    ["all four, at 20 characters", "Fake-gateway-passp-9", "strong", "Strong", 100],
   ])("rates %s", (_case, password, level, label, percent) => {
     expect(passwordStrength(password)).toMatchObject({ level, label, percent });
   });

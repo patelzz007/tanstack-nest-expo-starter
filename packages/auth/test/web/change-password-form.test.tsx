@@ -12,7 +12,7 @@ import { done, pending, signedOut, unavailable } from "./account-fixtures";
 
 type ChangePassword = (input: ChangePasswordInput) => Promise<AccountResult<undefined>>;
 
-const CURRENT = "Correct-horse-battery-7";
+const CURRENT = "Fake-gateway-passphrase-9";
 const NEW = "Another-long-passw0rd";
 
 /** Renders the form with `changePassword`, and the callbacks it reports to. */

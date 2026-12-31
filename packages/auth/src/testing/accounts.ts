@@ -4,7 +4,7 @@ import { type Email, RoleSchema, type SessionUser } from "@repo/contracts";
 // test can reach every state of every screen. None of this is a real credential, and no app ships it.
 
 /** The one password of every test account. */
-export const TEST_PASSWORD = "Correct-horse-battery-7";
+export const TEST_PASSWORD = "Fake-gateway-passphrase-9";
 /** The code the fake's authenticator app shows. */
 export const TEST_TWO_FACTOR_CODE = "123456";
 /** A backup code every test account accepts. */

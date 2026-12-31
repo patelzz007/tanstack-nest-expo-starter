@@ -42,7 +42,7 @@ describe("ResetPasswordForm", () => {
   it("lists the rules a weak password misses beside it, with the meter, and focuses it", async () => {
     const { user, container, onNextStep } = setup();
 
-    await user.type(password(), "Correct-horse");
+    await user.type(password(), "Fake-gateways");
     expect(screen.getByRole("progressbar", { name: "Password strength: Fair" })).toBeInTheDocument();
     await user.click(submit());
 
@@ -95,7 +95,7 @@ describe("ResetPasswordForm", () => {
 
     expect(await screen.findByText("Used before")).toBeInTheDocument();
     expect(password()).toHaveFocus();
-    await user.type(password(), "{Backspace}7");
+    await user.type(password(), "{Backspace}9");
     expect(screen.queryByText("Used before")).not.toBeInTheDocument();
 
     await user.click(submit());
