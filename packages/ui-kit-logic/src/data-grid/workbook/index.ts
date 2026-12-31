@@ -5,3 +5,4 @@ export * from "./workbook-display";
 export * from "./selection-summary";
 export * from "./fill-plan";
 export * from "./workbook";
+export * from "./workbook-validation";
