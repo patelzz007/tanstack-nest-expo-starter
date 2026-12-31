@@ -4,9 +4,9 @@ import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { SHOWCASE_FEATURE_INDEX, SHOWCASE_FEATURE_PARTS } from "../../src/features/showcase/generated/feature-index";
-import { showcasePartOf } from "../../src/features/showcase/showcase-component-page";
+import { showcasePartOf } from "../../src/features/showcase/showcase-component-screen";
 import * as docsData from "../../src/features/showcase/showcase-docs-data";
-import { buildShowcaseSearchEntries } from "../../src/features/showcase/showcase-search-index";
+import { buildShowcaseSearchEntries } from "../../src/features/showcase/utils/showcase-search-index";
 import { installJsdomUiShims } from "./jsdom-ui-shims";
 import { stubBrowser, visit } from "./visit";
 

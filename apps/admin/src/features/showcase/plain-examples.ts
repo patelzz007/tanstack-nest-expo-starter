@@ -61,7 +61,7 @@ export const groupFamilies = (loaders: Record<string, () => Promise<ExampleModul
   return families;
 };
 
-const families = groupFamilies(import.meta.glob<ExampleModule>("../../../../packages/ui/src/components/examples/c-*.tsx"));
+const families = groupFamilies(import.meta.glob<ExampleModule>("../../../../../packages/ui/src/components/examples/c-*.tsx"));
 
 export const familyNames = [...families.keys()].toSorted();
 

@@ -2,8 +2,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { ExampleCard } from "../src/components/example-card";
-import { familyNames, getExamples, groupFamilies, pickComponent } from "../src/lib/examples";
+import { ExampleCard } from "../../src/features/showcase/components/example-card";
+import { familyNames, getExamples, groupFamilies, pickComponent } from "../../src/features/showcase/plain-examples";
 
 /** A stand-in demo, told apart by its text. */
 const Demo = (): ReactElement => <p>demo</p>;

@@ -20,7 +20,7 @@ import {
   searchShowcase,
   type ShowcaseSearchEntry,
   type ShowcaseSearchKind,
-} from "./showcase-search-index";
+} from "../utils/showcase-search-index";
 
 /** The key that focuses the search from anywhere on the page. */
 const FOCUS_KEY = "s";

@@ -3,8 +3,8 @@ import type { ReactElement } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { FeaturePreview } from "../../src/features/showcase/components/feature-preview";
 import { useSampleNow } from "../../src/features/showcase/examples/sample-clock";
-import { FeaturePreview } from "../../src/features/showcase/feature-preview";
 
 /** An example that reads the clock, as the dated ones do. */
 function Dated(): ReactElement {

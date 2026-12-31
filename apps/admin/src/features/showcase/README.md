@@ -7,6 +7,20 @@ do's and don'ts and an overview, and a docs page with the API reference.
 [`@repo/showcase-generator`](../../../../../packages/showcase-generator/README.md)); never edit it by hand. Run it after
 changing an example, its JSON or Markdown, the catalog, or a public type of `@repo/ui`.
 
+## Layout
+
+The routes under `src/routes/components` and `src/lib/pages.ts` import the showcase only through `index.ts`.
+
+| Path                                                                                           | What it holds                                                                                       |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `index.ts`                                                                                     | The public entry: the screens, what the routes' loaders read, and what the page list names          |
+| `showcase-*-screen.tsx`                                                                        | One screen per route: the catalog, a family, a component's page or group, and its docs              |
+| `components/`                                                                                  | The pieces the screens are made of: search, previews, code, Markdown, guidelines, the API reference |
+| `utils/`                                                                                       | Pure helpers: anchors, the docs outline, the search index, labels and the Markdown fences' names    |
+| `showcase-api.ts`, `showcase-content.ts`, `showcase-feature.ts`                                | The shapes of the generated modules. These import them as `../../showcase-*`, so they stay here     |
+| `showcase-catalog.ts`, `showcase-family-meta.ts`, `showcase-docs-data.ts`, `plain-examples.ts` | The catalog and the loaders of the generated content and of the kit's plain `c-*` examples          |
+| `examples/`, `generated/`                                                                      | The examples as written, and what the generator writes from them                                    |
+
 ## Families with and without documentation
 
 A component in `showcase-catalog.ts` has a documented page, built from its folder in `examples/`. Every other family of

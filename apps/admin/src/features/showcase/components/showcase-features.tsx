@@ -1,7 +1,7 @@
 import { Skeleton } from "@repo/ui/components/skeleton";
 import { lazy, Suspense, type ComponentType, type ReactElement } from "react";
 
-import { SHOWCASE_FEATURE_SETS, type LoadShowcaseComponent } from "./generated/feature-sets";
+import { SHOWCASE_FEATURE_SETS, type LoadShowcaseComponent } from "../generated/feature-sets";
 import { ShowcaseFeatureList } from "./showcase-feature-list";
 
 interface FeatureSetProps {

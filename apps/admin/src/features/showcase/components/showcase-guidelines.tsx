@@ -3,10 +3,10 @@ import { cn } from "@repo/ui/lib/utils";
 import { CircleCheck, CircleX, type LucideIcon } from "lucide-react";
 import { useCallback, useState, type ReactElement } from "react";
 
+import type { ShowcaseGuideline, ShowcaseGuidelineSide } from "../showcase-feature";
 import { FeatureCode } from "./feature-code";
 import { FeaturePreview } from "./feature-preview";
 import { Markdown } from "./markdown";
-import type { ShowcaseGuideline, ShowcaseGuidelineSide } from "./showcase-feature";
 
 /** Which side of a pair: the right way or the wrong way. */
 export type GuidelineVerdict = "do" | "dont";

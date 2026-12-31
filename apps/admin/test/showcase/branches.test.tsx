@@ -3,17 +3,17 @@ import { act, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
+import { Markdown } from "../../src/features/showcase/components/markdown";
+import { ShowcaseFeatureList } from "../../src/features/showcase/components/showcase-feature-list";
 import { formatMonthTooltipLabel } from "../../src/features/showcase/examples/chart/chart-example-format";
 import { CodeBlock3Example } from "../../src/features/showcase/examples/code-block/code-block-3";
 import { CodeBlock4Example } from "../../src/features/showcase/examples/code-block/code-block-4";
 import { MessageScroller2Example } from "../../src/features/showcase/examples/message-scroller/message-scroller-2";
 import { Progress4Example } from "../../src/features/showcase/examples/progress/progress-4";
-import { Markdown } from "../../src/features/showcase/markdown";
 import { SHOWCASE_CATALOG_ORDER, type ShowcaseCatalogItem } from "../../src/features/showcase/showcase-catalog";
-import { ShowcaseComponentPage } from "../../src/features/showcase/showcase-component-page";
+import { ShowcaseComponentScreen } from "../../src/features/showcase/showcase-component-screen";
 import type { ShowcaseOverview } from "../../src/features/showcase/showcase-content";
-import { ShowcaseDocsPage } from "../../src/features/showcase/showcase-docs-page";
-import { ShowcaseFeatureList } from "../../src/features/showcase/showcase-feature-list";
+import { ShowcaseDocsScreen } from "../../src/features/showcase/showcase-docs-screen";
 import { installJsdomUiShims } from "./jsdom-ui-shims";
 import { UiKitTestProviders } from "./providers";
 import { stubBrowser } from "./visit";
@@ -117,7 +117,7 @@ describe("pages with parts missing", () => {
   const overview: ShowcaseOverview = { whenToUse: ["a"], whenNotToUse: ["b"], notes: [], body: "Body text", faq: [] };
 
   it("leaves the guidance out of a component without an overview", async () => {
-    renderRouted(() => <ShowcaseComponentPage item={firstItem()} overview={null} />);
+    renderRouted(() => <ShowcaseComponentScreen item={firstItem()} overview={null} />);
 
     expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "When to use" })).toBeNull();
@@ -125,7 +125,7 @@ describe("pages with parts missing", () => {
   });
 
   it("leaves the notes out when there are none", async () => {
-    renderRouted(() => <ShowcaseComponentPage item={firstItem()} overview={overview} />);
+    renderRouted(() => <ShowcaseComponentScreen item={firstItem()} overview={overview} />);
 
     expect(await screen.findByRole("region", { name: "When to use" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Notes" })).toBeNull();
@@ -133,7 +133,7 @@ describe("pages with parts missing", () => {
 
   it("skips an example block that names no example", async () => {
     renderRouted(() => (
-      <ShowcaseDocsPage
+      <ShowcaseDocsScreen
         item={firstItem()}
         docs={{ body: "## Use\n\n```showcase-example\nno-such\n```", examples: [] }}
         apiEntries={[]}

@@ -4,17 +4,17 @@ import { Link, linkOptions } from "@tanstack/react-router";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 
-import { extractDocOutline, type DocHeading, type DocHeadingDepth } from "./doc-outline";
-import { FeatureCode } from "./feature-code";
+import { FeatureCode } from "./components/feature-code";
+import { Markdown, type MarkdownFences } from "./components/markdown";
+import { ShowcaseApiReference } from "./components/showcase-api-reference";
 import { SHOWCASE_FEATURE_INDEX } from "./generated/feature-index";
-import { Markdown, type MarkdownFences } from "./markdown";
-import { apiAnchorOf } from "./showcase-anchor";
 import type { ApiEntry } from "./showcase-api";
-import { ShowcaseApiReference } from "./showcase-api-reference";
 import type { ShowcaseCatalogItem } from "./showcase-catalog";
 import type { ShowcaseDocs, ShowcaseDocsExample } from "./showcase-content";
 import type { ShowcaseFeatureSummary } from "./showcase-feature";
-import { API_FENCE, EXAMPLE_FENCE } from "./showcase-fences";
+import { extractDocOutline, type DocHeading, type DocHeadingDepth } from "./utils/doc-outline";
+import { apiAnchorOf } from "./utils/showcase-anchor";
+import { API_FENCE, EXAMPLE_FENCE } from "./utils/showcase-fences";
 
 /** The outline depth of one API entry: under the "API Reference" section. */
 const API_ENTRY_DEPTH: DocHeadingDepth = 3;
@@ -89,14 +89,14 @@ function Outline({ headings, label }: { readonly headings: readonly DocHeading[]
   );
 }
 
-export interface ShowcaseDocsPageProps {
+export interface ShowcaseDocsScreenProps {
   readonly item: ShowcaseCatalogItem;
   readonly docs: ShowcaseDocs;
   readonly apiEntries: readonly ApiEntry[];
 }
 
 /** One component's docs: usage, guides, the generated API reference, keyboard and accessibility notes. */
-export function ShowcaseDocsPage({ item, docs, apiEntries }: ShowcaseDocsPageProps): ReactElement {
+export function ShowcaseDocsScreen({ item, docs, apiEntries }: ShowcaseDocsScreenProps): ReactElement {
   const { entry } = item;
   const examplesById = new Map(
     docs.examples.map((example: ShowcaseDocsExample): [string, ShowcaseDocsExample] => [example.id, example]),

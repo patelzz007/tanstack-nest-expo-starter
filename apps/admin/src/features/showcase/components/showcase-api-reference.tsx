@@ -2,9 +2,9 @@ import { Badge } from "@repo/ui/components/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
 import type { ReactElement } from "react";
 
+import type { ApiEntry, ApiEntryKind, ApiProp } from "../showcase-api";
+import { apiAnchorOf } from "../utils/showcase-anchor";
 import { Markdown } from "./markdown";
-import { apiAnchorOf } from "./showcase-anchor";
-import type { ApiEntry, ApiEntryKind, ApiProp } from "./showcase-api";
 
 const KIND_LABELS: Readonly<Record<ApiEntryKind, string>> = { component: "Component", hook: "Hook", function: "Helper" };
 const CODE_CLASS = "rounded-sm bg-muted px-1 py-0.5 font-mono text-[0.8rem] break-words text-foreground";

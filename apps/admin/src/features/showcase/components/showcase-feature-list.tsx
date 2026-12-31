@@ -3,9 +3,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/ta
 import { Code2, Eye } from "lucide-react";
 import { useEffect, type ReactElement } from "react";
 
+import type { ShowcaseComponentModule, ShowcaseFeature } from "../showcase-feature";
 import { FeatureCode } from "./feature-code";
 import { FeaturePreview } from "./feature-preview";
-import type { ShowcaseComponentModule, ShowcaseFeature } from "./showcase-feature";
 import { ShowcaseGuidelines } from "./showcase-guidelines";
 
 /** One feature: its name and what it is for, then its example under two tabs, Preview (live) and Code. */

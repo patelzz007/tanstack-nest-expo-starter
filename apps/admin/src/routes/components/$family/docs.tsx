@@ -2,19 +2,23 @@ import { routeHead } from "@repo/seo";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
-import type { ApiEntry } from "../../../features/showcase/showcase-api";
-import { showcaseItemBySlug, type ShowcaseCatalogItem } from "../../../features/showcase/showcase-catalog";
-import type { ShowcaseDocs } from "../../../features/showcase/showcase-content";
-import { loadShowcaseApi, loadShowcaseContent } from "../../../features/showcase/showcase-docs-data";
-import { ShowcaseDocsPage } from "../../../features/showcase/showcase-docs-page";
+import {
+  type ApiEntry,
+  loadShowcaseApi,
+  loadShowcaseContent,
+  type ShowcaseCatalogItem,
+  type ShowcaseDocs,
+  ShowcaseDocsScreen,
+  showcaseItemBySlug,
+} from "../../../features/showcase";
+import { docsPage } from "../../../lib/pages";
+import { SITE } from "../../../lib/site";
 
 interface DocsData {
   readonly item: ShowcaseCatalogItem;
   readonly docs: ShowcaseDocs;
   readonly apiEntries: readonly ApiEntry[];
 }
-import { docsPage } from "../../../lib/pages";
-import { SITE } from "../../../lib/site";
 
 export const Route = createFileRoute("/components/$family/docs")({
   loader: async ({ params }): Promise<DocsData> => {
@@ -31,5 +35,5 @@ export const Route = createFileRoute("/components/$family/docs")({
 function ComponentDocs(): ReactElement {
   const { item, docs, apiEntries } = Route.useLoaderData();
 
-  return <ShowcaseDocsPage item={item} docs={docs} apiEntries={apiEntries} />;
+  return <ShowcaseDocsScreen item={item} docs={docs} apiEntries={apiEntries} />;
 }

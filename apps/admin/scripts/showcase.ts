@@ -5,9 +5,9 @@ import { fileURLToPath } from "node:url";
 
 import { catalogGaps, runShowcaseGenerator, webInheritedFrom, type ShowcaseLayout } from "@repo/showcase-generator";
 
-import { anchorOf } from "../src/features/showcase/showcase-anchor.ts";
 import { NOT_SHOWN_MODULES, SHOWCASE_CATALOG_ORDER } from "../src/features/showcase/showcase-catalog.ts";
-import { API_FENCE, EXAMPLE_FENCE } from "../src/features/showcase/showcase-fences.ts";
+import { anchorOf } from "../src/features/showcase/utils/showcase-anchor.ts";
+import { API_FENCE, EXAMPLE_FENCE } from "../src/features/showcase/utils/showcase-fences.ts";
 
 const LAYOUT: ShowcaseLayout = {
   name: "admin showcase",

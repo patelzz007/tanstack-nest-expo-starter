@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 
-import { FeaturePreview } from "../features/showcase/feature-preview";
-import type { Example } from "../lib/examples";
+import type { Example } from "../plain-examples";
+import { FeaturePreview } from "./feature-preview";
 
 /** One example under its name. */
 export function ExampleCard({ name, Component }: Example): ReactElement {

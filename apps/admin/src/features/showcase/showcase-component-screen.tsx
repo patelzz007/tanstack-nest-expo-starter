@@ -7,15 +7,15 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, BookOpen, CircleCheck, CircleX, Info } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 
+import { Markdown } from "./components/markdown";
+import { ShowcaseFeatures } from "./components/showcase-features";
+import { ShowcaseSearch } from "./components/showcase-search";
 import { SHOWCASE_FEATURE_INDEX, SHOWCASE_FEATURE_PARTS } from "./generated/feature-index";
-import { Markdown } from "./markdown";
 import { showcaseNeighbours, type ShowcaseCatalogItem } from "./showcase-catalog";
 import type { ShowcaseFaqEntry, ShowcaseOverview } from "./showcase-content";
 import { SHOWCASE_FAMILY_META } from "./showcase-family-meta";
 import type { ShowcaseFeatureSummary, ShowcasePart } from "./showcase-feature";
-import { ShowcaseFeatures } from "./showcase-features";
-import { featureCountLabel } from "./showcase-labels";
-import { ShowcaseSearch } from "./showcase-search";
+import { featureCountLabel } from "./utils/showcase-labels";
 
 interface NeighbourLinkProps {
   readonly item: ShowcaseCatalogItem;
@@ -148,7 +148,7 @@ export function showcasePartOf(slug: string, partId: string): ShowcasePart | und
   return mapValue(SHOWCASE_FEATURE_PARTS, slug, []).find((part: ShowcasePart): boolean => part.id === partId);
 }
 
-export interface ShowcaseComponentPageProps {
+export interface ShowcaseComponentScreenProps {
   readonly item: ShowcaseCatalogItem;
   /** The component's written overview; `null` while it has none. */
   readonly overview: ShowcaseOverview | null;
@@ -157,7 +157,7 @@ export interface ShowcaseComponentPageProps {
 }
 
 /** One component's page: when to use it, every feature (live preview and code), the overview and the FAQ. */
-export function ShowcaseComponentPage({ item, overview, part }: ShowcaseComponentPageProps): ReactElement {
+export function ShowcaseComponentScreen({ item, overview, part }: ShowcaseComponentScreenProps): ReactElement {
   const { entry, family } = item;
   const meta = SHOWCASE_FAMILY_META[family.id];
   const FamilyIcon = meta.icon;

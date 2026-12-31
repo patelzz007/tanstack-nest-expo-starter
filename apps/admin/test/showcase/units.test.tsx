@@ -2,24 +2,24 @@ import { render, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { extractDocOutline, slugifyHeading } from "../../src/features/showcase/doc-outline";
-import { FeaturePreview } from "../../src/features/showcase/feature-preview";
+import { FeaturePreview } from "../../src/features/showcase/components/feature-preview";
+import { ShowcaseApiReference } from "../../src/features/showcase/components/showcase-api-reference";
+import { ShowcaseFeatures } from "../../src/features/showcase/components/showcase-features";
+import { groupShowcaseResults } from "../../src/features/showcase/components/showcase-search";
 import { SHOWCASE_FEATURE_INDEX } from "../../src/features/showcase/generated/feature-index";
-import { anchorOf, apiAnchorOf } from "../../src/features/showcase/showcase-anchor";
 import type { ApiEntry } from "../../src/features/showcase/showcase-api";
-import { ShowcaseApiReference } from "../../src/features/showcase/showcase-api-reference";
 import { SHOWCASE_CATALOG_ORDER, SHOWCASE_FAMILIES, showcaseNeighbours } from "../../src/features/showcase/showcase-catalog";
 import { loadShowcaseApi, loadShowcaseContent } from "../../src/features/showcase/showcase-docs-data";
-import { docsOutlineOf } from "../../src/features/showcase/showcase-docs-page";
-import { ShowcaseFeatures } from "../../src/features/showcase/showcase-features";
-import { featureCountLabel } from "../../src/features/showcase/showcase-labels";
-import { groupShowcaseResults } from "../../src/features/showcase/showcase-search";
+import { docsOutlineOf } from "../../src/features/showcase/showcase-docs-screen";
+import { extractDocOutline, slugifyHeading } from "../../src/features/showcase/utils/doc-outline";
+import { anchorOf, apiAnchorOf } from "../../src/features/showcase/utils/showcase-anchor";
+import { featureCountLabel } from "../../src/features/showcase/utils/showcase-labels";
 import {
   buildShowcaseSearchEntries,
   foldForSearch,
   SHOWCASE_SEARCH_LIMIT,
   searchShowcase,
-} from "../../src/features/showcase/showcase-search-index";
+} from "../../src/features/showcase/utils/showcase-search-index";
 
 const ENTRIES = buildShowcaseSearchEntries();
 

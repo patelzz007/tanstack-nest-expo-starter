@@ -1,10 +1,17 @@
 import { breadcrumbJsonLd, type Crumb, type PageSeo, type RoutePath, webSiteJsonLd } from "@repo/seo";
 import { mapValue } from "@repo/ui-kit-logic";
 
-import { SHOWCASE_FEATURE_INDEX, SHOWCASE_FEATURE_PARTS } from "../features/showcase/generated/feature-index";
-import { SHOWCASE_CATALOG_ORDER, showcaseItemBySlug, showcaseTitleOf } from "../features/showcase/showcase-catalog";
-import type { ShowcaseFeatureSummary, ShowcasePart } from "../features/showcase/showcase-feature";
-import { familyNames, getExamples } from "./examples";
+import {
+  familyNames,
+  getExamples,
+  SHOWCASE_CATALOG_ORDER,
+  SHOWCASE_FEATURE_INDEX,
+  SHOWCASE_FEATURE_PARTS,
+  type ShowcaseFeatureSummary,
+  showcaseItemBySlug,
+  type ShowcasePart,
+  showcaseTitleOf,
+} from "../features/showcase";
 import { SITE } from "./site";
 
 const HOME_DESCRIPTION = "The admin app of a full-stack TypeScript starter: every component of its kit, live beside its code.";

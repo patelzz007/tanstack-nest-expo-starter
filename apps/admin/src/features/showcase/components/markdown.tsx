@@ -14,9 +14,9 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { z } from "zod";
 
-import { familyNames } from "../../lib/examples";
-import { remarkHeadingIds } from "./doc-outline";
-import { showcaseItemBySlug } from "./showcase-catalog";
+import { familyNames } from "../plain-examples";
+import { showcaseItemBySlug } from "../showcase-catalog";
+import { remarkHeadingIds } from "../utils/doc-outline";
 
 const LANGUAGE_CLASS = /language-(?<language>[\w+-]+)/u;
 const COMPONENT_LINK = /^\/components\/(?<slug>[\w-]+)$/u;

@@ -6,12 +6,12 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import type { ReactElement } from "react";
 
-import { familyNames, getExamples } from "../../lib/examples";
+import { ShowcaseSearch } from "./components/showcase-search";
 import { SHOWCASE_FEATURE_INDEX } from "./generated/feature-index";
+import { familyNames, getExamples } from "./plain-examples";
 import { SHOWCASE_CATALOG_ORDER, SHOWCASE_FAMILIES, type ShowcaseEntry, type ShowcaseFamily } from "./showcase-catalog";
 import { SHOWCASE_FAMILY_META } from "./showcase-family-meta";
-import { featureCountLabel } from "./showcase-labels";
-import { ShowcaseSearch } from "./showcase-search";
+import { featureCountLabel } from "./utils/showcase-labels";
 
 /** Feature names a component card previews. */
 const PREVIEWED_FEATURES = 3;
@@ -99,7 +99,7 @@ function UndocumentedFamilies(): ReactElement {
 }
 
 /** The catalog: every component, family by family, as a card that opens its page. No example runs here. */
-export function ShowcasePage(): ReactElement {
+export function ShowcaseIndexScreen(): ReactElement {
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-10 p-6">
       <header className="flex flex-col gap-3">
