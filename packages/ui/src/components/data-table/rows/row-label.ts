@@ -10,6 +10,9 @@ import type { Cell, CellData, Row, RowData } from "@tanstack/react-table";
 /** Names a row in words, for any row type; read its values with `row.getValue`. */
 export type GridRowLabel = <TData extends RowData>(row: Row<GridTableFeatures, TData>) => string;
 
+/** Says something about one row, for any row type, such as whether it can open. */
+export type GridRowPredicate = <TData extends RowData>(row: Row<GridTableFeatures, TData>) => boolean;
+
 /** A cell value as text, or `null` when it is empty or not a plain value. */
 export function gridCellText(value: CellData): string | null {
   if (isText(value)) return value.trim() === "" ? null : value;

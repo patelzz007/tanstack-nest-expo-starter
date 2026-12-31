@@ -1,0 +1,121 @@
+import { DataTable, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import { detailPanel } from "@repo/ui/internal/data-grid/features/detail-panel/detail-panel";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vite-plus/test";
+
+import { accessibilityViolations } from "../../../../../../test/axe";
+import { hydrateFromServer } from "../../../__tests__/hydrate";
+
+interface Order {
+  readonly id: string;
+  readonly customer: string;
+  readonly total: number;
+}
+
+const orders: readonly Order[] = [
+  { id: "o1", customer: "Chen", total: 30 },
+  { id: "o2", customer: "Aisha", total: 12 },
+  { id: "o3", customer: "Bala", total: 0 },
+];
+const columns: readonly DataTableColumnDef<Order>[] = [
+  { accessorKey: "customer", header: "Customer" },
+  { accessorKey: "total", header: "Total" },
+];
+/** An order's id. */
+const idOf = (order: Order): string => order.id;
+
+/** The feature with a panel listing the order's total, for orders with one. */
+const panel = detailPanel({
+  render: (row) => <p>{`Total ${String(row.getValue<number>("total"))}`}</p>,
+  canExpand: (row) => row.getValue<number>("total") > 0,
+});
+
+describe("DataTable detail panel", () => {
+  it("opens a labelled panel below its row from the toggle, moving focus into it, and closes from the toggle", async () => {
+    const user = userEvent.setup();
+    const onExpandedChange = vi.fn();
+    render(
+      <DataTable
+        data={orders}
+        columns={columns}
+        getRowId={idOf}
+        aria-label="Orders"
+        features={[panel]}
+        onExpandedChange={onExpandedChange}
+      />,
+    );
+    expect(screen.getAllByRole("button")).toHaveLength(2);
+    const toggle = screen.getByRole("button", { name: "Show details for Chen" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).not.toHaveAttribute("aria-controls");
+    await user.click(toggle);
+    const region = screen.getByRole("region", { name: "Details for Chen" });
+    expect(region).toHaveTextContent("Total 30");
+    expect(region).toHaveFocus();
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(toggle).toHaveAttribute("aria-controls", region.id);
+    expect(region.closest("tr")).toHaveAttribute("data-detail-for", "o1");
+    expect(onExpandedChange).toHaveBeenLastCalledWith({ o1: true }, { slice: "expanded", source: "user" });
+    await user.click(toggle);
+    expect(screen.queryByRole("region")).toBeNull();
+    expect(toggle).toHaveFocus();
+  });
+
+  it("closes with Escape or its close button, putting focus back on the toggle", async () => {
+    const user = userEvent.setup();
+    render(<DataTable data={orders} columns={columns} getRowId={idOf} aria-label="Orders" features={[panel]} />);
+    const toggle = screen.getByRole("button", { name: "Show details for Aisha" });
+    toggle.focus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("region", { name: "Details for Aisha" })).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("region")).toBeNull();
+    expect(toggle).toHaveFocus();
+    await user.keyboard(" ");
+    const region = screen.getByRole("region", { name: "Details for Aisha" });
+    await user.keyboard("{Tab}");
+    expect(within(region).getByRole("button", { name: "Close details for Aisha" })).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    expect(region).toBeInTheDocument();
+    await user.keyboard("{Enter}");
+    expect(screen.queryByRole("region")).toBeNull();
+    expect(toggle).toHaveFocus();
+  });
+
+  it("leaves Escape alone when something inside the panel handled it, and opens every row by default", async () => {
+    const user = userEvent.setup();
+    const everyRow = detailPanel({
+      render: () => <input aria-label="Note" onKeyDown={(event) => event.key === "Escape" && event.preventDefault()} />,
+      rowLabel: (row) => `order ${row.id}`,
+      labels: { toggle: (row) => `More about ${row}` },
+    });
+    render(<DataTable data={orders} columns={columns} getRowId={idOf} aria-label="Orders" features={[everyRow]} />);
+    await user.click(screen.getByRole("button", { name: "More about order o3" }));
+    await user.click(screen.getByRole("textbox", { name: "Note" }));
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("region", { name: "Details for order o3" })).toBeInTheDocument();
+  });
+
+  it("takes no focus for a panel open from the start, passes axe, and hydrates cleanly", async () => {
+    const element = (
+      <DataTable
+        data={orders}
+        columns={columns}
+        getRowId={idOf}
+        aria-label="Orders"
+        features={[panel]}
+        initialState={{ expanded: { o2: true } }}
+      />
+    );
+    const { container, unmount } = render(element);
+    expect(screen.getByRole("region", { name: "Details for Aisha" })).not.toHaveFocus();
+    expect(await accessibilityViolations(container)).toEqual([]);
+    unmount();
+    const hydrated = await hydrateFromServer(element);
+    expect(hydrated.html).toContain("Total 12");
+    expect(hydrated.recoverable).toEqual([]);
+    expect(hydrated.consoleErrors).toBe(0);
+    hydrated.unmount();
+  });
+});
