@@ -53,7 +53,15 @@ export {
 export { DEFAULT_DATA_TABLE_CELL_LABELS, type DataTableCellLabels, type HeatLevel } from "./shared/cell-labels";
 export { DATA_TABLE_CELL_DENSITIES, type DataTableCellDensity, type DataTableCellProps } from "./shared/cell-types";
 export { safeImageSource, safeLinkHref, type SafeUrl } from "./shared/safe-url";
-export { SparklineCell, type SparklineCellConfig, type SparklineCellVariant } from "./sparkline/sparkline-cell";
+export {
+  SparklineCell,
+  type SparklineBaseConfig,
+  type SparklineCellConfig,
+  type SparklineCellVariant,
+  type SparklineRangeBandCellConfig,
+  type SparklineSeriesCellConfig,
+  type SparklineSeriesVariant,
+} from "./sparkline/sparkline-cell";
 export { StatusCell, type StatusCellConfig, type StatusCellOption } from "./status/status-cell";
 export {
   StripCell,

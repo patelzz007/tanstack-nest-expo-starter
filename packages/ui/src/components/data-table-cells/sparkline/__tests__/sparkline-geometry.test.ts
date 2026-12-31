@@ -5,6 +5,7 @@ import {
   sparklineEnd,
   sparklineLinePath,
   sparklinePoints,
+  sparklineRangeBand,
   sparklineSeries,
   type SparklineBox,
 } from "@repo/ui/components/data-table-cells/sparkline/sparkline-geometry";
@@ -93,5 +94,30 @@ describe("sparklineBars", () => {
       BOX,
     );
     expect(many.at(0)?.width).toBe(1);
+  });
+});
+
+describe("sparklineRangeBand", () => {
+  it("spans the series' own range by default, with the latest value's place", () => {
+    expect(sparklineRangeBand([4, 10, 6], 6, {}, BOX)).toEqual({ low: 4, high: 10, x: 2, width: 76, latestX: 27.33 });
+  });
+
+  it("draws on a shared axis, clamping values off it, and keeps a sliver for a series that hardly moves", () => {
+    expect(sparklineRangeBand([20, 60], 60, { min: 0, max: 100 }, BOX)).toEqual({
+      low: 20,
+      high: 60,
+      x: 17.2,
+      width: 30.4,
+      latestX: 47.6,
+    });
+    expect(sparklineRangeBand([-5, 150], 150, { min: 0, max: 100 }, BOX)).toMatchObject({ x: 2, width: 76, latestX: 78 });
+    expect(sparklineRangeBand([50, 50], 50, { min: 0, max: 100 }, BOX)).toMatchObject({ width: 2 });
+  });
+
+  it("puts a flat axis in the middle, and refuses an axis it cannot read", () => {
+    expect(sparklineRangeBand([5, 5], 5, {}, BOX)).toMatchObject({ x: 40, width: 2, latestX: 40 });
+    expect(sparklineRangeBand([5], 5, { min: 10, max: 0 }, BOX)).toBeNull();
+    expect(sparklineRangeBand([5], 5, { min: Number.NaN }, BOX)).toBeNull();
+    expect(sparklineRangeBand([5], 5, { max: Number.POSITIVE_INFINITY }, BOX)).toBeNull();
   });
 });

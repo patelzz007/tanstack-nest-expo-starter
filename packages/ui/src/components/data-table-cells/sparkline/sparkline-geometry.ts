@@ -113,3 +113,53 @@ export function sparklineBars(series: readonly number[], box: SparklineBox): rea
     };
   });
 }
+
+/** The axis a range band is drawn on: the column's when it gives one, so rows compare, else the series' own. */
+export interface SparklineAxis {
+  readonly min?: number | undefined;
+  readonly max?: number | undefined;
+}
+
+/** A range band in the box: the series' lowest and highest value as a band, and where the latest value sits. */
+export interface SparklineRangeBand {
+  readonly low: number;
+  readonly high: number;
+  readonly x: number;
+  readonly width: number;
+  readonly latestX: number;
+}
+
+/** The narrowest band, so a series that hardly moves still shows one. */
+const MIN_BAND_PX = 2;
+
+/**
+ * The `range-band` variant's layout: the band from the series' lowest to highest value and the latest value's place,
+ * on `axis` (each end defaults to the series' own). Values off the axis are clamped for drawing; a flat axis puts
+ * everything in the middle. `null` when the axis cannot be read (an end that is not finite, or `max` below `min`).
+ */
+export function sparklineRangeBand(
+  series: readonly number[],
+  last: number,
+  axis: SparklineAxis,
+  box: SparklineBox,
+): SparklineRangeBand | null {
+  const low = Math.min(...series);
+  const high = Math.max(...series);
+  const from = axis.min ?? low;
+  const to = axis.max ?? high;
+  if (!Number.isFinite(from) || !Number.isFinite(to) || to < from) {
+    return null;
+  }
+  const span = box.width - 2 * EDGE_PADDING_PX;
+  /** Where `value` sits on the axis, in pixels from the box's start. */
+  const xAt = (value: number): number =>
+    EDGE_PADDING_PX + (to === from ? 0.5 : Math.min(1, Math.max(0, (value - from) / (to - from)))) * span;
+  const start = xAt(low);
+  return {
+    low,
+    high,
+    x: rounded(start),
+    width: rounded(Math.max(MIN_BAND_PX, xAt(high) - start)),
+    latestX: rounded(xAt(last)),
+  };
+}
