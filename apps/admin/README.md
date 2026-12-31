@@ -47,7 +47,7 @@ seeded. Roles are `user` and `admin`.
   opened" and offers Try again.
 - **A sign-in link opened while signed in asks first**
   ([ADR-0025](../../docs/decisions/ADR-0025-links-and-redirects-from-outside.md)).
-- **A page that fails to load,** such as when the sign-in service does not answer, shows `components/error-page.tsx`
+- **A page that fails to load,** such as when the sign-in service does not answer, shows `components/shared/error-page.tsx`
   in its place: plain words, never the error's own message, "Try again" and a link home.
 - **No admin page is indexed** ([ADR-0023](../../docs/decisions/ADR-0023-admin-noindex.md)): a robots tag on every page,
   `X-Robots-Tag` on every answer (`src/server.ts`), and an empty sitemap. `robots.txt` still lets crawlers in, so that

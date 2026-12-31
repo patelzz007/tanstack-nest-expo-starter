@@ -2,7 +2,7 @@ import { routeHead } from "@repo/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
-import { PlaceholderPage } from "../features/legal/placeholder-page";
+import { PlaceholderPage } from "../components/layouts/placeholder-page";
 import { privacyPage } from "../lib/pages";
 import { SITE } from "../lib/site";
 

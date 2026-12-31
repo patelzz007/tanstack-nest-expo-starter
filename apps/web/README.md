@@ -42,7 +42,7 @@ UI only until #41 connects the API: the gateway is the unconnected one, so nobod
   ([ADR-0025](../../docs/decisions/ADR-0025-links-and-redirects-from-outside.md)).
 - **Search engines.** The auth, account, terms and privacy pages are `noindex`; the sitemap lists `/` only. Pages whose
   address holds a token send no referrer.
-- **A page that fails to load,** such as when the sign-in service cannot be reached, shows `components/error-page.tsx`
+- **A page that fails to load,** such as when the sign-in service cannot be reached, shows `components/shared/error-page.tsx`
   in its place: plain words, never the error's own message, "Try again" and a link home.
 - **Focus.** An auth page's title takes the focus after a move without a page load, and when the page changes its state
   in place; never on the first, server-rendered load, and never from a field in use.

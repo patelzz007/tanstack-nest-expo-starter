@@ -63,7 +63,7 @@ domain (#33, #37).
 - An emailed link opened while someone is signed in asks first: Continue, or "Stay signed in as …"
   ([ADR-0025](../../docs/decisions/ADR-0025-links-and-redirects-from-outside.md)).
 
-**The status bar.** `src/components/theme-status-bar.tsx`, mounted once in `src/app/_layout.tsx`, asks for dark icons
+**The status bar.** `src/components/shared/theme-status-bar.tsx`, mounted once in `src/app/_layout.tsx`, asks for dark icons
 on a light theme and light ones on a dark theme. It is the root entry of React Native's status bar stack: an auth
 screen's dark header asks for light icons while it is shown, only when the header sits under the bar, and the theme's
 come back once it is gone.

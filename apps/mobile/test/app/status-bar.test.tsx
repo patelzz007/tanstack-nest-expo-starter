@@ -3,7 +3,7 @@ import { render } from "@testing-library/react-native";
 import { StatusBar } from "react-native";
 
 import * as mockUniwindDefaults from "../../../../packages/ui-native/test/uniwind-mock";
-import { ThemeStatusBar } from "../../src/components/theme-status-bar";
+import { ThemeStatusBar } from "../../src/components/shared/theme-status-bar";
 import { TEST_PASSWORD, landsOn, openAt, press, type } from "../auth/auth-screens";
 
 const mockTheme = { name: "light" };

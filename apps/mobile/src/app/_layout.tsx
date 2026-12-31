@@ -6,7 +6,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { OfflineBanner } from "../components/shared/offline-banner";
-import { ThemeStatusBar } from "../components/theme-status-bar";
+import { ThemeStatusBar } from "../components/shared/theme-status-bar";
 import { AuthRuntimeProvider } from "../features/auth/application/auth-runtime-provider";
 import { createAuthRuntime } from "../features/auth/infrastructure/auth-runtime";
 import { useAppFonts } from "../fonts";

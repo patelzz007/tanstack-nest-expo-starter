@@ -2,7 +2,7 @@ import { Button, buttonVariants } from "@repo/ui/components/button";
 import { Link, useRouter } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
-import { errorPageTitle } from "../lib/pages";
+import { errorPageTitle } from "../../lib/pages";
 
 /**
  * Shown when a page cannot be loaded, such as when the sign-in service does not answer. It says so plainly and leaves
