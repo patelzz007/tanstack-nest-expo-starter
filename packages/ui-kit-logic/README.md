@@ -15,6 +15,7 @@ Plain TypeScript: no React, no React Native. It depends on `date-fns`, `zod`, `i
 | `data-grid/formulas/`     | The formula engine: A1 grammar, id-bound references, evaluation, dependency order and `#CYCLE!`, fill                                |
 | `data-grid/decimal/`      | `GridDecimal`, exact decimals over big.js, and the rounding modes                                                                    |
 | `data-grid/money/`        | `Money` in integer minor units, currency units and the minor-unit lookup port                                                        |
+| `data-grid/format/`       | Cell formatting: numbers, any ISO 4217 currency, percentages, dates in the viewer's zone, patterns, conditional rules, KPIs          |
 | `data-grid/aggregation/`  | Measures, aggregators and their registry, aggregate values, the server aggregation contract                                          |
 | `data-grid/grouping/`     | Group keys, multi-level grouping with subtotals and totals, expand and collapse, the in-memory aggregation source                    |
 | `data-grid/pivot/`        | The versioned pivot configuration and the pivot engine                                                                               |

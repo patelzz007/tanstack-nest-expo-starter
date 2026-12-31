@@ -67,6 +67,31 @@ the rule and is settled with the export work.
 **Follow-up:** the rest of the apps keep `PLATFORM_DISPLAY_REGION` until the owner asks for viewer zones across the
 apps. Until then, a grid can show a different clock time from the page around it.
 
+## As built (format track, 2027-01-01)
+
+The formatting work refined the server-render steps above. The rule is the viewer's zone. The server renders the
+platform zone, and the client renders again after hydration.
+
+- `resolveDisplayRegion({ locale, timeZone?, viewerTimeZone })` picks the zone and says where it came from:
+  1. the consumer's `timeZone` (a profile, or a `tz` cookie the app read), if the runtime knows the zone;
+  2. else the viewer's zone, read from Phase 1's `GridTimeZoneSource`;
+  3. else `PLATFORM_DISPLAY_REGION.timeZone` (`Asia/Kuala_Lumpur`).
+
+  The fallback is the platform zone, not UTC, so the grid's text matches the rest of the app.
+
+- **The domain takes the zone as a value, never the port.** `createRuntimeGridTimeZoneSource` reads `Intl`;
+  `createFixedGridTimeZoneSource` serves tests and pinned zones.
+- **The web hook** (`useViewerDisplayRegion`) reads the runtime source through `useSyncExternalStore`, with `null` as
+  the server snapshot.
+  - The server and the hydrating client both write the platform zone, so there is no mismatch and no
+    `suppressHydrationWarning`.
+  - The client then renders again in the viewer's zone.
+- **A relative time** shows the absolute time until the client's clock exists.
+- The format context extends `DisplayRegion`, so `PLATFORM_DISPLAY_REGION` stays the one platform default.
+
+Still to do (Phase 9.3): the apps' `tz` cookie, which lets a returning viewer get their own zone on the server too. The
+query track's browser adapter must reuse `createRuntimeGridTimeZoneSource`, so one adapter remains.
+
 ## Consequences
 
 - **Good:** each viewer sees their own time, from the second request on even in the server's HTML.

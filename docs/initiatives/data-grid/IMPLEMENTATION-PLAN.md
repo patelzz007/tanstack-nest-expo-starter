@@ -59,7 +59,7 @@ The decisions are in [ADR-0030](../../decisions/ADR-0030-data-grid-engine.md) to
 | 6     | Spreadsheet selection and interaction       | 6.1 done (sheet)                      |
 | 7     | Spreadsheet editing and transactions        | 7.1 done (sheet)                      |
 | 8     | Formula engine                              | 8.1 done (formulas)                   |
-| 9     | Analytics and visual rendering              | Format track started                  |
+| 9     | Analytics and visual rendering              | 9.1 and 9.2 done (format)             |
 | 10    | Import and export                           | 10.1 done (CSV); export track started |
 | 11    | Presets and showcase scenarios              | Not started                           |
 | 12    | Cross-platform and accessibility            | Not started                           |
@@ -282,8 +282,14 @@ Exit criterion: every renderer works with generic typed data and no business dep
 
 - **9.1 Logic (format track):** number, currency (any ISO 4217 code, minor-unit table), percentage, and dates in the
   viewer's time zone (ADR-0038).
+  **Done** (format track, `b5ffbdf3` to `661c1323`), with custom patterns, the column format value object,
+  conditional rules that resolve to semantic tones, and KPI value objects. Since `a5abf49b`, the zone is read through
+  Phase 1's `GridTimeZoneSource`.
 - **9.2 Renderers (format track):** `components/data-grid-cells/`, SVG on `chart-marks.tsx` (answer 55), each with axe
   and WCAG 2.2 AA (answer 58).
+  **Done** (format track, `dbdcbe24` to `bbc7af7d`): sixteen renderers and a typed registry, in
+  `components/data-table-cells/` (see "Changes after the plan"). Not built: the check, rank, chips and image-strip
+  renderers.
 - **9.3** `conditionalFormatting()` and `summaryBand()`; the `GridTimeZoneSource` web adapter and the apps' `tz` cookie
   (ADR-0038). **Verify:** server render and first client render match with and without the cookie.
 - **9.4 Migrate** the admin recipes (KPI, heatmap, conditional formatting, cohort, schedule matrix).
@@ -359,3 +365,12 @@ format. Each one was reconciled with Phase 1's definitions, which win:
     `GridCommandConflict` gains the server's `cells`;
   - duplicate ids throw through Phase 1's checks;
   - the local `GridCommandApplied` is renamed `GridCommandHandled`.
+- **Format:**
+  - one time-zone port, Phase 1's `GridTimeZoneSource`. The track's `TimeZonePort` is removed, and
+    `resolveDisplayRegion` takes the viewer's zone as a value. The zone sources are `createRuntimeGridTimeZoneSource`
+    and `createFixedGridTimeZoneSource`. The query track's browser adapter must reuse the runtime source.
+  - one `CurrencyCodeSchema`, the format module's, used by money and by server aggregation;
+  - `iso4217CurrencyMinorUnitLookup`, which joins money's lookup port to the ISO 4217 table.
+
+  The renderers are in `components/data-table-cells/` (entry `data-table-cells.tsx`), not `components/data-grid-cells/`.
+  That folder fits the package's `./components/*` export pattern with no `package.json` change.
