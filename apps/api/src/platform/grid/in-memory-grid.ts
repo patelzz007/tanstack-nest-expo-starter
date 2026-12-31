@@ -46,6 +46,11 @@ function compareValues<TRow>(spec: GridFieldSpec<TRow>, left: GridScalar, right:
   return spec.kind === "text" ? compareText(String(left), String(right)) : Math.sign(Number(left) - Number(right));
 }
 
+/** Orders two different texts by their code units, which never ties them. */
+function compareCodeUnits(left: string, right: string): number {
+  return left < right ? -1 : 1;
+}
+
 /** The test of a predicate, compiled once, so that a row is tested without walking the predicate again. */
 export function compilePredicate<TRow>(predicate: GridPredicate, catalog: GridCatalog<TRow>): RowTest<TRow> {
   switch (predicate.kind) {
@@ -123,7 +128,9 @@ export function compareSortKeys<TRow>(
       const [a = null, b = null] = [left.at(index), right.at(index)];
       if (a === b) continue;
       if (a === null || b === null) return (a === null) === (key.nulls === "first") ? -1 : 1;
-      const sign = compareValues(spec, a, b);
+      // The unique field orders by code unit, so that no two ids tie, as they could in the order a person reads.
+      const sign =
+        spec === catalog.idField && spec.kind === "text" ? compareCodeUnits(String(a), String(b)) : compareValues(spec, a, b);
       if (sign !== 0) return key.direction === "asc" ? sign : -sign;
     }
     return 0;

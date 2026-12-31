@@ -322,3 +322,15 @@ describe("compiling a translation", () => {
     expect(compare(["Alpha", "a"], ["alpha", "b"])).toBe(1);
   });
 });
+
+describe("a catalog whose unique field is a number", () => {
+  it("orders by its numbers", () => {
+    const catalog = defineGridCatalog<Row>(
+      [{ name: "amount", kind: "number", nullable: false, sortable: true, read: (row: Row): number => row.amount }],
+      { search: [], id: "amount" },
+    );
+    const distinct = SAMPLE.filter(({ id }: Row): boolean => id !== "c");
+
+    expect(ids(pageRows(distinct, catalog, gridQuery()).rows)).toEqual(["d", "e", "a", "b", "f"]);
+  });
+});
