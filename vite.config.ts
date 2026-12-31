@@ -11,7 +11,7 @@ interface ImportPattern {
 // The import boundaries of rule 60 (rules/02-platforms-and-technical-stack/60-frontend-architecture-and-folder-structure.md,
 // §20.1). Each set is a list of patterns, and each override below lists every set that holds for its files: a later
 // block replaces `no-restricted-imports` of an earlier one, so a block that left a set out would switch it off for its
-// files. packages/quality-gates/test/lint-boundaries.test.ts lints a sample of each set in each block to prove it.
+// files. packages/quality-gates/src/__tests__/lint-boundaries.test.ts lints a sample of each set in each block to prove it.
 
 /** TanStack Query is an implementation detail of @repo/query. */
 const ONLY_REPO_QUERY: ImportPattern[] = [

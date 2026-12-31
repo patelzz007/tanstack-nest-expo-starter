@@ -161,7 +161,7 @@ const ROWS: Row[] = [
   ["packages/query/src/adapters/sample.ts", "../ports", null],
   ["packages/quality-gates/src/sample.ts", "@repo/web", "apps"],
   ["packages/quality-gates/src/sample.ts", "node:fs", null],
-  ["packages/quality-gates/test/sample.test.ts", "../../../apps/web/src/router", "apps"],
+  ["packages/quality-gates/test/sample-fake.ts", "../../../apps/web/src/router", "apps"],
   ["packages/database/src/sample.ts", "@repo/api", "apps"],
   ["packages/database/src/sample.ts", "@prisma/client", null],
   // Tests, in a `__tests__/` folder beside the code (rule 11): Node and the todos' application layer are free, and each
