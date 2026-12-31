@@ -2,12 +2,15 @@
 // ADR-0037: the navigable rows are read from TanStack's row models during render.
 
 // Roving focus for a DataTable in grid mode (spec §5.12, the WAI-ARIA grid pattern). Exactly one cell, or its only
-// control, is the tab stop; the keys `nextGridPosition` handles move it, mounting a windowed row or column first and
+// control, is the tab stop; the keys the spreadsheet's key map resolves to a move (`resolveGridKey`, with the
+// platform's shortcut modifier from `webGridPlatform`) move it, mounting a windowed row or column first and
 // focusing it once it is there. Enter or F2 moves into a cell with several controls, Tab and Shift+Tab then cycle
 // through them, and Escape returns to the cell. Keys a control handles itself (a resize handle's arrows, a text box's
 // caret) are left to it. The tab stop is kept by setting `tabindex` on the mounted cells after every render, because
 // the window mounts and unmounts them and cells have no state of their own.
 
+import { resolveGridKey } from "@repo/ui-kit-logic";
+import { webGridPlatform } from "@repo/ui/internal/data-grid/adapters/platform/web-grid-platform";
 import {
   type GridCellPosition,
   nextGridPosition,
@@ -208,12 +211,14 @@ export function useGridKeyboard(input: GridKeyboardInput): GridKeyboardProps {
       return;
     }
     const position = { row: rowKeys.indexOf(rowKeyOf(cell)), column: columnIn(cell, active.current) };
-    const next = nextGridPosition({ key: event.key, command: event.ctrlKey || event.metaKey }, position, {
-      rows: rowKeys.length,
-      columns: columnIds.length,
-      pageRows: config.pageRows,
-      rtl: isRtl(cell),
+    const command = resolveGridKey(event, {
+      platform: webGridPlatform.platform(),
+      direction: isRtl(cell) ? "rtl" : "ltr",
     });
+    const next =
+      command === null
+        ? null
+        : nextGridPosition(command, position, { rows: rowKeys.length, columns: columnIds.length, pageRows: config.pageRows });
     if (next === null) return;
     event.preventDefault();
     moveTo(next);

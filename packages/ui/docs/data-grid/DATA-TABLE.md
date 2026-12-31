@@ -335,9 +335,14 @@ below move it. The first header cell is the tab stop until the person moves. Wit
 | PageUp, PageDown           | `pageRows` rows, 10 by default              |
 | Home, End                  | The row's first or last cell                |
 | Ctrl or Cmd with Home, End | The grid's first or last cell               |
+| Ctrl or Cmd with an arrow  | To that edge of the grid                    |
 | Enter or F2                | Into a cell that has several controls       |
 | Tab, Shift+Tab             | Inside a cell, from one control to the next |
 | Escape                     | Out of a cell's controls, back to the cell  |
+
+The keys are the spreadsheet's key map (`resolveGridKey` in `@repo/ui-kit-logic`, [SPREADSHEET.md](SPREADSHEET.md)), so
+the two agree. Cmd is the modifier on macOS and iOS, Ctrl elsewhere (answer 51); the other one does nothing. Shift with
+a move moves the same way, since a table selects rows, not ranges.
 
 Nothing moves past an edge. A control that uses the arrows itself (a text field, a select, a resize handle) keeps
 them. Moving to a row or a column a virtual window has not mounted scrolls it in first, then focuses it.

@@ -1,6 +1,10 @@
 // Where a key moves the active cell of a DataTable in grid mode (spec §5.12 keyboard navigation, the WAI-ARIA grid
-// pattern). Pure: positions are 0-based over the navigable rows (the header rows, then the shown rows) and the visible
-// leaf columns. The renderer turns positions into cells and mounts what a window has not.
+// pattern). The key is read by the spreadsheet's key map (`resolveGridKey` in `@repo/ui-kit-logic`), so the table and
+// the sheet agree on every key, the platform's shortcut modifier and right-to-left arrows. This applies the map's
+// navigation commands to a position. Pure: positions are 0-based over the navigable rows (the header rows, then the
+// shown rows) and the visible leaf columns. The renderer turns positions into cells and mounts what a window has not.
+
+import type { GridKeyCommand, GridKeyMotion } from "@repo/ui-kit-logic";
 
 /** A cell's place in the navigable grid. */
 export interface GridCellPosition {
@@ -14,14 +18,6 @@ export interface GridNavigationBounds {
   readonly columns: number;
   /** Rows a PageUp or PageDown moves. */
   readonly pageRows: number;
-  /** Whether the page reads right to left, which swaps ArrowLeft and ArrowRight. */
-  readonly rtl: boolean;
-}
-
-/** The key and whether the platform's command modifier (Cmd on macOS, Ctrl elsewhere) was held. */
-export interface GridNavigationKey {
-  readonly key: string;
-  readonly command: boolean;
 }
 
 /** Keeps `value` within `0` and `size - 1`. */
@@ -37,58 +33,54 @@ function moved(position: GridCellPosition, bounds: GridNavigationBounds, rows: n
   };
 }
 
-/** Where one key moves a position, given whether the command modifier was held. */
-type GridMove = (position: GridCellPosition, bounds: GridNavigationBounds, command: boolean) => GridCellPosition;
-
-/** The keys the grid handles. */
-const MOVES = new Map<string, GridMove>([
-  ["ArrowUp", (position: GridCellPosition, bounds: GridNavigationBounds): GridCellPosition => moved(position, bounds, -1, 0)],
-  ["ArrowDown", (position: GridCellPosition, bounds: GridNavigationBounds): GridCellPosition => moved(position, bounds, 1, 0)],
-  [
-    "ArrowLeft",
-    (position: GridCellPosition, bounds: GridNavigationBounds): GridCellPosition =>
-      moved(position, bounds, 0, bounds.rtl ? 1 : -1),
-  ],
-  [
-    "ArrowRight",
-    (position: GridCellPosition, bounds: GridNavigationBounds): GridCellPosition =>
-      moved(position, bounds, 0, bounds.rtl ? -1 : 1),
-  ],
-  [
-    "PageUp",
-    (position: GridCellPosition, bounds: GridNavigationBounds): GridCellPosition => moved(position, bounds, -bounds.pageRows, 0),
-  ],
-  [
-    "PageDown",
-    (position: GridCellPosition, bounds: GridNavigationBounds): GridCellPosition => moved(position, bounds, bounds.pageRows, 0),
-  ],
-  [
-    "Home",
-    (position: GridCellPosition, _bounds: GridNavigationBounds, command: boolean): GridCellPosition => ({
-      row: command ? 0 : position.row,
-      column: 0,
-    }),
-  ],
-  [
-    "End",
-    (position: GridCellPosition, bounds: GridNavigationBounds, command: boolean): GridCellPosition => ({
-      row: command ? bounds.rows - 1 : position.row,
-      column: bounds.columns - 1,
-    }),
-  ],
-]);
+/** One step of a direction, as rows and columns. */
+const STEPS = {
+  up: { rows: -1, columns: 0 },
+  down: { rows: 1, columns: 0 },
+  left: { rows: 0, columns: -1 },
+  right: { rows: 0, columns: 1 },
+} satisfies Record<string, { readonly rows: number; readonly columns: number }>;
 
 /**
- * Where `key` moves the active cell from `position`, or `null` when the grid does not handle the key (so the browser
- * or the cell's control does). Arrows move one cell, PageUp and PageDown a page of rows, Home and End to the row's
- * first and last cell, and with the command modifier to the grid's first and last cell. Nothing moves past an edge.
+ * Where a motion goes. A table has no empty cells to stop at, so the edge of the data is the edge of the grid: the
+ * first or last row or column.
+ */
+function motionTarget(motion: GridKeyMotion, position: GridCellPosition, bounds: GridNavigationBounds): GridCellPosition {
+  switch (motion.unit) {
+    case "cell": {
+      const step = STEPS[motion.direction];
+      return moved(position, bounds, step.rows, step.columns);
+    }
+    case "data-edge": {
+      const step = STEPS[motion.direction];
+      return moved(position, bounds, step.rows * bounds.rows, step.columns * bounds.columns);
+    }
+    case "row-start":
+      return { row: position.row, column: 0 };
+    case "row-end":
+      return { row: position.row, column: bounds.columns - 1 };
+    case "sheet-start":
+      return { row: 0, column: 0 };
+    case "sheet-end":
+      return { row: bounds.rows - 1, column: bounds.columns - 1 };
+  }
+}
+
+/**
+ * Where a key command moves the active cell from `position`, or `null` when the table does not navigate on it (so the
+ * browser or the cell's control has the key). Arrows move one cell and, with the shortcut modifier, to the grid's
+ * edge; PageUp and PageDown a page of rows; Home and End to the row's first and last cell, and with the modifier to
+ * the grid's first and last cell. With Shift the same moves apply: a table selects rows, not ranges of cells. Nothing
+ * moves past an edge.
  */
 export function nextGridPosition(
-  key: GridNavigationKey,
+  command: GridKeyCommand,
   position: GridCellPosition,
   bounds: GridNavigationBounds,
 ): GridCellPosition | null {
   if (bounds.rows === 0 || bounds.columns === 0) return null;
-  const move = MOVES.get(key.key);
-  return move === undefined ? null : move(moved(position, bounds, 0, 0), bounds, key.command);
+  const from = moved(position, bounds, 0, 0);
+  if (command.type === "move") return motionTarget(command.motion, from, bounds);
+  if (command.type === "page") return moved(from, bounds, command.direction === "up" ? -bounds.pageRows : bounds.pageRows, 0);
+  return null;
 }

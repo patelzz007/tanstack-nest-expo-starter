@@ -106,7 +106,8 @@ describe("DataTable keyboard navigation", () => {
     expect(cellOf("r0", "n")).toHaveFocus();
     await user.keyboard("{Control>}{End}{/Control}");
     expect(cellOf("r5", "actions")).toHaveFocus();
-    await user.keyboard("{Meta>}{Home}{/Meta}");
+    // The shortcut modifier is the platform's (answer 51): Ctrl here, since jsdom names no Apple platform.
+    await user.keyboard("{Control>}{Home}{/Control}");
     expect(headerOf("n")).toHaveFocus();
     await user.keyboard("{ArrowUp}");
     expect(headerOf("n")).toHaveFocus();
