@@ -1,0 +1,66 @@
+// More ports of the read side (#51, ADR draft "the grid's data-source contract"), beside `GridQueryPort`: facets from a
+// server, a read the grid watches (stale data, background refresh), and the address bar. Adapters: the array ports in
+// this package, `createGridQueryAdapter` in `@repo/query`, and each app's router adapter. Nothing here knows React,
+// the DOM, a router or TanStack Query.
+
+import type { GridFacetRequest, GridFacets, GridPage, GridQuery } from "@repo/contracts";
+
+import type { GridResult } from "../types/grid-result";
+import type { GridCallOptions, GridLoadError, GridQueryPort } from "./grid-ports";
+
+/**
+ * Facets (FIL-010, FIL-011), in the wire's shape: the values of some fields among the rows `request.match` matches, with
+ * their counts. Each field's facet leaves out that field's own conditions, so picking one option keeps the others
+ * countable; an adapter over a server that counts one match as given asks once per field that has conditions of its own.
+ */
+export interface GridFacetPort {
+  facets(request: GridFacetRequest, options: GridCallOptions): Promise<GridResult<GridFacets, GridLoadError>>;
+}
+
+/**
+ * What a watched read shows at a moment. While a new query loads, the page of the one before stays, marked `stale`
+ * (keep previous data), so the grid shows rows and a stale indicator instead of an empty table. `refreshing` is a
+ * fetch of the same query in the background, with the page still current.
+ */
+export interface GridQuerySnapshot<TRow> {
+  readonly status: "loading" | "ready" | "error";
+  /** The latest page, or `null` before the first one. With `stale`, it is the page of an earlier query. */
+  readonly page: GridPage<TRow> | null;
+  readonly stale: boolean;
+  readonly refreshing: boolean;
+  /** Why the latest load failed; the page before it, if any, stays. */
+  readonly error: GridLoadError | null;
+  /** When the page was read, in epoch milliseconds. */
+  readonly updatedAt: number | null;
+}
+
+/** One watched read. A newer query never shows an older answer: only the latest query's page is ever current. */
+export interface GridQueryWatch<TRow> {
+  /** What it shows now. */
+  current(): GridQuerySnapshot<TRow>;
+  /** Moves to another query; the page of the one before stays, stale, until the new one arrives. */
+  update(query: GridQuery): void;
+  /** Reads the current query again, in the background. */
+  refresh(): void;
+  /** Stops listening. A load that nobody else waits for is cancelled. */
+  close(): void;
+}
+
+/** A read port the grid can also watch: the source pushes a new snapshot whenever what it shows changes. */
+export interface GridLiveQueryPort<TRow> extends GridQueryPort<TRow> {
+  watch(query: GridQuery, listener: (snapshot: GridQuerySnapshot<TRow>) => void): GridQueryWatch<TRow>;
+}
+
+/** The search parameters of a grid in the address bar, by name. A `Map`, so a name never reaches a prototype. */
+export type GridUrlParams = ReadonlyMap<string, string>;
+
+/**
+ * The address bar, as the grid sees it (FIL-017, answer 14). An app fills it with its router; `@repo/ui` never imports
+ * a router. `read` gives the grid's own parameters as they are now. `write` sets them: a name the grid owns that is
+ * not in `params` is removed, and every other parameter of the address is kept. `replace` changes the current history
+ * entry instead of adding one, for changes that should not each become a step of the Back button, such as typing.
+ */
+export interface GridUrlState {
+  read(): GridUrlParams;
+  write(params: GridUrlParams, options: { readonly replace: boolean }): void;
+}

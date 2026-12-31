@@ -12,6 +12,7 @@ export * from "./filtering/grid-predicate";
 export * from "./ports/grid-ports";
 export * from "./ports/export-ports";
 export * from "./ports/import-ports";
+export * from "./ports/grid-read-ports";
 export * from "./query/grid-query";
 export * from "./query/grid-query-key";
 export * from "./query/grid-query-normalize";
