@@ -50,7 +50,10 @@ import { columnName, DataTableGroupBy } from "../grouping/data-table-group-by";
 import { DataTablePivotView } from "../pivot/data-table-pivot-view";
 import { DataTableViewSwitch } from "../pivot/data-table-view-switch";
 import { type AggregateCellsContext, alignClass, GroupToggle, RecordRow, SummaryRow } from "./analytics-rows";
-import { groupName } from "./group-names";
+import { chartPanelModel } from "./chart-points";
+import { DataTableChartPanel } from "./data-table-chart-panel";
+import { DataTableKpiStrip } from "./data-table-kpi-strip";
+import { groupName, keyText } from "./group-names";
 
 /** The props of {@link DataTableAnalyticsView}. */
 export interface DataTableAnalyticsViewProps<TData extends RowData> extends DataTableAnalyticsProps {
@@ -69,7 +72,8 @@ export function hasAnalyticsFeatures(config: Partial<GridFeatureConfig>): boolea
     config.grouping !== undefined ||
     config.aggregation !== undefined ||
     config.conditionalFormatting !== undefined ||
-    config.pivoting !== undefined
+    config.pivoting !== undefined ||
+    config.analytics !== undefined
   );
 }
 
@@ -222,9 +226,16 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
       <DataTableViewSwitch view={state.view} onViewChange={(view) => update("view", view)} labels={pivoting.labels} />
     );
 
+  const panels = config.analytics;
+  const kpiStrip =
+    panels === undefined || props.kpis === undefined || props.kpis.length === 0 ? null : (
+      <DataTableKpiStrip kpis={props.kpis} labels={panels.labels} region={region} />
+    );
+
   if (pivoting !== undefined && state.view === "pivot") {
     return (
       <div data-slot="data-table-analytics" className={cn("flex min-w-0 flex-col gap-2", className)}>
+        {kpiStrip}
         <DataTablePivotView
           table={table}
           config={config}
@@ -244,6 +255,7 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
 
   return (
     <div data-slot="data-table-analytics" className={cn("flex min-w-0 flex-col gap-2", className)}>
+      {kpiStrip}
       {config.grouping?.control === true || viewSwitch !== null ? (
         <div data-slot="data-table-analytics-toolbar" className="flex flex-wrap items-center gap-2">
           {viewSwitch}
@@ -270,6 +282,22 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
           ) : null}
         </div>
       ) : null}
+      {panels === undefined || panels.chart === null ? null : (
+        <DataTableChartPanel
+          {...chartPanelModel({
+            chart: panels.chart,
+            measures: model.measures,
+            levels: model.levels,
+            groups: model.result.groups,
+            nameOf: (node) => keyText(node.key, groupingLabels),
+            labels: panels.labels,
+            aggregationLabels,
+            locale: region.locale,
+          })}
+          initiallyOpen={panels.chart.initiallyOpen ?? false}
+          labels={panels.labels}
+        />
+      )}
       {hidden.groups > 0 ? (
         <p role="note" data-slot="data-table-hidden-groups" className="text-sm text-muted-foreground">
           {groupingLabels.hiddenGroups(hidden.groups, hidden.rows)}

@@ -21,6 +21,7 @@ import { z } from "zod";
 
 import type { GridFeatureConfig } from "../../grid-feature";
 import { useGridState } from "../../use-grid-state";
+import type { DataTableKpi } from "../analytics-panels/analytics";
 import type { DataTableView } from "../pivoting/pivoting";
 
 /** The most group filters a table keeps. */
@@ -121,6 +122,8 @@ export interface DataTableAnalyticsProps {
    * bound. Without one the pivot is computed from the table's rows.
    */
   readonly pivotSource?: ServerPivotSource;
+  /** The key figures above the table (with the analytics feature), computed by the consumer. */
+  readonly kpis?: readonly DataTableKpi[];
 }
 
 /** The analytics state before anything happened: the features' starting points, then the consumer's. */

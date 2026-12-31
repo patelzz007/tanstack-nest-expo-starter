@@ -69,3 +69,13 @@ export {
   usePersistedPivot,
   type PersistedPivot,
 } from "@repo/ui/components/data-table/pivot/pivot-preferences";
+export {
+  analytics,
+  DEFAULT_ANALYTICS_LABELS,
+  type AnalyticsChartOptions,
+  type AnalyticsConfig,
+  type AnalyticsLabels,
+  type AnalyticsOptions,
+  type DataTableKpi,
+} from "@repo/ui/internal/data-grid/features/analytics-panels/analytics";
+export { analyticsCell, type AnalyticsCellContext } from "@repo/ui/components/data-table/analytics/analytics-cell";
