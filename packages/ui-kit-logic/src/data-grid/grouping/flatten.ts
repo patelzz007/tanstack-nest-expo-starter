@@ -14,6 +14,12 @@ export type GroupDisplayLine<TRow> =
 export interface GroupDisplayOptions {
   /** Whether an open group ends with a subtotal line (a closed group's header carries its subtotals already). */
   readonly subtotals?: boolean;
+  /**
+   * How many grouping levels there are. Only a group of the deepest level lists its rows: a group above it whose
+   * child groups a `having` filter hid lists nothing, since those rows are hidden too. Left out, a group with no
+   * child groups lists its rows.
+   */
+  readonly levels?: number;
 }
 
 /** The lines of `groups`, depth first, with each group open when `isExpanded` says so. */
@@ -29,16 +35,16 @@ export function groupDisplayLines<TRow>(
     if (!expanded) {
       return [header];
     }
-    const body: GroupDisplayLine<TRow>[] =
-      node.children.length > 0
-        ? groupDisplayLines(node.children, isExpanded, options)
-        : node.members.map(({ row, rowIndex }): GroupDisplayLine<TRow> => ({
-            kind: "row",
-            row,
-            rowIndex,
-            depth: node.depth + 1,
-            groupId: node.id,
-          }));
+    const leaf = options.levels === undefined ? node.children.length === 0 : node.depth === options.levels - 1;
+    const body: GroupDisplayLine<TRow>[] = leaf
+      ? node.members.map(({ row, rowIndex }): GroupDisplayLine<TRow> => ({
+          kind: "row",
+          row,
+          rowIndex,
+          depth: node.depth + 1,
+          groupId: node.id,
+        }))
+      : groupDisplayLines(node.children, isExpanded, options);
     return subtotals ? [header, ...body, { kind: "subtotal", node }] : [header, ...body];
   });
 }

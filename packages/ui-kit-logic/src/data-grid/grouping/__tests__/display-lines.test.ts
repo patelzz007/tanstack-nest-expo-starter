@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vite-plus/test";
 
+import { GridDecimal } from "../../decimal/decimal";
 import { groupDisplayLines, type GroupDisplayLine } from "../flatten";
 import {
   ALL_GROUPS_COLLAPSED,
@@ -120,6 +121,26 @@ describe("groupDisplayLines", () => {
       'Σ["vNorth"]',
       '▸["vSouth"]',
     ]);
+  });
+
+  it("lists no rows under a group whose child groups a filter hid, when it knows the levels", () => {
+    const hidden = groupRows(SALES, {
+      levels: LEVELS,
+      measures: [
+        { measure: { id: "n", kind: "category", read: (sale) => sale.product }, aggregations: [{ aggregator: "count" }] },
+      ],
+      having: [{ measure: "n", aggregator: "count", operator: "gt", value: GridDecimal.fromBigInt(5n) }],
+    });
+    const open = groupExpansionPredicate(ALL_GROUPS_EXPANDED);
+    expect(groupDisplayLines(hidden.groups, open, { levels: 2 }).map(show)).toEqual(['▾["vNorth"]', '▾["vSouth"]']);
+    expect(groupDisplayLines(hidden.groups, open).map(show)).toEqual([
+      '▾["vNorth"]',
+      "row 0@1",
+      "row 2@1",
+      '▾["vSouth"]',
+      "row 1@1",
+    ]);
+    expect(groupDisplayLines(groups, open, { levels: 2 }).map(show)).toHaveLength(8);
   });
 
   it("shows only the top headers when every group is closed", () => {
