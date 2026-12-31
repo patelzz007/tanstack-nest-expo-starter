@@ -148,6 +148,7 @@ the two cannot drift. Change the map, then paste the new table here.
 | Next cell down the column (inside a range: cycle through it) | `Enter`                                                        | `Return`                   |
 | Cell above (inside a range: cycle back)                      | `Shift+Enter`                                                  | `⇧Return`                  |
 | Edit the active cell                                         | `F2`                                                           | `F2`                       |
+| While editing: enter the value in every selected cell        | `Ctrl+Enter`                                                   | `⌘Return`                  |
 | Cancel the edit                                              | `Esc`                                                          | `Esc`                      |
 | Clear the selected cells                                     | `Delete`, `Backspace`                                          | `⌦`, `⌫`                   |
 | Select everything                                            | `Ctrl+A`                                                       | `⌘A`                       |

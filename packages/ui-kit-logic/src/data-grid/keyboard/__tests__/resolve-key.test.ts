@@ -114,6 +114,7 @@ describe("Windows and Linux shortcuts (Ctrl)", () => {
     expect(on("other", "d", { ctrl: true })).toEqual({ type: "fill", direction: "down" });
     expect(on("other", "r", { ctrl: true })).toEqual({ type: "fill", direction: "right" });
     expect(on("other", " ", { ctrl: true })).toEqual({ type: "select-columns" });
+    expect(on("other", "Enter", { ctrl: true })).toEqual({ type: "commit-all" });
   });
 
   it("ignores the Windows key and Alt alone, and lets AltGr type", () => {
@@ -144,6 +145,8 @@ describe("macOS shortcuts (Cmd)", () => {
     expect(on("mac", "y", { meta: true })).toEqual({ type: "redo" });
     expect(on("mac", "d", { meta: true })).toEqual({ type: "fill", direction: "down" });
     expect(on("mac", " ", { meta: true })).toEqual({ type: "select-columns" });
+    expect(on("mac", "Enter", { meta: true })).toEqual({ type: "commit-all" });
+    expect(on("mac", "Enter", { ctrl: true })).toBeNull();
   });
 
   it("does not take Ctrl for Cmd, and lets Option type", () => {

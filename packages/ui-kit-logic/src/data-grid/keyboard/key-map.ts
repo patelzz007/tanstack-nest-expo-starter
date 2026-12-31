@@ -24,6 +24,7 @@ export type GridKeyCommand =
   | {
       readonly type:
         | "edit"
+        | "commit-all"
         | "cancel"
         | "clear"
         | "select-all"
@@ -127,6 +128,7 @@ export const GRID_KEY_BINDINGS: readonly GridKeyBinding[] = [
   ),
   plain("Enter", true, { type: "advance", direction: "previous-row" }, "Cell above (inside a range: cycle back)"),
   plain("F2", false, { type: "edit" }, "Edit the active cell"),
+  chord("Enter", { type: "commit-all" }, "While editing: enter the value in every selected cell"),
   plain("Escape", false, { type: "cancel" }, "Cancel the edit"),
   plain("Delete", false, { type: "clear" }, "Clear the selected cells"),
   plain("Backspace", false, { type: "clear" }, "Clear the selected cells"),
