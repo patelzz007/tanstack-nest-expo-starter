@@ -40,6 +40,7 @@ export const FormulaErrorReasonSchema = z.enum([
   "number-out-of-range",
   "range-too-large",
   "step-limit",
+  "function-failed",
   "cycle",
   "literal",
 ]);
