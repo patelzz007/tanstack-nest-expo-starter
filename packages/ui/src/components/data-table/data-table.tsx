@@ -6,9 +6,11 @@
 // because TanStack's `features` object must stay the same for a table's life.
 
 import { consoleGridWarnings, type GridWarnings } from "@repo/ui-kit-logic";
+import { DataTableAnalyticsView, hasAnalyticsFeatures } from "@repo/ui/components/data-table/analytics/data-table-analytics-view";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
 import { useGrid, type GridColumnDef, type GridFeature, gridFeatureSignature } from "@repo/ui/internal/data-grid";
 import type { GridTableFeatures } from "@repo/ui/internal/data-grid";
+import type { DataTableAnalyticsProps } from "@repo/ui/internal/data-grid/features/analytics/analytics-state";
 import { cn } from "@repo/ui/lib/utils";
 import { type Cell, flexRender, type Header, type HeaderGroup, type Row, type RowData } from "@tanstack/react-table";
 import * as React from "react";
@@ -20,7 +22,7 @@ export type DataTableColumnDef<TData extends RowData> = GridColumnDef<TData>;
 export type DataTableFeature = GridFeature;
 
 /** The props of `DataTable`. */
-export interface DataTableProps<TData extends RowData> {
+export interface DataTableProps<TData extends RowData> extends DataTableAnalyticsProps {
   readonly data: readonly TData[];
   readonly columns: readonly DataTableColumnDef<TData>[];
   /** The row's stable id. Two rows with one id throw, because selection and edits are keyed by it. */
@@ -49,7 +51,11 @@ function alignOf(align: "start" | "center" | "end" | undefined): string {
 function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): React.JSX.Element {
   const { data, columns, getRowId, features = NO_FEATURES, warnings = consoleGridWarnings } = props;
   const { caption, "aria-label": ariaLabel, emptyMessage = "No rows", className } = props;
-  const { table } = useGrid<TData>({ data, columns, getRowId, features, warnings });
+  const { table, config } = useGrid<TData>({ data, columns, getRowId, features, warnings });
+  if (hasAnalyticsFeatures(config)) {
+    // Grouping, aggregation, totals and the other analytics features draw their own body (ADR draft in #51's log).
+    return <DataTableAnalyticsView<TData> {...props} table={table} config={config} warnings={warnings} />;
+  }
   const rows = table.getRowModel().rows;
   const columnCount = table.getAllLeafColumns().length;
 
