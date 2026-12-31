@@ -5,11 +5,11 @@ import {
   type GridQuery,
   GridQuerySchema,
 } from "@repo/contracts";
-import { createMemoryGridWarnings } from "@repo/ui-kit-logic";
+import { createMemoryGridWarnings, gridQueryKey } from "@repo/ui-kit-logic";
 import { describe, expect, it } from "vite-plus/test";
 
 import { createInitialGridState } from "../../grid-state";
-import { gridMatchKey, gridQueryOf } from "../grid-query-of";
+import { gridQueryOf } from "../grid-query-of";
 
 describe("gridQueryOf", () => {
   it("sends the sorting with each column's null order, the filters, the trimmed search and the page", () => {
@@ -67,7 +67,7 @@ describe("gridQueryOf", () => {
   });
 });
 
-describe("gridMatchKey", () => {
+describe("gridQueryOf, its bounds and its key", () => {
   it("sends a date range as gte its start and lt its end, one bound when open and none when empty", () => {
     const warnings = createMemoryGridWarnings();
     const state = createInitialGridState({
@@ -113,10 +113,10 @@ describe("gridMatchKey", () => {
     ]);
   });
 
-  it("changes with the filter and the search, not with the order or the page", () => {
+  it("gives a key (`gridQueryKey`) that changes with the filter and the search, not with the order or the page", () => {
     const base = gridQueryOf(createInitialGridState(), () => "last", createMemoryGridWarnings());
     const paged: GridQuery = { ...base, pagination: { kind: "offset", pageIndex: 3, pageSize: 10 } };
-    expect(gridMatchKey(base)).toBe(gridMatchKey(paged));
-    expect(gridMatchKey({ ...base, search: "x" })).not.toBe(gridMatchKey(base));
+    expect(gridQueryKey(base)).toBe(gridQueryKey(paged));
+    expect(gridQueryKey({ ...base, search: "x" })).not.toBe(gridQueryKey(base));
   });
 });

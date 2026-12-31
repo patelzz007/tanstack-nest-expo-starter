@@ -130,12 +130,3 @@ export function gridQueryOf(state: GridState, nullsOf: (columnId: string) => Gri
     grouping: [],
   };
 }
-
-/**
- * The identity of the rows a query matches: its filter and its search, not its order or page. Selecting "everything
- * matching" is tied to it, and a new identity resets the selection (answer 56). The query track's `gridQueryKey`
- * replaces this when the tracks join.
- */
-export function gridMatchKey(query: Pick<GridQuery, "filter" | "search">): string {
-  return JSON.stringify({ filter: query.filter, search: query.search });
-}

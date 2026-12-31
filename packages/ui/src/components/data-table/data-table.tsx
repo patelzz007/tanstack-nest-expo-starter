@@ -15,6 +15,7 @@
 import type { GridQuery } from "@repo/contracts";
 import {
   consoleGridWarnings,
+  gridQueryKey,
   type GridQueryPort,
   type GridRowSelection,
   type GridStateChange,
@@ -46,7 +47,7 @@ import {
 } from "@repo/ui/internal/data-grid";
 import type { DataTableAnalyticsProps } from "@repo/ui/internal/data-grid/features/analytics/analytics-state";
 import { onceGridWarnings } from "@repo/ui/internal/data-grid/once-warnings";
-import { gridMatchKey, gridQueryOf } from "@repo/ui/internal/data-grid/source/grid-query-of";
+import { gridQueryOf } from "@repo/ui/internal/data-grid/source/grid-query-of";
 import { useGridSource } from "@repo/ui/internal/data-grid/source/use-grid-source";
 import { cn } from "@repo/ui/lib/utils";
 import type { Column, Row, RowData } from "@tanstack/react-table";
@@ -226,7 +227,7 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
   const nullsOf = (columnId: string): "first" | "last" =>
     table.getColumn(columnId)?.columnDef.meta?.nulls ?? grid.config.sorting?.nulls ?? "last";
   const nextQuery = gridQueryOf(state, nullsOf, warnings);
-  const queryKey = gridMatchKey(nextQuery);
+  const queryKey = gridQueryKey(nextQuery);
   // The query is kept by content: a render that builds an equal query keeps the same object, so nothing reloads. The
   // first render adjusts it before committing, so the first load already carries the resolved state.
   if (query === null || JSON.stringify(query) !== JSON.stringify(nextQuery)) setQuery(nextQuery);
