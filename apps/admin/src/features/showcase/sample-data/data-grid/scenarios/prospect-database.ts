@@ -147,7 +147,7 @@ export const prospectDatabaseDataset = defineSampleDataset<ProspectRow>({
     { id: "intentTopic", header: "Topic", renderer: "badge" },
     { id: "stage", header: "Stage", renderer: "status" },
     { id: "owner", header: "Owner", renderer: "avatar", editable: true },
-    { id: "lists", header: "Lists", renderer: "badge", planned: "chips" },
+    { id: "lists", header: "Lists", renderer: "chips" },
     { id: "lastActivityAt", header: "Last activity", renderer: "date", format: { type: "relativeTime" } },
     {
       id: "estimatedValue",

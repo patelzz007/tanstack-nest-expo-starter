@@ -141,7 +141,7 @@ export const technicianCapacityDataset = defineSampleDataset<TechnicianCapacityR
       aggregation: "sum",
       repeat: "TECHNICIAN_CAPACITY_DAYS",
     },
-    { id: "dayStates", header: "Day state", renderer: "badge", planned: "chips", repeat: "TECHNICIAN_CAPACITY_DAYS" },
+    { id: "dayStates", header: "Day state", renderer: "chips", repeat: "TECHNICIAN_CAPACITY_DAYS" },
     { id: "bookedHours", header: "Booked", renderer: "number", format: { type: "number" }, aggregation: "sum" },
     { id: "capacityHours", header: "Capacity", renderer: "number", format: { type: "number" }, aggregation: "sum" },
     { id: "utilisation", header: "Utilisation", renderer: "progress", variant: "bar", format: { type: "percentage" } },

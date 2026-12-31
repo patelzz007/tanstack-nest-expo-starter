@@ -55,6 +55,7 @@ const hints = adCampaignPerformanceDataset.columns; // renderer, format and aggr
 A lazy dataset is read by window: `auditLogDataset.rows().slice(start, end)`. A spreadsheet scenario's
 `workbook()` is what `createFormulaEngine` takes; its `checks` state values the engine must work out.
 
-A column hint names only renderer, format and aggregator keys that exist. Where `PRESETS.md` plans a renderer or
-variant that is not built yet (`check`, `rank`, `chips`, `strip`, gauge, bullet, split, stacked, dot-matrix,
-range-band, dots), the hint names it in `planned`, beside the existing renderer a demo uses until then.
+A column hint names only renderer, variant, format and aggregator keys that exist. Every renderer and variant
+`PRESETS.md` planned (`check`, `rank`, `chips`, `strip`, gauge, bullet, split, stacked, dot-matrix, range-band, dots)
+exists since the cells2 track, so each hint names the one its demo draws. A row's values are not yet reshaped for
+the renderers that replaced a stand-in: the demos check each column's value against its renderer's config.

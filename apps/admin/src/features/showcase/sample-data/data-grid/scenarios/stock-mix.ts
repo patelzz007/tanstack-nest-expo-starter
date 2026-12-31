@@ -189,8 +189,8 @@ export const stockMixDataset = defineSampleDataset<StockMixRow>({
     {
       id: "shares",
       header: "Share",
-      renderer: "percentage",
-      planned: "bar:bullet",
+      renderer: "bar",
+      variant: "bullet",
       format: { type: "percentage", maximumFractionDigits: 0 },
       editable: true,
       repeat: "STOCK_MIX_CATEGORIES",

@@ -221,7 +221,7 @@ export const invoiceManagerDataset = defineSampleDataset<InvoiceRow>({
     { id: "expectedPayAt", header: "Expected", renderer: "date", format: { type: "date" } },
     { id: "expectedDaysLate", header: "Days late", renderer: "number", format: { type: "number", signDisplay: "exceptZero" } },
     { id: "risk", header: "Risk", renderer: "status" },
-    { id: "timeline", header: "Timeline", renderer: "sparkline", variant: "bars", planned: "strip" },
+    { id: "timeline", header: "Timeline", renderer: "strip" },
   ],
   generate,
   kpis,

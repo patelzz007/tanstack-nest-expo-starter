@@ -135,7 +135,7 @@ export const wholesaleOnboardingDataset = defineSampleDataset<WholesaleApplicati
     { id: "queue", header: "Queue", renderer: "badge" },
     { id: "decision", header: "Decision", renderer: "status", editable: true },
     { id: "terms", header: "Terms", renderer: "badge", editable: true },
-    { id: "checks", header: "Checks", renderer: "badge", planned: "check" },
+    { id: "checks", header: "Checks", renderer: "check" },
     {
       id: "requestedCredit",
       header: "Requested",

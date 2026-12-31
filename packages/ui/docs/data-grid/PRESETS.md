@@ -118,10 +118,11 @@ it or take something out. Presets name no business (spec §2).
 
 In-cell renderers that exist today (`DATA_TABLE_CELL_RENDERER_KEYS` in
 `packages/ui/src/components/data-table-cells/registry/cell-registry.tsx`): `text`, `number`, `currency`,
-`percentage`, `progress` (`bar`, `ring`), `sparkline` (`line`, `area`, `bars`), `bar` (`value`, `diverging`), `heatmap`,
-`trend`, `status`, `badge`, `rating` (`stars`, `numeric`), `date`, `avatar`, `link`, `action`. Still to build: `check`,
-`rank`, `chips`, `strip`, and the variants gauge, dots, range-band, dot-matrix, bullet, split and stacked. A sample
-dataset's column hint names the existing renderer and, in `planned`, the one it will move to.
+`percentage`, `progress` (`bar`, `ring`, `gauge`), `sparkline` (`line`, `area`, `bars`, `dots`, `range-band`,
+`dot-matrix`), `bar` (`value`, `diverging`, `bullet`, `split`, `stacked`), `heatmap`, `trend`, `status`, `badge`,
+`rating` (`stars`, `numeric`), `date`, `avatar`, `link`, `action`, `check`, `rank`, `chips` and `strip` (`tiles`,
+`images`, `swarm`, `span`): twenty, since the cells2 track. A sample dataset's column hint names the renderer and
+variant its demo draws. In the scenarios below, "planned:" marks the renderer a column moved to when cells2 landed.
 
 ---
 

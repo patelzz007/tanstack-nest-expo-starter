@@ -106,7 +106,7 @@ export const resourcePlanningDataset = defineSampleDataset<ResourceRow>({
     { id: "name", header: "Person", renderer: "avatar", pin: "left" },
     { id: "role", header: "Role", renderer: "text" },
     { id: "team", header: "Team", renderer: "badge" },
-    { id: "projects", header: "Projects", renderer: "badge", planned: "chips" },
+    { id: "projects", header: "Projects", renderer: "chips" },
     { id: "capacityHours", header: "Capacity a week (h)", renderer: "number", format: { type: "number" } },
     {
       id: "allocation",

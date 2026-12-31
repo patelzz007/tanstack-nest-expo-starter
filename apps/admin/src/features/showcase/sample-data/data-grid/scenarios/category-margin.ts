@@ -238,7 +238,7 @@ export const categoryMarginDataset = defineSampleDataset<CategoryMarginRow>({
     },
     { id: "momBps", header: "MoM (bps)", renderer: "trend", format: { type: "number" } },
     { id: "yoyBps", header: "YoY (bps)", renderer: "trend", format: { type: "number" } },
-    { id: "promoWeeks", header: "Promotions", renderer: "sparkline", variant: "bars", planned: "strip" },
+    { id: "promoWeeks", header: "Promotions", renderer: "strip" },
     {
       id: "revenue",
       header: "Revenue",

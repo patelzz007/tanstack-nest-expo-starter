@@ -110,7 +110,7 @@ export const supplierQualityBoardDataset = defineSampleDataset<SupplierQualityRo
     { id: "supplier", header: "Supplier", renderer: "text", pin: "left" },
     { id: "category", header: "Category", renderer: "badge" },
     { id: "country", header: "Country", renderer: "text" },
-    { id: "lotScores", header: "Lot scores", renderer: "sparkline", variant: "bars", planned: "strip" },
+    { id: "lotScores", header: "Lot scores", renderer: "strip", variant: "swarm" },
     { id: "lotsInspected", header: "Lots", renderer: "number", format: { type: "number" }, aggregation: "sum" },
     { id: "acceptRate", header: "Accept rate", renderer: "percentage", format: { type: "percentage" }, aggregation: "average" },
     { id: "acceptRateTrend", header: "Accept rate, 12 months", renderer: "sparkline", variant: "line" },

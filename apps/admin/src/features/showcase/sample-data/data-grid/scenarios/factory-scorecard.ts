@@ -134,7 +134,7 @@ export const factoryScorecardDataset = defineSampleDataset<FactoryRow>({
   defaultSize: FACTORY_COUNT,
   maxSize: 200,
   columns: [
-    { id: "rank", header: "Rank", renderer: "number", planned: "rank", format: { type: "number" }, pin: "left" },
+    { id: "rank", header: "Rank", renderer: "rank", format: { type: "number" }, pin: "left" },
     { id: "rankChange", header: "Move", renderer: "trend", format: { type: "number" } },
     { id: "factory", header: "Factory", renderer: "text", pin: "left" },
     { id: "country", header: "Country", renderer: "text" },
@@ -150,8 +150,7 @@ export const factoryScorecardDataset = defineSampleDataset<FactoryRow>({
       id: "otif",
       header: "OTIF",
       renderer: "bar",
-      variant: "value",
-      planned: "bar:bullet",
+      variant: "bullet",
       format: { type: "percentage" },
       aggregation: "average",
     },

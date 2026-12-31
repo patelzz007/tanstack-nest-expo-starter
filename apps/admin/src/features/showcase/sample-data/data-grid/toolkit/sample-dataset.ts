@@ -1,8 +1,8 @@
 // What every scenario's dataset is: the scenario it serves, a row schema, a seeded generator with a default and a
 // largest size, column hints (the renderer, format and aggregation each column wants), KPI values for a KPI strip and,
 // for a spreadsheet scenario, a workbook of formulas. The demos wave builds the examples from these; nothing here
-// renders. Hints name only renderer, format and aggregation keys that exist; a renderer still to come is named in
-// `planned`, beside the existing one a demo uses until then.
+// renders. Hints name only renderer, variant, format and aggregation keys that exist. Since the cells2 track every
+// renderer `PRESETS.md` planned exists, so a hint names the renderer and variant its demo draws.
 
 import { ColumnFormatSchema, KpiValueSchema } from "@repo/ui-kit-logic";
 import { z } from "zod";
@@ -29,6 +29,10 @@ export const SampleRendererKeySchema = z.enum([
   "avatar",
   "link",
   "action",
+  "check",
+  "rank",
+  "chips",
+  "strip",
 ]);
 
 /** A renderer key. */
@@ -36,25 +40,11 @@ export type SampleRendererKey = z.output<typeof SampleRendererKeySchema>;
 
 /** The variants each renderer has today, from its config type in `@repo/ui`. */
 const RENDERER_VARIANTS: ReadonlyMap<SampleRendererKey, readonly string[]> = new Map([
-  ["sparkline", ["line", "area", "bars"]],
-  ["bar", ["value", "diverging"]],
-  ["progress", ["bar", "ring"]],
+  ["sparkline", ["line", "area", "bars", "dots", "range-band", "dot-matrix"]],
+  ["bar", ["value", "diverging", "bullet", "split", "stacked"]],
+  ["progress", ["bar", "ring", "gauge"]],
   ["rating", ["stars", "numeric"]],
-]);
-
-/** The renderers and variants `PRESETS.md` plans that do not exist yet; a hint names one in `planned`. */
-export const SamplePlannedRendererSchema = z.enum([
-  "check",
-  "rank",
-  "chips",
-  "strip",
-  "progress:gauge",
-  "sparkline:dots",
-  "sparkline:range-band",
-  "sparkline:dot-matrix",
-  "bar:bullet",
-  "bar:split",
-  "bar:stacked",
+  ["strip", ["tiles", "images", "swarm", "span"]],
 ]);
 
 /** The ids of the built-in aggregators of `@repo/ui-kit-logic` (`BUILT_IN_AGGREGATOR_IDS`; a test keeps them equal). */
@@ -82,7 +72,6 @@ export const SampleColumnHintSchema = z
     header: z.string().min(1),
     renderer: SampleRendererKeySchema,
     variant: z.string().min(1).optional(),
-    planned: SamplePlannedRendererSchema.optional(),
     format: ColumnFormatSchema.optional(),
     aggregation: SampleAggregationSchema.optional(),
     pin: z.enum(["left", "right"]).optional(),

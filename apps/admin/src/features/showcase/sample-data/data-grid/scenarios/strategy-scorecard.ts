@@ -247,7 +247,7 @@ export const strategyScorecardDataset = defineSampleDataset<StrategyScorecardRow
       variant: "diverging",
       format: { type: "number", maximumFractionDigits: 1 },
     },
-    { id: "history", header: "12 months", renderer: "sparkline", variant: "bars", planned: "sparkline:dot-matrix" },
+    { id: "history", header: "12 months", renderer: "sparkline", variant: "dot-matrix" },
     { id: "scoring", header: "Scoring", renderer: "badge", editable: true },
     { id: "offTrackKpis", header: "Off track", renderer: "number", format: { type: "number" }, aggregation: "sum" },
   ],

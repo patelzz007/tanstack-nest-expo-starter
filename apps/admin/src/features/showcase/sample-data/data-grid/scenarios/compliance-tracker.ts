@@ -122,7 +122,7 @@ export const complianceTrackerDataset = defineSampleDataset<ComplianceControl>({
     { id: "owner", header: "Owner", renderer: "avatar" },
     { id: "status", header: "Status", renderer: "status" },
     { id: "deadline", header: "Deadline", renderer: "date", format: { type: "localDate" } },
-    { id: "overdue", header: "Overdue", renderer: "badge", planned: "check" },
+    { id: "overdue", header: "Overdue", renderer: "check" },
     { id: "evidenceProgress", header: "Evidence", renderer: "progress", variant: "bar", aggregation: "average" },
     { id: "evidenceUrl", header: "Evidence folder", renderer: "link" },
     { id: "lastReviewedAt", header: "Last reviewed", renderer: "date", format: { type: "relativeTime" } },

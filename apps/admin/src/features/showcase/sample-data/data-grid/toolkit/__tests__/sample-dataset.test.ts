@@ -81,9 +81,10 @@ describe("the hint vocabularies match the kit", () => {
   });
 
   it("refuses a variant the renderer does not have, and a format that does not parse", () => {
-    expect(SampleColumnHintSchema.safeParse({ id: "x", header: "X", renderer: "bar", variant: "bullet" }).success).toBe(false);
+    expect(SampleColumnHintSchema.safeParse({ id: "x", header: "X", renderer: "bar", variant: "pie" }).success).toBe(false);
     expect(SampleColumnHintSchema.safeParse({ id: "x", header: "X", renderer: "text", variant: "line" }).success).toBe(false);
     expect(SampleColumnHintSchema.safeParse({ id: "x", header: "X", renderer: "bar", variant: "diverging" }).success).toBe(true);
+    expect(SampleColumnHintSchema.safeParse({ id: "x", header: "X", renderer: "strip", variant: "swarm" }).success).toBe(true);
     expect(
       SampleColumnHintSchema.safeParse({ id: "x", header: "X", renderer: "currency", format: { type: "currency" } }).success,
     ).toBe(false);

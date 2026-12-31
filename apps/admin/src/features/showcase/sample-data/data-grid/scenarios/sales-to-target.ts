@@ -164,8 +164,7 @@ export const salesToTargetDataset = defineSampleDataset<SalesToTargetRow>({
     {
       id: "monthlyAttainment",
       header: "Monthly attainment",
-      renderer: "heatmap",
-      planned: "strip",
+      renderer: "strip",
       format: { type: "percentage" },
       repeat: "SALES_TO_TARGET_MONTHS",
     },

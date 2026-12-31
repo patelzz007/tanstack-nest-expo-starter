@@ -147,7 +147,7 @@ export const jobScheduleDataset = defineSampleDataset<JobScheduleRow>({
     { id: "crew", header: "Crew", renderer: "text", pin: "left" },
     { id: "lead", header: "Lead", renderer: "avatar" },
     { id: "trade", header: "Trade", renderer: "badge" },
-    { id: "days", header: "Day", renderer: "badge", planned: "chips", editable: true, repeat: "JOB_SCHEDULE_DAYS" },
+    { id: "days", header: "Day", renderer: "chips", editable: true, repeat: "JOB_SCHEDULE_DAYS" },
     { id: "totalHours", header: "Hours", renderer: "number", format: { type: "number" }, aggregation: "sum", pin: "right" },
     { id: "doubleBookings", header: "Double bookings", renderer: "number", format: { type: "number" }, aggregation: "sum" },
     { id: "lostDays", header: "Lost days", renderer: "number", format: { type: "number" }, aggregation: "sum" },

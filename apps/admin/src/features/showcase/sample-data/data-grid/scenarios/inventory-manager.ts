@@ -206,7 +206,7 @@ export const inventoryManagerDataset = defineSampleDataset<InventoryRow>({
     },
     { id: "stockFlow", header: "Stock flow", renderer: "sparkline", variant: "bars" },
     { id: "status", header: "Status", renderer: "status" },
-    { id: "needsReorder", header: "Reorder", renderer: "badge", planned: "check" },
+    { id: "needsReorder", header: "Reorder", renderer: "check" },
     {
       id: "poValue",
       header: "PO value",

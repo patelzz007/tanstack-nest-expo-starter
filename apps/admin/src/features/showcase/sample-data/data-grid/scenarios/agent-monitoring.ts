@@ -140,7 +140,7 @@ export const agentMonitoringDataset = defineSampleDataset<AgentRun>({
     { id: "steps", header: "Steps", renderer: "number", format: { type: "number" }, aggregation: "sum" },
     { id: "startedAt", header: "Started", renderer: "date", format: { type: "dateTime" } },
     { id: "lastHeartbeatAt", header: "Last heartbeat", renderer: "date", format: { type: "relativeTime" } },
-    { id: "stale", header: "Stale", renderer: "badge", planned: "check" },
+    { id: "stale", header: "Stale", renderer: "check" },
   ],
   generate,
   kpis,

@@ -300,7 +300,7 @@ export const projectBudgetDataset = defineSampleDataset<ProjectBudgetRow>({
   columns: [
     { id: "name", header: "Project", renderer: "text", pin: "left" },
     { id: "owner", header: "Owner", renderer: "avatar" },
-    { id: "startDate", header: "Schedule", renderer: "date", planned: "strip", format: { type: "localDate" } },
+    { id: "startDate", header: "Schedule", renderer: "strip", variant: "span", format: { type: "localDate" } },
     { id: "endDate", header: "Ends", renderer: "date", format: { type: "localDate" } },
     { id: "progress", header: "Progress", renderer: "progress", variant: "bar", format: { type: "number" } },
     {

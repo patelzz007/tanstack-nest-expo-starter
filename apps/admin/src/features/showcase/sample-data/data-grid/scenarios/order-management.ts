@@ -192,7 +192,7 @@ export const orderManagementDataset = defineSampleDataset<OrderRow>({
       format: { type: "currency", currency: SAMPLE_CURRENCY },
       aggregation: "sum",
     },
-    { id: "stepsDone", header: "Fulfilment", renderer: "progress", variant: "bar", planned: "strip" },
+    { id: "stepsDone", header: "Fulfilment", renderer: "strip" },
     { id: "destination", header: "Ship to", renderer: "text" },
   ],
   generate,
