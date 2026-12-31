@@ -1,0 +1,115 @@
+# Data grid guides
+
+The guides for the data grid ecosystem of `@repo/ui` (issue #51): one engine on TanStack Table v9, and two public
+components, `DataTable` and `Spreadsheet`. They describe the code that exists. A guide for a capability is written in
+the phase that builds it; until then the topic is listed below as planned.
+
+## Purpose
+
+`DataTable` shows and manages records: search, filters, sorting, pages, selection, actions, and the analytics features
+(grouping, aggregation, pivot, faceting, renderers and KPI cells). `Spreadsheet` is for work on cells: ranges, the
+clipboard, the fill handle, formulas and history. Both stand on one private engine in
+`packages/ui/src/internal/data-grid/`. There is no separate `DataGrid` component
+([ADR-0031](../../../../docs/decisions/ADR-0031-data-grid-components.md)).
+
+## Scope
+
+- In this package: the engine, the two components, their registration functions and presets, the cell renderers, and
+  the web adapters (browser storage, the clipboard, downloads, the import worker).
+- In `@repo/ui-kit-logic` (`packages/ui-kit-logic/src/data-grid/`): the framework-free domain and its ports, shared
+  with the native kit.
+- In `@repo/contracts` (`packages/contracts/src/grid.ts`): the wire schemas of the grid query and page.
+- Not here: data fetching (`@repo/query` provides the data-source adapter) and URL state (each app provides the router
+  adapter). This package imports neither TanStack Query nor a router
+  ([ADR-0034](../../../../docs/decisions/ADR-0034-data-grid-ports.md)).
+
+## Architecture
+
+```text
+apps ──► @repo/ui  components/data-table · components/spreadsheet · components/data-grid-cells
+              │        (thin entries: features, presets, chrome, ARIA model)
+              ▼
+          internal/data-grid  core · engine · features · rendering · interactions · adapters (web)
+              │
+              ▼
+     @repo/ui-kit-logic  data-grid/  domain (query, filters, selection, transactions, …) + ports
+              │
+              ▼
+     @repo/contracts  GridQuerySchema · GridPageSchema
+```
+
+The decisions are recorded in [ADR-0030](../../../../docs/decisions/ADR-0030-data-grid-engine.md) to
+[ADR-0050](../../../../docs/decisions/ADR-0050-reui-data-grid-not-vendored.md). The full picture, current and target,
+is in [DATA-GRID-ARCHITECTURE.md](../../../../docs/initiatives/data-grid/DATA-GRID-ARCHITECTURE.md).
+
+## Responsibilities
+
+| Part                              | Does                                                                                      | Never does                                                            |
+| --------------------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `DataTable`, `Spreadsheet`        | Compose features, render chrome, pick the ARIA model                                      | Hold a feature's logic                                                |
+| Features (registration functions) | Register TanStack features and our own modules, own a state slice, add slots and keys     | Depend on a preset, or on another feature's private state             |
+| The engine                        | Resolve features and warn about missing ones, keep one state store, run setup and cleanup | Name a business (customers, invoices, …), fetch data, read the router |
+| `@repo/ui-kit-logic` `data-grid/` | The domain model with invariants, pure functions, the ports                               | Import React, the DOM, React Native, `@repo/query` or a router        |
+
+## How to use it
+
+The minimal table needs rows, columns and a stable id for each row. Features are turned on with registration functions,
+and presets bundle them (answer 28). Each slice of state can be controlled with a pair of props, as TanStack does, or
+all at once with `state` and `onStateChange` (answer 29). The feature functions arrive from Phase 2; see the
+[implementation plan](../../../../docs/initiatives/data-grid/IMPLEMENTATION-PLAN.md). The usage example is added with
+the minimal `DataTable` in Phase 1.
+
+## How not to use it
+
+- Do not import `components/legacy/*` in new code. It holds the old `DataTable`, `Spreadsheet` and ReUI grid until
+  Phase 13 deletes them.
+- Do not import `internal/data-grid/*` from an app; use the component entries.
+- Do not treat hidden columns as protection: the API decides what a person may see.
+- Do not pass rows whose ids repeat: the grid throws, because duplicates corrupt selection and editing. Everything else
+  that is misconfigured warns and keeps rendering ([ADR-0039](../../../../docs/decisions/ADR-0039-data-grid-errors.md)).
+
+## Dependencies
+
+TanStack Table v9 and TanStack Virtual (already in this package), `@repo/ui-kit-logic` and, through it,
+`@repo/contracts`. The approved new packages and their reasons are in
+[DEPENDENCY-DECISIONS.md](../../../../docs/initiatives/data-grid/DEPENDENCY-DECISIONS.md).
+
+## Examples
+
+The admin showcase (`apps/admin/src/features/showcase`) shows every example: the free ReUI-style ones rebuilt on the new
+`DataTable`, and the 30 Advanced and 12 extra scenarios ([PRESETS.md](PRESETS.md), Phase 11).
+
+## Testing requirements
+
+Tests sit in `__tests__/` beside the code (rule 11). Every module is at 100% statements, branches, functions and lines.
+Components are tested with Testing Library and axe in jsdom, and rendered on the server with `renderToString`. Pure
+logic gets property-based tests where spec §11.4 asks for them.
+
+## Known limitations
+
+The engine and the minimal `DataTable` are built in Phase 1. Everything else in the spec is planned, phase by phase, in
+the [implementation plan](../../../../docs/initiatives/data-grid/IMPLEMENTATION-PLAN.md).
+
+## Red flags and anti-patterns
+
+| Red flag                                          | Do instead                                          |
+| ------------------------------------------------- | --------------------------------------------------- |
+| A boolean prop per feature (`enableSorting`)      | A registration function in `features`               |
+| A copy of a TanStack slice in `useState`          | The engine's one store, or a controlled pair        |
+| A business calculation inside a cell renderer     | The consumer computes it; the renderer shows it     |
+| `fetch` or TanStack Query inside the kit          | A `GridQueryPort` adapter from `@repo/query`        |
+| Dates turned into text before they reach the grid | Epoch milliseconds, shown in the viewer's time zone |
+
+## Guides
+
+| Guide                                                                              | Status                                 |
+| ---------------------------------------------------------------------------------- | -------------------------------------- |
+| [PRESETS.md](PRESETS.md)                                                           | Draft (Phase 0); completed in Phase 11 |
+| `ARCHITECTURE.md`, `FEATURE-REGISTRY.md`, `STATE-MANAGEMENT.md`, `DATA-SOURCES.md` | Phase 1                                |
+| `FEATURE-COMPATIBILITY.md`, `FILTERING.md`                                         | Phases 2–3                             |
+| `GROUPING-AND-AGGREGATION.md`, `PIVOTING.md`                                       | Phase 5                                |
+| `SPREADSHEET.md`, `CLIPBOARD.md`, `TRANSACTIONS.md`                                | Phases 6–7                             |
+| `FORMULA-ENGINE.md`                                                                | Phase 8                                |
+| `IMPORT-EXPORT.md`                                                                 | Phase 10                               |
+| `VIRTUALIZATION.md`, `ACCESSIBILITY.md`, `NATIVE-COMPATIBILITY.md`                 | Phases 4, 12                           |
+| `PERFORMANCE.md`, `SECURITY.md`, `TESTING.md`, `MIGRATION.md`                      | Phase 13                               |
