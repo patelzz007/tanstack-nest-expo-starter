@@ -32,9 +32,14 @@ describe("checkTestPlacement", () => {
     "apps/api/src/main.test.ts",
     "apps/web/test/ssr/routes.ssr.ts",
     "apps/web/test/ssr/hydration.ssr.test.tsx",
+    "apps/admin/test/visual/data-table.visual.ts",
+    "apps/admin/test/visual/data-grid/analytics.visual.ts",
+    "apps/admin/test/visual/harness.ts",
     "apps/web/e2e/todos.test.ts",
     "packages/ui/node_modules/some-kit/index.test.ts",
     "packages/ui/dist/button.test.ts",
+    "packages/ui/node_modules/some-kit/screen.visual.ts",
+    "apps/admin/dist/screen.visual.ts",
     "packages/ui/test/setup.ts",
     "apps/mobile/test/fake-phone.ts",
     "packages/ui/src/components/button.tsx",
@@ -91,6 +96,28 @@ describe("checkTestPlacement", () => {
     ],
   ])("refuses %s inside a route tree, even in a __tests__ folder, and points at the mirrored tree", (file, instead) => {
     expect(placement(file)).toBe(instead);
+  });
+
+  it.each([
+    ["apps/admin/src/features/showcase/data-table.visual.ts", "apps/admin/test/visual/data-table.visual.ts"],
+    ["apps/admin/test/data-table.visual.ts", "apps/admin/test/visual/data-table.visual.ts"],
+    ["apps/admin/__tests__/data-table.visual.tsx", "apps/admin/test/visual/data-table.visual.ts"],
+    ["apps/web/test/visual/todos.visual.ts", "apps/admin/test/visual/todos.visual.ts"],
+    ["packages/ui/src/components/__tests__/button.visual.ts", "apps/admin/test/visual/button.visual.ts"],
+    ["apps/admin/test/visual/data-table.visual.tsx", "apps/admin/test/visual/data-table.visual.ts"],
+  ])("refuses the visual suite %s: Playwright collects only apps/admin/test/visual/**/*.visual.ts", (file, target) => {
+    expect(placement(file)).toBe(
+      `move it to ${target}, and open the screen through the built admin showcase (test/visual/harness.ts).`,
+    );
+  });
+
+  it("explains a visual suite outside its folder: Playwright would never run it", () => {
+    expect(checkTestPlacement("apps/admin/src/data-table.visual.ts").flatMap(explain)).toEqual([
+      "✗ apps/admin/src/data-table.visual.ts: is a visual suite outside apps/admin/test/visual.",
+      '  Rule: rule 11, "Where tests live — a __tests__/ folder beside the code": the browser suites keep their own folders, and the visual ones are in apps/admin/test/visual.',
+      "  Why: Playwright collects only apps/admin/test/visual/**/*.visual.ts, so a visual suite elsewhere never runs, and its screen is never compared.",
+      "  Instead: move it to apps/admin/test/visual/data-table.visual.ts, and open the screen through the built admin showcase (test/visual/harness.ts).",
+    ]);
   });
 
   it("explains a misplaced test: which file, which rule, why and where it should go", () => {

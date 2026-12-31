@@ -8,6 +8,11 @@ const UNIT_TEST = /^(?<workspace>apps\/(?:web|admin|docs|mobile)|packages\/[^/]+
 const EXEMPT_FOLDERS = new Set(["node_modules", "dist", "e2e"]);
 /** The suites that request the built server's pages. They keep their place in the package's test/ folder. */
 const SERVER_SUITE = /\.ssr\./;
+/** The browser suites that compare the built admin showcase's screens with their baselines (Playwright, ADR-0041). */
+const VISUAL_SUITE = /\.visual\.tsx?$/;
+/** The one place Playwright collects them from (apps/admin/playwright.config.ts): `*.visual.ts`, nested or not. */
+const VISUAL_FOLDER = "apps/admin/test/visual/";
+const COLLECTED_VISUAL_SUITE = /^apps\/admin\/test\/visual\/(?:.+\/)?[^/]+\.visual\.ts$/;
 /** The folder at a workspace's root that holds only the tests' support files: setup, fakes, mocks and harnesses. */
 const SUPPORT_FOLDER = /^(?<folder>tests?)\//;
 /** The tests of those support files, beside them in `test/__tests__/`: the one test folder that test/ may hold. */
@@ -61,6 +66,22 @@ function routeTestViolation(file: string, tree: RouteTree): Violation {
   };
 }
 
+/** A visual suite that Playwright would never collect: outside its folder, or written as `.tsx`. */
+function visualSuiteViolation(file: string): Violation {
+  const name = posix.basename(file).replace(VISUAL_SUITE, ".visual.ts");
+  const inFolder = file.startsWith(VISUAL_FOLDER);
+
+  return {
+    file,
+    problem: inFolder
+      ? "is a visual suite written as .tsx, which Playwright does not collect."
+      : `is a visual suite outside ${VISUAL_FOLDER.slice(0, -1)}.`,
+    rule: `${RULE}: the browser suites keep their own folders, and the visual ones are in ${VISUAL_FOLDER.slice(0, -1)}.`,
+    why: `Playwright collects only ${VISUAL_FOLDER}**/*.visual.ts, so a visual suite elsewhere never runs, and its screen is never compared.`,
+    instead: `move it to ${inFolder ? posix.join(posix.dirname(file), name) : posix.join(VISUAL_FOLDER, name)}, and open the screen through the built admin showcase (test/visual/harness.ts).`,
+  };
+}
+
 /** A test outside a `__tests__/` folder, or in the workspace's support folder, and where it belongs. */
 function misplacedTestViolation(file: string, workspace: string, inside: string): Violation {
   const name = posix.basename(inside);
@@ -89,14 +110,16 @@ function misplacedTestViolation(file: string, workspace: string, inside: string)
  * beside the code it tests, and none sits in a route tree, whose tests mirror it in `src/__tests__/`. The tests of the
  * support files in a workspace's `test/` sit beside them, in `test/__tests__/`, and nowhere else in it. The API's specs,
  * the built-server suites (`*.ssr.ts(x)`), the browser suites (`e2e/`) and installed or built code keep their places.
+ * The visual suites (`*.visual.ts`) sit in `apps/admin/test/visual/`, the only folder Playwright collects them from.
  */
 export function checkTestPlacement(file: string): Violation[] {
+  const folders = posix.dirname(file).split("/");
+  if (folders.some((folder) => EXEMPT_FOLDERS.has(folder))) return [];
+  if (VISUAL_SUITE.test(file)) return COLLECTED_VISUAL_SUITE.test(file) ? [] : [visualSuiteViolation(file)];
   const groups = UNIT_TEST.exec(file)?.groups;
   const workspace = groups?.["workspace"];
   const inside = groups?.["inside"];
   if (workspace === undefined || inside === undefined || SERVER_SUITE.test(file)) return [];
-  const folders = posix.dirname(file).split("/");
-  if (folders.some((folder) => EXEMPT_FOLDERS.has(folder))) return [];
 
   const tree = ROUTE_TREES.find(({ folder }) => file.startsWith(folder));
   if (tree) return [routeTestViolation(file, tree)];

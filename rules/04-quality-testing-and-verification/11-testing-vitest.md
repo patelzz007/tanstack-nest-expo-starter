@@ -185,7 +185,7 @@ components/account/__tests__/profile-form.test.tsx
 - Next.js treats `_`-prefixed folders inside `app/` as private, so `app/**/__tests__/` never becomes a route.
 - Expo Router bundles EVERY file under `apps/mobile/src/app`, so the mobile route screens' tests mirror the route tree in `src/__tests__/app/` instead.
 - Configure the test runners to collect only `__tests__/` folders, and add a check that fails when a test file is outside one — a misplaced test must never silently stop running.
-- Browser suites (`e2e/`) and the API's `*.spec.ts` keep their own folders.
+- Browser suites (`e2e/`, and the visual-regression suites in the one folder the project profile names) and the API's `*.spec.ts` keep their own folders. A visual suite outside that folder is never collected, so the placement check refuses it too.
 
 ## Test naming
 
