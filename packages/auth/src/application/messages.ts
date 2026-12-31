@@ -1,5 +1,7 @@
 import type { Email } from "@repo/contracts";
 
+import { AuthNotConnectedError, type AuthUnavailableError } from "../outcomes";
+
 // Every message the auth screens show for an outcome, in one place, so web, admin and the phone say the same. None says
 // whether an email address has an account: a wrong email reads as a wrong password, and every "we sent" message is
 // the same for an address with an account and one without. English only, as the screens are.
@@ -18,6 +20,8 @@ export const AUTH_MESSAGES = {
   /** After too many tries; `retryAfterMs` is how long until the next may work. */
   tooManyAttempts: (retryAfterMs: number): string => `Too many attempts. Try again in ${minutesFrom(retryAfterMs)}.`,
   unavailable: "We could not reach the server. Check your connection and try again.",
+  /** No auth server is wired in yet (#41), so nothing the person does here can succeed. */
+  notConnected: "Sign-in is not connected yet.",
   /** The password was right, so saying the address is unverified reveals nothing new. */
   emailNotVerified: (email: Email): string => `Verify your email address to sign in. We sent a link to ${email}.`,
   registered: (email: Email): string =>
@@ -52,3 +56,8 @@ export const AUTH_MESSAGES = {
   signedOutEverywhere: "You are signed out on every device.",
   accountDeleted: "Your account is deleted.",
 };
+
+/** What to say when the auth server cannot be reached: that sign-in is not connected yet, when that is the reason. */
+export function unavailableMessage(error: AuthUnavailableError): string {
+  return error instanceof AuthNotConnectedError ? AUTH_MESSAGES.notConnected : AUTH_MESSAGES.unavailable;
+}

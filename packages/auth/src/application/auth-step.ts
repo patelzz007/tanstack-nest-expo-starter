@@ -1,7 +1,7 @@
 import type { Email, Session } from "@repo/contracts";
 
 import { AuthUnavailableError } from "../outcomes";
-import { AUTH_MESSAGES } from "./messages";
+import { unavailableMessage } from "./messages";
 
 /** The fields an outcome can point at, so that its message appears beside the right one. */
 export type AuthField = "code" | "currentPassword" | "password";
@@ -38,7 +38,7 @@ export async function stepOrUnavailable<TStep extends { readonly kind: string }>
   try {
     return await command();
   } catch (error) {
-    if (error instanceof AuthUnavailableError) return { kind: "error", message: AUTH_MESSAGES.unavailable };
+    if (error instanceof AuthUnavailableError) return { kind: "error", message: unavailableMessage(error) };
     throw error;
   }
 }

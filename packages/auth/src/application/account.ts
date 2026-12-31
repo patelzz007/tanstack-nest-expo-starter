@@ -12,7 +12,7 @@ import type {
 import { AuthUnavailableError, SignedOutError } from "../outcomes";
 import type { AccountGateway } from "../ports/account-gateway";
 import type { AuthField } from "./auth-step";
-import { AUTH_MESSAGES } from "./messages";
+import { AUTH_MESSAGES, unavailableMessage } from "./messages";
 
 /**
  * What an account screen shows after a command: it worked (with what it made, and a message to announce), it failed
@@ -48,7 +48,7 @@ async function run<TValue>(command: () => Promise<AccountResult<TValue>>): Promi
     return await command();
   } catch (error) {
     if (error instanceof SignedOutError) return { kind: "signedOut", message: AUTH_MESSAGES.signedOut };
-    if (error instanceof AuthUnavailableError) return failed(AUTH_MESSAGES.unavailable);
+    if (error instanceof AuthUnavailableError) return failed(unavailableMessage(error));
     throw error;
   }
 }

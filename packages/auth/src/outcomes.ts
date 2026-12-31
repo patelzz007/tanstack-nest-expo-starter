@@ -105,12 +105,22 @@ export type DeleteAccountOutcome = { readonly kind: "accountDeleted" } | Invalid
  * try again. An adapter translates its own transport errors into this one, keeping the cause.
  */
 export class AuthUnavailableError extends Error {
-  public override readonly name = "AuthUnavailableError";
+  public override readonly name: string = "AuthUnavailableError";
 
   /** `cause` is the transport's own error, kept for logs; it is never shown. */
   public constructor(options?: ErrorOptions) {
     super("The sign-in service could not be reached", options);
   }
+}
+
+/**
+ * No auth server is wired in yet: the app runs on the unconnected gateway until #41. It is an `AuthUnavailableError`,
+ * so whatever handles a server that cannot be reached handles this too, and the screens say that sign-in is not
+ * connected yet.
+ */
+export class AuthNotConnectedError extends AuthUnavailableError {
+  public override readonly name: string = "AuthNotConnectedError";
+  public override readonly message: string = "No sign-in service is connected";
 }
 
 /**

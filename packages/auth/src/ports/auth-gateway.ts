@@ -4,8 +4,8 @@ import type { RegistrationGateway } from "./registration-gateway";
 import type { SessionReader } from "./session-reader";
 import type { SignInGateway } from "./sign-in-gateway";
 
-/** `mock` while the API's auth endpoints do not exist (#33): the screens then show which demo accounts to try. */
-export type AuthMode = "mock" | "live";
+/** `mock` while the screens show which demo accounts to try; `unconnected` while no server is wired in (#41). */
+export type AuthMode = "mock" | "unconnected" | "live";
 
 /**
  * Everything an app's auth screens need, as one object to build once and inject. Its parts stay separate ports, so a
