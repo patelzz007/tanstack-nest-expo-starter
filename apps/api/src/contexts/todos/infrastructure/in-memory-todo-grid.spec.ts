@@ -1,5 +1,6 @@
-import type { GridQuery } from "@repo/contracts";
+import { GRID_MAX_OUTCOME_ISSUES, type GridQuery } from "@repo/contracts";
 
+import { MAX_OUTCOME_ISSUES } from "../application/todo-selection.js";
 import { InMemoryTodoGrid } from "./in-memory-todo-grid.js";
 import { InMemoryTodos } from "./in-memory-todos.js";
 import type { TodoRecord } from "./todo-records.js";
@@ -61,5 +62,11 @@ describe("the todos' grid in memory", () => {
         timeZone: "UTC",
       }).rows,
     ]).toEqual([["Todo 1"], ["Todo 2"]]);
+  });
+});
+
+describe("the limits the application keeps a copy of", () => {
+  it("names as many todos in an outcome as the contract allows", () => {
+    expect(MAX_OUTCOME_ISSUES).toBe(GRID_MAX_OUTCOME_ISSUES);
   });
 });

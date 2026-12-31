@@ -84,6 +84,8 @@ describe("bootstrap", () => {
         "query /todos/grid",
         "query /todos/grid/facets",
         "query /todos/grid/export",
+        "post /todos/grid/update",
+        "post /todos/grid/remove",
         "get /admin/overview",
         "get /admin/activity",
         "get /admin/trash",

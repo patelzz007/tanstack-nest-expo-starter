@@ -1,10 +1,19 @@
-import { Controller, Inject, type StreamableFile, UseInterceptors } from "@nestjs/common";
-import { QueryBus } from "@nestjs/cqrs";
-import { type EndpointRequestInput, type GridFacets, type GridPage, gridContract, type Todo } from "@repo/contracts";
+import { Controller, HttpStatus, Inject, type StreamableFile, UseInterceptors } from "@nestjs/common";
+import { CommandBus, QueryBus } from "@nestjs/cqrs";
+import {
+  type EndpointRequestInput,
+  type GridBulkOutcome,
+  type GridFacets,
+  type GridPage,
+  gridContract,
+  type Todo,
+} from "@repo/contracts";
 
 import { DownloadHandler, fileOf } from "../../../../platform/contract/download-handler.decorator.js";
 import { HttpHandler } from "../../../../platform/contract/http-handler.decorator.js";
 import { csvChunks } from "../../../../platform/export/csv.js";
+import { BulkRemoveTodosCommand } from "../../application/commands/bulk-remove-todos.js";
+import { BulkUpdateTodosCommand } from "../../application/commands/bulk-update-todos.js";
 import type { TodoExportTable } from "../../application/ports/todo-grid.js";
 import { CountTodoFacetsQuery } from "../../application/queries/count-todo-facets.js";
 import { ExportTodosQuery } from "../../application/queries/export-todos.js";
@@ -18,7 +27,10 @@ type TodoGrid = typeof todoGrid;
 @Controller()
 @UseInterceptors(new TodoErrorsInterceptor())
 export class TodoGridController {
-  public constructor(@Inject(QueryBus) private readonly queries: QueryBus) {}
+  public constructor(
+    @Inject(CommandBus) private readonly commands: CommandBus,
+    @Inject(QueryBus) private readonly queries: QueryBus,
+  ) {}
 
   /** One page of the todos a grid query asks for. */
   @HttpHandler(todoGrid.page)
@@ -37,5 +49,17 @@ export class TodoGridController {
   public async export({ body }: EndpointRequestInput<TodoGrid["export"]>): Promise<StreamableFile> {
     const table: TodoExportTable = await this.queries.execute(new ExportTodosQuery(body));
     return fileOf(todoGrid.export, csvChunks(table));
+  }
+
+  /** Changes the selected todos, all of them or none. A repeated idempotency key answers with the first outcome. */
+  @HttpHandler(todoGrid.update, { status: HttpStatus.OK })
+  public update({ body }: EndpointRequestInput<TodoGrid["update"]>): Promise<GridBulkOutcome> {
+    return this.commands.execute(new BulkUpdateTodosCommand(body.selection, body.changes));
+  }
+
+  /** Moves the selected todos to the trash, all of them or none. */
+  @HttpHandler(todoGrid.remove, { status: HttpStatus.OK })
+  public remove({ body }: EndpointRequestInput<TodoGrid["remove"]>): Promise<GridBulkOutcome> {
+    return this.commands.execute(new BulkRemoveTodosCommand(body.selection));
   }
 }

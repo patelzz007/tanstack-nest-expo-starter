@@ -286,3 +286,104 @@ describe("the export of the todos' grid (e2e)", () => {
     expect(response.status).toBe(400);
   });
 });
+
+describe("the bulk changes of the todos' grid (e2e)", () => {
+  let server: TestApp;
+  let open: Todo[];
+  const KEY = "1f0f3f4e-6c1d-4d3a-9a53-2f7f5f1f7a10";
+  const openFilter: GridFilterGroup = {
+    kind: "group",
+    combinator: "and",
+    children: [{ kind: "condition", field: "done", operator: "eq", value: false }],
+  };
+
+  beforeEach(async () => {
+    server = await startApp();
+    const page: GridPage<Todo> = parseOutput(
+      todoGrid.page,
+      (
+        await send(
+          `${server.origin}/todos/grid`,
+          "QUERY",
+          z.json().parse(JSON.parse(JSON.stringify(gridQuery({ filter: openFilter })))),
+        )
+      ).json,
+    );
+    open = [...page.rows];
+  });
+
+  afterEach(async () => {
+    await server.app.close();
+  });
+
+  /** Sends a bulk change. */
+  const change = (action: "update" | "remove", body: object, headers: Record<string, string> = {}): ReturnType<typeof send> =>
+    send(`${server.origin}/todos/grid/${action}`, "POST", z.json().parse(JSON.parse(JSON.stringify(body))), headers);
+
+  /** How many todos are open now. */
+  const openCount = async (): Promise<number | null> =>
+    parseOutput(
+      todoGrid.page,
+      (
+        await send(
+          `${server.origin}/todos/grid`,
+          "QUERY",
+          z.json().parse(JSON.parse(JSON.stringify(gridQuery({ filter: openFilter })))),
+        )
+      ).json,
+    ).total;
+
+  it("POST completes every open todo the person confirmed, with 200 and the outcome, not the rows", async () => {
+    const selection = {
+      kind: "all-matching",
+      match: { filter: openFilter, search: "" },
+      excluded: [open.at(0)?.id],
+      expectedCount: 21,
+    };
+    const reply = await change("update", { selection, changes: { done: true } });
+
+    expect(reply.status).toBe(200);
+    expect(parseOutput(todoGrid.update, reply.json)).toEqual({ kind: "applied", affected: 21 });
+    expect(await openCount()).toBe(1);
+  });
+
+  it("POST answers a conflict and changes nothing when the count the person confirmed is no longer right", async () => {
+    await send(`${server.origin}/todos`, "POST", { title: "Added by someone else" });
+    const selection = { kind: "all-matching", match: { filter: openFilter, search: "" }, excluded: [], expectedCount: 22 };
+    const reply = await change("remove", { selection });
+
+    expect(reply.status).toBe(200);
+    expect(parseOutput(todoGrid.remove, reply.json)).toEqual({
+      kind: "conflict",
+      expectedCount: 22,
+      actualCount: 23,
+      issues: [],
+    });
+    expect(await openCount()).toBe(23);
+  });
+
+  it("POST with the same idempotency key removes the picked todos once and answers the first outcome again", async () => {
+    const selection = { kind: "explicit", ids: open.slice(0, 3).map(({ id }) => id) };
+    const first = await change("remove", { selection }, { "idempotency-key": KEY });
+    const again = await change("remove", { selection }, { "idempotency-key": KEY });
+    const withoutKey = await change("remove", { selection });
+
+    expect(first.json).toEqual(again.json);
+    expect(parseOutput(todoGrid.remove, first.json)).toEqual({ kind: "applied", affected: 3 });
+    expect(parseOutput(todoGrid.remove, withoutKey.json)).toMatchObject({ kind: "conflict", expectedCount: 3, actualCount: 0 });
+    expect(await openCount()).toBe(19);
+  });
+
+  it("POST refuses a selection that is not one, and a filter on a field outside the allow-list", async () => {
+    expect((await change("update", { selection: { kind: "explicit", ids: [] }, changes: { done: true } })).status).toBe(400);
+    expect((await change("update", { selection: { kind: "everything" }, changes: { done: true } })).status).toBe(400);
+    const filter = { kind: "group", combinator: "and", children: [{ kind: "condition", field: "secret", operator: "isEmpty" }] };
+    const reply = await change("remove", {
+      selection: { kind: "all-matching", match: { filter, search: "" }, excluded: [], expectedCount: 1 },
+    });
+
+    expect(errorOf(reply).fieldErrors).toEqual({
+      "body.selection.match.filter.children.0.field": ["No column secret can be filtered"],
+    });
+  });
+});
