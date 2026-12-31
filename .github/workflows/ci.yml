@@ -29,6 +29,9 @@ jobs:
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm strict
+      # Rule 60's checks that a lint pattern cannot make: feature entries, copied contract schemas, route trees and
+      # package runtimes. The import boundaries themselves are in `pnpm lint`.
+      - run: pnpm architecture
       - run: pnpm typecheck
       - run: pnpm build
       # Requests every route from the built apps, so it follows the build.
