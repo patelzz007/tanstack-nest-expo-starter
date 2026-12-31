@@ -7,5 +7,8 @@ describe("the formatting domain's entry", () => {
     expect(kit.minorUnitExponentOf("MYR")).toEqual({ kind: "known", code: "MYR", exponent: 2 });
     expect(kit.ISO_4217_MINOR_UNIT_EXPONENTS.get("JPY")).toBe(0);
     expect(kit.minorUnitsToDecimalString(5, 2)).toBe("0.05");
+    expect(kit.formatResultText(kit.formatCurrencyValue(5, "MYR", kit.CurrencyFormatSpecSchema.parse({}), "en-MY"), "")).toBe(
+      "RM 0.05",
+    );
   });
 });
