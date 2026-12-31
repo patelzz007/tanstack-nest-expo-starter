@@ -9,24 +9,23 @@
 // and adds infinite loading (`onFetchMore`) and controlled row / column reveal.
 //
 // The virtualizer is TanStack's core `Virtualizer` class driven by a small hook
-// (`useTableEngineVirtualizer`), the kit's pattern (see cascader-virtual.tsx):
+// (`useCoreVirtualizer` in hooks/use-core-virtualizer.ts), the kit's pattern (see cascader-virtual.tsx):
 // `useVirtualizer` returns functions the React Compiler cannot memoise safely,
 // which the repo's lint gate rejects.
 // ============================================================
 
 import { itemAt } from "@repo/ui-kit-logic";
 import { Spinner } from "@repo/ui/components/spinner";
+import {
+  type CoreVirtualizerInput,
+  useCoreVirtualizer,
+  type VirtualSpacers,
+  virtualSpacers,
+} from "@repo/ui/hooks/use-core-virtualizer";
 import { useTriggeredEffect } from "@repo/ui/hooks/use-triggered-effect";
 import { cn } from "@repo/ui/lib/utils";
 import type { RowData } from "@tanstack/react-table";
-import {
-  elementScroll,
-  observeElementOffset,
-  observeElementRect,
-  Virtualizer,
-  type VirtualItem,
-  type VirtualizerOptions,
-} from "@tanstack/react-virtual";
+import type { Virtualizer, VirtualItem, VirtualizerOptions } from "@tanstack/react-virtual";
 import * as React from "react";
 
 import {
@@ -434,71 +433,16 @@ export function getTableEngineTableCenterColumnWindow(
 }
 
 /** The spacer heights standing in for the rows above and below the rendered window. */
-export interface TableEngineTableVirtualSpacers {
-  readonly leading: number;
-  readonly trailing: number;
-}
+export type TableEngineTableVirtualSpacers = VirtualSpacers;
 
 /** The spacer heights above and below the rendered window of a virtualised body. */
-export function getTableEngineTableVirtualSpacers(
-  virtualItems: readonly VirtualItem[],
-  totalSize: number,
-): TableEngineTableVirtualSpacers {
-  const first = virtualItems.at(0);
-  const last = virtualItems.at(-1);
-  if (first === undefined || last === undefined) {
-    return { leading: 0, trailing: 0 };
-  }
-  return { leading: first.start, trailing: Math.max(0, totalSize - last.end) };
-}
+export const getTableEngineTableVirtualSpacers: (virtualItems: readonly VirtualItem[], totalSize: number) => VirtualSpacers =
+  virtualSpacers;
 
 /** `true` when the window reaches within `offset` rows of the last loaded row. */
 export function shouldTableEngineTableFetchMore(virtualItems: readonly VirtualItem[], rowCount: number, offset: number): boolean {
   const last = virtualItems.at(-1);
   return last !== undefined && last.index >= rowCount - 1 - Math.max(0, offset);
-}
-
-// ── Virtualizer hook ───────────────────────────────────────────────────────
-
-/** Everything the core `Virtualizer` needs, with the DOM wiring defaulted. */
-type TableEngineVirtualizerInput<TItem extends Element> = Omit<
-  VirtualizerOptions<HTMLElement, TItem>,
-  "scrollToFn" | "observeElementRect" | "observeElementOffset" | "onChange"
-> &
-  Partial<Pick<VirtualizerOptions<HTMLElement, TItem>, "scrollToFn" | "observeElementRect" | "observeElementOffset">>;
-
-function bumpVersion(version: number): number {
-  return version + 1;
-}
-
-/** TanStack's core `Virtualizer` driven by React: options of THIS render applied before anything reads the window. */
-function useTableEngineVirtualizer<TItem extends Element>(
-  input: TableEngineVirtualizerInput<TItem>,
-): Virtualizer<HTMLElement, TItem> {
-  const [, rerender] = React.useReducer(bumpVersion, 0);
-  const options = React.useMemo(
-    (): VirtualizerOptions<HTMLElement, TItem> => ({
-      observeElementRect,
-      observeElementOffset,
-      scrollToFn: elementScroll,
-      ...input,
-      onChange: (): void => {
-        rerender();
-      },
-    }),
-    [input],
-  );
-  const [virtualizer] = React.useState((): Virtualizer<HTMLElement, TItem> => new Virtualizer(options));
-  virtualizer.setOptions(options);
-
-  // The library's own lifecycle hooks (arrow properties, so they keep their `this` when read off the instance).
-  const { _didMount: didMount, _willUpdate: willUpdate } = virtualizer;
-  React.useLayoutEffect((): (() => void) => didMount(), [didMount]);
-  React.useLayoutEffect((): void => {
-    willUpdate();
-  });
-
-  return virtualizer;
 }
 
 // ── Memo gates ─────────────────────────────────────────────────────────────
@@ -1006,7 +950,7 @@ function TableEngineTableVirtualInner<TData extends RowData>({
   );
 
   const rowVirtualizerInput = React.useMemo(
-    (): TableEngineVirtualizerInput<HTMLTableRowElement> => ({
+    (): CoreVirtualizerInput<HTMLTableRowElement> => ({
       ...virtualizerOptionsRest,
       count: centerRows.length,
       getScrollElement: resolveScrollElement,
@@ -1026,7 +970,7 @@ function TableEngineTableVirtualInner<TData extends RowData>({
       customMeasureElement,
     ],
   );
-  const virtualizer = useTableEngineVirtualizer(rowVirtualizerInput);
+  const virtualizer = useCoreVirtualizer(rowVirtualizerInput);
 
   // Horizontal offsets invert in RTL; the column virtualizer must be told.
   const isRtl = React.useMemo(
@@ -1051,7 +995,7 @@ function TableEngineTableVirtualInner<TData extends RowData>({
   const resolveColumnEstimateSize = React.useCallback((index: number): number => itemAt(columnSizes, index, 0), [columnSizes]);
 
   const columnVirtualizerInput = React.useMemo(
-    (): TableEngineVirtualizerInput<HTMLTableCellElement> => ({
+    (): CoreVirtualizerInput<HTMLTableCellElement> => ({
       horizontal: true,
       isRtl,
       count: columnVirtualizationActive ? centerVisibleColumns.length : 0,
@@ -1070,7 +1014,7 @@ function TableEngineTableVirtualInner<TData extends RowData>({
       columnVirtualizerOptions?.overscan,
     ],
   );
-  const columnVirtualizer = useTableEngineVirtualizer(columnVirtualizerInput);
+  const columnVirtualizer = useCoreVirtualizer(columnVirtualizerInput);
 
   // Column sizes are exact getSize() reads, never DOM-measured, so a resize
   // commit or a visibility / order / pinning change resyncs them by hand.
