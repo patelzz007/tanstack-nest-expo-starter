@@ -5,13 +5,13 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react-nativ
 import { renderRouter } from "expo-router/testing-library";
 import { Text } from "react-native";
 
-import { createSecureSessionStore } from "../../src/features/auth/infrastructure/secure-session-store";
-import { focusedInputs } from "./auth-screens";
-import type * as RuntimeCapture from "./runtime-capture";
-import { currentRuntime, resetLaunches, signInBeforeLaunch } from "./runtime-capture";
+import { focusedInputs } from "../../../../test/auth/auth-screens";
+import type * as RuntimeCapture from "../../../../test/auth/runtime-capture";
+import { currentRuntime, resetLaunches, signInBeforeLaunch } from "../../../../test/auth/runtime-capture";
+import { createSecureSessionStore } from "../infrastructure/secure-session-store";
 
-jest.mock("../../src/features/auth/infrastructure/auth-runtime", () =>
-  jest.requireActual<typeof RuntimeCapture>("./runtime-capture").capturingRuntimeModule(),
+jest.mock("../infrastructure/auth-runtime", () =>
+  jest.requireActual<typeof RuntimeCapture>("../../../../test/auth/runtime-capture").capturingRuntimeModule(),
 );
 
 /** Whether the next copy is refused by the clipboard. */

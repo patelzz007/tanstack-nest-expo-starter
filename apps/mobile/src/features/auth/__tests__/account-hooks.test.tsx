@@ -3,11 +3,11 @@ import { act, render, renderHook, screen } from "@testing-library/react-native";
 import { Component, type ReactElement, type ReactNode } from "react";
 import { Text } from "react-native";
 
-import { usePasskeys } from "../../src/features/auth/application/auth-queries";
-import type { AuthRuntime } from "../../src/features/auth/application/auth-runtime";
-import { AuthRuntimeProvider } from "../../src/features/auth/application/auth-runtime-provider";
-import { useSignedInSession } from "../../src/features/auth/components/signed-in-session";
-import { instantRuntime, renderAuthHook } from "./auth-harness";
+import { instantRuntime, renderAuthHook } from "../../../../test/auth/auth-harness";
+import { usePasskeys } from "../application/auth-queries";
+import type { AuthRuntime } from "../application/auth-runtime";
+import { AuthRuntimeProvider } from "../application/auth-runtime-provider";
+import { useSignedInSession } from "../components/signed-in-session";
 
 /** A runtime whose `listPasskeys` answers with `list`. */
 function runtimeListing(list: () => Promise<Passkey[]>): AuthRuntime {

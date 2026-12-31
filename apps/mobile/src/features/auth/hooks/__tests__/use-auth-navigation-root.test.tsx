@@ -1,7 +1,7 @@
 // Leaving the auth screens when they are not inside the app's stack: nothing to tidy, only the move to make.
 import { renderHook } from "@testing-library/react-native";
 
-import { useAuthNavigation } from "../../../src/features/auth/hooks/use-auth-navigation";
+import { useAuthNavigation } from "../use-auth-navigation";
 
 const mockDismissTo = jest.fn<undefined, [string]>();
 

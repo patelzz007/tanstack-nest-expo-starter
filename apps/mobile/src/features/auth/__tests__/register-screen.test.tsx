@@ -1,8 +1,8 @@
 import { AUTH_MESSAGES } from "@repo/auth";
 import { fireEvent, screen } from "@testing-library/react-native";
 
-import { passwordMeter } from "../../src/features/auth/application/auth-display";
-import { focusedInputs, landsOn, openAt, press, STRONG_PASSWORD, type } from "./auth-screens";
+import { focusedInputs, landsOn, openAt, press, STRONG_PASSWORD, type } from "../../../../test/auth/auth-screens";
+import { passwordMeter } from "../application/auth-display";
 
 /** Fills the form for `email`, ticking the terms. */
 async function fillIn(email: string): Promise<void> {

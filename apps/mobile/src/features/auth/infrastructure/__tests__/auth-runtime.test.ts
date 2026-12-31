@@ -1,15 +1,15 @@
 import { AUTH_MESSAGES, AuthNotConnectedError, signIn } from "@repo/auth";
 import { TEST_PASSWORD } from "@repo/auth/testing";
 
-import { createAuthRuntime } from "../../../src/features/auth/infrastructure/auth-runtime";
-import { SESSION_KEY } from "../../../src/features/auth/infrastructure/secure-session-store";
-import { stored } from "../../expo-secure-store-fake";
-import { fakeAuthGateway } from "../fake-gateway";
+import { fakeAuthGateway } from "../../../../../test/auth/fake-gateway";
+import { stored } from "../../../../../test/expo-secure-store-fake";
+import { createAuthRuntime } from "../auth-runtime";
+import { SESSION_KEY } from "../secure-session-store";
 
 const ALEX = { email: "alex@example.com", password: TEST_PASSWORD };
 
 // The app's own composition root, not the fake that jest.setup.ts puts in its place.
-jest.unmock("../../../src/features/auth/infrastructure/auth-runtime");
+jest.unmock("../auth-runtime");
 
 describe("the phone's auth runtime", () => {
   it("connects to no server until #41: nobody is signed in, and signing in says so", async () => {

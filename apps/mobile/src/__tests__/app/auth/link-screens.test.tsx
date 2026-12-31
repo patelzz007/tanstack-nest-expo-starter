@@ -2,8 +2,17 @@ import { AUTH_MESSAGES } from "@repo/auth";
 import { TEST_EXPIRED_TOKEN, testTokenFor } from "@repo/auth/testing";
 import { fireEvent, screen } from "@testing-library/react-native";
 
-import { instantRuntime } from "./auth-harness";
-import { TEST_PASSWORD, landsOn, type OpenedApp, openAt, press, signedInAlready, STRONG_PASSWORD, type } from "./auth-screens";
+import { instantRuntime } from "../../../../test/auth/auth-harness";
+import {
+  TEST_PASSWORD,
+  landsOn,
+  type OpenedApp,
+  openAt,
+  press,
+  signedInAlready,
+  STRONG_PASSWORD,
+  type,
+} from "../../../../test/auth/auth-screens";
 
 /** The link an email to `email` holds, which carries the page to return to. Tapping it in the mail app opens the app at it. */
 function emailedLink(purpose: "verifyEmail" | "magicLink", email: string, returnTo?: string): string {

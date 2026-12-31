@@ -6,9 +6,9 @@ import { AUTH_MESSAGES, AuthUnavailableError } from "@repo/auth";
 import { testTokenFor } from "@repo/auth/testing";
 import { screen } from "@testing-library/react-native";
 
-import type * as Infrastructure from "../../src/features/auth/infrastructure/auth-runtime";
-import { landsOn, openAt, press, STRONG_PASSWORD, type } from "./auth-screens";
-import type * as FakeGateway from "./fake-gateway";
+import { landsOn, openAt, press, STRONG_PASSWORD, type } from "../../../../test/auth/auth-screens";
+import type * as FakeGateway from "../../../../test/auth/fake-gateway";
+import type * as Infrastructure from "../infrastructure/auth-runtime";
 
 /** The commands that fail in this file. `mock…` so that the hoisted factory below may use it. */
 const mockFailing = new Set<string>();
@@ -18,12 +18,12 @@ async function mockUnreachable<TResult>(): Promise<TResult> {
   throw new AuthUnavailableError();
 }
 
-jest.mock("../../src/features/auth/infrastructure/auth-runtime", () => {
-  const actual = jest.requireActual<typeof Infrastructure>("../../src/features/auth/infrastructure/auth-runtime");
+jest.mock("../infrastructure/auth-runtime", () => {
+  const actual = jest.requireActual<typeof Infrastructure>("../infrastructure/auth-runtime");
   return {
     ...actual,
     createAuthRuntime: (options?: Infrastructure.AuthRuntimeOptions) => {
-      const { fakeAuthGateway } = jest.requireActual<typeof FakeGateway>("./fake-gateway");
+      const { fakeAuthGateway } = jest.requireActual<typeof FakeGateway>("../../../../test/auth/fake-gateway");
       const runtime = actual.createAuthRuntime({ ...options, gateway: fakeAuthGateway() });
       const { gateway } = runtime;
       return {

@@ -2,9 +2,9 @@ import { AUTH_MESSAGES } from "@repo/auth";
 import { act, fireEvent, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 
-import { UNLOCK_SETTING_KEY } from "../../src/features/auth/infrastructure/biometric-authenticator";
-import { store, stored } from "../expo-secure-store-fake";
-import { TEST_PASSWORD, focusedInputs, landsOn, openAt, press, signedInAlready, type } from "./auth-screens";
+import { TEST_PASSWORD, focusedInputs, landsOn, openAt, press, signedInAlready, type } from "../../../../test/auth/auth-screens";
+import { store, stored } from "../../../../test/expo-secure-store-fake";
+import { UNLOCK_SETTING_KEY } from "../infrastructure/biometric-authenticator";
 
 /** Signs in with `email` and the fake's password. */
 async function signInAs(email: string): Promise<void> {

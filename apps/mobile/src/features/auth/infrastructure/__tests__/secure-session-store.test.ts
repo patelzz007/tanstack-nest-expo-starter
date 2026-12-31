@@ -1,11 +1,7 @@
 import { WHEN_UNLOCKED_THIS_DEVICE_ONLY } from "expo-secure-store";
 
-import {
-  createSecureSessionStore,
-  createSecureStoreItem,
-  SESSION_KEY,
-} from "../../../src/features/auth/infrastructure/secure-session-store";
-import { calls, failNext, store, stored } from "../../expo-secure-store-fake";
+import { calls, failNext, store, stored } from "../../../../../test/expo-secure-store-fake";
+import { createSecureSessionStore, createSecureStoreItem, SESSION_KEY } from "../secure-session-store";
 
 describe("the session in secure storage", () => {
   it("keeps the session under its own key, for this phone only and while it is unlocked", async () => {

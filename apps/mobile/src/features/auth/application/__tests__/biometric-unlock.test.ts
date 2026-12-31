@@ -1,19 +1,19 @@
 import type { LocalAuthenticationError } from "expo-local-authentication";
 
+import { AuthenticationType, answerNext, prompts, setHardware } from "../../../../../test/expo-local-authentication-fake";
+import { stored } from "../../../../../test/expo-secure-store-fake";
+import {
+  createBiometricAuthenticator,
+  createUnlockSetting,
+  UNLOCK_SETTING_KEY,
+} from "../../infrastructure/biometric-authenticator";
 import {
   type AppPresence,
   type BiometricResult,
   createUnlockState,
   isUnlockRequired,
   type UnlockSetting,
-} from "../../../src/features/auth/application/biometric-unlock";
-import {
-  createBiometricAuthenticator,
-  createUnlockSetting,
-  UNLOCK_SETTING_KEY,
-} from "../../../src/features/auth/infrastructure/biometric-authenticator";
-import { AuthenticationType, answerNext, prompts, setHardware } from "../../expo-local-authentication-fake";
-import { stored } from "../../expo-secure-store-fake";
+} from "../biometric-unlock";
 
 describe("the phone's biometric sensor", () => {
   it.each([

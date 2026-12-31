@@ -1,10 +1,10 @@
 import { readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 
-import { APP_SCREENS, isAppPath, returnToOrHome } from "../../../src/features/auth/application/access";
+import { APP_SCREENS, isAppPath, returnToOrHome } from "../access";
 
 /** Where Expo Router reads the app's screens from. */
-const ROUTES_DIR = join(__dirname, "../../../src/app");
+const ROUTES_DIR = join(__dirname, "../../../../app");
 
 /** Files that are not screens: layouts, and Expo Router's special files such as `+not-found`. */
 const NOT_A_SCREEN = /(?:^|\/)(?:_layout|\+[^/]*)$/;

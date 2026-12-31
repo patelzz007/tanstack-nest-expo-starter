@@ -4,14 +4,14 @@ import { renderRouter } from "expo-router/testing-library";
 import * as SecureStore from "expo-secure-store";
 import { Text } from "react-native";
 
-import { SESSION_KEY } from "../../src/features/auth/infrastructure/secure-session-store";
-import { stored } from "../expo-secure-store-fake";
-import { focusedInputs } from "./auth-screens";
-import type * as RuntimeCapture from "./runtime-capture";
-import { currentRuntime, resetLaunches, signInBeforeLaunch } from "./runtime-capture";
+import { focusedInputs } from "../../../../test/auth/auth-screens";
+import type * as RuntimeCapture from "../../../../test/auth/runtime-capture";
+import { currentRuntime, resetLaunches, signInBeforeLaunch } from "../../../../test/auth/runtime-capture";
+import { stored } from "../../../../test/expo-secure-store-fake";
+import { SESSION_KEY } from "../infrastructure/secure-session-store";
 
-jest.mock("../../src/features/auth/infrastructure/auth-runtime", () =>
-  jest.requireActual<typeof RuntimeCapture>("./runtime-capture").capturingRuntimeModule(),
+jest.mock("../infrastructure/auth-runtime", () =>
+  jest.requireActual<typeof RuntimeCapture>("../../../../test/auth/runtime-capture").capturingRuntimeModule(),
 );
 
 /** The sign-in screen, as far as these tests need it: that the guard got there. */

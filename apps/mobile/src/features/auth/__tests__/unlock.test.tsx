@@ -6,20 +6,20 @@ import { renderRouter } from "expo-router/testing-library";
 import * as SecureStore from "expo-secure-store";
 import { AppState, type AppStateStatus, Text } from "react-native";
 
-import { useSignInCommands } from "../../src/features/auth/application/auth-commands";
-import { useUnlock } from "../../src/features/auth/application/auth-queries";
-import { useBiometricAvailability } from "../../src/features/auth/application/auth-queries";
-import { ENABLE_MESSAGES, UNLOCK_MESSAGES, useUnlockCommands } from "../../src/features/auth/application/unlock-commands";
-import { UNLOCK_SETTING_KEY } from "../../src/features/auth/infrastructure/biometric-authenticator";
-import { SESSION_KEY } from "../../src/features/auth/infrastructure/secure-session-store";
-import { answerNext, prompts, setHardware } from "../expo-local-authentication-fake";
-import { failNext, store, stored } from "../expo-secure-store-fake";
-import { renderAuthHook } from "./auth-harness";
-import type * as RuntimeCapture from "./runtime-capture";
-import { resetLaunches, signInBeforeLaunch } from "./runtime-capture";
+import { renderAuthHook } from "../../../../test/auth/auth-harness";
+import type * as RuntimeCapture from "../../../../test/auth/runtime-capture";
+import { resetLaunches, signInBeforeLaunch } from "../../../../test/auth/runtime-capture";
+import { answerNext, prompts, setHardware } from "../../../../test/expo-local-authentication-fake";
+import { failNext, store, stored } from "../../../../test/expo-secure-store-fake";
+import { useSignInCommands } from "../application/auth-commands";
+import { useUnlock } from "../application/auth-queries";
+import { useBiometricAvailability } from "../application/auth-queries";
+import { ENABLE_MESSAGES, UNLOCK_MESSAGES, useUnlockCommands } from "../application/unlock-commands";
+import { UNLOCK_SETTING_KEY } from "../infrastructure/biometric-authenticator";
+import { SESSION_KEY } from "../infrastructure/secure-session-store";
 
-jest.mock("../../src/features/auth/infrastructure/auth-runtime", () =>
-  jest.requireActual<typeof RuntimeCapture>("./runtime-capture").capturingRuntimeModule(),
+jest.mock("../infrastructure/auth-runtime", () =>
+  jest.requireActual<typeof RuntimeCapture>("../../../../test/auth/runtime-capture").capturingRuntimeModule(),
 );
 
 /** The sign-in screen, as far as these tests need it: that the guard got there. */

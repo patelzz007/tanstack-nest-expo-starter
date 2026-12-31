@@ -2,9 +2,9 @@
 
 import { act, renderHook } from "@testing-library/react-native";
 
-import type { AuthStep } from "../../../src/features/auth/application/auth-commands";
-import { useAuthCommand } from "../../../src/features/auth/hooks/use-auth-command";
-import { type Focusable, messageFor, useFormFeedback } from "../../../src/features/auth/hooks/use-form-feedback";
+import type { AuthStep } from "../../application/auth-commands";
+import { useAuthCommand } from "../use-auth-command";
+import { type Focusable, messageFor, useFormFeedback } from "../use-form-feedback";
 
 type Field = "email" | "password" | "terms";
 const FIELDS: readonly Field[] = ["email", "password", "terms"];

@@ -2,7 +2,7 @@ import { AUTH_MESSAGES } from "@repo/auth";
 import { TEST_EXPIRED_TOKEN, testTokenFor } from "@repo/auth/testing";
 import { fireEvent, screen } from "@testing-library/react-native";
 
-import { focusedInputs, landsOn, openAt, press, STRONG_PASSWORD, type } from "./auth-screens";
+import { focusedInputs, landsOn, openAt, press, STRONG_PASSWORD, type } from "../../../../test/auth/auth-screens";
 
 /** A reset link for alex, as the email would hold it. */
 function resetLink(): string {

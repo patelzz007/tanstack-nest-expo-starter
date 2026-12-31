@@ -5,9 +5,9 @@
 import { AUTH_MESSAGES } from "@repo/auth";
 import { fireEvent, screen } from "@testing-library/react-native";
 
-import { landsOn, openAt, press, STRONG_PASSWORD, type } from "./auth-screens";
+import { landsOn, openAt, press, STRONG_PASSWORD, type } from "../../../../test/auth/auth-screens";
 
-jest.unmock("../../src/features/auth/infrastructure/auth-runtime");
+jest.unmock("../infrastructure/auth-runtime");
 
 describe("the app before sign-in is connected", () => {
   it("says so when signing in, and keeps the address", async () => {

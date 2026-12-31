@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react-native";
 
-import { PasswordRules } from "../../../src/features/auth/components/password-rules";
+import { PasswordRules } from "../password-rules";
 
 /** What the person has typed so far: mixed case and a number, but no symbol and too short. */
 const TYPED_SOME_RULES = "Abcdef1";

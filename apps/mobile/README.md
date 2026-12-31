@@ -100,8 +100,8 @@ of `src`, and `@repo/auth/web` out of the app.
 
 **Tests.** `jest.setup.ts` puts the tests' fake gateway (`test/auth/fake-gateway.ts`, over the secure session store)
 in place of the unconnected one, with a 100 ms delay so that the screens' pending states show;
-`test/auth/unconnected.test.tsx` unmocks it to check the app as it ships. It also replaces both Expo modules with fakes,
-reset before every test:
+`src/features/auth/__tests__/unconnected.test.tsx` unmocks it to check the app as it ships. It also replaces both Expo
+modules with fakes, reset before every test:
 
 | Fake                                     | A test can                                                                                                                                                                                                      |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -117,7 +117,8 @@ emulator, `adb -e emu finger touch 1` answers a fingerprint prompt.
 typecheck` first writes `.expo/types` with `expo customize tsconfig.json` (`routes:types`, offline, about a second), so
 local runs and CI check the same links. A fixed path keeps its literal type; a path from outside, such as a link's
 `returnTo`, becomes an `AppPath` only after `isAppPath` matched it to `APP_SCREENS` in
-`features/auth/application/access.ts`. A test holds that list to the files under `src/app`.
+`features/auth/application/access.ts`. Its test, in `application/__tests__/access.test.ts`, holds that list to the files
+under `src/app`.
 
 ## One copy of React and TanStack Query
 
@@ -153,7 +154,10 @@ A test in `packages/showcase-generator` fails when the committed modules are out
   every example and use its controls.
 - Each test sits in a `__tests__/` folder beside the code it tests (rule 11), such as
   `src/features/showcase/examples/chart/__tests__/` or `src/runtime/__tests__/`. Expo Router bundles every file in
-  `src/app`, so the routes' tests mirror it in `src/__tests__/app/` instead. The setup's fakes and the shared harnesses
-  (`render-app.ts`, `fake-phone.ts`, the showcase's sweep and play-outs) stay in `test/`.
+  `src/app`, so the routes' tests mirror it in `src/__tests__/app/` instead, such as the emailed links' test in
+  `src/__tests__/app/auth/`. The auth screens' tests sit beside the screens, in `src/features/auth/__tests__/`. The
+  setup's fakes and the shared harnesses (`render-app.ts`, `fake-phone.ts`, `auth/auth-screens.tsx`,
+  `auth/auth-harness.tsx`, `auth/runtime-capture.ts`, `auth/fake-gateway.ts`, the showcase's sweep and play-outs) stay
+  in `test/`.
 - `pnpm coverage` at the root also writes this app's Jest report, held to the same baseline as the Vitest one.
 - `npx expo export --platform android` checks that the app bundles. Device behaviour is checked by hand.

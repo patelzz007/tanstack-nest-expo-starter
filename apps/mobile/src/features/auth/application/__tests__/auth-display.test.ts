@@ -1,6 +1,6 @@
 import { strengthToneOf } from "@repo/ui-native/components/password-strength-meter";
 
-import { passwordMeter, passwordStrength } from "../../../src/features/auth/application/auth-display";
+import { passwordMeter, passwordStrength } from "../auth-display";
 
 describe("the password meter", () => {
   it.each([

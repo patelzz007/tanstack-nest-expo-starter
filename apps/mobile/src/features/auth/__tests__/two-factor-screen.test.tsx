@@ -2,7 +2,7 @@ import { AUTH_MESSAGES } from "@repo/auth";
 import { TEST_EXPIRED_TOKEN } from "@repo/auth/testing";
 import { fireEvent, screen } from "@testing-library/react-native";
 
-import { TEST_PASSWORD, focusedInputs, landsOn, openAt, type OpenedApp, press, type } from "./auth-screens";
+import { TEST_PASSWORD, focusedInputs, landsOn, openAt, type OpenedApp, press, type } from "../../../../test/auth/auth-screens";
 
 /** Signs in as an account with two-factor on, which leads to the code. */
 async function startSignIn(url = "/auth/login?returnTo=%2Ftodos", email = "twofactor@example.com"): Promise<OpenedApp> {

@@ -7,8 +7,8 @@ import { renderRouter } from "expo-router/testing-library";
 import type { ReactElement } from "react";
 import { Linking, Pressable, Text } from "react-native";
 
-import type { NextStep } from "../../../src/features/auth/hooks/use-auth-command";
-import { useAuthNavigation } from "../../../src/features/auth/hooks/use-auth-navigation";
+import type { NextStep } from "../use-auth-command";
+import { useAuthNavigation } from "../use-auth-navigation";
 
 const SESSION = {
   user: {

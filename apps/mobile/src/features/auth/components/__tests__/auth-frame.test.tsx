@@ -6,13 +6,13 @@ import type { ReactElement, ReactNode } from "react";
 import { Text } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import type { AuthStep } from "../../../src/features/auth/application/auth-commands";
-import type { AuthRuntime } from "../../../src/features/auth/application/auth-runtime";
-import { AuthRuntimeProvider } from "../../../src/features/auth/application/auth-runtime-provider";
-import { PasswordField } from "../../../src/features/auth/components/auth-fields";
-import { AuthFrame, PRODUCT_NAME } from "../../../src/features/auth/components/auth-frame";
-import { EmailSent } from "../../../src/features/auth/components/email-sent";
-import { instantRuntime } from "../auth-harness";
+import { instantRuntime } from "../../../../../test/auth/auth-harness";
+import type { AuthStep } from "../../application/auth-commands";
+import type { AuthRuntime } from "../../application/auth-runtime";
+import { AuthRuntimeProvider } from "../../application/auth-runtime-provider";
+import { PasswordField } from "../auth-fields";
+import { AuthFrame, PRODUCT_NAME } from "../auth-frame";
+import { EmailSent } from "../email-sent";
 
 /** A phone's window, so that the safe area renders at once. */
 const METRICS = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };

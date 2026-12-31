@@ -7,13 +7,13 @@ import { TEST_PASSWORD, testTokenFor } from "@repo/auth/testing";
 import type { RegisterInput } from "@repo/contracts";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 
-import { HOME_PATH, returnToOrHome } from "../../../src/features/auth/application/access";
-import { type AuthStep, type SignInCommands, useSignInCommands } from "../../../src/features/auth/application/auth-commands";
-import { AUTH_MESSAGES, AUTH_PROVIDERS, passwordStrength } from "../../../src/features/auth/application/auth-display";
-import { type SessionSnapshot, useSession } from "../../../src/features/auth/application/auth-queries";
-import type { AuthRuntime } from "../../../src/features/auth/application/auth-runtime";
-import { MissingAuthRuntimeError } from "../../../src/features/auth/application/auth-runtime-provider";
-import { renderAuthHook } from "../auth-harness";
+import { renderAuthHook } from "../../../../../test/auth/auth-harness";
+import { HOME_PATH, returnToOrHome } from "../access";
+import { type AuthStep, type SignInCommands, useSignInCommands } from "../auth-commands";
+import { AUTH_MESSAGES, AUTH_PROVIDERS, passwordStrength } from "../auth-display";
+import { type SessionSnapshot, useSession } from "../auth-queries";
+import type { AuthRuntime } from "../auth-runtime";
+import { MissingAuthRuntimeError } from "../auth-runtime-provider";
 
 const ALEX = "alex@example.com";
 const STRONG_PASSWORD = "A-new-password-that-is-long-9";
