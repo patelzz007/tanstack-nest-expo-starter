@@ -394,35 +394,45 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
     tableNode,
   );
 
+  const content = (
+    <>
+      {toolbarStart.length + toolbarEnd.length === 0 ? null : (
+        <div data-slot="data-table-toolbar" className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-1 flex-wrap items-center gap-2">{toolbarStart}</div>
+          <div className="flex flex-wrap items-center gap-2">{toolbarEnd}</div>
+        </div>
+      )}
+      {data.kind === "error" && page.rows.length > 0 ? (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-2 rounded-md border border-destructive/30 p-2 text-sm text-destructive"
+        >
+          <span>{gridErrorMessage(data, labels)}</span>
+          <Button variant="outline" size="sm" onClick={data.retry}>
+            {labels.retry}
+          </Button>
+        </div>
+      ) : null}
+      {data.kind === "refreshing" ? (
+        <p role="status" className="text-xs text-muted-foreground">
+          {data.stale ? labels.stale : labels.refreshing}
+        </p>
+      ) : null}
+      {above}
+      {wrapped}
+      {footer}
+      {overlay}
+    </>
+  );
+  const root = slots.reduce<React.ReactNode>(
+    (node: React.ReactNode, slot: GridSlots): React.ReactNode => slot.wrapRoot?.(node, view) ?? node,
+    content,
+  );
+
   return (
     <GridRuntimeProvider runtime={runtime}>
       <div data-slot="data-table-root" data-density={state.density} className="flex w-full flex-col gap-3">
-        {toolbarStart.length + toolbarEnd.length === 0 ? null : (
-          <div data-slot="data-table-toolbar" className="flex flex-wrap items-center gap-2">
-            <div className="flex flex-1 flex-wrap items-center gap-2">{toolbarStart}</div>
-            <div className="flex flex-wrap items-center gap-2">{toolbarEnd}</div>
-          </div>
-        )}
-        {data.kind === "error" && page.rows.length > 0 ? (
-          <div
-            role="alert"
-            className="flex items-center justify-between gap-2 rounded-md border border-destructive/30 p-2 text-sm text-destructive"
-          >
-            <span>{gridErrorMessage(data, labels)}</span>
-            <Button variant="outline" size="sm" onClick={data.retry}>
-              {labels.retry}
-            </Button>
-          </div>
-        ) : null}
-        {data.kind === "refreshing" ? (
-          <p role="status" className="text-xs text-muted-foreground">
-            {data.stale ? labels.stale : labels.refreshing}
-          </p>
-        ) : null}
-        {above}
-        {wrapped}
-        {footer}
-        {overlay}
+        {root}
         <div aria-live="polite" aria-atomic="true" className="sr-only" data-slot="data-table-announcer">
           {announcer.message}
         </div>

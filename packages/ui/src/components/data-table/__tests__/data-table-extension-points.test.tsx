@@ -5,7 +5,7 @@ import { DropdownMenuItem } from "@repo/ui/components/dropdown-menu";
 import { columnSizingFeature } from "@tanstack/react-table";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type * as React from "react";
+import * as React from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../test/axe";
@@ -64,6 +64,29 @@ describe("DataTable extension points", () => {
     await user.click(within(menu).getByRole("menuitem", { name: "Hide" }));
     expect(hide).toHaveBeenCalledWith("name");
     expect(await accessibilityViolations(container)).toEqual([]);
+  });
+
+  it("lets a feature wrap everything it renders, so its toolbar, cells and overlay share one context", () => {
+    const Shared = React.createContext("none");
+    /** Reads the shared value where it is rendered. */
+    function Reader({ where }: { readonly where: string }): React.JSX.Element {
+      return <span>{`${where}: ${React.useContext(Shared)}`}</span>;
+    }
+    const shared: DataTableFeature = {
+      id: "shared",
+      requires: [],
+      tableFeatures: {},
+      slots: {
+        wrapRoot: (children) => <Shared.Provider value="shared">{children}</Shared.Provider>,
+        toolbarStart: () => <Reader where="toolbar" />,
+        overlay: () => <Reader where="overlay" />,
+      },
+    };
+    const reading: readonly DataTableColumnDef<Item>[] = [{ id: "cell", header: "Cell", cell: () => <Reader where="cell" /> }];
+    render(<DataTable data={items} columns={reading} getRowId={idOf} aria-label="Items" features={[shared]} />);
+    expect(screen.getByText("toolbar: shared")).toBeInTheDocument();
+    expect(screen.getByText("overlay: shared")).toBeInTheDocument();
+    expect(screen.getAllByText("cell: shared")).toHaveLength(2);
   });
 
   it("fixes each column at its size when a feature sizes columns, a group header spanning its columns", () => {

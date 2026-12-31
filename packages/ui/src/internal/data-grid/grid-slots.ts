@@ -91,4 +91,9 @@ export interface GridSlots {
   readonly afterRow?: GridRowSlot;
   readonly wrapRow?: GridRowWrapSlot;
   readonly wrapTable?: GridWrapSlot;
+  /**
+   * Wraps everything the grid renders (toolbar, the parts above, the table, the footer and the overlay), such as in
+   * a React context one feature shares between its toolbar, its cells and its dialog.
+   */
+  readonly wrapRoot?: GridWrapSlot;
 }
