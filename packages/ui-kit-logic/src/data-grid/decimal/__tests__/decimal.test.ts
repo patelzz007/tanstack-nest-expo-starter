@@ -61,6 +61,30 @@ describe("GridDecimal.parse", () => {
   });
 });
 
+describe("GridDecimal for a spreadsheet's number model", () => {
+  it("reads a finite float through its shortest text", () => {
+    expect(GridDecimal.fromFiniteNumber(0.1).toString()).toBe("0.1");
+    expect(GridDecimal.fromFiniteNumber(-0).toString()).toBe("0");
+    expect(GridDecimal.fromFiniteNumber(5e-324).equals(decimal("5e-324"))).toBe(true);
+  });
+
+  it("divides to significant digits at any magnitude, and refuses a zero divisor", () => {
+    expect(decimal("1").dividedToSignificantDigits(decimal("3"), 5, "half-up")?.toString()).toBe("0.333333");
+    expect(decimal("1e-300").dividedToSignificantDigits(decimal("3"), 3, "half-up")?.isZero()).toBe(false);
+    expect(decimal("6e300").dividedToSignificantDigits(decimal("2"), 3, "half-up")?.equals(decimal("3e300"))).toBe(true);
+    expect(decimal("2").dividedToSignificantDigits(decimal("3"), 2, "toward-zero")?.toString()).toBe("0.666");
+    expect(decimal("1").dividedToSignificantDigits(decimal("0"), 5, "half-up")).toBeNull();
+  });
+
+  it("rounds to places either side of the point, clamped to the bounds", () => {
+    expect(decimal("1250").roundToPlaces(-2, "half-up").toString()).toBe("1300");
+    expect(decimal("1250").roundToPlaces(-2, "half-even").toString()).toBe("1200");
+    expect(decimal("1.005").roundToPlaces(2, "half-up").toString()).toBe("1.01");
+    expect(decimal("1.5").roundToPlaces(5000, "half-up").toString()).toBe("1.5");
+    expect(decimal("1e300").roundToPlaces(-5000, "half-up").toString()).toBe("0");
+  });
+});
+
 describe("GridDecimal arithmetic", () => {
   it("adds 0.1 and 0.2 to exactly 0.3", () => {
     expect(decimal("0.1").plus(decimal("0.2")).toString()).toBe("0.3");

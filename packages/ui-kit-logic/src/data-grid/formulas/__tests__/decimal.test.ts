@@ -24,6 +24,7 @@ describe("decimal arithmetic", () => {
     expect(decimalDivide(1e-300, 3)).toBeCloseTo(1e-300 / 3, 315);
     expect(decimalDivide(0, 5)).toBe(0);
     expect(decimalDivide(6e300, 2)).toBe(3e300);
+    expect(decimalDivide(1, 0)).toBeNull();
   });
 
   it("gives null when a result does not fit a double", () => {

@@ -59,6 +59,17 @@ const BIG_ROUNDING: Readonly<Record<GridRoundingMode, BigJs.RoundingMode>> = {
   "away-from-zero": ExactBig.roundUp,
 };
 
+/**
+ * The most places a significant-digit division or a place rounding may use, either side of the point. Every decimal is
+ * within `10^±maxExponent`, so this is enough for any of them and still bounded.
+ */
+const MAX_PLACES = DECIMAL_LIMITS.maxExponent * 2;
+
+/** A whole number of places between `-MAX_PLACES` and `MAX_PLACES`. */
+function clampPlaces(places: number): number {
+  return Math.min(MAX_PLACES, Math.max(-MAX_PLACES, Math.trunc(places)));
+}
+
 /** A scale as a whole number of places between 0 and {@link DecimalLimits.maxScale}. */
 function clampScale(scale: number): number {
   return Math.min(DECIMAL_LIMITS.maxScale, Math.max(0, Math.trunc(scale)));
@@ -97,6 +108,15 @@ export class GridDecimal {
   /** Zero. */
   public static zero(): GridDecimal {
     return new GridDecimal(new ExactBig(0));
+  }
+
+  /**
+   * A finite float, read through its shortest round-trip text: `0.1` is exactly `0.1`, not `0.1000000000000000055…`.
+   * Every finite double is within the parse bounds, so this never fails. A spreadsheet's number model reads its
+   * operands this way. The caller passes a finite number only.
+   */
+  public static fromFiniteNumber(value: number): GridDecimal {
+    return new GridDecimal(new ExactBig(value));
   }
 
   /** The integer `value`, exactly, at any size. */
@@ -145,6 +165,28 @@ export class GridDecimal {
     ExactBig.DP = clampScale(scale);
     ExactBig.RM = BIG_ROUNDING[mode];
     return new GridDecimal(this.#value.div(other.#value));
+  }
+
+  /**
+   * This divided by `other`, keeping at least `digits` significant digits whatever the quotient's size, rounded with
+   * `mode`: `1e-300 / 3` keeps its digits where a fixed scale would give 0. `null` for a zero divisor.
+   */
+  public dividedToSignificantDigits(other: GridDecimal, digits: number, mode: GridRoundingMode): GridDecimal | null {
+    if (other.isZero()) {
+      return null;
+    }
+    const quotientExponent = this.#value.e - other.#value.e;
+    ExactBig.DP = Math.max(0, clampPlaces(Math.trunc(digits) - quotientExponent + 1));
+    ExactBig.RM = BIG_ROUNDING[mode];
+    return new GridDecimal(this.#value.div(other.#value));
+  }
+
+  /**
+   * This rounded to `places` decimal places with `mode`, where a negative count rounds to tens, hundreds and so on
+   * (`1250` to -2 places is `1300` half-up), as a spreadsheet's ROUND does. Places are clamped to the decimal bounds.
+   */
+  public roundToPlaces(places: number, mode: GridRoundingMode): GridDecimal {
+    return new GridDecimal(this.#value.round(clampPlaces(places), BIG_ROUNDING[mode]));
   }
 
   /** This rounded to `scale` decimal places with `mode`. */

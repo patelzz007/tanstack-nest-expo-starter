@@ -34,7 +34,7 @@ no I/O, and the caller hands it everything.
 | -------------- | ----------------------------------------------------------------------------------------------------- |
 | `errors.ts`    | The error codes and their reasons                                                                     |
 | `values.ts`    | `FormulaValue` (number, text, boolean, error, empty), coercion, display                               |
-| `decimal.ts`   | The big.js wrapper (internal)                                                                         |
+| `decimal.ts`   | The number model's exact arithmetic, over `GridDecimal` (internal)                                    |
 | `limits.ts`    | `FormulaLimits` and their defaults                                                                    |
 | `a1.ts`        | Column letters, A1 positions, sheet-name quoting and validity                                         |
 | `syntax.ts`    | The syntax tree, generic over what a reference is; `mapFormulaReferences`, `collectFormulaReferences` |
@@ -149,8 +149,8 @@ is read as a name, as Excel reads it.
 ### The number model
 
 Values are IEEE doubles, as in every spreadsheet. `+ - * /`, `%`, SUM, AVERAGE and ROUND convert each operand to
-big.js through its shortest decimal text and work in exact decimal, so `0.1+0.2` is 0.3, `=SUM(0.1,0.2)=0.3` is TRUE,
-and `ROUND(1.005,2)` is 1.01. A result that does not fit a double is `#NUM!`. `^`, MIN, MAX and ABS work on doubles.
+an exact `GridDecimal` through its shortest decimal text and work in exact decimal, so `0.1+0.2` is 0.3,
+`=SUM(0.1,0.2)=0.3` is TRUE, and `ROUND(1.005,2)` is 1.01. A result that does not fit a double is `#NUM!`. `^`, MIN, MAX and ABS work on doubles.
 Numbers display to 15 significant digits, as Excel's General format does. Locale formatting belongs to the renderers.
 
 ## Supported functions
@@ -251,7 +251,8 @@ const engine = createFormulaEngine({ sheets, functions });
 ## Dependencies
 
 - `zod`, for the schemas.
-- `big.js`, behind `decimal.ts`. No other module sees its types.
+- `big.js`, only through `GridDecimal` (`data-grid/decimal/`), the package's one big.js wrapper. The engine never sees
+  its types.
 - `../../list/map-value`.
 
 There are no React, DOM or browser globals, so the engine runs on the web, on native and in Node.
