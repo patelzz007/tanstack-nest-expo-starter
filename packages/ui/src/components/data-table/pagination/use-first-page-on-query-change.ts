@@ -1,10 +1,10 @@
 "use client";
 
-// A new sort order, filter or search starts the pages again (spec §5.2: "query changes must be predictable"). A local
-// table's TanStack pagination already resets its page index, but a server table's page and a cursor would otherwise
-// carry over to rows they do not belong to: page 5 of a filter with one page, or a cursor of the previous order.
+// A new sort order, filter or search starts the pages again (spec §5.2: "query changes must be predictable"). The
+// engine opens the first page in the same update as the change (useGrid's follow rule), so the next query already
+// asks for it; this hook tells the pager and the infinite loader, so they forget the pages of the old query (the
+// cursor history, the rows loaded so far).
 
-import { firstPageOf, isFirstPage } from "@repo/ui/internal/data-grid/features/pagination/pager-model";
 import type { GridRuntime } from "@repo/ui/internal/data-grid/grid-runtime";
 import * as React from "react";
 
@@ -14,16 +14,13 @@ function queryBaseOf(runtime: GridRuntime): string {
   return JSON.stringify({ sorting, filter, search });
 }
 
-/** Opens the first page when the sort order, the filter or the search changes, and calls `onReset` then. */
+/** Calls `onReset` when the sort order, the filter or the search changes, which opens the first page. */
 export function useFirstPageOnQueryChange(runtime: GridRuntime, onReset: () => void): void {
   const base = queryBaseOf(runtime);
   const last = React.useRef(base);
-  const { pagination } = runtime.state;
-  const { update } = runtime;
   React.useEffect((): void => {
     if (last.current === base) return;
     last.current = base;
     onReset();
-    if (!isFirstPage(pagination)) update("pagination", firstPageOf(pagination), "api");
-  }, [base, pagination, update, onReset]);
+  }, [base, onReset]);
 }
