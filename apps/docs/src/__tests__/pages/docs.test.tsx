@@ -3,15 +3,15 @@ import { Hono } from "hono";
 import type { ReactElement, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { PageHead } from "../src/components/page-head";
-import { site } from "../src/lib/site";
-import noTrailingSlash from "../src/middleware/no-trailing-slash";
-import NotFoundPage, { getConfig as notFoundConfig } from "../src/pages/404";
-import { GET as robots, getConfig as robotsConfig } from "../src/pages/_api/robots.txt";
-import { GET as sitemap, getConfig as sitemapConfig } from "../src/pages/_api/sitemap.xml";
-import RootLayout, { getConfig as layoutConfig } from "../src/pages/_layout";
-import Root, { getConfig as rootConfig } from "../src/pages/_root";
-import HomePage, { getConfig as homeConfig } from "../src/pages/index";
+import { PageHead } from "../../components/page-head";
+import { site } from "../../lib/site";
+import noTrailingSlash from "../../middleware/no-trailing-slash";
+import NotFoundPage, { getConfig as notFoundConfig } from "../../pages/404";
+import { GET as robots, getConfig as robotsConfig } from "../../pages/_api/robots.txt";
+import { GET as sitemap, getConfig as sitemapConfig } from "../../pages/_api/sitemap.xml";
+import RootLayout, { getConfig as layoutConfig } from "../../pages/_layout";
+import Root, { getConfig as rootConfig } from "../../pages/_root";
+import HomePage, { getConfig as homeConfig } from "../../pages/index";
 
 // Waku's `Link` needs its client router, which only its own dev server or build provides.
 vi.mock("waku", () => ({
