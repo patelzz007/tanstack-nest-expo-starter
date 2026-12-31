@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
+import { isBulkTargetConfirmed } from "../../selection/selection-scope";
 import {
   GRID_RECORD_COMMAND_TYPES,
   type GridAllMatchingTarget,
@@ -38,6 +39,12 @@ describe("record targets", () => {
     });
     expect(gridTargetCount(everything)).toBe(10);
     expect(gridTargetCount({ ...everything, count: null })).toBeNull();
+  });
+
+  it("are the selection scope's bulk targets, so its confirmation rule applies to them", () => {
+    expect(isBulkTargetConfirmed(gridRowsTarget(["a"]), null)).toBe(true);
+    expect(isBulkTargetConfirmed(everything, null)).toBe(false);
+    expect(isBulkTargetConfirmed(everything, { queryKey: "q", count: 10 })).toBe(true);
   });
 
   it("refuse a count that is not a whole number of rows", () => {

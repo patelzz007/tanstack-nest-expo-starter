@@ -5,31 +5,26 @@
 //
 // A bulk command's target is the selection scope, never the loaded rows standing in for everything (audit D1): picked
 // ids, or every row the query matches (its filter and search, with its key) minus the excluded ids, with the count the
-// person confirmed.
+// person confirmed. The targets extend the selection-scope domain's `GridBulkTarget`, which names everything matching
+// by its query key only; a record command also carries the filter and the search, so a server can find the rows.
 
 import type { GridFilterGroup } from "@repo/contracts";
 import { z } from "zod";
 
+import type { GridBulkTarget } from "../selection/selection-scope";
 import type { GridCommandBase } from "../types/grid-command";
 import { gridErr, gridOk, type GridResult } from "../types/grid-result";
 
-/** Rows named one by one. */
-export interface GridRowsTarget {
-  readonly kind: "rows";
-  readonly rowIds: readonly string[];
-}
+/** Rows named one by one: the domain's target for picked rows. */
+export type GridRowsTarget = Extract<GridBulkTarget, { readonly kind: "rows" }>;
 
 /**
  * Every row a query matches, except `excludedRowIds`. `count` is how many rows that is, the exclusions taken off: the
  * number the person confirmed, or `null` when the server does not count.
  */
-export interface GridAllMatchingTarget {
-  readonly kind: "all-matching";
-  readonly queryKey: string;
+export interface GridAllMatchingTarget extends Extract<GridBulkTarget, { readonly kind: "all-matching" }> {
   readonly filter: GridFilterGroup | null;
   readonly search: string;
-  readonly excludedRowIds: readonly string[];
-  readonly count: number | null;
 }
 
 /** What a bulk command acts on. */
