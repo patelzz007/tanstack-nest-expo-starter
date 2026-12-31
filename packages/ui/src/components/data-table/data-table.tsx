@@ -285,12 +285,6 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
     viewportRef.current?.querySelector(`[data-row-id="${attributeValue(rowId)}"]`)?.scrollIntoView({ block: "nearest" });
   };
 
-  if (hasAnalyticsFeatures(config)) {
-    // Grouping, aggregation, totals and the other analytics features draw their own body (ADR-0031, "As built
-    // (analytics track)"). The table's head, slots and selection do not reach it yet.
-    return <DataTableAnalyticsView<TData> {...props} table={table} config={config} warnings={warnings} />;
-  }
-
   const runtime: GridRuntime = {
     id,
     state,
@@ -334,6 +328,12 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
     revealRow: reveal,
     revealColumn: windows.scrollToColumn,
   });
+  if (hasAnalyticsFeatures(config)) {
+    // Grouping, aggregation, totals and the other analytics features draw their own body (ADR-0031, "As built
+    // (analytics track)"). The table's head, slots and selection do not reach it yet. It branches after every hook,
+    // so the hooks run in one order whichever body is drawn.
+    return <DataTableAnalyticsView<TData> {...props} table={table} config={config} warnings={warnings} />;
+  }
   // A navigable grid of tree rows is a treegrid, whose rows carry their level and place among their siblings.
   const tree = keyboard.role === "grid" && grid.features.has("expanding");
 
