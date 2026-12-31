@@ -100,8 +100,10 @@ How rule 60's names map to this repository. Where they differ, the names here wi
   the tests of those support files sit beside them in `test/__tests__/`, and nowhere else in `test/`.
   The API's `*.spec.ts` and `test/*.e2e-spec.ts` and the built-server suites (`test/ssr/*.ssr.ts(x)`) keep their places.
   The visual-regression suites (Playwright, `*.visual.ts`) sit only in `apps/admin/test/visual/`, nested or not, with
-  their baselines in its `__screenshots__/`; Playwright collects nothing else. `pnpm architecture` refuses a test
-  anywhere else
+  their baselines in its `__screenshots__/`; Playwright collects nothing else. The benchmarks (Vitest bench,
+  `*.bench.ts(x)`) sit where unit tests do, in a `__tests__/` folder beside the code they measure; `pnpm bench`
+  collects them there, and `pnpm test` and the coverage run never do. `pnpm architecture` refuses a test or a
+  benchmark anywhere else
 - UI kit components: a component of `@repo/ui` is a file in `src/components/`, or a folder with an `index.ts` and its
   own explicit `exports` entry, such as `@repo/ui/components/data-table`
   ([ADR-0049](../docs/decisions/ADR-0049-nested-component-folders.md)).

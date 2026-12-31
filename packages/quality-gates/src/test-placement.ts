@@ -2,8 +2,13 @@ import { posix } from "node:path";
 
 import type { Violation } from "./violation.ts";
 
-/** A unit test of a front-end app or of a package: the workspace, and the path inside it. The API's tests are specs. */
-const UNIT_TEST = /^(?<workspace>apps\/(?:web|admin|docs|mobile)|packages\/[^/]+)\/(?<inside>.+\.test\.tsx?)$/;
+/**
+ * A unit test or a benchmark of a front-end app or of a package: the workspace, and the path inside it. The API's tests
+ * are specs.
+ */
+const UNIT_TEST = /^(?<workspace>apps\/(?:web|admin|docs|mobile)|packages\/[^/]+)\/(?<inside>.+\.(?:test|bench)\.tsx?)$/;
+/** A benchmark (`*.bench.ts(x)`, Vitest bench): it lives where a unit test does, and `pnpm bench` collects it there. */
+const BENCHMARK = /\.bench\.tsx?$/;
 /** Folders that hold no test of the repository's own: installed and built code, and the browser suites. */
 const EXEMPT_FOLDERS = new Set(["node_modules", "dist", "e2e"]);
 /** The suites that request the built server's pages. They keep their place in the package's test/ folder. */
@@ -82,10 +87,13 @@ function visualSuiteViolation(file: string): Violation {
   };
 }
 
-/** A test outside a `__tests__/` folder, or in the workspace's support folder, and where it belongs. */
+/** A test or a benchmark outside a `__tests__/` folder, or in the workspace's support folder, and where it belongs. */
 function misplacedTestViolation(file: string, workspace: string, inside: string): Violation {
   const name = posix.basename(inside);
-  const code = name.replace(/\.test(\.tsx?)$/, "$1");
+  const code = name.replace(/\.(?:test|bench)(\.tsx?)$/, "$1");
+  const bench = BENCHMARK.test(name);
+  const kind = bench ? "benchmark" : "test";
+  const verb = bench ? "measures" : "tests";
   const support = SUPPORT_FOLDER.exec(inside)?.groups?.["folder"];
   // A test in the support folder most likely tests the code at the same path under src/.
   const folder = posix.dirname(
@@ -97,16 +105,21 @@ function misplacedTestViolation(file: string, workspace: string, inside: string)
     file,
     problem:
       support === undefined
-        ? "is a test outside a __tests__/ folder."
-        : `is a test in ${workspace}/${support}/, which holds only the tests' support files.`,
-    rule: `${RULE}: a unit test sits in a __tests__/ folder next to the code it tests.`,
-    why: "A test beside its code is found, moved and deleted with it, and the runners collect the __tests__/ folders, so a test elsewhere can silently stop running.",
-    instead: `move it into the __tests__/ folder beside the code it tests: if it tests ${posix.join(workspace, folder, code)}, that is ${target}.`,
+        ? `is a ${kind} outside a __tests__/ folder.`
+        : `is a ${kind} in ${workspace}/${support}/, which holds only the tests' support files.`,
+    rule: bench
+      ? `${RULE}: a benchmark (\`*.bench.ts(x)\`) sits in a __tests__/ folder next to the code it measures, as a unit test does.`
+      : `${RULE}: a unit test sits in a __tests__/ folder next to the code it tests.`,
+    why: bench
+      ? "`pnpm bench` collects only the __tests__/ folders, so a benchmark elsewhere never runs; and the coverage run leaves __tests__/ out, so a benchmark there never counts as uncovered code."
+      : "A test beside its code is found, moved and deleted with it, and the runners collect the __tests__/ folders, so a test elsewhere can silently stop running.",
+    instead: `move it into the __tests__/ folder beside the code it ${verb}: if it ${verb} ${posix.join(workspace, folder, code)}, that is ${target}.`,
   };
 }
 
 /**
- * Rule 11's check: every unit test (`*.test.ts(x)`) of a front-end app or of a package sits in a `__tests__/` folder
+ * Rule 11's check: every unit test (`*.test.ts(x)`) and benchmark (`*.bench.ts(x)`) of a front-end app or of a package
+ * sits in a `__tests__/` folder
  * beside the code it tests, and none sits in a route tree, whose tests mirror it in `src/__tests__/`. The tests of the
  * support files in a workspace's `test/` sit beside them, in `test/__tests__/`, and nowhere else in it. The API's specs,
  * the built-server suites (`*.ssr.ts(x)`), the browser suites (`e2e/`) and installed or built code keep their places.
