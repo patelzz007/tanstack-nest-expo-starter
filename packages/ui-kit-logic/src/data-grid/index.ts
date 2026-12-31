@@ -6,6 +6,7 @@ export * from "./adapters/memory-preferences-store";
 export * from "./adapters/iso-4217-currency-lookup";
 export * from "./ports/grid-ports";
 export * from "./ports/export-ports";
+export * from "./ports/import-ports";
 export * from "./query/grid-query";
 export * from "./types/grid-command";
 export * from "./types/grid-result";
