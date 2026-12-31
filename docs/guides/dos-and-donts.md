@@ -306,7 +306,9 @@ parameters keep their own schema.
 Web code (web, admin, docs, `@repo/ui`) does not import React Native, Expo or `@repo/ui-native`; phone code (mobile,
 `@repo/ui-native`) does not import `@repo/ui`, `react-dom` or TanStack Router. Each workspace says where it runs in
 `"repo": { "runtimes": [...] }` of its `package.json`, and `pnpm architecture` refuses a dependency on a package that does
-not run there too. A package never imports an app, and no shipped code imports in a circle.
+not run there too. An entry that runs on fewer platforms than its package, such as `@repo/auth/web`, is named in
+`"repo": { "entries": { "./web/*": { "runtimes": [...], "dependencies": [...] } } }` with the dependencies only it
+imports; the lint keeps the rest of the package off those dependencies, and the other platform off the entry. A package never imports an app, and no shipped code imports in a circle.
 
 ### Don't edit `routeTree.gen.ts`
 
