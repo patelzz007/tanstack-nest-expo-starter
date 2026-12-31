@@ -22,6 +22,7 @@
     "@repo/seo": "workspace:*",
     "@repo/tokens": "workspace:*",
     "@repo/ui": "workspace:*",
+    "@repo/ui-kit-logic": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-devtools": "^0.10.17",
     "@tanstack/react-form": "^1.33.6",
