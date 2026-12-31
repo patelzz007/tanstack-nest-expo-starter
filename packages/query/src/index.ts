@@ -9,6 +9,12 @@ export { useApiClient } from "./client-context.js";
 export { collectFailures } from "./commands/collect-failures.js";
 export type { ChangeResult } from "./commands/command-hooks.js";
 export type { LoadedResult, NextPage, PagesResult, ReadResult } from "./queries/query-hooks.js";
+export {
+  createGridQueryAdapter,
+  type GridQuerySource,
+  type GridReadOptions,
+  type GridReadQuery,
+} from "./grid/grid-query-adapter.js";
 export type { ChangeFailure, CreateId, FetchFunction, HeadersFunction, UploadFile } from "./ports.js";
 export { type InfiniteResultOptions, joinPages, type Pages, type QueryResultOptions } from "./queries/query-calls.js";
 export { type FailureReason, RequestError } from "./request-error.js";

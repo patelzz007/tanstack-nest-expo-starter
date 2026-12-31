@@ -958,6 +958,9 @@ importers:
       '@repo/contracts':
         specifier: workspace:*
         version: link:../contracts
+      '@repo/ui-kit-logic':
+        specifier: workspace:*
+        version: link:../ui-kit-logic
       '@tanstack/query-async-storage-persister':
         specifier: ^5.109.0
         version: 5.109.0
