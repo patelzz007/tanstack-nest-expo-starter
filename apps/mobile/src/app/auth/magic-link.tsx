@@ -1,1 +1,1 @@
-export { MagicLinkScreen as default } from "../../features/auth/magic-link-screen";
+export { MagicLinkScreen as default } from "../../features/auth";

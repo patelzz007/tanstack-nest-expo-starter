@@ -9,11 +9,11 @@ import { type ReactElement, useState } from "react";
 import { AUTH_PATHS } from "./application/access";
 import { useSignInCommands } from "./application/auth-commands";
 import { AUTH_MESSAGES } from "./application/auth-display";
-import { AuthFrame, FrameFooter } from "./forms/auth-frame";
-import { useAuthNavigation } from "./forms/auth-navigation";
-import { EmailParamsSchema } from "./forms/auth-params";
-import { EmailSent } from "./forms/email-sent";
-import { ForgotPasswordForm } from "./forms/forgot-password-form";
+import { AuthFrame, FrameFooter } from "./components/auth-frame";
+import { EmailSent } from "./components/email-sent";
+import { ForgotPasswordForm } from "./components/forgot-password-form";
+import { useAuthNavigation } from "./hooks/use-auth-navigation";
+import { EmailParamsSchema } from "./models/auth-params";
 
 const TAGLINE = "Let us get you back in.";
 

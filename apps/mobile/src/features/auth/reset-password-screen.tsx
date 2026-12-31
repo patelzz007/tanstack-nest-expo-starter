@@ -8,12 +8,12 @@ import { type ReactElement, useState } from "react";
 
 import { AUTH_PATHS } from "./application/access";
 import { AUTH_MESSAGES } from "./application/auth-display";
-import type { NextStep } from "./forms/auth-command";
-import { AuthFrame } from "./forms/auth-frame";
-import { useAuthNavigation } from "./forms/auth-navigation";
-import { LinkParamsSchema } from "./forms/auth-params";
-import { LinkExpired } from "./forms/link-expired";
-import { ResetPasswordForm } from "./forms/reset-password-form";
+import { AuthFrame } from "./components/auth-frame";
+import { LinkExpired } from "./components/link-expired";
+import { ResetPasswordForm } from "./components/reset-password-form";
+import type { NextStep } from "./hooks/use-auth-command";
+import { useAuthNavigation } from "./hooks/use-auth-navigation";
+import { LinkParamsSchema } from "./models/auth-params";
 
 const TAGLINE = "Almost there.";
 

@@ -3,10 +3,10 @@ import { act, render, renderHook, screen } from "@testing-library/react-native";
 import { Component, type ReactElement, type ReactNode } from "react";
 import { Text } from "react-native";
 
-import { useSignedInSession } from "../../src/features/auth/account/signed-in-session";
 import { usePasskeys } from "../../src/features/auth/application/auth-queries";
 import type { AuthRuntime } from "../../src/features/auth/application/auth-runtime";
 import { AuthRuntimeProvider } from "../../src/features/auth/application/auth-runtime-provider";
+import { useSignedInSession } from "../../src/features/auth/components/signed-in-session";
 import { instantRuntime, renderAuthHook } from "./auth-harness";
 
 /** A runtime whose `listPasskeys` answers with `list`. */

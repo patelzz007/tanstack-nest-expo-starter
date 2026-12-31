@@ -5,8 +5,7 @@ import { type ReactElement, useCallback, useState } from "react";
 import { View } from "react-native";
 
 import { Screen } from "../../components/layouts/screen";
-import { ACCOUNT_PATHS, AUTH_PATHS } from "../auth/application/access";
-import { useSession } from "../auth/application/auth-queries";
+import { ACCOUNT_PATHS, AUTH_PATHS, useSession } from "../auth";
 import { HealthCard } from "./components/health-card";
 import { LocalDataCard } from "./components/local-data-card";
 

@@ -1,1 +1,1 @@
-export { VerifyEmailScreen as default } from "../../features/auth/verify-email-screen";
+export { VerifyEmailScreen as default } from "../../features/auth";

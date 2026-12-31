@@ -11,12 +11,12 @@ import { type ReactElement, useState } from "react";
 
 import { AUTH_PATHS } from "./application/access";
 import { AUTH_MESSAGES } from "./application/auth-display";
-import type { NextStep } from "./forms/auth-command";
-import { AuthFrame, FrameFooter } from "./forms/auth-frame";
-import { useAuthNavigation } from "./forms/auth-navigation";
-import { AuthParamsSchema } from "./forms/auth-params";
-import type { FormFeedback } from "./forms/form-feedback";
-import { BackupCodeForm, TwoFactorCodeForm } from "./forms/two-factor-form";
+import { AuthFrame, FrameFooter } from "./components/auth-frame";
+import { BackupCodeForm, TwoFactorCodeForm } from "./components/two-factor-form";
+import type { NextStep } from "./hooks/use-auth-command";
+import { useAuthNavigation } from "./hooks/use-auth-navigation";
+import type { FormFeedback } from "./hooks/use-form-feedback";
+import { AuthParamsSchema } from "./models/auth-params";
 
 /** The challenge of the first step, which an address anyone can write may lack. */
 const TwoFactorParamsSchema = AuthParamsSchema.extend({

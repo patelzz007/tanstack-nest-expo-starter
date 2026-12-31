@@ -52,10 +52,10 @@ domain (#33, #37).
 
 **Guards and return-to.**
 
-- `src/app/account/_layout.tsx` shows a spinner while the stored session is read. Without a session it opens
+- The account stack (`features/auth/components/account-stack.tsx`) shows a spinner while the stored session is read. Without a session it opens
   `/auth/login?returnTo=<the screen asked for>`; with biometric unlock on and the account locked, it opens
   `/auth/unlock?returnTo=…`. A session that ends under a screen leads to sign-in the same way.
-- `src/app/auth/_layout.tsx` sends someone already signed in on to `returnTo`, or home. It leaves `/auth/unlock` alone,
+- The auth stack (`features/auth/components/auth-stack.tsx`) sends someone already signed in on to `returnTo`, or home. It leaves `/auth/unlock` alone,
   and a reset, verify or magic-link screen that carries its `token`.
 - A `returnTo` is followed only through `returnToOrHome` (`application/access.ts`), which checks it with
   `ReturnToSchema`; anything else goes home. Signing in first removes every other auth screen from the app's stack,
@@ -91,8 +91,11 @@ come back once it is gone.
 (`auth-runtime-provider.tsx`), the queries (`useSession`, `useUnlock` and the rest), the commands, the paths and the
 unlock state. `src/features/auth/infrastructure/` is the only place that names a gateway or an Expo module:
 `auth-runtime.ts` builds the runtime once per launch, with the unconnected gateway; `secure-session-store.ts` and
-`biometric-authenticator.ts` are the adapters. Screens are `features/auth/*-screen.tsx`, `forms/` and `account/`;
-the route files only re-export them. Lint keeps `@repo/auth/react` out of the screens, `@repo/auth/testing` out of all
+`biometric-authenticator.ts` are the adapters. Screens are `features/auth/*-screen.tsx`, the account's among them; their parts
+are in `components/` (the forms, the frame, the auth and account stacks), `hooks/` (`useAuthNavigation`, the form
+feedback, the command runner) and `models/` (the screens' params). Routes, the root layout and the home screen import
+only `features/auth/index.ts`, and the route files only re-export from it
+([ADR-0028](../../docs/decisions/ADR-0028-auth-structure-under-rule-60.md)). Lint keeps `@repo/auth/react` out of the screens, `@repo/auth/testing` out of all
 of `src`, and `@repo/auth/web` out of the app.
 
 **Tests.** `jest.setup.ts` puts the tests' fake gateway (`test/auth/fake-gateway.ts`, over the secure session store)

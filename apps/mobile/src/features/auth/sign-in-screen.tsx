@@ -5,10 +5,10 @@ import { useLocalSearchParams } from "expo-router";
 import type { ReactElement } from "react";
 
 import { AUTH_PATHS } from "./application/access";
-import { AuthFrame, FrameFooter } from "./forms/auth-frame";
-import { useAuthNavigation } from "./forms/auth-navigation";
-import { AuthParamsSchema } from "./forms/auth-params";
-import { SignInForm } from "./forms/sign-in-form";
+import { AuthFrame, FrameFooter } from "./components/auth-frame";
+import { SignInForm } from "./components/sign-in-form";
+import { useAuthNavigation } from "./hooks/use-auth-navigation";
+import { AuthParamsSchema } from "./models/auth-params";
 
 /** The sign-in screen. */
 export function SignInScreen(): ReactElement {

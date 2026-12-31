@@ -1,1 +1,1 @@
-export { TwoFactorScreen as default } from "../../features/auth/account/two-factor-screen";
+export { TwoFactorSettingsScreen as default } from "../../features/auth";

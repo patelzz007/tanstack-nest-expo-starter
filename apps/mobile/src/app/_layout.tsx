@@ -7,8 +7,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-cont
 
 import { OfflineBanner } from "../components/shared/offline-banner";
 import { ThemeStatusBar } from "../components/shared/theme-status-bar";
-import { AuthRuntimeProvider } from "../features/auth/application/auth-runtime-provider";
-import { createAuthRuntime } from "../features/auth/infrastructure/auth-runtime";
+import { AuthRuntimeProvider, createAuthRuntime } from "../features/auth";
 import { useAppFonts } from "../fonts";
 import { ToastHost, ToastProvider } from "../providers/toast";
 import { AppDataProvider } from "../runtime/app-data-provider";
