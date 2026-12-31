@@ -217,6 +217,34 @@ const QUERY_ON_EVERY_PLATFORM: ImportPattern[] = [
   { regex: "^node:", message: "@repo/query runs in a browser and on a phone too: no Node-only module." },
 ];
 
+/** The globals only a browser has (the DOM, its storage, its scheduling and its file objects), refused in shared code. */
+const BROWSER_ONLY_GLOBALS = [
+  "window",
+  "document",
+  "navigator",
+  "location",
+  "localStorage",
+  "sessionStorage",
+  "HTMLElement",
+  "Element",
+  "Node",
+  "Image",
+  "requestAnimationFrame",
+  "cancelAnimationFrame",
+  "requestIdleCallback",
+  "matchMedia",
+  "getComputedStyle",
+  "ResizeObserver",
+  "IntersectionObserver",
+  "MutationObserver",
+  "Blob",
+  "File",
+  "FileReader",
+  "Worker",
+  "DOMParser",
+  "XMLSerializer",
+];
+
 /** Turns pattern sets into the setting of `no-restricted-imports`. */
 function restrictImports(...sets: ImportPattern[][]): ["error", { patterns: ImportPattern[] }] {
   return ["error", { patterns: sets.flat() }];
@@ -490,12 +518,58 @@ export default defineConfig({
               property: "toSpliced",
               message: "Hermes lacks `toSpliced`. Copy the array, then splice the copy as a statement: `copy.splice(...)`.",
             },
+            {
+              object: "Intl",
+              property: "RelativeTimeFormat",
+              message:
+                "Hermes lacks `Intl.RelativeTimeFormat`. Write the words from the i18n pack, as the native RelativeTime does, or use date-fns's formatDistance.",
+            },
+            {
+              object: "Intl",
+              property: "PluralRules",
+              message:
+                "Hermes lacks `Intl.PluralRules`. Choose the plural in the message pack, or pass the count to formatMessage.",
+            },
+            {
+              object: "Intl",
+              property: "ListFormat",
+              message: "Hermes lacks `Intl.ListFormat`. Join the items with the i18n pack's separators.",
+            },
+            {
+              object: "Intl",
+              property: "DisplayNames",
+              message: "Hermes lacks `Intl.DisplayNames`. Keep the names as data, as phone-countries does.",
+            },
+            {
+              object: "Intl",
+              property: "Segmenter",
+              message: "Hermes lacks `Intl.Segmenter`. Split on code points (`Array.from(text)`).",
+            },
+            {
+              object: "Intl",
+              property: "Locale",
+              message: "Hermes lacks `Intl.Locale`. Pass the BCP 47 tag as text.",
+            },
+          ],
+        },
+      },
+      // Shared code also runs on a phone and on a server, where there is no DOM: no browser global in @repo/contracts or
+      // @repo/ui-kit-logic. A browser adapter lives in @repo/ui and reaches the shared code through a port (ADR-0034).
+      {
+        files: ["packages/contracts/src/**", "packages/ui-kit-logic/src/**"],
+        rules: {
+          "no-restricted-globals": [
+            "error",
+            ...BROWSER_ONLY_GLOBALS.map((name) => ({
+              name,
+              message: `\`${name}\` exists only in a browser. Shared code runs on a phone and a server too: take what it needs through a port in src/data-grid/ports, and let @repo/ui adapt the browser.`,
+            })),
           ],
         },
       },
       // A test runs on Node under Jest or Vitest, never on a phone, and is not a route or a screen (rule 11 puts it beside
       // the code it tests, so the two blocks above match it).
-      { files: ["**/__tests__/**"], rules: { "no-restricted-properties": "off" } },
+      { files: ["**/__tests__/**"], rules: { "no-restricted-properties": "off", "no-restricted-globals": "off" } },
       // The layers of a bounded context of the API depend inward only: presentation and infrastructure on the
       // application, the application on the domain, and the domain on nothing.
       {
