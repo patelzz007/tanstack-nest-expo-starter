@@ -114,7 +114,7 @@ too, with lint globs of its own.
 ## Consequences
 
 - **Good:** a screen or route that imports `@repo/auth/react` or the mock, or reads `context.auth`, fails `pnpm lint`.
-- **Good:** the forms are tested once, in `packages/auth/test/web`, with axe, and each app tests its routes.
+- **Good:** the forms are tested once, in `packages/auth/src/web/__tests__`, with axe, and each app tests its routes.
 - **Bad:** the web forms and the runtime-neutral core share a package. Mobile must never import `@repo/auth/web/*`; lint
   refuses it.
 - **Bad:** the mobile forms are a second set, built on `@repo/ui-native`, with their own copy of the field labels. Only
