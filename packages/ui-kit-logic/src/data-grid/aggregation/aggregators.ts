@@ -111,7 +111,9 @@ function extreme(sample: NumericSample, direction: -1 | 1, rounding: GridRoundin
 
 /** The median: the middle value, or the mean of the two middle values of an even count. */
 function median(sample: NumericSample, request: ResolvedAggregationRequest): AggregateValue {
-  const sorted = sample.values.toSorted((left, right) => left.compare(right));
+  // A copy sorted as a statement: Hermes, React Native's engine, has no `toSorted`.
+  const sorted = [...sample.values];
+  sorted.sort((left, right) => left.compare(right));
   const upper = sorted.at(Math.floor(sorted.length / 2));
   const lower = sorted.at(Math.floor((sorted.length - 1) / 2));
   if (upper === undefined || lower === undefined) {

@@ -53,7 +53,9 @@ export function createGridLifecycle(features: readonly GridLifecycleFeature[], w
     unmount: (): void => {
       if (!isMounted) return;
       isMounted = false;
-      const pending = cleanups.toReversed();
+      // Last registered, first run. A reversed copy, since Hermes has no `toReversed`.
+      const pending = [...cleanups];
+      pending.reverse();
       cleanups = [];
       for (const cleanup of pending) guarded(cleanup.id, "clean up", cleanup.run);
     },

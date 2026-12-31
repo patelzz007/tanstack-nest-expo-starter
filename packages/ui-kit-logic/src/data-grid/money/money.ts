@@ -170,7 +170,9 @@ export class Money {
       remainder: (amount * weight) % weightSum,
     }));
     let leftover = amount - shares.reduce((total, { share }) => total + share, 0n);
-    const byRemainder = shares.toSorted((left, right) => {
+    // A copy sorted as a statement: Hermes, React Native's engine, has no `toSorted`.
+    const byRemainder = [...shares];
+    byRemainder.sort((left, right) => {
       if (left.remainder === right.remainder) {
         return left.index - right.index;
       }

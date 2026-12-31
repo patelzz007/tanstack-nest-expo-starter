@@ -463,13 +463,16 @@ export default defineConfig({
       // Code the phone runs. Hermes, the engine of Expo Go and the phone app, lacks the methods that change an array by
       // copy, and Jest runs on Node, which has them, so only a phone would see the crash. `with` is left out: other
       // APIs have a `with` method too, so a ban on the name would hit them. `findLast` and `findLastIndex` are fine.
-      // Only the tests' block below sets `no-restricted-properties` again for these files; any other would replace this.
+      // @repo/ui-kit-logic is here too: its package.json lists react-native among its runtimes, and the native kit runs
+      // its data grid domain (packages/ui/docs/data-grid/NATIVE-COMPATIBILITY.md). Only the tests' block below sets
+      // `no-restricted-properties` again for these files; any other would replace this.
       {
         files: [
           "apps/mobile/src/**",
           "packages/auth/src/**",
           "packages/contracts/src/**",
           "packages/query/src/**",
+          "packages/ui-kit-logic/src/**",
           "packages/ui-native/src/**",
         ],
         rules: {

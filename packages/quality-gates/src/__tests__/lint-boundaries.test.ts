@@ -346,6 +346,8 @@ const PROPERTY_ROWS: PropertyRow[] = [
   ...hermesRows("packages/contracts/src/sample-properties.ts"),
   ...hermesRows("packages/query/src/sample-properties.ts"),
   ...hermesRows("packages/ui-native/src/sample-properties.ts"),
+  ...hermesRows("packages/ui-kit-logic/src/sample-properties.ts"),
+  ...hermesRows("packages/ui-kit-logic/src/data-grid/sample-properties.ts"),
   ["packages/ui/src/sample-properties.ts", "[2, 1].toSorted()", null],
   ["apps/web/src/routes/sample-properties.tsx", "context.auth", "contextAuth"],
   ["apps/web/src/routes/sample-properties.tsx", "context.client", null],

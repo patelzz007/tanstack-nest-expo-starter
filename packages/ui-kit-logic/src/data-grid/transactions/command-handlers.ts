@@ -66,6 +66,13 @@ export interface GridCommandRefused {
 /** What handling one command gives. */
 export type GridCommandOutcome = GridCommandHandled | GridCommandRefused;
 
+/** `items` in reverse order, as a new array: Hermes, React Native's engine, has no `toReversed`. */
+function reversedCopy<T>(items: readonly T[]): T[] {
+  const copy = [...items];
+  copy.reverse();
+  return copy;
+}
+
 /** A refusal. */
 function refuse(error: GridCommandError): GridCommandRefused {
   return { ok: false, error };
@@ -171,8 +178,8 @@ function handleFill(
     const along = vertical ? source.rowIds : source.columnIds;
     const values = along.map((id) => (vertical ? draft.value(id, line) : draft.value(line, id)));
     const targets = vertical ? target.rowIds : target.columnIds;
-    const ordered = forwards ? targets : targets.toReversed();
-    const filled = fillGridLine(forwards ? values : values.toReversed(), ordered.length, {
+    const ordered = forwards ? targets : reversedCopy(targets);
+    const filled = fillGridLine(forwards ? values : reversedCopy(values), ordered.length, {
       kind: context.fillKind?.(vertical ? line : itemAt(source.columnIds, forwards ? -1 : 0, line)) ?? "auto",
       mode: command.mode,
       axis: vertical ? "rows" : "columns",
@@ -198,7 +205,9 @@ function handleInsert(draft: GridModelDraft, rows: readonly GridRowInsert[]): Gr
   if (rows.length > GRID_MAX_COMMAND_ROWS) {
     return refuse({ code: "too-large", limit: GRID_MAX_COMMAND_ROWS });
   }
-  const ordered = rows.toSorted((left, right) => left.index - right.index);
+  // A copy sorted as a statement: Hermes, React Native's engine, has no `toSorted`.
+  const ordered = [...rows];
+  ordered.sort((left, right) => left.index - right.index);
   const seen = new Set<string>();
   let length = draft.rowIds().length;
   for (const row of ordered) {

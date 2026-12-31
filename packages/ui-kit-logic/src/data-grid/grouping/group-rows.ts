@@ -283,11 +283,16 @@ function sortDrafts<TRow>(
   sort: ResolvedSort,
   parentSums: ReadonlyMap<string, GridDecimal>,
 ): SampledDraft<TRow>[] {
+  // Copies sorted as statements: Hermes, React Native's engine, has no `toSorted`.
   if (sort.by === "first-seen") {
-    return drafts.toSorted((left, right) => left.firstSeen - right.firstSeen);
+    const ordered = [...drafts];
+    ordered.sort((left, right) => left.firstSeen - right.firstSeen);
+    return ordered;
   }
   if (sort.by === "key") {
-    return drafts.toSorted((left, right) => compareGroupKeys(left.key, right.key, sort) || left.firstSeen - right.firstSeen);
+    const ordered = [...drafts];
+    ordered.sort((left, right) => compareGroupKeys(left.key, right.key, sort) || left.firstSeen - right.firstSeen);
+    return ordered;
   }
   const context = contextOf(run.grandTotals, sort.measure, parentSums, null);
   const keyed = drafts.map((draft) => ({
@@ -297,14 +302,13 @@ function sortDrafts<TRow>(
       context,
     }),
   }));
-  return keyed
-    .toSorted(
-      (left, right) =>
-        compareAggregatesForSort(left.value, right.value, sort.direction) ||
-        compareGroupKeys(left.draft.key, right.draft.key, DEFAULT_KEY_ORDER) ||
-        left.draft.firstSeen - right.draft.firstSeen,
-    )
-    .map(({ draft }) => draft);
+  keyed.sort(
+    (left, right) =>
+      compareAggregatesForSort(left.value, right.value, sort.direction) ||
+      compareGroupKeys(left.draft.key, right.draft.key, DEFAULT_KEY_ORDER) ||
+      left.draft.firstSeen - right.draft.firstSeen,
+  );
+  return keyed.map(({ draft }) => draft);
 }
 
 /** Whether a group's aggregate passes one `having` comparison. Anything that is not a number fails. */
