@@ -16,6 +16,7 @@ import {
   GridSetFilterSchema,
   type GridDateRangeFilter,
 } from "@repo/ui/internal/data-grid/features/filtering/filter-values";
+import { GridFacetCountsContext } from "@repo/ui/internal/data-grid/features/faceting/faceting-context";
 import type { GridColumnFilterEntry } from "@repo/ui/internal/data-grid/features/filtering/filtering";
 import type { FilteringLabels } from "@repo/ui/internal/data-grid/features/filtering/filtering-labels";
 import { gridColumnLabel } from "@repo/ui/internal/data-grid/grid-columns";
@@ -92,6 +93,8 @@ export function DataTableFilterBar<TData extends RowData>(props: DataTableFilter
   const timeZone = useViewerTimeZone(props.timeZone);
   const group = React.useRef<HTMLDivElement | null>(null);
   useFilterAnnouncement(view, labels);
+  // The faceting feature's counts, when it is on: none otherwise.
+  const facets = React.useContext(GridFacetCountsContext);
 
   const columns = new Map(
     table
@@ -183,8 +186,8 @@ export function DataTableFilterBar<TData extends RowData>(props: DataTableFilter
               key={id}
               filter={{ kind: "select", column: id, label, options: editor.options }}
               value={setValuesOf(value).at(0) ?? null}
-              counts={null}
-              totalCount={0}
+              counts={facets.get(id)?.counts ?? null}
+              totalCount={facets.get(id)?.total ?? 0}
               labels={{ ...DEFAULT_DATA_TABLE_LABELS, filterAll: labels.all }}
               onFilterChange={(_column: string, next: DataTableFilterValue | null): void =>
                 setFilter(id, isText(next) ? [next] : null)
@@ -197,7 +200,7 @@ export function DataTableFilterBar<TData extends RowData>(props: DataTableFilter
             key={id}
             filter={{ kind: "multi-select", column: id, label, options: editor.options }}
             value={setValuesOf(value)}
-            counts={null}
+            counts={facets.get(id)?.counts ?? null}
             labels={{ ...DEFAULT_TABLE_ENGINE_LABELS, filterClear: labels.clearFilter(label) }}
             onFilterChange={(_column: string, next: DataTableFilterValue | null): void => {
               const values = setValuesOf(next);
