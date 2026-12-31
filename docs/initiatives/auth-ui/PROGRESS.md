@@ -23,6 +23,8 @@ the check and reported it; the coordinator did not run it again.
 | 2026-12-31 | U8   | Done   | No mock data in the apps (ADR-0026). The implementing agent ran: `vp fmt --check`, `vp lint` and `pnpm typecheck` clean; `pnpm strict` and `pnpm coverage` with no change from the baseline (Vitest 12,550 tests in 959 files, ui-native Jest 1730, mobile Jest 2131 in 78 suites, all at 100%); `pnpm build`; `pnpm test:ssr` web 29, admin 37, docs 3. Lint fired on probe files in every shipped block, which were deleted. No demo password, account or banner text in the web and admin builds; the only `alex@example.com` and `Correct-horse` there are showcase examples. Not run: `pnpm ci:local` as a whole, a device or browser pass |
 | 2026-12-31 | O1   | Done   | Owner's answers, typed links: every auth href and returnTo is typed against Expo Router's typed routes (`05389400`): fixed paths keep literal types, a link's `returnTo` passes `isAppPath` against `APP_SCREENS`, which a test holds to `src/app`. The typecheck generates the routes first with `expo customize tsconfig.json` (`c74c80da`), so local runs and CI check the same links. Typed routes found three showcase examples linking to screens that do not exist; fixed (`ca78a053`). Typecheck with the routes: 0 errors (23 before)                                                                                                  |
 | 2026-12-31 | O2   | Done   | Owner's answer, unlock after the background (R6): `UnlockState.follow` locks the account as the app goes to the background; iOS's inactive does not; the app's own prompt does not (`b3fa2977`). Four new tests failed with the lock removed. ADR-0024 revised and ADR-0025 confirmed by the owner (`a45a67da`). Not run on a device                                                                                                                                                                                                                                                                                                            |
+| 2026-12-31 | M1   | Done   | Merged #49 (rule 60, its checks, the restructured todos) twice: `aa6bf111`, then `afdf1d03` for its lint-report and server tests. Conflicts kept both sides; #50's lint blocks became `restrictImports` sets, with a row for each in the lint-boundaries test                                                                                                                                                                                                                                                                                                                                                                                   |
+| 2026-12-31 | S1   | Done   | Rule 60 restructure: web `e84c6d35`, mobile `92afdcc8`, admin `a50f0a0e` (ADR-0028). `pnpm architecture` passes; see the pull request for the numbers of the checks run on it                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 ## Commits
 
@@ -246,6 +248,27 @@ The owner asked for the auth screens as UI only, with no mock data
 Deviations: admin's invitation page gained an "unavailable" state with Try again, since looking an invitation up
 needs the server. The register screen no longer carries the typed name to verify-email: only the demo's link used it.
 The cookie and secure session stores stay, unwired, for #41.
+
+### M1 and S1 Rule 60
+
+The v14 rulebook's rule 60, merged in from #49, and the auth features restructured to it
+([ADR-0028](../../decisions/ADR-0028-auth-structure-under-rule-60.md)).
+
+- `aa6bf111` Merge task/tanstack-query into task/auth-ui: rule 60, its checks and the restructured todos (#20 #26)
+- `afdf1d03` Merge task/tanstack-query into task/auth-ui: the generated feature's lint report and the code block's server test
+- `c18c5a23` fix(admin): name the dialog examples' schema so that it does not copy the contract
+- `3b3cf397` feat(quality-gates): let one entry of a package run on fewer platforms (rule 60 check 10)
+- `34342d97` build(auth): declare where @repo/auth runs, and keep the DOM in its web forms (rule 60)
+- `00893744` fix(quality-gates): import the phone's screen frame from components/layouts in a generated feature
+- `0f564f3f` test(auth): give the fake gateway its own test password (#27)
+- `01876d1d` refactor: put the auth screens' app-wide components in components/layouts and components/shared (rule 60)
+- `e84c6d35` refactor(web): give the auth feature a public entry, screens and rule 60's folders, without the navigator ports (#28 #27)
+- `92afdcc8` refactor(mobile): give the auth feature a public entry and rule 60's folders (#32)
+- `a50f0a0e` the admin app's restructure (#31 #27)
+- The docs commit that records it: ADR-0028, ADR-0021, the plan, this log, the READMEs and the project profile (#26)
+
+Deviations: mobile's `useAuthNavigation` is kept whole, since each of its functions does more than call the router
+(ADR-0028). The tests stay in `test/`, mirroring the new paths; the owner moves them to `__tests__/` on #49.
 
 ## Risks and open questions
 

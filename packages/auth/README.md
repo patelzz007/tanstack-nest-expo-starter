@@ -5,7 +5,8 @@ follow each outcome, the messages, the session state, and the React DOM forms of
 do not exist yet (#33), so every app wires the unconnected gateway, which holds no data and says "Sign-in is not
 connected yet.", until #41 swaps in the real client behind the same interface. The tests use a fake
 ([ADR-0026](../../docs/decisions/ADR-0026-auth-screens-ui-only.md)).
-Why it is one package: [ADR-0021](../../docs/decisions/ADR-0021-shared-auth-package.md).
+Why it is one package: [ADR-0021](../../docs/decisions/ADR-0021-shared-auth-package.md). Why its web forms stay here,
+as rule 60's recorded exception: [ADR-0028](../../docs/decisions/ADR-0028-auth-structure-under-rule-60.md).
 
 It is consumed as source, like `@repo/ui`: there is no build step.
 
@@ -96,7 +97,9 @@ Web, as admin does it too. The phone does the same in `features/auth/infrastruct
    }
    ```
 
-4. **Give them to a form** in the route, with where each step leads:
+4. **Give them to a form** in the page's screen (`features/auth/sign-in-screen.tsx`), with where each step leads.
+   `useFollowStep` (`features/auth/hooks/use-follow-step.ts`) asks the application where a step leads and moves there
+   with the router:
 
    ```tsx
    <SignInForm actions={useSignInCommands()} onNextStep={followStep} forgotPassword={<Link to="/auth/forgot-password">…</Link>} />

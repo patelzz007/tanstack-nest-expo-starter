@@ -32,6 +32,7 @@ Small implementation details are not here; they are in comments beside the code.
 | [ADR-0025](ADR-0025-links-and-redirects-from-outside.md)    | An emailed link asks before it switches accounts, and a provider's redirect must be https                        | Agent           | Accepted               |
 | [ADR-0026](ADR-0026-auth-screens-ui-only.md)                | The auth screens ship as UI only, with no mock data, until #41 connects sign-in                                  | Owner and agent | Accepted               |
 | [ADR-0027](ADR-0027-frontend-features-keep-their-layers.md) | Frontend features keep their layers, as rule 60's recorded exception                                             | Owner           | Accepted               |
+| [ADR-0028](ADR-0028-auth-structure-under-rule-60.md)        | The auth features under rule 60: /auth URLs, no navigation ports, `@repo/auth/web` kept                          | Owner and agent | Accepted               |
 
 ## Reading them honestly
 
@@ -45,8 +46,8 @@ Small implementation details are not here; they are in comments beside the code.
   each record says which parts are the owner's. The owner answered ADR-0024's open question, confirmed ADR-0025 and
   asked for ADR-0026 on 2026-12-31.
 - A record keeps the names of the code as they were when it was accepted. When a later record moves or renames them, it
-  says so under "What changed in the older records": ADR-0019 for ADR-0016, ADR-0020 for ADR-0015, and ADR-0026 for
-  ADR-0021, ADR-0022 and ADR-0024.
+  says so under "What changed in the older records": ADR-0019 for ADR-0016, ADR-0020 for ADR-0015, ADR-0026 for
+  ADR-0021, ADR-0022 and ADR-0024, and ADR-0028 for ADR-0021.
 - "Not compared" means that nobody evaluated that option at the time. What is said about it was added while writing the
   record, and is not why the choice was made.
 

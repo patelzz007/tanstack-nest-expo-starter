@@ -2,6 +2,8 @@
 
 - **Status:** Accepted (accepted 2026-12-31). Its mock is replaced by [ADR-0026](ADR-0026-auth-screens-ui-only.md):
   `@repo/auth/mock` is now the test-only `@repo/auth/testing`, and the composition roots wire the unconnected gateway.
+  Its navigator ports are dropped by [ADR-0028](ADR-0028-auth-structure-under-rule-60.md), which also gives each
+  `features/auth` rule 60's folders.
 - **Decided by:** Owner: the same form components in web, admin and mobile, with their own headings and layout per app
   (#26). The package, its entry points and the layers were proposed by the implementing agent in the plan; the owner
   did not choose them separately.
@@ -54,7 +56,7 @@ Each app's `features/auth` is layered as its todos are ([ADR-0020](ADR-0020-clie
 routes (web, admin: routes/auth, routes/account; mobile: src/app/auth, src/app/account)
         │   guards in beforeLoad or a layout, heads, the page's headings and layout
         ▼
-features/auth                screens, and the router's side of the navigator ports (use-auth-navigator.ts)
+features/auth                index.ts, the *-screen.tsx files, components/, hooks/ (the router's side), models/, utils/
         │
         ▼
 features/auth/application    access.ts (who may open a page), auth-commands.ts, account-commands.ts, auth-queries.ts,
@@ -67,8 +69,10 @@ features/auth/infrastructure auth-gateway.ts (web, admin) or auth-runtime.ts (mo
 ```
 
 - **Screens never reach the gateway.** They call a command or a query of the application layer, which binds the
-  gateway. Navigation comes in through ports (`AuthNavigator`, `AccountNavigator`) that a hook beside the screens fills
-  with the router.
+  gateway. The application layer says where a step leads, as data (`AuthPlace`), and a hook in `hooks/` moves there
+  with the router. Until [ADR-0028](ADR-0028-auth-structure-under-rule-60.md) navigation came in through ports
+  (`AuthNavigator`, `AccountNavigator`); rule 60 counts a port that only wraps the router as a red flag, and the owner
+  dropped them on 2026-12-31.
 - **Expected failures are outcomes.** A wrong password is `{ kind: "invalidCredentials" }`. The shared functions turn
   outcomes into an `AuthStep` (`go`, `twoFactor`, `verifyEmail`, `checkEmail`, `signIn`, `linkExpired`, `redirect`,
   `error`) or an `AccountResult` (`done`, `error`, `signedOut`). Only an unreachable server (`AuthUnavailableError`) and a

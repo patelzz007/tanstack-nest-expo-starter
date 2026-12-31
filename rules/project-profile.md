@@ -204,6 +204,16 @@ The baselines in `quality/` are empty: any strict violation or uncovered line, b
   (`routes/_auth/login.tsx`, `app/(auth)/login.tsx`), which serves them at `/login`.
 - Reason: the owner asked for every sign-in page under `/auth/…`, such as `/auth/login` and `/auth/register`.
 - Scope: `src/routes/auth/` in TanStack Start and `src/app/auth/` in Expo Router. A route group is used only where it
-  does not change a URL. Its ADR lands with #50.
+  does not change a URL ([ADR-0028](../docs/decisions/ADR-0028-auth-structure-under-rule-60.md)).
 - Risk: none known; rule 60 §3 lets the repository's approved names win.
+- Approved by: repository owner, 2026-12-31.
+
+- Rule: `60-frontend-architecture-and-folder-structure.md` §23 and `07-ui-system.md`: do not create `packages/auth/web`
+  only to move screens out of an app, and keep UI kits generic.
+- Reason: `@repo/auth` is a capability package, not a UI kit. Its `./web/*` entry holds the forms that web and admin
+  both render; the screens, headings and layout stay in each app
+  ([ADR-0028](../docs/decisions/ADR-0028-auth-structure-under-rule-60.md)).
+- Scope: `packages/auth/src/web`. `repo.entries` records that it runs only in a browser and on the server, and lint
+  keeps the DOM out of the rest of the package and `@repo/auth/web` out of mobile.
+- Risk: the package holds code for two runtimes.
 - Approved by: repository owner, 2026-12-31.
