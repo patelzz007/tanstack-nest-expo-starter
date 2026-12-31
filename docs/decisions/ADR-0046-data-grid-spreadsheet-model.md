@@ -63,6 +63,49 @@ The spreadsheet work builds selection, the keyboard map, and the transactions an
 `packages/ui-kit-logic/src/data-grid/{selection,keyboard,transactions}/`. Phase 1 defines only the types it plugs into:
 `GridRowSelection`, `GridCommand` and `GridCommandResult`.
 
+## As built (sheet track, 2027-01-01)
+
+**The write side.**
+
+- Every change is a typed command, inside a `GridTransaction { id, origin, commands, irreversible?, compensates?,
+  supersedes? }`. The commands are set, clear, paste, fill, insert, delete, update and apply-bulk-action. Zod schemas
+  with size bounds validate them.
+- Handlers check the whole command before writing to a lazy copy. They return the changes and an inverse, or an error
+  value. `applyGridTransaction` applies all of it or none.
+- **History** keeps 100 transactions by default, configurable up to 10,000. It is serialised as versioned JSON and
+  checked again when parsed.
+- **A `GridDocument`** is the settled `base`, plus the `pending` transactions replayed in order, which give the model
+  that is shown.
+  - A transaction is sent as a `GridTransactionCommand` through Phase 1's `GridCommandPort`, by
+    `commitGridTransaction(port, transaction, { signal })`.
+  - The port answers with Phase 1's `GridCommandResult`: `gridApplied`, `gridRejected`, or `gridConflict` with the
+    server's values (`cells`).
+  - A throw becomes `rejected: "unreachable"`.
+  - An applied prefix folds into `base`. A refused transaction is removed and the rest replayed around it. It becomes
+    an issue that keeps the person's values, which they can retry with `supersedes`, keep or dismiss.
+- **Undo on a server document** of a confirmed change is a new compensating transaction (`origin: "undo"`). An
+  irreversible step cannot be undone, and undo and redo wait while anything is pending.
+
+**Selection and keys.**
+
+- **A `GridSelectionLayout`** holds every row and column id in display order, and the pinned counts.
+  - A cell is `{ rowId, columnId, rowIndex, columnIndex }`.
+  - A range is `cells`, `rows`, `columns` or `all`, with an anchor and a focus.
+  - A selection is a non-empty tuple of at most 64 ranges, plus the active cell.
+  - `reconcileGridSelection` follows ids after a layout change.
+  - Duplicate ids throw through Phase 1's checks.
+- **Row selection** is the `SelectionScope`. Phase 1's `GridRowSelection` is the same type.
+  - It is either `explicit { queryKey, ids }` or `all-matching { queryKey, excluded, total }`, and a new `queryKey`
+    resets it.
+  - `planBulkAction` returns a target with a `{ queryKey, count }` confirmation, which `apply-bulk-action` requires.
+- **Keys are data** (`GRID_KEY_BINDINGS`), read through a platform port: Cmd on macOS and Ctrl elsewhere, and Alt is
+  never a shortcut. The table in the docs is generated from it, and a test catches drift.
+
+**Open:**
+
+- `queryKey` is a string until the query track's `gridQueryKey` lands.
+- A server-paged grid that lacks the full id list can select only within the rows it knows.
+
 ## Consequences
 
 - **Good:** sorting never re-binds a formula.

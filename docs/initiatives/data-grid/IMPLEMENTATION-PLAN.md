@@ -54,10 +54,10 @@ The decisions are in [ADR-0030](../../decisions/ADR-0030-data-grid-engine.md) to
 | 1     | Core engine and public contracts            | Done (ci:local exit 0)                |
 | 2     | Basic capabilities, first `DataTable`       | 2.4 harness done (visual)             |
 | 3     | Advanced filtering and query infrastructure | 3.6 logic done (preferences)          |
-| 4     | Advanced column and row management          | Sheet track started (selection scope) |
+| 4     | Advanced column and row management          | 4.3 scope logic done (sheet)          |
 | 5     | Grouping, aggregation and pivoting          | 5.1 done (decimal)                    |
-| 6     | Spreadsheet selection and interaction       | Sheet track started (logic)           |
-| 7     | Spreadsheet editing and transactions        | Sheet track started (logic)           |
+| 6     | Spreadsheet selection and interaction       | 6.1 done (sheet)                      |
+| 7     | Spreadsheet editing and transactions        | 7.1 done (sheet)                      |
 | 8     | Formula engine                              | 8.1 done (formulas)                   |
 | 9     | Analytics and visual rendering              | Format track started                  |
 | 10    | Import and export                           | 10.1 done (CSV); export track started |
@@ -212,6 +212,9 @@ Exit criterion: column and row operations work alone and together.
 - **4.3** `bulkActions()` over the selection scope of the sheet track: explicit ids, excluded ids, all matching tied to
   `gridQueryKey`, reset on a filter change, and a count confirmation before an all-matching action (answer 56). Audit
   D1 test first. Bulk actions are `GridCommand`s sent through `GridCommandPort`.
+  **The scope logic is done** (sheet track: `d7315f9e`, and `d921bd4b`, which makes Phase 1's `GridRowSelection` this
+  `SelectionScope`). `planBulkAction` asks for a `{ queryKey, count }` confirmation. The `bulkActions()` feature
+  remains, and so does `gridQueryKey` from 3.1.
 - **4.4** `draftRows()`, duplication, soft delete and restore as consumer commands with grid states.
 - **4.5 Integration:** pinning + resizing + horizontal scroll; tree + selection + keyboard.
 - **4.6 Virtualisation** (ADR-0048): two-dimensional, one renderer composing DnD and pinning.
@@ -238,6 +241,8 @@ Exit criterion: standard selection and clipboard operations work reliably.
 
 - **6.1 Logic (sheet track):** cell and range selection, multi-range, anchor and focus, the Excel-style key map with Cmd
   on macOS and Ctrl elsewhere (answer 51; audit D12 test first).
+  **Done** (sheet track: `0c4f7022`, `401759f5`, `a1bf06c2`, `4f583683`, `ae1e3aeb`; guide `cbba8e02`). The paste
+  previews, copy and cut over the selection (`56dbdfb2`) are 6.3's logic.
 - **6.2** Move the spreadsheet pointer, keyboard and surface into `internal/data-grid/interactions/`; row and column
   selection; selection by id across virtual rows.
 - **6.3** `clipboard()` through `GridClipboard`: TSV and plain text only (answer 50); the CSV scanner of the CSV track;
@@ -252,6 +257,8 @@ Exit criterion: editing stays consistent after validation failures, server rejec
 - **7.1 Logic (sheet track, ADR-0046):** a transaction is the set of cell changes of one `GridCommand`; history 100,
   configurable (answer 48); compensating commands for changes the server accepted. **Verify:** fast-check: undo then
   redo restores the state over long sequences.
+  **Done** (sheet track: `67cbee23` to `a4c20c94`, `9fb4b7e3`, `9851328c`; guides `426c95c6`). Transactions are sent
+  through Phase 1's `GridCommandPort` since `6b2d7500`.
 - **7.2** `editing()`, `validation()` (sync and async), `history()`; optimistic editing with save marks; conflicts
   reported by `GridCommandPort` (answer 37).
 - **7.3** `fillHandle()`; **7.4** `formatting()` (renderers of the format track); **7.5** `sheets()` (answer 32).
@@ -346,3 +353,9 @@ format. Each one was reconciled with Phase 1's definitions, which win:
   `GridWarnings` port.
 - **Decimal:** each folder is exported from the data grid's entry. `formulas/decimal.ts` keeps its functions over
   `GridDecimal`, so the package has one big.js wrapper.
+- **Sheet:**
+  - one row-selection type: the track's `SelectionScope` is Phase 1's `GridRowSelection`;
+  - one write port: `GridTransactionPort` is replaced by Phase 1's `GridCommandPort` and `GridCommandResult`, and
+    `GridCommandConflict` gains the server's `cells`;
+  - duplicate ids throw through Phase 1's checks;
+  - the local `GridCommandApplied` is renamed `GridCommandHandled`.
