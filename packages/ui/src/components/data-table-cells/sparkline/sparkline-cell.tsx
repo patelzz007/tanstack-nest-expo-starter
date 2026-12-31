@@ -1,14 +1,14 @@
 "use client";
 
 // ============================================
-// data-table-cells/sparkline/sparkline-cell.tsx — a row's series as an in-cell line, area, bars, dots or range
+// data-table-cells/sparkline/sparkline-cell.tsx — a row's series as a small in-cell chart
 // ============================================
 // Spec §5.9 (sparkline renderer). The series comes from the row through `points`, so the renderer stays generic; the
 // cell's own value is not used. The chart is one `img` named with the direction and both ends ("Trend: rising, from
-// 12 to 18"), so the shape is never the only signal; the `range-band` variant (ours) is in its own file, with its own
-// typed config: the config is a union discriminated by `variant`. At most `MAX_SPARKLINE_POINTS` (the latest) are
-// drawn; points that are not finite are skipped. Time runs with the reading direction, so the chart is mirrored in a
-// right-to-left table.
+// 12 to 18"), so the shape is never the only signal; the `range-band` and `dot-matrix` variants (ours) are in their own
+// files, each with its own typed config: the config is a union discriminated by `variant`. At most
+// `MAX_SPARKLINE_POINTS` (the latest) are drawn; points that are not finite are skipped. Time runs with the reading
+// direction, so the chart is mirrored in a right-to-left table.
 
 import type { CellTone, NumberFormatInput } from "@repo/ui-kit-logic";
 import { formatNumberValue, formatResultText, historyDirectionOf, NumberFormatSpecSchema } from "@repo/ui-kit-logic";
@@ -20,6 +20,7 @@ import { useDataTableCellFormat } from "../shared/cell-format-context";
 import { DEFAULT_DATA_TABLE_CELL_LABELS } from "../shared/cell-labels";
 import { CELL_CHART_HEIGHT_PX, CELL_CHART_WIDTH_PX } from "../shared/cell-style";
 import type { DataTableCellProps } from "../shared/cell-types";
+import { SparklineDotMatrixChart } from "./sparkline-dot-matrix";
 import { SparklineFrame } from "./sparkline-frame";
 import {
   sparklineAreaPath,
@@ -30,6 +31,8 @@ import {
   sparklineSeries,
   type SparklineBox,
 } from "./sparkline-geometry";
+
+export { MAX_DOT_MATRIX_ROWS } from "./sparkline-dot-matrix-geometry";
 import { SparklineRangeBandChart } from "./sparkline-range-band";
 
 /** The shapes that draw every point: `line`, `area`, `bars` and `dots`. */
@@ -37,9 +40,9 @@ export type SparklineSeriesVariant = "line" | "area" | "bars" | "dots";
 
 /**
  * `line` a stroke with an end dot (the default); `area` the same with a soft fill under it; `bars` a bar per point;
- * `dots` a dot per point, the latest larger; `range-band` the band the series moved in, with the latest value marked.
+ * `dots` a dot per point, the latest larger; `range-band` the band the series moved in, with the latest value marked; `dot-matrix` a dot per point, graded by value.
  */
-export type SparklineCellVariant = SparklineSeriesVariant | "range-band";
+export type SparklineCellVariant = SparklineSeriesVariant | "range-band" | "dot-matrix";
 
 /** What every sparkline takes. */
 export interface SparklineBaseConfig<TRow> {
@@ -68,8 +71,24 @@ export interface SparklineRangeBandCellConfig<TRow> extends SparklineBaseConfig<
   readonly max?: number | undefined;
 }
 
+/** A dot matrix. Its dots are graded into the heatmap's five levels. */
+export interface SparklineDotMatrixCellConfig<TRow> extends SparklineBaseConfig<TRow> {
+  readonly variant: "dot-matrix";
+  /** How many rows the dots fill, column by column: a whole number from 1 to 4. Default 1. */
+  readonly rows?: number | undefined;
+  /** The bottom of the even split into levels, for every row, so rows compare. Default each row's own lowest value. */
+  readonly min?: number | undefined;
+  /** The top of the even split; must be above `min`. Default each row's own highest value. */
+  readonly max?: number | undefined;
+  /** Four ascending cut points instead of the even split, as the heatmap takes them. */
+  readonly thresholds?: readonly number[] | undefined;
+}
+
 /** The configuration of {@link SparklineCell}: one of its variants. */
-export type SparklineCellConfig<TRow> = SparklineSeriesCellConfig<TRow> | SparklineRangeBandCellConfig<TRow>;
+export type SparklineCellConfig<TRow> =
+  | SparklineSeriesCellConfig<TRow>
+  | SparklineRangeBandCellConfig<TRow>
+  | SparklineDotMatrixCellConfig<TRow>;
 
 /** The default tone of a sparkline. */
 const DEFAULT_SPARKLINE_TONE: CellTone = "info";
@@ -144,7 +163,7 @@ function SparklineMarks({
 
 /**
  * A sparkline cell: the row's series as a small line, area, bar or dot chart named with its direction and first and
- * last values, or as the range it moved in, sized to the density. An empty series shows a dash named "No trend data".
+ * last values, or as the range it moved in or a matrix of graded dots, sized to the density. An empty series shows a dash named "No trend data".
  */
 export function SparklineCell<TRow>({
   row,
@@ -187,6 +206,19 @@ export function SparklineCell<TRow>({
           series={series}
           last={last}
           axis={config}
+          box={box}
+          tone={tone}
+          write={write}
+          className={className}
+        />
+      );
+    case "dot-matrix":
+      return (
+        <SparklineDotMatrixChart
+          series={series}
+          last={last}
+          rows={config.rows}
+          scale={config}
           box={box}
           tone={tone}
           write={write}

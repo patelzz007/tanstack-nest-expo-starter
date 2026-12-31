@@ -21,6 +21,7 @@ describe("the data-table-cells entry", () => {
       "MAX_BAR_SEGMENTS",
       "MAX_BULLET_BANDS",
       "MAX_CELL_CHIPS",
+      "MAX_DOT_MATRIX_ROWS",
       "NumberCell",
       "PercentageCell",
       "ProgressCell",

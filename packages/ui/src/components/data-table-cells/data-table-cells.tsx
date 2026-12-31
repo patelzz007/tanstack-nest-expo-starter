@@ -55,9 +55,11 @@ export { DATA_TABLE_CELL_DENSITIES, type DataTableCellDensity, type DataTableCel
 export { safeImageSource, safeLinkHref, type SafeUrl } from "./shared/safe-url";
 export {
   SparklineCell,
+  MAX_DOT_MATRIX_ROWS,
   type SparklineBaseConfig,
   type SparklineCellConfig,
   type SparklineCellVariant,
+  type SparklineDotMatrixCellConfig,
   type SparklineRangeBandCellConfig,
   type SparklineSeriesCellConfig,
   type SparklineSeriesVariant,
