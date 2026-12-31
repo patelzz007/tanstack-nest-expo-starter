@@ -69,6 +69,15 @@ export interface GridClock {
 }
 
 /**
+ * A source of new, unique ids, for saved views and the like. Injected because React Native has no `crypto.randomUUID`,
+ * so the app supplies one, and so tests choose the ids.
+ */
+export interface GridIdGenerator {
+  /** A new id, never returned before. */
+  next(): string;
+}
+
+/**
  * The viewer's IANA time zone (ADR-0038). A server render and the first client render use the zone the app passed;
  * a web adapter reports the browser's own zone after mount, and `subscribe` tells the grid when it changes.
  */
