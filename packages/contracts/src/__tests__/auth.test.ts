@@ -26,7 +26,7 @@ import {
   SignInSchema,
   TwoFactorCodeSchema,
   TwoFactorSetupSchema,
-} from "../src/index.js";
+} from "../index.js";
 
 /** A password that passes every rule, 23 characters long. */
 const STRONG = "Fake-gateway-passphrase-9";
