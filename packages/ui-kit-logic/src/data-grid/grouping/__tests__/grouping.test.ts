@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { AggregationRequest } from "../../aggregation/aggregate";
 import type { AggregateValue } from "../../aggregation/aggregate-value";
-import type { GridMeasure } from "../../aggregation/measure";
+import { classifyMeasure, type GridMeasure } from "../../aggregation/measure";
 import { GridDecimal } from "../../decimal/decimal";
 import { flattenGroupTree } from "../flatten";
 import {
@@ -212,6 +212,15 @@ describe("groupRows on the reference dataset", () => {
     });
     expect(show(findAggregate(result.groups.at(0)?.aggregates ?? [], "products", "distinctCount"))).toBe("#2");
     expect(findAggregate(result.total.aggregates, "products", "sum")).toBeUndefined();
+  });
+
+  it("reuses the cells a caller has already classified for these rows", () => {
+    const classified = classifyMeasure(ORDERS, { kind: "decimal", read: (): string => "1" });
+    const result = groupRows(ORDERS, {
+      levels: [BY_REGION],
+      measures: [{ measure: AMOUNT, aggregations: [{ aggregator: "sum" }], classified }],
+    });
+    expect(summary(result.groups, "sum")).toEqual(["North=3", "South=3", "(empty)=1", "(null)=1"]);
   });
 
   it("counts groups without any measure", () => {

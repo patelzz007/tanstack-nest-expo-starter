@@ -60,12 +60,20 @@ export type GridAggregator =
       ) => AggregateValue;
     };
 
-/** The exact sum of a numeric sample's values, in its units; zero for none. */
+/** Sums already computed, by sample: samples are immutable, so a sum never goes stale, and it goes with its sample. */
+const SAMPLE_SUMS = new WeakMap<NumericSample, GridDecimal>();
+
+/** The exact sum of a numeric sample's values, in its units; zero for none. Computed once per sample. */
 export function sumOfSample(sample: NumericSample): GridDecimal {
+  const known = SAMPLE_SUMS.get(sample);
+  if (known !== undefined) {
+    return known;
+  }
   let total = GridDecimal.zero();
   for (const value of sample.values) {
     total = total.plus(value);
   }
+  SAMPLE_SUMS.set(sample, total);
   return total;
 }
 

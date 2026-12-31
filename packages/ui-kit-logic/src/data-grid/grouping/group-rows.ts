@@ -71,6 +71,11 @@ export interface GroupLevel<TRow> {
 export interface GroupMeasureSpec<TRow> {
   readonly measure: GridMeasure<TRow>;
   readonly aggregations: readonly AggregationRequest[];
+  /**
+   * The measure's cells for exactly the rows being grouped, already classified: a caller that groups the same rows
+   * several times (the pivot builds two axes) reads each cell once. Left out, the grouping classifies them.
+   */
+  readonly classified?: ClassifiedMeasure;
 }
 
 /** How a `having` filter compares a group's aggregate with its value. */
@@ -440,7 +445,11 @@ export function groupRows<TRow>(rows: readonly TRow[], options: GroupingOptions<
       throw new DuplicateMeasureIdError(spec.measure.id);
     }
     ids.add(spec.measure.id);
-    return { id: spec.measure.id, classified: classifyMeasure(rows, spec.measure), aggregations: spec.aggregations };
+    return {
+      id: spec.measure.id,
+      classified: spec.classified ?? classifyMeasure(rows, spec.measure),
+      aggregations: spec.aggregations,
+    };
   });
   const having = (options.having ?? []).flatMap((filter): ResolvedHavingFilter[] => {
     const request = findRequest(measures, filter.measure, filter.aggregator);
