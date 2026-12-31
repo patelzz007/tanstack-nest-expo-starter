@@ -53,7 +53,7 @@ The decisions are in [ADR-0030](../../decisions/ADR-0030-data-grid-engine.md) to
 | 0     | Discovery and audit                         | Done (gate approved 2027-01-01)       |
 | 1     | Core engine and public contracts            | Done (ci:local exit 0)                |
 | 2     | Basic capabilities, first `DataTable`       | Visual track started (harness)        |
-| 3     | Advanced filtering and query infrastructure | Preferences track started             |
+| 3     | Advanced filtering and query infrastructure | 3.6 logic done (preferences)          |
 | 4     | Advanced column and row management          | Sheet track started (selection scope) |
 | 5     | Grouping, aggregation and pivoting          | Decimal track started (logic)         |
 | 6     | Spreadsheet selection and interaction       | Sheet track started (logic)           |
@@ -196,6 +196,8 @@ Exit criterion: the same results for every supported operator on the client and 
 - **3.6 Saved filters and views** (preferences track, ADR-0035): versioned preferences with migrations (including
   `comfortable` → `default`), personal saved views (answer 36), the memory, `localStorage` and `sessionStorage`
   adapters of `GridPreferencesStore`; unknown saved columns warn and are dropped. Then `savedViews()` in the engine.
+  **Domain, adapters and hook done** (preferences track, `a8d9338b` to `709970a8`). The hook is `useGridPreferences`.
+  What remains is `savedViews()` in the engine and wiring `DataTable` to the hook.
 - **3.7 Migrate** the `examples/filters/*` that pair a filter bar with a table.
 
 ## Phase 4: advanced column and row management
@@ -315,4 +317,13 @@ Exit criterion: every gate passes and no consumer is left on old code.
 
 ## Changes after the plan
 
-None yet.
+The tracks were integrated on `task/dg-integ` in this order: preferences, visual, CSV, formulas, decimal, sheet,
+format. Each one was reconciled with Phase 1's definitions, which win:
+
+- **Preferences:**
+  - one preferences store port, Phase 1's `GridPreferencesStore`;
+  - Phase 1's `GridWarnings`, `GridClock` and warning values;
+  - `GridIdGenerator`, added to `grid-ports.ts`.
+
+  Saved sorts reuse the contract's sort direction and null order. Duplicate column ids throw through
+  `assertUniqueGridColumnIds`.

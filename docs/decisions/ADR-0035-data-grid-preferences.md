@@ -1,6 +1,7 @@
 # ADR-0035: Versioned preferences and saved views behind an async store
 
-- **Status:** Accepted (2027-01-01, at the Phase 0 gate); built in Phases 2 and 3
+- **Status:** Accepted (2027-01-01, at the Phase 0 gate); built in Phases 2 and 3. The domain and the web adapters
+  are built; see "As built"
 - **Decided by:** Owner (answer 35: the port and the local adapters now, the remote adapter after #41; answer 36:
   personal saved views, built fully and tested now; Phase 0 answer 7: unknown saved columns warn; Phase 0 answer 10:
   rename `comfortable` to `default` and migrate saved preferences). Spec (§9 persistence and versioned preferences).
@@ -56,6 +57,45 @@ migrations, saved views and every adapter but the phone's are built in
 
 **Saved views** (`savedViews()`, Phase 3) are personal, and are built and tested in full now. They connect to real
 users when #41 lands.
+
+## As built (preferences track, 2027-01-01)
+
+The preferences work refined this record. Code: `packages/ui-kit-logic/src/data-grid/preferences/`, the memory adapter
+in `…/data-grid/adapters/`, and the web adapters and hook in `packages/ui/src/internal/data-grid/`.
+
+- **The store holds text.** Phase 1's `GridPreferencesStore` is an async key-value port of strings (`get`, `set`,
+  `remove`), and stores parse nothing. The domain parses and bounds every read: 512 KiB, JSON depth 8, list caps.
+- **`GridPreferences` v1 is a Zod value object.** Its invariants are checked at construction: unique ids in each list,
+  one pinning side, bounded ids. A field with nothing saved is `null`, so the document round-trips exactly. Sorting
+  reuses the contract's `GridSortDirectionSchema` and `GridNullOrderSchema`. The pivot configuration is an opaque
+  `{ version, config }` that the pivot module owns.
+- **Migrations are a chain of pure steps**, with a frozen schema for each version. v0, the legacy `DataTable` shape,
+  becomes v1, and `comfortable` becomes `default`. A value that is unrecognised, from a newer version, invalid or for
+  another grid gives a `preferences-discarded` warning, and the grid uses its defaults.
+- **Reconciliation:**
+  - unknown saved columns are dropped with `unknown-saved-column`;
+  - orphan filters are dropped with `orphan-saved-filter`;
+  - new columns take their defined place;
+  - only duplicate current column ids throw, through Phase 1's `assertUniqueGridColumnIds`.
+- **CQRS.** The queries never write: `loadGridPreferences`, and saved views' list, get and default. The commands are
+  `save-grid-preferences`, `reset-grid-preferences` and the six saved-view commands; they return a result value, never
+  the read model.
+  - Saved views are an aggregate with a pure command handler.
+  - The service runs one operation at a time, never overwrites a newer version's views, and never writes after a
+    failed read. A store failure is `preferences-store-failed`.
+- **Ports from Phase 1:** `GridWarnings`, `GridClock` and `GridIdGenerator` (added to `grid-ports.ts` for saved-view
+  ids).
+- **The adapters** are `createMemoryGridPreferencesStore`, `createLocalStorageGridPreferencesStore` and
+  `createSessionStorageGridPreferencesStore`. The default prefix is today's `datatable:v2:default:`, so legacy entries
+  migrate in place.
+- **The hydration rule:**
+  - The server and the first client render use the consumer's `initialPreferences` (from a cookie, say), or the
+    defaults.
+  - `useGridPreferences` reads the store after mount and applies it in one update.
+  - A change made before the load resolves wins.
+
+Not yet wired: `DataTable` still uses `lib/table/storage.ts` until `savedViews()` and the Phase 2 features use the
+hook. Two tabs that edit views at once are last-write-wins until a remote store adds revisions (#41).
 
 ## Consequences
 

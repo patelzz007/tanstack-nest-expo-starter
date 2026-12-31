@@ -10,6 +10,7 @@ Plain TypeScript: no React, no React Native. It depends on `date-fns`, `zod`, `i
 | `filters/`                | The query model (rules, groups, operators by value type), drafts, dates, serialisation, copy                                         |
 | `table/`                  | Data table rules: column ids, selection, the server query, pagination, saved preferences, export text                                |
 | `data-grid/`              | The data grid's domain (#51): the query value object, ports and adapters, feature registry, ids, events, lifecycle, state precedence |
+| `data-grid/preferences/`  | Versioned grid preferences, their migrations and reconciliation, and personal saved views (commands and queries)                     |
 | `data-grid/csv/`          | CSV and TSV for the data grid: a streaming parser, dialect detection, a guarded writer, clipboard                                    |
 | `data-grid/formulas/`     | The formula engine: A1 grammar, id-bound references, evaluation, dependency order and `#CYCLE!`, fill                                |
 | `data-grid/decimal/`      | `GridDecimal`, exact decimals over big.js, and the rounding modes                                                                    |
