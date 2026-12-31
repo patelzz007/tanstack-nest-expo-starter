@@ -170,3 +170,43 @@ describe("the todos' grid (e2e)", () => {
     expect((await ask(gridQuery({ sorting: [{ field: "secret", direction: "asc", nulls: "last" }] }))).status).toBe(400);
   });
 });
+
+describe("the facets of the todos' grid (e2e)", () => {
+  let server: TestApp;
+
+  beforeAll(async () => {
+    server = await startApp();
+  });
+
+  afterAll(async () => {
+    await server.app.close();
+  });
+
+  /** Asks for facets. */
+  const count = (request: object): ReturnType<typeof send> =>
+    send(`${server.origin}/todos/grid/facets`, "QUERY", z.json().parse(JSON.parse(JSON.stringify(request))));
+
+  it("QUERY counts done and open todos among those the search matches", async () => {
+    const reply = await count({ match: { filter: null, search: "" }, fields: ["done", "locked"] });
+
+    expect(parseOutput(todoGrid.facets, reply.json)).toEqual({
+      facets: [
+        {
+          field: "done",
+          values: [
+            { value: false, count: 22 },
+            { value: true, count: 8 },
+          ],
+          otherCount: 0,
+        },
+        { field: "locked", values: [{ value: false, count: 30 }], otherCount: 0 },
+      ],
+    });
+  });
+
+  it("QUERY refuses a column outside the allow-list", async () => {
+    const reply = await count({ match: { filter: null, search: "" }, fields: ["secret"] });
+
+    expect(errorOf(reply).fieldErrors).toEqual({ "body.fields": ["No column secret can be counted"] });
+  });
+});

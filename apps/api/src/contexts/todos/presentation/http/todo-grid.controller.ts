@@ -1,8 +1,9 @@
 import { Controller, Inject, UseInterceptors } from "@nestjs/common";
 import { QueryBus } from "@nestjs/cqrs";
-import { type EndpointRequestInput, type GridPage, gridContract, type Todo } from "@repo/contracts";
+import { type EndpointRequestInput, type GridFacets, type GridPage, gridContract, type Todo } from "@repo/contracts";
 
 import { HttpHandler } from "../../../../platform/contract/http-handler.decorator.js";
+import { CountTodoFacetsQuery } from "../../application/queries/count-todo-facets.js";
 import { ReadTodoGridQuery } from "../../application/queries/read-todo-grid.js";
 import { TodoErrorsInterceptor } from "./todo-errors.interceptor.js";
 
@@ -19,5 +20,11 @@ export class TodoGridController {
   @HttpHandler(todoGrid.page)
   public page({ body }: EndpointRequestInput<TodoGrid["page"]>): Promise<GridPage<Todo>> {
     return this.queries.execute(new ReadTodoGridQuery(body));
+  }
+
+  /** How often each value of some columns occurs among the matching todos. */
+  @HttpHandler(todoGrid.facets)
+  public facets({ body }: EndpointRequestInput<TodoGrid["facets"]>): Promise<GridFacets> {
+    return this.queries.execute(new CountTodoFacetsQuery(body));
   }
 }
