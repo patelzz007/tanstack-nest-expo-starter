@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { z } from "zod";
 
 import { checkFeatureImports } from "../src/features.ts";
 import { featureFiles, generateFeature } from "../src/generate-feature.ts";
@@ -13,6 +14,11 @@ import { countViolations } from "../src/strict.ts";
 
 const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 const VP = join(ROOT, "node_modules/.bin/vp");
+
+/** What `vp lint -f json` reports, as far as these tests read it: each problem's rule and message. */
+const LintReportSchema = z.object({
+  diagnostics: z.array(z.object({ code: z.string(), message: z.string(), filename: z.string() })),
+});
 
 let root: string;
 let output: string[];
@@ -132,11 +138,12 @@ describe("the generated code", () => {
     writeFileSync(join(root, "vite.config.ts"), `export { default } from ${JSON.stringify(join(ROOT, "vite.config.ts"))};\n`);
 
     const format = spawnSync(VP, ["fmt", "--check", "apps"], { cwd: root, encoding: "utf8" });
-    const lint = spawnSync(VP, ["lint", "--deny-warnings", "apps"], { cwd: root, encoding: "utf8" });
+    // The JSON report, not the text: the text ends with a summary line that some environments print and others do not.
+    const lint = spawnSync(VP, ["lint", "--deny-warnings", "-f", "json", "apps"], { cwd: root, encoding: "utf8" });
 
     expect(`${format.stdout}${format.stderr}`).not.toContain("Format issues");
     expect(format.status).toBe(0);
-    expect(lint.stdout).toBe("");
+    expect(LintReportSchema.parse(JSON.parse(lint.stdout)).diagnostics).toEqual([]);
     expect(lint.status).toBe(0);
   }, 60_000);
 });
