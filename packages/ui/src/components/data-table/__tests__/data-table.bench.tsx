@@ -1,12 +1,13 @@
 // Benchmarks of the DataTable in jsdom (answer 46, spec §5.11): mounting, re-rendering with changed rows, and
-// unmounting. The DataTable has no virtualisation yet (Phase 4), so every row is in the DOM: these numbers are the cost
-// of React, TanStack Table and jsdom for that many rows, not a frame rate. Scroll rendering and frame rates are measured
-// in a browser (docs/data-grid/PERFORMANCE.md).
+// unmounting. Without `virtualization()` every row is in the DOM, so those numbers are the cost of React, TanStack
+// Table and jsdom for that many rows. With it, only the window is mounted; jsdom lays nothing out, so the viewport's
+// size is stubbed, as the virtualisation tests do. None of these is a frame rate: scrolling and frame rates are
+// measured in a browser, separately (docs/data-grid/PERFORMANCE.md).
 
 import { createMemoryGridWarnings } from "@repo/ui-kit-logic";
-import { DataTable, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import { DataTable, type DataTableColumnDef, virtualization } from "@repo/ui/components/data-table";
 import { render, type RenderResult } from "@testing-library/react";
-import { describe } from "vite-plus/test";
+import { afterAll, beforeAll, describe, vi } from "vite-plus/test";
 
 import { benchmark } from "../../../../test/bench";
 
@@ -72,5 +73,39 @@ for (const [count, width] of [
         },
       },
     );
+  });
+}
+
+/** Gives jsdom a 480 by 1024 viewport with 36-pixel rows, so the virtualiser has a window to fill. */
+function stubLayout(rows: number, width: number): void {
+  vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(480);
+  vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(1024);
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(36);
+  vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(36 * (rows + 1));
+  vi.spyOn(Element.prototype, "scrollWidth", "get").mockReturnValue(150 * width);
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 150, 36));
+}
+
+for (const [count, width, columnWindow] of [
+  [100_000, 10, false],
+  [10_000, 100, true],
+] satisfies [number, number, boolean][]) {
+  const columns = columnsOf(width);
+  const rows = records(count, width);
+  const warnings = createMemoryGridWarnings();
+  const features = [virtualization({ columns: columnWindow })];
+  const shape = `${String(count)} rows × ${String(width)} columns`;
+
+  describe(`DataTable in jsdom, ${shape}, virtualised${columnWindow ? " rows and columns" : ""}`, () => {
+    beforeAll((): void => stubLayout(count, width));
+    afterAll((): void => {
+      vi.restoreAllMocks();
+    });
+    benchmark("mount the window, then unmount", () => {
+      const { unmount } = render(
+        <DataTable data={rows} columns={columns} getRowId={idOf} aria-label="Records" warnings={warnings} features={features} />,
+      );
+      unmount();
+    });
   });
 }
