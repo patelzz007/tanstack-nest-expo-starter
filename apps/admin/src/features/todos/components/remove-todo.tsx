@@ -9,9 +9,9 @@ import {
 } from "@repo/ui/components/alert-dialog";
 import type { JSX } from "react";
 
-import { useRemoveTodo } from "./application/todo-commands";
-import { useIsLocked } from "./application/todo-queries";
-import { LOCKED_REASON } from "./locked-todos";
+import { useRemoveTodo } from "../application/todo-commands";
+import { useIsLocked } from "../application/todo-queries";
+import { LOCKED_REASON } from "../utils/locked-todos";
 
 interface RemoveTodoProps {
   readonly todo: Todo;

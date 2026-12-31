@@ -1,10 +1,10 @@
 import { type JSX, useCallback, useRef, useState } from "react";
 
+import type { TodosSearch } from "../models/todos-search";
 import { AddTodo } from "./add-todo";
 import { type OpenedTodo, TodoDialogs } from "./todo-dialogs";
 import type { OpenTodo } from "./todo-row";
 import { TodoTable } from "./todo-table";
-import type { TodosSearch } from "./todos-search";
 
 interface ListPanelProps {
   /** What narrows, sorts and pages the todos, as it stands in the address. */

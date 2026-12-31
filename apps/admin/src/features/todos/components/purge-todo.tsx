@@ -11,7 +11,7 @@ import {
 } from "@repo/ui/components/alert-dialog";
 import { type JSX, type RefObject, useRef } from "react";
 
-import { usePurgeTodo } from "./application/admin-commands";
+import { usePurgeTodo } from "../application/admin-commands";
 
 interface PurgeTodoProps {
   readonly todo: TrashedTodo;

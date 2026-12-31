@@ -10,9 +10,14 @@ import {
 } from "@repo/contracts";
 import { z } from "zod";
 
-import type { TodosPagePart, TodosPageRequest } from "./application/load-todos-page";
-import type { TodoPageRequest } from "./application/todo-queries";
-import type { TodoOrder } from "./todo-order";
+import type { TodosPagePart, TodosPageRequest } from "../application/load-todos-page";
+import type { TodoPageRequest } from "../application/todo-queries";
+
+/** An order of the todos, as the address has it. */
+export interface TodoOrder {
+  readonly sort: TodoSort;
+  readonly order: SortOrder;
+}
 
 /** The parts of the page, each a tab. */
 export const TodosTabSchema = z.enum(["overview", "todos", "activity", "trash"]) satisfies z.ZodType<TodosPagePart>;

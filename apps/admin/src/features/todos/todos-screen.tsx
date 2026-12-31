@@ -2,16 +2,16 @@ import { Badge } from "@repo/ui/components/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
 import type { JSX } from "react";
 
-import { ActivityPanel } from "./activity-panel";
 import { useOverview } from "./application/admin-queries";
 import { useLiveTodos } from "./application/todo-queries";
-import { ListPanel } from "./list-panel";
-import { LiveStatus } from "./live-status";
-import { OverviewPanel } from "./overview-panel";
-import { DEFAULT_TAB, type TodosSearch, type TodosTab, TodosTabSchema, withoutDefaults } from "./todos-search";
-import { TrashPanel } from "./trash-panel";
+import { ActivityPanel } from "./components/activity-panel";
+import { ListPanel } from "./components/list-panel";
+import { LiveStatus } from "./components/live-status";
+import { OverviewPanel } from "./components/overview-panel";
+import { TrashPanel } from "./components/trash-panel";
+import { DEFAULT_TAB, type TodosSearch, type TodosTab, TodosTabSchema, withoutDefaults } from "./models/todos-search";
 
-export interface TodosViewProps {
+export interface TodosScreenProps {
   /** The open tab, and what narrows, sorts and pages the todos, as it stands in the address. */
   readonly filters: TodosSearch;
   /** Writes it to the address. `isTyping` is true for one of many changes, which are one step for the Back button. */
@@ -19,7 +19,7 @@ export interface TodosViewProps {
 }
 
 /** The todos page: how they are doing, the todos themselves, what happened to them, and the trash. All of it is live. */
-export function TodosView({ filters, onFiltersChange }: TodosViewProps): JSX.Element {
+export function TodosScreen({ filters, onFiltersChange }: TodosScreenProps): JSX.Element {
   const { status } = useLiveTodos();
   const overview = useOverview();
   const trashed = overview.data?.trashed ?? 0;

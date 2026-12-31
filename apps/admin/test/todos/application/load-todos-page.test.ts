@@ -1,12 +1,12 @@
 import type { AdminClient } from "@repo/query/admin";
 import { describe, expect, it } from "vite-plus/test";
 
-import { failure, hold } from "../../../../packages/query/test/fake-api";
-import { DemoApi } from "../../../../packages/query/test/stub-api";
-import { loadTodosPage } from "../../src/features/todos/application/load-todos-page";
-import { toPageLoad, type TodosTab } from "../../src/features/todos/todos-search";
-import { createTodoClient } from "./client";
-import { FakeAdminApi } from "./fake-admin-api";
+import { failure, hold } from "../../../../../packages/query/test/fake-api";
+import { DemoApi } from "../../../../../packages/query/test/stub-api";
+import { loadTodosPage } from "../../../src/features/todos/application/load-todos-page";
+import { toPageLoad, type TodosTab } from "../../../src/features/todos/models/todos-search";
+import { createTodoClient } from "../client";
+import { FakeAdminApi } from "../fake-admin-api";
 
 /** A client on a fake API. */
 function start(): { api: DemoApi; client: AdminClient } {

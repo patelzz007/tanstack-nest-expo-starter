@@ -1,7 +1,7 @@
 import { Button } from "@repo/ui/components/button";
 import type { JSX } from "react";
 
-import type { NextPage } from "./application/admin-queries";
+import type { NextPage } from "../application/admin-queries";
 
 interface MoreButtonProps {
   readonly children: string;

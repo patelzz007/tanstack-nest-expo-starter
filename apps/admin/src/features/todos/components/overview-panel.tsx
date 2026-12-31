@@ -5,9 +5,9 @@ import { StatCard } from "@repo/ui/components/stat-card";
 import { CircleCheck, ListTodo, Lock, Trash2 } from "lucide-react";
 import type { JSX } from "react";
 
+import type { OverviewResult } from "../application/admin-queries";
 import { LatestActivity } from "./activity-panel";
 import { AddedPerDay } from "./added-per-day";
-import type { OverviewResult } from "./application/admin-queries";
 import { LoadError } from "./load-error";
 import { ResetTodos } from "./reset-todos";
 

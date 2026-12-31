@@ -21,19 +21,19 @@ import { useIsClient } from "@repo/ui/hooks/use-is-client";
 import { CircleCheck, CircleDashed, Eye, ListTodo, Lock, LockOpen, Pencil, Trash2 } from "lucide-react";
 import { type JSX, type RefObject, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { useLockTodo, useLockTodos } from "./application/admin-commands";
-import { useUpdateTodos } from "./application/todo-commands";
-import { type TodoPageResult, useTodoPage } from "./application/todo-queries";
+import { useLockTodo, useLockTodos } from "../application/admin-commands";
+import { useUpdateTodos } from "../application/todo-commands";
+import { type TodoPageResult, useTodoPage } from "../application/todo-queries";
+import { useMarkTodo } from "../hooks/use-mark-todo";
+import { PAGE_SIZES, toOrder, type TodoOrder, toPageRequest, type TodosSearch, withoutDefaults } from "../models/todos-search";
+import { toastFailedChanges } from "../utils/failed-changes";
+import { reportSkipped, splitLocked } from "../utils/locked-todos";
+import { STATUS_FILTER, toTableQuery, withTableChange } from "../utils/table-query";
 import { ExportTodos } from "./export-todos";
-import { toastFailedChanges } from "./failed-changes";
-import { reportSkipped, splitLocked } from "./locked-todos";
 import { RemoveTodos } from "./remove-todos";
-import { STATUS_FILTER, toTableQuery, withTableChange } from "./table-query";
 import { TodoMoment } from "./todo-moment";
-import { type TodoOrder, TodoOrderSelect } from "./todo-order";
+import { TodoOrderSelect } from "./todo-order";
 import { type LockTodo, type MarkTodo, type OpenTodo, TodoCard, TodoMarks, TodoTitle } from "./todo-row";
-import { PAGE_SIZES, toOrder, toPageRequest, type TodosSearch, withoutDefaults } from "./todos-search";
-import { useMarkTodo } from "./use-mark-todo";
 
 /** The search box, which waits for a pause in typing. */
 const SEARCH: DataTableSearch<Todo> = { keys: ["title"], debounceMs: 300 };

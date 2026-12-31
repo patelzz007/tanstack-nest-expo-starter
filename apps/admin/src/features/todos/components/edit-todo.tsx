@@ -6,9 +6,9 @@ import { Label } from "@repo/ui/components/label";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { type JSX, useRef } from "react";
 
-import { useReplaceTodo } from "./application/todo-commands";
-import { useIsLocked } from "./application/todo-queries";
-import { LOCKED_REASON } from "./locked-todos";
+import { useReplaceTodo } from "../application/todo-commands";
+import { useIsLocked } from "../application/todo-queries";
+import { LOCKED_REASON } from "../utils/locked-todos";
 import { TitleField } from "./title-field";
 
 interface EditTodoProps {

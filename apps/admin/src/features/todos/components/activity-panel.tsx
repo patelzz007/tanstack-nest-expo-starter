@@ -4,8 +4,8 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@r
 import { History } from "lucide-react";
 import type { JSX } from "react";
 
+import { type ActivityResult, useActivity } from "../application/admin-queries";
 import { ActivityList } from "./activity-entry";
-import { type ActivityResult, useActivity } from "./application/admin-queries";
 import { ListSkeleton } from "./list-skeleton";
 import { LoadError } from "./load-error";
 import { MoreButton } from "./more-button";

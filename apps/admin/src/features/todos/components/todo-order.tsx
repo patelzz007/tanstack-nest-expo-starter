@@ -1,12 +1,8 @@
-import { DEFAULT_TODO_ORDER, DEFAULT_TODO_SORT, type SortOrder, type TodoSort } from "@repo/contracts";
+import { DEFAULT_TODO_ORDER, DEFAULT_TODO_SORT } from "@repo/contracts";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
 import { type JSX, useId } from "react";
 
-/** An order of the todos, as the address has it. */
-export interface TodoOrder {
-  readonly sort: TodoSort;
-  readonly order: SortOrder;
-}
+import type { TodoOrder } from "../models/todos-search";
 
 /** Every order that the headings of the table can give, in words. Keep them short: they have to fit on a phone. */
 const CHOICES: readonly (TodoOrder & { readonly label: string })[] = [

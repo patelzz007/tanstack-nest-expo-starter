@@ -8,8 +8,8 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { failure, hold } from "../../../../packages/query/test/fake-api";
 import { FakeTodoApi } from "../../../../packages/query/test/fake-todo-api";
 import { todo } from "../../../../packages/query/test/fixtures";
-import type { TodosSearch } from "../../src/features/todos/todos-search";
-import { TodosView } from "../../src/features/todos/todos-view";
+import type { TodosSearch } from "../../src/features/todos/models/todos-search";
+import { TodosScreen } from "../../src/features/todos/todos-screen";
 import { createTodoClient } from "./client";
 import { FakeAdminApi } from "./fake-admin-api";
 import { providersOf } from "./providers";
@@ -53,7 +53,7 @@ function Page({
     },
     [onFiltersChange],
   );
-  return <TodosView filters={filters} onFiltersChange={change} />;
+  return <TodosScreen filters={filters} onFiltersChange={change} />;
 }
 
 /** Opens the list of the page on a server, without waiting for an answer. */
