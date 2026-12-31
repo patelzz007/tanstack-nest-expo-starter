@@ -127,7 +127,7 @@ function renderGrid(features: readonly DataTableFeature[]): ReturnType<typeof re
 }
 
 describe("savedViews", () => {
-  it("saves the grid's arrangement as a view and shows it again, slice by slice, leaving the filter tree shown", async () => {
+  it("saves the grid's arrangement as a view and shows it again, slice by slice, the filter builder's tree with it", async () => {
     const store: GridPreferencesStore = createMemoryGridPreferencesStore();
     renderGrid([savedViews({ gridId: "todos", store })]);
     await userEvent.click(screen.getByRole("button", { name: "sort" }));
@@ -142,22 +142,15 @@ describe("savedViews", () => {
     await waitFor(() =>
       expect(state()).toEqual({
         sorting: [{ id: "title", desc: true }],
-        columnFilters: [{ id: "title", value: "a" }],
+        columnFilters: [
+          { id: "title", value: "a" },
+          { id: "__filter", value: MILK },
+        ],
         globalFilter: "buy",
         density: "default",
       }),
     );
-    await expect(store.get(savedViewsKey({ gridId: "todos", userId: null }))).resolves.not.toContain("__filter");
-
-    // The tree shown when a view is applied stays: views do not keep it.
-    await userEvent.click(screen.getByRole("button", { name: "filter" }));
-    await choose(/^View/u, "Mine");
-    await waitFor(() =>
-      expect(state().columnFilters).toEqual([
-        { id: "title", value: "a" },
-        { id: "__filter", value: MILK },
-      ]),
-    );
+    await expect(store.get(savedViewsKey({ gridId: "todos", userId: null }))).resolves.toContain("__filter");
   });
 
   it("opens with the default view, in the browser's storage by default, with its own copy", async () => {

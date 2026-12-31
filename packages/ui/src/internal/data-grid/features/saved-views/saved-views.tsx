@@ -1,10 +1,9 @@
 // The saved-views and saved-filters features (#51, FIL-016, spec §5.13, answer 36): a picker of the person's views
 // and a menu of their named filters, at the start of the toolbar. A view keeps the grid's sorting, filters, search,
-// column layout and density, read from the state slices and written back to them with `runtime.update`, so it works
+// column layout and density (the filter builder's tree is one of its column filters), read from the state slices and written back to them with `runtime.update`, so it works
 // whichever feature owns a slice. A saved filter keeps the filter builder's tree (one `columnFilters` entry) and the
 // search. Both keep their data in `localStorage` per grid and person unless the consumer passes a store or a service.
 
-import { GridFilterGroupSchema } from "@repo/contracts";
 import type {
   GridPreferencesStore,
   SavedFilterEntry,
@@ -15,24 +14,16 @@ import type {
 import { useDataTableCellFormat } from "@repo/ui/components/data-table-cells/shared/cell-format-context";
 import { DataTableSavedFilters } from "@repo/ui/components/data-table/saved-views/data-table-saved-filters";
 import { DataTableSavedViews } from "@repo/ui/components/data-table/saved-views/data-table-saved-views";
-import type { ColumnFilter, RowData } from "@tanstack/react-table";
+import type { ColumnFiltersState, RowData } from "@tanstack/react-table";
 import type * as React from "react";
 
 import type { GridFeature } from "../../grid-feature";
 import type { GridRuntime, GridView } from "../../grid-runtime";
+import { filterTreeOf, withFilterTree } from "../filter-builder/filter-tree-slice";
 import { gridStateFromSnapshot, snapshotFromGridState } from "./saved-view-state";
 import type { SavedFiltersLabelsOverrides, SavedViewsLabelsOverrides } from "./saved-views-labels";
 import { useSavedFiltersService, useSavedViewsService } from "./saved-views-services";
 import type { GridFilterAndSearch } from "./use-saved-filters";
-
-// TODO(wiring): use filter-tree-slice helpers
-/** The column-filter id the filter builder keeps its tree under. */
-const FILTER_TREE_ID = "__filter";
-
-/** Whether a column filter is the filter builder's tree. */
-function isTreeEntry(filter: ColumnFilter): boolean {
-  return filter.id === FILTER_TREE_ID;
-}
 
 /** Whose views, and where they are kept. */
 export interface SavedViewsOptions {
@@ -60,35 +51,19 @@ export interface SavedFiltersOptions {
 }
 
 /**
- * Shows a view: every slice it keeps is written back. Grouping is not a slice of this grid yet, so it is not restored.
- * A view does not keep the filter builder's tree (saved filters do, see `columnFiltersOfView`), so the tree shown stays.
+ * Shows a view: every slice it keeps is written back, the filter builder's tree with the column filters. Grouping is not
+ * a slice of this grid yet, so it is not restored.
  */
 function applyView(runtime: GridRuntime, view: SavedView): void {
   const next = gridStateFromSnapshot(view.snapshot, runtime.state.density);
   runtime.update("sorting", next.sorting, "user");
-  runtime.update(
-    "columnFilters",
-    (previous: readonly ColumnFilter[]): ColumnFilter[] => [
-      ...columnFiltersOfView(next.columnFilters),
-      ...previous.filter(isTreeEntry),
-    ],
-    "user",
-  );
+  runtime.update("columnFilters", next.columnFilters, "user");
   runtime.update("globalFilter", next.globalFilter, "user");
   runtime.update("columnVisibility", next.columnVisibility, "user");
   runtime.update("columnOrder", next.columnOrder, "user");
   runtime.update("columnSizing", next.columnSizing, "user");
   runtime.update("columnPinning", next.columnPinning, "user");
   runtime.update("density", next.density, "user");
-}
-
-/**
- * The column filters a view keeps: all but the filter builder's tree. A tree nests deeper than the preferences document
- * may (its JSON depth limit counts the whole document), and a document past it is discarded on reading with every view
- * in it; until that limit counts each value on its own, the tree is kept by saved filters only.
- */
-function columnFiltersOfView(columnFilters: readonly ColumnFilter[]): ColumnFilter[] {
-  return columnFilters.filter((filter: ColumnFilter): boolean => !isTreeEntry(filter));
 }
 
 /** The props of a saved-views or saved-filters control. */
@@ -108,7 +83,7 @@ function SavedViewsControl<TData extends RowData>({ view, options }: ControlProp
     ...(options.store === undefined ? {} : { store: options.store }),
   });
   const { state } = runtime;
-  const { snapshot } = snapshotFromGridState({ ...state, columnFilters: columnFiltersOfView(state.columnFilters), grouping: [] });
+  const { snapshot } = snapshotFromGridState({ ...state, grouping: [] });
   return (
     <DataTableSavedViews
       service={options.service ?? made}
@@ -123,21 +98,13 @@ function SavedViewsControl<TData extends RowData>({ view, options }: ControlProp
 
 /** The filter builder's tree and the search now. */
 function currentOf(runtime: GridRuntime): GridFilterAndSearch {
-  const parsed = GridFilterGroupSchema.safeParse(runtime.state.columnFilters.find(isTreeEntry)?.value);
-  return { filter: parsed.success ? parsed.data : null, search: runtime.state.globalFilter };
+  return { filter: filterTreeOf(runtime.state.columnFilters), search: runtime.state.globalFilter };
 }
 
 /** Applies a saved filter: the tree entry is set (or taken out when the filter is `null`), and the search. */
 function applyFilter(runtime: GridRuntime, entry: SavedFilterEntry): void {
   const { filter } = entry;
-  runtime.update(
-    "columnFilters",
-    (previous: readonly ColumnFilter[]): ColumnFilter[] => [
-      ...previous.filter((column: ColumnFilter): boolean => !isTreeEntry(column)),
-      ...(filter === null ? [] : [{ id: FILTER_TREE_ID, value: filter }]),
-    ],
-    "user",
-  );
+  runtime.update("columnFilters", (previous: ColumnFiltersState): ColumnFiltersState => withFilterTree(previous, filter), "user");
   runtime.update("globalFilter", entry.search, "user");
 }
 
