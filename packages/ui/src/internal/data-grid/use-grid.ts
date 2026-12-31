@@ -34,6 +34,7 @@ import {
 } from "@tanstack/react-table";
 import * as React from "react";
 
+import { firstPageOf, isFirstPage } from "./features/pagination/pager-model";
 import { type GridSelectionModel, selectionScopeModel } from "./features/selection/selection-model";
 import {
   collectGridSlots,
@@ -105,6 +106,20 @@ export interface GridHandle<TData extends RowData> {
   readonly state: GridState;
   readonly update: GridStateHandle<GridState>["update"];
   readonly selection: GridSelectionModel;
+}
+
+/** The slices that decide which rows match and their order: a change to one of them starts the pages again. */
+const QUERY_SLICES: ReadonlySet<GridSliceKey> = new Set<GridSliceKey>(["sorting", "columnFilters", "globalFilter"]);
+
+/**
+ * The first page, when a paged grid's sort order, filters or search change and it is not on it already (spec §5.2,
+ * "query changes must be predictable"). It is part of the same update, so a server table's next query asks for the
+ * first page straight away instead of the old page that is then cancelled.
+ */
+export function firstPageAfter(features: GridIntrospection, slice: GridSliceKey, next: GridState): Partial<GridState> {
+  const paged = features.has("pagination") || features.has("infiniteScroll");
+  if (!paged || !QUERY_SLICES.has(slice) || isFirstPage(next.pagination)) return {};
+  return { pagination: firstPageOf(next.pagination) };
 }
 
 /** The parts of a grid made once, on its first render. */
@@ -198,6 +213,7 @@ export function useGrid<TData extends RowData>(options: UseGridOptions<TData>): 
     ...(options.state === undefined ? {} : { state: options.state }),
     ...(options.onStateChange === undefined ? {} : { onStateChange: options.onStateChange }),
     ...(options.slices === undefined ? {} : { slices: options.slices }),
+    follow: (slice: GridSliceKey, next: GridState): Partial<GridState> => firstPageAfter(setup.introspection, slice, next),
   });
   const { state, update } = handle;
 

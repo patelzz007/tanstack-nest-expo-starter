@@ -47,6 +47,21 @@ describe("useGridState", () => {
     expect(result.current.state.search).toBe("eggs");
   });
 
+  it("applies the slices a change makes others follow in the same update, telling every callback the final state", () => {
+    const onPageChange = vi.fn();
+    const onStateChange = vi.fn();
+    const follow = (slice: keyof State, next: State): Partial<State> =>
+      slice === "search" && next.page !== 0 ? { page: 0 } : {};
+    const { result } = renderState({ follow, onStateChange, slices: { page: { onChange: onPageChange } } });
+    act(() => result.current.update("page", 3, "user"));
+    expect(onPageChange).toHaveBeenCalledTimes(1);
+    act(() => result.current.update("search", "milk", "user"));
+    expect(result.current.state).toEqual({ page: 0, search: "milk" });
+    expect(onPageChange).toHaveBeenLastCalledWith(0, { slice: "page", source: "api" });
+    expect(onStateChange).toHaveBeenCalledWith({ page: 0, search: "milk" }, { slice: "search", source: "user" });
+    expect(onStateChange).toHaveBeenLastCalledWith({ page: 0, search: "milk" }, { slice: "page", source: "api" });
+  });
+
   it("prefers the slice pair over the whole state", () => {
     const { result } = renderState({ state: { page: 1 }, slices: { page: { value: 9 } } });
     expect(result.current.state.page).toBe(9);

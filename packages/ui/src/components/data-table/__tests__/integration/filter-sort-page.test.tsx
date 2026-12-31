@@ -73,4 +73,26 @@ describe("filtering, sorting and pagination together", () => {
     });
     await waitFor(() => expect(rowIds().at(0)).toBe("t10"));
   });
+
+  it("asks a server for the first page straight away when the order changes on a later page", async () => {
+    const user = userEvent.setup();
+    const queries: GridQuery[] = [];
+    const port: GridQueryPort<Task> = {
+      capabilities: { sorting: true, filtering: true, search: true, grouping: false, totals: true },
+      load: (query: GridQuery): Promise<GridResult<GridPage<Task>, GridLoadError>> => {
+        queries.push(query);
+        return Promise.resolve(gridOk({ rows: tasks.slice(0, 10), total: 30, nextCursor: null }));
+      },
+    };
+    render(<DataTable source={port} columns={columns} getRowId={idOf} aria-label="Tasks" features={features} />);
+    await waitFor(() => expect(rowIds()).toHaveLength(10));
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+    await waitFor(() => expect(queries.at(-1)?.pagination).toMatchObject({ pageIndex: 1 }));
+    await user.click(screen.getByRole("button", { name: "Rank, Sort" }));
+    await waitFor(() => expect(queries.at(-1)?.sorting).toHaveLength(1));
+    // No query ever asked for the second page of the new order.
+    expect(queries.filter((query) => query.sorting.length > 0).map((query) => query.pagination)).toEqual([
+      { kind: "offset", pageIndex: 0, pageSize: 10 },
+    ]);
+  });
 });

@@ -21,7 +21,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { gridVisibleCells, gridVisibleLeafColumns, hasTableFeature } from "../grid-columns";
 import { collectGridSlots, composeGridTableFeatures, type GridFeature, gridFeatureSignature } from "../grid-feature";
-import { type GridColumnDef, type UseGridOptions, useGrid } from "../use-grid";
+import { createInitialGridState } from "../grid-state";
+import { firstPageAfter, type GridColumnDef, type UseGridOptions, useGrid } from "../use-grid";
 
 interface Todo {
   readonly id: string;
@@ -117,6 +118,28 @@ describe("useGrid", () => {
       { accessorKey: "title", header: "Again" },
     ];
     expect(() => renderGrid([], { columns: twice })).toThrow('Two columns have the id "title".');
+  });
+});
+
+describe("firstPageAfter", () => {
+  /** The introspection of a grid with `ids` active. */
+  const featuresOf = (ids: readonly string[]) => ({ has: (id: string) => ids.includes(id), list: () => ids, disabled: () => [] });
+  const onPage3 = createInitialGridState({ pagination: { kind: "offset", pageIndex: 3, pageSize: 10 } });
+
+  it("opens the first page when a paged grid's order, filters or search change", () => {
+    expect(firstPageAfter(featuresOf(["pagination"]), "sorting", onPage3)).toEqual({
+      pagination: { kind: "offset", pageIndex: 0, pageSize: 10 },
+    });
+    const cursor = createInitialGridState({ pagination: { kind: "cursor", cursor: "c2", pageSize: 25 } });
+    expect(firstPageAfter(featuresOf(["infiniteScroll"]), "globalFilter", cursor)).toEqual({
+      pagination: { kind: "cursor", cursor: null, pageSize: 25 },
+    });
+  });
+
+  it("leaves the page alone for other slices, on the first page, and in a grid without pages", () => {
+    expect(firstPageAfter(featuresOf(["pagination"]), "columnSizing", onPage3)).toEqual({});
+    expect(firstPageAfter(featuresOf(["pagination"]), "columnFilters", createInitialGridState())).toEqual({});
+    expect(firstPageAfter(featuresOf(["sorting"]), "sorting", onPage3)).toEqual({});
   });
 });
 

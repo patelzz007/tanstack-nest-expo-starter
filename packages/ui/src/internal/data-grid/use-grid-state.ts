@@ -36,6 +36,12 @@ export interface UseGridStateOptions<TState extends object> {
   /** Told of every change, with the whole next state. */
   readonly onStateChange?: (next: TState, change: GridStateChange<keyof TState & string>) => void;
   readonly slices?: GridSlicePairs<TState>;
+  /**
+   * What other slices must change when one does, in the same update: a new sort order or filter opens the first
+   * page, for instance. The follow-up changes reach the store, their slice callbacks and `onStateChange` with the
+   * source `"api"`, and every callback sees the state with all of them applied.
+   */
+  readonly follow?: (slice: keyof TState & string, next: TState) => Partial<TState>;
 }
 
 /** The resolved state, and the one way to change it. */
@@ -50,7 +56,7 @@ export interface GridStateHandle<TState extends object> {
 
 /** The grid's state: one store, resolved against the slice pairs and the whole-state pair. */
 export function useGridState<TState extends object>(options: UseGridStateOptions<TState>): GridStateHandle<TState> {
-  const { keys, initialState, state: whole, onStateChange, slices } = options;
+  const { keys, initialState, state: whole, onStateChange, slices, follow } = options;
   const [store, setStore] = React.useState<TState>(initialState);
   const controlled = keys.reduce<Partial<TState>>((values: Partial<TState>, key: keyof TState & string): Partial<TState> => {
     const value = slices?.[key]?.value;
@@ -65,9 +71,15 @@ export function useGridState<TState extends object>(options: UseGridStateOptions
   ): void => {
     const next = applyStateUpdate(updater, pickGridSlice<TState[TSlice]>(controlled[slice], whole?.[slice], store[slice]));
     const change = { slice, source };
-    setStore((previous: TState): TState => ({ ...previous, [slice]: next }));
+    const after: TState = { ...resolved, [slice]: next };
+    const followed: Partial<TState> = follow?.(slice, after) ?? {};
+    const final: TState = { ...after, ...followed };
+    const others = keys.filter((key: keyof TState & string): boolean => key !== slice && followed[key] !== undefined);
+    setStore((previous: TState): TState => ({ ...previous, [slice]: next, ...followed }));
     slices?.[slice]?.onChange?.(next, change);
-    onStateChange?.({ ...resolved, [slice]: next }, change);
+    for (const key of others) slices?.[key]?.onChange?.(final[key], { slice: key, source: "api" });
+    onStateChange?.(final, change);
+    for (const key of others) onStateChange?.(final, { slice: key, source: "api" });
   };
 
   return { state: resolved, update };
