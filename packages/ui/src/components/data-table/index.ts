@@ -50,3 +50,9 @@ export {
   type TotalsLabels,
   type TotalsOptions,
 } from "@repo/ui/internal/data-grid/features/totals/totals";
+export {
+  conditionalFormatting,
+  type ConditionalFormattingConfig,
+  type ConditionalFormattingOptions,
+  type ConditionRow,
+} from "@repo/ui/internal/data-grid/features/conditional-formatting/conditional-formatting";

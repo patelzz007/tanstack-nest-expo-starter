@@ -39,6 +39,7 @@ import {
   type AppliedMeasure,
   type GridRow,
 } from "@repo/ui/internal/data-grid/features/analytics/use-grouped-model";
+import { useConditionalStyles } from "@repo/ui/internal/data-grid/features/conditional-formatting/use-conditional-styles";
 import { DEFAULT_GROUPING_LABELS } from "@repo/ui/internal/data-grid/features/grouping/grouping-labels";
 import { DEFAULT_TOTALS_LABELS } from "@repo/ui/internal/data-grid/features/totals/totals";
 import { cn } from "@repo/ui/lib/utils";
@@ -62,7 +63,7 @@ export interface DataTableAnalyticsViewProps<TData extends RowData> extends Data
 
 /** Whether any analytics feature is on, so DataTable renders this view. */
 export function hasAnalyticsFeatures(config: Partial<GridFeatureConfig>): boolean {
-  return config.grouping !== undefined || config.aggregation !== undefined;
+  return config.grouping !== undefined || config.aggregation !== undefined || config.conditionalFormatting !== undefined;
 }
 
 /** The columns a person may group by: the grouping feature's list, or every column. */
@@ -117,6 +118,7 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
     subtotalRows: placement === "row" || placement === "both",
     warnings,
   });
+  const styles = useConditionalStyles(table, config, warnings);
   const [announcement, setAnnouncement] = React.useState("");
 
   const groupingLabels = config.grouping?.labels ?? DEFAULT_GROUPING_LABELS;
@@ -145,7 +147,16 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
   const renderLine = (line: GroupDisplayLine<GridRow<TData>>): React.JSX.Element => {
     switch (line.kind) {
       case "row":
-        return <RecordRow key={line.row.id} row={line.row} depth={line.depth} density={density} />;
+        return (
+          <RecordRow
+            key={line.row.id}
+            row={line.row}
+            depth={line.depth}
+            density={density}
+            rowClassName={styles.rowClass(line.row)}
+            cellClassName={(columnId: string) => styles.cellClass(line.row, columnId)}
+          />
+        );
       case "group": {
         const { node, expanded } = line;
         const name = groupName(node, model.levels, groupingLabels);
