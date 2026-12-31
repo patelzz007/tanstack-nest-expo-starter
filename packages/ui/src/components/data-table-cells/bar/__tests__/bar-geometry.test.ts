@@ -1,4 +1,12 @@
-import { barFraction, barSpan, barThickness, readBarDomain } from "@repo/ui/components/data-table-cells/bar/bar-geometry";
+import {
+  barFraction,
+  barSpan,
+  barThickness,
+  bulletBandOf,
+  bulletBandSpans,
+  readBarDomain,
+  readBulletBands,
+} from "@repo/ui/components/data-table-cells/bar/bar-geometry";
 
 describe("readBarDomain", () => {
   it("starts a value bar at its minimum", () => {
@@ -47,5 +55,62 @@ describe("barThickness", () => {
     expect(barThickness(14)).toBe(8);
     expect(barThickness(18)).toBe(11);
     expect(barThickness(24)).toBe(14);
+  });
+});
+
+describe("readBulletBands", () => {
+  const bands = [
+    { upTo: 60, label: "Poor" },
+    { upTo: 80, label: "Fair" },
+    { upTo: 100, label: "Good" },
+  ];
+
+  it("reads one to five named bands in ascending order, and none as none", () => {
+    expect(readBulletBands(bands)).toEqual(bands);
+    expect(readBulletBands(undefined)).toEqual([]);
+  });
+
+  it("refuses bands it cannot draw", () => {
+    expect(readBulletBands([])).toBeNull();
+    expect(readBulletBands([...bands, ...bands])).toBeNull();
+    expect(
+      readBulletBands([
+        { upTo: 80, label: "Fair" },
+        { upTo: 60, label: "Poor" },
+      ]),
+    ).toBeNull();
+    expect(
+      readBulletBands([
+        { upTo: 60, label: "Poor" },
+        { upTo: 60, label: "Same" },
+      ]),
+    ).toBeNull();
+    expect(readBulletBands([{ upTo: Number.NaN, label: "Odd" }])).toBeNull();
+    expect(readBulletBands([{ upTo: 60, label: "" }])).toBeNull();
+  });
+});
+
+describe("bulletBandOf and bulletBandSpans", () => {
+  const bands = [
+    { upTo: 60, label: "Poor" },
+    { upTo: 80, label: "Fair" },
+  ];
+
+  it("finds the band a value falls in, the last for a value past every band, and none with no bands", () => {
+    expect(bulletBandOf(10, bands)?.label).toBe("Poor");
+    expect(bulletBandOf(60, bands)?.label).toBe("Fair");
+    expect(bulletBandOf(95, bands)?.label).toBe("Fair");
+    expect(bulletBandOf(95, [])).toBeNull();
+  });
+
+  it("lays the bands end to end from the track's start, clamped to the domain", () => {
+    expect(bulletBandSpans(bands, { min: 0, max: 100, baseline: 0 })).toEqual([
+      { start: 0, size: 0.6 },
+      { start: 0.6, size: 0.8 - 0.6 },
+    ]);
+    expect(bulletBandSpans(bands, { min: 70, max: 100, baseline: 70 })).toEqual([
+      { start: 0, size: 0 },
+      { start: 0, size: 1 / 3 },
+    ]);
   });
 });

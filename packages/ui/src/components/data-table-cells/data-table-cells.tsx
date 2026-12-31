@@ -8,7 +8,16 @@
 export { ActionCell, type ActionCellConfig, type DataTableCellAction } from "./action/action-cell";
 export { AvatarCell, type AvatarCellConfig } from "./avatar/avatar-cell";
 export { BadgeCell, type BadgeCellConfig } from "./badge/badge-cell";
-export { BarCell, type BarCellConfig, type BarCellVariant } from "./bar/bar-cell";
+export {
+  BarCell,
+  MAX_BULLET_BANDS,
+  type BarBulletCellConfig,
+  type BarCellConfig,
+  type BarCellVariant,
+  type BarScaleConfig,
+  type BarValueCellConfig,
+  type BulletBand,
+} from "./bar/bar-cell";
 export { CheckCell, type CheckAnswer, type CheckCellConfig } from "./check/check-cell";
 export { ChipsCell, MAX_CELL_CHIPS, type CellChip, type ChipsCellConfig } from "./chips/chips-cell";
 export { CurrencyCell, type CurrencyCellConfig } from "./currency/currency-cell";
