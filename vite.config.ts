@@ -327,15 +327,21 @@ export default defineConfig({
       },
       { files: ["packages/ui/src/**"], rules: { "no-restricted-imports": restrictImports(NEUTRAL_PACKAGE, NO_NATIVE) } },
       { files: ["packages/ui-native/src/**"], rules: { "no-restricted-imports": restrictImports(NEUTRAL_PACKAGE, NO_DOM) } },
-      // @repo/auth (#27) runs in the browsers and on the phone. What it ships never imports src/testing, the tests'
-      // fake; the testing entry itself uses its own files, and runs in the apps' tests.
+      // @repo/auth (#27) runs in the browsers and on the phone, except its web forms (src/web), which only web and admin
+      // import: its package.json says so in "repo.entries", and these blocks hold the rest of the package to it. The
+      // core and the React context load no DOM; the forms load no React Native. What it ships never imports src/testing,
+      // the tests' fake; the testing entry itself uses its own files, and runs in the apps' tests on either platform.
       {
         files: ["packages/auth/src/**"],
-        rules: { "no-restricted-imports": restrictImports(NEUTRAL_PACKAGE, AUTH_SHIPS_NO_FAKE) },
+        rules: { "no-restricted-imports": restrictImports(NEUTRAL_PACKAGE, NO_DOM, AUTH_SHIPS_NO_FAKE) },
+      },
+      {
+        files: ["packages/auth/src/web/**"],
+        rules: { "no-restricted-imports": restrictImports(NEUTRAL_PACKAGE, NO_NATIVE, AUTH_SHIPS_NO_FAKE) },
       },
       {
         files: ["packages/auth/src/testing/**"],
-        rules: { "no-restricted-imports": restrictImports(NO_APPS, NO_PRISMA, NO_BACKEND) },
+        rules: { "no-restricted-imports": restrictImports(NO_APPS, NO_PRISMA, NO_BACKEND, NO_DOM) },
       },
       // The clients' hexagon. The core of @repo/query depends only on its ports (src/ports.ts); the adapters are chosen
       // where a client is made.

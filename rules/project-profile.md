@@ -138,7 +138,9 @@ How rule 60's names map to this repository. Where they differ, the names here wi
 - Packages: `packages/{auth,ui,ui-native,showcase-generator,contracts,query,database,seo,quality-gates,ui-kit-logic,upstream-sync,tokens,typescript-config}`
 - Auth shared by the apps: `packages/auth`, consumed as source. Entry points: `@repo/auth` (ports, outcomes, application
   functions, messages, providers; no React, DOM or React Native), `@repo/auth/react` (the gateway's context),
-  `@repo/auth/web/*` (the forms of web and admin, and `cookie-session-store`), `@repo/auth/testing` (the tests' fake gateway)
+  `@repo/auth/web/*` (the forms of web and admin, and `cookie-session-store`), `@repo/auth/testing` (the tests' fake gateway).
+  It runs in the browsers and on the phone; `repo.entries` of its `package.json` records that `./web/*` runs only in a
+  browser and on the server, with `@repo/ui` and `lucide-react`, and the lint refuses the DOM outside `src/web`
 - Auth schemas and password rules: `packages/contracts/src/auth.ts`
 - Each app's auth: `apps/*/src/features/auth`; routes in `apps/{web,admin}/src/routes/{auth,account}` and
   `apps/mobile/src/app/{auth,account}`

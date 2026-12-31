@@ -48,5 +48,24 @@
     "react-dom": {
       "optional": true
     }
+  },
+  "repo": {
+    "runtimes": [
+      "browser",
+      "node",
+      "react-native"
+    ],
+    "entries": {
+      "./web/*": {
+        "runtimes": [
+          "browser",
+          "node"
+        ],
+        "dependencies": [
+          "@repo/ui",
+          "lucide-react"
+        ]
+      }
+    }
   }
 }
