@@ -231,7 +231,7 @@ function dayDraft(node: GridFilterNode, context: DraftContext, key: string): Dra
 }
 
 /** The builder's operator of a day comparison. The reader gives only on, not on, before and on or after. */
-function dayOperatorOf(comparison: GridDayComparison): FilterBuilderOperator {
+export function dayOperatorOf(comparison: GridDayComparison): FilterBuilderOperator {
   return comparison === "notOn" ? "notOn" : comparison === "before" ? "before" : comparison === "onOrAfter" ? "onOrAfter" : "on";
 }
 
