@@ -1,5 +1,6 @@
-// The app's own auth runtime, for tests that render the real routes: each launch's runtime answers at once and is kept,
-// so that a test can reach its gateway (to sign in first, or to make one call fail). A test file puts it in place with
+// The app's own auth runtime, for tests that render the real routes, with the tests' fake gateway behind it: each
+// launch's runtime answers at once and is kept, so that a test can reach its gateway (to sign in first, or to make one
+// call fail). A test file puts it in place with
 //
 //   jest.mock("../../src/features/auth/infrastructure/auth-runtime", () =>
 //     jest.requireActual<typeof RuntimeCapture>("./runtime-capture").capturingRuntimeModule(),
@@ -9,6 +10,7 @@ import { DEMO_PASSWORD } from "@repo/auth/mock";
 
 import type { AuthRuntime } from "../../src/features/auth/application/auth-runtime";
 import type * as AuthRuntimeModule from "../../src/features/auth/infrastructure/auth-runtime";
+import { fakeAuthGateway } from "./fake-gateway";
 
 const launches: AuthRuntime[] = [];
 
@@ -18,7 +20,7 @@ export function capturingRuntimeModule(): typeof AuthRuntimeModule {
   return {
     ...actual,
     createAuthRuntime: (): AuthRuntime => {
-      const runtime = actual.createAuthRuntime({ latencyMs: 0 });
+      const runtime = actual.createAuthRuntime({ gateway: fakeAuthGateway() });
       launches.push(runtime);
       return runtime;
     },
@@ -39,9 +41,6 @@ export function resetLaunches(): void {
 
 /** Signs in on the phone before the app opens, as an earlier launch would have, as `email`. */
 export async function signInBeforeLaunch(email = "alex@example.com"): Promise<void> {
-  const { createAuthRuntime } = jest.requireActual<typeof AuthRuntimeModule>(
-    "../../src/features/auth/infrastructure/auth-runtime",
-  );
-  const outcome = await createAuthRuntime({ latencyMs: 0 }).gateway.signIn({ email, password: DEMO_PASSWORD });
+  const outcome = await fakeAuthGateway().signIn({ email, password: DEMO_PASSWORD });
   if (outcome.kind !== "signedIn") throw new Error(`${email} does not sign in at once`);
 }

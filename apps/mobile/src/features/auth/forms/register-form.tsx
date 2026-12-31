@@ -9,7 +9,7 @@ import { Checkbox } from "@repo/ui-native/components/checkbox";
 import { Field } from "@repo/ui-native/components/field";
 import { ProviderButtons } from "@repo/ui-native/components/provider-buttons";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
-import { type ReactElement, useRef } from "react";
+import type { ReactElement } from "react";
 import { View } from "react-native";
 
 import { useSignInCommands } from "../application/auth-commands";
@@ -20,11 +20,8 @@ import { messageFor, useFormFeedback } from "./form-feedback";
 import { NewPasswordField } from "./new-password-field";
 
 export interface RegisterFormProps {
-  /**
-   * Every step but `error`: `verifyEmail` once registered, or what a provider answers. `name` is the one typed, which
-   * the demo's emailed link carries so the new account is named as typed.
-   */
-  readonly onNextStep: (step: NextStep, name: string) => void;
+  /** Every step but `error`: `verifyEmail` once registered, or what a provider answers. */
+  readonly onNextStep: (step: NextStep) => void;
 }
 
 type RegisterField = "name" | "email" | "password" | "acceptTerms";
@@ -46,9 +43,7 @@ const EMPTY: RegisterValues = { name: "", email: "", password: "", acceptTerms: 
 export function RegisterForm({ onNextStep }: RegisterFormProps): ReactElement {
   const commands = useSignInCommands();
   const feedback = useFormFeedback(FIELDS);
-  // The name sent, for the step that follows it.
-  const sentName = useRef("");
-  const { pending, run } = useAuthCommand<Pending>(feedback, (step: NextStep): void => onNextStep(step, sentName.current));
+  const { pending, run } = useAuthCommand<Pending>(feedback, onNextStep);
   const form = useForm({
     defaultValues: EMPTY,
     validationLogic: revalidateLogic(),
@@ -57,7 +52,6 @@ export function RegisterForm({ onNextStep }: RegisterFormProps): ReactElement {
       feedback.focusFirst((name: RegisterField): boolean => Boolean(formApi.getFieldMeta(name)?.errors.length)),
     onSubmit: async ({ value }): Promise<void> => {
       const input = RegisterSchema.parse(value);
-      sentName.current = input.name;
       await run({ action: "register" }, () => commands.register(input));
     },
   });

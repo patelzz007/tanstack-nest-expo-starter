@@ -1,4 +1,4 @@
-// The pieces every auth screen is built from: the frame with its heading, and the demo note.
+// The pieces every auth screen is built from: the frame with its heading, its fields and "Check your email".
 
 import { fireEvent, render, screen, within } from "@testing-library/react-native";
 import KeyRoundIcon from "lucide-react-native/icons/key-round";
@@ -11,8 +11,6 @@ import type { AuthRuntime } from "../../src/features/auth/application/auth-runti
 import { AuthRuntimeProvider } from "../../src/features/auth/application/auth-runtime-provider";
 import { PasswordField } from "../../src/features/auth/forms/auth-fields";
 import { AuthFrame, PRODUCT_NAME } from "../../src/features/auth/forms/auth-frame";
-import { DEMO_BANNER_MESSAGE } from "../../src/features/auth/forms/demo-banner";
-import { DemoNote } from "../../src/features/auth/forms/demo-note";
 import { EmailSent } from "../../src/features/auth/forms/email-sent";
 import { instantRuntime } from "./auth-harness";
 
@@ -63,32 +61,6 @@ describe("the auth frame", () => {
   });
 });
 
-describe("the demo notice", () => {
-  const frame = (
-    <AuthFrame tagline="Welcome back." title="Sign in" description="Use your email." testID="frame">
-      <Text>Form</Text>
-    </AuthFrame>
-  );
-
-  it("says, above the heading, that accounts are not real while the demo gateway answers", async () => {
-    await renderInApp(frame);
-
-    const notice = within(screen.getByTestId("frame-sheet")).getByTestId("demo-banner");
-    expect(notice).toHaveTextContent(DEMO_BANNER_MESSAGE);
-    expect(DEMO_BANNER_MESSAGE).toBe("Demo sign-in: accounts are not real and no email is sent.");
-    expect(within(notice).queryByRole("button")).toBeNull();
-    expect(notice).not.toHaveProp("accessibilityLiveRegion");
-  });
-
-  it("is not there when a real API answers", async () => {
-    const runtime = instantRuntime();
-    await renderInApp(frame, { ...runtime, gateway: { ...runtime.gateway, mode: "live" } });
-
-    expect(screen.queryByTestId("demo-banner")).toBeNull();
-    expect(screen.getByText("Form")).toBeOnTheScreen();
-  });
-});
-
 describe("the fields", () => {
   it("ask the password manager for the saved password, or to suggest a new one", async () => {
     const field = { value: "", onChange: jest.fn(), onBlur: jest.fn(), error: undefined, inputRef: jest.fn() };
@@ -106,39 +78,6 @@ describe("the fields", () => {
   });
 });
 
-describe("the demo note", () => {
-  it("gives the password, and the accounts to try", async () => {
-    await renderInApp(<DemoNote hint="accounts" />);
-
-    const note = screen.getByTestId("demo-note");
-    expect(within(note).getByText(/Correct-horse-battery-7/u)).toBeOnTheScreen();
-    expect(within(note).getByText(/limited@example\.com/u)).toBeOnTheScreen();
-    expect(within(note).queryByRole("button", { name: "Open the link" })).toBeNull();
-  });
-
-  it("gives the codes on the two-factor screen", async () => {
-    await renderInApp(<DemoNote hint="codes" />);
-
-    expect(screen.getByText(/123456/u)).toBeOnTheScreen();
-    expect(screen.getByText(/ABCD-1234/u)).toBeOnTheScreen();
-  });
-
-  it("opens the link an email would have held", async () => {
-    const onOpenLink = jest.fn();
-    await renderInApp(<DemoNote onOpenLink={onOpenLink} />);
-
-    await fireEvent.press(screen.getByRole("button", { name: "Open the link" }));
-
-    expect(onOpenLink).toHaveBeenCalledWith(expect.objectContaining({ password: "Correct-horse-battery-7" }));
-  });
-
-  it("is not there when a real API answers", async () => {
-    await renderInApp(<DemoNote hint="accounts" />, { ...instantRuntime(), demo: null });
-
-    expect(screen.queryByTestId("demo-note")).toBeNull();
-  });
-});
-
 describe("the check-your-email screen", () => {
   it("says when sending again fails, and offers nothing it cannot do", async () => {
     const resend = jest.fn(async (): Promise<AuthStep> => ({ kind: "error", message: "Too many attempts." }));
@@ -148,7 +87,6 @@ describe("the check-your-email screen", () => {
         message="Sent."
         resentMessage="Sent again."
         resend={resend}
-        onOpenLink={undefined}
         footer={null}
         testID="sent"
       />,
@@ -167,7 +105,6 @@ describe("the check-your-email screen", () => {
         message="Sent."
         resentMessage="Sent again."
         resend={undefined}
-        onOpenLink={undefined}
         footer={null}
         testID="sent"
       />,

@@ -1,13 +1,22 @@
 import { AUTH_MESSAGES } from "@repo/auth";
 import { DEMO_EXPIRED_TOKEN, demoTokenFor } from "@repo/auth/mock";
-import { fireEvent, screen, within } from "@testing-library/react-native";
+import { fireEvent, screen } from "@testing-library/react-native";
 
 import { instantRuntime } from "./auth-harness";
-import { DEMO_PASSWORD, landsOn, openAt, press, signedInAlready, STRONG_PASSWORD, type } from "./auth-screens";
+import { DEMO_PASSWORD, landsOn, type OpenedApp, openAt, press, signedInAlready, STRONG_PASSWORD, type } from "./auth-screens";
 
-/** Presses "Open the link" in the demo note. */
-async function openTheLink(): Promise<void> {
-  await fireEvent.press(within(screen.getByTestId("demo-note")).getByRole("button", { name: "Open the link" }));
+/** The link an email to `email` holds, which carries the page to return to. Tapping it in the mail app opens the app at it. */
+function emailedLink(purpose: "verifyEmail" | "magicLink", email: string, returnTo?: string): string {
+  const path = purpose === "verifyEmail" ? "/auth/verify-email" : "/auth/magic-link";
+  const search = new URLSearchParams({ token: demoTokenFor(purpose, email, Date.now()) });
+  if (returnTo !== undefined) search.set("returnTo", returnTo);
+  return `${path}?${search.toString()}`;
+}
+
+/** Leaves the app, then taps the link in the mail app. */
+async function openTheLink(url: string): Promise<OpenedApp> {
+  await screen.unmount();
+  return openAt(url);
 }
 
 describe("verifying an address", () => {
@@ -23,10 +32,11 @@ describe("verifying an address", () => {
     expect(screen.getByText(AUTH_MESSAGES.registered("new@example.com"))).toBeOnTheScreen();
     await press("Send it again");
     expect(await screen.findByText(AUTH_MESSAGES.verificationResent("new@example.com"))).toBeOnTheScreen();
+    expect(app.params()).toMatchObject({ returnTo: "/todos" });
 
-    await openTheLink();
+    const link = await openTheLink(emailedLink("verifyEmail", "new@example.com", "/todos"));
     expect(await screen.findByLabelText("Checking your link")).toBeOnTheScreen();
-    await landsOn(app, "/todos");
+    await landsOn(link, "/todos");
   });
 
   it("follows signing in with an address not verified yet, and leads back to sign in for a wrong address", async () => {
@@ -56,7 +66,6 @@ describe("verifying an address", () => {
 
     expect(screen.getByText("Open the link in the email we sent you to verify your address.")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Send it again" })).toBeNull();
-    expect(within(screen.getByTestId("demo-note")).queryByRole("button", { name: "Open the link" })).toBeNull();
   });
 
   it("starts over on register after registering", async () => {
@@ -88,14 +97,13 @@ describe("signing in with an emailed link", () => {
     await press("Send it again");
     expect(await screen.findByRole("summary")).toHaveTextContent(AUTH_MESSAGES.magicLinkSent("alex@example.com"));
 
-    await openTheLink();
-    await landsOn(app, "/");
+    await landsOn(app, "/auth/magic-link");
+
+    await landsOn(await openTheLink(emailedLink("magicLink", "alex@example.com")), "/");
   });
 
   it("asks for the code of an account with two-factor on, carrying the page to return to", async () => {
-    const app = await openAt("/auth/magic-link?email=twofactor%40example.com&returnTo=%2Ftodos");
-
-    await openTheLink();
+    const app = await openAt(emailedLink("magicLink", "twofactor@example.com", "/todos"));
 
     await landsOn(app, "/auth/2fa");
     expect(app.params()).toEqual({ challenge: expect.stringMatching(/^mock\./u), returnTo: "/todos" });

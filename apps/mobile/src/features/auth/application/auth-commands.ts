@@ -1,7 +1,7 @@
 // The commands of signing in, registering and recovering an account: what the auth screens can ask for. Each runs the
 // shared function of @repo/auth with the app's gateway and gives back the `AuthStep` that says what the screen does
 // next; the screen maps it to its navigation. When a step signs the person in, the session is read again first, so
-// that the guard of the account screens already sees it when the screen moves on, and this launch counts as unlocked,
+// that the guard of the account screens already sees it when the screen moves on, and the account counts as unlocked,
 // because the person has just proved who they are.
 import {
   type AuthStep,

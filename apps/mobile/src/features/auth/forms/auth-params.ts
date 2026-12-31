@@ -1,7 +1,7 @@
 // What the auth screens read from their address. A link anyone can write opens these screens (mobile://auth/login), so
 // every value is checked, and one that does not fit is dropped rather than shown or followed: the screen then opens as
 // if it had not been given. Messages never come from the address; a screen builds its copy from what it checked.
-import { AuthTokenSchema, EmailSchema, NameSchema } from "@repo/contracts";
+import { AuthTokenSchema, EmailSchema } from "@repo/contracts";
 import { z } from "zod";
 
 /**
@@ -24,11 +24,10 @@ export const EmailParamsSchema = AuthParamsSchema.extend({
 
 /**
  * The verify-email screen: an emailed link's `token`, or the address a link went to. `from=register` when registering
- * sent it, which changes what the screen says; `name` is the one typed there, for the demo's link.
+ * sent it, which changes what the screen says.
  */
 export const VerifyEmailParamsSchema = EmailParamsSchema.extend({
   token: AuthTokenSchema.optional().catch(undefined),
-  name: NameSchema.optional().catch(undefined),
   from: z.enum(["register"]).optional().catch(undefined),
 });
 

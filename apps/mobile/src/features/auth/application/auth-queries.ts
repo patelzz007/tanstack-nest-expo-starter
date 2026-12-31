@@ -2,15 +2,14 @@
 import {
   AUTH_MESSAGES,
   type AuthGateway,
-  type AuthMode,
   AuthUnavailableError,
   type SessionSnapshot,
   SignedOutError,
+  unavailableMessage,
 } from "@repo/auth";
 import type { Passkey } from "@repo/contracts";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import type { AuthDemo } from "./auth-runtime";
 import { useAuthRuntime } from "./auth-runtime-provider";
 import type { BiometricAvailability, UnlockSnapshot } from "./biometric-unlock";
 
@@ -24,16 +23,6 @@ export type { BiometricAvailability, BiometricKind, UnlockSnapshot } from "./bio
 export function useSession(): SessionSnapshot {
   const { session } = useAuthRuntime();
   return useSyncExternalStore(session.subscribe, session.getSnapshot);
-}
-
-/** `mock` while the demo gateway stands in for the API, so that screens can say so. */
-export function useAuthMode(): AuthMode {
-  return useAuthRuntime().gateway.mode;
-}
-
-/** What the demo note shows, or `null` when a real API answers and there is nothing to show. */
-export function useAuthDemo(): AuthDemo | null {
-  return useAuthRuntime().demo;
 }
 
 /** The passkeys of the signed-in account as a screen shows them. */
@@ -64,7 +53,7 @@ async function readPasskeys(
     if (error instanceof SignedOutError)
       return { snapshot: { status: "failed", message: AUTH_MESSAGES.signedOut }, hasEnded: true };
     if (error instanceof AuthUnavailableError) {
-      return { snapshot: { status: "failed", message: AUTH_MESSAGES.unavailable }, hasEnded: false };
+      return { snapshot: { status: "failed", message: unavailableMessage(error) }, hasEnded: false };
     }
     throw error;
   }
@@ -107,7 +96,7 @@ export function usePasskeys(): PasskeysQuery {
   return { snapshot, reload };
 }
 
-/** Whether biometric unlock is on, and whether this launch is unlocked. */
+/** Whether biometric unlock is on, and whether the account is unlocked now. */
 export function useUnlock(): UnlockSnapshot {
   const { unlock } = useAuthRuntime();
   return useSyncExternalStore(unlock.subscribe, unlock.getSnapshot);

@@ -1,12 +1,12 @@
 import { AUTH_MESSAGES } from "@repo/auth";
-import { act, fireEvent, screen, within } from "@testing-library/react-native";
+import { act, fireEvent, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
 
 import { UNLOCK_SETTING_KEY } from "../../src/features/auth/infrastructure/biometric-authenticator";
 import { store, stored } from "../expo-secure-store-fake";
 import { DEMO_PASSWORD, focusedInputs, landsOn, openAt, press, signedInAlready, type } from "./auth-screens";
 
-/** Signs in with `email` and the demo password. */
+/** Signs in with `email` and the fake's password. */
 async function signInAs(email: string): Promise<void> {
   await type("Email", email);
   await type("Password", DEMO_PASSWORD);
@@ -186,15 +186,6 @@ describe("the other ways in", () => {
     await press("Create an account");
 
     await landsOn(app, "/auth/register");
-  });
-
-  it("lists the demo accounts", async () => {
-    await openAt("/auth/login");
-
-    const note = screen.getByTestId("demo-note");
-
-    expect(within(note).getByText(/twofactor@example\.com/u)).toBeOnTheScreen();
-    expect(within(note).getByText(new RegExp(DEMO_PASSWORD, "u"))).toBeOnTheScreen();
   });
 });
 

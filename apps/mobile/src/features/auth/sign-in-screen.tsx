@@ -8,7 +8,6 @@ import { AUTH_PATHS } from "./application/access";
 import { AuthFrame, FrameFooter } from "./forms/auth-frame";
 import { useAuthNavigation } from "./forms/auth-navigation";
 import { AuthParamsSchema } from "./forms/auth-params";
-import { DemoNote } from "./forms/demo-note";
 import { SignInForm } from "./forms/sign-in-form";
 
 /** The sign-in screen. */
@@ -32,7 +31,6 @@ export function SignInScreen(): ReactElement {
       <FrameFooter>
         <TextLink leadIn="New here?" label="Create an account" onPress={(): void => navigation.swap(AUTH_PATHS.register)} />
       </FrameFooter>
-      <DemoNote hint="accounts" />
     </AuthFrame>
   );
 }

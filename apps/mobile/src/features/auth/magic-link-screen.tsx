@@ -9,7 +9,6 @@ import type { ReactElement } from "react";
 import { AUTH_PATHS } from "./application/access";
 import { useSignInCommands } from "./application/auth-commands";
 import { AUTH_MESSAGES } from "./application/auth-display";
-import type { AuthDemo } from "./application/auth-runtime";
 import { useAuthNavigation } from "./forms/auth-navigation";
 import { MagicLinkParamsSchema } from "./forms/auth-params";
 import { EmailSent } from "./forms/email-sent";
@@ -46,11 +45,6 @@ export function MagicLinkScreen(): ReactElement {
       message={sentMessage(email)}
       resentMessage={sentMessage(email)}
       resend={email === undefined ? undefined : () => commands.requestMagicLink({ email })}
-      onOpenLink={
-        email === undefined
-          ? undefined
-          : (demo: AuthDemo): void => navigation.open(AUTH_PATHS.magicLink, { token: demo.linkToken("magicLink", email) })
-      }
       footer={<TextLink label="Back to sign in" onPress={signIn} />}
       testID="magic-link"
     />

@@ -1,6 +1,6 @@
 import { AUTH_MESSAGES } from "@repo/auth";
 import { DEMO_EXPIRED_TOKEN } from "@repo/auth/mock";
-import { fireEvent, screen, within } from "@testing-library/react-native";
+import { fireEvent, screen } from "@testing-library/react-native";
 
 import { DEMO_PASSWORD, focusedInputs, landsOn, openAt, type OpenedApp, press, type } from "./auth-screens";
 
@@ -64,12 +64,6 @@ describe("the two-factor code", () => {
     await enterCode("123456");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(AUTH_MESSAGES.challengeExpired);
-  });
-
-  it("gives the codes in the demo", async () => {
-    await openAt("/auth/2fa?challenge=mock.any");
-
-    expect(within(screen.getByTestId("demo-note")).getByText(/123456/u)).toBeOnTheScreen();
   });
 });
 

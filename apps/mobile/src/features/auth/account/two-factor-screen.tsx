@@ -15,7 +15,6 @@ import { FormScreen } from "../../../components/screen";
 import { ScreenTitle } from "../../../components/screen-title";
 import { ACCOUNT_PATHS } from "../application/access";
 import { type AccountResult, useAccountCommands } from "../application/account-commands";
-import { DemoBanner } from "../forms/demo-banner";
 import type { SubmitError } from "../forms/form-feedback";
 import { checkCode, CodeField } from "./code-field";
 import { CopyButton } from "./copy-button";
@@ -246,7 +245,6 @@ export function TwoFactorScreen(): ReactElement {
     <FormScreen testID="two-factor">
       <ScreenTitle title="Two-factor authentication" parent={ACCOUNT_PATHS.profile} />
       <TwoFactorStatus isOn={user.twoFactorEnabled} />
-      <DemoBanner />
       <BodyText>
         Signing in asks for a code from an authenticator app as well as your password, so a stolen password is not enough.
       </BodyText>

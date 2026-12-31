@@ -1,5 +1,5 @@
 // The auth feature's hooks, rendered under the provider the app's root puts around them, with the phone's own runtime
-// over the fake keychain. Commands answer at once, unlike in the app.
+// over the fake keychain, with the tests' fake gateway behind it. Commands answer at once.
 
 import { renderHook } from "@testing-library/react-native";
 import type { ReactElement, ReactNode } from "react";
@@ -7,6 +7,7 @@ import type { ReactElement, ReactNode } from "react";
 import type { AuthRuntime } from "../../src/features/auth/application/auth-runtime";
 import { AuthRuntimeProvider } from "../../src/features/auth/application/auth-runtime-provider";
 import { createAuthRuntime } from "../../src/features/auth/infrastructure/auth-runtime";
+import { fakeAuthGateway } from "./fake-gateway";
 
 /** A rendered hook, and the runtime it runs on. */
 export interface RenderedAuthHook<TResult> {
@@ -20,7 +21,7 @@ export interface RenderedAuthHook<TResult> {
 
 /** A runtime whose commands answer at once. */
 export function instantRuntime(): AuthRuntime {
-  return createAuthRuntime({ latencyMs: 0 });
+  return createAuthRuntime({ gateway: fakeAuthGateway() });
 }
 
 /** Renders `hook` inside an `AuthRuntimeProvider` for `runtime`. */

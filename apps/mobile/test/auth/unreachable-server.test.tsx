@@ -1,4 +1,4 @@
-// The auth screens when the server cannot be reached for a command the demo accounts cannot make fail by themselves:
+// The auth screens when the server cannot be reached for a command the fake's accounts cannot make fail by themselves:
 // the gateway's command throws `AuthUnavailableError`, as the live adapter will when the phone is offline. Each screen
 // keeps what was typed, says so, and can try again.
 
@@ -8,6 +8,7 @@ import { screen } from "@testing-library/react-native";
 
 import type * as Infrastructure from "../../src/features/auth/infrastructure/auth-runtime";
 import { landsOn, openAt, press, STRONG_PASSWORD, type } from "./auth-screens";
+import type * as FakeGateway from "./fake-gateway";
 
 /** The commands that fail in this file. `mock…` so that the hoisted factory below may use it. */
 const mockFailing = new Set<string>();
@@ -22,7 +23,8 @@ jest.mock("../../src/features/auth/infrastructure/auth-runtime", () => {
   return {
     ...actual,
     createAuthRuntime: (options?: Infrastructure.AuthRuntimeOptions) => {
-      const runtime = actual.createAuthRuntime(options);
+      const { fakeAuthGateway } = jest.requireActual<typeof FakeGateway>("./fake-gateway");
+      const runtime = actual.createAuthRuntime({ ...options, gateway: fakeAuthGateway() });
       const { gateway } = runtime;
       return {
         ...runtime,

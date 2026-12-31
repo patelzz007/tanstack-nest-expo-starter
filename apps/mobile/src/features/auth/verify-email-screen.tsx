@@ -10,7 +10,6 @@ import type { ReactElement } from "react";
 import { AUTH_PATHS } from "./application/access";
 import { useSignInCommands } from "./application/auth-commands";
 import { AUTH_MESSAGES } from "./application/auth-display";
-import type { AuthDemo } from "./application/auth-runtime";
 import { useAuthNavigation } from "./forms/auth-navigation";
 import { VerifyEmailParamsSchema } from "./forms/auth-params";
 import { EmailSent } from "./forms/email-sent";
@@ -26,7 +25,7 @@ function sentMessage(email: Email | undefined, isAfterRegister: boolean): string
 
 /** The verify-email screen. */
 export function VerifyEmailScreen(): ReactElement {
-  const { returnTo, token, email, name, from } = VerifyEmailParamsSchema.parse(useLocalSearchParams());
+  const { returnTo, token, email, from } = VerifyEmailParamsSchema.parse(useLocalSearchParams());
   const navigation = useAuthNavigation(returnTo);
   const commands = useSignInCommands();
   const signIn = (): void => navigation.swap(AUTH_PATHS.login);
@@ -48,12 +47,6 @@ export function VerifyEmailScreen(): ReactElement {
       message={sentMessage(email, from === "register")}
       resentMessage={email === undefined ? "" : AUTH_MESSAGES.verificationResent(email)}
       resend={email === undefined ? undefined : () => commands.resendVerification(email)}
-      onOpenLink={
-        email === undefined
-          ? undefined
-          : (demo: AuthDemo): void =>
-              navigation.open(AUTH_PATHS.verifyEmail, { token: demo.linkToken("verifyEmail", email, name) })
-      }
       footer={
         from === "register" ? (
           <TextLink leadIn="Wrong address?" label="Start over" onPress={(): void => navigation.swap(AUTH_PATHS.register)} />

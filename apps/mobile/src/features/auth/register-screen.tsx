@@ -17,8 +17,8 @@ export function RegisterScreen(): ReactElement {
   const navigation = useAuthNavigation(returnTo);
 
   /** After registering, the verify-email screen says what was sent; anything else as on the sign-in screen. */
-  const onNextStep = (step: NextStep, name: string): void => {
-    if (step.kind === "verifyEmail") navigation.open(AUTH_PATHS.verifyEmail, { email: step.email, name, from: "register" });
+  const onNextStep = (step: NextStep): void => {
+    if (step.kind === "verifyEmail") navigation.open(AUTH_PATHS.verifyEmail, { email: step.email, from: "register" });
     else navigation.follow(step);
   };
 

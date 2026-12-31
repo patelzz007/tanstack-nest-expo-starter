@@ -4,7 +4,6 @@ import { renderRouter } from "expo-router/testing-library";
 import * as SecureStore from "expo-secure-store";
 import { Text } from "react-native";
 
-import { DEMO_BANNER_MESSAGE } from "../../src/features/auth/forms/demo-banner";
 import { SESSION_KEY } from "../../src/features/auth/infrastructure/secure-session-store";
 import { stored } from "../expo-secure-store-fake";
 import { focusedInputs } from "./auth-screens";
@@ -68,22 +67,6 @@ describe("the account guard", () => {
     expect(screen.getByTestId("account-loading")).toBeOnTheScreen();
     expect(screen.getByLabelText("Loading your account")).toBeOnTheScreen();
     expect(app.getPathname()).toBe("/account");
-  });
-});
-
-describe("the demo notice", () => {
-  it.each([
-    ["/account", "account"],
-    ["/account/password", "change-password"],
-    ["/account/two-factor", "two-factor"],
-    ["/account/passkeys", "passkeys"],
-  ])("is on %s, under its title, while the mock signs in", async (url, testID) => {
-    await signInBeforeLaunch();
-
-    await open(url);
-
-    const page = await screen.findByTestId(testID);
-    expect(within(page).getByTestId("demo-banner")).toHaveTextContent(DEMO_BANNER_MESSAGE);
   });
 });
 

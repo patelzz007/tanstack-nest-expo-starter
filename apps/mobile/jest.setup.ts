@@ -1,7 +1,9 @@
 // Runs before every test file. Only boundaries are replaced, the native modules with no JavaScript implementation under
 // Jest: Uniwind (compiled by Metro) renders unstyled, the file and photo pickers are fakes a test can fill, the network,
 // the storage and the connection are those of a fake phone, the keychain is a map, the fingerprint sensor answers as a
-// test says, IDs come from Node, and Reanimated's worklet runtime runs on the JS thread.
+// test says, IDs come from Node, and Reanimated's worklet runtime runs on the JS thread. The auth runtime gets the tests'
+// fake gateway in place of the app's unconnected one, so that a test can sign in; a test of the unconnected gateway
+// itself calls `jest.unmock` on it.
 
 import { randomUUID as mockRandomUUID } from "node:crypto";
 
@@ -12,6 +14,8 @@ import type * as Worklets from "react-native-worklets";
 
 // `mock…` names are the only outer variables a hoisted jest.mock factory may use.
 import * as mockUniwind from "../../packages/ui-native/test/uniwind-mock";
+import type * as AuthRuntime from "./src/features/auth/infrastructure/auth-runtime";
+import type * as FakeGateway from "./test/auth/fake-gateway";
 import * as mockDocumentPicker from "./test/expo-document-picker-fake";
 import * as mockImagePicker from "./test/expo-image-picker-fake";
 import * as mockLocalAuthentication from "./test/expo-local-authentication-fake";
@@ -33,6 +37,15 @@ jest.mock("react-native-keyboard-controller", () =>
   jest.requireActual<typeof KeyboardController>("react-native-keyboard-controller/jest"),
 );
 jest.mock("react-native-worklets", () => jest.requireActual<typeof Worklets>("react-native-worklets/src/mock"));
+jest.mock("./src/features/auth/infrastructure/auth-runtime", () => {
+  const actual = jest.requireActual<typeof AuthRuntime>("./src/features/auth/infrastructure/auth-runtime");
+  const { fakeAuthGateway, SCREEN_LATENCY_MS } = jest.requireActual<typeof FakeGateway>("./test/auth/fake-gateway");
+  return {
+    ...actual,
+    createAuthRuntime: (options?: AuthRuntime.AuthRuntimeOptions) =>
+      actual.createAuthRuntime({ gateway: fakeAuthGateway(SCREEN_LATENCY_MS), ...options }),
+  };
+});
 
 beforeEach(() => {
   mockDocumentPicker.reset();

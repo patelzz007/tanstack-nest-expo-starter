@@ -1,6 +1,6 @@
 import { AUTH_MESSAGES } from "@repo/auth";
 import { DEMO_EXPIRED_TOKEN, demoTokenFor } from "@repo/auth/mock";
-import { fireEvent, screen, within } from "@testing-library/react-native";
+import { fireEvent, screen } from "@testing-library/react-native";
 
 import { focusedInputs, landsOn, openAt, press, STRONG_PASSWORD, type } from "./auth-screens";
 
@@ -57,18 +57,6 @@ describe("asking for a reset link", () => {
     await press("Send reset link");
     await fireEvent.press(await screen.findByRole("link", { name: "Sign in" }));
     await landsOn(again, "/auth/login");
-  });
-
-  it("opens the emailed link in the demo", async () => {
-    const app = await openAt("/auth/forgot-password?returnTo=%2Ftodos");
-    await type("Email", "alex@example.com");
-    await press("Send reset link");
-
-    await fireEvent.press(within(await screen.findByTestId("demo-note")).getByRole("button", { name: "Open the link" }));
-
-    await landsOn(app, "/auth/reset-password");
-    expect(app.params()).toEqual({ token: expect.stringMatching(/^mock\./u), returnTo: "/todos" });
-    expect(await screen.findByRole("header", { name: "Choose a new password" })).toBeOnTheScreen();
   });
 });
 

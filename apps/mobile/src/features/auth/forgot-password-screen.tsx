@@ -9,7 +9,6 @@ import { type ReactElement, useState } from "react";
 import { AUTH_PATHS } from "./application/access";
 import { useSignInCommands } from "./application/auth-commands";
 import { AUTH_MESSAGES } from "./application/auth-display";
-import type { AuthDemo } from "./application/auth-runtime";
 import { AuthFrame, FrameFooter } from "./forms/auth-frame";
 import { useAuthNavigation } from "./forms/auth-navigation";
 import { EmailParamsSchema } from "./forms/auth-params";
@@ -33,9 +32,6 @@ export function ForgotPasswordScreen(): ReactElement {
         message={AUTH_MESSAGES.passwordResetSent(sentTo)}
         resentMessage={AUTH_MESSAGES.passwordResetSent(sentTo)}
         resend={() => commands.requestPasswordReset({ email: sentTo })}
-        onOpenLink={(demo: AuthDemo): void =>
-          navigation.open(AUTH_PATHS.resetPassword, { token: demo.linkToken("resetPassword", sentTo) })
-        }
         footer={<TextLink leadIn="Remembered it?" label="Sign in" onPress={signIn} />}
         testID="forgot-password-sent"
       />

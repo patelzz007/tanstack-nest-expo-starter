@@ -13,7 +13,7 @@ async function fillIn(email: string): Promise<void> {
 }
 
 describe("registering", () => {
-  it("leads to checking the email, with the address, the name and the page to return to", async () => {
+  it("leads to checking the email, with the address and the page to return to", async () => {
     const app = await openAt("/auth/register?returnTo=%2Ftodos");
     expect(screen.getByRole("header", { name: "Create your account" })).toBeOnTheScreen();
 
@@ -22,7 +22,7 @@ describe("registering", () => {
 
     expect(screen.getByRole("button", { name: "Creating account…" })).toBeDisabled();
     await landsOn(app, "/auth/verify-email");
-    expect(app.params()).toEqual({ email: "new.person@example.com", name: "Alex Morgan", from: "register", returnTo: "/todos" });
+    expect(app.params()).toEqual({ email: "new.person@example.com", from: "register", returnTo: "/todos" });
   });
 
   it("says what is missing beside each field, and focuses the first", async () => {

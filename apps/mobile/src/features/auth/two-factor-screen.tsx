@@ -15,7 +15,6 @@ import type { NextStep } from "./forms/auth-command";
 import { AuthFrame, FrameFooter } from "./forms/auth-frame";
 import { useAuthNavigation } from "./forms/auth-navigation";
 import { AuthParamsSchema } from "./forms/auth-params";
-import { DemoNote } from "./forms/demo-note";
 import type { FormFeedback } from "./forms/form-feedback";
 import { BackupCodeForm, TwoFactorCodeForm } from "./forms/two-factor-form";
 
@@ -69,7 +68,6 @@ export function TwoFactorScreen(): ReactElement {
       <FrameFooter>
         <TextLink leadIn="Not you?" label="Back to sign in" onPress={signIn} />
       </FrameFooter>
-      <DemoNote hint="codes" />
     </AuthFrame>
   );
 }
