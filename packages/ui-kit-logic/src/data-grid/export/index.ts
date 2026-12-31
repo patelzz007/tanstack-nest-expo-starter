@@ -29,6 +29,7 @@ export {
   EMPTY_VALUE,
   formulaText,
   isoInstantText,
+  EpochMsSchema,
   MAX_EPOCH_MS,
   resolvedValue,
   resolvedValueText,

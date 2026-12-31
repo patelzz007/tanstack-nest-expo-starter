@@ -15,7 +15,7 @@ export type ColumnValueType = z.output<typeof ColumnValueTypeSchema>;
 export const MAX_EPOCH_MS = 8.64e15;
 
 /** An instant in epoch milliseconds: a whole number a `Date` can hold. */
-const EpochMsSchema = z.number().int().min(-MAX_EPOCH_MS).max(MAX_EPOCH_MS);
+export const EpochMsSchema = z.number().int().min(-MAX_EPOCH_MS).max(MAX_EPOCH_MS);
 
 /** A cell with no value. */
 const EmptyValueSchema = z.object({ kind: z.literal("empty") });
