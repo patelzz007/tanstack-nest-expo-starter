@@ -4,16 +4,16 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { clientConfig, failure } from "../test/fake-api.ts";
-import { FakeTodoApi } from "../test/fake-todo-api.ts";
-import { todo, uuid } from "../test/fixtures.ts";
-import { AddTodo, EditTodo, FinishAll, TodoRow } from "./changes.tsx";
-import { CountAll, LoadedCount } from "./helpers.tsx";
-import { GrowingTodos, NumberedTodos } from "./lists.tsx";
-import { LiveSign, LiveTitles } from "./live-updates.tsx";
-import { registerTodoUpdates } from "./optimistic-updates.ts";
-import { explain, findTodo, loadTodoPage } from "./outside-components.ts";
-import { SearchedTodos, TodoPanel, TodoTitle } from "./reads.tsx";
+import { clientConfig, failure } from "../../test/fake-api.ts";
+import { FakeTodoApi } from "../../test/fake-todo-api.ts";
+import { todo, uuid } from "../../test/fixtures.ts";
+import { AddTodo, EditTodo, FinishAll, TodoRow } from "../changes.tsx";
+import { CountAll, LoadedCount } from "../helpers.tsx";
+import { GrowingTodos, NumberedTodos } from "../lists.tsx";
+import { LiveSign, LiveTitles } from "../live-updates.tsx";
+import { registerTodoUpdates } from "../optimistic-updates.ts";
+import { explain, findTodo, loadTodoPage } from "../outside-components.ts";
+import { SearchedTodos, TodoPanel, TodoTitle } from "../reads.tsx";
 
 /** Shows something with a client that talks to a fake API, as the app would with the real one. */
 function open(

@@ -7,10 +7,10 @@ import { ADMIN_KEY_HEADER, adminContract, adminHeaders } from "@repo/contracts/a
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
 
-import { forwardToApi, type ProxyOptions } from "../../src/proxy/index.js";
-import { hold } from "../fake-api.js";
-import { uuid } from "../fixtures.js";
-import { Upstream } from "./upstream.js";
+import { hold } from "../../../test/fake-api.js";
+import { uuid } from "../../../test/fixtures.js";
+import { Upstream } from "../../../test/proxy/upstream.js";
+import { forwardToApi, type ProxyOptions } from "../index.js";
 
 /** What this server believes its own address is. Visitors use another one, as they do behind Caddy or nginx. */
 const INTERNAL = "http://127.0.0.1:3000";

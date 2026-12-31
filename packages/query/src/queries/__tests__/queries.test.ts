@@ -2,11 +2,11 @@ import { contract, type ErrorCode, type Page, type SortOrder, type Todo, type To
 import { InfiniteQueryObserver, QueryObserver } from "@tanstack/react-query";
 import { describe, expect, expectTypeOf, it, vi } from "vite-plus/test";
 
-import { createApiClient } from "../src/api-client.js";
-import type { Api } from "../src/api.js";
-import { type ApiClient } from "../src/client-parts.js";
-import { clientConfig, FakeApi, failure, type Handler, success } from "./fake-api.js";
-import { page, todo, uuid } from "./fixtures.js";
+import { clientConfig, FakeApi, failure, type Handler, success } from "../../../test/fake-api.js";
+import { page, todo, uuid } from "../../../test/fixtures.js";
+import { createApiClient } from "../../api-client.js";
+import type { Api } from "../../api.js";
+import { type ApiClient } from "../../client-parts.js";
 
 const { todos, health } = contract;
 const ID = uuid(1);

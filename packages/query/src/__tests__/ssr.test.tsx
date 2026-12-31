@@ -4,12 +4,12 @@ import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 
-import { createApiClient } from "../src/api-client.js";
-import { api } from "../src/api-hooks.js";
-import { ApiProvider } from "../src/api-provider.js";
-import { type ApiClient } from "../src/client-parts.js";
-import { clientConfig, FakeApi, success } from "./fake-api.js";
-import { page, todo, uuid } from "./fixtures.js";
+import { clientConfig, FakeApi, success } from "../../test/fake-api.js";
+import { page, todo, uuid } from "../../test/fixtures.js";
+import { createApiClient } from "../api-client.js";
+import { api } from "../api-hooks.js";
+import { ApiProvider } from "../api-provider.js";
+import { type ApiClient } from "../client-parts.js";
 
 const { todos } = contract;
 const params = { id: uuid(1) };

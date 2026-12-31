@@ -4,14 +4,14 @@ import { of } from "rxjs";
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vite-plus/test";
 import { z } from "zod";
 
-import { createApiClient } from "../src/api-client.js";
-import { type ApiClient } from "../src/client-parts.js";
-import { uploadCalls } from "../src/commands/command-calls.js";
-import { type ChangeFailure } from "../src/ports.js";
-import { type UploadFile } from "../src/ports.js";
-import { Connection } from "../src/transport/connection.js";
-import { clientConfig, FakeApi, failure, type Handler, type Held, hold, success } from "./fake-api.js";
-import { countingIds, page, todo, uuid } from "./fixtures.js";
+import { clientConfig, FakeApi, failure, type Handler, type Held, hold, success } from "../../../test/fake-api.js";
+import { countingIds, page, todo, uuid } from "../../../test/fixtures.js";
+import { createApiClient } from "../../api-client.js";
+import { type ApiClient } from "../../client-parts.js";
+import { type ChangeFailure } from "../../ports.js";
+import { type UploadFile } from "../../ports.js";
+import { Connection } from "../../transport/connection.js";
+import { uploadCalls } from "../command-calls.js";
 
 const { todos } = contract;
 const ID = uuid(1);

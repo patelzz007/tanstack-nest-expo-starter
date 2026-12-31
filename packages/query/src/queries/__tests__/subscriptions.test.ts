@@ -3,14 +3,14 @@ import { focusManager, onlineManager, type QueryClient } from "@tanstack/react-q
 import type { Subscription } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vite-plus/test";
 
-import { online, onlineAndFocused } from "../src/activity.js";
-import { withStandardAdapters } from "../src/adapters/standard.js";
-import { type ApiClient, createClientParts } from "../src/client-parts.js";
-import type { RequestError } from "../src/request-error.js";
-import { STREAM_SILENCE_MS } from "../src/transport/event-stream.js";
-import { clientConfig, FakeApi, failure } from "./fake-api.js";
-import { FakeStream } from "./fake-stream.js";
-import { todo, uuid } from "./fixtures.js";
+import { clientConfig, FakeApi, failure } from "../../../test/fake-api.js";
+import { FakeStream } from "../../../test/fake-stream.js";
+import { todo, uuid } from "../../../test/fixtures.js";
+import { online, onlineAndFocused } from "../../activity.js";
+import { withStandardAdapters } from "../../adapters/standard.js";
+import { type ApiClient, createClientParts } from "../../client-parts.js";
+import type { RequestError } from "../../request-error.js";
+import { STREAM_SILENCE_MS } from "../../transport/event-stream.js";
 
 const LONGEST_FIRST_RETRY_MS = 1000;
 const created: TodoChange = { type: "todo.created.v1", todo: todo(1) };

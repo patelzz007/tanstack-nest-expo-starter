@@ -5,14 +5,14 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { type ReactNode, StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { api as hooks } from "../../src/api-hooks.js";
-import { createOfflineClient } from "../../src/offline/offline-client.js";
-import { OfflineProvider, useOnline, useWaitingChanges } from "../../src/offline/offline-provider.js";
-import type { OfflineClient } from "../../src/offline/persistent-client.js";
-import type { ChangeFailure } from "../../src/ports.js";
-import { clientConfig, FakeApi, failure, type Handler, hold, success } from "../fake-api.js";
-import { countingIds, page, todo, uuid } from "../fixtures.js";
-import { FakeState, FakeStorage } from "./fake-device.js";
+import { clientConfig, FakeApi, failure, type Handler, hold, success } from "../../../test/fake-api.js";
+import { countingIds, page, todo, uuid } from "../../../test/fixtures.js";
+import { FakeState, FakeStorage } from "../../../test/offline/fake-device.js";
+import { api as hooks } from "../../api-hooks.js";
+import type { ChangeFailure } from "../../ports.js";
+import { createOfflineClient } from "../offline-client.js";
+import { OfflineProvider, useOnline, useWaitingChanges } from "../offline-provider.js";
+import type { OfflineClient } from "../persistent-client.js";
 
 const { todos } = contract;
 const DAY_MS = 24 * 60 * 60 * 1000;

@@ -3,12 +3,12 @@ import { type Activity, adminContract, type TodoOverview, type TrashedTodo } fro
 import { InfiniteQueryObserver, MutationObserver, onlineManager, type QueryKey, QueryObserver } from "@tanstack/react-query";
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vite-plus/test";
 
-import { type AdminClient, createAdminClient } from "../../src/admin/index.js";
-import { createApiClient, type RequestError } from "../../src/index.js";
-import type { ChangeFailure } from "../../src/ports.js";
-import { clientConfig, FakeApi, failure, type Handler, type Held, hold, success } from "../fake-api.js";
-import { FakeStream } from "../fake-stream.js";
-import { page, todo, uuid } from "../fixtures.js";
+import { clientConfig, FakeApi, failure, type Handler, type Held, hold, success } from "../../../test/fake-api.js";
+import { FakeStream } from "../../../test/fake-stream.js";
+import { page, todo, uuid } from "../../../test/fixtures.js";
+import { createApiClient, type RequestError } from "../../index.js";
+import type { ChangeFailure } from "../../ports.js";
+import { type AdminClient, createAdminClient } from "../index.js";
 
 const { admin } = adminContract;
 const { todos } = contract;

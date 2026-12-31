@@ -2,12 +2,12 @@ import { BATCH_CALL_TIMEOUT_MS, contract, defineHttp, item } from "@repo/contrac
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
 
-import { createApiClient } from "../src/api-client.js";
-import { type ApiClient } from "../src/client-parts.js";
-import { RequestError, toRequestError } from "../src/request-error.js";
-import { Connection } from "../src/transport/connection.js";
-import { clientConfig, FakeApi, failure, success } from "./fake-api.js";
-import { countingIds, page, todo, uuid } from "./fixtures.js";
+import { clientConfig, FakeApi, failure, success } from "../../../test/fake-api.js";
+import { countingIds, page, todo, uuid } from "../../../test/fixtures.js";
+import { createApiClient } from "../../api-client.js";
+import { type ApiClient } from "../../client-parts.js";
+import { RequestError, toRequestError } from "../../request-error.js";
+import { Connection } from "../connection.js";
 
 const { todos, health } = contract;
 

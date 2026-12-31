@@ -5,14 +5,14 @@ import { type ReactNode, StrictMode } from "react";
 import { Subject } from "rxjs";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { createApiClient } from "../src/api-client.js";
-import { ApiProvider } from "../src/api-provider.js";
-import { useApiClient } from "../src/client-context.js";
-import { type SubscriptionStatus, useSubscription } from "../src/queries/use-subscription.js";
-import { cancelled, type RequestError } from "../src/request-error.js";
-import type { StreamSignal } from "../src/transport/event-stream.js";
-import { clientConfig, FakeApi, failure } from "./fake-api.js";
-import { todo } from "./fixtures.js";
+import { clientConfig, FakeApi, failure } from "../../test/fake-api.js";
+import { todo } from "../../test/fixtures.js";
+import { createApiClient } from "../api-client.js";
+import { ApiProvider } from "../api-provider.js";
+import { useApiClient } from "../client-context.js";
+import { type SubscriptionStatus, useSubscription } from "../queries/use-subscription.js";
+import { cancelled, type RequestError } from "../request-error.js";
+import type { StreamSignal } from "../transport/event-stream.js";
 
 const created: TodoChange = { type: "todo.created.v1", todo: todo(1) };
 

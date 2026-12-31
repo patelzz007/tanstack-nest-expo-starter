@@ -4,18 +4,18 @@ import { act, cleanup, renderHook, type RenderHookResult, waitFor } from "@testi
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { createApiClient } from "../src/api-client.js";
-import { api } from "../src/api-hooks.js";
-import { ApiProvider } from "../src/api-provider.js";
-import { type ApiClient } from "../src/client-parts.js";
-import { collectFailures } from "../src/commands/collect-failures.js";
-import { useCached } from "../src/queries/use-cached.js";
-import { useRefresh } from "../src/queries/use-refresh.js";
-import { cancelled, RequestError } from "../src/request-error.js";
-import { useTask } from "../src/use-task.js";
-import { clientConfig, FakeApi, failure, hold } from "./fake-api.js";
-import { FakeTodoApi } from "./fake-todo-api.js";
-import { todo } from "./fixtures.js";
+import { clientConfig, FakeApi, failure, hold } from "../../../test/fake-api.js";
+import { FakeTodoApi } from "../../../test/fake-todo-api.js";
+import { todo } from "../../../test/fixtures.js";
+import { createApiClient } from "../../api-client.js";
+import { api } from "../../api-hooks.js";
+import { ApiProvider } from "../../api-provider.js";
+import { type ApiClient } from "../../client-parts.js";
+import { collectFailures } from "../../commands/collect-failures.js";
+import { cancelled, RequestError } from "../../request-error.js";
+import { useTask } from "../../use-task.js";
+import { useCached } from "../use-cached.js";
+import { useRefresh } from "../use-refresh.js";
 
 const ALL = [todo(1), todo(2), todo(3)];
 

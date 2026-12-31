@@ -4,10 +4,10 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { adminApi, AdminApiProvider, createAdminClient, useAdminClient } from "../../src/admin/index.js";
-import { ApiProvider, useApiClient } from "../../src/index.js";
-import { clientConfig, FakeApi, failure } from "../fake-api.js";
-import { uuid } from "../fixtures.js";
+import { clientConfig, FakeApi, failure } from "../../../test/fake-api.js";
+import { uuid } from "../../../test/fixtures.js";
+import { ApiProvider, useApiClient } from "../../index.js";
+import { adminApi, AdminApiProvider, createAdminClient, useAdminClient } from "../index.js";
 
 afterEach(cleanup);
 
