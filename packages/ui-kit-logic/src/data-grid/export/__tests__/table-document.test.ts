@@ -4,7 +4,6 @@ import {
   cellForExport,
   createTableDocument,
   DEFAULT_PAGE_SETUP,
-  DuplicateIdError,
   EMPTY_CELL,
   MAX_GROUP_DEPTH,
   type DocumentCell,
@@ -19,7 +18,9 @@ const ONE: DocumentCell = { value: { kind: "number", number: 1 }, text: "1" };
 
 describe("createTableDocument", () => {
   it("throws for two columns with one id, and for two data rows with one id", () => {
-    expect(() => createTableDocument({ title: "t", columns: [...COLUMNS, COLUMN_A], rows: [] })).toThrow(DuplicateIdError);
+    expect(() => createTableDocument({ title: "t", columns: [...COLUMNS, COLUMN_A], rows: [] })).toThrow(
+      'Two columns have the id "a"',
+    );
     const duplicateRows = (): void => {
       createTableDocument({
         title: "t",
@@ -30,13 +31,7 @@ describe("createTableDocument", () => {
         ],
       });
     };
-    expect(duplicateRows).toThrow('Two rows share the id "r"');
-    try {
-      duplicateRows();
-    } catch (error) {
-      expect(error).toBeInstanceOf(DuplicateIdError);
-      expect(error).toMatchObject({ kind: "row", id: "r", name: "DuplicateIdError" });
-    }
+    expect(duplicateRows).toThrow('Two rows have the id "r"');
   });
 
   it("fits every row's cells to the columns and says so", () => {

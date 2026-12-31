@@ -10,7 +10,7 @@ import {
   type PivotExportMatrix,
 } from "../build-document";
 import type { CellInput } from "../document-value";
-import { DuplicateIdError, MAX_GROUP_DEPTH, type TableDocument } from "../table-document";
+import { MAX_GROUP_DEPTH, type TableDocument } from "../table-document";
 import { INVOICE_COLUMNS, INVOICES, invoiceId, type Invoice } from "./export-fixtures";
 
 /** A request over the fixture invoices, with `overrides`. */
@@ -125,14 +125,16 @@ describe("buildTableDocument: columns", () => {
       return;
     }
     expect(() => buildTableDocument(request({ columns: [...INVOICE_COLUMNS, { ...first, visible: false }] }))).toThrow(
-      DuplicateIdError,
+      'Two columns have the id "id"',
     );
   });
 });
 
 describe("buildTableDocument: rows", () => {
   it("throws when two rows share an id", () => {
-    expect(() => built({ content: { kind: "rows", rows: [...INVOICES, ...INVOICES] } })).toThrow(DuplicateIdError);
+    expect(() => built({ content: { kind: "rows", rows: [...INVOICES, ...INVOICES] } })).toThrow(
+      'Two rows have the id "INV-1", "INV-2", "INV-3"',
+    );
   });
 
   it("writes totals through the column formatters", () => {

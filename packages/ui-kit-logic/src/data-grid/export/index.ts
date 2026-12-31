@@ -80,7 +80,6 @@ export {
   cellForExport,
   createTableDocument,
   DEFAULT_PAGE_SETUP,
-  DuplicateIdError,
   EMPTY_CELL,
   MAX_GROUP_DEPTH,
   PageSetupSchema,

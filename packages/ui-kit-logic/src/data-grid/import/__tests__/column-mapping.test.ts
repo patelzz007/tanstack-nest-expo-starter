@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { DuplicateIdError } from "../../export/table-document";
 import { checkMapping, normalizedName, suggestMapping, type ImportField } from "../column-mapping";
 import { CONTACT_FIELDS } from "./import-fixtures";
 
@@ -35,8 +34,8 @@ describe("suggestMapping", () => {
       { id: "a", label: "A", type: "text" },
       { id: "a", label: "B", type: "text" },
     ];
-    expect(() => suggestMapping({ headers: [], keys: [] }, twice)).toThrow(DuplicateIdError);
-    expect(() => checkMapping([], twice, 0)).toThrow(DuplicateIdError);
+    expect(() => suggestMapping({ headers: [], keys: [] }, twice)).toThrow('Two import fields have the id "a"');
+    expect(() => checkMapping([], twice, 0)).toThrow('Two import fields have the id "a"');
   });
 });
 

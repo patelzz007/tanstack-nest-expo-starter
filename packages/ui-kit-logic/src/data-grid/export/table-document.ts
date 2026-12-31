@@ -7,6 +7,7 @@
 
 import { z } from "zod";
 
+import { assertUniqueGridColumnIds, assertUniqueGridRowIds } from "../ids/grid-ids";
 import { EMPTY_VALUE, type ColumnValueType, type DocumentValue } from "./document-value";
 
 /** Something an export or an import repaired, dropped or could not do, reported instead of thrown. */
@@ -119,33 +120,8 @@ export interface CreatedTableDocument {
   readonly warnings: readonly TransferWarning[];
 }
 
-/** Thrown when two columns or two data rows share an id: the one configuration error that is not repaired. */
-export class DuplicateIdError extends Error {
-  public readonly kind: "column" | "row";
-  public readonly id: string;
-
-  /** An error naming the kind of thing and the id that repeats. */
-  public constructor(kind: "column" | "row", id: string) {
-    super(`Two ${kind}s share the id "${id}". Ids must be unique.`);
-    this.name = "DuplicateIdError";
-    this.kind = kind;
-    this.id = id;
-  }
-}
-
 /** The deepest a document's groups may nest (spec §10: bounded recursion and sizes). */
 export const MAX_GROUP_DEPTH = 32;
-
-/** Throws {@link DuplicateIdError} at the first id that repeats. */
-function assertUniqueIds(kind: "column" | "row", ids: Iterable<string>): void {
-  const seen = new Set<string>();
-  for (const id of ids) {
-    if (seen.has(id)) {
-      throw new DuplicateIdError(kind, id);
-    }
-    seen.add(id);
-  }
-}
 
 /** `cells` with exactly `count` entries: missing cells are empty, extra cells are dropped. */
 function fitCells(cells: readonly DocumentCell[], count: number): readonly DocumentCell[] {
@@ -188,21 +164,15 @@ function fitColumn(column: DocumentColumn): DocumentColumn {
 }
 
 /**
- * Builds a document, enforcing its invariants: unique column ids and data-row ids (else {@link DuplicateIdError}),
+ * Builds a document, enforcing its invariants: unique column ids and data-row ids (else Phase 1's duplicate-id error),
  * cells fitted to the columns, depths clamped, header-group rows that do not span the columns dropped, and the page
  * setup parsed with its defaults. Everything repaired is listed in `warnings`.
  *
  * **Design:** factory of an immutable value object.
  */
 export function createTableDocument(input: TableDocumentInput): CreatedTableDocument {
-  assertUniqueIds(
-    "column",
-    input.columns.map((column: DocumentColumn): string => column.id),
-  );
-  assertUniqueIds(
-    "row",
-    input.rows.flatMap((row: DocumentRow): string[] => (row.kind === "data" ? [row.id] : [])),
-  );
+  assertUniqueGridColumnIds(input.columns.map((column: DocumentColumn): string => column.id));
+  assertUniqueGridRowIds(input.rows.flatMap((row: DocumentRow): string[] => (row.kind === "data" ? [row.id] : [])));
 
   const warnings: TransferWarning[] = [];
   const count = input.columns.length;

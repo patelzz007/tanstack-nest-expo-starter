@@ -38,7 +38,7 @@ packages/ui/src/internal/data-grid/adapters/
 ```
 
 - **The table document** is the model at the centre of export. It holds typed cells: empty, text, number, boolean, a date as epoch milliseconds, or a formula with its cached result. It also holds each cell's display text, columns, header groups, group and subtotal rows, totals and the page setup.
-  - **Invariants:** duplicate column or row ids throw a `DuplicateIdError`. Everything else is repaired with a warning (answer 7): ragged rows are fitted, depths clamped, and bad width hints, header groups and page setups dropped.
+  - **Invariants:** duplicate column or row ids throw, through Phase 1's `assertUniqueGridColumnIds` and `assertUniqueGridRowIds`; duplicate import field ids throw too. Everything else is repaired with a warning (answer 7): ragged rows are fitted, depths clamped, and bad width hints, header groups and page setups dropped.
 - **Commands and queries:**
   - **Export:** `executeExport(command, context)` handles the `export` command and returns an `ExportOutcome`.
   - **Import:** `previewImport` is the read side. `runImport(command, …)` handles `run-import` and returns an `ImportResult`. `retryImport(pending, …)` commits a failed batch again.

@@ -6,10 +6,10 @@
 
 import { z } from "zod";
 
+import { assertUniqueGridColumnIds } from "../ids/grid-ids";
 import { defaultValueText, toDocumentValue, type CellInput, type ColumnValueType, type DocumentValue } from "./document-value";
 import {
   createTableDocument,
-  DuplicateIdError,
   MAX_GROUP_DEPTH,
   type DocumentCell,
   type DocumentColumn,
@@ -258,15 +258,9 @@ function treeRows<TRow>(
   return rows;
 }
 
-/** Throws {@link DuplicateIdError} when two column definitions share an id, exported or not. */
+/** Throws, through Phase 1's check, when two column definitions share an id, exported or not. */
 function assertUniqueColumnIds<TRow>(columns: readonly ExportColumnDefinition<TRow>[]): void {
-  const seen = new Set<string>();
-  for (const column of columns) {
-    if (seen.has(column.id)) {
-      throw new DuplicateIdError("column", column.id);
-    }
-    seen.add(column.id);
-  }
+  assertUniqueGridColumnIds(columns.map((column: ExportColumnDefinition<TRow>): string => column.id));
 }
 
 /**

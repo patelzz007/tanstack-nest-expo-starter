@@ -4,7 +4,7 @@
 
 import { itemAt } from "../../list/item-at";
 import type { ColumnValueType } from "../export/document-value";
-import { DuplicateIdError } from "../export/table-document";
+import { findDuplicateGridIds } from "../ids/grid-ids";
 import type { ParsedTable } from "./parsed-table";
 
 /** One field of the consumer's record. */
@@ -45,14 +45,11 @@ export function normalizedName(name: string): string {
     .replace(/[^\p{L}\p{N}]/gu, "");
 }
 
-/** Throws {@link DuplicateIdError} when two fields share an id. */
+/** Throws when two fields share an id: Phase 1's duplicate check, with a message about import fields. */
 export function assertUniqueFieldIds(fields: readonly ImportField[]): void {
-  const seen = new Set<string>();
-  for (const field of fields) {
-    if (seen.has(field.id)) {
-      throw new DuplicateIdError("column", field.id);
-    }
-    seen.add(field.id);
+  const duplicates = findDuplicateGridIds(fields.map((field: ImportField): string => field.id));
+  if (duplicates.length > 0) {
+    throw new Error(`Two import fields have the id "${duplicates.join('", "')}". Give each field its own id.`);
   }
 }
 
