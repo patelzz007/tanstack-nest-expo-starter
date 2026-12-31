@@ -1,6 +1,14 @@
-import { contract, type ContractTree, type StreamEndpoint, type UploadEndpoint } from "@repo/contracts";
+import {
+  contract,
+  type ContractTree,
+  type DownloadEndpoint,
+  gridContract,
+  type StreamEndpoint,
+  type UploadEndpoint,
+} from "@repo/contracts";
 
 import { type CommandCalls, type CommandEndpoint, commandCalls, type UploadCalls } from "./commands/command-calls.js";
+import { type DownloadCalls, downloadCalls } from "./queries/download-calls.js";
 import {
   type PageQueryCalls,
   pageQueryCalls,
@@ -14,19 +22,21 @@ import type { Runtime } from "./runtime.js";
 
 /**
  * The calls an endpoint has, by its kind: a query (GET or QUERY) only reads, a command (POST, PUT, PATCH, DELETE or an
- * upload) asks the server for a change, and a stream is a query that stays open.
+ * upload) asks the server for a change, a stream is a query that stays open, and a download answers with a file.
  */
 type CallsOf<TEndpoint> = TEndpoint extends StreamEndpoint
   ? StreamCalls<TEndpoint>
-  : TEndpoint extends UploadEndpoint
-    ? UploadCalls<TEndpoint>
-    : TEndpoint extends PageQueryEndpoint
-      ? PageQueryCalls<TEndpoint>
-      : TEndpoint extends QueryEndpoint
-        ? QueryCalls<TEndpoint>
-        : TEndpoint extends CommandEndpoint
-          ? CommandCalls<TEndpoint>
-          : undefined;
+  : TEndpoint extends DownloadEndpoint
+    ? DownloadCalls<TEndpoint>
+    : TEndpoint extends UploadEndpoint
+      ? UploadCalls<TEndpoint>
+      : TEndpoint extends PageQueryEndpoint
+        ? PageQueryCalls<TEndpoint>
+        : TEndpoint extends QueryEndpoint
+          ? QueryCalls<TEndpoint>
+          : TEndpoint extends CommandEndpoint
+            ? CommandCalls<TEndpoint>
+            : undefined;
 
 /** Every endpoint of a contract under its own name, so that one that is forgotten or misnamed fails to compile. */
 export type ApiOf<TContract extends ContractTree> = {
@@ -38,8 +48,11 @@ export type ApiOf<TContract extends ContractTree> = {
   };
 };
 
-/** The endpoints that every app may call. */
-export type Api = ApiOf<typeof contract>;
+/**
+ * The endpoints that every app may call: the public contract and the grids' (`gridContract`). The grids' endpoints are
+ * never batched, since the API runs only the public contract from a batch.
+ */
+export type Api = ApiOf<typeof contract> & ApiOf<typeof gridContract>;
 
 /**
  * Builds the calls of every endpoint: `api.todos.byId.queryOptions(...)`. Written out one line per endpoint, because a
@@ -47,6 +60,7 @@ export type Api = ApiOf<typeof contract>;
  */
 export function createApi(runtime: Runtime): Api {
   const { health, todos } = contract;
+  const { todoGrid, generatedRecords } = gridContract;
 
   return {
     health: {
@@ -63,6 +77,18 @@ export function createApi(runtime: Runtime): Api {
       update: commandCalls(runtime, ["todos", "update"], todos.update),
       remove: commandCalls(runtime, ["todos", "remove"], todos.remove),
       changes: streamCalls(runtime, ["todos", "changes"], todos.changes),
+    },
+    todoGrid: {
+      pathKey: (): readonly ["todoGrid"] => ["todoGrid"],
+      page: queryCalls(runtime, ["todoGrid", "page"], todoGrid.page),
+      facets: queryCalls(runtime, ["todoGrid", "facets"], todoGrid.facets),
+      export: downloadCalls(runtime, ["todoGrid", "export"], todoGrid.export),
+      update: commandCalls(runtime, ["todoGrid", "update"], todoGrid.update),
+      remove: commandCalls(runtime, ["todoGrid", "remove"], todoGrid.remove),
+    },
+    generatedRecords: {
+      pathKey: (): readonly ["generatedRecords"] => ["generatedRecords"],
+      page: queryCalls(runtime, ["generatedRecords", "page"], generatedRecords.page),
     },
   };
 }

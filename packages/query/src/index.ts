@@ -8,6 +8,7 @@ export type { ApiClient, ApiClientConfig } from "./client-parts.js";
 export { useApiClient } from "./client-context.js";
 export { collectFailures } from "./commands/collect-failures.js";
 export type { ChangeResult } from "./commands/command-hooks.js";
+export type { DownloadCalls, DownloadedFile } from "./queries/download-calls.js";
 export type { LoadedResult, NextPage, PagesResult, ReadResult } from "./queries/query-hooks.js";
 export {
   createGridCommandAdapter,

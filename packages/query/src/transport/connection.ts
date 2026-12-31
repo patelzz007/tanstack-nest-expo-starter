@@ -1,5 +1,6 @@
 import {
   contract,
+  type DownloadEndpoint,
   type EndpointInput,
   type EndpointOutput,
   type EndpointRequest,
@@ -104,6 +105,18 @@ export class Connection {
       const call: CallToSend = { request, idempotencyKey, signal: followed };
       return readAnswer(endpoint, await this.transport.sendForm(call, form));
     });
+  }
+
+  /** Asks for a file and returns its text. Every failure is a `RequestError`. */
+  public async download<TEndpoint extends DownloadEndpoint>(
+    endpoint: TEndpoint,
+    input: EndpointInput<TEndpoint> | undefined,
+    { signal }: SendOptions,
+  ): Promise<string> {
+    const request = buildRequest(endpoint, input);
+    return this.follow(signal, async (followed): Promise<string> =>
+      this.transport.download({ request, idempotencyKey: undefined, signal: followed }, endpoint.mediaType),
+    );
   }
 
   /**

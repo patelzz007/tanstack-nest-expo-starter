@@ -130,6 +130,26 @@ export class HttpTransport {
     return this.exchange(request.path, { method: request.method, headers: keyHeader(idempotencyKey), body, signal });
   }
 
+  /**
+   * Asks for a file and reads its text: an export, written by the server as it reads. It has no time limit, as a form
+   * has not, because the size of the file decides how long it takes. A failure is the JSON error envelope.
+   */
+  public async download({ request, signal }: CallToSend, mediaType: string): Promise<string> {
+    const body = request.body === undefined ? {} : { body: JSON.stringify(request.body) };
+    const headers: Record<string, string> = {
+      accept: `${mediaType}, ${JSON_TYPE}`,
+      ...(request.body === undefined ? {} : { "content-type": JSON_TYPE }),
+    };
+    const response = await this.open(request.path, { method: request.method, headers, ...body, signal });
+    const failure = response.ok ? undefined : readFailure(await this.readBody(response, signal));
+    if (failure !== undefined) throw failure;
+    try {
+      return await response.text();
+    } catch (error) {
+      throw signal.aborted ? cancelled() : undelivered(toError(error));
+    }
+  }
+
   /** Opens a stream and hands over its body, which has only begun to arrive. */
   public async openStream(path: string, signal: AbortSignal): Promise<ReadableStream<Uint8Array>> {
     const response = await this.open(path, { method: "GET", headers: { accept: "text/event-stream" }, signal });
