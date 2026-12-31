@@ -5,4 +5,5 @@ export * from "./preferences-codec";
 export * from "./preferences-document";
 export * from "./preferences-json";
 export * from "./preferences-migrations";
+export * from "./preferences-reconcile";
 export * from "./preferences-warnings";
