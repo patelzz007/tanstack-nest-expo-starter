@@ -221,3 +221,122 @@ export function GridPageSchema<TRow, TWire = TRow>(row: z.ZodType<TRow, TWire>):
       error: "A page cannot hold more rows than the total",
     });
 }
+
+// ─── What a server does beside reading pages (#51, the API track) ────────────────────────────────────────────────────
+// A bulk command names its rows with a selection scope, a server export streams every matching row, and a facet
+// request counts the values of a few columns. Each re-runs the query on the server, so a client never sends rows it
+// cannot see, and a selection of "everything matching" is never a list the browser had to load.
+
+/** How many ids one selection may list: picked one by one, or left out of "everything matching". */
+export const GRID_MAX_SELECTION_IDS = 1000;
+/** How many rows or cells one command outcome names. The reason says how many there were in all. */
+export const GRID_MAX_OUTCOME_ISSUES = 100;
+/** How many columns one export may write. */
+export const GRID_MAX_EXPORT_COLUMNS = 100;
+
+const MAX_HEADER_LENGTH = 200;
+const MAX_REASON_LENGTH = 1000;
+const MAX_TIME_ZONE_LENGTH = 64;
+
+const CountSchema = z.number().int().nonnegative();
+
+/** Which rows a query matches: its filter and its search, without an order or a page. */
+export const GridMatchSchema = GridQuerySchema.pick({ filter: true, search: true });
+export type GridMatch = z.infer<typeof GridMatchSchema>;
+
+/** Rows picked one by one. */
+export interface GridExplicitSelectionScope {
+  readonly kind: "explicit";
+  readonly ids: readonly string[];
+}
+
+/**
+ * Every row that `match` matches, except `excluded`. `expectedCount` is how many rows the person confirmed: a server
+ * that finds another number refuses the command as a conflict and changes nothing (answer 56).
+ */
+export interface GridAllMatchingSelectionScope {
+  readonly kind: "all-matching";
+  readonly match: GridMatch;
+  readonly excluded: readonly string[];
+  readonly expectedCount: number;
+}
+
+/** The rows a bulk command acts on. Picked rows and "everything matching" are never the same boolean (spec §5.8). */
+export type GridSelectionScope = GridExplicitSelectionScope | GridAllMatchingSelectionScope;
+
+/** The schema of a selection scope whose ids have the endpoint's own `id` schema. Each id is listed once. */
+export function GridSelectionScopeSchema(id: z.ZodType<string, string>): z.ZodType<GridSelectionScope> {
+  const ids = z
+    .array(id)
+    .max(GRID_MAX_SELECTION_IDS)
+    .refine((values: readonly string[]): boolean => isDistinct(values), { error: "List each id once" });
+
+  return z.discriminatedUnion("kind", [
+    z.strictObject({ kind: z.literal("explicit"), ids: ids.min(1) }),
+    z.strictObject({ kind: z.literal("all-matching"), match: GridMatchSchema, excluded: ids, expectedCount: CountSchema }),
+  ]);
+}
+
+/** One problem with one row, or with one cell when `columnId` is set. */
+export const GridOutcomeIssueSchema = z.strictObject({
+  rowId: z.string().min(1).max(MAX_FIELD_LENGTH),
+  columnId: GridFieldSchema.nullable(),
+  message: z.string().min(1).max(MAX_REASON_LENGTH),
+});
+export type GridOutcomeIssue = z.infer<typeof GridOutcomeIssueSchema>;
+
+const IssuesSchema = z.array(GridOutcomeIssueSchema).max(GRID_MAX_OUTCOME_ISSUES);
+
+/**
+ * How a bulk command ended. It never carries rows: the grid reads them again. `applied` changed `affected` rows;
+ * `rejected` changed nothing, because of the rows in `issues`; `conflict` changed nothing, because the rows are not the
+ * ones the person confirmed: `expectedCount` were, `actualCount` are now, and `issues` names the picked rows that are
+ * gone.
+ */
+export const GridBulkOutcomeSchema = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("applied"), affected: CountSchema }),
+  z.strictObject({ kind: z.literal("rejected"), reason: z.string().min(1).max(MAX_REASON_LENGTH), issues: IssuesSchema }),
+  z.strictObject({ kind: z.literal("conflict"), expectedCount: CountSchema, actualCount: CountSchema, issues: IssuesSchema }),
+]);
+export type GridBulkOutcome = z.infer<typeof GridBulkOutcomeSchema>;
+
+/** Whether the runtime knows this IANA time zone. */
+function isKnownTimeZone(timeZone: string): boolean {
+  try {
+    return new Intl.DateTimeFormat("en", { timeZone }).resolvedOptions().timeZone.length > 0;
+  } catch {
+    return false;
+  }
+}
+
+/** An IANA time zone, such as `Asia/Kuala_Lumpur` or `UTC`. */
+export const GridTimeZoneSchema = z
+  .string()
+  .min(1)
+  .max(MAX_TIME_ZONE_LENGTH)
+  .refine(isKnownTimeZone, { error: "Name a time zone such as Asia/Kuala_Lumpur or UTC" });
+
+/** One column of an export: the field it reads and the heading it gets. */
+export const GridExportColumnSchema = z.strictObject({
+  field: GridFieldSchema,
+  header: z.string().min(1).max(MAX_HEADER_LENGTH),
+});
+export type GridExportColumn = z.infer<typeof GridExportColumnSchema>;
+
+/**
+ * Every row a query matches, in its order, as a file (answer 38). `columns` are written in their order; an instant is
+ * written in `timeZone`, the viewer's own (ADR-0038).
+ */
+export const GridExportRequestSchema = GridQuerySchema.pick({ sorting: true, filter: true, search: true }).extend({
+  columns: z
+    .array(GridExportColumnSchema)
+    .min(1)
+    .max(GRID_MAX_EXPORT_COLUMNS)
+    .refine(
+      (columns: readonly GridExportColumn[]): boolean =>
+        isDistinct(columns.map((column: GridExportColumn): string => column.field)),
+      { error: "Export each column once" },
+    ),
+  timeZone: GridTimeZoneSchema,
+});
+export type GridExportRequest = z.infer<typeof GridExportRequestSchema>;
