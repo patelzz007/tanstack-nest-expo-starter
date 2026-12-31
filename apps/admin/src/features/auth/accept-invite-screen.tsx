@@ -33,6 +33,13 @@ export function AcceptInviteScreen({ visit, returnTo }: AcceptInviteScreenProps)
   }
 }
 
+/** Who sent the invitation, when it says; an invitation that names nobody is not given a sender. */
+function invitationFrom(invite: Invite): string {
+  return invite.invitedBy === undefined
+    ? "You are invited to the admin app."
+    : `${invite.invitedBy} invited you to the admin app.`;
+}
+
 /** The form for an invitation that is still open. */
 function Invitation({
   invite,
@@ -54,7 +61,7 @@ function Invitation({
       <AuthHeading
         icon={<MailOpenIcon className="text-success" />}
         title="Accept your invitation"
-        description={`${invite.invitedBy} invited you to the admin app. Choose your name and a password to join.`}
+        description={`${invitationFrom(invite)} Choose your name and a password to join.`}
       />
       <AcceptInviteForm actions={commands} onNextStep={unlessExpired(setExpired, followStep)} email={invite.email} />
       <BackToSignIn returnTo={returnTo} />

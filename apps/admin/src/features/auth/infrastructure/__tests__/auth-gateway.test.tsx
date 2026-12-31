@@ -1,64 +1,103 @@
-import { AUTH_MESSAGES, AuthNotConnectedError } from "@repo/auth";
-import { screen } from "@testing-library/react";
+import { createCookieSessionStore, ServerCookieWriteError } from "@repo/auth/web/cookie-session-store";
+import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { address, resetBrowser, stubBrowser, visit } from "../../../../../test/auth/app";
-import { startAuthGateway } from "../auth-gateway";
+import { SESSION_COOKIE, startAuthGateway } from "../auth-gateway";
 
 // The app's own composition root, not the fake that test/setup-auth.ts puts in its place.
 vi.unmock("../auth-gateway");
 vi.mock("@tanstack/react-query-devtools", () => ({ ReactQueryDevtools: () => null }));
 
+const server = vi.hoisted(() => ({ cookies: new Map<string, string>() }));
+
+// What TanStack Start gives a server render: the cookies of the request being rendered.
+vi.mock("@tanstack/react-start/server", () => ({
+  getCookie: (name: string): string | undefined => server.cookies.get(name),
+}));
+
 beforeEach(stubBrowser);
-afterEach(resetBrowser);
+afterEach(() => {
+  resetBrowser();
+  document.cookie = `${SESSION_COOKIE}=; Path=/; Max-Age=0`;
+  server.cookies.clear();
+});
 
-const PASSWORD = "Long-enough-password-1";
+/** An address and a password nobody chose in advance, as someone trying the app would type them. */
+const EMAIL = `someone.${Date.now().toString(36)}@example.com`;
+const PASSWORD = `Any-password-${Date.now().toString(36)}`;
 
-/** Waits for the message that sign-in is not connected yet, in the alert a form shows. */
-async function expectNotConnected(): Promise<void> {
-  expect((await screen.findByRole("alert")).textContent).toContain(AUTH_MESSAGES.notConnected);
+/** Signs in through the sign-in page with `EMAIL` and `PASSWORD`. */
+async function signInByHand(): Promise<void> {
+  await userEvent.type(await screen.findByRole("textbox", { name: "Email" }), EMAIL);
+  await userEvent.type(screen.getByLabelText("Password"), PASSWORD);
+  await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
 }
 
 describe("the auth gateway the admin app is built with", () => {
-  it("has nobody signed in and connects to no server", async () => {
+  it("signs in whoever types an email and a password, as an admin, in the app's own cookie", async () => {
     const gateway = startAuthGateway();
-
     await expect(gateway.getSession()).resolves.toBeNull();
-    await expect(gateway.signIn({ email: "sam@example.com", password: PASSWORD })).rejects.toBeInstanceOf(AuthNotConnectedError);
+
+    await gateway.signIn({ email: EMAIL, password: PASSWORD });
+
+    await expect(startAuthGateway().getSession()).resolves.toMatchObject({ user: { email: EMAIL, role: "admin" } });
+  });
+
+  it("reads the session from the request's cookie on the server, and leaves changing it to the browser", async () => {
+    await startAuthGateway().signIn({ email: EMAIL, password: PASSWORD });
+    const stored = (await createCookieSessionStore({ name: SESSION_COOKIE }).read()) ?? "";
+    vi.stubEnv("SSR", true);
+    const onServer = startAuthGateway();
+
+    await expect(onServer.getSession()).resolves.toBeNull();
+    server.cookies.set(SESSION_COOKIE, stored);
+    await expect(onServer.getSession()).resolves.toMatchObject({ user: { email: EMAIL } });
+    await expect(onServer.signOut()).rejects.toBeInstanceOf(ServerCookieWriteError);
   });
 });
 
-describe("the admin sign-in pages before sign-in is connected", () => {
-  it("say so when someone signs in, and keep what was typed", async () => {
-    visit("/auth/login");
-    await userEvent.type(await screen.findByRole("textbox", { name: "Email" }), "sam@example.com");
-    await userEvent.type(screen.getByLabelText("Password"), PASSWORD);
-    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+describe("the admin app, signed in by hand", () => {
+  it("opens the page asked for with whatever was typed, then the account pages, and signs out", async () => {
+    visit("/auth/login?returnTo=%2Ftodos");
+    await signInByHand();
 
-    await expectNotConnected();
-    expect(screen.getByRole("textbox", { name: "Email" })).toHaveProperty("value", "sam@example.com");
-    expect(address()).toBe("/auth/login");
+    expect(await screen.findByRole("heading", { level: 1, name: "Todos" })).toBeDefined();
+
+    visit("/account");
+    expect(await screen.findByRole("heading", { level: 1, name: "Account" })).toBeDefined();
+    expect(screen.getByRole("textbox", { name: "Email" })).toHaveProperty("value", EMAIL);
+
+    visit("/account/security");
+    expect(await screen.findByRole("heading", { level: 1, name: "Security" })).toBeDefined();
+    expect(await screen.findByText(/^No passkeys yet\./u)).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Sign in to admin" })).toBeDefined();
+    await expect(startAuthGateway().getSession()).resolves.toBeNull();
   });
 
-  it("say so when someone asks for a reset link", async () => {
-    visit("/auth/forgot-password");
-    await userEvent.type(await screen.findByRole("textbox", { name: "Email" }), "sam@example.com{Enter}");
+  it("opens an invitation for the address last typed here, naming nobody as its sender", async () => {
+    visit("/auth/accept-invite?token=from-an-email");
+    expect(await screen.findByRole("heading", { level: 1, name: "This invitation has expired" })).toBeDefined();
 
-    await expectNotConnected();
-    expect(screen.getByRole("heading", { level: 1, name: "Forgot your password?" })).toBeDefined();
-  });
-
-  it("say so on an invitation's page, and offer to try again", async () => {
+    await startAuthGateway().requestMagicLink({ email: EMAIL });
     visit("/auth/accept-invite?token=from-an-email");
 
-    expect(await screen.findByRole("heading", { level: 1, name: "This invitation could not be opened" })).toBeDefined();
-    expect(screen.getByText(AUTH_MESSAGES.notConnected)).toBeDefined();
-    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("heading", { level: 1, name: "This invitation could not be opened" })).toBeDefined();
+    expect(await screen.findByRole("heading", { level: 1, name: "Accept your invitation" })).toBeDefined();
+    expect(screen.getByText("You are invited to the admin app.", { exact: false })).toBeDefined();
+    expect(screen.getByRole("textbox", { name: "Email" })).toHaveProperty("value", EMAIL);
+    await userEvent.type(screen.getByRole("textbox", { name: "Full name" }), "Sam Okafor");
+    await userEvent.type(screen.getByLabelText("Password"), PASSWORD);
+    await userEvent.type(screen.getByLabelText("Confirm password"), `${PASSWORD}{Enter}`);
+
+    expect(await screen.findByText("API status: ok")).toBeDefined();
+    expect(address()).toBe("/");
+    await expect(startAuthGateway().getSession()).resolves.toMatchObject({ user: { name: "Sam Okafor", role: "admin" } });
   });
 
-  it("send someone to sign in from a page only admins may open, since nobody is signed in", async () => {
+  it("sends someone to sign in from a page only admins may open, while nobody is signed in", async () => {
     visit("/account");
 
     expect(await screen.findByRole("heading", { level: 1, name: "Sign in to admin" })).toBeDefined();

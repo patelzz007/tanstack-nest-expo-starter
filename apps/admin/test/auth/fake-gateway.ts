@@ -1,5 +1,5 @@
-// The tests' composition root for auth. The app wires the unconnected gateway, so nobody can sign in; the tests wire
-// the fake of @repo/auth's tests instead, over a cookie of their own, so that every page and step can be reached.
+// The tests' composition root for auth. The app wires the local gateway, which signs in whatever is typed; the tests
+// wire the fake of @repo/auth's tests instead, over a cookie of their own, so that every page and step can be reached.
 // `test/setup-auth.ts` puts it in place of the app's `startAuthGateway`.
 import type { AuthGateway } from "@repo/auth";
 import { createFakeAuthGateway } from "@repo/auth/testing";
