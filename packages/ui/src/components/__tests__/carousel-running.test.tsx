@@ -15,7 +15,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { installDesktopMatchMedia } from "./desktop-match-media";
+import { installDesktopMatchMedia } from "../../../test/desktop-match-media";
 
 class NoopObserver {
   public observe(): void {

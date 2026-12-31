@@ -2,7 +2,7 @@ import { PasswordInput, type PasswordInputLabels } from "@repo/ui/components/pas
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-import { accessibilityViolations } from "./axe";
+import { accessibilityViolations } from "../../../test/axe";
 
 afterEach((): void => {
   cleanup();

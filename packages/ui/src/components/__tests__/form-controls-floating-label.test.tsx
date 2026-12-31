@@ -5,7 +5,7 @@ import { Select, SelectTrigger, SelectValue } from "@repo/ui/components/select";
 import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
 import { render, screen } from "@testing-library/react";
 
-import { accessibilityViolations } from "./axe";
+import { accessibilityViolations } from "../../../test/axe";
 
 const items = [{ value: "s", label: "Small" }];
 

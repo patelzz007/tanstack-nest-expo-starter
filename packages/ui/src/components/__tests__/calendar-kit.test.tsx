@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { format } from "date-fns";
 import * as React from "react";
 
-import { accessibilityViolations } from "./axe";
+import { accessibilityViolations } from "../../../test/axe";
 import {
   calendarDropdownOptionTexts,
   chooseCalendarDropdownOption,

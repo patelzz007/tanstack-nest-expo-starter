@@ -2,7 +2,7 @@ import { DatePicker } from "@repo/ui/components/date-picker";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import * as React from "react";
 
-import { accessibilityViolations } from "./axe";
+import { accessibilityViolations } from "../../../test/axe";
 import { calendarDropdownOptionTexts, stubResizeObserverForCalendarDropdowns } from "./calendar-dropdowns";
 
 beforeEach((): void => {

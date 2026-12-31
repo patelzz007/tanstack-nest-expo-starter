@@ -5,7 +5,7 @@
 
 import { act, fireEvent, screen } from "@testing-library/react";
 
-import { ResizeObserverStub } from "./resize-observer-stub";
+import { ResizeObserverStub } from "../../../test/resize-observer-stub";
 /** Gives jsdom the ResizeObserver base-ui's popup needs. Undo with `vi.unstubAllGlobals()`. */
 export function stubResizeObserverForCalendarDropdowns(): void {
   vi.stubGlobal("ResizeObserver", ResizeObserverStub);

@@ -9,7 +9,7 @@ import * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { stubResizeObserverForCalendarDropdowns } from "./calendar-dropdowns";
-import { installEditorLayout } from "./editor-layout";
+import { installEditorLayout } from "../../../test/editor-layout";
 
 type Editor = NonNullable<ReturnType<typeof useRichTextEditor>>;
 

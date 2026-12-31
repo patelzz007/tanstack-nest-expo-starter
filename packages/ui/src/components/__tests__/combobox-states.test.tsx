@@ -16,7 +16,7 @@ import { DEFAULT_COMBOBOX_LABELS } from "@repo/ui/components/combobox-context";
 import { render, screen } from "@testing-library/react";
 import * as React from "react";
 
-import { accessibilityViolations } from "./axe";
+import { accessibilityViolations } from "../../../test/axe";
 
 const FRENCH_LABELS: ComboboxLabels = {
   openOptions: "Ouvrir",

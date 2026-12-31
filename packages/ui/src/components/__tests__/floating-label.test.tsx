@@ -9,7 +9,7 @@ import {
 } from "@repo/ui/lib/form/field-variants";
 import { render, screen } from "@testing-library/react";
 
-import { accessibilityViolations } from "./axe";
+import { accessibilityViolations } from "../../../test/axe";
 
 /** The floating-label frame around the control a label names. */
 function frameOf(name: string): HTMLElement {

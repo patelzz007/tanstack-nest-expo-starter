@@ -10,7 +10,7 @@ import {
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import * as React from "react";
 
-import { accessibilityViolations } from "./axe";
+import { accessibilityViolations } from "../../../test/axe";
 
 interface Line {
   readonly id: string;

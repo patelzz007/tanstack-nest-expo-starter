@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { FileText, Home } from "lucide-react";
 import * as React from "react";
 
-import { accessibilityViolations } from "./axe";
+import { accessibilityViolations } from "../../../test/axe";
 
 const ITEMS: readonly BreadcrumbItem[] = [
   { label: "Home", href: "/", icon: Home },

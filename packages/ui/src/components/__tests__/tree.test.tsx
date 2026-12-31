@@ -4,7 +4,7 @@ import { Tree, TreeDragLine, TreeItem, TreeItemLabel, type TreeToggleIconType } 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import * as React from "react";
 
-import { accessibilityViolations } from "./axe";
+import { accessibilityViolations } from "../../../test/axe";
 
 afterEach((): void => {
   cleanup();

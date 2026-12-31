@@ -111,8 +111,8 @@ function spoken(): string {
   return [document.body.textContent, ...names].join("|");
 }
 
-/** Every `.ts(x)` source of the package, as text. */
-const SOURCES = import.meta.glob<string>("../src/{components,internal,hooks}/**/*.{ts,tsx}", {
+/** Every `.ts(x)` source of the package, as text, without the tests: a test that reads a family must not stand in for a component. */
+const SOURCES = import.meta.glob<string>(["../../{components,internal,hooks}/**/*.{ts,tsx}", "!**/__tests__/**"], {
   eager: true,
   query: "?raw",
   import: "default",

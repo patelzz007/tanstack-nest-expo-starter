@@ -11,7 +11,7 @@ import type { JSONContent } from "@tiptap/react";
 import * as React from "react";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
-import { installEditorLayout } from "./editor-layout";
+import { installEditorLayout } from "../../../test/editor-layout";
 
 type Editor = NonNullable<ReturnType<typeof useRichTextEditor>>;
 
