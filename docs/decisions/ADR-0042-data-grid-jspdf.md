@@ -42,8 +42,11 @@ and no page break when the text overflows.
 - The web uses it in Phase 10. Native keeps its HTML export until someone asks for PDF.
 
 **Their optional dependencies are never installed.** jsPDF lists `html2canvas`, `dompurify`, `canvg` and `core-js` as
-optional dependencies, which load only for `.html()` and SVG rendering. They are listed under pnpm's
-`ignoredOptionalDependencies` in `pnpm-workspace.yaml`.
+optional dependencies, which load only for `.html()` and SVG rendering. They were first listed under pnpm's
+`ignoredOptionalDependencies` in `pnpm-workspace.yaml`, as Phase 0 answer 8 asked. pnpm 12 warns that pnpm 13 will not
+read that setting, and names its replacement: `overrides` with the `:optional` selector. So each one is now removed by
+a removal override in `pnpm-workspace.yaml` (`"jspdf>canvg:optional": "-"`, and the same for the other three). The
+outcome the owner asked for is unchanged: the lockfile has none of the four, and they are never installed.
 
 **Already added:** both packages and the `ignoredOptionalDependencies` list are on the branch `task/data-grid-deps`
 (whose tip is commit `087a8dea`; these are commit `d153b988`).
