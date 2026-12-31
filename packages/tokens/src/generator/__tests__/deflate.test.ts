@@ -2,7 +2,7 @@ import { inflateRawSync } from "node:zlib";
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { deflateFixed } from "../src/generator/deflate.ts";
+import { deflateFixed } from "../deflate.ts";
 
 describe("deflateFixed", () => {
   it.each([

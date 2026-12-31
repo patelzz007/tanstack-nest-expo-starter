@@ -2,14 +2,14 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { GENERATE_COMMAND } from "../src/generator/common.ts";
-import { generateTokenStylesheets } from "../src/generator/generate.ts";
-import { findStaleStylesheets, findUnexpectedGeneratedFiles } from "../src/generator/staleness.ts";
-import { DARK_THEME, THEMES } from "../src/semantic.ts";
-import { TOKEN_SOURCE } from "../src/source.ts";
-import { paletteColor } from "../src/value.ts";
+import { DARK_THEME, THEMES } from "../../semantic.ts";
+import { TOKEN_SOURCE } from "../../source.ts";
+import { paletteColor } from "../../value.ts";
+import { GENERATE_COMMAND } from "../common.ts";
+import { generateTokenStylesheets } from "../generate.ts";
+import { findStaleStylesheets, findUnexpectedGeneratedFiles } from "../staleness.ts";
 
-const GENERATED_DIRECTORY = new URL("../generated/", import.meta.url);
+const GENERATED_DIRECTORY = new URL("../../../generated/", import.meta.url);
 
 /** What the token source generates now, rendered once for the file (it draws the 1024 px launch icons). */
 const GENERATED = generateTokenStylesheets(TOKEN_SOURCE);

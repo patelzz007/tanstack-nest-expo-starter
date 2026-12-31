@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { readDeclarations } from "./css-reader.ts";
+import { readDeclarations } from "../../../test/css-reader.ts";
 
 const NESTED_CSS = [":root {", "\t--outer: 1;", "\t@variant dark {", "\t\t--inner: 2;", "\t}", "\t--after: 3;", "}", ""].join(
   "\n",

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { BRAND_MARK_FACETS } from "../src/brand.ts";
-import { rasterizeTile, UnsupportedIconInputError, type TileSpec } from "../src/generator/raster.ts";
+import { BRAND_MARK_FACETS } from "../../brand.ts";
+import { rasterizeTile, UnsupportedIconInputError, type TileSpec } from "../raster.ts";
 
 const SPEC: TileSpec = { size: 24, radius: 6.6, markScale: 0.5, markOffset: 6, tileColor: "#4f6583", markColor: "#ffffff" };
 const PIXELS = 48;

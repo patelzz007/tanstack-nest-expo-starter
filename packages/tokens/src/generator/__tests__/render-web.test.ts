@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { renderWebStylesheet } from "../src/generator/render-web.ts";
-import { GRAPHITE_DARK_THEME } from "../src/mobile-theme.ts";
-import { ThemeRoleSchema } from "../src/schema.ts";
-import { TOKEN_SOURCE } from "../src/source.ts";
-import { readDeclarations } from "./css-reader.ts";
+import { readDeclarations } from "../../../test/css-reader.ts";
+import { GRAPHITE_DARK_THEME } from "../../mobile-theme.ts";
+import { ThemeRoleSchema } from "../../schema.ts";
+import { TOKEN_SOURCE } from "../../source.ts";
+import { renderWebStylesheet } from "../render-web.ts";
 
 describe("renderWebStylesheet", () => {
   const css = renderWebStylesheet(TOKEN_SOURCE);

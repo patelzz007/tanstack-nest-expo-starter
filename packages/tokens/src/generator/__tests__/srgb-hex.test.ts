@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { ColorHasNoHexError, formatSrgbHex } from "../src/generator/srgb-hex.ts";
-import { oklch } from "../src/value.ts";
+import { oklch } from "../../value.ts";
+import { ColorHasNoHexError, formatSrgbHex } from "../srgb-hex.ts";
 
 describe("formatSrgbHex", () => {
   it.each([

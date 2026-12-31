@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 import { ZodError } from "zod";
 
-import { generateTokenStylesheets } from "../src/generator/generate.ts";
-import { renderMobileStylesheet } from "../src/generator/render-mobile.ts";
-import { renderWebStylesheet } from "../src/generator/render-web.ts";
-import type { Theme, TokenSource } from "../src/schema.ts";
-import { GeneratedFileNameSchema } from "../src/schema.ts";
-import { DARK_THEME, THEMES } from "../src/semantic.ts";
-import { TOKEN_SOURCE } from "../src/source.ts";
-import { oklch } from "../src/value.ts";
+import type { Theme, TokenSource } from "../../schema.ts";
+import { GeneratedFileNameSchema } from "../../schema.ts";
+import { DARK_THEME, THEMES } from "../../semantic.ts";
+import { TOKEN_SOURCE } from "../../source.ts";
+import { oklch } from "../../value.ts";
+import { generateTokenStylesheets } from "../generate.ts";
+import { renderMobileStylesheet } from "../render-mobile.ts";
+import { renderWebStylesheet } from "../render-web.ts";
 
 /**
  * What the token source generates, rendered once for the file: generating

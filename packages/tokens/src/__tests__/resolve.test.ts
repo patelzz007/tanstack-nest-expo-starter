@@ -7,11 +7,11 @@ import {
   resolveColorValue,
   UnknownColorTokenError,
   UnknownPaletteStepError,
-} from "../src/resolve.ts";
-import type { ColorLookups } from "../src/resolve.ts";
-import type { ColorValue } from "../src/schema.ts";
-import { TOKEN_SOURCE } from "../src/source.ts";
-import { colorToken, hex, oklch, paletteColor } from "../src/value.ts";
+} from "../resolve.ts";
+import type { ColorLookups } from "../resolve.ts";
+import type { ColorValue } from "../schema.ts";
+import { TOKEN_SOURCE } from "../source.ts";
+import { colorToken, hex, oklch, paletteColor } from "../value.ts";
 
 function buildLookups(overrides: Partial<ColorLookups> = {}): ColorLookups {
   return { palette: new Map(), colors: new Map(), ...overrides };

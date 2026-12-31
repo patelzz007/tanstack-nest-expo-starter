@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { PALETTE } from "../src/palette.ts";
+import { PALETTE } from "../palette.ts";
 import {
   ColorValueSchema,
   CubicBezierSchema,
@@ -15,10 +15,10 @@ import {
   ThemeSchema,
   ThemesSchema,
   TokenSourceSchema,
-} from "../src/schema.ts";
-import { DARK_THEME, LIGHT_THEME, THEMES } from "../src/semantic.ts";
-import { TOKEN_SOURCE } from "../src/source.ts";
-import { colorToken, oklch } from "../src/value.ts";
+} from "../schema.ts";
+import { DARK_THEME, LIGHT_THEME, THEMES } from "../semantic.ts";
+import { TOKEN_SOURCE } from "../source.ts";
+import { colorToken, oklch } from "../value.ts";
 
 describe("the committed token source", () => {
   it("parses against the token schema", () => {

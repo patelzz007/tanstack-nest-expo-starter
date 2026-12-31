@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { CubicBezierSchema, ThemeNameSchema, ThemeRoleSchema } from "../src/schema.ts";
-import { SKELETON_MOTION } from "../src/skeleton.ts";
+import { CubicBezierSchema, ThemeNameSchema, ThemeRoleSchema } from "../schema.ts";
+import { SKELETON_MOTION } from "../skeleton.ts";
 
 describe("SKELETON_MOTION", () => {
   it("travels for part of the cycle and rests for the rest", () => {

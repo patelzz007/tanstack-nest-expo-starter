@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { resolveColorToken } from "../src/resolve.ts";
-import { type ThemeName, ThemeNameSchema } from "../src/schema.ts";
-import { TOKEN_SOURCE } from "../src/source.ts";
-import { DARK_THEME_NAMES, isDarkTheme, NEXT_THEME_NAME, nextThemeName, THEME_NAMES } from "../src/theme-names.ts";
+import { resolveColorToken } from "../resolve.ts";
+import { type ThemeName, ThemeNameSchema } from "../schema.ts";
+import { TOKEN_SOURCE } from "../source.ts";
+import { DARK_THEME_NAMES, isDarkTheme, NEXT_THEME_NAME, nextThemeName, THEME_NAMES } from "../theme-names.ts";
 
 const HEX_RADIX = 16;
 const BYTE_MAX = 255;

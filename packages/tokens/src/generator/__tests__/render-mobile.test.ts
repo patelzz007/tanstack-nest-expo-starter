@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { renderMobileStylesheet } from "../src/generator/render-mobile.ts";
-import { renderWebStylesheet } from "../src/generator/render-web.ts";
+import { readDeclarations } from "../../../test/css-reader.ts";
 import {
   AppThemeOverridesSchema,
   MobileComponentColorNameSchema,
@@ -12,9 +11,10 @@ import {
   TextSizeNameSchema,
   ThemeRoleSchema,
   type ThemeName,
-} from "../src/schema.ts";
-import { TOKEN_SOURCE } from "../src/source.ts";
-import { readDeclarations } from "./css-reader.ts";
+} from "../../schema.ts";
+import { TOKEN_SOURCE } from "../../source.ts";
+import { renderMobileStylesheet } from "../render-mobile.ts";
+import { renderWebStylesheet } from "../render-web.ts";
 
 describe("renderMobileStylesheet", () => {
   const css = renderMobileStylesheet(TOKEN_SOURCE);

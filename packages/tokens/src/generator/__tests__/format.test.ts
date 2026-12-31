@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
+import { hex, oklch, px, rem, stackLevel, TRANSPARENT, cubicBezier, colorToken } from "../../value.ts";
 import {
   formatColorLiteral,
   formatCubicBezier,
@@ -10,8 +11,7 @@ import {
   formatStackLevel,
   formatVariableReference,
   paletteVariableName,
-} from "../src/generator/format.ts";
-import { hex, oklch, px, rem, stackLevel, TRANSPARENT, cubicBezier, colorToken } from "../src/value.ts";
+} from "../format.ts";
 
 describe("formatNumber", () => {
   it.each([

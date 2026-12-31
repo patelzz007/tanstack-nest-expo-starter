@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { ThemeNameSchema, ThemeRoleSchema } from "../src/schema.ts";
-import { SHARED_COLORS, THEMES } from "../src/semantic.ts";
+import { ThemeNameSchema, ThemeRoleSchema } from "../schema.ts";
+import { SHARED_COLORS, THEMES } from "../semantic.ts";
 
 describe("theme parity", () => {
   it.each(ThemeNameSchema.options)("the %s theme defines exactly the role list", (theme) => {

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { BRAND_MARK_FACETS } from "../src/brand.ts";
+import { BRAND_MARK_FACETS } from "../../brand.ts";
+import { createColorLookups, resolveColorValue } from "../../resolve.ts";
+import { TOKEN_SOURCE } from "../../source.ts";
 import {
   APPLE_TOUCH_ICON_SIZE,
   DEFAULT_FAVICON_VARIANT as DEFAULT_VARIANT,
@@ -9,10 +11,8 @@ import {
   renderFaviconIco,
   renderFaviconSvg,
   type FaviconVariant,
-} from "../src/generator/render-favicon.ts";
-import { formatSrgbHex } from "../src/generator/srgb-hex.ts";
-import { createColorLookups, resolveColorValue } from "../src/resolve.ts";
-import { TOKEN_SOURCE } from "../src/source.ts";
+} from "../render-favicon.ts";
+import { formatSrgbHex } from "../srgb-hex.ts";
 
 describe("renderFaviconSvg", () => {
   const svg = renderFaviconSvg(TOKEN_SOURCE, DEFAULT_VARIANT);

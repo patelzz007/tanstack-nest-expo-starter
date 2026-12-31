@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { DIAGRAM_COLOR_TOKENS } from "../src/diagram.ts";
-import { ColorTokenNameSchema } from "../src/schema.ts";
+import { DIAGRAM_COLOR_TOKENS } from "../diagram.ts";
+import { ColorTokenNameSchema } from "../schema.ts";
 
 describe("DIAGRAM_COLOR_TOKENS", () => {
   it("fills every Pele variable from a real colour token", () => {

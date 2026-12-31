@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { IndexOutOfRangeError, valueAt } from "../src/generator/indexed.ts";
+import { IndexOutOfRangeError, valueAt } from "../indexed.ts";
 
 describe("valueAt", () => {
   it("reads an element of an array or a typed buffer", () => {

@@ -1,14 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  formatWebColor,
-  formatWebSize,
-  GENERATE_COMMAND,
-  generatedNotice,
-  paletteDeclarations,
-} from "../src/generator/common.ts";
-import { PALETTE } from "../src/palette.ts";
-import { colorToken, hex, oklch, paletteColor, rem, sizeToken, TRANSPARENT } from "../src/value.ts";
+import { PALETTE } from "../../palette.ts";
+import { colorToken, hex, oklch, paletteColor, rem, sizeToken, TRANSPARENT } from "../../value.ts";
+import { formatWebColor, formatWebSize, GENERATE_COMMAND, generatedNotice, paletteDeclarations } from "../common.ts";
 
 describe("generatedNotice", () => {
   it("marks the file generated, names its source and the regenerate command, then states its purpose", () => {

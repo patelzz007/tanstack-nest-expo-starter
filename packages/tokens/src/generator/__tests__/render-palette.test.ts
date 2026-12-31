@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { renderPaletteStylesheet, SHARED_PAGE_WIDTHS } from "../src/generator/render-palette.ts";
-import { TOKEN_SOURCE } from "../src/source.ts";
-import { readDeclarations } from "./css-reader.ts";
+import { readDeclarations } from "../../../test/css-reader.ts";
+import { TOKEN_SOURCE } from "../../source.ts";
+import { renderPaletteStylesheet, SHARED_PAGE_WIDTHS } from "../render-palette.ts";
 
 describe("renderPaletteStylesheet", () => {
   const css = renderPaletteStylesheet(TOKEN_SOURCE);

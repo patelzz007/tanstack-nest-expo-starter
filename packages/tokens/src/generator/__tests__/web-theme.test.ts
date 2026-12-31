@@ -4,12 +4,12 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { DARK_THEME_NAMES } from "../src/theme-names.ts";
+import { DARK_THEME_NAMES } from "../../theme-names.ts";
 
-const STYLES = join(import.meta.dirname, "../../ui/src/styles");
+const STYLES = join(import.meta.dirname, "../../../../ui/src/styles");
 const THEME = readFileSync(join(STYLES, "theme.css"), "utf8");
 const FONTS = readFileSync(join(STYLES, "fonts.css"), "utf8");
-const TOKENS = readFileSync(join(import.meta.dirname, "../generated/web.css"), "utf8");
+const TOKENS = readFileSync(join(import.meta.dirname, "../../../generated/web.css"), "utf8");
 
 describe("the web theme", () => {
   it("applies every `dark:` utility under each dark theme class", () => {

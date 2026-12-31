@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { BRAND_MARK_FACETS, BRAND_MARK_SIZE, BRAND_MARK_VIEW_BOX, BRAND_NAME, type BrandMarkFacet } from "../src/brand.ts";
-import { PROJECT_DISPLAY_NAME } from "../src/project-identity.ts";
+import { BRAND_MARK_FACETS, BRAND_MARK_SIZE, BRAND_MARK_VIEW_BOX, BRAND_NAME, type BrandMarkFacet } from "../brand.ts";
+import { PROJECT_DISPLAY_NAME } from "../project-identity.ts";
 
 const COORDINATE_PATTERN = /-?\d+(?:\.\d+)?/gu;
 

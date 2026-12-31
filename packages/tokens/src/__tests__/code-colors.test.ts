@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { MOBILE_COMPONENT_COLORS } from "../src/mobile-theme.ts";
-import { MobileThemeNameSchema } from "../src/schema.ts";
+import { MOBILE_COMPONENT_COLORS } from "../mobile-theme.ts";
+import { MobileThemeNameSchema } from "../schema.ts";
 
 describe("mobile code block colours", () => {
   it("are the light theme's in every theme: a code block is One Dark Pro in light mode too", () => {

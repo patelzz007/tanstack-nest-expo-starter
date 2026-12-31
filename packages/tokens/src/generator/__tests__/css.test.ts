@@ -8,7 +8,7 @@ import {
   printStylesheet,
   rule,
   statement,
-} from "../src/generator/css.ts";
+} from "../css.ts";
 
 describe("printStylesheet", () => {
   it("prints the header, then each top-level rule separated by a blank line, with tab indentation and a trailing newline", () => {

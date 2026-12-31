@@ -3,9 +3,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
 import { z } from "zod";
 
-import { GENERATED_COPIES, type GeneratedCopy } from "../src/generator/copies.ts";
+import { GENERATED_COPIES, type GeneratedCopy } from "../copies.ts";
 
-const REPOSITORY_ROOT = new URL("../../../", import.meta.url);
+const REPOSITORY_ROOT = new URL("../../../../../", import.meta.url);
 
 /** The parts of the Expo app's manifest that repeat a launch colour. */
 const AppManifestSchema = z.object({

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { assertThemeParity, compareCodeUnits, findMissingThemeVariables, ThemeParityError } from "../src/generator/parity.ts";
+import { assertThemeParity, compareCodeUnits, findMissingThemeVariables, ThemeParityError } from "../parity.ts";
 
 describe("findMissingThemeVariables", () => {
   it("reports nothing when every theme defines the same variables", () => {

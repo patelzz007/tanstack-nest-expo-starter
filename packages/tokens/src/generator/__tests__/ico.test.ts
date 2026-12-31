@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { encodeIco } from "../src/generator/ico.ts";
+import { encodeIco } from "../ico.ts";
 
 describe("encodeIco", () => {
   const small = Uint8Array.from([1, 2, 3]);

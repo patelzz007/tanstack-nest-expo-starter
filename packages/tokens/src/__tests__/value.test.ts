@@ -12,7 +12,7 @@ import {
   sizeToken,
   stackLevel,
   TRANSPARENT,
-} from "../src/value.ts";
+} from "../value.ts";
 
 describe("token value constructors", () => {
   it("builds an oklch colour without an alpha key when no alpha is given", () => {
