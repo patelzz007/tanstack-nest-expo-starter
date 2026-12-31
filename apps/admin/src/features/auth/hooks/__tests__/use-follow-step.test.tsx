@@ -11,8 +11,8 @@ import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import type { AuthPlace } from "../../../src/features/auth/application/auth-steps";
-import { useAuthNotice, useFollowStep, useGoTo } from "../../../src/features/auth/hooks/use-follow-step";
+import type { AuthPlace } from "../../application/auth-steps";
+import { useAuthNotice, useFollowStep, useGoTo } from "../use-follow-step";
 
 afterEach(() => {
   cleanup();

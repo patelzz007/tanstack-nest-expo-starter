@@ -7,7 +7,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { NoAccessScreen } from "../../src/features/auth/no-access-screen";
+import { NoAccessScreen } from "../no-access-screen";
 
 afterEach(cleanup);
 

@@ -6,11 +6,11 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { resetBrowser, stubBrowser, visit } from "./app";
+import { resetBrowser, stubBrowser, visit } from "../../../../test/auth/app";
 
 vi.mock("@tanstack/react-query-devtools", () => ({ ReactQueryDevtools: () => null }));
-vi.mock("../../src/features/auth/infrastructure/auth-gateway", async () => {
-  const { startFakeAuthGateway } = await import("./fake-gateway");
+vi.mock("../infrastructure/auth-gateway", async () => {
+  const { startFakeAuthGateway } = await import("../../../../test/auth/fake-gateway");
   return {
     startAuthGateway: (): AuthGateway => ({
       ...startFakeAuthGateway(),

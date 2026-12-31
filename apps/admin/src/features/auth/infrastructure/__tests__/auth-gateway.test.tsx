@@ -3,11 +3,11 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { startAuthGateway } from "../../../src/features/auth/infrastructure/auth-gateway";
-import { address, resetBrowser, stubBrowser, visit } from "../app";
+import { address, resetBrowser, stubBrowser, visit } from "../../../../../test/auth/app";
+import { startAuthGateway } from "../auth-gateway";
 
 // The app's own composition root, not the fake that test/setup-auth.ts puts in its place.
-vi.unmock("../../../src/features/auth/infrastructure/auth-gateway");
+vi.unmock("../auth-gateway");
 vi.mock("@tanstack/react-query-devtools", () => ({ ReactQueryDevtools: () => null }));
 
 beforeEach(stubBrowser);

@@ -3,9 +3,9 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { address, resetBrowser, stubBrowser, visit } from "./app";
-import { TEST_SESSION_COOKIE } from "./fake-gateway";
-import { signInBrowser } from "./sessions";
+import { address, resetBrowser, stubBrowser, visit } from "../../../../test/auth/app";
+import { TEST_SESSION_COOKIE } from "../../../../test/auth/fake-gateway";
+import { signInBrowser } from "../../../../test/auth/sessions";
 
 vi.mock("@tanstack/react-query-devtools", () => ({ ReactQueryDevtools: () => null }));
 

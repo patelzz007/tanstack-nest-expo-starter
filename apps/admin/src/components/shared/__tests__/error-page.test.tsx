@@ -6,11 +6,11 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { accessibilityViolations } from "../../../../../packages/ui/test/axe";
-import { resetBrowser, stubBrowser, visit } from "../../auth/app";
+import { accessibilityViolations } from "../../../../../../packages/ui/test/axe";
+import { resetBrowser, stubBrowser, visit } from "../../../../test/auth/app";
 
 vi.mock("@tanstack/react-query-devtools", () => ({ ReactQueryDevtools: () => null }));
-vi.mock("../../../src/features/auth/infrastructure/auth-gateway", async (load) => {
+vi.mock("../../../features/auth/infrastructure/auth-gateway", async (load) => {
   const real = await load<{ readonly startAuthGateway: () => AuthGateway }>();
   let failures = 1;
   return {

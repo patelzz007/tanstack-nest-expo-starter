@@ -2,7 +2,7 @@ import { createMemoryHistory, createRootRoute, createRouter, type ParsedLocation
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { type AccountOutcomes, useAccountOutcomes } from "../../../src/features/auth/hooks/use-account-outcomes";
+import { type AccountOutcomes, useAccountOutcomes } from "../use-account-outcomes";
 
 afterEach(cleanup);
 

@@ -12,9 +12,10 @@ import { act, renderHook } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { copyCodeAccess, pageAfterSignIn, signInPageVisit, withReturnTo } from "../../../src/features/auth/application/access";
-import { useSignOut } from "../../../src/features/auth/application/auth-commands";
-import { loadInvite, readInvite } from "../../../src/features/auth/application/auth-queries";
+import { sessionValue } from "../../../../../test/auth/sessions";
+import { copyCodeAccess, pageAfterSignIn, signInPageVisit, withReturnTo } from "../access";
+import { useSignOut } from "../auth-commands";
+import { loadInvite, readInvite } from "../auth-queries";
 import {
   type AuthPlace,
   type AuthStep,
@@ -26,8 +27,7 @@ import {
   placeAfterStaying,
   signInAgain,
   unlessExpired,
-} from "../../../src/features/auth/application/auth-steps";
-import { sessionValue } from "../sessions";
+} from "../auth-steps";
 
 /** A `goTo` that records the places it was given, as a screen's `useGoTo` would go to them. */
 function recordingGoTo(): { readonly goTo: (place: AuthPlace) => void; readonly places: AuthPlace[] } {

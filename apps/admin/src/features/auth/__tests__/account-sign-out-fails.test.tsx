@@ -4,12 +4,12 @@ import { AUTH_MESSAGES, type AuthGateway, AuthUnavailableError } from "@repo/aut
 import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { address, resetBrowser, stubBrowser, visit } from "./app";
-import { signInBrowser } from "./sessions";
+import { address, resetBrowser, stubBrowser, visit } from "../../../../test/auth/app";
+import { signInBrowser } from "../../../../test/auth/sessions";
 
 vi.mock("@tanstack/react-query-devtools", () => ({ ReactQueryDevtools: () => null }));
-vi.mock("../../src/features/auth/infrastructure/auth-gateway", async () => {
-  const { startFakeAuthGateway } = await import("./fake-gateway");
+vi.mock("../infrastructure/auth-gateway", async () => {
+  const { startFakeAuthGateway } = await import("../../../../test/auth/fake-gateway");
   return {
     startAuthGateway: (): AuthGateway => ({
       ...startFakeAuthGateway(),
