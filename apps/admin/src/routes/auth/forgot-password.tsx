@@ -9,7 +9,6 @@ import { useForgotPasswordCommands } from "../../features/auth/application/auth-
 import { AUTH_PAGES, type AuthStep, passwordResetSentMessage, useFollowStep } from "../../features/auth/application/auth-steps";
 import { ForgotPasswordSearchSchema } from "../../features/auth/auth-search";
 import { AuthHeading, BackToSignIn } from "../../features/auth/auth-shell";
-import { EmailDemoNote } from "../../features/auth/demo-notes";
 import { requireNoAdmin } from "../../features/auth/guards";
 import { useAuthNavigator } from "../../features/auth/use-auth-navigator";
 import { forgotPasswordPage } from "../../lib/pages";
@@ -28,7 +27,6 @@ export const Route = createFileRoute("/auth/forgot-password")({
  */
 function ForgotPassword(): ReactElement {
   const { email, returnTo } = Route.useSearch();
-  const { demo } = Route.useRouteContext();
   const commands = useForgotPasswordCommands();
   const followStep = useFollowStep(useAuthNavigator(), returnTo, AUTH_PAGES.forgotPassword);
 
@@ -58,7 +56,6 @@ function ForgotPassword(): ReactElement {
         onNextStep={followStep}
       />
       <BackToSignIn returnTo={returnTo} />
-      <EmailDemoNote demo={demo} purpose="resetPassword" email={email} />
     </>
   );
 }

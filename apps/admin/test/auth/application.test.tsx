@@ -1,4 +1,10 @@
-import { AuthUnavailableError, type AuthGateway } from "@repo/auth";
+import {
+  AUTH_MESSAGES,
+  AuthUnavailableError,
+  type AuthGateway,
+  createUnconnectedAuthGateway,
+  type InviteLookup,
+} from "@repo/auth";
 import { createMemorySessionStore, createMockAuthGateway, DEMO_INVITE, DEMO_INVITE_TOKEN } from "@repo/auth/mock";
 import { AuthGatewayProvider } from "@repo/auth/react";
 import type { Session } from "@repo/contracts";
@@ -217,6 +223,26 @@ describe("an invitation", () => {
     ["no token", undefined],
   ])("has expired for %s", async (_kind, token) => {
     await expect(readInvite(gateway, token)).resolves.toEqual({ kind: "expired" });
+  });
+
+  it("says why it cannot be looked up when the server cannot be reached, and lets a bug through", async () => {
+    const unreachable = {
+      getInvite: async (): Promise<InviteLookup> => {
+        throw new AuthUnavailableError();
+      },
+    };
+    const broken = {
+      getInvite: async (): Promise<InviteLookup> => {
+        throw new TypeError("a bug");
+      },
+    };
+
+    await expect(readInvite(unreachable, "token")).resolves.toEqual({ kind: "unavailable", message: AUTH_MESSAGES.unavailable });
+    await expect(readInvite(createUnconnectedAuthGateway(), "token")).resolves.toEqual({
+      kind: "unavailable",
+      message: AUTH_MESSAGES.notConnected,
+    });
+    await expect(readInvite(broken, "token")).rejects.toThrow("a bug");
   });
 
   it("is told apart from the other steps when it expires on accepting", () => {

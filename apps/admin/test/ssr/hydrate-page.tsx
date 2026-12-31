@@ -6,31 +6,23 @@ import { builtinEnvironments } from "vite-plus/test/runtime";
 
 import { todo } from "../../../../packages/query/test/fixtures";
 import { browserFetch, DemoApi, StubApi } from "../../../../packages/query/test/stub-api";
-import { sessionCookie } from "../auth/sessions";
-import { FakeAdminApi } from "../todos/fake-admin-api";
 
 const TODOS = [todo(2, { title: "Buy milk" }), todo(1, { title: "Call Ann" })];
-const WATER = todo(3, { title: "Water plants" });
 
 /**
  * Renders a page on the built server, takes it over in a browser, and checks that the two agree and that nothing is
  * fetched twice. A file can do this once, because the router keeps the page it has taken over.
  */
-export async function expectHydration(address: string, shown: string): Promise<void> {
+export async function expectHydration(address: string, heading: string): Promise<void> {
   // The page is rendered before there is a browser, because the server must not see one.
   const stub = await StubApi.start(TODOS);
-  const admin = FakeAdminApi.addTo(stub.api);
-  admin.trash = [{ ...WATER, deletedAt: Date.now() }];
-  admin.record("deleted", WATER);
   vi.stubEnv("API_URL", stub.url);
   const server = await loadServer(new URL("../../dist/server/server.js", import.meta.url));
   const url = `http://localhost${address}`;
-  // Signed in as an admin, since every todos page asks for one.
-  const cookie = await sessionCookie("admin");
-  const html = await (await server.fetch(new Request(url, { headers: { cookie } }))).text();
+  // Signed out: nobody can sign in until #41, so only the pages anyone may open are rendered here.
+  const html = await (await server.fetch(new Request(url))).text();
   await stub.stop();
   const browser = await builtinEnvironments.jsdom.setup(globalThis, { jsdom: { url } });
-  document.cookie = `${cookie}; Path=/`;
 
   try {
     const api = new DemoApi(TODOS);
@@ -61,11 +53,10 @@ export async function expectHydration(address: string, shown: string): Promise<v
       hydrateRoot(document, <RouterClient router={getRouter()} />, { onRecoverableError: recovered }),
     );
 
-    // The live stream only starts once the page works, so everything before it has had its chance to fetch.
-    expect(await screen.findByText("Live")).toBeDefined();
-    expect(screen.getByText(shown)).toBeDefined();
-    expect(screen.getByText("API: ok, running for 2 minutes")).toBeDefined();
-    expect(api.log).toEqual(["GET /todos/changes"]);
+    expect(await screen.findByRole("heading", { level: 1, name: heading })).toBeDefined();
+    // Every effect of the first render has run, so anything that was to fetch again has asked by now.
+    await act(async () => undefined);
+    expect(api.log).toEqual([]);
     expect(recovered).not.toHaveBeenCalled();
     expect(failures.mock.calls.map(String).filter((call) => /hydrat|didn't match/i.test(call))).toEqual([]);
 

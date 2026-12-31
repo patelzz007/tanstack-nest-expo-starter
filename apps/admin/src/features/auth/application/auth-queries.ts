@@ -1,6 +1,5 @@
 // The queries of the auth feature: what the routes read about the visitor. They change nothing.
-import type { SessionReader } from "@repo/auth";
-import { useAuthGateway } from "@repo/auth/react";
+import { AuthUnavailableError, type SessionReader, unavailableMessage } from "@repo/auth";
 import type { Invite, Passkey, Session } from "@repo/contracts";
 
 /**
@@ -11,17 +10,29 @@ export async function readSession(reader: Pick<SessionReader, "getSession">): Pr
   return reader.getSession();
 }
 
-/** An invitation as its page shows it: still open, with the token to accept it by, or no longer usable. */
+/**
+ * An invitation as its page shows it: still open, with the token to accept it by, no longer usable, or not to be looked
+ * up because the server cannot be reached, with the message that says so.
+ */
 export type InviteVisit =
   | { readonly kind: "open"; readonly invite: Invite; readonly token: string }
-  | { readonly kind: "expired" };
+  | { readonly kind: "expired" }
+  | { readonly kind: "unavailable"; readonly message: string };
 
-/** The invitation behind `token`. A page opened without a token is treated as an expired invitation. */
+/**
+ * The invitation behind `token`. A page opened without a token is treated as an expired invitation. A server that cannot
+ * be reached is said on the page, as a form says it; any other exception is a bug and is not caught.
+ */
 export async function readInvite(reader: Pick<SessionReader, "getInvite">, token: string | undefined): Promise<InviteVisit> {
   if (token === undefined) return { kind: "expired" };
 
-  const lookup = await reader.getInvite(token);
-  return lookup.kind === "valid" ? { kind: "open", invite: lookup.invite, token } : { kind: "expired" };
+  try {
+    const lookup = await reader.getInvite(token);
+    return lookup.kind === "valid" ? { kind: "open", invite: lookup.invite, token } : { kind: "expired" };
+  } catch (error) {
+    if (error instanceof AuthUnavailableError) return { kind: "unavailable", message: unavailableMessage(error) };
+    throw error;
+  }
 }
 
 /** What a loader of an auth page reads from the router's context: the gateway's queries. */
@@ -40,12 +51,4 @@ export async function loadInvite({
   deps,
 }: ReaderContext<"getInvite"> & { readonly deps: { readonly token: string | undefined } }): Promise<InviteVisit> {
   return readInvite(context.auth, deps.token);
-}
-
-/**
- * Whether the gateway is the mock, which stands in for the API until #41. Every auth and account page then says so, so
- * that nobody takes its accounts for real ones or waits for an email.
- */
-export function useIsDemo(): boolean {
-  return useAuthGateway().mode === "mock";
 }

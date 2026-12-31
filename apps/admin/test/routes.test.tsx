@@ -54,6 +54,16 @@ describe("admin routes", () => {
     expect(await screen.findByText("API status: unreachable")).toBeDefined();
   });
 
+  // The built server is asked only for the pages anyone may open (test/ssr): nobody can sign in there until #41. This
+  // checks here, signed in through the fake, what its test of the todos with the API down checked there.
+  it.each(["/todos", "/todos?tab=todos"])("still opens %s when the API is unreachable", async (path) => {
+    api.reachable = false;
+    visit(path);
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Todos" })).toBeDefined();
+    expect(await screen.findByText("API: unreachable")).toBeDefined();
+  });
+
   it("shows the todos that match the address, and writes new filters to it", async () => {
     visit("/todos?tab=todos&done=true");
 

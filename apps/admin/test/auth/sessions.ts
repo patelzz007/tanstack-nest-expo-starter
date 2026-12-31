@@ -8,7 +8,7 @@ import {
   DEMO_TWO_FACTOR_CODE,
 } from "@repo/auth/mock";
 
-import { SESSION_COOKIE } from "../../src/features/auth/infrastructure/auth-gateway";
+import { TEST_SESSION_COOKIE } from "./fake-gateway";
 
 /** A demo account: an admin, or someone with an ordinary account, whom the admin app refuses. */
 export type DemoAccount = "admin" | "user";
@@ -28,7 +28,7 @@ export async function sessionValue(account: DemoAccount): Promise<string> {
 
 /** The `Cookie` header of a request from someone signed in as `account`. */
 export async function sessionCookie(account: DemoAccount): Promise<string> {
-  return `${SESSION_COOKIE}=${encodeURIComponent(await sessionValue(account))}`;
+  return `${TEST_SESSION_COOKIE}=${encodeURIComponent(await sessionValue(account))}`;
 }
 
 /** Signs the browser in as `account`, as the sign-in page does. */
@@ -38,5 +38,5 @@ export async function signInBrowser(account: DemoAccount): Promise<void> {
 
 /** Signs the browser out. */
 export function signOutBrowser(): void {
-  document.cookie = `${SESSION_COOKIE}=; Path=/; Max-Age=0`;
+  document.cookie = `${TEST_SESSION_COOKIE}=; Path=/; Max-Age=0`;
 }

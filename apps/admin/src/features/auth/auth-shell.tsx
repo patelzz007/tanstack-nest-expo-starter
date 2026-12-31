@@ -7,8 +7,6 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeftIcon, KeyRoundIcon, ShieldCheckIcon, ZapIcon } from "lucide-react";
 import { type ReactElement, type ReactNode, useEffect, useRef } from "react";
 
-import { DemoModeBanner } from "./demo-notes";
-
 /** What the brand panel says about the admin app: who gets in, and how. */
 const ADMIN_POINTS: readonly AuthLayoutPoint[] = [
   {
@@ -27,7 +25,7 @@ export const THEME_TOGGLE_LABELS: ThemeToggleButtonLabels = {
   switchTo: { light: "Switch to the light theme", dark: "Switch to the dark theme", nord: "Switch to the Nord theme" },
 };
 
-/** Wraps every admin sign-in page; while the mock stands in for the API, a banner above the page says so. */
+/** Wraps every admin sign-in page. */
 export function AdminAuthLayout({ children }: { readonly children: ReactNode }): ReactElement {
   return (
     <AuthLayout
@@ -38,7 +36,6 @@ export function AdminAuthLayout({ children }: { readonly children: ReactNode }):
       footer={`© ${PROJECT_DISPLAY_NAME}`}
       themeToggle={<ThemeToggleButton labels={THEME_TOGGLE_LABELS} />}
     >
-      <DemoModeBanner />
       {children}
     </AuthLayout>
   );

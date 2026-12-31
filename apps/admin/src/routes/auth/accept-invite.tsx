@@ -1,9 +1,9 @@
 import { AcceptInviteForm } from "@repo/auth/web/accept-invite-form";
 import type { Invite } from "@repo/contracts";
 import { routeHead } from "@repo/seo";
-import { buttonVariants } from "@repo/ui/components/button";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { MailOpenIcon, MailXIcon } from "lucide-react";
+import { Button, buttonVariants } from "@repo/ui/components/button";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { MailOpenIcon, MailWarningIcon, MailXIcon } from "lucide-react";
 import { type ReactElement, useState } from "react";
 
 import { useAcceptInviteCommands } from "../../features/auth/application/auth-commands";
@@ -32,11 +32,14 @@ export const Route = createFileRoute("/auth/accept-invite")({
 function AcceptInvite(): ReactElement {
   const visit = Route.useLoaderData();
 
-  return visit.kind === "open" ? (
-    <Invitation invite={visit.invite} token={visit.token} />
-  ) : (
-    <InviteExpired message={inviteExpiredMessage()} />
-  );
+  switch (visit.kind) {
+    case "open":
+      return <Invitation invite={visit.invite} token={visit.token} />;
+    case "expired":
+      return <InviteExpired message={inviteExpiredMessage()} />;
+    case "unavailable":
+      return <InviteUnavailable message={visit.message} />;
+  }
 }
 
 /** The form for an invitation that is still open. */
@@ -71,6 +74,24 @@ function InviteExpired({ message }: { readonly message: string }): ReactElement 
       <Link to="/auth/login" search={{ returnTo }} className={buttonVariants({ size: "lg" })}>
         Go to sign in
       </Link>
+    </>
+  );
+}
+
+/** An invitation that could not be looked up, because the server could not be reached: why, and a way to try again. */
+function InviteUnavailable({ message }: { readonly message: string }): ReactElement {
+  const router = useRouter();
+
+  return (
+    <>
+      <AuthHeading
+        icon={<MailWarningIcon className="text-warning" />}
+        title="This invitation could not be opened"
+        description={message}
+      />
+      <Button size="lg" onClick={(): void => void router.invalidate()}>
+        Try again
+      </Button>
     </>
   );
 }

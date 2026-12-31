@@ -1,0 +1,14 @@
+// The tests' composition root for auth. The app wires the unconnected gateway, so nobody can sign in; the tests wire
+// the fake of @repo/auth's tests instead, over a cookie of their own, so that every page and step can be reached.
+// `test/setup-auth.ts` puts it in place of the app's `startAuthGateway`.
+import type { AuthGateway } from "@repo/auth";
+import { createMockAuthGateway } from "@repo/auth/mock";
+import { createCookieSessionStore } from "@repo/auth/web/cookie-session-store";
+
+/** The cookie that holds a test's session. */
+export const TEST_SESSION_COOKIE = "admin_test_session";
+
+/** The fake gateway of one test's router, in the browser: it reads and writes `document.cookie`, and answers at once. */
+export function startFakeAuthGateway(): AuthGateway {
+  return createMockAuthGateway({ sessionStore: createCookieSessionStore({ name: TEST_SESSION_COOKIE }) });
+}

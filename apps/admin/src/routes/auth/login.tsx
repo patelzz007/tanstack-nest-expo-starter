@@ -7,7 +7,6 @@ import { useSignInCommands } from "../../features/auth/application/auth-commands
 import { AUTH_PAGES, useFollowStep } from "../../features/auth/application/auth-steps";
 import { AuthSearchSchema } from "../../features/auth/auth-search";
 import { AuthHeading } from "../../features/auth/auth-shell";
-import { SignInDemoNote } from "../../features/auth/demo-notes";
 import { requireNoAdmin } from "../../features/auth/guards";
 import { useAuthNavigator, useAuthNotice } from "../../features/auth/use-auth-navigator";
 import { signInPage } from "../../lib/pages";
@@ -26,7 +25,6 @@ export const Route = createFileRoute("/auth/login")({
  */
 function SignIn(): ReactElement {
   const { returnTo } = Route.useSearch();
-  const { demo } = Route.useRouteContext();
   const commands = useSignInCommands();
   const followStep = useFollowStep(useAuthNavigator(), returnTo, AUTH_PAGES.magicLink);
   const notice = useAuthNotice();
@@ -48,7 +46,6 @@ function SignIn(): ReactElement {
         }
         {...(notice === undefined ? {} : { notice })}
       />
-      <SignInDemoNote demo={demo} />
     </>
   );
 }

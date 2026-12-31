@@ -33,7 +33,6 @@ describe("signing in to admin", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "Two-factor authentication" })).toBeDefined();
     expect(address()).toMatch(/^\/auth\/2fa\?challenge=mock\.[\w-]+&returnTo=%2Ftodos%3Ftab%3Dtodos$/u);
-    expect(screen.getByText(DEMO_TWO_FACTOR_CODE)).toBeDefined();
     await userEvent.type(screen.getByRole("textbox", { name: "Authentication code" }), `${DEMO_TWO_FACTOR_CODE}{Enter}`);
 
     expect(await screen.findByText("Call Ann")).toBeDefined();
@@ -86,13 +85,6 @@ describe("signing in to admin", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "This account has no admin access" })).toBeDefined();
   });
 
-  it("lists the demo password and addresses while the mock stands in for the API", async () => {
-    visit("/auth/login");
-
-    expect(await screen.findByText(DEMO_PASSWORD)).toBeDefined();
-    expect(screen.getByText("Signs in, but has no admin access")).toBeDefined();
-  });
-
   it.each([
     ["/auth", "/auth/login"],
     ["/auth?returnTo=%2Ftodos", "/auth/login?returnTo=%2Ftodos"],
@@ -121,7 +113,7 @@ describe("signing in to admin", () => {
 });
 
 describe("a forgotten password", () => {
-  it("sends a reset link, can send it again, and shows where the demo's email would have led", async () => {
+  it("sends a reset link, and can send it again", async () => {
     visit("/auth/login?returnTo=%2Ftodos");
     await userEvent.click(await screen.findByRole("link", { name: "Forgot password?" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Forgot your password?" })).toBeDefined();
@@ -132,9 +124,6 @@ describe("a forgotten password", () => {
       screen.getByText(`If an account exists for ${DEMO_EMAILS.admin}, we sent a link to reset its password.`),
     ).toBeDefined();
     expect(address()).toBe("/auth/forgot-password?email=admin%40example.com&returnTo=%2Ftodos");
-    expect(screen.getByRole("link", { name: "Open the link" }).getAttribute("href")).toMatch(
-      /^\/auth\/reset-password\?token=mock\.[\w-]+$/u,
-    );
     await userEvent.click(screen.getByRole("button", { name: "Send it again" }));
 
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("we sent a link to reset its password"));
@@ -178,9 +167,6 @@ describe("signing in with a link", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "Check your email" })).toBeDefined();
     expect(address()).toBe("/auth/magic-link?email=admin%40example.com");
-    expect(screen.getByRole("link", { name: "Open the link" }).getAttribute("href")).toMatch(
-      /^\/auth\/magic-link\?token=mock\.[\w-]+$/u,
-    );
     await userEvent.click(screen.getByRole("button", { name: "Send it again" }));
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("we sent a link to sign in"));
   });

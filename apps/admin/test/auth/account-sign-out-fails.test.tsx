@@ -1,5 +1,5 @@
-// Signing out can fail when the server cannot be reached. This file wraps the gateway the app builds so that signing out
-// throws, since the mock never fails to.
+// Signing out can fail when the server cannot be reached. This file wraps the tests' fake gateway so that signing out
+// throws, since the fake never fails to.
 import { AUTH_MESSAGES, type AuthGateway, AuthUnavailableError } from "@repo/auth";
 import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -8,12 +8,11 @@ import { address, resetBrowser, stubBrowser, visit } from "./app";
 import { signInBrowser } from "./sessions";
 
 vi.mock("@tanstack/react-query-devtools", () => ({ ReactQueryDevtools: () => null }));
-vi.mock("../../src/features/auth/infrastructure/auth-gateway", async (load) => {
-  const real = await load<{ readonly startAuthGateway: () => AuthGateway }>();
+vi.mock("../../src/features/auth/infrastructure/auth-gateway", async () => {
+  const { startFakeAuthGateway } = await import("./fake-gateway");
   return {
-    ...real,
     startAuthGateway: (): AuthGateway => ({
-      ...real.startAuthGateway(),
+      ...startFakeAuthGateway(),
       signOut: async (): Promise<void> => {
         throw new AuthUnavailableError();
       },

@@ -10,7 +10,6 @@ import { NotFound } from "../components/not-found";
 import { QueryDevtools } from "../components/query-devtools";
 import { RootDocument } from "../components/root-document";
 import { readSession } from "../features/auth/application/auth-queries";
-import type { DemoGuide } from "../features/auth/application/demo";
 
 import appCss from "../styles.css?url";
 
@@ -19,8 +18,6 @@ interface RouterContext {
   readonly client: AdminClient;
   /** The gateway behind every auth screen; the root reads the visitor's session through it. */
   readonly auth: AuthGateway;
-  /** What the sign-in pages may say about the demo, while the mock stands in for the API. */
-  readonly demo: DemoGuide | undefined;
 }
 
 export const Route = createRootRouteWithContext<RouterContext>()({

@@ -8,7 +8,6 @@ import { useTwoFactorCommands } from "../../features/auth/application/auth-comma
 import { useFollowStep } from "../../features/auth/application/auth-steps";
 import { ChallengeSearchSchema } from "../../features/auth/auth-search";
 import { AuthHeading, BackToSignIn } from "../../features/auth/auth-shell";
-import { TwoFactorDemoNote } from "../../features/auth/demo-notes";
 import { requireChallenge, requireNoAdmin } from "../../features/auth/guards";
 import { useAuthNavigator } from "../../features/auth/use-auth-navigator";
 import { twoFactorPage, withoutReferrer } from "../../lib/pages";
@@ -34,7 +33,7 @@ export const Route = createFileRoute("/auth/2fa")({
 /** The second step of signing in: a code from the authenticator app, or a backup code. */
 function TwoFactor(): ReactElement {
   const { returnTo } = Route.useSearch();
-  const { challenge, demo } = Route.useRouteContext();
+  const { challenge } = Route.useRouteContext();
   const commands = useTwoFactorCommands(challenge);
   const followStep = useFollowStep(useAuthNavigator(), returnTo);
   const [mode, setMode] = useState<TwoFactorMode>("app");
@@ -48,7 +47,6 @@ function TwoFactor(): ReactElement {
       />
       <TwoFactorForm actions={commands} onNextStep={followStep} onModeChange={setMode} />
       <BackToSignIn returnTo={returnTo} />
-      <TwoFactorDemoNote demo={demo} />
     </>
   );
 }

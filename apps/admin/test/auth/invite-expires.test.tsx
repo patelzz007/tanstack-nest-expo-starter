@@ -1,5 +1,5 @@
-// An invitation can stop working while its page is open, when another admin withdraws it or it runs out. The mock keeps
-// the demo invitation open for ever, so this file wraps the gateway the app builds and has it refuse the accept.
+// An invitation can stop working while its page is open, when another admin withdraws it or it runs out. The fake keeps
+// its invitation open for ever, so this file wraps the tests' fake gateway and has it refuse the accept.
 import type { AuthGateway, LinkSignInOutcome } from "@repo/auth";
 import { DEMO_INVITE_TOKEN } from "@repo/auth/mock";
 import { screen } from "@testing-library/react";
@@ -9,12 +9,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { resetBrowser, stubBrowser, visit } from "./app";
 
 vi.mock("@tanstack/react-query-devtools", () => ({ ReactQueryDevtools: () => null }));
-vi.mock("../../src/features/auth/infrastructure/auth-gateway", async (load) => {
-  const real = await load<{ readonly startAuthGateway: () => AuthGateway }>();
+vi.mock("../../src/features/auth/infrastructure/auth-gateway", async () => {
+  const { startFakeAuthGateway } = await import("./fake-gateway");
   return {
-    ...real,
     startAuthGateway: (): AuthGateway => ({
-      ...real.startAuthGateway(),
+      ...startFakeAuthGateway(),
       acceptInvite: async (): Promise<LinkSignInOutcome> => ({ kind: "expired" }),
     }),
   };

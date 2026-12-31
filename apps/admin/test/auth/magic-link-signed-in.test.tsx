@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { address, resetBrowser, stubBrowser, visit } from "./app";
+import { TEST_SESSION_COOKIE } from "./fake-gateway";
 import { signInBrowser } from "./sessions";
 
 vi.mock("@tanstack/react-query-devtools", () => ({ ReactQueryDevtools: () => null }));
@@ -28,14 +29,14 @@ describe("a sign-in link opened by someone signed in already", () => {
       ),
     ).toBeDefined();
     expect(address().startsWith("/auth/magic-link")).toBe(true);
-    // Long past the mock's latency, the link has still not been opened: the admin is still the one signed in.
+    // Long after a server would have answered, the link has still not been opened: the admin is still the one signed in.
     const session = document.cookie;
     await new Promise<void>((resolve): void => {
       setTimeout(resolve, 1000);
     });
     expect(screen.getByRole("heading", { level: 1, name: "Sign in with this link?" })).toBeDefined();
     expect(document.cookie).toBe(session);
-    expect(session).toContain("admin_mock_session=mock.");
+    expect(session).toContain(`${TEST_SESSION_COOKIE}=`);
   });
 
   it("leaves them signed in as they are, on the page they came for", async () => {

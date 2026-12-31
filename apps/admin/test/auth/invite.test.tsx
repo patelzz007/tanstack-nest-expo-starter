@@ -48,12 +48,4 @@ describe("accepting an invitation", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "This invitation has expired" })).toBeDefined();
   });
-
-  it("is linked from the sign-in page while the demo runs", async () => {
-    visit("/auth/login");
-
-    expect((await screen.findByRole("link", { name: "Open the demo invitation" })).getAttribute("href")).toBe(
-      `/auth/accept-invite?token=${encodeURIComponent(DEMO_INVITE_TOKEN)}`,
-    );
-  });
 });

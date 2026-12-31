@@ -16,7 +16,6 @@ import {
 } from "../../features/auth/application/auth-steps";
 import { MagicLinkSearchSchema } from "../../features/auth/auth-search";
 import { AuthHeading, BackToSignIn } from "../../features/auth/auth-shell";
-import { EmailDemoNote } from "../../features/auth/demo-notes";
 import { useAuthNavigator } from "../../features/auth/use-auth-navigator";
 import { magicLinkPage, withoutReferrer } from "../../lib/pages";
 import { SITE } from "../../lib/site";
@@ -87,7 +86,6 @@ function OpenLink({ token, returnTo }: MagicLinkPartProps & { readonly token: st
 
 /** The inbox to check, with a way to send the link again. */
 function LinkSent({ email, returnTo }: MagicLinkPartProps & { readonly email: string }): ReactElement {
-  const { demo } = Route.useRouteContext();
   const commands = useMagicLinkCommands();
   const followStep = useFollowStep(useAuthNavigator(), returnTo);
 
@@ -96,7 +94,6 @@ function LinkSent({ email, returnTo }: MagicLinkPartProps & { readonly email: st
       <AuthHeading icon={<MailIcon className="text-info" />} title="Check your email" description={magicLinkSentMessage(email)} />
       <CheckEmailPanel actions={{ resend: (): Promise<AuthStep> => commands.resend(email) }} onNextStep={followStep} />
       <BackToSignIn returnTo={returnTo} />
-      <EmailDemoNote demo={demo} purpose="magicLink" email={email} />
     </>
   );
 }

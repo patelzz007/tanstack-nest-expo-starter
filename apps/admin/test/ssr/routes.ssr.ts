@@ -6,7 +6,6 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { todo } from "../../../../packages/query/test/fixtures";
 import { StubApi } from "../../../../packages/query/test/stub-api";
 import { pagePaths } from "../../src/lib/pages";
-import { type DemoAccount, sessionCookie } from "../auth/sessions";
 import { FakeAdminApi } from "../todos/fake-admin-api";
 
 const server = await loadServer(new URL("../../dist/server/server.js", import.meta.url));
@@ -14,22 +13,15 @@ const stub = await StubApi.start([todo(2, { title: "Buy milk" }), todo(1, { titl
 FakeAdminApi.addTo(stub.api);
 const siteUrl = process.env["VITE_SITE_URL"] ?? "http://localhost:3001";
 
-const cookies = new Map<DemoAccount, string>([
-  ["admin", await sessionCookie("admin")],
-  ["user", await sessionCookie("user")],
-]);
-
 /**
- * Asks the built server for a path, as a crawler would if it were signed in as `account`: an admin unless told
- * otherwise, since most pages need one, or nobody for `null`.
+ * The pages only an admin may open. Nobody can sign in until #41, so the built server sends each to sign in; what they
+ * render is checked in jsdom, signed in through the tests' fake.
  */
-const request = async (path: string, account: DemoAccount | null = "admin"): Promise<Response> => {
-  const cookie = account === null ? undefined : cookies.get(account);
-  const headers: Record<string, string> =
-    cookie === undefined ? { "user-agent": "Googlebot" } : { "user-agent": "Googlebot", cookie };
+const ADMIN_ONLY = new Set(["/", "/todos", "/account", "/account/security"]);
 
-  return server.fetch(new Request(new URL(path, "http://localhost"), { headers }));
-};
+/** Asks the built server for a path, as a crawler does. Nobody can sign in until #41, so nobody is signed in here. */
+const request = async (path: string): Promise<Response> =>
+  server.fetch(new Request(new URL(path, "http://localhost"), { headers: { "user-agent": "Googlebot" } }));
 
 /** Where a redirect leads, as a path on this site. */
 const location = (response: Response): string => {
@@ -58,7 +50,7 @@ afterAll(async () => {
 });
 
 beforeAll(async () => {
-  for (const path of pagePaths()) {
+  for (const path of pagePaths().filter((page): boolean => !ADMIN_ONLY.has(page))) {
     const response = await request(path);
     served.push({
       path,
@@ -70,7 +62,7 @@ beforeAll(async () => {
 }, 600_000);
 
 describe("admin server rendering", () => {
-  it("serves every page the router can", () => {
+  it("serves every page the router can that anyone may open", () => {
     expect(served.length).toBeGreaterThan(100);
     expect(
       failing(
@@ -119,28 +111,6 @@ describe("admin server rendering", () => {
         () => ["en", 1, 0, 0],
       ),
     ).toEqual([]);
-  });
-
-  it("puts what the API answered into the HTML, but not where the API is", async () => {
-    const home = await (await request("/")).text();
-    const todos = await (await request("/todos?tab=todos")).text();
-    const overview = await (await request("/todos")).text();
-
-    expect(readPage(home).text).toContain("API status: ok");
-    expect(readPage(todos).text).toContain("Buy milk");
-    expect(readPage(overview).text).toContain("In the trash");
-    expect(home + todos + overview).not.toContain(stub.url);
-  });
-
-  it.each(["/", "/todos"])("still serves %s when the API is down", async (path) => {
-    // Nothing listens on the discard port.
-    vi.stubEnv("API_URL", "http://127.0.0.1:9");
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const response = await request(path);
-    vi.stubEnv("API_URL", stub.url);
-
-    expect(response.status).toBe(200);
-    expect(readPage(await response.text()).headings).toHaveLength(1);
   });
 
   it("includes the live previews, not only their frames", async () => {
@@ -192,11 +162,12 @@ describe("admin server rendering", () => {
 describe("who may open which admin page, on the server", () => {
   it.each([
     ["/", "/auth/login"],
+    ["/todos", "/auth/login?returnTo=%2Ftodos"],
     ["/todos?tab=todos", "/auth/login?returnTo=%2Ftodos%3Ftab%3Dtodos"],
     ["/account", "/auth/login?returnTo=%2Faccount"],
     ["/account/security", "/auth/login?returnTo=%2Faccount%2Fsecurity"],
   ])("sends someone signed out from %s to sign in before rendering anything", async (path, target) => {
-    const response = await request(path, null);
+    const response = await request(path);
 
     expect(response.status).toBe(307);
     expect(location(response)).toBe(target);
@@ -204,40 +175,9 @@ describe("who may open which admin page, on the server", () => {
   });
 
   it("lets anyone signed out browse the components", async () => {
-    const response = await request("/components/button", null);
+    const response = await request("/components/button");
 
     expect(response.status).toBe(200);
-  });
-
-  it("tells an account without the admin role that it has no access", async () => {
-    const refused = await request("/todos", "user");
-    expect(refused.status).toBe(307);
-    expect(location(refused)).toBe("/auth/no-access?returnTo=%2Ftodos");
-
-    const response = await request(location(refused), "user");
-    const page = readPage(await response.text());
-
-    expect(response.status).toBe(200);
-    expect(page.headings).toEqual(["This account has no admin access"]);
-    expect(page.text).toContain("alex@example.com");
-    expect([page.meta.get("robots"), page.canonicals, page.jsonLdTypes]).toEqual([["noindex, nofollow"], [], []]);
-  });
-
-  it.each([
-    ["/account", "/auth/no-access?returnTo=%2Faccount"],
-    ["/account/security", "/auth/no-access?returnTo=%2Faccount%2Fsecurity"],
-  ])("refuses an account without the admin role %s", async (path, target) => {
-    const response = await request(path, "user");
-
-    expect(response.status).toBe(307);
-    expect(location(response)).toBe(target);
-  });
-
-  it("sends an admin on from the no-access page to the page they asked for", async () => {
-    const response = await request("/auth/no-access?returnTo=%2Ftodos");
-
-    expect(response.status).toBe(307);
-    expect(location(response)).toBe("/todos");
   });
 });
 
@@ -246,13 +186,13 @@ describe("the sign-in pages, on the server", () => {
     ["/auth/login", "Sign in to admin"],
     ["/auth/forgot-password", "Forgot your password?"],
     ["/auth/forgot-password?email=admin%40example.com", "Check your email"],
-    ["/auth/2fa?challenge=mock.x", "Two-factor authentication"],
-    ["/auth/reset-password?token=mock.x", "Choose a new password"],
+    ["/auth/2fa?challenge=x", "Two-factor authentication"],
+    ["/auth/reset-password?token=x", "Choose a new password"],
     ["/auth/magic-link?email=admin%40example.com", "Check your email"],
-    ["/auth/accept-invite?token=mock.invite", "Accept your invitation"],
-    ["/auth/accept-invite?token=mock.old", "This invitation has expired"],
+    ["/auth/accept-invite?token=x", "This invitation could not be opened"],
+    ["/auth/accept-invite", "This invitation has expired"],
   ])("renders %s whole, kept out of search results", async (path, heading) => {
-    const response = await request(path, null);
+    const response = await request(path);
     const page = readPage(await response.text());
 
     expect(response.status).toBe(200);
@@ -266,24 +206,21 @@ describe("the sign-in pages, on the server", () => {
     expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
   });
 
-  it.each([
-    "/auth/2fa?challenge=mock.x",
-    "/auth/reset-password?token=mock.x",
-    "/auth/magic-link?token=mock.x",
-    "/auth/accept-invite?token=mock.invite",
-  ])("keeps the token in the address of %s from other sites", async (path) => {
-    const page = readPage(await (await request(path, null)).text());
+  it.each(["/auth/2fa?challenge=x", "/auth/reset-password?token=x", "/auth/magic-link?token=x", "/auth/accept-invite?token=x"])(
+    "keeps the token in the address of %s from other sites",
+    async (path) => {
+      const page = readPage(await (await request(path)).text());
 
-    expect(page.meta.get("referrer")).toEqual(["no-referrer"]);
-  });
+      expect(page.meta.get("referrer")).toEqual(["no-referrer"]);
+    },
+  );
 
   it.each([
-    ["/auth", null, "/auth/login"],
-    ["/auth/2fa", null, "/auth/login"],
-    ["/auth/magic-link?returnTo=%2Ftodos", null, "/auth/login?returnTo=%2Ftodos"],
-    ["/auth/login?returnTo=%2Ftodos", "admin", "/todos"],
-  ] satisfies [string, DemoAccount | null, string][])("sends %s on to %s", async (path, account, target) => {
-    const response = await request(path, account);
+    ["/auth", "/auth/login"],
+    ["/auth/2fa", "/auth/login"],
+    ["/auth/magic-link?returnTo=%2Ftodos", "/auth/login?returnTo=%2Ftodos"],
+  ] satisfies [string, string][])("sends %s on to %s", async (path, target) => {
+    const response = await request(path);
 
     expect(response.status).toBe(307);
     expect(location(response)).toBe(target);
