@@ -7,8 +7,8 @@ import { z } from "zod";
 
 import { minorUnitExponentOf } from "./currency";
 import { EMPTY_FORMAT_RESULT, formatted, invalid, type CellScalar, type FormatResult } from "./format-result";
-import { cachedNumberFormat, normalizeIntlSpace, partsShowMinus, partsWithoutMinus } from "./intl-cache";
-import { type DecimalString, MinorUnitsSchema, minorUnitsToDecimalString } from "./minor-units";
+import { cachedNumberFormat, normalizeIntlSpace } from "./intl-cache";
+import { type DecimalString, DecimalStringSchema, MinorUnitsSchema, minorUnitsToDecimalString } from "./minor-units";
 
 /** The most fraction digits `Intl` accepts. */
 const MAX_FRACTION_DIGITS = 20;
@@ -103,25 +103,56 @@ function intlSignDisplay(signDisplay: SignDisplay): "negative" | "exceptZero" {
   return signDisplay === "auto" ? "negative" : "exceptZero";
 }
 
-/** Writes `value` with `formatter`, applying the negative style. */
+/** A value `Intl` reads the same on every engine: a number, or an exact decimal string (Hermes cannot take a bigint). */
+type IntlNumeric = number | DecimalString;
+
+/** Whether `value` carries a minus sign: a negative number, negative zero, or a decimal string that starts with one. */
+function isSignNegative(value: IntlNumeric): boolean {
+  const number = z.number().safeParse(value);
+  return number.success ? number.data < 0 || Object.is(number.data, -0) : String(value).startsWith("-");
+}
+
+/** `value` without its sign. */
+function magnitudeOf(value: IntlNumeric): IntlNumeric {
+  const number = z.number().safeParse(value);
+  return number.success ? Math.abs(number.data) : DecimalStringSchema.parse(String(value).replace(/^-/u, ""));
+}
+
+/**
+ * Writes `value` in `locale` with `options`, applying the negative style. It calls `format` only, never
+ * `formatToParts`, which Hermes on iOS does not implement: the text without a minus is the magnitude written with the
+ * `auto` sign display, and a value that rounds to the zero text is written as zero, never as "-0" (what `Intl`'s
+ * `negative` sign display does, which Hermes also lacks). On a full ICU the text is the same as the parts would give.
+ */
 function applyNegativeStyle(
-  formatter: Intl.NumberFormat,
-  value: number | bigint | DecimalString,
+  locale: string,
+  options: Intl.NumberFormatOptions,
+  value: IntlNumeric,
   negative: NegativeStyle,
 ): FormatResult {
-  const parts = formatter.formatToParts(value);
-  const isNegative = partsShowMinus(parts);
-  if (!isNegative) {
-    return formatted(normalizeIntlSpace(parts.map((part) => part.value).join("")));
+  const signed = normalizeIntlSpace(cachedNumberFormat(locale, options).format(value));
+  if (!isSignNegative(value)) {
+    return formatted(signed);
+  }
+  const unsigned = cachedNumberFormat(locale, { ...options, signDisplay: "auto" });
+  const magnitude = normalizeIntlSpace(unsigned.format(magnitudeOf(value)));
+  if (magnitude === normalizeIntlSpace(unsigned.format(0))) {
+    return formatted(magnitude);
   }
   switch (negative) {
     case "minus":
-      return formatted(normalizeIntlSpace(parts.map((part) => part.value).join("")), true);
+      return formatted(signed, true);
     case "parentheses":
-      return formatted(`(${normalizeIntlSpace(partsWithoutMinus(parts))})`, true);
+      return formatted(`(${magnitude})`, true);
     case "tone":
-      return formatted(normalizeIntlSpace(parts.map((part) => part.value).join("")), true, "danger");
+      return formatted(signed, true, "danger");
   }
+}
+
+/** A number or bigint as `Intl` reads it on every engine: a bigint becomes its exact decimal string. */
+function intlNumericOf(value: number | bigint): IntlNumeric {
+  const number = z.number().safeParse(value);
+  return number.success ? number.data : DecimalStringSchema.parse(String(value));
 }
 
 /**
@@ -156,14 +187,14 @@ export function formatNumberValue(value: CellScalar, spec: NumberFormatSpec, loc
   if (!isNumeric(read)) {
     return read;
   }
-  const formatter = cachedNumberFormat(locale, {
+  const options: Intl.NumberFormatOptions = {
     minimumFractionDigits: spec.minimumFractionDigits,
     maximumFractionDigits: Math.max(spec.minimumFractionDigits, spec.maximumFractionDigits),
     useGrouping: spec.useGrouping,
     notation: spec.notation,
     signDisplay: intlSignDisplay(spec.signDisplay),
-  });
-  return applyNegativeStyle(formatter, read, spec.negative);
+  };
+  return applyNegativeStyle(locale, options, intlNumericOf(read), spec.negative);
 }
 
 /**
@@ -189,7 +220,7 @@ export function formatCurrencyValue(
   if (lookup.kind === "unknown") {
     return invalid("unknown-currency");
   }
-  const formatter = cachedNumberFormat(locale, {
+  const options: Intl.NumberFormatOptions = {
     style: "currency",
     currency: lookup.code,
     currencyDisplay: spec.display,
@@ -197,8 +228,8 @@ export function formatCurrencyValue(
     maximumFractionDigits: spec.notation === "compact" ? 1 : lookup.exponent,
     notation: spec.notation,
     signDisplay: intlSignDisplay(spec.signDisplay),
-  });
-  return applyNegativeStyle(formatter, minorUnitsToDecimalString(integer.data, lookup.exponent), spec.negative);
+  };
+  return applyNegativeStyle(locale, options, minorUnitsToDecimalString(integer.data, lookup.exponent), spec.negative);
 }
 
 /**
@@ -210,14 +241,12 @@ export function formatPercentageValue(value: CellScalar, spec: PercentageFormatS
   if (!isNumeric(read)) {
     return read;
   }
-  const shared = {
+  const shared: Intl.NumberFormatOptions = {
     minimumFractionDigits: spec.minimumFractionDigits,
     maximumFractionDigits: Math.max(spec.minimumFractionDigits, spec.maximumFractionDigits),
     signDisplay: intlSignDisplay(spec.signDisplay),
   };
-  const formatter =
-    spec.input === "ratio"
-      ? cachedNumberFormat(locale, { ...shared, style: "percent" })
-      : cachedNumberFormat(locale, { ...shared, style: "unit", unit: "percent" });
-  return applyNegativeStyle(formatter, read, spec.negative);
+  const options: Intl.NumberFormatOptions =
+    spec.input === "ratio" ? { ...shared, style: "percent" } : { ...shared, style: "unit", unit: "percent" };
+  return applyNegativeStyle(locale, options, intlNumericOf(read), spec.negative);
 }
