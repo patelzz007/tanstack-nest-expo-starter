@@ -27,17 +27,17 @@ what it should.
 
 `packages/ui-kit-logic/src/data-grid/` is plain TypeScript, so the web kit, the native kit and the server can use it.
 
-| Folder       | What it holds                                                                                          |
-| ------------ | ------------------------------------------------------------------------------------------------------ |
-| `query/`     | `createGridQuery`, the query value object: parsed with `GridQuerySchema`, so it always keeps its rules |
-| `types/`     | `GridResult` (errors are values), the command base types, `GridRowSelection`, `GridWarning`            |
-| `ports/`     | The read port, the write port, preferences, clipboard, clock, time zone and warnings                   |
-| `adapters/`  | Platform-free adapters: system and fixed clocks, console and memory warnings, an array read port       |
-| `features/`  | `resolveGridFeatures` and `createGridIntrospection`                                                    |
-| `ids/`       | `assertUniqueGridRowIds` and `assertUniqueGridColumnIds`                                               |
-| `events/`    | `createGridEventBus`, typed over a union of events                                                     |
-| `lifecycle/` | `createGridLifecycle`: setup after mount, cleanup in reverse on unmount                                |
-| `state/`     | `pickGridSlice` and `resolveGridState`: which value of a slice wins                                    |
+| Folder       | What it holds                                                                                                              |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `query/`     | `createGridQuery`, the query value object: parsed with `GridQuerySchema`, so it always keeps its rules                     |
+| `types/`     | `GridResult` (errors are values), the command base types, `GridRowSelection` (an alias of `SelectionScope`), `GridWarning` |
+| `ports/`     | The read port, the write port, preferences, clipboard, clock, time zone and warnings                                       |
+| `adapters/`  | Platform-free adapters: system and fixed clocks, console and memory warnings, an array read port                           |
+| `features/`  | `resolveGridFeatures` and `createGridIntrospection`                                                                        |
+| `ids/`       | `assertUniqueGridRowIds` and `assertUniqueGridColumnIds`                                                                   |
+| `events/`    | `createGridEventBus`, typed over a union of events                                                                         |
+| `lifecycle/` | `createGridLifecycle`: setup after mount, cleanup in reverse on unmount                                                    |
+| `state/`     | `pickGridSlice` and `resolveGridState`: which value of a slice wins                                                        |
 
 Parallel tracks add `csv/`, `formulas/`, `aggregation/`, `pivot/`, `money/`, `export/`, `format/`, `selection/`,
 `keyboard/`, `transactions/` and `preferences/`, each against these ports.

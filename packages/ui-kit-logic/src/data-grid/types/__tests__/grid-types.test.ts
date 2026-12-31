@@ -1,17 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  GRID_ALL_MATCHING,
-  gridApplied,
-  gridConflict,
-  gridErr,
-  gridOk,
-  gridRejected,
-  type GridResult,
-  gridWarning,
-  isGridOk,
-  noRowsSelected,
-} from "../../index";
+import { gridApplied, gridConflict, gridErr, gridOk, gridRejected, type GridResult, gridWarning, isGridOk } from "../../index";
 
 describe("GridResult", () => {
   it("carries a value or an error, and tells them apart", () => {
@@ -39,13 +28,6 @@ describe("command results", () => {
       commandId: "c1",
       conflicts: [{ rowId: "r1", columnId: null, message: "Changed by someone else" }],
     });
-  });
-});
-
-describe("row selection", () => {
-  it("starts with no explicit ids and does not mean everything that matches", () => {
-    expect(noRowsSelected()).toEqual({ kind: "explicit", ids: [] });
-    expect(GRID_ALL_MATCHING).toBe("all-matching");
   });
 });
 

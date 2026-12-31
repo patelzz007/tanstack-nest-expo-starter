@@ -34,10 +34,11 @@ TanStack Table always receives the resolved value, never a partial one.
 
 ## The selection slice
 
-Row selection is a slice of its own type, `GridRowSelection`
-(`packages/ui-kit-logic/src/data-grid/types/grid-row-selection.ts`). It is either explicit ids, or every row a server
-query matches minus some excluded ids. A bulk action on the second kind receives the query, never a list of rows. The
-sheet track builds its transitions.
+Row selection is a slice of its own type, `GridRowSelection`, which is the row `SelectionScope`
+(`packages/ui-kit-logic/src/data-grid/selection/selection-scope.ts`). It is either explicit ids, or every row a
+server query matches minus some excluded ids, and both kinds carry the `queryKey` they were made for, so a new query
+resets them. A bulk action on the second kind receives the query, never a list of rows (`planBulkAction`), and needs
+its count confirmed. See [SPREADSHEET.md](SPREADSHEET.md) for the transitions.
 
 ## Persistence and preferences
 
