@@ -206,6 +206,8 @@ describe("GeneratedRecords", () => {
     const elapsed = performance.now() - started;
 
     expect(indexes(deep).at(-1)).toBe(999_999);
-    expect(elapsed).toBeLessThan(500);
+    // The name's budget, a second: alone this takes about a tenth of it, but under `ci:local`'s parallel load it took
+    // 808 ms once, so a half-second bound failed a correct run.
+    expect(elapsed).toBeLessThan(1000);
   });
 });
