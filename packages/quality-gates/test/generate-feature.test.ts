@@ -69,6 +69,11 @@ describe("generateFeature", () => {
     expect(readFileSync(join(root, "apps/mobile/src/features/users/users-screen.tsx"), "utf8")).toContain(
       "<Heading>Users</Heading>",
     );
+    // The screen frame it imports is the app's own, where rule 60 puts it.
+    expect(readFileSync(join(root, "apps/mobile/src/features/users/users-screen.tsx"), "utf8")).toContain(
+      'from "../../components/layouts/screen"',
+    );
+    expect(existsSync(join(ROOT, "apps/mobile/src/components/layouts/screen.tsx"))).toBe(true);
     expect(readFileSync(join(root, "apps/mobile/test/users/users-screen.test.tsx"), "utf8")).toContain("toBeOnTheScreen()");
     expect(output.at(-1)).toContain("add a route in apps/mobile/src/app");
   });
