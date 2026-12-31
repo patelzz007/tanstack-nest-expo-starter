@@ -118,7 +118,7 @@ describe("DataTable bulk actions", () => {
           bulkActions({
             port: commands.port,
             actions: [{ id: "archive", label: "Archive", icon: <ArchiveIcon /> }],
-            commandId: () => "command-1",
+            newCommandId: () => "command-1",
           }),
         ]}
       />,

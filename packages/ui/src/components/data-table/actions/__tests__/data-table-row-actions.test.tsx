@@ -245,7 +245,7 @@ describe("DataTable row actions", () => {
         columns={columns}
         getRowId={idOf}
         aria-label="People"
-        features={[rowActions({ actions: [archive], port: commands.port, commandId: () => "c-1", rowLabel: nameOf })]}
+        features={[rowActions({ actions: [archive], port: commands.port, newCommandId: () => "c-1", rowLabel: nameOf })]}
       />,
     );
     const button = await screen.findByRole("button", { name: "Actions for Chen" });

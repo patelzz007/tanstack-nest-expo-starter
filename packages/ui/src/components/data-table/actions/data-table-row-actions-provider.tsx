@@ -139,7 +139,7 @@ export function DataTableRowActionsProvider<TData extends RowData>({
       if (config.port === null) return;
       const command: GridRowActionCommand = {
         type: "row.action",
-        commandId: config.commandId(),
+        commandId: config.newCommandId(),
         actionId: action.id,
         rowId: row.id,
       };

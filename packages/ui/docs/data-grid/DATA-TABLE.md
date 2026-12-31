@@ -268,7 +268,7 @@ returns rows: after an applied command the grid reads its rows again through the
 | `row.action`      | `GridRowActionCommand`       | `rowActions()`  | `actionId`, `rowId`                |
 | `row.bulk-action` | `GridBulkActionCommand`      | `bulkActions()` | `actionId`, `target`               |
 
-Every command has a `type` and a `commandId`, a random UUID by default (each feature takes its own id function). A
+Every command has a `type` and a `commandId`, a random UUID by default (each feature takes its own `newCommandId` function; the default is `newGridCommandId`, which the spreadsheet's transactions use too). A
 `target` is a `GridRecordTarget`: picked ids (`{ kind: "rows", rowIds }`), or every row the query matches
 (`{ kind: "all-matching", queryKey, filter, search, excludedRowIds, count }`). It is never the loaded rows standing in
 for "everything" (audit D1), and an action on every matching row asks the person to confirm the count first.

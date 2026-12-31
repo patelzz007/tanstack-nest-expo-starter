@@ -32,7 +32,7 @@ export interface RowActionsOptions {
   /** A row's name in its menu button's accessible name ("Actions for Chen"); the row's id by default. */
   readonly rowLabel?: GridRowLabel;
   /** A new command id; a random UUID by default. */
-  readonly commandId?: () => string;
+  readonly newCommandId?: () => string;
   readonly labels?: Partial<RowActionsLabels>;
 }
 
@@ -64,7 +64,7 @@ export function rowActions(options: RowActionsOptions): GridFeature {
     actions: options.actions,
     port: options.port ?? null,
     rowLabel: options.rowLabel ?? rowIdLabel,
-    commandId: options.commandId ?? newGridCommandId,
+    newCommandId: options.newCommandId ?? newGridCommandId,
     labels: { ...DEFAULT_ROW_ACTIONS_LABELS, ...options.labels },
   };
   return {

@@ -116,7 +116,7 @@ export function DataTableBulkBar<TData extends RowData>({
   const start = (action: BulkAction): void => {
     const command: GridBulkActionCommand = {
       type: "row.bulk-action",
-      commandId: config.commandId(),
+      commandId: config.newCommandId(),
       actionId: action.id,
       target,
     };

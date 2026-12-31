@@ -23,6 +23,6 @@ export interface BulkAction {
 export interface BulkActionsConfig {
   readonly port: GridCommandPort<GridBulkActionCommand>;
   readonly actions: readonly BulkAction[];
-  readonly commandId: () => string;
+  readonly newCommandId: () => string;
   readonly labels: BulkActionsLabels;
 }

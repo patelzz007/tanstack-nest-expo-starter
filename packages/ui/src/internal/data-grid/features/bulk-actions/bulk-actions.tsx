@@ -23,7 +23,7 @@ export interface BulkActionsOptions {
   /** The actions, in the bar's order. */
   readonly actions: readonly BulkAction[];
   /** A new command id; a random UUID by default. */
-  readonly commandId?: () => string;
+  readonly newCommandId?: () => string;
   readonly labels?: Partial<BulkActionsLabels>;
 }
 
@@ -38,7 +38,7 @@ export function bulkActions(options: BulkActionsOptions): GridFeature {
   const config: BulkActionsConfig = {
     port: options.port,
     actions: options.actions,
-    commandId: options.commandId ?? newGridCommandId,
+    newCommandId: options.newCommandId ?? newGridCommandId,
     labels: { ...DEFAULT_BULK_ACTIONS_LABELS, ...options.labels },
   };
   return {

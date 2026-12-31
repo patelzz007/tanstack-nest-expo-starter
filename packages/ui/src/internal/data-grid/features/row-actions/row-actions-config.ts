@@ -31,7 +31,7 @@ export interface RowActionsConfig {
   readonly actions: readonly RowAction[];
   readonly port: GridCommandPort<GridRowActionCommand> | null;
   readonly rowLabel: GridRowLabel;
-  readonly commandId: () => string;
+  readonly newCommandId: () => string;
   readonly labels: RowActionsLabels;
 }
 
