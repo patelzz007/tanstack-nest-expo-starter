@@ -49,7 +49,9 @@ describe("DataTable side sheet", () => {
     expect(dialog).toHaveAttribute("data-side", "right");
     expect(opener).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("button", { name: "Open Chen", hidden: true })).toHaveAttribute("aria-expanded", "false");
-    await waitFor(() => expect(dialog).toContainElement(document.activeElement instanceof HTMLElement ? document.activeElement : null));
+    await waitFor(() =>
+      expect(dialog).toContainElement(document.activeElement instanceof HTMLElement ? document.activeElement : null),
+    );
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(opener).toHaveFocus());

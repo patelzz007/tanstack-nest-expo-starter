@@ -2,8 +2,8 @@
 // in the grid's `rowPinning` slice (so it can be controlled or saved), and the renderer draws the pinned rows in a top
 // and a bottom section that stay in view. This module adds each row's pin menu, in a column of its own at the end.
 
-import { DataTableRowPinMenu } from "@repo/ui/components/data-table/rows/row-pinning/data-table-row-pin-menu";
 import { gridRowLabel, type GridRowLabel } from "@repo/ui/components/data-table/rows/row-label";
+import { DataTableRowPinMenu } from "@repo/ui/components/data-table/rows/row-pinning/data-table-row-pin-menu";
 import { type RowData, rowPinningFeature } from "@tanstack/react-table";
 
 import type { GridFeature } from "../../grid-feature";

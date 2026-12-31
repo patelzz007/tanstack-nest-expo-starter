@@ -10,9 +10,9 @@
 // own state for the table, never a state slice.
 
 import { Button } from "@repo/ui/components/button";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@repo/ui/components/sheet";
 import type { GridTableStore } from "@repo/ui/components/data-table/rows/table-store";
 import { useGridTableStore } from "@repo/ui/components/data-table/rows/table-store";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@repo/ui/components/sheet";
 import type { SideSheetLabels } from "@repo/ui/internal/data-grid/features/side-sheet/side-sheet-labels";
 import type { GridView } from "@repo/ui/internal/data-grid/grid-runtime";
 import type { GridTableFeatures } from "@repo/ui/internal/data-grid/grid-types";
@@ -82,7 +82,9 @@ export interface DataTableRowSheetProps<TData extends RowData> {
 export function DataTableRowSheet<TData extends RowData>(props: DataTableRowSheetProps<TData>): React.JSX.Element {
   const { view, store, labels, title, render } = props;
   const state = useGridTableStore(store);
-  const row = view.table.getCoreRowModel().flatRows.find((each: Row<GridTableFeatures, TData>): boolean => each.id === state.rowId);
+  const row = view.table
+    .getCoreRowModel()
+    .flatRows.find((each: Row<GridTableFeatures, TData>): boolean => each.id === state.rowId);
 
   /** Closes the sheet (the sheet only ever asks to close: nothing in it opens it); focus goes back to its opener. */
   const close = (): void => store.update((previous: DataTableRowSheetState) => ({ ...previous, rowId: null }));

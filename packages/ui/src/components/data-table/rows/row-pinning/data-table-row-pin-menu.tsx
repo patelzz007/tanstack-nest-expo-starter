@@ -9,10 +9,7 @@
 
 import { Button } from "@repo/ui/components/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@repo/ui/components/dropdown-menu";
-import type {
-  GridRowPinPosition,
-  RowPinningLabels,
-} from "@repo/ui/internal/data-grid/features/row-pinning/row-pinning-labels";
+import type { GridRowPinPosition, RowPinningLabels } from "@repo/ui/internal/data-grid/features/row-pinning/row-pinning-labels";
 import { useGridRuntime } from "@repo/ui/internal/data-grid/grid-runtime";
 import type { GridTableFeatures } from "@repo/ui/internal/data-grid/grid-types";
 import type { Row, RowData } from "@tanstack/react-table";
@@ -63,9 +60,7 @@ export function DataTableRowPinMenu<TData extends RowData>(props: DataTableRowPi
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-44">
         {pinned === "top" ? null : <DropdownMenuItem onClick={(): void => pin("top")}>{labels.pinTop}</DropdownMenuItem>}
-        {pinned === "bottom" ? null : (
-          <DropdownMenuItem onClick={(): void => pin("bottom")}>{labels.pinBottom}</DropdownMenuItem>
-        )}
+        {pinned === "bottom" ? null : <DropdownMenuItem onClick={(): void => pin("bottom")}>{labels.pinBottom}</DropdownMenuItem>}
         {pinned === false ? null : (
           <DropdownMenuItem onClick={(): void => pin(false)}>
             <PinOffIcon aria-hidden />

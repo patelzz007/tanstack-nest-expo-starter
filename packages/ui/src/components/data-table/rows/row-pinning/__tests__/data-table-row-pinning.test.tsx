@@ -26,7 +26,10 @@ function rowsNow(): readonly string[] {
   return screen
     .getAllByRole("row")
     .slice(1)
-    .map((row) => `${row.getAttribute("data-row-id") ?? ""}${row.hasAttribute("data-pinned") ? `:${row.getAttribute("data-pinned") ?? ""}` : ""}`);
+    .map(
+      (row) =>
+        `${row.getAttribute("data-row-id") ?? ""}${row.hasAttribute("data-pinned") ? `:${row.getAttribute("data-pinned") ?? ""}` : ""}`,
+    );
 }
 
 /** The announcer's text. */

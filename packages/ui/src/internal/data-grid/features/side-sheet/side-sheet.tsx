@@ -2,6 +2,7 @@
 // the grid's overlay, with whatever the consumer renders for it; one row at a time, focus back on the button on close.
 // Which row is open is the feature's own state for the table (a per-table store, not a state slice).
 
+import { gridRowLabel, type GridRowLabel } from "@repo/ui/components/data-table/rows/row-label";
 import {
   CLOSED_ROW_SHEET,
   DataTableRowSheet,
@@ -9,7 +10,6 @@ import {
   type DataTableRowSheetRender,
   type DataTableRowSheetState,
 } from "@repo/ui/components/data-table/rows/side-sheet/data-table-row-sheet";
-import { gridRowLabel, type GridRowLabel } from "@repo/ui/components/data-table/rows/row-label";
 import { createGridTableStores } from "@repo/ui/components/data-table/rows/table-store";
 import type { RowData } from "@tanstack/react-table";
 
