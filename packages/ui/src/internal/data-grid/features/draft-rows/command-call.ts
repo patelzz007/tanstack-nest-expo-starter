@@ -31,8 +31,3 @@ export function gridCommandFailure(result: GridCommandResult | null, labels: Gri
       return labels.conflict;
   }
 }
-
-/** A new command id: a random UUID. */
-export function newGridCommandId(): string {
-  return crypto.randomUUID();
-}

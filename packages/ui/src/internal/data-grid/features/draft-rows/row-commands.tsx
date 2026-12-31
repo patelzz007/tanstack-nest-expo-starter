@@ -18,7 +18,7 @@ import type { RowData } from "@tanstack/react-table";
 
 import type { GridFeature } from "../../grid-feature";
 import type { GridColumnDef } from "../../grid-types";
-import { newGridCommandId } from "./command-call";
+import { newGridCommandId } from "../bulk-actions/grid-command-id";
 import { DEFAULT_ROW_COMMANDS_LABELS, type RowCommandsLabels } from "./row-commands-labels";
 import { type GridRowCommandsState, noGridRowCommands } from "./row-commands-state";
 

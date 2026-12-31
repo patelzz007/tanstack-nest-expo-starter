@@ -18,7 +18,7 @@ import type * as React from "react";
 
 import type { GridFeature } from "../../grid-feature";
 import type { GridView } from "../../grid-runtime";
-import { newGridCommandId } from "./command-call";
+import { newGridCommandId } from "../bulk-actions/grid-command-id";
 import { DEFAULT_DRAFT_ROWS_LABELS, type DraftRowsLabels } from "./draft-rows-labels";
 import { type GridDraftsState, noGridDrafts } from "./draft-rows-state";
 
