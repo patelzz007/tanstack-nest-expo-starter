@@ -37,6 +37,7 @@ const COLUMNS: readonly { readonly spec: CellRendererSpec<Account>; readonly val
   { spec: cellRenderer("avatar", {}), value: "Siti Aminah" },
   { spec: cellRenderer("link", { hrefFor: (row: Account) => row.site }), value: "Site" },
   { spec: cellRenderer("action", { actions: [{ id: "open", label: "Open account", onSelect: () => undefined }] }), value: null },
+  { spec: cellRenderer("check", { goodAnswer: "no" }), value: "na" },
 ];
 
 afterEach(() => {
@@ -50,7 +51,7 @@ describe("cellRenderer", () => {
   });
 
   it("lists every renderer once", () => {
-    expect(new Set(DATA_TABLE_CELL_RENDERER_KEYS).size).toBe(16);
+    expect(new Set(DATA_TABLE_CELL_RENDERER_KEYS).size).toBe(17);
     expect(COLUMNS.map((column) => column.spec.renderer)).toEqual(DATA_TABLE_CELL_RENDERER_KEYS);
   });
 });

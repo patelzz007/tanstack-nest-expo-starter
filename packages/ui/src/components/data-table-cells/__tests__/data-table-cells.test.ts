@@ -7,6 +7,7 @@ describe("the data-table-cells entry", () => {
       "AvatarCell",
       "BadgeCell",
       "BarCell",
+      "CheckCell",
       "CurrencyCell",
       "DATA_TABLE_CELL_DENSITIES",
       "DATA_TABLE_CELL_RENDERER_KEYS",

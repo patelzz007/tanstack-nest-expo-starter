@@ -13,6 +13,7 @@ import { ActionCell, type ActionCellConfig } from "../action/action-cell";
 import { AvatarCell, type AvatarCellConfig } from "../avatar/avatar-cell";
 import { BadgeCell, type BadgeCellConfig } from "../badge/badge-cell";
 import { BarCell, type BarCellConfig } from "../bar/bar-cell";
+import { CheckCell, type CheckCellConfig } from "../check/check-cell";
 import { CurrencyCell, type CurrencyCellConfig } from "../currency/currency-cell";
 import { DateCell, type DateCellConfig } from "../date/date-cell";
 import { HeatmapCell, type HeatmapCellConfig } from "../heatmap/heatmap-cell";
@@ -45,6 +46,7 @@ export interface DataTableCellRendererConfigs<TRow> {
   readonly avatar: AvatarCellConfig<TRow>;
   readonly link: LinkCellConfig<TRow>;
   readonly action: ActionCellConfig<TRow>;
+  readonly check: CheckCellConfig;
 }
 
 /** A renderer's key. */
@@ -79,6 +81,7 @@ export const DATA_TABLE_CELL_RENDERER_KEYS: readonly DataTableCellRendererKey[] 
   "avatar",
   "link",
   "action",
+  "check",
 ];
 
 /** A column's renderer: `cellRenderer("progress", { max: 100, target: 90 })`. The key decides the config's type. */
@@ -129,5 +132,7 @@ export function DataTableCell<TRow>({ spec, ...cell }: DataTableCellRendererProp
       return <LinkCell {...cell} config={spec.config} />;
     case "action":
       return <ActionCell {...cell} config={spec.config} />;
+    case "check":
+      return <CheckCell {...cell} config={spec.config} />;
   }
 }
