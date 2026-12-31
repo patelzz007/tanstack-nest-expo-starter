@@ -2,8 +2,9 @@
 
 // A row feature's own state for one table, such as which row's side sheet is open or which command is pending. The
 // grid's state slices are fixed (ADR-0033), and this state is the feature's alone: it is never saved, controlled or put
-// in a URL. Each table gets its own store, found by the table object (stable for the table's life), so one feature
-// list can serve several grids and a remounted grid starts afresh. Components read it with `useGridTableStore`, so a
+// in a URL. Each table gets its own store, found by the table's state store (`table.store`, stable for the table's life
+// and shared by the React table a slot's `view` has and the core table a cell's context has), so one feature list can
+// serve several grids and a remounted grid starts afresh. Components read it with `useGridTableStore`, so a
 // cell, a row wrapper and a toolbar part of one table see the same state.
 
 import * as React from "react";
