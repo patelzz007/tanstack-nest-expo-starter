@@ -122,15 +122,18 @@ All p50, in ms. p99 stays within 40% of p50 for these: they are steady, and simp
 
 | Benchmark                                                                 | p50 ms | p99 ms |
 | ------------------------------------------------------------------------- | -----: | -----: |
-| 10,000 independent formulas (`=A{n}*2+1`): build and calculate every one  |    146 |    162 |
-| The same, rows reordered: every formula recalculated                      |   78.2 |   82.7 |
-| One edit at the head of a 1,000-cell chain: the whole chain recalculated  |   2.39 |   2.98 |
-| One edit at the head of a 1,000-cell chain where one formula reads it     |  0.007 |  0.010 |
-| One edit at the head of a 10,000-cell chain: the whole chain recalculated |   70.8 |   74.4 |
-| One edit at the head of a 10,000-cell chain where one formula reads it    |  0.038 |  0.067 |
+| 10,000 independent formulas (`=A{n}*2+1`): build and calculate every one  |   92.2 |    106 |
+| The same, rows reordered: every formula recalculated                      |   31.2 |   32.4 |
+| One edit at the head of a 1,000-cell chain: the whole chain recalculated  |   1.70 |   2.11 |
+| One edit at the head of a 1,000-cell chain where one formula reads it     |  0.007 |  0.011 |
+| One edit at the head of a 10,000-cell chain: the whole chain recalculated |   25.2 |   29.5 |
+| One edit at the head of a 10,000-cell chain where one formula reads it    |  0.036 |  0.067 |
 
-Incremental recalculation works: an edit that one formula reads recalculates that formula only. But the full chain is
-superlinear: ten times the cells take thirty times as long. See "Misses and proposals".
+Re-measured at integration, after the fix for the quadratic step (`e80cb955`), with this file alone on the same
+machine. That run's verbose table gives the mean, not the p50, so the first column is the mean; before the fix it was
+146, 78.2, 2.39 and 70.8 ms for the four whole-sheet and whole-chain rows. Incremental recalculation works: an edit that
+one formula reads recalculates that formula only, and the full chain is now about linear: ten times the cells take
+about fifteen times as long.
 
 ### CSV
 
@@ -261,11 +264,9 @@ None of these is fixed in this change: each belongs to another phase or track, a
    and sort reads each cell through `readGridCell` on every comparison. Proposals: fold the search text once per data
    version; sort on precomputed keys (decorate, sort, undecorate); and above about 10,000 local rows, run the query in
    a worker or switch to the server-side data source, which the million scenario shows is fast.
-2. **Formula engine: a quadratic step in recalculation.** `FormulaEngine.recalculate` builds its per-sheet list of
-   dirty cells by copying the list on every cell (`[...(dirtyBySheet.get(id) ?? []), state]` in
-   `packages/ui-kit-logic/src/data-grid/formulas/engine.ts`). A local experiment, not committed, that appends instead
-   brought the 10,000-cell chain from 71 to 26 ms, the full calculation from 146 to 103 ms and the reorder from 78 to
-   35 ms. For the formulas track.
+2. **Formula engine: a quadratic step in recalculation. Fixed at integration** (`e80cb955`). `FormulaEngine.recalculate`
+   built its per-sheet list of dirty cells by copying the list on every cell. It now appends in place: the 10,000-cell
+   chain went from 71 to 25 ms, the full calculation from 146 to 92 ms and the reorder from 78 to 31 ms.
 3. **Grouping and pivot at 100,000 rows** (308 and 235 ms). Linear and steady, but over any interactive target. Group
    on the server, or in a worker, for datasets that size.
 4. **Virtualisation (Phase 4).** Until it exists, the new `DataTable` puts every row in the DOM. The 100,000-row,
