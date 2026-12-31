@@ -19,6 +19,8 @@ describe("csvCell", () => {
     ["@cmd", "'@cmd"],
     ["\t=1", "'\t=1"],
     ["\r=1", '"\'\r=1"'],
+    ["＝SUM(A1)", "'＝SUM(A1)"],
+    ["＠cmd", "'＠cmd"],
     ['=HYPERLINK("x")', '"\'=HYPERLINK(""x"")"'],
   ])("puts a quote mark before what a spreadsheet would run as a formula: %j", (text, cell) => {
     expect(csvCell(text)).toBe(cell);

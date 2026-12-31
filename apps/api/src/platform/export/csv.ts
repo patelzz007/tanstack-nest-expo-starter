@@ -1,5 +1,7 @@
-// A small streaming CSV writer for server exports (RFC 4180, answer 38). It is the API's own until the grid's shared
-// writer in `@repo/ui-kit-logic/data-grid/csv` is on this branch; both follow the same formula-injection rule.
+// A small streaming CSV writer for server exports (RFC 4180, answer 38). It stays the API's own: the API is compiled
+// with `nodenext` and run by Node from `dist`, and `@repo/ui-kit-logic` ships extensionless TypeScript source, which
+// neither accepts. Its formula guard is the same rule as the grid's one guard
+// (`packages/ui-kit-logic/src/data-grid/security/formula-guard.ts`), full-width forms included.
 
 /** The byte order mark, so that a spreadsheet reads the file as UTF-8. */
 export const CSV_BOM = "\uFEFF";
@@ -9,8 +11,11 @@ const LINES_PER_CHUNK = 500;
 
 /** A plain number, such as `-5` or `12.50`, which a spreadsheet reads as a number and not as a formula. */
 const PLAIN_NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/u;
-/** What a spreadsheet takes for the start of a formula: `=`, `+`, `-`, `@`, a tab or a carriage return. */
-const FORMULA_START = /^[=+\-@\t\r]/u;
+/**
+ * What a spreadsheet takes for the start of a formula: `=`, `+`, `-`, `@`, a tab, a carriage return, or the full-width
+ * `＝ ＋ － ＠`, which some spreadsheets read the same way.
+ */
+const FORMULA_START = /^[=+\-@\t\r＝＋－＠]/u;
 /** What makes a cell need quotes. */
 const NEEDS_QUOTES = /[",\r\n]|^\s|\s$/u;
 
