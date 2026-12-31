@@ -1,14 +1,15 @@
-// The unlock screen, at /auth/unlock: the account guard sends a signed-in person here, once per launch of the app,
-// when they turned biometric unlock on. It prompts as it opens. After a cancel or a mismatch it offers to try again,
-// and it always offers the password instead, which ends the session so that the person signs in again. The rest of
-// the app stays open, so it also offers the way back to it.
+// The unlock screen, at /auth/unlock: the account guard sends a signed-in person here when they turned biometric
+// unlock on, at each launch of the app and each time it goes to the background. It prompts as it opens, or, when it
+// opened while the app was in the background, as soon as the app is back. After a cancel or a mismatch it offers to
+// try again, and it always offers the password instead, which ends the session so that the person signs in again. The
+// rest of the app stays open, so it also offers the way back to it.
 import { Alert, type AlertTone } from "@repo/ui-native/components/alert";
 import { Button } from "@repo/ui-native/components/button";
 import { Spinner } from "@repo/ui-native/components/spinner";
 import { MutedText } from "@repo/ui-native/components/text";
 import { Redirect, useRouter } from "expo-router";
 import FingerprintIcon from "lucide-react-native/icons/fingerprint-pattern";
-import { type ReactElement, useCallback, useEffect, useState } from "react";
+import { type ReactElement, useCallback, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { z } from "zod";
 
@@ -48,12 +49,14 @@ type Stage = { readonly kind: "prompting" } | { readonly kind: "ended"; readonly
 /** The screen while the person is locked out of their account. */
 function LockedScreen(): ReactElement {
   const router = useRouter();
+  const { isInForeground } = useUnlock();
+  const hasPrompted = useRef(false);
   const availability = useBiometricAvailability();
   const { unlock, switchToPassword } = useUnlockCommands();
   const [stage, setStage] = useState<Stage>({ kind: "prompting" });
   const [isLeaving, setLeaving] = useState(false);
 
-  /** Prompts, and shows how it ended. A success unlocks this launch, and the screen then leaves by itself. */
+  /** Prompts, and shows how it ended. A success unlocks the account, and the screen then leaves by itself. */
   const prompt = useCallback(
     async (): Promise<void> =>
       unlock().then((outcome: UnlockOutcome): void => {
@@ -63,10 +66,13 @@ function LockedScreen(): ReactElement {
   );
 
   useEffect((): void => {
-    // Once, as the screen opens (`prompt` stays the same while it is open): a prompt that came back by itself after a
-    // cancel would trap the person, so later prompts wait for "Try again".
+    // Once, as the screen opens: a prompt that came back by itself after a cancel would trap the person, so later prompts
+    // wait for "Try again". A phone cannot show the prompt over an app in the background, which is where the account
+    // guard sends the person when the app leaves the screen, so the first prompt waits for the app to come back.
+    if (!isInForeground || hasPrompted.current) return;
+    hasPrompted.current = true;
     void prompt();
-  }, [prompt]);
+  }, [isInForeground, prompt]);
 
   const tryAgain = useCallback(async (): Promise<void> => {
     setStage({ kind: "prompting" });

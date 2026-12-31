@@ -1,6 +1,7 @@
 import type { LocalAuthenticationError } from "expo-local-authentication";
 
 import {
+  type AppPresence,
   type BiometricResult,
   createUnlockState,
   isUnlockRequired,
@@ -91,7 +92,7 @@ describe("the unlock state of a launch", () => {
 
   it("is loading until the setting is read, and locked when it is on", async () => {
     const state = createUnlockState(memorySetting(true));
-    expect(state.getSnapshot()).toEqual({ setting: "loading", isUnlocked: false });
+    expect(state.getSnapshot()).toEqual({ setting: "loading", isUnlocked: false, isInForeground: true });
     expect(isUnlockRequired(state.getSnapshot())).toBe(false);
 
     await state.load();
@@ -106,7 +107,7 @@ describe("the unlock state of a launch", () => {
 
     await state.load();
 
-    expect(state.getSnapshot()).toEqual({ setting: "off", isUnlocked: false });
+    expect(state.getSnapshot()).toEqual({ setting: "off", isUnlocked: false, isInForeground: true });
     expect(isUnlockRequired(state.getSnapshot())).toBe(false);
   });
 
@@ -115,9 +116,9 @@ describe("the unlock state of a launch", () => {
     await state.load();
 
     await state.turnOn();
-    expect(state.getSnapshot()).toEqual({ setting: "on", isUnlocked: true });
+    expect(state.getSnapshot()).toEqual({ setting: "on", isUnlocked: true, isInForeground: true });
     await state.turnOff();
-    expect(state.getSnapshot()).toEqual({ setting: "off", isUnlocked: true });
+    expect(state.getSnapshot()).toEqual({ setting: "off", isUnlocked: true, isInForeground: true });
   });
 
   it("tells its listeners about changes only, until they stop listening", async () => {
@@ -132,5 +133,90 @@ describe("the unlock state of a launch", () => {
     state.markUnlocked();
 
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the unlock state between the foreground and the background", () => {
+  /** A phone whose app the test moves between the foreground and the background. */
+  function movablePresence(): {
+    readonly presence: AppPresence;
+    readonly moveTo: (isInForeground: boolean) => void;
+    readonly isFollowed: () => boolean;
+  } {
+    const listeners = new Set<(isInForeground: boolean) => void>();
+    return {
+      presence: {
+        subscribe: (listener): (() => void) => {
+          listeners.add(listener);
+          listener(true);
+          return (): void => {
+            listeners.delete(listener);
+          };
+        },
+      },
+      moveTo: (isInForeground: boolean): void => {
+        for (const listener of listeners) listener(isInForeground);
+      },
+      isFollowed: (): boolean => listeners.size > 0,
+    };
+  }
+
+  /** An unlocked account, with unlock on, following `presence`. */
+  async function unlockedFollowing(presence: AppPresence): Promise<ReturnType<typeof createUnlockState>> {
+    const state = createUnlockState({ isOn: async () => true, turnOn: async () => undefined, turnOff: async () => undefined });
+    await state.load();
+    state.markUnlocked();
+    state.follow(presence);
+    return state;
+  }
+
+  it("locks the account when the app goes to the background, and asks again once it is back", async () => {
+    const phone = movablePresence();
+    const state = await unlockedFollowing(phone.presence);
+    expect(isUnlockRequired(state.getSnapshot())).toBe(false);
+
+    phone.moveTo(false);
+    expect(state.getSnapshot()).toEqual({ setting: "on", isUnlocked: false, isInForeground: false });
+
+    phone.moveTo(true);
+    expect(state.getSnapshot()).toEqual({ setting: "on", isUnlocked: false, isInForeground: true });
+    expect(isUnlockRequired(state.getSnapshot())).toBe(true);
+  });
+
+  it("stays unlocked when its own prompt sends the app to the background", async () => {
+    const phone = movablePresence();
+    const state = await unlockedFollowing(phone.presence);
+
+    const answer = await state.whilePrompting(async (): Promise<string> => {
+      phone.moveTo(false);
+      phone.moveTo(true);
+      return "matched";
+    });
+
+    expect(answer).toBe("matched");
+    expect(state.getSnapshot().isUnlocked).toBe(true);
+    phone.moveTo(false);
+    expect(state.getSnapshot().isUnlocked).toBe(false);
+  });
+
+  it("counts the prompt as over when it fails", async () => {
+    const phone = movablePresence();
+    const state = await unlockedFollowing(phone.presence);
+
+    await expect(state.whilePrompting(async (): Promise<void> => Promise.reject(new Error("sensor")))).rejects.toThrow("sensor");
+
+    phone.moveTo(false);
+    expect(state.getSnapshot().isUnlocked).toBe(false);
+  });
+
+  it("stops following when told to", async () => {
+    const phone = movablePresence();
+    const state = createUnlockState({ isOn: async () => true, turnOn: async () => undefined, turnOff: async () => undefined });
+    const stop = state.follow(phone.presence);
+    expect(phone.isFollowed()).toBe(true);
+
+    stop();
+
+    expect(phone.isFollowed()).toBe(false);
   });
 });

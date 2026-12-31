@@ -22,7 +22,7 @@ export interface AuthRuntimeProviderProps {
 
 /**
  * Makes the runtime available below it, and reads the stored session and the unlock setting once it is mounted, which
- * is when the app has opened. One context carries the gateway, the session and the unlock state together, so
+ * is when the app has opened. While it is mounted, the unlock state follows the app to the background and back. One context carries the gateway, the session and the unlock state together, so
  * `@repo/auth/react`'s gateway provider is not needed on the phone.
  */
 export function AuthRuntimeProvider({ runtime, children }: AuthRuntimeProviderProps): ReactElement {
@@ -31,6 +31,8 @@ export function AuthRuntimeProvider({ runtime, children }: AuthRuntimeProviderPr
     void runtime.session.refresh();
     void runtime.unlock.load();
   }, [runtime]);
+  // From now on, the app going to the background locks the account again.
+  useEffect((): (() => void) => runtime.unlock.follow(runtime.presence), [runtime]);
 
   return <AuthRuntimeContext value={runtime}>{children}</AuthRuntimeContext>;
 }

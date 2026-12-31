@@ -3,7 +3,7 @@
 import type { AuthGateway, SessionState } from "@repo/auth";
 import type { Email } from "@repo/contracts";
 
-import type { BiometricAuthenticator, UnlockState } from "./biometric-unlock";
+import type { AppPresence, BiometricAuthenticator, UnlockState } from "./biometric-unlock";
 
 /** The emailed links the demo note can open in place of an inbox. */
 export type DemoLinkPurpose = "verifyEmail" | "resetPassword" | "magicLink";
@@ -39,6 +39,8 @@ export interface AuthRuntime {
   readonly demo: AuthDemo | null;
   /** The phone's fingerprint or face sensor. */
   readonly biometrics: BiometricAuthenticator;
-  /** Whether biometric unlock is on, and whether this launch is unlocked. */
+  /** Whether biometric unlock is on, and whether the account is unlocked now. */
   readonly unlock: UnlockState;
+  /** Whether the app is in the foreground. Going to the background locks the account again. */
+  readonly presence: AppPresence;
 }

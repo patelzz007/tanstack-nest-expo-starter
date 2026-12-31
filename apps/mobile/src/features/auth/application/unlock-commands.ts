@@ -1,16 +1,19 @@
-// The commands of biometric unlock: unlocking this launch, turning the setting on and off, and giving up on the
+// The commands of biometric unlock: unlocking the account, turning the setting on and off, and giving up on the
 // biometric for the password. Each says how it ended; the screens show `UNLOCK_MESSAGES` for anything but a success.
 import { signOut } from "@repo/auth";
 import { useMemo } from "react";
 
 import { useAuthRuntime } from "./auth-runtime-provider";
-import { ENABLE_REASON, UNLOCK_REASON, type UnlockOutcome } from "./biometric-unlock";
+import { type BiometricResult, ENABLE_REASON, UNLOCK_REASON, type UnlockOutcome } from "./biometric-unlock";
 
 export { ENABLE_MESSAGES, UNLOCK_LABELS, UNLOCK_MESSAGES, type UnlockOutcome } from "./biometric-unlock";
 
 /** The commands of the unlock screen and the setting's switch. */
 export interface UnlockCommands {
-  /** Prompts for the biometric; on a success, this launch is unlocked. A sensor that breaks down reads as `failed`. */
+  /**
+   * Prompts for the biometric; on a success, the account is unlocked until the app next goes to the background. A
+   * sensor that breaks down reads as `failed`.
+   */
   unlock(): Promise<UnlockOutcome>;
   /** Prompts first, and turns the setting on only after a success, so it is never on for a sensor that fails. */
   turnOn(): Promise<UnlockOutcome>;
@@ -31,7 +34,7 @@ export function useUnlockCommands(): UnlockCommands {
     const prompt = async (reason: string, onSuccess: () => Promise<void>): Promise<UnlockOutcome> => {
       const availability = await biometrics.availability();
       if (availability.kind !== "available") return "notAvailable";
-      const result = await biometrics.authenticate(reason);
+      const result = await unlock.whilePrompting(async (): Promise<BiometricResult> => biometrics.authenticate(reason));
       if (result === "success") await onSuccess();
       return result;
     };

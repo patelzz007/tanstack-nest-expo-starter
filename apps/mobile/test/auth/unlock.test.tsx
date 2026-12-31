@@ -4,7 +4,7 @@ import * as LocalAuthentication from "expo-local-authentication";
 import { router } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
 import * as SecureStore from "expo-secure-store";
-import { Text } from "react-native";
+import { AppState, type AppStateStatus, Text } from "react-native";
 
 import { useSignInCommands } from "../../src/features/auth/application/auth-commands";
 import { useUnlock } from "../../src/features/auth/application/auth-queries";
@@ -53,6 +53,19 @@ function holdSettingRead(): void {
     );
 }
 
+/** Takes React Native's AppState over, and returns how to move the app: every listener hears each move. */
+function movableApp(): (status: AppStateStatus) => Promise<void> {
+  const listeners = new Set<(status: AppStateStatus) => void>();
+  jest.spyOn(AppState, "addEventListener").mockImplementation((_type, listener) => {
+    listeners.add(listener);
+    return { remove: (): void => void listeners.delete(listener) };
+  });
+  return async (status: AppStateStatus): Promise<void> =>
+    act((): void => {
+      for (const listener of listeners) listener(status);
+    });
+}
+
 /** The setting's switch. */
 function unlockSwitch(): ReturnType<typeof screen.getByTestId> {
   return screen.getByTestId("unlock-switch");
@@ -86,7 +99,43 @@ describe("the account guard with unlock on", () => {
     expect(screen.getByText("Touch the fingerprint sensor to open your account.")).toBeOnTheScreen();
   });
 
-  it("asks only once per launch", async () => {
+  it("asks again when the app comes back from the background, and only then", async () => {
+    const moveApp = movableApp();
+    await lockedBeforeLaunch();
+    answerNext("success");
+    const app = await open("/account/two-factor");
+    await screen.findByText("Set up two-factor");
+
+    await moveApp("background");
+
+    await waitFor((): void => expect(app.getPathname()).toBe("/auth/unlock"));
+    expect(app.getSearchParams()).toEqual({ returnTo: "/account/two-factor" });
+    // A phone cannot prompt over an app in the background: the prompt waits for the app to come back.
+    expect(prompts()).toHaveLength(1);
+
+    answerNext("success");
+    await moveApp("active");
+
+    await waitFor((): void => expect(app.getPathname()).toBe("/account/two-factor"));
+    expect(await screen.findByText("Set up two-factor")).toBeOnTheScreen();
+    expect(prompts()).toHaveLength(2);
+  });
+
+  it("stays open while something covers the app for a moment, such as the notification centre", async () => {
+    const moveApp = movableApp();
+    await lockedBeforeLaunch();
+    answerNext("success");
+    const app = await open("/account");
+    await screen.findByTestId("profile-name");
+
+    await moveApp("inactive");
+    await moveApp("active");
+
+    expect(app.getPathname()).toBe("/account");
+    expect(prompts()).toHaveLength(1);
+  });
+
+  it("does not ask again while the app stays in the foreground", async () => {
     await lockedBeforeLaunch();
     answerNext("success");
     await open("/account");

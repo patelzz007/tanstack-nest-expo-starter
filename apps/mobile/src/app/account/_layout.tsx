@@ -27,8 +27,8 @@ function KeptRedirect({ target }: { readonly target: ReturnToTarget }): ReactEle
 /**
  * The account screens' guard. While the stored session and the unlock setting are read it shows a spinner; without a
  * session it sends the person to sign in, set to come back here (`/auth/login?returnTo=/account/password`); when
- * biometric unlock is on and this launch is still locked, to the unlock screen the same way; otherwise it shows the
- * screens and hands them the session. A session that ends while a screen is open, by a sign-out or on the server, sends the
+ * biometric unlock is on and the account is locked, at launch and each time the app goes to the background, to the
+ * unlock screen the same way; otherwise it shows the screens and hands them the session. A session that ends while a screen is open, by a sign-out or on the server, sends the
  * person to sign in the same way. `Stack.Protected` could not carry the address to come back to (D7).
  */
 export default function AccountLayout(): ReactElement {

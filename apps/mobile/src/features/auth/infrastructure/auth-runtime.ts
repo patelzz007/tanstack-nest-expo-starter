@@ -1,6 +1,6 @@
 // The phone's composition root for auth: the one place that chooses the gateway. Today that is the mock of
 // @repo/auth/mock over the secure session store; #41 puts the API client here, and nothing else changes. The
-// biometric sensor and the unlock setting are the phone's own.
+// biometric sensor, the unlock setting and whether the app is in the foreground are the phone's own.
 import { createSessionState } from "@repo/auth";
 import {
   createMockAuthGateway,
@@ -11,8 +11,9 @@ import {
   demoTokenFor,
 } from "@repo/auth/mock";
 
+import { appState } from "../../../runtime/phone-adapters";
 import type { AuthDemo, AuthRuntime } from "../application/auth-runtime";
-import { createUnlockState } from "../application/biometric-unlock";
+import { type AppPresence, createUnlockState } from "../application/biometric-unlock";
 import { createBiometricAuthenticator, createUnlockSetting } from "./biometric-authenticator";
 import { createSecureSessionStore } from "./secure-session-store";
 
@@ -32,10 +33,12 @@ const MOCK_DEMO: AuthDemo = {
 export interface AuthRuntimeOptions {
   /** How long each command takes. `MOCK_LATENCY_MS` by default. */
   readonly latencyMs?: number;
+  /** Whether the app is in the foreground. React Native's AppState by default. */
+  readonly presence?: AppPresence;
 }
 
 /** Builds the runtime of one launch of the app. Nothing is read until the provider mounts. */
-export function createAuthRuntime({ latencyMs = MOCK_LATENCY_MS }: AuthRuntimeOptions = {}): AuthRuntime {
+export function createAuthRuntime({ latencyMs = MOCK_LATENCY_MS, presence = appState }: AuthRuntimeOptions = {}): AuthRuntime {
   const gateway = createMockAuthGateway({ sessionStore: createSecureSessionStore(), latencyMs });
   return {
     gateway,
@@ -43,5 +46,6 @@ export function createAuthRuntime({ latencyMs = MOCK_LATENCY_MS }: AuthRuntimeOp
     demo: MOCK_DEMO,
     biometrics: createBiometricAuthenticator(),
     unlock: createUnlockState(createUnlockSetting()),
+    presence,
   };
 }
