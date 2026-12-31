@@ -4,16 +4,16 @@ import { RouterProvider } from "@tanstack/react-router";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { todo } from "../../../../packages/query/test/fixtures";
-import { browserFetch, DemoApi } from "../../../../packages/query/test/stub-api";
+import { todo } from "../../../../../packages/query/test/fixtures";
+import { browserFetch, DemoApi } from "../../../../../packages/query/test/stub-api";
 import {
   decideSignedInPage,
   decideSignedOutPage,
   destinationAfterSignIn,
   PAGE_ACCESS,
-} from "../../src/features/auth/application/access";
-import { getRouter } from "../../src/router";
-import { signInBrowser, signOutBrowser } from "./session";
+} from "../../../src/features/auth/application/access";
+import { getRouter } from "../../../src/router";
+import { signInBrowser, signOutBrowser } from "../session";
 
 vi.mock("@tanstack/react-query-devtools", () => ({ ReactQueryDevtools: () => null }));
 

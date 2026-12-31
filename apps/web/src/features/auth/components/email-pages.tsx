@@ -8,9 +8,9 @@ import { useRouteContext } from "@tanstack/react-router";
 import { LinkIcon, MailCheckIcon, MailWarningIcon } from "lucide-react";
 import { type ReactElement, type ReactNode, useCallback, useMemo, useState } from "react";
 
-import { goTo, placeAfterStaying, useFollowStep, whenLinkExpired } from "./application/auth-steps";
-import { AuthHeading, BackToSignIn } from "./auth-page";
-import { useAuthNavigator, useAuthNotice } from "./use-auth-navigator";
+import { placeAfterStaying, whenLinkExpired } from "../application/auth-steps";
+import { useAuthNotice, useFollowStep, useGoTo } from "../hooks/use-follow-step";
+import { AuthHeading, BackToSignIn } from "./auth-frame";
 
 export interface EmailSentProps {
   /** What was sent, such as the message of the step that sent it. */
@@ -121,8 +121,8 @@ export interface EmailLinkPageProps {
  */
 export function EmailLinkPage({ search, ...page }: EmailLinkPageProps): ReactElement {
   const { email, token, returnTo } = search;
-  const navigator = useAuthNavigator();
-  const followStep = useFollowStep(navigator, returnTo);
+  const goTo = useGoTo();
+  const followStep = useFollowStep(returnTo);
   const notice = useAuthNotice();
   const signedInAs = useRouteContext({ from: "__root__", select: (context): string | undefined => context.session?.user.email });
   const signedIn = useMemo(
@@ -131,10 +131,10 @@ export function EmailLinkPage({ search, ...page }: EmailLinkPageProps): ReactEle
         ? undefined
         : {
             email: signedInAs,
-            onStay: (): void => goTo(navigator, placeAfterStaying(returnTo)),
+            onStay: (): void => goTo(placeAfterStaying(returnTo)),
             question: page.askingTitle,
           },
-    [signedInAs, navigator, returnTo, page.askingTitle],
+    [signedInAs, goTo, returnTo, page.askingTitle],
   );
   const [expired, setExpired] = useState<string | null>(null);
   const onNextStep = useMemo(() => whenLinkExpired(setExpired, followStep), [followStep]);

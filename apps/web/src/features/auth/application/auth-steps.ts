@@ -1,9 +1,8 @@
 // Where each step of signing in leads. The shared commands answer with an `AuthStep`; this decides which page of the app
-// comes next, and with what in its address, so that every route follows a step the same way. It goes through a
-// navigator port that the routes fill with the router, so this layer knows no router.
+// comes next, and with what in its address, so that every screen follows a step the same way. It answers with a place
+// (`AuthPlace`), and the feature's hooks/use-follow-step.ts moves there with the router, so this layer knows no router.
 import type { AuthStep } from "@repo/auth";
 import type { Email } from "@repo/contracts";
-import { useCallback } from "react";
 
 import { destinationAfterSignIn } from "./access";
 
@@ -19,17 +18,6 @@ export const AUTH_PAGES = {
 export interface PageNote {
   /** A message to show, such as "Your password is changed" or which address an email went to. */
   readonly notice?: string;
-}
-
-/** How a step moves the visitor: the routes fill it with the router, a test with spies. */
-export interface AuthNavigator {
-  /**
-   * Opens a page of this app in place of the current one, so that going back does not return to a form that is done
-   * with, leaving `note` for it.
-   */
-  readonly open: (href: string, note?: PageNote) => void;
-  /** Leaves for another site, such as a provider's own sign-in page. */
-  readonly leave: (url: string) => void;
 }
 
 /** Where a step leads. */
@@ -81,27 +69,6 @@ export function placeAfter(step: AuthStep, returnTo: string | undefined, emailSe
   }
 }
 
-/** Moves the visitor to `place` through `navigator`. */
-export function goTo(navigator: AuthNavigator, place: AuthPlace): void {
-  if (place.kind === "page") navigator.open(place.href, place.note);
-  else if (place.kind === "site") navigator.leave(place.url);
-}
-
-/**
- * A function that follows each step a form hands on, for the forms' `onNextStep`, as `placeAfter` says. It stays the same
- * between renders.
- */
-export function useFollowStep(
-  navigator: AuthNavigator,
-  returnTo: string | undefined,
-  emailSentPage?: string,
-): (step: AuthStep) => void {
-  return useCallback(
-    (step: AuthStep): void => goTo(navigator, placeAfter(step, returnTo, emailSentPage)),
-    [navigator, returnTo, emailSentPage],
-  );
-}
-
 /** An email on its way, as a step reports it. */
 export interface EmailSentStep {
   readonly email: Email;
@@ -139,4 +106,12 @@ export function whenLinkExpired(
 /** Where someone goes who stays signed in rather than open an emailed link: on to `returnTo`, or home. */
 export function placeAfterStaying(returnTo: string | undefined): AuthPlace {
   return { kind: "page", href: destinationAfterSignIn(returnTo) };
+}
+
+/**
+ * Where an account page sends someone whose session ended: to sign in, with `message`, such as "You are signed out on
+ * every device", and `returnTo` to come back to when the session ended under the page rather than on purpose.
+ */
+export function signInAgain(message: string, returnTo?: string): AuthPlace {
+  return { kind: "page", href: hrefOf(AUTH_PAGES.signIn, { returnTo }), note: { notice: message } };
 }

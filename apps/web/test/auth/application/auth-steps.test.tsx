@@ -1,20 +1,16 @@
 import type { AuthStep } from "@repo/auth";
 import { TEST_ACCOUNTS, TEST_EMAILS } from "@repo/auth/testing";
 import type { Session } from "@repo/contracts";
-import { createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
-import { act, cleanup, render, waitFor } from "@testing-library/react";
-import { renderToString } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
-  type AuthNavigator,
-  goTo,
   hrefOf,
   placeAfter,
+  placeAfterStaying,
+  signInAgain,
   whenEmailSent,
   whenLinkExpired,
-} from "../../src/features/auth/application/auth-steps";
-import { useAuthNavigator, useAuthNotice } from "../../src/features/auth/use-auth-navigator";
+} from "../../../src/features/auth/application/auth-steps";
 
 /** A session of the test account that signs in with a password. */
 function testSession(): Session {
@@ -71,58 +67,22 @@ describe("where a step leads", () => {
     expect(hrefOf("/auth/login", { returnTo: undefined, email: "a@b.c" })).toBe("/auth/login?email=a%40b.c");
   });
 
-  it("is followed through the navigator", () => {
-    const navigator: AuthNavigator = { open: vi.fn(), leave: vi.fn() };
-
-    goTo(navigator, { kind: "page", href: "/", note: { notice: "Hi" } });
-    goTo(navigator, { kind: "site", url: "https://accounts.example/" });
-    goTo(navigator, { kind: "stay" });
-
-    expect(navigator.open).toHaveBeenCalledExactlyOnceWith("/", { notice: "Hi" });
-    expect(navigator.leave).toHaveBeenCalledExactlyOnceWith("https://accounts.example/");
-  });
-});
-
-describe("the router's navigator", () => {
-  afterEach(() => {
-    cleanup();
+  it("sends an account page back to sign in, with a message, and to come back to when the session ended under it", () => {
+    expect(signInAgain("You are signed out on every device.")).toEqual({
+      kind: "page",
+      href: "/auth/login",
+      note: { notice: "You are signed out on every device." },
+    });
+    expect(signInAgain("Your session ended.", "/account/security")).toEqual({
+      kind: "page",
+      href: "/auth/login?returnTo=%2Faccount%2Fsecurity",
+      note: { notice: "Your session ended." },
+    });
   });
 
-  it("leaves with a full page load", async () => {
-    const held: { navigator?: AuthNavigator } = {};
-    /** Holds on to the navigator, as a page of the app would use it. */
-    function Probe(): null {
-      held.navigator = useAuthNavigator();
-      return null;
-    }
-    const router = createRouter({ routeTree: createRootRoute({ component: Probe }) });
-    render(<RouterProvider router={router} />);
-    await waitFor(() => expect(held.navigator).toBeDefined());
-
-    act(() => held.navigator?.leave(`${window.location.origin}/#provider`));
-
-    expect(window.location.hash).toBe("#provider");
-  });
-
-  it("opens a page in place of the current one, with the message it leaves for it", async () => {
-    const held: { navigator?: AuthNavigator } = {};
-    /** Holds on to the navigator, as a page of the app would use it. */
-    function Probe(): null {
-      held.navigator = useAuthNavigator();
-      return null;
-    }
-    const router = createRouter({ routeTree: createRootRoute({ component: Probe }) });
-    render(<RouterProvider router={router} />);
-    await waitFor(() => expect(held.navigator).toBeDefined());
-    const steps = window.history.length;
-
-    act(() => held.navigator?.open("/?step=1", { notice: "Your password is changed." }));
-
-    await waitFor(() => expect(router.state.location.state.authNotice).toBe("Your password is changed."));
-    expect(window.history.length).toBe(steps);
-    act(() => held.navigator?.open("/?step=2"));
-    await waitFor(() => expect(router.state.location.searchStr).toBe("?step=2"));
-    expect(router.state.location.state.authNotice).toBeUndefined();
+  it("lets someone signed in already stay signed in, and go on", () => {
+    expect(placeAfterStaying("/todos")).toEqual({ kind: "page", href: "/todos" });
+    expect(placeAfterStaying(undefined)).toEqual({ kind: "page", href: "/" });
   });
 });
 
@@ -151,19 +111,5 @@ describe("a page that shows a step in place", () => {
 
     expect(expired).toHaveBeenCalledWith("Expired");
     expect(otherwise).toHaveBeenCalledWith(signedIn);
-  });
-});
-
-describe("the message a step leaves for the next page", () => {
-  it("is left out of the server's HTML, which never has history state, so hydration agrees", async () => {
-    /** Shows the message, as a page would. */
-    function Probe(): string {
-      return useAuthNotice() ?? "no message";
-    }
-    const router = createRouter({ routeTree: createRootRoute({ component: Probe }) });
-    await router.navigate({ to: "/", state: { authNotice: "Your password is changed." } });
-
-    expect(router.state.location.state.authNotice).toBe("Your password is changed.");
-    expect(renderToString(<RouterProvider router={router} />)).toContain("no message");
   });
 });

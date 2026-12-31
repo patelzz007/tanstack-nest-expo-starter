@@ -2,10 +2,7 @@ import { routeHead } from "@repo/seo";
 import { createFileRoute } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
-import { useEmailLinkCommands } from "../../features/auth/application/auth-commands";
-import { EMAIL_SENT_COPY } from "../../features/auth/application/auth-copy";
-import { EmailLinkSearchSchema } from "../../features/auth/auth-search";
-import { EmailLinkPage } from "../../features/auth/email-pages";
+import { EmailLinkSearchSchema, MagicLinkScreen } from "../../features/auth";
 import { authPage, withoutReferrer } from "../../lib/pages";
 import { SITE } from "../../lib/site";
 
@@ -16,20 +13,7 @@ export const Route = createFileRoute("/auth/magic-link")({
   component: MagicLink,
 });
 
-/** The sign-in link on its way, or being opened. */
+/** The magic-link screen, for the address or the token in the address bar. */
 function MagicLink(): ReactElement {
-  const { requestMagicLink, signInWithMagicLink } = useEmailLinkCommands();
-
-  return (
-    <EmailLinkPage
-      search={Route.useSearch()}
-      openingTitle="Signing you in"
-      askingTitle="Sign in with this link?"
-      open={signInWithMagicLink}
-      resend={requestMagicLink}
-      sentMessage={EMAIL_SENT_COPY.magicLink}
-      withoutAddress="Open the link we emailed you to sign in."
-      askAgain="Sign in to have a new one sent."
-    />
-  );
+  return <MagicLinkScreen search={Route.useSearch()} />;
 }

@@ -3,7 +3,7 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { type ReactElement, useCallback } from "react";
 
 import { StreamedApiHealth } from "../components/shared/api-health";
-import { requireSignedIn } from "../features/auth/route-guards";
+import { requireSignedIn } from "../features/auth";
 import { loadTodosPage, toPageRequest, TodosScreen, type TodosScreenProps, TodosSearchSchema } from "../features/todos";
 import { todosPage } from "../lib/pages";
 import { SITE } from "../lib/site";

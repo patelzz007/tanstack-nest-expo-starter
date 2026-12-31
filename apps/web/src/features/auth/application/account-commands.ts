@@ -1,6 +1,6 @@
 // The commands of the account pages: each `@repo/auth` account function with this tab's gateway bound in, as the
-// account forms take them. What a page does once a command is done (read the session again, or go to sign in) comes in
-// through the navigator port, so this file knows no router.
+// account forms take them. What a page does once a command is done (read the session again, or go to sign in) is the
+// feature's hooks/use-account-outcomes.ts, which uses the router, so this file knows none.
 import {
   type AccountResult,
   addPasskey,
@@ -67,31 +67,4 @@ export function useAccountCommands(): AccountCommands {
     }),
     [gateway],
   );
-}
-
-/** What an account page does once a command changed the session: read it again, or leave for signing in. */
-export interface AccountNavigator {
-  /** Reads the session, and what the page shows of it, again. */
-  readonly refresh: () => void;
-  /** Opens sign-in with `message`, such as "You are signed out on every device", and `returnTo` to come back to. */
-  readonly signIn: (message: string, returnTo?: string) => void;
-}
-
-/** The handlers the account forms take, in terms of the navigator. */
-export interface AccountOutcomes {
-  /** For a change the page shows, such as a new name. */
-  readonly onSessionChange: () => void;
-  /** For a command that ended the session on purpose, such as deleting the account: sign in again from scratch. */
-  readonly onEnded: (message: string) => void;
-  /** For a session that ended under the page: sign in again, and come back here. */
-  readonly onSignedOut: (message: string) => void;
-}
-
-/** The account forms' handlers for the page at `here`. */
-export function accountOutcomes(navigator: AccountNavigator, here: string): AccountOutcomes {
-  return {
-    onSessionChange: (): void => navigator.refresh(),
-    onEnded: (message: string): void => navigator.signIn(message),
-    onSignedOut: (message: string): void => navigator.signIn(message, here),
-  };
 }

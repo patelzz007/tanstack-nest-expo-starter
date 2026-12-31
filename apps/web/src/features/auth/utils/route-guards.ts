@@ -9,7 +9,7 @@ import {
   decideSignedOutPage,
   type SignInDecision,
   signInFrom,
-} from "./application/access";
+} from "../application/access";
 
 /** What every route's `beforeLoad` is given: the session the root route read. */
 interface GuardContext {

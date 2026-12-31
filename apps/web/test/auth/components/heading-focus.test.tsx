@@ -3,7 +3,7 @@ import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { AuthHeading } from "../../src/features/auth/auth-page";
+import { AuthHeading } from "../../../src/features/auth/components/auth-frame";
 
 let root: Root | undefined;
 

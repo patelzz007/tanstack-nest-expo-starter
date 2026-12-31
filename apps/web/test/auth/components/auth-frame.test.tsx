@@ -4,8 +4,8 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { MailCheckIcon } from "lucide-react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { accessibilityViolations } from "../../../../packages/ui/test/axe";
-import { AuthFrame, AuthHeading } from "../../src/features/auth/auth-page";
+import { accessibilityViolations } from "../../../../../packages/ui/test/axe";
+import { AuthFrame, AuthHeading } from "../../../src/features/auth/components/auth-frame";
 
 afterEach(() => {
   cleanup();

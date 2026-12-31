@@ -4,7 +4,7 @@ import { connectRouter } from "@repo/query/router";
 import { createRouter as createTanStackRouter, type Router } from "@tanstack/react-router";
 import type { ReactElement, ReactNode } from "react";
 
-import { startAuthGateway } from "./features/auth/infrastructure/auth-gateway";
+import { startAuthGateway } from "./features/auth";
 import { startApiClient } from "./lib/api-client";
 import { routeTree } from "./routeTree.gen";
 

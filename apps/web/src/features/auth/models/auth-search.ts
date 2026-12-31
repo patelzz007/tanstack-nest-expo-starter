@@ -18,8 +18,8 @@ export const EmailLinkSearchSchema = z.object({
   token: AuthTokenSchema.optional().catch(undefined),
 });
 
-/** The search of a page that needs only a token, such as the reset-password link. */
 /** The search of the two-factor page: the challenge of the sign-in it finishes. */
 export const ChallengeSearchSchema = z.object({ challenge: AuthTokenSchema.optional().catch(undefined) });
 
+/** The search of a page that needs only a token, such as the reset-password link. */
 export const TokenSearchSchema = z.object({ token: AuthTokenSchema.optional().catch(undefined) });

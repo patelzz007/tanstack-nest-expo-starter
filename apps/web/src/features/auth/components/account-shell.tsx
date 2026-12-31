@@ -7,9 +7,10 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeftIcon, LogOutIcon } from "lucide-react";
 import { type ReactElement, type ReactNode, useState } from "react";
 
-import { useAccountCommands } from "./application/account-commands";
+import { useAccountCommands } from "../application/account-commands";
+import { signInAgain } from "../application/auth-steps";
+import { useGoTo } from "../hooks/use-follow-step";
 import { THEME_TOGGLE_LABELS } from "./brand-copy";
-import { useAccountNavigator } from "./use-account-navigator";
 
 /** How a link to one of the account pages looks; the page shown is marked, for sight and for screen readers. */
 const TAB_CLASS =
@@ -18,7 +19,7 @@ const TAB_CLASS =
 /** "Sign out", which leaves for the sign-in page, saying so; a failure stays here, in a toast. */
 function SignOutButton(): ReactElement {
   const { signOut } = useAccountCommands();
-  const navigator = useAccountNavigator();
+  const goTo = useGoTo();
   const [pending, setPending] = useState(false);
 
   /** Signs out; the button is disabled meanwhile, and signing out twice would do no harm. */
@@ -27,7 +28,7 @@ function SignOutButton(): ReactElement {
     const result = await signOut();
     setPending(false);
     if (result.kind === "error") toastMessage.error({ title: result.message });
-    else navigator.signIn(result.message);
+    else goTo(signInAgain(result.message));
   }
 
   return (
