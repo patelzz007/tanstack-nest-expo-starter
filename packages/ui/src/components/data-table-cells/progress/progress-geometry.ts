@@ -70,3 +70,47 @@ export function ringTick(ring: RingGeometry, fraction: number): TickSegment {
     y2: ring.center + outer * Math.sin(angle),
   };
 }
+
+/** A gauge's box and arc, in pixels: a half ring with its flat side down, twice as wide as it is high. */
+export interface GaugeGeometry {
+  readonly width: number;
+  readonly height: number;
+  readonly centerX: number;
+  readonly centerY: number;
+  readonly stroke: number;
+  readonly radius: number;
+  /** The arc's length, for the value's dash. */
+  readonly length: number;
+}
+
+/** The thinnest gauge stroke. */
+const MIN_GAUGE_STROKE_PX = 2;
+
+/**
+ * A gauge as high as `height`: the arc's centre is the middle of the box's bottom edge, its stroke is a fifth of the
+ * height (at least 2 px), and the stroke's outer edge touches the top and both sides of the box.
+ */
+export function gaugeGeometry(height: number): GaugeGeometry {
+  const stroke = Math.max(MIN_GAUGE_STROKE_PX, Math.round(height / 5));
+  const radius = height - stroke / 2;
+  return { width: 2 * height, height, centerX: height, centerY: height, stroke, radius, length: Math.PI * radius };
+}
+
+/** The SVG path of the gauge's arc: from the left end, over the top, to the right end. */
+export function gaugeArcPath(gauge: GaugeGeometry): string {
+  const { centerX, centerY, radius } = gauge;
+  return `M ${String(centerX - radius)} ${String(centerY)} A ${String(radius)} ${String(radius)} 0 0 1 ${String(centerX + radius)} ${String(centerY)}`;
+}
+
+/** The target tick across the gauge's stroke at `fraction` of the half turn: 0 at the left end, 1 at the right. */
+export function gaugeTick(gauge: GaugeGeometry, fraction: number): TickSegment {
+  const angle = Math.PI * (1 - fraction);
+  const inner = gauge.radius - gauge.stroke / 2;
+  const outer = gauge.radius + gauge.stroke / 2;
+  return {
+    x1: gauge.centerX + inner * Math.cos(angle),
+    y1: gauge.centerY - inner * Math.sin(angle),
+    x2: gauge.centerX + outer * Math.cos(angle),
+    y2: gauge.centerY - outer * Math.sin(angle),
+  };
+}

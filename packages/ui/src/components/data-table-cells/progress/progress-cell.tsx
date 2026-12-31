@@ -1,12 +1,14 @@
 "use client";
 
 // ============================================
-// data-table-cells/progress/progress-cell.tsx — a value's progress through a range, as a bar or a ring
+// data-table-cells/progress/progress-cell.tsx — a value's progress through a range, as a bar, a ring or a gauge
 // ============================================
-// Spec §5.9 (progress renderer): a value between `min` and `max`, with an optional target tick. The mark is a
+// Spec §5.9 (progress renderer): a value between `min` and `max`, with an optional target tick, as a bar, a ring or a
+// gauge (PRESETS.md's half-ring variant, ours: SLO Reliability Index, Store KPI Board). The mark is a
 // `progressbar`, so assistive technology hears the real value ("130 of 100, target 90") even when the drawing is
 // clamped. Colour is a semantic tone and never the only signal: the value is in the name and, by default, beside the
-// mark. The bar starts at the inline start, so it fills from the right in a right-to-left table; the ring is mirrored.
+// mark. The bar starts at the inline start, so it fills from the right in a right-to-left table; the ring and
+// the gauge are mirrored.
 
 import type { CellTone, NumberFormatInput } from "@repo/ui-kit-logic";
 import { formatNumberValue, formatResultText, NumberFormatSpecSchema } from "@repo/ui-kit-logic";
@@ -21,6 +23,9 @@ import { CellPlaceholder } from "../shared/cell-placeholder";
 import { CELL_CHART_HEIGHT_PX, CELL_CHART_WIDTH_PX, CELL_TEXT_CLASS, TONE_TEXT_CLASS } from "../shared/cell-style";
 import type { DataTableCellProps } from "../shared/cell-types";
 import {
+  gaugeArcPath,
+  gaugeGeometry,
+  gaugeTick,
   progressFraction,
   progressTrackThickness,
   readProgressRange,
@@ -29,8 +34,11 @@ import {
   type ProgressRange,
 } from "./progress-geometry";
 
-/** `bar` a horizontal bar beside the value (the default); `ring` a small ring, for narrow columns. */
-export type ProgressCellVariant = "bar" | "ring";
+/**
+ * `bar` a horizontal bar beside the value (the default); `ring` a small ring, for narrow columns; `gauge` a half ring
+ * that fills from left to right, for a level against a scale (a budget left, a goal pace).
+ */
+export type ProgressCellVariant = "bar" | "ring" | "gauge";
 
 /** The configuration of {@link ProgressCell}. Every option has a default, so `{}` draws a 0–100 bar. */
 export interface ProgressCellConfig<TRow> {
@@ -116,8 +124,39 @@ function ProgressRingMark({ fraction, targetFraction, heightPx, toneClass }: Pro
   );
 }
 
+/** The gauge: a muted half ring, a toned arc from the left end, and the target as a tick across the stroke. */
+function ProgressGaugeMark({ fraction, targetFraction, heightPx, toneClass }: ProgressMarkProps): React.JSX.Element {
+  const gauge = gaugeGeometry(heightPx);
+  const arc = gaugeArcPath(gauge);
+  const tick = targetFraction === null ? null : gaugeTick(gauge, targetFraction);
+  return (
+    <svg
+      aria-hidden="true"
+      width={gauge.width}
+      height={gauge.height}
+      viewBox={`0 0 ${String(gauge.width)} ${String(gauge.height)}`}
+      className={cn("block shrink-0 rtl:-scale-x-100", toneClass)}
+    >
+      <path data-slot="cell-progress-gauge-track" d={arc} strokeWidth={gauge.stroke} className="fill-none stroke-muted" />
+      <path
+        data-slot="cell-progress-arc"
+        d={arc}
+        strokeWidth={gauge.stroke}
+        strokeDasharray={`${String(fraction * gauge.length)} ${String(gauge.length)}`}
+        className="fill-none stroke-current"
+      />
+      {tick === null ? null : <line data-slot="cell-progress-target" {...tick} strokeWidth={1.5} className="stroke-foreground" />}
+    </svg>
+  );
+}
+
+/** A round variant's mark: the ring or the gauge (the bar is drawn inside its track). */
+function ProgressRoundMark({ variant, ...mark }: ProgressMarkProps & { readonly variant: "ring" | "gauge" }): React.JSX.Element {
+  return variant === "ring" ? <ProgressRingMark {...mark} /> : <ProgressGaugeMark {...mark} />;
+}
+
 /**
- * A progress cell: the value's share of `min`…`max` as a bar or a ring, with an optional target tick and the formatted
+ * A progress cell: the value's share of `min`…`max` as a bar, a ring or a gauge, with an optional target tick and the formatted
  * value beside it. A missing value shows the empty placeholder; text, a non-finite number or a range whose maximum is
  * not above its minimum shows the invalid one.
  */
@@ -176,7 +215,7 @@ export function ProgressCell<TRow>({
         className={variant === "bar" ? "relative inline-block shrink-0 overflow-hidden rounded-full bg-muted" : "inline-flex"}
         style={variant === "bar" ? { width: widthPx, height: progressTrackThickness(heightPx) } : undefined}
       >
-        {variant === "bar" ? <ProgressBarMark {...mark} /> : <ProgressRingMark {...mark} />}
+        {variant === "bar" ? <ProgressBarMark {...mark} /> : <ProgressRoundMark variant={variant} {...mark} />}
       </span>
       {config.showValue === false ? null : <span aria-hidden="true">{valueText}</span>}
     </span>

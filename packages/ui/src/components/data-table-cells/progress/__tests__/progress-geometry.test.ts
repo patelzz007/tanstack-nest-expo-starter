@@ -1,4 +1,7 @@
 import {
+  gaugeArcPath,
+  gaugeGeometry,
+  gaugeTick,
   progressFraction,
   progressTrackThickness,
   readProgressRange,
@@ -56,5 +59,40 @@ describe("ringGeometry and ringTick", () => {
     expect(quarter.x1).toBeCloseTo(9);
     expect(quarter.y1).toBeCloseTo(9 + 6);
     expect(quarter.y2).toBeCloseTo(9 + 9);
+  });
+});
+
+describe("gaugeGeometry, gaugeArcPath and gaugeTick", () => {
+  it("fits a half ring, flat side down, in a box twice as wide as it is high", () => {
+    const gauge = gaugeGeometry(18);
+    expect(gauge).toEqual({
+      width: 36,
+      height: 18,
+      centerX: 18,
+      centerY: 18,
+      stroke: 4,
+      radius: 16,
+      length: Math.PI * 16,
+    });
+    expect(gaugeGeometry(4).stroke).toBe(2);
+  });
+
+  it("draws the arc from the start on the left, over the top, to the end on the right", () => {
+    expect(gaugeArcPath(gaugeGeometry(18))).toBe("M 2 18 A 16 16 0 0 1 34 18");
+  });
+
+  it("puts a tick across the stroke at a fraction of the half turn", () => {
+    const gauge = gaugeGeometry(18);
+    const start = gaugeTick(gauge, 0);
+    expect(start.x1).toBeCloseTo(4);
+    expect(start.x2).toBeCloseTo(0);
+    expect(start.y1).toBeCloseTo(18);
+    const top = gaugeTick(gauge, 0.5);
+    expect(top.x1).toBeCloseTo(18);
+    expect(top.y1).toBeCloseTo(4);
+    expect(top.y2).toBeCloseTo(0);
+    const end = gaugeTick(gauge, 1);
+    expect(end.x1).toBeCloseTo(32);
+    expect(end.x2).toBeCloseTo(36);
   });
 });
