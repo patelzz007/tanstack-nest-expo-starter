@@ -3,6 +3,7 @@ export * from "./batch.js";
 export * from "./contract.js";
 export * from "./endpoint.js";
 export * from "./envelope.js";
+export * from "./grid.js";
 export * from "./error.js";
 export * from "./health.js";
 export * from "./method.js";
