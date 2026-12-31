@@ -86,3 +86,6 @@ Small implementation details are not here; they are in comments beside the code.
 Use the next number and never reuse one. An accepted record is not rewritten: when a decision changes, add a record that
 replaces it and set the old one to "Superseded by ADR-N". See
 [rule 49](../../rules/00-governance-and-agent-control/49-engineering-governance-grill-documentation-adr-plan-progress.md).
+
+ADR-0030 to ADR-0052 are new in the unmerged data grid PR (#51) and are not yet on `main`. Until that PR merges they are
+drafts of the PR, so they are corrected in place, with "As built" sections, instead of being superseded.

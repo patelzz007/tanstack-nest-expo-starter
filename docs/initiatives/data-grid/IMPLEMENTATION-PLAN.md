@@ -296,7 +296,7 @@ Exit criterion: every renderer works with generic typed data and no business dep
   **Done** (format track, `b5ffbdf3` to `661c1323`), with custom patterns, the column format value object,
   conditional rules that resolve to semantic tones, and KPI value objects. Since `a5abf49b`, the zone is read through
   Phase 1's `GridTimeZoneSource`.
-- **9.2 Renderers (format track):** `components/data-grid-cells/`, SVG on `chart-marks.tsx` (answer 55), each with axe
+- **9.2 Renderers (format track):** `components/data-table-cells/`, SVG on `chart-marks.tsx` (answer 55), each with axe
   and WCAG 2.2 AA (answer 58).
   **Done** (format track, `dbdcbe24` to `bbc7af7d`): sixteen renderers and a typed registry, in
   `components/data-table-cells/` (see "Changes after the plan"). Not built: the check, rank, chips and image-strip
@@ -397,7 +397,9 @@ format. Each one was reconciled with Phase 1's definitions, which win:
   - `iso4217CurrencyMinorUnitLookup`, which joins money's lookup port to the ISO 4217 table.
 
   The renderers are in `components/data-table-cells/` (entry `data-table-cells.tsx`), not `components/data-grid-cells/`.
-  That folder fits the package's `./components/*` export pattern with no `package.json` change.
+  That folder fits the package's `./components/*` export pattern with no `package.json` change. It is the right name:
+  with no public `DataGrid` (answer 1), the renderers are named for `DataTable`. ADR-0031, the architecture and the spec
+  now say `data-table-cells`.
 
 - **Export track, as integrated (2027-01-01).** The track's ports sit beside Phase 1's `grid-ports.ts` and duplicate
   none of them. Its `DuplicateIdError` is gone: duplicate ids throw through Phase 1's checks. Four more changes:

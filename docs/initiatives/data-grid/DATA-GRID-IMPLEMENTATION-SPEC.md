@@ -414,7 +414,7 @@ packages/
 │       │   │   ├── spreadsheet-status-bar.tsx
 │       │   │   └── presets/
 │       │   │
-│       │   └── data-grid-cells/
+│       │   └── data-table-cells/
 │       │       ├── index.ts
 │       │       ├── progress-cell.tsx
 │       │       ├── sparkline-cell.tsx
@@ -532,7 +532,7 @@ packages/
 | `components/data-table`       | Record-management experience              |
 | `components/data-grid`        | Analytics and high-density presentation   |
 | `components/spreadsheet`      | Spreadsheet interaction experience        |
-| `components/data-grid-cells`  | Reusable visual cell renderers            |
+| `components/data-table-cells` | Reusable visual cell renderers            |
 | `internal/data-grid/core`     | Lifecycle, registry and core engine       |
 | `internal/data-grid/features` | Independent capabilities                  |
 | `internal/data-grid/adapters` | External integrations                     |

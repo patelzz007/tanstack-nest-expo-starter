@@ -26,7 +26,7 @@ clipboard, the fill handle, formulas and history. Both stand on one private engi
 ## Architecture
 
 ```text
-apps ──► @repo/ui  components/data-table · components/spreadsheet · components/data-grid-cells
+apps ──► @repo/ui  components/data-table · components/spreadsheet · components/data-table-cells
               │        (thin entries: features, presets, chrome, ARIA model)
               ▼
           internal/data-grid  core · engine · features · rendering · interactions · adapters (web)

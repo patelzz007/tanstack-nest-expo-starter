@@ -45,17 +45,18 @@ Grouping, aggregation, pivot, faceting, the cell renderers and KPI cells are fea
 spec's `DataGrid` examples become `DataTable` with analytics features, for example
 `<DataTable features={[...analyticsPreset(), pivoting()]} />`.
 
-"Data grid" stays the name of the ecosystem, of the private engine (`packages/ui/src/internal/data-grid/`) and of the
-renderers' folder (`packages/ui/src/components/data-grid-cells/`).
+"Data grid" stays the name of the ecosystem and of the private engine (`packages/ui/src/internal/data-grid/`). The
+renderers' folder is `packages/ui/src/components/data-table-cells/`, named for the component that uses them: with no
+public `DataGrid` (answer 1), a `data-grid-cells` name would point at a component that does not exist.
 
 **Public entries**, each an explicit entry in `packages/ui/package.json` `exports`
 ([ADR-0049](ADR-0049-nested-component-folders.md)):
 
-| Entry                                 | Folder                                | Exports                                                                                                    |
-| ------------------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `@repo/ui/components/data-table`      | `components/data-table/index.ts`      | The component, its types, its registration functions and presets, the port types from `@repo/ui-kit-logic` |
-| `@repo/ui/components/spreadsheet`     | `components/spreadsheet/index.ts`     | The same, for the spreadsheet                                                                              |
-| `@repo/ui/components/data-grid-cells` | `components/data-grid-cells/index.ts` | The cell renderers                                                                                         |
+| Entry                                  | Folder                                                                            | Exports                                                                                                    |
+| -------------------------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `@repo/ui/components/data-table`       | `components/data-table/index.ts`                                                  | The component, its types, its registration functions and presets, the port types from `@repo/ui-kit-logic` |
+| `@repo/ui/components/spreadsheet`      | `components/spreadsheet/index.ts`                                                 | The same, for the spreadsheet                                                                              |
+| `@repo/ui/components/data-table-cells` | `components/data-table-cells/data-table-cells.tsx` (the `./components/*` pattern) | The cell renderers                                                                                         |
 
 A feature that both components use is exported from both entries. There is no separate `features` entry. The port
 types are re-exported so an app imports them from the component it uses (Phase 0 answer 3,
