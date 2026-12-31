@@ -1,0 +1,10 @@
+// The data grid's framework-free domain (#51): the query value object, the write side's base types, the selection
+// slice, warnings, the ports and the platform-free adapters. Parallel tracks add their folders here.
+
+export * from "./adapters/grid-adapters";
+export * from "./ports/grid-ports";
+export * from "./query/grid-query";
+export * from "./types/grid-command";
+export * from "./types/grid-result";
+export * from "./types/grid-row-selection";
+export * from "./types/grid-warning";

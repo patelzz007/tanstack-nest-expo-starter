@@ -1,0 +1,90 @@
+import type { GridQuery } from "@repo/contracts";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+
+import {
+  consoleGridWarnings,
+  createArrayGridQueryPort,
+  createFixedGridClock,
+  createMemoryGridWarnings,
+  emptyGridQuery,
+  type GridClock,
+  gridWarning,
+  type GridWarnings,
+  systemGridClock,
+} from "../../index";
+
+const rows = ["a", "b", "c", "d", "e"].map((id: string) => ({ id }));
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("clocks", () => {
+  it("the system clock reads the runtime's time in epoch ms", () => {
+    vi.spyOn(Date, "now").mockReturnValue(1_767_225_600_000);
+    const clock: GridClock = systemGridClock;
+    expect(clock.now()).toBe(1_767_225_600_000);
+  });
+
+  it("a fixed clock reads the time it is set to, for tests", () => {
+    const clock = createFixedGridClock(10);
+    expect(clock.now()).toBe(10);
+    clock.set(25);
+    expect(clock.now()).toBe(25);
+  });
+});
+
+describe("warnings", () => {
+  it("the console adapter writes one line with the code", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation((): void => undefined);
+    const warnings: GridWarnings = consoleGridWarnings;
+    warnings.warn(gridWarning("feature-repeated", "sorting", "sorting is listed twice"));
+    expect(warn).toHaveBeenCalledWith("[data-grid] feature-repeated: sorting is listed twice");
+  });
+
+  it("the memory adapter keeps every warning in order, and can be cleared", () => {
+    const warnings = createMemoryGridWarnings();
+    warnings.warn(gridWarning("feature-repeated", "a", "first"));
+    warnings.warn(gridWarning("invalid-option", "b", "second"));
+    expect(warnings.list().map((warning) => warning.message)).toEqual(["first", "second"]);
+    warnings.clear();
+    expect(warnings.list()).toEqual([]);
+  });
+});
+
+describe("createArrayGridQueryPort", () => {
+  const port = createArrayGridQueryPort(rows);
+
+  it("says it pages and counts, and leaves sorting, filtering, search and grouping to the client", () => {
+    expect(port.capabilities).toEqual({ sorting: false, filtering: false, search: false, grouping: false, totals: true });
+  });
+
+  it("reads an offset page with the total", async () => {
+    const query: GridQuery = { ...emptyGridQuery(2), pagination: { kind: "offset", pageIndex: 1, pageSize: 2 } };
+    expect(await port.load(query, {})).toEqual({
+      ok: true,
+      value: { rows: [{ id: "c" }, { id: "d" }], total: 5, nextCursor: null },
+    });
+  });
+
+  it("reads cursor pages to the end", async () => {
+    const first = await port.load({ ...emptyGridQuery(2), pagination: { kind: "cursor", cursor: null, pageSize: 2 } }, {});
+    expect(first).toEqual({ ok: true, value: { rows: [{ id: "a" }, { id: "b" }], total: 5, nextCursor: "2" } });
+    const last = await port.load({ ...emptyGridQuery(2), pagination: { kind: "cursor", cursor: "4", pageSize: 2 } }, {});
+    expect(last).toEqual({ ok: true, value: { rows: [{ id: "e" }], total: 5, nextCursor: null } });
+  });
+
+  it("refuses a cursor it did not give out", async () => {
+    const result = await port.load({ ...emptyGridQuery(2), pagination: { kind: "cursor", cursor: "x", pageSize: 2 } }, {});
+    expect(result).toEqual({ ok: false, error: { code: "invalid-query", message: "Unknown cursor" } });
+  });
+
+  it("answers an aborted load with an error value", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    expect(await port.load(emptyGridQuery(2), { signal: controller.signal })).toEqual({
+      ok: false,
+      error: { code: "aborted", message: "The load was cancelled" },
+    });
+  });
+});

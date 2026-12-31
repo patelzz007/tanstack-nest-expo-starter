@@ -19,3 +19,4 @@ export * from "./qr/index";
 export * from "./rich-text/index";
 export * from "./time/index";
 export * from "./filters/index";
+export * from "./data-grid/index";

@@ -1285,6 +1285,9 @@ importers:
       '@formatjs/icu-messageformat-parser':
         specifier: ^3.5.23
         version: 3.5.23
+      '@repo/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       big.js:
         specifier: ^7.0.1
         version: 7.0.1
