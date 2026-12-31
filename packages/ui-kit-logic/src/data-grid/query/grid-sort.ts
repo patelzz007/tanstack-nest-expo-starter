@@ -96,11 +96,10 @@ interface SortKey<TRow> {
   readonly compare: GridCellComparator;
 }
 
-/** A row with its place and the cells it sorts by, read once. */
-interface Decorated<TRow> {
+/** A row with the cell it sorts by in one pass, read once. */
+interface WithCell<TRow> {
   readonly row: TRow;
-  readonly index: number;
-  readonly cells: readonly GridCell[];
+  readonly cell: GridCell;
 }
 
 /** How a sort reads its options. */
@@ -146,18 +145,14 @@ export function sortGridRows<TRow>(
     const field = catalog.get(order.field);
     return field === undefined ? [] : [{ order, field, compare: comparatorOf(field, options) }];
   });
-  if (keys.length === 0) return [...rows];
-  const decorated = rows.map((row: TRow, index: number): Decorated<TRow> => ({
-    row,
-    index,
-    cells: keys.map((key: SortKey<TRow>): GridCell => readGridCell(key.field, row)),
-  }));
-  decorated.sort((left: Decorated<TRow>, right: Decorated<TRow>): number => {
-    for (const [position, key] of keys.entries()) {
-      const result = compareCells(key, left.cells[position], right.cells[position]);
-      if (result !== 0) return result;
-    }
-    return left.index - right.index;
-  });
-  return decorated.map((entry: Decorated<TRow>): TRow => entry.row);
+  // One stable pass per column, the last column first: each pass keeps the order of rows it finds equal, so the first
+  // column decides, the next breaks its ties, and rows equal in every column keep their order.
+  return keys.reduceRight(
+    (ordered: TRow[], key: SortKey<TRow>): TRow[] => {
+      const withCells = ordered.map((row: TRow): WithCell<TRow> => ({ row, cell: readGridCell(key.field, row) }));
+      withCells.sort((left: WithCell<TRow>, right: WithCell<TRow>): number => compareCells(key, left.cell, right.cell));
+      return withCells.map((entry: WithCell<TRow>): TRow => entry.row);
+    },
+    [...rows],
+  );
 }
