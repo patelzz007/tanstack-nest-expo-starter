@@ -140,7 +140,8 @@ export type GridTransactionOrigin =
 /**
  * A group of commands that apply together or not at all: one edit, one paste, one fill, one import. `irreversible`
  * marks a change the server cannot take back (an email sent, a bulk action on every matching row); `compensates` names
- * the transaction an undo or a redo of a confirmed change answers.
+ * the transaction an undo or a redo of a confirmed change answers. `supersedes` names a transaction the server
+ * refused for a conflict, which the person chose to send again with their own values.
  */
 export interface GridTransaction {
   readonly id: string;
@@ -149,6 +150,7 @@ export interface GridTransaction {
   readonly label?: string | undefined;
   readonly irreversible?: boolean | undefined;
   readonly compensates?: string | undefined;
+  readonly supersedes?: string | undefined;
 }
 
 /** The schema of a transaction. */
@@ -159,4 +161,5 @@ export const GridTransactionSchema: z.ZodType<GridTransaction> = z.object({
   label: z.string().max(GRID_MAX_ID_LENGTH).optional(),
   irreversible: z.boolean().optional(),
   compensates: IdSchema.optional(),
+  supersedes: IdSchema.optional(),
 });
