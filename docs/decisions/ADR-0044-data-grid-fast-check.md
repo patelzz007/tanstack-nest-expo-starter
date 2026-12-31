@@ -25,7 +25,8 @@ simplification. The repository has no property-based tests (the
 
 ## Decision
 
-**`fast-check` ^5.0.1 is a dev dependency of `@repo/ui-kit-logic` and `@repo/ui`.** Each property suite fixes its seed
+**`fast-check` ^5.0.1 is a dev dependency of `@repo/ui-kit-logic`, `@repo/ui` and `@repo/admin`.** Admin uses it for the
+showcase's seeded sample data, whose determinism tests are properties (demodata track). Each property suite fixes its seed
 in CI (`fc.configureGlobal({ seed })`), so a run can be repeated and a failure reproduced. Property tests count towards
 the 100% coverage like any test, and they do not replace example tests of the edge cases.
 

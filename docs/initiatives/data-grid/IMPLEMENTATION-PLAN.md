@@ -61,7 +61,7 @@ The decisions are in [ADR-0030](../../decisions/ADR-0030-data-grid-engine.md) to
 | 8     | Formula engine                              | 8.1 done (formulas)                     |
 | 9     | Analytics and visual rendering              | 9.1 and 9.2 done (format)               |
 | 10    | Import and export                           | 10.1 and 10.2 done; 10.3 logic done     |
-| 11    | Presets and showcase scenarios              | Not started                             |
+| 11    | Presets and showcase scenarios              | 11.2 done (sample data)                 |
 | 12    | Cross-platform and accessibility            | 12.1 done; 12.2 partly                  |
 | 13    | Hardening, migration and removal            | Not started                             |
 
@@ -329,6 +329,9 @@ Exit criterion: all 30 reference scenarios run on the shared ecosystem without e
 
 - **11.1** Generic presets in `packages/ui` ([PRESETS.md](../../../packages/ui/docs/data-grid/PRESETS.md)).
 - **11.2** Seeded sample-data generators, showcase only (answer 25), `en-MY` and MYR (answer 27).
+  **Done** (demodata track, `50472eae` to `49eca065` on its branch): a seeded toolkit and the data of all 42 scenarios
+  in `apps/admin/src/features/showcase/sample-data/data-grid/`, which no app page imports. PRESETS.md holds the 42
+  scenario specifications.
 - **11.3** The 30 ReUI-inspired scenarios and the 12 extras as admin showcase examples, each with an axe scan.
 - **11.4** The 34 free ReUI-style examples rebuilt on the new `DataTable` and shown in the showcase (Phase 0 answer 4).
 

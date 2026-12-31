@@ -104,7 +104,7 @@ the [implementation plan](../../../../docs/initiatives/data-grid/IMPLEMENTATION-
 
 | Guide                                                                                                                                                          | Status                                                                      |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| [PRESETS.md](PRESETS.md)                                                                                                                                       | Draft (Phase 0); completed in Phase 11                                      |
+| [PRESETS.md](PRESETS.md) (the 42 scenarios, their data and checks)                                                                                             | Demodata track: written                                                     |
 | [PRESETS-AND-VIEWS.md](PRESETS-AND-VIEWS.md) (saved views); persistence in [STATE-MANAGEMENT.md](STATE-MANAGEMENT.md)                                          | Written (preferences track)                                                 |
 | [ARCHITECTURE.md](ARCHITECTURE.md), [FEATURE-REGISTRY.md](FEATURE-REGISTRY.md), [STATE-MANAGEMENT.md](STATE-MANAGEMENT.md), [DATA-SOURCES.md](DATA-SOURCES.md) | Phase 1: written                                                            |
 | [FILTERING.md](FILTERING.md) (filters, search, sorting, the query in the address bar)                                                                          | Query track: written                                                        |
