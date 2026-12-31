@@ -20,6 +20,7 @@ The routes under `src/routes/components` and `src/lib/pages.ts` import the showc
 | `showcase-api.ts`, `showcase-content.ts`, `showcase-feature.ts`                                | The shapes of the generated modules. These import them as `../../showcase-*`, so they stay here     |
 | `showcase-catalog.ts`, `showcase-family-meta.ts`, `showcase-docs-data.ts`, `plain-examples.ts` | The catalog and the loaders of the generated content and of the kit's plain `c-*` examples          |
 | `examples/`, `generated/`                                                                      | The examples as written, and what the generator writes from them                                    |
+| `sample-data/`                                                                                 | Seeded, generated data for the examples (the data grid's scenarios); see its README                 |
 
 ## Families with and without documentation
 
