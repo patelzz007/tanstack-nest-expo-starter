@@ -223,6 +223,7 @@ function WindowedParts({ measure }: { readonly measure: (node: HTMLTableRowEleme
       stale: "",
       error: "Broken",
       retry: "Retry",
+      columnMenu: (column: string): string => column,
     },
     data: { kind: "local", error: null, total: 3, stale: false, server: false, nextCursor: null, retry: (): void => undefined },
     selection: grid.selection,

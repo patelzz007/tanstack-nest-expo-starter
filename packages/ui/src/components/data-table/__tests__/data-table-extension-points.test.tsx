@@ -1,10 +1,14 @@
 import type { GridPage, GridQuery } from "@repo/contracts";
 import { gridOk, type GridLoadError, type GridQueryPort, type GridResult } from "@repo/ui-kit-logic";
 import { DataTable, type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table";
+import { DropdownMenuItem } from "@repo/ui/components/dropdown-menu";
 import { columnSizingFeature } from "@tanstack/react-table";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type * as React from "react";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
+
+import { accessibilityViolations } from "../../../../test/axe";
 
 interface Item {
   readonly id: string;
@@ -24,6 +28,44 @@ const columns: readonly DataTableColumnDef<Item>[] = [
 const idOf = (item: Item): string => item.id;
 
 describe("DataTable extension points", () => {
+  it("gathers every feature's column commands in one labelled header menu, and shows none without commands", async () => {
+    const user = userEvent.setup();
+    const hide = vi.fn();
+    const hiding: DataTableFeature = {
+      id: "hiding",
+      requires: [],
+      tableFeatures: {},
+      slots: {
+        headerMenuItems: (header) =>
+          header.column.id === "price" ? null : <DropdownMenuItem onClick={() => hide(header.column.id)}>Hide</DropdownMenuItem>,
+      },
+    };
+    const pinning: DataTableFeature = {
+      id: "pinning",
+      requires: [],
+      tableFeatures: {},
+      slots: { headerMenuItems: (header) => (header.column.id === "name" ? <DropdownMenuItem>Pin</DropdownMenuItem> : false) },
+    };
+    const { container } = render(
+      <DataTable data={items} columns={columns} getRowId={idOf} aria-label="Items" features={[hiding, pinning]} />,
+    );
+    expect(screen.queryByRole("button", { name: "Options for Price" })).toBeNull();
+    expect(within(screen.getByRole("columnheader", { name: /^Money/u })).getByRole("button")).toHaveAccessibleName(
+      "Options for Money",
+    );
+    await user.click(screen.getByRole("button", { name: "Options for Name" }));
+    const menu = await screen.findByRole("menu");
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Hide", "Pin"]);
+    expect(within(menu).getByRole("separator")).toBeInTheDocument();
+    await user.click(within(menu).getByRole("menuitem", { name: "Hide" }));
+    expect(hide).toHaveBeenCalledWith("name");
+    expect(await accessibilityViolations(container)).toEqual([]);
+  });
+
   it("fixes each column at its size when a feature sizes columns, a group header spanning its columns", () => {
     const sizing: DataTableFeature = { id: "columnSizing", requires: [], tableFeatures: { columnSizingFeature } };
     render(<DataTable data={items} columns={columns} getRowId={idOf} aria-label="Items" features={[sizing]} />);

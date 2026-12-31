@@ -7,12 +7,19 @@
 // leaf columns in display order, so it stays right after ordering, hiding, pinning and column windowing (audit D2).
 
 import { TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
-import type { GridHeaderAttributes, GridSlots, GridTableFeatures, GridView } from "@repo/ui/internal/data-grid";
+import {
+  gridColumnLabel,
+  type GridHeaderAttributes,
+  type GridSlots,
+  type GridTableFeatures,
+  type GridView,
+} from "@repo/ui/internal/data-grid";
 import { cn } from "@repo/ui/lib/utils";
 import { flexRender, type Header, type HeaderGroup, type RowData } from "@tanstack/react-table";
 import * as React from "react";
 
 import { alignClassOf, densityHeadClassOf, type GridPinnedEdges, headerSizeStyleOf, placementOf } from "./data-table-cells";
+import { DataTableHeaderMenu } from "./data-table-header-menu";
 
 /** The props of `DataTableHead`. */
 export interface DataTableHeadProps<TData extends RowData> {
@@ -97,9 +104,27 @@ function DataTableHeadCell<TData extends RowData>({
         {slots.map((slot: GridSlots, index: number): React.ReactNode =>
           header.isPlaceholder ? null : <React.Fragment key={index}>{slot.headerEnd?.(header, view)}</React.Fragment>,
         )}
+        {header.isPlaceholder ? null : (
+          <DataTableHeaderMenu
+            label={view.runtime.labels.columnMenu(gridColumnLabel(column))}
+            groups={menuGroupsOf(slots, header, view)}
+          />
+        )}
       </div>
     </TableHead>
   );
+}
+
+/** Each feature's header-menu items for one header, leaving out the features with none for it. */
+function menuGroupsOf<TData extends RowData>(
+  slots: readonly GridSlots[],
+  header: Header<GridTableFeatures, TData>,
+  view: GridView<TData>,
+): readonly React.ReactNode[] {
+  return slots.flatMap((slot: GridSlots): readonly React.ReactNode[] => {
+    const items = slot.headerMenuItems?.(header, view);
+    return items === undefined || items === null || items === false ? [] : [items];
+  });
 }
 
 /** The table's header rows. */

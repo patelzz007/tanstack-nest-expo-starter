@@ -80,6 +80,11 @@ export interface GridSlots {
   readonly leadingColumns?: GridColumnsSlot;
   readonly trailingColumns?: GridColumnsSlot;
   readonly headerEnd?: GridHeaderSlot;
+  /**
+   * Items for the column's header menu (`DropdownMenuItem`s and the like), one group per feature; `null` when the
+   * feature has none for this column. The header shows its menu only when some feature has items.
+   */
+  readonly headerMenuItems?: GridHeaderSlot;
   readonly headerAttributes?: GridHeaderAttributesSlot;
   readonly wrapHeaderLabel?: GridHeaderLabelSlot;
   readonly rowAttributes?: GridRowAttributesSlot;

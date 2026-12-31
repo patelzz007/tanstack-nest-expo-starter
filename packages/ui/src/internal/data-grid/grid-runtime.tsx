@@ -42,6 +42,8 @@ export interface GridLabels {
   readonly stale: string;
   readonly error: string;
   readonly retry: string;
+  /** The accessible name of a column's header menu. */
+  readonly columnMenu: (column: string) => string;
 }
 
 /** The English core copy. */
@@ -53,6 +55,7 @@ export const DEFAULT_GRID_LABELS: GridLabels = {
   stale: "Showing earlier results while the new ones load",
   error: "The rows could not be loaded",
   retry: "Try again",
+  columnMenu: (column: string): string => `Options for ${column}`,
 };
 
 /** What to say about a failed load: the port's message, or the core copy when it gave none. */
