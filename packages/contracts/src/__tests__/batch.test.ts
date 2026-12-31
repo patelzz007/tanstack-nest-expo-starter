@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
+import { todo, TODO_ID } from "../../test/fixtures.js";
 import {
   BatchCallSchema,
   batchEndpoint,
@@ -12,7 +13,6 @@ import {
   parseOutput,
   toRequest,
 } from "../index.js";
-import { todo, TODO_ID } from "../../test/fixtures.js";
 
 const failure: ErrorEnvelope = {
   success: false,

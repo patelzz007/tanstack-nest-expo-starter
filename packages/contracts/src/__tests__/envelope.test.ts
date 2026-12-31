@@ -1,8 +1,8 @@
 import { describe, expect, expectTypeOf, it } from "vite-plus/test";
 import { z } from "zod";
 
-import { item, lastPageNumber, page, PageQuerySchema, TodoPageQuerySchema, TodoSchema } from "../index.js";
 import { todo } from "../../test/fixtures.js";
+import { item, lastPageNumber, page, PageQuerySchema, TodoPageQuerySchema, TodoSchema } from "../index.js";
 
 /** A todo as a database might return it, with a field that callers must not see. */
 const row = { ...todo, passwordHash: "secret" };

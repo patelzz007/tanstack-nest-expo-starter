@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
+import { todo, TODO_ID } from "../../test/fixtures.js";
 import {
   compareTodosBy,
   CreateTodoSchema,
@@ -12,7 +13,6 @@ import {
   type TodoSort,
   UpdateTodoSchema,
 } from "../index.js";
-import { todo, TODO_ID } from "../../test/fixtures.js";
 
 describe("TodoSchema", () => {
   it("accepts a todo", () => {

@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, it } from "vite-plus/test";
 import { z } from "zod";
 
+import { todo, TODO_ID } from "../../test/fixtures.js";
 import {
   contract,
   encodeOutput,
@@ -18,7 +19,6 @@ import {
   type TodoChange,
   type TodoSort,
 } from "../index.js";
-import { todo, TODO_ID } from "../../test/fixtures.js";
 
 type Todos = typeof contract.todos;
 

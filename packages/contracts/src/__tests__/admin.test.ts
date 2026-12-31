@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, it } from "vite-plus/test";
 import { z } from "zod";
 
+import { todo, TODO_ID } from "../../test/fixtures.js";
 import {
   type Activity,
   ActivitySchema,
@@ -15,7 +16,6 @@ import {
 } from "../admin.js";
 import * as publicEntry from "../index.js";
 import { contract, type EndpointArgs, type EndpointOutput, listEndpoints, matchEndpoint, type Page } from "../index.js";
-import { todo, TODO_ID } from "../../test/fixtures.js";
 
 const endpoints = listEndpoints(adminContract);
 
