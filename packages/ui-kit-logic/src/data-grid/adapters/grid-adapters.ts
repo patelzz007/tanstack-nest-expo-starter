@@ -14,7 +14,7 @@ import type {
   GridTimeZoneSource,
   GridWarnings,
 } from "../ports/grid-ports";
-import type { GridFacetPort } from "../ports/grid-read-ports";
+import type { GridFacetPort, GridUrlParams, GridUrlState } from "../ports/grid-read-ports";
 import { paginateGridRows, runGridQuery } from "../query/grid-query-run";
 import type { GridSortOptions } from "../query/grid-sort";
 import { gridErr, gridOk, type GridResult } from "../types/grid-result";
@@ -128,6 +128,48 @@ export function createArrayGridFacetPort<TRow>(
     facets: async (request: GridFacetRequest, call: GridCallOptions): Promise<GridResult<GridFacets, GridLoadError>> => {
       if (call.signal?.aborted === true) return gridErr({ code: "aborted", message: "The facets were cancelled" });
       return gridOk(computeGridFacets(rows, request, catalog, warnings));
+    },
+  };
+}
+
+/** An address bar in memory, for a grid without a router (a story, a test) and as the reference adapter. */
+export interface MemoryGridUrlState extends GridUrlState {
+  /** Every write, in order: what a Back button would step through, with the replaced entries gone. */
+  readonly history: () => readonly GridUrlParams[];
+  /** Moves to an earlier entry, as Back does. */
+  back(): void;
+}
+
+/** A memory address bar holding `names` (the grid's own parameters), starting at `initial`. */
+export function createMemoryGridUrlState(names: readonly string[], initial: GridUrlParams = new Map()): MemoryGridUrlState {
+  const owned = new Set(names);
+  const pick = (params: GridUrlParams): GridUrlParams => new Map([...params].filter(([name]): boolean => owned.has(name)));
+  let current = pick(initial);
+  const earlier: GridUrlParams[] = [];
+  const listeners = new Set<(params: GridUrlParams) => void>();
+  const read = (): GridUrlParams => current;
+  const tell = (): void => {
+    for (const listener of listeners) listener(read());
+  };
+  return {
+    read,
+    write: (params: GridUrlParams, options: { readonly replace: boolean }): void => {
+      if (!options.replace) earlier.push(current);
+      current = pick(params);
+      tell();
+    },
+    subscribe: (listener: (params: GridUrlParams) => void): (() => void) => {
+      listeners.add(listener);
+      return (): void => {
+        listeners.delete(listener);
+      };
+    },
+    history: (): readonly GridUrlParams[] => [...earlier, current],
+    back: (): void => {
+      const previous = earlier.pop();
+      if (previous === undefined) return;
+      current = previous;
+      tell();
     },
   };
 }

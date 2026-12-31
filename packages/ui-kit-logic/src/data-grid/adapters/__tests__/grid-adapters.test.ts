@@ -6,6 +6,7 @@ import {
   consoleGridWarnings,
   createArrayGridFacetPort,
   createArrayGridQueryPort,
+  createMemoryGridUrlState,
   createFixedGridClock,
   createFixedGridTimeZoneSource,
   createMemoryGridWarnings,
@@ -169,5 +170,42 @@ describe("createArrayGridFacetPort", () => {
       ok: false,
       error: { code: "aborted", message: "The facets were cancelled" },
     });
+  });
+});
+
+describe("createMemoryGridUrlState", () => {
+  it("keeps only the grid's own parameters, and reads the latest write", () => {
+    const url = createMemoryGridUrlState(
+      ["q", "page"],
+      new Map([
+        ["q", "milk"],
+        ["other", "x"],
+      ]),
+    );
+    expect(url.read()).toEqual(new Map([["q", "milk"]]));
+    url.write(
+      new Map([
+        ["page", "2"],
+        ["tab", "y"],
+      ]),
+      { replace: false },
+    );
+    expect(url.read()).toEqual(new Map([["page", "2"]]));
+  });
+
+  it("adds a history entry for each write unless it replaces, steps back, and tells its listeners", () => {
+    const url = createMemoryGridUrlState(["q"]);
+    const heard: string[] = [];
+    const stop = url.subscribe((params) => heard.push(params.get("q") ?? ""));
+    url.write(new Map([["q", "m"]]), { replace: false });
+    url.write(new Map([["q", "mi"]]), { replace: true });
+    expect(url.history()).toEqual([new Map(), new Map([["q", "mi"]])]);
+    url.back();
+    expect(url.read()).toEqual(new Map());
+    url.back();
+    expect(url.history()).toHaveLength(1);
+    stop();
+    url.write(new Map([["q", "x"]]), { replace: false });
+    expect(heard).toEqual(["m", "mi", ""]);
   });
 });

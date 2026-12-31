@@ -59,8 +59,10 @@ export type GridUrlParams = ReadonlyMap<string, string>;
  * a router. `read` gives the grid's own parameters as they are now. `write` sets them: a name the grid owns that is
  * not in `params` is removed, and every other parameter of the address is kept. `replace` changes the current history
  * entry instead of adding one, for changes that should not each become a step of the Back button, such as typing.
+ * `subscribe` tells of every change of the address, the grid's own writes and Back and Forward alike.
  */
 export interface GridUrlState {
   read(): GridUrlParams;
   write(params: GridUrlParams, options: { readonly replace: boolean }): void;
+  subscribe(listener: (params: GridUrlParams) => void): () => void;
 }
