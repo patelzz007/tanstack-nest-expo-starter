@@ -17,6 +17,7 @@
     "add": "node ../upstream-sync/src/bin.ts add",
     "test": "vp test run",
     "bench": "vp test bench --run --no-file-parallelism --reporter=verbose",
+    "bundle-probe": "vp build --config bundle-probe.config.ts",
     "coverage": "vp test run --coverage --coverage.reporter=text-summary"
   },
   "dependencies": {

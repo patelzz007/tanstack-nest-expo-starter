@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { z } from "zod";
 
 import { checkArchitecture } from "./architecture.ts";
+import { budgets } from "./bundles.ts";
 import { compare, CountsSchema, type Counts } from "./counts.ts";
 import { uncovered } from "./coverage.ts";
 import { listFiles } from "./files.ts";
@@ -21,7 +22,7 @@ const COVERAGE_REPORTS = [
   "packages/ui-native/coverage/coverage-summary.json",
   "apps/mobile/coverage/coverage-summary.json",
 ];
-const CommandSchema = z.enum(["strict", "coverage", "skills", "architecture", "generate:feature"]);
+const CommandSchema = z.enum(["strict", "coverage", "skills", "architecture", "generate:feature", "budgets"]);
 const SOURCE_FILE = /\.[cm]?[jt]sx?$/;
 const GENERATED_FILE = /\.d\.ts$|\.gen\.ts$/;
 /** Untouched registry copies, kept only as the base for merging upstream updates. */
@@ -97,6 +98,7 @@ export function run(args: string[], root: string, log: (line: string) => void): 
   if (command === "skills") return skills(root, log);
   if (command === "architecture") return architecture(root, log);
   if (command === "generate:feature") return generateFeature(args.slice(1), root, log);
+  if (command === "budgets") return budgets(root, log);
   const update = args.includes("--update");
   const file = join(root, "quality", `${command}-baseline.json`);
   const current = command === "strict" ? strictCounts(root) : coverageCounts(root);

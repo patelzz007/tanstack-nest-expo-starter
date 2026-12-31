@@ -24,6 +24,7 @@
     "test:coverage:merge": "vp test --merge-reports --coverage",
     "skills": "node packages/quality-gates/src/bin.ts skills",
     "architecture": "node packages/quality-gates/src/bin.ts architecture",
+    "budgets": "turbo run build --filter=@repo/admin --filter=@repo/web && pnpm --filter @repo/ui bundle-probe && node packages/quality-gates/src/bin.ts budgets",
     "generate:feature": "node packages/quality-gates/src/bin.ts generate:feature",
     "strict": "node packages/quality-gates/src/bin.ts strict",
     "strict:update": "node packages/quality-gates/src/bin.ts strict --update",
