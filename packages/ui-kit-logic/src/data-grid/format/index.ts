@@ -32,7 +32,9 @@ export {
   CurrencyDisplaySchema,
   CurrencyFormatSpecSchema,
   formatCurrencyValue,
+  formatDecimalStringValue,
   formatNumberValue,
+  formatPercentageDecimalStringValue,
   formatPercentageValue,
   NegativeStyleSchema,
   NumberFormatSpecSchema,
@@ -81,6 +83,13 @@ export {
   type DatePatternError,
   type DatePatternParse,
 } from "./date-pattern";
+export {
+  aggregateDisplayText,
+  formatAggregateValue,
+  type AggregateDisplay,
+  type AggregateDisplayWords,
+  type AggregateFormatOptions,
+} from "./aggregate-format";
 export {
   ColumnFormatSchema,
   formatCellValue,

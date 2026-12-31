@@ -187,14 +187,26 @@ export function formatNumberValue(value: CellScalar, spec: NumberFormatSpec, loc
   if (!isNumeric(read)) {
     return read;
   }
-  const options: Intl.NumberFormatOptions = {
+  return applyNegativeStyle(locale, numberOptions(spec), intlNumericOf(read), spec.negative);
+}
+
+/** The `Intl` options of a plain number format. */
+function numberOptions(spec: NumberFormatSpec): Intl.NumberFormatOptions {
+  return {
     minimumFractionDigits: spec.minimumFractionDigits,
     maximumFractionDigits: Math.max(spec.minimumFractionDigits, spec.maximumFractionDigits),
     useGrouping: spec.useGrouping,
     notation: spec.notation,
     signDisplay: intlSignDisplay(spec.signDisplay),
   };
-  return applyNegativeStyle(locale, options, intlNumericOf(read), spec.negative);
+}
+
+/**
+ * An exact decimal (an aggregate, say) written like {@link formatNumberValue} writes a number: `"12345678901234567.25"`
+ * keeps every digit, because `Intl` reads decimal text exactly and no float ever holds it.
+ */
+export function formatDecimalStringValue(value: DecimalString, spec: NumberFormatSpec, locale: string): FormatResult {
+  return applyNegativeStyle(locale, numberOptions(spec), value, spec.negative);
 }
 
 /**
@@ -241,12 +253,27 @@ export function formatPercentageValue(value: CellScalar, spec: PercentageFormatS
   if (!isNumeric(read)) {
     return read;
   }
+  return applyNegativeStyle(locale, percentageOptions(spec), intlNumericOf(read), spec.negative);
+}
+
+/** The `Intl` options of a percentage format, for its input unit. */
+function percentageOptions(spec: PercentageFormatSpec): Intl.NumberFormatOptions {
   const shared: Intl.NumberFormatOptions = {
     minimumFractionDigits: spec.minimumFractionDigits,
     maximumFractionDigits: Math.max(spec.minimumFractionDigits, spec.maximumFractionDigits),
     signDisplay: intlSignDisplay(spec.signDisplay),
   };
-  const options: Intl.NumberFormatOptions =
-    spec.input === "ratio" ? { ...shared, style: "percent" } : { ...shared, style: "unit", unit: "percent" };
-  return applyNegativeStyle(locale, options, intlNumericOf(read), spec.negative);
+  return spec.input === "ratio" ? { ...shared, style: "percent" } : { ...shared, style: "unit", unit: "percent" };
+}
+
+/**
+ * An exact decimal written as a percentage: `"0.78861"` with `input: "ratio"` → "78.9%". `Intl` scales decimal text
+ * by 100 exactly, so a share of a total is never off by a float's error.
+ */
+export function formatPercentageDecimalStringValue(
+  value: DecimalString,
+  spec: PercentageFormatSpec,
+  locale: string,
+): FormatResult {
+  return applyNegativeStyle(locale, percentageOptions(spec), value, spec.negative);
 }
