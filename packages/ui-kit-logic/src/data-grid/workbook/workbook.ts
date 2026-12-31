@@ -477,7 +477,7 @@ export class SpreadsheetWorkbook {
   // ── Sheet and name commands ──────────────────────────────────────────────
 
   /** Adds a blank sheet at the end, named `Sheet2`, `Sheet3`… */
-  public addSheet(): WorkbookStructureResult {
+  public addSheet(): SpreadsheetSheet {
     let number = this.order.length + 1;
     while (this.nameTaken(`Sheet${String(number)}`, null)) {
       number += 1;
@@ -496,7 +496,7 @@ export class SpreadsheetWorkbook {
     const sheet = this.insert({ id, name, columns, rows });
     this.engine?.execute({ kind: "add-sheet", sheet: this.engineSheet(sheet) });
     this.bump();
-    return { ok: true, sheetId: id };
+    return sheet;
   }
 
   /** Renames a sheet; every formula that names it follows. */

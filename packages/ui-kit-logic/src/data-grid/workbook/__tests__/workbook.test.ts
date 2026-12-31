@@ -289,7 +289,7 @@ describe("the workbook's document commands", () => {
 describe("the workbook's sheet and name commands", () => {
   it("adds blank sheets with the next free name and id, which formulas can read", () => {
     const book = workbook();
-    expect(book.addSheet()).toEqual({ ok: true, sheetId: "sheet-1" });
+    expect(book.addSheet().id).toBe("sheet-1");
     const added = book.sheet("sheet-1");
     expect(added?.name).toBe("Sheet3");
     expect(added?.columns.map((column) => column.id)).toEqual(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"]);
@@ -306,7 +306,7 @@ describe("the workbook's sheet and name commands", () => {
       ],
       blankSheet: { rows: 0.5, columns: 5000 },
     });
-    expect(book.addSheet()).toEqual({ ok: true, sheetId: "sheet-3" });
+    expect(book.addSheet().id).toBe("sheet-3");
     expect(book.sheet("sheet-3")?.name).toBe("Sheet4");
     expect(book.sheet("sheet-3")?.columns).toHaveLength(1000);
     expect(book.sheet("sheet-3")?.document.model.rowIds).toHaveLength(50);
