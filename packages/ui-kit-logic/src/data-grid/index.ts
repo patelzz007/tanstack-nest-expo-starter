@@ -14,3 +14,4 @@ export * from "./features/grid-features";
 export * from "./ids/grid-ids";
 export * from "./lifecycle/grid-lifecycle";
 export * from "./state/grid-state";
+export * from "./preferences/index";
