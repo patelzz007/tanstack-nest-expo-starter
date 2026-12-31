@@ -60,6 +60,32 @@ branch `task/data-grid-deps` (whose tip is commit `087a8dea`; this package is co
 | Licence                    | MIT, no dependencies                                                                                       |
 | If it becomes unmaintained | Four wrapped functions in one folder; replace them with decimal.js or a scaled-`bigint` routine of our own |
 
+## As built (decimal and format tracks, 2027-01-01)
+
+The decimal work changed where big.js sits. Instead of four functions in `aggregation/`, there is one value object.
+
+- **`GridDecimal`** (`packages/ui-kit-logic/src/data-grid/decimal/`) is the package's single exact decimal type and
+  its only big.js import. It uses a private constructor (`BigJs()`), so the global `Big` settings are never touched.
+  No big.js type leaves the file. Aggregation, grouping, pivoting, money and the formula engine
+  ([ADR-0047](ADR-0047-data-grid-formula-engine.md)) all use it.
+- **Parsing is bounded:** 400 characters, exponents within ±1000, and a scale of at most 100.
+- **Rounding is explicit:** `half-even` (the default), `half-up`, `toward-zero` or `away-from-zero`. Only an operation
+  that can lose digits takes a scale and a mode.
+- **Floats are read through their shortest round-trip text**, so `0.1` is 0.1. For money, an unsafe float integer is
+  refused, not rounded.
+- **`Money`** is a `bigint` of minor units plus a `CurrencyUnit { code, exponent }`.
+  - The exponent comes through the `CurrencyMinorUnitLookup` port. Its adapter, `iso4217CurrencyMinorUnitLookup`,
+    reads the format module's ISO 4217 table, which is the one table and the one `CurrencyCodeSchema`.
+  - `allocate` uses the largest remainder, so the parts always add up.
+  - Mixing currencies is an error value.
+- **Results are values.** `AggregateValue` is decimal, money, count, empty, division-by-zero or error. Blank cells are
+  counted and skipped. Invalid cells are counted with up to 10 samples, and are never read as 0.
+- **The wire carries exact text.** Decimals are canonical strings and minor units are integer strings.
+
+Open: the server-aggregation schemas (`GridAggregateRequestSchema`, `GridAggregateResponseSchema`) are in
+`ui-kit-logic/src/data-grid/aggregation/server.ts`. Phase 0 answer 3 puts wire schemas in `@repo/contracts`, so they
+move there with the query track (Phase 5.2).
+
 ## Consequences
 
 - **Good:** totals and averages are exact, with rounding written down.

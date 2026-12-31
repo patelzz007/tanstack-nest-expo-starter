@@ -55,7 +55,7 @@ The decisions are in [ADR-0030](../../decisions/ADR-0030-data-grid-engine.md) to
 | 2     | Basic capabilities, first `DataTable`       | 2.4 harness done (visual)             |
 | 3     | Advanced filtering and query infrastructure | 3.6 logic done (preferences)          |
 | 4     | Advanced column and row management          | Sheet track started (selection scope) |
-| 5     | Grouping, aggregation and pivoting          | Decimal track started (logic)         |
+| 5     | Grouping, aggregation and pivoting          | 5.1 done (decimal)                    |
 | 6     | Spreadsheet selection and interaction       | Sheet track started (logic)           |
 | 7     | Spreadsheet editing and transactions        | Sheet track started (logic)           |
 | 8     | Formula engine                              | 8.1 done (formulas)                   |
@@ -225,6 +225,10 @@ Exit criterion: grouping and pivot results are deterministic and match reference
   running total, weighted average, custom; explicit empty, null, invalid, large and divide-by-zero rules), money in
   integer minor units, pivot (several dimensions and values, totals, no silent loss, versioned config). **Verify:**
   fast-check for order independence and record conservation; hand-computed reference datasets.
+  **Done** (decimal track, `09702aca` to `895003f1`), with grouping and the server aggregation port and its
+  in-memory adapter. `GridDecimal` became the one big.js wrapper (`cdeffa0d`), and money reads ISO 4217 through
+  `iso4217CurrencyMinorUnitLookup` (`4a5602b4`). Open: the server aggregation schemas move to `@repo/contracts`
+  with 5.2.
 - **5.2 Features:** `grouping()`, `aggregation()`, `totals()`, `pivoting()`, server aggregation through the read port.
 - **5.3 Integration:** grouping + aggregation + virtualisation.
 
@@ -340,3 +344,5 @@ format. Each one was reconciled with Phase 1's definitions, which win:
   follows this.
 - **Formulas:** exported from the data grid's entry. The engine's `warnings` stay values that a caller passes on to its
   `GridWarnings` port.
+- **Decimal:** each folder is exported from the data grid's entry. `formulas/decimal.ts` keeps its functions over
+  `GridDecimal`, so the package has one big.js wrapper.
