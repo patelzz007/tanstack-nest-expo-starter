@@ -100,8 +100,9 @@ apps/*/src/features/auth/
 ```
 
 The routes are thin: web and admin routes keep their search schema, guard, head and loader and render a screen; mobile
-route files re-export a screen, and its two layouts re-export the auth and account stacks. Tests stay in each app's
-`test/`, mirroring these paths.
+route files re-export a screen, and its two layouts re-export the auth and account stacks. Tests sit in a `__tests__/`
+folder beside the code they test (rule 11), and the tests that drive the router mirror the route tree in
+`src/__tests__/routes` or `src/__tests__/app`.
 
 ## What changed in the older records
 

@@ -156,7 +156,7 @@ How rule 60's names map to this repository. Where they differ, the names here wi
 - Rules and values shared by the web and native UI kits: `packages/ui-kit-logic`
 - Database schema: `packages/database/src/prisma/contract.prisma`
 - UI primitives: `packages/ui/src/components`
-- UI tests: `packages/ui/test`
+- UI tests: `packages/ui/src/**/__tests__` beside the components (rule 11); shared helpers in `packages/ui/test`
 - Native UI primitives: `packages/ui-native/src/components`
 - Component showcases: `apps/admin/src/features/showcase`, `apps/mobile/src/features/showcase` (generated modules are
   committed; rebuild with `pnpm --filter <app> showcase`)
