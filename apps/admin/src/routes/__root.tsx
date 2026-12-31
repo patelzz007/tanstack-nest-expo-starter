@@ -2,9 +2,9 @@ import type { AdminClient } from "@repo/query/admin";
 import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
-import { NotFound } from "../components/not-found";
-import { QueryDevtools } from "../components/query-devtools";
-import { RootDocument } from "../components/root-document";
+import { RootDocument } from "../components/layouts/root-document";
+import { NotFound } from "../components/shared/not-found";
+import { QueryDevtools } from "../components/shared/query-devtools";
 
 import appCss from "@repo/ui/globals.css?url";
 

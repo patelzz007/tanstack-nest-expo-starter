@@ -3,7 +3,7 @@ import { Button } from "@repo/ui/components/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
-import { ApiHealth } from "../components/api-health";
+import { ApiHealth } from "../components/shared/api-health";
 import { homePage } from "../lib/pages";
 import { SITE } from "../lib/site";
 
