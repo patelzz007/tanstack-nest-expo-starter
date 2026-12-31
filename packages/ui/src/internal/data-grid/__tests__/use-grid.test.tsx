@@ -22,7 +22,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { gridVisibleCells, gridVisibleLeafColumns, hasTableFeature } from "../grid-columns";
 import { collectGridSlots, composeGridTableFeatures, type GridFeature, gridFeatureSignature } from "../grid-feature";
 import { createInitialGridState } from "../grid-state";
-import { firstPageAfter, type GridColumnDef, type UseGridOptions, useGrid } from "../use-grid";
+import { firstPageAfter, type GridColumnDef, type UseGridOptions, useGrid, visibleByAccess } from "../use-grid";
 
 interface Todo {
   readonly id: string;
@@ -322,6 +322,38 @@ describe("useGrid feature parts", () => {
     expect(table.options.enableMultiSort).toBe(false);
     expect(table.getColumn("title")?.columnDef.size).toBe(77);
     expect(slots).toHaveLength(1);
+  });
+
+  it("leaves out hidden columns inside groups too, and a group with none left", () => {
+    const grouped: readonly GridColumnDef<Todo>[] = [
+      {
+        id: "money",
+        header: "Money",
+        columns: [
+          { id: "price", header: "Price" },
+          { id: "cost", header: "Cost", meta: { access: "hidden" } },
+        ],
+      },
+      { id: "secrets", header: "Secrets", columns: [{ id: "key", header: "Key", meta: { access: "hidden" } }] },
+    ];
+    const { result } = renderGrid([], { columns: grouped });
+    expect(result.current.table.getAllLeafColumns().map((column) => column.id)).toEqual(["price"]);
+    expect(
+      result.current.table
+        .getHeaderGroups()
+        .at(0)
+        ?.headers.map((header) => header.column.id),
+    ).toEqual(["money"]);
+  });
+
+  it("stops looking inside groups past the depth limit", () => {
+    /** Groups nested `levels` deep around one hidden column. */
+    const nest = (levels: number): GridColumnDef<Todo> =>
+      levels === 0
+        ? { id: "deep", header: "Deep", meta: { access: "hidden" } }
+        : { id: `g${String(levels)}`, header: "Group", columns: [nest(levels - 1)] };
+    expect(visibleByAccess([nest(9)]).map((column) => column.id)).toEqual(["g9"]);
+    expect(visibleByAccess([nest(3)])).toEqual([]);
   });
 
   it("walks tree rows for their ids, so a tick on a child is kept", () => {

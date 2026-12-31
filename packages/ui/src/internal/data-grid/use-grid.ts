@@ -34,6 +34,7 @@ import {
 } from "@tanstack/react-table";
 import * as React from "react";
 
+import { GRID_COLUMN_MAX_DEPTH, isGridGroupColumnDef } from "./features/column-helpers/column-defs";
 import { firstPageOf, isFirstPage } from "./features/pagination/pager-model";
 import { type GridSelectionModel, selectionScopeModel } from "./features/selection/selection-model";
 import {
@@ -186,9 +187,21 @@ function createGridSetup<TData extends RowData>(features: readonly GridFeature[]
   };
 }
 
-/** The consumer's columns without the ones whose `meta.access` hides them (presentation only, not security). */
-function visibleByAccess<TData extends RowData>(columns: readonly GridColumnDef<TData>[]): readonly GridColumnDef<TData>[] {
-  return columns.filter((column: GridColumnDef<TData>): boolean => column.meta?.access !== "hidden");
+/**
+ * The consumer's columns without the ones whose `meta.access` hides them, inside groups too, down to
+ * `GRID_COLUMN_MAX_DEPTH` levels; a group left with no column goes as well. Presentation only, never security: the
+ * server must not send what a person may not read.
+ */
+export function visibleByAccess<TData extends RowData>(
+  columns: readonly GridColumnDef<TData>[],
+  depth: number = 0,
+): readonly GridColumnDef<TData>[] {
+  return columns.flatMap((column: GridColumnDef<TData>): readonly GridColumnDef<TData>[] => {
+    if (column.meta?.access === "hidden") return [];
+    if (!isGridGroupColumnDef(column) || depth >= GRID_COLUMN_MAX_DEPTH) return [column];
+    const children = visibleByAccess(column.columns, depth + 1);
+    return children.length === 0 ? [] : [{ ...column, columns: [...children] }];
+  });
 }
 
 /** Every loaded row's id, sub-rows included, without recursion (a tree of any depth is walked with a stack). */

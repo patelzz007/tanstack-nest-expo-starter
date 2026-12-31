@@ -181,7 +181,7 @@ function accessOf<TData extends RowData>(
     if (!isGridGroupColumnDef(column) || depth >= GRID_COLUMN_MAX_DEPTH) {
       return { ...column, meta: { ...column.meta, access: own ? "visible" : "hidden" } };
     }
-    // The engine leaves out hidden columns at the top level; inside a group they are left out here.
+    // A group keeps only the children it may show, so it is hidden when none is left.
     const children = accessOf(column.columns, canSee, depth + 1).filter(
       (child: GridColumnDef<TData>): boolean => child.meta?.access !== "hidden",
     );
