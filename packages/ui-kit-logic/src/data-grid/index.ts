@@ -6,6 +6,7 @@ export * from "./adapters/memory-preferences-store";
 export * from "./adapters/iso-4217-currency-lookup";
 export * from "./filtering/grid-facets";
 export * from "./filtering/grid-field";
+export * from "./filtering/grid-filter-chips";
 export * from "./filtering/grid-filter-normalize";
 export * from "./filtering/grid-filter-simplify";
 export * from "./filtering/grid-instant-days";
