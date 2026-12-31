@@ -10,8 +10,8 @@ import Trash2Icon from "lucide-react-native/icons/trash-2";
 import { type ReactElement, type ReactNode, useCallback } from "react";
 import { View } from "react-native";
 
-import { Screen } from "../../components/screen";
-import { ScreenTitle } from "../../components/screen-title";
+import { Screen } from "../../components/layouts/screen";
+import { ScreenTitle } from "../../components/layouts/screen-title";
 import { useRouteParams } from "../../lib/route-params";
 import { type TodoResult, useIsOnline, useTodo } from "./application/todo-queries";
 import { DeleteTodo } from "./delete-todo";

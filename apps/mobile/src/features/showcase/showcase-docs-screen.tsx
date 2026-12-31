@@ -6,7 +6,7 @@ import ArrowUpRightIcon from "lucide-react-native/icons/arrow-up-right";
 import * as React from "react";
 import { Pressable, Text, View } from "react-native";
 
-import { Screen } from "../../components/screen";
+import { Screen } from "../../components/layouts/screen";
 import { FeatureCode } from "./feature-code";
 import type { ApiEntry } from "./showcase-api";
 import { ShowcaseApiReference } from "./showcase-api-reference";

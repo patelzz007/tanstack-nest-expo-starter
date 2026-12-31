@@ -1,7 +1,7 @@
 import { act, render, renderHook } from "@testing-library/react-native";
 import { Text } from "react-native";
 
-import { Screen } from "../src/components/screen";
+import { Screen } from "../src/components/layouts/screen";
 import { ToastProvider, useCurrentToast, useToast, type ToastCommands } from "../src/providers/toast/toast-provider";
 import { INITIAL_TOAST_STATE, toastReducer } from "../src/providers/toast/toast-state";
 

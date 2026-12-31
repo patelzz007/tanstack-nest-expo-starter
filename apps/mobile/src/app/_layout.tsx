@@ -5,7 +5,7 @@ import { View } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { OfflineBanner } from "../components/offline-banner";
+import { OfflineBanner } from "../components/shared/offline-banner";
 import { useAppFonts } from "../fonts";
 import { ToastHost, ToastProvider } from "../providers/toast";
 import { AppDataProvider } from "../runtime/app-data-provider";

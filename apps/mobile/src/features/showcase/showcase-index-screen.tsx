@@ -7,7 +7,7 @@ import ArrowRightIcon from "lucide-react-native/icons/arrow-right";
 import * as React from "react";
 import { Pressable, Text, View, type ScrollViewInstance, type ViewInstance } from "react-native";
 
-import { Screen } from "../../components/screen";
+import { Screen } from "../../components/layouts/screen";
 import { scrollToSection } from "../../lib/scroll-to-section";
 import { SHOWCASE_FEATURE_INDEX } from "./generated/feature-index";
 import {

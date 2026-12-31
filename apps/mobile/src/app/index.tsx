@@ -4,7 +4,7 @@ import { useRouter } from "expo-router";
 import { type ReactElement, useCallback, useState } from "react";
 import { View } from "react-native";
 
-import { Screen } from "../components/screen";
+import { Screen } from "../components/layouts/screen";
 import { HealthCard } from "../features/home/health-card";
 import { LocalDataCard } from "../features/home/local-data-card";
 import { TODO_ROUTES } from "../features/todos/todo-routes";

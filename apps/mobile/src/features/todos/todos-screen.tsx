@@ -8,8 +8,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { type ReactElement, useCallback } from "react";
 import { FlatList, type ListRenderItemInfo, View } from "react-native";
 
-import { ScreenFrame } from "../../components/screen";
-import { ScreenTitle } from "../../components/screen-title";
+import { ScreenFrame } from "../../components/layouts/screen";
+import { ScreenTitle } from "../../components/layouts/screen-title";
 import { useDebounced } from "../../lib/use-debounced";
 import { type TodosResult, useIsOnline, useLiveTodos, useTodos } from "./application/todo-queries";
 import { LiveBadge } from "./live-badge";

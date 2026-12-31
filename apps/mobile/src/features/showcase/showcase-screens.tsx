@@ -7,7 +7,7 @@ import PackageSearchIcon from "lucide-react-native/icons/package-search";
 import * as React from "react";
 import { z } from "zod";
 
-import { Screen } from "../../components/screen";
+import { Screen } from "../../components/layouts/screen";
 import { useRouteParams } from "../../lib/route-params";
 import { showcaseItemBySlug, type ShowcaseCatalogItem } from "./showcase-catalog";
 import { ShowcaseComponentScreen } from "./showcase-component-screen";

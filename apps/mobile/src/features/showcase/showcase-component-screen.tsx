@@ -14,7 +14,7 @@ import InfoIcon from "lucide-react-native/icons/info";
 import * as React from "react";
 import { Pressable, Text, View, type ScrollViewInstance } from "react-native";
 
-import { Screen } from "../../components/screen";
+import { Screen } from "../../components/layouts/screen";
 import { SHOWCASE_FEATURE_INDEX } from "./generated/feature-index";
 import { showcaseNeighbours, type ShowcaseCatalogItem } from "./showcase-catalog";
 import type { ShowcaseContent, ShowcaseOverview } from "./showcase-content";

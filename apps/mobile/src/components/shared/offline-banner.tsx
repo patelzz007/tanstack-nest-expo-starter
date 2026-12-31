@@ -6,7 +6,7 @@ import { type ReactElement, useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { countLabel } from "../lib/count-label";
+import { countLabel } from "../../lib/count-label";
 
 /** How long changes may be on their way before the banner mentions them. An ordinary one takes far less. */
 export const SENDING_DELAY_MS = 1500;
