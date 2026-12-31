@@ -1,5 +1,5 @@
 // ============================================
-// data-table-cells/sparkline/sparkline-geometry.ts — a series laid out as an in-cell line, area or bars
+// data-table-cells/sparkline/sparkline-geometry.ts — a series laid out as an in-cell line, area, bars or dots
 // ============================================
 // Pure functions, no React. A series is bounded (`MAX_SPARKLINE_POINTS`) before it is drawn, so a row with a long
 // history never builds a huge path; a flat series is drawn across the middle instead of dividing by zero.
@@ -60,8 +60,8 @@ function xOf(index: number, count: number, box: SparklineBox): number {
   return EDGE_PADDING_PX + (index * (box.width - 2 * EDGE_PADDING_PX)) / (count - 1);
 }
 
-/** Every point of `series` in the box, scaled to the series' own lowest and highest value. */
-function linePoints(series: readonly number[], box: SparklineBox): readonly SparklinePoint[] {
+/** Every point of `series` in the box, scaled to the series' own lowest and highest value (the `dots` variant). */
+export function sparklinePoints(series: readonly number[], box: SparklineBox): readonly SparklinePoint[] {
   const low = Math.min(...series);
   const high = Math.max(...series);
   return series.map((value, index): SparklinePoint => ({
@@ -72,14 +72,14 @@ function linePoints(series: readonly number[], box: SparklineBox): readonly Spar
 
 /** The SVG path of the series as a line; empty for no points. */
 export function sparklineLinePath(series: readonly number[], box: SparklineBox): string {
-  return linePoints(series, box)
+  return sparklinePoints(series, box)
     .map((point, index) => `${index === 0 ? "M" : "L"}${point.x} ${point.y}`)
     .join(" ");
 }
 
 /** The SVG path of the area under the line, closed along the bottom of the box; empty for no points. */
 export function sparklineAreaPath(series: readonly number[], box: SparklineBox): string {
-  const points = linePoints(series, box);
+  const points = sparklinePoints(series, box);
   const first = points.at(0);
   const last = points.at(-1);
   if (first === undefined || last === undefined) {

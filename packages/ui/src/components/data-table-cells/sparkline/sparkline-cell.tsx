@@ -1,7 +1,7 @@
 "use client";
 
 // ============================================
-// data-table-cells/sparkline/sparkline-cell.tsx — a row's series as an in-cell line, area or bars
+// data-table-cells/sparkline/sparkline-cell.tsx — a row's series as an in-cell line, area, bars or dots
 // ============================================
 // Spec §5.9 (sparkline renderer). The series comes from the row through `points`, so the renderer stays generic; the
 // cell's own value is not used. The chart is one `img` named with the direction and both ends ("Trend: rising, from
@@ -24,12 +24,16 @@ import {
   sparklineBars,
   sparklineEnd,
   sparklineLinePath,
+  sparklinePoints,
   sparklineSeries,
   type SparklineBox,
 } from "./sparkline-geometry";
 
-/** `line` a stroke with an end dot (the default); `area` the same with a soft fill under it; `bars` a bar per point. */
-export type SparklineCellVariant = "line" | "area" | "bars";
+/**
+ * `line` a stroke with an end dot (the default); `area` the same with a soft fill under it; `bars` a bar per point;
+ * `dots` a dot per point, the latest larger.
+ */
+export type SparklineCellVariant = "line" | "area" | "bars" | "dots";
 
 /** The configuration of {@link SparklineCell}. */
 export interface SparklineCellConfig<TRow> {
@@ -50,6 +54,9 @@ const DEFAULT_SPARKLINE_TONE: CellTone = "info";
 /** The line's stroke width and the end dot's radius, in pixels. */
 const LINE_STROKE_PX = 1.5;
 const END_DOT_RADIUS_PX = 1.5;
+/** A dot's radius in the `dots` variant, and the latest one's, in pixels. */
+const DOT_RADIUS_PX = 1;
+const LATEST_DOT_RADIUS_PX = 2;
 
 /** The marks of one variant, drawn inside the chart's SVG. */
 function SparklineMarks({
@@ -68,6 +75,24 @@ function SparklineMarks({
       <>
         {sparklineBars(series, box).map((bar) => (
           <rect key={bar.x} data-slot="cell-sparkline-bar" {...bar} className="fill-current" />
+        ))}
+      </>
+    );
+  }
+  if (variant === "dots") {
+    const dots = sparklinePoints(series, box);
+    return (
+      <>
+        {dots.map((dot, index) => (
+          <circle
+            key={dot.x}
+            data-slot="cell-sparkline-dot"
+            data-latest={index === dots.length - 1}
+            cx={dot.x}
+            cy={dot.y}
+            r={index === dots.length - 1 ? LATEST_DOT_RADIUS_PX : DOT_RADIUS_PX}
+            className="fill-current"
+          />
         ))}
       </>
     );
@@ -96,7 +121,7 @@ function SparklineMarks({
 }
 
 /**
- * A sparkline cell: the row's series as a small line, area or bar chart, sized to the density and named with its
+ * A sparkline cell: the row's series as a small line, area, bar or dot chart, sized to the density and named with its
  * direction and first and last values. An empty series shows a dash named "No trend data".
  */
 export function SparklineCell<TRow>({

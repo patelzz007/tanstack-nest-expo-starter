@@ -6,6 +6,7 @@ import { UI_KIT_LANGUAGE_PACKS } from "@repo/ui/lib/labels/all-language-packs";
 import { cleanup, render, screen, type RenderResult } from "@testing-library/react";
 
 import { accessibilityViolations } from "../../../../../test/axe";
+import { renderOnServerThenHydrate } from "../../../../../test/server-render";
 
 afterEach(() => {
   cleanup();
@@ -63,6 +64,28 @@ describe("SparklineCell", () => {
     expect(slot(container, "cell-sparkline-line")).toBeNull();
     expect(slot(container, "cell-sparkline-end")).toBeNull();
     expect(await accessibilityViolations(container)).toEqual([]);
+  });
+
+  it("draws a dot per point, the latest larger, named like the line", async () => {
+    const { container } = renderSparkline(RISING, { ...BY_SALES, variant: "dots" });
+    expect(slot(container, "cell-sparkline")?.getAttribute("data-variant")).toBe("dots");
+    const dots = [...container.querySelectorAll('[data-slot="cell-sparkline-dot"]')];
+    expect(dots.map((dot) => dot.getAttribute("r"))).toEqual(["1", "1", "1", "2"]);
+    expect(dots.map((dot) => dot.getAttribute("data-latest"))).toEqual(["false", "false", "false", "true"]);
+    expect(dots.at(-1)?.getAttribute("cx")).toBe("78");
+    expect(slot(container, "cell-sparkline-line")).toBeNull();
+    expect(screen.getByRole("img", { name: "Trend: rising, from 12 to 18" })).toBeDefined();
+    expect(await accessibilityViolations(container)).toEqual([]);
+  });
+
+  it("renders the dots on the server and hydrates without a mismatch", () => {
+    const report = renderOnServerThenHydrate(
+      <SparklineCell row={RISING} value={null} config={{ ...BY_SALES, variant: "dots" }} />,
+    );
+    expect(report.html).toContain('data-slot="cell-sparkline-dot"');
+    expect(report.recoverableErrors).toBe(0);
+    expect(report.consoleErrors).toBe(0);
+    report.unmount();
   });
 
   it("names a falling, a steady and a one-point series", () => {

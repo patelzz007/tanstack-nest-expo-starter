@@ -4,6 +4,7 @@ import {
   sparklineBars,
   sparklineEnd,
   sparklineLinePath,
+  sparklinePoints,
   sparklineSeries,
   type SparklineBox,
 } from "@repo/ui/components/data-table-cells/sparkline/sparkline-geometry";
@@ -44,6 +45,17 @@ describe("sparklineLinePath and sparklineEnd", () => {
 
   it("rounds coordinates to two decimals", () => {
     expect(sparklineLinePath([0, 1, 3], BOX)).toBe("M2 16 L40 11.33 L78 2");
+  });
+});
+
+describe("sparklinePoints", () => {
+  it("places every point in the box, scaled to the series' own range", () => {
+    expect(sparklinePoints([10, 0, 5], BOX)).toEqual([
+      { x: 2, y: 2 },
+      { x: 40, y: 16 },
+      { x: 78, y: 9 },
+    ]);
+    expect(sparklinePoints([], BOX)).toEqual([]);
   });
 });
 
