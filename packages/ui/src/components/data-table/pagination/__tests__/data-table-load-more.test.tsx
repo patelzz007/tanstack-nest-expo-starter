@@ -212,7 +212,24 @@ describe("DataTable infinite loading", () => {
     expect(status(container)).toBe("The only row is loaded");
   });
 
-  it("warns and moves an offset grid to cursor pages, and only warns on local rows", async () => {
+  it("starts on the first cursor page, so its first load is already one, and sends nothing else", () => {
+    const warnings = createMemoryGridWarnings();
+    const port = manualPort();
+    render(
+      <DataTable
+        source={port}
+        columns={columns}
+        getRowId={idOf}
+        aria-label="Items"
+        warnings={warnings}
+        features={[infiniteScroll()]}
+      />,
+    );
+    expect(port.calls.map((call) => call.query.pagination)).toEqual([CURSOR_FIRST]);
+    expect(warnings.list()).toEqual([]);
+  });
+
+  it("warns and moves a grid given an offset pagination to cursor pages, and only warns on local rows", async () => {
     const warnings = createMemoryGridWarnings();
     const port = manualPort();
     const { unmount } = render(
@@ -223,6 +240,7 @@ describe("DataTable infinite loading", () => {
         aria-label="Items"
         warnings={warnings}
         features={[infiniteScroll()]}
+        initialState={{ pagination: { kind: "offset", pageIndex: 0, pageSize: 10 } }}
       />,
     );
     expect(port.calls.map((call) => call.query.pagination)).toEqual([

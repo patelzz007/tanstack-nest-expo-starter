@@ -135,6 +135,8 @@ interface GridSetup<TData extends RowData> {
   readonly introspection: GridIntrospection;
   readonly events: GridEventBus<GridCoreEvent>;
   readonly lifecycle: GridLifecycle;
+  /** The active features' starting slices, later features over earlier ones. */
+  readonly initialState: Partial<GridState>;
 }
 
 /** Resolves the features, reports what was turned off, and prepares their parts and lifecycle. */
@@ -177,6 +179,10 @@ function createGridSetup<TData extends RowData>(features: readonly GridFeature[]
     introspection: createGridIntrospection(resolved),
     events,
     lifecycle,
+    initialState: resolved.active.reduce<Partial<GridState>>(
+      (all: Partial<GridState>, feature: GridFeature): Partial<GridState> => ({ ...all, ...feature.initialState }),
+      {},
+    ),
   };
 }
 
@@ -206,7 +212,9 @@ export function useGrid<TData extends RowData>(options: UseGridOptions<TData>): 
   const { data, columns, getRowId, getSubRows, features, warnings, server = null } = options;
   const selection = options.selection ?? selectionScopeModel;
   const [setup] = React.useState((): GridSetup<TData> => createGridSetup<TData>(features, warnings));
-  const [initialState] = React.useState((): GridState => createInitialGridState(options.initialState));
+  const [initialState] = React.useState((): GridState =>
+    createInitialGridState({ ...setup.initialState, ...options.initialState }),
+  );
   const handle = useGridState<GridState>({
     keys: GRID_SLICE_KEYS,
     initialState,

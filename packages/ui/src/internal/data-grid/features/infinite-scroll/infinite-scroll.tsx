@@ -7,6 +7,7 @@
 import { DataTableLoadMore } from "@repo/ui/components/data-table/pagination/data-table-load-more";
 
 import type { GridFeature } from "../../grid-feature";
+import { GRID_DEFAULT_PAGE_SIZE } from "../../grid-state";
 import { DEFAULT_INFINITE_SCROLL_LABELS, type InfiniteScrollLabels } from "./infinite-scroll-labels";
 
 /** How far from the end, in pixels, the next page is asked for when nobody says. */
@@ -40,6 +41,8 @@ export function infiniteScroll(options: InfiniteScrollOptions = {}): GridFeature
     requires: [],
     tableFeatures: {},
     config: { infiniteScroll: { margin, labels } },
+    // Pages are appended by cursor, so the grid starts on the first cursor page and its first load is already one.
+    initialState: { pagination: { kind: "cursor", cursor: null, pageSize: GRID_DEFAULT_PAGE_SIZE } },
     slots: {
       footer: (view) => <DataTableLoadMore view={view} labels={labels} margin={margin} />,
     },

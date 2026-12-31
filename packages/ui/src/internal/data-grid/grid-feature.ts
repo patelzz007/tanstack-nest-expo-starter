@@ -8,6 +8,7 @@ import type { GridCoreEvent, GridEventBus, GridFeatureDescriptor, GridWarnings }
 import { metaHelper, type TableFeatures } from "@tanstack/react-table";
 
 import type { GridSlots } from "./grid-slots";
+import type { GridState } from "./grid-state";
 import type {
   GridColumnDefaultsSlot,
   GridColumnMeta,
@@ -46,6 +47,11 @@ export interface GridFeature extends GridFeatureDescriptor {
   /** Changes the consumer's columns, in the order the features are listed. */
   readonly transformColumns?: GridColumnsTransform;
   readonly setup?: (context: GridFeatureContext) => (() => void) | undefined;
+  /**
+   * Where the feature's slices start unless the consumer's `initialState` says otherwise, such as the first cursor page
+   * for infinite loading. Later features win over earlier ones.
+   */
+  readonly initialState?: Partial<GridState>;
 }
 
 /** The registries several features add to, merged by name so a later feature's functions join an earlier one's. */

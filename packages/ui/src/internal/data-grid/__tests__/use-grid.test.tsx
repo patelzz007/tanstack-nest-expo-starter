@@ -57,6 +57,19 @@ describe("useGrid", () => {
     expect(warnings.list()).toEqual([]);
   });
 
+  it("starts from the features' initial slices, later features first, and the consumer's over both", () => {
+    const dense: GridFeature = {
+      id: "dense",
+      requires: [],
+      tableFeatures: {},
+      initialState: { density: "compact", globalFilter: "a" },
+    };
+    const roomy: GridFeature = { id: "roomy", requires: [], tableFeatures: {}, initialState: { density: "spacious" } };
+    expect(renderGrid([dense, roomy]).result.current.state).toMatchObject({ density: "spacious", globalFilter: "a" });
+    const chosen = renderGrid([dense], { initialState: { density: "default" } }).result.current.state;
+    expect(chosen).toMatchObject({ density: "default", globalFilter: "a" });
+  });
+
   it("registers an active feature's TanStack parts", () => {
     const { result } = renderGrid([sorting]);
     expect(Object.keys(result.current.table.options.features).includes("rowSortingFeature")).toBe(true);
