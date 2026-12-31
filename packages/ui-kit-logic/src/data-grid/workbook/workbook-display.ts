@@ -9,7 +9,7 @@ import { GridDecimal } from "../decimal/decimal";
 import { DEFAULT_GRID_ROUNDING_MODE } from "../decimal/rounding";
 import { formatCellValue, type ColumnFormat, type FormatContext } from "../format/column-format";
 import { minorUnitExponentOf } from "../format/currency";
-import type { CellTone, FormatFailure, FormatResult } from "../format/format-result";
+import type { CellScalar, CellTone, FormatFailure, FormatResult } from "../format/format-result";
 import type { FormulaErrorCode, FormulaErrorReason } from "../formulas/errors";
 import { formatFormulaNumber, type FormulaValue } from "../formulas/values";
 import type { GridCellValue } from "../transactions/record-model";
@@ -157,4 +157,9 @@ export function workbookDisplayText(display: WorkbookCellDisplay): string {
     case "invalid":
       return display.text;
   }
+}
+
+/** A cell's value as a conditional formatting rule reads it: numbers, text and logicals as they are, errors and empty cells as `null`. */
+export function workbookScalarOf(value: FormulaValue): CellScalar {
+  return value.kind === "error" || value.kind === "empty" ? null : value.value;
 }

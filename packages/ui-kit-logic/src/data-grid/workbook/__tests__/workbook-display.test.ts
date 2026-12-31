@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { ColumnFormatSchema, type ColumnFormatInput, type FormatContext } from "../../format/column-format";
 import { formulaError } from "../../formulas/errors";
 import { workbookColumn, type WorkbookColumn } from "../workbook-column";
-import { displayWorkbookCell, workbookDisplayText, type WorkbookCellDisplay } from "../workbook-display";
+import { displayWorkbookCell, workbookDisplayText, workbookScalarOf, type WorkbookCellDisplay } from "../workbook-display";
 
 const CONTEXT: FormatContext = { locale: "en-MY", timeZone: "Asia/Kuala_Lumpur", nowMs: null };
 const general = workbookColumn("a");
@@ -98,5 +98,15 @@ describe("what a cell shows", () => {
     expect(workbookDisplayText({ kind: "error", code: "#REF!", reason: "missing-reference" })).toBe("#REF!");
     expect(workbookDisplayText(show("x"))).toBe("x");
     expect(workbookDisplayText({ kind: "invalid", text: "12", reason: "unknown-currency" })).toBe("12");
+  });
+});
+
+describe("a cell's value for conditional formatting", () => {
+  it("is the value of a number, text or logical, and null for an error or an empty cell", () => {
+    expect(workbookScalarOf({ kind: "number", value: 2 })).toBe(2);
+    expect(workbookScalarOf({ kind: "text", value: "a" })).toBe("a");
+    expect(workbookScalarOf({ kind: "boolean", value: false })).toBe(false);
+    expect(workbookScalarOf(formulaError("#REF!", "missing-reference"))).toBeNull();
+    expect(workbookScalarOf({ kind: "empty" })).toBeNull();
   });
 });
