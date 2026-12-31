@@ -13,7 +13,8 @@ import type { AggregationStats } from "./measure";
  * - `count`: a count of values (`count`, `distinctCount`). Zero is a count, not an absence.
  * - `empty`: nothing to aggregate: an empty group, or one whose cells are all blank or invalid. Not zero.
  * - `division-by-zero`: a ratio whose denominator is zero (weights summing to zero, a total of zero).
- * - `error`: the aggregator is unknown, does not apply to the measure, or (a custom one) failed.
+ * - `error`: the aggregator is unknown, does not apply to the measure, (a custom one) failed, or a server sent a
+ *   value the grid cannot read.
  */
 export type AggregateValue =
   | { readonly kind: "decimal"; readonly value: GridDecimal }
@@ -24,7 +25,7 @@ export type AggregateValue =
   | { readonly kind: "error"; readonly code: AggregateErrorCode; readonly message: string };
 
 /** Why an aggregate is an error. */
-export type AggregateErrorCode = "unknown-aggregator" | "unsupported-measure" | "aggregator-failed";
+export type AggregateErrorCode = "unknown-aggregator" | "unsupported-measure" | "aggregator-failed" | "invalid-response";
 
 /** One aggregate of one measure, with the stats of the cells it read. */
 export interface AggregateEntry {
