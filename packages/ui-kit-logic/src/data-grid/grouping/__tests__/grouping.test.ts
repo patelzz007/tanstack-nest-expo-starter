@@ -380,7 +380,11 @@ describe("expand and collapse", () => {
     const result = group([BY_REGION, BY_PRODUCT], []);
     const lines = flattenGroupTree(result.groups, new Set(['["vSouth"]']));
     const text = lines.map((line) =>
-      line.kind === "group" ? `${line.expanded ? "▾" : "▸"}${line.node.id}` : `  row ${String(line.rowIndex)}`,
+      line.kind === "group"
+        ? `${line.expanded ? "▾" : "▸"}${line.node.id}`
+        : line.kind === "row"
+          ? `  row ${String(line.rowIndex)}`
+          : `Σ${line.node.id}`,
     );
     expect(text.slice(0, 6)).toEqual(['▾["vNorth"]', '▾["vNorth","vA"]', "  row 0", "  row 6", '▾["vNorth","vB"]', "  row 2"]);
     expect(text.slice(6)).toEqual(['▸["vSouth"]', '▾["e"]', '▾["e","vA"]', "  row 4", '▾["n"]', '▾["n","vA"]', "  row 3"]);
