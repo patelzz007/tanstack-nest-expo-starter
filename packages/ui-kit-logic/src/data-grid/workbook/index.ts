@@ -2,3 +2,4 @@
 // status bar's figures, over the selection, transactions and formula modules. Framework-free.
 export * from "./workbook-column";
 export * from "./workbook-display";
+export * from "./selection-summary";
