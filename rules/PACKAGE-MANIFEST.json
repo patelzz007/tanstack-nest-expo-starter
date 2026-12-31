@@ -1,5 +1,5 @@
 {
-  "source_archive": "ai-engineering-toolkit-v12-monorepo.zip; v13 adds original first-party Claude Code skills inspired conceptually by Matt Pocock and Lauren Tan (poteto), without vendoring third-party files",
+  "source_archive": "ai-engineering-toolkit-rules-v13-monorepo.zip; v14 adds canonical frontend architecture and folder-structure guardrails, strengthens Zod package naming and audits Do/Don't guidance.",
   "original_markdown_files_retained": 34,
   "new_files": [
     "34-anti-slop-code-audit.md",
@@ -31,7 +31,8 @@
     "59-solidjs-framework.md",
     "SKILL-RESEARCH-AND-PROVENANCE.md",
     ".claude/skills/**/SKILL.md",
-    ".claude/skills/README.md"
+    ".claude/skills/README.md",
+    "60-frontend-architecture-and-folder-structure.md"
   ],
   "updated_existing_files": [
     "00-non-negotiables.md",
@@ -67,7 +68,12 @@
     "29-domain-driven-design.md",
     "30-cqrs.md",
     "50-agent-friendly-turborepo-ddd-cqrs-multitenancy-architecture.md",
-    "53-first-party-skill-authoring-and-ownership.md"
+    "53-first-party-skill-authoring-and-ownership.md",
+    "05-contracts-zod-api.md",
+    "57-tanstack-start-and-ecosystem.md",
+    ".claude/skills/tanstack-start-architecture/SKILL.md",
+    ".claude/skills/expo-architecture/SKILL.md",
+    "06-tanstack-state-forms-tables.md"
   ],
   "total_markdown_files": 53,
   "pstack_source_reviewed": "https://github.com/cursor/plugins/tree/main/pstack/skills",
@@ -239,7 +245,7 @@
     ],
     "framework_decisions": "Do not assume Next.js or TanStack Start; investigate requirements and record approved choices in ADRs."
   },
-  "version": "13.0.0",
+  "version": "14.0.0",
   "structure": {
     "entrypoint": "CLAUDE.md at archive root imports rules/README.md",
     "master_index": "rules/README.md",
