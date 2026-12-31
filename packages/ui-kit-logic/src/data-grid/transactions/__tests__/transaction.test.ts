@@ -514,3 +514,9 @@ describe("the command schemas", () => {
     ).toMatchObject({ id: "t" });
   });
 });
+
+describe("the transactions test kit", () => {
+  it("refuses a transaction that does not apply, so a mistaken test fails loudly", () => {
+    expect(() => applied(sheet([["a", 1]]), tx("t", [setCell("nope", "qty", 2)]))).toThrow("refused: unknown-row");
+  });
+});

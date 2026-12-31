@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { createGridSelectionLayout, gridColumnRegion, GridDuplicateIdError } from "../selection-layout";
-import { layoutOf } from "./selection-test-kit";
+import { at, layoutOf } from "./selection-test-kit";
 
 describe("grid selection layout", () => {
   it("indexes every row and column id by its display position", () => {
@@ -35,5 +35,11 @@ describe("grid selection layout", () => {
   it("tells pinned columns from the scrolling ones", () => {
     const layout = layoutOf(1, 5, 1, 2);
     expect([0, 1, 2, 3, 4].map((index) => gridColumnRegion(layout, index))).toEqual(["start", "center", "center", "end", "end"]);
+  });
+});
+
+describe("the selection test kit", () => {
+  it("refuses a cell the layout does not have, so a mistaken test fails loudly", () => {
+    expect(() => at(layoutOf(1, 1), 5, 5)).toThrow("no cell at 5, 5");
   });
 });
