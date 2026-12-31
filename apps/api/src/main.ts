@@ -3,7 +3,7 @@ import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 
 import { AppModule } from "./app.module.js";
-import type { Env } from "./config/env.js";
+import type { Env } from "./platform/config/env.js";
 import { APP_OPTIONS, configureApp } from "./configure-app.js";
 
 /** Starts the API on the configured port. */

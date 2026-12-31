@@ -4,7 +4,7 @@ import { type CanActivate, type ExecutionContext, Inject, Injectable } from "@ne
 import { ConfigService } from "@nestjs/config";
 import { ADMIN_KEY_HEADER } from "@repo/contracts/admin";
 
-import type { Env } from "../../config/env.js";
+import type { Env } from "../config/env.js";
 import type { ApiRequest } from "../contract/http-request.js";
 import { ApiException } from "../errors/api-exception.js";
 

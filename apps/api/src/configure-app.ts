@@ -3,7 +3,7 @@ import { ConfigService } from "@nestjs/config";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { HttpMethodSchema, IDEMPOTENCY_KEY_HEADER } from "@repo/contracts";
 
-import type { Env } from "./config/env.js";
+import type { Env } from "./platform/config/env.js";
 import { setUpApiDocs } from "./platform/api-docs.js";
 
 /** The largest JSON body. A full batch of the longest todos is far below it. */

@@ -1,7 +1,7 @@
 import { Controller } from "@nestjs/common";
 import { contract, type Health } from "@repo/contracts";
 
-import { HttpHandler } from "../platform/contract/http-handler.decorator.js";
+import { HttpHandler } from "../contract/http-handler.decorator.js";
 
 @Controller()
 export class HealthController {
