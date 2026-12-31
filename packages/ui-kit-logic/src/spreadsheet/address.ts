@@ -1,5 +1,8 @@
 // A1 addressing, shared by the web and native spreadsheets: column letters (A, Z, AA), cell references (B2) and
-// ranges (A1:C4). Zero-based indexes inside, letters and one-based row numbers outside. Pure.
+// ranges (A1:C4). Zero-based indexes inside, letters and one-based row numbers outside. Pure. The column letters come
+// from the data grid's formula module, which replaces this one in Phase 13 of #51.
+
+import { a1ColumnIndex, a1ColumnLetters } from "../data-grid/formulas/a1";
 
 /** A cell by its zero-based column and row index. */
 export interface SpreadsheetCellRef {
@@ -13,36 +16,18 @@ export interface SpreadsheetRangeRef {
   readonly end: SpreadsheetCellRef;
 }
 
-const LETTER_COUNT = 26;
-const LETTER_A_CODE = "A".charCodeAt(0);
 const ONE_BASED = 1;
 const CELL_REF = /^(?<letters>[A-Za-z]+)(?<digits>[1-9]\d*)$/u;
 const COLUMN_LETTERS = /^[A-Za-z]+$/u;
 
 /** `0` → `A`, `25` → `Z`, `26` → `AA`. */
 export function spreadsheetColumnLetters(columnIndex: number): string {
-  let letters = "";
-  let remaining = columnIndex + ONE_BASED;
-  while (remaining > 0) {
-    const offset = (remaining - ONE_BASED) % LETTER_COUNT;
-    letters = String.fromCharCode(LETTER_A_CODE + offset) + letters;
-    remaining = Math.floor((remaining - ONE_BASED) / LETTER_COUNT);
-  }
-  return letters;
+  return a1ColumnLetters(columnIndex);
 }
 
 /** `A` → `0`, `AA` → `26`, lower case too; `null` for text that is not column letters. */
 export function spreadsheetColumnIndex(letters: string): number | null {
-  return COLUMN_LETTERS.test(letters) ? columnIndexOfLetters(letters) : null;
-}
-
-/** The column index of text already checked to be column letters. */
-function columnIndexOfLetters(letters: string): number {
-  let index = 0;
-  for (const letter of letters.toUpperCase()) {
-    index = index * LETTER_COUNT + (letter.charCodeAt(0) - LETTER_A_CODE + ONE_BASED);
-  }
-  return index - ONE_BASED;
+  return COLUMN_LETTERS.test(letters) ? a1ColumnIndex(letters) : null;
 }
 
 /** `B2` → column 1, row 1; `null` for text that is not a cell reference. */
@@ -57,7 +42,7 @@ export function parseSpreadsheetCellRef(text: string): SpreadsheetCellRef | null
 
 /** The cell that already-checked column `letters` and row `digits` name (`"B"`, `"2"` → column 1, row 1). */
 export function spreadsheetCellRefOf(letters: string, digits: string): SpreadsheetCellRef {
-  return { column: columnIndexOfLetters(letters), row: Number(digits) - ONE_BASED };
+  return { column: a1ColumnIndex(letters), row: Number(digits) - ONE_BASED };
 }
 
 /** Column 1, row 1 → `B2`. */
