@@ -1,12 +1,8 @@
+import { GridAggregateRequestSchema, type GridAggregateRequestInput, type GridAggregateResponse } from "@repo/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { AggregateValue } from "../../aggregation/aggregate-value";
-import {
-  GridAggregateRequestSchema,
-  readGridAggregateResponse,
-  type GridAggregateRequestInput,
-  type GridAggregateResponse,
-} from "../../aggregation/server";
+import { readGridAggregateResponse } from "../../aggregation/server";
 import { createLocalAggregateSource, type LocalAggregateField } from "../local-aggregate-source";
 
 /** One sale. Sums by region: North 150.5 (Q1 100, Q2 50.5), South 10 (Q1). */

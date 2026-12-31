@@ -2,16 +2,12 @@
 // it holds with the grid's own engine, so it gives exactly what the client would compute. Tests, demos and small
 // data sets use it; a real server implements the same port over its database.
 
+import type { AggregateEntryWire, GridAggregateRequest, GridAggregateResponse } from "@repo/contracts";
+
 import type { AggregateEntry } from "../aggregation/aggregate-value";
 import type { GridMeasureSource } from "../aggregation/measure";
 import type { AggregatorRegistry } from "../aggregation/registry";
-import {
-  toWireAggregateValue,
-  type AggregateEntryWire,
-  type GridAggregateRequest,
-  type GridAggregateResponse,
-  type GridAggregateSource,
-} from "../aggregation/server";
+import { toWireAggregateValue, type GridAggregateSource } from "../aggregation/server";
 import type { GroupKeyInput } from "./group-key";
 import { groupRows, type GroupLevel, type GroupNode, type GroupSort } from "./group-rows";
 

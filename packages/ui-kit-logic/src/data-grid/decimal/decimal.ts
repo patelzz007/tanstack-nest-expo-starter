@@ -4,6 +4,7 @@
 // scaled-bigint routine without touching a caller. Every operation that can lose digits takes a scale and a rounding
 // mode; the rest (plus, minus, times, comparisons) are exact.
 
+import { GRID_DECIMAL_MAX_SCALE } from "@repo/contracts";
 import BigJs from "big.js";
 
 import type { GridRoundingMode } from "./rounding";
@@ -21,7 +22,12 @@ export interface DecimalLimits {
 }
 
 /** The grid's decimal bounds. */
-export const DECIMAL_LIMITS: DecimalLimits = { maxInputLength: 400, maxExponent: 1000, maxScale: 100, maxPreviewLength: 40 };
+export const DECIMAL_LIMITS: DecimalLimits = {
+  maxInputLength: 400,
+  maxExponent: 1000,
+  maxScale: GRID_DECIMAL_MAX_SCALE,
+  maxPreviewLength: 40,
+};
 
 /** What a decimal may be parsed from. A number is read through its shortest round-trip text (`0.1` is `"0.1"`). */
 export type DecimalInput = string | number | bigint;

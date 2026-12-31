@@ -2,23 +2,11 @@
 // places, a money amount in minor units) names its mode, so no result is rounded by an unstated default. Half-even
 // ("banker's rounding") is the grid's default for money and aggregates: over many values it does not drift upwards.
 
-import { z } from "zod";
+import { GRID_ROUNDING_MODES, GridRoundingModeSchema } from "@repo/contracts";
+import type { z } from "zod";
 
-/**
- * The rounding modes, by what they do to a value that lies between two results:
- * - `half-even`: to the nearer; a tie goes to the even neighbour (2.5 → 2, 3.5 → 4, -2.5 → -2).
- * - `half-up`: to the nearer; a tie goes away from zero (2.5 → 3, -2.5 → -3).
- * - `toward-zero`: always towards zero, truncating (2.9 → 2, -2.9 → -2).
- * - `away-from-zero`: always away from zero (2.1 → 3, -2.1 → -3).
- */
-export const GRID_ROUNDING_MODES: readonly ["half-even", "half-up", "toward-zero", "away-from-zero"] = [
-  "half-even",
-  "half-up",
-  "toward-zero",
-  "away-from-zero",
-];
-
-export const GridRoundingModeSchema = z.enum(GRID_ROUNDING_MODES);
+// The rounding modes and their schema are the wire's, in `@repo/contracts` (a server aggregation names its mode).
+export { GRID_ROUNDING_MODES, GridRoundingModeSchema };
 
 /** One rounding mode. */
 export type GridRoundingMode = z.infer<typeof GridRoundingModeSchema>;

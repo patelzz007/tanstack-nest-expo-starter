@@ -82,9 +82,11 @@ The decimal work changed where big.js sits. Instead of four functions in `aggreg
   counted and skipped. Invalid cells are counted with up to 10 samples, and are never read as 0.
 - **The wire carries exact text.** Decimals are canonical strings and minor units are integer strings.
 
-Open: the server-aggregation schemas (`GridAggregateRequestSchema`, `GridAggregateResponseSchema`) are in
-`ui-kit-logic/src/data-grid/aggregation/server.ts`. Phase 0 answer 3 puts wire schemas in `@repo/contracts`, so they
-move there with the query track (Phase 5.2).
+The server-aggregation schemas (`GridAggregateRequestSchema`, `GridAggregateResponseSchema` and their parts:
+`CurrencyCodeSchema`, `GridRoundingModeSchema`, `GroupKeySchema`, `AggregationRequestSchema`) are in
+`packages/contracts/src/grid.ts`, as Phase 0 answer 3 puts wire schemas. `ui-kit-logic/src/data-grid/aggregation/server.ts`
+keeps the port and the anti-corruption reader, `readGridAggregateResponse`, which imports them. The grid's own modules
+re-export the four shared parts, so there is one definition of each.
 
 ## Consequences
 

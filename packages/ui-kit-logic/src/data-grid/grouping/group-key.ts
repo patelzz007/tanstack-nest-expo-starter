@@ -2,7 +2,8 @@
 // (`null`, `empty`) instead of vanishing or merging with a real value, and a group's id is derived from its whole
 // path, so the same data always gives the same ids (expanded state and saved views can refer to them).
 
-import { z } from "zod";
+import { GRID_GROUP_KEY_MAX_LENGTH, GroupKeySchema } from "@repo/contracts";
+import type { z } from "zod";
 
 import { GridDecimal } from "../decimal/decimal";
 
@@ -13,17 +14,13 @@ export interface GroupKeyLimits {
 }
 
 /** The grid's group-key bounds. */
-export const GROUP_KEY_LIMITS: GroupKeyLimits = { maxKeyLength: 1000 };
+export const GROUP_KEY_LIMITS: GroupKeyLimits = { maxKeyLength: GRID_GROUP_KEY_MAX_LENGTH };
 
 /** What a row may be grouped by. Compared by text: `1` and `"1"` are one key. */
 export type GroupKeyInput = string | number | bigint | boolean | null | undefined;
 
-/** A stable group key: the `null` bucket (no value), the `empty` bucket (blank text), or a value's text. */
-export const GroupKeySchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("null") }).readonly(),
-  z.object({ kind: z.literal("empty") }).readonly(),
-  z.object({ kind: z.literal("value"), value: z.string().min(1).max(GROUP_KEY_LIMITS.maxKeyLength) }).readonly(),
-]);
+// A stable group key (the `null` bucket, the `empty` bucket, or a value's text) is the wire's, in `@repo/contracts`.
+export { GroupKeySchema };
 
 /** One group key. */
 export type GroupKey = z.infer<typeof GroupKeySchema>;

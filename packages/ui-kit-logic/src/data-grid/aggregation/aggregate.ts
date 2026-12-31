@@ -2,11 +2,12 @@
 // failure returned as an aggregate value, never thrown. A custom aggregator that throws gives an
 // `aggregator-failed` value, so one bad aggregator cannot break a whole grid.
 
+import { AggregationRequestSchema, AggregatorIdSchema } from "@repo/contracts";
 import { z } from "zod";
 
 import { itemAt } from "../../list/item-at";
-import { DECIMAL_LIMITS, GridDecimal } from "../decimal/decimal";
-import { DEFAULT_GRID_ROUNDING_MODE, GridRoundingModeSchema } from "../decimal/rounding";
+import { GridDecimal } from "../decimal/decimal";
+import { DEFAULT_GRID_ROUNDING_MODE } from "../decimal/rounding";
 import { EMPTY_AGGREGATE, type AggregateEntry, type AggregateValue } from "./aggregate-value";
 import { numericAggregate, type AggregationContext, type ResolvedAggregationRequest } from "./aggregators";
 import {
@@ -25,22 +26,11 @@ export const DEFAULT_AGGREGATION_SCALE = 10;
 /** What a row index past the rows reads as. */
 const BLANK_CELL: NumericCell = { kind: "blank" };
 
-/** An aggregator id: a letter, then letters, digits, `_` or `-`; at most 64 characters. */
-export const AggregatorIdSchema = z
-  .string()
-  .min(1)
-  .max(64)
-  .regex(/^[A-Za-z][\w-]*$/);
+/** An aggregator id (a letter, then letters, digits, `_` or `-`; at most 64 characters): the wire's, in `@repo/contracts`. */
+export { AggregatorIdSchema };
 
-/** Which aggregation to run, as a saved configuration holds it. Defaults: scale 10, half-even, of the grand total. */
-export const AggregationRequestSchema = z
-  .object({
-    aggregator: AggregatorIdSchema,
-    scale: z.number().int().min(0).max(DECIMAL_LIMITS.maxScale).optional(),
-    rounding: GridRoundingModeSchema.optional(),
-    percentOf: z.enum(["grand", "parent"]).optional(),
-  })
-  .readonly();
+/** Which aggregation to run, as a saved configuration holds it: the wire's schema, in `@repo/contracts`. */
+export { AggregationRequestSchema };
 
 /** One aggregation request. */
 export type AggregationRequest = z.infer<typeof AggregationRequestSchema>;

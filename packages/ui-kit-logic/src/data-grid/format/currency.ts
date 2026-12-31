@@ -4,12 +4,13 @@
  * ISO table, never from `Intl`, whose display precision differs from ISO 4217 for several currencies (IQD, for one).
  * `SaleCurrencySchema` in `money/` stays the app's own list of currencies it sells in.
  */
+import { CurrencyCodeSchema } from "@repo/contracts";
 import { z } from "zod";
 
 import { ISO_4217_MINOR_UNIT_EXPONENTS } from "./iso-4217-table";
 
-/** Three upper-case Latin letters: the shape of an ISO 4217 alphabetic code. */
-export const CurrencyCodeSchema = z.string().regex(/^[A-Z]{3}$/u, "An ISO 4217 code is three upper-case letters");
+// The shape of an ISO 4217 alphabetic code is the wire's, in `@repo/contracts`; the grid uses that one schema.
+export { CurrencyCodeSchema };
 
 /** A string shaped like an ISO 4217 code (`MYR`, `JPY`); whether ISO lists it is {@link minorUnitExponentOf}'s answer. */
 export type CurrencyCode = z.output<typeof CurrencyCodeSchema>;

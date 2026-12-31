@@ -117,6 +117,8 @@ only its header, which still carries its count and subtotals.
   query.
 - In the response, decimals are canonical text and minor units are integer text. The wire carries no floats, and
   every list is bounded.
+- The request and response schemas are in `@repo/contracts` (`GridAggregateRequestSchema`, `GridAggregateResponseSchema`),
+  so a server validates with the same ones.
 - `readGridAggregateResponse` checks a response and turns it into `AggregateValue`s. A value it cannot read becomes an
   `invalid-response` error.
 

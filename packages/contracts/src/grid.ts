@@ -371,3 +371,201 @@ export type GridFacet = z.infer<typeof GridFacetSchema>;
 /** The facets a request asked for, in its order. */
 export const GridFacetsSchema = z.strictObject({ facets: z.array(GridFacetSchema).max(GRID_MAX_FACET_FIELDS) });
 export type GridFacets = z.infer<typeof GridFacetsSchema>;
+
+// ─── Aggregating on the server (#51, owner answer 3) ─────────────────────────────────────────────────────────────────
+// A grid sends a GridAggregateRequest beside its query: grouping levels, optional pivot columns, measures with their
+// aggregations, and which totals. The server answers with a GridAggregateResponse. The wire carries no floats:
+// decimals and minor units travel as exact text, and every list is bounded. `@repo/ui-kit-logic` reads a response
+// into the grid's own values (`readGridAggregateResponse`, its anti-corruption layer).
+
+/** The bounds on server aggregation. */
+export interface GridAggregateLimits {
+  readonly maxLevels: number;
+  readonly maxMeasures: number;
+  readonly maxAggregationsPerMeasure: number;
+  readonly maxGroups: number;
+  readonly maxTextLength: number;
+}
+
+/** The grid's server-aggregation bounds. */
+export const GRID_AGGREGATE_LIMITS: GridAggregateLimits = {
+  maxLevels: 8,
+  maxMeasures: 32,
+  maxAggregationsPerMeasure: 16,
+  maxGroups: 100_000,
+  maxTextLength: 400,
+};
+
+/** The longest text of one group key. */
+export const GRID_GROUP_KEY_MAX_LENGTH = 1000;
+/** The most decimal places an aggregation may round to. */
+export const GRID_DECIMAL_MAX_SCALE = 100;
+
+const WireFieldSchema = z.string().min(1).max(200);
+
+/** Three upper-case Latin letters: the shape of an ISO 4217 alphabetic code. */
+export const CurrencyCodeSchema = z.string().regex(/^[A-Z]{3}$/u, "An ISO 4217 code is three upper-case letters");
+
+/**
+ * The rounding modes, by what they do to a value that lies between two results:
+ * - `half-even`: to the nearer; a tie goes to the even neighbour (2.5 → 2, 3.5 → 4, -2.5 → -2).
+ * - `half-up`: to the nearer; a tie goes away from zero (2.5 → 3, -2.5 → -3).
+ * - `toward-zero`: always towards zero, truncating (2.9 → 2, -2.9 → -2).
+ * - `away-from-zero`: always away from zero (2.1 → 3, -2.1 → -3).
+ */
+export const GRID_ROUNDING_MODES: readonly ["half-even", "half-up", "toward-zero", "away-from-zero"] = [
+  "half-even",
+  "half-up",
+  "toward-zero",
+  "away-from-zero",
+];
+
+/** One rounding mode, as the wire and a saved configuration carry it. */
+export const GridRoundingModeSchema = z.enum(GRID_ROUNDING_MODES);
+
+/** A stable group key: the `null` bucket (no value), the `empty` bucket (blank text), or a value's text. */
+export const GroupKeySchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("null") }).readonly(),
+  z.object({ kind: z.literal("empty") }).readonly(),
+  z.object({ kind: z.literal("value"), value: z.string().min(1).max(GRID_GROUP_KEY_MAX_LENGTH) }).readonly(),
+]);
+
+/** An aggregator's id: a letter, then letters, digits, `_` or `-`. */
+export const AggregatorIdSchema = z
+  .string()
+  .min(1)
+  .max(64)
+  .regex(/^[A-Za-z][\w-]*$/);
+
+/** Which aggregation to run, as a saved configuration holds it. Defaults: scale 10, half-even, of the grand total. */
+export const AggregationRequestSchema = z
+  .object({
+    aggregator: AggregatorIdSchema,
+    scale: z.number().int().min(0).max(GRID_DECIMAL_MAX_SCALE).optional(),
+    rounding: GridRoundingModeSchema.optional(),
+    percentOf: z.enum(["grand", "parent"]).optional(),
+  })
+  .readonly();
+
+/** A decimal on the wire: canonical text, no exponent, no trailing zeros, no negative zero (`"-12.5"`, `"0"`). */
+export const DecimalWireSchema = z
+  .string()
+  .max(GRID_AGGREGATE_LIMITS.maxTextLength)
+  .regex(/^(?:0|-?(?:[1-9]\d*(?:\.\d*[1-9])?|0\.\d*[1-9]))$/);
+
+/** A whole number on the wire, as text so it can pass Number.MAX_SAFE_INTEGER. */
+export const IntegerWireSchema = z
+  .string()
+  .max(GRID_AGGREGATE_LIMITS.maxTextLength)
+  .regex(/^(?:0|-?[1-9]\d*)$/);
+
+/** How the server orders one level's groups. */
+export const GridAggregateSortSchema = z.discriminatedUnion("by", [
+  z.object({
+    by: z.literal("key"),
+    direction: z.enum(["asc", "desc"]).default("asc"),
+    nulls: z.enum(["first", "last"]).default("last"),
+  }),
+  z.object({
+    by: z.literal("aggregate"),
+    measure: WireFieldSchema,
+    aggregator: WireFieldSchema,
+    direction: z.enum(["asc", "desc"]).default("asc"),
+  }),
+]);
+
+/** What to aggregate on the server, beside the grid's query. */
+export const GridAggregateRequestSchema = z
+  .object({
+    groupBy: z
+      .array(
+        z.object({
+          field: WireFieldSchema,
+          sort: GridAggregateSortSchema.default({ by: "key", direction: "asc", nulls: "last" }),
+        }),
+      )
+      .max(GRID_AGGREGATE_LIMITS.maxLevels)
+      .default([]),
+    /** Column dimensions, for a pivot computed on the server: each group is then a row path by a column path. */
+    pivotBy: z
+      .array(z.object({ field: WireFieldSchema }))
+      .max(GRID_AGGREGATE_LIMITS.maxLevels)
+      .default([]),
+    measures: z
+      .array(
+        z.object({
+          id: WireFieldSchema,
+          field: WireFieldSchema,
+          aggregations: z.array(AggregationRequestSchema).min(1).max(GRID_AGGREGATE_LIMITS.maxAggregationsPerMeasure),
+        }),
+      )
+      .min(1)
+      .max(GRID_AGGREGATE_LIMITS.maxMeasures),
+    /** `subtotals`: a group for every level, not only the deepest; `grand`: the total over every record. */
+    totals: z
+      .object({ subtotals: z.boolean().default(true), grand: z.boolean().default(true) })
+      .default({ subtotals: true, grand: true }),
+    maxGroups: z.number().int().min(1).max(GRID_AGGREGATE_LIMITS.maxGroups).default(10_000),
+  })
+  .refine((request) => new Set(request.measures.map((measure) => measure.id)).size === request.measures.length, {
+    message: "Two measures share an id.",
+    path: ["measures"],
+  });
+
+/** A server aggregation request as written. */
+export type GridAggregateRequestInput = z.input<typeof GridAggregateRequestSchema>;
+
+/** A server aggregation request with its defaults. */
+export type GridAggregateRequest = z.output<typeof GridAggregateRequestSchema>;
+
+/** One aggregate on the wire: exact text for decimals and minor units, never a float. */
+export const AggregateValueWireSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("decimal"), value: DecimalWireSchema }),
+  z.object({ kind: z.literal("money"), currency: CurrencyCodeSchema, minor: IntegerWireSchema }),
+  z.object({ kind: z.literal("count"), value: z.number().int().min(0) }),
+  z.object({ kind: z.literal("empty") }),
+  z.object({ kind: z.literal("division-by-zero") }),
+  z.object({
+    kind: z.literal("error"),
+    code: z.enum(["unknown-aggregator", "unsupported-measure", "aggregator-failed", "invalid-response"]),
+    message: z.string().max(GRID_AGGREGATE_LIMITS.maxTextLength),
+  }),
+]);
+
+/** One aggregate on the wire. */
+export type AggregateValueWire = z.output<typeof AggregateValueWireSchema>;
+
+/** One aggregate of one measure on the wire. */
+export const AggregateEntryWireSchema = z.object({
+  measure: WireFieldSchema,
+  aggregator: WireFieldSchema,
+  value: AggregateValueWireSchema,
+});
+
+/** One aggregate entry on the wire. */
+export type AggregateEntryWire = z.output<typeof AggregateEntryWireSchema>;
+
+const AggregatesWireSchema = z
+  .array(AggregateEntryWireSchema)
+  .max(GRID_AGGREGATE_LIMITS.maxMeasures * GRID_AGGREGATE_LIMITS.maxAggregationsPerMeasure);
+
+/** One group the server computed: its row path, its column path (for a pivot), its record count and aggregates. */
+export const GridAggregateGroupSchema = z.object({
+  path: z.array(GroupKeySchema).max(GRID_AGGREGATE_LIMITS.maxLevels),
+  columnPath: z.array(GroupKeySchema).max(GRID_AGGREGATE_LIMITS.maxLevels).default([]),
+  rowCount: z.number().int().min(0),
+  aggregates: AggregatesWireSchema,
+});
+
+/** The server's answer. `truncated` says how many groups (and rows) it left out past `maxGroups`. */
+export const GridAggregateResponseSchema = z.object({
+  groups: z.array(GridAggregateGroupSchema).max(GRID_AGGREGATE_LIMITS.maxGroups),
+  total: z.object({ rowCount: z.number().int().min(0), aggregates: AggregatesWireSchema }).nullable(),
+  truncated: z
+    .object({ hiddenGroups: z.number().int().min(0), hiddenRows: z.number().int().min(0) })
+    .nullable()
+    .default(null),
+});
+
+/** A server aggregation response as the wire carries it. */
+export type GridAggregateResponse = z.input<typeof GridAggregateResponseSchema>;

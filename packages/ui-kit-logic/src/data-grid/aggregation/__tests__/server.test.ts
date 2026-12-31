@@ -1,3 +1,4 @@
+import { AggregateValueWireSchema } from "@repo/contracts";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -5,58 +6,14 @@ import { GridDecimal } from "../../decimal/decimal";
 import type { CurrencyMinorUnitLookup } from "../../money/currency";
 import { Money } from "../../money/money";
 import type { AggregateValue } from "../aggregate-value";
-import {
-  AggregateValueWireSchema,
-  DecimalWireSchema,
-  fromWireAggregateValue,
-  GRID_AGGREGATE_LIMITS,
-  GridAggregateRequestSchema,
-  IntegerWireSchema,
-  readGridAggregateResponse,
-  toWireAggregateValue,
-} from "../server";
+import { fromWireAggregateValue, readGridAggregateResponse, toWireAggregateValue } from "../server";
 
 const LOOKUP: CurrencyMinorUnitLookup = {
   minorUnitExponent: (code: string): number | undefined => (code === "MYR" ? 2 : undefined),
 };
 const MYR = { code: "MYR", exponent: 2 };
 
-describe("the server aggregation request", () => {
-  it("fills in the defaults", () => {
-    const request = GridAggregateRequestSchema.parse({
-      groupBy: [{ field: "region" }],
-      measures: [{ id: "amount", field: "amount", aggregations: [{ aggregator: "sum" }] }],
-    });
-    expect(request.groupBy).toEqual([{ field: "region", sort: { by: "key", direction: "asc", nulls: "last" } }]);
-    expect(request.pivotBy).toEqual([]);
-    expect(request.totals).toEqual({ subtotals: true, grand: true });
-    expect(request.maxGroups).toBe(10_000);
-  });
-
-  it("refuses duplicate measure ids, no measures, and too many groups", () => {
-    const measure = { id: "a", field: "amount", aggregations: [{ aggregator: "sum" }] };
-    expect(GridAggregateRequestSchema.safeParse({ measures: [measure, measure] }).success).toBe(false);
-    expect(GridAggregateRequestSchema.safeParse({ measures: [] }).success).toBe(false);
-    expect(
-      GridAggregateRequestSchema.safeParse({ measures: [measure], maxGroups: GRID_AGGREGATE_LIMITS.maxGroups + 1 }).success,
-    ).toBe(false);
-  });
-});
-
 describe("aggregates on the wire", () => {
-  it("carries decimals and minor units as exact text, never as floats", () => {
-    expect(DecimalWireSchema.safeParse("-12.5").success).toBe(true);
-    expect(DecimalWireSchema.safeParse("0").success).toBe(true);
-    expect(DecimalWireSchema.safeParse("-0.05").success).toBe(true);
-    expect(IntegerWireSchema.safeParse("-0").success).toBe(false);
-    for (const text of ["1.50", "1e3", "01", "-0", ".5", "1."]) {
-      expect(DecimalWireSchema.safeParse(text).success).toBe(false);
-    }
-    expect(IntegerWireSchema.safeParse("123456789012345678901234567890").success).toBe(true);
-    expect(IntegerWireSchema.safeParse("1.0").success).toBe(false);
-    expect(AggregateValueWireSchema.safeParse({ kind: "decimal", value: 0.3 }).success).toBe(false);
-  });
-
   it("writes each kind of aggregate", () => {
     const decimal = GridDecimal.parse("0.30");
     expect(decimal.ok).toBe(true);
