@@ -70,7 +70,7 @@ describe("createGridFieldCatalog", () => {
 
   it("throws on two fields with one id", () => {
     expect(() => createGridFieldCatalog<Row>([field("text"), field("number")], createMemoryGridWarnings())).toThrow(
-      'The data grid has two columns with the id "value"',
+      'Two columns have the id "value"',
     );
   });
 });

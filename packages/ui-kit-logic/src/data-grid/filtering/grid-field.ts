@@ -6,6 +6,7 @@
 import { foldGridText, type GridFieldKind, type GridFieldPolicies, type GridFieldPolicy, GridFieldSchema } from "@repo/contracts";
 import { z } from "zod";
 
+import { assertUniqueGridColumnIds } from "../ids/grid-ids";
 import type { GridWarnings } from "../ports/grid-ports";
 import { gridWarning } from "../types/grid-warning";
 
@@ -71,11 +72,9 @@ export function createGridFieldCatalog<TRow>(
   definitions: readonly GridFieldDefinition<TRow>[],
   warnings: GridWarnings,
 ): GridFieldCatalog<TRow> {
+  assertUniqueGridColumnIds(definitions.map((definition: GridFieldDefinition<TRow>): string => definition.id));
   const byId = new Map<string, GridCatalogField<TRow>>();
-  const seen = new Set<string>();
   for (const definition of definitions) {
-    if (seen.has(definition.id)) throw new Error(`The data grid has two columns with the id "${definition.id}"`);
-    seen.add(definition.id);
     if (!GridFieldSchema.safeParse(definition.id).success) {
       warnings.warn(
         gridWarning("invalid-column", definition.id, `"${definition.id}" is not a valid field id; it is not queried`),
