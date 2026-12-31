@@ -6,4 +6,5 @@ export * from "./preferences-document";
 export * from "./preferences-json";
 export * from "./preferences-migrations";
 export * from "./preferences-reconcile";
+export * from "./preferences-use-cases";
 export * from "./preferences-warnings";
