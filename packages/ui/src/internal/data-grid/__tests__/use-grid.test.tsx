@@ -5,12 +5,15 @@ import {
   columnPinningFeature,
   columnSizingFeature,
   columnVisibilityFeature,
+  filterFn_equals,
+  filterFn_includesString,
   globalFilteringFeature,
   rowExpandingFeature,
   rowPaginationFeature,
   rowPinningFeature,
   rowSelectionFeature,
   rowSortingFeature,
+  sortFn_basic,
 } from "@tanstack/react-table";
 import { act, renderHook } from "@testing-library/react";
 import * as React from "react";
@@ -121,6 +124,18 @@ describe("composeGridTableFeatures and gridFeatureSignature", () => {
   it("merges the parts and keeps the column metadata helper", () => {
     const composed = composeGridTableFeatures([{ rowSortingFeature }, {}]);
     expect(Object.keys(composed).toSorted()).toEqual(["columnMeta", "rowSortingFeature"]);
+  });
+
+  it("merges the function registries by name, so two features' filter functions both stay", () => {
+    const own = filterFn_equals;
+    const composed = composeGridTableFeatures([
+      { filterFns: { includesString: filterFn_includesString } },
+      { filterFns: { equals: own }, sortFns: { basic: sortFn_basic } },
+      { rowSortingFeature },
+    ]);
+    expect(Object.keys(composed.filterFns ?? {})).toEqual(["includesString", "equals"]);
+    expect(Object.keys(composed.sortFns ?? {})).toEqual(["basic"]);
+    expect(composed.aggregationFns).toBeUndefined();
   });
 
   it("changes exactly when the feature ids change", () => {

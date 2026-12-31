@@ -48,10 +48,32 @@ export interface GridFeature extends GridFeatureDescriptor {
   readonly setup?: (context: GridFeatureContext) => (() => void) | undefined;
 }
 
-/** The TanStack `features` object of the given parts, with the grid's column metadata. */
+/** The registries several features add to, merged by name so a later feature's functions join an earlier one's. */
+const REGISTRIES = ["filterFns", "sortFns", "aggregationFns"] satisfies readonly (keyof TableFeatures)[];
+
+/** The function registries of two parts, merged name by name; a registry neither part has stays absent. */
+function registriesOf(all: TableFeatures, part: TableFeatures): TableFeatures {
+  return Object.fromEntries(
+    REGISTRIES.flatMap((name) => {
+      const earlier = all[name];
+      const later = part[name];
+      return earlier === undefined && later === undefined ? [] : [[name, { ...earlier, ...later }]];
+    }),
+  );
+}
+
+/**
+ * The TanStack `features` object of the given parts, with the grid's column metadata. The filter, sort and aggregation
+ * function registries are merged by name, so the filtering and search features both keep theirs.
+ */
 export function composeGridTableFeatures(parts: readonly TableFeatures[]): GridTableFeatures {
   return parts.reduce<GridTableFeatures>(
-    (all: GridTableFeatures, part: TableFeatures): GridTableFeatures => ({ ...all, ...part, columnMeta: all.columnMeta }),
+    (all: GridTableFeatures, part: TableFeatures): GridTableFeatures => ({
+      ...all,
+      ...part,
+      ...registriesOf(all, part),
+      columnMeta: all.columnMeta,
+    }),
     {
       columnMeta: metaHelper<GridColumnMeta>(),
     },
