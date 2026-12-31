@@ -1,0 +1,52 @@
+// A small streaming CSV writer for server exports (RFC 4180, answer 38). It is the API's own until the grid's shared
+// writer in `@repo/ui-kit-logic/data-grid/csv` is on this branch; both follow the same formula-injection rule.
+
+/** The byte order mark, so that a spreadsheet reads the file as UTF-8. */
+export const CSV_BOM = "\uFEFF";
+const LINE_END = "\r\n";
+/** How many lines go into one chunk of the stream. */
+const LINES_PER_CHUNK = 500;
+
+/** A plain number, such as `-5` or `12.50`, which a spreadsheet reads as a number and not as a formula. */
+const PLAIN_NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/u;
+/** What a spreadsheet takes for the start of a formula: `=`, `+`, `-`, `@`, a tab or a carriage return. */
+const FORMULA_START = /^[=+\-@\t\r]/u;
+/** What makes a cell need quotes. */
+const NEEDS_QUOTES = /[",\r\n]|^\s|\s$/u;
+
+/**
+ * One cell as CSV. Text that a spreadsheet would run as a formula gets a `'` in front (spec §10: CSV formula
+ * injection), except a plain number such as `-5`. A cell with a comma, a quote, a line break or spaces around it is
+ * quoted, with its quotes doubled.
+ */
+export function csvCell(text: string): string {
+  const safe = FORMULA_START.test(text) && !PLAIN_NUMBER.test(text) ? `'${text}` : text;
+  return NEEDS_QUOTES.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+}
+
+/** One line of cells, with its line end. */
+export function csvLine(cells: readonly string[]): string {
+  return cells.map(csvCell).join(",") + LINE_END;
+}
+
+/** A table to write: the headings, and the rows as text, read only as the file is written. */
+export interface CsvTable {
+  readonly header: readonly string[];
+  readonly rows: Iterable<readonly string[]>;
+}
+
+/** The text of a CSV file in chunks of lines, the byte order mark and the headings first. */
+export function* csvChunks(table: CsvTable): Generator<string> {
+  let chunk = CSV_BOM + csvLine(table.header);
+  let lines = 1;
+  for (const row of table.rows) {
+    chunk += csvLine(row);
+    lines += 1;
+    if (lines === LINES_PER_CHUNK) {
+      yield chunk;
+      chunk = "";
+      lines = 0;
+    }
+  }
+  if (chunk !== "") yield chunk;
+}
