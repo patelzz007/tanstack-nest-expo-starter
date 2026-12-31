@@ -9,6 +9,7 @@ import {
   resolveDataTableCheckboxConfig,
   type DataTableExportFormat,
   type ResolvedDataTableCheckboxConfig,
+  type SelectionScope,
 } from "@repo/ui-kit-logic";
 import type { RowData } from "@tanstack/react-table";
 import Trash2Icon from "lucide-react-native/icons/trash-2";
@@ -17,7 +18,7 @@ import * as React from "react";
 import type { LucideIcon } from "../../components/icon";
 import { DEFAULT_DATA_TABLE_LABELS } from "../../lib/data-table";
 import type { DataTableHeaderContext, DataTableRowContext } from "./data-table-body";
-import type { DataTableProps, NativeDataTableLabels } from "./data-table-model";
+import { dataTableSelectionScopeOf, selectedRowIdsOf, type DataTableProps, type NativeDataTableLabels } from "./data-table-model";
 import {
   dataTableRowsViewOf,
   shareableFormatsOf,
@@ -75,6 +76,11 @@ function useRowContext(
 ): DataTableRowContext {
   const { definitions } = view.engine.columns;
   const { selectAllPages, rowSelection } = view.engine;
+  const { totalCount } = view.rows;
+  const selection = React.useMemo(
+    (): SelectionScope => dataTableSelectionScopeOf(selectAllPages, selectedRowIdsOf(rowSelection), totalCount),
+    [rowSelection, selectAllPages, totalCount],
+  );
   const { toggleRow } = view.selection;
   const { actions, onRowPress, columns } = view.options;
   const { editableSet, handleCellCommit } = editing;
@@ -85,8 +91,7 @@ function useRowContext(
     (): DataTableRowContext => ({
       definitions,
       selectable,
-      selectAllPages,
-      rowSelection,
+      selection,
       toggleRow,
       actions,
       firstColumnId,
@@ -95,19 +100,7 @@ function useRowContext(
       onRowPress,
       labels,
     }),
-    [
-      actions,
-      definitions,
-      editableSet,
-      firstColumnId,
-      handleCellCommit,
-      labels,
-      onRowPress,
-      rowSelection,
-      selectAllPages,
-      selectable,
-      toggleRow,
-    ],
+    [actions, definitions, editableSet, firstColumnId, handleCellCommit, labels, onRowPress, selectable, selection, toggleRow],
   );
 }
 

@@ -5,6 +5,7 @@
 // Open/Closed: a new state is a new body, not another branch inside one). The rows read shared row settings through
 // one `DataTableRowContext` value (Interface Segregation: a body never sees the controls it does not draw).
 
+import { isRowInSelectionScope, type SelectionScope } from "@repo/ui-kit-logic";
 import type { Column, RowData } from "@tanstack/react-table";
 import CircleAlertIcon from "lucide-react-native/icons/circle-alert";
 import InboxIcon from "lucide-react-native/icons/inbox";
@@ -44,8 +45,8 @@ type DataTableColumns = readonly Column<DataTableFeatures, RowData>[];
 export interface DataTableRowContext {
   readonly definitions: ReadonlyMap<string, DataTableColumn<RowData>>;
   readonly selectable: boolean;
-  readonly selectAllPages: boolean;
-  readonly rowSelection: Readonly<Record<string, boolean>>;
+  /** The selection as the shared domain's scope: every matching row, or the ticked rows. */
+  readonly selection: SelectionScope;
   readonly toggleRow: (row: DataTableRow, selected: boolean) => void;
   readonly actions: readonly DataTableAction<RowData>[];
   readonly firstColumnId: string | undefined;
@@ -57,7 +58,7 @@ export interface DataTableRowContext {
 
 /** Whether a row is selected: on its own, or as one of every matching row. */
 export function isRowSelected(context: DataTableRowContext, row: DataTableRow): boolean {
-  return context.selectAllPages || context.rowSelection[row.id] === true;
+  return isRowInSelectionScope(context.selection, row.id);
 }
 
 /** One part of a row (`part` is the pinned or the scrolling columns) as a memoised `BodyRow`. */

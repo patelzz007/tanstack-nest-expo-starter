@@ -13,6 +13,7 @@ import {
   type DataTableCellScalar,
   type DataTableExportFormat,
   type ResolvedDataTableCheckboxConfig,
+  type SelectionScope,
 } from "@repo/ui-kit-logic";
 import type { Column, PaginationState, RowData } from "@tanstack/react-table";
 import * as React from "react";
@@ -24,6 +25,8 @@ import { dataTableExportFileOf, parseEditedDataTableCell } from "../../lib/data-
 import {
   SHAREABLE_FORMATS,
   cellValueOf,
+  dataTableSelectedCountOf,
+  dataTableSelectionScopeOf,
   type DataTableFeatures,
   type DataTableRow,
   type NativeDataTableLabels,
@@ -89,6 +92,8 @@ export interface DataTableRowsView {
   readonly pageRows: readonly DataTableRow[];
   readonly filteredRows: readonly DataTableRow[];
   readonly selectedRows: readonly DataTableRow[];
+  /** The selection as the shared domain's scope, over the loaded rows that are ticked. */
+  readonly selection: SelectionScope;
   readonly totalCount: number;
   readonly pageIndex: number;
   readonly pageSize: number;
@@ -108,15 +113,21 @@ export function dataTableRowsViewOf(engine: DataTableEngine): DataTableRowsView 
   const selectedPageCount = pageRows.filter((row): boolean => rowSelection[row.id] === true).length;
   const selectedRows = selectAllPages ? filteredRows : table.getSelectedRowModel().flatRows;
   const allPageSelected = pageRows.length > 0 && selectedPageCount === pageRows.length;
+  const selection = dataTableSelectionScopeOf(
+    selectAllPages,
+    selectedRows.map((row): string => row.id),
+    totalCount,
+  );
   return {
     pageRows,
     filteredRows,
     selectedRows,
+    selection,
     totalCount,
     pageIndex: serverPagination === undefined ? pagination.pageIndex : serverPagination.pageIndex,
     pageSize,
     pageCount: Math.max(1, Math.ceil(totalCount / pageSize)),
-    selectedCount: selectAllPages ? totalCount : selectedRows.length,
+    selectedCount: dataTableSelectedCountOf(selection),
     allPageSelected,
     somePageSelected: !allPageSelected && selectedPageCount > 0,
   };

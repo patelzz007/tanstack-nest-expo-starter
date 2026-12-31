@@ -5,7 +5,11 @@
 // Row callbacks are typed bivariantly so a `DataTable<Invoice>` keeps its row type through `React.memo`.
 
 import {
+  createSelectionScope,
   DataTableCellScalarSchema,
+  selectAllMatchingInScope,
+  selectionScopeCount,
+  setSelectionScopeRows,
   type DataTableCellScalar,
   type DataTableCheckboxConfig,
   type DataTableColumnPinning,
@@ -14,6 +18,7 @@ import {
   type DataTableRowActionTone,
   type DataTableSorting,
   type DataTableStorageAdapter,
+  type SelectionScope,
 } from "@repo/ui-kit-logic";
 import {
   columnFilteringFeature,
@@ -34,6 +39,7 @@ import {
 import { cva } from "class-variance-authority";
 import type * as React from "react";
 import { Share } from "react-native";
+import { z } from "zod";
 
 import type { LucideIcon } from "../../components/icon";
 import type {
@@ -290,6 +296,39 @@ export function rowNameOf(row: DataTableRow, firstColumnId: string | undefined):
  */
 export function cellValueOf(row: DataTableRow, columnId: string): DataTableCellScalar {
   return DataTableCellScalarSchema.catch(null).parse(row.getValue(columnId));
+}
+
+/**
+ * The identity a native table's selection scope is tied to. The table clears its own selection (a deselection ends
+ * "every matching row", and a bulk action clears it), so every scope of one table shares it.
+ */
+const NATIVE_SELECTION_KEY = "native-data-table";
+
+/**
+ * The table's selection as the shared domain's `SelectionScope` (spec §5.8): every matching row, or the ticked rows by
+ * id. The public `selectAllPages` is a boolean, and a deselection ends it, so "every matching row" never excludes one.
+ */
+export function dataTableSelectionScopeOf(
+  selectAllPages: boolean,
+  selectedRowIds: readonly string[],
+  totalCount: number,
+): SelectionScope {
+  const none = createSelectionScope(NATIVE_SELECTION_KEY);
+  return selectAllPages
+    ? selectAllMatchingInScope(none, { total: totalCount, loadedRowCount: 0 })
+    : setSelectionScopeRows(none, selectedRowIds, true);
+}
+
+/** How many rows a native table's scope holds. The table always knows its total, so the count is always known. */
+export function dataTableSelectedCountOf(scope: SelectionScope): number {
+  return z.number().catch(0).parse(selectionScopeCount(scope));
+}
+
+/** The ids a TanStack row selection ticks. */
+export function selectedRowIdsOf(rowSelection: Readonly<Record<string, boolean>>): string[] {
+  return Object.entries(rowSelection)
+    .filter(([, selected]): boolean => selected)
+    .map(([id]): string => id);
 }
 
 export type { NativeDataTableLabels };
