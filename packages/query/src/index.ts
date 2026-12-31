@@ -18,6 +18,7 @@ export {
   type GridCommandAdapterOptions,
   type GridCommandRoute,
 } from "./grid/grid-command-adapter.js";
+export { createGridFacetAdapter, type GridFacetAdapterOptions, type GridFacetCalls } from "./grid/grid-facet-adapter.js";
 export {
   createGridQueryAdapter,
   gridEndpointSource,
