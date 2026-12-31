@@ -18,4 +18,12 @@ describe("server entry", () => {
     expect(response.headers.get("content-encoding")).toBe("gzip");
     expect(gunzipSync(await response.arrayBuffer()).toString()).toBe("<p>page</p>");
   });
+
+  it("asks crawlers not to index or follow any response", async () => {
+    const response = await server.fetch(new Request("http://localhost/"));
+
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(response.status).toBe(200);
+    await expect(response.text()).resolves.toBe("<p>page</p>");
+  });
 });
