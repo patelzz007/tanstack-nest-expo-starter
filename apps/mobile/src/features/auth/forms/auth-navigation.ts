@@ -5,7 +5,7 @@ import { useNavigation, useRouter } from "expo-router";
 import { useMemo } from "react";
 import { Linking } from "react-native";
 
-import { AUTH_PATHS, HOME_PATH, returnToOrHome } from "../application/access";
+import { type AppPath, AUTH_PATHS, type AuthPath, HOME_PATH, returnToOrHome } from "../application/access";
 import type { NextStep } from "./auth-command";
 
 /** The auth screens' stack, as its entry in the app's root stack is named (`src/app/auth/_layout.tsx`). */
@@ -17,13 +17,13 @@ export type AuthScreenParams = Readonly<Record<string, string>>;
 /** The moves an auth screen can make. */
 export interface AuthNavigation {
   /** Where the person goes once signed in: their `returnTo` when it is safe, the home otherwise. */
-  readonly destination: string;
+  readonly destination: AppPath;
   /** Leaves the auth screens for `destination`, with none of them left to go back to. */
   readonly leave: () => void;
   /** Opens another auth screen on top of this one: back returns here. */
-  readonly open: (pathname: string, params: AuthScreenParams) => void;
+  readonly open: (pathname: AuthPath, params: AuthScreenParams) => void;
   /** Swaps this screen for another, such as sign-in for register: back does not return here. */
-  readonly swap: (pathname: string, params?: AuthScreenParams) => void;
+  readonly swap: (pathname: AuthPath, params?: AuthScreenParams) => void;
   /**
    * Follows a step the way every screen does: signed in leaves, a code or an address to verify opens its screen, a sent
    * link opens the "check your email" screen, a provider opens its own page, and a step that sends the person back to
@@ -59,8 +59,8 @@ export function useAuthNavigation(returnTo: string | undefined): AuthNavigation 
       }
       router.dismissTo(destination);
     };
-    const open = (pathname: string, params: AuthScreenParams): void => router.push({ pathname, params: carry(params) });
-    const swap = (pathname: string, params: AuthScreenParams = {}): void => router.replace({ pathname, params: carry(params) });
+    const open = (pathname: AuthPath, params: AuthScreenParams): void => router.push({ pathname, params: carry(params) });
+    const swap = (pathname: AuthPath, params: AuthScreenParams = {}): void => router.replace({ pathname, params: carry(params) });
 
     const follow = (step: NextStep): void => {
       switch (step.kind) {

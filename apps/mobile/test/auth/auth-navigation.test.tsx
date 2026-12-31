@@ -46,7 +46,7 @@ function named(name: string): () => ReactElement {
 function home(returnTo: string | undefined): () => ReactElement {
   return function Home(): ReactElement {
     const router = useRouter();
-    const start = (): void => router.push({ pathname: "/auth/start", params: returnTo === undefined ? {} : { returnTo } });
+    const start = (): void => router.push({ pathname: "/auth/register", params: returnTo === undefined ? {} : { returnTo } });
     return (
       <Pressable accessibilityRole="button" onPress={start}>
         <Text>Start</Text>
@@ -66,7 +66,7 @@ async function follow(
       index: home(returnTo),
       todos: named("Todos"),
       "auth/_layout": (): ReactElement => <Stack />,
-      "auth/start": follower(step),
+      "auth/register": follower(step),
       "auth/login": named("Sign in"),
       "auth/2fa": named("Two-factor"),
       "auth/verify-email": named("Verify"),
@@ -128,6 +128,6 @@ describe("following a step", () => {
     const { pathname } = await follow({ kind: "redirect", url: "https://accounts.example/authorize" });
 
     expect(openURL).toHaveBeenCalledWith("https://accounts.example/authorize");
-    expect(pathname).toBe("/auth/start");
+    expect(pathname).toBe("/auth/register");
   });
 });
