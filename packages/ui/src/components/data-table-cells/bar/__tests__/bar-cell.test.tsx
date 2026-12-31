@@ -34,15 +34,15 @@ describe("BarCell as a value bar", () => {
   it("draws the value's share of the maximum and names it", async () => {
     const { container } = renderBar(950, { max: 1000 });
     const chart = screen.getByRole("img", { name: "950 of 1,000" });
-    expect(chart.getAttribute("data-slot")).toBe("bar-cell-track");
-    const fill = slot(container, "bar-cell-fill");
+    expect(chart.getAttribute("data-slot")).toBe("cell-bar-track");
+    const fill = slot(container, "cell-bar-fill");
     expect(fill?.style.insetInlineStart).toBe("0%");
     expect(fill?.style.width).toBe("95%");
     expect(fill?.className).toContain("text-info-foreground");
-    expect(slot(container, "bar-cell-zero")).toBeNull();
-    expect(slot(container, "bar-cell-target")).toBeNull();
+    expect(slot(container, "cell-bar-zero")).toBeNull();
+    expect(slot(container, "cell-bar-target")).toBeNull();
     expect(screen.getByText("950").getAttribute("aria-hidden")).toBe("true");
-    const root = slot(container, "bar-cell");
+    const root = slot(container, "cell-bar");
     expect(root?.getAttribute("data-variant")).toBe("value");
     expect(root?.className).toContain("extra");
     expect(await accessibilityViolations(container)).toEqual([]);
@@ -58,8 +58,8 @@ describe("BarCell as a value bar", () => {
       showValue: false,
     });
     expect(screen.getByRole("img", { name: "1.5K of 2K" })).toBeDefined();
-    expect(slot(container, "bar-cell-fill")?.style.width).toBe("50%");
-    expect(slot(container, "bar-cell-fill")?.className).toContain("text-success-foreground");
+    expect(slot(container, "cell-bar-fill")?.style.width).toBe("50%");
+    expect(slot(container, "cell-bar-fill")?.className).toContain("text-success-foreground");
     expect(screen.queryByText("1.5K")).toBeNull();
   });
 
@@ -77,20 +77,20 @@ describe("BarCell as a value bar", () => {
   it("draws a target tick like a bullet chart, fixed or per row", async () => {
     const { container, rerender } = renderBar(950, { max: 1000, target: 800 });
     expect(screen.getByRole("img", { name: "950 of 1,000, target 800" })).toBeDefined();
-    expect(slot(container, "bar-cell-target")?.style.insetInlineStart).toBe("calc(80% - 1px)");
+    expect(slot(container, "cell-bar-target")?.style.insetInlineStart).toBe("calc(80% - 1px)");
     expect(await accessibilityViolations(container)).toEqual([]);
     const perRow: BarCellConfig<Region> = { max: 1000, target: 100, targetFor: (region) => region.quota };
     rerender(<BarCell row={NORTH} value={950} config={perRow} />);
     expect(screen.getByRole("img", { name: "950 of 1,000, target 900" })).toBeDefined();
     rerender(<BarCell row={{ name: "East", quota: null, budget: null }} value={950} config={perRow} />);
     expect(screen.getByRole("img", { name: "950 of 1,000" })).toBeDefined();
-    expect(slot(container, "bar-cell-target")).toBeNull();
+    expect(slot(container, "cell-bar-target")).toBeNull();
   });
 
   it("clamps an out-of-range value for drawing and still names it", () => {
     const { container } = renderBar(1200, { max: 1000 });
     expect(screen.getByRole("img", { name: "1,200 of 1,000" })).toBeDefined();
-    expect(slot(container, "bar-cell-fill")?.style.width).toBe("100%");
+    expect(slot(container, "cell-bar-fill")?.style.width).toBe("100%");
   });
 
   it("takes a per-row tone, which falls back to info", () => {
@@ -100,7 +100,7 @@ describe("BarCell as a value bar", () => {
       toneFor: (region) => (region.quota === null ? "danger" : null),
     };
     const { container } = renderBar(10, config);
-    expect(slot(container, "bar-cell-fill")?.className).toContain("text-info-foreground");
+    expect(slot(container, "cell-bar-fill")?.className).toContain("text-info-foreground");
   });
 });
 
@@ -108,12 +108,12 @@ describe("BarCell as a diverging bar", () => {
   it("grows positive values from the centre zero line toward the end", async () => {
     const { container } = renderBar(50, { max: 100, variant: "diverging" });
     expect(screen.getByRole("img", { name: "50 of 100" })).toBeDefined();
-    const fill = slot(container, "bar-cell-fill");
+    const fill = slot(container, "cell-bar-fill");
     expect(fill?.style.insetInlineStart).toBe("50%");
     expect(fill?.style.width).toBe("25%");
     expect(fill?.className).toContain("text-info-foreground");
-    expect(slot(container, "bar-cell-zero")?.style.insetInlineStart).toBe("calc(50% - 0.5px)");
-    expect(slot(container, "bar-cell")?.getAttribute("data-negative")).toBe("false");
+    expect(slot(container, "cell-bar-zero")?.style.insetInlineStart).toBe("calc(50% - 0.5px)");
+    expect(slot(container, "cell-bar")?.getAttribute("data-negative")).toBe("false");
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 
@@ -121,19 +121,19 @@ describe("BarCell as a diverging bar", () => {
     const { container, rerender } = renderBar(-50, { max: 100, variant: "diverging" });
     expect(screen.getByRole("img", { name: "-50 of 100" })).toBeDefined();
     expect(screen.getByText("-50")).toBeDefined();
-    const fill = slot(container, "bar-cell-fill");
+    const fill = slot(container, "cell-bar-fill");
     expect(fill?.style.insetInlineStart).toBe("25%");
     expect(fill?.style.width).toBe("25%");
     expect(fill?.className).toContain("text-destructive-foreground");
-    expect(slot(container, "bar-cell")?.getAttribute("data-negative")).toBe("true");
+    expect(slot(container, "cell-bar")?.getAttribute("data-negative")).toBe("true");
     rerender(<BarCell row={NORTH} value={-50} config={{ max: 100, variant: "diverging", negativeTone: "warning" }} />);
-    expect(slot(container, "bar-cell-fill")?.className).toContain("text-warning-foreground");
+    expect(slot(container, "cell-bar-fill")?.className).toContain("text-warning-foreground");
   });
 
   it("honours an explicit minimum", () => {
     const { container } = renderBar(-25, { max: 75, min: -25, variant: "diverging" });
-    expect(slot(container, "bar-cell-zero")?.style.insetInlineStart).toBe("calc(25% - 0.5px)");
-    expect(slot(container, "bar-cell-fill")?.style.width).toBe("25%");
+    expect(slot(container, "cell-bar-zero")?.style.insetInlineStart).toBe("calc(25% - 0.5px)");
+    expect(slot(container, "cell-bar-fill")?.style.width).toBe("25%");
   });
 });
 
@@ -176,7 +176,7 @@ describe("BarCell's densities, direction and language", () => {
       </DataTableCellFormatProvider>,
     );
     expect(screen.getByRole("img", { name: "1.234,5 of 2.000" })).toBeDefined();
-    expect(slot(container, "bar-cell")?.className).toContain("text-xs");
+    expect(slot(container, "cell-bar")?.className).toContain("text-xs");
   });
 
   it("places the bar with logical offsets in a right-to-left table", async () => {
@@ -185,8 +185,8 @@ describe("BarCell's densities, direction and language", () => {
         <BarCell row={NORTH} value={-20} config={{ max: 100, variant: "diverging", target: 40 }} />
       </div>,
     );
-    expect(slot(container, "bar-cell-fill")?.style.insetInlineStart).toBe("40%");
-    expect(slot(container, "bar-cell-target")?.style.insetInlineStart).toBe("calc(70% - 1px)");
+    expect(slot(container, "cell-bar-fill")?.style.insetInlineStart).toBe("40%");
+    expect(slot(container, "cell-bar-target")?.style.insetInlineStart).toBe("calc(70% - 1px)");
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 

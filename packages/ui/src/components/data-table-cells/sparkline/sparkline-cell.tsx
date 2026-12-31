@@ -67,7 +67,7 @@ function SparklineMarks({
     return (
       <>
         {sparklineBars(series, box).map((bar) => (
-          <rect key={bar.x} data-slot="sparkline-cell-bar" {...bar} className="fill-current" />
+          <rect key={bar.x} data-slot="cell-sparkline-bar" {...bar} className="fill-current" />
         ))}
       </>
     );
@@ -77,20 +77,20 @@ function SparklineMarks({
     <>
       {variant === "area" ? (
         <path
-          data-slot="sparkline-cell-area"
+          data-slot="cell-sparkline-area"
           d={sparklineAreaPath(series, box)}
           className="fill-current stroke-none opacity-20"
         />
       ) : null}
       <path
-        data-slot="sparkline-cell-line"
+        data-slot="cell-sparkline-line"
         d={sparklineLinePath(series, box)}
         strokeWidth={LINE_STROKE_PX}
         strokeLinecap="round"
         strokeLinejoin="round"
         className="fill-none stroke-current"
       />
-      <circle data-slot="sparkline-cell-end" cx={end.x} cy={end.y} r={END_DOT_RADIUS_PX} className="fill-current" />
+      <circle data-slot="cell-sparkline-end" cx={end.x} cy={end.y} r={END_DOT_RADIUS_PX} className="fill-current" />
     </>
   );
 }
@@ -117,7 +117,7 @@ export function SparklineCell<TRow>({
   if (first === undefined || last === undefined) {
     return (
       <span
-        data-slot="sparkline-cell"
+        data-slot="cell-sparkline"
         data-variant={variant}
         data-empty="true"
         className={cn("text-muted-foreground", className)}
@@ -136,7 +136,7 @@ export function SparklineCell<TRow>({
   const box: SparklineBox = { width: CELL_CHART_WIDTH_PX[format.density], height: CELL_CHART_HEIGHT_PX[format.density] };
 
   return (
-    <span data-slot="sparkline-cell" data-variant={variant} className={cn("inline-flex items-center", className)}>
+    <span data-slot="cell-sparkline" data-variant={variant} className={cn("inline-flex items-center", className)}>
       <svg
         role="img"
         aria-label={name}

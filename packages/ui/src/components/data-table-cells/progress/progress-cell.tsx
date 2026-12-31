@@ -70,13 +70,13 @@ function ProgressBarMark({ fraction, targetFraction, toneClass }: ProgressMarkPr
   return (
     <>
       <span
-        data-slot="progress-cell-indicator"
+        data-slot="cell-progress-indicator"
         className={cn("absolute inset-y-0 start-0 rounded-full bg-current", toneClass)}
         style={{ width: `${fraction * 100}%` }}
       />
       {targetFraction === null ? null : (
         <span
-          data-slot="progress-cell-target"
+          data-slot="cell-progress-target"
           className="absolute inset-y-0 w-0.5 bg-foreground"
           style={{ insetInlineStart: `calc(${targetFraction * 100}% - 1px)` }}
         />
@@ -100,7 +100,7 @@ function ProgressRingMark({ fraction, targetFraction, heightPx, toneClass }: Pro
       <g transform={`rotate(-90 ${ring.center} ${ring.center})`}>
         <circle cx={ring.center} cy={ring.center} r={ring.radius} strokeWidth={ring.stroke} className="fill-none stroke-muted" />
         <circle
-          data-slot="progress-cell-arc"
+          data-slot="cell-progress-arc"
           cx={ring.center}
           cy={ring.center}
           r={ring.radius}
@@ -109,7 +109,7 @@ function ProgressRingMark({ fraction, targetFraction, heightPx, toneClass }: Pro
           className="fill-none stroke-current"
         />
         {tick === null ? null : (
-          <line data-slot="progress-cell-target" {...tick} strokeWidth={1.5} className="stroke-foreground" />
+          <line data-slot="cell-progress-target" {...tick} strokeWidth={1.5} className="stroke-foreground" />
         )}
       </g>
     </svg>
@@ -162,7 +162,7 @@ export function ProgressCell<TRow>({
 
   return (
     <span
-      data-slot="progress-cell"
+      data-slot="cell-progress"
       data-variant={variant}
       className={cn("inline-flex items-center gap-2 tabular-nums", CELL_TEXT_CLASS[format.density], className)}
     >

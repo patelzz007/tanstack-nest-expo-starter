@@ -96,7 +96,7 @@ export function HeatmapCell<TRow>({
 
   return (
     <span
-      data-slot="heatmap-cell"
+      data-slot="cell-heatmap"
       data-level={level}
       className={cn(
         "flex w-full justify-end rounded-sm tabular-nums",

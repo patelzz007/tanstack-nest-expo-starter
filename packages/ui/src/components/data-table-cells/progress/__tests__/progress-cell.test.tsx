@@ -44,10 +44,10 @@ describe("ProgressCell as a bar", () => {
     expect(bar.getAttribute("aria-valuenow")).toBe("75");
     expect(bar.getAttribute("aria-valuemin")).toBe("0");
     expect(bar.getAttribute("aria-valuemax")).toBe("100");
-    expect(slot(container, "progress-cell-indicator")?.style.width).toBe("75%");
-    expect(slot(container, "progress-cell-indicator")?.className).toContain("start-0");
-    expect(slot(container, "progress-cell-target")).toBeNull();
-    const root = slot(container, "progress-cell");
+    expect(slot(container, "cell-progress-indicator")?.style.width).toBe("75%");
+    expect(slot(container, "cell-progress-indicator")?.className).toContain("start-0");
+    expect(slot(container, "cell-progress-target")).toBeNull();
+    const root = slot(container, "cell-progress");
     expect(root?.getAttribute("data-variant")).toBe("bar");
     expect(root?.className).toContain("extra");
     expect(screen.getByText("75").getAttribute("aria-hidden")).toBe("true");
@@ -58,11 +58,11 @@ describe("ProgressCell as a bar", () => {
     const { container, unmount } = renderProgress(130);
     expect(progressbar().getAttribute("aria-valuenow")).toBe("100");
     expect(progressbar().getAttribute("aria-valuetext")).toBe("130 of 100");
-    expect(slot(container, "progress-cell-indicator")?.style.width).toBe("100%");
+    expect(slot(container, "cell-progress-indicator")?.style.width).toBe("100%");
     unmount();
     const below = renderProgress(-5);
     expect(progressbar().getAttribute("aria-valuenow")).toBe("0");
-    expect(slot(below.container, "progress-cell-indicator")?.style.width).toBe("0%");
+    expect(slot(below.container, "cell-progress-indicator")?.style.width).toBe("0%");
   });
 
   it("uses its own range, format and tone, and can hide the visible value", () => {
@@ -74,15 +74,15 @@ describe("ProgressCell as a bar", () => {
       showValue: false,
     });
     expect(progressbar().getAttribute("aria-valuetext")).toBe("1.5K of 3K");
-    expect(slot(container, "progress-cell-indicator")?.style.width).toBe("25%");
-    expect(slot(container, "progress-cell-indicator")?.className).toContain("text-success-foreground");
+    expect(slot(container, "cell-progress-indicator")?.style.width).toBe("25%");
+    expect(slot(container, "cell-progress-indicator")?.className).toContain("text-success-foreground");
     expect(screen.queryByText("1.5K")).toBeNull();
   });
 
   it("draws a fixed target tick and names it", async () => {
     const { container } = renderProgress(75, { target: 90 });
     expect(progressbar().getAttribute("aria-valuetext")).toBe("75 of 100, target 90");
-    expect(slot(container, "progress-cell-target")?.style.insetInlineStart).toBe("calc(90% - 1px)");
+    expect(slot(container, "cell-progress-target")?.style.insetInlineStart).toBe("calc(90% - 1px)");
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 
@@ -94,28 +94,28 @@ describe("ProgressCell as a bar", () => {
     };
     const { container, rerender } = render(<ProgressCell row={TASK} value={40} config={perRow} />);
     expect(progressbar().getAttribute("aria-valuetext")).toBe("40 of 100, target 90");
-    expect(slot(container, "progress-cell-indicator")?.className).toContain("text-info-foreground");
+    expect(slot(container, "cell-progress-indicator")?.className).toContain("text-info-foreground");
     rerender(<ProgressCell row={{ id: "T-2", goal: null, late: true }} value={40} config={perRow} />);
     expect(progressbar().getAttribute("aria-valuetext")).toBe("40 of 100");
-    expect(slot(container, "progress-cell-target")).toBeNull();
-    expect(slot(container, "progress-cell-indicator")?.className).toContain("text-destructive-foreground");
+    expect(slot(container, "cell-progress-target")).toBeNull();
+    expect(slot(container, "cell-progress-indicator")?.className).toContain("text-destructive-foreground");
   });
 
   it("ignores a target that is not a finite number", () => {
     const { container } = renderProgress(40, { target: Number.NaN });
-    expect(slot(container, "progress-cell-target")).toBeNull();
+    expect(slot(container, "cell-progress-target")).toBeNull();
   });
 });
 
 describe("ProgressCell as a ring", () => {
   it("draws an arc for the share of the range, with the target as a tick", async () => {
     const { container } = renderProgress(50, { variant: "ring", target: 75 });
-    const root = slot(container, "progress-cell");
+    const root = slot(container, "cell-progress");
     expect(root?.getAttribute("data-variant")).toBe("ring");
-    const arc = slot(container, "progress-cell-arc");
+    const arc = slot(container, "cell-progress-arc");
     const circumference = 2 * Math.PI * 7.5;
     expect(arc?.getAttribute("stroke-dasharray")).toBe(`${circumference / 2} ${circumference}`);
-    expect(slot(container, "progress-cell-target")?.tagName.toLowerCase()).toBe("line");
+    expect(slot(container, "cell-progress-target")?.tagName.toLowerCase()).toBe("line");
     expect(container.querySelector("svg")?.getAttribute("class")).toContain("rtl:-scale-x-100");
     expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
     expect(progressbar().getAttribute("aria-valuetext")).toBe("50 of 100, target 75");
@@ -124,7 +124,7 @@ describe("ProgressCell as a ring", () => {
 
   it("has no tick without a target", () => {
     const { container } = renderProgress(50, { variant: "ring" });
-    expect(slot(container, "progress-cell-target")).toBeNull();
+    expect(slot(container, "cell-progress-target")).toBeNull();
   });
 });
 
@@ -168,7 +168,7 @@ describe("ProgressCell's densities, direction and language", () => {
       </DataTableCellFormatProvider>,
     );
     expect(progressbar().getAttribute("aria-valuetext")).toBe("1.234,5 of 2.000");
-    expect(slot(container, "progress-cell")?.className).toContain("text-xs");
+    expect(slot(container, "cell-progress")?.className).toContain("text-xs");
   });
 
   it("starts the bar at the inline start in a right-to-left table", async () => {
@@ -177,8 +177,8 @@ describe("ProgressCell's densities, direction and language", () => {
         <ProgressCell row={TASK} value={30} config={{ target: 60 }} />
       </div>,
     );
-    expect(slot(container, "progress-cell-indicator")?.className).toContain("start-0");
-    expect(slot(container, "progress-cell-target")?.style.insetInlineStart).toBe("calc(60% - 1px)");
+    expect(slot(container, "cell-progress-indicator")?.className).toContain("start-0");
+    expect(slot(container, "cell-progress-target")?.style.insetInlineStart).toBe("calc(60% - 1px)");
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 

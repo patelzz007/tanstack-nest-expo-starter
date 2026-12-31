@@ -97,7 +97,7 @@ export function BarCell<TRow>({
 
   return (
     <span
-      data-slot="bar-cell"
+      data-slot="cell-bar"
       data-variant={variant}
       data-negative={negative}
       className={cn("inline-flex items-center gap-2 tabular-nums", CELL_TEXT_CLASS[format.density], className)}
@@ -105,25 +105,25 @@ export function BarCell<TRow>({
       <span
         role="img"
         aria-label={name}
-        data-slot="bar-cell-track"
+        data-slot="cell-bar-track"
         className="relative inline-block shrink-0 overflow-hidden rounded-sm bg-muted/60"
         style={{ width: CELL_CHART_WIDTH_PX[format.density], height: barThickness(heightPx) }}
       >
         <span
-          data-slot="bar-cell-fill"
+          data-slot="cell-bar-fill"
           className={cn("absolute inset-y-0 rounded-sm bg-current", TONE_TEXT_CLASS[tone])}
           style={{ insetInlineStart: `${span.start * 100}%`, width: `${span.size * 100}%` }}
         />
         {variant === "diverging" ? (
           <span
-            data-slot="bar-cell-zero"
+            data-slot="cell-bar-zero"
             className="absolute inset-y-0 w-px bg-foreground/40"
             style={{ insetInlineStart: `calc(${barFraction(domain.baseline, domain) * 100}% - 0.5px)` }}
           />
         ) : null}
         {target === null ? null : (
           <span
-            data-slot="bar-cell-target"
+            data-slot="cell-bar-target"
             className="absolute inset-y-0 w-0.5 bg-foreground"
             style={{ insetInlineStart: `calc(${barFraction(target, domain) * 100}% - 1px)` }}
           />

@@ -41,10 +41,10 @@ describe("SparklineCell", () => {
     const chart = screen.getByRole("img", { name: "Trend: rising, from 12 to 18" });
     expect(chart.getAttribute("class")).toContain("rtl:-scale-x-100");
     expect(chart.getAttribute("class")).toContain("text-info-foreground");
-    expect(slot(container, "sparkline-cell-line")?.getAttribute("d")).toMatch(/^M2 /);
-    expect(slot(container, "sparkline-cell-end")).not.toBeNull();
-    expect(slot(container, "sparkline-cell-area")).toBeNull();
-    const root = slot(container, "sparkline-cell");
+    expect(slot(container, "cell-sparkline-line")?.getAttribute("d")).toMatch(/^M2 /);
+    expect(slot(container, "cell-sparkline-end")).not.toBeNull();
+    expect(slot(container, "cell-sparkline-area")).toBeNull();
+    const root = slot(container, "cell-sparkline");
     expect(root?.getAttribute("data-variant")).toBe("line");
     expect(root?.getAttribute("class")).toContain("extra");
     expect(await accessibilityViolations(container)).toEqual([]);
@@ -52,16 +52,16 @@ describe("SparklineCell", () => {
 
   it("draws an area under the line", async () => {
     const { container } = renderSparkline(RISING, { ...BY_SALES, variant: "area" });
-    expect(slot(container, "sparkline-cell-area")?.getAttribute("d")).toMatch(/Z$/);
-    expect(slot(container, "sparkline-cell-line")).not.toBeNull();
+    expect(slot(container, "cell-sparkline-area")?.getAttribute("d")).toMatch(/Z$/);
+    expect(slot(container, "cell-sparkline-line")).not.toBeNull();
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 
   it("draws one bar per point", async () => {
     const { container } = renderSparkline(RISING, { ...BY_SALES, variant: "bars" });
-    expect(container.querySelectorAll('[data-slot="sparkline-cell-bar"]')).toHaveLength(4);
-    expect(slot(container, "sparkline-cell-line")).toBeNull();
-    expect(slot(container, "sparkline-cell-end")).toBeNull();
+    expect(container.querySelectorAll('[data-slot="cell-sparkline-bar"]')).toHaveLength(4);
+    expect(slot(container, "cell-sparkline-line")).toBeNull();
+    expect(slot(container, "cell-sparkline-end")).toBeNull();
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 
@@ -83,7 +83,7 @@ describe("SparklineCell", () => {
     const { container } = renderSparkline({ sku: "P-6", sales: [Number.NaN], falling: false });
     expect(screen.getByText("No trend data").className).toBe("sr-only");
     expect(screen.queryByRole("img")).toBeNull();
-    expect(slot(container, "sparkline-cell")?.getAttribute("data-empty")).toBe("true");
+    expect(slot(container, "cell-sparkline")?.getAttribute("data-empty")).toBe("true");
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 

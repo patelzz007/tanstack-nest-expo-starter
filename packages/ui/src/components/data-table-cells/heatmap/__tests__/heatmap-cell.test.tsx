@@ -26,7 +26,7 @@ function renderHeat(value: CellScalar, config: HeatmapCellConfig<Store> = {}, de
 
 /** The heatmap cell's root inside `container`. */
 function heat(container: HTMLElement): HTMLElement | null {
-  return container.querySelector('[data-slot="heatmap-cell"]');
+  return container.querySelector('[data-slot="cell-heatmap"]');
 }
 
 describe("HeatmapCell", () => {
