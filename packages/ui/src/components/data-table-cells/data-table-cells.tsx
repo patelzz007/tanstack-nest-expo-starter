@@ -15,6 +15,7 @@ export {
   type BarCellConfig,
   type BarCellVariant,
   type BarScaleConfig,
+  type BarSplitCellConfig,
   type BarValueCellConfig,
   type BulletBand,
 } from "./bar/bar-cell";
