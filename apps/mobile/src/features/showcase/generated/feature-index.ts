@@ -660,6 +660,7 @@ export const SHOWCASE_FEATURE_INDEX: ReadonlyMap<string, readonly ShowcaseFeatur
       { id: "c-data-grid-32", label: "Column Virtualization", anchor: "column-virtualization" },
       { id: "c-data-grid-33", label: "Localized Labels", anchor: "localized-labels" },
       { id: "c-data-grid-34", label: "Server-Side Pagination", anchor: "server-side-pagination" },
+      { id: "c-data-grid-35", label: "Shared Formatting", anchor: "shared-formatting" },
     ],
   ],
   [
@@ -679,6 +680,7 @@ export const SHOWCASE_FEATURE_INDEX: ReadonlyMap<string, readonly ShowcaseFeatur
       { id: "c-data-table-12", label: "Virtualised Rows", anchor: "virtualised-rows" },
       { id: "c-data-table-13", label: "Server Mode", anchor: "server-mode" },
       { id: "c-data-table-14", label: "Kitchen Sink", anchor: "kitchen-sink" },
+      { id: "c-data-table-15", label: "Shared Formatting", anchor: "shared-formatting" },
     ],
   ],
   ["date-picker", [{ id: "c-date-picker-1", label: "Overview", anchor: "overview" }]],

@@ -96,5 +96,12 @@
     "description": "Every feature at once: search, filters, actions, bulk actions, export, the columns menu, pinning, inline editing, reordering, and a switch to cards. Best for seeing how the features combine.",
     "file": "data-table-14",
     "export": "DataTable14Example"
+  },
+  {
+    "id": "c-data-table-15",
+    "label": "Shared Formatting",
+    "description": "Ringgit from whole sen, percentages and order times on the phone's own clock, written by the same formatters as the web grid; an order not yet priced sorts last either way. Best for money and dates that must read the same on every platform.",
+    "file": "data-table-15",
+    "export": "DataTable15Example"
   }
 ]

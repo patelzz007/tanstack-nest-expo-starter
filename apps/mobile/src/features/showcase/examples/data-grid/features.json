@@ -236,5 +236,12 @@
     "description": "Data grid with server side pagination. Best for records paged on the server, with sorting, search and a status filter sent to it and a spinner while it answers.",
     "file": "data-grid-34",
     "export": "DataGrid34Example"
+  },
+  {
+    "id": "c-data-grid-35",
+    "label": "Shared Formatting",
+    "description": "Data grid with ringgit from whole sen, margins as percentages, update times in the viewer's own time zone and a footer total, all through the web grid's shared formatters. Best for figures that must read the same on the phone and the web.",
+    "file": "data-grid-35",
+    "export": "DataGrid35Example"
   }
 ]
