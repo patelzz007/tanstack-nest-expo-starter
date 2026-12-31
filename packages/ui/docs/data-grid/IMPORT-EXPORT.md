@@ -68,7 +68,9 @@ The adapters are internal to `packages/ui` (the grid components wire them in; `@
 Export from a grid:
 
 ```ts
-import { executeExport, jsonExportWriter, xlsxExportWriter, pdfExportWriter, createTablePdfRenderer } from "@repo/ui-kit-logic";
+import { executeExport, jsonExportWriter, xlsxExportWriter, pdfExportWriter } from "@repo/ui-kit-logic";
+// Its own entry, kept out of the package root so the phone never bundles jsPDF (ADR-0042).
+import { createTablePdfRenderer } from "@repo/ui-kit-logic/table-pdf";
 
 import { browserDownloadSink } from "../internal/data-grid/adapters/files/browser-files";
 import { createExcelJsWorkbookWriter } from "../internal/data-grid/adapters/xlsx/exceljs-workbook";
@@ -145,7 +147,10 @@ if (result.kind === "rejected" || (result.kind === "committed" && result.errors.
 ## Dependencies
 
 - `zod`.
-- `jspdf` and `jspdf-autotable` (ui-kit-logic), loaded by dynamic `import()` only when a PDF is drawn.
+- `jspdf` and `jspdf-autotable` (ui-kit-logic), loaded by dynamic `import()` only when a PDF is drawn. The adapter is
+  its own entry, `@repo/ui-kit-logic/table-pdf`, so the phone never bundles it. jsPDF's optional renderers (`canvg`,
+  `dompurify`, `html2canvas`) are never installed, so a web build that reaches jsPDF must list them in
+  `build.rolldownOptions.external`; `apps/web` and `apps/admin` do.
 - `exceljs` (ui, web only), loaded by dynamic `import()` on the first write or read.
 - `fast-check` (dev).
 - The CSV module (`ui-kit-logic/src/data-grid/csv/`) for delimited text.

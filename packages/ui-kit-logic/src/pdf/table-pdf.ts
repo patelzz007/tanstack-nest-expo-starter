@@ -1,7 +1,10 @@
 /**
  * The table PDF renderer: the `PdfRenderer` adapter that draws a data grid's PDF layout with jsPDF and
- * jspdf-autotable. Both are loaded with a dynamic `import()` the first time a PDF is made, so neither the web nor the
- * phone bundle carries them until then (Phase 0 answer 6). Repeated header rows, wrapped cells, page breaks that keep
+ * jspdf-autotable. Both are loaded with a dynamic `import()` the first time a PDF is made (Phase 0 answer 6).
+ *
+ * It is its own entry, `@repo/ui-kit-logic/table-pdf`, and not in the package root: jsPDF's module imports its
+ * optional renderers, which are never installed (ADR-0042), so a bundler that reaches it must leave them out. The web
+ * apps' builds do; Metro cannot, and the phone keeps its HTML export (answer 19), so the phone never reaches this file. Repeated header rows, wrapped cells, page breaks that keep
  * a row whole, group and subtotal rows, the totals on the last page, a title and page numbers.
  *
  * Text: jsPDF's built-in fonts (Helvetica) encode Windows-1252 only, so any other character is drawn as `?` and a
