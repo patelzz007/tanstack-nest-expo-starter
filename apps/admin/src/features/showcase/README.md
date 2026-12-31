@@ -43,4 +43,4 @@ example). The search and the docs page link to the group's route. The data table
 2. Add the entry to `showcase-catalog.ts`, in its group, and take its modules out of `NOT_SHOWN_MODULES`.
 3. Delete the family's `c-*` examples in `packages/ui` and the tests that only covered them.
 4. Run `pnpm --filter @repo/admin showcase`. It names any schema problem, missing file or unlisted module.
-5. Run the tests. The sweep in `test/showcase/` renders every example and uses each of its controls.
+5. Run the tests. The sweep (`__tests__/showcase-sweep-*.test.tsx`, with its harness in the app's `test/showcase/`) renders every example and uses each of its controls. A test of one family's examples goes in `examples/<component>/__tests__/`; never put a `__tests__/` folder directly in `examples/`, whose every folder the generator reads as a family.
