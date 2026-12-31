@@ -62,6 +62,28 @@ describe("gridQueryOf", () => {
 });
 
 describe("gridMatchKey", () => {
+  it("sends a date range as gte its start and lt its end, one bound when open and none when empty", () => {
+    const warnings = createMemoryGridWarnings();
+    const state = createInitialGridState({
+      columnFilters: [
+        { id: "due", value: { from: 100, to: 200 } },
+        { id: "made", value: { from: null, to: 50 } },
+        { id: "seen", value: { from: null, to: null } },
+        { id: "bad id!", value: { from: 1, to: null } },
+      ],
+    });
+    expect(gridQueryOf(state, () => "last", warnings).filter).toEqual({
+      kind: "group",
+      combinator: "and",
+      children: [
+        { kind: "condition", field: "due", operator: "gte", value: 100 },
+        { kind: "condition", field: "due", operator: "lt", value: 200 },
+        { kind: "condition", field: "made", operator: "lt", value: 50 },
+      ],
+    });
+    expect(warnings.list().map((warning) => warning.subject)).toEqual(["bad id!"]);
+  });
+
   it("changes with the filter and the search, not with the order or the page", () => {
     const base = gridQueryOf(createInitialGridState(), () => "last", createMemoryGridWarnings());
     const paged: GridQuery = { ...base, pagination: { kind: "offset", pageIndex: 3, pageSize: 10 } };

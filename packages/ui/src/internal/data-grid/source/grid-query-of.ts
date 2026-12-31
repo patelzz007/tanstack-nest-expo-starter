@@ -21,9 +21,31 @@ import type { GridNullOrder } from "../grid-types";
 const TextValueSchema = z.string();
 const ScalarValueSchema = z.union([z.number(), z.boolean()]);
 const SetValueSchema = z.array(z.union([z.string(), z.number()]));
+/** A date range as the filtering feature keeps it: epoch milliseconds, `from` included and `to` excluded. */
+const RangeValueSchema = z.strictObject({ from: z.number().finite().nullable(), to: z.number().finite().nullable() });
 
-/** The wire condition of one column filter: text is "contains", a number or boolean is "equals", a list is "in". */
-function conditionOf(filter: ColumnFilter): GridFilterCondition | null {
+/**
+ * The wire conditions of one column filter, or `null` when it cannot be sent: text is "contains", a number or boolean
+ * is "equals", a list is "in", and a date range is "gte" its start and "lt" its end (the contract's calendar-day rule,
+ * ADR-0038), so an open range sends one bound and an empty one none.
+ */
+function conditionsOf(filter: ColumnFilter): readonly GridFilterCondition[] | null {
+  const range = RangeValueSchema.safeParse(filter.value);
+  if (range.success) {
+    const bounds = [
+      { operator: "gte", value: range.data.from },
+      { operator: "lt", value: range.data.to },
+    ].flatMap((bound: { readonly operator: string; readonly value: number | null }): readonly object[] =>
+      bound.value === null ? [] : [{ kind: "condition", field: filter.id, ...bound }],
+    );
+    const conditions: GridFilterCondition[] = [];
+    for (const bound of bounds) {
+      const parsed = GridFilterConditionSchema.safeParse(bound);
+      if (!parsed.success) return null;
+      conditions.push(parsed.data);
+    }
+    return conditions;
+  }
   const text = TextValueSchema.safeParse(filter.value);
   const scalar = ScalarValueSchema.safeParse(filter.value);
   const set = SetValueSchema.safeParse(filter.value);
@@ -35,14 +57,14 @@ function conditionOf(filter: ColumnFilter): GridFilterCondition | null {
         ? { kind: "condition", field: filter.id, operator: "in", values: set.data }
         : null;
   const parsed = GridFilterConditionSchema.safeParse(candidate);
-  return parsed.success ? parsed.data : null;
+  return parsed.success ? [parsed.data] : null;
 }
 
 /** The column filters as one `and` group, or `null` when none can be sent. */
 function filterOf(filters: readonly ColumnFilter[], warnings: GridWarnings): GridFilterGroup | null {
   const conditions = filters.flatMap((filter: ColumnFilter): readonly GridFilterCondition[] => {
-    const condition = conditionOf(filter);
-    if (condition !== null) return [condition];
+    const sent = conditionsOf(filter);
+    if (sent !== null) return sent;
     warnings.warn(
       gridWarning(
         "filter-without-column",
