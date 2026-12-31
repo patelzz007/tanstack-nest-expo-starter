@@ -8,6 +8,7 @@ import { mapValue } from "../../list/map-value";
 import type { GridCallOptions } from "../ports/grid-ports";
 import type { GridCellSelection, GridRangeBounds } from "../selection/cell-selection";
 import { activeGridRange, gridRangeBounds } from "../selection/cell-selection";
+import type { GridCellBlock } from "../selection/cell-selection";
 import type { GridSelectionLayout } from "../selection/selection-layout";
 import type { GridCellValidator, GridPasteValidation } from "../transactions/clipboard";
 import type { GridCellWrite, GridCommand } from "../transactions/commands";
@@ -169,4 +170,53 @@ export function workbookMultiEdit(
     }
   }
   return failures.length > 0 ? { ok: false, failures } : { ok: true, command: { type: "set-cells", cells } };
+}
+
+/** What the consumer's asynchronous rule is asked about a draft: the value the column makes of it, or `null`. */
+export function workbookValidationInput(
+  workbook: SpreadsheetWorkbook,
+  sheetId: string,
+  cell: { readonly rowId: string; readonly columnId: string },
+  text: string,
+): SpreadsheetValidationInput {
+  const column = workbook.column(sheetId, cell.columnId);
+  const parsed = column === null ? null : parseWorkbookCellText(column, text);
+  return { sheetId, rowId: cell.rowId, columnId: cell.columnId, text, value: parsed?.ok === true ? parsed.value : null };
+}
+
+/** A block without its read-only columns: what Delete clears. */
+export function workbookWritableBlock(workbook: SpreadsheetWorkbook, sheetId: string, block: GridCellBlock): GridCellBlock {
+  return {
+    rowIds: block.rowIds,
+    columnIds: block.columnIds.filter((columnId) => workbook.column(sheetId, columnId)?.readOnly === false),
+  };
+}
+
+/** The columns a command writes to. */
+function writtenColumns(command: GridCommand): readonly string[] {
+  switch (command.type) {
+    case "set-cells":
+    case "clear-cells":
+    case "paste-cells":
+      return command.cells.map((cell) => cell.columnId);
+    case "fill-range":
+      return command.target.columnIds;
+    default:
+      return [];
+  }
+}
+
+/** The first read-only column a command would write to, or `null`: a fill over a read-only column is refused whole. */
+export function workbookReadOnlyColumnOf(
+  workbook: SpreadsheetWorkbook,
+  sheetId: string,
+  command: GridCommand,
+): WorkbookColumn | null {
+  for (const columnId of writtenColumns(command)) {
+    const column = workbook.column(sheetId, columnId);
+    if (column?.readOnly === true) {
+      return column;
+    }
+  }
+  return null;
 }

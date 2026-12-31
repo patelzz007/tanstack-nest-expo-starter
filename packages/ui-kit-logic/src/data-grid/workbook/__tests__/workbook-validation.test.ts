@@ -10,6 +10,9 @@ import {
   workbookEditCheck,
   workbookMultiEdit,
   workbookPasteValidator,
+  workbookReadOnlyColumnOf,
+  workbookValidationInput,
+  workbookWritableBlock,
   type SpreadsheetCellValidator,
   type WorkbookRefusalWords,
 } from "../workbook-validation";
@@ -148,5 +151,44 @@ describe("entering one draft into every selected cell", () => {
         { rowId: "r3", columnId: "amount", message: "No negatives" },
       ],
     });
+  });
+});
+
+describe("the read-only guards", () => {
+  it("leaves read-only and unknown columns out of a block to clear", () => {
+    expect(workbookWritableBlock(book, "s", { rowIds: ["r1"], columnIds: ["item", "code", "ghost", "amount"] })).toEqual({
+      rowIds: ["r1"],
+      columnIds: ["item", "amount"],
+    });
+  });
+
+  it("names the first read-only column a command writes to", () => {
+    const cells = [
+      { rowId: "r1", columnId: "item", value: 1 },
+      { rowId: "r1", columnId: "code", value: 1 },
+    ];
+    expect(workbookReadOnlyColumnOf(book, "s", { type: "set-cells", cells })?.id).toBe("code");
+    expect(workbookReadOnlyColumnOf(book, "s", { type: "paste-cells", cells: cells.slice(0, 1) })).toBeNull();
+    expect(workbookReadOnlyColumnOf(book, "s", { type: "clear-cells", cells: [{ rowId: "r1", columnId: "ghost" }] })).toBeNull();
+    const block = { rowIds: ["r1"], columnIds: ["code"] };
+    expect(
+      workbookReadOnlyColumnOf(book, "s", { type: "fill-range", direction: "down", mode: "copy", source: block, target: block })
+        ?.id,
+    ).toBe("code");
+    expect(workbookReadOnlyColumnOf(book, "s", { type: "delete-rows", rowIds: ["r1"] })).toBeNull();
+  });
+});
+
+describe("the input of the asynchronous rule", () => {
+  it("carries the value the column makes of the draft, or null", () => {
+    expect(workbookValidationInput(book, "s", { rowId: "r1", columnId: "amount" }, "4")).toEqual({
+      sheetId: "s",
+      rowId: "r1",
+      columnId: "amount",
+      text: "4",
+      value: 4,
+    });
+    expect(workbookValidationInput(book, "s", { rowId: "r1", columnId: "amount" }, "x").value).toBeNull();
+    expect(workbookValidationInput(book, "s", { rowId: "r1", columnId: "ghost" }, "x").value).toBeNull();
   });
 });
