@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { flatten } from "../src/add.ts";
-import { createContext } from "../src/context.ts";
-import { listFiles } from "../src/files.ts";
-import { vendoredPath } from "../src/layout.ts";
-import { download, fetchIndex } from "../src/registry.ts";
-import { formatFiles, mergeFile, ToolError, transformItems } from "../src/tools.ts";
-import { createRepository, item } from "./fixtures/repository.ts";
+import { flatten } from "../add.ts";
+import { createContext } from "../context.ts";
+import { listFiles } from "../files.ts";
+import { vendoredPath } from "../layout.ts";
+import { download, fetchIndex } from "../registry.ts";
+import { formatFiles, mergeFile, ToolError, transformItems } from "../tools.ts";
+import { createRepository, item } from "../../test/fixtures/repository.ts";
 
 const URL = "https://registry.test/x.json";
 
@@ -149,8 +149,8 @@ describe("createContext", () => {
 describe("bin", () => {
   it("runs the command from the process arguments in this repository", async () => {
     const spy = vi.fn(async () => 3);
-    vi.doMock("../src/cli.ts", () => ({ run: spy }));
-    await import("../src/bin.ts");
+    vi.doMock("../cli.ts", () => ({ run: spy }));
+    await import("../bin.ts");
 
     expect(spy).toHaveBeenCalledWith(process.argv.slice(2), expect.objectContaining({ root: expect.any(String) }));
     expect(process.exitCode).toBe(3);
