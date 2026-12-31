@@ -2,8 +2,8 @@ import { AuthUnavailableError } from "@repo/auth";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { accessibilityViolations } from "../../../../../packages/ui/test/axe";
-import { startBrowser, stopBrowser, visit } from "../../auth/app";
+import { accessibilityViolations } from "../../../../../../packages/ui/test/axe";
+import { startBrowser, stopBrowser, visit } from "../../../../test/auth/app";
 
 vi.mock("@tanstack/react-query-devtools", () => ({ ReactQueryDevtools: () => null }));
 

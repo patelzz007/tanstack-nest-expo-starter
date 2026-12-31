@@ -4,8 +4,8 @@ import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import type { AuthPlace } from "../../../src/features/auth/application/auth-steps";
-import { useAuthNotice, useFollowStep, useGoTo } from "../../../src/features/auth/hooks/use-follow-step";
+import type { AuthPlace } from "../../application/auth-steps";
+import { useAuthNotice, useFollowStep, useGoTo } from "../use-follow-step";
 
 /** What a probe holds on to, as a page of the app would use it. */
 interface Held {

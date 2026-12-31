@@ -3,14 +3,7 @@ import { TEST_ACCOUNTS, TEST_EMAILS } from "@repo/auth/testing";
 import type { Session } from "@repo/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import {
-  hrefOf,
-  placeAfter,
-  placeAfterStaying,
-  signInAgain,
-  whenEmailSent,
-  whenLinkExpired,
-} from "../../../src/features/auth/application/auth-steps";
+import { hrefOf, placeAfter, placeAfterStaying, signInAgain, whenEmailSent, whenLinkExpired } from "../auth-steps";
 
 /** A session of the test account that signs in with a password. */
 function testSession(): Session {

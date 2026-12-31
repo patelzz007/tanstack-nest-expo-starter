@@ -2,12 +2,12 @@ import { AUTH_MESSAGES, AuthNotConnectedError } from "@repo/auth";
 import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { readSession } from "../../../src/features/auth/application/auth-queries";
-import { startAuthGateway } from "../../../src/features/auth/infrastructure/auth-gateway";
-import { here, startBrowser, stopBrowser, visit } from "../app";
+import { here, startBrowser, stopBrowser, visit } from "../../../../../test/auth/app";
+import { readSession } from "../../application/auth-queries";
+import { startAuthGateway } from "../auth-gateway";
 
 // The app's own composition root, not the fake that test/setup.ts puts in its place.
-vi.unmock("../../../src/features/auth/infrastructure/auth-gateway");
+vi.unmock("../auth-gateway");
 vi.mock("@tanstack/react-query-devtools", () => ({ ReactQueryDevtools: () => null }));
 
 beforeEach(startBrowser);

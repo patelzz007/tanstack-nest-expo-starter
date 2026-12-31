@@ -2,7 +2,7 @@ import { TEST_EMAILS, TEST_PASSWORD } from "@repo/auth/testing";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { here, startBrowser, stopBrowser, visit } from "./app";
+import { here, startBrowser, stopBrowser, visit } from "../../../../test/auth/app";
 
 vi.mock("@tanstack/react-query-devtools", () => ({ ReactQueryDevtools: () => null }));
 

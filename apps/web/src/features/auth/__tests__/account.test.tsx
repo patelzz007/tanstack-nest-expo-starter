@@ -3,9 +3,9 @@ import { TEST_PASSWORD, TEST_TWO_FACTOR_CODE } from "@repo/auth/testing";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { accessibilityViolations } from "../../../../packages/ui/test/axe";
-import { here, startBrowser, stopBrowser, visit } from "./app";
-import { signInBrowser, signOutBrowser } from "./session";
+import { accessibilityViolations } from "../../../../../../packages/ui/test/axe";
+import { here, startBrowser, stopBrowser, visit } from "../../../../test/auth/app";
+import { signInBrowser, signOutBrowser } from "../../../../test/auth/session";
 
 vi.mock("@tanstack/react-query-devtools", () => ({ ReactQueryDevtools: () => null }));
 

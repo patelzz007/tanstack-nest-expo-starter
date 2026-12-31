@@ -3,7 +3,7 @@ import { TEST_BACKUP_CODE, TEST_EMAILS, TEST_EXPIRED_TOKEN, TEST_PASSWORD, TEST_
 import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { here, startBrowser, stopBrowser, visit } from "./app";
+import { here, startBrowser, stopBrowser, visit } from "../../../../test/auth/app";
 
 vi.mock("@tanstack/react-query-devtools", () => ({ ReactQueryDevtools: () => null }));
 

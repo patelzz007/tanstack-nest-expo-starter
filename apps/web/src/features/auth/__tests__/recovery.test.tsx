@@ -2,8 +2,8 @@ import { testTokenFor, TEST_EMAILS, TEST_EXPIRED_TOKEN, TEST_PASSWORD } from "@r
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { here, startBrowser, stopBrowser, visit } from "./app";
-import { signInBrowser } from "./session";
+import { here, startBrowser, stopBrowser, visit } from "../../../../test/auth/app";
+import { signInBrowser } from "../../../../test/auth/session";
 
 vi.mock("@tanstack/react-query-devtools", () => ({ ReactQueryDevtools: () => null }));
 

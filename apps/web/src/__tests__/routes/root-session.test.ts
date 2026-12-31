@@ -2,8 +2,8 @@ import { TEST_EMAILS } from "@repo/auth/testing";
 import type { Session } from "@repo/contracts";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { getRouter } from "../../src/router";
-import { signInBrowser, signOutBrowser } from "./session";
+import { signInBrowser, signOutBrowser } from "../../../test/auth/session";
+import { getRouter } from "../../router";
 
 afterEach(() => {
   signOutBrowser();
