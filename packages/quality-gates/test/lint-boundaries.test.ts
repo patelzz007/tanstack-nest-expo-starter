@@ -164,6 +164,37 @@ const ROWS: Row[] = [
   ["packages/quality-gates/test/sample.test.ts", "../../../apps/web/src/router", "apps"],
   ["packages/database/src/sample.ts", "@repo/api", "apps"],
   ["packages/database/src/sample.ts", "@prisma/client", null],
+  // Tests, in a `__tests__/` folder beside the code (rule 11): Node and the todos' application layer are free, and each
+  // keeps its platform.
+  ["apps/web/src/features/todos/__tests__/sample.test.tsx", "@repo/query", null],
+  ["apps/web/src/features/todos/__tests__/sample.test.tsx", "node:fs", null],
+  ["apps/web/src/features/todos/__tests__/sample.test.tsx", "@tanstack/react-query", "query"],
+  ["apps/web/src/features/todos/__tests__/sample.test.tsx", "@prisma/client", "prisma"],
+  ["apps/web/src/features/todos/__tests__/sample.test.tsx", "react-native", "native"],
+  ["apps/admin/src/features/todos/application/__tests__/sample.test.ts", "vite-plus/test", null],
+  ["apps/admin/src/features/todos/application/__tests__/sample.test.ts", "@repo/query/admin", null],
+  ["apps/admin/src/features/todos/application/__tests__/sample.test.ts", "node:util", null],
+  ["apps/admin/src/features/todos/application/__tests__/sample.test.ts", "@repo/database", "prisma"],
+  ["apps/admin/src/__tests__/routes/sample.test.tsx", "node:zlib", null],
+  ["apps/admin/src/__tests__/routes/sample.test.tsx", "@repo/seo/compression", null],
+  ["apps/admin/src/__tests__/routes/sample.test.tsx", "@nestjs/common", "backend"],
+  ["apps/mobile/src/__tests__/app/sample.test.tsx", "node:fs", null],
+  ["apps/mobile/src/__tests__/app/sample.test.tsx", "@repo/query", null],
+  ["apps/mobile/src/__tests__/app/sample.test.tsx", "react-dom", "dom"],
+  ["apps/mobile/src/__tests__/app/sample.test.tsx", "@tanstack/react-query", "query"],
+  ["apps/mobile/src/features/todos/application/__tests__/sample.test.ts", "react-native", null],
+  ["apps/mobile/src/features/todos/application/__tests__/sample.test.ts", "@repo/ui/components/button", "dom"],
+  ["packages/tokens/src/__tests__/sample.test.ts", "node:fs", null],
+  ["packages/tokens/src/__tests__/sample.test.ts", "@repo/web", "apps"],
+  ["packages/query/src/__tests__/sample.test.ts", "node:fs", null],
+  ["packages/query/src/__tests__/sample.test.ts", "../adapters/fetch", null],
+  ["packages/query/src/__tests__/sample.test.ts", "@tanstack/react-query", null],
+  ["packages/query/src/__tests__/sample.test.ts", "@repo/mobile", "apps"],
+  ["packages/ui/src/components/__tests__/sample.test.tsx", "node:fs", null],
+  ["packages/ui/src/components/__tests__/sample.test.tsx", "react-native", "native"],
+  ["packages/ui-native/src/components/__tests__/sample.test.tsx", "node:path", null],
+  ["packages/ui-native/src/components/__tests__/sample.test.tsx", "react-dom", "dom"],
+  ["packages/seo/__tests__/sample.test.ts", "@repo/web", "apps"],
 ];
 
 const DiagnosticsSchema = z.object({
@@ -203,7 +234,7 @@ beforeAll(() => {
     write(file, `${imports.join("\n")}\n\nexport { ${rows.map((_row, line) => `sample${line}`).join(", ")} };\n`);
   }
   // Two modules that import each other, once in shipped code and once in tests.
-  for (const folder of ["apps/web/src/lib", "apps/web/test"]) {
+  for (const folder of ["apps/web/src/lib", "apps/web/test", "apps/web/src/lib/__tests__"]) {
     write(`${folder}/cycle-a.ts`, 'import { b } from "./cycle-b";\n\nexport const a = (): number => b() + 1;\n');
     write(`${folder}/cycle-b.ts`, 'import { a } from "./cycle-a";\n\nexport const b = (): number => a() - 1;\n');
   }

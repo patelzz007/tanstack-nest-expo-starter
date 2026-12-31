@@ -187,6 +187,7 @@ export default defineConfig({
           "packages/{contracts,database,quality-gates,query,seo,tokens,ui-kit-logic,ui-native,upstream-sync}/**",
           "packages/ui/src/**",
           "packages/ui/test/**",
+          "**/__tests__/**",
           "vitest.config.ts",
         ],
         rules: {
@@ -340,8 +341,25 @@ export default defineConfig({
           ]),
         },
       },
+      // Tests sit in a `__tests__/` folder beside the code (rule 11), so the blocks above cover them too; these replace
+      // `no-restricted-imports` for them. A test runs in Node and may read files, and the todos' tests reach the
+      // application layer and @repo/query, but each keeps its app's or its kit's platform: an app's test still uses
+      // @repo/query rather than TanStack Query, and imports neither Prisma nor the API.
       {
-        files: ["**/test/**", "**/*.test.ts", "**/*.test.tsx"],
+        files: ["packages/*/src/**/__tests__/**", "packages/*/__tests__/**"],
+        rules: { "no-restricted-imports": restrictImports(NO_APPS) },
+      },
+      { files: ["packages/ui/src/**/__tests__/**"], rules: { "no-restricted-imports": restrictImports(NO_APPS, NO_NATIVE) } },
+      { files: ["packages/ui-native/src/**/__tests__/**"], rules: { "no-restricted-imports": restrictImports(NO_APPS, NO_DOM) } },
+      { files: ["apps/{web,admin,docs}/src/**/__tests__/**"], rules: { "no-restricted-imports": restrictImports(WEB_APP) } },
+      {
+        files: ["apps/mobile/src/**/__tests__/**"],
+        rules: { "no-restricted-imports": restrictImports(ONLY_REPO_QUERY, NO_PRISMA, NO_BACKEND, NO_DOM) },
+      },
+      // Check 5 covers the code that ships, not its tests.
+      { files: ["**/__tests__/**"], rules: { "import/no-cycle": "off" } },
+      {
+        files: ["**/test/**", "**/__tests__/**", "**/*.test.ts", "**/*.test.tsx"],
         rules: {
           "unicorn/consistent-function-scoping": "off",
         },
