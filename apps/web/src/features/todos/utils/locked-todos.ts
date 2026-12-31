@@ -1,7 +1,5 @@
 import type { Todo } from "@repo/contracts";
 import { toastMessage } from "@repo/ui/components/toast";
-import { Lock } from "lucide-react";
-import type { JSX } from "react";
 
 /** Why a todo cannot be edited, marked or deleted here. */
 export const LOCKED_REASON = "This todo is locked. Only an administrator can change or delete it.";
@@ -27,13 +25,4 @@ export function reportSkipped(count: number, change: "changed" | "deleted"): voi
     title: `${countLocked(count)} ${count === 1 ? "was" : "were"} not ${change}`,
     description: "Only an administrator can change or delete a locked todo.",
   });
-}
-
-/** The lock in front of the title of a locked todo. */
-export function TodoLock(): JSX.Element {
-  return (
-    <span role="img" aria-label="Locked" title={LOCKED_REASON} className="shrink-0 text-muted-foreground">
-      <Lock aria-hidden="true" className="size-4" />
-    </span>
-  );
 }

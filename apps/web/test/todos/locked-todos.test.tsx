@@ -6,8 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { FakeTodoApi } from "../../../../packages/query/test/fake-todo-api";
 import { todo } from "../../../../packages/query/test/fixtures";
-import type { TodosSearch } from "../../src/features/todos/todos-search";
-import { TodosView } from "../../src/features/todos/todos-view";
+import type { TodosSearch } from "../../src/features/todos/models/todos-search";
+import { TodosScreen } from "../../src/features/todos/todos-screen";
 import { createTodoClient } from "./client";
 import { providersOf } from "./providers";
 
@@ -23,7 +23,7 @@ function Page(): ReactElement {
   const [filters, setFilters] = useState<TodosSearch>({});
   return (
     <>
-      <TodosView filters={filters} onFiltersChange={setFilters} />
+      <TodosScreen filters={filters} onFiltersChange={setFilters} />
       <Toaster />
     </>
   );

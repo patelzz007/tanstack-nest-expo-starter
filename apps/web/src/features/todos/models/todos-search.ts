@@ -9,8 +9,13 @@ import {
   TodoSortSchema,
 } from "@repo/contracts";
 
-import type { TodoPageRequest } from "./application/todo-queries";
-import type { TodoOrder } from "./todo-order";
+import type { TodoPageRequest } from "../application/todo-queries";
+
+/** An order of the todos, as the address has it. */
+export interface TodoOrder {
+  readonly sort: TodoSort;
+  readonly order: SortOrder;
+}
 
 /** The page sizes the table offers. */
 export const PAGE_SIZES: readonly number[] = [10, 20, 50, 100];

@@ -6,10 +6,10 @@ import { Label } from "@repo/ui/components/label";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { type JSX, useRef } from "react";
 
-import { useReplaceTodo } from "./application/todo-commands";
-import { useIsLocked } from "./application/todo-queries";
+import { useReplaceTodo } from "../application/todo-commands";
+import { useIsLocked } from "../application/todo-queries";
+import { LOCKED_REASON } from "../utils/locked-todos";
 import { TitleField } from "./title-field";
-import { LOCKED_REASON } from "./todo-lock";
 
 interface EditTodoProps {
   readonly todo: Todo;

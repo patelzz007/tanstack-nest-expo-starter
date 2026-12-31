@@ -21,17 +21,17 @@ import { useIsClient } from "@repo/ui/hooks/use-is-client";
 import { CircleCheck, CircleDashed, Eye, ListTodo, Lock, Pencil, Trash2 } from "lucide-react";
 import { type JSX, type RefObject, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { useUpdateTodos } from "./application/todo-commands";
-import { type TodoPageResult, useTodoPage } from "./application/todo-queries";
-import { toastFailedChanges } from "./failed-changes";
+import { useUpdateTodos } from "../application/todo-commands";
+import { type TodoPageResult, useTodoPage } from "../application/todo-queries";
+import { useMarkTodo } from "../hooks/use-mark-todo";
+import { PAGE_SIZES, toOrder, type TodoOrder, toPageRequest, type TodosSearch, withoutDefaults } from "../models/todos-search";
+import { toastFailedChanges } from "../utils/failed-changes";
+import { isLocked, reportSkipped } from "../utils/locked-todos";
+import { STATUS_FILTER, toTableQuery, withTableChange } from "../utils/table-query";
 import { RemoveTodos } from "./remove-todos";
-import { STATUS_FILTER, toTableQuery, withTableChange } from "./table-query";
-import { isLocked, reportSkipped } from "./todo-lock";
 import { TodoMoment } from "./todo-moment";
-import { type TodoOrder, TodoOrderSelect } from "./todo-order";
+import { TodoOrderSelect } from "./todo-order";
 import { type MarkTodo, type OpenTodo, TodoCard, TodoStatus, TodoTitle } from "./todo-row";
-import { PAGE_SIZES, toOrder, toPageRequest, type TodosSearch, withoutDefaults } from "./todos-search";
-import { useMarkTodo } from "./use-mark-todo";
 
 /** The search box, which waits for a pause in typing. */
 const SEARCH: DataTableSearch<Todo> = { keys: ["title"], debounceMs: 300 };

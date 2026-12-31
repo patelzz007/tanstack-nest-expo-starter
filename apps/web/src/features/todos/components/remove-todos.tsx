@@ -11,9 +11,9 @@ import {
 } from "@repo/ui/components/alert-dialog";
 import { type JSX, type RefObject, useRef } from "react";
 
-import { useRemoveTodos } from "./application/todo-commands";
-import { toastFailedChanges } from "./failed-changes";
-import { countLocked, isLocked } from "./todo-lock";
+import { useRemoveTodos } from "../application/todo-commands";
+import { toastFailedChanges } from "../utils/failed-changes";
+import { countLocked, isLocked } from "../utils/locked-todos";
 
 interface RemoveTodosProps {
   /** The selected todos that are still there, as they are now. The locked ones among them are left alone. */

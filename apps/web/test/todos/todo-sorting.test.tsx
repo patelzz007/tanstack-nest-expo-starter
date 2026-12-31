@@ -7,9 +7,9 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import { FakeTodoApi } from "../../../../packages/query/test/fake-todo-api";
 import { todo } from "../../../../packages/query/test/fixtures";
 import { loadTodosPage } from "../../src/features/todos/application/load-todos-page";
-import { toTableQuery, withTableChange } from "../../src/features/todos/table-query";
-import { toOrder, toPageRequest, type TodosSearch, withoutDefaults } from "../../src/features/todos/todos-search";
-import { TodosView } from "../../src/features/todos/todos-view";
+import { toOrder, toPageRequest, type TodosSearch, withoutDefaults } from "../../src/features/todos/models/todos-search";
+import { TodosScreen } from "../../src/features/todos/todos-screen";
+import { toTableQuery, withTableChange } from "../../src/features/todos/utils/table-query";
 import { createTodoClient } from "./client";
 import { providersOf } from "./providers";
 
@@ -34,7 +34,7 @@ function toAddress(search: TodosSearch): object {
 function Page({ first, addresses }: { readonly first: TodosSearch; readonly addresses: Addresses }): ReactElement {
   const [search, setSearch] = useState(first);
   return (
-    <TodosView
+    <TodosScreen
       filters={search}
       onFiltersChange={(next): void => {
         addresses.push(toAddress(next));
@@ -162,7 +162,7 @@ describe("the server", () => {
 
     const html = renderToString(
       <Providers>
-        <TodosView filters={search} onFiltersChange={(): void => undefined} />
+        <TodosScreen filters={search} onFiltersChange={(): void => undefined} />
       </Providers>,
     );
 

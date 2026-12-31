@@ -4,7 +4,8 @@ import { StatusBadge } from "@repo/ui/components/status-badge";
 import { CircleCheck, CircleDashed, Pencil, Trash2 } from "lucide-react";
 import type { JSX } from "react";
 
-import { isLocked, LOCKED_REASON, TodoLock } from "./todo-lock";
+import { isLocked, LOCKED_REASON } from "../utils/locked-todos";
+import { TodoLock } from "./todo-lock";
 import { TodoMoment } from "./todo-moment";
 
 /** What a row can open. */

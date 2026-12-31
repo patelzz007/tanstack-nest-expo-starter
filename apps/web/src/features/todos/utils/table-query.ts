@@ -1,7 +1,7 @@
 import { lastPageNumber } from "@repo/contracts";
 import type { DataTableQuery, DataTableQueryChange } from "@repo/ui/components/data-table";
 
-import { toOrder, toPageRequest, type TodosSearch, TodosSearchSchema, withoutDefaults } from "./todos-search";
+import { toOrder, toPageRequest, type TodosSearch, TodosSearchSchema, withoutDefaults } from "../models/todos-search";
 
 /** The filter of the table on whether a todo is done, and its two choices. */
 export const STATUS_FILTER = { key: "status", toDo: "to-do", done: "done" };

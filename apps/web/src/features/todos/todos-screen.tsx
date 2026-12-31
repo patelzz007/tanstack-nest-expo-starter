@@ -1,14 +1,14 @@
 import { type JSX, useCallback, useRef, useState } from "react";
 
-import { AddTodo } from "./add-todo";
 import { useLiveTodos } from "./application/todo-queries";
-import { LiveStatus } from "./live-status";
-import { type OpenedTodo, TodoDialogs } from "./todo-dialogs";
-import type { OpenTodo } from "./todo-row";
-import { TodoTable } from "./todo-table";
-import type { TodosSearch } from "./todos-search";
+import { AddTodo } from "./components/add-todo";
+import { LiveStatus } from "./components/live-status";
+import { type OpenedTodo, TodoDialogs } from "./components/todo-dialogs";
+import type { OpenTodo } from "./components/todo-row";
+import { TodoTable } from "./components/todo-table";
+import type { TodosSearch } from "./models/todos-search";
 
-export interface TodosViewProps {
+export interface TodosScreenProps {
   /** What narrows, sorts and pages the todos, as it stands in the address. */
   readonly filters: TodosSearch;
   /** Writes it to the address. `isTyping` is true for one of many changes, which are one step for the Back button. */
@@ -16,7 +16,7 @@ export interface TodosViewProps {
 }
 
 /** The todos page: add, find, view, edit, mark and delete todos, while the list follows what others do. */
-export function TodosView({ filters, onFiltersChange }: TodosViewProps): JSX.Element {
+export function TodosScreen({ filters, onFiltersChange }: TodosScreenProps): JSX.Element {
   const { status } = useLiveTodos();
   const [opened, setOpened] = useState<OpenedTodo>();
   const [isOpen, setIsOpen] = useState(false);

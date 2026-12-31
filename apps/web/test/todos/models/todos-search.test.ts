@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { toPageRequest, TodosSearchSchema, withoutDefaults } from "../../src/features/todos/todos-search";
+import { toPageRequest, TodosSearchSchema, withoutDefaults } from "../../../src/features/todos/models/todos-search";
 
 describe("TodosSearchSchema", () => {
   it.each([

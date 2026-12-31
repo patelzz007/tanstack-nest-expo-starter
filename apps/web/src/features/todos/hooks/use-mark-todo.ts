@@ -2,8 +2,8 @@ import type { Todo } from "@repo/contracts";
 import { restoreStrandedFocus } from "@repo/ui/lib/core/restore-stranded-focus";
 import { type RefObject, useCallback, useLayoutEffect, useRef } from "react";
 
-import { useUpdateTodo } from "./application/todo-commands";
-import type { MarkTodo } from "./todo-row";
+import { useUpdateTodo } from "../application/todo-commands";
+import type { MarkTodo } from "../components/todo-row";
 
 /**
  * Marks a todo as done, or as not done. It may then no longer match the filter, and its row leaves together with the
