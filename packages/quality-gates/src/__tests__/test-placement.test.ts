@@ -19,6 +19,9 @@ describe("checkTestPlacement", () => {
     "apps/mobile/src/__tests__/app/(tabs)/index.test.tsx",
     "apps/docs/src/components/__tests__/nav.test.tsx",
     "apps/admin/__tests__/dev-server.test.ts",
+    "packages/ui/test/__tests__/axe.test.tsx",
+    "packages/ui/test/__tests__/resize-observer-stub.test.ts",
+    "apps/mobile/test/__tests__/fakes/fake-phone.test.ts",
   ])("passes %s, which is in a __tests__ folder beside its code", (file) => {
     expect(checkTestPlacement(file)).toEqual([]);
   });
@@ -50,8 +53,16 @@ describe("checkTestPlacement", () => {
       "move it into the __tests__/ folder beside the code it tests: if it tests packages/ui-kit-logic/src/qr/encode.ts, that is packages/ui-kit-logic/src/qr/__tests__/encode.test.ts.",
     ],
     [
-      "packages/ui/test/__tests__/button.test.tsx",
-      "move it into the __tests__/ folder beside the code it tests: if it tests packages/ui/src/button.tsx, that is packages/ui/src/__tests__/button.test.tsx.",
+      "packages/ui/test/helpers/__tests__/axe.test.tsx",
+      "move it into the __tests__/ folder beside the code it tests: if it tests packages/ui/src/helpers/axe.tsx, that is packages/ui/src/helpers/__tests__/axe.test.tsx.",
+    ],
+    [
+      "packages/ui/test/helpers/axe.test.tsx",
+      "move it into the __tests__/ folder beside the code it tests: if it tests packages/ui/src/helpers/axe.tsx, that is packages/ui/src/helpers/__tests__/axe.test.tsx.",
+    ],
+    [
+      "packages/ui/tests/__tests__/axe.test.tsx",
+      "move it into the __tests__/ folder beside the code it tests: if it tests packages/ui/src/axe.tsx, that is packages/ui/src/__tests__/axe.test.tsx.",
     ],
     [
       "apps/admin/src/features/showcase/catalog.test.tsx",

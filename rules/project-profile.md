@@ -73,7 +73,8 @@ How rule 60's names map to this repository. Where they differ, the names here wi
   folder beside the code it tests (`components/x.tsx`, `components/__tests__/x.test.tsx`). Route tests mirror the route
   tree in `src/__tests__/routes/` (TanStack Start) or `src/__tests__/app/` (Expo Router), because the routers read every
   file under `src/routes` and `src/app`. A test of a root-level file, such as `vite.config.ts`, sits in the
-  workspace's `__tests__/`. A package's `test/` keeps only support files: setup, fakes, mocks, harnesses and fixtures.
+  workspace's `__tests__/`. A package's `test/` keeps only support files: setup, fakes, mocks, harnesses and fixtures;
+  the tests of those support files sit beside them in `test/__tests__/`, and nowhere else in `test/`.
   The API's `*.spec.ts` and `test/*.e2e-spec.ts` and the built-server suites (`test/ssr/*.ssr.ts(x)`) keep their places.
   `pnpm architecture` refuses a test anywhere else
 - Guardrails: the rule 60 §20 checks run in `pnpm check` (so in `pnpm ci:local`) and in CI's `checks` job, which the

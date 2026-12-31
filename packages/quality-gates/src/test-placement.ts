@@ -10,6 +10,8 @@ const EXEMPT_FOLDERS = new Set(["node_modules", "dist", "e2e"]);
 const SERVER_SUITE = /\.ssr\./;
 /** The folder at a workspace's root that holds only the tests' support files: setup, fakes, mocks and harnesses. */
 const SUPPORT_FOLDER = /^(?<folder>tests?)\//;
+/** The tests of those support files, beside them in `test/__tests__/`: the one test folder that test/ may hold. */
+const SUPPORT_TESTS = /^test\/__tests__\//;
 const TESTS_FOLDER = "__tests__";
 const RULE = 'rule 11, "Where tests live — a __tests__/ folder beside the code"';
 
@@ -84,7 +86,8 @@ function misplacedTestViolation(file: string, workspace: string, inside: string)
 
 /**
  * Rule 11's check: every unit test (`*.test.ts(x)`) of a front-end app or of a package sits in a `__tests__/` folder
- * beside the code it tests, and none sits in a route tree, whose tests mirror it in `src/__tests__/`. The API's specs,
+ * beside the code it tests, and none sits in a route tree, whose tests mirror it in `src/__tests__/`. The tests of the
+ * support files in a workspace's `test/` sit beside them, in `test/__tests__/`, and nowhere else in it. The API's specs,
  * the built-server suites (`*.ssr.ts(x)`), the browser suites (`e2e/`) and installed or built code keep their places.
  */
 export function checkTestPlacement(file: string): Violation[] {
@@ -97,6 +100,7 @@ export function checkTestPlacement(file: string): Violation[] {
 
   const tree = ROUTE_TREES.find(({ folder }) => file.startsWith(folder));
   if (tree) return [routeTestViolation(file, tree)];
+  if (SUPPORT_TESTS.test(inside)) return [];
   if (folders.includes(TESTS_FOLDER) && !SUPPORT_FOLDER.test(inside)) return [];
   return [misplacedTestViolation(file, workspace, inside)];
 }
