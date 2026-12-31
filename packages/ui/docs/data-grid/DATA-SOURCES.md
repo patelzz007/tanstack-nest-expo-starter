@@ -48,8 +48,11 @@ reasons it was refused, as a value.
 
 In `packages/ui-kit-logic/src/data-grid/adapters/grid-adapters.ts`:
 
-- `createArrayGridQueryPort(rows)`: a read port over a local array. It pages and counts; sorting, filtering, search and
-  grouping are left to the client, as its `capabilities` say.
+- `createArrayGridQueryPort(rows, { catalog })`: a read port over a local array. Without a catalogue it pages and
+  counts, and leaves sorting, filtering and search to the client, as its `capabilities` say. With one it runs the whole
+  query as a server would. `createArrayGridFacetPort` and `createMemoryGridUrlState` are its facet and address-bar
+  partners.
+- `createRuntimeGridTimeZoneSource()` and `createFixedGridTimeZoneSource(zone)`.
 - `systemGridClock` and `createFixedGridClock(epochMs)`.
 - `consoleGridWarnings` (the default of `DataTable`) and `createMemoryGridWarnings()` for tests.
 

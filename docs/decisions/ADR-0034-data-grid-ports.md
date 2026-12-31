@@ -157,6 +157,36 @@ ports are defined by the export and import work ([ADR-0041](ADR-0041-data-grid-e
   `NEUTRAL_PACKAGE`.
 - Each has a sample in the lint-boundary tests of `packages/quality-gates`.
 
+## As built (api and query tracks, 2027-01-01)
+
+- **The wire, in `@repo/contracts`.** It holds:
+  - `GridQuery` and `GridPage`;
+  - `GridFacetRequest` and `GridFacets`;
+  - `GridSelectionScope`, `GridBulkOutcome` and `GridExportRequest`;
+  - `gridContract`, which is separate from `contract`, as `adminContract` is;
+  - the `download` endpoint kind.
+
+  `planGridQuery` checks a query against an endpoint's `GridFieldPolicies` and gives a typed predicate plan. The
+  client evaluates that plan, and the server translates it ([ADR-0052](ADR-0052-data-grid-server-translation.md)).
+  Text rules are the API's on both sides: case-insensitive, accent-sensitive, exact `eq` and `in`, and search over the
+  whole text.
+
+- **The read-side ports, in `ui-kit-logic/src/data-grid/ports/grid-read-ports.ts`.** These are `GridFacetPort`,
+  `GridLiveQueryPort` and `GridUrlState`, beside Phase 1's `grid-ports.ts`. Their local adapters are
+  `createArrayGridQueryPort(rows, { catalog })`, which runs the whole query, `createArrayGridFacetPort` and
+  `createMemoryGridUrlState`.
+- **The adapters, in `@repo/query`.** They are `createGridQueryAdapter` and `gridEndpointSource`, which do caching,
+  cancellation, retries except on a 4xx, prefetching the next page and keeping the previous one as `stale`. Beside
+  them are `createGridFacetAdapter`, `createGridCommandAdapter` (optimistic, with rollback) and `gridBulkChange`.
+  - A 409 is a `conflict`, with empty `cells`: the grid reads again.
+  - `@repo/query` imports only types from ui-kit-logic, except `withoutGridField`. It compiles with `module: preserve`
+    and bundler resolution.
+- **The address bar.** Each app has `useGridUrlState` on TanStack Router, in `src/lib/grid-url-state.ts`. The plan's
+  `GridRouter` port became `GridUrlState`.
+- **Selection.** `isGridSelectionCurrent` follows `reconcileSelectionScope` (ADR-0046): a selection holds only while
+  `gridQueryKey` (filter and search) holds. `gridViewKey` is the whole view.
+- **Not built yet:** the engine features that use these ports, and the todos screen on them.
+
 ## Consequences
 
 - **Good:** a screen wires a grid in a few lines, and the same grid runs on memory adapters in tests.

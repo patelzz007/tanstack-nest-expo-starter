@@ -48,22 +48,22 @@ The decisions are in [ADR-0030](../../decisions/ADR-0030-data-grid-engine.md) to
 
 ## Status
 
-| Phase | Name                                        | Status                              |
-| ----- | ------------------------------------------- | ----------------------------------- |
-| 0     | Discovery and audit                         | Done (gate approved 2027-01-01)     |
-| 1     | Core engine and public contracts            | Done (ci:local exit 0)              |
-| 2     | Basic capabilities, first `DataTable`       | 2.4 harness done (visual)           |
-| 3     | Advanced filtering and query infrastructure | 3.6 logic done (preferences)        |
-| 4     | Advanced column and row management          | 4.3 scope logic done (sheet)        |
-| 5     | Grouping, aggregation and pivoting          | 5.1 done (decimal)                  |
-| 6     | Spreadsheet selection and interaction       | 6.1 done (sheet)                    |
-| 7     | Spreadsheet editing and transactions        | 7.1 done (sheet)                    |
-| 8     | Formula engine                              | 8.1 done (formulas)                 |
-| 9     | Analytics and visual rendering              | 9.1 and 9.2 done (format)           |
-| 10    | Import and export                           | 10.1 and 10.2 done; 10.3 logic done |
-| 11    | Presets and showcase scenarios              | Not started                         |
-| 12    | Cross-platform and accessibility            | Not started                         |
-| 13    | Hardening, migration and removal            | Not started                         |
+| Phase | Name                                        | Status                                  |
+| ----- | ------------------------------------------- | --------------------------------------- |
+| 0     | Discovery and audit                         | Done (gate approved 2027-01-01)         |
+| 1     | Core engine and public contracts            | Done (ci:local exit 0)                  |
+| 2     | Basic capabilities, first `DataTable`       | 2.4 harness done (visual)               |
+| 3     | Advanced filtering and query infrastructure | 3.1, 3.3, 3.4 done; 3.2, 3.5, 3.6 logic |
+| 4     | Advanced column and row management          | 4.3 scope logic done (sheet)            |
+| 5     | Grouping, aggregation and pivoting          | 5.1 done (decimal)                      |
+| 6     | Spreadsheet selection and interaction       | 6.1 done (sheet)                        |
+| 7     | Spreadsheet editing and transactions        | 7.1 done (sheet)                        |
+| 8     | Formula engine                              | 8.1 done (formulas)                     |
+| 9     | Analytics and visual rendering              | 9.1 and 9.2 done (format)               |
+| 10    | Import and export                           | 10.1 and 10.2 done; 10.3 logic done     |
+| 11    | Presets and showcase scenarios              | Not started                             |
+| 12    | Cross-platform and accessibility            | Not started                             |
+| 13    | Hardening, migration and removal            | Not started                             |
 
 ## Phase 0: discovery and audit (done)
 
@@ -185,17 +185,28 @@ Exit criterion: the same results for every supported operator on the client and 
 - **3.1 Query model:** `normalizeGridQuery` (documented rules, idempotent), `gridQueryKey` (stable), and the filter
   row evaluator with explicit null rules. **Verify:** fast-check: `parse(serialize(q))` equals `normalize(q)`;
   normalisation is idempotent; the evaluator agrees with a simplified tree.
+  **Done** (query track): `planGridQuery` in `@repo/contracts`, `normalizeGridQuery`, `simplifyGridFilter`,
+  `gridQueryKey` (the match identity) and `gridViewKey` (the whole view), the client evaluator and `sortGridRows`.
 - **3.2 Features:** `filterBuilder()` (the `components/filters` builder connected), `quickFilters()`, `faceting()`
   (client counts; server facets through the read port), filter chips.
+  **Logic done** (query track): quick filters, presets, filter commands, chips with removal paths, named filters, and
+  facets that leave out each field's own filter. Not built: the `filterBuilder()`, `quickFilters()` and `faceting()`
+  features in the engine.
 - **3.3 Data source:** `gridSource(endpoint)` in `@repo/query`, which gains a dependency on `@repo/ui-kit-logic`
   (Phase 0 answer 3): `AbortSignal`, offset and cursor pages, unknown totals, refresh, stale flag, retry only when
   asked (ADR-0012), prefetch. **Verify:** `@repo/query` tests; an older answer never overwrites a newer one.
+  **Done** (query track): `createGridQueryAdapter`, `gridEndpointSource`, `createGridFacetAdapter`,
+  `createGridCommandAdapter` and `gridBulkChange`. `@repo/query` compiles with bundler resolution.
 - **3.4 Backend:** the todos grid endpoint as the reference (answer 33), validated with `GridQuerySchema` and translated
   in the API's own query code (never SQL from the client); the test-only generated-records endpoint (answer 34),
   refused unless a test flag is set. **Verify:** API e2e tests per operator; the same cases against the client
   evaluator; the endpoint absent from a production build.
+  **Done** (api track): `QUERY /todos/grid` with facets, CSV export and bulk commands; the million-row fixture behind
+  `GRID_FIXTURES_ENABLED`, which production refuses ([ADR-0052](../../decisions/ADR-0052-data-grid-server-translation.md)).
 - **3.5 URL state:** `urlState({ router })` over a `GridRouter` port; web and admin adapters in
   `features/todos/infrastructure/` (ADR-0014). **Verify:** route tests; SSR renders the filtered page.
+  **Adapters done** (query track): the versioned URL codec, `createMemoryGridUrlState`, and `useGridUrlState` in
+  `apps/web/src/lib/` and `apps/admin/src/lib/`. Not built: the `urlState()` feature, and the todos screen on it.
 - **3.6 Saved filters and views** (preferences track, ADR-0035): versioned preferences with migrations (including
   `comfortable` → `default`), personal saved views (answer 36), the memory, `localStorage` and `sessionStorage`
   adapters of `GridPreferencesStore`; unknown saved columns warn and are dropped. Then `savedViews()` in the engine.
@@ -387,3 +398,15 @@ format. Each one was reconciled with Phase 1's definitions, which win:
     `ignoredOptionalDependencies`;
   - the jsPDF adapter as its own entry, `@repo/ui-kit-logic/table-pdf`, because Metro could not bundle the root once
     jsPDF was in it. The record is [ADR-0051](../../decisions/ADR-0051-data-grid-import-export.md).
+- **Api and query tracks, as integrated (2027-01-01).** The plan's `gridSource(endpoint)` is
+  `gridEndpointSource` with `createGridQueryAdapter`. The plan's `urlState({ router })` over a `GridRouter` port is a
+  `GridUrlState` port, with an adapter in each app's `src/lib/`. `@repo/query` compiles with `module: preserve` and
+  bundler resolution, because `@repo/ui-kit-logic` ships extensionless source. For the same reason the API keeps its
+  own CSV writer, whose guard now matches the grid's one guard. The integration also changed three things:
+  - `isGridSelectionCurrent` follows the sheet track's `reconcileSelectionScope`: a change of filter or search ends
+    picked rows too;
+  - a 409 gives a conflict with empty `cells`, Phase 1's shape;
+  - the field catalogue throws duplicate ids through Phase 1's check.
+
+  The server translation is [ADR-0052](../../decisions/ADR-0052-data-grid-server-translation.md). The data-source
+  contract is ADR-0034's "As built" section.
