@@ -214,6 +214,61 @@ The other way around, `changes` in `/todos/changes` is taken for an ID and answe
 
 It is built without decorator metadata, so NestJS cannot tell from the type what to pass.
 
+## Where code goes
+
+Rule 60 ([the frontend architecture](../../rules/02-platforms-and-technical-stack/60-frontend-architecture-and-folder-structure.md))
+is checked by two commands, which `pnpm check`, `pnpm ci:local` and CI run. `pnpm lint` refuses the imports; `pnpm architecture`
+makes the checks that need more than one file. Each message names the file, the rule, why it exists and what to do instead.
+
+### Do import a feature through its `index.ts`. Don't reach inside it
+
+```tsx
+// ✅ apps/web/src/routes/todos.tsx
+import { TodosScreen } from "@/features/todos";
+```
+
+```tsx
+// ❌ `pnpm architecture` refuses it outside features/todos/
+import { TodosScreen } from "@/features/todos/todos-screen";
+```
+
+The feature can then move its files without breaking the routes and features that use it. Inside a feature, and in an app's
+`test/`, any path is fine. Start a feature with `pnpm generate:feature <name> --app web|admin|mobile` (`--dry-run` to
+see the files first): it writes the screen, the `index.ts` and a test, and never overwrites.
+
+### Don't import Prisma, the API or NestJS in a frontend
+
+`pnpm lint` refuses `@prisma/*`, `@repo/database`, `@repo/api`, `@nestjs/*` and paths into `apps/api` in web, admin,
+mobile, docs and the packages they use. Take the shapes from `@repo/contracts` and the data from `@repo/query`.
+
+### Do keep Node to the server. Don't import it where a browser or a phone runs the code
+
+`node:*`, Node's built-in modules and Node-only packages such as `@repo/seo/compression` are refused in the apps' code,
+except in a TanStack Start app's `src/server.ts` and in `*.server.ts` files, and in the packages that run in a browser or
+on a phone.
+
+### Don't declare a contract's schema again
+
+```ts
+// ❌ `pnpm architecture` refuses a schema with the name of one that @repo/contracts exports
+const TodoSchema = z.object({ id: z.string(), title: z.string() });
+```
+
+Import it from `@repo/contracts`. For fields only a screen has, extend it under another name. A route's own search
+parameters keep their own schema.
+
+### Keep each platform to its kit
+
+Web code (web, admin, docs, `@repo/ui`) does not import React Native, Expo or `@repo/ui-native`; phone code (mobile,
+`@repo/ui-native`) does not import `@repo/ui`, `react-dom` or TanStack Router. Each workspace says where it runs in
+`"repo": { "runtimes": [...] }` of its `package.json`, and `pnpm architecture` refuses a dependency on a package that does
+not run there too. A package never imports an app, and no shipped code imports in a circle.
+
+### Don't edit `routeTree.gen.ts`
+
+TanStack Router's generator writes it from `src/routes` on every build and dev server. `pnpm architecture` regenerates it
+in a copy and refuses a tree that differs: change the routes, run the build or the dev server, and commit the tree it writes.
+
 ## Operating it
 
 - **Don't run two API processes.** Each would have its own todos, idempotency keys and live events.

@@ -89,6 +89,27 @@ Start with the `requestId` of the error. It is in the answer's body, and the API
 | `EXPO_PUBLIC_API_URL must be an http or https address`          | A release build has no address, or it is misspelled   | Set it and build again                                |
 | A port is in use                                                | An earlier `pnpm dev` is still running                | `pnpm run pkill`                                      |
 
+### The checks
+
+`pnpm check` (and so `pnpm ci:local`) runs these before the tests; CI runs them in the `checks` job, which `verify` needs.
+
+| Command             | Checks                                                                                                                                             |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm lint`         | Rule 60's forbidden imports (apps from packages, Prisma or the API in a frontend, Node in client code, the other platform's kit) and import cycles |
+| `pnpm strict`       | The constructs `rules/00-governance-and-agent-control/00-non-negotiables.md` forbids, against `quality/strict-baseline.json`                       |
+| `pnpm architecture` | Feature entries, contract schemas declared again, route trees, and the runtimes of each workspace                                                  |
+| `pnpm skills`       | The Claude Code skills under `.claude/skills`                                                                                                      |
+
+| You see                                                                  | Why                                                              | Do this                                                               |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `imports "…/features/x/…", a file inside the x feature`                  | Only a feature's `index.ts` is for code outside it               | Import from `@/features/x`; export what is needed from its `index.ts` |
+| `declares XSchema, a schema that @repo/contracts already exports`        | Two schemas for one payload drift apart                          | Import it from `@repo/contracts`, or extend it under another name     |
+| `routeTree.gen.ts: differs from what TanStack Router's generator writes` | The tree was edited, or a route changed without the tree         | Run `pnpm --filter @repo/web build` (or admin's) and commit the tree  |
+| `… does not say where its code runs`                                     | A `package.json` lacks `"repo": { "runtimes": [...] }`           | Add the runtimes its code supports: `browser`, `node`, `react-native` |
+| `… runs on react-native, but its dependency … does not support …`        | A package would load code where it cannot run                    | Depend on a package for that platform, or move the code into one      |
+| `Rule 60 §…` from `pnpm lint`                                            | A forbidden import; the message says where the code goes instead | Follow the message                                                    |
+| `import(no-cycle): Dependency cycle detected`                            | Two modules import each other                                    | Move what both need into a third module, or pass it in                |
+
 ### Calls that fail
 
 | You see                                                                     | Why                                                                             | Do this                                                                   |

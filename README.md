@@ -188,17 +188,19 @@ The ReUI MCP server is configured in `.mcp.json`. To sign in, start Claude Code 
 
 ## 📜 Commands
 
-| Command          | Does                                    |
-| ---------------- | --------------------------------------- |
-| `pnpm dev`       | Start everything                        |
-| `pnpm build`     | Build all apps and packages             |
-| `pnpm test`      | Run tests                               |
-| `pnpm test:ssr`  | Request every route from the built apps |
-| `pnpm run pkill` | Stop whatever holds the dev ports       |
-| `pnpm typecheck` | Type-check with `tsrs`                  |
-| `pnpm lint`      | Lint with `vp lint` (Oxlint)            |
-| `pnpm format`    | Format with `vp fmt` (Oxfmt)            |
-| `pnpm check`     | Format check, lint, type-check and test |
+| Command                                                 | Does                                                          |
+| ------------------------------------------------------- | ------------------------------------------------------------- |
+| `pnpm dev`                                              | Start everything                                              |
+| `pnpm build`                                            | Build all apps and packages                                   |
+| `pnpm test`                                             | Run tests                                                     |
+| `pnpm test:ssr`                                         | Request every route from the built apps                       |
+| `pnpm run pkill`                                        | Stop whatever holds the dev ports                             |
+| `pnpm typecheck`                                        | Type-check with `tsrs`                                        |
+| `pnpm lint`                                             | Lint with `vp lint` (Oxlint)                                  |
+| `pnpm format`                                           | Format with `vp fmt` (Oxfmt)                                  |
+| `pnpm check`                                            | Format check, lint, strict, architecture, type-check and test |
+| `pnpm architecture`                                     | Rule 60's checks that need more than one file                 |
+| `pnpm generate:feature <name> --app web\|admin\|mobile` | Start a feature: its screen, `index.ts` and a test            |
 
 Run one app with `pnpm turbo run dev --filter=@repo/web`.
 
