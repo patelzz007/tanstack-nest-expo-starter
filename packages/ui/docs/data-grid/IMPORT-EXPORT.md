@@ -1,0 +1,199 @@
+# Data grid: import and export
+
+## Purpose
+
+People take grid data out to share, print or edit it elsewhere, and bring data back in. This engine turns grid rows into JSON, XLSX, PDF (and CSV, from the CSV module) files that are safe to open. It also reads JSON, XLSX (and CSV) files back as validated records. A bad row gives the person a row number and a reason, never a silent loss.
+
+## Scope
+
+- **Export:**
+  - **Rows:** the current page, the selected rows, or every matching row. Every matching row is written by the consumer's server export (answer 38); the grid never fetches all rows itself.
+  - **Columns:** the visible columns, or every permitted column.
+  - **Values and formulas:** raw or formatted values; formulas kept as formulas, or written as their values.
+  - **Shapes:** grouped (a tree with group and subtotal rows) and pivot (a matrix with header groups) exports, custom column mappings, and totals.
+- **Import:**
+  - **Steps:** content sniffing, limits, a preview with inferred types and a suggested column mapping, then per-row validation with the consumer's Zod schema and duplicate keys.
+  - **Errors:** row-level errors, with a downloadable error report.
+  - **Running:** progress, cancel, retry, and partial or atomic commits.
+- **Formats here:** JSON (the grid's versioned envelope, or a plain array of objects), XLSX (ExcelJS, web only) and PDF (jsPDF and jspdf-autotable, with a plain-text fallback). CSV has its own section below.
+- **Out of scope:** the old `packages/ui/src/lib/table/export.ts` and the DataTable export menu. They stay until Phase 13 and are rewired during integration.
+
+## Architecture
+
+DDD with hexagonal ports and selective CQRS:
+
+```
+packages/ui-kit-logic/src/data-grid/
+  export/   table document · build-document (scopes, mapping, tree, pivot) · document-value · text-safety
+            json-format · excel-dates · workbook-model · pdf-layout · export-writers · export-command
+  import/   parsed-table (limits) · file-sniff · source-bytes · json-import · workbook-import
+            type-inference · column-mapping · row-validation · error-report · import-pipeline
+  ports/    export-ports (FileSink, PdfRenderer, WorkbookWriter, TableExportWriter, ServerExport)
+            import-ports (FileSource, ImportRecordParser, WorkbookReader, ImportCommitter)
+packages/ui-kit-logic/src/pdf/table-pdf.ts           PdfRenderer adapter (jsPDF, dynamic import)
+packages/ui/src/internal/data-grid/adapters/
+  xlsx/exceljs-workbook.ts                           WorkbookWriter + WorkbookReader (ExcelJS, dynamic import)
+  files/browser-files.ts                             FileSink (download) + FileSource (File.slice)
+  import/                                            Web Worker host (ImportRecordParser) and worker adapter
+```
+
+- **The table document** is the model at the centre of export. It holds typed cells: empty, text, number, boolean, a date as epoch milliseconds, or a formula with its cached result. It also holds each cell's display text, columns, header groups, group and subtotal rows, totals and the page setup.
+  - **Invariants:** duplicate column or row ids throw a `DuplicateIdError`. Everything else is repaired with a warning (answer 7): ragged rows are fitted, depths clamped, and bad width hints, header groups and page setups dropped.
+- **Commands and queries:**
+  - **Export:** `executeExport(command, context)` handles the `export` command and returns an `ExportOutcome`.
+  - **Import:** `previewImport` is the read side. `runImport(command, …)` handles `run-import` and returns an `ImportResult`. `retryImport(pending, …)` commits a failed batch again.
+  - Every failure, including a cancel, is a value, never a throw.
+- **Ports:** the use cases depend only on the ports. No library type crosses them.
+  - jsPDF is drawn behind `PdfRenderer`. ExcelJS is behind `WorkbookWriter` and `WorkbookReader`. The browser is behind `FileSink` and `FileSource`. The Web Worker is behind `ImportRecordParser`. The consumer's API is behind `ServerExport` and `ImportCommitter`.
+- **Dates:** dates are instants in epoch ms.
+  - An XLSX date is a 1900-system serial for the wall clock in the export's zone (`timeZone`, the viewer's), including Excel's 1900 leap-year bug.
+  - On import, a serial is read back through the import's zone. An ISO text with `Z` or an offset is read exactly; one without an offset is read as a wall clock in that zone.
+
+## Responsibilities
+
+| Piece                                      | Owns                                                                                                                                                     | Never                                      |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `buildTableDocument`, `buildPivotDocument` | Column scope, permission (`exportable ?? visible ?? true`), custom mapping, iterative tree walk (depth ≤ 32), header groups, totals                      | Fetches rows or formats values itself      |
+| `text-safety`                              | Formula-injection guard for text, XML-unsafe characters, unsafe-formula detection, safe file names                                                       | Rewrites numbers, dates or marked formulas |
+| `workbook-model`                           | XLSX security rules: guard, clean, cap at 32,767, formulas only where marked and safe, date range                                                        | Calls ExcelJS                              |
+| `pdf-layout` + `table-pdf`                 | Repeated headers, wrapped cells, rows kept whole, group/subtotal styling, totals on the last page, page numbers                                          | Embeds a font the consumer did not give    |
+| `executeExport`                            | Resolves rows by scope, builds, writes, saves; sends only permitted column ids to the server; rebuilds server rows through the grid's column definitions | Returns the grid state                     |
+| `parseImportFile`                          | Limits, sniffing (bytes win over the name and media type), parser choice, re-checking a worker's answer                                                  | Trusts a file's name or type               |
+| `runImport`                                | Mapping check, coercion, the consumer's schema, duplicates, atomic and partial commits, retry                                                            | Evaluates a formula                        |
+
+## How to use
+
+The adapters are internal to `packages/ui` (the grid components wire them in; `@repo/ui` does not export `internal/`), so the snippets import them as a component inside the package would.
+
+Export from a grid:
+
+```ts
+import { executeExport, jsonExportWriter, xlsxExportWriter, pdfExportWriter, createTablePdfRenderer } from "@repo/ui-kit-logic";
+
+import { browserDownloadSink } from "../internal/data-grid/adapters/files/browser-files";
+import { createExcelJsWorkbookWriter } from "../internal/data-grid/adapters/xlsx/exceljs-workbook";
+
+const outcome = await executeExport(
+  { kind: "export", format: "xlsx", rows: { kind: "selected", rowIds: [...selected] }, columns: "visible", values: "raw" },
+  {
+    title: "Invoices",
+    columns, // ExportColumnDefinition<Invoice>[]: id, header, type, value(row), format?, visible?, exportable?
+    rowId: (row) => row.id,
+    currentPage: { kind: "rows", rows: page.rows }, // or { kind: "tree", nodes } for a grouped page
+    loadedRows: loaded,
+    query, // passed to serverExport for "all-matching"
+    serverExport, // the consumer's API call; gets only permitted column ids
+    writers: [jsonExportWriter(), xlsxExportWriter(createExcelJsWorkbookWriter()), pdfExportWriter(createTablePdfRenderer())],
+    sink: browserDownloadSink(),
+    timeZone: viewerTimeZone,
+    signal,
+  },
+);
+if (!outcome.ok) showError(outcome.error.message);
+else if (outcome.warnings.length > 0) showWarnings(outcome.warnings);
+```
+
+Import into a grid:
+
+```ts
+import {
+  parseImportFile,
+  previewImport,
+  runImport,
+  buildImportErrorReport,
+  jsonExportWriter,
+  workbookImportParser,
+  jsonImportParser,
+} from "@repo/ui-kit-logic";
+
+import { browserFileSource } from "../internal/data-grid/adapters/files/browser-files";
+import { workerImportParser } from "../internal/data-grid/adapters/import/worker-import-parser";
+
+const parsed = await parseImportFile(browserFileSource(file), {
+  parsers: [workerImportParser("xlsx"), workerImportParser("json")], // or jsonImportParser() on the page
+  limits: { maxRows: 50_000 }, // defaults: 100 MB, 500,000 rows, 1,000 columns
+  timeZone: viewerTimeZone,
+  signal,
+  onProgress,
+});
+if (!parsed.ok) return showError(parsed.error.message);
+
+const preview = previewImport(parsed.table, fields); // sample, inferred types, suggested mapping
+const result = await runImport(
+  { kind: "run-import", mapping: editedMapping, mode: "atomic" },
+  parsed.table,
+  { fields, schema: ContactSchema, keyFields: ["email"], existingKeys, number: { decimal: "," }, timeZone: viewerTimeZone },
+  committer, // ImportCommitter<Contact>: the API saves (and re-validates)
+  { signal, onProgress },
+);
+if (result.kind === "failed" && result.retry !== null) offerRetry(() => retryImport(result.retry, committer));
+if (result.kind === "rejected" || (result.kind === "committed" && result.errors.length > 0)) {
+  offerDownload(buildImportErrorReport(parsed.table, result.errors)); // any export writer writes it
+}
+```
+
+## How not to use
+
+- Don't build files from grid rows by hand. Go through the table document so the security rules apply.
+- Don't mark a column `formulas: true` unless its formulas are yours. User-typed text that starts with `=` is text, and it is guarded.
+- Don't put a hidden column into an export by making it `visible`. Set `exportable: true` deliberately, and only for what the person may see.
+- Don't fetch every row on the client for "all matching". Supply `serverExport`.
+- Don't trust `file.type` or the extension. `parseImportFile` sniffs the bytes, so pass every file through it.
+- Don't skip the API's own validation. The consumer's Zod schema helps the person; the server still decides.
+- Don't evaluate imported formulas. They come with their cached results.
+
+## Dependencies
+
+- `zod`.
+- `jspdf` and `jspdf-autotable` (ui-kit-logic), loaded by dynamic `import()` only when a PDF is drawn.
+- `exceljs` (ui, web only), loaded by dynamic `import()` on the first write or read.
+- `fast-check` (dev).
+- The CSV module (`ui-kit-logic/src/data-grid/csv/`) for delimited text.
+
+## Examples
+
+- **Grouped export:** `content: { kind: "tree", nodes: [{ kind: "group", label: "Region A", aggregates: new Map([["amount", 120]]), children: [{ kind: "row", row }] }] }`.
+- **Pivot export:** `buildPivotDocument({ title, rowHeaders, columns: [{ id, path }], valueType, rows: [{ kind, id, labels, values }], totals })`, or `pivot` in the export context. Every level of a column path but the last becomes a header group.
+- **Multi-sheet XLSX:** `buildWorkbook([{ name: "Pivot", document: pivot }, { name: "Data", document: rows }], options)`, then `createExcelJsWorkbookWriter().write(workbook)`.
+- **Unicode PDF:** `createTablePdfRenderer({ font: { family: "NotoSans", fileName: "NotoSans.ttf", base64 } })`.
+- **XLSX with header groups re-imported:** `workbookImportParser(reader, { headerRow: 2 })`.
+
+## CSV
+
+_To be written by the `csv` track._ The CSV writer plugs in as a `TableExportWriter` with `format: "csv"`, and the CSV parser as an `ImportRecordParser` with `kind: "text"`, through the same ports. `parseImportFile` already sniffs delimited text as `text`, and the Web Worker adapter runs whatever parsers it is given.
+
+## Testing requirements
+
+- **ui-kit-logic** (`src/data-grid/export`, `src/data-grid/import`, `src/pdf`):
+  - 100% statements, branches, functions and lines.
+  - The real jsPDF is run in Node and its output parsed: page count, the header on every page, wrapping, group rows and totals.
+  - fast-check properties:
+    - the formula guard;
+    - Excel serial round trips (UTC over the full range, and Kuala Lumpur);
+    - locale numbers;
+    - export then import through JSON and through the workbook model, in three zones.
+- **ui** (`src/internal/data-grid/adapters`):
+  - 100% on all four measures.
+  - The real ExcelJS is used, including a fast-check property that an arbitrary typed table survives a real XLSX file.
+  - The worker is tested end to end through an in-memory worker that clones and transfers messages.
+- **Import cases covered:** mapping, inference, validation errors, duplicates in the file and against existing keys, every limit (including a size that lies), a spoofed media type, cancel at each stage, atomic versus partial, retry.
+
+## Known limitations
+
+- **Unicode in PDF:** the built-in PDF fonts cover Windows-1252 only. Other characters are drawn as `?`, with a `pdf-characters-replaced` warning, unless the consumer passes a TrueType font. No font ships with the kit, because that would add a dependency.
+- **Memory and zip bombs:** XLSX and JSON are parsed whole once read, within the byte limit. An XLSX zip bomb is bounded only by the compressed size, because ExcelJS inflates the whole workbook. The row limit applies after loading.
+- **ExcelJS:**
+  - It writes no quote-prefix flag. Guarded text keeps a visible leading apostrophe in the cell, and it stays on re-import.
+  - The ExcelJS reader in a browser Web Worker has been tested in Node with an in-memory worker, not in a real browser.
+- **Old workbooks:** `.xls` files are refused with a message asking for `.xlsx`.
+- **Date limits:** a date outside 1900–9999 in the export's zone is written to XLSX as ISO text. The PDF date text is whatever the consumer's formatter gave.
+
+## Red Flags & Anti-Patterns
+
+- A `formulas: true` column whose values come from user input.
+- `exportable: true` on a column the person cannot see in the grid.
+- Calling `executeExport` without a `serverExport` and then fetching all rows to fill `loadedRows`.
+- Parsing imported text with `Number()` or `new Date()` instead of `parseLocaleNumber` and `parseInstantText`.
+- Keyed lookups on imported data through a plain object, instead of a `Map` or `Object.fromEntries`.
+- Catching an export or import outcome and ignoring its `warnings`.
+- Treating `committed` with `errors` as complete success. A partial import must show the error report.
