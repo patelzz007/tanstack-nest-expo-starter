@@ -62,8 +62,9 @@ describe("selectionScopeModel", () => {
   });
 
   it("plans a bulk action by ids, or by query with a count to confirm, and nothing for an empty selection", () => {
-    expect(model.plan(createSelectionScope("q"))).toBeNull();
-    expect(model.plan(model.setRows(createSelectionScope("q"), ["a"], true))).toEqual({
+    const query = { filter: null, search: "milk" };
+    expect(model.plan(createSelectionScope("q"), query)).toBeNull();
+    expect(model.plan(model.setRows(createSelectionScope("q"), ["a"], true), query)).toEqual({
       target: { kind: "rows", rowIds: ["a"] },
       confirmation: null,
     });
@@ -72,8 +73,8 @@ describe("selectionScopeModel", () => {
       ["x"],
       false,
     );
-    expect(model.plan(all)).toEqual({
-      target: { kind: "all-matching", queryKey: "q", excludedRowIds: ["x"], count: 4 },
+    expect(model.plan(all, query)).toEqual({
+      target: { kind: "all-matching", queryKey: "q", excludedRowIds: ["x"], count: 4, filter: null, search: "milk" },
       confirmation: { queryKey: "q", count: 4 },
     });
   });

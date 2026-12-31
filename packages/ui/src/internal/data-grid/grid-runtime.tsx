@@ -5,6 +5,7 @@
 // polite announcer. It travels in a React context, so a cell, a header or a toolbar part reads it without the table's
 // row type, which TanStack keeps invariant. The parts that need the typed table get it from a slot's `view`.
 
+import type { GridQuery } from "@repo/contracts";
 import type { GridEventBus, GridCoreEvent, GridIntrospection, GridWarnings } from "@repo/ui-kit-logic";
 import type { ReactTable, RowData } from "@tanstack/react-table";
 import * as React from "react";
@@ -74,6 +75,8 @@ export interface GridRuntime {
   readonly selection: GridSelectionModel;
   /** The identity of the rows the current filters and search match; a new one resets the selection. */
   readonly queryKey: string;
+  /** The query the grid shows: what a server is asked for, and what a bulk action on every matching row means. */
+  readonly query: GridQuery;
   /** Says `message` once through the grid's polite live region. */
   announce(message: string): void;
 }

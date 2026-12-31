@@ -284,6 +284,7 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
     data,
     selection: grid.selection,
     queryKey,
+    query: nextQuery,
     announce: announcer.announce,
   };
   const view: GridView<TData> = { table, runtime };

@@ -227,6 +227,7 @@ function WindowedParts({ measure }: { readonly measure: (node: HTMLTableRowEleme
     data: { kind: "local", error: null, total: 3, stale: false, server: false, nextCursor: null, retry: (): void => undefined },
     selection: grid.selection,
     queryKey: "",
+    query: { sorting: [], filter: null, search: "", pagination: { kind: "offset", pageIndex: 0, pageSize: 10 }, grouping: [] },
     announce: (): void => undefined,
   };
   const view: GridView<Item> = { table: grid.table, runtime };

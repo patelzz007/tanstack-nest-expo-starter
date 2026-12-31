@@ -8,10 +8,13 @@
 // `UNBOUND_QUERY_KEY`. Reconciling adopts the current query for it instead of resetting it, so `initialState`'s picks
 // survive the first render; the DataTable resets it like any other when the filters or the search change.
 
+import type { GridFilterGroup } from "@repo/contracts";
 import {
   createSelectionScope,
-  type GridBulkActionPlan,
+  type GridBulkConfirmation,
+  type GridRecordTarget,
   type GridRowSelection,
+  gridRowsTarget,
   isRowInSelectionScope,
   planBulkAction,
   reconcileSelectionScope,
@@ -20,7 +23,20 @@ import {
   setSelectionScopeRows,
 } from "@repo/ui-kit-logic";
 
-export type { GridBulkActionPlan, GridBulkTarget } from "@repo/ui-kit-logic";
+/** What a bulk action receives: row ids, or the query and its exclusions. Never the loaded rows standing in for all. */
+export type GridBulkTarget = GridRecordTarget;
+
+/** What "every matching row" means to the server: the query's filter and search. */
+export interface GridMatchingQuery {
+  readonly filter: GridFilterGroup | null;
+  readonly search: string;
+}
+
+/** A bulk action ready to run: its target, and the count to confirm first (`null` for picked rows). */
+export interface GridBulkActionPlan {
+  readonly target: GridBulkTarget;
+  readonly confirmation: GridBulkConfirmation | null;
+}
 
 /** The operations the selection UI needs. Each is pure: a selection in, a selection out. */
 export interface GridSelectionModel {
@@ -36,7 +52,8 @@ export interface GridSelectionModel {
   /** The selection once the query is `queryKey` with `total` matches: another query's selection is reset. */
   reconcile(selection: GridRowSelection, queryKey: string, total: number | null): GridRowSelection;
   count(selection: GridRowSelection): number | null;
-  plan(selection: GridRowSelection): GridBulkActionPlan | null;
+  /** The bulk target of a selection and the count to confirm, or `null` when nothing is selected. */
+  plan(selection: GridRowSelection, query: GridMatchingQuery): GridBulkActionPlan | null;
 }
 
 /** The key of a selection made before the grid knew its query. */
@@ -68,5 +85,14 @@ export const selectionScopeModel: GridSelectionModel = {
     return sameScope(selection, next) ? selection : next;
   },
   count: selectionScopeCount,
-  plan: planBulkAction,
+  plan: (selection: GridRowSelection, query: GridMatchingQuery): GridBulkActionPlan | null => {
+    const plan = planBulkAction(selection);
+    if (plan === null) return null;
+    // The domain names the query by its key; the server also needs its filter and search to find the rows.
+    const target: GridRecordTarget =
+      plan.target.kind === "rows"
+        ? gridRowsTarget(plan.target.rowIds)
+        : { ...plan.target, filter: query.filter, search: query.search };
+    return { target, confirmation: plan.confirmation };
+  },
 };

@@ -52,6 +52,7 @@ function fakeRuntime(): GridRuntime {
     data: { kind: "local", error: null, total: 0, stale: false, server: false, nextCursor: null, retry: (): void => undefined },
     selection: selectionScopeModel,
     queryKey: "",
+    query: { sorting: [], filter: null, search: "", pagination: { kind: "offset", pageIndex: 0, pageSize: 10 }, grouping: [] },
     announce: (): void => undefined,
   };
 }
