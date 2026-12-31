@@ -3,22 +3,23 @@
 Plan: [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md). Newest entries last. "Agent reports" means the unit's agent ran
 the check and reported it; the coordinator did not run it again.
 
-| Date       | Task | Status  | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ---------- | ---- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-31 | U0   | Done    | Agent reports: contracts, seo and auth 404 tests in 25 files, 100% coverage in all three; repo lint clean; `pnpm strict` unchanged. Lint bans fired on throwaway files, which were deleted. `@repo/auth`, `/mock` and `/react` resolve under jest-expo with one copy of React                                                                                                                                                                                                               |
-| 2026-12-31 | U1   | Done    | Agent reports: 47 tests over the six components at 100%, axe in light and dark, whole `packages/ui` suite 5054 tests; `showcase --check` current. A throwaway page in Chrome matched the mockups at 1440×900 and 390×844, no horizontal overflow                                                                                                                                                                                                                                            |
-| 2026-12-31 | U2   | Done    | Agent reports: ui-native Jest 1725 tests at 100%; mobile typecheck; `showcase --check` current. One unexplained failure in one full run, not seen in the next four. No device run                                                                                                                                                                                                                                                                                                           |
-| 2026-12-31 | U3a  | Done    | Agent reports: `packages/auth` 273 tests, its 13 source files at 100%; screenshots of every form at 1440 and 390, light and dark, in a throwaway Vite page. No VoiceOver run                                                                                                                                                                                                                                                                                                                |
-| 2026-12-31 | U3b  | Done    | Agent reports: 143 tests in `packages/auth/test/web`, its files at 100%, axe on every form and dialog; screenshots at 1440 and 390, light and dark. No VoiceOver run                                                                                                                                                                                                                                                                                                                        |
-| 2026-12-31 | U4   | Done    | Agent reports: web 243 jsdom tests at 100%, 37 server-rendering tests on the built server; screenshots at 1440 and 390, light and dark, with no overflow or console errors; a keyboard-only path through sign-in, two-factor and the account, which found focus falling to `<body>` (fixed)                                                                                                                                                                                                 |
-| 2026-12-31 | U5   | Done    | Agent reports: admin 5068 tests in 190 files, no admin source file under 100%; `test:ssr` 40 of 40 (one robots tag on every page, the header, no-referrer on token pages, 307s); admin build; screenshots of every page at 1440 and 390, light and dark                                                                                                                                                                                                                                     |
-| 2026-12-31 | U6b  | Done    | Agent reports: mobile Jest 2072 tests, its files at 100%; typecheck, lint, format, strict clean. 23 adapter and unlock-state tests against the fakes, 28 unlock tests through `renderRouter`. No device run                                                                                                                                                                                                                                                                                 |
-| 2026-12-31 | U6a  | Done    | Agent reports: mobile Jest 2083 tests in 72 suites at 100%, no console warnings; every route and step through `renderRouter`. No device run                                                                                                                                                                                                                                                                                                                                                 |
-| 2026-12-31 | R1   | Done    | Independent review: 6 risks, 3 bugs, 2 UX findings, 6 nits; no open redirect, XSS path or account-revealing message found. Every fix but R4 has a test the agent saw fail without it; R4 was shown with probe files. R6 is left to the owner                                                                                                                                                                                                                                                |
-| 2026-12-31 | R1   | Done    | After the fixes, agents report: web 263 tests and 38 server-rendering tests; mobile 2111 tests in 75 suites at 100%; repo lint clean                                                                                                                                                                                                                                                                                                                                                        |
-| 2026-12-31 | E1   | Running | Android emulator pass by another agent. Its fixes so far are under "Late fixes" below; its results are not recorded here yet                                                                                                                                                                                                                                                                                                                                                                |
-| 2026-12-31 | U7   | Done    | Plan and progress (`55d83d8d`); decision records ADR-0021 to ADR-0025 (`e9237f8a`); project profile (`fc89d54f`); READMEs of auth, ui, ui-native, contracts, web (new), admin (new), mobile and the root (`30ecbea9`); the docs index, dos and don'ts and the deploy guide (`c7e64dc7`). Each checked with `vp fmt --check` and a relative-link check; `pnpm skills` passed. Brought up to date with the late fixes in a later docs commit; not re-checked against commits after `5e6e667e` |
-| —          | G1   | Pending | Final gate: `pnpm ci:local`, the pull request and its pipeline                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Date       | Task | Status | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ---------- | ---- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-31 | U0   | Done   | Agent reports: contracts, seo and auth 404 tests in 25 files, 100% coverage in all three; repo lint clean; `pnpm strict` unchanged. Lint bans fired on throwaway files, which were deleted. `@repo/auth`, `/mock` and `/react` resolve under jest-expo with one copy of React                                                                                                                                                                                                                                 |
+| 2026-12-31 | U1   | Done   | Agent reports: 47 tests over the six components at 100%, axe in light and dark, whole `packages/ui` suite 5054 tests; `showcase --check` current. A throwaway page in Chrome matched the mockups at 1440×900 and 390×844, no horizontal overflow                                                                                                                                                                                                                                                              |
+| 2026-12-31 | U2   | Done   | Agent reports: ui-native Jest 1725 tests at 100%; mobile typecheck; `showcase --check` current. One unexplained failure in one full run, not seen in the next four. No device run                                                                                                                                                                                                                                                                                                                             |
+| 2026-12-31 | U3a  | Done   | Agent reports: `packages/auth` 273 tests, its 13 source files at 100%; screenshots of every form at 1440 and 390, light and dark, in a throwaway Vite page. No VoiceOver run                                                                                                                                                                                                                                                                                                                                  |
+| 2026-12-31 | U3b  | Done   | Agent reports: 143 tests in `packages/auth/test/web`, its files at 100%, axe on every form and dialog; screenshots at 1440 and 390, light and dark. No VoiceOver run                                                                                                                                                                                                                                                                                                                                          |
+| 2026-12-31 | U4   | Done   | Agent reports: web 243 jsdom tests at 100%, 37 server-rendering tests on the built server; screenshots at 1440 and 390, light and dark, with no overflow or console errors; a keyboard-only path through sign-in, two-factor and the account, which found focus falling to `<body>` (fixed)                                                                                                                                                                                                                   |
+| 2026-12-31 | U5   | Done   | Agent reports: admin 5068 tests in 190 files, no admin source file under 100%; `test:ssr` 40 of 40 (one robots tag on every page, the header, no-referrer on token pages, 307s); admin build; screenshots of every page at 1440 and 390, light and dark                                                                                                                                                                                                                                                       |
+| 2026-12-31 | U6b  | Done   | Agent reports: mobile Jest 2072 tests, its files at 100%; typecheck, lint, format, strict clean. 23 adapter and unlock-state tests against the fakes, 28 unlock tests through `renderRouter`. No device run                                                                                                                                                                                                                                                                                                   |
+| 2026-12-31 | U6a  | Done   | Agent reports: mobile Jest 2083 tests in 72 suites at 100%, no console warnings; every route and step through `renderRouter`. No device run                                                                                                                                                                                                                                                                                                                                                                   |
+| 2026-12-31 | R1   | Done   | Independent review: 6 risks, 3 bugs, 2 UX findings, 6 nits; no open redirect, XSS path or account-revealing message found. Every fix but R4 has a test the agent saw fail without it; R4 was shown with probe files. R6 is left to the owner                                                                                                                                                                                                                                                                  |
+| 2026-12-31 | R1   | Done   | After the fixes, agents report: web 263 tests and 38 server-rendering tests; mobile 2111 tests in 75 suites at 100%; repo lint clean                                                                                                                                                                                                                                                                                                                                                                          |
+| 2026-12-31 | E1   | Done   | Two Android emulator passes (API 37, Expo Go). The first found a crash on passkeys (`toSorted` missing in Hermes) and nine smaller bugs, the second confirmed every fix and found the account fields under the keyboard (`e2196a5e`). The second re-checked every mock scenario, returnTo, deep links, the account screens and biometric unlock with an emulated finger. Not checked: the `mobile://` scheme (needs a dev build), iOS, real TalkBack speech, the system prompt's screenshot (a secure window) |
+| 2026-12-31 | W1   | Done   | Final browser pass on the built web and admin (headless Chrome): 124 screenshots at 1440 and 390, light and dark; no overflow at 390; no console errors; keyboard path and title focus as designed. It found the admin read-only email looking editable (`6c589279`) and repeated copy on web's signed-in link question (`56a5e0e3`)                                                                                                                                                                          |
+| 2026-12-31 | U7   | Done   | Plan and progress (`bcec5987`); decision records ADR-0021 to ADR-0025 (`3ce2cb4c`); project profile (`ad2b0089`); READMEs of auth, ui, ui-native, contracts, web (new), admin (new), mobile and the root (`728d05a9`); the docs index, dos and don'ts and the deploy guide (`574abd24`). Each checked with `vp fmt --check` and a relative-link check; `pnpm skills` passed. Brought up to date with the late fixes in a later docs commit; not re-checked against commits after `9597d4d7`                   |
+| 2026-12-31 | G1   | Done   | `pnpm ci:local` passed on the branch before the push: 12,575 Vitest tests in 965 files, mobile Jest 2128 in 77 suites, ui-native Jest 1730, coverage and strict with no change from the baseline, the builds, server rendering (web 38, admin 44, docs 3) and 34 skills. The pipeline's result is in the pull request                                                                                                                                                                                         |
 
 ## Commits
 
@@ -180,13 +181,13 @@ No message is read from the address. "Open email app" is dropped. A provider's r
 - `fd6a13a5` fix(mobile): check the delete-account password against its schema, once (#30)
 - `4393f12f` fix(web): ask before an emailed link signs in over the account signed in (#28)
 - `dba80e7a` fix(mobile): ask before an emailed link swaps the signed-in account (#32)
-- `e13c84f4` feat(mobile): the rules of a new password, shown from the first render (#32)
-- `179e3b8d` feat(admin): a demo banner above every auth and account page while the mock signs in (#27 #31)
-- `86f9fcab` fix(mobile): show the password rules on the account's change-password field from the start (#30)
-- `a5eedb4e` feat(mobile): list the password rules from the first render on register and reset (#32)
-- `ce9108cf` fix(admin): ask someone signed in before a sign-in link switches accounts (#28 #31)
-- `7866dea1` build(lint): keep the router's gateway out of admin's screens and routes too (#26 #31)
-- `65529ef3` feat(mobile): the demo notice on every account screen (#30)
+- `dd5ee1d8` feat(mobile): the rules of a new password, shown from the first render (#32)
+- `92b137eb` feat(admin): a demo banner above every auth and account page while the mock signs in (#27 #31)
+- `a45f7b62` fix(mobile): show the password rules on the account's change-password field from the start (#30)
+- `f119cae5` feat(mobile): list the password rules from the first render on register and reset (#32)
+- `48af8645` fix(admin): ask someone signed in before a sign-in link switches accounts (#28 #31)
+- `6b6fd5d1` build(lint): keep the router's gateway out of admin's screens and routes too (#26 #31)
+- `a431d5f4` feat(mobile): the demo notice on every account screen (#30)
 
 Deviations: the web and admin link pages ask even when the link is for the account already signed in. The mobile demo
 notice is not a kit `Alert`, whose live region broke the "sent it again" checks. Mobile's auth layout now also leaves
@@ -194,35 +195,37 @@ the moves to a link screen it let a signed-in person stay on, which fixed a two-
 
 ### Late fixes
 
-- `2f7cb2b6` fix(auth): list passkeys without toSorted, which Expo Go's Hermes lacks (#30)
-- `165435de` fix(mobile): the keyboard's Next moves to the next account field (#30)
-- `60ac6979` build(lint): refuse toSorted, toReversed and toSpliced in code the phone runs (#30)
-- `e2bf2677` fix(ui-native): keep room above the auth header's mark below the status bar (#32)
-- `037243ac` fix(web): an auth page's title takes the focus again when the page changes its state in place (#28)
-- `d4ca87fe` fix(ui-native): lift a dialog's card above the keyboard (#32)
-- `749e9c77` feat(web): a plain error page with Try again for any page that fails to load (#28)
-- `acc640e8` fix(ui-native): let screen readers reach the code input (#32)
-- `24d7815a` fix(ui-native): say the password strength once to screen readers (#32)
-- `846a0e60` fix(ui-native): keep the code input's caret at the end (#32)
-- `58eaed22` fix(mobile): put two-factor's On or Off on its own line under the title (#30)
-- `4ad94dd1` fix(admin): a page that changes its state in place moves focus to the new title (#31)
-- `84c151c6` fix(ui-native): draw the code cells' error border (#32)
-- `bcb38854` fix(mobile): lead a wrong address back to sign in after an unverified sign-in (#32)
-- `d9f3372f` feat(admin): a page that cannot be loaded says so and offers to try again (#31)
-- `369c72b2` feat(auth): the profile form can show the email address read-only (#30 #31)
-- `63da733a` fix(mobile): leave no sign-in screen behind after signing in (#32)
-- `bdc54e1a` fix(admin): the profile shows the email address read-only, since admin opens no address links (#31)
-- `016d120a` fix(mobile): give the status bar the theme's icons back after the auth screens (#32)
-- `3082273d` fix(admin): the expired-invitation page keeps the page to return to on its way to sign in (#31)
-- `e0b37d9b` test(admin): the showcase tests sign out after each test, even one that fails (#31)
-- `6b455ecf` test(admin): the guards hold for addresses with a trailing slash (#31)
-- `eff89279` test(admin): the account pages redirect on the server when signed out or not an admin (#31)
-- `bc9715eb` test(admin): a sign-in link is still unopened, and the admin still signed in, past the mock's delay (#31)
-- `bbd82c70` fix(ui-native): draw the code input at next to no opacity, not with transparent text (#32)
-- `5e6e667e` fix(ui-native): ask for light status bar icons only when the auth header is under the bar (#32)
+- `c69f162d` fix(auth): list passkeys without toSorted, which Expo Go's Hermes lacks (#30)
+- `9f0c3d66` fix(mobile): the keyboard's Next moves to the next account field (#30)
+- `d140d14a` build(lint): refuse toSorted, toReversed and toSpliced in code the phone runs (#30)
+- `8156b604` fix(ui-native): keep room above the auth header's mark below the status bar (#32)
+- `51ca28d8` fix(web): an auth page's title takes the focus again when the page changes its state in place (#28)
+- `33dc1556` fix(ui-native): lift a dialog's card above the keyboard (#32)
+- `5a71ab47` feat(web): a plain error page with Try again for any page that fails to load (#28)
+- `550e588b` fix(ui-native): let screen readers reach the code input (#32)
+- `49b6af17` fix(ui-native): say the password strength once to screen readers (#32)
+- `ed0d655e` fix(ui-native): keep the code input's caret at the end (#32)
+- `1719d81c` fix(mobile): put two-factor's On or Off on its own line under the title (#30)
+- `b12384b5` fix(admin): a page that changes its state in place moves focus to the new title (#31)
+- `aa60aedd` fix(ui-native): draw the code cells' error border (#32)
+- `25592083` fix(mobile): lead a wrong address back to sign in after an unverified sign-in (#32)
+- `7fd1a587` feat(admin): a page that cannot be loaded says so and offers to try again (#31)
+- `0e659376` feat(auth): the profile form can show the email address read-only (#30 #31)
+- `a499f251` fix(mobile): leave no sign-in screen behind after signing in (#32)
+- `7207d96f` fix(admin): the profile shows the email address read-only, since admin opens no address links (#31)
+- `81007e4f` fix(mobile): give the status bar the theme's icons back after the auth screens (#32)
+- `3ef97091` fix(admin): the expired-invitation page keeps the page to return to on its way to sign in (#31)
+- `978a42cb` test(admin): the showcase tests sign out after each test, even one that fails (#31)
+- `0bfc9c61` test(admin): the guards hold for addresses with a trailing slash (#31)
+- `f6267682` test(admin): the account pages redirect on the server when signed out or not an admin (#31)
+- `5365dbba` test(admin): a sign-in link is still unopened, and the admin still signed in, past the mock's delay (#31)
+- `c8667221` fix(ui-native): draw the code input at next to no opacity, not with transparent text (#32)
+- `9597d4d7` fix(ui-native): ask for light status bar icons only when the auth header is under the bar (#32)
+- `56a5e0e3` fix(web): ask plainly which account an emailed link should use, as admin does (#28)
+- `6c589279` fix(auth): a read-only email address looks read-only, muted and without a caret (#30 #31)
+- `e2196a5e` fix(mobile): scroll the focused account field above the keyboard (#30)
 
-Found by the Android emulator pass and the final review of the screens. The emulator pass is still running; more may
-follow.
+Found by the two Android emulator passes, the admin review and the final browser pass.
 
 ## Risks and open questions
 
