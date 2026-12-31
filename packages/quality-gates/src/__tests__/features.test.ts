@@ -47,8 +47,9 @@ describe("checkFeatureImports", () => {
     ).toEqual([]);
   });
 
-  it("checks only the code of the apps that have features, so tests and other workspaces may reach inside", () => {
-    expect(refused("apps/web/test/todos/application.test.tsx", "../../src/features/todos/application/todo-keys")).toEqual([]);
+  it("checks only the code of the apps that have features, so their tests and other workspaces may reach inside", () => {
+    expect(refused("apps/web/src/__tests__/routes/todos.test.tsx", "../../features/todos/application/todo-keys")).toEqual([]);
+    expect(refused("apps/admin/src/features/showcase/__tests__/catalog.test.tsx", "@/features/todos/todos-screen")).toEqual([]);
     expect(refused("apps/api/src/main.ts", "./features/todos/inside")).toEqual([]);
     expect(refused("packages/query/src/index.ts", "./features/todos/inside")).toEqual([]);
   });

@@ -57,6 +57,22 @@ describe("checkArchitecture", () => {
       "apps/mobile/package.json",
     ]);
   });
+
+  it("lets a test in a __tests__ folder reach inside a feature and name a contract's schema", () => {
+    write(
+      "apps/web/src/__tests__/routes/todos.test.tsx",
+      'import { TodoRow } from "@/features/todos/todo-row";\nconst TodoSchema = z.object({});\n',
+    );
+
+    expect(checkArchitecture(root)).toEqual([]);
+  });
+
+  it("finds a test outside a __tests__ folder", () => {
+    write("apps/web/test/todos/todo-row.test.tsx", "\n");
+    write("packages/contracts/src/__tests__/todos.test.ts", "\n");
+
+    expect(checkArchitecture(root).map(({ file }) => file)).toEqual(["apps/web/test/todos/todo-row.test.tsx"]);
+  });
 });
 
 describe("run architecture", () => {
@@ -66,7 +82,7 @@ describe("run architecture", () => {
 
     expect(gate()).toBe(0);
     expect(output).toEqual([
-      "architecture: feature entries, contract schemas, route trees and package runtimes keep to rule 60.",
+      "architecture: feature entries, contract schemas, route trees and package runtimes keep to rule 60, and every test sits in a __tests__ folder (rule 11).",
     ]);
 
     write("apps/web/src/routes/todos.tsx", 'import { TodosScreen } from "../features/todos/todos-screen";\n');
@@ -75,7 +91,7 @@ describe("run architecture", () => {
       '✗ apps/web/src/routes/todos.tsx: imports "../features/todos/todos-screen", a file inside the todos feature.',
     );
     expect(output.at(-1)).toBe(
-      "architecture: 1 boundary violation(s) of rule 60. Each says why the boundary exists and what to do instead.",
+      "architecture: 1 violation(s) of rules 60 and 11. Each says why the rule exists and what to do instead.",
     );
   });
 });
