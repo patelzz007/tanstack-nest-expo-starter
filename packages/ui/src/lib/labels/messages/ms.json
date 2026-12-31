@@ -543,6 +543,19 @@
     "zoomOut": "Zum keluar",
     "resetZoom": "Tetapkan semula zum"
   },
+  "dataTableCells": {
+    "empty": "Tiada nilai",
+    "invalid": "Nilai tidak sah",
+    "copy": "Salin {value}",
+    "copied": "Disalin",
+    "opensInNewTab": "(dibuka dalam tab baharu)",
+    "trend": "{direction, select, up {Meningkat} down {Menurun} other {Stabil}}, {change}",
+    "sparkline": "Arah aliran: {direction, select, up {meningkat} down {menurun} other {stabil}}, dari {first} ke {last}",
+    "sparklineEmpty": "Tiada data arah aliran",
+    "bar": "{value} daripada {max}",
+    "progressWithTarget": "{value} daripada {max}, sasaran {target}",
+    "heatmap": "{value}, {level, select, veryLow {sangat rendah} low {rendah} medium {sederhana} high {tinggi} other {sangat tinggi}}"
+  },
   "kpiDirection": {
     "up": "Naik",
     "down": "Turun",

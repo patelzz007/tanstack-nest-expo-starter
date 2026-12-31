@@ -17,6 +17,7 @@ import type { CascaderLabels } from "@repo/ui/components/cascader/cascader-types
 import type { CodeBlockLabels } from "@repo/ui/components/code-block/code-block";
 import type { ColorPickerLabels } from "@repo/ui/components/color-picker-context";
 import type { ComboboxLabels } from "@repo/ui/components/combobox-context";
+import type { DataTableCellLabels } from "@repo/ui/components/data-table-cells/shared/cell-labels";
 import type { DatePickerLabels } from "@repo/ui/components/date-picker";
 import type { DateSelectorLabels } from "@repo/ui/components/date-selector";
 import type { DiagramLabels } from "@repo/ui/components/diagram";
@@ -85,6 +86,8 @@ export interface UiKitLabels {
   readonly colorPicker: ColorPickerLabels;
   readonly combobox: ComboboxLabels;
   readonly dataTable: DataTableLabels;
+  /** The data table cell renderers: placeholders, copy, and the accessible names of in-cell charts. */
+  readonly dataTableCells: DataTableCellLabels;
   readonly datePicker: DatePickerLabels;
   readonly dateSelector: DateSelectorLabels;
   readonly diagram: DiagramLabels;

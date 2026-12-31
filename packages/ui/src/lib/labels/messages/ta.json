@@ -530,6 +530,19 @@
     "zoomOut": "சிறிதாக்கு",
     "resetZoom": "பெரிதாக்கலை மீட்டமை"
   },
+  "dataTableCells": {
+    "empty": "மதிப்பு இல்லை",
+    "invalid": "தவறான மதிப்பு",
+    "copy": "{value} ஐ நகலெடு",
+    "copied": "நகலெடுக்கப்பட்டது",
+    "opensInNewTab": "(புதிய தாவலில் திறக்கும்)",
+    "trend": "{direction, select, up {உயர்கிறது} down {குறைகிறது} other {நிலையானது}}, {change}",
+    "sparkline": "போக்கு: {direction, select, up {உயர்கிறது} down {குறைகிறது} other {நிலையானது}}, {first} இலிருந்து {last} வரை",
+    "sparklineEmpty": "போக்குத் தரவு இல்லை",
+    "bar": "{max} இல் {value}",
+    "progressWithTarget": "{max} இல் {value}, இலக்கு {target}",
+    "heatmap": "{value}, {level, select, veryLow {மிகக் குறைவு} low {குறைவு} medium {நடுத்தரம்} high {அதிகம்} other {மிக அதிகம்}}"
+  },
   "kpiDirection": {
     "up": "உயர்வு",
     "down": "சரிவு",

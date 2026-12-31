@@ -543,6 +543,19 @@
     "zoomOut": "Zoom out",
     "resetZoom": "Reset zoom"
   },
+  "dataTableCells": {
+    "empty": "No value",
+    "invalid": "Invalid value",
+    "copy": "Copy {value}",
+    "copied": "Copied",
+    "opensInNewTab": "(opens in a new tab)",
+    "trend": "{direction, select, up {Rising} down {Falling} other {Steady}}, {change}",
+    "sparkline": "Trend: {direction, select, up {rising} down {falling} other {steady}}, from {first} to {last}",
+    "sparklineEmpty": "No trend data",
+    "bar": "{value} of {max}",
+    "progressWithTarget": "{value} of {max}, target {target}",
+    "heatmap": "{value}, {level, select, veryLow {very low} low {low} medium {medium} high {high} other {very high}}"
+  },
   "kpiDirection": {
     "up": "Up",
     "down": "Down",

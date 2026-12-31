@@ -530,6 +530,19 @@
     "zoomOut": "缩小",
     "resetZoom": "重置缩放"
   },
+  "dataTableCells": {
+    "empty": "无值",
+    "invalid": "无效值",
+    "copy": "复制 {value}",
+    "copied": "已复制",
+    "opensInNewTab": "（在新标签页中打开）",
+    "trend": "{direction, select, up {上升} down {下降} other {持平}}，{change}",
+    "sparkline": "趋势：{direction, select, up {上升} down {下降} other {持平}}，从 {first} 到 {last}",
+    "sparklineEmpty": "无趋势数据",
+    "bar": "{value} / {max}",
+    "progressWithTarget": "{value} / {max}，目标 {target}",
+    "heatmap": "{value}，{level, select, veryLow {很低} low {低} medium {中} high {高} other {很高}}"
+  },
   "kpiDirection": {
     "up": "上升",
     "down": "下降",
