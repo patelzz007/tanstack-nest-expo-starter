@@ -85,6 +85,22 @@ built from. The ReUI copy gives only the behaviours they lack, which are rebuilt
 **The showcase shows every example** (Phase 0 answer 4): the 34 free `c-data-grid-*` examples rebuilt on the new
 `DataTable` with the same function, the 30 ReUI Advanced scenarios, and the 12 extra ones.
 
+## As built (analytics track, 2027-01-01)
+
+- **Analytics are `DataTable` features over the domain's group tree.** Grouping, aggregation, totals, pivoting and
+  conditional formatting need exact arithmetic and stable ids, which TanStack's float grouping does not give.
+  - When any of these features is active, `DataTable` renders `DataTableAnalyticsView`. Its body comes from
+    `@repo/ui-kit-logic` (`groupRows`, `groupDisplayLines`, `pivotRows`).
+  - TanStack still provides the filtered and sorted rows, and the cell renderers.
+  - The numbers match the server adapter and the exports exactly.
+  - `DataTableProps` extends `DataTableAnalyticsProps`. `analyticsPreset()` and `pivotPreset()` bundle the usual
+    feature lists.
+- **The view owns its body.** The table track's body features (the selection column, grouped virtualisation, row
+  actions) still have to be wired into the analytics body. They wait for that track.
+- **Charts only in a lazy panel.** `group-chart.tsx` is the only analytics module that imports Recharts. It is loaded
+  with `React.lazy` when the panel opens on the client, and the server draws a skeleton. A table with no open chart
+  never downloads Recharts, and the chart's numbers are also given as text (spec §5.9).
+
 ## Consequences
 
 - **Good:** one table component and one spreadsheet; the names say what they are for.

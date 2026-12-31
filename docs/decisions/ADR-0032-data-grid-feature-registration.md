@@ -60,6 +60,12 @@ turned-off feature with its reason.
 event bus carries `stateChange`, `featureDisabled`, `mount` and `unmount` (CORE-012). The bus counts its listeners, so
 a test proves that mounting and unmounting leaves none behind.
 
+## As built (analytics track, 2027-01-01)
+
+- A feature carries typed configuration: `GridFeature.config`, typed by declaration merging into `GridFeatureConfig`.
+  The engine merges every feature's configuration with `composeGridFeatureConfig`, and a feature reads the result
+  through `GridHandle.config`.
+
 ## Consequences
 
 - **Good:** a grid says what it supports in one line, and a turned-off feature registers no handler, listener or key.

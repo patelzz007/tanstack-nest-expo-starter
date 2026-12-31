@@ -88,6 +88,19 @@ The server-aggregation schemas (`GridAggregateRequestSchema`, `GridAggregateResp
 keeps the port and the anti-corruption reader, `readGridAggregateResponse`, which imports them. The grid's own modules
 re-export the four shared parts, so there is one definition of each.
 
+## As built (analytics track, 2027-01-01)
+
+- **The server pivot is one aggregate request per pair of depths.** `planServerPivot` sends one
+  `GridAggregateRequest` per (row depth, column depth), at most (R+1)×(C+1). Each groups by the row levels, then the
+  column levels, without subtotals, so every cell is a server aggregate of its own records.
+  - `serverPivotResult` assembles the same `PivotResult` the local pivot gives, so one component draws both. A test
+    checks them cell by cell.
+  - It warns for each part of a configuration it cannot send: record filters (which belong in the query), value
+    filters, and a percentage of a row or column total.
+  - It needs no new wire contract: the schemas are `@repo/contracts`'.
+- Aggregates are written exactly (`formatDecimalStringValue`, `formatPercentageDecimalStringValue`). `Intl` reads the
+  decimal text, so no float holds the value.
+
 ## Consequences
 
 - **Good:** totals and averages are exact, with rounding written down.

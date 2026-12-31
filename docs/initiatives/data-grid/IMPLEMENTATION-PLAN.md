@@ -55,11 +55,11 @@ The decisions are in [ADR-0030](../../decisions/ADR-0030-data-grid-engine.md) to
 | 2     | Basic capabilities, first `DataTable`       | 2.4 harness done (visual)               |
 | 3     | Advanced filtering and query infrastructure | 3.1, 3.3, 3.4 done; 3.2, 3.5, 3.6 logic |
 | 4     | Advanced column and row management          | 4.3 scope logic done (sheet)            |
-| 5     | Grouping, aggregation and pivoting          | 5.1 done (decimal)                      |
+| 5     | Grouping, aggregation and pivoting          | 5.1 and 5.2 done                        |
 | 6     | Spreadsheet selection and interaction       | 6.1 to 6.5 done                         |
 | 7     | Spreadsheet editing and transactions        | 7.1 to 7.6 done                         |
 | 8     | Formula engine                              | 8.1 done (formulas)                     |
-| 9     | Analytics and visual rendering              | 9.1 and 9.2 done (format)               |
+| 9     | Analytics and visual rendering              | 9.1, 9.2 done; 9.3 partly               |
 | 10    | Import and export                           | 10.1 and 10.2 done; 10.3 logic done     |
 | 11    | Presets and showcase scenarios              | 11.2 done (sample data)                 |
 | 12    | Cross-platform and accessibility            | 12.1 done; 12.2 partly                  |
@@ -241,10 +241,13 @@ Exit criterion: grouping and pivot results are deterministic and match reference
   fast-check for order independence and record conservation; hand-computed reference datasets.
   **Done** (decimal track, `09702aca` to `895003f1`), with grouping and the server aggregation port and its
   in-memory adapter. `GridDecimal` became the one big.js wrapper (`cdeffa0d`), and money reads ISO 4217 through
-  `iso4217CurrencyMinorUnitLookup` (`4a5602b4`). Open: the server aggregation schemas move to `@repo/contracts`
-  with 5.2.
+  `iso4217CurrencyMinorUnitLookup` (`4a5602b4`). The server aggregation schemas are in `@repo/contracts` since
+  `e068d378`.
 - **5.2 Features:** `grouping()`, `aggregation()`, `totals()`, `pivoting()`, server aggregation through the read port.
+  **Done** (analytics track): the four features over the domain's group tree, a local or server pivot, and
+  `analyticsPreset()` and `pivotPreset()`. A test checks the sums by hand over 10,000 rows.
 - **5.3 Integration:** grouping + aggregation + virtualisation.
+  Waits for the table track: the analytics body is not virtualised yet.
 
 ## Phase 6: spreadsheet selection and interaction
 
@@ -315,6 +318,8 @@ Exit criterion: every renderer works with generic typed data and no business dep
   renderers.
 - **9.3** `conditionalFormatting()` and `summaryBand()`; the `GridTimeZoneSource` web adapter and the apps' `tz` cookie
   (ADR-0038). **Verify:** server render and first client render match with and without the cookie.
+  **Partly done** (analytics track): `conditionalFormatting()` in the design system's tones, and `analytics()` with a
+  key-figure strip and a lazy chart panel. Not built: the web `GridTimeZoneSource` adapter and the `tz` cookie.
 - **9.4 Migrate** the admin recipes (KPI, heatmap, conditional formatting, cohort, schedule matrix).
 
 ## Phase 10: import and export
@@ -440,3 +445,7 @@ format. Each one was reconciled with Phase 1's definitions, which win:
   `internal/data-grid/interactions/` became `features/spreadsheet/` adapters with their own row window. Labels are a
   `labels` prop with English defaults, not yet in the `UiKitLabels` packs. The spreadsheet track's three ADR drafts are
   ADR-0046's "As built (spreadsheet track)" section.
+- **Analytics track, as integrated (2027-01-01).** Its exact-decimal formatters were merged onto the native track's
+  Hermes-safe `applyNegativeStyle`. The server pivot imports the aggregation schemas from `@repo/contracts`. The
+  track's three ADR drafts are in "As built (analytics track)" sections of ADR-0031 (analytics over the group tree,
+  and Recharts in a lazy panel) and ADR-0040 (the server pivot). The typed feature configuration is in ADR-0032.
