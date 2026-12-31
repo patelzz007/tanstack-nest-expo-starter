@@ -6,14 +6,14 @@
 // The consumer names the locale (answer 27) and may name a time zone (a user's setting, or a cookie the app wrote).
 // Otherwise the cells show instants in the viewer's own zone (Phase 0 answer 2), resolved hydration-safely: the
 // server and the hydrating client both use the platform zone (`PLATFORM_DISPLAY_REGION`), so their text is identical;
-// once hydrated, React re-renders with the browser's zone. That is the web adapter of the `TimeZonePort`.
+// once hydrated, React re-renders with the browser's zone, read from the runtime adapter of Phase 1's
+// `GridTimeZoneSource` port. This hook is how the web reads that port hydration-safely.
 
 import {
-  fixedTimeZonePort,
+  createRuntimeGridTimeZoneSource,
   PLATFORM_DISPLAY_REGION,
   resolveDisplayRegion,
-  RUNTIME_TIME_ZONE,
-  UNKNOWN_VIEWER_TIME_ZONE,
+  type GridTimeZoneSource,
   type ResolvedDisplayRegion,
 } from "@repo/ui-kit-logic";
 import * as React from "react";
@@ -39,14 +39,12 @@ export interface DataTableCellFormatProviderProps {
 
 const CellFormatContext = React.createContext<DataTableCellFormat | null>(null);
 
-/** Nothing changes the browser's zone while the page is open, so there is nothing to subscribe to. */
-function subscribeToNothing(): () => void {
-  return (): void => undefined;
-}
+/** The browser's own zone: read only on the client, after hydration. */
+const VIEWER_TIME_ZONE: GridTimeZoneSource = createRuntimeGridTimeZoneSource();
 
 /** The browser's own zone, once rendering on the client. */
-function readViewerTimeZone(): string | null {
-  return RUNTIME_TIME_ZONE.viewerTimeZone();
+function readViewerTimeZone(): string {
+  return VIEWER_TIME_ZONE.current();
 }
 
 /** A server render and the hydrating client cannot know the viewer's zone. */
@@ -59,13 +57,13 @@ function readServerTimeZone(): null {
  * viewer's after hydration, else the platform's. Server and hydration renders agree, so there is no mismatch.
  */
 export function useViewerDisplayRegion(locale: string, timeZone?: string): ResolvedDisplayRegion {
-  const viewer = React.useSyncExternalStore(subscribeToNothing, readViewerTimeZone, readServerTimeZone);
+  const viewer = React.useSyncExternalStore<string | null>(VIEWER_TIME_ZONE.subscribe, readViewerTimeZone, readServerTimeZone);
   return React.useMemo(
     (): ResolvedDisplayRegion =>
       resolveDisplayRegion({
         locale,
         timeZone,
-        port: viewer === null ? UNKNOWN_VIEWER_TIME_ZONE : fixedTimeZonePort(viewer),
+        viewerTimeZone: viewer,
       }),
     [locale, timeZone, viewer],
   );

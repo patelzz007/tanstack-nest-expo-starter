@@ -15,7 +15,7 @@ In `@repo/ui-kit-logic`, folder `src/data-grid/format/` (framework-free: no Reac
 | Currencies             | `currency.ts`, `iso-4217-table.ts`, `minor-units.ts` | Every ISO 4217 code and its minor-unit exponent; exact minor units to a decimal string             |
 | Results                | `format-result.ts`                                   | `FormatResult`: `formatted` (text, tone, negative), `empty` or `invalid` (with a reason)           |
 | Numbers                | `number-format.ts`, `intl-cache.ts`                  | Number, currency and percentage formats with precision, separators and three negative styles       |
-| Dates                  | `date-format.ts`, `time-zone.ts`                     | Instants in a zone, calendar dates that never shift, relative time; the `TimeZonePort`             |
+| Dates                  | `date-format.ts`, `time-zone.ts`                     | Instants in a zone, calendar dates that never shift, relative time; the viewer's zone as a value   |
 | Custom formats         | `number-pattern.ts`, `date-pattern.ts`               | A small, parsed pattern language (`#,##0.00;(#,##0.00)`, `dd MMM yyyy`): never `eval`              |
 | Column formats         | `column-format.ts`                                   | `ColumnFormatSchema`: one parsed value object per column; `formatCellValue` dispatches on it       |
 | Conditional formatting | `conditional-rule.ts`, `conditional-format.ts`       | Rules (threshold, range, text, date range, percentage, formula, predicate) → semantic style tokens |
@@ -27,13 +27,15 @@ engine, reached through `FormulaConditionPort`) and decimal arithmetic (the deci
 
 ## Architecture
 
-The folder is the formatting **domain**: pure functions over Zod-parsed value objects. It owns two **ports**, and
+The folder is the formatting **domain**: pure functions over Zod-parsed value objects. It uses two **ports**, and
 the adapters live at the edges:
 
-- `TimeZonePort` (`{ viewerTimeZone(): string | null }`): where the viewer is. The web adapter in `@repo/ui`
-  (`useViewerDisplayRegion`, in `components/data-table-cells/shared/cell-format-context.tsx`) reads
-  `Intl.DateTimeFormat().resolvedOptions().timeZone` after hydration. Tests and servers use `fixedTimeZonePort(zone)`
-  or `UNKNOWN_VIEWER_TIME_ZONE`.
+- Phase 1's `GridTimeZoneSource` (`{ current(): string; subscribe(listener) }`, `data-grid/ports/grid-ports.ts`):
+  where the viewer is. The domain takes the zone as a value (`viewerTimeZone: string | null`), never the port. The
+  runtime adapter, `createRuntimeGridTimeZoneSource()`, reads `Intl.DateTimeFormat().resolvedOptions().timeZone`; the
+  web hook `useViewerDisplayRegion` (`components/data-table-cells/shared/cell-format-context.tsx`) reads it only after
+  hydration, and passes `null` on the server and while hydrating. Tests use `createFixedGridTimeZoneSource(zone)` or
+  pass the zone directly.
 - `FormulaConditionPort` and `RowPredicate`: how a `formula` or `predicate` condition is evaluated. The domain never
   parses or runs a formula itself.
 
@@ -46,7 +48,7 @@ Kuala Lumpur (`2026-12-31T17:00:00Z`) reads 12:00 pm on 31 December 2026 in New 
 zone in this order:
 
 1. the consumer's zone (`timeZone` on the provider, e.g. from a saved profile), when the runtime knows it;
-2. the viewer's zone from the `TimeZonePort`;
+2. the viewer's zone, read from the `GridTimeZoneSource` once the runtime can know it;
 3. `PLATFORM_DISPLAY_REGION.timeZone` (`Asia/Kuala_Lumpur`).
 
 The server cannot know the viewer's zone, so the server render and the hydrating client both use step 3 and write
@@ -87,10 +89,9 @@ import {
   formatCellValue,
   resolveCellStyle,
   resolveDisplayRegion,
-  fixedTimeZonePort,
 } from "@repo/ui-kit-logic";
 
-const region = resolveDisplayRegion({ locale: "en-MY", port: fixedTimeZonePort("America/New_York") });
+const region = resolveDisplayRegion({ locale: "en-MY", viewerTimeZone: "America/New_York" });
 const amount = ColumnFormatSchema.parse({ type: "currency", currency: "MYR", negative: "parentheses" });
 formatCellValue(-123_450, amount, { ...region, nowMs: null }); // { kind: "formatted", text: "(RM 1,234.50)", … }
 

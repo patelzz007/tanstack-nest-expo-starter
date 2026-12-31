@@ -5,7 +5,9 @@ import {
   consoleGridWarnings,
   createArrayGridQueryPort,
   createFixedGridClock,
+  createFixedGridTimeZoneSource,
   createMemoryGridWarnings,
+  createRuntimeGridTimeZoneSource,
   emptyGridQuery,
   type GridClock,
   gridWarning,
@@ -31,6 +33,26 @@ describe("clocks", () => {
     expect(clock.now()).toBe(10);
     clock.set(25);
     expect(clock.now()).toBe(25);
+  });
+});
+
+describe("time-zone sources", () => {
+  it("the runtime source reads the runtime's own zone, and falls back when it names none", () => {
+    const runtime = createRuntimeGridTimeZoneSource("UTC");
+    expect(runtime.current()).toBe(new Intl.DateTimeFormat().resolvedOptions().timeZone);
+    const real = new Intl.DateTimeFormat().resolvedOptions();
+    vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({ ...real, timeZone: "" });
+    expect(runtime.current()).toBe("UTC");
+    expect(createRuntimeGridTimeZoneSource().current()).toBe("Asia/Kuala_Lumpur");
+  });
+
+  it("a fixed source answers its zone, and neither source calls a listener back", () => {
+    const listener = vi.fn();
+    const fixed = createFixedGridTimeZoneSource("America/New_York");
+    expect(fixed.current()).toBe("America/New_York");
+    fixed.subscribe(listener)();
+    createRuntimeGridTimeZoneSource().subscribe(listener)();
+    expect(listener).not.toHaveBeenCalled();
   });
 });
 

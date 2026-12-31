@@ -3,7 +3,15 @@
 
 import type { GridPage, GridQuery } from "@repo/contracts";
 
-import type { GridCallOptions, GridClock, GridLoadError, GridQueryPort, GridWarnings } from "../ports/grid-ports";
+import { PLATFORM_DISPLAY_REGION } from "../../time/display-region";
+import type {
+  GridCallOptions,
+  GridClock,
+  GridLoadError,
+  GridQueryPort,
+  GridTimeZoneSource,
+  GridWarnings,
+} from "../ports/grid-ports";
 import { gridErr, gridOk, type GridResult } from "../types/grid-result";
 import type { GridWarning } from "../types/grid-warning";
 
@@ -24,6 +32,32 @@ export function createFixedGridClock(epochMs: number): FixedGridClock {
       current = next;
     },
   };
+}
+
+/** Stops listening to a zone source that never calls back. */
+function unsubscribeNothing(): void {
+  return undefined;
+}
+
+/**
+ * The runtime's own zone, from `Intl`: the viewer's zone on a phone, and in a browser once the page has hydrated (a web
+ * adapter reads it after mount, never on the server, where it would be the server's zone). `fallbackTimeZone` is used
+ * when the runtime names none. Nothing reports a change of zone while a page or an app runs, so `subscribe` never calls
+ * back.
+ */
+export function createRuntimeGridTimeZoneSource(fallbackTimeZone: string = PLATFORM_DISPLAY_REGION.timeZone): GridTimeZoneSource {
+  return {
+    current: (): string => {
+      const zone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+      return zone === "" ? fallbackTimeZone : zone;
+    },
+    subscribe: (): (() => void) => unsubscribeNothing,
+  };
+}
+
+/** A zone source that always answers `timeZone`: tests, a server that knows the zone, and an app that pins one. */
+export function createFixedGridTimeZoneSource(timeZone: string): GridTimeZoneSource {
+  return { current: (): string => timeZone, subscribe: (): (() => void) => unsubscribeNothing };
 }
 
 /** Writes each warning to the console, in every environment (answer 30). */

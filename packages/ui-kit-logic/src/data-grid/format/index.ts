@@ -63,16 +63,7 @@ export {
   isRepresentableInstant,
   type DateStyle,
 } from "./date-format";
-export {
-  fixedTimeZonePort,
-  resolveDisplayRegion,
-  RUNTIME_TIME_ZONE,
-  UNKNOWN_VIEWER_TIME_ZONE,
-  type DisplayRegionRequest,
-  type ResolvedDisplayRegion,
-  type TimeZonePort,
-  type TimeZoneSource,
-} from "./time-zone";
+export { resolveDisplayRegion, type DisplayRegionRequest, type ResolvedDisplayRegion, type TimeZoneSource } from "./time-zone";
 export {
   formatWithNumberPattern,
   MAX_NUMBER_PATTERN_LENGTH,

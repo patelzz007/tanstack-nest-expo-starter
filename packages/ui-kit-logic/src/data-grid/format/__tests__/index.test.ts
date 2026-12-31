@@ -10,6 +10,6 @@ describe("the formatting domain's entry", () => {
     expect(kit.formatResultText(kit.formatCurrencyValue(5, "MYR", kit.CurrencyFormatSpecSchema.parse({}), "en-MY"), "")).toBe(
       "RM 0.05",
     );
-    expect(kit.resolveDisplayRegion({ locale: "en-MY", port: kit.UNKNOWN_VIEWER_TIME_ZONE }).timeZone).toBe("Asia/Kuala_Lumpur");
+    expect(kit.resolveDisplayRegion({ locale: "en-MY", viewerTimeZone: null }).timeZone).toBe("Asia/Kuala_Lumpur");
   });
 });
