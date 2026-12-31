@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
-import { hydrateFromServer } from "../../__tests__/hydrate";
+import { hydrateFromServer } from "../../../../../test/server-render";
 
 interface Person {
   readonly id: string;

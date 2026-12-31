@@ -13,7 +13,7 @@ import type * as React from "react";
 import { describe, expect, it } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
-import { hydrateFromServer } from "../../__tests__/hydrate";
+import { hydrateFromServer } from "../../../../../test/server-render";
 
 interface Order {
   readonly id: string;
