@@ -18,6 +18,7 @@ describe("the data-table-cells entry", () => {
       "DateCell",
       "HeatmapCell",
       "LinkCell",
+      "MAX_BAR_SEGMENTS",
       "MAX_BULLET_BANDS",
       "MAX_CELL_CHIPS",
       "NumberCell",

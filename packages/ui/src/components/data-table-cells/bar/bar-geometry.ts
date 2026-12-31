@@ -108,3 +108,27 @@ export function bulletBandSpans(bands: readonly BulletBand[], domain: BarDomain)
     return span;
   });
 }
+
+/** One part of a stacked bar, where it starts on the track and how much of it it takes. */
+export interface StackedPart<TItem> {
+  readonly item: TItem;
+  readonly start: number;
+  readonly size: number;
+}
+
+/**
+ * The parts of a stacked bar end to end from the track's start, each `value / scale` of it; a stack past the scale
+ * is cut at the track's end, and a scale of 0 or less draws nothing.
+ */
+export function stackedParts<TItem extends { readonly value: number }>(
+  items: readonly TItem[],
+  scale: number,
+): readonly StackedPart<TItem>[] {
+  let from = 0;
+  return items.map((item): StackedPart<TItem> => {
+    const to = scale > 0 ? Math.min(1, from + item.value / scale) : from;
+    const part: StackedPart<TItem> = { item, start: from, size: to - from };
+    from = to;
+    return part;
+  });
+}

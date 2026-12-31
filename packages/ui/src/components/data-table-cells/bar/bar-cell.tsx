@@ -1,12 +1,12 @@
 "use client";
 
 // ============================================
-// data-table-cells/bar/bar-cell.tsx — an in-cell bar: a value, a diverging change, a bullet or a split
+// data-table-cells/bar/bar-cell.tsx — an in-cell bar: a value, a diverging change, a bullet, a split or a stack
 // ============================================
 // Spec §5.9 (bar renderer) and PRESETS.md's bar variants. A `value` bar compares the cell's value with a maximum (fixed
 // or per row); a `diverging` bar grows from a centre zero line, so negative values extend the other way in their own
-// tone; an optional target tick makes either a simple bullet. The `bullet` and `split` variants (ours) are in their
-// own files, each with its own typed config: the config is a union discriminated by `variant`. The track is
+// tone; an optional target tick makes either a simple bullet. The `bullet`, `split` and `stacked` variants (ours) are in
+// their own files, each with its own typed config: the config is a union discriminated by `variant`. The track is
 // one `img` named with the reading ("950 of 1,000"), and the visible value keeps its sign, so colour is never the only
 // signal. Offsets are logical, so a right-to-left table mirrors every variant.
 
@@ -25,17 +25,19 @@ import { BulletBar, type BarBulletCellConfig } from "./bar-bullet";
 import { barFraction, barSpan, readBarDomain } from "./bar-geometry";
 import { BarRoot, BarTargetTick, BarTrack, barMaxOf, barToneOf, useBarWriter, type BarScaleConfig } from "./bar-parts";
 import { SplitBar, type BarSplitCellConfig } from "./bar-split";
+import { StackedBar, type BarStackedCellConfig } from "./bar-stacked";
 
 export type { BarBulletCellConfig, BulletBand } from "./bar-bullet";
 export { MAX_BULLET_BANDS } from "./bar-geometry";
 export type { BarScaleConfig } from "./bar-parts";
 export type { BarSplitCellConfig } from "./bar-split";
+export { MAX_BAR_SEGMENTS, type BarSegment, type BarStackedCellConfig } from "./bar-stacked";
 
 /**
  * `value` a bar from the minimum (the default); `diverging` a bar from a zero line; `bullet` a value bar over
- * qualitative bands with a target; `split` two values in two lanes.
+ * qualitative bands with a target; `split` two values in two lanes; `stacked` several parts of a whole.
  */
-export type BarCellVariant = "value" | "diverging" | "bullet" | "split";
+export type BarCellVariant = "value" | "diverging" | "bullet" | "split" | "stacked";
 
 /** A `value` or `diverging` bar. */
 export interface BarValueCellConfig<TRow> extends BarScaleConfig<TRow> {
@@ -50,7 +52,11 @@ export interface BarValueCellConfig<TRow> extends BarScaleConfig<TRow> {
 }
 
 /** The configuration of {@link BarCell}: one of its variants. */
-export type BarCellConfig<TRow> = BarValueCellConfig<TRow> | BarBulletCellConfig<TRow> | BarSplitCellConfig<TRow>;
+export type BarCellConfig<TRow> =
+  | BarValueCellConfig<TRow>
+  | BarBulletCellConfig<TRow>
+  | BarSplitCellConfig<TRow>
+  | BarStackedCellConfig<TRow>;
 
 /** The default tone of a diverging bar below zero. */
 const DEFAULT_NEGATIVE_BAR_TONE: CellTone = "danger";
@@ -112,8 +118,8 @@ function ValueBar<TRow>({ row, value, config, format, className }: ValueBarProps
 }
 
 /**
- * A bar cell: the value as a bar against the maximum, from the minimum or (diverging) from zero, a bullet over bands
- * or two lanes, with the formatted value beside it. A missing value shows the empty placeholder; text,
+ * A bar cell: the value as a bar against the maximum, from the minimum or (diverging) from zero, a bullet over bands,
+ * two lanes or a stack of parts, with the formatted value beside it. A missing value shows the empty placeholder; text,
  * a non-finite number or a range whose maximum is not above its minimum shows the invalid one.
  */
 export function BarCell<TRow>({
@@ -133,5 +139,7 @@ export function BarCell<TRow>({
       return <BulletBar row={row} value={value} config={config} format={format} className={className} />;
     case "split":
       return <SplitBar row={row} value={value} config={config} format={format} className={className} />;
+    case "stacked":
+      return <StackedBar row={row} config={config} format={format} className={className} />;
   }
 }

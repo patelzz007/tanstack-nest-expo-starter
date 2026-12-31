@@ -6,6 +6,7 @@ import {
   bulletBandSpans,
   readBarDomain,
   readBulletBands,
+  stackedParts,
 } from "@repo/ui/components/data-table-cells/bar/bar-geometry";
 
 describe("readBarDomain", () => {
@@ -111,6 +112,37 @@ describe("bulletBandOf and bulletBandSpans", () => {
     expect(bulletBandSpans(bands, { min: 70, max: 100, baseline: 70 })).toEqual([
       { start: 0, size: 0 },
       { start: 0, size: 1 / 3 },
+    ]);
+  });
+});
+
+describe("stackedParts", () => {
+  /** Each part's start and size. */
+  function layout(values: readonly number[], scale: number): readonly (readonly [number, number])[] {
+    return stackedParts(
+      values.map((value) => ({ value })),
+      scale,
+    ).map((part) => [part.start, part.size]);
+  }
+
+  it("lays the parts end to end, each its share of the scale, keeping each item", () => {
+    expect(layout([40, 35, 25], 100)).toEqual([
+      [0, 0.4],
+      [0.4, 0.35],
+      [0.75, 0.25],
+    ]);
+    const email = { value: 1, label: "Email" };
+    expect(stackedParts([email], 1).at(0)?.item).toBe(email);
+  });
+
+  it("cuts a stack past the scale at the track's end, and draws nothing on an empty scale", () => {
+    expect(layout([60, 60], 100)).toEqual([
+      [0, 0.6],
+      [0.6, 0.4],
+    ]);
+    expect(layout([0, 0], 0)).toEqual([
+      [0, 0],
+      [0, 0],
     ]);
   });
 });

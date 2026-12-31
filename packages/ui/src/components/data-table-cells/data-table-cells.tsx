@@ -10,12 +10,15 @@ export { AvatarCell, type AvatarCellConfig } from "./avatar/avatar-cell";
 export { BadgeCell, type BadgeCellConfig } from "./badge/badge-cell";
 export {
   BarCell,
+  MAX_BAR_SEGMENTS,
   MAX_BULLET_BANDS,
   type BarBulletCellConfig,
   type BarCellConfig,
   type BarCellVariant,
+  type BarSegment,
   type BarScaleConfig,
   type BarSplitCellConfig,
+  type BarStackedCellConfig,
   type BarValueCellConfig,
   type BulletBand,
 } from "./bar/bar-cell";
