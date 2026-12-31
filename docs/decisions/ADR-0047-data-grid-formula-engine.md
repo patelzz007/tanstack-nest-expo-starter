@@ -42,6 +42,42 @@ Functions stay in a registry record, so a function is added without touching the
 `Function`. An imported formula stays text until the formula feature evaluates it with this engine
 ([ADR-0041](ADR-0041-data-grid-exceljs.md)).
 
+## As built (formulas track, 2027-01-01)
+
+- **References are bound to identities.** When a formula is entered, each A1 reference is bound to
+  `{ sheetId, rowId, columnId }`, its `$` pins, and whether it named its sheet.
+  - The editor's text is printed from the current order.
+  - Sorting, moving and inserting are `set-row-order` and `set-column-order` commands, which never re-bind a reference.
+  - A range covers the rows and columns between its two corner ids in the current order.
+  - A deleted row, column or sheet gives `#REF!`, and undo restores it.
+- **CQRS inside the aggregate.** `FormulaEngine.execute(command)` handles typed commands:
+  - `set-cell-inputs`, and the row and column orders;
+  - adding, renaming and removing a sheet;
+  - defining and removing a name.
+
+  Each command applies atomically. It returns the changed cells and the inverse commands, or a rejection, and never
+  the values. Values are read through queries.
+
+- **Recalculation:**
+  - An edit recalculates its dependents, found through a reference index and a range index for each sheet.
+  - The order comes from an iterative Tarjan SCC.
+  - A cycle, or a cell that refers to itself, gives `#CYCLE!`, a code of ours that propagates to its dependents.
+  - A layout change recalculates every formula.
+- **Numbers are doubles.** `+ - * /`, `%`, SUM, AVERAGE and ROUND are exact in decimal. They work through
+  `GridDecimal`, the package's one big.js wrapper ([ADR-0040](ADR-0040-data-grid-decimal-and-money.md)), on each
+  operand's shortest decimal text. An overflow is `#NUM!`, and the display shows 15 significant digits.
+- **Bounds:** formulas of up to 8,192 characters, parse depth 64, 100,000 cells in a range, 1,000,000 evaluation steps,
+  and a grid of 1,048,576 × 16,384. Errors are values.
+- **Configuration errors:** only duplicate ids throw (Phase 0 answer 7). Everything else is in `engine.warnings`,
+  which a caller passes on to its `GridWarnings` port.
+- **Literal versus formula:** only `{ kind: "formula" }` inputs are evaluated. Record and import text stays text unless
+  its column is marked `formulas: true`.
+
+Known differences from Excel:
+
+- A formula naming a row that does not exist yet stays `#REF!` until it is entered again.
+- Deleting a range's corner row makes the range `#REF!`, where Excel shrinks the range.
+
 ## Consequences
 
 - **Good:** a hostile or careless formula is refused before it costs anything.

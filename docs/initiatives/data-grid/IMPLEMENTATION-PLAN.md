@@ -58,7 +58,7 @@ The decisions are in [ADR-0030](../../decisions/ADR-0030-data-grid-engine.md) to
 | 5     | Grouping, aggregation and pivoting          | Decimal track started (logic)         |
 | 6     | Spreadsheet selection and interaction       | Sheet track started (logic)           |
 | 7     | Spreadsheet editing and transactions        | Sheet track started (logic)           |
-| 8     | Formula engine                              | Formulas track started (logic)        |
+| 8     | Formula engine                              | 8.1 done (formulas)                   |
 | 9     | Analytics and visual rendering              | Format track started                  |
 | 10    | Import and export                           | 10.1 done (CSV); export track started |
 | 11    | Presets and showcase scenarios              | Not started                           |
@@ -261,6 +261,8 @@ Exit criterion: supported formulas pass parsing, evaluation and dependency tests
   column id (audit D8), bounds (D9), dependency graph, incremental recalculation, cycles, error values, named ranges,
   sheet references, big.js in SUM and AVERAGE. **Verify:** fast-check round trips; graph recalculation equals a full
   evaluation.
+  **Done** (formulas track, `c3d3a901` to `60511200`), with `#CYCLE!` for cycles and typed records as a formula
+  sheet. The numbers go through `GridDecimal` since `cdeffa0d`.
 - **8.2** `formulas()` feature and the formula bar.
 
 ## Phase 9: analytics and visual rendering
@@ -336,3 +338,5 @@ format. Each one was reconciled with Phase 1's definitions, which win:
   kit paragraph.
 - **CSV:** exported from the data grid's entry (`data-grid/index.ts`), not the package root. Every later track
   follows this.
+- **Formulas:** exported from the data grid's entry. The engine's `warnings` stay values that a caller passes on to its
+  `GridWarnings` port.
