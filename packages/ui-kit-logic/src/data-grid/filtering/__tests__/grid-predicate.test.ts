@@ -76,18 +76,24 @@ const condition = (field: string, body: ConditionBody<GridFilterCondition>): Gri
 });
 
 describe("text", () => {
-  it("compares folded: case and accents do not matter", () => {
-    expect(matching([condition("title", { operator: "contains", value: "EMILE" })])).toEqual(["a"]);
+  it("matches text operators without regard to case, keeping accents, as the API does", () => {
+    expect(matching([condition("title", { operator: "contains", value: "ÉMILE" })])).toEqual(["a"]);
+    expect(matching([condition("title", { operator: "contains", value: "EMILE" })])).toEqual([]);
     expect(matching([condition("title", { operator: "startsWith", value: "bre" })])).toEqual(["b"]);
     expect(matching([condition("title", { operator: "endsWith", value: "MILK" })])).toEqual(["a"]);
-    expect(matching([condition("title", { operator: "eq", value: "bread" })])).toEqual(["b"]);
-    expect(matching([condition("title", { operator: "in", values: ["BREAD", "nope"] })])).toEqual(["b"]);
+  });
+
+  it("compares equality and sets exactly, as the API does", () => {
+    expect(matching([condition("title", { operator: "eq", value: "Bread" })])).toEqual(["b"]);
+    expect(matching([condition("title", { operator: "eq", value: "bread" })])).toEqual([]);
+    expect(matching([condition("title", { operator: "in", values: ["Bread", "nope"] })])).toEqual(["b"]);
+    expect(matching([condition("title", { operator: "in", values: ["BREAD"] })])).toEqual([]);
   });
 
   it("matches an empty cell with the negations only", () => {
-    expect(matching([condition("title", { operator: "neq", value: "bread" })])).toEqual(["a", "c", "d"]);
+    expect(matching([condition("title", { operator: "neq", value: "Bread" })])).toEqual(["a", "c", "d"]);
     expect(matching([condition("title", { operator: "notContains", value: "milk" })])).toEqual(["b", "c", "d"]);
-    expect(matching([condition("title", { operator: "notIn", values: ["bread"] })])).toEqual(["a", "c", "d"]);
+    expect(matching([condition("title", { operator: "notIn", values: ["Bread"] })])).toEqual(["a", "c", "d"]);
     expect(matching([condition("title", { operator: "isEmpty" })])).toEqual(["c", "d"]);
     expect(matching([condition("title", { operator: "isNotEmpty" })])).toEqual(["a", "b"]);
   });
@@ -159,11 +165,11 @@ describe("groups and search", () => {
     expect(matching([nested])).toEqual(["a", "d"]);
   });
 
-  it("matches a search whose every word is in some searchable field", () => {
-    expect(matching([], "milk active")).toEqual(["a"]);
+  it("matches a search whose whole text is in some searchable field, without regard to case", () => {
+    expect(matching([], " MILK ")).toEqual(["a"]);
     expect(matching([], "x")).toEqual(["a"]);
     expect(matching([], "2027-02")).toEqual(["b"]);
-    expect(matching([], "milk paused")).toEqual([]);
+    expect(matching([], "milk active")).toEqual([]);
     expect(matching([condition("done", { operator: "eq", value: false })], "bread")).toEqual(["b"]);
   });
 

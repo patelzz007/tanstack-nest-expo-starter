@@ -54,7 +54,7 @@ describe("sortGridRows", () => {
     { id: "d", title: "apple", score: 2, done: false, key: "a" },
   ];
 
-  it("sorts text by its folded form, then by its raw form", () => {
+  it("sorts text as the API does: case and accents aside, numbers by value, ties by code unit", () => {
     expect(ids(rows, [by("title")])).toEqual(["b", "d", "a", "c"]);
     expect(ids(rows, [by("title", "desc")])).toEqual(["a", "d", "b", "c"]);
   });
@@ -90,7 +90,7 @@ describe("sortGridRows", () => {
     expect(ids(rows, [by("ghost")])).toEqual(["a", "b", "c", "d"]);
   });
 
-  it("uses a registered comparator, and the kind's own order with a warning for an unknown one", () => {
+  it("uses a registered comparator, and the kind's own order (the API's) with a warning for an unknown one", () => {
     const words: Row[] = [
       { id: "1", title: "item 10" },
       { id: "2", title: "item 9" },
@@ -101,7 +101,7 @@ describe("sortGridRows", () => {
     const sorted = (field: string): string[] =>
       sortGridRows(words, [by(field)], catalog, { comparators, warnings }).map((row: Row): string => row.id);
     expect(sorted("locale")).toEqual(["3", "2", "1"]);
-    expect(sorted("custom")).toEqual(["1", "3", "2"]);
+    expect(sorted("custom")).toEqual(["3", "2", "1"]);
     expect(warnings.list()).toEqual([
       {
         code: "invalid-option",
@@ -109,7 +109,7 @@ describe("sortGridRows", () => {
         message: 'No comparator "missing" is registered; "custom" sorts by its kind',
       },
     ]);
-    expect(sortGridRows(words, [by("custom")], catalog).map((row: Row): string => row.id)).toEqual(["1", "3", "2"]);
+    expect(sortGridRows(words, [by("custom")], catalog).map((row: Row): string => row.id)).toEqual(["3", "2", "1"]);
   });
 });
 
@@ -119,6 +119,13 @@ describe("comparators", () => {
     expect(defaultGridCellComparator(text("a"), text("a"))).toBe(0);
     expect(defaultGridCellComparator({ kind: "number", value: 3 }, { kind: "number", value: 1 })).toBe(1);
     expect(defaultGridCellComparator({ kind: "key", value: "a" }, { kind: "key", value: 1 })).toBe(1);
+  });
+
+  it("orders text as the API does, and puts a number before text when kinds differ", () => {
+    const text = (value: string): GridCell => ({ kind: "text", value, folded: value.toLowerCase() });
+    expect(defaultGridCellComparator(text("Todo 9"), text("todo 10"))).toBe(-1);
+    expect(defaultGridCellComparator(text("émile"), text("Emile"))).toBe(1);
+    expect(defaultGridCellComparator(text("b"), { kind: "number", value: 1 })).toBe(1);
   });
 
   it("puts an empty cell before any value when called on its own", () => {

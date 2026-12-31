@@ -15,11 +15,10 @@ type CellMatcher = (cell: GridCell) => boolean;
 
 const NumberOperand = z.number();
 
-/** The value a cell is compared by: folded text, a number, a flag, a date or a key; `null` for an empty cell or a list. */
+/** The value a cell is compared by exactly: text, a number, a flag, a date or a key; `null` for an empty cell or a list. */
 function cellKey(cell: GridCell): string | number | boolean | null {
   switch (cell.kind) {
     case "text":
-      return cell.folded;
     case "number":
     case "boolean":
     case "date":

@@ -7,16 +7,17 @@
 // The client evaluates the same plan over the rows it holds (`@repo/ui-kit-logic`), so the rules below are the one
 // definition of what each operator means, on both sides:
 //
-// - Text is compared folded (`foldGridText`): compatibility-decomposed (NFKD), combining marks removed, lower-cased
-//   without a locale. "Émile" matches "emile", and "ﬁle" matches "file". Enum and date values compare exactly.
+// - These are the API's rules (`apps/api/src/platform/grid`). `contains`, `startsWith`, `endsWith` and `notContains`
+//   ignore case (`foldGridText`, lower-casing without a locale, as the database's case-insensitive match does); accents
+//   count. `eq`, `neq`, `in` and `notIn` compare the value exactly, text included.
 // - An empty cell is `null`, a missing value, empty text or an empty list. Every operator is false on it, except
 //   `isEmpty` and the three negations: `neq`, `notContains` and `notIn` are the exact complements of `eq`, `contains`
 //   and `in`, so an empty cell matches them.
 // - `between` is inclusive at both ends. An instant is epoch milliseconds; a calendar day of an instant column arrives
 //   as `gte` its start and `lt` the next day's start, computed in the viewer's time zone (ADR-0038).
 // - A multi-select cell (`multi`) holds a list: `in` means it holds at least one of the values, `notIn` none of them.
-// - The search matches a row when each of its terms (`gridSearchTerms`) is contained, folded, in at least one
-//   searchable field.
+// - The search matches a row when its text, trimmed and without regard to case (`gridSearchTerms`), is contained in at
+//   least one searchable field.
 
 import { z } from "zod";
 
@@ -118,17 +119,18 @@ export function gridConditionFits(kind: GridFieldKind, condition: GridFilterCond
   );
 }
 
-/** Text as both sides compare it: compatibility-decomposed, without combining marks, lower-cased without a locale. */
+/** Text as the text operators compare it: lower-cased without a locale, accents kept, as the API compares it. */
 export function foldGridText(text: string): string {
-  return text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+  return text.toLowerCase();
 }
 
-/** The words of a search, folded, each once, in the order typed. */
+/** What a search looks for: its whole text, trimmed and folded, as one term; nothing for a blank search. */
 export function gridSearchTerms(search: string): readonly string[] {
-  return [...new Set(foldGridText(search).split(/\s+/u))].filter((term: string): boolean => term !== "");
+  const text = foldGridText(search.trim());
+  return text === "" ? [] : [text];
 }
 
-/** A test of one field. Text operands are already folded, and a list of values holds each value once. */
+/** A test of one field. The operand of a text operator is already folded, and a list of values holds each value once. */
 export interface GridConditionPredicate {
   readonly kind: "condition";
   readonly fieldKind: GridFieldKind;
@@ -180,31 +182,19 @@ export type GridPlanResult =
   | { readonly ok: true; readonly plan: GridQueryPlan }
   | { readonly ok: false; readonly issues: readonly GridPlanIssue[] };
 
-/** An operand as it is compared: text folded for a text field, anything else as it is. */
-function foldOperand(kind: GridFieldKind, operand: Operand): Operand {
-  const text = z.string().safeParse(operand);
-  return kind === "text" && text.success ? foldGridText(text.data) : operand;
-}
-
-/** A condition with its operands as they are compared: text folded, and each listed value once. */
+/** A condition with its operands as they are compared: the text of a text operator folded, and each listed value once. */
 export function compareFormOfGridCondition(kind: GridFieldKind, condition: GridFilterCondition): GridFilterCondition {
   switch (condition.operator) {
-    case "eq":
-    case "neq":
-      return { ...condition, value: foldOperand(kind, condition.value) };
     case "contains":
     case "notContains":
     case "startsWith":
     case "endsWith":
       return { ...condition, value: kind === "text" ? foldGridText(condition.value) : condition.value };
     case "in":
-    case "notIn": {
-      const values = condition.values.map((value: string | number): string | number => {
-        const text = z.string().safeParse(value);
-        return kind === "text" && text.success ? foldGridText(text.data) : value;
-      });
-      return { ...condition, values: [...new Set(values)] };
-    }
+    case "notIn":
+      return { ...condition, values: [...new Set(condition.values)] };
+    case "eq":
+    case "neq":
     case "lt":
     case "lte":
     case "gt":

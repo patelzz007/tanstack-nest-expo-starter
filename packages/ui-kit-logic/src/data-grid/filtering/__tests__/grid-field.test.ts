@@ -77,7 +77,7 @@ describe("createGridFieldCatalog", () => {
 
 describe("readGridCell", () => {
   it("reads text with its folded form, and a number in a text field as its text", () => {
-    expect(read("text", "Émile")).toEqual({ kind: "text", value: "Émile", folded: "emile" });
+    expect(read("text", "Émile")).toEqual({ kind: "text", value: "Émile", folded: "émile" });
     expect(read("text", 42)).toEqual({ kind: "text", value: "42", folded: "42" });
   });
 

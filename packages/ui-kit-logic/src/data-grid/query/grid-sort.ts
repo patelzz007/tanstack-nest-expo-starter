@@ -2,9 +2,9 @@
 // ordered by the plan's `orderBy`, one column after another. Empty cells go first or last as each sort says, whatever
 // the direction, so a server and the client agree. Rows that compare equal keep their order: the sort is stable.
 //
-// Each kind has a default order a server can reproduce: text by its folded form, then by its raw form (code units, no
-// locale), numbers and instants numerically, `false` before `true`, dates as calendar days, enum keys with numbers
-// before text. A field may name a comparator from a registry instead, such as a locale's collation; a server sorts
+// Each kind has a default order, the API's own: text as `Intl.Collator("en", { numeric: true, sensitivity: "base" })`
+// orders it (case and accents aside, "Todo 9" before "Todo 10"), ties by code unit; numbers and instants
+// numerically, `false` before `true`, dates as calendar days, enum keys with numbers before text. A field may name a comparator from a registry instead, such as a locale's collation; a server sorts
 // such a field the same way only if it implements the same order.
 
 import type { GridPlanOrder } from "@repo/contracts";
@@ -44,11 +44,13 @@ function compareKeys(left: string | number, right: string | number): number {
   return compareText(String(left), String(right));
 }
 
-/** The values a cell sorts by, in order: folded then raw text, a number, a day, a key, a flag as 0 or 1, or a list. */
+/** The API's order of text. */
+const API_TEXT_ORDER = new Intl.Collator("en", { sensitivity: "base", numeric: true });
+
+/** The values a cell sorts by, in order: its text, a number, a day, a key, a flag as 0 or 1, or a list. */
 function sortValue(cell: GridCell): readonly (string | number)[] {
   switch (cell.kind) {
     case "text":
-      return [cell.folded, cell.value];
     case "number":
     case "date":
     case "key":
@@ -62,8 +64,11 @@ function sortValue(cell: GridCell): readonly (string | number)[] {
   }
 }
 
-/** The kind's own order: value by value, a shorter list first when one list starts the other. */
+/** The kind's own order: text as the API orders it; else value by value, a shorter list first when one list starts the other. */
 export const defaultGridCellComparator: GridCellComparator = (left: GridCell, right: GridCell): number => {
+  if (left.kind === "text" && right.kind === "text") {
+    return API_TEXT_ORDER.compare(left.value, right.value) || compareText(left.value, right.value);
+  }
   const leftValues = sortValue(left);
   const rightValues = sortValue(right);
   for (const [position, value] of leftValues.entries()) {

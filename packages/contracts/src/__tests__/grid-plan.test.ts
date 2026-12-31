@@ -90,21 +90,20 @@ describe("gridConditionOperands and gridConditionFits", () => {
 });
 
 describe("foldGridText and gridSearchTerms", () => {
-  it("folds case, accents and compatibility forms without a locale", () => {
-    expect(foldGridText("Émile")).toBe("emile");
-    expect(foldGridText("ﬁle")).toBe("file");
+  it("folds case without a locale, and keeps accents, as the API does", () => {
+    expect(foldGridText("Émile")).toBe("émile");
     expect(foldGridText("STRASSE")).toBe("strasse");
   });
 
-  it("splits a search into folded words, each once", () => {
-    expect(gridSearchTerms("  Milk  milk BREAD ")).toEqual(["milk", "bread"]);
+  it("looks for a search's whole text, trimmed and folded, as the API does", () => {
+    expect(gridSearchTerms("  Milk  BREAD ")).toEqual(["milk  bread"]);
     expect(gridSearchTerms("   ")).toEqual([]);
   });
 });
 
 describe("compareFormOfGridCondition", () => {
-  it("folds text operands of a text field, and leaves other kinds as they are", () => {
-    expect(compareFormOfGridCondition("text", eq("title", "Émile"))).toEqual(eq("title", "emile"));
+  it("folds the operand of a text operator on a text field, and leaves equality and other kinds as they are", () => {
+    expect(compareFormOfGridCondition("text", eq("title", "Émile"))).toEqual(eq("title", "Émile"));
     expect(compareFormOfGridCondition("enum", eq("status", "ACTIVE"))).toEqual(eq("status", "ACTIVE"));
     expect(compareFormOfGridCondition("text", eq("title", 3))).toEqual(eq("title", 3));
     expect(
@@ -115,9 +114,9 @@ describe("compareFormOfGridCondition", () => {
     ).toEqual({ kind: "condition", field: "status", operator: "startsWith", value: "AC" });
   });
 
-  it("lists each value of a set once, folded for text", () => {
+  it("lists each value of a set once, exactly as given", () => {
     const set: GridFilterCondition = { kind: "condition", field: "title", operator: "in", values: ["A", "a", 1, 1] };
-    expect(compareFormOfGridCondition("text", set)).toEqual({ ...set, values: ["a", 1] });
+    expect(compareFormOfGridCondition("text", set)).toEqual({ ...set, values: ["A", "a", 1] });
     expect(compareFormOfGridCondition("enum", set)).toEqual({ ...set, values: ["A", "a", 1] });
   });
 
@@ -180,7 +179,7 @@ describe("planGridQuery", () => {
               kind: "all",
               children: [
                 { kind: "condition", fieldKind: "enum", condition: eq("status", "ACTIVE") },
-                { kind: "condition", fieldKind: "text", condition: eq("title", "milk") },
+                { kind: "condition", fieldKind: "text", condition: eq("title", "Milk") },
               ],
             },
             {
