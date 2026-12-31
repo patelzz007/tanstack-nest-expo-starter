@@ -366,13 +366,14 @@ export function reconcileGridSelection(selection: GridCellSelection, layout: Gri
   if (layout.rowIds.length === 0 || layout.columnIds.length === 0) {
     return null;
   }
-  const ranges = selection.ranges.map((range): GridCellRange => ({
+  const reconcileRange = (range: GridCellRange): GridCellRange => ({
     kind: range.kind,
     anchor: reconcileCell(layout, range.anchor),
     focus: reconcileCell(layout, range.focus),
-  }));
-  const [first] = ranges;
-  const last = itemAt(ranges, -1, first);
+  });
+  const [first, ...rest] = selection.ranges;
+  const ranges = [reconcileRange(first), ...rest.map(reconcileRange)];
+  const last = itemAt(ranges, -1, reconcileRange(first));
   const active = reconcileCell(layout, selection.active);
   const holdsActive = gridBoundsContain(gridRangeBounds(last, layout), active.rowIndex, active.columnIndex);
   return withRanges(ranges.slice(0, -1), last, holdsActive ? active : last.anchor);
