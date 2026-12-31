@@ -24,8 +24,11 @@ an address stops at the start. Expo writes the address into the bundle, so resta
 
 `src/runtime/` connects the shared client to the phone: `phone-adapters.ts` holds the phone's adapters for the ports of
 `@repo/query` (`fetch`, IDs, storage, connection, app state), and `app-client.ts` is where the client is made with them.
-`src/features/todos/` holds the screens, which call only the feature's `application/` folder: its queries, its commands
-and what they do to the cache. How a failed change is named is copy, so it stays beside the screens in `todo-failures.ts`.
+`src/features/todos/` holds the two screens (`todos-screen.tsx`, `todo-screen.tsx`), their `components/`, the list's
+address (`models/`) and helpers (`utils/`). The screens call only the feature's `application/` folder: its queries, its
+commands and what they do to the cache. How a failed change is named is copy, so it stays in the feature, in
+`utils/todo-failures.ts`. The routes in `src/app/todos/` read and check the address, and import the feature only through
+its `index.ts`.
 The data logic is in `@repo/query`.
 
 ## One copy of React and TanStack Query

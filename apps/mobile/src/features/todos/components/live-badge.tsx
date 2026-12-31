@@ -1,7 +1,7 @@
 import { Badge, type BadgeTone } from "@repo/ui-native/components/badge";
 import type { ReactElement } from "react";
 
-import type { LiveTodosStatus } from "./application/todo-queries";
+import type { LiveTodosStatus } from "../application/todo-queries";
 
 const NOT_LIVE: LiveLook = { label: "Not live", tone: "warning" };
 

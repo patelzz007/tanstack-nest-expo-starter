@@ -1,6 +1,6 @@
 import type { ChangeFailure } from "@repo/query";
 
-import { todoFailureTitle } from "../features/todos/todo-failures";
+import { todoFailureTitle } from "../features/todos";
 import { countLabel } from "../lib/count-label";
 import { TOAST_DURATION_MS } from "../providers/toast";
 

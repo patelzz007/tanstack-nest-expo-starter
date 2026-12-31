@@ -2,7 +2,7 @@
 import { createOfflineClient, type OfflineClient, type OfflineClientConfig } from "@repo/query/offline";
 import Constants from "expo-constants";
 
-import { registerTodoUpdates } from "../features/todos/application/todo-cache";
+import { registerTodoUpdates } from "../features/todos";
 import { readApiUrl } from "../lib/env";
 import { appState, connectivity, phoneFetch, phoneIds, phoneStorage } from "./phone-adapters";
 

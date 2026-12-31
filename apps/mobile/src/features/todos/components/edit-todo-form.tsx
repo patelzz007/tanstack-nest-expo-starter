@@ -6,7 +6,7 @@ import { useForm } from "@tanstack/react-form";
 import { type ReactElement, useCallback } from "react";
 import { View } from "react-native";
 
-import { useReplaceTodo } from "./application/todo-commands";
+import { useReplaceTodo } from "../application/todo-commands";
 
 export interface EditTodoFormProps {
   readonly todo: Todo;

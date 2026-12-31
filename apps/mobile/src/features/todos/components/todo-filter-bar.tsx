@@ -4,7 +4,7 @@ import SearchIcon from "lucide-react-native/icons/search";
 import { type ReactElement, useCallback, useState } from "react";
 import { View } from "react-native";
 
-import type { TodoListParams } from "./todo-routes";
+import type { TodoListParams } from "../models/todo-list-params";
 
 /** As much as the API accepts. */
 const MAX_TEXT_LENGTH = 200;
