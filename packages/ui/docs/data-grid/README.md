@@ -111,6 +111,7 @@ the [implementation plan](../../../../docs/initiatives/data-grid/IMPLEMENTATION-
 | `GROUPING-AND-AGGREGATION.md`, `PIVOTING.md`                                                                                                                   | Phase 5                                     |
 | `SPREADSHEET.md`, `CLIPBOARD.md`, `TRANSACTIONS.md`                                                                                                            | Phases 6–7                                  |
 | `FORMULA-ENGINE.md`                                                                                                                                            | Phase 8                                     |
+| [CSV.md](CSV.md) (CSV and TSV, the clipboard's TSV)                                                                                                            | CSV track: written                          |
 | `IMPORT-EXPORT.md`                                                                                                                                             | Phase 10                                    |
 | `VIRTUALIZATION.md`, `ACCESSIBILITY.md`, `NATIVE-COMPATIBILITY.md`                                                                                             | Phases 4, 12                                |
 | [TESTING.md](TESTING.md) (visual regression and the browser axe suite)                                                                                         | Visual track: written; the rest in Phase 13 |

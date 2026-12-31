@@ -60,7 +60,7 @@ The decisions are in [ADR-0030](../../decisions/ADR-0030-data-grid-engine.md) to
 | 7     | Spreadsheet editing and transactions        | Sheet track started (logic)           |
 | 8     | Formula engine                              | Formulas track started (logic)        |
 | 9     | Analytics and visual rendering              | Format track started                  |
-| 10    | Import and export                           | CSV and export tracks started         |
+| 10    | Import and export                           | 10.1 done (CSV); export track started |
 | 11    | Presets and showcase scenarios              | Not started                           |
 | 12    | Cross-platform and accessibility            | Not started                           |
 | 13    | Hardening, migration and removal            | Not started                           |
@@ -279,7 +279,8 @@ Exit criterion: every renderer works with generic typed data and no business dep
 
 Exit criterion: round-trip and security tests pass.
 
-- **10.1 CSV (CSV track):** parser and writer with the formula guard (ADR-0043).
+- **10.1 CSV (CSV track):** parser and writer with the formula guard (ADR-0043). **Done** (CSV track, `dc430bcb` to
+  `20d392f6`), with TSV clipboard paste and copy on the same scanner. The worker host and the import feature are 10.3.
 - **10.2 Export model, XLSX, PDF, JSON (export track):** the ExcelJS adapter (ADR-0041); jsPDF in `ui-kit-logic`, loaded
   on demand (ADR-0042).
 - **10.3** `exporting()` (current page, selected, all matching through the consumer's server export, answer 38) and
@@ -333,3 +334,5 @@ format. Each one was reconciled with Phase 1's definitions, which win:
 
 - **Visual:** no code change was needed. `rules/project-profile.md` keeps both its visual-suites sentence and the UI
   kit paragraph.
+- **CSV:** exported from the data grid's entry (`data-grid/index.ts`), not the package root. Every later track
+  follows this.

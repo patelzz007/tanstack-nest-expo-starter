@@ -62,6 +62,32 @@ grid never fetches by itself (answer 38).
 | Licence                    | Ours; Papa Parse's MIT notice only if any of its code is ported                     |
 | If it becomes unmaintained | It is ours; Papa Parse could stand behind the same functions                        |
 
+## As built (CSV track, 2027-01-01)
+
+- The engine is in `packages/ui-kit-logic/src/data-grid/csv/` and is exported from the data grid's entry. One
+  quoted-field scanner serves CSV and clipboard TSV (`parseTsvClipboard`, `writeTsvClipboard`).
+- **The parser is a pure state machine over string chunks.** Byte decoding and `File` I/O belong to the web host. The
+  options are Zod-branded value objects. Issues are values, and malformed input never throws.
+- **Headers are safe.** Rows carry `byName` as a `Map`. A header called `__proto__`, `constructor` or `prototype` is
+  renamed and reported.
+- **Limits:** 100 MB and 500,000 rows by default (answer 49). A clipboard paste also has a limit of 1,000,000 cells.
+- **The formula guard** puts an apostrophe before a text cell that starts with `= + - @ \t \r`. It skips a cell whose
+  text is a plain decimal number, and typed numbers are never guarded. The clipboard writer has the guard off, so a
+  copied formula pastes as a formula.
+- **Where it deliberately differs from Papa Parse:**
+  - A final line ending adds no empty row (RFC 4180).
+  - Field counts are checked without a header too, against the first row.
+  - A malformed quote keeps the field exactly as written.
+  - A separate escape character escapes the quote and itself.
+  - Typing keeps leading-zero integers, and integers past 2^53, as text.
+  - The delimiter is a single character.
+  - `newline: "any"` handles mixed files and the clipboard.
+  - There is no `download`, `worker`, `encoding`, `fastMode` or `beforeFirstChunk`.
+- No Papa Parse code was ported, so no licence notice is needed.
+
+Still to do: the Web Worker host and the import feature (Phase 10.3); moving `table-engine-clipboard.ts` and
+`export-text.ts` onto this engine (Phase 13).
+
 ## Consequences
 
 - **Good:** one scanner for files and paste, under our rules and tests.
