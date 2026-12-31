@@ -18,7 +18,7 @@ The audit must be evidence-based. Do not label code "slop" because it differs fr
 
 When a change adds or modifies classes, interfaces, abstractions, inheritance or functions, inspect it against `../01-architecture-and-domain-modeling/21-oop-and-solid-principles.md` and `../01-architecture-and-domain-modeling/45-design-patterns-oop-solid-practical-guide.md`. Ask: what concrete problem does each abstraction solve; could a direct function/object/constructor/conditional be simpler; is the named pattern accurately applied; are lifetime, mutability, concurrency, cleanup and tenant boundaries safe; are relevant SOLID principles demonstrated by actual decisions; and do tests verify contracts rather than class shape?
 
-Verify that **every function has a useful documentation comment immediately above its declaration** explaining purpose, contract and why the approach was chosen. Check that comments describe real behavior, side effects, failure semantics and lifecycle obligations rather than restating code. Flag missing, vague, duplicated, stale or misleading documentation. Do not product comment volume; product useful explanations that help a future maintainer recover intent and trade-offs.
+Verify that **every function has a useful documentation comment immediately above its declaration** explaining purpose, contract and why the approach was chosen. Check that comments describe real behavior, side effects, failure semantics and lifecycle obligations rather than restating code. Flag missing, vague, duplicated, stale or misleading documentation. Do not value comment volume; value useful explanations that help a future maintainer recover intent and trade-offs.
 
 ## 1. Non-negotiable audit principles
 
