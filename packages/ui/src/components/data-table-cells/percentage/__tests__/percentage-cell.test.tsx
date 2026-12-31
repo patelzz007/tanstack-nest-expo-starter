@@ -40,6 +40,7 @@ describe("PercentageCell", () => {
     );
     expect(screen.getByText("12.5%")).toBeDefined();
     expect(screen.getByText("26%").className).toContain("text-xs");
+    expect(container.querySelector('[data-slot="cell-percentage"]')).not.toBeNull();
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 });

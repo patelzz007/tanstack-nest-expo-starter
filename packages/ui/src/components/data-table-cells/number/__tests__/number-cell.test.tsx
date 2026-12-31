@@ -40,6 +40,7 @@ describe("NumberCell", () => {
     expect(screen.getByText("(42)").hasAttribute("data-negative")).toBe(true);
     expect(screen.getByText("-7").className).toContain("text-destructive-foreground");
     expect(screen.getByText("12").hasAttribute("data-negative")).toBe(false);
+    expect(container.querySelector('[data-slot="cell-number"]')).not.toBeNull();
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 

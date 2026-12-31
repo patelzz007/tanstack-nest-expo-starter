@@ -40,6 +40,7 @@ describe("CurrencyCell", () => {
     expect(screen.getByText("JP¥1,234")).toBeDefined();
     expect(screen.getByText("KWD 1.234")).toBeDefined();
     expect(screen.getByText("(RM 5.00)")).toBeDefined();
+    expect(container.querySelector('[data-slot="cell-currency"]')).not.toBeNull();
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 

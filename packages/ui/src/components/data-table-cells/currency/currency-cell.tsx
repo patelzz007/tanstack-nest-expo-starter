@@ -36,6 +36,7 @@ export function CurrencyCell<TRow>({
   const currency = config.currencyFor === undefined ? config.currency : config.currencyFor(row);
   return (
     <FormattedCellText
+      slot="cell-currency"
       result={formatCurrencyValue(value, currency, spec, format.region.locale)}
       density={format.density}
       className={className}

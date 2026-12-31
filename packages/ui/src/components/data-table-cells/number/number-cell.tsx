@@ -27,6 +27,7 @@ export function NumberCell<TRow>({
   const spec = React.useMemo(() => NumberFormatSpecSchema.parse(config.format ?? {}), [config.format]);
   return (
     <FormattedCellText
+      slot="cell-number"
       result={formatNumberValue(value, spec, format.region.locale)}
       density={format.density}
       className={className}

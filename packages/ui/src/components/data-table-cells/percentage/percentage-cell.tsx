@@ -27,6 +27,7 @@ export function PercentageCell<TRow>({
   const spec = React.useMemo(() => PercentageFormatSpecSchema.parse(config.format ?? {}), [config.format]);
   return (
     <FormattedCellText
+      slot="cell-percentage"
       result={formatPercentageValue(value, spec, format.region.locale)}
       density={format.density}
       className={className}

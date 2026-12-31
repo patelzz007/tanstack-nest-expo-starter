@@ -12,6 +12,8 @@ import type { DataTableCellDensity } from "./cell-types";
 
 /** The props of {@link FormattedCellText}. */
 export interface FormattedCellTextProps {
+  /** The renderer's `data-slot`, such as `cell-number`. */
+  readonly slot: string;
   readonly result: FormatResult;
   readonly density: DataTableCellDensity;
   /** Tabular digits, so numbers in a column line up. Default true. */
@@ -23,13 +25,19 @@ export interface FormattedCellTextProps {
  * A formatter's result as text at a density: the text in its own tone (a negative amount in the `tone` style is
  * danger-coloured, and keeps its minus sign), or the named placeholder for an empty or invalid value.
  */
-export function FormattedCellText({ result, density, numeric = true, className }: FormattedCellTextProps): React.JSX.Element {
+export function FormattedCellText({
+  slot,
+  result,
+  density,
+  numeric = true,
+  className,
+}: FormattedCellTextProps): React.JSX.Element {
   if (result.kind !== "formatted") {
     return <CellPlaceholder reason={result.kind} className={cn(CELL_TEXT_CLASS[density], className)} />;
   }
   return (
     <span
-      data-slot="cell-text"
+      data-slot={slot}
       data-negative={result.negative ? "" : undefined}
       className={cn(
         CELL_TEXT_CLASS[density],
