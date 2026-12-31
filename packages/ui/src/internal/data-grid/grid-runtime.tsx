@@ -1,0 +1,100 @@
+"use client";
+
+// What a grid's parts share that does not depend on the row type (ADR-0030): the resolved state and the one way to
+// change it, the active features and their configuration, the data's status, the selection model, the core copy and a
+// polite announcer. It travels in a React context, so a cell, a header or a toolbar part reads it without the table's
+// row type, which TanStack keeps invariant. The parts that need the typed table get it from a slot's `view`.
+
+import type { GridEventBus, GridCoreEvent, GridIntrospection, GridWarnings } from "@repo/ui-kit-logic";
+import type { ReactTable, RowData } from "@tanstack/react-table";
+import * as React from "react";
+
+import type { GridSelectionModel } from "./features/selection/selection-model";
+import type { GridState } from "./grid-state";
+import type { GridFeatureConfig, GridTableFeatures } from "./grid-types";
+import type { GridStateHandle } from "./use-grid-state";
+
+/** Where the rows come from and how far along they are. */
+export interface GridDataStatus {
+  /** `local` rows are the consumer's array; the others describe a read port's last load. */
+  readonly kind: "local" | "loading" | "refreshing" | "ready" | "error";
+  /** Why the last load failed, when `kind` is `error`. */
+  readonly error: string | null;
+  /** How many rows match: the array's filtered length, the server's total, or `null` when the server does not count. */
+  readonly total: number | null;
+  /** Whether the rows shown belong to an older query than the one asked for. */
+  readonly stale: boolean;
+  /** Whether the rows are sorted, filtered and paged by the server (`manual*` in TanStack's words). */
+  readonly server: boolean;
+  /** The cursor of the next page, for cursor pages and infinite loading; `null` on the last page. */
+  readonly nextCursor: string | null;
+  /** Loads the same query again. */
+  retry(): void;
+}
+
+/** The core copy of a grid. Each feature carries its own copy in its options. */
+export interface GridLabels {
+  readonly empty: string;
+  readonly noResults: string;
+  readonly loading: string;
+  readonly refreshing: string;
+  readonly stale: string;
+  readonly error: string;
+  readonly retry: string;
+}
+
+/** The English core copy. */
+export const DEFAULT_GRID_LABELS: GridLabels = {
+  empty: "No rows",
+  noResults: "No rows match",
+  loading: "Loading rows",
+  refreshing: "Updating rows",
+  stale: "Showing earlier results while the new ones load",
+  error: "The rows could not be loaded",
+  retry: "Try again",
+};
+
+/** What every part of one grid shares. */
+export interface GridRuntime {
+  /** A unique prefix for this grid's element ids. */
+  readonly id: string;
+  readonly state: GridState;
+  readonly update: GridStateHandle<GridState>["update"];
+  readonly features: GridIntrospection;
+  readonly config: Partial<GridFeatureConfig>;
+  readonly events: GridEventBus<GridCoreEvent>;
+  readonly warnings: GridWarnings;
+  readonly labels: GridLabels;
+  readonly data: GridDataStatus;
+  readonly selection: GridSelectionModel;
+  /** The identity of the rows the current filters and search match; a new one resets the selection. */
+  readonly queryKey: string;
+  /** Says `message` once through the grid's polite live region. */
+  announce(message: string): void;
+}
+
+/** A slot's view of the grid: the typed table and the shared runtime. */
+export interface GridView<TData extends RowData> {
+  readonly table: ReactTable<GridTableFeatures, TData>;
+  readonly runtime: GridRuntime;
+}
+
+const GridRuntimeContext = React.createContext<GridRuntime | null>(null);
+
+/** Makes `runtime` available to the parts below. */
+export function GridRuntimeProvider({
+  runtime,
+  children,
+}: {
+  readonly runtime: GridRuntime;
+  readonly children: React.ReactNode;
+}): React.JSX.Element {
+  return <GridRuntimeContext value={runtime}>{children}</GridRuntimeContext>;
+}
+
+/** The runtime of the grid this part is in. A grid part outside a grid is a programming error, so it throws. */
+export function useGridRuntime(): GridRuntime {
+  const runtime = React.use(GridRuntimeContext);
+  if (runtime === null) throw new Error("A data grid part was rendered outside a DataTable.");
+  return runtime;
+}

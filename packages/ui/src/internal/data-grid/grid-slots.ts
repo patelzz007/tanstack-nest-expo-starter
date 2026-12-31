@@ -1,0 +1,77 @@
+// The parts a feature adds to the rendered table (ADR-0032: "slots"). Each slot is a generic function, so one feature
+// works for every row type: the renderer calls it with its own typed table. A feature with no slot renders nothing.
+
+import type { Header, Row, RowData } from "@tanstack/react-table";
+import type * as React from "react";
+
+import type { GridView } from "./grid-runtime";
+import type { GridColumnDef, GridTableFeatures } from "./grid-types";
+
+/** Renders something for the whole grid. */
+export type GridViewSlot = <TData extends RowData>(view: GridView<TData>) => React.ReactNode;
+
+/** Columns a feature adds before or after the consumer's, built once per grid. */
+export type GridColumnsSlot = <TData extends RowData>() => readonly GridColumnDef<TData>[];
+
+/** Renders something inside a header cell, after its label. */
+export type GridHeaderSlot = <TData extends RowData>(
+  header: Header<GridTableFeatures, TData>,
+  view: GridView<TData>,
+) => React.ReactNode;
+
+/** Renders something below a row, as a row of its own that spans every column. */
+export type GridRowSlot = <TData extends RowData>(row: Row<GridTableFeatures, TData>, view: GridView<TData>) => React.ReactNode;
+
+/** Data attributes and classes a feature puts on a body row. */
+export interface GridRowAttributes {
+  readonly className?: string;
+  readonly data?: Readonly<Record<string, string>>;
+}
+
+/** The attributes a feature gives one body row. */
+export type GridRowAttributesSlot = <TData extends RowData>(
+  row: Row<GridTableFeatures, TData>,
+  view: GridView<TData>,
+) => GridRowAttributes;
+
+/** Wraps the rendered table, such as in a drag-and-drop context. */
+export type GridWrapSlot = <TData extends RowData>(children: React.ReactNode, view: GridView<TData>) => React.ReactNode;
+
+/** What a feature says about a header cell: its sort state for assistive technology, and classes. */
+export interface GridHeaderAttributes {
+  readonly ariaSort?: "ascending" | "descending" | "none" | "other";
+  readonly className?: string;
+}
+
+/** The attributes a feature gives one header cell. */
+export type GridHeaderAttributesSlot = <TData extends RowData>(
+  header: Header<GridTableFeatures, TData>,
+  view: GridView<TData>,
+) => GridHeaderAttributes;
+
+/** Wraps a header's label, such as in the button that sorts the column. */
+export type GridHeaderLabelSlot = <TData extends RowData>(
+  label: React.ReactNode,
+  header: Header<GridTableFeatures, TData>,
+  view: GridView<TData>,
+) => React.ReactNode;
+
+/** Everything a feature may render. */
+export interface GridSlots {
+  readonly toolbarStart?: GridViewSlot;
+  readonly toolbarEnd?: GridViewSlot;
+  /** Between the toolbar and the table, such as the bulk-action bar. */
+  readonly aboveTable?: GridViewSlot;
+  /** Below the table, such as the pager. */
+  readonly footer?: GridViewSlot;
+  /** Outside the table's box, such as a dialog or a side sheet. */
+  readonly overlay?: GridViewSlot;
+  readonly leadingColumns?: GridColumnsSlot;
+  readonly trailingColumns?: GridColumnsSlot;
+  readonly headerEnd?: GridHeaderSlot;
+  readonly headerAttributes?: GridHeaderAttributesSlot;
+  readonly wrapHeaderLabel?: GridHeaderLabelSlot;
+  readonly rowAttributes?: GridRowAttributesSlot;
+  readonly afterRow?: GridRowSlot;
+  readonly wrapTable?: GridWrapSlot;
+}

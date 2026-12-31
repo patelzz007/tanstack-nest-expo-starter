@@ -1,27 +1,31 @@
 // The engine's half of feature registration (ADR-0030, ADR-0032). A grid feature is the framework-free descriptor
-// (`id`, `requires`) plus the TanStack Table features it registers, its typed configuration and an optional setup. Only the active features'
-// TanStack parts are composed into the table's `features` object, so a grid with no optional feature registers none
-// and TanStack's core stubs render it.
+// (`id`, `requires`) plus the TanStack Table features it registers, the TanStack options it sets, its typed
+// configuration, the parts it adds to the rendered table, and an optional setup. Only the active features' TanStack
+// parts are composed into the table's `features` object, so a grid with no optional feature registers none and
+// TanStack's core stubs render it.
 
 import type { GridCoreEvent, GridEventBus, GridFeatureDescriptor, GridWarnings } from "@repo/ui-kit-logic";
 import { metaHelper, type TableFeatures } from "@tanstack/react-table";
 
-import type { GridFeatureConfig } from "./grid-types";
+import type { GridSlots } from "./grid-slots";
+import type {
+  GridColumnDefaultsSlot,
+  GridColumnMeta,
+  GridFeatureConfig,
+  GridTableFeatures,
+  GridTableOptionsPart,
+} from "./grid-types";
 
-export type { GridFeatureConfig } from "./grid-types";
-
-/** What every column may say about itself; features extend it as they arrive. */
-export interface GridColumnMeta {
-  /** The column's name in menus, exports and the accessible name of its header, when the header is not text. */
-  readonly label?: string;
-  /** Where the column's text sits; numbers sit at the end. */
-  readonly align?: "start" | "center" | "end";
-}
-
-/** TanStack's feature set with the grid's column metadata. Every feature part is optional, as in TanStack. */
-export interface GridTableFeatures extends TableFeatures {
-  columnMeta: GridColumnMeta;
-}
+export type {
+  GridColumnDef,
+  GridColumnDefaults,
+  GridColumnDefaultsSlot,
+  GridColumnMeta,
+  GridFeatureConfig,
+  GridNullOrder,
+  GridTableFeatures,
+  GridTableOptionsPart,
+} from "./grid-types";
 
 /** What a feature's setup receives: the grid's event bus and its warnings. */
 export interface GridFeatureContext {
@@ -29,11 +33,14 @@ export interface GridFeatureContext {
   readonly warnings: GridWarnings;
 }
 
-/** One grid feature: its descriptor, the TanStack features it registers, its configuration, and its setup. */
+/** One grid feature: its descriptor, its TanStack parts, its configuration, its rendered parts and its setup. */
 export interface GridFeature extends GridFeatureDescriptor {
   readonly tableFeatures: TableFeatures;
-  /** What the feature tells the rest of the grid, under its own key of `GridFeatureConfig`. */
+  readonly tableOptions?: GridTableOptionsPart;
   readonly config?: Partial<GridFeatureConfig>;
+  readonly slots?: GridSlots;
+  /** Defaults for every column, such as the sorting feature's comparator; built for the grid's row type. */
+  readonly columnDefaults?: GridColumnDefaultsSlot;
   readonly setup?: (context: GridFeatureContext) => (() => void) | undefined;
 }
 
@@ -47,12 +54,25 @@ export function composeGridTableFeatures(parts: readonly TableFeatures[]): GridT
   );
 }
 
+/** The active features' TanStack options, later features over earlier ones. */
+export function composeGridTableOptions(features: readonly GridFeature[]): GridTableOptionsPart {
+  return features.reduce<GridTableOptionsPart>(
+    (all: GridTableOptionsPart, feature: GridFeature): GridTableOptionsPart => ({ ...all, ...feature.tableOptions }),
+    {},
+  );
+}
+
 /** The active features' configuration: each built-in feature's key is set exactly when it is on. */
 export function composeGridFeatureConfig(features: readonly GridFeature[]): Partial<GridFeatureConfig> {
   return features.reduce<Partial<GridFeatureConfig>>(
     (all: Partial<GridFeatureConfig>, feature: GridFeature): Partial<GridFeatureConfig> => ({ ...all, ...feature.config }),
     {},
   );
+}
+
+/** The active features' slots, in the order the features were listed. */
+export function collectGridSlots(features: readonly GridFeature[]): readonly GridSlots[] {
+  return features.flatMap((feature: GridFeature): readonly GridSlots[] => (feature.slots === undefined ? [] : [feature.slots]));
 }
 
 /** A key that changes exactly when the feature list does, so the grid remounts with a new `features` object. */

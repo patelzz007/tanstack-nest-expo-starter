@@ -1,11 +1,13 @@
 "use client";
 
 // The grid engine (ADR-0030). It resolves the feature list once, warns about what it turned off, composes TanStack's
-// `features` object from the active features only, builds the table, checks that row and column ids are unique, and
+// `features` object, options and column defaults from the active features only, keeps the state in one store
+// (ADR-0033) and hands TanStack the resolved values, builds the table, checks that row and column ids are unique, and
 // runs the features' setup after mount and their cleanup on unmount. The `features` object must stay the same for a
 // table's life, so a different feature list needs a new grid: `DataTable` remounts on `gridFeatureSignature`.
 
 import {
+  applyStateUpdate,
   createGridEventBus,
   createGridIntrospection,
   createGridLifecycle,
@@ -16,22 +18,51 @@ import {
   type GridIntrospection,
   type GridLifecycle,
   type GridLifecycleFeature,
+  type GridStateChange,
   type GridWarnings,
   resolveGridFeatures,
 } from "@repo/ui-kit-logic";
-import { type Column, type ColumnDef, type ReactTable, type Row, type RowData, useTable } from "@tanstack/react-table";
+import {
+  type Column,
+  type ReactTable,
+  type Row,
+  type RowData,
+  type Updater,
+  type PaginationState,
+  type RowSelectionState,
+  useTable,
+} from "@tanstack/react-table";
 import * as React from "react";
 
+import { type GridSelectionModel, selectionScopeModel } from "./features/selection/selection-model";
 import {
+  collectGridSlots,
   composeGridFeatureConfig,
   composeGridTableFeatures,
+  composeGridTableOptions,
   type GridFeature,
-  type GridFeatureConfig,
-  type GridTableFeatures,
 } from "./grid-feature";
+import type { GridSlots } from "./grid-slots";
+import {
+  createInitialGridState,
+  GRID_SLICE_KEYS,
+  gridPaginationFrom,
+  gridRowSelectionFrom,
+  type GridSliceKey,
+  type GridState,
+  tanstackPaginationOf,
+  tanstackRowSelectionOf,
+} from "./grid-state";
+import type { GridColumnDef, GridColumnDefaults, GridFeatureConfig, GridTableFeatures, GridTableOptionsPart } from "./grid-types";
+import { type GridSlicePairs, type GridStateHandle, useGridState } from "./use-grid-state";
 
-/** A column definition of the grid. */
-export type GridColumnDef<TData extends RowData> = ColumnDef<GridTableFeatures, TData>;
+export type { GridColumnDef } from "./grid-types";
+
+/** How the rows reach the grid: as they are, or already sorted, filtered and paged by a server. */
+export interface GridServerMode {
+  /** How many rows the server's query matches; `null` when it does not count. */
+  readonly rowCount: number | null;
+}
 
 /** The options of `useGrid`. */
 export interface UseGridOptions<TData extends RowData> {
@@ -39,31 +70,52 @@ export interface UseGridOptions<TData extends RowData> {
   readonly columns: readonly GridColumnDef<TData>[];
   /** The row's stable id. Rows are addressed by id, never by position; two rows with one id throw. */
   readonly getRowId: (row: TData, index: number) => string;
+  /** A row's children, for tree rows. */
+  readonly getSubRows?: (row: TData) => readonly TData[] | undefined;
   /** The optional features, read once; a new list needs a new grid. */
   readonly features: readonly GridFeature[];
   readonly warnings: GridWarnings;
+  /** The selection-scope rules; the sheet track's domain once the tracks join. */
+  readonly selection?: GridSelectionModel;
+  /** Where the uncontrolled slices start. */
+  readonly initialState?: Partial<GridState>;
+  /** The whole state, controlled; a slice left out stays with the grid. */
+  readonly state?: Partial<GridState>;
+  readonly onStateChange?: (next: GridState, change: GridStateChange<GridSliceKey>) => void;
+  /** A controlled value and change callback per slice; a slice pair wins over `state`. */
+  readonly slices?: GridSlicePairs<GridState>;
+  /** Set when a server sorts, filters and pages the rows; the grid then only shows them. */
+  readonly server?: GridServerMode | null;
 }
 
 /** What a grid gives its parts and its consumer. */
 export interface GridHandle<TData extends RowData> {
   readonly table: ReactTable<GridTableFeatures, TData>;
   readonly features: GridIntrospection;
-  /** The active features' configuration, by feature id. */
-  readonly config: Partial<GridFeatureConfig>;
   readonly events: GridEventBus<GridCoreEvent>;
+  readonly config: Partial<GridFeatureConfig>;
+  readonly slots: readonly GridSlots[];
+  readonly state: GridState;
+  readonly update: GridStateHandle<GridState>["update"];
+  readonly selection: GridSelectionModel;
 }
 
 /** The parts of a grid made once, on its first render. */
-interface GridSetup {
+interface GridSetup<TData extends RowData> {
   readonly tableFeatures: GridTableFeatures;
+  readonly tableOptions: GridTableOptionsPart;
   readonly config: Partial<GridFeatureConfig>;
+  readonly slots: readonly GridSlots[];
+  readonly leading: readonly GridColumnDef<TData>[];
+  readonly trailing: readonly GridColumnDef<TData>[];
+  readonly defaultColumn: GridColumnDefaults<TData>;
   readonly introspection: GridIntrospection;
   readonly events: GridEventBus<GridCoreEvent>;
   readonly lifecycle: GridLifecycle;
 }
 
-/** Resolves the features, reports what was turned off, and prepares their lifecycle. */
-function createGridSetup(features: readonly GridFeature[], warnings: GridWarnings): GridSetup {
+/** Resolves the features, reports what was turned off, and prepares their parts and lifecycle. */
+function createGridSetup<TData extends RowData>(features: readonly GridFeature[], warnings: GridWarnings): GridSetup<TData> {
   const resolved = resolveGridFeatures(features);
   const events = createGridEventBus<GridCoreEvent>();
   for (const warning of resolved.warnings) warnings.warn(warning);
@@ -81,29 +133,125 @@ function createGridSetup(features: readonly GridFeature[], warnings: GridWarning
     })),
     warnings,
   );
+  const slots = collectGridSlots(resolved.active);
   return {
     tableFeatures: composeGridTableFeatures(resolved.active.map((feature: GridFeature) => feature.tableFeatures)),
+    tableOptions: composeGridTableOptions(resolved.active),
     config: composeGridFeatureConfig(resolved.active),
+    slots,
+    leading: slots.flatMap((slot: GridSlots): readonly GridColumnDef<TData>[] => slot.leadingColumns?.<TData>() ?? []),
+    trailing: slots.flatMap((slot: GridSlots): readonly GridColumnDef<TData>[] => slot.trailingColumns?.<TData>() ?? []),
+    defaultColumn: resolved.active.reduce<GridColumnDefaults<TData>>(
+      (all: GridColumnDefaults<TData>, feature: GridFeature): GridColumnDefaults<TData> => ({
+        ...all,
+        ...feature.columnDefaults?.<TData>(),
+      }),
+      {},
+    ),
     introspection: createGridIntrospection(resolved),
     events,
     lifecycle,
   };
 }
 
-/** The grid engine: a TanStack table with the active features only, its introspection and its events. */
+/** The consumer's columns without the ones whose `meta.access` hides them (presentation only, not security). */
+function visibleByAccess<TData extends RowData>(columns: readonly GridColumnDef<TData>[]): readonly GridColumnDef<TData>[] {
+  return columns.filter((column: GridColumnDef<TData>): boolean => column.meta?.access !== "hidden");
+}
+
+/** Every loaded row's id, sub-rows included, without recursion (a tree of any depth is walked with a stack). */
+function loadedRowIdsOf<TData extends RowData>(
+  data: readonly TData[],
+  getRowId: (row: TData, index: number) => string,
+  getSubRows: ((row: TData) => readonly TData[] | undefined) | undefined,
+): readonly string[] {
+  const ids: string[] = [];
+  const stack = data.map((row: TData, index: number) => ({ row, index })).toReversed();
+  for (let next = stack.pop(); next !== undefined; next = stack.pop()) {
+    ids.push(getRowId(next.row, next.index));
+    const children = getSubRows?.(next.row) ?? [];
+    stack.push(...children.map((row: TData, index: number) => ({ row, index })).toReversed());
+  }
+  return ids;
+}
+
+/** The grid engine: a TanStack table with the active features only, its state, introspection and events. */
 export function useGrid<TData extends RowData>(options: UseGridOptions<TData>): GridHandle<TData> {
-  const { data, columns, getRowId, features, warnings } = options;
-  const [setup] = React.useState((): GridSetup => createGridSetup(features, warnings));
+  const { data, columns, getRowId, getSubRows, features, warnings, server = null } = options;
+  const selection = options.selection ?? selectionScopeModel;
+  const [setup] = React.useState((): GridSetup<TData> => createGridSetup<TData>(features, warnings));
+  const [initialState] = React.useState((): GridState => createInitialGridState(options.initialState));
+  const handle = useGridState<GridState>({
+    keys: GRID_SLICE_KEYS,
+    initialState,
+    ...(options.state === undefined ? {} : { state: options.state }),
+    ...(options.onStateChange === undefined ? {} : { onStateChange: options.onStateChange }),
+    ...(options.slices === undefined ? {} : { slices: options.slices }),
+  });
+  const { state, update } = handle;
+
+  const allColumns = React.useMemo(
+    (): GridColumnDef<TData>[] => [...setup.leading, ...visibleByAccess(columns), ...setup.trailing],
+    [setup, columns],
+  );
+  const loadedIds = loadedRowIdsOf(data, getRowId, getSubRows);
 
   const table = useTable<GridTableFeatures, TData>({
+    ...setup.tableOptions,
     features: setup.tableFeatures,
     data,
-    columns,
+    columns: allColumns,
+    defaultColumn: setup.defaultColumn,
     getRowId: (row: TData, index: number): string => getRowId(row, index),
+    ...(getSubRows === undefined ? {} : { getSubRows: (row: TData): TData[] | undefined => getSubRows(row)?.slice() }),
+    manualSorting: server !== null,
+    manualFiltering: server !== null,
+    manualPagination: server !== null,
+    ...(server === null || server.rowCount === null ? {} : { rowCount: server.rowCount }),
+    state: {
+      sorting: state.sorting,
+      columnFilters: state.columnFilters,
+      globalFilter: state.globalFilter,
+      pagination: tanstackPaginationOf(state.pagination),
+      columnVisibility: state.columnVisibility,
+      columnOrder: state.columnOrder,
+      columnSizing: state.columnSizing,
+      columnPinning: state.columnPinning,
+      rowPinning: state.rowPinning,
+      expanded: state.expanded,
+      rowSelection: tanstackRowSelectionOf(selection, state.rowSelection, loadedIds),
+    },
+    onSortingChange: (updater) => update("sorting", updater, "user"),
+    onColumnFiltersChange: (updater) => update("columnFilters", updater, "user"),
+    onGlobalFilterChange: (updater) => update("globalFilter", updater, "user"),
+    onPaginationChange: (updater: Updater<PaginationState>): void =>
+      update(
+        "pagination",
+        (previous) => gridPaginationFrom(previous, applyStateUpdate(updater, tanstackPaginationOf(previous))),
+        "user",
+      ),
+    onColumnVisibilityChange: (updater) => update("columnVisibility", updater, "user"),
+    onColumnOrderChange: (updater) => update("columnOrder", updater, "user"),
+    onColumnSizingChange: (updater) => update("columnSizing", updater, "user"),
+    onColumnPinningChange: (updater) => update("columnPinning", updater, "user"),
+    onRowPinningChange: (updater) => update("rowPinning", updater, "user"),
+    onExpandedChange: (updater) => update("expanded", updater, "user"),
+    onRowSelectionChange: (updater: Updater<RowSelectionState>): void =>
+      update(
+        "rowSelection",
+        (previous) =>
+          gridRowSelectionFrom(
+            selection,
+            previous,
+            loadedIds,
+            applyStateUpdate(updater, tanstackRowSelectionOf(selection, previous, loadedIds)),
+          ),
+        "user",
+      ),
   });
 
   assertUniqueGridColumnIds(table.getAllLeafColumns().map((column: Column<GridTableFeatures, TData>): string => column.id));
-  assertUniqueGridRowIds(table.getCoreRowModel().rows.map((row: Row<GridTableFeatures, TData>): string => row.id));
+  assertUniqueGridRowIds(table.getCoreRowModel().flatRows.map((row: Row<GridTableFeatures, TData>): string => row.id));
 
   const { lifecycle } = setup;
   React.useEffect((): (() => void) => {
@@ -111,5 +259,14 @@ export function useGrid<TData extends RowData>(options: UseGridOptions<TData>): 
     return (): void => lifecycle.unmount();
   }, [lifecycle]);
 
-  return { table, features: setup.introspection, config: setup.config, events: setup.events };
+  return {
+    table,
+    features: setup.introspection,
+    events: setup.events,
+    config: setup.config,
+    slots: setup.slots,
+    state,
+    update,
+    selection,
+  };
 }

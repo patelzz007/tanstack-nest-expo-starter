@@ -1,10 +1,23 @@
 import { createMemoryGridWarnings, type GridCoreEvent } from "@repo/ui-kit-logic";
-import { rowSortingFeature } from "@tanstack/react-table";
-import { renderHook } from "@testing-library/react";
+import {
+  columnFilteringFeature,
+  columnOrderingFeature,
+  columnPinningFeature,
+  columnSizingFeature,
+  columnVisibilityFeature,
+  globalFilteringFeature,
+  rowExpandingFeature,
+  rowPaginationFeature,
+  rowPinningFeature,
+  rowSelectionFeature,
+  rowSortingFeature,
+} from "@tanstack/react-table";
+import { act, renderHook } from "@testing-library/react";
 import * as React from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { composeGridTableFeatures, type GridFeature, gridFeatureSignature } from "../grid-feature";
+import { gridVisibleCells, gridVisibleLeafColumns, hasTableFeature } from "../grid-columns";
+import { collectGridSlots, composeGridTableFeatures, type GridFeature, gridFeatureSignature } from "../grid-feature";
 import { type GridColumnDef, type UseGridOptions, useGrid } from "../use-grid";
 
 interface Todo {
@@ -135,5 +148,165 @@ describe("a grid with features in a component", () => {
     }
     expect(renderToString(<Count />)).toBe("<output>2</output>");
     expect(setup).not.toHaveBeenCalled();
+  });
+});
+
+describe("useGrid state", () => {
+  it("keeps every slice in one store and hands TanStack the resolved values", () => {
+    const { result } = renderGrid([sorting]);
+    act(() => result.current.table.getColumn("title")?.toggleSorting(true));
+    expect(result.current.state.sorting).toEqual([{ id: "title", desc: true }]);
+    expect(result.current.table.store.state.sorting).toEqual([{ id: "title", desc: true }]);
+  });
+
+  it("reports a controlled slice's change to its pair and keeps showing the controlled value", () => {
+    const onChange = vi.fn();
+    const { result } = renderGrid([sorting], { slices: { sorting: { value: [], onChange } } });
+    act(() => result.current.table.getColumn("title")?.toggleSorting(false));
+    expect(onChange).toHaveBeenCalledWith([{ id: "title", desc: false }], { slice: "sorting", source: "user" });
+    expect(result.current.state.sorting).toEqual([]);
+  });
+
+  it("turns TanStack's page and tick updaters into the grid's pagination and selection", () => {
+    const paging: GridFeature = {
+      id: "pagination",
+      requires: [],
+      tableFeatures: { rowPaginationFeature, rowSelectionFeature },
+    };
+    const { result } = renderGrid([paging], { initialState: { pagination: { kind: "offset", pageIndex: 0, pageSize: 1 } } });
+    act(() => result.current.table.setPageIndex(1));
+    expect(result.current.state.pagination).toEqual({ kind: "offset", pageIndex: 1, pageSize: 1 });
+    act(() => result.current.table.getRow("2").toggleSelected(true));
+    expect(result.current.state.rowSelection).toEqual({ kind: "explicit", queryKey: "", ids: new Set(["2"]) });
+    expect(result.current.table.getRow("2").getIsSelected()).toBe(true);
+    act(() => result.current.table.setRowSelection({}));
+    expect(result.current.state.rowSelection).toEqual({ kind: "explicit", queryKey: "", ids: new Set([]) });
+  });
+
+  it("forwards the other TanStack slices to the store", () => {
+    const all: GridFeature = {
+      id: "all",
+      requires: [],
+      tableFeatures: {
+        columnFilteringFeature,
+        globalFilteringFeature,
+        columnVisibilityFeature,
+        columnOrderingFeature,
+        columnSizingFeature,
+        columnPinningFeature,
+        rowPinningFeature,
+        rowExpandingFeature,
+      },
+    };
+    const { result } = renderGrid([all]);
+    const { table } = result.current;
+    act(() => {
+      table.setColumnFilters([{ id: "title", value: "milk" }]);
+      table.setGlobalFilter("dog");
+      table.setColumnVisibility({ title: false });
+      table.setColumnOrder(["title"]);
+      table.setColumnSizing({ title: 90 });
+      table.setColumnPinning({ start: ["title"], end: [] });
+      table.setRowPinning({ top: ["1"], bottom: [] });
+      table.setExpanded({ 1: true });
+    });
+    expect(result.current.state).toMatchObject({
+      columnFilters: [{ id: "title", value: "milk" }],
+      globalFilter: "dog",
+      columnVisibility: { title: false },
+      columnOrder: ["title"],
+      columnSizing: { title: 90 },
+      columnPinning: { start: ["title"], end: [] },
+      rowPinning: { top: ["1"], bottom: [] },
+      expanded: { 1: true },
+    });
+    expect(gridVisibleLeafColumns(table)).toEqual([]);
+    expect(gridVisibleCells(table.getRow("1"))).toEqual([]);
+  });
+
+  it("lists every column and cell when no feature hides columns", () => {
+    const { result } = renderGrid([]);
+    const { table } = result.current;
+    expect(hasTableFeature(table, "columnVisibilityFeature")).toBe(false);
+    expect(gridVisibleLeafColumns(table).map((column) => column.id)).toEqual(["title"]);
+    expect(gridVisibleCells(table.getRow("1")).map((cell) => cell.column.id)).toEqual(["title"]);
+  });
+
+  it("lets the server page the rows: manual modes and the server's count", () => {
+    const paging: GridFeature = { id: "pagination", requires: [], tableFeatures: { rowPaginationFeature } };
+    const { result } = renderGrid([paging], { server: { rowCount: 40 } });
+    expect(result.current.table.options.manualPagination).toBe(true);
+    expect(result.current.table.getRowCount()).toBe(40);
+    const unknown = renderGrid([paging], { server: { rowCount: null } });
+    expect(unknown.result.current.table.options.rowCount).toBeUndefined();
+  });
+
+  it("takes the whole state and its callback", () => {
+    const onStateChange = vi.fn();
+    const { result } = renderGrid([sorting], { state: { sorting: [{ id: "title", desc: false }] }, onStateChange });
+    expect(result.current.state.sorting).toEqual([{ id: "title", desc: false }]);
+    act(() => result.current.table.resetSorting(true));
+    expect(onStateChange).toHaveBeenCalledWith(expect.objectContaining({ sorting: [] }), { slice: "sorting", source: "user" });
+  });
+});
+
+describe("useGrid feature parts", () => {
+  it("adds the features' columns around the consumer's, drops hidden ones, and merges options, config and defaults", () => {
+    const marker: GridFeature = {
+      id: "marker",
+      requires: [],
+      tableFeatures: { rowSortingFeature },
+      tableOptions: { enableMultiSort: false },
+      config: {},
+      columnDefaults: () => ({ size: 77 }),
+      slots: {
+        leadingColumns: () => [{ id: "lead", header: "Lead" }],
+        trailingColumns: () => [{ id: "trail", header: "Trail" }],
+      },
+    };
+    const secret: readonly GridColumnDef<Todo>[] = [...columns, { id: "secret", header: "Secret", meta: { access: "hidden" } }];
+    const { result } = renderGrid([marker, { id: "plain", requires: [], tableFeatures: {} }], { columns: secret });
+    const { table, slots } = result.current;
+    expect(table.getAllLeafColumns().map((column) => column.id)).toEqual(["lead", "title", "trail"]);
+    expect(table.options.enableMultiSort).toBe(false);
+    expect(table.getColumn("title")?.columnDef.size).toBe(77);
+    expect(slots).toHaveLength(1);
+  });
+
+  it("walks tree rows for their ids, so a tick on a child is kept", () => {
+    interface Node {
+      readonly id: string;
+      readonly children?: readonly Node[];
+    }
+    const tree: readonly Node[] = [{ id: "p", children: [{ id: "c" }] }];
+    const selecting: GridFeature = {
+      id: "rowSelection",
+      requires: [],
+      tableFeatures: { rowSelectionFeature, rowExpandingFeature },
+    };
+    const { result } = renderHook(() =>
+      useGrid<Node>({
+        data: tree,
+        columns: [{ id: "id", accessorKey: "id" }],
+        getRowId: (node: Node): string => node.id,
+        getSubRows: (node: Node) => node.children,
+        features: [selecting],
+        warnings: createMemoryGridWarnings(),
+        initialState: { rowSelection: { kind: "all-matching", queryKey: "", excluded: new Set(["p"]), total: 2 } },
+      }),
+    );
+    expect(result.current.table.store.state.rowSelection).toEqual({ c: true });
+  });
+});
+
+describe("collectGridSlots and the composers", () => {
+  it("skip features with no slots", () => {
+    expect(collectGridSlots([{ id: "a", requires: [], tableFeatures: {} }])).toEqual([]);
+  });
+
+  it("add no columns for a feature whose slots have none", () => {
+    const toolbarOnly: GridFeature = { id: "toolbar", requires: [], tableFeatures: {}, slots: { toolbarStart: () => null } };
+    const { result } = renderGrid([toolbarOnly]);
+    expect(result.current.table.getAllLeafColumns().map((column) => column.id)).toEqual(["title"]);
   });
 });

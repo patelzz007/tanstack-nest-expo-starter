@@ -33,6 +33,7 @@
     "@headless-tree/react": "^1.8.1",
     "@hookform/resolvers": "^7.0.34",
     "@remixicon/react": "^4.9.0",
+    "@repo/contracts": "workspace:*",
     "@repo/tokens": "workspace:*",
     "@repo/ui-kit-logic": "workspace:*",
     "@shadcn/react": "^0.3.1",
