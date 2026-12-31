@@ -14,12 +14,12 @@ import {
   textDefaultsOf,
   webInheritedFrom,
   type ApiEntry,
-} from "../src/api.ts";
-import { highlightSource, loadHighlighter, rolePositionOf } from "../src/code.ts";
-import { readComponent } from "../src/features.ts";
-import { runShowcaseGenerator, type ShowcaseCatalogComponent, type ShowcaseLayout } from "../src/index.ts";
-import { faqOf, parseDocs, parseOverview, sectionsOf } from "../src/markdown.ts";
-import { uniqueAnchors } from "../src/naming.ts";
+} from "../api.ts";
+import { highlightSource, loadHighlighter, rolePositionOf } from "../code.ts";
+import { readComponent } from "../features.ts";
+import { runShowcaseGenerator, type ShowcaseCatalogComponent, type ShowcaseLayout } from "../index.ts";
+import { faqOf, parseDocs, parseOverview, sectionsOf } from "../markdown.ts";
+import { uniqueAnchors } from "../naming.ts";
 
 const OVERVIEW = `## When to use
 
@@ -154,7 +154,7 @@ function layout(): ShowcaseLayout {
     inheritedFrom: nativeInheritedFrom,
     anchorOf: (label) => label.toLowerCase(),
     fences: { api: "showcase-api", example: "showcase-example" },
-    formatterConfig: fileURLToPath(new URL("../../../vite.config.ts", import.meta.url)),
+    formatterConfig: fileURLToPath(new URL("../../../../vite.config.ts", import.meta.url)),
   };
 }
 
