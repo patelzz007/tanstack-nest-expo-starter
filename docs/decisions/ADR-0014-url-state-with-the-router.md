@@ -29,7 +29,7 @@ the component reads them with `Route.useSearch()` and changes them with `navigat
 - **Good:** the server renders the filtered page, and a link to it is type-checked.
 - **Good:** a value that makes no sense is dropped with `.catch(undefined)`, so a mistyped address still opens the page.
 - **Bad:** the router reads `?text=2024` as a number. A text parameter has to turn it back into text, as
-  [todos-search.ts](../../apps/web/src/features/todos/todos-search.ts) does.
+  [models/todos-search.ts](../../apps/web/src/features/todos/models/todos-search.ts) does.
 - **Bad:** while someone types, each letter would become a step for the Back button. The page has to replace the step
   itself, as [todos.tsx](../../apps/web/src/routes/todos.tsx) does.
 - Mobile is separate: it uses the parameters of Expo Router, also checked with Zod.

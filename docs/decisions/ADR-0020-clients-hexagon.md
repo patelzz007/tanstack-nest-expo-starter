@@ -60,8 +60,8 @@ adapters                        adapters/standard.ts (browser, server render) ·
   Admin adds `admin-queries.ts`, `admin-commands.ts` and `export-todos.ts`. Screens and routes call these. Inside the feature,
   only this folder imports `@repo/query`.
 - **What the person is told is a port of the screens.** On web and admin, `useUpdateTodos` and `useRemoveTodos` take a
-  `ReportFailedChanges`, which the screen passes in as `toastFailedChanges` in `failed-changes.ts`. On the phone, the
-  runtime implements the client's failure port and names a change with the screens' words in `todo-failures.ts`. The
+  `ReportFailedChanges`, which the screen passes in as `toastFailedChanges` in `utils/failed-changes.ts`. On the phone, the
+  runtime implements the client's failure port and names a change with the screens' words in `utils/todo-failures.ts`. The
   application layer knows no toast and no copy.
 - **No domain model on the clients.** The rules of a todo are the API's ([ADR-0019](ADR-0019-todos-context-ddd-hexagonal-cqrs.md)).
   What a screen disables, such as a locked todo, is only a hint, and what the cache shows before an answer is a guess
