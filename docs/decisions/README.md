@@ -57,6 +57,7 @@ Small implementation details are not here; they are in comments beside the code.
 | [ADR-0050](ADR-0050-reui-data-grid-not-vendored.md)         | The ReUI data-grid is no longer vendored or synced                                                               | Owner                 | Accepted               |
 | [ADR-0051](ADR-0051-data-grid-import-export.md)             | The grid's import and export: one table document, a port per format                                              |
 | [ADR-0052](ADR-0052-data-grid-server-translation.md)        | The API translates grid queries from an allow-list into a typed predicate                                        |
+| [ADR-0053](ADR-0053-data-grid-performance-measurement.md)   | How the data grid's performance is measured                                                                      |
 
 ## Reading them honestly
 
@@ -87,5 +88,5 @@ Use the next number and never reuse one. An accepted record is not rewritten: wh
 replaces it and set the old one to "Superseded by ADR-N". See
 [rule 49](../../rules/00-governance-and-agent-control/49-engineering-governance-grill-documentation-adr-plan-progress.md).
 
-ADR-0030 to ADR-0052 are new in the unmerged data grid PR (#51) and are not yet on `main`. Until that PR merges they are
+ADR-0030 to ADR-0053 are new in the unmerged data grid PR (#51) and are not yet on `main`. Until that PR merges they are
 drafts of the PR, so they are corrected in place, with "As built" sections, instead of being superseded.

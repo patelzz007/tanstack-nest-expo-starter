@@ -63,7 +63,7 @@ The decisions are in [ADR-0030](../../decisions/ADR-0030-data-grid-engine.md) to
 | 10    | Import and export                           | 10.1 and 10.2 done; 10.3 logic done     |
 | 11    | Presets and showcase scenarios              | 11.2 done (sample data)                 |
 | 12    | Cross-platform and accessibility            | 12.1 done; 12.2 partly                  |
-| 13    | Hardening, migration and removal            | Not started                             |
+| 13    | Hardening, migration and removal            | 13.2 and 13.3 done (bench)              |
 
 ## Phase 0: discovery and audit (done)
 
@@ -381,6 +381,9 @@ Exit criterion: every gate passes and no consumer is left on old code.
 
 - **13.1** The full integration suite (spec §11.5). **13.2** Benchmarks with `vitest bench`, results in
   `PERFORMANCE.md` (answer 46). **13.3** Bundle budgets that warn (answer 47). **13.4** Security review.
+  **13.2 and 13.3 done** (bench track; [ADR-0053](../../decisions/ADR-0053-data-grid-performance-measurement.md)):
+  `pnpm bench`, `pnpm bench:million` and `pnpm budgets`, none of which `pnpm ci:local` runs. At integration the
+  formula engine's quadratic step was fixed and the virtualised mounts were added.
 - **13.5** Migrate every remaining consumer; regenerate both showcases.
 - **13.6** Delete `components/legacy/`, `internal/{table-engine,data-table,spreadsheet}/`, `lib/table/`, the superseded
   `ui-kit-logic` table and spreadsheet files, and the upstream data-grid mirror: its files, manifest entries and
@@ -472,3 +475,7 @@ format. Each one was reconciled with Phase 1's definitions, which win:
     into it.
   - The sample datasets name the twenty renderers, and every `planned` hint became its real renderer and variant.
     Reshaping the row values for the new renderers is left to the demos.
+- **Bench track, as integrated (2027-01-01).**
+  - Its ADR draft is [ADR-0053](../../decisions/ADR-0053-data-grid-performance-measurement.md).
+  - The formula engine's quadratic grouping of dirty cells was fixed. A test pinned the behaviour first.
+  - PERFORMANCE.md records the new formula numbers and the virtualised `DataTable` mounts in jsdom.
