@@ -2,39 +2,41 @@
 
 What the auth screens of web, admin and mobile share: the gateway ports, the outcomes they answer with, the steps that
 follow each outcome, the messages, the session state, and the React DOM forms of web and admin. The API's auth endpoints
-do not exist yet (#33), so a mock implements the gateway until #41 swaps in the real client behind the same interface.
+do not exist yet (#33), so every app wires the unconnected gateway, which holds no data and says "Sign-in is not
+connected yet.", until #41 swaps in the real client behind the same interface. The tests use a fake
+([ADR-0026](../../docs/decisions/ADR-0026-auth-screens-ui-only.md)).
 Why it is one package: [ADR-0021](../../docs/decisions/ADR-0021-shared-auth-package.md).
 
 It is consumed as source, like `@repo/ui`: there is no build step.
 
 ## Structure
 
-| Import                                | Contains                                                                                                                           | Who may import it                                                                                    |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `@repo/auth`                          | Ports, outcomes, the application functions, `AUTH_MESSAGES`, `AUTH_PROVIDERS`, `createSessionState`. No React, DOM or React Native | Every app's `features/auth`                                                                          |
-| `@repo/auth/react`                    | `AuthGatewayProvider`, `useAuthGateway`                                                                                            | Web and admin's `router.tsx` and `features/auth/application` (lint). Mobile has a context of its own |
-| `@repo/auth/web/<file>`               | The forms, panels and banners of web and admin, one file each                                                                      | Web and admin screens and routes. Never mobile (lint)                                                |
-| `@repo/auth/web/cookie-session-store` | `createCookieSessionStore`: the session store of web and admin                                                                     | Web and admin's `features/auth/infrastructure`                                                       |
-| `@repo/auth/mock`                     | `createMockAuthGateway`, the demo scenarios, `createMemorySessionStore`, `demoTokenFor`                                            | An app's `features/auth/infrastructure` and the phone's `src/runtime` only (lint)                    |
+| Import                                | Contains                                                                                                                                                           | Who may import it                                                                                    |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `@repo/auth`                          | Ports, outcomes, the application functions, `AUTH_MESSAGES`, `AUTH_PROVIDERS`, `createSessionState`, `createUnconnectedAuthGateway`. No React, DOM or React Native | Every app's `features/auth`                                                                          |
+| `@repo/auth/react`                    | `AuthGatewayProvider`, `useAuthGateway`                                                                                                                            | Web and admin's `router.tsx` and `features/auth/application` (lint). Mobile has a context of its own |
+| `@repo/auth/web/<file>`               | The forms and panels of web and admin, one file each                                                                                                               | Web and admin screens and routes. Never mobile (lint)                                                |
+| `@repo/auth/web/cookie-session-store` | `createCookieSessionStore`: a session store for web and admin, which only the tests' fake uses until #41                                                           | Their tests; web and admin's `features/auth/infrastructure` from #41                                 |
+| `@repo/auth/testing`                  | `createFakeAuthGateway`, the test accounts, `createMemorySessionStore`, `testTokenFor`                                                                             | Tests only. Lint refuses it in every `apps/*/src` and `packages/*/src`                               |
 
-| Path               | Look here for                                                                    |
-| ------------------ | -------------------------------------------------------------------------------- |
-| `src/ports/`       | The narrow ports: one reader for queries, and one gateway per family of commands |
-| `src/outcomes.ts`  | The outcome unions, `AuthUnavailableError` and `SignedOutError`                  |
-| `src/application/` | Code that every app runs the same way: commands, steps, messages, return-to      |
-| `src/mock/`        | The mock gateway, its scenarios and its `mock.` tokens                           |
-| `src/providers.ts` | `AUTH_PROVIDERS`: the six sign-in providers, with their logos as glyph data      |
-| `src/react/`       | The gateway's React context                                                      |
-| `src/web/`         | The web forms (React DOM, `@repo/ui`, TanStack Form) and the cookie store        |
+| Path               | Look here for                                                                            |
+| ------------------ | ---------------------------------------------------------------------------------------- |
+| `src/ports/`       | The narrow ports: one reader for queries, and one gateway per family of commands         |
+| `src/outcomes.ts`  | The outcome unions, `AuthUnavailableError`, `AuthNotConnectedError` and `SignedOutError` |
+| `src/application/` | Code that every app runs the same way: commands, steps, messages, return-to              |
+| `src/adapters/`    | The unconnected gateway                                                                  |
+| `src/testing/`     | The tests' fake gateway, its accounts and its `fake.` tokens                             |
+| `src/providers.ts` | `AUTH_PROVIDERS`: the six sign-in providers, with their logos as glyph data              |
+| `src/react/`       | The gateway's React context                                                              |
+| `src/web/`         | The web forms (React DOM, `@repo/ui`, TanStack Form) and the cookie store                |
 
 ## Key conventions
 
 - **Queries and commands are apart.** `SessionReader` holds the three queries (`getSession`, `getInvite`,
-  `listPasskeys`); every other method is a command on a narrower port. `AuthGateway` joins them for injection, with
-  `mode: "mock" | "live"`.
+  `listPasskeys`); every other method is a command on a narrower port. `AuthGateway` joins them for injection.
 - **Expected failures are outcomes, not exceptions.** A wrong password is `{ kind: "invalidCredentials" }`. Only a
-  server that cannot be reached (`AuthUnavailableError`) and a session that ended under a signed-in screen
-  (`SignedOutError`) throw.
+  server that cannot be reached (`AuthUnavailableError`, or `AuthNotConnectedError` while no server is wired in) and a
+  session that ended under a signed-in screen (`SignedOutError`) throw.
 - **No answer says whether an email is registered.** Registering, a reset link and a magic link all answer
   `emailSent`, and a wrong email and a wrong password are the same `invalidCredentials`.
 - **A session store holds one opaque string.** The gateway encodes and validates what is in it.
@@ -55,7 +57,8 @@ Each app's `features/auth/application` binds these to its gateway; screens never
 `AuthStep` says what the screen does next: `go` (signed in), `twoFactor`, `verifyEmail`, `checkEmail`, `signIn` (with
 a message, after a reset), `linkExpired`, `redirect` (to a provider) or `error` (with the field to show it beside, if
 any). `AccountResult` is `done`, `error` or `signedOut`. Every message is in `AUTH_MESSAGES`. A server that cannot be
-reached becomes an `error`, so the form keeps what was typed; any other exception is a bug and is not caught.
+reached becomes an `error`, so the form keeps what was typed (with `AUTH_MESSAGES.notConnected` for the unconnected
+gateway); any other exception is a bug and is not caught.
 
 `signInWithProvider` follows a provider's `redirect` only to an `https://` URL of at most 2048 characters with no white
 space or control characters; anything else becomes an `error`
@@ -66,19 +69,12 @@ space or control characters; anything else becomes an `error`
 Web, as admin does it too. The phone does the same in `features/auth/infrastructure/auth-runtime.ts` and its own
 `AuthRuntimeProvider`; see the [mobile README](../../apps/mobile/README.md#sign-in-and-the-account).
 
-1. **Choose the adapters** in `features/auth/infrastructure/auth-gateway.ts`, the only file that names the mock:
+1. **Choose the gateway** in `features/auth/infrastructure/auth-gateway.ts`, the only file that names one. Until #41
+   it is the unconnected gateway:
 
    ```ts
    export function startAuthGateway(): AuthGateway {
-     if (import.meta.env.SSR) {
-       return createMockAuthGateway({
-         sessionStore: createCookieSessionStore({ name: SESSION_COOKIE, readServerCookie: readRequestCookie }),
-       });
-     }
-     return createMockAuthGateway({
-       sessionStore: createCookieSessionStore({ name: SESSION_COOKIE }),
-       latencyMs: BROWSER_LATENCY_MS,
-     });
+     return createUnconnectedAuthGateway();
    }
    ```
 
@@ -122,8 +118,6 @@ renders a page heading, a layout or a router link; links come in as props.
 | `open-link-panel`                                                                                                                 | Opens an emailed link once in the browser. With `signedInAs` and `onStaySignedIn`, it asks first                  |
 | `profile-form`, `change-password-form`, `two-factor-settings`, `passkey-settings`, `sign-out-everywhere`, `delete-account-dialog` | The account family                                                                                                |
 | `text-field`, `new-password-field`                                                                                                | Shared fields. The new password lists the four rules from the first render, and the meter once something is typed |
-| `demo-banner`                                                                                                                     | "Demo sign-in: accounts are not real and no email is sent." Show it while `mode` is `"mock"`                      |
-| `demo-note`                                                                                                                       | The demo accounts and "Open the link", from data the app's infrastructure passes in                               |
 
 `ProfileForm` takes `emailReadOnly` for an app that cannot open the link a new address is sent to, as admin: the address
 is shown but not sent as changed.
@@ -131,51 +125,51 @@ is shown but not sent as changed.
 Each file exports its English defaults (`SIGN_IN_FORM_COPY`, `PROFILE_FORM_LABELS` and so on). The forms validate with
 the schemas of `@repo/contracts` and send what the schema parsed, so an email is trimmed and lower-cased.
 
-## The mock
+## The unconnected gateway
 
-`createMockAuthGateway({ sessionStore, latencyMs, wait, now })` keeps no state of its own. The session record (the
-session, plus the passkeys an account page adds) is written to the `SessionStore`, and every link and two-factor
-challenge carries its data in a `mock.<base64url JSON>` token. A server render and the browser read the same cookie, and
-a reload loses nothing. Commands wait `latencyMs` (the apps use 400 ms in a browser and on the phone, 0 on the server and
-in tests); queries never wait. Nothing is signed: see [ADR-0022](../../docs/decisions/ADR-0022-mock-sign-in-until-41.md).
-
-Every demo account's password is `Correct-horse-battery-7`. None is a real credential.
-
-| Email or token                        | Result                                                             |
-| ------------------------------------- | ------------------------------------------------------------------ |
-| `alex@example.com`                    | Signs in                                                           |
-| `twofactor@example.com`               | Asks for a two-factor code: `123456`, or backup code `ABCD-1234`   |
-| `admin@example.com`                   | An admin, with two-factor on                                       |
-| `unverified@example.com`              | Has not verified the email address                                 |
-| `limited@example.com`                 | Too many attempts (15 minutes), for every form that takes an email |
-| `offline@example.com`                 | Throws `AuthUnavailableError`, for every form that takes an email  |
-| A wrong password, or any other email  | `invalidCredentials`                                               |
-| A passkey, any provider               | Signs in as alex                                                   |
-| Register, forgot password, magic link | Always `emailSent`                                                 |
-| `mock.invite`                         | A valid admin invitation for `new.admin@example.com`               |
-| `mock.expired`                        | Expired, on every token page                                       |
-
-Links expire after an hour. A magic link or verification link to an address without an account signs in as a new,
-verified account. `demoTokenFor(purpose, email, now, name?)` gives the token an email would hold, for the demo note's
-"Open the link".
-
-What a stateless mock cannot do: a changed password or a turned-on two-factor is forgotten at the next sign-in, a backup
-code works more than once, and "sign out everywhere" ends only this session.
-
-While the mock is the gateway, every auth and account page shows the demo banner, on web, admin and mobile. The apps
-decide that from `gateway.mode`, not from the mock itself.
+`createUnconnectedAuthGateway()` is the gateway of every app until #41. It holds no data. `getSession` answers `null`,
+so every guarded page sends the person to sign in, and `listPasskeys` throws `SignedOutError`. Every other method throws
+`AuthNotConnectedError`, which the application functions turn into the message "Sign-in is not connected yet."
+(`AUTH_MESSAGES.notConnected`). Each form still checks what was typed, shows that it is working, and keeps what was
+typed. Why: [ADR-0026](../../docs/decisions/ADR-0026-auth-screens-ui-only.md).
 
 ## Testing with fakes
 
-- **The mock is the fake.** `createMockAuthGateway({ sessionStore: createMemorySessionStore(), latencyMs: 0 })` answers
-  at once, with the real messages. `test/web/support.ts` wraps it as `mockGateway()`, and `deferred()` gives a promise a
-  test settles by hand, to look at a form while a command runs. A form's test passes actions that bind the real
-  application functions to it, as an app does; for a state the mock cannot reach, an action returns that step itself.
+- **The tests' fake** is `createFakeAuthGateway({ sessionStore, latencyMs, wait, now })` from `@repo/auth/testing`. No
+  app or package ships it; lint refuses the import outside tests. It keeps no state of its own: the session record (the
+  session, plus the passkeys an account page adds) is written to the `SessionStore`, and every link and two-factor
+  challenge carries its data in a `fake.<base64url JSON>` token. It answers at once unless a test passes `latencyMs`.
+- **Its accounts.** Every test account's password is `TEST_PASSWORD`. None is a real credential.
+
+  | Email or token (`TEST_EMAILS`, `TEST_INVITE_TOKEN`, `TEST_EXPIRED_TOKEN`) | Result                                                             |
+  | ------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+  | `signsIn`                                                                 | Signs in                                                           |
+  | `twoFactor`                                                               | Asks for `TEST_TWO_FACTOR_CODE`, or `TEST_BACKUP_CODE`             |
+  | `admin`                                                                   | An admin, with two-factor on                                       |
+  | `unverified`                                                              | Has not verified the email address                                 |
+  | `rateLimited`                                                             | Too many attempts (15 minutes), for every form that takes an email |
+  | `offline`                                                                 | Throws `AuthUnavailableError`, for every form that takes an email  |
+  | A wrong password, or any other email                                      | `invalidCredentials`                                               |
+  | A passkey, any provider                                                   | Signs in as `signsIn`                                              |
+  | Register, forgot password, magic link                                     | Always `emailSent`                                                 |
+  | `TEST_INVITE_TOKEN`                                                       | A valid admin invitation for `TEST_INVITE.email`                   |
+  | `TEST_EXPIRED_TOKEN`                                                      | Expired, on every token page                                       |
+
+  Links expire after an hour. A magic link or verification link to an address without an account signs in as a new,
+  verified account. `testTokenFor(purpose, email, now, name?)` gives the token an email would hold, for a test that
+  opens the link. Being stateless, the fake forgets a changed password or a turned-on two-factor at the next sign-in,
+  accepts a backup code more than once, and ends only this session on "sign out everywhere".
+
+- **In this package.** `test/web/support.ts` wraps the fake as `fakeGateway()`, and `deferred()` gives a promise a test
+  settles by hand, to look at a form while a command runs. A form's test passes actions that bind the real application
+  functions to it, as an app does; for a state the fake cannot reach, an action returns that step itself.
 - **Environments.** Tests run in Node. A web form's test starts with `/** @vitest-environment jsdom */`. jest-dom is set
   up in `test/setup.ts`, and `test/axe.ts` runs axe. The two-factor form's code input needs
   `document.elementFromPoint = () => null` in jsdom.
-- **In the apps:** web `test/auth/session.ts` and admin `test/auth/sessions.ts` make a signed-in cookie through the mock,
-  for the browser or a request. Mobile has fakes for both Expo modules; see its README.
+- **In the apps:** a setup file puts the fake in place of the app's gateway: `test/setup.ts` on web,
+  `test/setup-auth.ts` on admin, `jest.setup.ts` on the phone. Web `test/auth/session.ts` and admin
+  `test/auth/sessions.ts` make a signed-in cookie through it. A test of the app as it ships unmocks it and sees the
+  unconnected gateway. Mobile has fakes for both Expo modules; see its README.
 
 ## Provider logos
 
@@ -194,13 +188,14 @@ Using it implies no endorsement. Google and Apple publish rules for their sign-i
 ## The web session cookie
 
 `createCookieSessionStore({ name, readServerCookie })` keeps the session in one cookie: `Path=/`, `SameSite=Lax`,
-`Max-Age` 30 days, and `Secure` on https. Give each app its own name (`web_mock_session`, `admin_mock_session`), because
-cookies are shared by every port of a host. On the server pass `readServerCookie: () => getCookie(name)` from
+`Max-Age` 30 days, and `Secure` on https. Give each app its own name (the tests use `web_test_session` and
+`admin_test_session`), because cookies are shared by every port of a host. On the server pass `readServerCookie: () => getCookie(name)` from
 `@tanstack/react-start/server`, imported inside `import.meta.env.SSR`, so the server reads the request and never writes
 (a write throws `ServerCookieWriteError`); in the browser leave it out, and the store reads and writes `document.cookie`.
 
-The browser can read this cookie, which is fine for the mock: its record holds no secret and opens nothing in the API.
-#41 replaces it with an HTTP-only cookie that the API sets.
+The browser can read this cookie. No app wires it today; only the tests' fake keeps its record in it, which holds no
+secret and opens nothing. #41 decides whether the API client keeps it or an HTTP-only cookie that the API sets replaces
+it.
 
 ## Checks
 

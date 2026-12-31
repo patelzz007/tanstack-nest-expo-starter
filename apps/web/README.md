@@ -18,8 +18,9 @@ How a screen reads and changes data: [Use the API in a screen](../../docs/guides
 
 ## Sign in and the account
 
-Against a mock until #41 connects the API ([ADR-0022](../../docs/decisions/ADR-0022-mock-sign-in-until-41.md)). The
-forms are `@repo/auth/web`'s; this app gives them headings, the layout and where each step leads
+UI only until #41 connects the API: the gateway is the unconnected one, so nobody is signed in and every form says
+"Sign-in is not connected yet." ([ADR-0026](../../docs/decisions/ADR-0026-auth-screens-ui-only.md)). The forms are
+`@repo/auth/web`'s; this app gives them headings, the layout and where each step leads
 ([ADR-0021](../../docs/decisions/ADR-0021-shared-auth-package.md)).
 
 | Path                                                                  | Who may open it | Page                                                                               |
@@ -37,9 +38,6 @@ forms are `@repo/auth/web`'s; this app gives them headings, the layout and where
   walks the router and fails for a route that is missing or guarded otherwise.
 - **returnTo** is followed only when `ReturnToSchema` accepts it: a path on this site, not under `/auth`. Anything else
   leads home.
-- **The demo notice.** While the gateway's `mode` is `"mock"`, every auth page and both account pages show "Demo
-  sign-in: accounts are not real and no email is sent." It cannot be closed. The demo notes under the forms list the
-  accounts, from `features/auth/infrastructure/demo-guide.ts`.
 - **An emailed link opened while signed in asks first**
   ([ADR-0025](../../docs/decisions/ADR-0025-links-and-redirects-from-outside.md)).
 - **Search engines.** The auth, account, terms and privacy pages are `noindex`; the sitemap lists `/` only. Pages whose
@@ -49,12 +47,12 @@ forms are `@repo/auth/web`'s; this app gives them headings, the layout and where
 - **Focus.** An auth page's title takes the focus after a move without a page load, and when the page changes its state
   in place; never on the first, server-rendered load, and never from a field in use.
 
-| Where                                           | What                                                                                                  |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `src/features/auth/infrastructure/`             | The only files that name the mock: the gateway over the `web_mock_session` cookie, and the demo guide |
-| `src/features/auth/application/`                | Who may open what, the commands and queries, and where each step leads                                |
-| `src/features/auth/*.tsx`, `use-*-navigator.ts` | The page frame, the demo notes, and the router's side of the navigator ports                          |
-| `src/routes/auth/`, `src/routes/account/`       | The pages                                                                                             |
-| `test/auth/`                                    | Route tests; `session.ts` signs a test in through the mock (`signInBrowser`, `sessionCookieFor`)      |
+| Where                                           | What                                                                                                                                                                                         |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/features/auth/infrastructure/`             | The only file that names a gateway: the unconnected one, until #41                                                                                                                           |
+| `src/features/auth/application/`                | Who may open what, the commands and queries, and where each step leads                                                                                                                       |
+| `src/features/auth/*.tsx`, `use-*-navigator.ts` | The page frame, and the router's side of the navigator ports                                                                                                                                 |
+| `src/routes/auth/`, `src/routes/account/`       | The pages                                                                                                                                                                                    |
+| `test/auth/`                                    | Route tests. `../setup.ts` puts the fake gateway in place; `session.ts` signs a test in through it (`signInBrowser`, `sessionCookieFor`); `auth-gateway.test.tsx` checks the app as it ships |
 
 `src/styles.css` has `@source "../../../packages/auth/src/web";`, without which the forms render unstyled in the build.

@@ -107,11 +107,13 @@ hands `context` to an application query instead, as `/account/security` does wit
 matches only an object named `context`, so `Route.useRouteContext().auth` gets past it: don't write that either. Why:
 [ADR-0021](../decisions/ADR-0021-shared-auth-package.md).
 
-### Don't import `@repo/auth/mock` outside `features/auth/infrastructure`
+### Don't import `@repo/auth/testing` outside tests
 
-Only that folder, and the phone's `src/runtime`, chooses the gateway; #41 replaces it there and nowhere else
-([ADR-0022](../decisions/ADR-0022-mock-sign-in-until-41.md)). Lint refuses the import elsewhere in `apps/*/src`. On the
-phone, `@repo/auth/web` is refused too: it renders HTML.
+It is the tests' fake gateway, with fixed accounts and a known password. No app or package ships it: each app's
+`features/auth/infrastructure` wires the unconnected gateway, and #41 replaces it there and nowhere else
+([ADR-0026](../decisions/ADR-0026-auth-screens-ui-only.md)). Lint refuses the import in every `apps/*/src` and
+`packages/*/src`. A test that needs sign-in gets the fake from the app's test setup. On the phone, `@repo/auth/web` is
+refused too: it renders HTML.
 
 ### Do follow a `returnTo` only through the app's check
 

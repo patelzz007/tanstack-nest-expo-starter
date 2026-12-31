@@ -18,8 +18,10 @@ pnpm --filter @repo/admin test:ssr   # requests every route from the built app; 
 
 ## Sign in and the account
 
-Against a mock until #41 connects the API ([ADR-0022](../../docs/decisions/ADR-0022-mock-sign-in-until-41.md)). The
-forms are `@repo/auth/web`'s, with admin copy on the brand panel. There is no register page: admins are invited or
+UI only until #41 connects the API: the gateway is the unconnected one, so nobody is signed in, every form says
+"Sign-in is not connected yet.", and only the showcase and the sign-in pages open
+([ADR-0026](../../docs/decisions/ADR-0026-auth-screens-ui-only.md)). The forms are `@repo/auth/web`'s, with admin
+copy on the brand panel. There is no register page: admins are invited or
 seeded. Roles are `user` and `admin`.
 
 | Path                                                              | Who may open it         | Page                                                                                                                      |
@@ -41,9 +43,8 @@ seeded. Roles are `user` and `admin`.
   form shows the address with "Ask another admin to change the address you sign in with." and a save changes the name
   only (`ProfileForm`'s `emailReadOnly`).
 - **The invitation.** `/auth/accept-invite?token=` reads the invitation in its loader, so the server renders it whole,
-  valid or expired. The demo invitation is `mock.invite`, for `new.admin@example.com`.
-- **The demo notice.** While the gateway's `mode` is `"mock"`, every auth page (no-access included) and both account
-  pages show "Demo sign-in: accounts are not real and no email is sent." It cannot be closed.
+  valid or expired. When the invitation cannot be looked up, as until #41, it says "This invitation could not be
+  opened" and offers Try again.
 - **A sign-in link opened while signed in asks first**
   ([ADR-0025](../../docs/decisions/ADR-0025-links-and-redirects-from-outside.md)).
 - **A page that fails to load,** such as when the sign-in service does not answer, shows `components/error-page.tsx`
@@ -55,12 +56,12 @@ seeded. Roles are `user` and `admin`.
   ([ADR-0017](../../docs/decisions/ADR-0017-admin-key-until-sign-in.md)). Signing in does not protect the admin
   features until #41; keep the admin site off the public internet.
 
-| Where                                           | What                                                                                                          |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `src/features/auth/infrastructure/`             | The only files that name the mock: the gateway over the `admin_mock_session` cookie, and the demo guide       |
-| `src/features/auth/application/`                | Who may open what, the commands and queries, and where each step leads                                        |
-| `src/features/auth/*.tsx`, `use-*-navigator.ts` | The auth layout with admin copy, the no-access page, the copy button, the demo notes                          |
-| `src/routes/auth/`, `src/routes/account/`       | The pages                                                                                                     |
-| `test/auth/`                                    | Route tests; `sessions.ts` makes an admin or user session through the mock (`signInBrowser`, `sessionCookie`) |
+| Where                                           | What                                                                                                                                                                                                           |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/features/auth/infrastructure/`             | The only file that names a gateway: the unconnected one, until #41                                                                                                                                             |
+| `src/features/auth/application/`                | Who may open what, the commands and queries, and where each step leads                                                                                                                                         |
+| `src/features/auth/*.tsx`, `use-*-navigator.ts` | The auth layout with admin copy, the no-access page, the copy button                                                                                                                                           |
+| `src/routes/auth/`, `src/routes/account/`       | The pages                                                                                                                                                                                                      |
+| `test/auth/`                                    | Route tests. `../setup-auth.ts` puts the fake gateway in place; `sessions.ts` makes an admin or user session through it (`signInBrowser`, `sessionCookie`); `auth-gateway.test.tsx` checks the app as it ships |
 
 `src/styles.css` has `@source "../../../packages/auth/src/web";`, without which the forms render unstyled in the build.

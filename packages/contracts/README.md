@@ -52,8 +52,8 @@ type Input = EndpointRequestInput<typeof contract.todos.update>; // { params: { 
   lacks a field they expect.
 - Events carry their version in their name, such as `todo.created.v1`.
 
-`auth.ts` has no endpoints yet: the auth screens use its schemas against a mock until the API's auth endpoints exist
-(#33, #41). `PASSWORD_RULES` and `checkPassword(password)` give each rule's label and whether it is met, for the
+`auth.ts` has no endpoints yet: the auth screens check what is typed with its schemas, and are not connected to a
+server until the API's auth endpoints exist (#33, #41). `PASSWORD_RULES` and `checkPassword(password)` give each rule's label and whether it is met, for the
 checklist under a new password; `PasswordSchema` reports one issue per rule that fails. `ReturnToSchema` accepts only a
 path on the same site, outside `/auth`, of at most 2048 characters, as written and once decoded.
 

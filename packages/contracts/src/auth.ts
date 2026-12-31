@@ -2,9 +2,10 @@ import { z } from "zod";
 
 import { EpochMsSchema } from "./todos.js";
 
-// What signing in, signing up and the account screens send and receive. The API's auth endpoints are #33; until then a
-// mock in `@repo/auth` answers with these shapes. The forms validate with the same schemas the API will, so a rule
-// cannot differ between a screen and the server, and the messages below are the ones a person reads beside a field.
+// What signing in, signing up and the account screens send and receive. The API's auth endpoints are #33; until then the
+// screens are not connected, and the tests' fake in `@repo/auth/testing` answers with these shapes. The forms validate
+// with the same schemas the API will, so a rule cannot differ between a screen and the server, and the messages below are
+// the ones a person reads beside a field.
 
 /** RFC 5321 limits a forward path to 256 octets, two of which are the angle brackets around the address. */
 export const EMAIL_MAX_LENGTH = 254;

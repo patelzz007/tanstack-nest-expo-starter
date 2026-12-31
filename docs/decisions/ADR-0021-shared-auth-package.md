@@ -1,11 +1,12 @@
 # ADR-0021: The auth screens share `@repo/auth`, and each app's `features/auth` is layered
 
-- **Status:** Accepted (accepted 2026-12-31)
+- **Status:** Accepted (accepted 2026-12-31). Its mock is replaced by [ADR-0026](ADR-0026-auth-screens-ui-only.md):
+  `@repo/auth/mock` is now the test-only `@repo/auth/testing`, and the composition roots wire the unconnected gateway.
 - **Decided by:** Owner: the same form components in web, admin and mobile, with their own headings and layout per app
   (#26). The package, its entry points and the layers were proposed by the implementing agent in the plan; the owner
   did not choose them separately.
 - **Related:** [ADR-0015](ADR-0015-todos-in-each-app.md), [ADR-0020](ADR-0020-clients-hexagon.md),
-  [ADR-0022](ADR-0022-mock-sign-in-until-41.md)
+  [ADR-0022](ADR-0022-mock-sign-in-until-41.md), [ADR-0026](ADR-0026-auth-screens-ui-only.md)
 - **Source:** [#26](https://github.com/patelzz007/tanstack-nest-expo-starter/issues/26),
   [#27](https://github.com/patelzz007/tanstack-nest-expo-starter/issues/27), the
   [plan](../initiatives/auth-ui/IMPLEMENTATION-PLAN.md) (D1 to D3, review risk R4), rule

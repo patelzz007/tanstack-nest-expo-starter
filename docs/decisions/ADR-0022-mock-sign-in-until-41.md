@@ -1,7 +1,8 @@
 # ADR-0022: A mock gateway and a mock session cookie stand in for sign-in until #41
 
-- **Status:** Accepted (accepted 2026-12-31). Meant to be temporary: [#41](https://github.com/patelzz007/tanstack-nest-expo-starter/issues/41)
-  removes the mock.
+- **Status:** Superseded by [ADR-0026](ADR-0026-auth-screens-ui-only.md) (accepted 2026-12-31; superseded 2026-12-31,
+  when the owner asked for the auth screens as UI only, with no mock data). Meant to be temporary:
+  [#41](https://github.com/patelzz007/tanstack-nest-expo-starter/issues/41) was to remove the mock.
 - **Decided by:** Owner for the mock ("UI only: a mock stands in for the backend", #26). The stateless tokens, the
   cookie and the demo notice were proposed by the implementing agents in the plan and the review; the owner did not
   choose them separately.

@@ -50,13 +50,14 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 - Layering lint: `no-restricted-imports` blocks in the root `vite.config.ts` keep each layer of `apps/api/src/contexts/*`,
   the core of `@repo/query`, and the todos' screens and application layer in each app to their allowed imports
 - Auth on the clients: UI only until #41. `@repo/auth` holds the ports, outcomes and shared steps; each app's
-  `features/auth` has an `application/` layer the screens call and an `infrastructure/` folder that chooses the mock
-  gateway ([ADR-0021](../docs/decisions/ADR-0021-shared-auth-package.md),
-  [ADR-0022](../docs/decisions/ADR-0022-mock-sign-in-until-41.md)). Sessions: a mock cookie per app on web and admin,
-  secure storage on the phone ([ADR-0024](../docs/decisions/ADR-0024-phone-session-and-biometric-unlock.md))
-- Auth lint: in `apps/*/src`, `@repo/auth/mock` only in `features/auth/infrastructure` (and the phone's `src/runtime`);
-  `@repo/auth/react` only there, in `features/auth/application` and in the composition root (`router.tsx`,
-  `routes/__root.tsx`, mobile `src/app/_layout.tsx`); no `@repo/auth/web` on mobile; no `context.auth` in web and admin
+  `features/auth` has an `application/` layer the screens call and an `infrastructure/` folder that wires the
+  unconnected gateway: nobody is signed in, and every form says "Sign-in is not connected yet." No mock data ships; the
+  tests use the fake in `@repo/auth/testing` ([ADR-0021](../docs/decisions/ADR-0021-shared-auth-package.md),
+  [ADR-0026](../docs/decisions/ADR-0026-auth-screens-ui-only.md)). Session stores for #41: a cookie per app on web and
+  admin, secure storage on the phone ([ADR-0024](../docs/decisions/ADR-0024-phone-session-and-biometric-unlock.md))
+- Auth lint: `@repo/auth/testing` nowhere in `apps/*/src` or `packages/*/src` (`TEST_ONLY_AUTH`);
+  `@repo/auth/react` only in `features/auth/infrastructure`, in `features/auth/application` and in the composition
+  root (`router.tsx`, `routes/__root.tsx`, mobile `src/app/_layout.tsx`); no `@repo/auth/web` on mobile; no `context.auth` in web and admin
   routes and screens (`no-restricted-properties`). `features/auth/application/**` is an allowlist: `./`, `@repo/auth`,
   `@repo/auth/react`, `@repo/contracts` and `react`
 - Hermes lint: `toSorted`, `toReversed` and `toSpliced` are refused (`no-restricted-properties`) in code the phone runs:
@@ -111,7 +112,7 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 - Packages: `packages/{auth,ui,ui-native,showcase-generator,contracts,query,database,seo,quality-gates,ui-kit-logic,upstream-sync,tokens,typescript-config}`
 - Auth shared by the apps: `packages/auth`, consumed as source. Entry points: `@repo/auth` (ports, outcomes, application
   functions, messages, providers; no React, DOM or React Native), `@repo/auth/react` (the gateway's context),
-  `@repo/auth/web/*` (the forms of web and admin, and `cookie-session-store`), `@repo/auth/mock` (the mock gateway)
+  `@repo/auth/web/*` (the forms of web and admin, and `cookie-session-store`), `@repo/auth/testing` (the tests' fake gateway)
 - Auth schemas and password rules: `packages/contracts/src/auth.ts`
 - Each app's auth: `apps/*/src/features/auth`; routes in `apps/{web,admin}/src/routes/{auth,account}` and
   `apps/mobile/src/app/{auth,account}`
