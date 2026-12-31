@@ -53,6 +53,27 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
   `packages/query`, not with `fetch` of their own
 - ADRs: `docs/decisions`, one per decision that is costly to change; its README is the index
 
+## Frontend architecture (rule 60)
+
+How rule 60's names map to this repository. Where they differ, the names here win (rule 60 §3).
+
+- Web UI package: `packages/ui` (`@repo/ui`), which rule 60 calls `ui-web`. Native UI package: `packages/ui-native`
+  (`@repo/ui-native`). Design tokens: `packages/tokens` (`@repo/tokens`)
+- Contracts: `packages/contracts` (`@repo/contracts`), as rule 60 says
+- API client: `packages/query` (`@repo/query`) is the data-access wrapper and fills rule 60's API-client role. Apps never
+  import TanStack Query. A feature's queries and commands call `api.<resource>.<action>`, such as
+  `api.todos.list.useQuery()`, and the keys come from the endpoint (`api.todos.pathKey()`), so a feature has no
+  `*.query-keys.ts` ([ADR-0003](../docs/decisions/ADR-0003-hooks-on-the-endpoint.md))
+- Feature folders: rule 60's `index.ts`, `<feature>-screen.tsx`, `components/`, `hooks/`, `models/` and `utils/`, plus
+  `application/` in place of `api/`, and `infrastructure/` where a feature builds adapters. The layers are an approved
+  exception ([ADR-0027](../docs/decisions/ADR-0027-frontend-features-keep-their-layers.md)); see "Explicit exceptions"
+- Route URLs: sign-in pages stay under `/auth/…` (`src/routes/auth/` in TanStack Start, `src/app/auth/` in Expo Router).
+  Route groups are used only where they do not change a URL; see "Explicit exceptions"
+- Tests: in each app's and package's `test/` directory, not beside the code. This is the repository's convention, which
+  rule 60 §14 allows
+- Guardrails: the rule 60 §20 checks run in `pnpm ci:local` and in CI. TODO(guardrails): name the exact commands and the
+  checks each one runs
+
 ## Approved decisions
 
 | Decision | Detail |
@@ -125,3 +146,20 @@ The baselines in `quality/` are empty: any strict violation or uncovered line, b
 - Risk: the viewer accepts only `http`, `https`, `blob` and relative addresses, but a same-origin HTML page passed as a
   PDF would run as that origin. Pass it only addresses the app's own API issued.
 - Approved by: repository owner, 2026-12-28.
+
+- Rule: `60-frontend-architecture-and-folder-structure.md` §2.2 and §18: a frontend feature does not copy the backend's
+  `domain/`, `application/` and `infrastructure/` layers by default.
+- Reason: the owner wants the clients built like the API, and the lint allowlist of `application/` keeps the screens off
+  `@repo/query` ([ADR-0027](../docs/decisions/ADR-0027-frontend-features-keep-their-layers.md)).
+- Scope: every feature of web, admin and mobile may have `application/` and `infrastructure/`; there is no `domain/` on
+  the clients. The rest of rule 60 applies.
+- Risk: a small feature has more folders than rule 60 would give it.
+- Approved by: repository owner, 2026-12-31.
+
+- Rule: `60-frontend-architecture-and-folder-structure.md` §4, §5 and §23 show the sign-in routes in a route group
+  (`routes/_auth/login.tsx`, `app/(auth)/login.tsx`), which serves them at `/login`.
+- Reason: the owner asked for every sign-in page under `/auth/…`, such as `/auth/login` and `/auth/register`.
+- Scope: `src/routes/auth/` in TanStack Start and `src/app/auth/` in Expo Router. A route group is used only where it
+  does not change a URL. Its ADR lands with #50.
+- Risk: none known; rule 60 §3 lets the repository's approved names win.
+- Approved by: repository owner, 2026-12-31.
