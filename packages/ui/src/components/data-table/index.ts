@@ -56,3 +56,16 @@ export {
   type ConditionalFormattingOptions,
   type ConditionRow,
 } from "@repo/ui/internal/data-grid/features/conditional-formatting/conditional-formatting";
+export {
+  pivoting,
+  type DataTableView,
+  type PivotingConfig,
+  type PivotingOptions,
+} from "@repo/ui/internal/data-grid/features/pivoting/pivoting";
+export { DEFAULT_PIVOT_LABELS, type PivotLabels } from "@repo/ui/internal/data-grid/features/pivoting/pivot-labels";
+export {
+  pivotOfSaved,
+  savedPivotOf,
+  usePersistedPivot,
+  type PersistedPivot,
+} from "@repo/ui/components/data-table/pivot/pivot-preferences";

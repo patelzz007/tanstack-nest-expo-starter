@@ -12,12 +12,16 @@ import {
   type GridChangeSource,
   type GridStateChange,
   type GroupExpansion,
+  emptyPivotConfig,
+  type PivotConfig,
+  type ServerPivotSource,
 } from "@repo/ui-kit-logic";
 import * as React from "react";
 import { z } from "zod";
 
 import type { GridFeatureConfig } from "../../grid-feature";
 import { useGridState } from "../../use-grid-state";
+import type { DataTableView } from "../pivoting/pivoting";
 
 /** The most group filters a table keeps. */
 export const MAX_GROUP_FILTERS = 50;
@@ -86,13 +90,23 @@ export interface DataTableAnalyticsState {
   readonly grouping: readonly GroupingLevelState[];
   readonly groupExpansion: GroupExpansion;
   readonly groupFilters: readonly GroupFilterState[];
+  /** The table view or the pivot view (with the pivoting feature). */
+  readonly view: DataTableView;
+  /** The pivot configuration, versioned, so it can be saved and restored. */
+  readonly pivot: PivotConfig;
 }
 
 /** The name of one analytics slice. */
 export type DataTableAnalyticsSlice = keyof DataTableAnalyticsState & string;
 
 /** Every analytics slice. */
-export const DATA_TABLE_ANALYTICS_SLICES: readonly DataTableAnalyticsSlice[] = ["grouping", "groupExpansion", "groupFilters"];
+export const DATA_TABLE_ANALYTICS_SLICES: readonly DataTableAnalyticsSlice[] = [
+  "grouping",
+  "groupExpansion",
+  "groupFilters",
+  "view",
+  "pivot",
+];
 
 /** The props a DataTable takes for its analytics state. */
 export interface DataTableAnalyticsProps {
@@ -102,6 +116,11 @@ export interface DataTableAnalyticsProps {
   readonly initialAnalyticsState?: Partial<DataTableAnalyticsState>;
   /** Told of every change, with the whole next state and the slice that changed. */
   readonly onAnalyticsStateChange?: (next: DataTableAnalyticsState, change: GridStateChange<DataTableAnalyticsSlice>) => void;
+  /**
+   * Where the pivot view aggregates: the server, through the GridAggregateSource port with the consumer's query
+   * bound. Without one the pivot is computed from the table's rows.
+   */
+  readonly pivotSource?: ServerPivotSource;
 }
 
 /** The analytics state before anything happened: the features' starting points, then the consumer's. */
@@ -113,6 +132,8 @@ export function createInitialAnalyticsState(
     grouping: [],
     groupExpansion: config.grouping?.initialExpansion ?? ALL_GROUPS_EXPANDED,
     groupFilters: [],
+    view: config.pivoting?.initialView ?? "table",
+    pivot: config.pivoting?.initialConfig ?? emptyPivotConfig(),
     ...initial,
   };
 }

@@ -93,7 +93,7 @@ function groupSortOf(sort: GroupLevelSort | undefined): GroupSort {
 }
 
 /** The domain's measure of an applied measure, reading the row's cells by column id. */
-function domainMeasure<TData extends RowData>(measure: AnalyticsMeasure): GridMeasure<GridRow<TData>> {
+export function domainMeasure<TData extends RowData>(measure: AnalyticsMeasure): GridMeasure<GridRow<TData>> {
   const read = (row: GridRow<TData>): NumericCellInput => numericInput(readCell(row, measure.columnId));
   const weightColumnId = measure.weightColumnId;
   const weight =

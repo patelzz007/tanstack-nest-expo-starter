@@ -11,6 +11,7 @@ import {
   type AggregateDisplay,
   type AggregateEntry,
   type AggregateValue,
+  type ColumnFormat,
 } from "@repo/ui-kit-logic";
 import { TONE_TEXT_CLASS } from "@repo/ui/components/data-table-cells/shared/cell-style";
 import type { AggregationLabels } from "@repo/ui/internal/data-grid/features/aggregation/aggregation-labels";
@@ -58,6 +59,33 @@ function displayClass(display: AggregateDisplay): string | null {
     case "division-by-zero":
       return TONE_TEXT_CLASS.muted;
   }
+}
+
+/** The props of {@link AggregateValueText}. */
+export interface AggregateValueTextProps {
+  readonly value: AggregateValue;
+  readonly aggregator: string;
+  readonly format: ColumnFormat | undefined;
+  readonly labels: AggregationLabels;
+  readonly locale: string;
+}
+
+/** One aggregate alone, written exactly; what is not a number is named for screen readers. For a pivot cell. */
+export function AggregateValueText({ value, aggregator, format, labels, locale }: AggregateValueTextProps): React.JSX.Element {
+  const display = formatAggregateValue(value, { aggregator, format, locale });
+  const { shown, spoken } = displayText(display, labels);
+  return (
+    <span
+      data-slot="aggregate-value"
+      data-aggregator={aggregator}
+      data-kind={display.kind}
+      title={display.kind === "error" ? display.message : undefined}
+      className={cn("tabular-nums", displayClass(display))}
+    >
+      <span aria-hidden={shown === spoken ? undefined : true}>{shown}</span>
+      {shown === spoken ? null : <span className="sr-only">{spoken}</span>}
+    </span>
+  );
 }
 
 /** A measure's aggregates, each written exactly and named. */

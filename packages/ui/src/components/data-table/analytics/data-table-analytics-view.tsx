@@ -47,6 +47,8 @@ import { type Column, flexRender, type Header, type HeaderGroup, type ReactTable
 import * as React from "react";
 
 import { columnName, DataTableGroupBy } from "../grouping/data-table-group-by";
+import { DataTablePivotView } from "../pivot/data-table-pivot-view";
+import { DataTableViewSwitch } from "../pivot/data-table-view-switch";
 import { type AggregateCellsContext, alignClass, GroupToggle, RecordRow, SummaryRow } from "./analytics-rows";
 import { groupName } from "./group-names";
 
@@ -63,7 +65,12 @@ export interface DataTableAnalyticsViewProps<TData extends RowData> extends Data
 
 /** Whether any analytics feature is on, so DataTable renders this view. */
 export function hasAnalyticsFeatures(config: Partial<GridFeatureConfig>): boolean {
-  return config.grouping !== undefined || config.aggregation !== undefined || config.conditionalFormatting !== undefined;
+  return (
+    config.grouping !== undefined ||
+    config.aggregation !== undefined ||
+    config.conditionalFormatting !== undefined ||
+    config.pivoting !== undefined
+  );
 }
 
 /** The columns a person may group by: the grouping feature's list, or every column. */
@@ -209,20 +216,48 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
     })),
   );
   const { hidden } = model.result;
+  const { pivoting } = config;
+  const viewSwitch =
+    pivoting === undefined ? null : (
+      <DataTableViewSwitch view={state.view} onViewChange={(view) => update("view", view)} labels={pivoting.labels} />
+    );
+
+  if (pivoting !== undefined && state.view === "pivot") {
+    return (
+      <div data-slot="data-table-analytics" className={cn("flex min-w-0 flex-col gap-2", className)}>
+        <DataTablePivotView
+          table={table}
+          config={config}
+          pivoting={pivoting}
+          pivot={state.pivot}
+          onPivotChange={(pivot) => update("pivot", pivot)}
+          source={props.pivotSource}
+          warnings={warnings}
+          locale={region.locale}
+          density={density}
+          toolbarStart={viewSwitch}
+          caption={caption}
+        />
+      </div>
+    );
+  }
 
   return (
     <div data-slot="data-table-analytics" className={cn("flex min-w-0 flex-col gap-2", className)}>
-      {config.grouping?.control === true ? (
+      {config.grouping?.control === true || viewSwitch !== null ? (
         <div data-slot="data-table-analytics-toolbar" className="flex flex-wrap items-center gap-2">
-          <DataTableGroupBy
-            columns={groupable}
-            aggregates={aggregates}
-            levels={state.grouping}
-            onLevelsChange={changeLevels}
-            filters={state.groupFilters}
-            onFiltersChange={changeFilters}
-            labels={groupingLabels}
-          />
+          {viewSwitch}
+          {config.grouping?.control === true ? (
+            <DataTableGroupBy
+              columns={groupable}
+              aggregates={aggregates}
+              levels={state.grouping}
+              onLevelsChange={changeLevels}
+              filters={state.groupFilters}
+              onFiltersChange={changeFilters}
+              labels={groupingLabels}
+            />
+          ) : null}
           {grouped ? (
             <>
               <Button variant="ghost" size="sm" onClick={() => update("groupExpansion", ALL_GROUPS_EXPANDED)}>
