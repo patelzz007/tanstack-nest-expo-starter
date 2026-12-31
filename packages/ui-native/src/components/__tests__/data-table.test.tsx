@@ -175,6 +175,21 @@ describe("DataTable", () => {
     expect(screen.getByRole("button", { name: "Amount, sorted ascending" })).toBeOnTheScreen();
   });
 
+  it("sorts empty values last in either direction, as the grid contract's null order says", async () => {
+    const rows: readonly Invoice[] = [...INVOICES, { id: "INV-004", merchant: "Dewan Florist", status: "draft", amount: 0 }];
+    const columns: readonly DataTableColumn<Invoice>[] = [
+      ...COLUMNS.slice(0, 3),
+      { id: "amount", header: "Amount", value: (row: Invoice): number | null => (row.status === "draft" ? null : row.amount) },
+    ];
+    await render(table({ data: rows, columns }));
+
+    await fireEvent.press(screen.getByRole("button", { name: "Amount" }));
+    expect(shownInvoices()).toEqual(["INV-002", "INV-001", "INV-003", "INV-004"]);
+
+    await fireEvent.press(screen.getByRole("button", { name: "Amount, sorted ascending" }));
+    expect(shownInvoices()).toEqual(["INV-003", "INV-001", "INV-002", "INV-004"]);
+  });
+
   it("returns to the original order on the third press with asc-desc-none", async () => {
     await render(table({ sortCycle: "asc-desc-none" }));
 

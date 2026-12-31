@@ -18,6 +18,7 @@ import {
   type DataTableRowActionTone,
   type DataTableSorting,
   type DataTableStorageAdapter,
+  type GroupKeyOrder,
   type SelectionScope,
 } from "@repo/ui-kit-logic";
 import {
@@ -287,7 +288,7 @@ export function rowNameOf(row: DataTableRow, firstColumnId: string | undefined):
   if (firstColumnId === undefined) {
     return row.id;
   }
-  return scalarText(DataTableCellScalarSchema.catch(row.id).parse(row.getValue(firstColumnId)));
+  return scalarText(cellValueOf(row, firstColumnId));
 }
 
 /**
@@ -296,6 +297,20 @@ export function rowNameOf(row: DataTableRow, firstColumnId: string | undefined):
  */
 export function cellValueOf(row: DataTableRow, columnId: string): DataTableCellScalar {
   return DataTableCellScalarSchema.catch(null).parse(row.getValue(columnId));
+}
+
+/**
+ * Where empty values sort: last, in either direction. The grid contract states a null order on every sort
+ * (`GridSort.nulls`), so a server and a client never disagree; a native table sorts locally with the same rule.
+ */
+export const DATA_TABLE_NULL_ORDER: GroupKeyOrder["nulls"] = "last";
+
+/**
+ * A cell's value as TanStack sorts it: `null` reads as `undefined`, the one value TanStack's `sortUndefined` places
+ * the same way in either direction. Every other reader goes through {@link cellValueOf}, which reads it as `null` again.
+ */
+export function sortableValueOf(value: DataTableCellScalar): Exclude<DataTableCellScalar, null> | undefined {
+  return value ?? undefined;
 }
 
 /**

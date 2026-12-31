@@ -12,6 +12,7 @@ import {
   type DataTableColumnPinning,
   type DataTableColumnVisibility,
   type DataTablePersistedPrefsPatch,
+  type DataTableCellScalar,
   type DataTableServerPagination,
 } from "@repo/ui-kit-logic";
 import {
@@ -38,9 +39,11 @@ import {
   NO_SEARCH_KEYS,
   SELECT_FILTER_FN,
   cellValueOf,
+  DATA_TABLE_NULL_ORDER,
   dataTableFeatures,
   scalarText,
   shareExport,
+  sortableValueOf,
   type DataTableColumn,
   type DataTableFeatures,
   type DataTableProps,
@@ -120,7 +123,8 @@ export function useDataTableColumns(columns: readonly DataTableColumn<RowData>[]
       tableColumns: columns.map((column): ColumnDef<DataTableFeatures, RowData> => ({
         id: column.id,
         header: column.header,
-        accessorFn: column.value,
+        accessorFn: (row: RowData): Exclude<DataTableCellScalar, null> | undefined => sortableValueOf(column.value(row)),
+        sortUndefined: DATA_TABLE_NULL_ORDER,
         filterFn: SELECT_FILTER_FN,
         enableSorting: column.enableSorting ?? true,
         enableHiding: column.enableHiding ?? true,
