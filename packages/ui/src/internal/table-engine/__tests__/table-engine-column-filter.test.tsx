@@ -13,7 +13,11 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import * as React from "react";
 import { z } from "zod";
 
-import { TABLE_ENGINE_TEST_COLUMNS, TableEngineTestHarness, type TableEngineTestPerson } from "../../../../test/table-engine-test-harness";
+import {
+  TABLE_ENGINE_TEST_COLUMNS,
+  TableEngineTestHarness,
+  type TableEngineTestPerson,
+} from "../../../../test/table-engine-test-harness";
 
 afterEach((): void => {
   cleanup();

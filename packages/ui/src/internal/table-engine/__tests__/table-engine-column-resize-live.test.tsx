@@ -7,7 +7,11 @@ import type { ColumnDef } from "@tanstack/react-table";
 // both drag paths. A touch move is kept from scrolling the page, and losing the window's focus ends the drag.
 import { act, cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
 
-import { TABLE_ENGINE_TEST_COLUMNS, TableEngineTestHarness, type TableEngineTestPerson } from "../../../../test/table-engine-test-harness";
+import {
+  TABLE_ENGINE_TEST_COLUMNS,
+  TableEngineTestHarness,
+  type TableEngineTestPerson,
+} from "../../../../test/table-engine-test-harness";
 
 /** The container width jsdom is told about: wider than every column together. */
 const CONTAINER_PX = 1000;

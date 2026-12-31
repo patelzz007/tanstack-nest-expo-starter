@@ -14,7 +14,11 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import * as React from "react";
 
-import { TableEngineResizeObserverStub, TableEngineTestHarness, type TableEngineTestPerson } from "../../../../test/table-engine-test-harness";
+import {
+  TableEngineResizeObserverStub,
+  TableEngineTestHarness,
+  type TableEngineTestPerson,
+} from "../../../../test/table-engine-test-harness";
 
 const openRow = vi.fn<() => void>();
 const openLocked = vi.fn<() => void>();

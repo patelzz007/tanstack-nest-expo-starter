@@ -22,7 +22,11 @@ import { TableEngineTable } from "@repo/ui/internal/table-engine/table-engine-ta
 import type { ColumnDef } from "@tanstack/react-table";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 
-import { TableEngineResizeObserverStub, TableEngineTestHarness, type TableEngineTestPerson } from "../../../../test/table-engine-test-harness";
+import {
+  TableEngineResizeObserverStub,
+  TableEngineTestHarness,
+  type TableEngineTestPerson,
+} from "../../../../test/table-engine-test-harness";
 
 type OnCommit = (raw: string, advance: TableEngineEditorAdvance, refocus: boolean) => void;
 

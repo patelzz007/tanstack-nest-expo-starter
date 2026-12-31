@@ -12,7 +12,11 @@ import {
 import type { ColumnDef } from "@tanstack/react-table";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
-import { TableEngineResizeObserverStub, TableEngineTestHarness, type TableEngineTestPerson } from "../../../../test/table-engine-test-harness";
+import {
+  TableEngineResizeObserverStub,
+  TableEngineTestHarness,
+  type TableEngineTestPerson,
+} from "../../../../test/table-engine-test-harness";
 
 beforeEach((): void => {
   vi.stubGlobal("ResizeObserver", TableEngineResizeObserverStub);

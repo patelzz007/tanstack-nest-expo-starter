@@ -33,7 +33,11 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import * as React from "react";
 import { z } from "zod";
 
-import { TABLE_ENGINE_TEST_PEOPLE, TableEngineTestHarness, type TableEngineTestPerson } from "../../../../test/table-engine-test-harness";
+import {
+  TABLE_ENGINE_TEST_PEOPLE,
+  TableEngineTestHarness,
+  type TableEngineTestPerson,
+} from "../../../../test/table-engine-test-harness";
 
 // ── Fixtures ───────────────────────────────────────────────────────────────
 

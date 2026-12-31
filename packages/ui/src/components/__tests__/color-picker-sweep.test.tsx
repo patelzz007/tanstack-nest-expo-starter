@@ -18,9 +18,9 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { stubResizeObserverForCalendarDropdowns } from "./calendar-dropdowns";
 import { sweepEveryControl } from "../../../test/control-sweep";
 import { installDesktopMatchMedia } from "../../../test/desktop-match-media";
+import { stubResizeObserverForCalendarDropdowns } from "./calendar-dropdowns";
 
 const SWEEP_TIMEOUT_MS = 60_000;
 /** What the panel counts as a Tab stop (the panel's own focus trap uses the same rule). */

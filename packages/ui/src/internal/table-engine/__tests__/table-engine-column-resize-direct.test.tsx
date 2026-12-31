@@ -16,7 +16,11 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { act, cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
 import * as React from "react";
 
-import { TABLE_ENGINE_TEST_COLUMNS, TableEngineTestHarness, type TableEngineTestPerson } from "../../../../test/table-engine-test-harness";
+import {
+  TABLE_ENGINE_TEST_COLUMNS,
+  TableEngineTestHarness,
+  type TableEngineTestPerson,
+} from "../../../../test/table-engine-test-harness";
 
 type Columns = ColumnDef<TableEngineFeatures, TableEngineTestPerson>[];
 type Table = TableEngineTableInstance<TableEngineTestPerson>;

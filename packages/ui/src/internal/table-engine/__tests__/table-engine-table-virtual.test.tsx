@@ -23,7 +23,11 @@ import type { Rect, VirtualItem, Virtualizer } from "@tanstack/react-virtual";
 import { cleanup, render, screen } from "@testing-library/react";
 import * as React from "react";
 
-import { TableEngineResizeObserverStub, TableEngineTestHarness, type TableEngineTestPerson } from "../../../../test/table-engine-test-harness";
+import {
+  TableEngineResizeObserverStub,
+  TableEngineTestHarness,
+  type TableEngineTestPerson,
+} from "../../../../test/table-engine-test-harness";
 
 beforeEach((): void => {
   vi.stubGlobal("ResizeObserver", TableEngineResizeObserverStub);
