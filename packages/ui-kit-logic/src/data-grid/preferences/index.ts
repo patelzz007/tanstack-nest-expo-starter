@@ -3,3 +3,4 @@
 
 export * from "./preferences-document";
 export * from "./preferences-json";
+export * from "./preferences-migrations";
