@@ -1,13 +1,8 @@
 // Making untrusted text safe to write into a file another program opens (spec §5.10 and §10): spreadsheet formula
 // injection, characters an XML part cannot hold, formulas that reach outside the workbook, and file names. Every
-// export writer applies these to text cells only, never to typed numbers (audit D4: `-5` stays the number -5).
-
-/**
- * A text cell starting with one of these could run as a formula once a spreadsheet opens it or a person edits it:
- * `= + - @`, a tab, a carriage return (OWASP "CSV injection"), and their full-width forms, which some spreadsheets
- * fold to the ASCII ones.
- */
-const FORMULA_START = /^[=+\-@\t\r＝＋－＠]/u;
+// export writer applies these to text cells only, never to typed numbers (audit D4: `-5` stays the number -5). The
+// formula-injection guard itself is the grid's one guard, `guardFormulaText` in `data-grid/security/formula-guard.ts`,
+// which the CSV writer uses too.
 
 /**
  * Characters XML 1.0 cannot hold (§2.2): the C0 controls other than tab, line feed and carriage return, lone
@@ -21,21 +16,6 @@ const XML_UNSAFE_CHARACTERS = /[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10
  */
 const UNSAFE_FORMULA =
   /\b(?:WEBSERVICE|FILTERXML|HYPERLINK|CALL|REGISTER|REGISTER\.ID|EXEC|RTD|DDE|IMPORTXML|IMPORTDATA|IMPORTHTML|IMPORTFEED|IMPORTRANGE|IMAGE)\s*\(|\|/iu;
-
-/** Whether `text` would start a formula in a spreadsheet. */
-export function isFormulaLikeText(text: string): boolean {
-  return FORMULA_START.test(text);
-}
-
-/**
- * `text` as a spreadsheet will read it as text: a leading `'` when it starts like a formula (the OWASP guard). Apply it
- * to text cells only; a number is never text.
- *
- * **How to use:** `guardFormulaText("=HYPERLINK(...)")` → `"'=HYPERLINK(...)"`.
- */
-export function guardFormulaText(text: string): string {
-  return isFormulaLikeText(text) ? `'${text}` : text;
-}
 
 /** `text` without the characters an XML part cannot hold. */
 export function withoutXmlUnsafeCharacters(text: string): string {

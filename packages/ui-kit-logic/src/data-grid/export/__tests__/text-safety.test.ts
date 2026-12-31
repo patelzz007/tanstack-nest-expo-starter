@@ -1,29 +1,6 @@
-import * as fc from "fast-check";
 import { describe, expect, it } from "vite-plus/test";
 
-import { exportFileName, guardFormulaText, isFormulaLikeText, isUnsafeFormula, withoutXmlUnsafeCharacters } from "../text-safety";
-
-describe("guardFormulaText", () => {
-  it.each(["=SUM(A1)", "+1", "-1+2", "@cmd", "\tx", "\rx", "＝1", "＋1", "－1", "＠x"])(
-    "prefixes %j with an apostrophe",
-    (text: string) => {
-      expect(isFormulaLikeText(text)).toBe(true);
-      expect(guardFormulaText(text)).toBe(`'${text}`);
-    },
-  );
-
-  it.each(["plain", "", " =not at start", "1-2", "'=already"])("leaves %j alone", (text: string) => {
-    expect(guardFormulaText(text)).toBe(text);
-  });
-
-  it("never leaves a guarded text starting like a formula (property)", () => {
-    fc.assert(
-      fc.property(fc.string(), (text: string) => {
-        expect(isFormulaLikeText(guardFormulaText(text))).toBe(false);
-      }),
-    );
-  });
-});
+import { exportFileName, isUnsafeFormula, withoutXmlUnsafeCharacters } from "../text-safety";
 
 describe("withoutXmlUnsafeCharacters", () => {
   it("removes C0 controls, lone surrogates and U+FFFE/FFFF, and keeps tabs, line breaks and astral characters", () => {

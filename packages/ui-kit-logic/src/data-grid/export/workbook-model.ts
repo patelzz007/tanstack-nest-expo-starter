@@ -7,6 +7,7 @@
 
 import { z } from "zod";
 
+import { guardFormulaText } from "../security/formula-guard";
 import { isoInstantText, resolvedValue, type DocumentScalar, type DocumentValue } from "./document-value";
 import { epochToExcelSerial } from "./excel-dates";
 import {
@@ -16,7 +17,7 @@ import {
   type TableDocument,
   type TransferWarning,
 } from "./table-document";
-import { guardFormulaText, isUnsafeFormula, withoutXmlUnsafeCharacters } from "./text-safety";
+import { isUnsafeFormula, withoutXmlUnsafeCharacters } from "./text-safety";
 
 /** A scalar a formula's cached result can be in a workbook. */
 const WorkbookResultSchema = z.union([z.string(), z.number(), z.boolean(), z.null()]);

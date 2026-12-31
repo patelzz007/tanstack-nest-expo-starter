@@ -68,7 +68,7 @@ describe("tableDocumentToSheet: cells", () => {
     const { sheet, warnings } = tableDocumentToSheet(
       document([
         [cell({ kind: "text", text: "=1+1" }), cell({ kind: "text", text: "ok\u0000" })],
-        [cell({ kind: "text", text: long }), cell({ kind: "text", text: "-5" })],
+        [cell({ kind: "text", text: long }), cell({ kind: "text", text: "-5x" })],
       ]),
       "Data",
       RAW,
@@ -83,7 +83,9 @@ describe("tableDocumentToSheet: cells", () => {
     ]);
     const capped = sheet.rows.at(2)?.cells.at(0);
     expect(capped).toEqual({ kind: "text", text: "a".repeat(MAX_WORKBOOK_TEXT_LENGTH - 1) });
-    expect(sheet.rows.at(2)?.cells.at(1)).toEqual({ kind: "text", text: "'-5" });
+    expect(sheet.rows.at(2)?.cells.at(1)).toEqual({ kind: "text", text: "'-5x" });
+    const plainNumber = tableDocumentToSheet(document([[cell({ kind: "text", text: "-5" })]]), "S", RAW);
+    expect(plainNumber.sheet.rows.at(1)?.cells.at(0)).toEqual({ kind: "text", text: "-5" });
     expect(warnings).toEqual([expect.objectContaining({ code: "text-truncated" })]);
     const plainLong = tableDocumentToSheet(
       document([[cell({ kind: "text", text: "b".repeat(MAX_WORKBOOK_TEXT_LENGTH + 5) })]]),

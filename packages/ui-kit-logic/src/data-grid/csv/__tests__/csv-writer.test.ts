@@ -1,27 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { csvCellText, guardCsvFormula, isFormulaRisk, isPlainNumberText, writeCsv } from "../csv-writer";
+import { csvCellText, writeCsv } from "../csv-writer";
 import { writeOptions } from "./csv-test-options";
 
-describe("the formula-injection guard", () => {
-  it.each(["=1+1", '=HYPERLINK("http://x")', "+cmd", "-2+3", "@SUM(A1)", "\tx", "\r=1", "-", "+", "-x", "- 5", "-5x", "-0x10"])(
-    "escapes %j with an apostrophe",
-    (text) => {
-      expect(isFormulaRisk(text)).toBe(true);
-      expect(guardCsvFormula(text)).toBe(`'${text}`);
-    },
-  );
-
-  it.each(["-5", "-1.5e3", "+3", "-0", "-.5", "+1E-7", "-5.", "-12345678901234567890"])(
-    "leaves the plain number %j alone (the audit's bug)",
-    (text) => {
-      expect(isPlainNumberText(text)).toBe(true);
-      expect(guardCsvFormula(text)).toBe(text);
-    },
-  );
-
-  it.each(["hello", "", "a=b", " =1", "'=1", "5-3"])("leaves %j alone: it does not start with a trigger", (text) => {
-    expect(guardCsvFormula(text)).toBe(text);
+describe("the writer's formula guard (the rule is tested in security/__tests__/formula-guard.test.ts)", () => {
+  it("guards a text risk and leaves a plain number written as text alone", () => {
+    expect(csvCellText("-2+3", "escape")).toBe("'-2+3");
+    expect(csvCellText("-5", "escape")).toBe("-5");
+    expect(csvCellText("＝1", "escape")).toBe("'＝1");
   });
 
   it("guards text only, never a typed number", () => {

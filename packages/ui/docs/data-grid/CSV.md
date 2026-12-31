@@ -172,7 +172,9 @@ Both limits are configurable. Nothing in the engine reads unbounded data.
 ## Security
 
 - **Formula injection** (OWASP, "CSV Injection"). The writer puts an apostrophe before a **text** cell whose first
-  character is `=`, `+`, `-`, `@`, a tab (U+0009) or a carriage return (U+000D), so a spreadsheet shows it as text.
+  character is `=`, `+`, `-`, `@`, a tab (U+0009) or a carriage return (U+000D), or the full-width `＝ ＋ － ＠`, so a spreadsheet shows it as text. The
+  rule is the grid's one guard, `guardFormulaText` (`data-grid/security/formula-guard.ts`), which the XLSX export uses
+  too.
   - A text cell that is a plain decimal number is left alone. It must match
     `^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$`, as `-5`, `+3`, `-1.5e3` and `.5` do. A spreadsheet reads it as
     that number, with nothing to run. This fixes the audit's bug, where `-5` was written as `'-5`.
@@ -249,7 +251,7 @@ coverage measures. They include:
 | `text.split("\n").map((line) => line.split(","))` | Breaks on quoted commas and line breaks       | `parseCsv`                                       |
 | A second CSV or TSV tokenizer                     | Two scanners drift apart                      | Configure this one                               |
 | `const row = {}; row[header] = value`             | A header can reach the prototype              | `row.byName`                                     |
-| Prefixing every cell that starts with `-`         | Corrupts negative numbers (the audit's bug)   | `guardCsvFormula`, which leaves plain numbers    |
+| Prefixing every cell that starts with `-`         | Corrupts negative numbers (the audit's bug)   | `guardFormulaText`, which leaves plain numbers   |
 | Writing `'` before typed numbers                  | They stop being numbers in the spreadsheet    | Pass numbers as numbers; only text is guarded    |
 | `Number(field)` for typing                        | `Number("")` is 0, and `Number("0x10")` is 16 | `inferCsvCell`, then the column's schema         |
 | Reading a whole upload into one string            | Unbounded memory                              | Stream chunks into `createCsvParser`             |

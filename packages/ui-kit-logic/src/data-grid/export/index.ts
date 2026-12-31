@@ -98,7 +98,7 @@ export {
   type TableDocumentInput,
   type TransferWarning,
 } from "./table-document";
-export { exportFileName, guardFormulaText, isFormulaLikeText, isUnsafeFormula, withoutXmlUnsafeCharacters } from "./text-safety";
+export { exportFileName, isUnsafeFormula, withoutXmlUnsafeCharacters } from "./text-safety";
 export {
   buildWorkbook,
   DEFAULT_WORKBOOK_DATE_FORMAT,

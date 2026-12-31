@@ -51,15 +51,15 @@ packages/ui/src/internal/data-grid/adapters/
 
 ## Responsibilities
 
-| Piece                                      | Owns                                                                                                                                                     | Never                                      |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `buildTableDocument`, `buildPivotDocument` | Column scope, permission (`exportable ?? visible ?? true`), custom mapping, iterative tree walk (depth ≤ 32), header groups, totals                      | Fetches rows or formats values itself      |
-| `text-safety`                              | Formula-injection guard for text, XML-unsafe characters, unsafe-formula detection, safe file names                                                       | Rewrites numbers, dates or marked formulas |
-| `workbook-model`                           | XLSX security rules: guard, clean, cap at 32,767, formulas only where marked and safe, date range                                                        | Calls ExcelJS                              |
-| `pdf-layout` + `table-pdf`                 | Repeated headers, wrapped cells, rows kept whole, group/subtotal styling, totals on the last page, page numbers                                          | Embeds a font the consumer did not give    |
-| `executeExport`                            | Resolves rows by scope, builds, writes, saves; sends only permitted column ids to the server; rebuilds server rows through the grid's column definitions | Returns the grid state                     |
-| `parseImportFile`                          | Limits, sniffing (bytes win over the name and media type), parser choice, re-checking a worker's answer                                                  | Trusts a file's name or type               |
-| `runImport`                                | Mapping check, coercion, the consumer's schema, duplicates, atomic and partial commits, retry                                                            | Evaluates a formula                        |
+| Piece                                      | Owns                                                                                                                                                                  | Never                                      |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `buildTableDocument`, `buildPivotDocument` | Column scope, permission (`exportable ?? visible ?? true`), custom mapping, iterative tree walk (depth ≤ 32), header groups, totals                                   | Fetches rows or formats values itself      |
+| `text-safety`                              | XML-unsafe characters, unsafe-formula detection, safe file names                                                                                                      | Rewrites numbers, dates or marked formulas |
+| `workbook-model`                           | XLSX security rules: guard (`guardFormulaText`, the grid's one formula guard, shared with CSV), clean, cap at 32,767, formulas only where marked and safe, date range | Calls ExcelJS                              |
+| `pdf-layout` + `table-pdf`                 | Repeated headers, wrapped cells, rows kept whole, group/subtotal styling, totals on the last page, page numbers                                                       | Embeds a font the consumer did not give    |
+| `executeExport`                            | Resolves rows by scope, builds, writes, saves; sends only permitted column ids to the server; rebuilds server rows through the grid's column definitions              | Returns the grid state                     |
+| `parseImportFile`                          | Limits, sniffing (bytes win over the name and media type), parser choice, re-checking a worker's answer                                                               | Trusts a file's name or type               |
+| `runImport`                                | Mapping check, coercion, the consumer's schema, duplicates, atomic and partial commits, retry                                                                         | Evaluates a formula                        |
 
 ## How to use
 

@@ -5,9 +5,10 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vite-plus/test";
 
+import { guardFormulaText } from "../../security/formula-guard";
 import type { CsvParseOptionsInput } from "../csv-options";
 import { createCsvParser, parseCsv, type CsvParseResult, type CsvRow } from "../csv-parser";
-import { guardCsvFormula, writeCsv } from "../csv-writer";
+import { writeCsv } from "../csv-writer";
 import { parseTsvClipboard, writeTsvClipboard } from "../tsv-clipboard";
 import { parseOptions, writeOptions } from "./csv-test-options";
 
@@ -86,7 +87,7 @@ describe("CSV properties", () => {
     fc.assert(
       fc.property(GRID, (grid) => {
         const parsed = parseCsv(writeCsv({ rows: grid }), parseOptions({ delimiter: ",", newline: "\r\n" }));
-        expect(fieldsOf(parsed.rows)).toEqual(grid.map((row) => row.map(guardCsvFormula)));
+        expect(fieldsOf(parsed.rows)).toEqual(grid.map((row) => row.map(guardFormulaText)));
       }),
     );
   });
@@ -115,12 +116,12 @@ describe("CSV properties", () => {
   it("never changes a plain number when guarding", () => {
     fc.assert(
       fc.property(fc.oneof(fc.double({ noNaN: true, noDefaultInfinity: true }), fc.integer()), (value) => {
-        expect(guardCsvFormula(String(value))).toBe(String(value));
+        expect(guardFormulaText(String(value))).toBe(String(value));
       }),
     );
     fc.assert(
       fc.property(fc.stringMatching(/^[+-]?(?:\d{1,6}(?:\.\d{0,4})?|\.\d{1,4})(?:[eE][+-]?\d{1,3})?$/), (text) => {
-        expect(guardCsvFormula(text)).toBe(text);
+        expect(guardFormulaText(text)).toBe(text);
       }),
     );
   });

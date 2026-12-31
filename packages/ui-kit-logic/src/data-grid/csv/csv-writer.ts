@@ -1,11 +1,11 @@
 // The CSV writer, the parser's other half: rows in, text out, quoted where needed, with a choice of delimiter and
 // line ending, and a guard against spreadsheet formula injection.
 //
-// The guard (OWASP, "CSV Injection"): a text cell whose first character is `=`, `+`, `-`, `@`, a tab or a CR is
-// written with a leading apostrophe, so a spreadsheet shows it as text and never runs it. A text cell that is a
-// plain decimal number (`-5`, `+3`, `-1.5e3`, `.5`) is left alone: a spreadsheet reads it as that number, with
-// nothing to run. Typed numbers, booleans and empty cells are never touched.
+// The guard is the grid's one formula-injection guard (`data-grid/security/formula-guard.ts`), the same rule every
+// writer uses: a text cell that would run as a formula gets a leading apostrophe; a plain decimal number does not.
+// Typed numbers, booleans and empty cells are never touched.
 
+import { guardFormulaText } from "../security/formula-guard";
 import {
   CSV_BYTE_ORDER_MARK,
   DEFAULT_CSV_WRITE_OPTIONS,
@@ -23,30 +23,6 @@ export interface CsvWriteTable {
   readonly rows: readonly (readonly CsvWriteCell[])[];
 }
 
-/** The first characters that make a spreadsheet read a cell as a formula (OWASP). */
-const FORMULA_TRIGGER = /^[=+\-@\t\r]/;
-
-/** A plain decimal number: an optional sign, digits with an optional fraction, an optional exponent. */
-const PLAIN_NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
-
-/** The text a guarded cell starts with. */
-const FORMULA_ESCAPE = "'";
-
-/** Whether a text is a plain decimal number, which the guard leaves as it is. */
-export function isPlainNumberText(text: string): boolean {
-  return PLAIN_NUMBER.test(text);
-}
-
-/** Whether a text cell would run as a formula: it starts with a trigger and is not a plain number. */
-export function isFormulaRisk(text: string): boolean {
-  return FORMULA_TRIGGER.test(text) && !isPlainNumberText(text);
-}
-
-/** A text cell made safe to open in a spreadsheet: an apostrophe before a formula risk, anything else unchanged. */
-export function guardCsvFormula(text: string): string {
-  return isFormulaRisk(text) ? `${FORMULA_ESCAPE}${text}` : text;
-}
-
 /**
  * A cell as text. Text goes through the guard; a finite number is written as JavaScript prints it and never guarded;
  * a non-finite number is text (`-Infinity` would read as a formula). Booleans are `true` and `false`; nothing is empty.
@@ -56,7 +32,7 @@ export function csvCellText(cell: CsvWriteCell, guard: CsvFormulaGuard): string 
   if (cell === true || cell === false) return cell ? "true" : "false";
   const text = String(cell);
   const isFiniteNumber = Number.isFinite(cell);
-  return guard === "escape" && !isFiniteNumber ? guardCsvFormula(text) : text;
+  return guard === "escape" && !isFiniteNumber ? guardFormulaText(text) : text;
 }
 
 /**
