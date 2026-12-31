@@ -1,10 +1,4 @@
-import {
-  AUTH_MESSAGES,
-  AuthUnavailableError,
-  type AuthGateway,
-  createUnconnectedAuthGateway,
-  type InviteLookup,
-} from "@repo/auth";
+import { AUTH_MESSAGES, AuthUnavailableError, type AuthGateway, type InviteLookup } from "@repo/auth";
 import { AuthGatewayProvider } from "@repo/auth/react";
 import { createMemorySessionStore, createFakeAuthGateway, TEST_INVITE, TEST_INVITE_TOKEN } from "@repo/auth/testing";
 import type { Session } from "@repo/contracts";
@@ -237,10 +231,6 @@ describe("an invitation", () => {
     };
 
     await expect(readInvite(unreachable, "token")).resolves.toEqual({ kind: "unavailable", message: AUTH_MESSAGES.unavailable });
-    await expect(readInvite(createUnconnectedAuthGateway(), "token")).resolves.toEqual({
-      kind: "unavailable",
-      message: AUTH_MESSAGES.notConnected,
-    });
     await expect(readInvite(broken, "token")).rejects.toThrow("a bug");
   });
 

@@ -1,6 +1,6 @@
 // @repo/auth/testing: a fake of the API's auth endpoints, for tests only. It keeps its state in the session store and
 // in the tokens it hands out, and its fixed accounts reach every state of every screen. No app ships it: each app wires
-// the unconnected gateway of @repo/auth until #41, and its tests put this fake in its place. Lint (vite.config.ts)
+// the local gateway of @repo/auth until #41, and its tests put this fake in its place. Lint (vite.config.ts)
 // refuses the import in apps/*/src and packages/*/src, except in this folder.
 export {
   TEST_ACCOUNTS,

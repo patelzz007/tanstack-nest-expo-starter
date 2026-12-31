@@ -1,12 +1,5 @@
 // The queries of the auth feature: what its screens read. They change nothing; the commands are in auth-commands.ts.
-import {
-  AUTH_MESSAGES,
-  type AuthGateway,
-  AuthUnavailableError,
-  type SessionSnapshot,
-  SignedOutError,
-  unavailableMessage,
-} from "@repo/auth";
+import { AUTH_MESSAGES, type AuthGateway, AuthUnavailableError, type SessionSnapshot, SignedOutError } from "@repo/auth";
 import type { Passkey } from "@repo/contracts";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
@@ -53,7 +46,7 @@ async function readPasskeys(
     if (error instanceof SignedOutError)
       return { snapshot: { status: "failed", message: AUTH_MESSAGES.signedOut }, hasEnded: true };
     if (error instanceof AuthUnavailableError) {
-      return { snapshot: { status: "failed", message: unavailableMessage(error) }, hasEnded: false };
+      return { snapshot: { status: "failed", message: AUTH_MESSAGES.unavailable }, hasEnded: false };
     }
     throw error;
   }

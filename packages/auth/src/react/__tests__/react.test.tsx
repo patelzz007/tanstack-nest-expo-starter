@@ -1,10 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 
-import { type AuthGateway, createUnconnectedAuthGateway } from "../../index";
+import { type AuthGateway, createLocalAuthGateway } from "../../index";
+import { createMemorySessionStore } from "../../testing";
 import { AuthGatewayProvider, MissingAuthGatewayError, useAuthGateway } from "../index";
 
-const GATEWAY: AuthGateway = createUnconnectedAuthGateway();
+const GATEWAY: AuthGateway = createLocalAuthGateway({ sessionStore: createMemorySessionStore(), role: "user" });
 
 /** Says whether the gateway it finds is the one given to the provider, to prove which one it got. */
 function Found(): React.JSX.Element {

@@ -3,9 +3,10 @@ import { z } from "zod";
 import type { SessionStore } from "../ports/session-store";
 
 // The session store of web and admin: one cookie, read on the server for each request and in the browser, so a guard
-// sees the same session in both. The browser writes it through `document.cookie`, so it is readable from scripts. No app
-// wires it today: the apps' tests keep the fake's record in it, which carries no secret and grants no access to
-// anything. #41 decides whether the API client keeps it or an HTTP-only cookie that the API sets replaces it.
+// sees the same session in both. The browser writes it through `document.cookie`, so it is readable from scripts. Web
+// and admin keep the local gateway's record in it until #41, and their tests keep the fake's; neither carries a secret
+// or grants access to anything (ADR-0029). #41 decides whether the API client keeps it or an HTTP-only cookie that the
+// API sets replaces it.
 
 /** A cookie name the browser and the server agree on: letters, digits, `_` and `-`. */
 const CookieNameSchema = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/u);

@@ -15,7 +15,7 @@ export class MissingAuthGatewayError extends Error {
 const AuthGatewayContext = createContext<AuthGateway | null>(null);
 
 export interface AuthGatewayProviderProps {
-  /** The gateway the app's composition root built: the unconnected gateway today, the API client from #41. */
+  /** The gateway the app's composition root built: the local gateway today, the API client from #41. */
   readonly gateway: AuthGateway;
   readonly children: ReactNode;
 }

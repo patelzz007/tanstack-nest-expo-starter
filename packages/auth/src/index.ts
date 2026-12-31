@@ -2,7 +2,6 @@
 // in a browser and on a phone. The React context is `@repo/auth/react`, the web form kit `@repo/auth/web/*`, and the
 // tests' fake gateway `@repo/auth/testing`.
 export * from "./adapters/local-auth-gateway";
-export * from "./adapters/unconnected-auth-gateway";
 export * from "./outcomes";
 export type * from "./ports/account-gateway";
 export type * from "./ports/auth-gateway";

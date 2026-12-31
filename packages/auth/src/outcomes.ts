@@ -122,16 +122,6 @@ export class AuthUnavailableError extends Error {
 }
 
 /**
- * No auth server is wired in yet: the app runs on the unconnected gateway until #41. It is an `AuthUnavailableError`,
- * so whatever handles a server that cannot be reached handles this too, and the screens say that sign-in is not
- * connected yet.
- */
-export class AuthNotConnectedError extends AuthUnavailableError {
-  public override readonly name: string = "AuthNotConnectedError";
-  public override readonly message: string = "No sign-in service is connected";
-}
-
-/**
  * A command that needs a session found none: it expired, or the person signed out in another tab. The screen sends them
  * to sign in and back again.
  */

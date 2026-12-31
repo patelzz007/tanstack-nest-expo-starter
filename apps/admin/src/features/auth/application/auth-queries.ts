@@ -1,5 +1,5 @@
 // The queries of the auth feature: what the routes read about the visitor. They change nothing.
-import { AuthUnavailableError, type SessionReader, unavailableMessage } from "@repo/auth";
+import { AUTH_MESSAGES, AuthUnavailableError, type SessionReader } from "@repo/auth";
 import type { Invite, Passkey, Session } from "@repo/contracts";
 
 /**
@@ -30,7 +30,7 @@ export async function readInvite(reader: Pick<SessionReader, "getInvite">, token
     const lookup = await reader.getInvite(token);
     return lookup.kind === "valid" ? { kind: "open", invite: lookup.invite, token } : { kind: "expired" };
   } catch (error) {
-    if (error instanceof AuthUnavailableError) return { kind: "unavailable", message: unavailableMessage(error) };
+    if (error instanceof AuthUnavailableError) return { kind: "unavailable", message: AUTH_MESSAGES.unavailable };
     throw error;
   }
 }
