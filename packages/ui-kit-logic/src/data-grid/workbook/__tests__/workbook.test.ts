@@ -327,7 +327,7 @@ describe("the workbook's sheet and name commands", () => {
 
   it("removes a sheet, leaving #REF! in formulas that read it, but never the last sheet or one with unsaved changes", () => {
     const book = workbook();
-    expect(book.removeSheet("budget")).toEqual({ ok: true, sheetId: "budget" });
+    expect(book.removeSheet("budget")).toEqual({ ok: true, sheetId: "rates" });
     expect(book.sheetList().map((sheet) => sheet.id)).toEqual(["rates"]);
     expect(book.result("rates", "taxed", "rate")).toMatchObject({ kind: "error", code: "#REF!" });
     expect(book.removeSheet("rates")).toEqual({ ok: false, reason: "last-sheet" });
@@ -335,7 +335,9 @@ describe("the workbook's sheet and name commands", () => {
     const server = workbook(false, "server");
     server.execute("budget", setCells("t1", [{ rowId: "rent", columnId: "amount", value: 1 }]));
     expect(server.removeSheet("budget")).toEqual({ ok: false, reason: "pending" });
-    expect(server.removeSheet("rates")).toEqual({ ok: true, sheetId: "rates" });
+    expect(server.removeSheet("rates")).toEqual({ ok: true, sheetId: "budget" });
+    expect(server.sheetOrFirst("rates").id).toBe("budget");
+    expect(server.sheetOrFirst("budget").id).toBe("budget");
   });
 
   it("defines named ranges, which formulas and the name box can use", () => {

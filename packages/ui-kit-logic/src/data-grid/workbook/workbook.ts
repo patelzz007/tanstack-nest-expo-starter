@@ -10,6 +10,7 @@
 
 import { z } from "zod";
 
+import { itemAt } from "../../list/item-at";
 import { mapValue, requireMapValue } from "../../list/map-value";
 import type { ColumnFormat, FormatContext } from "../format/column-format";
 import { a1ColumnLetters, isValidFormulaSheetName } from "../formulas/a1";
@@ -272,6 +273,11 @@ export class SpreadsheetWorkbook {
     return this.sheetsById.get(sheetId) ?? null;
   }
 
+  /** A sheet, or the first sheet when there is none with that id (a removed sheet the view still names). */
+  public sheetOrFirst(sheetId: string): SpreadsheetSheet {
+    return this.sheet(sheetId) ?? this.requireSheet(itemAt(this.order, 0, ""));
+  }
+
   /** A cell's stored value: a literal, or a formula's text. */
   public value(sheetId: string, rowId: string, columnId: string): GridCellValue {
     const sheet = this.sheet(sheetId);
@@ -512,7 +518,10 @@ export class SpreadsheetWorkbook {
     return { ok: true, sheetId };
   }
 
-  /** Removes a sheet; formulas that read it give `#REF!`. The last sheet, or one with unsaved changes, stays. */
+  /**
+   * Removes a sheet; formulas that read it give `#REF!`. The last sheet, or one with unsaved changes, stays. The result
+   * names the sheet before it (or the new first sheet), which the view shows next.
+   */
   public removeSheet(sheetId: string): WorkbookStructureResult {
     const sheet = this.sheet(sheetId);
     if (sheet === null) {
@@ -527,9 +536,10 @@ export class SpreadsheetWorkbook {
     this.engine?.execute({ kind: "remove-sheet", sheetId });
     this.sheetsById.delete(sheetId);
     this.formats.delete(sheetId);
-    this.order.splice(this.order.indexOf(sheetId), 1);
+    const index = this.order.indexOf(sheetId);
+    this.order.splice(index, 1);
     this.bump();
-    return { ok: true, sheetId };
+    return { ok: true, sheetId: itemAt(this.order, Math.max(0, index - 1), "") };
   }
 
   /** Names a range (`Rates` for `$B$2:$B$9`), read on `sheetId`. Needs formulas. */
