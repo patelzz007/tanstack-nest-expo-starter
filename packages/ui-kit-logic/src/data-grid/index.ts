@@ -22,3 +22,4 @@ export * from "./money/index";
 export * from "./aggregation/index";
 export * from "./grouping/index";
 export * from "./pivot/index";
+export * from "./selection/index";
