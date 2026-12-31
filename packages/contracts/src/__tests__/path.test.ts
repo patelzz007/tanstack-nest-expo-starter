@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { contract, fillPath, listEndpoints, matchEndpoint, PathParameterError } from "../src/index.js";
-import { TODO_ID } from "./fixtures.js";
+import { contract, fillPath, listEndpoints, matchEndpoint, PathParameterError } from "../index.js";
+import { TODO_ID } from "../../test/fixtures.js";
 
 const endpoints = listEndpoints(contract);
 

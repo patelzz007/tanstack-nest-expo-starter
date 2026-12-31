@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { z } from "zod";
 
-import { ERROR_STATUS, ErrorCodeSchema, ErrorEnvelopeSchema, toFieldErrors } from "../src/index.js";
+import { ERROR_STATUS, ErrorCodeSchema, ErrorEnvelopeSchema, toFieldErrors } from "../index.js";
 
 const failure = {
   success: false,

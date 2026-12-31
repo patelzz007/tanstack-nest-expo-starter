@@ -1,7 +1,7 @@
 import { describe, expect, expectTypeOf, it } from "vite-plus/test";
 import { z } from "zod";
 
-import { defineUpload, encodeOutput, fileInfoSchema, item, toRequest, UPLOAD_FIELD } from "../src/index.js";
+import { defineUpload, encodeOutput, fileInfoSchema, item, toRequest, UPLOAD_FIELD } from "../index.js";
 
 const upload = defineUpload({
   path: "/users/:id/avatar",

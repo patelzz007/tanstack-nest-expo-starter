@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 import { z } from "zod";
 
-import { contract, defineHttp, item, toRequest } from "../src/index.js";
-import { TODO_ID } from "./fixtures.js";
+import { contract, defineHttp, item, toRequest } from "../index.js";
+import { TODO_ID } from "../../test/fixtures.js";
 
 describe("toRequest", () => {
   it("needs no input when the endpoint has none", () => {

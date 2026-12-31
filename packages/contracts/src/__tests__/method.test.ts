@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { HttpMethodSchema, IdempotencyKeySchema, isReadMethod, needsIdempotencyKey } from "../src/index.js";
+import { HttpMethodSchema, IdempotencyKeySchema, isReadMethod, needsIdempotencyKey } from "../index.js";
 
 describe("methods", () => {
   it("sorts reads from writes", () => {

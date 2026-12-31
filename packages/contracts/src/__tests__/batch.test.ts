@@ -11,8 +11,8 @@ import {
   parseInput,
   parseOutput,
   toRequest,
-} from "../src/index.js";
-import { todo, TODO_ID } from "./fixtures.js";
+} from "../index.js";
+import { todo, TODO_ID } from "../../test/fixtures.js";
 
 const failure: ErrorEnvelope = {
   success: false,

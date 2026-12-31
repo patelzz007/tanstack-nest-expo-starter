@@ -12,10 +12,10 @@ import {
   type TodoOverview,
   TodoOverviewSchema,
   type TrashedTodo,
-} from "../src/admin.js";
-import * as publicEntry from "../src/index.js";
-import { contract, type EndpointArgs, type EndpointOutput, listEndpoints, matchEndpoint, type Page } from "../src/index.js";
-import { todo, TODO_ID } from "./fixtures.js";
+} from "../admin.js";
+import * as publicEntry from "../index.js";
+import { contract, type EndpointArgs, type EndpointOutput, listEndpoints, matchEndpoint, type Page } from "../index.js";
+import { todo, TODO_ID } from "../../test/fixtures.js";
 
 const endpoints = listEndpoints(adminContract);
 

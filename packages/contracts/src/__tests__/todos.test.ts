@@ -11,8 +11,8 @@ import {
   TodoSchema,
   type TodoSort,
   UpdateTodoSchema,
-} from "../src/index.js";
-import { todo, TODO_ID } from "./fixtures.js";
+} from "../index.js";
+import { todo, TODO_ID } from "../../test/fixtures.js";
 
 describe("TodoSchema", () => {
   it("accepts a todo", () => {

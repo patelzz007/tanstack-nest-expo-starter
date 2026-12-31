@@ -17,8 +17,8 @@ import {
   type Todo,
   type TodoChange,
   type TodoSort,
-} from "../src/index.js";
-import { todo, TODO_ID } from "./fixtures.js";
+} from "../index.js";
+import { todo, TODO_ID } from "../../test/fixtures.js";
 
 type Todos = typeof contract.todos;
 

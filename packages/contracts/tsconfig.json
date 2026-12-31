@@ -1,9 +1,10 @@
 {
-  "extends": "@repo/typescript-config/library.json",
+  "extends": "./tsconfig.build.json",
   "compilerOptions": {
-    "rootDir": "src",
-    "outDir": "dist",
-    "moduleResolution": "nodenext"
+    "rootDir": ".",
+    "noEmit": true,
+    "resolveJsonModule": true
   },
-  "include": ["src"]
+  "include": ["src", "test"],
+  "exclude": []
 }

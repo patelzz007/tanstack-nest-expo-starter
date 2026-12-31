@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { HealthSchema } from "../src/index.js";
+import { HealthSchema } from "../index.js";
 
 const healthy = { status: "ok", uptime: 12.5, timestamp: 1_767_323_045_000 };
 
