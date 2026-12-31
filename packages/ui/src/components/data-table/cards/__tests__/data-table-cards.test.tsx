@@ -1,0 +1,129 @@
+import { DataTable, type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table";
+import { mobileCards } from "@repo/ui/internal/data-grid/features/mobile-cards/mobile-cards";
+import { pagination } from "@repo/ui/internal/data-grid/features/pagination/pagination";
+import { rowSelectionFeature } from "@tanstack/react-table";
+import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vite-plus/test";
+
+import { accessibilityViolations } from "../../../../../test/axe";
+import { hydrateFromServer } from "../../__tests__/hydrate";
+
+interface Task {
+  readonly id: string;
+  readonly title: string;
+  readonly status: string;
+}
+
+const tasks: readonly Task[] = [
+  { id: "1", title: "Buy milk", status: "Open" },
+  { id: "2", title: "Walk the dog", status: "Done" },
+];
+
+/** The task columns, with a pick column before them and an actions column after. */
+function columnsWith(onEdit: (task: Task) => void): readonly DataTableColumnDef<Task>[] {
+  return [
+    { id: "pick", header: "Pick", cell: ({ row }) => <input type="checkbox" aria-label={`Pick ${row.original.title}`} /> },
+    { accessorKey: "title", header: "Title" },
+    { accessorKey: "status", header: "Status", meta: { label: "State" } },
+    {
+      id: "actions",
+      header: "Actions",
+      cell: ({ row }) => (
+        <button type="button" onClick={() => onEdit(row.original)}>
+          {`Edit ${row.original.title}`}
+        </button>
+      ),
+    },
+  ];
+}
+/** A task's id. */
+const idOf = (task: Task): string => task.id;
+
+/** The list of cards. */
+const cardList = (): HTMLElement => screen.getByRole("list");
+
+describe("DataTable mobile cards", () => {
+  it("shows each row as a card: the first data column as its title, the others as pairs, its controls kept", async () => {
+    const user = userEvent.setup();
+    const onEdit = vi.fn();
+    const { container } = render(
+      <DataTable data={tasks} columns={columnsWith(onEdit)} getRowId={idOf} aria-label="Tasks" features={[mobileCards()]} />,
+    );
+    const cards = within(cardList()).getAllByRole("listitem");
+    expect(cards).toHaveLength(2);
+    const first = cards.at(0);
+    if (first === undefined) throw new Error("no card");
+    expect(first.querySelector('[data-slot="data-table-card-title"]')).toHaveTextContent("Buy milk");
+    expect(within(first).getByRole("term")).toHaveTextContent("State");
+    expect(within(first).getByRole("definition")).toHaveTextContent("Open");
+    expect(container.querySelector('[data-slot="data-table-wide"]')).toHaveClass("hidden", "md:block");
+    expect(cardList()).toHaveClass("md:hidden");
+    within(first).getByRole("checkbox", { name: "Pick Buy milk" }).focus();
+    await user.tab();
+    expect(within(first).getByRole("button", { name: "Edit Buy milk" })).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(onEdit).toHaveBeenCalledWith(tasks.at(0));
+  });
+
+  it("shows the cards of the page only, switches at the breakpoint it is given, and marks selected rows", () => {
+    const selecting: DataTableFeature = {
+      id: "rowSelection",
+      requires: [],
+      tableFeatures: { rowSelectionFeature },
+      slots: {
+        toolbarStart: (view) => (
+          <button
+            type="button"
+            onClick={() => view.runtime.update("rowSelection", { kind: "explicit", queryKey: "", ids: new Set(["1"]) }, "user")}
+          >
+            pick
+          </button>
+        ),
+      },
+    };
+    render(
+      <DataTable
+        data={tasks}
+        columns={columnsWith(vi.fn())}
+        getRowId={idOf}
+        aria-label="Tasks"
+        features={[mobileCards({ breakpoint: "lg" }), pagination(), selecting]}
+        initialState={{ pagination: { kind: "offset", pageIndex: 0, pageSize: 1 } }}
+      />,
+    );
+    expect(cardList()).toHaveClass("lg:hidden");
+    const card = within(cardList()).getByRole("listitem");
+    expect(card).toHaveAttribute("data-card-row-id", "1");
+    act(() => screen.getByRole("button", { name: "pick" }).click());
+    expect(card).toHaveAttribute("data-state", "selected");
+  });
+
+  it("leaves the table on every screen when there are no rows, and a card of controls without a title", () => {
+    const { container, rerender } = render(
+      <DataTable data={[]} columns={columnsWith(vi.fn())} getRowId={idOf} aria-label="Tasks" features={[mobileCards()]} />,
+    );
+    expect(screen.queryByRole("list")).toBeNull();
+    expect(container.querySelector('[data-slot="data-table-wide"]')).toBeNull();
+    expect(screen.getByRole("cell", { name: "No rows" })).toBeInTheDocument();
+    const controlsOnly: readonly DataTableColumnDef<Task>[] = [{ id: "only", header: "Only", cell: () => "·" }];
+    rerender(<DataTable data={tasks} columns={controlsOnly} getRowId={idOf} aria-label="Tasks" features={[mobileCards()]} />);
+    const card = within(cardList()).getAllByRole("listitem").at(0);
+    expect(card?.querySelector('[data-slot="data-table-card-title"]')).toBeEmptyDOMElement();
+    expect(card?.querySelector("dl")).toBeNull();
+  });
+
+  it("passes axe and renders on the server with the same markup", async () => {
+    const element = (
+      <DataTable data={tasks} columns={columnsWith(vi.fn())} getRowId={idOf} aria-label="Tasks" features={[mobileCards()]} />
+    );
+    const { container, unmount } = render(element);
+    expect(await accessibilityViolations(container)).toEqual([]);
+    unmount();
+    const hydrated = await hydrateFromServer(element);
+    expect(hydrated.html).toContain('data-slot="data-table-cards"');
+    expect(hydrated.recoverable).toEqual([]);
+    expect(hydrated.consoleErrors).toBe(0);
+    hydrated.unmount();
+  });
+});
