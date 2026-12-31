@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Sixteen read-only cell renderers that any table in the kit (`DataTable`, `Spreadsheet`) can put in a column, and a
+Twenty read-only cell renderers that any table in the kit (`DataTable`, `Spreadsheet`) can put in a column, and a
 typed registry so a column names one by key. They turn one cell's value into accessible, density-aware, right-to-left
 safe output, using the formatting domain in `@repo/ui-kit-logic` (see [FORMATTING.md](FORMATTING.md)).
 
@@ -10,36 +10,73 @@ safe output, using the formatting domain in `@repo/ui-kit-logic` (see [FORMATTIN
 
 `packages/ui/src/components/data-table-cells/`, one folder per renderer, each with its tests in `__tests__/`:
 
-| Key          | Component        | Shows                                                                     | Value                                           |
-| ------------ | ---------------- | ------------------------------------------------------------------------- | ----------------------------------------------- |
-| `text`       | `TextCell`       | Text, truncated with a title, a highlighted term, an optional copy button | `string`                                        |
-| `number`     | `NumberCell`     | A number with the column's precision, separators and negative style       | `number`, `bigint`                              |
-| `currency`   | `CurrencyCell`   | Money in any ISO 4217 currency, fixed per column or per row               | integer minor units                             |
-| `percentage` | `PercentageCell` | A percentage, from percent units or a ratio                               | `number`                                        |
-| `progress`   | `ProgressCell`   | A bar or ring between `min` and `max`, with an optional target tick       | `number`                                        |
-| `sparkline`  | `SparklineCell`  | A line, area or bar sparkline of the row's series (≤ 200 points)          | ignored; `points(row)`                          |
-| `bar`        | `BarCell`        | An in-cell comparison bar; diverging around zero; a bullet with a target  | `number`                                        |
-| `heatmap`    | `HeatmapCell`    | The value on one of five tints of a tone                                  | `number`                                        |
-| `trend`      | `TrendCell`      | A signed change with an arrow, coloured by whether it is good news        | `number` (the change)                           |
-| `status`     | `StatusCell`     | A status pill from a typed list of statuses and tones                     | `string`, `number`, `boolean`                   |
-| `badge`      | `BadgeCell`      | A label in a badge, one variant per column or per row                     | `string`, `number`, `boolean`                   |
-| `rating`     | `RatingCell`     | Read-only stars, or "4.5 / 5"                                             | `number`                                        |
-| `date`       | `DateCell`       | An instant in the viewer's zone, absolute or relative; or a calendar date | epoch ms, or `YYYY-MM-DD` with `dateOnly: true` |
-| `avatar`     | `AvatarCell`     | An image with an initials fallback, the name and an optional second line  | `string` (the name)                             |
-| `link`       | `LinkCell`       | A link to http, https, mailto or a same-site path; plain text otherwise   | `string` (the words)                            |
-| `action`     | `ActionCell`     | Inline action buttons and a "More actions" menu                           | ignored                                         |
+| Key          | Component        | Shows                                                                       | Value                                           |
+| ------------ | ---------------- | --------------------------------------------------------------------------- | ----------------------------------------------- |
+| `text`       | `TextCell`       | Text, truncated with a title, a highlighted term, an optional copy button   | `string`                                        |
+| `number`     | `NumberCell`     | A number with the column's precision, separators and negative style         | `number`, `bigint`                              |
+| `currency`   | `CurrencyCell`   | Money in any ISO 4217 currency, fixed per column or per row                 | integer minor units                             |
+| `percentage` | `PercentageCell` | A percentage, from percent units or a ratio                                 | `number`                                        |
+| `progress`   | `ProgressCell`   | A bar, ring or gauge between `min` and `max`, with an optional target tick  | `number`                                        |
+| `sparkline`  | `SparklineCell`  | The row's series as a line, area, bars, dots, range band or dot matrix      | ignored; `points(row)`                          |
+| `bar`        | `BarCell`        | An in-cell bar: value, diverging, bullet over bands, split lanes or a stack | `number`; ignored for `stacked`                 |
+| `heatmap`    | `HeatmapCell`    | The value on one of five tints of a tone                                    | `number`                                        |
+| `trend`      | `TrendCell`      | A signed change with an arrow, coloured by whether it is good news          | `number` (the change)                           |
+| `status`     | `StatusCell`     | A status pill from a typed list of statuses and tones                       | `string`, `number`, `boolean`                   |
+| `badge`      | `BadgeCell`      | A label in a badge, one variant per column or per row                       | `string`, `number`, `boolean`                   |
+| `rating`     | `RatingCell`     | Read-only stars, or "4.5 / 5"                                               | `number`                                        |
+| `date`       | `DateCell`       | An instant in the viewer's zone, absolute or relative; or a calendar date   | epoch ms, or `YYYY-MM-DD` with `dateOnly: true` |
+| `avatar`     | `AvatarCell`     | An image with an initials fallback, the name and an optional second line    | `string` (the name)                             |
+| `link`       | `LinkCell`       | A link to http, https, mailto or a same-site path; plain text otherwise     | `string` (the words)                            |
+| `action`     | `ActionCell`     | Inline action buttons and a "More actions" menu                             | ignored                                         |
+| `check`      | `CheckCell`      | Yes, No or N/A as an icon and a word, toned by which answer is good         | `boolean`, `"yes"`, `"no"`, `"na"`              |
+| `rank`       | `RankCell`       | A position, a medal for the top three and the movement since last time      | integer ≥ 1                                     |
+| `chips`      | `ChipsCell`      | A row's labels as badges, the rest behind "+N" with a tooltip listing them  | ignored; `chips(row)` (≤ 100)                   |
+| `strip`      | `StripCell`      | Marks across a period: tiles, an image strip, a swarm on an axis, or a span | ignored; from the row (≤ 120 marks)             |
+
+### Variants
+
+A **key** is a new kind of value or a new reading; a **variant** draws the same reading another way, so a column can
+switch between variants without changing its data. Each variant with options of its own has its own config type, and
+the key's config is a union discriminated by `variant`, so an option of one variant is a compile error on another.
+
+| Key         | Variants                                                             | Config types                                                                                   |
+| ----------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `progress`  | `bar` (default), `ring`, `gauge` (a half ring)                       | `ProgressCellConfig`                                                                           |
+| `sparkline` | `line` (default), `area`, `bars`, `dots`, `range-band`, `dot-matrix` | `SparklineSeriesCellConfig`, `SparklineRangeBandCellConfig`, `SparklineDotMatrixCellConfig`    |
+| `bar`       | `value` (default), `diverging`, `bullet`, `split`, `stacked`         | `BarValueCellConfig`, `BarBulletCellConfig`, `BarSplitCellConfig`, `BarStackedCellConfig`      |
+| `strip`     | `tiles` (default), `images`, `swarm`, `span`                         | `StripTilesCellConfig`, `StripImagesCellConfig`, `StripSwarmCellConfig`, `StripSpanCellConfig` |
+
+Why each one is where it is:
+
+- **`gauge`** is a progress variant: the same value between `min` and `max`, with the same target, drawn as a half
+  ring. Its name is the progress name ("72 of 100, target 80").
+- **`bullet`, `split` and `stacked`** are bar variants, as PRESETS.md names them. A bullet is a value bar over up to
+  five named bands (`MAX_BULLET_BANDS`) with a target ("72 of target 80, Fair"); split draws the cell's value and
+  `second(row)` in two lanes on one scale ("Headhaul 120, Backhaul 80"); stacked draws `segments(row)` end to end, each
+  in a chart slot's colour and fill pattern (`lib/charts/chart-encodings.ts`), with the legend in the name ("Total 100:
+  Email 40, Chat 35, Phone 25"), at most `MAX_BAR_SEGMENTS` (12).
+- **`dots`, `range-band` and `dot-matrix`** are sparkline variants, because each draws the row's series. Dots keep the
+  sparkline's name; a range band is the series' lowest to highest value on an axis the column can share, with the
+  latest marked ("Range 42 to 61, latest 48"); a dot matrix grades each point into the heatmap's five levels, shown
+  by tint and size, in one to four rows (`MAX_DOT_MATRIX_ROWS`) ("5 values from 0 to 100, latest 100").
+- **`check`, `rank`, `chips` and `strip`** are keys: each reads a different kind of value (an answer, a position, a
+  list, marks over a period) that no existing renderer reads.
+- **`strip`'s four variants** cover PRESETS.md's "marks on a shared axis across a period" (a timeline of tiles, a
+  promotion band, a lot-score swarm, a schedule span) and an image or avatar strip with an initials fallback and
+  "+N" overflow (`maxVisible`, default 4).
 
 Shared parts (`shared/`): `DataTableCellProps`, densities, the format provider, the cell clock, the labels, the
-placeholder, token classes, `cell-number` (reading numbers and per-row options) and `safe-url`.
-`registry/cell-registry.tsx` holds `cellRenderer` and `DataTableCell`. `data-table-cells.tsx` is the public entry.
+placeholder, the "+N" overflow with its tooltip (`cell-overflow.tsx`), token classes, `cell-number` (reading numbers
+and per-row options) and `safe-url`. `registry/cell-registry.tsx` holds `cellRenderer`, `DataTableCell` and
+`DATA_TABLE_CELL_RENDERER_KEYS` (twenty keys). `data-table-cells.tsx` is the public entry.
 
-Not built here: editors (the spreadsheet's), check, rank, chips and image-strip renderers, and showcase examples.
+Not built here: editors (the spreadsheet's) and showcase examples.
 
 ## Architecture
 
 The renderers are **presentation adapters**: they take a row and a value, call the framework-free formatting domain,
-and render with design-system parts (`Badge`, `StatusBadge`, `Rating`, `Avatar`, `Button`, `DropdownMenu`, all on
-Base UI). There is no state beyond a copy confirmation and the clock, no fetching and no business rules: a status's
+and render with design-system parts (`Badge`, `StatusBadge`, `Rating`, `Avatar`, `Button`, `DropdownMenu`, `Tooltip`,
+all on Base UI). There is no state beyond a copy confirmation and the clock, no fetching and no business rules: a status's
 meaning, an action's effect and a link's address all come from the column's config.
 
 Every renderer has the same props:
@@ -69,18 +106,23 @@ that is not handled fails to compile.
   renderer cannot read (text in a number column, an unknown currency, a fractional minor unit, an impossible date)
   renders a dash with "Invalid value".
 - **Accessible names.** Charts are one image or progress bar with a name: "75 of 100, target 90",
-  "Trend: rising, from 12 to 18", "82%, very high". A trend says "Rising, +12.5%". Icons are `aria-hidden`; an icon
+  "Trend: rising, from 12 to 18", "82%, very high", "72 of target 80, Fair". A trend says "Rising, +12.5%"; a rank
+  "Rank 1, gold medal, up 2 places"; a chips overflow "2 more: Urgent, VIP". Icons are `aria-hidden`; an icon
   button is named by its action's label. Colour is never the only signal: there is always a word, a sign or a shape.
 - **Densities.** `compact`, `default`, `spacious` set text size, icon size and chart size
   (`CELL_CHART_HEIGHT_PX` 14/18/24, `CELL_CHART_WIDTH_PX` 64/80/96).
-- **Right to left.** Bars and ticks use logical insets (`insetInlineStart`); arrows, sparklines and rings mirror with
-  `rtl:-scale-x-100`.
-- **Motion.** Nothing animates, so there is nothing for reduced motion to switch off.
+- **Right to left.** Bars, bands, spans and ticks use logical insets (`insetInlineStart`); arrows, sparklines, rings,
+  gauges and swarms mirror with `rtl:-scale-x-100`; tiles, image strips, chips and the dot matrix flow with the
+  reading direction.
+- **Motion.** No cell animates. The only motion is the overflow tooltip's, which `motion-reduce:animate-none` switches
+  off.
 - **Tokens only.** Tones are semantic (`success`, `warning`, `danger`, `info`, `neutral`, `muted`), mapped to token
   classes in `cell-style.ts`; no raw colours.
 - **Safety.** Links and images pass `safe-url`, which parses with `URL` and refuses `javascript:`, `data:`,
   `vbscript:` and protocol-relative addresses; external links get `rel="noopener noreferrer"`. Status options are a
-  `Map`, so `__proto__` reads nothing. Highlight terms are bounded (200 characters) and sparklines to 200 points.
+  `Map`, so `__proto__` reads nothing. Highlight terms are bounded (200 characters), sparklines to 200 points, chips to 100, strips to 120
+  marks, stacks to 12 parts and bullets to 5 bands; anything past a bound shows the invalid placeholder or only the
+  latest points.
 - **Server rendering.** Dates follow the rule in [FORMATTING.md](FORMATTING.md#time-zones-and-the-server-render-phase-0-answer-2):
   the platform zone on the server and at hydration, then the viewer's zone; relative times appear once the client
   has a clock.
@@ -167,28 +209,35 @@ The `analytics(options?)` feature adds two panels:
 ## Dependencies
 
 `@repo/ui-kit-logic` (formatting domain), `zod`, `lucide-react`, the kit's `Badge`, `StatusBadge`, `Rating`, `Avatar`,
-`Button`, `DropdownMenu` and `useCopyToClipboard`. No chart library: the in-cell charts are plain SVG and HTML.
+`Button`, `DropdownMenu`, `Tooltip`, `useCopyToClipboard` and the chart slots and fill patterns in `lib/charts/`. No
+chart library (answer 55: no Recharts in cells): the in-cell charts are plain SVG and HTML.
 
 ## Examples
 
-| Spec                                                              | Value           | Renders                                                  |
-| ----------------------------------------------------------------- | --------------- | -------------------------------------------------------- |
-| `cellRenderer("currency", { currency: "KWD" })`                   | `1234`          | `KWD 1.234`                                              |
-| `cellRenderer("number", { format: { negative: "parentheses" } })` | `-42`           | `(42)`                                                   |
-| `cellRenderer("trend", { unit: "percent" })`                      | `12.5`          | ↗ `+12.5%`, read "Rising, +12.5%"                        |
-| `cellRenderer("trend", { polarity: "lower" })`                    | `4`             | ↗ `+4` in the danger tone                                |
-| `cellRenderer("date", { style: "dateTime" })`, viewer in New York | `1798736400000` | `31 Dec 2026, 12:00` (Kuala Lumpur: `1 Jan 2027, 01:00`) |
-| `cellRenderer("date", { dateOnly: true, style: "fullDate" })`     | `"2027-01-01"`  | `Friday, 1 January 2027`, in every zone                  |
-| `cellRenderer("progress", { target: 90 })`                        | `75`            | a bar, named "75 of 100, target 90"                      |
-| `cellRenderer("link", { hrefFor: () => "javascript:alert(1)" })`  | `"Click me"`    | plain text, no link                                      |
+| Spec                                                                      | Value           | Renders                                                  |
+| ------------------------------------------------------------------------- | --------------- | -------------------------------------------------------- |
+| `cellRenderer("currency", { currency: "KWD" })`                           | `1234`          | `KWD 1.234`                                              |
+| `cellRenderer("number", { format: { negative: "parentheses" } })`         | `-42`           | `(42)`                                                   |
+| `cellRenderer("trend", { unit: "percent" })`                              | `12.5`          | ↗ `+12.5%`, read "Rising, +12.5%"                        |
+| `cellRenderer("trend", { polarity: "lower" })`                            | `4`             | ↗ `+4` in the danger tone                                |
+| `cellRenderer("date", { style: "dateTime" })`, viewer in New York         | `1798736400000` | `31 Dec 2026, 12:00` (Kuala Lumpur: `1 Jan 2027, 01:00`) |
+| `cellRenderer("date", { dateOnly: true, style: "fullDate" })`             | `"2027-01-01"`  | `Friday, 1 January 2027`, in every zone                  |
+| `cellRenderer("progress", { target: 90 })`                                | `75`            | a bar, named "75 of 100, target 90"                      |
+| `cellRenderer("bar", { variant: "bullet", max: 100, target: 80, bands })` | `72`            | a bullet, named "72 of target 80, Fair"                  |
+| `cellRenderer("check", { goodAnswer: "no" })`                             | `"na"`          | a dash and "Not applicable"                              |
+| `cellRenderer("chips", { chips, maxVisible: 3 })`, five chips             | ignored         | three badges and "+2", named "2 more: D, E"              |
+| `cellRenderer("link", { hrefFor: () => "javascript:alert(1)" })`          | `"Click me"`    | plain text, no link                                      |
 
 ## Testing requirements
 
-Each renderer's `__tests__/` covers rendering, accessible names, the three densities, a right-to-left wrapper and an
-axe check (`test/axe.ts`). `date-cell.test.tsx` hydrates server HTML with the viewer in New York and asserts no
-recoverable error and no console error, then the New York time. The registry test renders all sixteen keys and checks
-each renderer's `data-slot` (`cell-<key>`, `cell-actions` for actions). Coverage of the folder is 100% for
-statements, branches, functions and lines.
+Each renderer's and each variant's `__tests__/` covers rendering, accessible names, the three densities, a
+right-to-left wrapper, a language pack and an axe check (`test/axe.ts`). Every renderer and variant added for the
+showcase also renders on the server and hydrates through `test/server-render.tsx` (`renderOnServerThenHydrate`), which
+asserts no recoverable error and no console error; `date-cell.test.tsx` does the same with the viewer in New York. The
+layout maths (`bar-geometry`, `progress-geometry`, `sparkline-dot-matrix-geometry`, `strip-geometry`) has its own pure
+tests, with fast-check where a layout must always fit its box. The registry test renders all twenty keys and checks
+each renderer's `data-slot` (`cell-<key>`, `cell-actions` for actions), and that `DATA_TABLE_CELL_RENDERER_KEYS`
+has all twenty. Coverage of the folder is 100% for statements, branches, functions and lines.
 
 ## Known limitations
 
@@ -199,6 +248,11 @@ statements, branches, functions and lines.
 - Relative dates refresh every 30 seconds.
 - No showcase examples yet.
 - The chart panel draws bars of the top-level groups only, for one measure.
+- The overflow list is in a tooltip, so it opens on hover and focus; on touch, the "+N" button's name carries the
+  list for screen readers, but sighted touch users see only the count.
+- A dot matrix and a swarm with many points get small (a 3-pixel dot at the least); past what fits, the oldest points
+  are left out, and the name counts only what is drawn.
+- The stacked bar's fill patterns and the bullet's band shades need a contrast check in a real browser, light and dark.
 
 ## Red Flags & Anti-Patterns
 
