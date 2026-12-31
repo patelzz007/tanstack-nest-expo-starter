@@ -13,7 +13,7 @@ const TODOS = [todo(2, { title: "Buy milk" }), todo(1, { title: "Call Ann" })];
 const stub = await StubApi.start(TODOS);
 vi.stubEnv("API_URL", stub.url);
 const server = await loadServer(new URL("../../dist/server/server.js", import.meta.url));
-// The home page: the todos need signing in, and nobody can sign in until #41.
+// The home page, signed out; todos-hydration.ssr.tsx takes the signed-in todos over.
 const html = await (await server.fetch(new Request("http://localhost/"))).text();
 await stub.stop();
 
