@@ -153,8 +153,20 @@ describe("workerImportParser with the import worker", () => {
     expect(outcome.ok && outcome.table.rows.at(0)?.cells).toEqual([{ kind: "number", number: 7 }]);
   });
 
+  it("parses a CSV file with the default parsers, off the page", async () => {
+    const outcome = await workerImportParser("text", memoryWorkers().create).parse(
+      textSource("email,age\nada@x.io,36\n", "a.csv"),
+      CONTEXT,
+    );
+    expect(outcome.ok && outcome.table.headers).toEqual(["email", "age"]);
+    expect(outcome.ok && outcome.table.rows.at(0)?.cells).toEqual([
+      { kind: "text", text: "ada@x.io" },
+      { kind: "text", text: "36" },
+    ]);
+  });
+
   it("reports a kind the worker cannot parse, and a parser that throws", async () => {
-    expect(await workerImportParser("text", memoryWorkers().create).parse(textSource("a,b"), CONTEXT)).toEqual({
+    expect(await workerImportParser("text", memoryWorkers([]).create).parse(textSource("a,b"), CONTEXT)).toEqual({
       ok: false,
       error: { code: "unsupported-content", message: "The import worker has no text parser." },
     });

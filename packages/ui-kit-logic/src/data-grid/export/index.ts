@@ -53,6 +53,7 @@ export {
   type ExportOutcome,
   type ExportRowScope,
 } from "./export-command";
+export { CSV_EXPORT_WRITE_OPTIONS, CSV_MEDIA_TYPE, csvExportWriter, writeCsvTable } from "./csv-export-writer";
 export { JSON_MEDIA_TYPE, jsonExportWriter, pdfExportWriter, XLSX_MEDIA_TYPE, xlsxExportWriter } from "./export-writers";
 export {
   JSON_TABLE_FORMAT,

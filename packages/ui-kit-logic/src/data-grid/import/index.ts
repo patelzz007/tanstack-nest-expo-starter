@@ -32,6 +32,7 @@ export {
   type RunImportCommand,
 } from "./import-pipeline";
 export { jsonImportParser, parseJsonTable } from "./json-import";
+export { textImportParser } from "./text-import";
 export {
   DEFAULT_IMPORT_LIMITS,
   DEFAULT_IMPORT_MAX_BYTES,

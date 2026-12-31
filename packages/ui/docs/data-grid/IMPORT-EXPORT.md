@@ -2,7 +2,7 @@
 
 ## Purpose
 
-People take grid data out to share, print or edit it elsewhere, and bring data back in. This engine turns grid rows into JSON, XLSX, PDF (and CSV, from the CSV module) files that are safe to open. It also reads JSON, XLSX (and CSV) files back as validated records. A bad row gives the person a row number and a reason, never a silent loss.
+People take grid data out to share, print or edit it elsewhere, and bring data back in. This engine turns grid rows into JSON, XLSX, PDF and CSV files that are safe to open. It also reads JSON, XLSX (and CSV) files back as validated records. A bad row gives the person a row number and a reason, never a silent loss.
 
 ## Scope
 
@@ -15,7 +15,7 @@ People take grid data out to share, print or edit it elsewhere, and bring data b
   - **Steps:** content sniffing, limits, a preview with inferred types and a suggested column mapping, then per-row validation with the consumer's Zod schema and duplicate keys.
   - **Errors:** row-level errors, with a downloadable error report.
   - **Running:** progress, cancel, retry, and partial or atomic commits.
-- **Formats here:** JSON (the grid's versioned envelope, or a plain array of objects), XLSX (ExcelJS, web only) and PDF (jsPDF and jspdf-autotable, with a plain-text fallback). CSV has its own section below.
+- **Formats here:** JSON (the grid's versioned envelope, or a plain array of objects), XLSX (ExcelJS, web only), PDF (jsPDF and jspdf-autotable, with a plain-text fallback) and CSV (the CSV module, through the same ports; see [CSV](#csv)).
 - **Out of scope:** the old `packages/ui/src/lib/table/export.ts` and the DataTable export menu. They stay until Phase 13 and are rewired during integration.
 
 ## Architecture
@@ -160,7 +160,35 @@ if (result.kind === "rejected" || (result.kind === "committed" && result.errors.
 
 ## CSV
 
-_To be written by the `csv` track._ The CSV writer plugs in as a `TableExportWriter` with `format: "csv"`, and the CSV parser as an `ImportRecordParser` with `kind: "text"`, through the same ports. `parseImportFile` already sniffs delimited text as `text`, and the Web Worker adapter runs whatever parsers it is given.
+CSV goes through the same ports as the other formats. The engine itself, its options and its limits are in
+[CSV.md](CSV.md).
+
+- **Export:** `csvExportWriter()` is the `TableExportWriter` with `format: "csv"`, over `writeCsv`. Pass it to
+  `executeExport` with the other writers; the command, the column permissions and the file sink are the same.
+  - One header row of the column headers. Header groups are left out, with a `header-group-dropped` warning.
+  - Data rows only. Group, subtotal and total rows are left out, with a `summary-rows-skipped` warning, so the file
+    imports again as records.
+  - Raw values stay typed. Dates are ISO 8601 instants in UTC (`2026-12-31T17:00:00.000Z`), which the import reads
+    back exactly. A formula is written as its result: CSV has no formulas.
+  - Text goes through the grid's one formula guard, `guardFormulaText`, as in XLSX.
+  - Commas, CRLF and a byte order mark, so Excel reads the file as UTF-8 (`CSV_EXPORT_WRITE_OPTIONS`). Pass other
+    `CsvWriteOptions` for another dialect.
+- **Import:** `textImportParser()` is the `ImportRecordParser` with `kind: "text"`, over the streaming
+  `createCsvParser`. `parseImportFile` sniffs delimited text as `text`, and the Web Worker's default parsers include
+  it.
+  - The file is read in 1 MiB chunks and decoded as UTF-8 as it streams. Bytes that are not UTF-8 are refused
+    (`not-utf8`).
+  - The first record names the columns. The delimiter and the line ending are detected, and blank lines are skipped.
+  - Every field is text, or empty. The pipeline infers each column's type, as for any file.
+  - The import's limits are the parser's: more rows than `maxRows` is `too-many-rows`, and more bytes than `maxBytes`
+    is `too-large`, even when the file's size lied. The file is never truncated silently.
+  - What the parser recovered from is a warning with a count: `headers-renamed`, `csv-missing-quote`,
+    `csv-invalid-quote`, `csv-too-few-fields`, `csv-too-many-fields`, `csv-undetectable-delimiter`.
+
+```ts
+const result = await executeExport(command, { writers: [csvExportWriter(), jsonExportWriter()], sink, … });
+const parsed = await parseImportFile(source, { parsers: [textImportParser(), jsonImportParser()] });
+```
 
 ## Testing requirements
 

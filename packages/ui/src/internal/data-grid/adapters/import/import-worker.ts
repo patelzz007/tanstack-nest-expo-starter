@@ -4,6 +4,7 @@
 import {
   jsonImportParser,
   memoryFileSource,
+  textImportParser,
   workbookImportParser,
   type ImportProgress,
   type ImportRecordParser,
@@ -32,9 +33,9 @@ export function selfImportWorkerScope(): ImportWorkerScope {
   };
 }
 
-/** The parsers a worker runs by default: JSON, and XLSX through ExcelJS. The CSV module adds the `text` parser. */
+/** The parsers a worker runs by default: delimited text (CSV, TSV) through the CSV module, JSON, and XLSX through ExcelJS. */
 export function defaultImportParsers(): readonly ImportRecordParser[] {
-  return [jsonImportParser(), workbookImportParser(createExcelJsWorkbookReader())];
+  return [textImportParser(), jsonImportParser(), workbookImportParser(createExcelJsWorkbookReader())];
 }
 
 /** A failed outcome. */
