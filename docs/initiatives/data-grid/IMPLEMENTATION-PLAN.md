@@ -52,7 +52,7 @@ The decisions are in [ADR-0030](../../decisions/ADR-0030-data-grid-engine.md) to
 | ----- | ------------------------------------------- | ------------------------------------- |
 | 0     | Discovery and audit                         | Done (gate approved 2027-01-01)       |
 | 1     | Core engine and public contracts            | Done (ci:local exit 0)                |
-| 2     | Basic capabilities, first `DataTable`       | Visual track started (harness)        |
+| 2     | Basic capabilities, first `DataTable`       | 2.4 harness done (visual)             |
 | 3     | Advanced filtering and query infrastructure | 3.6 logic done (preferences)          |
 | 4     | Advanced column and row management          | Sheet track started (selection scope) |
 | 5     | Grouping, aggregation and pivoting          | Decimal track started (logic)         |
@@ -171,6 +171,9 @@ admin todos use it.
 - **2.4 Visual regression** (visual track, ADR-0045): Playwright harness, `pnpm test:visual`, a separate CI job, first
   baselines (light, dark, three densities, empty, loading, error). **Verify:** the job passes against committed
   baselines.
+  **Harness done** (visual track, `2068aae5` to `42bea4a1`): 8 tests, five screens and three axe scans, with darwin
+  baselines. Still to do: the Linux baselines, from the first CI run; the empty, loading and error screens, which need
+  the Phase 2 renderer; and renaming `comfortable` to `default` in the baselines' names when `density()` lands.
 - **2.5 Migrate the todos** (web, admin `todo-table.tsx`, `utils/table-query.ts`). **Verify:** their tests and SSR
   tests pass.
 - **2.6 Migrate** the admin `examples/data-table/*` that use only Phase 2 features; regenerate the showcase.
@@ -327,3 +330,6 @@ format. Each one was reconciled with Phase 1's definitions, which win:
 
   Saved sorts reuse the contract's sort direction and null order. Duplicate column ids throw through
   `assertUniqueGridColumnIds`.
+
+- **Visual:** no code change was needed. `rules/project-profile.md` keeps both its visual-suites sentence and the UI
+  kit paragraph.

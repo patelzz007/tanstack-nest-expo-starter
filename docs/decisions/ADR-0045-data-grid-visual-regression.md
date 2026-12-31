@@ -53,6 +53,30 @@ builds the harness. It is not on the branch `task/data-grid-deps`.
 | Licence                    | Apache-2.0                                                                       |
 | If it becomes unmaintained | The screens and states are listed in one manifest that another runner could read |
 
+## As built (visual track, 2027-01-01)
+
+- `@playwright/test` ^1.66.1 is a dev dependency of `@repo/admin` only. The suites run in Chromium only.
+- One manifest, `apps/admin/test/visual/screens.ts`, lists the reference screens. Each entry gives the example route,
+  the §11.7 kinds, themes, viewports, densities, target and masks, and unit tests guard it.
+- The runs are fixed so the screenshots repeat:
+  - region: `Asia/Kuala_Lumpur` and `en-MY`;
+  - clock: 2026-01-15T02:00Z;
+  - motion: reduced, with animations off and the caret hidden;
+  - DPR 1, at 1440×900, 1024×768 and 390×844 (touch);
+  - theme: set through next-themes' stored `theme` key.
+- **Port:** `VISUAL_PORT`, 3510 by default; ports 3000 to 3003 are refused. The web server always builds fresh.
+- **axe:** the kit's `axe-core` is injected with `page.addScriptTag` and checks WCAG 2.2 A and AA. A serious or
+  critical result fails. `@axe-core/playwright` is not used (MPL-2.0).
+- **CI:** `.github/workflows/visual.yml`, which `verify` does not require.
+  - The `update_baselines` dispatch writes the Linux baselines and uploads them.
+  - A failed run uploads them too.
+- `pnpm test:visual` and `pnpm test:visual:update` run through turbo. The test-placement check (rule 11) accepts
+  `apps/admin/test/visual/**/*.visual.ts` and refuses a visual suite anywhere else.
+
+Open: the Linux baselines are bootstrapped from the first CI run. The baseline names still say `comfortable`; they are
+renamed `default` when `density()` lands (Phase 2.1). The data-table screen shows a blank band under the sticky header,
+to be fixed with the Phase 2 renderer.
+
 ## Consequences
 
 - **Good:** visual changes are seen, not assumed.
