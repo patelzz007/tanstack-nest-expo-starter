@@ -96,6 +96,32 @@ describe("useGridSource", () => {
     expect(result.current).toMatchObject({ rows: ["a"], status: "error", error: "Server down", total: null, nextCursor: "2" });
   });
 
+  it("ends a load whose port throws as an error in the grid's words, and ignores a throw after it was cancelled", async () => {
+    let fail: (reason: Error) => void = () => undefined;
+    const throwing: GridQueryPort<string> = {
+      capabilities: { sorting: true, filtering: true, search: true, grouping: false, totals: true },
+      load: () =>
+        new Promise<Answer>((_resolve, reject) => {
+          fail = reject;
+        }),
+    };
+    const { result, rerender } = renderHook((query: GridQuery) => useGridSource(throwing, query, { accumulate: false }), {
+      initialProps: offset(0),
+    });
+    const first = fail;
+    rerender(offset(1));
+    await act(async () => {
+      first(new Error("aborted"));
+      await Promise.resolve();
+    });
+    expect(result.current.status).toBe("loading");
+    await act(async () => {
+      fail(new Error("network down"));
+      await Promise.resolve();
+    });
+    expect(result.current).toMatchObject({ status: "error", error: "" });
+  });
+
   it("appends the next cursor page when accumulating, and starts over when the query changes", async () => {
     const port = manualPort();
     const { result, rerender } = renderHook((query: GridQuery) => useGridSource(port, query, { accumulate: true }), {

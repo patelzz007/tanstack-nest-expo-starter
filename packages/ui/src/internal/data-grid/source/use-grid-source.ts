@@ -83,21 +83,29 @@ export function useGridSource<TRow>(
     const controller = new AbortController();
     const asked = requestOf(attempt, query);
     const askedBase = baseOf(query);
-    void source.load(query, { signal: controller.signal }).then((result): void => {
-      if (controller.signal.aborted) return;
-      setLoaded((previous: Loaded<TRow>): Loaded<TRow> => {
-        if (!result.ok) return { ...previous, request: asked, error: result.error.message };
-        const append = accumulate && continues(previous, query, askedBase);
-        return {
-          request: asked,
-          base: askedBase,
-          rows: append ? [...previous.rows, ...result.value.rows] : result.value.rows,
-          total: result.value.total,
-          nextCursor: result.value.nextCursor,
-          error: null,
-        };
-      });
-    });
+    void source.load(query, { signal: controller.signal }).then(
+      (result): void => {
+        if (controller.signal.aborted) return;
+        setLoaded((previous: Loaded<TRow>): Loaded<TRow> => {
+          if (!result.ok) return { ...previous, request: asked, error: result.error.message };
+          const append = accumulate && continues(previous, query, askedBase);
+          return {
+            request: asked,
+            base: askedBase,
+            rows: append ? [...previous.rows, ...result.value.rows] : result.value.rows,
+            total: result.value.total,
+            nextCursor: result.value.nextCursor,
+            error: null,
+          };
+        });
+      },
+      (): void => {
+        // A port should return a failure as a result; one that throws (or rejects) still ends the load, as an error
+        // with the grid's own words, so the table never stays "loading".
+        if (controller.signal.aborted) return;
+        setLoaded((previous: Loaded<TRow>): Loaded<TRow> => ({ ...previous, request: asked, error: "" }));
+      },
+    );
     return (): void => controller.abort();
   }, [source, query, accumulate, attempt]);
 
