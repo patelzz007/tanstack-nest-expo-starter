@@ -85,7 +85,9 @@ function DataTableDraft<TRow>({
 
   /** Sends the draft as a new row and shows how it ended. */
   const save = async (document: Document): Promise<void> => {
-    store.update((state: GridDraftsState<TRow>) => withDraft(state, draft.id, (each) => ({ ...each, saving: true, error: null })));
+    store.update((state: GridDraftsState<TRow>) =>
+      withDraft(state, draft.id, (each) => ({ ...each, saving: true, error: null })),
+    );
     const command: GridRowCreateCommand<TRow> = {
       type: "row.create",
       commandId: newCommandId(),

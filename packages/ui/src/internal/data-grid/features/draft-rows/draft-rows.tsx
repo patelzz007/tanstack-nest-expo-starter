@@ -6,13 +6,13 @@
 // The engine has no way to add rows to TanStack's data, so the drafts sit in a list above the table rather than in
 // its first rows, and use the consumer's editor rather than the table's cells.
 
+import type { GridCommandPort, GridRowCreateCommand } from "@repo/ui-kit-logic";
 import {
   type DataTableDraftsContext,
   DataTableAddRow,
   DataTableDrafts,
 } from "@repo/ui/components/data-table/rows/draft-rows/data-table-drafts";
 import { createGridTableStores } from "@repo/ui/components/data-table/rows/table-store";
-import type { GridCommandPort, GridRowCreateCommand } from "@repo/ui-kit-logic";
 import type { RowData } from "@tanstack/react-table";
 import type * as React from "react";
 
@@ -41,7 +41,7 @@ export function draftRows<TRow>(options: DraftRowsOptions<TRow>): GridFeature {
   const stores = createGridTableStores<GridDraftsState<TRow>>(noGridDrafts);
   /** What the draft parts of the table in `view` share. */
   const contextOf = <TData extends RowData>(view: GridView<TData>): DataTableDraftsContext<TRow> => ({
-    store: stores.of(view.table),
+    store: stores.of(view.table.store),
     port: options.port,
     createDraft: options.createDraft,
     renderEditor: options.renderEditor,

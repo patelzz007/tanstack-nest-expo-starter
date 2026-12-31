@@ -159,10 +159,11 @@ describe("DataTable draft rows", () => {
     await user.click(screen.getByRole("button", { name: "New person" }));
     await user.click(screen.getByRole("button", { name: "New person" }));
     const list = screen.getByRole("region", { name: "New rows" });
-    expect(within(list).getAllByRole("group").map((group) => group.getAttribute("aria-label"))).toEqual([
-      "New row 2",
-      "New row 1",
-    ]);
+    expect(
+      within(list)
+        .getAllByRole("group")
+        .map((group) => group.getAttribute("aria-label")),
+    ).toEqual(["New row 2", "New row 1"]);
     expect(screen.getByRole("group", { name: "New row 2" })).toHaveFocus();
     await user.click(within(screen.getByRole("group", { name: "New row 1" })).getByRole("button", { name: "Save" }));
     expect(commands.at(0)?.commandId).toMatch(/^[0-9a-f-]{36}$/u);
@@ -172,7 +173,9 @@ describe("DataTable draft rows", () => {
   it("passes axe with a draft open and renders on the server with the same markup", async () => {
     const user = userEvent.setup();
     const { port } = controlledPort();
-    const element = <DataTable data={people} columns={columns} getRowId={idOf} aria-label="People" features={[featureFor(port)]} />;
+    const element = (
+      <DataTable data={people} columns={columns} getRowId={idOf} aria-label="People" features={[featureFor(port)]} />
+    );
     const { container, unmount } = render(element);
     await user.click(screen.getByRole("button", { name: "Add row" }));
     expect(await accessibilityViolations(container)).toEqual([]);
