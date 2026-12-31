@@ -54,5 +54,6 @@ function fakeRuntime(): GridRuntime {
     queryKey: "",
     query: { sorting: [], filter: null, search: "", pagination: { kind: "offset", pageIndex: 0, pageSize: 10 }, grouping: [] },
     announce: (): void => undefined,
+    reveal: (): void => undefined,
   };
 }

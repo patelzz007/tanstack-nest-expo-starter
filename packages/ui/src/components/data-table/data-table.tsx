@@ -22,6 +22,7 @@ import {
 } from "@repo/ui-kit-logic";
 import { Button } from "@repo/ui/components/button";
 import { DataTableAnalyticsView, hasAnalyticsFeatures } from "@repo/ui/components/data-table/analytics/data-table-analytics-view";
+import { useResetScrollOnChange } from "@repo/ui/hooks/use-reset-scroll-on-change";
 import {
   DEFAULT_GRID_LABELS,
   type GridColumnDef,
@@ -48,12 +49,16 @@ import { onceGridWarnings } from "@repo/ui/internal/data-grid/once-warnings";
 import { gridMatchKey, gridQueryOf } from "@repo/ui/internal/data-grid/source/grid-query-of";
 import { useGridSource } from "@repo/ui/internal/data-grid/source/use-grid-source";
 import { cn } from "@repo/ui/lib/utils";
-import type { Column, RowData } from "@tanstack/react-table";
+import type { Column, Row, RowData } from "@tanstack/react-table";
 import * as React from "react";
 
-import { DataTableBody, type DataTableColumnWindow, type DataTableRowWindow } from "./table/data-table-body";
+import { DataTableBody } from "./table/data-table-body";
 import { pinnedEdgesOf } from "./table/data-table-cells";
+import { DataTableColGroup } from "./table/data-table-colgroup";
 import { DataTableHead } from "./table/data-table-head";
+import { scrollingRowsOf, useDataTableWindows } from "./virtual/use-data-table-windows";
+import { useHeadHeight } from "./virtual/use-head-height";
+import { attributeValue, useWindowFocus } from "./virtual/use-window-focus";
 
 /** A column of a `DataTable`: TanStack's column definition with the grid's `meta`. */
 export type DataTableColumnDef<TData extends RowData> = GridColumnDef<TData>;
@@ -266,6 +271,19 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
     }
   }, [queryKey, selection, rowSelection, data.total, update]);
 
+  const viewportRef = React.useRef<HTMLDivElement | null>(null);
+  const windows = useDataTableWindows(table, state.density, viewportRef, config.virtualization);
+  const windowFocus = useWindowFocus(viewportRef);
+  useHeadHeight(viewportRef);
+  useResetScrollOnChange(viewportRef, queryKey);
+
+  /** Scrolls a row into view, mounting it first when the body is windowed. */
+  const reveal = (rowId: string): void => {
+    const index = scrollingRowsOf(table).findIndex((row: Row<GridTableFeatures, TData>): boolean => row.id === rowId);
+    if (config.virtualization !== undefined && index !== -1) windows.scrollToIndex(index);
+    viewportRef.current?.querySelector(`[data-row-id="${attributeValue(rowId)}"]`)?.scrollIntoView({ block: "nearest" });
+  };
+
   if (hasAnalyticsFeatures(config)) {
     // Grouping, aggregation, totals and the other analytics features draw their own body (ADR-0031, "As built
     // (analytics track)"). The table's head, slots and selection do not reach it yet.
@@ -286,6 +304,7 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
     queryKey,
     query: nextQuery,
     announce: announcer.announce,
+    reveal,
   };
   const view: GridView<TData> = { table, runtime };
 
@@ -293,7 +312,7 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
   const columnIndex = new Map(
     visible.map((column: Column<GridTableFeatures, TData>, index: number): readonly [string, number] => [column.id, index + 1]),
   );
-  const edges = grid.features.has("columnPinning") ? pinnedEdgesOf(table) : null;
+  const edges = hasTableFeature(table, "columnPinningFeature") ? pinnedEdgesOf(table) : null;
   const sized = hasTableFeature(table, "columnSizingFeature");
   const headerRowCount = table.getHeaderGroups().length;
   const offset = state.pagination.kind === "offset" ? state.pagination.pageIndex * state.pagination.pageSize : 0;
@@ -305,14 +324,17 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
   const above = renderViewSlots(slots, (slot) => slot.aboveTable, view);
   const footer = renderViewSlots(slots, (slot) => slot.footer, view);
   const overlay = renderViewSlots(slots, (slot) => slot.overlay, view);
-  const rowWindow: DataTableRowWindow<TData> | undefined = undefined;
-  const columnWindow: DataTableColumnWindow<TData> | undefined = undefined;
+  const virtual = config.virtualization;
+  const boundedHeight = maxHeight ?? virtual?.height;
+  const { rowWindow, columnWindow } = windows;
 
   const tableNode = (
     <div
+      ref={viewportRef}
       data-slot="data-table-viewport"
-      className="relative w-full overflow-auto rounded-md border"
-      style={maxHeight === undefined ? undefined : { maxHeight }}
+      className="relative w-full overflow-auto rounded-md border motion-safe:scroll-smooth"
+      style={boundedHeight === undefined ? undefined : { maxHeight: boundedHeight }}
+      onFocusCapture={windowFocus.onFocusCapture}
     >
       <table
         data-slot="data-table"
@@ -324,7 +346,15 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
         className={cn(sized ? "min-w-full" : "w-full", "caption-bottom text-sm", className)}
       >
         {caption === undefined ? null : <caption className="mt-4 text-sm text-muted-foreground">{caption}</caption>}
-        <DataTableHead view={view} slots={slots} edges={edges} columnIndex={columnIndex} sticky={maxHeight !== undefined} />
+        <DataTableColGroup view={view} columnWindow={columnWindow} />
+        <DataTableHead
+          view={view}
+          slots={slots}
+          edges={edges}
+          columnIndex={columnIndex}
+          sticky={boundedHeight !== undefined}
+          columnWindow={columnWindow}
+        />
         <DataTableBody
           view={view}
           slots={slots}

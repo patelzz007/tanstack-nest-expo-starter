@@ -1,0 +1,47 @@
+"use client";
+"use no memo";
+// ADR-0037: this module reads TanStack's builder methods during render, so the React Compiler must not cache them.
+
+// The table's columns as `<col>` elements, when the grid sizes them or windows them. A fixed table layout takes its
+// column widths from here, so a header cut by the column window, or a spacer standing in for the unmounted columns,
+// never changes a column's width.
+
+import type { GridTableFeatures, GridView } from "@repo/ui/internal/data-grid";
+import { gridVisibleLeafColumns, hasTableFeature } from "@repo/ui/internal/data-grid";
+import type { Column, Header, RowData } from "@tanstack/react-table";
+import type * as React from "react";
+
+import type { DataTableColumnWindow, DataTableWindowHeader } from "./data-table-windows";
+
+/** The props of `DataTableColGroup`. */
+export interface DataTableColGroupProps<TData extends RowData> {
+  readonly view: GridView<TData>;
+  readonly columnWindow: DataTableColumnWindow<TData> | undefined;
+}
+
+/** One `<col>` per mounted column, with the spacers' widths; nothing when the browser sizes the columns. */
+export function DataTableColGroup<TData extends RowData>({
+  view,
+  columnWindow,
+}: DataTableColGroupProps<TData>): React.JSX.Element | null {
+  const { table } = view;
+  if (!hasTableFeature(table, "columnSizingFeature")) return null;
+  /** A `<col>` at a column's size. */
+  const colOf = (column: Column<GridTableFeatures, TData>): React.JSX.Element => (
+    <col key={column.id} data-column-id={column.id} style={{ width: column.getSize() }} />
+  );
+  if (columnWindow === undefined) return <colgroup>{gridVisibleLeafColumns(table).map(colOf)}</colgroup>;
+  const leaves = columnWindow.headers(table.getHeaderGroups().length - 1);
+  /** The columns of one block of leaf headers. */
+  const colsOf = (headers: readonly DataTableWindowHeader<TData>[]): readonly React.JSX.Element[] =>
+    headers.map(({ header }: { readonly header: Header<GridTableFeatures, TData> }) => colOf(header.column));
+  return (
+    <colgroup>
+      {colsOf(leaves.start)}
+      {columnWindow.before === 0 ? null : <col data-slot="data-table-spacer" style={{ width: columnWindow.before }} />}
+      {colsOf(leaves.center)}
+      {columnWindow.after === 0 ? null : <col data-slot="data-table-spacer" style={{ width: columnWindow.after }} />}
+      {colsOf(leaves.end)}
+    </colgroup>
+  );
+}

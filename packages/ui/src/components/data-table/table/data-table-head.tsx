@@ -20,6 +20,7 @@ import * as React from "react";
 
 import { alignClassOf, densityHeadClassOf, type GridPinnedEdges, headerSizeStyleOf, placementOf } from "./data-table-cells";
 import { DataTableHeaderMenu } from "./data-table-header-menu";
+import type { DataTableColumnWindow, DataTableHeaderBlocks, DataTableWindowHeader } from "./data-table-windows";
 
 /** The props of `DataTableHead`. */
 export interface DataTableHeadProps<TData extends RowData> {
@@ -30,10 +31,8 @@ export interface DataTableHeadProps<TData extends RowData> {
   readonly columnIndex: ReadonlyMap<string, number>;
   /** Whether the header stays at the top of a scrolling table. */
   readonly sticky: boolean;
-  /** Only these header groups are rendered; the virtualiser passes a window. Every group when omitted. */
-  readonly headers?: (group: HeaderGroup<GridTableFeatures, TData>) => readonly Header<GridTableFeatures, TData>[];
-  /** Cells standing in for the columns outside the window, before and after it. */
-  readonly spacer?: { readonly before: number; readonly after: number };
+  /** The virtualiser's column window: only its headers are mounted, between spacers. Every header when omitted. */
+  readonly columnWindow?: DataTableColumnWindow<TData> | undefined;
 }
 
 const JUSTIFY_CLASS = { start: "justify-start", center: "justify-center", end: "justify-end" } satisfies Record<string, string>;
@@ -59,8 +58,11 @@ function DataTableHeadCell<TData extends RowData>({
   slots,
   edges,
   columnIndex,
+  colSpan,
 }: {
   readonly header: Header<GridTableFeatures, TData>;
+  /** The header's span: all its columns, or only those a column window mounts. */
+  readonly colSpan: number;
   readonly view: GridView<TData>;
   readonly slots: readonly GridSlots[];
   readonly edges: GridPinnedEdges | null;
@@ -83,13 +85,14 @@ function DataTableHeadCell<TData extends RowData>({
   const description = column.columnDef.meta?.description;
   return (
     <TableHead
-      colSpan={header.colSpan}
+      colSpan={colSpan}
       scope={header.subHeaders.length > 0 ? "colgroup" : "col"}
       aria-colindex={colIndex}
       aria-sort={attributes.ariaSort}
       data-column-id={column.id}
       data-pinned={placement.pinned ?? undefined}
-      style={{ ...headerSizeStyleOf(header), ...placement.style }}
+      // A header cut by the column window takes its width from the table's columns, not from its full span.
+      style={{ ...(colSpan === header.colSpan ? headerSizeStyleOf(header) : {}), ...placement.style }}
       className={cn(
         "relative bg-background",
         alignClassOf(column.columnDef.meta?.align),
@@ -127,35 +130,53 @@ function menuGroupsOf<TData extends RowData>(
   });
 }
 
+/** A header row's cells: every header, or the column window's blocks around its spacers. */
+function headerCellsOf<TData extends RowData>(
+  group: HeaderGroup<GridTableFeatures, TData>,
+  depth: number,
+  columnWindow: DataTableColumnWindow<TData> | undefined,
+): { readonly blocks: DataTableHeaderBlocks<TData>; readonly before: number; readonly after: number } {
+  if (columnWindow === undefined) {
+    const all = group.headers.map((header: Header<GridTableFeatures, TData>) => ({ header, colSpan: header.colSpan }));
+    return { blocks: { start: [], center: all, end: [] }, before: 0, after: 0 };
+  }
+  return { blocks: columnWindow.headers(depth), before: columnWindow.before, after: columnWindow.after };
+}
+
 /** The table's header rows. */
 export function DataTableHead<TData extends RowData>(props: DataTableHeadProps<TData>): React.JSX.Element {
-  const { view, slots, edges, columnIndex, sticky, headers, spacer } = props;
+  const { view, slots, edges, columnIndex, sticky, columnWindow } = props;
+  /** Renders one block's header cells. */
+  const cells = (headers: readonly DataTableWindowHeader<TData>[]): readonly React.JSX.Element[] =>
+    headers.map(({ header, colSpan }: DataTableWindowHeader<TData>): React.JSX.Element => (
+      <DataTableHeadCell
+        key={header.id}
+        header={header}
+        view={view}
+        slots={slots}
+        edges={edges}
+        columnIndex={columnIndex}
+        colSpan={colSpan}
+      />
+    ));
   return (
     <TableHeader
       data-slot="data-table-header"
       // The whole `thead` sticks, so grouped header rows stay stacked, and the first body row starts right under it.
       className={sticky ? "sticky top-0 z-[2] bg-background" : undefined}
     >
-      {view.table.getHeaderGroups().map((group: HeaderGroup<GridTableFeatures, TData>, rowIndex: number): React.JSX.Element => (
-        <TableRow key={group.id} aria-rowindex={rowIndex + 1} className="hover:bg-transparent">
-          {spacer === undefined || spacer.before === 0 ? null : (
-            <th aria-hidden="true" style={{ width: spacer.before, padding: 0 }} />
-          )}
-          {(headers?.(group) ?? group.headers).map((header: Header<GridTableFeatures, TData>): React.JSX.Element => (
-            <DataTableHeadCell
-              key={header.id}
-              header={header}
-              view={view}
-              slots={slots}
-              edges={edges}
-              columnIndex={columnIndex}
-            />
-          ))}
-          {spacer === undefined || spacer.after === 0 ? null : (
-            <th aria-hidden="true" style={{ width: spacer.after, padding: 0 }} />
-          )}
-        </TableRow>
-      ))}
+      {view.table.getHeaderGroups().map((group: HeaderGroup<GridTableFeatures, TData>, depth: number): React.JSX.Element => {
+        const { blocks, before, after } = headerCellsOf(group, depth, columnWindow);
+        return (
+          <TableRow key={group.id} aria-rowindex={depth + 1} className="hover:bg-transparent">
+            {cells(blocks.start)}
+            {before === 0 ? null : <td aria-hidden="true" data-slot="data-table-spacer" className="p-0" />}
+            {cells(blocks.center)}
+            {after === 0 ? null : <td aria-hidden="true" data-slot="data-table-spacer" className="p-0" />}
+            {cells(blocks.end)}
+          </TableRow>
+        );
+      })}
     </TableHeader>
   );
 }

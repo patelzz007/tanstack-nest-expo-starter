@@ -12,6 +12,7 @@ import { Spinner } from "@repo/ui/components/spinner";
 import { TableBody, TableCell, TableRow } from "@repo/ui/components/table";
 import {
   gridErrorMessage,
+  hasTableFeature,
   gridVisibleCells,
   gridVisibleLeafColumns,
   type GridRowAttributes,
@@ -25,22 +26,9 @@ import { CircleAlert } from "lucide-react";
 import * as React from "react";
 
 import { alignClassOf, densityCellClassOf, type GridPinnedEdges, placementOf, sizeStyleOf } from "./data-table-cells";
+import type { DataTableCellBlocks, DataTableColumnWindow, DataTableRowWindow } from "./data-table-windows";
 
-/** A window of the scrolling rows, from the virtualiser: the rows to mount and the space the others take. */
-export interface DataTableRowWindow<TData extends RowData> {
-  readonly rows: readonly { readonly row: Row<GridTableFeatures, TData>; readonly index: number }[];
-  readonly before: number;
-  readonly after: number;
-  /** Measures a mounted row, for rows of different heights. */
-  readonly measure?: (node: HTMLTableRowElement | null) => void;
-}
-
-/** A window of the columns: the cells to mount in a row and the space the others take. */
-export interface DataTableColumnWindow<TData extends RowData> {
-  readonly cells: (row: Row<GridTableFeatures, TData>) => readonly Cell<GridTableFeatures, TData>[];
-  readonly before: number;
-  readonly after: number;
-}
+export type { DataTableColumnWindow, DataTableRowWindow } from "./data-table-windows";
 
 /** The props of `DataTableBody`. */
 export interface DataTableBodyProps<TData extends RowData> {
@@ -87,6 +75,8 @@ interface RowContext<TData extends RowData> {
   readonly columnIndex: ReadonlyMap<string, number>;
   readonly columnWindow: DataTableColumnWindow<TData> | undefined;
   readonly columnCount: number;
+  /** Whether a pinned row sticks by itself; in a windowed body its row group sticks instead. */
+  readonly stickyRows: boolean;
 }
 
 /** One body row and the row its features add below it. */
@@ -94,66 +84,68 @@ function DataTableRow<TData extends RowData>({
   row,
   rowIndex,
   pinned,
-  measure,
   context,
 }: {
   readonly row: Row<GridTableFeatures, TData>;
   readonly rowIndex: number;
   readonly pinned: "top" | "bottom" | null;
-  readonly measure: ((node: HTMLTableRowElement | null) => void) | undefined;
   readonly context: RowContext<TData>;
 }): React.JSX.Element {
-  const { view, slots, edges, columnIndex, columnWindow, columnCount } = context;
+  const { view, slots, edges, columnIndex, columnWindow, columnCount, stickyRows } = context;
   const { runtime } = view;
   const attributes = rowAttributesOf(slots, row, view);
-  const selected = runtime.features.has("rowSelection") && runtime.selection.isSelected(runtime.state.rowSelection, row.id);
-  const cells = columnWindow?.cells(row) ?? gridVisibleCells(row);
+  const selected =
+    hasTableFeature(row.table, "rowSelectionFeature") && runtime.selection.isSelected(runtime.state.rowSelection, row.id);
+  /** Renders one block's cells. */
+  const cellsOf = (cells: readonly Cell<GridTableFeatures, TData>[]): readonly React.JSX.Element[] =>
+    cells.map((cell: Cell<GridTableFeatures, TData>): React.JSX.Element => {
+      const placement = placementOf(cell.column, edges, false);
+      return (
+        <TableCell
+          key={cell.id}
+          aria-colindex={columnIndex.get(cell.column.id)}
+          data-column-id={cell.column.id}
+          data-pinned={placement.pinned ?? undefined}
+          style={{ ...sizeStyleOf(cell.column), ...placement.style }}
+          className={cn(
+            alignClassOf(cell.column.columnDef.meta?.align),
+            densityCellClassOf(runtime.state.density),
+            placement.className,
+          )}
+        >
+          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+        </TableCell>
+      );
+    });
+  const blocks: DataTableCellBlocks<TData> = columnWindow?.cells(row) ?? { start: [], center: gridVisibleCells(row), end: [] };
   const below = slots.flatMap((slot: GridSlots, index: number): readonly React.ReactNode[] => {
     const node = slot.afterRow?.(row, view);
     return node === undefined || node === null ? [] : [<React.Fragment key={index}>{node}</React.Fragment>];
   });
   const element = (
     <TableRow
-      ref={measure}
       data-row-id={row.id}
-      data-index={rowIndex}
       data-state={selected ? "selected" : undefined}
       data-pinned={pinned ?? undefined}
       aria-rowindex={rowIndex}
       {...dataProps(attributes.data)}
       className={cn(
         "group/row",
-        pinned === "top" ? "sticky top-[var(--data-table-head-height,0px)] z-[1] bg-background" : "",
-        pinned === "bottom" ? "sticky bottom-0 z-[1] bg-background" : "",
+        stickyRows && pinned === "top" ? "sticky top-[var(--data-table-head-height,0px)] z-[1] bg-background" : "",
+        stickyRows && pinned === "bottom" ? "sticky bottom-0 z-[1] bg-background" : "",
         attributes.className,
       )}
       style={attributes.style}
     >
+      {cellsOf(blocks.start)}
       {columnWindow === undefined || columnWindow.before === 0 ? null : (
-        <td aria-hidden="true" style={{ width: columnWindow.before, padding: 0 }} />
+        <td aria-hidden="true" data-slot="data-table-spacer" className="p-0" />
       )}
-      {cells.map((cell: Cell<GridTableFeatures, TData>): React.JSX.Element => {
-        const placement = placementOf(cell.column, edges, false);
-        return (
-          <TableCell
-            key={cell.id}
-            aria-colindex={columnIndex.get(cell.column.id)}
-            data-column-id={cell.column.id}
-            data-pinned={placement.pinned ?? undefined}
-            style={{ ...sizeStyleOf(cell.column), ...placement.style }}
-            className={cn(
-              alignClassOf(cell.column.columnDef.meta?.align),
-              densityCellClassOf(runtime.state.density),
-              placement.className,
-            )}
-          >
-            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-          </TableCell>
-        );
-      })}
+      {cellsOf(blocks.center)}
       {columnWindow === undefined || columnWindow.after === 0 ? null : (
-        <td aria-hidden="true" style={{ width: columnWindow.after, padding: 0 }} />
+        <td aria-hidden="true" data-slot="data-table-spacer" className="p-0" />
       )}
+      {cellsOf(blocks.end)}
     </TableRow>
   );
   const wrapped = slots.reduce<React.ReactElement>(
@@ -207,58 +199,98 @@ function stateOf<TData extends RowData>(view: GridView<TData>, rowCount: number,
   return narrowed && anyRows ? labels.noResults : emptyMessage;
 }
 
+/** How many cells a full-width row spans: the mounted columns and the column window's spacers. */
+function spanOf<TData extends RowData>(view: GridView<TData>, columnWindow: DataTableColumnWindow<TData> | undefined): number {
+  if (columnWindow === undefined) return Math.max(1, gridVisibleLeafColumns(view.table).length);
+  const leaves = columnWindow.headers(view.table.getHeaderGroups().length - 1);
+  const spacers = (columnWindow.before === 0 ? 0 : 1) + (columnWindow.after === 0 ? 0 : 1);
+  return Math.max(1, leaves.start.length + leaves.center.length + leaves.end.length + spacers);
+}
+
 /** The table's body. */
 export function DataTableBody<TData extends RowData>(props: DataTableBodyProps<TData>): React.JSX.Element {
   const { view, slots, edges, columnIndex, headerRowCount, offset, emptyMessage, rowWindow, columnWindow } = props;
-  const { table, runtime } = view;
-  const pinning = runtime.features.has("rowPinning");
+  const { table } = view;
+  const pinning = hasTableFeature(table, "rowPinningFeature");
   const top = pinning ? table.getTopRows() : [];
   const bottom = pinning ? table.getBottomRows() : [];
   const center = pinning ? table.getCenterRows() : table.getRowModel().rows;
-  const columnCount = Math.max(1, gridVisibleLeafColumns(table).length);
-  const context: RowContext<TData> = { view, slots, edges, columnIndex, columnWindow, columnCount };
+  const columnCount = spanOf(view, columnWindow);
+  const context: RowContext<TData> = {
+    view,
+    slots,
+    edges,
+    columnIndex,
+    columnWindow,
+    columnCount,
+    stickyRows: rowWindow === undefined,
+  };
   const message = stateOf(view, top.length + center.length + bottom.length, emptyMessage);
   const first = headerRowCount + 1;
-  const scrolling = rowWindow?.rows ?? center.map((row: Row<GridTableFeatures, TData>, index: number) => ({ row, index }));
+  const messageRow =
+    message === null ? null : (
+      <TableRow className="hover:bg-transparent">
+        <TableCell colSpan={columnCount} className="h-24 text-center whitespace-normal text-muted-foreground">
+          {message}
+        </TableCell>
+      </TableRow>
+    );
+  const topRows = top.map((row: Row<GridTableFeatures, TData>, index: number): React.JSX.Element => (
+    <DataTableRow key={row.id} row={row} rowIndex={first + index} pinned="top" context={context} />
+  ));
+  const bottomRows = bottom.map((row: Row<GridTableFeatures, TData>, index: number): React.JSX.Element => (
+    <DataTableRow
+      key={row.id}
+      row={row}
+      rowIndex={first + top.length + offset + center.length + index}
+      pinned="bottom"
+      context={context}
+    />
+  ));
 
+  if (rowWindow === undefined) {
+    return (
+      <TableBody data-slot="data-table-body">
+        {messageRow}
+        {topRows}
+        {center.map((row: Row<GridTableFeatures, TData>, index: number): React.JSX.Element => (
+          <DataTableRow key={row.id} row={row} rowIndex={first + top.length + offset + index} pinned={null} context={context} />
+        ))}
+        {bottomRows}
+      </TableBody>
+    );
+  }
+
+  // Windowed: each mounted row is a row group of its own, measured with what its features add below it, and the pinned
+  // rows are row groups that stick to the top (under the header) and the bottom of the viewport.
   return (
-    <TableBody data-slot="data-table-body">
-      {message === null ? null : (
-        <TableRow className="hover:bg-transparent">
-          <TableCell colSpan={columnCount} className="h-24 text-center whitespace-normal text-muted-foreground">
-            {message}
-          </TableCell>
-        </TableRow>
+    <>
+      {messageRow === null ? null : <TableBody data-slot="data-table-body">{messageRow}</TableBody>}
+      {topRows.length === 0 ? null : (
+        <tbody data-slot="data-table-pinned-top" className="sticky top-[var(--data-table-head-height,0px)] z-[1] bg-background">
+          {topRows}
+        </tbody>
       )}
-      {top.map((row: Row<GridTableFeatures, TData>, index: number): React.JSX.Element => (
-        <DataTableRow key={row.id} row={row} rowIndex={first + index} pinned="top" measure={undefined} context={context} />
-      ))}
-      {rowWindow === undefined || rowWindow.before === 0 ? null : (
-        <tr aria-hidden="true" data-slot="data-table-spacer" style={{ height: rowWindow.before }} />
+      {rowWindow.before === 0 ? null : (
+        <tbody aria-hidden="true">
+          <tr data-slot="data-table-spacer" style={{ height: rowWindow.before }} />
+        </tbody>
       )}
-      {scrolling.map(({ row, index }): React.JSX.Element => (
-        <DataTableRow
-          key={row.id}
-          row={row}
-          rowIndex={first + top.length + offset + index}
-          pinned={null}
-          measure={rowWindow?.measure}
-          context={context}
-        />
+      {rowWindow.rows.map(({ row, index }): React.JSX.Element => (
+        <tbody key={row.id} ref={rowWindow.measure} data-index={index} data-slot="data-table-row-group">
+          <DataTableRow row={row} rowIndex={first + top.length + offset + index} pinned={null} context={context} />
+        </tbody>
       ))}
-      {rowWindow === undefined || rowWindow.after === 0 ? null : (
-        <tr aria-hidden="true" data-slot="data-table-spacer" style={{ height: rowWindow.after }} />
+      {rowWindow.after === 0 ? null : (
+        <tbody aria-hidden="true">
+          <tr data-slot="data-table-spacer" style={{ height: rowWindow.after }} />
+        </tbody>
       )}
-      {bottom.map((row: Row<GridTableFeatures, TData>, index: number): React.JSX.Element => (
-        <DataTableRow
-          key={row.id}
-          row={row}
-          rowIndex={first + top.length + offset + center.length + index}
-          pinned="bottom"
-          measure={undefined}
-          context={context}
-        />
-      ))}
-    </TableBody>
+      {bottomRows.length === 0 ? null : (
+        <tbody data-slot="data-table-pinned-bottom" className="sticky bottom-0 z-[1] bg-background">
+          {bottomRows}
+        </tbody>
+      )}
+    </>
   );
 }

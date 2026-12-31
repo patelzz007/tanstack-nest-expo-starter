@@ -82,6 +82,8 @@ export interface GridRuntime {
   readonly query: GridQuery;
   /** Says `message` once through the grid's polite live region. */
   announce(message: string): void;
+  /** Scrolls a row into view by id, mounting it first when the body is windowed. */
+  reveal(rowId: string): void;
 }
 
 /** A slot's view of the grid: the typed table and the shared runtime. */

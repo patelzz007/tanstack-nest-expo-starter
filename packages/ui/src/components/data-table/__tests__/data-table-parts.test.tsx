@@ -4,6 +4,7 @@ import { DataTable, type DataTableColumnDef, type DataTableFeature } from "@repo
 import { DataTableBody } from "@repo/ui/components/data-table/table/data-table-body";
 import { alignClassOf, densityCellClassOf, densityHeadClassOf } from "@repo/ui/components/data-table/table/data-table-cells";
 import { DataTableHead } from "@repo/ui/components/data-table/table/data-table-head";
+import type { DataTableColumnWindow } from "@repo/ui/components/data-table/table/data-table-windows";
 import {
   selectionScopeModel,
   useGrid,
@@ -196,7 +197,7 @@ describe("the cell classes", () => {
 });
 
 /** Renders the head and the body alone, with a window of rows and columns. */
-function WindowedParts({ measure }: { readonly measure: (node: HTMLTableRowElement | null) => void }): React.JSX.Element {
+function WindowedParts({ measure }: { readonly measure: (node: HTMLTableSectionElement | null) => void }): React.JSX.Element {
   const grid = useGrid<Item>({
     data: items,
     columns: [
@@ -230,9 +231,20 @@ function WindowedParts({ measure }: { readonly measure: (node: HTMLTableRowEleme
     queryKey: "",
     query: { sorting: [], filter: null, search: "", pagination: { kind: "offset", pageIndex: 0, pageSize: 10 }, grouping: [] },
     announce: (): void => undefined,
+    reveal: (): void => undefined,
   };
   const view: GridView<Item> = { table: grid.table, runtime };
   const rows = grid.table.getRowModel().rows;
+  const columnWindow: DataTableColumnWindow<Item> = {
+    cells: (row) => ({ start: [], center: row.getAllCells().slice(1), end: [] }),
+    headers: (depth) => ({
+      start: [],
+      center: (grid.table.getHeaderGroups().at(depth)?.headers ?? []).slice(1).map((header) => ({ header, colSpan: 1 })),
+      end: [],
+    }),
+    before: 120,
+    after: 30,
+  };
   return (
     <table aria-label="Windowed">
       <DataTableHead
@@ -241,8 +253,7 @@ function WindowedParts({ measure }: { readonly measure: (node: HTMLTableRowEleme
         edges={null}
         columnIndex={new Map([["price", 2]])}
         sticky={false}
-        headers={(group) => group.headers.slice(1)}
-        spacer={{ before: 120, after: 10 }}
+        columnWindow={columnWindow}
       />
       <DataTableBody
         view={view}
@@ -258,7 +269,7 @@ function WindowedParts({ measure }: { readonly measure: (node: HTMLTableRowEleme
           after: 40,
           measure,
         }}
-        columnWindow={{ cells: (row) => row.getAllCells().slice(1), before: 120, after: 30 }}
+        columnWindow={columnWindow}
       />
     </table>
   );
@@ -269,7 +280,7 @@ describe("the head and body windows", () => {
     const measure = vi.fn();
     const { container } = render(<WindowedParts measure={measure} />);
     expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["Price"]);
-    expect(container.querySelectorAll('[data-slot="data-table-spacer"]')).toHaveLength(2);
+    expect(container.querySelectorAll('[data-slot="data-table-spacer"]')).toHaveLength(6);
     const row = container.querySelector('[data-row-id="b"]');
     expect(row).toHaveAttribute("aria-rowindex", "3");
     expect(row?.querySelectorAll("td")).toHaveLength(3);
