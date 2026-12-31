@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { todo } from "../../../../../packages/query/test/fixtures";
 import { browserFetch, DemoApi } from "../../../../../packages/query/test/stub-api";
+import { signInBrowser, signOutBrowser } from "../../../test/auth/sessions";
+import { unmatchedMedia } from "../../../test/match-media";
 import { getExamples } from "../../features/showcase/plain-examples";
 import { getRouter } from "../../router";
 
@@ -18,20 +20,18 @@ const visit = (path: string): void => {
   render(<RouterProvider router={getRouter()} />, { container: document });
 };
 
-beforeEach(() => {
+beforeEach(async () => {
+  await signInBrowser("admin");
   api = new DemoApi([todo(2, { title: "Buy oats", done: true }), todo(1, { title: "Call Ann" })]);
   vi.stubEnv("SSR", false);
   vi.stubGlobal("fetch", browserFetch(api));
   vi.stubGlobal("scrollTo", () => {});
-  vi.stubGlobal("matchMedia", () => ({
-    matches: false,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  }));
+  vi.stubGlobal("matchMedia", unmatchedMedia);
 });
 
 afterEach(() => {
   cleanup();
+  signOutBrowser();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
@@ -42,7 +42,7 @@ describe("admin routes", () => {
 
     expect(await screen.findByText("API status: ok")).toBeDefined();
     await waitFor(() => expect(document.title).toBe("TanStack Nest Expo Starter admin"));
-    await userEvent.click(screen.getByRole("button", { name: "Browse components" }));
+    await userEvent.click(screen.getByRole("link", { name: "Browse components" }));
 
     expect(await screen.findByRole("heading", { name: "Components" })).toBeDefined();
   });
@@ -52,6 +52,16 @@ describe("admin routes", () => {
     visit("/");
 
     expect(await screen.findByText("API status: unreachable")).toBeDefined();
+  });
+
+  // The built server is asked only for the pages anyone may open (test/ssr): nobody can sign in there until #41. This
+  // checks here, signed in through the fake, what its test of the todos with the API down checked there.
+  it.each(["/todos", "/todos?tab=todos"])("still opens %s when the API is unreachable", async (path) => {
+    api.reachable = false;
+    visit(path);
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Todos" })).toBeDefined();
+    expect(await screen.findByText("API: unreachable")).toBeDefined();
   });
 
   it("shows the todos that match the address, and writes new filters to it", async () => {

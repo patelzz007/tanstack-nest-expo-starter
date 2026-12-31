@@ -1,0 +1,71 @@
+{
+  "name": "@repo/auth",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/index.ts",
+    "./react": "./src/react/index.ts",
+    "./web/cookie-session-store": "./src/web/cookie-session-store.ts",
+    "./web/*": "./src/web/*.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsrs -p tsconfig.json --noEmit",
+    "test": "vp test run"
+  },
+  "dependencies": {
+    "@repo/contracts": "workspace:*",
+    "@repo/tokens": "workspace:*",
+    "@repo/ui": "workspace:*",
+    "@tanstack/react-form": "^1.33.6",
+    "lucide-react": "^1.96.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@repo/typescript-config": "workspace:*",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "axe-core": "^4.14.1",
+    "jsdom": "^31.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^6.0.3",
+    "vite-plus": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
+  },
+  "peerDependenciesMeta": {
+    "react-dom": {
+      "optional": true
+    }
+  },
+  "repo": {
+    "runtimes": [
+      "browser",
+      "node",
+      "react-native"
+    ],
+    "entries": {
+      "./web/*": {
+        "runtimes": [
+          "browser",
+          "node"
+        ],
+        "dependencies": [
+          "@repo/ui",
+          "lucide-react"
+        ]
+      }
+    }
+  }
+}

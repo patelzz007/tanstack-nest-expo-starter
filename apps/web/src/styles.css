@@ -2,3 +2,6 @@
 
 /* ReUI's demo files are only previewed in admin; keep their classes out of web. */
 @source not "../../../packages/ui/src/components/examples";
+
+/* The auth form kit is consumed as source, so its classes are found here. */
+@source "../../../packages/auth/src/web";

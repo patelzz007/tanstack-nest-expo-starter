@@ -42,8 +42,9 @@ Nothing has been deployed yet. The plan is one DigitalOcean Droplet with Caddy o
 >
 > 1. `pnpm start` of web and admin answers 403 for a public host name. See
 >    [#46](https://github.com/patelzz007/tanstack-nest-expo-starter/issues/46), which also has the Caddy and nginx files.
-> 2. The admin site has no sign-in, and the key does not change that: whoever opens the site can delete everything. Keep it
->    off the public internet ([ADR-0017](../decisions/ADR-0017-admin-key-until-sign-in.md)).
+> 2. Nobody can sign in until #41, and admin's `/api` proxy adds the key for any caller. Whoever opens the admin site
+>    and calls `/api` can delete everything. Keep it off the public internet
+>    ([ADR-0017](../decisions/ADR-0017-admin-key-until-sign-in.md), [ADR-0026](../decisions/ADR-0026-auth-screens-ui-only.md)).
 > 3. All data is lost when the API restarts ([ADR-0016](../decisions/ADR-0016-in-memory-storage.md)).
 
 Checklist:

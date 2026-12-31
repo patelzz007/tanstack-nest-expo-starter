@@ -86,12 +86,65 @@ const NO_DOM: ImportPattern[] = [
   },
 ];
 
+/**
+ * @repo/auth/testing is the tests' fake of the API's auth endpoints (ADR-0026). No app or package ships it: every
+ * composition root wires the unconnected gateway until #41. Every set below that holds for shipped code includes it.
+ */
+const TEST_ONLY_AUTH: ImportPattern[] = [
+  {
+    regex: "^@repo/auth/testing(/|$)",
+    message:
+      "@repo/auth/testing is the tests' fake gateway. Shipped code gets the gateway its composition root wires: the unconnected one until #41.",
+  },
+];
+
+/**
+ * @repo/auth's React context hands out the gateway itself, so only the auth feature's application/ and infrastructure/
+ * and the composition root (the router and the root route, or the phone's root layout) use it: a screen or a route
+ * calls a command or a query instead (rule 54). Every other block of an app's code includes this set.
+ */
+const AUTH_GATEWAY_VIA_THE_APPLICATION: ImportPattern[] = [
+  {
+    regex: "^@repo/auth/react(/|$)",
+    message:
+      "Screens and routes reach the gateway through features/auth/application: its commands and queries. Only that layer, features/auth/infrastructure and the router that composes them use @repo/auth/react.",
+  },
+];
+
+/** @repo/auth's web form kit renders HTML, which a phone cannot. */
+const NO_AUTH_WEB: ImportPattern[] = [
+  {
+    regex: "^@repo/auth/web(/|$)",
+    message: "@repo/auth/web renders HTML for web and admin. The phone builds its forms from @repo/ui-native.",
+  },
+];
+
 /** What every TanStack Start app's code and the docs site refuse. */
-const WEB_APP = [...ONLY_REPO_QUERY, ...NO_PRISMA, ...NO_BACKEND, ...NO_NATIVE];
+const WEB_APP = [...ONLY_REPO_QUERY, ...NO_PRISMA, ...NO_BACKEND, ...NO_NATIVE, ...TEST_ONLY_AUTH];
 /** What the phone app's code refuses. */
-const MOBILE_APP = [...ONLY_REPO_QUERY, ...NO_PRISMA, ...NO_BACKEND, ...NO_SERVER_ONLY, ...NO_DOM];
+const MOBILE_APP = [
+  ...ONLY_REPO_QUERY,
+  ...NO_PRISMA,
+  ...NO_BACKEND,
+  ...NO_SERVER_ONLY,
+  ...NO_DOM,
+  ...TEST_ONLY_AUTH,
+  ...NO_AUTH_WEB,
+];
+/** What the API's code refuses. */
+const API_APP = [...ONLY_REPO_QUERY, ...TEST_ONLY_AUTH, ...AUTH_GATEWAY_VIA_THE_APPLICATION];
+/** What every package's shipped code refuses. */
+const PACKAGE = [...NO_APPS, ...TEST_ONLY_AUTH];
 /** What a package that runs in a browser or on a phone refuses. */
-const NEUTRAL_PACKAGE = [...NO_APPS, ...NO_PRISMA, ...NO_BACKEND, ...NO_SERVER_ONLY];
+const NEUTRAL_PACKAGE = [...PACKAGE, ...NO_PRISMA, ...NO_BACKEND, ...NO_SERVER_ONLY];
+
+/** Inside @repo/auth, a relative path to src/testing is refused too; the testing entry itself uses its own files. */
+const AUTH_SHIPS_NO_FAKE: ImportPattern[] = [
+  {
+    regex: "^\\.\\.?/(.+/)?testing(/|$)",
+    message: "src/testing is the tests' fake. Nothing that @repo/auth ships may import it.",
+  },
+];
 
 /** The screens of the todos call their feature's application layer, which alone knows @repo/query. */
 const SCREENS_USE_THE_APPLICATION: ImportPattern[] = [
@@ -112,6 +165,21 @@ const TODOS_APPLICATION_ALLOWLIST: ImportPattern[] = [
     group: ["*", "!./*", "!@repo/query", "!@repo/query/*", "!@repo/contracts", "!@repo/contracts/*", "!react"],
     message:
       "The application layer imports only its own files (./), @repo/query, @repo/contracts and React. The screens call it and pass in how to tell the person: no screen, route, UI kit, toast, React Native, Expo or TanStack Query here.",
+  },
+];
+
+/**
+ * The application layer of the auth feature (#26), in each app: the commands and queries its routes and screens call.
+ * It imports its own files, @repo/auth (the shared commands, queries and outcomes, and the gateway's React context),
+ * @repo/contracts and React, and nothing else: not the tests' fake, and not a router, a UI kit, a toast or an Expo
+ * module. Where to go next and what to tell the person come in through ports that the routes and screens fill. It is an
+ * allowlist, as the todos' is.
+ */
+const AUTH_APPLICATION_ALLOWLIST: ImportPattern[] = [
+  {
+    group: ["*", "!./*", "!@repo/auth", "!@repo/auth/react", "!@repo/contracts", "!react"],
+    message:
+      "The auth application layer imports only its own files (./), @repo/auth, @repo/auth/react, @repo/contracts and React. Navigation and messages come in through ports the routes and screens fill: no router, UI kit, toast, Expo module or test fake here.",
   },
 ];
 
@@ -184,7 +252,7 @@ export default defineConfig({
       {
         files: [
           "apps/*/**",
-          "packages/{contracts,database,quality-gates,query,seo,tokens,ui-kit-logic,ui-native,upstream-sync}/**",
+          "packages/{auth,contracts,database,quality-gates,query,seo,tokens,ui-kit-logic,ui-native,upstream-sync}/**",
           "packages/ui/src/**",
           "packages/ui/test/**",
           "**/__tests__/**",
@@ -209,21 +277,46 @@ export default defineConfig({
           "import/no-cycle": "error",
         },
       },
-      // `@repo/query` is the only code that knows TanStack Query. Its devtools may stay in an app.
-      { files: ["apps/api/src/**"], rules: { "no-restricted-imports": restrictImports(ONLY_REPO_QUERY) } },
-      { files: ["apps/{web,admin,docs}/src/**"], rules: { "no-restricted-imports": restrictImports(WEB_APP, NO_SERVER_ONLY) } },
+      // `@repo/query` is the only code that knows TanStack Query. Its devtools may stay in an app. No shipped code
+      // imports @repo/auth's tests' fake (TEST_ONLY_AUTH), and only the auth feature's layers and the composition root
+      // use its React context (AUTH_GATEWAY_VIA_THE_APPLICATION).
+      { files: ["apps/api/src/**"], rules: { "no-restricted-imports": restrictImports(API_APP) } },
+      {
+        files: ["apps/{web,admin,docs}/src/**"],
+        rules: { "no-restricted-imports": restrictImports(WEB_APP, NO_SERVER_ONLY, AUTH_GATEWAY_VIA_THE_APPLICATION) },
+      },
       // A TanStack Start app's server entry, and any `*.server.ts` module, run only on the server: Node is allowed.
       {
         files: ["apps/{web,admin,docs}/src/server.ts", "apps/{web,admin,docs}/src/**/*.server.{ts,tsx}"],
-        rules: { "no-restricted-imports": restrictImports(WEB_APP) },
+        rules: { "no-restricted-imports": restrictImports(WEB_APP, AUTH_GATEWAY_VIA_THE_APPLICATION) },
       },
-      { files: ["apps/mobile/src/**"], rules: { "no-restricted-imports": restrictImports(MOBILE_APP) } },
-      // The packages. A package never imports an app; one that runs in a browser or on a phone imports nothing that
-      // only Node runs, and the kits keep to their platform.
       {
-        files: ["packages/*/src/**", "packages/*/test/**", "packages/*/scripts/**"],
+        files: ["apps/mobile/src/**"],
+        rules: { "no-restricted-imports": restrictImports(MOBILE_APP, AUTH_GATEWAY_VIA_THE_APPLICATION) },
+      },
+      // The auth feature's infrastructure/ builds the gateway, and the router and root route (web, admin) or the root
+      // layout (mobile) compose it, so they may use @repo/auth/react to provide it. The phone's runtime/ wires the
+      // feature's infrastructure. They still refuse the tests' fake. The application layer is an allowlist, below.
+      {
+        files: ["apps/{web,admin}/src/features/auth/infrastructure/**", "apps/{web,admin}/src/{router.tsx,routes/__root.tsx}"],
+        rules: { "no-restricted-imports": restrictImports(WEB_APP, NO_SERVER_ONLY) },
+      },
+      {
+        files: [
+          "apps/mobile/src/features/auth/infrastructure/**",
+          "apps/mobile/src/runtime/**",
+          "apps/mobile/src/app/_layout.tsx",
+        ],
+        rules: { "no-restricted-imports": restrictImports(MOBILE_APP) },
+      },
+      // The packages. A package never imports an app, nor ships @repo/auth's tests' fake; one that runs in a browser or
+      // on a phone imports nothing that only Node runs, and the kits keep to their platform. Tests and scripts may use
+      // the fake.
+      {
+        files: ["packages/*/test/**", "packages/*/scripts/**"],
         rules: { "no-restricted-imports": restrictImports(NO_APPS) },
       },
+      { files: ["packages/*/src/**"], rules: { "no-restricted-imports": restrictImports(PACKAGE) } },
       {
         files: ["packages/{contracts,tokens,ui-kit-logic,seo}/src/**"],
         rules: { "no-restricted-imports": restrictImports(NEUTRAL_PACKAGE) },
@@ -231,16 +324,32 @@ export default defineConfig({
       // @repo/seo's compression and testing entries are for a server and for tests, which run in Node.
       {
         files: ["packages/seo/src/{compression,testing}.ts"],
-        rules: { "no-restricted-imports": restrictImports(NO_APPS, NO_PRISMA, NO_BACKEND) },
+        rules: { "no-restricted-imports": restrictImports(PACKAGE, NO_PRISMA, NO_BACKEND) },
       },
       { files: ["packages/ui/src/**"], rules: { "no-restricted-imports": restrictImports(NEUTRAL_PACKAGE, NO_NATIVE) } },
       { files: ["packages/ui-native/src/**"], rules: { "no-restricted-imports": restrictImports(NEUTRAL_PACKAGE, NO_DOM) } },
+      // @repo/auth (#27) runs in the browsers and on the phone, except its web forms (src/web), which only web and admin
+      // import: its package.json says so in "repo.entries", and these blocks hold the rest of the package to it. The
+      // core and the React context load no DOM; the forms load no React Native. What it ships never imports src/testing,
+      // the tests' fake; the testing entry itself uses its own files, and runs in the apps' tests on either platform.
+      {
+        files: ["packages/auth/src/**"],
+        rules: { "no-restricted-imports": restrictImports(NEUTRAL_PACKAGE, NO_DOM, AUTH_SHIPS_NO_FAKE) },
+      },
+      {
+        files: ["packages/auth/src/web/**"],
+        rules: { "no-restricted-imports": restrictImports(NEUTRAL_PACKAGE, NO_NATIVE, AUTH_SHIPS_NO_FAKE) },
+      },
+      {
+        files: ["packages/auth/src/testing/**"],
+        rules: { "no-restricted-imports": restrictImports(NO_APPS, NO_PRISMA, NO_BACKEND, NO_DOM) },
+      },
       // The clients' hexagon. The core of @repo/query depends only on its ports (src/ports.ts); the adapters are chosen
       // where a client is made.
       {
         files: ["packages/query/src/**"],
         rules: {
-          "no-restricted-imports": restrictImports(NO_APPS, NO_PRISMA, NO_BACKEND, QUERY_ON_EVERY_PLATFORM, [
+          "no-restricted-imports": restrictImports(PACKAGE, NO_PRISMA, NO_BACKEND, QUERY_ON_EVERY_PLATFORM, [
             {
               regex: "^@tanstack/react-router",
               message: "Only router/ knows the router. The core never calls it, so it needs no port for it.",
@@ -258,16 +367,25 @@ export default defineConfig({
           "packages/query/src/{adapters,router,proxy}/**",
           "packages/query/src/{api-client.ts,admin/admin-client.ts,offline/offline-client.ts}",
         ],
-        rules: { "no-restricted-imports": restrictImports(NO_APPS, NO_PRISMA, NO_BACKEND, QUERY_ON_EVERY_PLATFORM) },
+        rules: { "no-restricted-imports": restrictImports(PACKAGE, NO_PRISMA, NO_BACKEND, QUERY_ON_EVERY_PLATFORM) },
       },
       // In the apps, the screens of the todos call their feature's application layer, which alone knows @repo/query.
       {
         files: ["apps/{web,admin}/src/features/todos/**"],
-        rules: { "no-restricted-imports": restrictImports(WEB_APP, NO_SERVER_ONLY, SCREENS_USE_THE_APPLICATION) },
+        rules: {
+          "no-restricted-imports": restrictImports(
+            WEB_APP,
+            NO_SERVER_ONLY,
+            AUTH_GATEWAY_VIA_THE_APPLICATION,
+            SCREENS_USE_THE_APPLICATION,
+          ),
+        },
       },
       {
         files: ["apps/mobile/src/features/todos/**"],
-        rules: { "no-restricted-imports": restrictImports(MOBILE_APP, SCREENS_USE_THE_APPLICATION) },
+        rules: {
+          "no-restricted-imports": restrictImports(MOBILE_APP, AUTH_GATEWAY_VIA_THE_APPLICATION, SCREENS_USE_THE_APPLICATION),
+        },
       },
       {
         files: ["apps/{web,admin}/src/features/todos/application/**"],
@@ -277,6 +395,72 @@ export default defineConfig({
         files: ["apps/mobile/src/features/todos/application/**"],
         rules: { "no-restricted-imports": restrictImports(MOBILE_APP, TODOS_APPLICATION_ALLOWLIST) },
       },
+      {
+        files: ["apps/{web,admin}/src/features/auth/application/**"],
+        rules: { "no-restricted-imports": restrictImports(WEB_APP, NO_SERVER_ONLY, AUTH_APPLICATION_ALLOWLIST) },
+      },
+      {
+        files: ["apps/mobile/src/features/auth/application/**"],
+        rules: { "no-restricted-imports": restrictImports(MOBILE_APP, AUTH_APPLICATION_ALLOWLIST) },
+      },
+      // The router's context carries the gateway, so a route could call it directly. A web or admin route hands its
+      // loader to an application query instead; only that layer, infrastructure/ and the composition root read
+      // `context.auth`. Lint sees `context.auth` and `const { auth } = context`, not a parameter destructured as
+      // `({ context: { auth } })`.
+      {
+        files: ["apps/{web,admin}/src/**"],
+        rules: {
+          "no-restricted-properties": [
+            "error",
+            {
+              object: "context",
+              property: "auth",
+              message:
+                "Hand `context` to a query in features/auth/application, such as a loader that reads the passkeys; a route does not reach the gateway itself.",
+            },
+          ],
+        },
+      },
+      {
+        files: [
+          "apps/{web,admin}/src/features/auth/{application,infrastructure}/**",
+          "apps/{web,admin}/src/{router.tsx,routes/__root.tsx}",
+        ],
+        rules: { "no-restricted-properties": "off" },
+      },
+      // Code the phone runs. Hermes, the engine of Expo Go and the phone app, lacks the methods that change an array by
+      // copy, and Jest runs on Node, which has them, so only a phone would see the crash. `with` is left out: other
+      // APIs have a `with` method too, so a ban on the name would hit them. `findLast` and `findLastIndex` are fine.
+      // Only the tests' block below sets `no-restricted-properties` again for these files; any other would replace this.
+      {
+        files: [
+          "apps/mobile/src/**",
+          "packages/auth/src/**",
+          "packages/contracts/src/**",
+          "packages/query/src/**",
+          "packages/ui-native/src/**",
+        ],
+        rules: {
+          "no-restricted-properties": [
+            "error",
+            {
+              property: "toSorted",
+              message: "Hermes lacks `toSorted`. Copy the array, then sort the copy as a statement: `copy.sort(...)`.",
+            },
+            {
+              property: "toReversed",
+              message: "Hermes lacks `toReversed`. Copy the array, then reverse the copy as a statement: `copy.reverse()`.",
+            },
+            {
+              property: "toSpliced",
+              message: "Hermes lacks `toSpliced`. Copy the array, then splice the copy as a statement: `copy.splice(...)`.",
+            },
+          ],
+        },
+      },
+      // A test runs on Node under Jest or Vitest, never on a phone, and is not a route or a screen (rule 11 puts it beside
+      // the code it tests, so the two blocks above match it).
+      { files: ["**/__tests__/**"], rules: { "no-restricted-properties": "off" } },
       // The layers of a bounded context of the API depend inward only: presentation and infrastructure on the
       // application, the application on the domain, and the domain on nothing.
       {
@@ -298,7 +482,7 @@ export default defineConfig({
       {
         files: ["apps/api/src/contexts/*/application/**"],
         rules: {
-          "no-restricted-imports": restrictImports(ONLY_REPO_QUERY, [
+          "no-restricted-imports": restrictImports(API_APP, [
             {
               regex: "(^|/)(infrastructure|presentation|platform)(/|$)",
               message:
@@ -319,7 +503,7 @@ export default defineConfig({
       {
         files: ["apps/api/src/contexts/*/infrastructure/**"],
         rules: {
-          "no-restricted-imports": restrictImports(ONLY_REPO_QUERY, [
+          "no-restricted-imports": restrictImports(API_APP, [
             {
               regex: "(^|/)presentation(/|$)",
               message: "An adapter implements a port of the application. It does not know the controllers.",
@@ -332,7 +516,7 @@ export default defineConfig({
       {
         files: ["apps/api/src/contexts/*/presentation/**"],
         rules: {
-          "no-restricted-imports": restrictImports(ONLY_REPO_QUERY, [
+          "no-restricted-imports": restrictImports(API_APP, [
             {
               regex: "(^|/)infrastructure(/|$)",
               message:
@@ -351,10 +535,14 @@ export default defineConfig({
       },
       { files: ["packages/ui/src/**/__tests__/**"], rules: { "no-restricted-imports": restrictImports(NO_APPS, NO_NATIVE) } },
       { files: ["packages/ui-native/src/**/__tests__/**"], rules: { "no-restricted-imports": restrictImports(NO_APPS, NO_DOM) } },
-      { files: ["apps/{web,admin,docs}/src/**/__tests__/**"], rules: { "no-restricted-imports": restrictImports(WEB_APP) } },
+      {
+        // WEB_APP without TEST_ONLY_AUTH: a test may use @repo/auth/testing, the fake gateway.
+        files: ["apps/{web,admin,docs}/src/**/__tests__/**"],
+        rules: { "no-restricted-imports": restrictImports(ONLY_REPO_QUERY, NO_PRISMA, NO_BACKEND, NO_NATIVE) },
+      },
       {
         files: ["apps/mobile/src/**/__tests__/**"],
-        rules: { "no-restricted-imports": restrictImports(ONLY_REPO_QUERY, NO_PRISMA, NO_BACKEND, NO_DOM) },
+        rules: { "no-restricted-imports": restrictImports(ONLY_REPO_QUERY, NO_PRISMA, NO_BACKEND, NO_DOM, NO_AUTH_WEB) },
       },
       // Check 5 covers the code that ships, not its tests.
       { files: ["**/__tests__/**"], rules: { "import/no-cycle": "off" } },

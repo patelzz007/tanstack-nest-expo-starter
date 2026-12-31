@@ -196,10 +196,9 @@ export const PasswordStrengthMeter = React.memo(
       setTrackWidth(event.nativeEvent.layout.width);
     }, []);
     const fillStyle = useAnimatedStyle(() => ({ width: fillWidth.get() }));
-    const accessibilityValue = React.useMemo(
-      () => ({ min: PERCENT_MIN, max: PERCENT_MAX, now: filled, text: label }),
-      [filled, label],
-    );
+    // The label is already in the bar's name ("Password strength: Good"), as on web; a value text would repeat it
+    // (TalkBack read "Password strength: Good, Good"), so the value is the fill alone.
+    const accessibilityValue = React.useMemo(() => ({ min: PERCENT_MIN, max: PERCENT_MAX, now: filled }), [filled]);
 
     if (filled <= PERCENT_MIN) {
       return null;

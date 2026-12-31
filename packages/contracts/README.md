@@ -12,14 +12,15 @@ It runs on Node, in browsers and on phones, and depends on `zod` only. Keep Nest
 | `@repo/contracts`       | `contract`, the schemas and types, envelopes, error codes, pagination | Everyone                                       |
 | `@repo/contracts/admin` | `adminContract` and the admin key's header                            | The API, the admin app and `@repo/query/admin` |
 
-| File            | Look here for                                                             |
-| --------------- | ------------------------------------------------------------------------- |
-| `contract.ts`   | The list of endpoints                                                     |
-| `todos.ts`      | An example of a resource's schemas                                        |
-| `endpoint.ts`   | `defineHttp`, `defineStream`, `defineUpload` and the types of an endpoint |
-| `envelope.ts`   | `item(schema)` for one value, `page(schema)` for a list                   |
-| `pagination.ts` | Cursor pages, and numbered pages with sorting                             |
-| `error.ts`      | The error codes and the HTTP status of each                               |
+| File            | Look here for                                                                                                                    |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `contract.ts`   | The list of endpoints                                                                                                            |
+| `todos.ts`      | An example of a resource's schemas                                                                                               |
+| `auth.ts`       | The auth schemas: email, name, password and its four rules, session, roles, providers, every auth form's input, `ReturnToSchema` |
+| `endpoint.ts`   | `defineHttp`, `defineStream`, `defineUpload` and the types of an endpoint                                                        |
+| `envelope.ts`   | `item(schema)` for one value, `page(schema)` for a list                                                                          |
+| `pagination.ts` | Cursor pages, and numbered pages with sorting                                                                                    |
+| `error.ts`      | The error codes and the HTTP status of each                                                                                      |
 
 ## Getting started
 
@@ -50,6 +51,11 @@ type Input = EndpointRequestInput<typeof contract.todos.update>; // { params: { 
 - **Only add, and only optional fields.** Installed apps keep the contract they were built with, and refuse an answer that
   lacks a field they expect.
 - Events carry their version in their name, such as `todo.created.v1`.
+
+`auth.ts` has no endpoints yet: the auth screens check what is typed with its schemas, and are not connected to a
+server until the API's auth endpoints exist (#33, #41). `PASSWORD_RULES` and `checkPassword(password)` give each rule's label and whether it is met, for the
+checklist under a new password; `PasswordSchema` reports one issue per rule that fails. `ReturnToSchema` accepts only a
+path on the same site, outside `/auth`, of at most 2048 characters, as written and once decoded.
 
 Why it is a package: [ADR-0002](../../docs/decisions/ADR-0002-contracts-package.md). The rules for TypeScript and Zod are in
 [rules](../../rules/README.md).

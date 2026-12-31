@@ -53,6 +53,14 @@ describe("Dialog", () => {
     expect(screen.getByRole("button", { name: "Save" })).toBeOnTheScreen();
   });
 
+  it("lifts its card above the keyboard, so a field and the buttons under it stay in view", async () => {
+    await render(dialog());
+
+    const lift = screen.getByTestId("dialog").parent;
+    expect(lift).toHaveProp("behavior", "padding");
+    expect(lift).toHaveProp("className", expect.stringContaining("justify-center"));
+  });
+
   it("renders nothing while closed", async () => {
     await render(dialog({ open: false }));
     expect(screen.queryByText(TITLE)).toBeNull();

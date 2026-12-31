@@ -1,5 +1,5 @@
 import { routeHead } from "@repo/seo";
-import { Button } from "@repo/ui/components/button";
+import { buttonVariants } from "@repo/ui/components/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
@@ -14,15 +14,35 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
-/** The landing page, which shows whether the API answered. */
+/** "Account" for someone signed in, and "Sign in" for everyone else. */
+function AccountLink(): ReactElement {
+  const signedIn = Route.useRouteContext({ select: (context): boolean => context.session !== null });
+
+  const className = buttonVariants({ variant: "outline" });
+
+  return signedIn ? (
+    <Link to="/account" className={className}>
+      Account
+    </Link>
+  ) : (
+    <Link to="/auth/login" className={className}>
+      Sign in
+    </Link>
+  );
+}
+
+/** The landing page, which shows whether the API answered. Its buttons are links, since each opens another page. */
 function Home(): ReactElement {
   return (
     <main className="flex min-h-svh flex-col items-start gap-4 p-6">
       <h1 className="text-2xl font-semibold">Web</h1>
       <ApiHealth />
-      <Button nativeButton={false} render={<Link to="/todos" />}>
-        Open the todos
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Link to="/todos" className={buttonVariants()}>
+          Open the todos
+        </Link>
+        <AccountLink />
+      </div>
     </main>
   );
 }

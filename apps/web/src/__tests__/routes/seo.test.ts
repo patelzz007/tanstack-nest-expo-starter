@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
 
+import { PAGE_ACCESS } from "../../features/auth/application/access";
 import { publicPaths } from "../../lib/pages";
 import { getRouter } from "../../router";
 import { Route as robots } from "../../routes/robots[.]txt";
@@ -27,8 +28,11 @@ describe("search engine files", () => {
     await expect(get(robots)).resolves.toContain("Sitemap: http://localhost:3000/sitemap.xml");
   });
 
-  it("lists the public pages in the sitemap", async () => {
-    await expect(get(sitemap)).resolves.toContain("<loc>http://localhost:3000/todos</loc>");
+  it("lists the public pages in the sitemap, and not the todos, which need signing in", async () => {
+    const xml = await get(sitemap);
+
+    expect(xml).toContain("<loc>http://localhost:3000/</loc>");
+    expect(xml).not.toContain("/todos");
   });
 
   it("uses the configured address", async () => {
@@ -46,9 +50,9 @@ describe("routes", () => {
     expect(routes.filter((route) => route.options.ssr !== undefined)).toEqual([]);
   });
 
-  it("lists every page route in the sitemap", () => {
-    const pages = routes.map((route) => route.fullPath).filter((path) => path !== "" && !NOT_PAGES.has(path));
+  it("lists only pages anyone may open in the sitemap, and every page is a route", () => {
+    const pages = new Set(routes.map((route) => route.fullPath).filter((path) => path !== "" && !NOT_PAGES.has(path)));
 
-    expect([...new Set(pages)]).toEqual(publicPaths());
+    expect(publicPaths().filter((path) => !pages.has(path) || PAGE_ACCESS.get(path) !== "open")).toEqual([]);
   });
 });

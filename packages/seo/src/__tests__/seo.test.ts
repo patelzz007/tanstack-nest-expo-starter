@@ -4,6 +4,8 @@ import {
   absoluteUrl,
   breadcrumbJsonLd,
   jsonLdText,
+  NOINDEX_DIRECTIVE,
+  noindexTag,
   robotsTxt,
   routeHead,
   type Site,
@@ -57,6 +59,32 @@ describe("routeHead", () => {
 
     expect(withData.scripts).toEqual([{ type: "application/ld+json", children: JSON.stringify(data) }]);
     expect(head.scripts).toEqual([]);
+  });
+
+  it("asks crawlers to index and follow a page unless it says otherwise", () => {
+    expect(head.meta).not.toContainEqual(expect.objectContaining({ name: "robots" }));
+  });
+
+  it("keeps a page out of search results when it is not indexable, without a canonical or structured data", () => {
+    const data = webSiteJsonLd(site, "An example.");
+    const hidden = routeHead(site, {
+      path: "/auth/login",
+      title: "Sign in",
+      description: "Sign in.",
+      jsonLd: [data],
+      indexable: false,
+    });
+
+    expect(hidden.meta.at(-1)).toEqual({ name: "robots", content: "noindex, nofollow" });
+    expect(hidden.meta.slice(0, -1)).not.toContainEqual(expect.objectContaining({ name: "robots" }));
+    expect(hidden.meta).toContainEqual({ title: "Sign in" });
+    expect(hidden.links).toEqual([]);
+    expect(hidden.scripts).toEqual([]);
+  });
+
+  it("gives the same directive for a meta tag and for a header", () => {
+    expect(noindexTag()).toEqual({ name: "robots", content: NOINDEX_DIRECTIVE });
+    expect(NOINDEX_DIRECTIVE).toBe("noindex, nofollow");
   });
 
   it("keeps a value from closing its script element", () => {

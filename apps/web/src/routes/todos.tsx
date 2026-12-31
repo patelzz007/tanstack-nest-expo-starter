@@ -3,6 +3,7 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { type ReactElement, useCallback } from "react";
 
 import { StreamedApiHealth } from "../components/shared/api-health";
+import { requireSignedIn } from "../features/auth";
 import { loadTodosPage, toPageRequest, TodosScreen, type TodosScreenProps, TodosSearchSchema } from "../features/todos";
 import { todosPage } from "../lib/pages";
 import { SITE } from "../lib/site";
@@ -17,6 +18,7 @@ declare module "@tanstack/react-router" {
 export const Route = createFileRoute("/todos")({
   validateSearch: TodosSearchSchema,
   loaderDeps: ({ search }): TodosScreenProps["filters"] => search,
+  beforeLoad: requireSignedIn,
   // `cause` is "stay" when only the filters changed.
   loader: ({ context: { client }, deps, cause }): Promise<void> =>
     loadTodosPage({ client, page: toPageRequest(deps), isOpening: cause !== "stay" }),

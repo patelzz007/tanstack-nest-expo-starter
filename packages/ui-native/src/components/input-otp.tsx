@@ -8,6 +8,11 @@
 // one accessible element, named by `accessibilityLabel` or the enclosing
 // field's label. Whether it has focus is display state (it marks the active
 // cell). The kit never validates the code; `normalize` only shapes it.
+//
+// The input is drawn at next to no opacity, with no caret, selection or
+// underline, never at opacity 0: Android reports a view at alpha 0 as
+// invisible, and TalkBack then skips it, so the code could not be reached. Its caret stays at the end of
+// the code, so a tap on a cell never types into the middle of it.
 
 import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
@@ -17,6 +22,13 @@ import { cn } from "../lib/cn";
 import { isInactiveState, resolveControlState } from "../lib/control-state";
 import { FIELD_SURFACE_FILL, useFieldSurface } from "../lib/field-surface";
 import { useFieldContext } from "./field";
+
+/**
+ * The input's opacity: next to none, so that only the cells show the code, but not 0. Android reports a view at alpha 0
+ * as invisible and TalkBack skips it. A transparent text colour is not enough: on an Android emulator the code still
+ * showed over the first cell.
+ */
+const ALMOST_INVISIBLE = { opacity: 0.01 };
 
 /** A TOTP / email code's usual length. */
 const DEFAULT_OTP_LENGTH = 6;
@@ -157,6 +169,7 @@ export const InputOTP = React.memo(
     const [isFocused, setFocused] = React.useState(false);
     const accessibilityState = { disabled: isInactive, busy: isLoading };
     const cellIndexes: readonly number[] = Array.from({ length }, (_cell: undefined, index: number): number => index);
+    const atEnd = React.useMemo(() => ({ start: value.length, end: value.length }), [value.length]);
 
     const handleChangeText = (text: string): void => {
       const shaped = (normalize === undefined ? text : normalize(text)).slice(0, length);
@@ -182,18 +195,21 @@ export const InputOTP = React.memo(
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
             testID={testID === undefined ? undefined : `${testID}-cell`}
-            className={inputOTPCellVariants({
-              variant,
-              size,
-              state,
-              surface,
-              active: isFocused && index === Math.min(value.length, length - 1),
-            })}
+            // Merged, so that the state's border (the error's red, the focus ring) wins over the variant's.
+            className={cn(
+              inputOTPCellVariants({
+                variant,
+                size,
+                state,
+                surface,
+                active: isFocused && index === Math.min(value.length, length - 1),
+              }),
+            )}
           >
             <Text className={inputOTPCharVariants({ size })}>{value.charAt(index)}</Text>
           </View>
         ))}
-        {/* The one real input, stretched over the cells so a tap anywhere focuses it; drawn invisible. */}
+        {/* The one real input, stretched over the cells so a tap anywhere focuses it; next to invisible. */}
         <TextInput
           ref={ref}
           accessibilityLabel={accessibilityLabel ?? field?.label}
@@ -212,8 +228,12 @@ export const InputOTP = React.memo(
           autoFocus={autoFocus}
           autoCorrect={false}
           caretHidden
+          selection={atEnd}
+          selectionColor="transparent"
+          underlineColorAndroid="transparent"
           testID={testID}
-          className="absolute inset-0 font-sans opacity-0"
+          className="absolute inset-0 font-sans"
+          style={ALMOST_INVISIBLE}
         />
       </View>
     );

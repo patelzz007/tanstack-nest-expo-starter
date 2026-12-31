@@ -21,9 +21,11 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 - Docs: Waku (3003, static)
 - SolidJS: **placeholder only**. Its rules and skill stay available in case it is needed; nothing uses it.
 - Next.js: not used. Its rules and skill do not apply.
-- Mobile: Expo 58 with Uniwind
+- Mobile: Expo 58 with Uniwind; `expo-secure-store` keeps the session and `expo-local-authentication` asks for biometric
+  unlock, both approved by the owner for #32
 - Styling: Tailwind CSS v4
 - UI kit: ReUI and shadcn on Base UI only; no Radix
+- Icons: `lucide-react` on web (`packages/ui`, `packages/auth`, web, admin), `lucide-react-native` on mobile
 - Database: PostgreSQL planned, **not connected**
 - ORM: Prisma 8 (`contract.prisma`, `prisma contract emit`)
 - Validation and contracts: Zod 4 (`packages/contracts`)
@@ -47,7 +49,28 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
   ([ADR-0020](../docs/decisions/ADR-0020-clients-hexagon.md))
 - Layering lint: `no-restricted-imports` blocks in the root `vite.config.ts` keep each layer of `apps/api/src/contexts/*`,
   the core of `@repo/query`, and the todos' screens and application layer in each app to their allowed imports
-- Authorization: none for users yet; `/admin` endpoints need `ADMIN_API_KEY`, which the admin app's server adds
+- Auth on the clients: UI only until #41. `@repo/auth` holds the ports, outcomes and shared steps; each app's
+  `features/auth` has an `application/` layer the screens call and an `infrastructure/` folder that wires the
+  local gateway: any email and password sign in as that address (as an admin in the admin app), and only what was
+  typed is kept. No mock data ships, and a deployed build lets anyone sign in; the tests use the fake in
+  `@repo/auth/testing` ([ADR-0021](../docs/decisions/ADR-0021-shared-auth-package.md),
+  [ADR-0026](../docs/decisions/ADR-0026-auth-screens-ui-only.md), [ADR-0029](../docs/decisions/ADR-0029-local-sign-in-until-41.md)).
+  Session stores: a cookie per app on web and admin (`web_session`, `admin_session`), secure storage on the phone
+  ([ADR-0024](../docs/decisions/ADR-0024-phone-session-and-biometric-unlock.md))
+- Auth lint: `@repo/auth/testing` nowhere in `apps/*/src` or `packages/*/src` (`TEST_ONLY_AUTH`);
+  `@repo/auth/react` only in `features/auth/infrastructure`, in `features/auth/application` and in the composition
+  root (`router.tsx`, `routes/__root.tsx`, mobile `src/app/_layout.tsx`); no `@repo/auth/web` on mobile; no `context.auth` in web and admin
+  routes and screens (`no-restricted-properties`). `features/auth/application/**` is an allowlist: `./`, `@repo/auth`,
+  `@repo/auth/react`, `@repo/contracts` and `react`
+- Hermes lint: `toSorted`, `toReversed` and `toSpliced` are refused (`no-restricted-properties`) in code the phone runs:
+  `apps/mobile/src`, and the `src` of `packages/{auth,contracts,query,ui-native}`. Hermes, the engine of Expo Go and the
+  app, lacks them, and Jest on Node has them, so only a phone would show the crash. Copy the array and sort, reverse or
+  splice the copy
+- Authorization: none for users in the API yet; `/admin` endpoints need `ADMIN_API_KEY`, which the admin app's server
+  adds to every request it forwards. On screen, admin pages other than the component showcase need the `admin` role;
+  web's `/todos` and `/account*`, and mobile's `/account*`, need a session. Roles are `user` and `admin`
+- Indexing: no admin page is indexed ([ADR-0023](../docs/decisions/ADR-0023-admin-noindex.md)); web's auth, account,
+  terms and privacy pages are `noindex`
 - Event contracts: the todo changes stream (Server-Sent Events) in `packages/contracts`
 - API contract source: `packages/contracts`; every endpoint is defined there and clients reach it through
   `packages/query`, not with `fetch` of their own
@@ -121,7 +144,15 @@ How rule 60's names map to this repository. Where they differ, the names here wi
 ## Important paths
 
 - Applications: `apps/*`
-- Packages: `packages/{ui,ui-native,showcase-generator,contracts,query,database,seo,quality-gates,ui-kit-logic,upstream-sync,tokens,typescript-config}`
+- Packages: `packages/{auth,ui,ui-native,showcase-generator,contracts,query,database,seo,quality-gates,ui-kit-logic,upstream-sync,tokens,typescript-config}`
+- Auth shared by the apps: `packages/auth`, consumed as source. Entry points: `@repo/auth` (ports, outcomes, application
+  functions, messages, providers; no React, DOM or React Native), `@repo/auth/react` (the gateway's context),
+  `@repo/auth/web/*` (the forms of web and admin, and `cookie-session-store`), `@repo/auth/testing` (the tests' fake gateway).
+  It runs in the browsers and on the phone; `repo.entries` of its `package.json` records that `./web/*` runs only in a
+  browser and on the server, with `@repo/ui` and `lucide-react`, and the lint refuses the DOM outside `src/web`
+- Auth schemas and password rules: `packages/contracts/src/auth.ts`
+- Each app's auth: `apps/*/src/features/auth`; routes in `apps/{web,admin}/src/routes/{auth,account}` and
+  `apps/mobile/src/app/{auth,account}`
 - Shared contracts: `packages/contracts`
 - API client, offline queue and web proxy: `packages/query`
 - Rules and values shared by the web and native UI kits: `packages/ui-kit-logic`
@@ -159,6 +190,16 @@ The baselines in `quality/` are empty: any strict violation or uncovered line, b
   PDF would run as that origin. Pass it only addresses the app's own API issued.
 - Approved by: repository owner, 2026-12-28.
 
+- Rule: `38-design-rules.md`: no gradients, and no glow or bloom.
+- Reason: the auth mockups approved in #26 use a brand panel with soft glows and a gradient brand tile.
+- Scope: the brand panel's two glows in `packages/ui/src/components/auth-layout.tsx`; the gradient `tile` of
+  `packages/ui/src/components/brand-mark.tsx`, which shows in that panel and above the form on narrow screens; and the
+  soft circles and outlined square of the mobile header in `packages/ui-native/src/components/auth-sheet.tsx`. The
+  mobile tile is flat. Nothing else.
+- Risk: the decoration spreads to other screens. It is decorative, hidden from screen readers, and does not move.
+- Approved by: repository owner, in #26 ("an approved exception to the no-gradient, no-glow design rule, for this panel
+  only"), 2026-12-30. #26 names the panel; the tile and the mobile header follow its mockups.
+
 - Rule: `60-frontend-architecture-and-folder-structure.md` §2.2 and §18: a frontend feature does not copy the backend's
   `domain/`, `application/` and `infrastructure/` layers by default.
 - Reason: the owner wants the clients built like the API, and the lint allowlist of `application/` keeps the screens off
@@ -172,6 +213,16 @@ The baselines in `quality/` are empty: any strict violation or uncovered line, b
   (`routes/_auth/login.tsx`, `app/(auth)/login.tsx`), which serves them at `/login`.
 - Reason: the owner asked for every sign-in page under `/auth/…`, such as `/auth/login` and `/auth/register`.
 - Scope: `src/routes/auth/` in TanStack Start and `src/app/auth/` in Expo Router. A route group is used only where it
-  does not change a URL. Its ADR lands with #50.
+  does not change a URL ([ADR-0028](../docs/decisions/ADR-0028-auth-structure-under-rule-60.md)).
 - Risk: none known; rule 60 §3 lets the repository's approved names win.
+- Approved by: repository owner, 2026-12-31.
+
+- Rule: `60-frontend-architecture-and-folder-structure.md` §23 and `07-ui-system.md`: do not create `packages/auth/web`
+  only to move screens out of an app, and keep UI kits generic.
+- Reason: `@repo/auth` is a capability package, not a UI kit. Its `./web/*` entry holds the forms that web and admin
+  both render; the screens, headings and layout stay in each app
+  ([ADR-0028](../docs/decisions/ADR-0028-auth-structure-under-rule-60.md)).
+- Scope: `packages/auth/src/web`. `repo.entries` records that it runs only in a browser and on the server, and lint
+  keeps the DOM out of the rest of the package and `@repo/auth/web` out of mobile.
+- Risk: the package holds code for two runtimes.
 - Approved by: repository owner, 2026-12-31.

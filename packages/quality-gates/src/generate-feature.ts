@@ -72,7 +72,7 @@ function mobileScreen(component: string, heading: string): string {
   return `import { Heading } from "@repo/ui-native/components/text";
 import type { ReactElement } from "react";
 
-import { Screen } from "../../components/screen";
+import { Screen } from "../../components/layouts/screen";
 
 /** The ${heading.toLowerCase()} screen. A route in src/app renders it; components/, hooks/ and api/ grow beside it when there is code for them. */
 export function ${component}(): ReactElement {

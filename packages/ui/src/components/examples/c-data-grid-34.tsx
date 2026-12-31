@@ -264,6 +264,10 @@ export function Pattern(): JSX.Element {
       setTotal(response.total);
       setLoadedKey(queryKey);
     });
+    // Unmounting retires the request too, so a late response never sets state.
+    return () => {
+      requestIdRef.current += 1;
+    };
   }, [pagination.pageIndex, pagination.pageSize, sorting, search, status, queryKey]);
 
   const table = useTable({

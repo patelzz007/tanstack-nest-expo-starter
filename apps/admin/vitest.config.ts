@@ -12,7 +12,7 @@ export default defineConfig({
     testTimeout: 20_000,
     environment: "jsdom",
     include: ["__tests__/**/*.test.{ts,tsx}", "src/**/__tests__/**/*.test.{ts,tsx}"],
-    setupFiles: ["./test/cleanup.ts"],
+    setupFiles: ["./test/cleanup.ts", "./test/setup-auth.ts"],
     // Matches the root run (vitest.config.ts at the repository root), which is the one CI measures.
     coverage: { include: ["src/**/*.{ts,tsx}"], exclude: ["**/*.d.ts", "**/*.gen.ts", "**/__tests__/**"] },
   },

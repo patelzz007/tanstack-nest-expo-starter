@@ -1,13 +1,15 @@
 import { routeHead } from "@repo/seo";
-import { Button } from "@repo/ui/components/button";
+import { buttonVariants } from "@repo/ui/components/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
 import { ApiHealth } from "../components/shared/api-health";
+import { requireAdmin } from "../features/auth";
 import { homePage } from "../lib/pages";
 import { SITE } from "../lib/site";
 
 export const Route = createFileRoute("/")({
+  beforeLoad: requireAdmin,
   // Awaited, so that the status is in the HTML. An API that is down does not keep the page from rendering.
   loader: ({ context: { client } }): Promise<void> => client.queryClient.prefetchQuery(client.api.health.check.queryOptions()),
   head: () => routeHead(SITE, homePage()),
@@ -21,12 +23,15 @@ function Home(): ReactElement {
       <h1 className="text-2xl font-semibold">Admin</h1>
       <ApiHealth />
       <div className="flex flex-wrap gap-3">
-        <Button nativeButton={false} render={<Link to="/components" />}>
+        <Link to="/components" className={buttonVariants()}>
           Browse components
-        </Button>
-        <Button nativeButton={false} variant="outline" render={<Link to="/todos" />}>
+        </Link>
+        <Link to="/todos" className={buttonVariants({ variant: "outline" })}>
           Open the todos
-        </Button>
+        </Link>
+        <Link to="/account" className={buttonVariants({ variant: "ghost" })}>
+          Your account
+        </Link>
       </div>
     </main>
   );

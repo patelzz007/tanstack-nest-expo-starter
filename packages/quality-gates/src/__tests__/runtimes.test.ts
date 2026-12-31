@@ -41,6 +41,31 @@ describe("checkRuntimes", () => {
     ]);
   });
 
+  it("counts a dependency that one entry alone imports against that entry's runtimes", () => {
+    const auth = {
+      file: "packages/auth/package.json",
+      manifest: {
+        name: "@repo/auth",
+        dependencies: { "@repo/contracts": "workspace:*", "@repo/ui": "workspace:*", "@repo/ui-native": "workspace:*" },
+        repo: {
+          runtimes: ["browser", "node", "react-native"],
+          entries: { "./web/*": { runtimes: ["browser", "node"], dependencies: ["@repo/ui"] } },
+        },
+      },
+    };
+    const workspaces = [
+      workspace("@repo/contracts", ["browser", "node", "react-native"]),
+      workspace("@repo/ui", ["browser", "node"]),
+      workspace("@repo/ui-native", ["react-native"]),
+      workspace("@repo/mobile", ["react-native"], { "@repo/auth": "workspace:*" }),
+      auth,
+    ];
+
+    expect(checkRuntimes(workspaces).map(({ problem }) => problem)).toEqual([
+      "@repo/auth runs on browser, node, react-native, but its dependency @repo/ui-native does not support browser, node.",
+    ]);
+  });
+
   it("requires every workspace to declare its runtimes, and only known ones", () => {
     const problems = checkRuntimes([
       workspace("@repo/seo", undefined, { "@repo/contracts": "workspace:*" }),

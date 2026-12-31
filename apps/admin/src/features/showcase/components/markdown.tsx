@@ -1,10 +1,4 @@
-import {
-  CodeBlock,
-  CodeBlockCopyButton,
-  CodeBlockHeader,
-  CodeBlockLanguage,
-  CodeBlockWrapToggle,
-} from "@repo/ui/components/code-block/code-block";
+import { CodeBlock, CodeBlockHeader, CodeBlockLanguage, CodeBlockWrapToggle } from "@repo/ui/components/code-block/code-block";
 import { Separator } from "@repo/ui/components/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
 import { Link } from "@tanstack/react-router";
@@ -14,6 +8,7 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { z } from "zod";
 
+import { CopyCodeButton } from "../../auth";
 import { familyNames } from "../plain-examples";
 import { showcaseItemBySlug } from "../showcase-catalog";
 import { remarkHeadingIds } from "../utils/doc-outline";
@@ -88,7 +83,7 @@ function codeRenderer(fences: MarkdownFences): NonNullable<Components["code"]> {
         <CodeBlockHeader>
           <CodeBlockLanguage />
           <CodeBlockWrapToggle className="ms-auto" />
-          <CodeBlockCopyButton />
+          <CopyCodeButton />
         </CodeBlockHeader>
       </CodeBlock>
     );

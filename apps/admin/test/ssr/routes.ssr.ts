@@ -5,6 +5,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { todo } from "../../../../packages/query/test/fixtures";
 import { StubApi } from "../../../../packages/query/test/stub-api";
+import { pagePaths } from "../../src/lib/pages";
+import { LOCAL_EMAILS, type LocalAccount, localSessionCookie } from "../auth/local-session";
 import { FakeAdminApi } from "../todos/fake-admin-api";
 
 const server = await loadServer(new URL("../../dist/server/server.js", import.meta.url));
@@ -12,13 +14,33 @@ const stub = await StubApi.start([todo(2, { title: "Buy milk" }), todo(1, { titl
 FakeAdminApi.addTo(stub.api);
 const siteUrl = process.env["VITE_SITE_URL"] ?? "http://localhost:3001";
 
-/** Asks the built server for a path, as a crawler does. */
-const request = async (path: string): Promise<Response> =>
-  server.fetch(new Request(new URL(path, "http://localhost"), { headers: { "user-agent": "Googlebot" } }));
+const cookies = new Map<LocalAccount, string>([
+  ["admin", await localSessionCookie("admin")],
+  ["user", await localSessionCookie("user")],
+]);
+
+/**
+ * Asks the built server for a path, as a crawler would if it were signed in as `account`: an admin unless told
+ * otherwise, since most pages need one, or nobody for `null`.
+ */
+const request = async (path: string, account: LocalAccount | null = "admin"): Promise<Response> => {
+  const cookie = account === null ? undefined : cookies.get(account);
+  const headers: Record<string, string> =
+    cookie === undefined ? { "user-agent": "Googlebot" } : { "user-agent": "Googlebot", cookie };
+
+  return server.fetch(new Request(new URL(path, "http://localhost"), { headers }));
+};
+
+/** Where a redirect leads, as a path on this site. */
+const location = (response: Response): string => {
+  const target = new URL(response.headers.get("location") ?? "", "http://localhost");
+  return `${target.pathname}${target.search}`;
+};
 
 interface Served {
   readonly path: string;
   readonly status: number;
+  readonly robotsHeader: string | null;
   readonly page: CrawledPage;
 }
 
@@ -36,16 +58,19 @@ afterAll(async () => {
 });
 
 beforeAll(async () => {
-  const paths = sitemapPaths(await (await request("/sitemap.xml")).text());
-
-  for (const path of paths) {
+  for (const path of pagePaths()) {
     const response = await request(path);
-    served.push({ path, status: response.status, page: readPage(await response.text()) });
+    served.push({
+      path,
+      status: response.status,
+      robotsHeader: response.headers.get("x-robots-tag"),
+      page: readPage(await response.text()),
+    });
   }
 }, 600_000);
 
 describe("admin server rendering", () => {
-  it("serves every page the sitemap lists", () => {
+  it("serves every page the router can", () => {
     expect(served.length).toBeGreaterThan(100);
     expect(
       failing(
@@ -69,18 +94,22 @@ describe("admin server rendering", () => {
     expect(descriptions.filter((description, index) => descriptions.indexOf(description) !== index)).toEqual([]);
   });
 
-  it("names each page's canonical address and share image, and lets it be indexed", () => {
+  it("keeps every page out of search results, with one robots tag, the header, no canonical and no structured data", () => {
     expect(
       failing(
-        ({ page }) => [page.canonicals, page.meta.get("og:url"), page.meta.get("og:image"), page.meta.get("twitter:card")],
-        ({ path }) => {
-          const address = new URL(path, siteUrl).href;
-          return [[address], [address], [new URL("/og.png", siteUrl).href], ["summary_large_image"]];
-        },
+        ({ page, robotsHeader }) => [page.meta.get("robots"), robotsHeader, page.canonicals, page.jsonLdTypes],
+        () => [["noindex, nofollow"], "noindex, nofollow", [], []],
       ),
     ).toEqual([]);
-    expect(served.filter(({ page }) => page.meta.has("robots"))).toEqual([]);
-    expect(served.filter(({ page }) => page.jsonLdTypes.length !== 1)).toEqual([]);
+  });
+
+  it("still names each page's address and share image for a link shared by hand", () => {
+    expect(
+      failing(
+        ({ page }) => [page.meta.get("og:url"), page.meta.get("og:image"), page.meta.get("twitter:card")],
+        ({ path }) => [[new URL(path, siteUrl).href], [new URL("/og.png", siteUrl).href], ["summary_large_image"]],
+      ),
+    ).toEqual([]);
   });
 
   it("sends each page's whole content, with one main heading and no image lacking alt text", () => {
@@ -131,21 +160,149 @@ describe("admin server rendering", () => {
 
       expect(response.status).toBe(404);
       expect(page.titles).toEqual(["Page not found"]);
-      expect(page.meta.get("robots")).toEqual(["noindex"]);
+      expect(page.meta.get("robots")).toEqual(["noindex, nofollow"]);
+      expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
       expect(page.canonicals).toEqual([]);
     },
   );
 
   it("compresses pages for a client that accepts it", async () => {
-    const response = await server.fetch(new Request("http://localhost/", { headers: { "accept-encoding": "gzip" } }));
+    const response = await server.fetch(new Request("http://localhost/components", { headers: { "accept-encoding": "gzip" } }));
 
     expect(response.headers.get("content-encoding")).toBe("gzip");
   });
 
-  it("points crawlers at the sitemap from robots.txt and ships the share image", async () => {
+  it("lets crawlers fetch every page from robots.txt, so that they see its noindex, and ships the share image", async () => {
     const robots = await (await request("/robots.txt")).text();
 
     expect(robots).toContain(`Sitemap: ${new URL("/sitemap.xml", siteUrl).href}`);
+    expect(robots.split("\n").filter((line) => line.startsWith("Disallow: /"))).toEqual([]);
     expect(existsSync(new URL("../../dist/client/og.png", import.meta.url))).toBe(true);
+  });
+
+  it("lists no page in the sitemap", async () => {
+    const response = await request("/sitemap.xml");
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(sitemapPaths(await response.text())).toEqual([]);
+  });
+});
+
+describe("who may open which admin page, on the server", () => {
+  it.each([
+    ["/", "/auth/login"],
+    ["/todos?tab=todos", "/auth/login?returnTo=%2Ftodos%3Ftab%3Dtodos"],
+    ["/account", "/auth/login?returnTo=%2Faccount"],
+    ["/account/security", "/auth/login?returnTo=%2Faccount%2Fsecurity"],
+  ])("sends someone signed out from %s to sign in before rendering anything", async (path, target) => {
+    const response = await request(path, null);
+
+    expect(response.status).toBe(307);
+    expect(location(response)).toBe(target);
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+  });
+
+  it("lets anyone signed out browse the components", async () => {
+    const response = await request("/components/button", null);
+
+    expect(response.status).toBe(200);
+  });
+
+  it("tells an account without the admin role that it has no access", async () => {
+    const refused = await request("/todos", "user");
+    expect(refused.status).toBe(307);
+    expect(location(refused)).toBe("/auth/no-access?returnTo=%2Ftodos");
+
+    const response = await request(location(refused), "user");
+    const page = readPage(await response.text());
+
+    expect(response.status).toBe(200);
+    expect(page.headings).toEqual(["This account has no admin access"]);
+    expect(page.text).toContain(LOCAL_EMAILS.user);
+    expect([page.meta.get("robots"), page.canonicals, page.jsonLdTypes]).toEqual([["noindex, nofollow"], [], []]);
+  });
+
+  it.each([
+    ["/account", "/auth/no-access?returnTo=%2Faccount"],
+    ["/account/security", "/auth/no-access?returnTo=%2Faccount%2Fsecurity"],
+  ])("refuses an account without the admin role %s", async (path, target) => {
+    const response = await request(path, "user");
+
+    expect(response.status).toBe(307);
+    expect(location(response)).toBe(target);
+  });
+
+  it("sends an admin on from the no-access page to the page they asked for", async () => {
+    const response = await request("/auth/no-access?returnTo=%2Ftodos");
+
+    expect(response.status).toBe(307);
+    expect(location(response)).toBe("/todos");
+  });
+});
+
+describe("someone signed in with whatever they typed, on the server", () => {
+  it("gets the account pages of that address, with its passkeys", async () => {
+    const account = await (await request("/account")).text();
+    const security = await (await request("/account/security")).text();
+
+    expect(readPage(account).headings).toEqual(["Account"]);
+    expect(account).toContain(`value="${LOCAL_EMAILS.admin}"`);
+    expect(readPage(security).headings).toEqual(["Security"]);
+    expect(security).toContain("No passkeys yet.");
+  });
+
+  it("gets an invitation for that address, which names no sender", async () => {
+    const page = readPage(await (await request("/auth/accept-invite?token=x")).text());
+
+    expect(page.headings).toEqual(["Accept your invitation"]);
+    expect(page.text).toContain("You are invited to the admin app.");
+  });
+});
+
+describe("the sign-in pages, on the server", () => {
+  it.each([
+    ["/auth/login", "Sign in to admin"],
+    ["/auth/forgot-password", "Forgot your password?"],
+    ["/auth/forgot-password?email=admin%40example.com", "Check your email"],
+    ["/auth/2fa?challenge=x", "Two-factor authentication"],
+    ["/auth/reset-password?token=x", "Choose a new password"],
+    ["/auth/magic-link?email=admin%40example.com", "Check your email"],
+    ["/auth/accept-invite?token=x", "This invitation has expired"],
+    ["/auth/accept-invite", "This invitation has expired"],
+  ])("renders %s whole, kept out of search results", async (path, heading) => {
+    const response = await request(path, null);
+    const page = readPage(await response.text());
+
+    expect(response.status).toBe(200);
+    expect(page.headings).toEqual([heading]);
+    expect([page.meta.get("robots"), page.canonicals, page.jsonLdTypes, page.clientRendered]).toEqual([
+      ["noindex, nofollow"],
+      [],
+      [],
+      0,
+    ]);
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+  });
+
+  it.each(["/auth/2fa?challenge=x", "/auth/reset-password?token=x", "/auth/magic-link?token=x", "/auth/accept-invite?token=x"])(
+    "keeps the token in the address of %s from other sites",
+    async (path) => {
+      const page = readPage(await (await request(path, null)).text());
+
+      expect(page.meta.get("referrer")).toEqual(["no-referrer"]);
+    },
+  );
+
+  it.each([
+    ["/auth", null, "/auth/login"],
+    ["/auth/2fa", null, "/auth/login"],
+    ["/auth/magic-link?returnTo=%2Ftodos", null, "/auth/login?returnTo=%2Ftodos"],
+    ["/auth/login?returnTo=%2Ftodos", "admin", "/todos"],
+  ] satisfies [string, LocalAccount | null, string][])("sends %s on to %s", async (path, account, target) => {
+    const response = await request(path, account);
+
+    expect(response.status).toBe(307);
+    expect(location(response)).toBe(target);
   });
 });

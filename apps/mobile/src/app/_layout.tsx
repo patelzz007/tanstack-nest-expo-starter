@@ -1,11 +1,13 @@
 import "../global.css";
 import { Stack } from "expo-router";
-import type { ReactElement } from "react";
+import { type ReactElement, useState } from "react";
 import { View } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { OfflineBanner } from "../components/shared/offline-banner";
+import { ThemeStatusBar } from "../components/shared/theme-status-bar";
+import { AuthRuntimeProvider, createAuthRuntime } from "../features/auth";
 import { useAppFonts } from "../fonts";
 import { ToastHost, ToastProvider } from "../providers/toast";
 import { AppDataProvider } from "../runtime/app-data-provider";
@@ -16,21 +18,28 @@ function AppToasts(): ReactElement {
   return <ToastHost top={insets.top} bottom={insets.bottom} />;
 }
 
-/** The root navigator, shown once the fonts are ready. Screens draw their own headings, so the native header is off. */
+/**
+ * The root navigator, shown once the fonts are ready. Screens draw their own headings, so the native header is off. The
+ * auth runtime is made once per launch, so that what a launch remembers (such as an unlock) ends with it.
+ */
 export default function RootLayout(): ReactElement | null {
+  const [auth] = useState(createAuthRuntime);
   if (!useAppFonts()) return null;
   return (
     <SafeAreaProvider>
       <KeyboardProvider>
         <ToastProvider>
           <AppDataProvider>
-            <View className="flex-1 bg-background">
-              <OfflineBanner />
-              {/* Measures again for the screens: under the banner, the status bar no longer covers them. */}
-              <SafeAreaProvider>
-                <Stack screenOptions={{ headerShown: false }} />
-              </SafeAreaProvider>
-            </View>
+            <AuthRuntimeProvider runtime={auth}>
+              <View className="flex-1 bg-background">
+                <ThemeStatusBar />
+                <OfflineBanner />
+                {/* Measures again for the screens: under the banner, the status bar no longer covers them. */}
+                <SafeAreaProvider>
+                  <Stack screenOptions={{ headerShown: false }} />
+                </SafeAreaProvider>
+              </View>
+            </AuthRuntimeProvider>
           </AppDataProvider>
           <AppToasts />
         </ToastProvider>

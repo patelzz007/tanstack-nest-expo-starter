@@ -11,7 +11,7 @@ import {
 } from "@repo/ui-native/components/item";
 import { type Href, useRouter } from "expo-router";
 import ChevronRightIcon from "lucide-react-native/icons/chevron-right";
-import HistoryIcon from "lucide-react-native/icons/history";
+import KeyRoundIcon from "lucide-react-native/icons/key-round";
 import ShieldIcon from "lucide-react-native/icons/shield";
 import UserIcon from "lucide-react-native/icons/user";
 import * as React from "react";
@@ -25,9 +25,9 @@ interface NavigationRow {
 
 /** Each row is a real link into the app. */
 const ROWS: readonly NavigationRow[] = [
-  { icon: UserIcon, title: "Profile", description: "Manage your account details", href: "/profile" },
-  { icon: ShieldIcon, title: "Security", description: "Password and two-factor auth", href: "/settings/security" },
-  { icon: HistoryIcon, title: "Devices", description: "Where you are signed in", href: "/settings/devices" },
+  { icon: UserIcon, title: "Profile", description: "Manage your account details", href: "/account" },
+  { icon: ShieldIcon, title: "Security", description: "Password and two-factor auth", href: "/account/two-factor" },
+  { icon: KeyRoundIcon, title: "Passkeys", description: "Sign in without a password", href: "/account/passkeys" },
 ];
 
 function NavigationItem({ row }: { readonly row: NavigationRow }): React.JSX.Element {

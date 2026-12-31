@@ -1,3 +1,4 @@
+export * from "./auth.js";
 export * from "./batch.js";
 export * from "./contract.js";
 export * from "./endpoint.js";

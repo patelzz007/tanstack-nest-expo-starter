@@ -35,14 +35,36 @@ tooltip, trace, tree, tree-branch.
 Code blocks draw One Dark Pro on its own dark surface in every theme, light included, in the code face (`font-code`,
 JetBrains Mono in the mobile app).
 
+## Sign-in pieces
+
+Written here for the mobile sign-in screens rather than ported. Like the rest of the kit they hold no auth logic and no
+copy: the screens pass every string and the data in.
+
+- `brand-mark`: the product's cube from `@repo/tokens`, as the dark header's app tile (`tile`, with the decorative
+  `live` dot) or bare in the theme's text colour (`glyph`). Decorative unless it gets a `label`.
+- `auth-sheet`: the frame of a sign-in screen. A dark brand header (mark, product name, one line about the screen) over a
+  rounded sheet that holds the screen. Header and sheet scroll together in keyboard-controller's
+  `KeyboardAwareScrollView`, which scrolls a focused field and its error line above the keyboard; it pads for the safe
+  areas, and asks for light status bar icons while the header sits under the status bar. Needs the app's `KeyboardProvider` and `SafeAreaProvider`.
+- `provider-logo`: a sign-in provider's logo from plain glyph data (`SvgGlyph`: a view box and paths, each filled with a
+  hex colour or `currentColor`). Brand colours stay as they are; `currentColor` takes the theme's text colour. The kit
+  owns only the shape; the providers and their marks live in `@repo/auth`.
+- `provider-buttons`: the "Or continue with" block. A labelled divider, then one outline button per provider with its
+  logo and written name, two to a row (a lone last one takes the row). `pendingId` puts a spinner on the provider under
+  way and makes the others wait; `disabled` turns them all off.
+
+The header's soft circles and outlined square are an owner-approved exception to the design rules, for this header
+only (see "Explicit exceptions" in the [project profile](../../rules/project-profile.md#explicit-exceptions)). The
+mobile showcase leaves them out (`NOT_SHOWN_MODULES`); the sign-in screens show them.
+
 ## Using it in an app
 
 - Depend on `@repo/ui-native` and on the peer dependencies the imported files need: native modules must be the app's one copy.
   The Expo pickers, camera, constants, image and haptics are optional peers until an app imports code that uses them.
 - Add `@source "../../../packages/ui-native/src";` to the app's Uniwind stylesheet, or Tailwind never sees the kit's classes.
-- A screen that renders `keyboard-avoiding-view`, `sheet`, `bottom-sheet` or anything built on them needs
-  `react-native-keyboard-controller`'s `KeyboardProvider`, and `sheet` needs `react-native-safe-area-context`'s
-  `SafeAreaProvider`, each mounted once in the root layout.
+- A screen that renders `keyboard-avoiding-view`, `sheet`, `bottom-sheet`, `auth-sheet` or anything built on them needs
+  `react-native-keyboard-controller`'s `KeyboardProvider`, and `sheet` and `auth-sheet` need
+  `react-native-safe-area-context`'s `SafeAreaProvider`, each mounted once in the root layout.
 - Set `allowImportingTsExtensions` in the app's `tsconfig.json`: `@repo/tokens` imports its own files with `.ts`.
 
 ## Adding a component group

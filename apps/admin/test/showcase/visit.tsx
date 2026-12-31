@@ -3,11 +3,12 @@ import { render } from "@testing-library/react";
 import { vi } from "vite-plus/test";
 
 import { getRouter } from "../../src/router";
+import { unmatchedMedia } from "../match-media";
 
 /** Stubs what the router and the theme read that jsdom lacks. */
 export function stubBrowser(): void {
   vi.stubGlobal("scrollTo", () => {});
-  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
+  vi.stubGlobal("matchMedia", unmatchedMedia);
 }
 
 /** Renders the whole application at `path`; the root route owns the document, so it mounts there. */

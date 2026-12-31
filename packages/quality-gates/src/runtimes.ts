@@ -5,11 +5,18 @@ import type { Violation } from "./violation.ts";
 /** Where a workspace's code runs. A package that holds only build-time configuration lists none. */
 const RuntimeSchema = z.enum(["browser", "node", "react-native"]);
 
+/**
+ * An entry of a package that runs on fewer platforms than the rest of it, such as @repo/auth's web forms: its runtimes,
+ * and the dependencies that only it imports. The lint keeps the package's other entries off those dependencies, and
+ * the apps of the other platforms off the entry.
+ */
+const EntrySchema = z.object({ runtimes: z.array(RuntimeSchema), dependencies: z.array(z.string()) });
+
 const ManifestSchema = z.object({
   name: z.string(),
   dependencies: z.record(z.string(), z.string()).default({}),
   peerDependencies: z.record(z.string(), z.string()).default({}),
-  repo: z.object({ runtimes: z.array(RuntimeSchema) }).optional(),
+  repo: z.object({ runtimes: z.array(RuntimeSchema), entries: z.record(z.string(), EntrySchema).default({}) }).optional(),
 });
 
 const RULE =
@@ -24,7 +31,8 @@ export interface Workspace {
 /**
  * Check 10 of rule 60: every workspace declares the runtimes its code supports in `"repo": { "runtimes": [...] }` of its
  * package.json, and each workspace package it depends on at run time supports every one of them. Development
- * dependencies are tools of the build and the tests, so they are not counted.
+ * dependencies are tools of the build and the tests, so they are not counted. A dependency that one entry alone imports
+ * (`"repo": { "entries": { "./web/*": { "runtimes": [...], "dependencies": [...] } } }`) needs only that entry's runtimes.
  */
 export function checkRuntimes(workspaces: Workspace[]): Violation[] {
   const violations: Violation[] = [];
@@ -55,10 +63,11 @@ export function checkRuntimes(workspaces: Workspace[]): Violation[] {
 
   for (const { file, result } of parsed) {
     if (!result.success) continue;
-    const { name, dependencies, peerDependencies } = result.data;
-    const own = declared.get(name) ?? [];
+    const { name, dependencies, peerDependencies, repo } = result.data;
+    const entries = Object.values(repo?.entries ?? {});
 
     for (const dependency of Object.keys({ ...dependencies, ...peerDependencies })) {
+      const own = entries.find((entry) => entry.dependencies.includes(dependency))?.runtimes ?? declared.get(name) ?? [];
       const supported = declared.get(dependency);
       const missing = own.filter((runtime) => supported !== undefined && !supported.includes(runtime));
       if (missing.length === 0) continue;

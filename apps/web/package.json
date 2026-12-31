@@ -16,6 +16,7 @@
     "test:ssr": "vp test run -c vitest.ssr.config.ts"
   },
   "dependencies": {
+    "@repo/auth": "workspace:*",
     "@repo/contracts": "workspace:*",
     "@repo/query": "workspace:*",
     "@repo/seo": "workspace:*",

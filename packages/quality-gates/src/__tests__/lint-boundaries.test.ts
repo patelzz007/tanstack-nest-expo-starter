@@ -29,6 +29,11 @@ const MESSAGES = {
   queryCore: "The core depends on src/ports.ts",
   queryNode: "@repo/query runs in a browser and on a phone too",
   queryNative: "@repo/query runs on every platform",
+  testOnlyAuth: "@repo/auth/testing is the tests' fake gateway",
+  authReact: "Screens and routes reach the gateway through features/auth/application",
+  authWeb: "@repo/auth/web renders HTML for web and admin",
+  authAllowlist: "The auth application layer imports only its own files",
+  authFake: "src/testing is the tests' fake",
 } satisfies Record<string, string>;
 
 type Refusal = keyof typeof MESSAGES;
@@ -36,9 +41,16 @@ type Refusal = keyof typeof MESSAGES;
 /** One file in one override block, one import in it, and the message that refuses it, or `null` when it is allowed. */
 type Row = [file: string, specifier: string, refusal: Refusal | null];
 
-/** What a web app's code (and the docs site's) refuses, and two imports it may use. */
-function webAppRows(file: string): Row[] {
+/**
+ * What a web app's code (and the docs site's) refuses, and the imports it may use. Only the auth feature's layers and the
+ * composition root may use @repo/auth/react: pass `null` as `authReact` for them.
+ */
+function webAppRows(file: string, authReact: "authReact" | null = "authReact"): Row[] {
   return [
+    [file, "@repo/auth/testing", "testOnlyAuth"],
+    [file, "@repo/auth/react", authReact],
+    [file, "@repo/auth", null],
+    [file, "@repo/auth/web/sign-in-form", null],
     [file, "@tanstack/react-query", "query"],
     [file, "@prisma/client", "prisma"],
     [file, "@repo/database", "prisma"],
@@ -62,9 +74,16 @@ function serverRows(file: string, refusal: "node" | null): Row[] {
   ];
 }
 
-/** What the phone app's code refuses, and two imports it may use. */
-function mobileAppRows(file: string): Row[] {
+/**
+ * What the phone app's code refuses, and the imports it may use. Only the auth feature's layers, the runtime and the root
+ * layout may use @repo/auth/react: pass `null` as `authReact` for them.
+ */
+function mobileAppRows(file: string, authReact: "authReact" | null = "authReact"): Row[] {
   return [
+    [file, "@repo/auth/testing", "testOnlyAuth"],
+    [file, "@repo/auth/web/sign-in-form", "authWeb"],
+    [file, "@repo/auth/react", authReact],
+    [file, "@repo/auth", null],
     [file, "@tanstack/react-query", "query"],
     [file, "@prisma/client", "prisma"],
     [file, "@repo/api", "backend"],
@@ -90,6 +109,7 @@ function neutralPackageRows(file: string): Row[] {
     [file, "@repo/api", "backend"],
     [file, "node:path", "node"],
     [file, "@repo/quality-gates", "serverOnly"],
+    [file, "@repo/auth/testing", "testOnlyAuth"],
     [file, "zod", null],
   ];
 }
@@ -119,6 +139,31 @@ const ROWS: Row[] = [
   ["apps/web/src/features/todos/application/sample.ts", "@repo/query", null],
   ["apps/web/src/features/todos/application/sample.ts", "./todo-keys", null],
   ["apps/admin/src/features/todos/application/sample.ts", "@repo/database", "prisma"],
+  ["apps/admin/src/features/todos/application/sample.ts", "@repo/auth/testing", "testOnlyAuth"],
+  ...webAppRows("apps/web/src/features/auth/components/sample.tsx"),
+  ...webAppRows("apps/web/src/features/auth/infrastructure/sample.ts", null),
+  ...serverRows("apps/web/src/features/auth/infrastructure/sample.ts", "node"),
+  ...webAppRows("apps/admin/src/features/auth/infrastructure/sample.ts", null),
+  ...webAppRows("apps/web/src/routes/__root.tsx", null),
+  ...serverRows("apps/web/src/routes/__root.tsx", "node"),
+  ...webAppRows("apps/admin/src/router.tsx", null),
+  ["apps/web/src/features/auth/application/sample.ts", "@prisma/client", "prisma"],
+  ["apps/web/src/features/auth/application/sample.ts", "node:fs", "node"],
+  ["apps/web/src/features/auth/application/sample.ts", "react-native", "native"],
+  ["apps/web/src/features/auth/application/sample.ts", "@repo/auth/testing", "testOnlyAuth"],
+  ["apps/web/src/features/auth/application/sample.ts", "@repo/ui/components/button", "authAllowlist"],
+  ["apps/web/src/features/auth/application/sample.ts", "@tanstack/react-router", "authAllowlist"],
+  ["apps/web/src/features/auth/application/sample.ts", "@repo/query", "authAllowlist"],
+  ["apps/web/src/features/auth/application/sample.ts", "@repo/auth/web/sign-in-form", "authAllowlist"],
+  ["apps/web/src/features/auth/application/sample.ts", "@repo/auth", null],
+  ["apps/web/src/features/auth/application/sample.ts", "@repo/auth/react", null],
+  ["apps/web/src/features/auth/application/sample.ts", "@repo/contracts", null],
+  ["apps/web/src/features/auth/application/sample.ts", "react", null],
+  ["apps/web/src/features/auth/application/sample.ts", "./auth-steps", null],
+  ["apps/admin/src/features/auth/application/sample.ts", "@repo/database", "prisma"],
+  ["apps/admin/src/features/auth/application/sample.ts", "@repo/auth/testing", "testOnlyAuth"],
+  ["apps/admin/src/features/auth/application/sample.ts", "lucide-react", "authAllowlist"],
+  ["apps/admin/src/features/auth/application/sample.ts", "@repo/auth/react", null],
   ...mobileAppRows("apps/mobile/src/app/sample.tsx"),
   ...mobileAppRows("apps/mobile/src/features/home/sample.tsx"),
   ...mobileAppRows("apps/mobile/src/features/todos/sample.tsx"),
@@ -128,9 +173,27 @@ const ROWS: Row[] = [
   ["apps/mobile/src/features/todos/application/sample.ts", "@repo/ui/components/button", "dom"],
   ["apps/mobile/src/features/todos/application/sample.ts", "react-native", "allowlist"],
   ["apps/mobile/src/features/todos/application/sample.ts", "@repo/contracts", null],
+  ["apps/mobile/src/features/todos/application/sample.ts", "@repo/auth/testing", "testOnlyAuth"],
+  ...mobileAppRows("apps/mobile/src/features/auth/sample.tsx"),
+  ...mobileAppRows("apps/mobile/src/features/auth/infrastructure/sample.ts", null),
+  ...mobileAppRows("apps/mobile/src/runtime/sample.ts", null),
+  ...mobileAppRows("apps/mobile/src/app/_layout.tsx", null),
+  ["apps/mobile/src/features/auth/application/sample.ts", "@prisma/client", "prisma"],
+  ["apps/mobile/src/features/auth/application/sample.ts", "node:fs", "node"],
+  ["apps/mobile/src/features/auth/application/sample.ts", "@repo/ui/components/button", "dom"],
+  ["apps/mobile/src/features/auth/application/sample.ts", "@repo/auth/testing", "testOnlyAuth"],
+  ["apps/mobile/src/features/auth/application/sample.ts", "@repo/auth/web/sign-in-form", "authWeb"],
+  ["apps/mobile/src/features/auth/application/sample.ts", "expo-router", "authAllowlist"],
+  ["apps/mobile/src/features/auth/application/sample.ts", "expo-secure-store", "authAllowlist"],
+  ["apps/mobile/src/features/auth/application/sample.ts", "@repo/auth", null],
+  ["apps/mobile/src/features/auth/application/sample.ts", "@repo/auth/react", null],
+  ["apps/mobile/src/features/auth/application/sample.ts", "./access", null],
   ["apps/api/src/main.ts", "@tanstack/react-query", "query"],
   ["apps/api/src/main.ts", "@nestjs/common", null],
   ["apps/api/src/main.ts", "node:fs", null],
+  ["apps/api/src/main.ts", "@repo/auth/testing", "testOnlyAuth"],
+  ["apps/api/src/contexts/todos/application/sample.ts", "@repo/auth/testing", "testOnlyAuth"],
+  ["apps/api/src/contexts/todos/presentation/sample.ts", "@repo/auth/testing", "testOnlyAuth"],
   ["apps/api/src/contexts/todos/application/sample.ts", "@tanstack/react-query", "query"],
   ["apps/api/src/contexts/todos/infrastructure/sample.ts", "@tanstack/react-query", "query"],
   ["apps/api/src/contexts/todos/presentation/sample.ts", "@tanstack/react-query", "query"],
@@ -141,6 +204,8 @@ const ROWS: Row[] = [
   ["packages/seo/src/compression.ts", "node:zlib", null],
   ["packages/seo/src/compression.ts", "@repo/web", "apps"],
   ["packages/seo/src/testing.ts", "@prisma/client", "prisma"],
+  ["packages/seo/src/testing.ts", "@repo/auth/testing", "testOnlyAuth"],
+  ["packages/seo/src/compression.ts", "@repo/auth/testing", "testOnlyAuth"],
   ...neutralPackageRows("packages/ui/src/components/sample.tsx"),
   ["packages/ui/src/components/sample.tsx", "react-native", "native"],
   ["packages/ui/src/components/sample.tsx", "@repo/ui-native/components/button", "native"],
@@ -159,9 +224,36 @@ const ROWS: Row[] = [
   ["packages/query/src/adapters/sample.ts", "@prisma/client", "prisma"],
   ["packages/query/src/adapters/sample.ts", "node:fs", "queryNode"],
   ["packages/query/src/adapters/sample.ts", "../ports", null],
+  ["packages/query/src/sample.ts", "@repo/auth/testing", "testOnlyAuth"],
+  ["packages/query/src/adapters/sample.ts", "@repo/auth/testing", "testOnlyAuth"],
+  ...neutralPackageRows("packages/auth/src/application/sample.ts"),
+  ["packages/auth/src/application/sample.ts", "../testing", "authFake"],
+  ["packages/auth/src/application/sample.ts", "../testing/fake-gateway", "authFake"],
+  ["packages/auth/src/application/sample.ts", "../ports/auth-gateway", null],
+  ["packages/auth/src/application/sample.ts", "@repo/ui/components/button", "dom"],
+  ["packages/auth/src/application/sample.ts", "react-dom", "dom"],
+  ["packages/auth/src/application/sample.ts", "react", null],
+  ["packages/auth/src/react/sample.tsx", "lucide-react", "dom"],
+  ["packages/auth/src/react/sample.tsx", "react", null],
+  ["packages/auth/src/web/sample.tsx", "../testing/index", "authFake"],
+  ["packages/auth/src/web/sample.tsx", "@repo/auth/testing", "testOnlyAuth"],
+  ["packages/auth/src/web/sample.tsx", "@repo/ui/components/button", null],
+  ["packages/auth/src/web/sample.tsx", "lucide-react", null],
+  ["packages/auth/src/web/sample.tsx", "react-native", "native"],
+  ["packages/auth/src/web/sample.tsx", "node:fs", "node"],
+  ["packages/auth/src/testing/sample.ts", "./fake-gateway", null],
+  ["packages/auth/src/testing/sample.ts", "../application/sign-in", null],
+  ["packages/auth/src/testing/sample.ts", "@repo/web", "apps"],
+  ["packages/auth/src/testing/sample.ts", "@prisma/client", "prisma"],
+  ["packages/auth/src/testing/sample.ts", "@repo/api", "backend"],
+  ["packages/auth/src/testing/sample.ts", "@repo/ui/components/button", "dom"],
   ["packages/quality-gates/src/sample.ts", "@repo/web", "apps"],
   ["packages/quality-gates/src/sample.ts", "node:fs", null],
   ["packages/quality-gates/test/sample-fake.ts", "../../../apps/web/src/router", "apps"],
+  ["packages/quality-gates/src/__tests__/sample.test.ts", "@repo/auth/testing", null],
+  ["packages/quality-gates/test/sample-fake.ts", "@repo/auth/testing", null],
+  ["packages/quality-gates/src/sample.ts", "@repo/auth/testing", "testOnlyAuth"],
+  ["packages/database/src/sample.ts", "@repo/auth/testing", "testOnlyAuth"],
   ["packages/database/src/sample.ts", "@repo/api", "apps"],
   ["packages/database/src/sample.ts", "@prisma/client", null],
   // Tests, in a `__tests__/` folder beside the code (rule 11): Node and the todos' application layer are free, and each
@@ -184,6 +276,10 @@ const ROWS: Row[] = [
   ["apps/mobile/src/__tests__/app/sample.test.tsx", "@tanstack/react-query", "query"],
   ["apps/mobile/src/features/todos/application/__tests__/sample.test.ts", "react-native", null],
   ["apps/mobile/src/features/todos/application/__tests__/sample.test.ts", "@repo/ui/components/button", "dom"],
+  ["apps/web/src/features/auth/__tests__/sample.test.tsx", "@repo/auth/testing", null],
+  ["apps/admin/src/__tests__/routes/sample.test.tsx", "@repo/auth/testing", null],
+  ["apps/mobile/src/features/auth/__tests__/sample.test.tsx", "@repo/auth/testing", null],
+  ["apps/mobile/src/features/auth/__tests__/sample.test.tsx", "@repo/auth/web/sign-in-form", "authWeb"],
   ["packages/tokens/src/__tests__/sample.test.ts", "node:fs", null],
   ["packages/tokens/src/__tests__/sample.test.ts", "@repo/web", "apps"],
   ["packages/query/src/__tests__/sample.test.ts", "node:fs", null],
@@ -195,6 +291,49 @@ const ROWS: Row[] = [
   ["packages/ui-native/src/components/__tests__/sample.test.tsx", "node:path", null],
   ["packages/ui-native/src/components/__tests__/sample.test.tsx", "react-dom", "dom"],
   ["packages/seo/__tests__/sample.test.ts", "@repo/web", "apps"],
+];
+
+const PROPERTY_MESSAGES = {
+  hermes: "Hermes lacks",
+  contextAuth: "Hand `context` to a query in features/auth/application",
+} satisfies Record<string, string>;
+
+/** The message of `no-restricted-properties` that refuses a property sample, or `null` when it is allowed. */
+type PropertyRefusal = keyof typeof PROPERTY_MESSAGES | null;
+
+/** One file, one expression in it, and what refuses it. */
+type PropertyRow = [file: string, expression: string, refusal: PropertyRefusal];
+
+/** What code the phone runs may not call, and a method of the same family that Hermes has. */
+function hermesRows(file: string): PropertyRow[] {
+  return [
+    [file, "[2, 1].toSorted()", "hermes"],
+    [file, "[2, 1].toReversed()", "hermes"],
+    [file, "[2, 1].toSpliced(0, 1)", "hermes"],
+    [file, "[2, 1].findLast(Boolean)", null],
+  ];
+}
+
+// The property samples sit in files of their own, apart from the import samples above.
+const PROPERTY_ROWS: PropertyRow[] = [
+  ...hermesRows("apps/mobile/src/features/auth/application/sample-properties.ts"),
+  ...hermesRows("apps/mobile/src/app/sample-properties.tsx"),
+  ...hermesRows("packages/auth/src/sample-properties.ts"),
+  ...hermesRows("packages/contracts/src/sample-properties.ts"),
+  ...hermesRows("packages/query/src/sample-properties.ts"),
+  ...hermesRows("packages/ui-native/src/sample-properties.ts"),
+  ["packages/ui/src/sample-properties.ts", "[2, 1].toSorted()", null],
+  ["apps/web/src/routes/sample-properties.tsx", "context.auth", "contextAuth"],
+  ["apps/web/src/routes/sample-properties.tsx", "context.client", null],
+  ["apps/web/src/routes/sample-properties.tsx", "[2, 1].toSorted()", null],
+  ["packages/contracts/src/__tests__/sample-properties.test.ts", "[2, 1].toSorted()", null],
+  ["apps/mobile/src/features/auth/__tests__/sample-properties.test.tsx", "[2, 1].toReversed()", null],
+  ["apps/web/src/__tests__/routes/sample-properties.test.tsx", "context.auth", null],
+  ["apps/admin/src/features/auth/sample-properties.tsx", "context.auth", "contextAuth"],
+  ["apps/web/src/features/auth/application/sample-properties.ts", "context.auth", null],
+  ["apps/admin/src/features/auth/infrastructure/sample-properties.ts", "context.auth", null],
+  ["apps/admin/src/routes/__root.tsx", "context.auth", null],
+  ["apps/web/src/router.tsx", "context.auth", null],
 ];
 
 const DiagnosticsSchema = z.object({
@@ -233,6 +372,12 @@ beforeAll(() => {
     const imports = rows.map(([, specifier], line) => `import { sample${line} } from ${JSON.stringify(specifier)};`);
     write(file, `${imports.join("\n")}\n\nexport { ${rows.map((_row, line) => `sample${line}`).join(", ")} };\n`);
   }
+  for (const path of new Set(PROPERTY_ROWS.map(([sample]) => sample))) {
+    const lines = PROPERTY_ROWS.filter(([sample]) => sample === path).map(
+      ([, expression], line) => `export const sample${line} = ${expression};`,
+    );
+    write(path, `declare const context: { auth: number; client: number };\n${lines.join("\n")}\n`);
+  }
   // Two modules that import each other, once in shipped code and once in tests.
   for (const folder of ["apps/web/src/lib", "apps/web/test", "apps/web/src/lib/__tests__"]) {
     write(`${folder}/cycle-a.ts`, 'import { b } from "./cycle-b";\n\nexport const a = (): number => b() + 1;\n');
@@ -245,10 +390,10 @@ beforeAll(() => {
 
 afterAll(() => rmSync(workspace, { recursive: true, force: true }));
 
-/** The help texts of `no-restricted-imports` on one line of one file. */
-function refusalsOf(file: string, line: number): string[] {
+/** The help texts of one rule (`no-restricted-imports` unless named) on one line of one file. */
+function refusalsOf(file: string, line: number, rule = "no-restricted-imports"): string[] {
   return diagnostics
-    .filter(({ code, filename }) => filename === file && code === "eslint(no-restricted-imports)")
+    .filter(({ code, filename }) => filename === file && code === `eslint(${rule})`)
     .filter(({ labels }) => labels.some(({ span }) => span.line === line))
     .map(({ help }) => help);
 }
@@ -266,6 +411,20 @@ describe("the import boundaries of rule 60", () => {
 
     if (refusal === null) expect(refusals).toEqual([]);
     else expect(refusals.some((help) => help.includes(MESSAGES[refusal]))).toBe(true);
+  });
+
+  it.each(
+    PROPERTY_ROWS.map(([file, expression, refusal]): [string, string, PropertyRefusal, number] => [
+      file,
+      expression,
+      refusal,
+      PROPERTY_ROWS.filter(([sample]) => sample === file).findIndex(([, other]) => other === expression) + 2,
+    ]),
+  )("in %s, %s is refused by: %s", (file, _expression, refusal, line) => {
+    const refusals = refusalsOf(file, line, "no-restricted-properties");
+
+    if (refusal === null) expect(refusals).toEqual([]);
+    else expect(refusals.some((help) => help.includes(PROPERTY_MESSAGES[refusal]))).toBe(true);
   });
 
   it("refuses an import cycle in shipped code, and leaves tests alone", () => {

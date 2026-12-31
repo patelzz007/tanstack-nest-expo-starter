@@ -17,6 +17,23 @@ export interface PageSeo {
   readonly title: string;
   readonly description: string;
   readonly jsonLd?: readonly JsonLdObject[];
+  /**
+   * `false` for a page that must stay out of search results, such as a sign-in or an admin page. It then asks crawlers
+   * not to index it or follow its links, and names no canonical address and no structured data, which would contradict
+   * that. Leave it out for a public page.
+   */
+  readonly indexable?: false;
+}
+
+/** What a page that stays out of search results tells crawlers, in a `robots` meta tag or an `X-Robots-Tag` header. */
+export const NOINDEX_DIRECTIVE = "noindex, nofollow";
+
+/**
+ * The `robots` meta tag that keeps a page out of search results. Crawlers must still be allowed to fetch the page, so
+ * `robots.txt` must not disallow it: a crawler that cannot read the tag can index the address from links alone.
+ */
+export function noindexTag(): MetaTag {
+  return { name: "robots", content: NOINDEX_DIRECTIVE };
 }
 
 /** The `head` a TanStack Router route returns. */
@@ -56,10 +73,17 @@ export function metaTags(site: Site, page: PageSeo): MetaTag[] {
   ];
 }
 
-/** Everything a route puts in the document head: title, meta tags, structured data and the canonical link. */
+/**
+ * Everything a route puts in the document head: title, meta tags, structured data and the canonical link. A page that is
+ * not `indexable` gets the `noindex` tag in place of the canonical link and the structured data.
+ */
 export function routeHead(site: Site, page: PageSeo): RouteHead {
+  const tags = [{ title: page.title }, ...metaTags(site, page)];
+
+  if (page.indexable === false) return { meta: [...tags, noindexTag()], links: [], scripts: [] };
+
   return {
-    meta: [{ title: page.title }, ...metaTags(site, page)],
+    meta: tags,
     links: [{ rel: "canonical", href: absoluteUrl(site.url, page.path) }],
     scripts: (page.jsonLd ?? []).map((data: JsonLdObject): { type: string; children: string } => ({
       type: "application/ld+json",

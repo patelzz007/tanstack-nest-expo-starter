@@ -277,7 +277,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       description: "Badge as a link. Best for an outline label that navigates when pressed, announced as a link.",
       file: "badge-23",
       source:
-        'import { Badge } from "@repo/ui-native/components/badge";\nimport { useRouter } from "expo-router";\nimport * as React from "react";\n\nexport function Badge23Example(): React.JSX.Element {\n  const router = useRouter();\n  const open = React.useCallback((): void => {\n    router.navigate("/settings");\n  }, [router]);\n  return <Badge label="Settings" variant="outline" onPress={open} />;\n}\n',
+        'import { Badge } from "@repo/ui-native/components/badge";\nimport { useRouter } from "expo-router";\nimport * as React from "react";\n\nexport function Badge23Example(): React.JSX.Element {\n  const router = useRouter();\n  const open = React.useCallback((): void => {\n    router.navigate("/account");\n  }, [router]);\n  return <Badge label="Account" variant="outline" onPress={open} />;\n}\n',
       render: (): React.JSX.Element => <Badge23Example />,
     },
     {

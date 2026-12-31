@@ -1,11 +1,7 @@
-import {
-  CodeBlock,
-  CodeBlockCopyButton,
-  CodeBlockHeader,
-  CodeBlockLanguage,
-  CodeBlockTitle,
-} from "@repo/ui/components/code-block/code-block";
+import { CodeBlock, CodeBlockHeader, CodeBlockLanguage, CodeBlockTitle } from "@repo/ui/components/code-block/code-block";
 import type { ReactElement } from "react";
+
+import { CopyCodeButton } from "../../auth";
 
 /** Source longer than this is collapsed behind "Show more". */
 export const COLLAPSED_LINES = 30;
@@ -24,7 +20,7 @@ export function FeatureCode({ source, title }: FeatureCodeProps): ReactElement {
       <CodeBlockHeader>
         <CodeBlockTitle>{title}</CodeBlockTitle>
         <CodeBlockLanguage />
-        <CodeBlockCopyButton className="ms-auto" />
+        <CopyCodeButton className="ms-auto" />
       </CodeBlockHeader>
     </CodeBlock>
   );

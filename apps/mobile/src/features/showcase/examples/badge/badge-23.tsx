@@ -5,7 +5,7 @@ import * as React from "react";
 export function Badge23Example(): React.JSX.Element {
   const router = useRouter();
   const open = React.useCallback((): void => {
-    router.navigate("/settings");
+    router.navigate("/account");
   }, [router]);
-  return <Badge label="Settings" variant="outline" onPress={open} />;
+  return <Badge label="Account" variant="outline" onPress={open} />;
 }

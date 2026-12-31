@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import * as React from "react";
-import type { TextInputInstance } from "react-native";
+import { StyleSheet, type TextInputInstance } from "react-native";
 
 import { Field } from "../field";
 import { InputOTP } from "../input-otp";
@@ -20,6 +20,31 @@ describe("InputOTP", () => {
     expect(screen.getAllByTestId("otp-cell", { includeHiddenElements: true })).toHaveLength(4);
     expect(screen.getByText("1", { includeHiddenElements: true })).toBeOnTheScreen();
     expect(screen.getByText("2", { includeHiddenElements: true })).toBeOnTheScreen();
+  });
+
+  it("stays visible to screen readers, drawing nothing of its own over the cells", async () => {
+    await render(<InputOTP accessibilityLabel="Code" value="48" onChange={jest.fn()} length={4} />);
+
+    const input = screen.getByLabelText("Code");
+    expect(input).toBeVisible();
+    expect(input).not.toHaveProp("className", expect.stringContaining("opacity-0"));
+    const { opacity } = StyleSheet.flatten(input.props.style);
+    expect(opacity).toBeGreaterThan(0);
+    expect(opacity).toBeLessThan(0.05);
+    expect(input).toHaveProp("caretHidden", true);
+    expect(input).toHaveProp("selectionColor", "transparent");
+  });
+
+  it("keeps the caret at the end of the code, so a tap on a cell never types into the middle", async () => {
+    const onChange = jest.fn();
+    await render(<InputOTP accessibilityLabel="Code" value="4821" onChange={onChange} length={6} />);
+
+    const input = screen.getByLabelText("Code");
+    await fireEvent(input, "selectionChange", { nativeEvent: { selection: { start: 2, end: 2 } } });
+    expect(input).toHaveProp("selection", { start: 4, end: 4 });
+
+    await render(<InputOTP accessibilityLabel="Code" value="48219" onChange={onChange} length={6} />);
+    expect(screen.getByLabelText("Code")).toHaveProp("selection", { start: 5, end: 5 });
   });
 
   it("reports changes, shaped and cut to its length, and completion", async () => {
@@ -73,6 +98,8 @@ describe("InputOTP", () => {
     await render(<InputOTP accessibilityLabel="Code" value="" onChange={jest.fn()} length={2} invalid testID="otp" />);
     const [cell] = screen.getAllByTestId("otp-cell", { includeHiddenElements: true });
     expect(cell).toHaveProp("className", expect.stringContaining("border-destructive"));
+    // The variant's border would otherwise come later in the stylesheet and win over the error's.
+    expect(cell).not.toHaveProp("className", expect.stringContaining("border-input"));
 
     await render(<InputOTP accessibilityLabel="Code" value="" onChange={jest.fn()} length={2} invalid loading testID="otp" />);
     expect(screen.getByLabelText("Code")).toBeBusy();
