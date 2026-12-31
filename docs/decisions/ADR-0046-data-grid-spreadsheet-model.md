@@ -106,6 +106,27 @@ The spreadsheet work builds selection, the keyboard map, and the transactions an
 - `queryKey` is a string until the query track's `gridQueryKey` lands.
 - A server-paged grid that lacks the full id list can select only within the rows it knows.
 
+## As built (spreadsheet track, 2027-01-01)
+
+- **The workbook is the aggregate.** `SpreadsheetWorkbook` (`ui-kit-logic/src/data-grid/workbook/workbook.ts`) owns
+  the sheet documents and the formula engine, and keeps them in step: one consistency boundary for several sheets,
+  formulas across them, undo per sheet and server sync.
+  - Commands and queries are separate. The commands are execute, undo, redo, settle, retry, keep theirs, dismiss, the
+    sheet and name commands, and formats.
+  - A version number feeds React's `useSyncExternalStore`, so the view never changes a document itself.
+  - Tests run without a browser.
+  - Its sheet types are `SpreadsheetSheet` and `SpreadsheetSheetInput`.
+- **The controller is the application layer.** `useSpreadsheetController` (`packages/ui`) turns view intents into
+  workbook commands, and talks to the ports: the clipboard, the id generator, `GridCommandPort`, the validator and the
+  platform. The keyboard and pointer adapters only translate DOM events, so the grid component is a renderer and
+  ui-kit-logic stays free of the DOM. The browser adapters are `GridPlatformPort`, `GridClipboard` (plain text only)
+  and `GridIdGenerator` (`crypto.randomUUID`).
+- **A server's failures are document issues.** A rejected or conflicting transaction rolls back and is listed with
+  its recovery actions (retry, keep theirs, dismiss), instead of leaving an editor open. Undo waits for pending saves,
+  and refuses a change the server cannot reverse.
+- Columns, features and sheets are read once, at mount; remounting with `key` changes them. Rows keep the records'
+  order: the spreadsheet does not sort, insert or delete rows.
+
 ## Consequences
 
 - **Good:** sorting never re-binds a formula.

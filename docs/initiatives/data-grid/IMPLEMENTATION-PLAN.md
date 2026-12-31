@@ -56,8 +56,8 @@ The decisions are in [ADR-0030](../../decisions/ADR-0030-data-grid-engine.md) to
 | 3     | Advanced filtering and query infrastructure | 3.1, 3.3, 3.4 done; 3.2, 3.5, 3.6 logic |
 | 4     | Advanced column and row management          | 4.3 scope logic done (sheet)            |
 | 5     | Grouping, aggregation and pivoting          | 5.1 done (decimal)                      |
-| 6     | Spreadsheet selection and interaction       | 6.1 done (sheet)                        |
-| 7     | Spreadsheet editing and transactions        | 7.1 done (sheet)                        |
+| 6     | Spreadsheet selection and interaction       | 6.1 to 6.5 done                         |
+| 7     | Spreadsheet editing and transactions        | 7.1 to 7.6 done                         |
 | 8     | Formula engine                              | 8.1 done (formulas)                     |
 | 9     | Analytics and visual rendering              | 9.1 and 9.2 done (format)               |
 | 10    | Import and export                           | 10.1 and 10.2 done; 10.3 logic done     |
@@ -256,10 +256,18 @@ Exit criterion: standard selection and clipboard operations work reliably.
   previews, copy and cut over the selection (`56dbdfb2`) are 6.3's logic.
 - **6.2** Move the spreadsheet pointer, keyboard and surface into `internal/data-grid/interactions/`; row and column
   selection; selection by id across virtual rows.
+  **Done another way** (spreadsheet track): the keyboard and pointer are view adapters in
+  `internal/data-grid/features/spreadsheet/`, with their own row window (`use-spreadsheet-virtualizer.ts`; Phase 13 may
+  unify it with the table track's).
 - **6.3** `clipboard()` through `GridClipboard`: TSV and plain text only (answer 50); the CSV scanner of the CSV track;
   paste preview; a size bound (audit D15); the `navigator.clipboard` adapter.
+  **Done** (spreadsheet track): the browser's `GridClipboard` adapter, plain text through the Clipboard API, with paste
+  validation.
 - **6.4** `components/spreadsheet/` entry, `planningPreset()`, A1 headers.
+  **Done** (spreadsheet track): `@repo/ui/components/spreadsheet` with `spreadsheetPreset()`. The legacy `spreadsheet`
+  showcase slug still shows the old component; Phases 11 and 13 point it at this one.
 - **6.5 Interaction suite** (spec §11.3 steps 1–5, 12, 13), macOS and Windows/Linux keys tested apart.
+  **Done** (spreadsheet track): ten component suites cover the 15 sequences of §11.3, with the two key sets apart.
 
 ## Phase 7: spreadsheet editing and transactions
 
@@ -272,8 +280,12 @@ Exit criterion: editing stays consistent after validation failures, server rejec
   through Phase 1's `GridCommandPort` since `6b2d7500`.
 - **7.2** `editing()`, `validation()` (sync and async), `history()`; optimistic editing with save marks; conflicts
   reported by `GridCommandPort` (answer 37).
+  **Done** (spreadsheet track): the `SpreadsheetWorkbook` aggregate and its controller. Server failures roll back and
+  are listed as document issues with recovery actions.
 - **7.3** `fillHandle()`; **7.4** `formatting()` (renderers of the format track); **7.5** `sheets()` (answer 32).
+  **Done** (spreadsheet track): fills (Ctrl/Cmd+D and R, the handle), cell formats, and sheets with names.
 - **7.6 Interaction suite** steps 6–11, 14, 15; **7.7 Migrate** the Spreadsheet examples.
+  7.6 **done** with 6.5's suites; 7.7 not started.
 
 ## Phase 8: formula engine
 
@@ -421,3 +433,10 @@ format. Each one was reconciled with Phase 1's definitions, which win:
 
   The server translation is [ADR-0052](../../decisions/ADR-0052-data-grid-server-translation.md). The data-source
   contract is ADR-0034's "As built" section.
+
+- **Spreadsheet track, as integrated (2027-01-01).** The workbook's sheet types are `SpreadsheetSheet` and
+  `SpreadsheetSheetInput`, because the export track's XLSX model already exports `WorkbookSheet` and
+  `WorkbookSheetInput`. The rename was squashed into the commits that made each file. The plan's
+  `internal/data-grid/interactions/` became `features/spreadsheet/` adapters with their own row window. Labels are a
+  `labels` prop with English defaults, not yet in the `UiKitLabels` packs. The spreadsheet track's three ADR drafts are
+  ADR-0046's "As built (spreadsheet track)" section.
