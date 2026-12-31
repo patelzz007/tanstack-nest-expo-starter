@@ -1,0 +1,115 @@
+// The server endpoints of the data grids (#51, answers 33 and 34): the todos as the reference grid, and generated
+// records for the million-row test. They are not part of `contract`, as the admin endpoints are not: an app adds them
+// to its client and its proxy when it shows a grid.
+import { z } from "zod";
+
+import { type ContractTree, defineDownload, defineHttp } from "./endpoint.js";
+import { item } from "./envelope.js";
+import {
+  GridBulkOutcomeSchema,
+  GridExportRequestSchema,
+  GridFacetRequestSchema,
+  GridFacetsSchema,
+  GridPageSchema,
+  GridQuerySchema,
+  GridSelectionScopeSchema,
+} from "./grid.js";
+import { EpochMsSchema, TodoIdSchema, TodoSchema } from "./todos.js";
+
+/** What a bulk change of todos may set. Completing or reopening many at once is the one a list needs. */
+export const TodoBulkChangesSchema = z.strictObject({ done: z.boolean() });
+export type TodoBulkChanges = z.infer<typeof TodoBulkChangesSchema>;
+
+/** Changes the todos of a selection. */
+export const TodoBulkUpdateSchema = z.strictObject({
+  selection: GridSelectionScopeSchema(TodoIdSchema),
+  changes: TodoBulkChangesSchema,
+});
+export type TodoBulkUpdate = z.infer<typeof TodoBulkUpdateSchema>;
+
+/** Moves the todos of a selection to the trash. */
+export const TodoBulkRemoveSchema = z.strictObject({ selection: GridSelectionScopeSchema(TodoIdSchema) });
+export type TodoBulkRemove = z.infer<typeof TodoBulkRemoveSchema>;
+
+/** How many generated records there are. */
+export const GENERATED_RECORD_COUNT = 1_000_000;
+
+export const GeneratedRegionSchema = z.enum(["APAC", "EMEA", "NA", "LATAM"]);
+export const GeneratedStatusSchema = z.enum(["ACTIVE", "PAUSED", "CLOSED"]);
+
+/**
+ * One generated record. Every value comes from a seeded generator, so the same index always gives the same record;
+ * none of them is about a real person or company. `amount` is in minor units; `score` is empty on some records.
+ */
+export const GeneratedRecordSchema = z.object({
+  id: z.string().regex(/^GR-\d{7}$/u),
+  index: z.number().int().nonnegative(),
+  name: z.string().min(1).max(100),
+  region: GeneratedRegionSchema,
+  status: GeneratedStatusSchema,
+  amount: z.number().int().nonnegative(),
+  quantity: z.number().int().positive(),
+  score: z.number().min(0).max(100).nullable(),
+  active: z.boolean(),
+  createdAt: EpochMsSchema,
+});
+export type GeneratedRecord = z.infer<typeof GeneratedRecordSchema>;
+
+/**
+ * The grid endpoints. Reads use QUERY, so the query travels in the body (ADR-0007). A bulk change is a POST with an
+ * idempotency key, answered with its outcome rather than with rows.
+ */
+export const gridContract = {
+  todoGrid: {
+    /** One page of the todos a grid query asks for. */
+    page: defineHttp({
+      method: "QUERY",
+      path: "/todos/grid",
+      input: { body: GridQuerySchema },
+      output: item(GridPageSchema(TodoSchema)),
+      queueable: false,
+    }),
+    /** The values of some columns among the matching todos, with their counts. */
+    facets: defineHttp({
+      method: "QUERY",
+      path: "/todos/grid/facets",
+      input: { body: GridFacetRequestSchema },
+      output: item(GridFacetsSchema),
+      queueable: false,
+    }),
+    /** Every matching todo, as a CSV file. */
+    export: defineDownload({
+      method: "QUERY",
+      path: "/todos/grid/export",
+      input: { body: GridExportRequestSchema },
+      mediaType: "text/csv",
+      fileName: "todos.csv",
+    }),
+    /** Changes the selected todos, all of them or none. */
+    update: defineHttp({
+      method: "POST",
+      path: "/todos/grid/update",
+      input: { body: TodoBulkUpdateSchema },
+      output: item(GridBulkOutcomeSchema),
+      queueable: false,
+    }),
+    /** Moves the selected todos to the trash, all of them or none. */
+    remove: defineHttp({
+      method: "POST",
+      path: "/todos/grid/remove",
+      input: { body: TodoBulkRemoveSchema },
+      output: item(GridBulkOutcomeSchema),
+      queueable: false,
+    }),
+  },
+  generatedRecords: {
+    /** One page of the generated records. Only an API started with GRID_FIXTURES_ENABLED serves it. */
+    page: defineHttp({
+      method: "QUERY",
+      path: "/grid-fixtures/records",
+      input: { body: GridQuerySchema },
+      output: item(GridPageSchema(GeneratedRecordSchema)),
+      queueable: false,
+    }),
+  },
+} satisfies ContractTree;

@@ -4,6 +4,7 @@ export * from "./contract.js";
 export * from "./endpoint.js";
 export * from "./envelope.js";
 export * from "./grid.js";
+export * from "./grid-contract.js";
 export * from "./error.js";
 export * from "./health.js";
 export * from "./method.js";
