@@ -2,10 +2,10 @@ import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar"
 import { Badge } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
 import { Card, CardAction, CardContent, CardHeader } from "@repo/ui/components/card";
-import { DataGrid, dataGridFeatures, type DataGridFeatures } from "@repo/ui/components/data-grid/data-grid";
-import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header";
-import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
-import { DataGridTableVirtual } from "@repo/ui/components/data-grid/data-grid-table-virtual";
+import { DataGrid, dataGridFeatures, type DataGridFeatures } from "@repo/ui/components/legacy/data-grid/data-grid";
+import { DataGridColumnHeader } from "@repo/ui/components/legacy/data-grid/data-grid-column-header";
+import { DataGridScrollArea } from "@repo/ui/components/legacy/data-grid/data-grid-scroll-area";
+import { DataGridTableVirtual } from "@repo/ui/components/legacy/data-grid/data-grid-table-virtual";
 import { useTable, type ColumnDef, type SortingState } from "@tanstack/react-table";
 import { CloudDownloadIcon, RefreshCwIcon, DownloadIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type JSX } from "react";

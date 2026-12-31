@@ -1,6 +1,6 @@
 ## Installation
 
-`Spreadsheet` ships with the kit in `packages/ui/src/components/spreadsheet.tsx`, built on TanStack Table; there is nothing to install. Its strings come from the `tableEngine` labels.
+`Spreadsheet` ships with the kit in `packages/ui/src/components/legacy/spreadsheet.tsx`, built on TanStack Table; there is nothing to install. Its strings come from the `tableEngine` labels.
 
 ```showcase-example
 c-spreadsheet-1
@@ -9,7 +9,7 @@ c-spreadsheet-1
 ## Usage
 
 ```tsx
-import { Spreadsheet, type SpreadsheetCellsChange, type SpreadsheetColumns } from "@repo/ui/components/spreadsheet";
+import { Spreadsheet, type SpreadsheetCellsChange, type SpreadsheetColumns } from "@repo/ui/components/legacy/spreadsheet";
 ```
 
 ```tsx

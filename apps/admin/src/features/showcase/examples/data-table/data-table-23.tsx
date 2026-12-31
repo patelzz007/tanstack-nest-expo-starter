@@ -1,4 +1,9 @@
-import { DataTable, type DataTableColumns, type DataTableDetail, type DataTableLayout } from "@repo/ui/components/data-table";
+import {
+  DataTable,
+  type DataTableColumns,
+  type DataTableDetail,
+  type DataTableLayout,
+} from "@repo/ui/components/legacy/data-table";
 import type * as React from "react";
 
 import { DOCUMENT_SECTIONS, getSectionId, SECTION_COLUMNS, SECTION_PAGING, type DocumentSection } from "./data-table-sample";

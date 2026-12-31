@@ -555,7 +555,7 @@ export default defineConfig({
       {
         files: [
           "packages/ui/src/components/cascader/cascader-virtual.tsx",
-          "packages/ui/src/components/data-grid/data-grid-table-virtual.tsx",
+          "packages/ui/src/components/legacy/data-grid/data-grid-table-virtual.tsx",
         ],
         rules: {
           "react/incompatible-library": "off",

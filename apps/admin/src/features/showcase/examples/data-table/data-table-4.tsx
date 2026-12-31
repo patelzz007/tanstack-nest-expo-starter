@@ -1,4 +1,4 @@
-import { DataTable, type DataTableSelection } from "@repo/ui/components/data-table";
+import { DataTable, type DataTableSelection } from "@repo/ui/components/legacy/data-table";
 import { CircleCheck } from "lucide-react";
 import * as React from "react";
 

@@ -2,17 +2,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar"
 import { Badge } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
 import { Card, CardAction, CardContent, CardFooter, CardHeader } from "@repo/ui/components/card";
-import { DataGrid, dataGridFeatures, type DataGridFeatures } from "@repo/ui/components/data-grid/data-grid";
-import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header";
-import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination";
-import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
-import {
-  DataGridTable,
-  DataGridTableFootRow,
-  DataGridTableFootRowCell,
-  DataGridTableRowSelect,
-  DataGridTableRowSelectAll,
-} from "@repo/ui/components/data-grid/data-grid-table";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,6 +9,17 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@repo/ui/components/dropdown-menu";
+import { DataGrid, dataGridFeatures, type DataGridFeatures } from "@repo/ui/components/legacy/data-grid/data-grid";
+import { DataGridColumnHeader } from "@repo/ui/components/legacy/data-grid/data-grid-column-header";
+import { DataGridPagination } from "@repo/ui/components/legacy/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@repo/ui/components/legacy/data-grid/data-grid-scroll-area";
+import {
+  DataGridTable,
+  DataGridTableFootRow,
+  DataGridTableFootRowCell,
+  DataGridTableRowSelect,
+  DataGridTableRowSelectAll,
+} from "@repo/ui/components/legacy/data-grid/data-grid-table";
 import { useCopyToClipboard } from "@repo/ui/hooks/use-copy-to-clipboard";
 import { useTable, type ColumnDef, type PaginationState, type Row, type SortingState } from "@tanstack/react-table";
 import { MoreHorizontalIcon, TableIcon, DownloadIcon } from "lucide-react";

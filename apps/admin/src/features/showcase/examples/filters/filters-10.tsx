@@ -1,16 +1,6 @@
 import { Avatar, AvatarFallback, AvatarGroup } from "@repo/ui/components/avatar";
 import { Badge } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
-import {
-  DataTable,
-  type DataTableColumns,
-  type DataTableEmptyState,
-  type DataTableFooter,
-  type DataTableHeading,
-  type DataTableLayout,
-  type DataTablePaging,
-  type DataTableSortingOptions,
-} from "@repo/ui/components/data-table";
 import { Filters } from "@repo/ui/components/filters/filters";
 import type { FilterOperatorLabels } from "@repo/ui/components/filters/filters-operators";
 import { createFilterGroup, createFilterQuery, createFilterRule, isFilterRule } from "@repo/ui/components/filters/filters-query";
@@ -25,6 +15,16 @@ import {
   type FilterValueDisplayContext,
   type FilterValueItem,
 } from "@repo/ui/components/filters/filters-types";
+import {
+  DataTable,
+  type DataTableColumns,
+  type DataTableEmptyState,
+  type DataTableFooter,
+  type DataTableHeading,
+  type DataTableLayout,
+  type DataTablePaging,
+  type DataTableSortingOptions,
+} from "@repo/ui/components/legacy/data-table";
 import { cn } from "@repo/ui/lib/utils";
 import { BanknoteIcon, Building2Icon, SignpostIcon, UserIcon } from "lucide-react";
 import * as React from "react";

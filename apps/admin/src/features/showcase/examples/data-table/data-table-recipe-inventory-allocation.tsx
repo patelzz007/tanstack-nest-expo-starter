@@ -4,7 +4,7 @@ import {
   type DataTableColumns,
   type DataTableDetail,
   type DataTableEditing,
-} from "@repo/ui/components/data-table";
+} from "@repo/ui/components/legacy/data-table";
 import { cn } from "@repo/ui/lib/utils";
 import type { CellData, RowData } from "@tanstack/react-table";
 import * as React from "react";

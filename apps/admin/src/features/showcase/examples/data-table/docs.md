@@ -1,6 +1,6 @@
 ## Installation
 
-`DataTable` ships with the kit in `packages/ui/src/components/data-table.tsx`, built on TanStack Table; there is nothing to install. Its strings come from the `dataTable` and `tableEngine` labels.
+`DataTable` ships with the kit in `packages/ui/src/components/legacy/data-table.tsx`, built on TanStack Table; there is nothing to install. Its strings come from the `dataTable` and `tableEngine` labels.
 
 ```showcase-example
 c-data-table-1
@@ -9,7 +9,7 @@ c-data-table-1
 ## Usage
 
 ```tsx
-import { DataTable, type DataTableColumns, type DataTableFilter } from "@repo/ui/components/data-table";
+import { DataTable, type DataTableColumns, type DataTableFilter } from "@repo/ui/components/legacy/data-table";
 ```
 
 ```tsx

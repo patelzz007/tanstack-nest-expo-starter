@@ -1,5 +1,5 @@
 // DataTable's public props. One prop per job, named after the job; a feature is off while its prop is absent. Every
-// row is addressed by its id (`getRowId`), never by its position. Re-exported by components/data-table.tsx.
+// row is addressed by its id (`getRowId`), never by its position. Re-exported by components/legacy/data-table.tsx.
 
 import type {
   DataTableColumnSort,

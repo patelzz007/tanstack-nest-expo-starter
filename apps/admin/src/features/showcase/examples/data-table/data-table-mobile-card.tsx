@@ -1,5 +1,5 @@
 import { Button } from "@repo/ui/components/button";
-import type { DataTableRowAction } from "@repo/ui/components/data-table";
+import type { DataTableRowAction } from "@repo/ui/components/legacy/data-table";
 import type { RowData } from "@tanstack/react-table";
 import * as React from "react";
 

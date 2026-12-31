@@ -1,5 +1,5 @@
 // Spreadsheet's public props. A spreadsheet is a grid of CELLS (ranges, clipboard, fill, in-place editing); a list of
-// records with a toolbar, filters and a pager is `DataTable`. Re-exported by components/spreadsheet.tsx.
+// records with a toolbar, filters and a pager is `DataTable`. Re-exported by components/legacy/spreadsheet.tsx.
 
 import type { DataTableDensity, TableEngineLabels } from "@repo/ui-kit-logic";
 import type { ColumnDef, RowData } from "@tanstack/react-table";

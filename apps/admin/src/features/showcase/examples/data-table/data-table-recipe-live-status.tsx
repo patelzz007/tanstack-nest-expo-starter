@@ -1,6 +1,6 @@
 import { Badge } from "@repo/ui/components/badge";
-import { DataTable, type DataTableColumns, type DataTableHeading } from "@repo/ui/components/data-table";
 import { Label } from "@repo/ui/components/label";
+import { DataTable, type DataTableColumns, type DataTableHeading } from "@repo/ui/components/legacy/data-table";
 import { Switch } from "@repo/ui/components/switch";
 import { cn } from "@repo/ui/lib/utils";
 import * as React from "react";

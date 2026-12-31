@@ -1,4 +1,4 @@
-import { DataTable, type DataTableColumns } from "@repo/ui/components/data-table";
+import { DataTable, type DataTableColumns } from "@repo/ui/components/legacy/data-table";
 import { cn } from "@repo/ui/lib/utils";
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
 import type * as React from "react";

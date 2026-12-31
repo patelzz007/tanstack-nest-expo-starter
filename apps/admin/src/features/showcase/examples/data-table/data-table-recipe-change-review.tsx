@@ -6,7 +6,7 @@ import {
   type DataTableHeading,
   type DataTableRowAction,
   type DataTableRowStatus,
-} from "@repo/ui/components/data-table";
+} from "@repo/ui/components/legacy/data-table";
 import { Check, X } from "lucide-react";
 import * as React from "react";
 

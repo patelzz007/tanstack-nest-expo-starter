@@ -1,5 +1,5 @@
 import { lastPageNumber } from "@repo/contracts";
-import type { DataTableQuery, DataTableQueryChange } from "@repo/ui/components/data-table";
+import type { DataTableQuery, DataTableQueryChange } from "@repo/ui/components/legacy/data-table";
 
 import { toOrder, toPageRequest, type TodosSearch, TodosSearchSchema, withoutDefaults } from "../models/todos-search";
 

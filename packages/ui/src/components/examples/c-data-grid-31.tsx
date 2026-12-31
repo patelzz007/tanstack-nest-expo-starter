@@ -43,18 +43,18 @@ import {
   type DataGridCellSelectionSnapshot,
   type DataGridCellsChangeDetails,
   type DataGridFeatures,
-} from "@repo/ui/components/data-grid/data-grid";
+} from "@repo/ui/components/legacy/data-grid/data-grid";
 import {
   DataGridCellSelection,
   buildDataGridClearDetails,
   getDataGridActiveRegionGrid,
   serializeDataGridClipboardText,
   type DataGridCellSelectionApi,
-} from "@repo/ui/components/data-grid/data-grid-cell-selection";
-import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header";
-import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination";
-import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
-import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table";
+} from "@repo/ui/components/legacy/data-grid/data-grid-cell-selection";
+import { DataGridColumnHeader } from "@repo/ui/components/legacy/data-grid/data-grid-column-header";
+import { DataGridPagination } from "@repo/ui/components/legacy/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@repo/ui/components/legacy/data-grid/data-grid-scroll-area";
+import { DataGridTable } from "@repo/ui/components/legacy/data-grid/data-grid-table";
 import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
 import {

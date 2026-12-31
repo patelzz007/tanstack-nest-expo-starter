@@ -1,11 +1,16 @@
 "use client";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
-import { DataGrid, DataGridContainer, dataGridFeatures, type DataGridFeatures } from "@repo/ui/components/data-grid/data-grid";
-import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header";
-import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination";
-import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
-import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table";
+import {
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+  type DataGridFeatures,
+} from "@repo/ui/components/legacy/data-grid/data-grid";
+import { DataGridColumnHeader } from "@repo/ui/components/legacy/data-grid/data-grid-column-header";
+import { DataGridPagination } from "@repo/ui/components/legacy/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@repo/ui/components/legacy/data-grid/data-grid-scroll-area";
+import { DataGridTable } from "@repo/ui/components/legacy/data-grid/data-grid-table";
 import { useTable, type ColumnDef, type PaginationState, type SortingState } from "@tanstack/react-table";
 import { UserIcon, MailIcon, MapPinCheckInsideIcon } from "lucide-react";
 import { useState, type JSX } from "react";

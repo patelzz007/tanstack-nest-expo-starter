@@ -18,7 +18,7 @@ import {
   type DataTableRowAction,
   type DataTableSearch,
   type DataTableSelection,
-} from "@repo/ui/components/data-table";
+} from "@repo/ui/components/legacy/data-table";
 import { toastMessage } from "@repo/ui/components/toast";
 import { CircleCheck, Copy, Eye, Plus, Trash2 } from "lucide-react";
 import * as React from "react";

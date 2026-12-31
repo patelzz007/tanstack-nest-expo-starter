@@ -1,4 +1,4 @@
-import { DataTable, type DataTableColumns, type DataTableLayout } from "@repo/ui/components/data-table";
+import { DataTable, type DataTableColumns, type DataTableLayout } from "@repo/ui/components/legacy/data-table";
 import { cn } from "@repo/ui/lib/utils";
 import * as React from "react";
 import { z } from "zod";

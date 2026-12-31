@@ -1,4 +1,4 @@
-import { DataTable, type DataTableFilter, type DataTableSearch } from "@repo/ui/components/data-table";
+import { DataTable, type DataTableFilter, type DataTableSearch } from "@repo/ui/components/legacy/data-table";
 import type * as React from "react";
 
 import {

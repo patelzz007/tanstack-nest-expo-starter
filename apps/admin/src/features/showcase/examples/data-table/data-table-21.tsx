@@ -1,4 +1,9 @@
-import { DataTable, type DataTableColumns, type DataTableSearch, type DataTableTree } from "@repo/ui/components/data-table";
+import {
+  DataTable,
+  type DataTableColumns,
+  type DataTableSearch,
+  type DataTableTree,
+} from "@repo/ui/components/legacy/data-table";
 import type * as React from "react";
 
 import { NUMERIC_COLUMN_META } from "./data-table-sample";

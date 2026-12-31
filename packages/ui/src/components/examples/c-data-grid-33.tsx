@@ -1,12 +1,21 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
 import { Badge } from "@repo/ui/components/badge";
 import { Card, CardAction, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
-import { DataGrid, DataGridContainer, dataGridFeatures, type DataGridFeatures } from "@repo/ui/components/data-grid/data-grid";
-import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header";
-import type { DataGridI18nOverrides } from "@repo/ui/components/data-grid/data-grid-i18n";
-import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination";
-import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
-import { DataGridTable, DataGridTableRowSelect, DataGridTableRowSelectAll } from "@repo/ui/components/data-grid/data-grid-table";
+import {
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+  type DataGridFeatures,
+} from "@repo/ui/components/legacy/data-grid/data-grid";
+import { DataGridColumnHeader } from "@repo/ui/components/legacy/data-grid/data-grid-column-header";
+import type { DataGridI18nOverrides } from "@repo/ui/components/legacy/data-grid/data-grid-i18n";
+import { DataGridPagination } from "@repo/ui/components/legacy/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@repo/ui/components/legacy/data-grid/data-grid-scroll-area";
+import {
+  DataGridTable,
+  DataGridTableRowSelect,
+  DataGridTableRowSelectAll,
+} from "@repo/ui/components/legacy/data-grid/data-grid-table";
 import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
 import { useTable } from "@tanstack/react-table";
 import type { ColumnDef, PaginationState, RowSelectionState, SortingState } from "@tanstack/react-table";

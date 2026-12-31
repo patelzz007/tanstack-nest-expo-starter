@@ -1,11 +1,11 @@
 import { itemAt, PLATFORM_DISPLAY_REGION, utcEpochMs } from "@repo/ui-kit-logic";
+import { FileType, getFileType, getFileTypeCategory, type FileTypeCategory } from "@repo/ui/components/file-type";
 import {
   DataTable,
   type DataTableColumns,
   type DataTableFeatures,
   type DataTableSortingOptions,
-} from "@repo/ui/components/data-table";
-import { FileType, getFileType, getFileTypeCategory, type FileTypeCategory } from "@repo/ui/components/file-type";
+} from "@repo/ui/components/legacy/data-table";
 import { formatEpochMs } from "@repo/ui/lib/format/date-time";
 import type { CellContext, Row } from "@tanstack/react-table";
 import * as React from "react";

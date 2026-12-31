@@ -6,7 +6,7 @@ export const API_ENTRIES: readonly ApiEntry[] = [
   {
     name: "Spreadsheet",
     kind: "component",
-    module: "@repo/ui/components/spreadsheet",
+    module: "@repo/ui/components/legacy/spreadsheet",
     description: "A grid of cells with range selection, clipboard, fill and in-place editing, each switched on by a prop.",
     props: [
       {

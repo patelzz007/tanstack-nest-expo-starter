@@ -4,7 +4,7 @@ import {
   type DataTableColumns,
   type DataTableFilter,
   type DataTableSortingOptions,
-} from "@repo/ui/components/data-table";
+} from "@repo/ui/components/legacy/data-table";
 import { formatEpochMs } from "@repo/ui/lib/format/date-time";
 import type * as React from "react";
 

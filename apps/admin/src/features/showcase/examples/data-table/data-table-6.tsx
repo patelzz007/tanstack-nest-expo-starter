@@ -1,4 +1,9 @@
-import { DataTable, type DataTableCellEdit, type DataTableColumns, type DataTableEditing } from "@repo/ui/components/data-table";
+import {
+  DataTable,
+  type DataTableCellEdit,
+  type DataTableColumns,
+  type DataTableEditing,
+} from "@repo/ui/components/legacy/data-table";
 import type { CellData } from "@tanstack/react-table";
 import * as React from "react";
 import { z } from "zod";

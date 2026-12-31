@@ -1,8 +1,13 @@
 import { itemAt } from "@repo/ui-kit-logic";
 import { Badge } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
-import { DataTable, type DataTableColumns, type DataTableHeading, type DataTableRowStatus } from "@repo/ui/components/data-table";
 import { Label } from "@repo/ui/components/label";
+import {
+  DataTable,
+  type DataTableColumns,
+  type DataTableHeading,
+  type DataTableRowStatus,
+} from "@repo/ui/components/legacy/data-table";
 import { NativeSelect, NativeSelectOption } from "@repo/ui/components/native-select";
 import { Textarea } from "@repo/ui/components/textarea";
 import * as React from "react";

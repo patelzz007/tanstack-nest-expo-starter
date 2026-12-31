@@ -1,4 +1,4 @@
-import { Spreadsheet, type SpreadsheetCellsChange } from "@repo/ui/components/spreadsheet";
+import { Spreadsheet, type SpreadsheetCellsChange } from "@repo/ui/components/legacy/spreadsheet";
 import * as React from "react";
 
 import { applyBudgetChanges, BUDGET_COLUMNS, BUDGET_LINES, getBudgetLineId, type BudgetLine } from "./spreadsheet-sample";

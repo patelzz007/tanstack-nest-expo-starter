@@ -6,7 +6,7 @@ import {
   type DataTableHeading,
   type DataTablePivot,
   type DataTablePivotAggregation,
-} from "@repo/ui/components/data-table";
+} from "@repo/ui/components/legacy/data-table";
 import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
 import * as React from "react";
 import { z } from "zod";

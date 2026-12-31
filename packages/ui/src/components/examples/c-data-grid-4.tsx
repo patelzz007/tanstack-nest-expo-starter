@@ -1,9 +1,14 @@
 import { Avatar, AvatarBadge, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
 import { Badge } from "@repo/ui/components/badge";
-import { DataGrid, DataGridContainer, dataGridFeatures, type DataGridFeatures } from "@repo/ui/components/data-grid/data-grid";
-import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination";
-import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
-import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table";
+import {
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+  type DataGridFeatures,
+} from "@repo/ui/components/legacy/data-grid/data-grid";
+import { DataGridPagination } from "@repo/ui/components/legacy/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@repo/ui/components/legacy/data-grid/data-grid-scroll-area";
+import { DataGridTable } from "@repo/ui/components/legacy/data-grid/data-grid-table";
 import { useTable, type ColumnDef, type PaginationState, type SortingState } from "@tanstack/react-table";
 import { cn } from "cn";
 import { useState, type JSX } from "react";

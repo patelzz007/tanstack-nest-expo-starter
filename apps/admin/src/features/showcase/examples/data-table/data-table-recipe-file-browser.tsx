@@ -15,7 +15,7 @@ import {
   type DataTableFeatures,
   type DataTableSortingOptions,
   type DataTableToolbar,
-} from "@repo/ui/components/data-table";
+} from "@repo/ui/components/legacy/data-table";
 import { formatEpochMs } from "@repo/ui/lib/format/date-time";
 import type { Row } from "@tanstack/react-table";
 import { File, FileImage, FileText, Folder } from "lucide-react";

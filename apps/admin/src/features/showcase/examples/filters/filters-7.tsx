@@ -1,14 +1,5 @@
 import { Avatar, AvatarFallback } from "@repo/ui/components/avatar";
 import { Badge } from "@repo/ui/components/badge";
-import {
-  DataTable,
-  type DataTableColumns,
-  type DataTableEmptyState,
-  type DataTableLayout,
-  type DataTablePaging,
-  type DataTableSortingOptions,
-  type DataTableToolbar,
-} from "@repo/ui/components/data-table";
 import { Filters } from "@repo/ui/components/filters/filters";
 import { createFilterQuery, createFilterRule, isFilterRule } from "@repo/ui/components/filters/filters-query";
 import {
@@ -22,6 +13,15 @@ import {
   type FilterValueDisplayContext,
   type FilterValueItem,
 } from "@repo/ui/components/filters/filters-types";
+import {
+  DataTable,
+  type DataTableColumns,
+  type DataTableEmptyState,
+  type DataTableLayout,
+  type DataTablePaging,
+  type DataTableSortingOptions,
+  type DataTableToolbar,
+} from "@repo/ui/components/legacy/data-table";
 import { cn } from "@repo/ui/lib/utils";
 import { BriefcaseBusinessIcon, CircleDotIcon, GlobeIcon, StarIcon, UserRoundIcon, WifiIcon } from "lucide-react";
 import * as React from "react";

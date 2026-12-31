@@ -3,8 +3,8 @@ import {
   type DataTableBulkAction,
   type DataTableProps,
   type DataTableRowAction,
-} from "@repo/ui/components/data-table";
-import type { SpreadsheetProps } from "@repo/ui/components/spreadsheet";
+} from "@repo/ui/components/legacy/data-table";
+import type { SpreadsheetProps } from "@repo/ui/components/legacy/spreadsheet";
 import type { RowData } from "@tanstack/react-table";
 // @vitest-environment jsdom
 // The data table examples' handlers that a reader reaches by dragging, scrolling or editing — gestures jsdom cannot
@@ -138,8 +138,8 @@ function HandlerPanel<TData extends RowData>({ props }: { readonly props: DataTa
   );
 }
 
-vi.mock("@repo/ui/components/data-table", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@repo/ui/components/data-table")>();
+vi.mock("@repo/ui/components/legacy/data-table", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@repo/ui/components/legacy/data-table")>();
   function DataTableWithHandlers<TData extends RowData>(props: DataTableProps<TData>): React.JSX.Element {
     return (
       <>
@@ -151,8 +151,8 @@ vi.mock("@repo/ui/components/data-table", async (importOriginal) => {
   return { ...actual, DataTable: DataTableWithHandlers };
 });
 
-vi.mock("@repo/ui/components/spreadsheet", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@repo/ui/components/spreadsheet")>();
+vi.mock("@repo/ui/components/legacy/spreadsheet", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@repo/ui/components/legacy/spreadsheet")>();
   function SpreadsheetWithWrite<TData extends RowData>(props: SpreadsheetProps<TData>): React.JSX.Element {
     const { data, getRowId, onCellsChange } = props;
     const write = React.useCallback((): void => {

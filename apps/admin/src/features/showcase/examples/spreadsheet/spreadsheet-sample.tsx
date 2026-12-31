@@ -1,4 +1,4 @@
-import type { SpreadsheetCellsChange, SpreadsheetColumns } from "@repo/ui/components/spreadsheet";
+import type { SpreadsheetCellsChange, SpreadsheetColumns } from "@repo/ui/components/legacy/spreadsheet";
 import { z } from "zod";
 
 // The sample the Spreadsheet examples share: the lines of a small budget, schema first with the type derived from

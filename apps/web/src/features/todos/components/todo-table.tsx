@@ -16,7 +16,7 @@ import {
   type DataTableSelection,
   type DataTableSortingOptions,
   type DataTableStatus,
-} from "@repo/ui/components/data-table";
+} from "@repo/ui/components/legacy/data-table";
 import { useIsClient } from "@repo/ui/hooks/use-is-client";
 import { CircleCheck, CircleDashed, Eye, ListTodo, Lock, Pencil, Trash2 } from "lucide-react";
 import { type JSX, type RefObject, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";

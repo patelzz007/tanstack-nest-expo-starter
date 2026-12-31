@@ -1,5 +1,5 @@
 import { Badge } from "@repo/ui/components/badge";
-import type { DataTableColumns, DataTableFilter, DataTablePaging } from "@repo/ui/components/data-table";
+import type { DataTableColumns, DataTableFilter, DataTablePaging } from "@repo/ui/components/legacy/data-table";
 import type { CellData } from "@tanstack/react-table";
 import { CircleCheck, CircleDashed } from "lucide-react";
 import type * as React from "react";

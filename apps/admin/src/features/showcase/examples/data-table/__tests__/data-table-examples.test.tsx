@@ -1,4 +1,4 @@
-import { createDataTableQuery } from "@repo/ui/components/data-table";
+import { createDataTableQuery } from "@repo/ui/components/legacy/data-table";
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import type * as React from "react";

@@ -3,10 +3,15 @@
 import type { DragEndEvent, Modifier, UniqueIdentifier } from "@dnd-kit/core";
 import { arrayMove } from "@dnd-kit/sortable";
 import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
-import { DataGrid, DataGridContainer, dataGridFeatures, type DataGridFeatures } from "@repo/ui/components/data-grid/data-grid";
-import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination";
-import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
-import { DataGridTableDndRowHandle, DataGridTableDndRows } from "@repo/ui/components/data-grid/data-grid-table-dnd-rows";
+import {
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+  type DataGridFeatures,
+} from "@repo/ui/components/legacy/data-grid/data-grid";
+import { DataGridPagination } from "@repo/ui/components/legacy/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@repo/ui/components/legacy/data-grid/data-grid-scroll-area";
+import { DataGridTableDndRowHandle, DataGridTableDndRows } from "@repo/ui/components/legacy/data-grid/data-grid-table-dnd-rows";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { useMemo, useState, type JSX } from "react";
 

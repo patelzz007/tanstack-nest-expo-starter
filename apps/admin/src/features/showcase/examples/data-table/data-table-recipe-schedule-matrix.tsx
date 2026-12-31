@@ -1,4 +1,4 @@
-import { Spreadsheet, type SpreadsheetCellsChange, type SpreadsheetColumns } from "@repo/ui/components/spreadsheet";
+import { Spreadsheet, type SpreadsheetCellsChange, type SpreadsheetColumns } from "@repo/ui/components/legacy/spreadsheet";
 import { cn } from "@repo/ui/lib/utils";
 import * as React from "react";
 import { z } from "zod";

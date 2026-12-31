@@ -1,4 +1,9 @@
-import { DataTable, type DataTableColumns, type DataTableHeading, type DataTableLayout } from "@repo/ui/components/data-table";
+import {
+  DataTable,
+  type DataTableColumns,
+  type DataTableHeading,
+  type DataTableLayout,
+} from "@repo/ui/components/legacy/data-table";
 import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
 import { cn } from "@repo/ui/lib/utils";
 import { Check, Minus } from "lucide-react";

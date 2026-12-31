@@ -1,4 +1,4 @@
-import { DataTable, type DataTableEmptyState } from "@repo/ui/components/data-table";
+import { DataTable, type DataTableEmptyState } from "@repo/ui/components/legacy/data-table";
 import { toastMessage } from "@repo/ui/components/toast";
 import { FileText } from "lucide-react";
 import type * as React from "react";

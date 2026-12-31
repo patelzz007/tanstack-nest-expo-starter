@@ -4,7 +4,7 @@ import {
   type SpreadsheetCopy,
   type SpreadsheetFillHandle,
   type SpreadsheetSelection,
-} from "@repo/ui/components/spreadsheet";
+} from "@repo/ui/components/legacy/spreadsheet";
 import * as React from "react";
 
 import { applyBudgetChanges, BUDGET_COLUMNS, BUDGET_LINES, getBudgetLineId, type BudgetLine } from "./spreadsheet-sample";

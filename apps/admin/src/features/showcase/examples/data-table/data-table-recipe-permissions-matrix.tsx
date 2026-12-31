@@ -1,5 +1,5 @@
 import { Checkbox } from "@repo/ui/components/checkbox";
-import { DataTable, type DataTableColumns, type DataTableLayout } from "@repo/ui/components/data-table";
+import { DataTable, type DataTableColumns, type DataTableLayout } from "@repo/ui/components/legacy/data-table";
 import * as React from "react";
 import { z } from "zod";
 

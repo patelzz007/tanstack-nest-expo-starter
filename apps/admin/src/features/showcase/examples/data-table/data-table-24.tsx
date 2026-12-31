@@ -1,4 +1,4 @@
-import { DataTable, type DataTableLayout } from "@repo/ui/components/data-table";
+import { DataTable, type DataTableLayout } from "@repo/ui/components/legacy/data-table";
 import type * as React from "react";
 
 import { DOCUMENT_SECTIONS, getSectionId, SECTION_COLUMNS } from "./data-table-sample";

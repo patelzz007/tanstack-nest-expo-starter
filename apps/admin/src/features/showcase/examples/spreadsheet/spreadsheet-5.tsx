@@ -3,7 +3,7 @@ import {
   type SpreadsheetCellsChange,
   type SpreadsheetColumns,
   type SpreadsheetFillHandle,
-} from "@repo/ui/components/spreadsheet";
+} from "@repo/ui/components/legacy/spreadsheet";
 import * as React from "react";
 import { z } from "zod";
 

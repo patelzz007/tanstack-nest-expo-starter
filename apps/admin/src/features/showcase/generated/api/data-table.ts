@@ -6,7 +6,7 @@ export const API_ENTRIES: readonly ApiEntry[] = [
   {
     name: "DataTable",
     kind: "component",
-    module: "@repo/ui/components/data-table",
+    module: "@repo/ui/components/legacy/data-table",
     description:
       "A records table: search, filters, sorting, paging (client, server or infinite), row and bulk actions, export, column controls, tree and detail rows, row reordering and pinning, footers, virtual scrolling, mobile cards, saved preferences, and loading, empty and error states. Each is switched on by its own prop.",
     props: [
@@ -264,7 +264,7 @@ export const API_ENTRIES: readonly ApiEntry[] = [
   {
     name: "createDataTableQuery",
     kind: "function",
-    module: "@repo/ui/components/data-table",
+    module: "@repo/ui/components/legacy/data-table",
     description: "A query with nothing set, for a table that starts on page one with no sort and no filters.",
     props: [],
     inherits: [],
@@ -273,7 +273,7 @@ export const API_ENTRIES: readonly ApiEntry[] = [
   {
     name: "isDataTableQueryFiltered",
     kind: "function",
-    module: "@repo/ui/components/data-table",
+    module: "@repo/ui/components/legacy/data-table",
     description: "Whether the query narrows the result set (a search or any filter).",
     props: [],
     inherits: [],
@@ -282,7 +282,7 @@ export const API_ENTRIES: readonly ApiEntry[] = [
   {
     name: "pivotDataTableRows",
     kind: "function",
-    module: "@repo/ui/components/data-table",
+    module: "@repo/ui/components/legacy/data-table",
     description: "Pivots `rows` by `spec`.",
     props: [],
     inherits: [],
@@ -291,7 +291,7 @@ export const API_ENTRIES: readonly ApiEntry[] = [
   {
     name: "createLocalStorageDataTableStorage",
     kind: "function",
-    module: "@repo/ui/components/data-table",
+    module: "@repo/ui/components/legacy/data-table",
     description: "Default adapter backed by `window.localStorage` (browser only).",
     props: [],
     inherits: [],

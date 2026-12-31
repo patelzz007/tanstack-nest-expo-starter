@@ -1,5 +1,5 @@
 import { Badge } from "@repo/ui/components/badge";
-import { DataTable, type DataTableColumns, type DataTableRowAction } from "@repo/ui/components/data-table";
+import { DataTable, type DataTableColumns, type DataTableRowAction } from "@repo/ui/components/legacy/data-table";
 import { RefreshCw, Send, Trash2, type LucideIcon } from "lucide-react";
 import { useAnimate, useReducedMotion, type DOMKeyframesDefinition } from "motion/react";
 import * as React from "react";

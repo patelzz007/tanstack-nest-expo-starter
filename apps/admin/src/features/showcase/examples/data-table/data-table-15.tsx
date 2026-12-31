@@ -1,5 +1,10 @@
 import { Button } from "@repo/ui/components/button";
-import { DataTable, type DataTableEmptyState, type DataTableHeading, type DataTableStatus } from "@repo/ui/components/data-table";
+import {
+  DataTable,
+  type DataTableEmptyState,
+  type DataTableHeading,
+  type DataTableStatus,
+} from "@repo/ui/components/legacy/data-table";
 import { FileText } from "lucide-react";
 import * as React from "react";
 import { z } from "zod";

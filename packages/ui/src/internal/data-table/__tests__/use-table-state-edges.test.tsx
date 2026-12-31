@@ -1,4 +1,4 @@
-import { createDataTableQuery, DataTable, type DataTableQueryChange } from "@repo/ui/components/data-table";
+import { createDataTableQuery, DataTable, type DataTableQueryChange } from "@repo/ui/components/legacy/data-table";
 import type { DataTableColumns, DataTableProps } from "@repo/ui/internal/data-table/props";
 import { useDataTableState, type DataTableController } from "@repo/ui/internal/data-table/use-table-state";
 import { isGroupColumnDef } from "@repo/ui/internal/table-engine/table-engine";

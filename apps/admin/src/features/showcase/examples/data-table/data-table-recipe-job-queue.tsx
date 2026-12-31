@@ -1,5 +1,10 @@
 import { Badge } from "@repo/ui/components/badge";
-import { DataTable, type DataTableColumns, type DataTableDetail, type DataTableRowAction } from "@repo/ui/components/data-table";
+import {
+  DataTable,
+  type DataTableColumns,
+  type DataTableDetail,
+  type DataTableRowAction,
+} from "@repo/ui/components/legacy/data-table";
 import { Progress, ProgressIndicator, ProgressTrack } from "@repo/ui/components/progress";
 import * as React from "react";
 

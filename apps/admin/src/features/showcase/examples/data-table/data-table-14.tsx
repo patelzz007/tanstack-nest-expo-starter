@@ -1,4 +1,4 @@
-import { DataTable, type DataTableRowAction } from "@repo/ui/components/data-table";
+import { DataTable, type DataTableRowAction } from "@repo/ui/components/legacy/data-table";
 import { toastMessage } from "@repo/ui/components/toast";
 import { Eye } from "lucide-react";
 import type * as React from "react";

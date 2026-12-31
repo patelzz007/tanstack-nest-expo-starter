@@ -7,7 +7,7 @@ import {
   type DataTableRowAction,
   type DataTableSearch,
   type DataTableSortingOptions,
-} from "@repo/ui/components/data-table";
+} from "@repo/ui/components/legacy/data-table";
 import { formatEpochMs } from "@repo/ui/lib/format/date-time";
 import { CircleCheck, CircleDashed, CircleX, LoaderCircle, RotateCw, ScrollText, Undo2 } from "lucide-react";
 import type * as React from "react";

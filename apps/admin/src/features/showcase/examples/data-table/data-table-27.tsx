@@ -5,7 +5,7 @@ import {
   type DataTableFilter,
   type DataTableLabelsOverride,
   type DataTableSearch,
-} from "@repo/ui/components/data-table";
+} from "@repo/ui/components/legacy/data-table";
 import type * as React from "react";
 
 import {

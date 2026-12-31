@@ -1,5 +1,5 @@
 import { Badge } from "@repo/ui/components/badge";
-import { DataTable, type DataTableColumns } from "@repo/ui/components/data-table";
+import { DataTable, type DataTableColumns } from "@repo/ui/components/legacy/data-table";
 import { Progress, ProgressIndicator, ProgressTrack } from "@repo/ui/components/progress";
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
 import * as React from "react";
