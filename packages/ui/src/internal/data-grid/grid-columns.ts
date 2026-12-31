@@ -2,6 +2,7 @@
 // every feature's API, because `GridTableFeatures` is the broad registry, but a method exists at runtime only when its
 // TanStack feature is registered. These helpers check the registration first and fall back to the core lists.
 
+import { isText } from "@repo/ui/lib/core/guards";
 import type { Cell, Column, Row, RowData, Table, TableFeatures } from "@tanstack/react-table";
 
 import type { GridTableFeatures } from "./grid-types";
@@ -26,4 +27,10 @@ export function gridVisibleCells<TData extends RowData>(
   row: Row<GridTableFeatures, TData>,
 ): readonly Cell<GridTableFeatures, TData>[] {
   return hasTableFeature(row.table, "columnVisibilityFeature") ? row.getVisibleCells() : row.getAllCells();
+}
+
+/** A column's name in words, for menus, announcements and exports: `meta.label`, a text header, or the column's id. */
+export function gridColumnLabel<TData extends RowData>(column: Column<GridTableFeatures, TData>): string {
+  const { header, meta } = column.columnDef;
+  return meta?.label ?? (isText(header) ? header : column.id);
 }

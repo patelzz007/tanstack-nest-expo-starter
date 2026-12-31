@@ -214,7 +214,8 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
   });
   const { table, state, update, config, slots } = grid;
 
-  const nullsOf = (columnId: string): "first" | "last" => table.getColumn(columnId)?.columnDef.meta?.nulls ?? "last";
+  const nullsOf = (columnId: string): "first" | "last" =>
+    table.getColumn(columnId)?.columnDef.meta?.nulls ?? grid.config.sorting?.nulls ?? "last";
   const nextQuery = gridQueryOf(state, nullsOf, warnings);
   const queryKey = gridMatchKey(nextQuery);
   // The query is kept by content: a render that builds an equal query keeps the same object, so nothing reloads. The

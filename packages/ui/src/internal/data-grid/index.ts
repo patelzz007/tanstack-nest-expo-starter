@@ -8,3 +8,5 @@ export * from "./grid-state";
 export * from "./use-grid";
 export * from "./use-grid-state";
 export * from "./features/selection/selection-model";
+export * from "./features/sorting/sorting";
+export * from "./features/sorting/sorting-labels";

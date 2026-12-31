@@ -2,6 +2,15 @@
 
 export { DataTable, type DataTableColumnDef, type DataTableFeature, type DataTableProps } from "./data-table";
 export type { GridColumnMeta, GridFeatureConfig, GridFeatureContext } from "@repo/ui/internal/data-grid";
+export {
+  DEFAULT_SORTING_LABELS,
+  gridSortFn,
+  sorting,
+  type GridSortValue,
+  type SortingConfig,
+  type SortingLabels,
+  type SortingOptions,
+} from "@repo/ui/internal/data-grid";
 export type {
   GridCallOptions,
   GridClipboard,
