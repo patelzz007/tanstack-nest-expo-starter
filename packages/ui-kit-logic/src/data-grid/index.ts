@@ -2,6 +2,7 @@
 // slice, warnings, the ports and the platform-free adapters. Parallel tracks add their folders here.
 
 export * from "./adapters/grid-adapters";
+export * from "./adapters/memory-preferences-store";
 export * from "./ports/grid-ports";
 export * from "./query/grid-query";
 export * from "./types/grid-command";
