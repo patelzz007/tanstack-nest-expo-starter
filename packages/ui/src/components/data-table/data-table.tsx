@@ -1,105 +1,387 @@
 "use client";
+"use no memo";
+// ADR-0037: this module reads TanStack's builder methods during render, so the React Compiler must not cache them.
 
-// The new DataTable (#51, ADR-0031): a records table on the grid engine. With no `features` it is a plain, accessible
+// The DataTable (#51, ADR-0031): a records table on the grid engine. With no `features` it is a plain, accessible
 // table: a header row and one row per record, addressed by `getRowId`. Each capability arrives as a feature the
 // consumer lists, and only listed features are registered with TanStack Table. A different list remounts the table,
 // because TanStack's `features` object must stay the same for a table's life.
+//
+// State (ADR-0033): every slice can be controlled on its own (`sorting` with `onSortingChange`, …) or all at once
+// (`state` with `onStateChange`); what nobody controls starts from `initialState` and lives in the grid's one store.
+// Rows come from `data` (the grid sorts, filters and pages them) or from `source`, a `GridQueryPort` (the server does,
+// and the grid only shows the page it gets back).
 
-import { consoleGridWarnings, type GridWarnings } from "@repo/ui-kit-logic";
+import type { GridQuery } from "@repo/contracts";
+import {
+  consoleGridWarnings,
+  type GridQueryPort,
+  type GridRowSelection,
+  type GridStateChange,
+  type GridWarnings,
+} from "@repo/ui-kit-logic";
+import { Button } from "@repo/ui/components/button";
 import { DataTableAnalyticsView, hasAnalyticsFeatures } from "@repo/ui/components/data-table/analytics/data-table-analytics-view";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
-import { useGrid, type GridColumnDef, type GridFeature, gridFeatureSignature } from "@repo/ui/internal/data-grid";
-import type { GridTableFeatures } from "@repo/ui/internal/data-grid";
+import {
+  DEFAULT_GRID_LABELS,
+  type GridColumnDef,
+  type GridDataStatus,
+  type GridFeature,
+  gridErrorMessage,
+  gridFeatureSignature,
+  gridVisibleLeafColumns,
+  type GridLabels,
+  type GridRuntime,
+  GridRuntimeProvider,
+  type GridSelectionModel,
+  type GridSlicePair,
+  type GridSlicePairs,
+  type GridSlots,
+  type GridState,
+  type GridTableFeatures,
+  type GridView,
+  useGrid,
+} from "@repo/ui/internal/data-grid";
 import type { DataTableAnalyticsProps } from "@repo/ui/internal/data-grid/features/analytics/analytics-state";
+import { onceGridWarnings } from "@repo/ui/internal/data-grid/once-warnings";
+import { gridMatchKey, gridQueryOf } from "@repo/ui/internal/data-grid/source/grid-query-of";
+import { useGridSource } from "@repo/ui/internal/data-grid/source/use-grid-source";
 import { cn } from "@repo/ui/lib/utils";
-import { type Cell, flexRender, type Header, type HeaderGroup, type Row, type RowData } from "@tanstack/react-table";
+import type { Column, RowData } from "@tanstack/react-table";
 import * as React from "react";
 
-/** A column of a `DataTable`: TanStack's column definition with the grid's `meta` (`label`, `align`). */
+import { DataTableBody, type DataTableColumnWindow, type DataTableRowWindow } from "./table/data-table-body";
+import { pinnedEdgesOf } from "./table/data-table-cells";
+import { DataTableHead } from "./table/data-table-head";
+
+/** A column of a `DataTable`: TanStack's column definition with the grid's `meta`. */
 export type DataTableColumnDef<TData extends RowData> = GridColumnDef<TData>;
 
 /** A feature a `DataTable` can be given. */
 export type DataTableFeature = GridFeature;
 
+/** The controlled value and change callback of each slice, as TanStack names them. */
+export interface DataTableStateProps {
+  readonly sorting?: GridState["sorting"];
+  readonly onSortingChange?: (next: GridState["sorting"], change: GridStateChange<"sorting">) => void;
+  readonly columnFilters?: GridState["columnFilters"];
+  readonly onColumnFiltersChange?: (next: GridState["columnFilters"], change: GridStateChange<"columnFilters">) => void;
+  readonly globalFilter?: string;
+  readonly onGlobalFilterChange?: (next: string, change: GridStateChange<"globalFilter">) => void;
+  readonly pagination?: GridState["pagination"];
+  readonly onPaginationChange?: (next: GridState["pagination"], change: GridStateChange<"pagination">) => void;
+  readonly columnVisibility?: GridState["columnVisibility"];
+  readonly onColumnVisibilityChange?: (next: GridState["columnVisibility"], change: GridStateChange<"columnVisibility">) => void;
+  readonly columnOrder?: GridState["columnOrder"];
+  readonly onColumnOrderChange?: (next: GridState["columnOrder"], change: GridStateChange<"columnOrder">) => void;
+  readonly columnSizing?: GridState["columnSizing"];
+  readonly onColumnSizingChange?: (next: GridState["columnSizing"], change: GridStateChange<"columnSizing">) => void;
+  readonly columnPinning?: GridState["columnPinning"];
+  readonly onColumnPinningChange?: (next: GridState["columnPinning"], change: GridStateChange<"columnPinning">) => void;
+  readonly rowPinning?: GridState["rowPinning"];
+  readonly onRowPinningChange?: (next: GridState["rowPinning"], change: GridStateChange<"rowPinning">) => void;
+  readonly expanded?: GridState["expanded"];
+  readonly onExpandedChange?: (next: GridState["expanded"], change: GridStateChange<"expanded">) => void;
+  readonly rowSelection?: GridRowSelection;
+  readonly onRowSelectionChange?: (next: GridRowSelection, change: GridStateChange<"rowSelection">) => void;
+  readonly density?: GridState["density"];
+  readonly onDensityChange?: (next: GridState["density"], change: GridStateChange<"density">) => void;
+  readonly collapsedColumnGroups?: GridState["collapsedColumnGroups"];
+  readonly onCollapsedColumnGroupsChange?: (
+    next: GridState["collapsedColumnGroups"],
+    change: GridStateChange<"collapsedColumnGroups">,
+  ) => void;
+  /** The whole state, controlled. A slice prop wins over it. */
+  readonly state?: Partial<GridState>;
+  /** Told of every change with the whole next state. */
+  readonly onStateChange?: (next: GridState, change: GridStateChange<keyof GridState & string>) => void;
+  /** Where the slices nobody controls start. */
+  readonly initialState?: Partial<GridState>;
+}
+
 /** The props of `DataTable`. */
-export interface DataTableProps<TData extends RowData> extends DataTableAnalyticsProps {
-  readonly data: readonly TData[];
+export interface DataTableProps<TData extends RowData> extends DataTableStateProps, DataTableAnalyticsProps {
+  /** The rows, when the grid sorts, filters and pages them itself. */
+  readonly data?: readonly TData[];
+  /** A read port, when a server sorts, filters and pages the rows (the grid sends a `GridQuery`). */
+  readonly source?: GridQueryPort<TData>;
   readonly columns: readonly DataTableColumnDef<TData>[];
   /** The row's stable id. Two rows with one id throw, because selection and edits are keyed by it. */
   readonly getRowId: (row: TData, index: number) => string;
+  /** A row's children, for tree rows. */
+  readonly getSubRows?: (row: TData) => readonly TData[] | undefined;
   /** The optional features, in any order. None by default. */
   readonly features?: readonly DataTableFeature[];
-  /** Where configuration warnings go. The console by default, in every environment. */
+  /** Where configuration warnings go. The console by default, in every environment; each one once per grid. */
   readonly warnings?: GridWarnings;
+  /** The selection-scope rules; the default follows answer 56. */
+  readonly selectionModel?: GridSelectionModel;
   /** A visible caption, which also names the table. Give this or `aria-label`. */
   readonly caption?: React.ReactNode;
   readonly "aria-label"?: string;
   /** What the body says when there are no rows. */
   readonly emptyMessage?: React.ReactNode;
+  /** The core copy, for another language. Each feature takes its own copy in its options. */
+  readonly labels?: Partial<GridLabels>;
+  /** The height of the scrolling box; the header stays at its top. Without it the table grows with its rows. */
+  readonly maxHeight?: number | string;
   readonly className?: string;
 }
 
 const NO_FEATURES: readonly DataTableFeature[] = [];
-const ALIGN_CLASS = { start: "text-start", center: "text-center", end: "text-end" } satisfies Record<string, string>;
 
-/** The text alignment class of a column. */
-function alignOf(align: "start" | "center" | "end" | undefined): string {
-  return ALIGN_CLASS[align ?? "start"];
+/** A slice pair, or nothing when neither half is given. */
+function pairOf<TValue, TSlice extends string>(
+  value: TValue | undefined,
+  onChange: ((next: TValue, change: GridStateChange<TSlice>) => void) | undefined,
+): GridSlicePair<TValue, TSlice> | undefined {
+  if (value === undefined && onChange === undefined) return undefined;
+  return { ...(value === undefined ? {} : { value }), ...(onChange === undefined ? {} : { onChange }) };
 }
 
-/** The table itself, built once per feature list. */
+/** The slice pairs among the props. */
+function slicePairsOf(props: DataTableStateProps): GridSlicePairs<GridState> {
+  const pairs: GridSlicePairs<GridState> = {
+    sorting: pairOf(props.sorting, props.onSortingChange),
+    columnFilters: pairOf(props.columnFilters, props.onColumnFiltersChange),
+    globalFilter: pairOf(props.globalFilter, props.onGlobalFilterChange),
+    pagination: pairOf(props.pagination, props.onPaginationChange),
+    columnVisibility: pairOf(props.columnVisibility, props.onColumnVisibilityChange),
+    columnOrder: pairOf(props.columnOrder, props.onColumnOrderChange),
+    columnSizing: pairOf(props.columnSizing, props.onColumnSizingChange),
+    columnPinning: pairOf(props.columnPinning, props.onColumnPinningChange),
+    rowPinning: pairOf(props.rowPinning, props.onRowPinningChange),
+    expanded: pairOf(props.expanded, props.onExpandedChange),
+    rowSelection: pairOf(props.rowSelection, props.onRowSelectionChange),
+    density: pairOf(props.density, props.onDensityChange),
+    collapsedColumnGroups: pairOf(props.collapsedColumnGroups, props.onCollapsedColumnGroupsChange),
+  };
+  return pairs;
+}
+
+/** A polite live region and the function that speaks through it. */
+function useAnnouncer(): { readonly message: string; readonly announce: (message: string) => void } {
+  const [message, setMessage] = React.useState("");
+  const announce = React.useCallback((next: string): void => {
+    // Clearing first makes a repeated message heard again.
+    setMessage("");
+    queueMicrotask((): void => setMessage(next));
+  }, []);
+  return { message, announce };
+}
+
+/** Each slot's node for the whole grid, keyed by its position. */
+function renderViewSlots<TData extends RowData>(
+  slots: readonly GridSlots[],
+  pick: (slot: GridSlots) => GridSlots["toolbarStart"],
+  view: GridView<TData>,
+): readonly React.ReactNode[] {
+  return slots.flatMap((slot: GridSlots, index: number): readonly React.ReactNode[] => {
+    const render = pick(slot);
+    return render === undefined ? [] : [<React.Fragment key={index}>{render(view)}</React.Fragment>];
+  });
+}
+
+/** The table, built once per feature list. */
 function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): React.JSX.Element {
-  const { data, columns, getRowId, features = NO_FEATURES, warnings = consoleGridWarnings } = props;
-  const { caption, "aria-label": ariaLabel, emptyMessage = "No rows", className } = props;
-  const { table, config } = useGrid<TData>({ data, columns, getRowId, features, warnings });
+  const { source, columns, getRowId, getSubRows, features = NO_FEATURES, selectionModel } = props;
+  const { caption, "aria-label": ariaLabel, emptyMessage, maxHeight, className } = props;
+  const [warnings] = React.useState((): GridWarnings => onceGridWarnings(props.warnings ?? consoleGridWarnings));
+  const labels: GridLabels = { ...DEFAULT_GRID_LABELS, ...props.labels };
+  const id = React.useId();
+  const announcer = useAnnouncer();
+
+  // The server's page is read with the state the grid resolved on the previous render, so a change of sorting or
+  // page goes out once, from the store, and the grid shows the page that comes back.
+  const [query, setQuery] = React.useState<GridQuery | null>(null);
+  const [noRows] = React.useState<readonly TData[]>([]);
+  const page = useGridSource<TData>(source, query ?? QUERY_PLACEHOLDER, { accumulate: false });
+  const server = source === undefined ? null : { rowCount: page.total };
+
+  const grid = useGrid<TData>({
+    data: source === undefined ? (props.data ?? noRows) : page.rows,
+    columns,
+    getRowId,
+    ...(getSubRows === undefined ? {} : { getSubRows }),
+    features,
+    warnings,
+    ...(selectionModel === undefined ? {} : { selection: selectionModel }),
+    ...(props.initialState === undefined ? {} : { initialState: props.initialState }),
+    ...(props.state === undefined ? {} : { state: props.state }),
+    ...(props.onStateChange === undefined ? {} : { onStateChange: props.onStateChange }),
+    slices: slicePairsOf(props),
+    server,
+  });
+  const { table, state, update, config, slots } = grid;
+
+  const nullsOf = (columnId: string): "first" | "last" => table.getColumn(columnId)?.columnDef.meta?.nulls ?? "last";
+  const nextQuery = gridQueryOf(state, nullsOf, warnings);
+  const queryKey = gridMatchKey(nextQuery);
+  // The query is kept by content: a render that builds an equal query keeps the same object, so nothing reloads. The
+  // first render adjusts it before committing, so the first load already carries the resolved state.
+  if (query === null || JSON.stringify(query) !== JSON.stringify(nextQuery)) setQuery(nextQuery);
+
+  const data: GridDataStatus =
+    source === undefined
+      ? {
+          kind: "local",
+          error: null,
+          total: table.getPrePaginatedRowModel().rows.length,
+          stale: false,
+          server: false,
+          nextCursor: null,
+          retry: (): void => undefined,
+        }
+      : {
+          kind:
+            page.status === "error"
+              ? "error"
+              : page.status === "refreshing"
+                ? "refreshing"
+                : page.status === "ready"
+                  ? "ready"
+                  : "loading",
+          error: page.error,
+          total: page.total,
+          stale: page.stale,
+          server: true,
+          nextCursor: page.nextCursor,
+          retry: page.retry,
+        };
+
+  // A new filter or search resets the selection (answer 56); a fresh total updates "everything matching".
+  const lastKey = React.useRef(queryKey);
+  const { selection } = grid;
+  const { rowSelection } = state;
+  React.useEffect((): void => {
+    const same = lastKey.current === queryKey;
+    lastKey.current = queryKey;
+    const next = same ? selection.reconcile(rowSelection, queryKey, data.total) : selection.clear();
+    if (next !== rowSelection && (same || selection.count(rowSelection) !== 0)) {
+      update("rowSelection", next, "reset");
+    }
+  }, [queryKey, selection, rowSelection, data.total, update]);
+
   if (hasAnalyticsFeatures(config)) {
-    // Grouping, aggregation, totals and the other analytics features draw their own body (ADR draft in #51's log).
+    // Grouping, aggregation, totals and the other analytics features draw their own body (ADR-0031, "As built
+    // (analytics track)"). The table's head, slots and selection do not reach it yet.
     return <DataTableAnalyticsView<TData> {...props} table={table} config={config} warnings={warnings} />;
   }
-  const rows = table.getRowModel().rows;
-  const columnCount = table.getAllLeafColumns().length;
+
+  const runtime: GridRuntime = {
+    id,
+    state,
+    update,
+    features: grid.features,
+    config,
+    events: grid.events,
+    warnings,
+    labels,
+    data,
+    selection: grid.selection,
+    queryKey,
+    announce: announcer.announce,
+  };
+  const view: GridView<TData> = { table, runtime };
+
+  const visible = gridVisibleLeafColumns(table);
+  const columnIndex = new Map(
+    visible.map((column: Column<GridTableFeatures, TData>, index: number): readonly [string, number] => [column.id, index + 1]),
+  );
+  const edges = grid.features.has("columnPinning") ? pinnedEdgesOf(table) : null;
+  const headerRowCount = table.getHeaderGroups().length;
+  const offset = state.pagination.kind === "offset" ? state.pagination.pageIndex * state.pagination.pageSize : 0;
+  const total = data.total;
+  const busy = data.kind === "loading" || data.kind === "refreshing";
+
+  const toolbarStart = renderViewSlots(slots, (slot) => slot.toolbarStart, view);
+  const toolbarEnd = renderViewSlots(slots, (slot) => slot.toolbarEnd, view);
+  const above = renderViewSlots(slots, (slot) => slot.aboveTable, view);
+  const footer = renderViewSlots(slots, (slot) => slot.footer, view);
+  const overlay = renderViewSlots(slots, (slot) => slot.overlay, view);
+  const rowWindow: DataTableRowWindow<TData> | undefined = undefined;
+  const columnWindow: DataTableColumnWindow<TData> | undefined = undefined;
+
+  const tableNode = (
+    <div
+      data-slot="data-table-viewport"
+      className="relative w-full overflow-auto rounded-md border"
+      style={maxHeight === undefined ? undefined : { maxHeight }}
+    >
+      <table
+        data-slot="data-table"
+        aria-label={ariaLabel}
+        aria-busy={busy || undefined}
+        aria-rowcount={total === null ? -1 : headerRowCount + total}
+        aria-colcount={visible.length}
+        className={cn("w-full caption-bottom text-sm", className)}
+      >
+        {caption === undefined ? null : <caption className="mt-4 text-sm text-muted-foreground">{caption}</caption>}
+        <DataTableHead view={view} slots={slots} edges={edges} columnIndex={columnIndex} sticky={maxHeight !== undefined} />
+        <DataTableBody
+          view={view}
+          slots={slots}
+          edges={edges}
+          columnIndex={columnIndex}
+          headerRowCount={headerRowCount}
+          offset={offset}
+          emptyMessage={emptyMessage ?? labels.empty}
+          rowWindow={rowWindow}
+          columnWindow={columnWindow}
+        />
+      </table>
+    </div>
+  );
+  const wrapped = slots.reduce<React.ReactNode>(
+    (node: React.ReactNode, slot: GridSlots): React.ReactNode => slot.wrapTable?.(node, view) ?? node,
+    tableNode,
+  );
 
   return (
-    <Table data-slot="data-table" aria-label={ariaLabel} className={cn(className)}>
-      {caption === undefined ? null : <TableCaption>{caption}</TableCaption>}
-      <TableHeader>
-        {table.getHeaderGroups().map((group: HeaderGroup<GridTableFeatures, TData>): React.JSX.Element => (
-          <TableRow key={group.id}>
-            {group.headers.map((header: Header<GridTableFeatures, TData>): React.JSX.Element => (
-              <TableHead
-                key={header.id}
-                colSpan={header.colSpan}
-                scope="col"
-                className={alignOf(header.column.columnDef.meta?.align)}
-              >
-                {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-              </TableHead>
-            ))}
-          </TableRow>
-        ))}
-      </TableHeader>
-      <TableBody>
-        {rows.length === 0 ? (
-          <TableRow>
-            <TableCell colSpan={columnCount} className="h-24 text-center text-muted-foreground">
-              {emptyMessage}
-            </TableCell>
-          </TableRow>
-        ) : (
-          rows.map((row: Row<GridTableFeatures, TData>): React.JSX.Element => (
-            <TableRow key={row.id} data-row-id={row.id}>
-              {row.getAllCells().map((cell: Cell<GridTableFeatures, TData>): React.JSX.Element => (
-                <TableCell key={cell.id} className={alignOf(cell.column.columnDef.meta?.align)}>
-                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                </TableCell>
-              ))}
-            </TableRow>
-          ))
+    <GridRuntimeProvider runtime={runtime}>
+      <div data-slot="data-table-root" data-density={state.density} className="flex w-full flex-col gap-3">
+        {toolbarStart.length + toolbarEnd.length === 0 ? null : (
+          <div data-slot="data-table-toolbar" className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-1 flex-wrap items-center gap-2">{toolbarStart}</div>
+            <div className="flex flex-wrap items-center gap-2">{toolbarEnd}</div>
+          </div>
         )}
-      </TableBody>
-    </Table>
+        {data.kind === "error" && page.rows.length > 0 ? (
+          <div
+            role="alert"
+            className="flex items-center justify-between gap-2 rounded-md border border-destructive/30 p-2 text-sm text-destructive"
+          >
+            <span>{gridErrorMessage(data, labels)}</span>
+            <Button variant="outline" size="sm" onClick={data.retry}>
+              {labels.retry}
+            </Button>
+          </div>
+        ) : null}
+        {data.kind === "refreshing" ? (
+          <p role="status" className="text-xs text-muted-foreground">
+            {data.stale ? labels.stale : labels.refreshing}
+          </p>
+        ) : null}
+        {above}
+        {wrapped}
+        {footer}
+        {overlay}
+        <div aria-live="polite" aria-atomic="true" className="sr-only" data-slot="data-table-announcer">
+          {announcer.message}
+        </div>
+      </div>
+    </GridRuntimeProvider>
   );
 }
+
+/** The query a server table sends before its first render resolves the state. */
+const QUERY_PLACEHOLDER: GridQuery = {
+  sorting: [],
+  filter: null,
+  search: "",
+  pagination: { kind: "offset", pageIndex: 0, pageSize: 10 },
+  grouping: [],
+};
 
 /**
  * A records table on the grid engine. With no `features` it renders a plain accessible table; each capability is a

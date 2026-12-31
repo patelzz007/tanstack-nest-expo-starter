@@ -4,8 +4,17 @@ import * as React from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { selectionScopeModel } from "../features/selection/selection-model";
-import { DEFAULT_GRID_LABELS, GridRuntimeProvider, useGridRuntime, type GridRuntime } from "../grid-runtime";
+import { DEFAULT_GRID_LABELS, gridErrorMessage, GridRuntimeProvider, useGridRuntime, type GridRuntime } from "../grid-runtime";
 import { createInitialGridState } from "../grid-state";
+
+describe("gridErrorMessage", () => {
+  it("says the port's message, or the core copy when it is missing or blank", () => {
+    const data = fakeRuntime().data;
+    expect(gridErrorMessage({ ...data, error: "Down" }, DEFAULT_GRID_LABELS)).toBe("Down");
+    expect(gridErrorMessage({ ...data, error: " " }, DEFAULT_GRID_LABELS)).toBe(DEFAULT_GRID_LABELS.error);
+    expect(gridErrorMessage(data, DEFAULT_GRID_LABELS)).toBe(DEFAULT_GRID_LABELS.error);
+  });
+});
 
 describe("useGridRuntime", () => {
   it("throws outside a grid", () => {

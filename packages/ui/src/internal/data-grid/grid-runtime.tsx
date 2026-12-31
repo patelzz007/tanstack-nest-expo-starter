@@ -54,6 +54,11 @@ export const DEFAULT_GRID_LABELS: GridLabels = {
   retry: "Try again",
 };
 
+/** What to say about a failed load: the port's message, or the core copy when it gave none. */
+export function gridErrorMessage(data: GridDataStatus, labels: GridLabels): string {
+  return data.error === null || data.error.trim() === "" ? labels.error : data.error;
+}
+
 /** What every part of one grid shares. */
 export interface GridRuntime {
   /** A unique prefix for this grid's element ids. */
