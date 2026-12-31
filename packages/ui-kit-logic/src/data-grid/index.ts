@@ -13,6 +13,7 @@ export * from "./ports/grid-ports";
 export * from "./ports/export-ports";
 export * from "./ports/import-ports";
 export * from "./query/grid-query";
+export * from "./query/grid-query-key";
 export * from "./query/grid-query-normalize";
 export * from "./query/grid-sort";
 export * from "./types/grid-command";
