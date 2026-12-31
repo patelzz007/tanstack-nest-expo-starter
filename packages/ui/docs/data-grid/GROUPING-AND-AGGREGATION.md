@@ -17,8 +17,8 @@ These parts are in place, all of them in `@repo/ui-kit-logic` under `src/data-gr
 | `aggregation/` | Measures, the built-in and custom aggregators, `AggregateValue`, and the server aggregation contract |
 | `grouping/`    | Group keys, `groupRows`, expand and collapse (`flattenGroupTree`), and the in-memory server adapter  |
 
-The table features that draw groups and totals in `DataTable` (`grouping()`, `aggregation()`, `totals()` in
-`packages/ui`) are not part of this guide. Pivoting has a guide of its own, [PIVOTING.md](PIVOTING.md).
+The table features that draw groups and totals in `DataTable` are in `packages/ui`, and have their own section,
+[In DataTable](#in-datatable). Pivoting has a guide of its own, [PIVOTING.md](PIVOTING.md).
 
 ## Architecture
 
@@ -178,8 +178,56 @@ const range: GridAggregator = {
 const registry = createAggregatorRegistry([range]); // pass as `registry` to groupRows or computeAggregate
 ```
 
+## In DataTable
+
+Four features put the domain on a `DataTable`. They are exported from `@repo/ui/components/data-table`:
+
+| Feature                     | What it adds                                                                                                         |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `grouping(options?)`        | Group rows, expand and collapse each group, and a "Group by" menu (`control: false` hides it)                        |
+| `aggregation({ measures })` | The measures: which column, decimal or money (with its currency), and which aggregations each group shows            |
+| `totals(options?)`          | The grand total (in the footer, `sticky` by default) and where subtotals go: `"header"`, `"row"`, `"both"`, `"none"` |
+| `conditionalFormatting(…)`  | Row and cell styles from the domain's rules (see [FORMATTING.md](FORMATTING.md)); tones, never raw colours           |
+
+`analyticsPreset({ measures, … })` returns grouping, aggregation, totals, the chart panel and, given `rules`,
+conditional formatting, as one feature list.
+
+```tsx
+import { aggregation, DataTable, grouping, totals } from "@repo/ui/components/data-table";
+
+<DataTable
+  data={sales}
+  columns={columns}
+  getRowId={(sale) => sale.id}
+  aria-label="Sales"
+  features={[
+    grouping({ defaultExpanded: false }),
+    aggregation({ measures: [{ column: "amount", kind: "money", currency: "MYR", aggregations: ["sum", "count"] }] }),
+    totals({ subtotals: "header" }),
+  ]}
+  initialAnalyticsState={{ grouping: [{ column: "region" }, { column: "product" }] }}
+/>;
+```
+
+- **State.** The grouping levels, the expanded groups, the group filters (`having`), the view and the pivot are the
+  analytics state. Pass `analyticsState` to control a slice, `initialAnalyticsState` to start one, and listen with
+  `onAnalyticsStateChange(next, change)`, which names the slice that changed.
+- **Exact numbers.** A money cell is in minor units; every subtotal and total is the domain's exact aggregate,
+  written by the formatting domain in the viewer's locale. An empty group reads "—", never 0.
+- **Group filters.** A filter of the "Group by" menu hides groups by an aggregate (for example a sum of at least
+  RM 5). It compares money in the currency's major units, so "5" means RM 5. Hidden groups are counted in a note
+  under the table, never dropped in silence.
+- **Accessibility.** Each group row has a row header naming the level and value ("Region: North"), its toggle is a
+  button with `aria-expanded`, and the indent is `padding-inline-start`, so right-to-left tables indent from the
+  right. The grand total is a row header in the footer. All three densities apply to group and total rows.
+- **Speed.** The group tree is built once per change of rows, levels, filters or measures (a test counts the calls),
+  not on every render.
+- **Key figures and charts** above a grouped table are the analytics panels; see [RENDERERS.md](RENDERERS.md).
+
 ## How not to use it
 
+- Do not group or total in the page and pass the result to the table. Pass the records and let the features group
+  them, so totals, filters and saved views stay in step.
 - Do not turn an aggregate into a float to format it. Hand the `AggregateValue` to the formatting module, and call
   `toApproximateNumber()` only to draw something, such as a bar's length.
 - Do not pass money as a float of major units (`12.34`). Pass whole minor units (`1234`), or text and a bigint when
@@ -224,8 +272,9 @@ const registry = createAggregatorRegistry([range]); // pass as `registry` to gro
 
 ## Known limitations
 
-- **The `grouping()`, `aggregation()` and `totals()` table features** live in `packages/ui` and are documented with
-  them.
+- **Group by is a menu, not drag and drop.** Levels are added, moved and removed from the "Group by" menu.
+- **The analytics view draws its own header.** A grouped table does not yet use the sorting, column and selection
+  features of the table; the two are joined when the tracks are integrated.
 - **Measure kinds:** decimal, money and category only. Dates are grouped through a key function, such as
   `(row) => monthOf(row.at)`, not aggregated.
 - **Distinct counts compare text.** A category's distinct count uses each value's text, so `true` and `"true"` count

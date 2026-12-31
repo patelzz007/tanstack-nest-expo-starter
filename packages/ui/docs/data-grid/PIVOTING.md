@@ -16,9 +16,9 @@ This guide covers `packages/ui-kit-logic/src/data-grid/pivot/`:
 | `pivot-config.ts` | `PivotConfigSchema` (version 1), `migratePivotConfig`, `parsePivotConfigJson`, `serializePivotConfig` |
 | `pivot.ts`        | `pivotRows`, which turns rows, a configuration and fields into a `PivotResult`                        |
 
-The `pivoting()` table feature, and the pivot's rendering, formatting and export, are not part of this module. They
-belong in `packages/ui` and in the formatting and export modules. A server can pivot as well: send `pivotBy` in a `GridAggregateRequest` (see
-[GROUPING-AND-AGGREGATION.md](GROUPING-AND-AGGREGATION.md)).
+The module also holds `server-pivot.ts`, which builds the same `PivotResult` from a server's aggregates (see
+[On the server](#on-the-server)). The `pivoting()` table feature lives in `packages/ui` and has its own section,
+[In DataTable](#in-datatable). Formatting and export are the formatting and export modules' work.
 
 The old `table/pivot.ts` (`pivotDataTableRows`) is **superseded**: it allows one dimension of each kind and uses float
 aggregates. It stays, untouched, until its consumers move and it is deleted in Phase 13. New code uses `pivotRows`.
@@ -159,6 +159,70 @@ if (saved.ok) {
 To save a configuration, use `serializePivotConfig(config)`. To read it back, use `parsePivotConfigJson(text)`, which
 reports `invalid-json`, `unsupported-version` or `invalid` with the issues.
 
+## On the server
+
+`loadServerPivot(source, config, { signal, lookup })` asks a `ServerPivotSource` (the `GridAggregateSource` port
+with the consumer's query bound) for one aggregate request per pair of row and column depths, at most
+`(rows + 1) × (columns + 1)`, and builds a `PivotResult` that matches `pivotRows` cell for cell. A test compares
+the two over the reference dataset. Some parts of a configuration cannot be sent, and each is a warning, never a
+silent difference:
+
+- record filters and value filters (filter on the server, in the query);
+- `percentOf: "row"` and `"column"` (only the share of the grand total is computed);
+- sorting by first-seen order (the server's order is used);
+- the aggregates of truncated columns (the overflow gives the record count, and an empty value).
+
+## In DataTable
+
+`pivoting(options?)` adds a pivot view to a `DataTable`, with a "Table" and "Pivot" switch. The pivot settings panel
+lists the dimensions for rows and columns, the values and their aggregations, totals, and value filters.
+`pivotPreset({ aggregation, … })` opens the table in the pivot view, with the measures, so money pivots in its
+currency.
+
+```tsx
+import { aggregation, DataTable, pivoting } from "@repo/ui/components/data-table";
+
+<DataTable
+  data={sales}
+  columns={columns}
+  getRowId={(sale) => sale.id}
+  aria-label="Sales"
+  features={[
+    aggregation({ measures: [{ column: "amount", kind: "money", currency: "MYR", aggregations: ["sum"] }] }),
+    pivoting({
+      initialView: "pivot",
+      initialConfig: {
+        version: 1,
+        rows: [{ field: "region" }],
+        columns: [{ field: "quarter" }],
+        values: [{ id: "amount", field: "amount" }],
+      },
+    }),
+  ]}
+/>;
+```
+
+- **Headers.** Column groups are nested header rows; every cell names its row and column headers with `headers`,
+  so a screen reader reads "North, Q1, Sum of Amount". Both axes expand and collapse from their headers.
+- **Never silent.** When `maxColumns` hides columns, a "more" column holds their overflow and a note says how many
+  columns and records are hidden. Hidden row groups (value filters) are counted too.
+- **Saved views.** The configuration is the analytics state's `pivot` slice. `usePersistedPivot(preferences,
+  warnings)` reads it from, and saves it to, the grid preferences' pivot blob. A saved configuration that cannot be
+  read is a warning, and the pivot starts empty.
+
+  ```tsx
+  const preferences = useGridPreferences({ scope: { gridId: "sales" }, columnIds, store, warnings });
+  const { pivot, savePivot } = usePersistedPivot(preferences, warnings);
+  <DataTable
+    …
+    analyticsState={pivot === undefined ? {} : { pivot }}
+    onAnalyticsStateChange={(next, change) => change.slice === "pivot" && savePivot(next.pivot)}
+  />;
+  ```
+
+- **On the server.** Pass `pivotSource` and the view loads through `loadServerPivot`, with loading, failed (with a
+  retry) and ready states. A late answer to an old configuration is ignored.
+
 ## How not to use it
 
 - Do not build cell totals by adding up cells. Ask for `cell(rowId, null, …)` or `cell(null, columnId, …)`.
@@ -214,6 +278,11 @@ Take the reference dataset in `pivot/__tests__/pivot.test.ts`: amounts by region
   build, and about 0.5 s for all 14,000 cells with two aggregations each. It was measured once, during development. The
   figures for Phase 11 belong in `PERFORMANCE.md`.
 - **The formats and the export** of a pivot are the formatting and export modules' work.
+- **The settings panel has no record filters.** Filter the records before they reach the table, or in the server
+  query.
+- **A server pivot refetches the whole plan** when an axis is collapsed.
+- **`useGridPreferences` is not yet in the package entry.** It lives in `internal/data-grid`; until it is exported,
+  only code inside `packages/ui` can save a pivot this way.
 
 ## Red Flags & Anti-Patterns
 

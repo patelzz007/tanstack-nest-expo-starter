@@ -124,8 +124,40 @@ const status: CellRendererSpec<Invoice> = cellRenderer("status", {
 Type the spec (`CellRendererSpec<Invoice>`) or the accessor's parameter so TypeScript knows the row type; then a
 wrong key or option is a compile error. Every renderer can also be used directly (`<CurrencyCell … />`).
 
+## In DataTable: the analytics panels
+
+A column draws a registry renderer with `analyticsCell(spec)`, so its config is typed by the renderer key:
+
+```tsx
+import { analytics, analyticsCell, DataTable } from "@repo/ui/components/data-table";
+
+const columns: readonly DataTableColumnDef<Invoice>[] = [
+  {
+    accessorKey: "amountSen",
+    header: "Amount",
+    cell: analyticsCell(cellRenderer<Invoice, "currency">("currency", { currency: "MYR" })),
+  },
+  { accessorKey: "weekly", header: "Last 7 days", cell: analyticsCell(cellRenderer<Invoice, "sparkline">("sparkline", {})) },
+];
+```
+
+The `analytics(options?)` feature adds two panels:
+
+- **Key figures.** `kpis` on the `DataTable` is a list of `{ id, label, value, format?, icon? }`. The consumer
+  computes every value (current, and optionally previous, target, history and polarity); the strip only writes them.
+  The value goes through the formatting domain in the viewer's locale (a currency in minor units), the change is
+  the domain's `deriveKpiDisplay`, and each card states the direction in words and an icon. A figure or format that
+  is not valid reads "Not available". The strip is a labelled region of a list, above the table or the pivot.
+- **Chart.** `analytics({ chart: true })`, or `{ column, aggregator, initiallyOpen }`, adds a "Show chart" toggle and
+  a bar chart of the top-level groups' totals of one measure. Recharts is imported only by the chart's module,
+  which is a `React.lazy` chunk fetched on the client when the panel first opens; the server draws a bone of the
+  chart's size. Bar heights are plotted numbers, but the exact written totals are in the tooltip and in a list
+  beside the chart, so the figures do not depend on seeing it. With no grouping, or no measure, the panel says so.
+
 ## How not to use it
 
+- Do not compute a key figure in the strip, or pass it as a formatted string; pass the number and its format.
+- Do not import Recharts outside the chart panel's chunk.
 - Do not fetch, compute totals or decide business state in a renderer; pass the result in the config or the value.
 - Do not pass money as a float or a date as a formatted string; pass minor units and epoch ms (or `YYYY-MM-DD`).
 - Do not build links from data without `hrefFor`: the link renderer is the guard, and a raw `<a href={value}>` is not.
@@ -166,6 +198,7 @@ statements, branches, functions and lines.
 - The rating renderer is read-only; editing a rating is the spreadsheet's job.
 - Relative dates refresh every 30 seconds.
 - No showcase examples yet.
+- The chart panel draws bars of the top-level groups only, for one measure.
 
 ## Red Flags & Anti-Patterns
 
