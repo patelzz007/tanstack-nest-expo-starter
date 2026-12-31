@@ -5,7 +5,7 @@
 import { z } from "zod";
 
 import { mapValue } from "../../list/map-value";
-import { GridDuplicateIdError } from "../selection/selection-layout";
+import { assertUniqueGridColumnIds, assertUniqueGridRowIds } from "../ids/grid-ids";
 import type { GridCellValue } from "../types/grid-command";
 
 export type { GridCellValue } from "../types/grid-command";
@@ -56,24 +56,16 @@ function toRecord(values: readonly GridColumnValue[], columns: ReadonlySet<strin
 }
 
 /**
- * A model of these columns and rows. A duplicate row or column id throws `GridDuplicateIdError` (answer 7); a value for
+ * A model of these columns and rows. A duplicate row or column id throws, through Phase 1's id checks (answer 7); a value for
  * a column the model does not know is left out.
  */
 export function createGridRecordModel(columnIds: readonly string[], rows: readonly GridRowSnapshot[]): GridRecordModel {
-  const columns = new Set<string>();
-  for (const columnId of columnIds) {
-    if (columns.has(columnId)) {
-      throw new GridDuplicateIdError("column", columnId);
-    }
-    columns.add(columnId);
-  }
-  const records = new Map<string, GridRecord>();
-  for (const row of rows) {
-    if (records.has(row.rowId)) {
-      throw new GridDuplicateIdError("row", row.rowId);
-    }
-    records.set(row.rowId, toRecord(row.values, columns));
-  }
+  assertUniqueGridColumnIds(columnIds);
+  assertUniqueGridRowIds(rows.map((row) => row.rowId));
+  const columns = new Set(columnIds);
+  const records = new Map<string, GridRecord>(
+    rows.map((row): [string, GridRecord] => [row.rowId, toRecord(row.values, columns)]),
+  );
   return { columnIds, rowIds: rows.map((row) => row.rowId), records };
 }
 

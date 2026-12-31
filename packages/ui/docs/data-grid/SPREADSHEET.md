@@ -29,7 +29,7 @@ The domain lives in `packages/ui-kit-logic/src/data-grid/`:
 
 | Folder and file                 | What it holds                                                                                    |
 | ------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `selection/selection-layout.ts` | `GridSelectionLayout`: ids → indices, pinned regions; `GridDuplicateIdError`                     |
+| `selection/selection-layout.ts` | `GridSelectionLayout`: ids → indices, pinned regions; duplicate ids throw (Phase 1's id checks)  |
 | `selection/cell-selection.ts`   | `GridCellSelection`, `GridCellRange`, `GridCellRef`, and every selection operation               |
 | `selection/selection-scope.ts`  | `SelectionScope` (picked rows or everything matching), `planBulkAction`, `isBulkTargetConfirmed` |
 | `keyboard/grid-platform.ts`     | `GridPlatform` (`mac` or `other`), the `GridPlatformPort`, `gridPlatformFromName`                |

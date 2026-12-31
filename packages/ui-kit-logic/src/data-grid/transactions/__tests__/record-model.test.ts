@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { GridDuplicateIdError } from "../../selection/selection-layout";
 import {
   areGridModelsEqual,
   createGridModelDraft,
@@ -51,7 +50,7 @@ describe("the record model", () => {
   });
 
   it("throws for a duplicate row or column id", () => {
-    expect(() => createGridRecordModel(["a", "a"], [])).toThrow(GridDuplicateIdError);
+    expect(() => createGridRecordModel(["a", "a"], [])).toThrow('Two columns have the id "a"');
     expect(() =>
       createGridRecordModel(
         ["a"],
@@ -60,7 +59,7 @@ describe("the record model", () => {
           { rowId: "r", values: [] },
         ],
       ),
-    ).toThrow(GridDuplicateIdError);
+    ).toThrow('Two rows have the id "r"');
   });
 
   it("compares models by columns, order and values", () => {

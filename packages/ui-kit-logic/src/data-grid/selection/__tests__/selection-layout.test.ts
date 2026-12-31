@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { createGridSelectionLayout, gridColumnRegion, GridDuplicateIdError } from "../selection-layout";
+import { createGridSelectionLayout, gridColumnRegion } from "../selection-layout";
 import { at, layoutOf } from "./selection-test-kit";
 
 describe("grid selection layout", () => {
@@ -12,14 +12,9 @@ describe("grid selection layout", () => {
     expect(layout.pinnedEndColumnCount).toBe(0);
   });
 
-  it("throws for a duplicate row id or column id, naming the axis and the id", () => {
-    expect(() => createGridSelectionLayout({ rowIds: ["a", "a"], columnIds: ["x"] })).toThrow(GridDuplicateIdError);
-    try {
-      createGridSelectionLayout({ rowIds: ["a"], columnIds: ["x", "y", "x"] });
-    } catch (error) {
-      expect(error).toBeInstanceOf(GridDuplicateIdError);
-      expect(error).toMatchObject({ axis: "column", id: "x", name: "GridDuplicateIdError" });
-    }
+  it("throws for a duplicate row id or column id, naming the id", () => {
+    expect(() => createGridSelectionLayout({ rowIds: ["a", "a"], columnIds: ["x"] })).toThrow('Two rows have the id "a"');
+    expect(() => createGridSelectionLayout({ rowIds: ["a"], columnIds: ["x", "y", "x"] })).toThrow('Two columns have the id "x"');
   });
 
   it("reads an invalid pinned count as none, and never pins more columns than there are", () => {
