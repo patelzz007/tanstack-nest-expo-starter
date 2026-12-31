@@ -20,6 +20,7 @@ import type { RowData } from "@tanstack/react-table";
 
 import type { GridFeature } from "../../grid-feature";
 import type { GridColumnDef } from "../../grid-types";
+import { newGridCommandId } from "../bulk-actions/grid-command-id";
 import { DEFAULT_ROW_REORDER_LABELS, type RowReorderLabels } from "./row-reorder-labels";
 
 /** How the row reorder feature behaves. */
@@ -38,18 +39,13 @@ export interface RowReorderOptions {
 /** The id of the reorder feature's column of handles. */
 export const ROW_REORDER_COLUMN_ID = "rowReorder";
 
-/** A random command id. */
-function randomCommandId(): string {
-  return crypto.randomUUID();
-}
-
 /** Rows in a manual order, moved by drag and drop or by buttons, as commands to the consumer. */
 export function rowReorder(options: RowReorderOptions = {}): GridFeature {
   const labels: RowReorderLabels = { ...DEFAULT_ROW_REORDER_LABELS, ...options.labels };
   const controller = createRowReorderController({
     port: options.port,
     onMove: options.onMove,
-    newCommandId: options.newCommandId ?? randomCommandId,
+    newCommandId: options.newCommandId ?? newGridCommandId,
     labels,
     rowLabel: options.rowLabel ?? gridRowLabel,
     stores: createGridTableStores<RowReorderState>(() => INITIAL_ROW_REORDER_STATE),
