@@ -48,9 +48,9 @@ describe("generateFeature", () => {
     expect(generate("help-center", "--app", "web")).toBe(0);
 
     expect(written()).toEqual([
+      "apps/web/src/features/help-center/__tests__/help-center-screen.test.tsx",
       "apps/web/src/features/help-center/help-center-screen.tsx",
       "apps/web/src/features/help-center/index.ts",
-      "apps/web/test/help-center/help-center-screen.test.tsx",
     ]);
     expect(readFileSync(join(root, "apps/web/src/features/help-center/index.ts"), "utf8")).toContain(
       'export { HelpCenterScreen } from "./help-center-screen";',
@@ -69,7 +69,9 @@ describe("generateFeature", () => {
     expect(readFileSync(join(root, "apps/mobile/src/features/users/users-screen.tsx"), "utf8")).toContain(
       "<Heading>Users</Heading>",
     );
-    expect(readFileSync(join(root, "apps/mobile/test/users/users-screen.test.tsx"), "utf8")).toContain("toBeOnTheScreen()");
+    expect(readFileSync(join(root, "apps/mobile/src/features/users/__tests__/users-screen.test.tsx"), "utf8")).toContain(
+      "toBeOnTheScreen()",
+    );
     expect(output.at(-1)).toContain("add a route in apps/mobile/src/app");
   });
 
