@@ -18,3 +18,4 @@ export * from "./preferences/index";
 export * from "./csv/index";
 export * from "./formulas/index";
 export * from "./decimal/index";
+export * from "./money/index";

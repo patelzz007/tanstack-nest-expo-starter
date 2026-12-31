@@ -104,6 +104,21 @@ export class GridDecimal {
     return new GridDecimal(new ExactBig(value.toString()));
   }
 
+  /** `units / 10^scale`, exactly: `fromScaledBigInt(1234n, 2)` is `12.34` (minor units to major units). */
+  public static fromScaledBigInt(units: bigint, scale: number): GridDecimal {
+    return new GridDecimal(new ExactBig(`${units.toString()}e-${clampScale(scale)}`));
+  }
+
+  /** `this × 10^scale`, rounded to an integer with `mode`: `12.345` at scale 2 is `1234n` or `1235n` (major to minor). */
+  public toScaledBigInt(scale: number, mode: GridRoundingMode): bigint {
+    return BigInt(
+      this.#value
+        .times(new ExactBig(`1e${clampScale(scale)}`))
+        .round(0, BIG_ROUNDING[mode])
+        .toFixed(0),
+    );
+  }
+
   /** This plus `other`, exactly. */
   public plus(other: GridDecimal): GridDecimal {
     return new GridDecimal(this.#value.plus(other.#value));

@@ -135,6 +135,15 @@ describe("GridDecimal arithmetic", () => {
     expect(JSON.stringify({ total: decimal("0.30") })).toBe('{"total":"0.3"}');
   });
 
+  it("shifts between scaled integers (minor units) and decimals exactly", () => {
+    expect(GridDecimal.fromScaledBigInt(1234n, 2).toString()).toBe("12.34");
+    expect(GridDecimal.fromScaledBigInt(-5n, 3).toString()).toBe("-0.005");
+    expect(GridDecimal.fromScaledBigInt(7n, 0).toString()).toBe("7");
+    expect(decimal("12.345").toScaledBigInt(2, "half-even")).toBe(1234n);
+    expect(decimal("12.345").toScaledBigInt(2, "half-up")).toBe(1235n);
+    expect(decimal("-0.5").toScaledBigInt(0, "half-even")).toBe(0n);
+  });
+
   it("offers zero and integers without parsing", () => {
     expect(GridDecimal.zero().isZero()).toBe(true);
     expect(GridDecimal.fromBigInt(-42n).toString()).toBe("-42");
