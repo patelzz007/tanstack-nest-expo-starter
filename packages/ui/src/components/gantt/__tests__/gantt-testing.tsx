@@ -6,7 +6,7 @@ import type * as React from "react";
  * small resource tree, and stubs for the browser APIs jsdom lacks
  * (ResizeObserver, pointer capture). Never imported by kit components.
  */
-import { ResizeObserverStub } from "./resize-observer-stub";
+import { ResizeObserverStub } from "../../../../test/resize-observer-stub";
 
 /** 2026-03-10T12:00:00Z — a Tuesday. */
 export const TEST_NOW_MS = Date.UTC(2026, 2, 10, 12);

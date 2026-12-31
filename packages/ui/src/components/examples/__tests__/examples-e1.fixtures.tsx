@@ -3,12 +3,12 @@ import { render, type RenderResult } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { ComponentType } from "react";
 
-const modules = import.meta.glob<{ Pattern: ComponentType }>("../src/components/examples/c-*.tsx", {
+const modules = import.meta.glob<{ Pattern: ComponentType }>("../c-*.tsx", {
   eager: true,
 });
 
 export function example(name: string): ComponentType {
-  const module = modules[`../src/components/examples/${name}.tsx`];
+  const module = modules[`../${name}.tsx`];
   if (!module) throw new Error(`no example ${name}`);
   return module.Pattern;
 }

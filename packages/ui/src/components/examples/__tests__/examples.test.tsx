@@ -4,7 +4,7 @@ import { Component, createElement, type ComponentType, type ErrorInfo, type Reac
 
 type ExampleModule = Record<string, ComponentType>;
 
-const modules = import.meta.glob<ExampleModule>("../src/components/examples/c-*.tsx");
+const modules = import.meta.glob<ExampleModule>("../c-*.tsx");
 
 class Boundary extends Component<{ onError: (error: Error, info: ErrorInfo) => void; children: ReactNode }, { failed: boolean }> {
   public state = { failed: false };

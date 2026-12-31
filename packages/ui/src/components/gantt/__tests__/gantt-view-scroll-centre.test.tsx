@@ -8,7 +8,7 @@ import { instantAtOffset } from "@repo/ui/components/gantt/gantt-view-shared";
 // measure threw "Invalid time value".
 import { cleanup, render } from "@testing-library/react";
 
-import { sweepEveryControl } from "./control-sweep";
+import { sweepEveryControl } from "../../../../test/control-sweep";
 import {
   GanttTestProviders,
   stubGanttBrowserApis,

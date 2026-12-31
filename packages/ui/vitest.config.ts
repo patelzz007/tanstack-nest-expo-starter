@@ -11,6 +11,7 @@ export default defineConfig({
     testTimeout: 20_000,
     globals: true,
     setupFiles: ["./test/setup.ts"],
-    include: ["test/**/*.test.{ts,tsx}"],
+    // The tests sit in a __tests__ folder beside the code (rule 11); test/ keeps the setup and the shared helpers.
+    include: ["src/**/__tests__/**/*.test.{ts,tsx}", "test/**/*.test.{ts,tsx}"],
   },
 });
