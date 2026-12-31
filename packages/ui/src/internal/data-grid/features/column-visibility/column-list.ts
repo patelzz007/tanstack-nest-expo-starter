@@ -7,9 +7,19 @@ import type { Column, RowData, Table } from "@tanstack/react-table";
 import { hasTableFeature } from "../../grid-columns";
 import type { GridTableFeatures } from "../../grid-types";
 
+/** Whether the column can be hidden: only when TanStack's column visibility is registered, and the column allows it. */
+export function canHideColumn<TData extends RowData>(column: Column<GridTableFeatures, TData>): boolean {
+  return hasTableFeature(column.table, "columnVisibilityFeature") && column.getCanHide();
+}
+
+/** Whether the column is on screen: always, when nothing can hide columns. */
+export function isColumnVisible<TData extends RowData>(column: Column<GridTableFeatures, TData>): boolean {
+  return !hasTableFeature(column.table, "columnVisibilityFeature") || column.getIsVisible();
+}
+
 /** Whether a person manages the column: it holds data, or it can be hidden. */
 export function isManagedColumn<TData extends RowData>(column: Column<GridTableFeatures, TData>): boolean {
-  return column.accessorFn !== undefined || column.getCanHide();
+  return column.accessorFn !== undefined || canHideColumn(column);
 }
 
 /**
