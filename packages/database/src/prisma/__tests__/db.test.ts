@@ -4,10 +4,10 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 vi.mock("dotenv/config", () => ({}));
 
 /** Loads the module afresh, so that each test reads the environment it set. */
-const load = async (url: string | undefined): Promise<typeof import("../src/prisma/db.js")> => {
+const load = async (url: string | undefined): Promise<typeof import("../db.js")> => {
   vi.stubEnv("DATABASE_URL", url);
   vi.resetModules();
-  return import("../src/prisma/db.js");
+  return import("../db.js");
 };
 
 afterEach(() => {
