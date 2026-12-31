@@ -11,6 +11,22 @@ export type GridWarningCode =
   | "feature-setup-failed"
   /** A filter names no column. */
   | "filter-without-column"
+  /** A filter condition has an operator the grid does not know; the condition is dropped. */
+  | "filter-unknown-operator"
+  /** A filter condition does not suit its column's kind (operator or value type); the condition is dropped. */
+  | "filter-type-mismatch"
+  /** A filter node is neither a condition nor a group; it is dropped. */
+  | "filter-invalid"
+  /** A sort names no sortable column, or a column twice; that sort is dropped. */
+  | "sort-without-column"
+  /** A grouping names no column, or a column twice; it is dropped. */
+  | "grouping-without-column"
+  /** A query goes past a bound (depth, children, conditions, sorts, values, lengths); the excess is dropped. */
+  | "query-limit-exceeded"
+  /** A part of a query from outside (a URL, saved preferences) cannot be read; the default is used. */
+  | "query-invalid"
+  /** A column definition cannot be used (its id is not a valid field); the column is left out of queries. */
+  | "invalid-column"
   /** Saved preferences name a column that no longer exists; it is dropped. */
   | "unknown-saved-column"
   /** A saved filter names a column that no longer exists; it is dropped. */
