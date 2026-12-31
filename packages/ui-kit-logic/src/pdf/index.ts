@@ -19,3 +19,11 @@ export {
   type PdfOpenFailure,
 } from "./pdf-file";
 export { buildTextPdf, type TextPdfPage } from "./text-pdf";
+export {
+  createTablePdfRenderer,
+  loadJsPdf,
+  type JsPdfDocument,
+  type JsPdfModules,
+  type PdfFontFile,
+  type TablePdfRendererOptions,
+} from "./table-pdf";
