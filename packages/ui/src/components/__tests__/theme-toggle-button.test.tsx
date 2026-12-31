@@ -5,7 +5,7 @@ import { createRef } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 
-import { accessibilityViolations } from "./axe";
+import { accessibilityViolations } from "../../../test/axe";
 
 const theme = vi.hoisted((): { resolvedTheme: string | undefined; readonly setTheme: (next: string) => void } => ({
   resolvedTheme: "light",

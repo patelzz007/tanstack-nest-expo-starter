@@ -2,7 +2,7 @@ import { ProviderLogo, type SvgGlyph } from "@repo/ui/components/provider-logo";
 import { render, screen } from "@testing-library/react";
 import { createRef } from "react";
 
-import { accessibilityViolations } from "./axe";
+import { accessibilityViolations } from "../../../test/axe";
 
 /** Four squares in brand colours, the shape of a multicolour mark. */
 const SQUARES: SvgGlyph = {

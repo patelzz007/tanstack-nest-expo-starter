@@ -3,7 +3,7 @@ import type { SvgGlyph } from "@repo/ui/components/provider-logo";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-import { accessibilityViolations } from "./axe";
+import { accessibilityViolations } from "../../../test/axe";
 
 type Provider = "google" | "apple" | "github";
 

@@ -3,7 +3,7 @@ import { BrandMark, type BrandMarkSize, type BrandMarkVariant } from "@repo/ui/c
 import { render, screen } from "@testing-library/react";
 import { createRef } from "react";
 
-import { accessibilityViolations } from "./axe";
+import { accessibilityViolations } from "../../../test/axe";
 
 afterEach((): void => {
   document.documentElement.className = "";

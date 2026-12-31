@@ -2,7 +2,7 @@ import { AuthLayout, type AuthLayoutPoint } from "@repo/ui/components/auth-layou
 import { render, type RenderResult, screen, within } from "@testing-library/react";
 import { createRef } from "react";
 
-import { accessibilityViolations } from "./axe";
+import { accessibilityViolations } from "../../../test/axe";
 
 const POINTS: readonly AuthLayoutPoint[] = [
   { icon: <svg data-testid="shield" />, tone: "success", title: "Secure by default", description: "Passkeys and two-factor." },
