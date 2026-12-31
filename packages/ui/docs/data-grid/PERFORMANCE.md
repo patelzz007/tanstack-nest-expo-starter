@@ -43,8 +43,12 @@ Measured on 2027-01-01.
 
 ## How the numbers were taken, and how far to trust them
 
-- One serial run: one package at a time, one file at a time, nothing else running. Each benchmark runs for at least
-  750 ms and 10 iterations after 2 warm-up iterations (1,500 ms, 5 iterations and 1 warm-up at 100,000 rows).
+- One serial run: one package at a time, one file at a time. Each benchmark runs for at least 750 ms and 10
+  iterations after 2 warm-up iterations (1,500 ms, 5 iterations and 1 warm-up at 100,000 rows).
+- **The machine was not idle.** Other test runs shared it during these measurements (a load average of about 19–33
+  on 10 cores was seen just after them). Every figure here is therefore an upper bound, and the tables should be
+  re-measured on an idle machine, with `pnpm bench` and `pnpm bench:million`, before any number is used as a baseline
+  or a target is called met by a small margin.
 - All times are milliseconds per operation. tinybench reports p50, p75 and p99 but not p95, so the tables give **p99
   in place of the p95 the targets name**: a stricter figure. Mean and max show the garbage-collection spikes that p50
   hides.
