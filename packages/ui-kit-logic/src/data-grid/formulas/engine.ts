@@ -793,7 +793,13 @@ export class FormulaEngine {
     }
     const dirtyBySheet = new Map<string, FormulaCell[]>();
     for (const state of dirty.values()) {
-      dirtyBySheet.set(state.id.sheetId, [...(dirtyBySheet.get(state.id.sheetId) ?? []), state]);
+      // Appended in place: copying the list for every cell made a long chain quadratic.
+      const onSheet = dirtyBySheet.get(state.id.sheetId);
+      if (onSheet === undefined) {
+        dirtyBySheet.set(state.id.sheetId, [state]);
+      } else {
+        onSheet.push(state);
+      }
     }
     const changed = new Map<string, FormulaCellId>();
     const precedentsOf = (key: string): string[] =>
