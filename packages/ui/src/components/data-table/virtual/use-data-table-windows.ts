@@ -94,6 +94,8 @@ export interface DataTableWindows<TData extends RowData> {
   readonly columnWindow: DataTableColumnWindow<TData> | undefined;
   /** Scrolls a scrolling row into view by its index, so it mounts. */
   readonly scrollToIndex: (index: number) => void;
+  /** Scrolls a scrolling column into view by its id, so it mounts; nothing for a pinned column or no column window. */
+  readonly scrollToColumn: (columnId: string) => void;
 }
 
 /** Whether the viewport's text runs right to left, so the column window counts from the right. */
@@ -181,5 +183,9 @@ export function useDataTableWindows<TData extends RowData>(
     rowWindow,
     columnWindow,
     scrollToIndex: (index: number): void => rowVirtualizer.scrollToIndex(index, { align: "auto" }),
+    scrollToColumn: (columnId: string): void => {
+      const index = columns.findIndex((column: Column<GridTableFeatures, TData>): boolean => column.id === columnId);
+      if (columnConfig !== null && index !== -1) columnVirtualizer.scrollToIndex(index, { align: "auto" });
+    },
   };
 }

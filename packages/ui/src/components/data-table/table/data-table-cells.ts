@@ -13,6 +13,12 @@ export function alignClassOf(align: "start" | "center" | "end" | undefined): str
   return ALIGN_CLASS[align ?? "start"];
 }
 
+/**
+ * The focus ring of a cell, which only shows when keyboard navigation makes cells focusable. It is drawn inside the
+ * cell, so a sticky or pinned neighbour never hides it.
+ */
+export const CELL_FOCUS_CLASS = "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+
 const DENSITY_CELL_CLASS = {
   compact: "px-2 py-1",
   default: "px-2 py-2",

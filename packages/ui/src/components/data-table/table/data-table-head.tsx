@@ -18,7 +18,14 @@ import { cn } from "@repo/ui/lib/utils";
 import { flexRender, type Header, type HeaderGroup, type RowData } from "@tanstack/react-table";
 import * as React from "react";
 
-import { alignClassOf, densityHeadClassOf, type GridPinnedEdges, headerSizeStyleOf, placementOf } from "./data-table-cells";
+import {
+  alignClassOf,
+  CELL_FOCUS_CLASS,
+  densityHeadClassOf,
+  type GridPinnedEdges,
+  headerSizeStyleOf,
+  placementOf,
+} from "./data-table-cells";
 import { DataTableHeaderMenu } from "./data-table-header-menu";
 import type { DataTableColumnWindow, DataTableHeaderBlocks, DataTableWindowHeader } from "./data-table-windows";
 
@@ -95,6 +102,7 @@ function DataTableHeadCell<TData extends RowData>({
       style={{ ...(colSpan === header.colSpan ? headerSizeStyleOf(header) : {}), ...placement.style }}
       className={cn(
         "relative bg-background",
+        CELL_FOCUS_CLASS,
         alignClassOf(column.columnDef.meta?.align),
         densityHeadClassOf(view.runtime.state.density),
         placement.className,

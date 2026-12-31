@@ -25,7 +25,14 @@ import { type Cell, flexRender, type Row, type RowData } from "@tanstack/react-t
 import { CircleAlert } from "lucide-react";
 import * as React from "react";
 
-import { alignClassOf, densityCellClassOf, type GridPinnedEdges, placementOf, sizeStyleOf } from "./data-table-cells";
+import {
+  alignClassOf,
+  CELL_FOCUS_CLASS,
+  densityCellClassOf,
+  type GridPinnedEdges,
+  placementOf,
+  sizeStyleOf,
+} from "./data-table-cells";
 import type { DataTableCellBlocks, DataTableColumnWindow, DataTableRowWindow } from "./data-table-windows";
 
 export type { DataTableColumnWindow, DataTableRowWindow } from "./data-table-windows";
@@ -108,6 +115,7 @@ function DataTableRow<TData extends RowData>({
           data-pinned={placement.pinned ?? undefined}
           style={{ ...sizeStyleOf(cell.column), ...placement.style }}
           className={cn(
+            CELL_FOCUS_CLASS,
             alignClassOf(cell.column.columnDef.meta?.align),
             densityCellClassOf(runtime.state.density),
             placement.className,

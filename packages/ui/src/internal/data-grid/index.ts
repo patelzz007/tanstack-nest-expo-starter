@@ -10,4 +10,6 @@ export * from "./use-grid-state";
 export * from "./features/selection/selection-model";
 export * from "./features/sorting/sorting";
 export * from "./features/sorting/sorting-labels";
+export * from "./features/keyboard-navigation/grid-navigation";
+export * from "./features/keyboard-navigation/keyboard-navigation";
 export * from "./features/virtualization/virtualization";

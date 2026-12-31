@@ -52,6 +52,7 @@ import { cn } from "@repo/ui/lib/utils";
 import type { Column, Row, RowData } from "@tanstack/react-table";
 import * as React from "react";
 
+import { navigableRowKeys, useGridKeyboard } from "./keyboard/use-grid-keyboard";
 import { DataTableBody } from "./table/data-table-body";
 import { pinnedEdgesOf } from "./table/data-table-cells";
 import { DataTableColGroup } from "./table/data-table-colgroup";
@@ -313,11 +314,26 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
     visible.map((column: Column<GridTableFeatures, TData>, index: number): readonly [string, number] => [column.id, index + 1]),
   );
   const edges = hasTableFeature(table, "columnPinningFeature") ? pinnedEdgesOf(table) : null;
+  const shownRows = hasTableFeature(table, "rowPinningFeature")
+    ? [...table.getTopRows(), ...table.getCenterRows(), ...table.getBottomRows()]
+    : table.getRowModel().rows;
   const sized = hasTableFeature(table, "columnSizingFeature");
   const headerRowCount = table.getHeaderGroups().length;
   const offset = state.pagination.kind === "offset" ? state.pagination.pageIndex * state.pagination.pageSize : 0;
   const total = data.total;
   const busy = data.kind === "loading" || data.kind === "refreshing";
+  const tableRef = React.useRef<HTMLTableElement | null>(null);
+  const keyboard = useGridKeyboard({
+    config: config.keyboardNavigation,
+    table: tableRef,
+    rowKeys: navigableRowKeys(
+      headerRowCount,
+      shownRows.map((row: Row<GridTableFeatures, TData>): string => row.id),
+    ),
+    columnIds: visible.map((column: Column<GridTableFeatures, TData>): string => column.id),
+    revealRow: reveal,
+    revealColumn: windows.scrollToColumn,
+  });
 
   const toolbarStart = renderViewSlots(slots, (slot) => slot.toolbarStart, view);
   const toolbarEnd = renderViewSlots(slots, (slot) => slot.toolbarEnd, view);
@@ -337,7 +353,11 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
       onFocusCapture={windowFocus.onFocusCapture}
     >
       <table
+        ref={tableRef}
         data-slot="data-table"
+        role={keyboard.role}
+        onKeyDown={keyboard.onKeyDown}
+        onFocus={keyboard.onFocus}
         aria-label={ariaLabel}
         aria-busy={busy || undefined}
         aria-rowcount={total === null ? -1 : headerRowCount + total}
