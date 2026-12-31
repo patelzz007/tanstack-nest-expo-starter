@@ -3,7 +3,7 @@
 
 import type { GridWarning } from "../types/grid-warning";
 import type { GridPreferences } from "./preferences-document";
-import { PreferencesJsonSchema, type PreferencesJsonValue } from "./preferences-json";
+import { PreferencesDocumentJsonSchema, type PreferencesJsonValue } from "./preferences-json";
 import { migrateGridPreferences, type PreferencesMigrationContext } from "./preferences-migrations";
 import { preferencesDiscardedWarning, type PreferencesDiscardReason } from "./preferences-warnings";
 
@@ -17,14 +17,14 @@ export type StoredJsonResult =
 
 /**
  * Stored text as bounded JSON (spec §10): refused before parsing when it is too large, and refused when it is not
- * JSON or nests deeper than the limit. Shared by the preferences and the saved views.
+ * JSON or nests deeper than a document may. Shared by the preferences, the saved views and the saved filters.
  */
 export function parseStoredJson(text: string): StoredJsonResult {
   if (text.length > GRID_PREFERENCES_MAX_STORED_LENGTH) {
     return { ok: false, reason: "too-large" };
   }
   try {
-    const parsed = PreferencesJsonSchema.safeParse(JSON.parse(text));
+    const parsed = PreferencesDocumentJsonSchema.safeParse(JSON.parse(text));
     return parsed.success ? { ok: true, value: parsed.data } : { ok: false, reason: "unrecognised" };
   } catch {
     return { ok: false, reason: "corrupted-json" };

@@ -1,9 +1,11 @@
+import { GRID_FILTER_MAX_DEPTH, type GridFilterNode } from "@repo/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { createMemoryGridWarnings, type MemoryGridWarnings } from "../../adapters/grid-adapters";
 import { createMemoryGridPreferencesStore } from "../../adapters/memory-preferences-store";
 import type { GridPreferencesStore } from "../../ports/grid-ports";
 import { createDefaultGridPreferences } from "../preferences-document";
+import { PreferencesFilterValueJsonSchema } from "../preferences-json";
 import { PREFERENCES_WARNING_CODES } from "../preferences-warnings";
 import { createEmptySavedViewCollection, snapshotFromPreferences } from "../saved-views";
 import { createSavedViewsService, savedViewsKey, type SavedViewsDependencies } from "../saved-views-use-cases";
@@ -156,5 +158,30 @@ describe("createSavedViewsService", () => {
       error: "store-failed",
     });
     expect(warnings.list().at(0)?.message).toContain("could not write");
+  });
+});
+
+describe("a saved view with the filter builder's deepest tree", () => {
+  it("is read back after a reload, so a deep filter never discards the views", async () => {
+    // The deepest tree the contract allows: four groups, a set condition at the bottom.
+    let tree: GridFilterNode = { kind: "condition", field: "status", operator: "in", values: ["open", "done"] };
+    for (let level = 0; level < GRID_FILTER_MAX_DEPTH; level += 1) {
+      tree = { kind: "group", combinator: level % 2 === 0 ? "or" : "and", children: [tree] };
+    }
+    const snapshot = {
+      ...SNAPSHOT,
+      query: { ...SNAPSHOT.query, filters: [{ columnId: "__filter", value: PreferencesFilterValueJsonSchema.parse(tree) }] },
+    };
+    const store = createMemoryGridPreferencesStore();
+    const warnings = createMemoryGridWarnings();
+    await createSavedViewsService(dependenciesOver(store, warnings), USERS).execute({
+      type: "create-saved-view",
+      name: "Deep",
+      snapshot,
+    });
+
+    const reloaded = createSavedViewsService(dependenciesOver(store, warnings), USERS);
+    await expect(reloaded.get("v1")).resolves.toMatchObject({ snapshot });
+    expect(warnings.list()).toEqual([]);
   });
 });

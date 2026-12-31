@@ -1,4 +1,4 @@
-import type { GridFilterGroup } from "@repo/contracts";
+import { GRID_FILTER_MAX_DEPTH, type GridFilterGroup, type GridFilterNode } from "@repo/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { createMemoryGridWarnings, type MemoryGridWarnings } from "../../adapters/grid-adapters";
@@ -137,5 +137,31 @@ describe("createSavedFiltersService", () => {
       service.execute({ type: "save-saved-filter", name: "B", filter: null, search: "b" }),
     ]);
     await expect(service.list()).resolves.toHaveLength(2);
+  });
+});
+
+describe("a saved filter with the deepest tree", () => {
+  it("is read back after a reload, so a deep filter never discards the others", async () => {
+    let tree: GridFilterGroup = {
+      kind: "group",
+      combinator: "and",
+      children: [{ kind: "condition", field: "status", operator: "in", values: ["open"] }],
+    };
+    for (let level = 1; level < GRID_FILTER_MAX_DEPTH; level += 1) {
+      const done = { kind: "condition", field: "done", operator: "eq", value: level % 2 === 0 } satisfies GridFilterNode;
+      tree = { kind: "group", combinator: level % 2 === 0 ? "and" : "or", children: [tree, done] };
+    }
+    const store = createMemoryGridPreferencesStore();
+    const warnings = createMemoryGridWarnings();
+    await createSavedFiltersService(dependenciesOver(store, warnings), DEALS).execute({
+      type: "save-saved-filter",
+      name: "Deep",
+      filter: tree,
+      search: "",
+    });
+    await expect(createSavedFiltersService(dependenciesOver(store, warnings), DEALS).list()).resolves.toMatchObject([
+      { name: "Deep" },
+    ]);
+    expect(warnings.list()).toEqual([]);
   });
 });

@@ -6,7 +6,7 @@
 import { GridNullOrderSchema, GridSortDirectionSchema } from "@repo/contracts";
 import { z } from "zod";
 
-import { PreferencesJsonSchema } from "./preferences-json";
+import { PreferencesFilterValueJsonSchema, PreferencesJsonSchema } from "./preferences-json";
 
 /** The version this code writes. A document of an older version is migrated on read; a newer one is discarded. */
 export const GRID_PREFERENCES_VERSION = 1;
@@ -98,9 +98,10 @@ export const SavedSortingSchema = z
 
 /**
  * One saved column filter: the column and its filter value. The value is bounded JSON, because each filter kind
- * (text, range, set, date) owns its own value shape; the filter module validates it when the filter is applied.
+ * (text, range, set, date, the filter builder's tree) owns its own value shape; the filter module validates it when the
+ * filter is applied.
  */
-export const SavedFilterSchema = z.object({ columnId: GridPreferencesIdSchema, value: PreferencesJsonSchema });
+export const SavedFilterSchema = z.object({ columnId: GridPreferencesIdSchema, value: PreferencesFilterValueJsonSchema });
 
 /** One saved column filter. */
 export type SavedFilter = z.output<typeof SavedFilterSchema>;
