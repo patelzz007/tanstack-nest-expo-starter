@@ -1,9 +1,10 @@
 // Edge adapters that need no platform: they run in the browser, on the server and on the phone. Browser adapters
 // (storage, clipboard, the viewer's zone) live in `@repo/ui`; the data source over HTTP lives in `@repo/query`.
 
-import type { GridPage, GridQuery } from "@repo/contracts";
+import type { GridFacetRequest, GridFacets, GridPage, GridQuery } from "@repo/contracts";
 
 import { PLATFORM_DISPLAY_REGION } from "../../time/display-region";
+import { computeGridFacets } from "../filtering/grid-facets";
 import type { GridFieldCatalog } from "../filtering/grid-field";
 import type {
   GridCallOptions,
@@ -13,9 +14,10 @@ import type {
   GridTimeZoneSource,
   GridWarnings,
 } from "../ports/grid-ports";
+import type { GridFacetPort } from "../ports/grid-read-ports";
 import { paginateGridRows, runGridQuery } from "../query/grid-query-run";
 import type { GridSortOptions } from "../query/grid-sort";
-import { gridErr, type GridResult } from "../types/grid-result";
+import { gridErr, gridOk, type GridResult } from "../types/grid-result";
 import type { GridWarning } from "../types/grid-warning";
 
 /** The runtime's own clock. */
@@ -112,6 +114,20 @@ export function createArrayGridQueryPort<TRow>(
     load: async (query: GridQuery, call: GridCallOptions): Promise<GridResult<GridPage<TRow>, GridLoadError>> => {
       if (call.signal?.aborted === true) return gridErr({ code: "aborted", message: "The load was cancelled" });
       return catalog === undefined ? paginateGridRows(rows, query.pagination) : runGridQuery(rows, query, catalog, options);
+    },
+  };
+}
+
+/** A facet port over a local array: the facets a server would give, computed from the rows (`computeGridFacets`). */
+export function createArrayGridFacetPort<TRow>(
+  rows: readonly TRow[],
+  catalog: GridFieldCatalog<TRow>,
+  warnings: GridWarnings,
+): GridFacetPort {
+  return {
+    facets: async (request: GridFacetRequest, call: GridCallOptions): Promise<GridResult<GridFacets, GridLoadError>> => {
+      if (call.signal?.aborted === true) return gridErr({ code: "aborted", message: "The facets were cancelled" });
+      return gridOk(computeGridFacets(rows, request, catalog, warnings));
     },
   };
 }

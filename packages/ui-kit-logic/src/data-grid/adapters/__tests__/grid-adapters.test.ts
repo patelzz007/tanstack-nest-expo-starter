@@ -1,9 +1,10 @@
-import type { GridQuery } from "@repo/contracts";
+import type { GridFacetRequest, GridQuery } from "@repo/contracts";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { sampleCatalog, type SampleRow } from "../../../../test/data-grid/grid-fixtures";
 import {
   consoleGridWarnings,
+  createArrayGridFacetPort,
   createArrayGridQueryPort,
   createFixedGridClock,
   createFixedGridTimeZoneSource,
@@ -134,5 +135,39 @@ describe("createArrayGridQueryPort with a catalogue", () => {
     const result = await local.load(query, {});
     expect(result.ok && result.value.rows.map((row: SampleRow): string => row.id)).toEqual(["c", "a"]);
     expect(result.ok && result.value.total).toBe(2);
+  });
+});
+
+describe("createArrayGridFacetPort", () => {
+  const catalog = sampleCatalog();
+  const sample: SampleRow[] = [{ id: "a", status: "ACTIVE" }, { id: "b", status: "ACTIVE" }, { id: "c" }];
+  const facets = createArrayGridFacetPort(sample, catalog, createMemoryGridWarnings());
+  const request: GridFacetRequest = { match: { filter: null, search: "" }, fields: ["status"] };
+
+  it("answers with the facets computed from the rows", async () => {
+    expect(await facets.facets(request, {})).toEqual({
+      ok: true,
+      value: {
+        facets: [
+          {
+            field: "status",
+            values: [
+              { value: "ACTIVE", count: 2 },
+              { value: null, count: 1 },
+            ],
+            otherCount: 0,
+          },
+        ],
+      },
+    });
+  });
+
+  it("answers an aborted request with an error value", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    expect(await facets.facets(request, { signal: controller.signal })).toEqual({
+      ok: false,
+      error: { code: "aborted", message: "The facets were cancelled" },
+    });
   });
 });
