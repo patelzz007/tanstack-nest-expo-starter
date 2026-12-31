@@ -43,8 +43,9 @@ flowchart LR
 - **big.js is hidden.** Only `decimal/decimal.ts` imports it, through a private constructor. Its global settings are
   never touched.
 - **The ports are interfaces in this package:**
-  - `CurrencyMinorUnitLookup` gives a currency's exponent. The formatting module's ISO 4217 table is meant to fill
-    it; any object with `minorUnitExponent(code)` will do.
+  - `CurrencyMinorUnitLookup` gives a currency's exponent. The grid's adapter is
+    `iso4217CurrencyMinorUnitLookup` (`data-grid/adapters/`), over the formatting module's ISO 4217 table; any object
+    with `minorUnitExponent(code)` will do.
   - `GridAggregateSource<TQuery>` is server aggregation. `createLocalAggregateSource` is the in-memory adapter. An
     HTTP adapter belongs in `@repo/query` and is not built yet.
 
