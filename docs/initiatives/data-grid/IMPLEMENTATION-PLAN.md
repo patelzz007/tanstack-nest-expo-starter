@@ -51,7 +51,7 @@ The decisions are in [ADR-0030](../../decisions/ADR-0030-data-grid-engine.md) to
 | Phase | Name                                        | Status                                |
 | ----- | ------------------------------------------- | ------------------------------------- |
 | 0     | Discovery and audit                         | Done (gate approved 2027-01-01)       |
-| 1     | Core engine and public contracts            | In progress                           |
+| 1     | Core engine and public contracts            | Done, pending ci:local                |
 | 2     | Basic capabilities, first `DataTable`       | Visual track started (harness)        |
 | 3     | Advanced filtering and query infrastructure | Preferences track started             |
 | 4     | Advanced column and row management          | Sheet track started (selection scope) |
@@ -117,19 +117,21 @@ Exit criterion: a minimal `DataTable` can be created with no optional feature, i
     `createFixedGridClock`, and `createArrayGridQueryPort` (a local array, paged; sorting and filtering arrive with
     their features).
   - **Verify:** each adapter tested against its port; no DOM global used.
-- **1.4 Guardrails** (`vite.config.ts`, `packages/quality-gates/src/__tests__/lint-boundaries.test.ts`)
+- **1.4 Guardrails** (`vite.config.ts`, `packages/quality-gates/src/__tests__/lint-boundaries.test.ts`). **Done** in
+  `1ef940b9`; the domain set also refuses TanStack's React adapters, both kits and `@repo/query`.
   - 1.4.1 `UI_HAS_NO_DATA_ACCESS`: `packages/ui/src/**` refuses `@repo/query`, TanStack Query, TanStack Router and
     TanStack Start.
   - 1.4.2 `DOMAIN_IS_FRAMEWORK_FREE`: `packages/ui-kit-logic/src/data-grid/**` refuses React, React DOM and React Native.
   - **Verify:** a lint sample for each set fails as expected; `pnpm lint` clean.
-- **1.5 The legacy move** (ADR-0031)
+- **1.5 The legacy move** (ADR-0031). **Done** in `e4603bae`.
   - 1.5.1 Move `components/data-table.tsx`, `components/spreadsheet.tsx` and `components/data-grid/` (with their tests)
     to `packages/ui/src/components/legacy/`. Update every consumer in the same commit: the kit's internals and
     examples, the web and admin todos, the admin showcase (catalog modules, docs, generated files) and the lint
     exception for `data-grid-table-virtual.tsx`.
   - **Verify:** no test changes except import paths; the showcase generator's check is current; the affected suites
     pass.
-- **1.6 Engine core** (`packages/ui/src/internal/data-grid/`, ADR-0030, ADR-0032, ADR-0033)
+- **1.6 Engine core** (`packages/ui/src/internal/data-grid/`, ADR-0030, ADR-0032, ADR-0033). **Done**: the domain
+  half (1.2.5 to 1.2.8) in `a4438d5b`, the engine in `07ac7c4b`.
   - 1.6.1 `GridTableFeatures` (TanStack's `TableFeatures` with our `columnMeta`), `GridFeature` (the logic descriptor
     plus the TanStack features it registers and an optional `setup`), and the composition of the TanStack `features`
     object from the active features only.
@@ -139,7 +141,9 @@ Exit criterion: a minimal `DataTable` can be created with no optional feature, i
     cleaned up on unmount, introspection and events on the handle. A new feature list remounts the table.
   - **Verify:** a grid with `features={[]}` registers no optional TanStack feature; a feature with a missing dependency
     warns and is off; setup and cleanup counted; duplicate ids throw.
-- **1.7 Minimal `DataTable`** (`packages/ui/src/components/data-table/`)
+- **1.7 Minimal `DataTable`** (`packages/ui/src/components/data-table/`). **Done** in `26eb8025`. The state pairs
+  reach `DataTable` with its first stateful feature in Phase 2: with no optional feature there is no slice to control,
+  and `useGridState` is built and tested.
   - 1.7.1 `DataTable` with `data`, `columns`, `getRowId`, `features` (default none), the state pairs, `warnings` and an
     accessible name; semantic `<table>` markup; the port types re-exported from the entry; an explicit `exports` entry.
   - **Verify:** component test with axe; `renderToString` renders the same markup as the client's first render.

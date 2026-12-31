@@ -102,14 +102,14 @@ the [implementation plan](../../../../docs/initiatives/data-grid/IMPLEMENTATION-
 
 ## Guides
 
-| Guide                                                                              | Status                                 |
-| ---------------------------------------------------------------------------------- | -------------------------------------- |
-| [PRESETS.md](PRESETS.md)                                                           | Draft (Phase 0); completed in Phase 11 |
-| `ARCHITECTURE.md`, `FEATURE-REGISTRY.md`, `STATE-MANAGEMENT.md`, `DATA-SOURCES.md` | Phase 1                                |
-| `FEATURE-COMPATIBILITY.md`, `FILTERING.md`                                         | Phases 2–3                             |
-| `GROUPING-AND-AGGREGATION.md`, `PIVOTING.md`                                       | Phase 5                                |
-| `SPREADSHEET.md`, `CLIPBOARD.md`, `TRANSACTIONS.md`                                | Phases 6–7                             |
-| `FORMULA-ENGINE.md`                                                                | Phase 8                                |
-| `IMPORT-EXPORT.md`                                                                 | Phase 10                               |
-| `VIRTUALIZATION.md`, `ACCESSIBILITY.md`, `NATIVE-COMPATIBILITY.md`                 | Phases 4, 12                           |
-| `PERFORMANCE.md`, `SECURITY.md`, `TESTING.md`, `MIGRATION.md`                      | Phase 13                               |
+| Guide                                                                                                                                                          | Status                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| [PRESETS.md](PRESETS.md)                                                                                                                                       | Draft (Phase 0); completed in Phase 11 |
+| [ARCHITECTURE.md](ARCHITECTURE.md), [FEATURE-REGISTRY.md](FEATURE-REGISTRY.md), [STATE-MANAGEMENT.md](STATE-MANAGEMENT.md), [DATA-SOURCES.md](DATA-SOURCES.md) | Phase 1: written                       |
+| `FEATURE-COMPATIBILITY.md`, `FILTERING.md`                                                                                                                     | Phases 2–3                             |
+| `GROUPING-AND-AGGREGATION.md`, `PIVOTING.md`                                                                                                                   | Phase 5                                |
+| `SPREADSHEET.md`, `CLIPBOARD.md`, `TRANSACTIONS.md`                                                                                                            | Phases 6–7                             |
+| `FORMULA-ENGINE.md`                                                                                                                                            | Phase 8                                |
+| `IMPORT-EXPORT.md`                                                                                                                                             | Phase 10                               |
+| `VIRTUALIZATION.md`, `ACCESSIBILITY.md`, `NATIVE-COMPATIBILITY.md`                                                                                             | Phases 4, 12                           |
+| `PERFORMANCE.md`, `SECURITY.md`, `TESTING.md`, `MIGRATION.md`                                                                                                  | Phase 13                               |

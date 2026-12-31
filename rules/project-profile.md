@@ -100,10 +100,18 @@ How rule 60's names map to this repository. Where they differ, the names here wi
   the tests of those support files sit beside them in `test/__tests__/`, and nowhere else in `test/`.
   The API's `*.spec.ts` and `test/*.e2e-spec.ts` and the built-server suites (`test/ssr/*.ssr.ts(x)`) keep their places.
   `pnpm architecture` refuses a test anywhere else
+- UI kit components: a component of `@repo/ui` is a file in `src/components/`, or a folder with an `index.ts` and its
+  own explicit `exports` entry, such as `@repo/ui/components/data-table`
+  ([ADR-0049](../docs/decisions/ADR-0049-nested-component-folders.md)).
+  The data grid's domain is `packages/ui-kit-logic/src/data-grid/` (DDD, CQRS and ports;
+  [ADR-0034](../docs/decisions/ADR-0034-data-grid-ports.md)). The old `DataTable`, `Spreadsheet` and data grid parts
+  sit in `packages/ui/src/components/legacy/` until #51 removes them
 - Guardrails: the rule 60 §20 checks run in `pnpm check` (so in `pnpm ci:local`) and in CI's `checks` job, which the
   required `verify` job needs. `pnpm lint` refuses the forbidden imports (packages importing apps, Prisma or the API in
   a frontend, Node-only modules in client code, web and native kits crossing) and import cycles, through the
-  `restrictImports(...)` sets in `vite.config.ts`. `pnpm architecture` checks the rest: imports into a feature only
+  `restrictImports(...)` sets in `vite.config.ts`. They also keep `@repo/ui` from fetching or routing, and the data
+  grid's domain free of React (`UI_HAS_NO_DATA_ACCESS`, `DOMAIN_IS_FRAMEWORK_FREE`). `pnpm architecture` checks the
+  rest: imports into a feature only
   through its `index.ts`, no copy of a `@repo/contracts` schema in an app, route trees as TanStack Router generates them,
   and each workspace's `repo.runtimes`, and (rule 11) that every test sits in a `__tests__/` folder.
   `pnpm generate:feature <name> --app web|admin|mobile [--dry-run]` scaffolds a feature's screen, entry and test, the
