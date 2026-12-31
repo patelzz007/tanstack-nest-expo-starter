@@ -1,0 +1,463 @@
+# DataTable
+
+`DataTable` shows and manages records: a table of rows, each with a stable id, and the features a consumer turns on
+for it (issue #51). It is one of the two public data-grid components; `Spreadsheet` is the other
+([ADR-0031](../../../../docs/decisions/ADR-0031-data-grid-components.md)). Both stand on the private engine in
+`packages/ui/src/internal/data-grid/` ([ADR-0030](../../../../docs/decisions/ADR-0030-data-grid-engine.md)).
+
+Import everything from the entry, `@repo/ui/components/data-table`: the component, every feature function with its
+options and English copy, the presets, and the port and command types a consumer implements.
+
+## Minimal usage
+
+A table needs rows, columns and a stable id for each row.
+
+```tsx
+import { DataTable, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import type * as React from "react";
+
+interface Person {
+  readonly id: string;
+  readonly name: string;
+  readonly email: string;
+}
+
+// At module scope: the engine rebuilds its columns whenever this array changes.
+const columns: readonly DataTableColumnDef<Person>[] = [
+  { accessorKey: "name", header: "Name" },
+  { accessorKey: "email", header: "Email" },
+];
+
+export function PeopleTable({ people }: { readonly people: readonly Person[] }): React.JSX.Element {
+  return <DataTable data={people} columns={columns} getRowId={(person) => person.id} aria-label="People" />;
+}
+```
+
+With no `features` it is a plain, accessible `<table>`: one header row per header group and one row per record. Columns
+are TanStack Table v9 column definitions with the grid's `meta` (`label`, `align`, `nulls`, `access`, `description`).
+
+Why `getRowId` is required: rows are addressed by id, never by position, so selection, edits and focus follow the row
+after a sort or a new page. Two rows with one id throw, and so do two columns with one id. These are the only
+misconfigurations that throw ([ADR-0039](../../../../docs/decisions/ADR-0039-data-grid-errors.md)); everything else
+warns and keeps rendering.
+
+The other props:
+
+| Prop                      | What it does                                                                                     |
+| ------------------------- | ------------------------------------------------------------------------------------------------ |
+| `caption` or `aria-label` | Names the table. Give one. `caption` is visible, below the table.                                |
+| `getSubRows`              | A row's children, for tree rows (with `expanding()`).                                            |
+| `emptyMessage`            | What the body says when there are no rows; `labels.empty` ("No rows") by default.                |
+| `maxHeight`               | Bounds the scroll box, and the header then sticks to its top. Without it the table grows.        |
+| `labels`                  | The core copy, for another language (see [Labels](#labels-for-other-languages)).                 |
+| `warnings`                | Where configuration warnings go; the console by default, in every environment, once per warning. |
+| `selectionModel`          | The selection-scope rules; the default follows Phase 0 answer 56.                                |
+| `className`               | Classes on the `<table>`.                                                                        |
+
+## Features and presets
+
+Each capability is a feature: a registration function passed in `features`. Only the listed features are registered
+with TanStack Table, so a table without sorting carries no sorting code path
+([ADR-0032](../../../../docs/decisions/ADR-0032-data-grid-feature-registration.md)).
+
+```tsx
+<DataTable
+  data={people}
+  columns={columns}
+  getRowId={(person) => person.id}
+  aria-label="People"
+  features={[globalSearch(), sorting(), pagination({ pageSizes: [25, 50] })]}
+/>
+```
+
+The order of the list is the order of the features' parts: their toolbar items, their added columns and their
+wrappers. A feature listed twice warns, and the first is kept. A feature whose dependency is missing warns and is
+turned off, and so is any feature that needed it. Nothing in the list throws, so a wrong list renders a smaller table,
+not no table.
+
+**The list is read once.** The engine builds the TanStack `features` object, the slots and the configuration on the
+first render, because TanStack's `features` object must stay the same for a table's life. `DataTable` remounts when the
+list of feature ids changes. Changing a feature's options while the ids stay the same does nothing; see
+[How not to use it](#how-not-to-use-it).
+
+### Presets
+
+A preset is a feature list for a common job ([PRESETS.md](PRESETS.md) lists the planned ones). It is only a list, so it
+spreads: `features={[...recordsPreset(), rowPinning()]}`.
+
+`minimalPreset(options)` is a table to read:
+
+| Option       | Default | Takes                                   |
+| ------------ | ------- | --------------------------------------- |
+| `sorting`    | on      | `SortingOptions`, or `false` to drop    |
+| `pagination` | on      | `PaginationOptions`, or `false` to drop |
+
+`recordsPreset(options)` is a records table. Its features, in this order:
+
+| Option               | Default | Takes                                                                                                  |
+| -------------------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `globalSearch`       | on      | Its options, or `false`                                                                                |
+| `filtering`          | off     | Its options; on when given, because they name the columns                                              |
+| `sorting`            | on      | Its options, or `false`                                                                                |
+| `pagination`         | on      | Its options, or `false`                                                                                |
+| `columnVisibility`   | on      | Its options, or `false`                                                                                |
+| `columnOrdering`     | on      | Its options, or `false`                                                                                |
+| `columnSizing`       | on      | Its options, or `false`                                                                                |
+| `rowSelection`       | on      | Its options, or `false`                                                                                |
+| `bulkActions`        | off     | Its options; on when given. It needs `rowSelection`, so with `rowSelection: false` it warns and is off |
+| `rowActions`         | off     | Its options; on when given                                                                             |
+| `density`            | on      | Its options, or `false`                                                                                |
+| `mobileCards`        | on      | Its options, or `false`                                                                                |
+| `keyboardNavigation` | on      | Its options, or `false`. The table becomes a `grid` (see Accessibility)                                |
+
+```tsx
+// At module scope, like the columns. `archivePort` is a command port (see Commands).
+const features = recordsPreset({
+  sorting: { multi: false },
+  mobileCards: false,
+  rowActions: { actions: [{ id: "archive", label: "Archive" }], port: archivePort },
+});
+```
+
+## State
+
+Every table has every slice of state, whatever its features, so a slice can be controlled, saved or put in the URL in
+one way ([ADR-0033](../../../../docs/decisions/ADR-0033-data-grid-state.md)). A slice whose feature is off is never
+read.
+
+| Slice                   | Holds                                                                               | Starts as                       |
+| ----------------------- | ----------------------------------------------------------------------------------- | ------------------------------- |
+| `sorting`               | TanStack's `SortingState`                                                           | `[]`                            |
+| `columnFilters`         | TanStack's `ColumnFiltersState`                                                     | `[]`                            |
+| `globalFilter`          | The search text                                                                     | `""`                            |
+| `pagination`            | `{ kind: "offset", pageIndex, pageSize }` or `{ kind: "cursor", cursor, pageSize }` | Offset, page 0, 10 rows         |
+| `columnVisibility`      | TanStack's `ColumnVisibilityState`                                                  | `{}`                            |
+| `columnOrder`           | TanStack's `ColumnOrderState`                                                       | `[]`                            |
+| `columnSizing`          | TanStack's `ColumnSizingState`                                                      | `{}`                            |
+| `columnPinning`         | `{ start, end }`, logical sides                                                     | Both `[]`                       |
+| `rowPinning`            | `{ top, bottom }`                                                                   | Both `[]`                       |
+| `expanded`              | TanStack's `ExpandedState`                                                          | `{}`                            |
+| `rowSelection`          | `GridRowSelection`: picked ids, or every row the query matches minus some           | `{ kind: "explicit", ids: [] }` |
+| `density`               | `"compact"`, `"default"` or `"spacious"`                                            | `"default"`                     |
+| `collapsedColumnGroups` | The ids of the collapsed column groups                                              | `[]`                            |
+
+There are three ways in, and they combine:
+
+1. **One pair per slice**, named as TanStack names them: `sorting` with `onSortingChange`, `columnFilters` with
+   `onColumnFiltersChange`, and so on for every slice above, including `density` with `onDensityChange` and
+   `collapsedColumnGroups` with `onCollapsedColumnGroupsChange`.
+2. **The whole state**: `state` (any part of it) with `onStateChange`, which is told every change with the whole next
+   state.
+3. **`initialState`**: where the slices nobody controls start. A feature may set its own starting slices
+   (`infiniteScroll()` starts on the first cursor page); the consumer's `initialState` wins over it.
+
+For each slice the slice prop wins, then `state`, then the table's own store. `undefined` means "not controlled". Every
+change also goes to the store, so a table that stops controlling a slice keeps its last value.
+
+A change callback receives the next value, never TanStack's updater, and a change event `{ slice, source }`. The source
+is `"user"` for a person's change, `"api"` for a change the grid makes itself, and `"reset"` when a new filter or
+search resets the selection.
+
+**A new order, filter or search opens the first page in the same update.** When `pagination()` or `infiniteScroll()`
+is on and `sorting`, `columnFilters` or `globalFilter` changes away from the first page, the engine moves `pagination`
+to the first page as part of that change. A server table's next query therefore asks for the first page straight away,
+never for a stale page that would be cancelled. The pagination change reaches `onPaginationChange` with the source
+`"api"`, and `onStateChange` is called once for the slice that changed and once more for `pagination`, both times with
+the whole state after both changes.
+
+```tsx
+const [sorting, setSorting] = React.useState<GridState["sorting"]>([{ id: "name", desc: false }]);
+
+<DataTable
+  data={people}
+  columns={columns}
+  getRowId={(person) => person.id}
+  aria-label="People"
+  features={minimalPreset()}
+  sorting={sorting}
+  onSortingChange={setSorting}
+  initialState={{ pagination: { kind: "offset", pageIndex: 0, pageSize: 25 }, columnVisibility: { email: false } }}
+  onStateChange={(next, change) => {
+    if (change.source === "user") savePreferences(next);
+  }}
+/>;
+```
+
+## Local rows and a server source
+
+Rows come from one of two places.
+
+- **`data`**: the consumer's array. The grid sorts, filters and pages it itself.
+- **`source`**: a `GridQueryPort`, the read side under CQRS
+  ([ADR-0034](../../../../docs/decisions/ADR-0034-data-grid-ports.md)). The grid sends a `GridQuery` and shows the page
+  that comes back; TanStack's sorting, filtering and pagination are switched to manual. With a `source`, `data` is
+  ignored.
+
+```tsx
+import type { GridPage, GridQuery } from "@repo/contracts";
+import type { GridQueryPort } from "@repo/ui/components/data-table";
+
+/** What the app's data layer offers. */
+interface PeopleApi {
+  query(query: GridQuery, signal: AbortSignal | undefined): Promise<GridPage<Person>>;
+}
+
+/** A read port over the app's API. Build it once: a new port object reloads the table. */
+export function peopleSource(api: PeopleApi): GridQueryPort<Person> {
+  return {
+    capabilities: { sorting: true, filtering: true, search: true, grouping: false, totals: true },
+    load: async (query, { signal }) => {
+      try {
+        return { ok: true, value: await api.query(query, signal) };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "";
+        return { ok: false, error: { code: "unavailable", message } };
+      }
+    },
+  };
+}
+```
+
+No ready-made adapter ships yet, so an app writes its port as above. Return a failure as a result, never by throwing:
+the grid does not catch a rejected `load`, and the table would stay "loading".
+
+### The query a server receives
+
+`GridQuery` is the wire contract in `@repo/contracts` (`packages/contracts/src/grid.ts`), validated by
+`GridQuerySchema`. The grid builds it from the state (`internal/data-grid/source/grid-query-of.ts`):
+
+| Part         | Comes from                                                                                                                  |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `sorting`    | `sorting`, each column with its `direction` and an explicit `nulls`: `meta.nulls`, else `sorting({ nulls })`, else `"last"` |
+| `filter`     | `columnFilters`, as one `and` group, or `null` when none can be sent                                                        |
+| `search`     | `globalFilter`, trimmed                                                                                                     |
+| `pagination` | `pagination`, as it is                                                                                                      |
+| `grouping`   | Always `[]` today                                                                                                           |
+
+Each column filter becomes conditions by the shape of its value:
+
+| Value                       | Conditions                                                                    |
+| --------------------------- | ----------------------------------------------------------------------------- |
+| Text                        | `contains`, the text trimmed                                                  |
+| A number or a boolean       | `eq`                                                                          |
+| A list                      | `in` (a select filter keeps a list of one)                                    |
+| A `{ from, to }` date range | `gte` `from` and `lt` `to`, in epoch milliseconds; an open end sends no bound |
+
+A date range is sent as `gte` its start and `lt` its end because that is the contract's calendar-day rule
+([ADR-0038](../../../../docs/decisions/ADR-0038-data-grid-dates.md)). The days were already turned into instants in
+the viewer's time zone, so the server never guesses a zone. A filter the contract cannot carry (empty text, a column id
+the wire refuses, a value of another shape) is left out with a `filter-without-column` warning instead of breaking the
+load.
+
+Each new query cancels the one before it through its `AbortSignal`, and an answer to an older query is never shown over
+a newer one.
+
+## Commands
+
+The write side is `GridCommandPort<TCommand>`: a command in, how it ended out. Under CQRS a command ends **applied**,
+**rejected** (with a reason, and issues per row or cell) or in **conflict** (someone else changed the rows). It never
+returns rows: after an applied command the grid reads its rows again through the read port.
+
+| Command type      | Type                         | Sent by         | Carries                            |
+| ----------------- | ---------------------------- | --------------- | ---------------------------------- |
+| `row.create`      | `GridRowCreateCommand<TRow>` | `draftRows()`   | `draftId`, `row`, `afterRowId`     |
+| `row.duplicate`   | `GridRowDuplicateCommand`    | `rowCommands()` | `target`                           |
+| `row.delete`      | `GridRowDeleteCommand`       | `rowCommands()` | `target`, `mode: "soft" \| "hard"` |
+| `row.restore`     | `GridRowRestoreCommand`      | `rowCommands()` | `target`                           |
+| `row.move`        | `GridRowMoveCommand`         | `rowReorder()`  | `rowId`, `beforeRowId`             |
+| `row.action`      | `GridRowActionCommand`       | `rowActions()`  | `actionId`, `rowId`                |
+| `row.bulk-action` | `GridBulkActionCommand`      | `bulkActions()` | `actionId`, `target`               |
+
+Every command has a `type` and a `commandId`, a random UUID by default (each feature takes its own id function). A
+`target` is a `GridRecordTarget`: picked ids (`{ kind: "rows", rowIds }`), or every row the query matches
+(`{ kind: "all-matching", queryKey, filter, search, excludedRowIds, count }`). It is never the loaded rows standing in
+for "everything" (audit D1), and an action on every matching row asks the person to confirm the count first.
+
+```tsx
+import type { GridCommandPort, GridRowActionCommand } from "@repo/ui/components/data-table";
+
+/** Archives a row on the server; the grid reads the rows again once the command applies. */
+export function archivePortOf(archive: (rowId: string) => Promise<boolean>): GridCommandPort<GridRowActionCommand> {
+  return {
+    execute: async (command) =>
+      (await archive(command.rowId))
+        ? { kind: "applied", commandId: command.commandId }
+        : { kind: "rejected", commandId: command.commandId, reason: "The row is locked", issues: [] },
+  };
+}
+```
+
+A port that throws, or a network that fails, is reported as "could not be sent", and what the person did is kept so
+they can try again. A rejection shows its reason with "Try again", and a conflict shows "Reload"; the consumer decides
+what a conflict means (answer 37).
+
+## Loading, error, empty, refreshing and stale
+
+A local table is always ready. A server table shows where its last load stands:
+
+| State      | When                                                   | What shows                                                                                                                |
+| ---------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| Loading    | Before the first answer                                | A spinner and `labels.loading` in the body, as `role="status"`; the table is `aria-busy`                                  |
+| Refreshing | A new query is in flight; the old rows stay            | `labels.refreshing` above the table, as `role="status"`; the table is `aria-busy`                                         |
+| Stale      | Refreshing, and the rows shown belong to another query | `labels.stale` instead of `labels.refreshing`                                                                             |
+| Error      | The last load failed                                   | With no rows, the message and "Try again" in the body. With rows, the same above them, and they stay. Both `role="alert"` |
+| Empty      | No rows                                                | `emptyMessage`, or `labels.noResults` when a search or a filter narrowed the rows                                         |
+
+The error message is the port's `message`, or `labels.error` when it gave none. "Try again" loads the same query again.
+The next page of an infinite scroll is not stale: it continues the same query.
+
+## Density
+
+The `density` slice sets the row height of every table, with or without the `density()` feature; the feature only adds
+the toolbar menu.
+
+| Density    | Body cell padding | Header row | Virtual row estimate |
+| ---------- | ----------------- | ---------- | -------------------- |
+| `compact`  | `px-2 py-1`       | `h-8`      | 33 px                |
+| `default`  | `px-2 py-2`       | `h-10`     | 41 px                |
+| `spacious` | `px-3 py-3.5`     | `h-12`     | 53 px                |
+
+The root element carries `data-density`, for styles.
+
+## Accessibility
+
+### Table, grid or treegrid
+
+Without `keyboardNavigation()` the table is a native `<table>`, and each control in it is its own tab stop. With it, the
+table is a `grid` (the WAI-ARIA grid pattern): one cell, or that cell's only control, is the tab stop, and the keys
+below move it. The first header cell is the tab stop until the person moves. With `expanding()` as well, the table is a
+`treegrid`.
+
+| Key                        | Does                                        |
+| -------------------------- | ------------------------------------------- |
+| ArrowUp, ArrowDown         | One row up or down, header rows included    |
+| ArrowLeft, ArrowRight      | One column; swapped in a right-to-left page |
+| PageUp, PageDown           | `pageRows` rows, 10 by default              |
+| Home, End                  | The row's first or last cell                |
+| Ctrl or Cmd with Home, End | The grid's first or last cell               |
+| Enter or F2                | Into a cell that has several controls       |
+| Tab, Shift+Tab             | Inside a cell, from one control to the next |
+| Escape                     | Out of a cell's controls, back to the cell  |
+
+Nothing moves past an edge. A control that uses the arrows itself (a text field, a select, a resize handle) keeps
+them. Moving to a row or a column a virtual window has not mounted scrolls it in first, then focuses it.
+
+Features add their own keys: Shift with Enter on a sort button adds the column to the sort; ArrowRight and ArrowLeft
+open and close a tree row; Shift+F10 or the ContextMenu key opens a row's context menu; Space lifts, the arrows move and
+Space drops a dragged column or row, and Escape cancels; Escape clears the search and closes a detail panel.
+
+### Row and column indices
+
+`aria-rowindex` and `aria-colindex` come from the display order, not the data order (audit D2). A body row's index
+counts the header rows, the rows pinned to the top, the page's offset and the row's place among the shown rows, so it
+stays right after sorting, paging, pinning and windowing. A cell's index is its place among the visible leaf columns,
+pinned blocks included, so it stays right after reordering, hiding and column windowing. The table carries
+`aria-rowcount` (the header rows plus the total, or `-1` when the server does not count) and `aria-colcount`.
+
+Sorted headers carry `aria-sort`. A column's `meta.description` is read after its header's name. In a treegrid each row
+carries `aria-level`, `aria-posinset` and `aria-setsize`. Those attributes are valid on treegrid rows only, so in a
+plain table the rows carry `data-level`, `data-posinset` and `data-setsize` and the tree cell says the place in words.
+
+### Announcements, direction and motion
+
+- **Announcements.** Each table has one polite live region, and features speak through it (`runtime.announce`): a
+  sort, the number of matching rows after a filter or a search, a page move, the selection count, a column hidden or
+  moved, an appended page, a command applied. A repeated message is heard again.
+- **Right to left.** Pinned columns stick to their logical side (`inset-inline-start`, `inset-inline-end`) and cast
+  their shadow the right way. The arrow keys, the column window, the resize handles and the column-move commands read
+  the nearest `dir` attribute, so a right-to-left page needs no option.
+- **Reduced motion.** Smooth scrolling, the toggles' rotation and the spinners run under `motion-safe:` only.
+
+## Server rendering and hydration
+
+`DataTable` is a client component that also renders on the server. The tests render each feature with
+`renderToString` and hydrate it without a mismatch. What keeps the two renders equal:
+
+- Feature setup runs after mount, never on the server.
+- Element ids come from `React.useId`.
+- Dates render as ISO 8601 (UTC) on the server and while hydrating, then in the viewer's language and zone
+  (`DataTableDateText`). A date filter reads days in UTC until hydration, unless `filtering({ timeZone })` names a zone.
+- Text sorts in a fixed locale (`sorting({ locale })`, `"en"` by default), never the runtime's own.
+- `mobileCards()` switches between the cards and the table with CSS only, never with `matchMedia` during render.
+- `virtualization()` windows the server render for its `height` and `width`, so the first browser render mounts the
+  same rows (see [VIRTUALIZATION.md](VIRTUALIZATION.md)).
+- The keyboard's tab stop and the sticky header's height are set after mount.
+
+## Labels for other languages
+
+The core copy is the `labels` prop (`GridLabels`): `empty`, `noResults`, `loading`, `refreshing`, `stale`, `error`,
+`retry` and `columnMenu(column)`. Each feature takes its own copy in its options, and the English defaults are exported
+(`DEFAULT_SORTING_LABELS`, `DEFAULT_PAGINATION_LABELS` and so on). Copy that holds a number is a function, so each
+language forms its own plurals. Give only what differs.
+
+```tsx
+<DataTable
+  data={people}
+  columns={columns}
+  getRowId={(person) => person.id}
+  aria-label="Orang"
+  labels={{ empty: "Tiada baris", loading: "Memuatkan baris" }}
+  features={[
+    sorting({ locale: "ms", labels: { sortHint: "Isih" } }),
+    pagination({
+      labels: {
+        range: (from, to, total) => `${String(from)}–${String(to)} daripada ${total === null ? "banyak" : String(total)}`,
+      },
+    }),
+  ]}
+/>
+```
+
+## How not to use it
+
+- **Do not expect new feature options to apply.** The list is read on the first render. Changing the feature ids
+  remounts the table, which loses every slice nobody controls; changing only a feature's options is ignored. Build the
+  list once, and control the state you must keep.
+- **Do not build a new `source` on every render.** The read side loads again whenever the port object changes, so a
+  port made during render loads for ever. Build it at module scope or in `useMemo`.
+- **Do not pass both `data` and `source`.** `source` wins and `data` is ignored.
+- **Do not use `detailPanel()` and `expanding()` together.** They share the `expanded` slice, so opening a tree row
+  would open its panel too.
+- **Do not give a local table cursor pages or `infiniteScroll()`.** Local rows page by offset: the pager replaces a
+  cursor pagination, and infinite scroll does nothing. Both warn.
+- **Do not treat hidden columns as protection.** `meta.access` and `withAccess` only leave a column out of the table;
+  the data is already in the browser, so the server must refuse what a person may not read.
+- **Do not repeat row ids.** The grid throws, because a duplicate sends a selection or an edit to the wrong row.
+- **Do not compute business values in a cell renderer.** The consumer computes them and the cell shows them. A derived,
+  read-only column is `createDataTableColumnHelper<TRow>().computed(id, { header, compute })`.
+- **Do not import `internal/data-grid/*` from an app**, and do not import `components/legacy/*` in new code.
+
+## Every feature
+
+One line each. The options, slots and parts are in [FEATURE-REGISTRY.md](FEATURE-REGISTRY.md#built-in-features), and
+how features combine is in [FEATURE-COMPATIBILITY.md](FEATURE-COMPATIBILITY.md).
+
+- `sorting()`: sort by one column or several, with empty values in a fixed place.
+- `filtering()`: text, select, multi-select and date-range filters in the toolbar.
+- `globalSearch()`: one debounced search field over every column.
+- `pagination()`: offset or cursor pages, with the pager in the footer.
+- `infiniteScroll()`: append the next cursor page of a server table as the reader nears the end.
+- `columnVisibility()`: hide and show columns from a toolbar menu and each header menu.
+- `columnSizing()`: resize columns by pointer or keyboard, and auto-size them.
+- `columnPinning()`: freeze columns at the start or the end.
+- `columnGroups()`: collapse and expand column groups.
+- `columnOrdering()`: reorder columns by drag, keyboard or buttons, each within its pinned block.
+- `columnLayout()`: named layout presets, and a reset to the first layout.
+- `rowSelection()`: tick rows one by one, in a Shift range, by page, or every matching row.
+- `bulkActions()`: commands on the selection, through a command port.
+- `rowActions()`: a menu of actions per row, and the same in its context menu.
+- `expanding()`: tree rows with a toggle, an indent and the tree keys.
+- `detailPanel()`: a panel below a row, opened from a toggle at its start.
+- `sideSheet()`: one row at a time in a side sheet.
+- `rowPinning()`: pin rows to the top or the bottom.
+- `rowReorder()`: put rows in a manual order, as move commands.
+- `draftRows()`: start new rows, fill them in and save them as create commands.
+- `rowCommands()`: duplicate, delete (softly with Undo, or for good) and restore rows.
+- `rowStatus()`: a status indicator at each row's start.
+- `density()`: a toolbar menu for compact, default or spacious rows.
+- `mobileCards()`: the rows as cards below a breakpoint.
+- `keyboardNavigation()`: the WAI-ARIA grid keys.
+- `virtualization()`: mount only the rows, and optionally the columns, in view.
+
+The column helpers are not features. `createDataTableColumnHelper()` adds `computed`, `template` and `dynamic` columns
+to TanStack's helper, and `withAccess(columns, canSee)` marks the columns a person may not see.
