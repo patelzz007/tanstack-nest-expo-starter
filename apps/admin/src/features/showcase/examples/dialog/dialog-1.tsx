@@ -15,12 +15,12 @@ import * as React from "react";
 import { useCallback, useId, useState } from "react";
 import { z } from "zod";
 
-const ProfileSchema = z.object({ name: z.string(), username: z.string() });
+const ProfileFieldsSchema = z.object({ name: z.string(), username: z.string() });
 
 export function Dialog1Example(): React.JSX.Element {
   const id = useId();
   const [open, setOpen] = useState(false);
-  const [profile, setProfile] = useState<z.infer<typeof ProfileSchema>>({
+  const [profile, setProfile] = useState<z.infer<typeof ProfileFieldsSchema>>({
     name: "Pedro Duarte",
     username: "@peduarte",
   });
@@ -29,7 +29,7 @@ export function Dialog1Example(): React.JSX.Element {
     event.preventDefault();
     // Form fields are untyped `FormDataEntryValue`s: parse them into the profile shape.
     // Both inputs are always in the form, so the entries always parse.
-    setProfile(ProfileSchema.parse(Object.fromEntries(new FormData(event.currentTarget))));
+    setProfile(ProfileFieldsSchema.parse(Object.fromEntries(new FormData(event.currentTarget))));
     setOpen(false);
   }, []);
 
