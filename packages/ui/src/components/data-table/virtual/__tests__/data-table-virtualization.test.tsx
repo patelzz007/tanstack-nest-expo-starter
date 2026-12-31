@@ -58,7 +58,7 @@ beforeEach(() => {
   vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(40 * 1001);
   vi.spyOn(Element.prototype, "scrollWidth", "get").mockReturnValue(4000);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 150, 40));
-  vi.spyOn(Element.prototype, "scrollTo").mockImplementation(function scrollTo(
+  vi.spyOn(Element.prototype, "scrollTo").mockImplementation(function fakeScrollTo(
     this: Element,
     options?: ScrollToOptions | number,
   ): void {
