@@ -1,7 +1,9 @@
+import type { PivotExportMatrix } from "@repo/ui-kit-logic";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
   defaultExportRows,
+  defaultExportValues,
   type ExportChoices,
   exportColumnCounts,
   exportCommandOf,
@@ -45,6 +47,11 @@ describe("exportRowsOptions", () => {
     });
   });
 
+  it("counts the pivot's rows as the page when the grid shows a pivot", () => {
+    const pivot = { title: "P", rowHeaders: ["R"], columns: [], valueType: "number", rows: [] } satisfies PivotExportMatrix;
+    expect(exportRowsOptions(todoSource(null, { pivot }), false).at(0)?.count).toBe(0);
+  });
+
   it("offers every matching row only with a server export, with the count when the server gives one", () => {
     expect(exportRowsOptions(todoSource(null), true).at(1)).toEqual({ rows: "all-matching", count: 40, unavailable: null });
     expect(exportRowsOptions(todoSource(null, { matchingCount: null }), true).at(1)?.count).toBeNull();
@@ -56,6 +63,13 @@ describe("defaultExportRows", () => {
     expect(defaultExportRows(exportRowsOptions(todoSource(selectionOf(["1"])), false))).toBe("selected");
     expect(defaultExportRows(exportRowsOptions(todoSource(selectionOf([])), false))).toBe("current-page");
     expect(defaultExportRows(exportRowsOptions(todoSource(null), true))).toBe("current-page");
+  });
+});
+
+describe("defaultExportValues", () => {
+  it("starts a spreadsheet or JSON raw, and CSV or PDF as shown", () => {
+    expect([defaultExportValues("xlsx"), defaultExportValues("json")]).toEqual(["raw", "raw"]);
+    expect([defaultExportValues("csv"), defaultExportValues("pdf")]).toEqual(["formatted", "formatted"]);
   });
 });
 

@@ -11,6 +11,7 @@ import type {
   ExportFile,
   ExportFormat,
   GridRowSelection,
+  PivotExportMatrix,
   ServerExportRequest,
 } from "@repo/ui-kit-logic";
 
@@ -39,18 +40,25 @@ export interface DataTableExportSource<TRow> {
   readonly query: GridQuery;
   /** The viewer's IANA time zone, which dates are written in where a format has none. */
   readonly timeZone: string;
+  /** The pivot on screen, when the grid shows one: "this page" then exports the cross-tab, not the records. */
+  readonly pivot?: PivotExportMatrix;
 }
 
 /** Which rows an export covers. */
 export type ExportRowsChoice = "current-page" | "selected" | "all-matching";
 
-/** One choice of rows: how many it holds, and why it cannot be picked when it cannot. */
-export interface ExportRowsOption {
-  readonly rows: ExportRowsChoice;
-  /** `null` when the count is not known (a server that does not count). */
-  readonly count: number | null;
-  readonly unavailable: "nothing-selected" | "needs-server" | null;
-}
+/**
+ * One choice of rows: how many it holds (`null` when a server does not count), and why it cannot be picked when it
+ * cannot. Only the selection can be unavailable; the page is always counted.
+ */
+export type ExportRowsOption =
+  | { readonly rows: "current-page"; readonly count: number; readonly unavailable: null }
+  | {
+      readonly rows: "selected";
+      readonly count: number | null;
+      readonly unavailable: "nothing-selected" | "needs-server" | null;
+    }
+  | { readonly rows: "all-matching"; readonly count: number | null; readonly unavailable: null };
 
 /** What the person chose in the dialog. */
 export interface ExportChoices {
@@ -58,6 +66,14 @@ export interface ExportChoices {
   readonly rows: ExportRowsChoice;
   readonly columns: ColumnScope;
   readonly values: "raw" | "formatted";
+}
+
+/**
+ * The values a format starts on: raw for a spreadsheet or JSON, which others calculate with; as shown for CSV and PDF,
+ * which people mostly read. The person may pick the other.
+ */
+export function defaultExportValues(format: ExportFormat): ExportChoices["values"] {
+  return format === "xlsx" || format === "json" ? "raw" : "formatted";
 }
 
 /** How many rows a selection holds; `null` when everything matching is selected and the total is not known. */
@@ -68,7 +84,9 @@ export function selectionCount(selection: GridRowSelection): number | null {
 
 /** The rows an export can cover: the page always, the selection when the grid selects, everything with a server export. */
 export function exportRowsOptions<TRow>(source: DataTableExportSource<TRow>, canExportAll: boolean): readonly ExportRowsOption[] {
-  const page: ExportRowsOption = { rows: "current-page", count: source.currentPage.length, unavailable: null };
+  // A pivot on screen is what the page exports, so its rows are what the page holds.
+  const count = source.pivot === undefined ? source.currentPage.length : source.pivot.rows.length;
+  const page: ExportRowsOption = { rows: "current-page", count, unavailable: null };
   const { selection } = source;
   const selected: readonly ExportRowsOption[] =
     selection === null

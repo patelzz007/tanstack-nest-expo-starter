@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { DEFAULT_EXPORTING_LABELS as labels } from "../exporting-labels";
+import { DEFAULT_EXPORTING_LABELS } from "../exporting-labels";
+
+const labels = DEFAULT_EXPORTING_LABELS;
 
 describe("DEFAULT_EXPORTING_LABELS", () => {
   it("names each format", () => {

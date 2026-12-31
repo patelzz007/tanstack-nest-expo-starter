@@ -1,5 +1,5 @@
 import type { GridQuery } from "@repo/contracts";
-import { csvExportWriter, type ServerExportRequest, type TableExportWriter } from "@repo/ui-kit-logic";
+import { csvExportWriter, type PivotExportMatrix, type ServerExportRequest, type TableExportWriter } from "@repo/ui-kit-logic";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { ExportChoices } from "../export-plan";
@@ -40,6 +40,29 @@ describe("runDataTableExport", () => {
       signal: new AbortController().signal,
     });
     expect(textOf(sink.files.at(0))).toBe("Title,Points,Owner\r\nFile taxes,8,Ana");
+  });
+
+  it("exports the pivot on screen instead of the records when the grid shows one", async () => {
+    const sink = memorySink();
+    const pivot = {
+      title: "By owner",
+      rowHeaders: ["Owner"],
+      columns: [{ id: "points", path: ["Points"] }],
+      valueType: "number",
+      rows: [
+        { kind: "data", id: "ana", labels: ["Ana"], values: [9] },
+        { kind: "data", id: "ben", labels: ["Ben"], values: [2] },
+      ],
+    } satisfies PivotExportMatrix;
+    await runDataTableExport({
+      choices: CSV,
+      source: todoSource(null, { pivot }),
+      serverExport: undefined,
+      loaders: DEFAULT_EXPORT_WRITER_LOADERS,
+      sink,
+      signal: new AbortController().signal,
+    });
+    expect(textOf(sink.files.at(0))).toBe("Owner,Points\r\nAna,9\r\nBen,2");
   });
 
   it("says when the format's writer cannot be loaded, and saves nothing", async () => {

@@ -41,6 +41,7 @@ export async function runDataTableExport<TRow>(run: DataTableExportRun<TRow>): P
     rowId: source.rowId,
     currentPage: { kind: "rows", rows: source.currentPage },
     loadedRows: source.loadedRows,
+    ...(source.pivot === undefined ? {} : { pivot: source.pivot }),
     query: source.query,
     ...(serverExport === undefined ? {} : { serverExport }),
     writers,
