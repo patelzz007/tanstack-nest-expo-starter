@@ -175,3 +175,23 @@ describe("DataTableFilterChips", () => {
     expect(screen.getByRole("button", { name: "Retirer Recherche : pain" })).toBeInTheDocument();
   });
 });
+
+describe("DataTableFilterChips without a filter handler", () => {
+  it("does nothing to the filter when no one handles it, and still clears the search", async () => {
+    const user = userEvent.setup();
+    const onSearchChange = vi.fn<(search: string) => void>();
+    render(
+      <DataTableFilterChips
+        fields={FIELDS}
+        filter={and({ kind: "condition", field: "title", operator: "contains", value: "milk" })}
+        search="bread"
+        locale="en-GB"
+        timeZone={KL}
+        onSearchChange={onSearchChange}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Remove filter: Title contains “milk”" }));
+    await user.click(screen.getByRole("button", { name: "Clear all" }));
+    expect(onSearchChange).toHaveBeenCalledWith("");
+  });
+});

@@ -2,12 +2,14 @@
 // or numbers. Typing is debounced into the `globalFilter` slice, so the rows change once the person pauses. On local
 // rows TanStack's global filtering does the matching: its automatic filter function is `filterFn_includesString`
 // (case-insensitive "contains"), so no filter-function registry is needed and none is overwritten. On a server table the
-// query already carries the slice as its `search`, and the server matches.
+// query already carries the slice as its `search`, and the server matches. Its row model is the filtering feature's
+// (`createGridFilteredRowModel`), so whichever of the two is listed last, the filter builder's tree still applies.
 
 import { DataTableSearch } from "@repo/ui/components/data-table/toolbar/data-table-search";
-import { createFilteredRowModel, globalFilteringFeature } from "@tanstack/react-table";
+import { globalFilteringFeature } from "@tanstack/react-table";
 
 import type { GridFeature } from "../../grid-feature";
+import { createGridFilteredRowModel } from "../filter-builder/filter-tree-rows";
 import { DEFAULT_GLOBAL_SEARCH_LABELS, type GlobalSearchLabels } from "./global-search-labels";
 
 /** How the search feature behaves. */
@@ -39,7 +41,7 @@ export function globalSearch(options: GlobalSearchOptions = {}): GridFeature {
   return {
     id: "globalSearch",
     requires: [],
-    tableFeatures: { globalFilteringFeature, filteredRowModel: createFilteredRowModel() },
+    tableFeatures: { globalFilteringFeature, filteredRowModel: createGridFilteredRowModel() },
     config: { globalSearch: { debounceMs, labels } },
     slots: {
       toolbarStart: (view) => <DataTableSearch view={view} debounceMs={debounceMs} labels={labels} />,

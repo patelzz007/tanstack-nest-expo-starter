@@ -1,8 +1,10 @@
 // The filtering feature (spec §5.3, Phase 2.1). TanStack's column filtering does the work on local rows, with its own
 // filter functions chosen by the value's shape (text contains, a list is "one of", a date range is a span of
 // instants); on a server table TanStack does not filter (`manualFiltering`) and the same values reach the wire query
-// through `gridQueryOf`. The consumer says which columns get a control and which editor each uses; the controls sit
-// at the start of the toolbar, and a filtered column's header says so.
+// through `gridQueryOf`. The filter builder's tree rides in the same slice as one reserved entry, and the row model
+// applies it after TanStack's column filters (`createGridFilteredRowModel`). The consumer says which columns get a
+// control and which editor each uses; the controls sit at the start of the toolbar, and a filtered column's header
+// says so.
 //
 // Why the toolbar and not each header's menu: the select, multi-select and date-range editors are the kit's existing
 // toolbar controls, each with its own popup, which a menu cannot hold; the toolbar shows every filter's value at a
@@ -13,7 +15,6 @@ import { DataTableFilterIndicator } from "@repo/ui/components/data-table/filteri
 import {
   type ColumnFilter,
   columnFilteringFeature,
-  createFilteredRowModel,
   filterFn_arrHas,
   filterFn_equals,
   filterFn_inDateRange,
@@ -24,6 +25,7 @@ import type * as React from "react";
 
 import type { GridFeature } from "../../grid-feature";
 import type { GridColumnDefaults } from "../../grid-types";
+import { createGridFilteredRowModel } from "../filter-builder/filter-tree-rows";
 import { filterFn_gridDateRange, gridColumnFilterFn } from "./filter-values";
 import { DEFAULT_FILTERING_LABELS, type FilteringLabels } from "./filtering-labels";
 
@@ -101,7 +103,7 @@ export function filtering(options: FilteringOptions = {}): GridFeature {
     requires: [],
     tableFeatures: {
       columnFilteringFeature,
-      filteredRowModel: createFilteredRowModel(),
+      filteredRowModel: createGridFilteredRowModel(),
       filterFns: {
         includesString: filterFn_includesString,
         arrHas: filterFn_arrHas,

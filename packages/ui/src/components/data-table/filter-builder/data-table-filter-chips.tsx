@@ -32,8 +32,13 @@ export interface DataTableFilterChipsProps {
   readonly locale: string;
   /** The viewer's IANA zone, for day filters and instants. */
   readonly timeZone: string;
-  readonly onFilterChange: (filter: GridFilterGroup | null) => void;
+  /** Called with the filter less a removed condition, or `null` on Clear all; leave it out when `onRemoveCondition` and `onClearAll` are given. */
+  readonly onFilterChange?: ((filter: GridFilterGroup | null) => void) | undefined;
   readonly onSearchChange: (search: string) => void;
+  /** Removes one condition's chip, in place of `onFilterChange` with the filter without it; for chips over several sources. */
+  readonly onRemoveCondition?: ((chip: FilterConditionChip) => void) | undefined;
+  /** Clears everything, in place of `onFilterChange(null)` and `onSearchChange("")`. */
+  readonly onClearAll?: (() => void) | undefined;
   readonly labels?: Partial<FilterChipsLabels> | undefined;
 }
 
@@ -87,6 +92,8 @@ export function DataTableFilterChips({
   timeZone,
   onFilterChange,
   onSearchChange,
+  onRemoveCondition,
+  onClearAll,
   labels: labelsProp,
 }: DataTableFilterChipsProps): React.JSX.Element | null {
   const labels = resolveFilterChipsLabels(labelsProp);
@@ -117,7 +124,8 @@ export function DataTableFilterChips({
   const remove = (chip: FilterChip, index: number): void => {
     focusAt.current = index;
     if (chip.kind === "search") onSearchChange("");
-    else onFilterChange(filterWithoutChip(filter, chip));
+    else if (onRemoveCondition === undefined) onFilterChange?.(filterWithoutChip(filter, chip));
+    else onRemoveCondition(chip);
   };
 
   return (
@@ -156,7 +164,11 @@ export function DataTableFilterChips({
           variant="ghost"
           size="xs"
           onClick={(): void => {
-            onFilterChange(null);
+            if (onClearAll !== undefined) {
+              onClearAll();
+              return;
+            }
+            onFilterChange?.(null);
             onSearchChange("");
           }}
         >
