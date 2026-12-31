@@ -20,9 +20,9 @@ import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { cn } from "cn";
 import * as React from "react";
 
-import { readCellNumber } from "../progress/progress-geometry";
 import { useDataTableCellFormat } from "../shared/cell-format-context";
 import { DEFAULT_DATA_TABLE_CELL_LABELS } from "../shared/cell-labels";
+import { readCellNumber } from "../shared/cell-number";
 import { CellPlaceholder } from "../shared/cell-placeholder";
 import { CELL_TEXT_CLASS } from "../shared/cell-style";
 import type { DataTableCellDensity, DataTableCellProps } from "../shared/cell-types";

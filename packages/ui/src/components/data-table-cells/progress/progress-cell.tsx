@@ -16,15 +16,13 @@ import * as React from "react";
 
 import { useDataTableCellFormat } from "../shared/cell-format-context";
 import { DEFAULT_DATA_TABLE_CELL_LABELS } from "../shared/cell-labels";
+import { perRowOption, readCellNumber, readFiniteNumber } from "../shared/cell-number";
 import { CellPlaceholder } from "../shared/cell-placeholder";
 import { CELL_CHART_HEIGHT_PX, CELL_CHART_WIDTH_PX, CELL_TEXT_CLASS, TONE_TEXT_CLASS } from "../shared/cell-style";
 import type { DataTableCellProps } from "../shared/cell-types";
 import {
-  perRowOption,
   progressFraction,
   progressTrackThickness,
-  readCellNumber,
-  readFiniteNumber,
   readProgressRange,
   ringGeometry,
   ringTick,
