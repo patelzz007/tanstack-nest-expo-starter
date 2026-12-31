@@ -1,0 +1,40 @@
+import { createFormulaEngine } from "@repo/ui-kit-logic";
+import { describe, expect, it } from "vite-plus/test";
+
+import { CATEGORY_FORECAST_MONTHS, CATEGORY_GROWTH_RANGE, categoryForecastDataset } from "../scenarios/category-forecast";
+import { checkDataset, fingerprintOf } from "./dataset-checks";
+
+describe("scenario 19, Category Forecast", () => {
+  it("passes every dataset check, its workbook included", () => {
+    checkDataset(categoryForecastDataset);
+  });
+
+  it("forecasts every month from last year and the growth slider, in whole sen", () => {
+    const rows = categoryForecastDataset.rows().toArray();
+    expect(rows).toHaveLength(18);
+    expect(new Set(rows.map((row): string => row.department)).size).toBe(6);
+    for (const row of rows) {
+      expect(row.growth >= CATEGORY_GROWTH_RANGE.min && row.growth <= CATEGORY_GROWTH_RANGE.max).toBe(true);
+      for (const month of CATEGORY_FORECAST_MONTHS) {
+        expect(row.lastYear[month] % 100).toBe(0);
+        expect(row.forecast[month]).toBe((row.lastYear[month] * (100 + row.growth)) / 100);
+      }
+      expect(row.outlook).toBe(Object.values(row.forecast).reduce((sum, amount): number => sum + amount, 0));
+    }
+  });
+
+  it("works the same forecast out in the workbook as in the rows", () => {
+    const engine = createFormulaEngine(categoryForecastDataset.workbook?.() ?? {});
+    for (const row of categoryForecastDataset.rows().toArray()) {
+      for (const month of CATEGORY_FORECAST_MONTHS) {
+        expect(engine.valueOf({ sheetId: "forecast", rowId: row.id, columnId: month })).toEqual({
+          kind: "number",
+          value: row.forecast[month],
+        });
+      }
+      const vsPlan = engine.valueOf({ sheetId: "forecast", rowId: row.id, columnId: "vsPlan" });
+      expect(vsPlan.kind === "number" ? vsPlan.value : Number.NaN).toBeCloseTo(row.outlookVsPlan, 0);
+    }
+    expect(fingerprintOf(categoryForecastDataset)).toMatchInlineSnapshot(`"e43f88ee"`);
+  });
+});
