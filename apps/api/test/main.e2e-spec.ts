@@ -81,6 +81,7 @@ describe("bootstrap", () => {
         "put /todos/{id}",
         "patch /todos/{id}",
         "delete /todos/{id}",
+        "query /todos/grid",
         "get /admin/overview",
         "get /admin/activity",
         "get /admin/trash",
