@@ -3,7 +3,7 @@ import { gunzipSync } from "node:zlib";
 
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import server from "../src/server";
+import server from "../server";
 
 // The real handler needs a built router; what is under test is what happens to its response.
 vi.mock("@tanstack/react-start/server-entry", () => ({

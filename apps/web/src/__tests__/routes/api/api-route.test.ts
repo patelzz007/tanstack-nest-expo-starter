@@ -2,10 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
 
-import { todo } from "../../../packages/query/test/fixtures";
-import { StubApi } from "../../../packages/query/test/stub-api";
-import { SITE } from "../src/lib/site";
-import { Route } from "../src/routes/api/$";
+import { todo } from "../../../../../../packages/query/test/fixtures";
+import { StubApi } from "../../../../../../packages/query/test/stub-api";
+import { SITE } from "../../../lib/site";
+import { Route } from "../../../routes/api/$";
 
 type Handler = (context: { request: Request }) => Promise<Response>;
 

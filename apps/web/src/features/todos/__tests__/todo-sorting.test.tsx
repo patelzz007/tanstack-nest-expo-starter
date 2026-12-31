@@ -4,14 +4,14 @@ import { type ReactElement, useState } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { FakeTodoApi } from "../../../../packages/query/test/fake-todo-api";
-import { todo } from "../../../../packages/query/test/fixtures";
-import { loadTodosPage } from "../../src/features/todos/application/load-todos-page";
-import { toOrder, toPageRequest, type TodosSearch, withoutDefaults } from "../../src/features/todos/models/todos-search";
-import { TodosScreen } from "../../src/features/todos/todos-screen";
-import { toTableQuery, withTableChange } from "../../src/features/todos/utils/table-query";
-import { createTodoClient } from "./client";
-import { providersOf } from "./providers";
+import { FakeTodoApi } from "../../../../../../packages/query/test/fake-todo-api";
+import { todo } from "../../../../../../packages/query/test/fixtures";
+import { createTodoClient } from "../../../../test/todos/client";
+import { providersOf } from "../../../../test/todos/providers";
+import { loadTodosPage } from "../application/load-todos-page";
+import { toOrder, toPageRequest, type TodosSearch, withoutDefaults } from "../models/todos-search";
+import { TodosScreen } from "../todos-screen";
+import { toTableQuery, withTableChange } from "../utils/table-query";
 
 /** The newest first, which is neither the order of the titles nor that of the last changes. */
 const TODOS = [

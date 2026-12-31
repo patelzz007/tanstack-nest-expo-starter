@@ -5,13 +5,13 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { type ReactElement, useCallback, useEffect, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { failure, hold } from "../../../../packages/query/test/fake-api";
-import { FakeTodoApi } from "../../../../packages/query/test/fake-todo-api";
-import { todo } from "../../../../packages/query/test/fixtures";
-import type { TodosSearch } from "../../src/features/todos/models/todos-search";
-import { TodosScreen } from "../../src/features/todos/todos-screen";
-import { createTodoClient } from "./client";
-import { providersOf } from "./providers";
+import { failure, hold } from "../../../../../../packages/query/test/fake-api";
+import { FakeTodoApi } from "../../../../../../packages/query/test/fake-todo-api";
+import { todo } from "../../../../../../packages/query/test/fixtures";
+import { createTodoClient } from "../../../../test/todos/client";
+import { providersOf } from "../../../../test/todos/providers";
+import type { TodosSearch } from "../models/todos-search";
+import { TodosScreen } from "../todos-screen";
 
 const milk = todo(3, { title: "Buy milk" });
 const oats = todo(2, { title: "Buy oats", done: true });

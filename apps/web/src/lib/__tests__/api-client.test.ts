@@ -2,12 +2,12 @@ import { RequestError } from "@repo/query";
 import { toastMessage } from "@repo/ui/components/toast";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { failure } from "../../../packages/query/test/fake-api";
-import { DemoApi } from "../../../packages/query/test/stub-api";
-import { startApiClient } from "../src/lib/api-client";
-import { apiUrl } from "../src/lib/api-url";
-import { getRouter } from "../src/router";
-import { callsServerFunction, startInstance } from "../src/start";
+import { failure } from "../../../../../packages/query/test/fake-api";
+import { DemoApi } from "../../../../../packages/query/test/stub-api";
+import { getRouter } from "../../router";
+import { callsServerFunction, startInstance } from "../../start";
+import { startApiClient } from "../api-client";
+import { apiUrl } from "../api-url";
 
 /** The error of a call that never arrived, with the API's address in its cause. */
 const unreachable = new RequestError(

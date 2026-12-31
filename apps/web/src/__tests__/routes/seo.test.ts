@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
 
-import { publicPaths } from "../src/lib/pages";
-import { getRouter } from "../src/router";
-import { Route as robots } from "../src/routes/robots[.]txt";
-import { Route as sitemap } from "../src/routes/sitemap[.]xml";
+import { publicPaths } from "../../lib/pages";
+import { getRouter } from "../../router";
+import { Route as robots } from "../../routes/robots[.]txt";
+import { Route as sitemap } from "../../routes/sitemap[.]xml";
 
 /** The routes that answer with something else than a page. */
 const NOT_PAGES = new Set(["/robots.txt", "/sitemap.xml", "/api/$"]);
@@ -33,7 +33,7 @@ describe("search engine files", () => {
 
   it("uses the configured address", async () => {
     vi.stubEnv("VITE_SITE_URL", "https://web.example.test");
-    const { SITE } = await import("../src/lib/site");
+    const { SITE } = await import("../../lib/site");
 
     expect(SITE.url).toBe("https://web.example.test");
   });

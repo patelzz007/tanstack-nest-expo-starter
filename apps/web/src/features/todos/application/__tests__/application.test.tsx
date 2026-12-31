@@ -3,9 +3,11 @@ import type { ApiClient, ReadResult, SubscriptionState } from "@repo/query";
 import { act, cleanup, renderHook, type RenderHookResult, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { failure, hold } from "../../../../../packages/query/test/fake-api";
-import { FakeTodoApi } from "../../../../../packages/query/test/fake-todo-api";
-import { todo } from "../../../../../packages/query/test/fixtures";
+import { failure, hold } from "../../../../../../../packages/query/test/fake-api";
+import { FakeTodoApi } from "../../../../../../../packages/query/test/fake-todo-api";
+import { todo } from "../../../../../../../packages/query/test/fixtures";
+import { createTodoClient } from "../../../../../test/todos/client";
+import { providersOf } from "../../../../../test/todos/providers";
 import {
   type CreateTodoHandle,
   type ReplaceTodoHandle,
@@ -15,16 +17,8 @@ import {
   useReplaceTodo,
   useUpdateTodo,
   type WithId,
-} from "../../../src/features/todos/application/todo-commands";
-import {
-  todoPageOptions,
-  type TodoPageRequest,
-  useLiveTodos,
-  useTodo,
-  useTodoPage,
-} from "../../../src/features/todos/application/todo-queries";
-import { createTodoClient } from "../client";
-import { providersOf } from "../providers";
+} from "../todo-commands";
+import { todoPageOptions, type TodoPageRequest, useLiveTodos, useTodo, useTodoPage } from "../todo-queries";
 
 const milk = todo(1, { title: "Buy milk" });
 const oats = todo(2, { title: "Buy oats", done: true });

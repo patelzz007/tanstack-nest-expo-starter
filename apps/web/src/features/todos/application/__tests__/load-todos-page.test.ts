@@ -1,11 +1,11 @@
 import type { ApiClient } from "@repo/query";
 import { describe, expect, it } from "vite-plus/test";
 
-import { failure, hold } from "../../../../../packages/query/test/fake-api";
-import { DemoApi } from "../../../../../packages/query/test/stub-api";
-import { loadTodosPage } from "../../../src/features/todos/application/load-todos-page";
-import { toPageRequest } from "../../../src/features/todos/models/todos-search";
-import { createTodoClient } from "../client";
+import { failure, hold } from "../../../../../../../packages/query/test/fake-api";
+import { DemoApi } from "../../../../../../../packages/query/test/stub-api";
+import { createTodoClient } from "../../../../../test/todos/client";
+import { toPageRequest } from "../../models/todos-search";
+import { loadTodosPage } from "../load-todos-page";
 
 /** A client on a fake API. */
 function start(): { api: DemoApi; client: ApiClient } {

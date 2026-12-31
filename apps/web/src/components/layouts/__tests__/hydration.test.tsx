@@ -3,7 +3,7 @@ import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { RootDocument } from "../src/components/layouts/root-document";
+import { RootDocument } from "../root-document";
 
 // The head and scripts need a running router, and are not what is under test.
 vi.mock("@tanstack/react-router", async (importOriginal) => ({

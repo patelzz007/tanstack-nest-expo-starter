@@ -2,9 +2,9 @@ import { RouterProvider } from "@tanstack/react-router";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { todo } from "../../../packages/query/test/fixtures";
-import { browserFetch, DemoApi } from "../../../packages/query/test/stub-api";
-import { getRouter } from "../src/router";
+import { todo } from "../../../../../packages/query/test/fixtures";
+import { browserFetch, DemoApi } from "../../../../../packages/query/test/stub-api";
+import { getRouter } from "../../router";
 
 vi.mock("@tanstack/react-query-devtools", () => ({ ReactQueryDevtools: () => null }));
 
