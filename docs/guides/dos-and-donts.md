@@ -110,8 +110,8 @@ matches only an object named `context`, so `Route.useRouteContext().auth` gets p
 ### Don't import `@repo/auth/testing` outside tests
 
 It is the tests' fake gateway, with fixed accounts and a known password. No app or package ships it: each app's
-`features/auth/infrastructure` wires the unconnected gateway, and #41 replaces it there and nowhere else
-([ADR-0026](../decisions/ADR-0026-auth-screens-ui-only.md)). Lint refuses the import in every `apps/*/src` and
+`features/auth/infrastructure` wires the local gateway, which keeps only what was typed, and #41 replaces it there and
+nowhere else ([ADR-0026](../decisions/ADR-0026-auth-screens-ui-only.md), [ADR-0029](../decisions/ADR-0029-local-sign-in-until-41.md)). Lint refuses the import in every `apps/*/src` and
 `packages/*/src`. A test that needs sign-in gets the fake from the app's test setup. On the phone, `@repo/auth/web` is
 refused too: it renders HTML.
 

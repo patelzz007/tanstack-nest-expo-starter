@@ -51,10 +51,12 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
   the core of `@repo/query`, and the todos' screens and application layer in each app to their allowed imports
 - Auth on the clients: UI only until #41. `@repo/auth` holds the ports, outcomes and shared steps; each app's
   `features/auth` has an `application/` layer the screens call and an `infrastructure/` folder that wires the
-  unconnected gateway: nobody is signed in, and every form says "Sign-in is not connected yet." No mock data ships; the
-  tests use the fake in `@repo/auth/testing` ([ADR-0021](../docs/decisions/ADR-0021-shared-auth-package.md),
-  [ADR-0026](../docs/decisions/ADR-0026-auth-screens-ui-only.md)). Session stores for #41: a cookie per app on web and
-  admin, secure storage on the phone ([ADR-0024](../docs/decisions/ADR-0024-phone-session-and-biometric-unlock.md))
+  local gateway: any email and password sign in as that address (as an admin in the admin app), and only what was
+  typed is kept. No mock data ships, and a deployed build lets anyone sign in; the tests use the fake in
+  `@repo/auth/testing` ([ADR-0021](../docs/decisions/ADR-0021-shared-auth-package.md),
+  [ADR-0026](../docs/decisions/ADR-0026-auth-screens-ui-only.md), [ADR-0029](../docs/decisions/ADR-0029-local-sign-in-until-41.md)).
+  Session stores: a cookie per app on web and admin (`web_session`, `admin_session`), secure storage on the phone
+  ([ADR-0024](../docs/decisions/ADR-0024-phone-session-and-biometric-unlock.md))
 - Auth lint: `@repo/auth/testing` nowhere in `apps/*/src` or `packages/*/src` (`TEST_ONLY_AUTH`);
   `@repo/auth/react` only in `features/auth/infrastructure`, in `features/auth/application` and in the composition
   root (`router.tsx`, `routes/__root.tsx`, mobile `src/app/_layout.tsx`); no `@repo/auth/web` on mobile; no `context.auth` in web and admin

@@ -1,5 +1,14 @@
 # Auth screens: progress
 
+| 2027-01-01 | U9 | Done | Owner's correction (ADR-0029): `ecff36fa` `InviteSchema.invitedBy` optional, with a failing test first; contracts 239 tests before, 240 after |
+| 2027-01-01 | U9 | Done | `f8674c56` the local gateway and `notLinked`: 39 new tests seen failing first (`createLocalAuthGateway is not a function`); `@repo/auth` 296 tests before, 335 after, 100% statements, branches, functions and lines |
+| 2027-01-01 | U9 | Done | `d1eca0ca` web wiring: the shipped-wiring test failed 4 of 5 on the unconnected gateway and passes on the local one; web 261 tests before and after (the file's six old tests became six new ones) |
+| 2027-01-01 | U9 | Done | `e8d81144` admin wiring: the shipped-wiring test failed 4 of 6 on the unconnected gateway; `invite-unavailable.test.tsx` keeps the unreachable-lookup path covered |
+| 2027-01-01 | U9 | Done | `afcf5936` mobile wiring: `local-gateway.test.tsx` and the runtime test failed 5 of 13 on the unconnected gateway and pass on the local one |
+| 2027-01-01 | U9 | Done | `3556450e` the unconnected gateway, `AuthNotConnectedError`, `AUTH_MESSAGES.notConnected` and `unavailableMessage` removed; `@repo/auth` 329 tests at 100% |
+| 2027-01-01 | U9 | Done | `272e9978` web `test:ssr` signs in through the local gateway's cookie again: 29 tests before, 40 after, on the built server |
+| 2027-01-01 | U9 | Done | `efe6e1d5` admin `test:ssr`: 37 tests before, 48 after, on the built server, the no-access page reached with a user-role cookie |
+
 Plan: [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md). Newest entries last. "Agent reports" means the unit's agent ran
 the check and reported it; the coordinator did not run it again.
 
@@ -27,6 +36,14 @@ the check and reported it; the coordinator did not run it again.
 | 2026-12-31 | S1   | Done   | Rule 60 restructure: web `e84c6d35`, mobile `92afdcc8`, admin `a50f0a0e` (ADR-0028). `pnpm architecture` passes; see the pull request for the numbers of the checks run on it                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | 2026-12-31 | T1   | Done   | Rule 11, mobile and `@repo/auth`: the tests move into `__tests__/` beside the code, the support files stay in `test/` (`2a8e72b7`, `63f108d1`). Agent reports: `@repo/auth` 296 tests in 31 files before and after, at 100%; mobile Jest 1,874 tests in 56 suites after the merge of #49, which left the 22 auth suites outside its `testMatch`, and 2,131 in 78 after, at 100%. Mobile typecheck, lint, format, `showcase --check`, `pnpm strict` unchanged; `pnpm architecture` names none of these files                                                                                                                                     |
 | 2026-12-31 | T2   | Done   | Rule 11, web, admin and `@repo/ui`: tests into `__tests__/` beside the code, router tests into `src/__tests__/routes/`, support files stay in `test/` (`45b69d90`, `312a3df4`, `43143f6f`). The #49 merge had swapped web's and admin's hydration and server-entry tests; fixed (`bf02c175`). Agent reports, before = after: web 261 tests in 29 files, admin 5,074 in 190, ui 5,054 in 537, all passing. Typecheck, lint, format, `pnpm strict` unchanged; builds leave `routeTree.gen.ts` as is; `test:ssr` web 29, admin 37; `pnpm architecture` names none of these files                                                                   |
+| 2027-01-01 | U9   | Done   | Owner's correction (ADR-0029): `ecff36fa` `InviteSchema.invitedBy` optional, with a failing test first; contracts 239 tests before, 240 after                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 2027-01-01 | U9   | Done   | `f8674c56` the local gateway and `notLinked`: 39 new tests seen failing first (`createLocalAuthGateway is not a function`); `@repo/auth` 296 tests before, 335 after, 100% statements, branches, functions and lines                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| 2027-01-01 | U9   | Done   | `d1eca0ca` web wiring: the shipped-wiring test failed 4 of 5 on the unconnected gateway and passes on the local one; web 261 tests before and after (the file's six old tests became six new ones)                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| 2027-01-01 | U9   | Done   | `e8d81144` admin wiring: the shipped-wiring test failed 4 of 6 on the unconnected gateway; `invite-unavailable.test.tsx` keeps the unreachable-lookup path covered                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| 2027-01-01 | U9   | Done   | `afcf5936` mobile wiring: `local-gateway.test.tsx` and the runtime test failed 5 of 13 on the unconnected gateway and pass on the local one                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 2027-01-01 | U9   | Done   | `3556450e` the unconnected gateway, `AuthNotConnectedError`, `AUTH_MESSAGES.notConnected` and `unavailableMessage` removed; `@repo/auth` 329 tests at 100%                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| 2027-01-01 | U9   | Done   | `272e9978` web `test:ssr` signs in through the local gateway's cookie again: 29 tests before, 40 after, on the built server                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 2027-01-01 | U9   | Done   | `efe6e1d5` admin `test:ssr`: 37 tests before, 48 after, on the built server, the no-access page reached with a user-role cookie                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 ## Commits
 
@@ -272,15 +289,36 @@ The v14 rulebook's rule 60, merged in from #49, and the auth features restructur
 Deviations: mobile's `useAuthNavigation` is kept whole, since each of its functions does more than call the router
 (ADR-0028). The tests stay in `test/`, mirroring the new paths; the owner moves them to `__tests__/` on #49.
 
+### U9 Sign in with whatever is typed
+
+The owner's correction of 2027-01-01: no mock data, but any email and password sign in
+([ADR-0029](../../decisions/ADR-0029-local-sign-in-until-41.md)).
+
+- `ecff36fa` feat(contracts): an invitation need not name who sent it (#27)
+- `f8674c56` feat(auth): a local gateway that signs in whoever types an email and a password (#27)
+- `d1eca0ca` feat(web): sign in with any email and password (#28)
+- `e8d81144` feat(admin): sign in with any email and password, as an admin (#31)
+- `afcf5936` feat(mobile): sign in with any email and password (#32)
+- `3556450e` refactor(auth): remove the unconnected gateway, which no app wires any more (#27)
+- `272e9978` test(web): server-render the signed-in pages again (#28)
+- `efe6e1d5` test(admin): server-render the signed-in pages again (#31)
+- The docs commit that records it: ADR-0029, ADR-0021, ADR-0024 and ADR-0026, the plan, this log, the READMEs, the
+  guide and the project profile (#26)
+
+Deviations from the coordinator's defaults, each recorded in ADR-0029: two-factor is asked for at sign-in once the
+remembered account turned it on, because the record gives something to decide on; a passkey signs in only when one was
+added on this device; the magic-link and verify-email pages' `?email=` is not used, since the gateway sees only the
+token; a new email address is saved at once. `notLinked` is a new outcome of the passkey and provider ports.
+
 ## Risks and open questions
 
 - **The background relock has not run on a phone yet** ([ADR-0024](../../decisions/ADR-0024-phone-session-and-biometric-unlock.md)):
-  unit and screen tests drive `AppState`. Since ADR-0026 nobody can sign in in the running app, so an emulator pass
-  waits for #41.
-- **Nobody can sign in in the running apps until #41,** so the account pages, two-factor and passkeys are seen only in
-  tests, and `test:ssr` no longer checks the signed-in pages on the built server. Admin's `/api` proxy still adds the
-  admin key for any caller ([ADR-0026](../../decisions/ADR-0026-auth-screens-ui-only.md),
-  [ADR-0017](../../decisions/ADR-0017-admin-key-until-sign-in.md)).
+  unit and screen tests drive `AppState`. Since ADR-0029 anyone can sign in in the running app, so an emulator pass can
+  check it now; none has yet.
+- **Anyone can sign in to a deployed build with anything until #41,** as an admin in the admin app, and anyone can
+  write a session cookie by hand. It protects nothing new: admin's `/api` proxy already adds the admin key for any
+  caller ([ADR-0029](../../decisions/ADR-0029-local-sign-in-until-41.md),
+  [ADR-0017](../../decisions/ADR-0017-admin-key-until-sign-in.md)). Keep the admin site off the public internet.
 - **Lint gaps:** the `context.auth` rule matches only an object named `context`, and the todos' blocks replace the auth
   bans for `features/todos/**` ([ADR-0021](../../decisions/ADR-0021-shared-auth-package.md)).
 - **The email address is in the query** of the verify-email and magic-link pages. #41 can look it up on the server.

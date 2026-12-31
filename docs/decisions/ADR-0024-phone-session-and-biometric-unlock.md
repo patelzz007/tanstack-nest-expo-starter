@@ -1,6 +1,8 @@
 # ADR-0024: On the phone, the session is in secure storage, and biometric unlock is asked at launch and after the background
 
-- **Status:** Accepted (accepted 2026-12-31; revised 2026-12-31 with the owner's answer on the background)
+- **Status:** Accepted (accepted 2026-12-31; revised 2026-12-31 with the owner's answer on the background). Until #41
+  the secure store holds the session of the local gateway ([ADR-0029](ADR-0029-local-sign-in-until-41.md)), so unlock
+  guards a real session in the running app; [ADR-0026](ADR-0026-auth-screens-ui-only.md) had left it empty.
 - **Decided by:** Owner: biometric unlock (#26, #32), the two dependencies, `expo-secure-store` and
   `expo-local-authentication`, and asking again after the background (answer to review risk R6). Where unlock applies
   was proposed by the implementing agent in the plan; the owner did not choose it separately.

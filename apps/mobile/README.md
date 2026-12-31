@@ -33,9 +33,11 @@ The data logic is in `@repo/query`.
 
 ## Sign in and the account
 
-The auth and account screens (#26, #32), UI only until #41 connects the API: the gateway is the unconnected one, so
-nobody is signed in and every form says "Sign-in is not connected yet."
-([ADR-0026](../../docs/decisions/ADR-0026-auth-screens-ui-only.md)). The home screen shows a Sign in or an Account
+The auth and account screens (#26, #32), UI only until #41 connects the API: the gateway is the local one, so any
+email address and any password the form accepts sign in, as that address, and the session is kept in secure storage,
+where it outlives a launch and biometric unlock guards it
+([ADR-0029](../../docs/decisions/ADR-0029-local-sign-in-until-41.md)). Nothing is checked and no data ships. **A
+build lets anyone sign in with anything**; it protects nothing until #41. The home screen shows a Sign in or an Account
 button. The gallery and the todos stay open; only the account screens need a session.
 
 | Path                                                                                      | Screen                                                         |
@@ -82,15 +84,15 @@ come back once it is gone.
 
 **Secure storage keys**, through `expo-secure-store` with `WHEN_UNLOCKED_THIS_DEVICE_ONLY`:
 
-| Key                     | Holds                                                                                   |
-| ----------------------- | --------------------------------------------------------------------------------------- |
-| `auth.session`          | The session record, as the gateway writes it. Nothing until #41: nobody can sign in yet |
-| `auth.biometric-unlock` | `on` while biometric unlock is on; deleted when it is turned off                        |
+| Key                     | Holds                                                                       |
+| ----------------------- | --------------------------------------------------------------------------- |
+| `auth.session`          | The session record, as the gateway writes it: the local gateway's until #41 |
+| `auth.biometric-unlock` | `on` while biometric unlock is on; deleted when it is turned off            |
 
 **Where things are.** `src/features/auth/application/` holds what the screens call: the runtime's context
 (`auth-runtime-provider.tsx`), the queries (`useSession`, `useUnlock` and the rest), the commands, the paths and the
 unlock state. `src/features/auth/infrastructure/` is the only place that names a gateway or an Expo module:
-`auth-runtime.ts` builds the runtime once per launch, with the unconnected gateway; `secure-session-store.ts` and
+`auth-runtime.ts` builds the runtime once per launch, with the local gateway over the secure store; `secure-session-store.ts` and
 `biometric-authenticator.ts` are the adapters. Screens are `features/auth/*-screen.tsx`, the account's among them; their parts
 are in `components/` (the forms, the frame, the auth and account stacks), `hooks/` (`useAuthNavigation`, the form
 feedback, the command runner) and `models/` (the screens' params). Routes, the root layout and the home screen import
@@ -99,8 +101,8 @@ only `features/auth/index.ts`, and the route files only re-export from it
 of `src`, and `@repo/auth/web` out of the app.
 
 **Tests.** `jest.setup.ts` puts the tests' fake gateway (`test/auth/fake-gateway.ts`, over the secure session store)
-in place of the unconnected one, with a 100 ms delay so that the screens' pending states show;
-`src/features/auth/__tests__/unconnected.test.tsx` unmocks it to check the app as it ships. It also replaces both Expo
+in place of the local one, with a 100 ms delay so that the screens' pending states show;
+`src/features/auth/__tests__/local-gateway.test.tsx` unmocks it to check the app as it ships. It also replaces both Expo
 modules with fakes, reset before every test:
 
 | Fake                                     | A test can                                                                                                                                                                                                      |

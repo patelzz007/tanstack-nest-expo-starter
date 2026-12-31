@@ -1,6 +1,9 @@
 # ADR-0026: The auth screens ship as UI only, with no mock data, until #41 connects sign-in
 
-- **Status:** Accepted (accepted 2026-12-31). Supersedes [ADR-0022](ADR-0022-mock-sign-in-until-41.md).
+- **Status:** Accepted (accepted 2026-12-31). Supersedes [ADR-0022](ADR-0022-mock-sign-in-until-41.md). Partly
+  superseded by [ADR-0029](ADR-0029-local-sign-in-until-41.md) (2027-01-01): the apps wire the local gateway, which signs
+  in whoever types an email and a password, in place of the unconnected gateway, and `test:ssr` renders the signed-in
+  pages again. The rest stands: no demo data in any build, and the fake for tests only.
 - **Decided by:** Owner for the outcome: "remove all mock data that you used in the UI auth design … Just want pure UI
   only" (2026-12-31). The unconnected gateway, its message, the test-only fake, the lint rule and keeping the page
   guards were chosen by the implementing and coordinating agents; the owner did not choose them separately.

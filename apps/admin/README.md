@@ -18,11 +18,13 @@ pnpm --filter @repo/admin test:ssr   # requests every route from the built app; 
 
 ## Sign in and the account
 
-UI only until #41 connects the API: the gateway is the unconnected one, so nobody is signed in, every form says
-"Sign-in is not connected yet.", and only the showcase and the sign-in pages open
-([ADR-0026](../../docs/decisions/ADR-0026-auth-screens-ui-only.md)). The forms are `@repo/auth/web`'s, with admin
-copy on the brand panel. There is no register page: admins are invited or
-seeded. Roles are `user` and `admin`.
+UI only until #41 connects the API: the gateway is the local one, so any email address and any password the form
+accepts sign in, as that address and as an admin, and the session is kept in this app's `admin_session` cookie, which
+the server reads for each request ([ADR-0029](../../docs/decisions/ADR-0029-local-sign-in-until-41.md)). Nothing is
+checked and no data ships. **A deployed build lets anyone sign in with anything, as an admin.** The no-access page is
+for a session without the admin role, which only a cookie made elsewhere carries. The forms are `@repo/auth/web`'s,
+with admin copy on the brand panel. There is no register page: admins are invited or seeded. Roles are `user` and
+`admin`.
 
 | Path                                                              | Who may open it         | Page                                                                                                                      |
 | ----------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -43,8 +45,9 @@ seeded. Roles are `user` and `admin`.
   form shows the address with "Ask another admin to change the address you sign in with." and a save changes the name
   only (`ProfileForm`'s `emailReadOnly`).
 - **The invitation.** `/auth/accept-invite?token=` reads the invitation in its loader, so the server renders it whole,
-  valid or expired. When the invitation cannot be looked up, as until #41, it says "This invitation could not be
-  opened" and offers Try again.
+  valid or expired. Until #41 an invitation is for the address last typed on this browser and names no sender ("You
+  are invited to the admin app."); a browser that knows no address finds it expired. When the invitation cannot be
+  looked up, it says "This invitation could not be opened" and offers Try again.
 - **A sign-in link opened while signed in asks first**
   ([ADR-0025](../../docs/decisions/ADR-0025-links-and-redirects-from-outside.md)).
 - **A page that fails to load,** such as when the sign-in service does not answer, shows `components/shared/error-page.tsx`
@@ -54,18 +57,18 @@ seeded. Roles are `user` and `admin`.
   they see the `noindex`.
 - **The `/api` proxy adds the admin key to every request it forwards,** signed in or not
   ([ADR-0017](../../docs/decisions/ADR-0017-admin-key-until-sign-in.md)). Signing in does not protect the admin
-  features until #41; keep the admin site off the public internet.
+  features until #41, since anyone can sign in; keep the admin site off the public internet.
 
-| Where                                                | What                                                                                                                                                                                                                                                                                |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/features/auth/index.ts`                         | The feature's public entry: the screens, the frames, the search schemas, the guards, the queries, the gateway and the copy button. Routes, the root route, the router and the showcase import only this ([ADR-0028](../../docs/decisions/ADR-0028-auth-structure-under-rule-60.md)) |
-| `src/features/auth/*-screen.tsx`                     | One screen per page: sign in, two-factor, forgot and reset password, magic link, accept invitation, no access, account, account security                                                                                                                                            |
-| `src/features/auth/application/`                     | Who may open what, the commands and queries, and where each step leads (an `AuthPlace`); no router                                                                                                                                                                                  |
-| `src/features/auth/infrastructure/`                  | The only file that names a gateway: the unconnected one, until #41                                                                                                                                                                                                                  |
-| `src/features/auth/hooks/`                           | `useFollowStep` and `useGoTo` move to a step's place with TanStack Router; `useAccountOutcomes` reads the session again or goes to sign in; `useAuthNotice`                                                                                                                         |
-| `src/features/auth/components/`, `models/`, `utils/` | The auth layout with admin copy, the account frame and the showcase's copy button; the search schemas; the route guards                                                                                                                                                             |
-| `src/routes/auth/`, `src/routes/account/`            | Thin routes: the search, the guard, the head, the loader, and the screen                                                                                                                                                                                                            |
-| `src/features/auth/**/__tests__/`                    | The tests, beside the code (rule 11): the pages' tests in `src/features/auth/__tests__/`, the unit tests in `application/`, `components/`, `hooks/`, `infrastructure/` and `utils/`; `infrastructure/__tests__/auth-gateway.test.tsx` checks the app as it ships                    |
-| `test/auth/`                                         | The tests' support files. `../setup-auth.ts` puts the fake gateway in place; `app.tsx` opens the app at an address (`visit`); `sessions.ts` makes an admin or user session through it (`signInBrowser`, `sessionCookie`)                                                            |
+| Where                                                | What                                                                                                                                                                                                                                                                                                    |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/features/auth/index.ts`                         | The feature's public entry: the screens, the frames, the search schemas, the guards, the queries, the gateway and the copy button. Routes, the root route, the router and the showcase import only this ([ADR-0028](../../docs/decisions/ADR-0028-auth-structure-under-rule-60.md))                     |
+| `src/features/auth/*-screen.tsx`                     | One screen per page: sign in, two-factor, forgot and reset password, magic link, accept invitation, no access, account, account security                                                                                                                                                                |
+| `src/features/auth/application/`                     | Who may open what, the commands and queries, and where each step leads (an `AuthPlace`); no router                                                                                                                                                                                                      |
+| `src/features/auth/infrastructure/`                  | The only file that names a gateway: the local one, until #41                                                                                                                                                                                                                                            |
+| `src/features/auth/hooks/`                           | `useFollowStep` and `useGoTo` move to a step's place with TanStack Router; `useAccountOutcomes` reads the session again or goes to sign in; `useAuthNotice`                                                                                                                                             |
+| `src/features/auth/components/`, `models/`, `utils/` | The auth layout with admin copy, the account frame and the showcase's copy button; the search schemas; the route guards                                                                                                                                                                                 |
+| `src/routes/auth/`, `src/routes/account/`            | Thin routes: the search, the guard, the head, the loader, and the screen                                                                                                                                                                                                                                |
+| `src/features/auth/**/__tests__/`                    | The tests, beside the code (rule 11): the pages' tests in `src/features/auth/__tests__/`, the unit tests in `application/`, `components/`, `hooks/`, `infrastructure/` and `utils/`; `infrastructure/__tests__/auth-gateway.test.tsx` checks the app as it ships                                        |
+| `test/auth/`                                         | The tests' support files. `../setup-auth.ts` puts the fake gateway in place; `app.tsx` opens the app at an address (`visit`); `sessions.ts` makes an admin or user session through it (`signInBrowser`, `sessionCookie`); `local-session.ts` makes the app's own `admin_session` cookie, for `test:ssr` |
 
 `src/styles.css` has `@source "../../../packages/auth/src/web";`, without which the forms render unstyled in the build.

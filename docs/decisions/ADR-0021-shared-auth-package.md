@@ -1,7 +1,8 @@
 # ADR-0021: The auth screens share `@repo/auth`, and each app's `features/auth` is layered
 
 - **Status:** Accepted (accepted 2026-12-31). Its mock is replaced by [ADR-0026](ADR-0026-auth-screens-ui-only.md):
-  `@repo/auth/mock` is now the test-only `@repo/auth/testing`, and the composition roots wire the unconnected gateway.
+  `@repo/auth/mock` is now the test-only `@repo/auth/testing`, and the composition roots wire the unconnected gateway,
+  which [ADR-0029](ADR-0029-local-sign-in-until-41.md) replaces with the local gateway.
   Its navigator ports are dropped by [ADR-0028](ADR-0028-auth-structure-under-rule-60.md), which also gives each
   `features/auth` rule 60's folders.
 - **Decided by:** Owner: the same form components in web, admin and mobile, with their own headings and layout per app
