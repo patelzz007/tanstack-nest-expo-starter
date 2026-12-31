@@ -532,6 +532,7 @@
   },
   "dataTableCells": {
     "empty": "无值",
+    "moreActions": "更多操作",
     "invalid": "无效值",
     "copy": "复制 {value}",
     "copied": "已复制",

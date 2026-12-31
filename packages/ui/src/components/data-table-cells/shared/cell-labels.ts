@@ -14,6 +14,8 @@ export type HeatLevel = "veryLow" | "low" | "medium" | "high" | "veryHigh";
 export interface DataTableCellLabels {
   /** Screen-reader text of an empty cell, whose visible mark is a dash. */
   readonly empty: string;
+  /** Accessible name of the menu that holds a cell's further actions. */
+  readonly moreActions: string;
   /** Screen-reader text of a value the cell could not read. */
   readonly invalid: string;
   /** Accessible name of the copy button, e.g. "Copy INV-001". */
@@ -56,6 +58,7 @@ function capitalised(word: string): string {
 /** English, when no provider supplies the labels. */
 export const DEFAULT_DATA_TABLE_CELL_LABELS: DataTableCellLabels = {
   empty: "No value",
+  moreActions: "More actions",
   invalid: "Invalid value",
   copy: (value) => `Copy ${value}`,
   copied: "Copied",

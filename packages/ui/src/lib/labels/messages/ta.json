@@ -532,6 +532,7 @@
   },
   "dataTableCells": {
     "empty": "மதிப்பு இல்லை",
+    "moreActions": "மேலும் செயல்கள்",
     "invalid": "தவறான மதிப்பு",
     "copy": "{value} ஐ நகலெடு",
     "copied": "நகலெடுக்கப்பட்டது",

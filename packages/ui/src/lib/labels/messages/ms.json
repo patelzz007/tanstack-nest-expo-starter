@@ -545,6 +545,7 @@
   },
   "dataTableCells": {
     "empty": "Tiada nilai",
+    "moreActions": "Lagi tindakan",
     "invalid": "Nilai tidak sah",
     "copy": "Salin {value}",
     "copied": "Disalin",

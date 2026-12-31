@@ -28,6 +28,7 @@ describe("the cell labels", () => {
     const own = DEFAULT_DATA_TABLE_CELL_LABELS;
     expect(own.empty).toBe(english.empty);
     expect(own.invalid).toBe(english.invalid);
+    expect(own.moreActions).toBe(english.moreActions);
     expect(own.copied).toBe(english.copied);
     expect(own.opensInNewTab).toBe(english.opensInNewTab);
     expect(own.sparklineEmpty).toBe(english.sparklineEmpty);

@@ -545,6 +545,7 @@
   },
   "dataTableCells": {
     "empty": "No value",
+    "moreActions": "More actions",
     "invalid": "Invalid value",
     "copy": "Copy {value}",
     "copied": "Copied",
