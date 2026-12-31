@@ -48,9 +48,13 @@ const MS_PER_SECOND = 1000;
 /**
  * Popup surface. `size` is the density preset; `width` is the explicit max-width override —
  * pass one or the other, `width` wins (see `resolveContentVariants`).
+ *
+ * The popup itself scrolls, not a box inside its padding: such a box cuts off the focus ring of a button at its edge.
+ * The scrolling is `!important` because a dialog that clips its corners with `overflow-hidden` must still reach its
+ * buttons on a short screen.
  */
 const alertDialogContentVariants = cva(
-  "group/alert-dialog-content fixed start-1/2 top-1/2 z-overlay grid max-h-[min(85dvh,640px)] w-full -translate-x-1/2 -translate-y-1/2 gap-4 overflow-hidden rounded-xl bg-popover p-6 text-popover-foreground shadow-xl ring-1 ring-foreground/10 duration-100 outline-none rtl:translate-x-1/2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 motion-safe:data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 motion-safe:data-closed:animate-out",
+  "group/alert-dialog-content fixed start-1/2 top-1/2 z-overlay grid max-h-[min(85dvh,640px)] w-full -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto! rounded-xl bg-popover p-6 text-popover-foreground shadow-xl ring-1 ring-foreground/10 duration-100 outline-none rtl:translate-x-1/2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 motion-safe:data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 motion-safe:data-closed:animate-out",
   {
     variants: {
       size: {
@@ -391,7 +395,8 @@ function AlertDialogBody({
   const reasonInputId = `${fieldIdPrefix}-reason`;
 
   return (
-    <div className="grid min-h-0 flex-1 grid-rows-[auto_1fr_auto] gap-4 overflow-y-auto">
+    // No fixed rows: a row without content would still take its gap, as empty space below the buttons.
+    <div className="grid min-w-0 gap-4">
       <div className="contents">
         <AlertDialogActionContext.Provider value={contextValue}>
           {/* Header */}
@@ -403,7 +408,7 @@ function AlertDialogBody({
           </div>
 
           {/* Guards + summary + undo hint */}
-          <div data-slot="alert-dialog-guards" className="space-y-3">
+          <div data-slot="alert-dialog-guards" className="space-y-3 empty:hidden">
             {requireConfirmation !== undefined ? (
               <label data-slot="alert-dialog-confirmation" className="block space-y-1.5 text-start text-sm">
                 <span className="text-muted-foreground">

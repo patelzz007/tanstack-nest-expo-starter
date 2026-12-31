@@ -642,6 +642,26 @@ Store dates as UTC epoch/ISO on the wire; format in the user's locale and time z
 
 If a mutation can fail because the underlying record changed (optimistic-lock conflict from `08`), surface a specific, actionable state — "This product was updated by someone else. Reload to see the latest version." — rather than a generic error. The API returns a stable error code (`CONCURRENT_MODIFICATION`); the smart component maps it to that UX.
 
+## Folder structure and feature ownership
+
+For new frontend folder decisions, follow `60-frontend-architecture-and-folder-structure.md`. Although this file documents Next.js-specific behaviour, the same ownership principles apply: routes compose, features implement, feature-specific code stays local, shared packages require real reuse, and route modules must not become feature dumping grounds. Preserve Next.js-specific route conventions; do not copy TanStack Start route filenames into Next.js.
+
+## Do's
+
+- **DO** keep feature-specific components, hooks, API operations and view models inside their owning feature.
+- **DO** keep route files focused on routing, route data and composition.
+- **DO** import API contracts from `@repo/contracts`.
+- **DO** keep low-level UI components data-agnostic.
+- **DO** enforce feature public APIs and dependency boundaries.
+
+## Don'ts
+
+- **DON'T** create global feature-specific `services/`, `hooks/`, `types/` or `schemas/` folders.
+- **DON'T** duplicate Zod API schemas in the app.
+- **DON'T** import Prisma or backend domain internals into frontend code.
+- **DON'T** create backend-style layers in every UI feature without a concrete need.
+- **DON'T** turn route files into large feature implementations.
+
 ## Red Flags & Anti-Patterns
 
 The following failures are especially relevant to this document's subject: **web nextjs**. Apply these checks alongside the detailed rules above.

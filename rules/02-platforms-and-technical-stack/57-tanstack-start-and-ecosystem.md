@@ -96,6 +96,26 @@ A TanStack Start app may be a backend-for-frontend or a full-stack application, 
 - Test SSR/hydration boundaries, route pending/error/not-found states, server/client module boundaries and production build output.
 - Inspect actual generated CLI scaffolding and pin compatible versions. Never rely on undocumented generated behavior.
 
+## Frontend folder structure and feature boundaries
+
+Use `60-frontend-architecture-and-folder-structure.md` as the canonical folder and dependency-boundary standard for TanStack Start applications. This document remains authoritative for TanStack Start framework behaviour, server/client boundaries and ecosystem choices. Route files should compose feature screens; feature implementations belong under `src/features/`; shared API schemas come from `@repo/contracts`.
+
+## Do's
+
+- **DO** keep `src/routes/` focused on route definitions, validated route state, loaders and composition.
+- **DO** keep capability-specific components, hooks, query/mutation definitions and view models inside `src/features/<feature>/`.
+- **DO** use feature public entry points for cross-feature consumption.
+- **DO** keep server-only code out of browser bundles and authenticate/authorize every server entry point.
+- **DO** use the shared Zod contracts for API payloads and generate OpenAPI from those schemas.
+
+## Don'ts
+
+- **DON'T** turn route modules into large feature implementations.
+- **DON'T** create global feature-specific `services/`, `hooks/`, `types/` or `schemas/` directories.
+- **DON'T** create backend-style architecture layers in every frontend feature without demonstrated complexity.
+- **DON'T** duplicate Zod API schemas or use Prisma-generated types as API contracts.
+- **DON'T** treat TanStack Query as backend CQRS or a source of authoritative business state.
+
 ## Red Flags & Anti-Patterns
 
 - Treating Start as a bundle of all TanStack libraries: packages are separate; evaluate and install only justified capabilities.

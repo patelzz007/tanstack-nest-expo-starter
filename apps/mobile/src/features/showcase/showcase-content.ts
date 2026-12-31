@@ -39,4 +39,4 @@ export interface ShowcaseContent {
   readonly docs: ShowcaseDocs;
 }
 
-export { API_FENCE, EXAMPLE_FENCE } from "./showcase-fences";
+export { API_FENCE, EXAMPLE_FENCE } from "./utils/showcase-fences";

@@ -122,9 +122,9 @@ export const Pager = React.memo(function Pager({
   return (
     <div
       data-slot="data-table-pager"
-      className="flex flex-col items-center justify-center gap-6 py-6 sm:flex-row sm:flex-wrap md:justify-center lg:justify-between print:hidden"
+      className="@container/pager flex flex-col items-center justify-center gap-6 py-6 sm:flex-row sm:flex-wrap md:justify-center lg:justify-between print:hidden"
     >
-      <div className="flex items-center gap-2 text-sm text-muted-foreground" aria-live="polite">
+      <div className="flex flex-wrap items-center justify-center gap-x-2 text-sm text-muted-foreground" aria-live="polite">
         {isRefreshing ? <Loader2 className="size-3.5 shrink-0 motion-safe:animate-spin" aria-hidden="true" /> : null}
         <span>{formatDataTableLabel(labels.showingResults, { from, to, total: totalCount })}</span>
         {pageCount > 1 ? (
@@ -151,7 +151,7 @@ export const Pager = React.memo(function Pager({
           {labels.perPage}
         </span>
       </div>
-      <nav aria-label={paginationLabels.ariaLabel} className="flex items-center gap-2">
+      <nav aria-label={paginationLabels.ariaLabel} className="flex flex-wrap items-center justify-center gap-2">
         <Button
           variant="outline"
           size="sm"
@@ -173,7 +173,8 @@ export const Pager = React.memo(function Pager({
           <ChevronLeft className="size-4" aria-hidden="true" />
         </Button>
         {pageCount > 1 ? (
-          <div className="flex items-center gap-1">
+          // In a narrow table the page numbers take a line of their own, above the arrows: side by side they do not fit.
+          <div className="flex flex-wrap items-center justify-center gap-1 @max-[448px]/pager:order-first @max-[448px]/pager:basis-full @max-[448px]/pager:gap-0.5">
             {items.map((item) =>
               item.type === "page" ? (
                 <PageButton

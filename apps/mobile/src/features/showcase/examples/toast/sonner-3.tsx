@@ -2,8 +2,7 @@ import { Button } from "@repo/ui-native/components/button";
 import * as React from "react";
 import { View } from "react-native";
 
-import { useToast } from "../../../toast/facade";
-import type { ToastPosition } from "../../../toast/state";
+import { type ToastPosition, useToast } from "../../../../providers/toast";
 
 // A phone shows a toast in one of two places: under the header (the default,
 // clear of the keyboard) or above the home indicator (near the thumb).

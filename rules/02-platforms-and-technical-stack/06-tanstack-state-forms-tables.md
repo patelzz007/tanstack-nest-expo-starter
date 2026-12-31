@@ -593,6 +593,25 @@ const total = qty * price;
 | 429 | rate limited | back off; show wait hint from `retryAfterSeconds` |
 | 5xx | server | generic error + retry + requestId for support |
 
+## Do's — frontend state and data ownership
+
+- **DO** let TanStack Query own remote/server state.
+- **DO** keep shareable filters, sorting and pagination in URL state where practical.
+- **DO** use Zustand only for genuinely client-owned shared state.
+- **DO** keep feature-specific query keys, query definitions and mutations in the owning feature's `api/` directory, following `60-frontend-architecture-and-folder-structure.md`.
+- **DO** invalidate or update the correct query keys after mutations.
+- **DO** keep form-only UI state separate from shared API contracts in `@repo/contracts`.
+- **DO** model loading, error, empty, stale and success states explicitly.
+
+## Don'ts — frontend state and data ownership
+
+- **DON'T** copy Query data into Zustand or component state merely to make it globally available.
+- **DON'T** keep a second copy of URL-owned state without a deliberate synchronisation lifecycle.
+- **DON'T** put API request/response Zod schemas in feature folders; import them from `@repo/contracts`.
+- **DON'T** make presentational components own API fetching or cache invalidation.
+- **DON'T** add TanStack libraries or state abstractions without a demonstrated requirement.
+- **DON'T** confuse client-side query/mutation separation with backend CQRS.
+
 ## Red Flags & Anti-Patterns
 
 The following failures are especially relevant to this document's subject: **tanstack state forms tables**. Apply these checks alongside the detailed rules above.

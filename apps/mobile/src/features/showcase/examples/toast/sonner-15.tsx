@@ -3,7 +3,7 @@ import { Button } from "@repo/ui-native/components/button";
 import * as React from "react";
 import { Text } from "react-native";
 
-import { useToast } from "../../../toast/facade";
+import { useToast } from "../../../../providers/toast";
 
 const INVITER = <Avatar name="Sarah Chen" imageUrl={null} size="md" />;
 const SENT = <Text className="text-caption font-sans text-invert-foreground opacity-70">Just now</Text>;

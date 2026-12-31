@@ -1,7 +1,7 @@
 import { Button } from "@repo/ui-native/components/button";
 import * as React from "react";
 
-import { useToast } from "../../../toast/facade";
+import { useToast } from "../../../../providers/toast";
 
 // One toast rewritten in place through its id: a loading toast whose text
 // advances through the upload's stages, then a success toast.

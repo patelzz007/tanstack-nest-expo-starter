@@ -36,5 +36,11 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
     "vite-plus": "catalog:"
+  },
+  "repo": {
+    "runtimes": [
+      "browser",
+      "node"
+    ]
   }
 }

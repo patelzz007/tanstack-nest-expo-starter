@@ -108,7 +108,8 @@ packages/
   ui-native/           React Native components
   ui-kit-logic/        logic shared by the two kits
   showcase-generator/  builds the showcases' source and API listings
-  contracts/           Zod schemas and types
+  contracts/           endpoint definitions, schemas and types
+  query/               TanStack Query over the API, offline queue and web proxy
   database/            Prisma 8 contract and client
   tokens/              design tokens, generated CSS and icons
   seo/                 head tags, sitemap, robots.txt and page compression
@@ -116,6 +117,44 @@ packages/
 ```
 
 </details>
+
+## 🔌 Talking to the API
+
+```tsx
+const { data } = api.todos.list.useQuery();
+const { mutate } = api.todos.update.useMutation();
+```
+
+Web, admin and mobile call the API the way tRPC is called, with types from `packages/contracts`. Web and admin render their
+data on the server and reach the API through their own `/api` route; mobile keeps its data and unsent changes on the
+phone. `/todos` in each app is a demo of all of it, held in the API's memory.
+
+Both sides are layered, and lint keeps each layer's imports pointing inward
+([ADR-0019](docs/decisions/ADR-0019-todos-context-ddd-hexagonal-cqrs.md), [ADR-0020](docs/decisions/ADR-0020-clients-hexagon.md)):
+
+```text
+API: apps/api/src/contexts/todos               Clients: web, admin and mobile
+  presentation/http   controllers                features/todos               screens
+  application         commands, queries, ports   features/todos/application   queries, commands, cache
+  domain              the Todo aggregate         @repo/query                  ports, queries/, commands/, cache
+  infrastructure      in-memory adapters         adapters                     browser, server render, phone
+```
+
+The API's rules live in its domain; the clients have none of their own, and what they show before an answer is a guess
+that the answer replaces.
+
+| Read                                                                             | For                                             |
+| -------------------------------------------------------------------------------- | ----------------------------------------------- |
+| [Use the API in a screen](docs/guides/use-the-api.md)                            | Reading, changing, live updates, offline, tests |
+| [Add a resource](docs/guides/add-a-resource.md)                                  | One example from the contract to the screens    |
+| [Dos and don'ts](docs/guides/dos-and-donts.md)                                   | Mistakes that are easy to make                  |
+| [Run, deploy and troubleshoot](docs/guides/run-deploy-and-troubleshoot.md)       | Variables, deployment, error messages           |
+| [Decision records](docs/decisions/README.md)                                     | Why it is built this way                        |
+| [Layers of the API](docs/decisions/ADR-0019-todos-context-ddd-hexagonal-cqrs.md) | DDD, hexagonal and CQRS in the todos            |
+| [Layers of the clients](docs/decisions/ADR-0020-clients-hexagon.md)              | Ports, queries and commands in the apps         |
+
+Admin can also lock, restore and reset todos. Set the same `ADMIN_API_KEY` for the API and the admin app in production.
+The admin site has no sign-in yet, so anyone who can open it can use those features.
 
 ## 🧩 UI components
 
@@ -141,7 +180,7 @@ pnpm --filter @repo/ui run add @reui/c-button-1 # install
 - Rebuilt `command` on Base UI instead of `cmdk`
 - Copied `shadcn/tailwind.css` to `styles/shadcn.css`
 - Replaced the shadcn `alert` and `badge` with the ReUI versions
-- Fixed bugs in several components, covered by tests in `packages/ui/test`
+- Fixed bugs in several components, covered by tests in `__tests__/` folders beside them
 
 </details>
 
@@ -149,17 +188,19 @@ The ReUI MCP server is configured in `.mcp.json`. To sign in, start Claude Code 
 
 ## 📜 Commands
 
-| Command          | Does                                    |
-| ---------------- | --------------------------------------- |
-| `pnpm dev`       | Start everything                        |
-| `pnpm build`     | Build all apps and packages             |
-| `pnpm test`      | Run tests                               |
-| `pnpm test:ssr`  | Request every route from the built apps |
-| `pnpm run pkill` | Stop whatever holds the dev ports       |
-| `pnpm typecheck` | Type-check with `tsrs`                  |
-| `pnpm lint`      | Lint with `vp lint` (Oxlint)            |
-| `pnpm format`    | Format with `vp fmt` (Oxfmt)            |
-| `pnpm check`     | Format check, lint, type-check and test |
+| Command                                                 | Does                                                          |
+| ------------------------------------------------------- | ------------------------------------------------------------- |
+| `pnpm dev`                                              | Start everything                                              |
+| `pnpm build`                                            | Build all apps and packages                                   |
+| `pnpm test`                                             | Run tests                                                     |
+| `pnpm test:ssr`                                         | Request every route from the built apps                       |
+| `pnpm run pkill`                                        | Stop whatever holds the dev ports                             |
+| `pnpm typecheck`                                        | Type-check with `tsrs`                                        |
+| `pnpm lint`                                             | Lint with `vp lint` (Oxlint)                                  |
+| `pnpm format`                                           | Format with `vp fmt` (Oxfmt)                                  |
+| `pnpm check`                                            | Format check, lint, strict, architecture, type-check and test |
+| `pnpm architecture`                                     | Rule 60's checks that need more than one file                 |
+| `pnpm generate:feature <name> --app web\|admin\|mobile` | Start a feature: its screen, `index.ts` and a test            |
 
 Run one app with `pnpm turbo run dev --filter=@repo/web`.
 

@@ -1,11 +1,19 @@
-import { createRootRoute } from "@tanstack/react-router";
+import type { ApiClient } from "@repo/query";
+import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
+import type { ReactElement } from "react";
 
-import { NotFound } from "../components/not-found";
-import { RootDocument } from "../components/root-document";
+import { RootDocument } from "../components/layouts/root-document";
+import { NotFound } from "../components/shared/not-found";
+import { QueryDevtools } from "../components/shared/query-devtools";
 
 import appCss from "../styles.css?url";
 
-export const Route = createRootRoute({
+/** What every loader can use. */
+interface RouterContext {
+  readonly client: ApiClient;
+}
+
+export const Route = createRootRouteWithContext<RouterContext>()({
   head: () => ({
     meta: [
       {
@@ -28,4 +36,15 @@ export const Route = createRootRoute({
   }),
   notFoundComponent: NotFound,
   shellComponent: RootDocument,
+  component: Root,
 });
+
+/** The page of the current address, with the tools for developing it. */
+function Root(): ReactElement {
+  return (
+    <>
+      <Outlet />
+      <QueryDevtools />
+    </>
+  );
+}

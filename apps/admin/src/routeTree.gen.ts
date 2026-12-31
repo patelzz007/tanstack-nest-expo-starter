@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as TodosRouteImport } from './routes/todos'
+import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as ComponentsIndexRouteImport } from './routes/components/index'
 import { Route as ComponentsFamilyIndexRouteImport } from './routes/components/$family/index'
 import { Route as ComponentsFamilyPartRouteImport } from './routes/components/$family/$part'
@@ -30,6 +32,16 @@ const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TodosRoute = TodosRouteImport.update({
+  id: '/todos',
+  path: '/todos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSplatRoute = ApiSplatRouteImport.update({
+  id: '/api/$',
+  path: '/api/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ComponentsIndexRoute = ComponentsIndexRouteImport.update({
@@ -57,6 +69,8 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/todos': typeof TodosRoute
+  '/api/$': typeof ApiSplatRoute
   '/components/': typeof ComponentsIndexRoute
   '/components/$family/$part': typeof ComponentsFamilyPartRoute
   '/components/$family/docs': typeof ComponentsFamilyDocsRoute
@@ -66,6 +80,8 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/todos': typeof TodosRoute
+  '/api/$': typeof ApiSplatRoute
   '/components': typeof ComponentsIndexRoute
   '/components/$family/$part': typeof ComponentsFamilyPartRoute
   '/components/$family/docs': typeof ComponentsFamilyDocsRoute
@@ -76,6 +92,8 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/todos': typeof TodosRoute
+  '/api/$': typeof ApiSplatRoute
   '/components/': typeof ComponentsIndexRoute
   '/components/$family/$part': typeof ComponentsFamilyPartRoute
   '/components/$family/docs': typeof ComponentsFamilyDocsRoute
@@ -87,6 +105,8 @@ export interface FileRouteTypes {
     | '/'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/todos'
+    | '/api/$'
     | '/components/'
     | '/components/$family/$part'
     | '/components/$family/docs'
@@ -96,6 +116,8 @@ export interface FileRouteTypes {
     | '/'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/todos'
+    | '/api/$'
     | '/components'
     | '/components/$family/$part'
     | '/components/$family/docs'
@@ -105,6 +127,8 @@ export interface FileRouteTypes {
     | '/'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/todos'
+    | '/api/$'
     | '/components/'
     | '/components/$family/$part'
     | '/components/$family/docs'
@@ -115,6 +139,8 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  TodosRoute: typeof TodosRoute
+  ApiSplatRoute: typeof ApiSplatRoute
   ComponentsIndexRoute: typeof ComponentsIndexRoute
   ComponentsFamilyPartRoute: typeof ComponentsFamilyPartRoute
   ComponentsFamilyDocsRoute: typeof ComponentsFamilyDocsRoute
@@ -142,6 +168,20 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/todos': {
+      id: '/todos'
+      path: '/todos'
+      fullPath: '/todos'
+      preLoaderRoute: typeof TodosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/$': {
+      id: '/api/$'
+      path: '/api/$'
+      fullPath: '/api/$'
+      preLoaderRoute: typeof ApiSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/components/': {
@@ -179,6 +219,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  TodosRoute: TodosRoute,
+  ApiSplatRoute: ApiSplatRoute,
   ComponentsIndexRoute: ComponentsIndexRoute,
   ComponentsFamilyPartRoute: ComponentsFamilyPartRoute,
   ComponentsFamilyDocsRoute: ComponentsFamilyDocsRoute,
@@ -189,10 +231,11 @@ export const routeTree = rootRouteImport
   ._addFileTypes<FileRouteTypes>()
 
 import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
+import type { startInstance } from './start.ts'
 declare module '@tanstack/react-start' {
   interface Register {
     ssr: true
     router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
   }
 }

@@ -3,6 +3,9 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
   "scripts": {
     "dev": "vp dev --port 3001",
     "build": "vp build",
@@ -17,6 +20,7 @@
     "@headless-tree/core": "^1.8.1",
     "@headless-tree/react": "^1.8.1",
     "@repo/contracts": "workspace:*",
+    "@repo/query": "workspace:*",
     "@repo/seo": "workspace:*",
     "@repo/tokens": "workspace:*",
     "@repo/ui": "workspace:*",
@@ -24,6 +28,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-devtools": "^0.10.17",
     "@tanstack/react-form": "^1.33.6",
+    "@tanstack/react-query-devtools": "^5.109.0",
     "@tanstack/react-router": "^1.172.1",
     "@tanstack/react-router-devtools": "^1.167.7",
     "@tanstack/react-start": "^1.170.3",
@@ -47,6 +52,7 @@
     "@repo/showcase-generator": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@tanstack/devtools-vite": "^0.8.8",
+    "@tanstack/react-query": "^5.109.0",
     "@tanstack/router-cli": "^1.168.4",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
@@ -60,5 +66,11 @@
     "typescript": "^6.0.3",
     "vite": "catalog:",
     "vite-plus": "catalog:"
+  },
+  "repo": {
+    "runtimes": [
+      "browser",
+      "node"
+    ]
   }
 }

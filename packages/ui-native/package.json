@@ -94,5 +94,10 @@
     "react-native-safe-area-context": {
       "optional": true
     }
+  },
+  "repo": {
+    "runtimes": [
+      "react-native"
+    ]
   }
 }

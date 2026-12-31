@@ -4,6 +4,8 @@
   "sourceRoot": "src",
   "compilerOptions": {
     "builder": "swc",
-    "deleteOutDir": true
+    "deleteOutDir": true,
+    "assets": ["contexts/**/*.seed.json"],
+    "watchAssets": true
   }
 }

@@ -7,6 +7,9 @@ user-invocable: false
 # Expo Architecture
 
 ## Rules
+- Before creating or moving mobile files, read `rules/02-platforms-and-technical-stack/60-frontend-architecture-and-folder-structure.md`; keep `src/app/` for Expo Router routes and feature implementations in `src/features/`.
+- Import API Zod schemas from `@repo/contracts`; never redeclare transport schemas in mobile.
+- Keep feature-specific code local, expose deliberate feature public APIs, and create folders only when real responsibilities exist.
 - Screens and components are presentation; device APIs and local persistence are adapters.
 - Keep server-authoritative business invariants on the backend.
 - Isolate API transport, secure storage, notifications, camera, filesystem and native capabilities behind small adapters when replacement/testing matters.

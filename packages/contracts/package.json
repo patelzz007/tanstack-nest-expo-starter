@@ -7,12 +7,16 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./admin": {
+      "types": "./dist/admin.d.ts",
+      "default": "./dist/admin.js"
     }
   },
   "scripts": {
-    "build": "tsrs -p tsconfig.json",
-    "dev": "tsrs -p tsconfig.json --watch --preserveWatchOutput",
-    "typecheck": "tsrs -p tsconfig.json --noEmit && tsrs -p test/tsconfig.json",
+    "build": "tsrs -p tsconfig.build.json",
+    "dev": "tsrs -p tsconfig.build.json --watch --preserveWatchOutput",
+    "typecheck": "tsrs -p tsconfig.build.json --noEmit && tsrs -p tsconfig.json",
     "test": "vp test run"
   },
   "dependencies": {
@@ -21,5 +25,12 @@
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
     "vite-plus": "catalog:"
+  },
+  "repo": {
+    "runtimes": [
+      "browser",
+      "node",
+      "react-native"
+    ]
   }
 }

@@ -7,6 +7,20 @@ do's and don'ts and an overview, and a docs page with the API reference.
 [`@repo/showcase-generator`](../../../../../packages/showcase-generator/README.md)); never edit it by hand. Run it after
 changing an example, its JSON or Markdown, the catalog, or a public type of `@repo/ui`.
 
+## Layout
+
+The routes under `src/routes/components` and `src/lib/pages.ts` import the showcase only through `index.ts`.
+
+| Path                                                                                           | What it holds                                                                                       |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `index.ts`                                                                                     | The public entry: the screens, what the routes' loaders read, and what the page list names          |
+| `showcase-*-screen.tsx`                                                                        | One screen per route: the catalog, a family, a component's page or group, and its docs              |
+| `components/`                                                                                  | The pieces the screens are made of: search, previews, code, Markdown, guidelines, the API reference |
+| `utils/`                                                                                       | Pure helpers: anchors, the docs outline, the search index, labels and the Markdown fences' names    |
+| `showcase-api.ts`, `showcase-content.ts`, `showcase-feature.ts`                                | The shapes of the generated modules. These import them as `../../showcase-*`, so they stay here     |
+| `showcase-catalog.ts`, `showcase-family-meta.ts`, `showcase-docs-data.ts`, `plain-examples.ts` | The catalog and the loaders of the generated content and of the kit's plain `c-*` examples          |
+| `examples/`, `generated/`                                                                      | The examples as written, and what the generator writes from them                                    |
+
 ## Families with and without documentation
 
 A component in `showcase-catalog.ts` has a documented page, built from its folder in `examples/`. Every other family of
@@ -29,4 +43,4 @@ example). The search and the docs page link to the group's route. The data table
 2. Add the entry to `showcase-catalog.ts`, in its group, and take its modules out of `NOT_SHOWN_MODULES`.
 3. Delete the family's `c-*` examples in `packages/ui` and the tests that only covered them.
 4. Run `pnpm --filter @repo/admin showcase`. It names any schema problem, missing file or unlisted module.
-5. Run the tests. The sweep in `test/showcase/` renders every example and uses each of its controls.
+5. Run the tests. The sweep (`__tests__/showcase-sweep-*.test.tsx`, with its harness in the app's `test/showcase/`) renders every example and uses each of its controls. A test of one family's examples goes in `examples/<component>/__tests__/`; never put a `__tests__/` folder directly in `examples/`, whose every folder the generator reads as a family.

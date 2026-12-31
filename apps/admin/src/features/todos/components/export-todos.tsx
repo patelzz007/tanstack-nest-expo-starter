@@ -1,0 +1,71 @@
+import type { Todo } from "@repo/contracts";
+import { Button } from "@repo/ui/components/button";
+import { toastMessage } from "@repo/ui/components/toast";
+import { exportToCSV } from "@repo/ui/lib/table/export";
+import { FileDown } from "lucide-react";
+import type { JSX } from "react";
+
+import { type ExportFailure, useExportTodos } from "../application/export-todos";
+import { toOrder, type TodosSearch } from "../models/todos-search";
+
+/** One line of the file. Its keys are the names of the columns. */
+interface ExportedTodo {
+  readonly id: string;
+  readonly title: string;
+  readonly status: string;
+  readonly locked: string;
+  readonly added: string;
+  readonly changed: string;
+}
+
+/** The columns, in their order. */
+const COLUMNS: { readonly id: keyof ExportedTodo }[] = [
+  { id: "title" },
+  { id: "status" },
+  { id: "locked" },
+  { id: "added" },
+  { id: "changed" },
+  { id: "id" },
+];
+
+/** A todo as a person reads it in a spreadsheet. The moments are in UTC, so that the file means the same everywhere. */
+function toLine({ id, title, done, locked, createdAt, updatedAt }: Todo): ExportedTodo {
+  return {
+    id,
+    title,
+    status: done ? "Done" : "To do",
+    locked: locked ? "Yes" : "No",
+    added: new Date(createdAt).toISOString(),
+    changed: new Date(updatedAt).toISOString(),
+  };
+}
+
+/** Says in a toast that the todos were not exported, and why. */
+function toastExportFailure(failure: ExportFailure): void {
+  const description = failure.kind === "unread" ? failure.reason : "The file could not be made";
+  toastMessage.error({ title: "The todos were not exported", description });
+}
+
+interface ExportTodosProps {
+  /** The search, filter and order in the address. The page and its size do not matter: the file has all pages. */
+  readonly search: TodosSearch;
+  /** How many todos match, as far as is known. */
+  readonly total: number;
+}
+
+/** Downloads every todo that matches the search and the filter as a CSV file, in the order of the table. */
+export function ExportTodos({ search, total }: ExportTodosProps): JSX.Element {
+  const { text, done } = search;
+  const { start, isPending } = useExportTodos(
+    { filters: { text, done }, ...toOrder(search) },
+    (todos): void => exportToCSV(todos.map(toLine), COLUMNS, "todos.csv"),
+    toastExportFailure,
+  );
+
+  return (
+    <Button variant="outline" size="sm" loading={isPending} disabled={total === 0} onClick={start}>
+      <FileDown aria-hidden="true" />
+      Export {total} as CSV
+    </Button>
+  );
+}

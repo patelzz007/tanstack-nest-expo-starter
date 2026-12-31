@@ -483,6 +483,7 @@ For the referenced project profile, the intended mandatory gates may include:
 ```bash
 pnpm run lint
 pnpm run test
+pnpm ci:local
 ```
 
 Run only commands that exist and are applicable. Report environmental blockers honestly. Never bypass failures by disabling rules, weakening assertions, ignoring tests, or suppressing compiler errors without an explicitly approved, justified exception.

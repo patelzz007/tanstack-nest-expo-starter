@@ -1,4 +1,4 @@
-import { type PageSeo, type RoutePath, webSiteJsonLd } from "@repo/seo";
+import { breadcrumbJsonLd, type PageSeo, type RoutePath, webSiteJsonLd } from "@repo/seo";
 
 import { SITE } from "./site";
 
@@ -15,7 +15,22 @@ export function homePage(): PageSeo {
   };
 }
 
+/** The todos demo. Search engines see one page, whatever the filters in its address. */
+export function todosPage(): PageSeo {
+  return {
+    path: "/todos",
+    title: `Todos | ${SITE.name}`,
+    description: "A shared todo list with search, filters and live updates, rendered on the server and changed over REST.",
+    jsonLd: [
+      breadcrumbJsonLd(SITE, [
+        { name: "Home", path: "/" },
+        { name: "Todos", path: "/todos" },
+      ]),
+    ],
+  };
+}
+
 /** Every address the sitemap lists. */
 export function publicPaths(): RoutePath[] {
-  return ["/"];
+  return ["/", "/todos"];
 }

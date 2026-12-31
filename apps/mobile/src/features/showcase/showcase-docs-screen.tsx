@@ -6,18 +6,18 @@ import ArrowUpRightIcon from "lucide-react-native/icons/arrow-up-right";
 import * as React from "react";
 import { Pressable, Text, View } from "react-native";
 
-import { Screen } from "../../components/screen";
-import { FeatureCode } from "./feature-code";
+import { Screen } from "../../components/layouts/screen";
+import { FeatureCode } from "./components/feature-code";
+import { ShowcaseApiReference } from "./components/showcase-api-reference";
+import { FeatureSetLoading } from "./components/showcase-loading";
+import { ShowcaseMarkdown, type MarkdownFences } from "./components/showcase-markdown";
+import { ShowcaseSearch } from "./components/showcase-search";
+import { useLoaded } from "./hooks/use-loaded";
 import type { ApiEntry } from "./showcase-api";
-import { ShowcaseApiReference } from "./showcase-api-reference";
 import type { ShowcaseCatalogItem } from "./showcase-catalog";
 import { API_FENCE, EXAMPLE_FENCE, type ShowcaseContent, type ShowcaseDocsExample } from "./showcase-content";
 import { loadShowcaseApi, loadShowcaseContent } from "./showcase-loaders";
-import { FeatureSetLoading } from "./showcase-loading";
-import { ShowcaseMarkdown, type MarkdownFences } from "./showcase-markdown";
 import { SHOWCASE_ROUTES } from "./showcase-routes";
-import { ShowcaseSearch } from "./showcase-search";
-import { useLoaded } from "./use-loaded";
 
 /** A component's docs and API reference, loaded together. */
 interface DocsData {

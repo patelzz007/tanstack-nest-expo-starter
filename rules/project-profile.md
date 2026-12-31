@@ -16,7 +16,7 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 
 ## Technology choices
 
-- Backend: NestJS 12 (port 4000)
+- Backend: NestJS 12 (port 4000); commands, queries and domain events on `@nestjs/cqrs` 12.2, chosen by the owner
 - Web: TanStack Start, React, SSR (`apps/web` 3000, `apps/admin` 3001)
 - Docs: Waku (3003, static)
 - SolidJS: **placeholder only**. Its rules and skill stay available in case it is needed; nothing uses it.
@@ -27,7 +27,9 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 - Database: PostgreSQL planned, **not connected**
 - ORM: Prisma 8 (`contract.prisma`, `prisma contract emit`)
 - Validation and contracts: Zod 4 (`packages/contracts`)
-- State management, queue, cache: none
+- Server state: TanStack Query 5 through `packages/query`; web and admin render it on the server, mobile stores it with
+  AsyncStorage. URL state: TanStack Router `validateSearch` with Zod
+- State management, queue, cache: no other library
 - Toolchain: Vite+ 1.12.0 (`vp`) supplies Vite, Vitest, Oxlint and Oxfmt; Turborepo still runs the tasks
 - Unit test runner: Vitest, run with `vp test`; `jest-expo` for `packages/ui-native` and `apps/mobile`
 - E2E test runner: Vitest e2e config in `apps/api` only
@@ -36,9 +38,53 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 ## Architecture decisions
 
 - Style: DDD, hexagonal and selective CQRS when domain behaviour justifies them
-- Bounded contexts, tenant model, authorization model, event contracts: none yet
-- API contract source: `packages/contracts`
-- ADRs: none yet; written as decisions are made
+- Bounded contexts: `todos`, in `apps/api/src/contexts/todos`, as domain, application, infrastructure and
+  presentation layers with the module as composition root ([ADR-0019](../docs/decisions/ADR-0019-todos-context-ddd-hexagonal-cqrs.md)).
+  A new context gets a `domain/` only when it has rules of its own (rule 55); the other layers stay
+- Tenant model: none yet
+- Clients: `@repo/query` depends on its ports, with adapters chosen where a client is made; each app's todos have an
+  `application/` layer of queries and commands that the screens call, and no domain model
+  ([ADR-0020](../docs/decisions/ADR-0020-clients-hexagon.md))
+- Layering lint: `no-restricted-imports` blocks in the root `vite.config.ts` keep each layer of `apps/api/src/contexts/*`,
+  the core of `@repo/query`, and the todos' screens and application layer in each app to their allowed imports
+- Authorization: none for users yet; `/admin` endpoints need `ADMIN_API_KEY`, which the admin app's server adds
+- Event contracts: the todo changes stream (Server-Sent Events) in `packages/contracts`
+- API contract source: `packages/contracts`; every endpoint is defined there and clients reach it through
+  `packages/query`, not with `fetch` of their own
+- ADRs: `docs/decisions`, one per decision that is costly to change; its README is the index
+
+## Frontend architecture (rule 60)
+
+How rule 60's names map to this repository. Where they differ, the names here win (rule 60 §3).
+
+- Web UI package: `packages/ui` (`@repo/ui`), which rule 60 calls `ui-web`. Native UI package: `packages/ui-native`
+  (`@repo/ui-native`). Design tokens: `packages/tokens` (`@repo/tokens`)
+- Contracts: `packages/contracts` (`@repo/contracts`), as rule 60 says
+- API client: `packages/query` (`@repo/query`) is the data-access wrapper and fills rule 60's API-client role. Apps never
+  import TanStack Query. A feature's queries and commands call `api.<resource>.<action>`, such as
+  `api.todos.list.useQuery()`, and the keys come from the endpoint (`api.todos.pathKey()`), so a feature has no
+  `*.query-keys.ts` ([ADR-0003](../docs/decisions/ADR-0003-hooks-on-the-endpoint.md))
+- Feature folders: rule 60's `index.ts`, `<feature>-screen.tsx`, `components/`, `hooks/`, `models/` and `utils/`, plus
+  `application/` in place of `api/`, and `infrastructure/` where a feature builds adapters. The layers are an approved
+  exception ([ADR-0027](../docs/decisions/ADR-0027-frontend-features-keep-their-layers.md)); see "Explicit exceptions"
+- Route URLs: sign-in pages stay under `/auth/…` (`src/routes/auth/` in TanStack Start, `src/app/auth/` in Expo Router).
+  Route groups are used only where they do not change a URL; see "Explicit exceptions"
+- Tests: rule 11's layout. Each unit test (`*.test.ts(x)`) of a front-end app or a package sits in a `__tests__/`
+  folder beside the code it tests (`components/x.tsx`, `components/__tests__/x.test.tsx`). Route tests mirror the route
+  tree in `src/__tests__/routes/` (TanStack Start) or `src/__tests__/app/` (Expo Router), because the routers read every
+  file under `src/routes` and `src/app`. A test of a root-level file, such as `vite.config.ts`, sits in the
+  workspace's `__tests__/`. A package's `test/` keeps only support files: setup, fakes, mocks, harnesses and fixtures;
+  the tests of those support files sit beside them in `test/__tests__/`, and nowhere else in `test/`.
+  The API's `*.spec.ts` and `test/*.e2e-spec.ts` and the built-server suites (`test/ssr/*.ssr.ts(x)`) keep their places.
+  `pnpm architecture` refuses a test anywhere else
+- Guardrails: the rule 60 §20 checks run in `pnpm check` (so in `pnpm ci:local`) and in CI's `checks` job, which the
+  required `verify` job needs. `pnpm lint` refuses the forbidden imports (packages importing apps, Prisma or the API in
+  a frontend, Node-only modules in client code, web and native kits crossing) and import cycles, through the
+  `restrictImports(...)` sets in `vite.config.ts`. `pnpm architecture` checks the rest: imports into a feature only
+  through its `index.ts`, no copy of a `@repo/contracts` schema in an app, route trees as TanStack Router generates them,
+  and each workspace's `repo.runtimes`, and (rule 11) that every test sits in a `__tests__/` folder.
+  `pnpm generate:feature <name> --app web|admin|mobile [--dry-run]` scaffolds a feature's screen, entry and test, the
+  test in the feature's `__tests__/`
 
 ## Approved decisions
 
@@ -75,12 +121,13 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 ## Important paths
 
 - Applications: `apps/*`
-- Packages: `packages/{ui,ui-native,showcase-generator,contracts,database,seo,quality-gates,ui-kit-logic,upstream-sync,tokens,typescript-config}`
+- Packages: `packages/{ui,ui-native,showcase-generator,contracts,query,database,seo,quality-gates,ui-kit-logic,upstream-sync,tokens,typescript-config}`
 - Shared contracts: `packages/contracts`
+- API client, offline queue and web proxy: `packages/query`
 - Rules and values shared by the web and native UI kits: `packages/ui-kit-logic`
 - Database schema: `packages/database/src/prisma/contract.prisma`
 - UI primitives: `packages/ui/src/components`
-- UI tests: `packages/ui/test`
+- UI tests: `packages/ui/src/**/__tests__` beside the components (rule 11); shared helpers in `packages/ui/test`
 - Native UI primitives: `packages/ui-native/src/components`
 - Component showcases: `apps/admin/src/features/showcase`, `apps/mobile/src/features/showcase` (generated modules are
   committed; rebuild with `pnpm --filter <app> showcase`)
@@ -111,3 +158,20 @@ The baselines in `quality/` are empty: any strict violation or uncovered line, b
 - Risk: the viewer accepts only `http`, `https`, `blob` and relative addresses, but a same-origin HTML page passed as a
   PDF would run as that origin. Pass it only addresses the app's own API issued.
 - Approved by: repository owner, 2026-12-28.
+
+- Rule: `60-frontend-architecture-and-folder-structure.md` §2.2 and §18: a frontend feature does not copy the backend's
+  `domain/`, `application/` and `infrastructure/` layers by default.
+- Reason: the owner wants the clients built like the API, and the lint allowlist of `application/` keeps the screens off
+  `@repo/query` ([ADR-0027](../docs/decisions/ADR-0027-frontend-features-keep-their-layers.md)).
+- Scope: every feature of web, admin and mobile may have `application/` and `infrastructure/`; there is no `domain/` on
+  the clients. The rest of rule 60 applies.
+- Risk: a small feature has more folders than rule 60 would give it.
+- Approved by: repository owner, 2026-12-31.
+
+- Rule: `60-frontend-architecture-and-folder-structure.md` §4, §5 and §23 show the sign-in routes in a route group
+  (`routes/_auth/login.tsx`, `app/(auth)/login.tsx`), which serves them at `/login`.
+- Reason: the owner asked for every sign-in page under `/auth/…`, such as `/auth/login` and `/auth/register`.
+- Scope: `src/routes/auth/` in TanStack Start and `src/app/auth/` in Expo Router. A route group is used only where it
+  does not change a URL. Its ADR lands with #50.
+- Risk: none known; rule 60 §3 lets the repository's approved names win.
+- Approved by: repository owner, 2026-12-31.

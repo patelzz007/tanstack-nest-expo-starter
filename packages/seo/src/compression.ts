@@ -4,7 +4,8 @@ import { constants, createGzip, type Gzip } from "node:zlib";
 
 import { z } from "zod";
 
-const COMPRESSIBLE = /^(?:text\/|application\/(?:json|xml|ld\+json))/;
+/** Not `text/event-stream`: a live stream is made of small messages that must arrive at once, and it never ends. */
+const COMPRESSIBLE = /^(?:text\/(?!event-stream)|application\/(?:json|xml|ld\+json))/;
 const ACCEPTS_GZIP = /\bgzip\b(?!\s*;\s*q=0(?:\.0+)?(?![.\d]))/;
 
 const BytesSchema = z.instanceof(Uint8Array);

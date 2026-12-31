@@ -3,7 +3,7 @@ import { Button } from "@repo/ui-native/components/button";
 import * as React from "react";
 import { Text, View } from "react-native";
 
-import { useToast } from "../../../toast/facade";
+import { useToast } from "../../../../providers/toast";
 
 // The approving reviewers as an overlapping stack of avatars.
 const REVIEWERS: readonly string[] = ["Alex Johnson", "Sarah Chen", "David Kim"];

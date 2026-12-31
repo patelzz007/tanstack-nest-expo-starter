@@ -2,19 +2,23 @@ import { routeHead } from "@repo/seo";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
-import { showcaseItemBySlug, type ShowcaseCatalogItem } from "../../../features/showcase/showcase-catalog";
-import { ShowcaseComponentPage, showcasePartOf } from "../../../features/showcase/showcase-component-page";
-import type { ShowcaseOverview } from "../../../features/showcase/showcase-content";
-import { loadShowcaseContent } from "../../../features/showcase/showcase-docs-data";
-import type { ShowcasePart } from "../../../features/showcase/showcase-feature";
+import {
+  loadShowcaseContent,
+  type ShowcaseCatalogItem,
+  ShowcaseComponentScreen,
+  showcaseItemBySlug,
+  type ShowcaseOverview,
+  type ShowcasePart,
+  showcasePartOf,
+} from "../../../features/showcase";
+import { partPage } from "../../../lib/pages";
+import { SITE } from "../../../lib/site";
 
 interface PartData {
   readonly item: ShowcaseCatalogItem;
   readonly part: ShowcasePart;
   readonly overview: ShowcaseOverview | null;
 }
-import { partPage } from "../../../lib/pages";
-import { SITE } from "../../../lib/site";
 
 export const Route = createFileRoute("/components/$family/$part")({
   loader: async ({ params }): Promise<PartData> => {
@@ -32,5 +36,5 @@ export const Route = createFileRoute("/components/$family/$part")({
 function ComponentPart(): ReactElement {
   const { item, part, overview } = Route.useLoaderData();
 
-  return <ShowcaseComponentPage item={item} overview={overview} part={part} />;
+  return <ShowcaseComponentScreen item={item} overview={overview} part={part} />;
 }
