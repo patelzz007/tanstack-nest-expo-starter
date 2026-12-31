@@ -3,7 +3,7 @@ import { Redirect, Stack, usePathname } from "expo-router";
 import { type ReactElement, useState } from "react";
 import { View } from "react-native";
 
-import { ScreenFrame } from "../../components/screen";
+import { ScreenFrame } from "../../components/layouts/screen";
 import { SignedInSession } from "../../features/auth/account/signed-in-session";
 import { type ReturnToTarget, signInFor, unlockFor } from "../../features/auth/application/access";
 import { useSession, useUnlock } from "../../features/auth/application/auth-queries";

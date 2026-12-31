@@ -16,8 +16,8 @@ import ShieldCheckIcon from "lucide-react-native/icons/shield-check";
 import { type ReactElement, useCallback, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { FormScreen } from "../../../components/screen";
-import { ScreenTitle } from "../../../components/screen-title";
+import { FormScreen } from "../../../components/layouts/screen";
+import { ScreenTitle } from "../../../components/layouts/screen-title";
 import { ACCOUNT_PATHS, HOME_PATH } from "../application/access";
 import { useAccountCommands } from "../application/account-commands";
 import type { SubmitError } from "../forms/form-feedback";

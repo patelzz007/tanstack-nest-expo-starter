@@ -404,6 +404,26 @@ Native Expo screens are not web pages and must not be given web SEO metadata req
 
 For deep links and universal/app links, follow the existing deep-link section and `../06-product-design-and-discovery/44-seo-content-and-search-optimization.md`: public web landing pages remain subject to web SEO, while native destinations must resolve safely in-app and have an appropriate web fallback. Do not expose private user or tenant data in link previews or public metadata.
 
+## Folder structure and feature ownership
+
+Follow `60-frontend-architecture-and-folder-structure.md` for cross-platform feature ownership, public APIs, shared package boundaries and progressive folder creation. Expo-specific routing rules in this document remain authoritative: `src/app/` is reserved for Expo Router route modules and layouts.
+
+## Do's
+
+- **DO** keep route modules in `src/app/` and feature implementations in `src/features/`.
+- **DO** keep feature components, hooks, API definitions and UI models with their feature.
+- **DO** import public API schemas from `@repo/contracts`.
+- **DO** isolate native capabilities behind adapters when security, lifecycle, testing or platform substitution justifies it.
+- **DO** preserve native-specific screens and UI where web/native behaviour differs.
+
+## Don'ts
+
+- **DON'T** put reusable feature components, API clients or business workflows in `src/app/`.
+- **DON'T** duplicate API Zod schemas in mobile.
+- **DON'T** import web-only UI or browser-only modules into native code.
+- **DON'T** create `domain/application/infrastructure` folders in every mobile feature by default.
+- **DON'T** treat client route guards or cached permissions as backend authorization.
+
 ## Red Flags & Anti-Patterns
 
 The following failures are especially relevant to this document's subject: **mobile expo**. Apply these checks alongside the detailed rules above.

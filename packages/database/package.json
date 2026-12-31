@@ -31,5 +31,10 @@
     "@types/pg": "^8.23.1",
     "prisma": "^8.0.1",
     "vite-plus": "catalog:"
+  },
+  "repo": {
+    "runtimes": [
+      "node"
+    ]
   }
 }

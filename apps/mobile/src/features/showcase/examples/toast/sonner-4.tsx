@@ -2,8 +2,7 @@ import { Button } from "@repo/ui-native/components/button";
 import * as React from "react";
 import { View } from "react-native";
 
-import { useToast } from "../../../toast/facade";
-import type { ToastTone } from "../../../toast/state";
+import { type ToastTone, useToast } from "../../../../providers/toast";
 
 // One toast per tone: each brings its own glyph and tint (loading, a spinner; default, none).
 interface ToneOption {

@@ -1,13 +1,16 @@
-import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { z } from "zod";
 
+import { checkArchitecture } from "./architecture.ts";
 import { compare, CountsSchema, type Counts } from "./counts.ts";
 import { uncovered } from "./coverage.ts";
+import { listFiles } from "./files.ts";
+import { generateFeature } from "./generate-feature.ts";
 import { checkSkills } from "./skills.ts";
 import { countViolations } from "./strict.ts";
+import { explain } from "./violation.ts";
 
 /**
  * Every report the coverage gate reads: the root Vitest run, then each workspace that only Jest can run. A workspace
@@ -18,7 +21,7 @@ const COVERAGE_REPORTS = [
   "packages/ui-native/coverage/coverage-summary.json",
   "apps/mobile/coverage/coverage-summary.json",
 ];
-const CommandSchema = z.enum(["strict", "coverage", "skills"]);
+const CommandSchema = z.enum(["strict", "coverage", "skills", "architecture", "generate:feature"]);
 const SOURCE_FILE = /\.[cm]?[jt]sx?$/;
 const GENERATED_FILE = /\.d\.ts$|\.gen\.ts$/;
 /** Untouched registry copies, kept only as the base for merging upstream updates. */
@@ -26,18 +29,11 @@ const VENDORED_UPSTREAM = "packages/ui/upstream/";
 
 /** Scans every hand-maintained source file that git tracks or would add. */
 function strictCounts(root: string): Counts {
-  const listing = execFileSync("git", ["ls-files", "-z", "-co", "--exclude-standard"], {
-    cwd: root,
-    encoding: "utf8",
-    maxBuffer: 16 * 1024 * 1024,
-  });
   const counts: Counts = {};
 
-  for (const file of listing.split("\0")) {
+  for (const file of listFiles(root)) {
     if (!SOURCE_FILE.test(file) || GENERATED_FILE.test(file)) continue;
     if (file.startsWith(VENDORED_UPSTREAM)) continue;
-    // A file deleted but not yet staged is still listed.
-    if (!existsSync(join(root, file))) continue;
 
     const found = countViolations(file, readFileSync(join(root, file), "utf8"));
     if (Object.keys(found).length > 0) counts[file] = found;
@@ -75,6 +71,20 @@ function skills(root: string, log: (line: string) => void): number {
   return 0;
 }
 
+/** Prints what the architecture checks found, and returns the exit code. */
+function architecture(root: string, log: (line: string) => void): number {
+  const violations = checkArchitecture(root);
+  if (violations.length > 0) {
+    violations.forEach((violation) => explain(violation).forEach((line) => log(line)));
+    log(
+      `architecture: ${violations.length} boundary violation(s) of rule 60. Each says why the boundary exists and what to do instead.`,
+    );
+    return 1;
+  }
+  log("architecture: feature entries, contract schemas, route trees and package runtimes keep to rule 60.");
+  return 0;
+}
+
 /**
  * Compares one gate's current counts with its baseline in `quality/`. Returns the exit code.
  * `--update` records improvements and never accepts an increase, except to create the first
@@ -83,6 +93,8 @@ function skills(root: string, log: (line: string) => void): number {
 export function run(args: string[], root: string, log: (line: string) => void): number {
   const command = CommandSchema.parse(args.at(0));
   if (command === "skills") return skills(root, log);
+  if (command === "architecture") return architecture(root, log);
+  if (command === "generate:feature") return generateFeature(args.slice(1), root, log);
   const update = args.includes("--update");
   const file = join(root, "quality", `${command}-baseline.json`);
   const current = command === "strict" ? strictCounts(root) : coverageCounts(root);

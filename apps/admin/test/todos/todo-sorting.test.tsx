@@ -7,9 +7,15 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import { FakeTodoApi } from "../../../../packages/query/test/fake-todo-api";
 import { todo } from "../../../../packages/query/test/fixtures";
 import { loadTodosPage } from "../../src/features/todos/application/load-todos-page";
-import { ListPanel } from "../../src/features/todos/list-panel";
-import { toTableQuery, withTableChange } from "../../src/features/todos/table-query";
-import { toOrder, toPageRequest, type TodosSearch, withoutDefaults, toPageLoad } from "../../src/features/todos/todos-search";
+import { ListPanel } from "../../src/features/todos/components/list-panel";
+import {
+  toOrder,
+  toPageRequest,
+  type TodosSearch,
+  withoutDefaults,
+  toPageLoad,
+} from "../../src/features/todos/models/todos-search";
+import { toTableQuery, withTableChange } from "../../src/features/todos/utils/table-query";
 import { createTodoClient } from "./client";
 import { providersOf } from "./providers";
 

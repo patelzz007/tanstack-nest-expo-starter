@@ -11,8 +11,8 @@ import { BodyText, CodeText, MutedText } from "@repo/ui-native/components/text";
 import { type ReactElement, useCallback, useState } from "react";
 import { View } from "react-native";
 
-import { FormScreen } from "../../../components/screen";
-import { ScreenTitle } from "../../../components/screen-title";
+import { FormScreen } from "../../../components/layouts/screen";
+import { ScreenTitle } from "../../../components/layouts/screen-title";
 import { ACCOUNT_PATHS } from "../application/access";
 import { type AccountResult, useAccountCommands } from "../application/account-commands";
 import type { SubmitError } from "../forms/form-feedback";

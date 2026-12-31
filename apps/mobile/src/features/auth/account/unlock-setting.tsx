@@ -5,7 +5,7 @@ import { ListGroup } from "@repo/ui-native/components/list-group";
 import { Switch } from "@repo/ui-native/components/switch";
 import { type ReactElement, useCallback, useState } from "react";
 
-import { useToast } from "../../toast/facade";
+import { useToast } from "../../../providers/toast";
 import { type BiometricAvailability, useBiometricAvailability, useUnlock } from "../application/auth-queries";
 import { ENABLE_MESSAGES, UNLOCK_LABELS, UNLOCK_MESSAGES, useUnlockCommands } from "../application/unlock-commands";
 

@@ -3,6 +3,9 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
   "scripts": {
     "dev": "vp dev --port 3000",
     "build": "vp build",
@@ -47,5 +50,11 @@
     "typescript": "^6.0.3",
     "vite": "catalog:",
     "vite-plus": "catalog:"
+  },
+  "repo": {
+    "runtimes": [
+      "browser",
+      "node"
+    ]
   }
 }

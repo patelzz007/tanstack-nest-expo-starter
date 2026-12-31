@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { todo } from "../../../packages/query/test/fixtures";
 import { browserFetch, DemoApi } from "../../../packages/query/test/stub-api";
-import { getExamples } from "../src/lib/examples";
+import { getExamples } from "../src/features/showcase/plain-examples";
 import { getRouter } from "../src/router";
 import { signInBrowser, signOutBrowser } from "./auth/sessions";
 import { unmatchedMedia } from "./match-media";

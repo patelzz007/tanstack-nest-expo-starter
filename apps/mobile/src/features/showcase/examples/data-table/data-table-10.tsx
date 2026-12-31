@@ -3,7 +3,7 @@ import { DataTableCard, type DataTableCardField } from "@repo/ui-native/componen
 import EyeIcon from "lucide-react-native/icons/eye";
 import * as React from "react";
 
-import { useToast } from "../../../toast/facade";
+import { useToast } from "../../../../providers/toast";
 import {
   type DocumentSection,
   DOCUMENT_SECTIONS,

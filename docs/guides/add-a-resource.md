@@ -673,19 +673,29 @@ export function registerNoteUpdates({ api: { notes }, registerOptimisticUpdate }
 }
 ```
 
-Call `registerNoteUpdates(client)` in `apps/web/src/lib/api-client.ts`, below `registerTodoUpdates(client)`.
+Code outside a feature imports it only through the feature's `index.ts` (rule 60; `pnpm architecture` refuses a deeper
+import). Export what the route and the client's setup use, and nothing else:
+
+```ts title="apps/web/src/features/notes/index.ts"
+export { registerNoteUpdates } from "./application/note-cache";
+export { loadNotes } from "./application/note-queries";
+export { NotesScreen } from "./notes-screen";
+```
+
+Call `registerNoteUpdates(client)` in `apps/web/src/lib/api-client.ts`, below `registerTodoUpdates(client)`, imported from
+`../features/notes`.
 
 For mobile, put the same three files in `apps/mobile/src/features/notes/application/`, and call `registerNoteUpdates`
-in `apps/mobile/src/runtime/app-client.ts`. Each app has its own
-([ADR-0015](../decisions/ADR-0015-todos-in-each-app.md)). Leave `loadNotes` out on mobile, which renders nothing on a
-server.
+in `apps/mobile/src/runtime/app-client.ts`, from the feature's `index.ts`, which exports `NotesScreen` and
+`registerNoteUpdates`. Each app has its own ([ADR-0015](../decisions/ADR-0015-todos-in-each-app.md)). Leave `loadNotes`
+out on mobile, which renders nothing on a server.
 
 ## 6. The web page
 
 The component does not know that a server renders it, nor which endpoint it calls. It shows the three states of a list:
 failed, loading and there.
 
-```tsx title="apps/web/src/features/notes/notes-view.tsx"
+```tsx title="apps/web/src/features/notes/notes-screen.tsx"
 import { CreateNoteSchema } from "@repo/contracts";
 import { Button } from "@repo/ui/components/button";
 import { Input } from "@repo/ui/components/input";
@@ -718,7 +728,7 @@ function AddNote(): JSX.Element {
 }
 
 /** All notes, page by page. */
-export function NotesView(): JSX.Element {
+export function NotesScreen(): JSX.Element {
   const { data, error, hasNextPage, isFetchingNextPage, fetchNextPage, refetch } = useNotes();
   const { run: remove } = useRemoveNote();
 
@@ -759,8 +769,7 @@ import { routeHead } from "@repo/seo";
 import { createFileRoute } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
-import { loadNotes } from "../features/notes/application/note-queries";
-import { NotesView } from "../features/notes/notes-view";
+import { loadNotes, NotesScreen } from "../features/notes";
 import { notesPage } from "../lib/pages";
 import { SITE } from "../lib/site";
 
@@ -774,7 +783,7 @@ export const Route = createFileRoute("/notes")({
 function Notes(): ReactElement {
   return (
     <main className="mx-auto w-full max-w-2xl p-4">
-      <NotesView />
+      <NotesScreen />
     </main>
   );
 }
@@ -807,8 +816,8 @@ import { TextField } from "@repo/ui-native/components/text-field";
 import { type ReactElement, useCallback, useState } from "react";
 import { FlatList, type ListRenderItemInfo, Text, View } from "react-native";
 
-import { ScreenFrame } from "../../components/screen";
-import { ScreenTitle } from "../../components/screen-title";
+import { ScreenFrame } from "../../components/layouts/screen";
+import { ScreenTitle } from "../../components/layouts/screen-title";
 import { useAddNote, useRemoveNote } from "./application/note-commands";
 import { type NotesResult, useNotes } from "./application/note-queries";
 
@@ -897,14 +906,14 @@ export function NotesScreen(): ReactElement {
 ```
 
 ```ts title="apps/mobile/src/app/notes.tsx"
-export { NotesScreen as default } from "../features/notes/notes-screen";
+export { NotesScreen as default } from "../features/notes";
 ```
 
 Two things to do after that:
 
 - When a change is refused, the toast needs a title. Those words belong to the screens, so add
   `["notes.create", "The note was not added"]` and `["notes.remove", "The note was not deleted"]` to
-  `apps/mobile/src/features/todos/todo-failures.ts`. Without them it says "A change was not saved".
+  `apps/mobile/src/features/todos/utils/todo-failures.ts`. Without them it says "A change was not saved".
 - Link to the screen from somewhere: `router.push("/notes")`.
 
 ## 8. Test the page
@@ -921,7 +930,7 @@ import { afterEach, expect, it } from "vite-plus/test";
 import { clientConfig, FakeApi, failure, hold, success } from "../../../packages/query/test/fake-api";
 import { uuid } from "../../../packages/query/test/fixtures";
 import { registerNoteUpdates } from "../src/features/notes/application/note-cache";
-import { NotesView } from "../src/features/notes/notes-view";
+import { NotesScreen } from "../src/features/notes/notes-screen";
 
 const { notes } = contract;
 
@@ -939,7 +948,7 @@ it("shows a new note at once, and takes it back when the server refuses it", asy
   registerNoteUpdates(client);
   render(
     <ApiProvider client={client}>
-      <NotesView />
+      <NotesScreen />
     </ApiProvider>,
   );
   expect(await screen.findByText("Old")).toBeDefined();

@@ -4,19 +4,19 @@ import { Button } from "@repo/ui-native/components/button";
 import { EmptyState, ErrorState } from "@repo/ui-native/components/empty";
 import { SkeletonGroup, SkeletonText } from "@repo/ui-native/components/skeleton";
 import { Spinner } from "@repo/ui-native/components/spinner";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { type ReactElement, useCallback } from "react";
 import { FlatList, type ListRenderItemInfo, View } from "react-native";
 
-import { ScreenFrame } from "../../components/screen";
-import { ScreenTitle } from "../../components/screen-title";
+import { ScreenFrame } from "../../components/layouts/screen";
+import { ScreenTitle } from "../../components/layouts/screen-title";
 import { useDebounced } from "../../lib/use-debounced";
 import { type TodosResult, useIsOnline, useLiveTodos, useTodos } from "./application/todo-queries";
-import { LiveBadge } from "./live-badge";
-import { NewTodoForm } from "./new-todo-form";
-import { TodoFilterBar } from "./todo-filter-bar";
-import { TODO_ROUTES, type TodoListParams, TodoListParamsSchema } from "./todo-routes";
-import { TodoRow } from "./todo-row";
+import { LiveBadge } from "./components/live-badge";
+import { NewTodoForm } from "./components/new-todo-form";
+import { TodoFilterBar } from "./components/todo-filter-bar";
+import { TodoRow } from "./components/todo-row";
+import type { TodoListParams } from "./models/todo-list-params";
 
 const SEARCH_DELAY_MS = 300;
 /** Asks for the next page when this many screens of rows are left. */
@@ -87,18 +87,23 @@ function MoreTodos({ todos }: { readonly todos: TodosResult }): ReactElement | n
   return hasNextPage ? <Button label="Load more" variant="outline" onPress={loadMore} className="my-4" /> : null;
 }
 
+export interface TodosScreenProps {
+  /** The search and filter, as the route read them from the address. */
+  readonly params: TodoListParams;
+  /** Writes a change of them to the address. */
+  readonly onParamsChange: (change: Partial<TodoListParams>) => void;
+}
+
 /** All todos: add, search, filter, tick, open and delete. What others change appears by itself. */
-export function TodosScreen(): ReactElement {
+export function TodosScreen({ params, onParamsChange }: TodosScreenProps): ReactElement {
   const router = useRouter();
-  const params = TodoListParamsSchema.parse(useLocalSearchParams());
   const text = useDebounced(params.text, SEARCH_DELAY_MS);
   const done = params.done === undefined ? undefined : params.done === "true";
   const todos = useTodos({ text, done });
   const { status } = useLiveTodos();
   const { fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } = todos;
 
-  const changeParams = useCallback((change: Partial<TodoListParams>): void => router.setParams(change), [router]);
-  const open = useCallback((id: string): void => router.push(TODO_ROUTES.detail(id)), [router]);
+  const open = useCallback((id: string): void => router.push({ pathname: "/todos/[id]", params: { id } }), [router]);
   const renderRow = useCallback(({ item }: ListRenderItemInfo<Todo>) => <TodoRow todo={item} onOpen={open} />, [open]);
   /** Loads the next page. Not after a failure, which would repeat it for as long as the end is in view. */
   const onEndReached = useCallback((): void => {
@@ -123,7 +128,7 @@ export function TodosScreen(): ReactElement {
               <LiveBadge status={status} />
             </ScreenTitle>
             <NewTodoForm />
-            <TodoFilterBar params={params} onChange={changeParams} />
+            <TodoFilterBar params={params} onChange={onParamsChange} />
             <StaleNotice todos={todos} />
           </View>
         }

@@ -2,7 +2,7 @@ import { DataTable } from "@repo/ui-native/components/data-table";
 import type { DataTableEditedCell } from "@repo/ui-native/lib/data-table";
 import * as React from "react";
 
-import { useToast } from "../../../toast/facade";
+import { useToast } from "../../../../providers/toast";
 import { type DocumentSection, DOCUMENT_SECTIONS, SECTION_COLUMNS, SECTION_PAGINATION } from "./data-table-sample";
 
 const PAGE_SIZE = 5;

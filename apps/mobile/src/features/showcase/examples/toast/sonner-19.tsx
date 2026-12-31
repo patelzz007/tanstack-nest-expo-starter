@@ -6,7 +6,7 @@ import SendIcon from "lucide-react-native/icons/send";
 import * as React from "react";
 import { View } from "react-native";
 
-import { useToast } from "../../../toast/facade";
+import { useToast } from "../../../../providers/toast";
 
 // `icon` gives a toast a glyph of the caller's.
 interface IconOption {

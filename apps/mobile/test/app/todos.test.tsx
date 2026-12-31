@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 
 import { failure, hold, type ReceivedCall } from "../../../../packages/query/test/fake-api";
 import { todo, uuid } from "../../../../packages/query/test/fixtures";
-import { SENDING_DELAY_MS } from "../../src/components/offline-banner";
+import { SENDING_DELAY_MS } from "../../src/components/shared/offline-banner";
 import { currentServer, currentStorage, setConnected } from "../fake-phone";
 import { renderApp, type RenderedApp } from "../render-app";
 

@@ -14,22 +14,22 @@ import InfoIcon from "lucide-react-native/icons/info";
 import * as React from "react";
 import { Pressable, Text, View, type ScrollViewInstance } from "react-native";
 
-import { Screen } from "../../components/screen";
+import { Screen } from "../../components/layouts/screen";
+import { ShowcaseFaq } from "./components/showcase-faq";
+import { ShowcaseFeatureList, type FeatureTarget } from "./components/showcase-feature-list";
+import { ShowcaseGuidelines } from "./components/showcase-guidelines";
+import { FeatureSetLoading } from "./components/showcase-loading";
+import { ShowcaseMarkdown } from "./components/showcase-markdown";
+import { ShowcaseSearch } from "./components/showcase-search";
 import { SHOWCASE_FEATURE_INDEX } from "./generated/feature-index";
+import { useLoaded } from "./hooks/use-loaded";
 import { showcaseNeighbours, type ShowcaseCatalogItem } from "./showcase-catalog";
 import type { ShowcaseContent, ShowcaseOverview } from "./showcase-content";
 import { SHOWCASE_FAMILY_META } from "./showcase-family-meta";
-import { ShowcaseFaq } from "./showcase-faq";
 import type { ShowcaseComponentModule, ShowcaseFeatureSummary } from "./showcase-feature";
-import { ShowcaseFeatureList, type FeatureTarget } from "./showcase-feature-list";
-import { ShowcaseGuidelines } from "./showcase-guidelines";
 import { featureCountLabel } from "./showcase-index-screen";
 import { loadShowcaseContent, loadShowcaseFeatureSet } from "./showcase-loaders";
-import { FeatureSetLoading } from "./showcase-loading";
-import { ShowcaseMarkdown } from "./showcase-markdown";
 import { SHOWCASE_ROUTES } from "./showcase-routes";
-import { ShowcaseSearch } from "./showcase-search";
-import { useLoaded } from "./use-loaded";
 
 /** ReUI's plans page: the components here are adapted from ReUI, whose Pro blocks build on them (as on the web). */
 

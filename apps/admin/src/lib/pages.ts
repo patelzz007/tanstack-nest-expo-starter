@@ -1,10 +1,17 @@
 import type { PageSeo, RouteHead, RoutePath } from "@repo/seo";
 import { mapValue } from "@repo/ui-kit-logic";
 
-import { SHOWCASE_FEATURE_INDEX, SHOWCASE_FEATURE_PARTS } from "../features/showcase/generated/feature-index";
-import { SHOWCASE_CATALOG_ORDER, showcaseItemBySlug, showcaseTitleOf } from "../features/showcase/showcase-catalog";
-import type { ShowcaseFeatureSummary, ShowcasePart } from "../features/showcase/showcase-feature";
-import { familyNames, getExamples } from "./examples";
+import {
+  familyNames,
+  getExamples,
+  SHOWCASE_CATALOG_ORDER,
+  SHOWCASE_FEATURE_INDEX,
+  SHOWCASE_FEATURE_PARTS,
+  type ShowcaseFeatureSummary,
+  showcaseItemBySlug,
+  type ShowcasePart,
+  showcaseTitleOf,
+} from "../features/showcase";
 import { SITE } from "./site";
 
 /** A page's title, which names the application after the page. */

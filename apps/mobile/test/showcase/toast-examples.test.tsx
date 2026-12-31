@@ -8,8 +8,8 @@ import { Sonner7Example, type Deployment } from "../../src/features/showcase/exa
 import { Sonner8Example } from "../../src/features/showcase/examples/toast/sonner-8";
 import { Sonner10Example } from "../../src/features/showcase/examples/toast/sonner-10";
 import { Sonner21Example } from "../../src/features/showcase/examples/toast/sonner-21";
-import { ToastProvider } from "../../src/features/toast/facade";
-import { ToastHost } from "../../src/features/toast/toast-host";
+import { ToastHost } from "../../src/providers/toast/toast-host";
+import { ToastProvider } from "../../src/providers/toast/toast-provider";
 
 /** An example inside the app's toast store, with the host that shows its toasts. */
 async function renderWithHost(example: React.JSX.Element): Promise<void> {

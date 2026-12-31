@@ -1,1 +1,1 @@
-export { ShowcaseIndexScreen as default } from "../../features/showcase/showcase-index-screen";
+export { ShowcaseIndexScreen as default } from "../../features/showcase";

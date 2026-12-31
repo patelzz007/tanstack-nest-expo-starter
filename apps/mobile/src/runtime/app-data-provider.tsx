@@ -1,7 +1,7 @@
 import { OfflineProvider } from "@repo/query/offline";
 import { type ReactElement, type ReactNode, useState } from "react";
 
-import { useToast } from "../features/toast/facade";
+import { useToast } from "../providers/toast";
 import { createAppClient } from "./app-client";
 import { createFailureReport } from "./change-failures";
 

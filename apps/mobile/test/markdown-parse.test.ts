@@ -1,4 +1,4 @@
-import { openableHref, parseMarkdown } from "../src/features/showcase/markdown-parse";
+import { openableHref, parseMarkdown } from "../src/features/showcase/utils/markdown-parse";
 
 describe("the showcase's markdown", () => {
   it("is empty for blank text", () => {

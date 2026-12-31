@@ -2,7 +2,7 @@ import { Button } from "@repo/ui-native/components/button";
 import * as React from "react";
 import { Text, View } from "react-native";
 
-import { useToast } from "../../../toast/facade";
+import { useToast } from "../../../../providers/toast";
 
 // A deployment report: the details as label and value rows.
 interface DeploymentDetail {

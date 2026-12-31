@@ -11,7 +11,7 @@ Executable workflow skills are maintained in the repository at `.claude/skills/`
 
 Run `pnpm skills` after changing skills.
 
-# AI Engineering Toolkit v12 — Master Index
+# AI Engineering Toolkit v14 — Master Index
 
 > **This is the entry point.** Read this file before using any rule. It explains the system from the eagle's-eye view, tells you what to load next, and routes you to the exact specialist guidance. Do not indiscriminately load every document.
 
@@ -73,7 +73,7 @@ Do not design against an imagined stack. Inspect the actual repository and proje
 
 ### Step 3 — Load only the implementation rules that match the task
 
-Use the routing table in section 4. Read the platform rule and its directly relevant contract, data, security, testing, and design rules. Avoid loading unrelated platform rules.
+Use the routing table in section 4. Read the platform rule and its directly relevant contract, data, security, testing, and design rules. For any frontend folder, feature-boundary, route-composition, component-ownership or shared-package change, also read `02-platforms-and-technical-stack/60-frontend-architecture-and-folder-structure.md`. Avoid loading unrelated platform rules.
 
 ### Step 4 — Apply cross-cutting controls
 
@@ -116,11 +116,11 @@ Do not silently resolve a material conflict. Explain the conflict, impact, optio
 | Multi-tenancy / tenant isolation / RLS / authorization | `01-architecture-and-domain-modeling/31-multi-tenancy-and-tenant-isolation.md`, `03-security-performance-and-lifecycle/10-security-auth-authorization.md`, `03-security-performance-and-lifecycle/41-security-hardening.md` |
 | NestJS backend | `02-platforms-and-technical-stack/02-backend-nestjs.md`, `02-platforms-and-technical-stack/05-contracts-zod-api.md`, `02-platforms-and-technical-stack/08-database-prisma.md`, `03-security-performance-and-lifecycle/10-security-auth-authorization.md`, `04-quality-testing-and-verification/11-testing-vitest.md` |
 | Next.js web | `02-platforms-and-technical-stack/03-web-nextjs.md`, `02-platforms-and-technical-stack/06-tanstack-state-forms-tables.md` when applicable, `02-platforms-and-technical-stack/07-ui-system.md`, `06-product-design-and-discovery/35-anti-slop-design-audit.md`; add SEO rule for public routes |
-| TanStack Start / full-stack React or Solid app | `02-platforms-and-technical-stack/57-tanstack-start-and-ecosystem.md`, `01-architecture-and-domain-modeling/54-hexagonal-architecture-and-dependency-boundaries.md`, `02-platforms-and-technical-stack/07-ui-system.md`; verify library maturity and framework compatibility before installing ecosystem packages |
+| TanStack Start / full-stack React or Solid app | `02-platforms-and-technical-stack/57-tanstack-start-and-ecosystem.md`, `02-platforms-and-technical-stack/60-frontend-architecture-and-folder-structure.md`, `01-architecture-and-domain-modeling/54-hexagonal-architecture-and-dependency-boundaries.md`, `02-platforms-and-technical-stack/07-ui-system.md`; verify library maturity and framework compatibility before installing ecosystem packages |
 | Waku / React Server Components / docs or content site | `02-platforms-and-technical-stack/58-waku-framework.md`, `02-platforms-and-technical-stack/07-ui-system.md`, `06-product-design-and-discovery/44-seo-content-and-search-optimization.md` |
 | SolidJS UI / Solid 2.0 | `02-platforms-and-technical-stack/59-solidjs-framework.md`, `02-platforms-and-technical-stack/57-tanstack-start-and-ecosystem.md` when using TanStack Start |
-| Expo / React Native | `02-platforms-and-technical-stack/04-mobile-expo.md`, `02-platforms-and-technical-stack/07-ui-system.md`, `04-quality-testing-and-verification/11-testing-vitest.md`, `06-product-design-and-discovery/35-anti-slop-design-audit.md` |
-| Zod / API contracts / runtime validation | `02-platforms-and-technical-stack/05-contracts-zod-api.md`, `02-platforms-and-technical-stack/28-runtime-validation.md`, universal non-negotiables |
+| Expo / React Native | `02-platforms-and-technical-stack/04-mobile-expo.md`, `02-platforms-and-technical-stack/60-frontend-architecture-and-folder-structure.md`, `02-platforms-and-technical-stack/07-ui-system.md`, `04-quality-testing-and-verification/11-testing-vitest.md`, `06-product-design-and-discovery/35-anti-slop-design-audit.md` |
+| Zod / API contracts / runtime validation | `02-platforms-and-technical-stack/05-contracts-zod-api.md`, `02-platforms-and-technical-stack/28-runtime-validation.md`, `02-platforms-and-technical-stack/60-frontend-architecture-and-folder-structure.md`, universal non-negotiables |
 | Prisma / database / migrations | `02-platforms-and-technical-stack/08-database-prisma.md`, `03-security-performance-and-lifecycle/41-security-hardening.md`, `04-quality-testing-and-verification/11-testing-vitest.md` |
 | Redis / Kafka / RabbitMQ / BullMQ / async jobs | `02-platforms-and-technical-stack/09-messaging-and-jobs.md`, `05-delivery-documentation-and-operations/12-observability-and-operations.md`, `03-security-performance-and-lifecycle/19-performance-and-scalability.md`, lifecycle rule when applicable |
 | Object storage / uploads | `02-platforms-and-technical-stack/20-object-storage.md`, `03-security-performance-and-lifecycle/41-security-hardening.md` |
@@ -153,7 +153,7 @@ Repository boundaries, agent-friendly monorepo architecture, DDD, CQRS, tenancy,
 
 ### `02-platforms-and-technical-stack/` — how technology is implemented
 
-NestJS, Next.js, Expo, API contracts, TanStack, UI primitives, Prisma, messaging, object storage, and runtime validation.
+NestJS, Next.js, TanStack Start, Expo, shared Zod contracts, frontend folder architecture, TanStack state/data libraries, UI primitives, Prisma, messaging, object storage, and runtime validation.
 
 ### `03-security-performance-and-lifecycle/` — how the system remains safe and efficient
 
@@ -243,6 +243,7 @@ The numbered rule IDs are stable identifiers. Their folder location expresses th
 | 09 | [`02-platforms-and-technical-stack/09-messaging-and-jobs.md`](02-platforms-and-technical-stack/09-messaging-and-jobs.md) | 09 — Kafka, RabbitMQ, BullMQ & Redis |
 | 20 | [`02-platforms-and-technical-stack/20-object-storage.md`](02-platforms-and-technical-stack/20-object-storage.md) | 20 — Object Storage (S3 / Firebase Storage) |
 | 28 | [`02-platforms-and-technical-stack/28-runtime-validation.md`](02-platforms-and-technical-stack/28-runtime-validation.md) | 28 — Runtime validation (Zod trust zones) |
+| 60 | [`02-platforms-and-technical-stack/60-frontend-architecture-and-folder-structure.md`](02-platforms-and-technical-stack/60-frontend-architecture-and-folder-structure.md) | 60 — Frontend Architecture, Folder Structure & Guardrails |
 | 10 | [`03-security-performance-and-lifecycle/10-security-auth-authorization.md`](03-security-performance-and-lifecycle/10-security-auth-authorization.md) | 10 — Security, Authentication & Authorization |
 | 19 | [`03-security-performance-and-lifecycle/19-performance-and-scalability.md`](03-security-performance-and-lifecycle/19-performance-and-scalability.md) | 19 — Performance & Scalability |
 | 41 | [`03-security-performance-and-lifecycle/41-security-hardening.md`](03-security-performance-and-lifecycle/41-security-hardening.md) | 41 — Security Hardening & Secure-by-Default Engineering |

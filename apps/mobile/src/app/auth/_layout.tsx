@@ -3,7 +3,7 @@ import { Redirect, Stack, useGlobalSearchParams, usePathname } from "expo-router
 import { type ReactElement, useState } from "react";
 import { View } from "react-native";
 
-import { ScreenFrame } from "../../components/screen";
+import { ScreenFrame } from "../../components/layouts/screen";
 import { AUTH_PATHS, returnToOrHome } from "../../features/auth/application/access";
 import { useSession } from "../../features/auth/application/auth-queries";
 import { LinkParamsSchema } from "../../features/auth/forms/auth-params";

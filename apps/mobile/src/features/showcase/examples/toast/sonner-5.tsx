@@ -2,7 +2,7 @@ import { Button } from "@repo/ui-native/components/button";
 import * as React from "react";
 import { View } from "react-native";
 
-import { useToast } from "../../../toast/facade";
+import { useToast } from "../../../../providers/toast";
 
 // `durationMs` sets how long a toast stays (its countdown bar drains over it);
 // `null` keeps it until it is closed.

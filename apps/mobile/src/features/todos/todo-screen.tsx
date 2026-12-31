@@ -10,20 +10,18 @@ import Trash2Icon from "lucide-react-native/icons/trash-2";
 import { type ReactElement, type ReactNode, useCallback } from "react";
 import { View } from "react-native";
 
-import { Screen } from "../../components/screen";
-import { ScreenTitle } from "../../components/screen-title";
-import { useRouteParams } from "../../lib/route-params";
+import { Screen } from "../../components/layouts/screen";
+import { ScreenTitle } from "../../components/layouts/screen-title";
 import { type TodoResult, useIsOnline, useTodo } from "./application/todo-queries";
-import { DeleteTodo } from "./delete-todo";
-import { EditTodoForm } from "./edit-todo-form";
-import { LOCKED_REASON } from "./locked-reason";
-import { TODO_ROUTES, TodoRouteParamsSchema } from "./todo-routes";
+import { DeleteTodo } from "./components/delete-todo";
+import { EditTodoForm } from "./components/edit-todo-form";
+import { LOCKED_REASON } from "./utils/locked-reason";
 
 /** The frame that the screen keeps in every state, so that the way back never moves. */
 function TodoFrame({ children }: { readonly children: ReactNode }): ReactElement {
   return (
     <Screen testID="todo-screen">
-      <ScreenTitle title="Edit todo" parent={TODO_ROUTES.list} />
+      <ScreenTitle title="Edit todo" parent="/todos" />
       {children}
     </Screen>
   );
@@ -64,7 +62,7 @@ function TodoDetail({ todo }: { readonly todo: Todo }): ReactElement {
   const { locked = false } = todo;
   const router = useRouter();
   /** Goes to the list, which is behind this screen however it was opened. */
-  const close = useCallback((): void => router.dismissTo(TODO_ROUTES.list), [router]);
+  const close = useCallback((): void => router.dismissTo("/todos"), [router]);
 
   return (
     <>
@@ -84,7 +82,7 @@ function TodoDetail({ todo }: { readonly todo: Todo }): ReactElement {
 }
 
 /** One todo, to read and to change. What a list knows is shown right away, also offline. */
-function TodoScreen({ id }: { readonly id: string }): ReactElement {
+function ShownTodo({ id }: { readonly id: string }): ReactElement {
   const { data, error, isFetching, refetch } = useTodo(id);
   const isOnline = useIsOnline();
   const retry = useCallback((): void => void refetch(), [refetch]);
@@ -108,10 +106,14 @@ function TodoScreen({ id }: { readonly id: string }): ReactElement {
   );
 }
 
-/** Reads which todo the address names. A link can carry anything, so an ID that is none leads to a todo that is not there. */
-export function TodoRoute(): ReactElement {
-  const params = useRouteParams(TodoRouteParamsSchema);
-  if (params !== null) return <TodoScreen id={params.id} />;
+export interface TodoScreenProps {
+  /** The todo the address names, as the route read it; `null` when the address names none. */
+  readonly id: string | null;
+}
+
+/** One todo. A link can carry anything, so an ID that is none leads to a todo that is not there. */
+export function TodoScreen({ id }: TodoScreenProps): ReactElement {
+  if (id !== null) return <ShownTodo id={id} />;
 
   return (
     <TodoFrame>

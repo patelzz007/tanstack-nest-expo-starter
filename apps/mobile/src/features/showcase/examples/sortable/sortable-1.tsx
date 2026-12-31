@@ -9,7 +9,7 @@ import VideoIcon from "lucide-react-native/icons/video";
 import * as React from "react";
 import { Text, View } from "react-native";
 
-import { useToast } from "../../../toast/facade";
+import { useToast } from "../../../../providers/toast";
 
 type MediaType = "image" | "document" | "audio" | "video";
 

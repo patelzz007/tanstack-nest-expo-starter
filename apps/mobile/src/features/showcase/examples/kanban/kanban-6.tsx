@@ -2,7 +2,7 @@ import { findKanbanItem, type KanbanValue } from "@repo/ui-kit-logic";
 import { Kanban, KanbanBoard, type KanbanMove } from "@repo/ui-native/components/kanban";
 import * as React from "react";
 
-import { useToast } from "../../../toast/facade";
+import { useToast } from "../../../../providers/toast";
 import { lookupOr } from "../example-support";
 import { type Task, TaskCard, TaskColumn, taskId } from "./kanban-sample";
 

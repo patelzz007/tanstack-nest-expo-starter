@@ -5,7 +5,7 @@ import * as Clipboard from "expo-clipboard";
 import CopyIcon from "lucide-react-native/icons/copy";
 import { type ReactElement, useCallback } from "react";
 
-import { useToast } from "../../toast/facade";
+import { useToast } from "../../../providers/toast";
 
 export interface CopyButtonProps {
   readonly label: string;

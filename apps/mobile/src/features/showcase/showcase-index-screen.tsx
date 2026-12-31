@@ -7,8 +7,9 @@ import ArrowRightIcon from "lucide-react-native/icons/arrow-right";
 import * as React from "react";
 import { Pressable, Text, View, type ScrollViewInstance, type ViewInstance } from "react-native";
 
-import { Screen } from "../../components/screen";
+import { Screen } from "../../components/layouts/screen";
 import { scrollToSection } from "../../lib/scroll-to-section";
+import { ShowcaseSearch } from "./components/showcase-search";
 import { SHOWCASE_FEATURE_INDEX } from "./generated/feature-index";
 import {
   NOT_SHOWN_MODULES,
@@ -23,7 +24,6 @@ import {
 import { SHOWCASE_FAMILY_META } from "./showcase-family-meta";
 import type { ShowcaseFeatureSummary } from "./showcase-feature";
 import { SHOWCASE_ROUTES } from "./showcase-routes";
-import { ShowcaseSearch } from "./showcase-search";
 
 /** Feature names a component card previews before the count. */
 const PREVIEWED_FEATURES = 3;

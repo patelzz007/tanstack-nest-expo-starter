@@ -13,7 +13,7 @@ import { type ReactElement, useCallback, useEffect, useRef, useState } from "rea
 import { View } from "react-native";
 import { z } from "zod";
 
-import { ScreenFrame } from "../../../components/screen";
+import { ScreenFrame } from "../../../components/layouts/screen";
 import { useRouteParams } from "../../../lib/route-params";
 import { HOME_PATH, returnToOrHome, signInFor } from "../application/access";
 import { type BiometricKind, useBiometricAvailability, useSession, useUnlock } from "../application/auth-queries";

@@ -154,6 +154,9 @@ describe("the component showcase", () => {
 
     await renderApp("/showcase/button?feature=");
     expect(await screen.findByText("No such component")).toBeOnTheScreen();
+
+    await renderApp("/showcase/button/docs?feature=");
+    expect(await screen.findByText("No such component")).toBeOnTheScreen();
   });
 
   it("says so when nothing matches the search", async () => {

@@ -10,10 +10,10 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { failure, hold } from "../../../../packages/query/test/fake-api";
 import { FakeTodoApi } from "../../../../packages/query/test/fake-todo-api";
 import { todo, uuid } from "../../../../packages/query/test/fixtures";
-import { describeActivity } from "../../src/features/todos/activity-entry";
-import { TimeAgo } from "../../src/features/todos/time-ago";
-import type { TodosSearch } from "../../src/features/todos/todos-search";
-import { TodosView } from "../../src/features/todos/todos-view";
+import { describeActivity } from "../../src/features/todos/components/activity-entry";
+import { TimeAgo } from "../../src/features/todos/components/time-ago";
+import type { TodosSearch } from "../../src/features/todos/models/todos-search";
+import { TodosScreen } from "../../src/features/todos/todos-screen";
 import { createTodoClient } from "./client";
 import { FakeAdminApi } from "./fake-admin-api";
 import { providersOf } from "./providers";
@@ -36,7 +36,7 @@ interface OpenPage {
 function Page({ first, addresses }: { readonly first: TodosSearch; readonly addresses: TodosSearch[] }): ReactElement {
   const [filters, setFilters] = useState(first);
   return (
-    <TodosView
+    <TodosScreen
       filters={filters}
       onFiltersChange={(next): void => {
         addresses.push(next);

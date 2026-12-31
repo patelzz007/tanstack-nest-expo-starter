@@ -32,5 +32,11 @@
     "@types/jsdom": "^28.0.3",
     "@types/node": "^26.6.12",
     "vite-plus": "catalog:"
+  },
+  "repo": {
+    "runtimes": [
+      "browser",
+      "node"
+    ]
   }
 }

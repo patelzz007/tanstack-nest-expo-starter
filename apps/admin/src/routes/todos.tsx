@@ -2,11 +2,9 @@ import { routeHead } from "@repo/seo";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { type ReactElement, useCallback } from "react";
 
-import { StreamedApiHealth } from "../components/api-health";
+import { StreamedApiHealth } from "../components/shared/api-health";
 import { requireAdmin } from "../features/auth/guards";
-import { loadTodosPage } from "../features/todos/application/load-todos-page";
-import { toPageLoad, TodosSearchSchema } from "../features/todos/todos-search";
-import { TodosView, type TodosViewProps } from "../features/todos/todos-view";
+import { loadTodosPage, toPageLoad, TodosScreen, type TodosScreenProps, TodosSearchSchema } from "../features/todos";
 import { todosPage } from "../lib/pages";
 import { SITE } from "../lib/site";
 
@@ -20,7 +18,7 @@ declare module "@tanstack/react-router" {
 export const Route = createFileRoute("/todos")({
   beforeLoad: requireAdmin,
   validateSearch: TodosSearchSchema,
-  loaderDeps: ({ search }): TodosViewProps["filters"] => search,
+  loaderDeps: ({ search }): TodosScreenProps["filters"] => search,
   // `cause` is "stay" when only the filters changed.
   loader: ({ context: { client }, deps, cause }): Promise<void> =>
     loadTodosPage({ client, ...toPageLoad(deps), isOpening: cause !== "stay" }),
@@ -33,7 +31,7 @@ function Todos(): ReactElement {
   const filters = Route.useSearch();
   const navigate = Route.useNavigate();
   const { history } = useRouter();
-  const onFiltersChange = useCallback<TodosViewProps["onFiltersChange"]>(
+  const onFiltersChange = useCallback<TodosScreenProps["onFiltersChange"]>(
     (search, isTyping): void => {
       const replace = isTyping && history.location.state.isTyped === true;
       void navigate({ search, state: { isTyped: isTyping }, replace, resetScroll: false });
@@ -46,7 +44,7 @@ function Todos(): ReactElement {
       <Link to="/" className="self-start text-sm text-muted-foreground underline underline-offset-4">
         Home
       </Link>
-      <TodosView filters={filters} onFiltersChange={onFiltersChange} />
+      <TodosScreen filters={filters} onFiltersChange={onFiltersChange} />
       <StreamedApiHealth />
     </main>
   );

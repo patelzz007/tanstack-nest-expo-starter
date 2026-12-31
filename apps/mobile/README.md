@@ -24,8 +24,11 @@ an address stops at the start. Expo writes the address into the bundle, so resta
 
 `src/runtime/` connects the shared client to the phone: `phone-adapters.ts` holds the phone's adapters for the ports of
 `@repo/query` (`fetch`, IDs, storage, connection, app state), and `app-client.ts` is where the client is made with them.
-`src/features/todos/` holds the screens, which call only the feature's `application/` folder: its queries, its commands
-and what they do to the cache. How a failed change is named is copy, so it stays beside the screens in `todo-failures.ts`.
+`src/features/todos/` holds the two screens (`todos-screen.tsx`, `todo-screen.tsx`), their `components/`, the list's
+address (`models/`) and helpers (`utils/`). The screens call only the feature's `application/` folder: its queries, its
+commands and what they do to the cache. How a failed change is named is copy, so it stays in the feature, in
+`utils/todo-failures.ts`. The routes in `src/app/todos/` read and check the address, and import the feature only through
+its `index.ts`.
 The data logic is in `@repo/query`.
 
 ## Sign in and the account
@@ -122,12 +125,15 @@ paths in the source map: there must be one.
 
 ## The gallery
 
-| Where                                 | What it holds                                                                 |
-| ------------------------------------- | ----------------------------------------------------------------------------- |
-| `src/app/showcase/`                   | The routes                                                                    |
-| `src/features/showcase/examples/`     | One folder per component: examples, `features.json`, `guidelines.json`, prose |
-| `src/features/showcase/generated/`    | Written by `@repo/showcase-generator`. Do not edit                            |
-| `src/features/showcase/showcase-*.ts` | Catalog, search and screens                                                   |
+| Where                                                              | What it holds                                                                                   |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `src/app/showcase/`                                                | The routes: they read the address and render a screen from the feature's `index.ts`             |
+| `src/features/showcase/showcase-*-screen.tsx`                      | The index, a component's screen, its docs, and the screen for a slug the showcase does not have |
+| `src/features/showcase/components/`, `hooks/`, `utils/`            | The screens' pieces, their hooks (loading, copying) and pure helpers (Markdown, links, search)  |
+| `src/features/showcase/examples/`                                  | One folder per component: examples, `features.json`, `guidelines.json`, prose                   |
+| `src/features/showcase/generated/`                                 | Written by `@repo/showcase-generator`. Do not edit                                              |
+| `src/features/showcase/showcase-{api,code,content,feature}.ts`     | The shapes the generated modules import as `../../showcase-*`, so they stay at the root         |
+| `src/features/showcase/showcase-catalog.ts`, `showcase-loaders.ts` | The catalog, and the loaders of the generated modules                                           |
 
 After changing an example, its manifests or prose, or a kit component's props:
 

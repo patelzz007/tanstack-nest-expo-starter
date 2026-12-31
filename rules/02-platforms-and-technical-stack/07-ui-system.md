@@ -133,7 +133,25 @@ These are strict project defaults, not universal laws of interface design. Do no
 
 An exception is local and explicit. It does not authorize the agent to generalize the exception to other screens.
 
-### Red Flags & Anti-Patterns
+## Do's — component and UI ownership
+
+- **DO** keep feature-specific UI in the owning feature.
+- **DO** keep low-level UI primitives data-agnostic and driven by props/callbacks.
+- **DO** extract to `@repo/ui` (web) or `@repo/ui-native` only when reuse, ownership and runtime compatibility are real.
+- **DO** share design tokens where platform-neutral semantics are stable, while preserving native/web component differences.
+- **DO** use accessible semantic primitives, visible focus, keyboard support and clear interaction states.
+- **DO** follow `60-frontend-architecture-and-folder-structure.md` for feature, app-shared and package ownership.
+
+## Don'ts — component and UI ownership
+
+- **DON'T** put feature-specific forms, tables or business workflows in a generic UI package.
+- **DON'T** make a primitive know about API endpoints, Prisma types, permissions or product-specific entities.
+- **DON'T** force DOM and React Native components into one implementation when platform behaviour differs.
+- **DON'T** promote a component to a shared package based only on hypothetical future reuse.
+- **DON'T** create multiple component abstractions that only rename or wrap an existing primitive without adding value.
+- **DON'T** create global component dumping grounds that mix unrelated feature components.
+
+## Red Flags & Anti-Patterns
 
 | Red flag | Why it is wrong | Correct alternative |
 |---|---|---|

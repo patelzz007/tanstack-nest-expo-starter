@@ -13,13 +13,13 @@ import * as React from "react";
 import { useCallback, useState } from "react";
 import { z } from "zod";
 
-const HttpMethodSchema = z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]);
+const RequestMethodSchema = z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]);
 
-type HttpMethod = z.infer<typeof HttpMethodSchema>;
+type RequestMethod = z.infer<typeof RequestMethodSchema>;
 
-const HTTP_METHODS: readonly HttpMethod[] = HttpMethodSchema.options;
+const REQUEST_METHODS: readonly RequestMethod[] = RequestMethodSchema.options;
 
-const HTTP_METHOD_COLORS: Readonly<Record<HttpMethod, string>> = {
+const REQUEST_METHOD_COLORS: Readonly<Record<RequestMethod, string>> = {
   GET: "text-emerald-600 dark:text-emerald-400",
   POST: "text-blue-500",
   PUT: "text-amber-500",
@@ -28,8 +28,8 @@ const HTTP_METHOD_COLORS: Readonly<Record<HttpMethod, string>> = {
 };
 
 interface MethodMenuItemProps {
-  readonly method: HttpMethod;
-  readonly onChoose: (method: HttpMethod) => void;
+  readonly method: RequestMethod;
+  readonly onChoose: (method: RequestMethod) => void;
 }
 
 /** One HTTP method; it reports itself, so the menu binds one stable handler and needs no parsing back. */
@@ -39,14 +39,14 @@ function MethodMenuItem({ method, onChoose }: MethodMenuItemProps): React.JSX.El
   }, [method, onChoose]);
 
   return (
-    <DropdownMenuItem className={cn("font-mono text-xs font-semibold", HTTP_METHOD_COLORS[method])} onClick={handleClick}>
+    <DropdownMenuItem className={cn("font-mono text-xs font-semibold", REQUEST_METHOD_COLORS[method])} onClick={handleClick}>
       {method}
     </DropdownMenuItem>
   );
 }
 
 export function InputGroup36Example(): React.JSX.Element {
-  const [method, setMethod] = useState<HttpMethod>("GET");
+  const [method, setMethod] = useState<RequestMethod>("GET");
 
   return (
     <Field className="max-w-md">
@@ -57,7 +57,7 @@ export function InputGroup36Example(): React.JSX.Element {
               render={
                 <InputGroupButton
                   variant="ghost"
-                  className={cn("gap-1.5 font-mono text-xs", HTTP_METHOD_COLORS[method])}
+                  className={cn("gap-1.5 font-mono text-xs", REQUEST_METHOD_COLORS[method])}
                   aria-label={`HTTP method: ${method}`}
                 />
               }
@@ -67,7 +67,7 @@ export function InputGroup36Example(): React.JSX.Element {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-28">
               <DropdownMenuGroup>
-                {HTTP_METHODS.map((item) => (
+                {REQUEST_METHODS.map((item) => (
                   <MethodMenuItem key={item} method={item} onChoose={setMethod} />
                 ))}
               </DropdownMenuGroup>

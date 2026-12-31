@@ -12,8 +12,8 @@ import PlusIcon from "lucide-react-native/icons/plus";
 import { type ReactElement, useCallback, useState } from "react";
 import { View } from "react-native";
 
-import { Screen } from "../../../components/screen";
-import { ScreenTitle } from "../../../components/screen-title";
+import { Screen } from "../../../components/layouts/screen";
+import { ScreenTitle } from "../../../components/layouts/screen-title";
 import { ACCOUNT_PATHS } from "../application/access";
 import { useAccountCommands } from "../application/account-commands";
 import { usePasskeys } from "../application/auth-queries";

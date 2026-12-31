@@ -3,7 +3,7 @@
 // can fix goes back to the form, beside its field, or is a toast when the command has no form.
 import { useCallback } from "react";
 
-import { useToast } from "../../toast/facade";
+import { useToast } from "../../../providers/toast";
 import type { AccountResult } from "../application/account-commands";
 import type { SubmitError } from "../forms/form-feedback";
 
