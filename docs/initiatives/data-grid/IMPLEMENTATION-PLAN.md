@@ -62,7 +62,7 @@ The decisions are in [ADR-0030](../../decisions/ADR-0030-data-grid-engine.md) to
 | 9     | Analytics and visual rendering              | 9.1 and 9.2 done (format)               |
 | 10    | Import and export                           | 10.1 and 10.2 done; 10.3 logic done     |
 | 11    | Presets and showcase scenarios              | Not started                             |
-| 12    | Cross-platform and accessibility            | Not started                             |
+| 12    | Cross-platform and accessibility            | 12.1 done; 12.2 partly                  |
 | 13    | Hardening, migration and removal            | Not started                             |
 
 ## Phase 0: discovery and audit (done)
@@ -337,7 +337,13 @@ Exit criterion: all 30 reference scenarios run on the shared ecosystem without e
 Exit criterion: no browser-only dependency leaks into shared or native entry points.
 
 - **12.1** A React Native bundle check of the `ui-kit-logic` entry in `packages/quality-gates`.
+  **Done another way** (native track): lint refuses browser globals in `contracts` and `ui-kit-logic`, and the Hermes
+  array and Intl gaps in shared and phone code, and Jest loads the domain under a Hermes-like runtime. Integration
+  also ran `expo export --platform android`, which found jsPDF in the root entry (now `@repo/ui-kit-logic/table-pdf`).
 - **12.2** Native internals use the shared logic; props unchanged; the mobile showcase shows what native can (answer 26).
+  **Partly done** (native track): Hermes-safe number formatting, `SelectionScope` in the native `DataTable` (without
+  exclusions: `selectAllPages` stays a boolean), empty values last, an AsyncStorage `GridPreferencesStore`, a React
+  Native `GridTimeZoneSource`, and the examples `data-table-15` and `data-grid-35`. See NATIVE-COMPATIBILITY.md.
 - **12.3** Keyboard-only, focus, announcements, high contrast, reduced motion, RTL with a test-only locale (answer 54).
 - **12.4** Every label in the four packs; localised errors.
 
