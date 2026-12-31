@@ -13,7 +13,8 @@
   "scripts": {
     "typecheck": "tsrs -p tsconfig.json --noEmit",
     "add": "node ../upstream-sync/src/bin.ts add",
-    "test": "vp test run"
+    "test": "vp test run",
+    "coverage": "vp test run --coverage --coverage.reporter=text-summary"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

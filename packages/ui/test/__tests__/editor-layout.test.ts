@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The editor layout stand-in: while installed, elements and ranges answer with empty rectangles; the returned
 // function puts back exactly what was there (jsdom's own methods, or nothing where jsdom has none).
-import { installEditorLayout } from "./editor-layout";
+import { installEditorLayout } from "../editor-layout";
 
 describe("installEditorLayout", () => {
   it("gives elements and ranges empty rectangles, then restores the originals", () => {

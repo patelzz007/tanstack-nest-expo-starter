@@ -2,7 +2,7 @@
 import { cleanup, render } from "@testing-library/react";
 import type * as axe from "axe-core";
 
-import { accessibilityViolations, seriousViolations } from "./axe";
+import { accessibilityViolations, seriousViolations } from "../axe";
 
 afterEach((): void => {
   cleanup();

@@ -5,7 +5,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import * as React from "react";
 
-import { sweepEveryControl } from "./control-sweep";
+import { sweepEveryControl } from "../control-sweep";
 
 type ImageState = "waiting" | "loaded" | "failed";
 

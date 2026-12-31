@@ -1,6 +1,6 @@
 // @vitest-environment node
 // The shared ResizeObserver stand-in accepts every call a real observer takes and reports nothing.
-import { ResizeObserverStub } from "./resize-observer-stub";
+import { ResizeObserverStub } from "../resize-observer-stub";
 
 describe("ResizeObserverStub", (): void => {
   it("observes, unobserves and disconnects without reporting anything", (): void => {

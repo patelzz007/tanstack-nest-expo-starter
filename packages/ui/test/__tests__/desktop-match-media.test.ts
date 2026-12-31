@@ -3,7 +3,7 @@ import {
   everyQueryMediaQueryList,
   installDesktopMatchMedia,
   installEveryQueryMatchMedia,
-} from "./desktop-match-media";
+} from "../desktop-match-media";
 
 const original = globalThis.matchMedia;
 
