@@ -1,0 +1,65 @@
+// The allow-list of a grid (spec §5.3, §10): the fields a server lets a grid query filter, search, sort and export,
+// what kind of value each holds, and how to read it from a stored row. A query that names anything else is refused
+// before it reaches storage, so a field name from a request is never used to look anything up.
+
+/** A value a grid compares, sorts, counts or exports. */
+export type GridScalar = string | number | boolean | null;
+
+/** What a field holds, which decides the operators it takes: an instant is epoch milliseconds. */
+export type GridFieldKind = "text" | "number" | "instant" | "boolean";
+
+/** One field of the allow-list. */
+export interface GridFieldSpec<TRow> {
+  readonly name: string;
+  readonly kind: GridFieldKind;
+  /** Whether a stored row may lack a value. Only then may a query test for an empty value. */
+  readonly nullable: boolean;
+  /** Whether a query may sort by it. */
+  readonly sortable: boolean;
+  /** Its value in a stored row. */
+  readonly read: (row: TRow) => GridScalar;
+}
+
+/** Everything a server lets a grid query use, by field name. */
+export interface GridCatalog<TRow> {
+  readonly fields: ReadonlyMap<string, GridFieldSpec<TRow>>;
+  /** The text fields the global search looks in. */
+  readonly searchFields: readonly GridFieldSpec<TRow>[];
+  /** A sortable field that no two rows share. It ends every order, so that pages never repeat or skip a row. */
+  readonly idField: GridFieldSpec<TRow>;
+}
+
+/** Names that would collide with a `where` object's own keys. */
+const RESERVED: ReadonlySet<string> = new Set(["AND", "OR", "NOT", "__proto__", "constructor", "prototype"]);
+
+/** A field of the list by its name. Fails when there is none, which is a mistake in the catalog, not in a request. */
+function fieldNamed<TRow>(fields: ReadonlyMap<string, GridFieldSpec<TRow>>, name: string): GridFieldSpec<TRow> {
+  const spec = fields.get(name);
+  if (spec === undefined) throw new Error(`The grid catalog has no field ${name}`);
+
+  return spec;
+}
+
+/**
+ * The allow-list of a grid. `search` names the text fields the global search looks in, and `id` the unique field that
+ * ends every order. A catalog that breaks these rules throws when the module loads.
+ */
+export function defineGridCatalog<TRow>(
+  fields: readonly GridFieldSpec<TRow>[],
+  options: { readonly search: readonly string[]; readonly id: string },
+): GridCatalog<TRow> {
+  const byName = new Map<string, GridFieldSpec<TRow>>();
+  for (const spec of fields) {
+    if (RESERVED.has(spec.name) || byName.has(spec.name)) throw new Error(`The grid field ${spec.name} is reserved or repeated`);
+    byName.set(spec.name, spec);
+  }
+
+  const searchFields = options.search.map((name: string): GridFieldSpec<TRow> => fieldNamed(byName, name));
+  if (searchFields.some((spec: GridFieldSpec<TRow>): boolean => spec.kind !== "text")) {
+    throw new Error("The global search looks in text fields only");
+  }
+  const idField = fieldNamed(byName, options.id);
+  if (!idField.sortable || idField.nullable) throw new Error("The id field must be sortable and never empty");
+
+  return { fields: byName, searchFields, idField };
+}

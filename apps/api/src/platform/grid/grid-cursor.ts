@@ -1,0 +1,55 @@
+// The cursor of a grid page read from cursor to cursor. It holds where the last row stood in the order, so the next
+// page starts after it even when rows before it come and go, and a fingerprint of the query, so a cursor is never read
+// with another query than the one that made it.
+import { createHash } from "node:crypto";
+
+import { CursorSchema, type GridMatch } from "@repo/contracts";
+import { z } from "zod";
+
+import { ApiException } from "../errors/api-exception.js";
+import { encodeCursor } from "../pagination/cursor.js";
+import type { GridScalar } from "./grid-catalog.js";
+import type { GridOrder } from "./grid-order.js";
+
+const FINGERPRINT_LENGTH = 16;
+const ScalarSchema = z.union([z.string(), z.number(), z.boolean(), z.null()]);
+
+/**
+ * Where a page ended: the sort values of its last row, or only that row's id when its values do not fit a cursor,
+ * such as a long title. `query` is the fingerprint of the query.
+ */
+export const GridPositionSchema = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("key"), query: z.string(), key: z.array(ScalarSchema) }),
+  z.strictObject({ kind: z.literal("after"), query: z.string(), after: ScalarSchema }),
+]);
+export type GridPosition = z.infer<typeof GridPositionSchema>;
+
+/** What a cursor belongs to: the order, the filter and the search. A page size may change between pages. */
+export function queryFingerprint(order: GridOrder, match: GridMatch): string {
+  return createHash("sha256")
+    .update(JSON.stringify([order, match]))
+    .digest("base64url")
+    .slice(0, FINGERPRINT_LENGTH);
+}
+
+/** The cursor of a page that ended at a row with these sort values, or at this id when they do not fit. */
+export function gridCursor(query: string, key: readonly GridScalar[], id: GridScalar): string {
+  const full = encodeCursor({ kind: "key", query, key });
+  return CursorSchema.safeParse(full).success ? full : encodeCursor({ kind: "after", query, after: id });
+}
+
+/** The position a cursor names. Fails as invalid input when it is not ours, or belongs to another query. */
+export function readGridCursor(cursor: string, query: string, path: string): GridPosition {
+  const refuse = (): ApiException =>
+    new ApiException("VALIDATION_FAILED", "The cursor is not valid", { [path]: ["Start again from the first page"] });
+
+  let position: GridPosition;
+  try {
+    position = GridPositionSchema.parse(JSON.parse(Buffer.from(cursor, "base64url").toString("utf8")));
+  } catch {
+    throw refuse();
+  }
+  if (position.query !== query) throw refuse();
+
+  return position;
+}

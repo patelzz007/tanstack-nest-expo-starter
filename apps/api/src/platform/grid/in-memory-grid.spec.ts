@@ -1,0 +1,324 @@
+import type { GridPage, GridQuery, GridSort } from "@repo/contracts";
+
+import { ALPHA, gridQuery, only, ROWS, type Row, SAMPLE } from "../../../test/support/grid-rows.js";
+import { ApiException } from "../errors/api-exception.js";
+import { encodeCursor } from "../pagination/cursor.js";
+import { defineGridCatalog } from "./grid-catalog.js";
+import { compilePredicate, compareSortKeys, facetRows, orRefuse, pageRows, selectRows } from "./in-memory-grid.js";
+
+const ids = (rows: readonly Row[]): string[] => rows.map(({ id }: Row): string => id);
+const sortBy = (field: string, direction: GridSort["direction"], nulls: GridSort["nulls"] = "last"): GridSort[] => [
+  { field, direction, nulls },
+];
+
+/** The error a call fails with, which must be a validation error. */
+function refusal(call: () => object): Record<string, string[]> {
+  try {
+    call();
+  } catch (error) {
+    if (error instanceof ApiException && error.code === "VALIDATION_FAILED") return error.fieldErrors;
+    throw error;
+  }
+  throw new Error("It did not fail");
+}
+
+/** Reads every page by cursor, and the ids in the order they came. */
+function readAll(query: GridQuery, rows: readonly Row[] = SAMPLE): string[] {
+  const seen: string[] = [];
+  let cursor: string | null = null;
+  do {
+    const page: GridPage<Row> = pageRows(rows, ROWS, { ...query, pagination: { kind: "cursor", cursor, pageSize: 2 } });
+    seen.push(...ids(page.rows));
+    cursor = page.nextCursor;
+  } while (cursor !== null);
+  return seen;
+}
+
+describe("sorting", () => {
+  it("orders by the unique field when nothing else is asked", () => {
+    expect(ids(pageRows(SAMPLE, ROWS, gridQuery()).rows)).toEqual(["a", "b", "c", "d", "e", "f"]);
+  });
+
+  it("orders text as a person does, without regard to capitals and with 9 before 10", () => {
+    expect(ids(pageRows(SAMPLE, ROWS, gridQuery({ sorting: sortBy("name", "asc") })).rows)).toEqual([
+      "a",
+      "b",
+      "e",
+      "f",
+      "d",
+      "c",
+    ]);
+  });
+
+  it("breaks ties with the unique field, and puts empty values first or last whatever the direction", () => {
+    expect(ids(pageRows(SAMPLE, ROWS, gridQuery({ sorting: sortBy("amount", "desc") })).rows)).toEqual([
+      "f",
+      "b",
+      "c",
+      "a",
+      "e",
+      "d",
+    ]);
+    expect(ids(pageRows(SAMPLE, ROWS, gridQuery({ sorting: sortBy("score", "asc", "first") })).rows)).toEqual([
+      "b",
+      "d",
+      "e",
+      "a",
+      "c",
+      "f",
+    ]);
+    expect(ids(pageRows(SAMPLE, ROWS, gridQuery({ sorting: sortBy("score", "desc", "last") })).rows)).toEqual([
+      "f",
+      "c",
+      "a",
+      "e",
+      "b",
+      "d",
+    ]);
+    expect(ids(pageRows(SAMPLE, ROWS, gridQuery({ sorting: sortBy("active", "asc") })).rows)).toEqual([
+      "b",
+      "d",
+      "f",
+      "a",
+      "c",
+      "e",
+    ]);
+  });
+
+  it("refuses a field it may not sort by", () => {
+    expect(refusal(() => pageRows(SAMPLE, ROWS, gridQuery({ sorting: sortBy("flag", "asc") })))).toEqual({
+      "body.sorting.0.field": ["No column flag can be sorted"],
+    });
+  });
+});
+
+describe("pages", () => {
+  it("opens any numbered page, with the total of all matches", () => {
+    const page = pageRows(SAMPLE, ROWS, gridQuery({ pagination: { kind: "offset", pageIndex: 1, pageSize: 4 } }));
+
+    expect(page).toEqual({ rows: SAMPLE.slice(4), total: 6, nextCursor: null });
+    expect(pageRows(SAMPLE, ROWS, gridQuery({ pagination: { kind: "offset", pageIndex: 9, pageSize: 4 } }))).toEqual({
+      rows: [],
+      total: 6,
+      nextCursor: null,
+    });
+  });
+
+  it("reads every match once from cursor to cursor, in the order asked for", () => {
+    const query = gridQuery({
+      sorting: sortBy("score", "asc", "first"),
+      filter: only({ kind: "condition", field: "id", operator: "neq", value: "c" }),
+    });
+
+    expect(readAll(query)).toEqual(["b", "d", "e", "a", "f"]);
+    expect(pageRows(SAMPLE, ROWS, { ...query, pagination: { kind: "cursor", cursor: null, pageSize: 2 } }).total).toBe(5);
+  });
+
+  it("goes on after the last row it gave, also when that row is gone and others came", () => {
+    const query = gridQuery({ sorting: sortBy("amount", "asc"), pagination: { kind: "cursor", cursor: null, pageSize: 2 } });
+    const first = pageRows(SAMPLE, ROWS, query);
+    const changed = [...SAMPLE.filter(({ id }: Row): boolean => id !== "e"), { ...ALPHA, id: "g", amount: 1 }];
+
+    expect(ids(first.rows)).toEqual(["d", "e"]);
+    expect(
+      ids(pageRows(changed, ROWS, { ...query, pagination: { kind: "cursor", cursor: first.nextCursor, pageSize: 9 } }).rows),
+    ).toEqual(["g", "a", "b", "c", "f"]);
+  });
+
+  it("ends with an empty page when nothing comes after the cursor", () => {
+    const query = gridQuery({ pagination: { kind: "cursor", cursor: null, pageSize: 5 } });
+    const first = pageRows(SAMPLE, ROWS, query);
+    const shorter = SAMPLE.slice(0, 5);
+
+    expect(pageRows(shorter, ROWS, { ...query, pagination: { kind: "cursor", cursor: first.nextCursor, pageSize: 5 } })).toEqual({
+      rows: [],
+      total: 5,
+      nextCursor: null,
+    });
+  });
+
+  it("keeps only the last row's id in a cursor whose sort values are too long, and goes on from that row", () => {
+    const long = SAMPLE.map((row: Row): Row => ({ ...row, name: `${row.id}${"é".repeat(300)}` }));
+    const query = gridQuery({ sorting: sortBy("name", "asc"), pagination: { kind: "cursor", cursor: null, pageSize: 2 } });
+    const first = pageRows(long, ROWS, query);
+
+    expect(first.nextCursor?.length).toBeLessThan(100);
+    expect(readAll(query, long)).toEqual(["a", "b", "c", "d", "e", "f"]);
+
+    const gone = long.filter(({ id }: Row): boolean => id !== "b");
+    expect(
+      refusal(() => pageRows(gone, ROWS, { ...query, pagination: { kind: "cursor", cursor: first.nextCursor, pageSize: 2 } })),
+    ).toEqual({
+      "body.pagination.cursor": ["The row this page ended at is gone. Start again from the first page"],
+    });
+  });
+
+  it("refuses a cursor of another query, and one that is not a cursor", () => {
+    const query = gridQuery({ pagination: { kind: "cursor", cursor: null, pageSize: 2 } });
+    const { nextCursor } = pageRows(SAMPLE, ROWS, query);
+    const other = { ...query, search: "a", pagination: { kind: "cursor", cursor: nextCursor, pageSize: 2 } } satisfies GridQuery;
+
+    for (const invalid of [
+      other,
+      { ...query, pagination: { kind: "cursor", cursor: "nonsense", pageSize: 2 } } satisfies GridQuery,
+    ]) {
+      expect(refusal(() => pageRows(SAMPLE, ROWS, invalid))).toEqual({
+        "body.pagination.cursor": ["Start again from the first page"],
+      });
+    }
+    const forged = encodeCursor({ kind: "key", query: "x", key: [] });
+    expect(
+      refusal(() => pageRows(SAMPLE, ROWS, { ...query, pagination: { kind: "cursor", cursor: forged, pageSize: 2 } })),
+    ).toEqual({
+      "body.pagination.cursor": ["Start again from the first page"],
+    });
+  });
+
+  it("refuses grouping, which the grid does on the rows it shows", () => {
+    expect(refusal(() => pageRows(SAMPLE, ROWS, gridQuery({ grouping: ["active"] })))).toEqual({
+      "body.grouping": ["This grid groups the rows it shows itself"],
+    });
+  });
+
+  it("refuses a filter on a field outside the allow-list", () => {
+    expect(
+      refusal(() =>
+        pageRows(SAMPLE, ROWS, gridQuery({ filter: only({ kind: "condition", field: "secret", operator: "isEmpty" }) })),
+      ),
+    ).toEqual({
+      "body.filter.children.0.field": ["No column secret can be filtered"],
+    });
+  });
+});
+
+describe("selectRows", () => {
+  it("gives every match in the order asked for", () => {
+    const request = {
+      sorting: sortBy("at", "desc"),
+      filter: only({ kind: "condition", field: "active", operator: "eq", value: true }),
+      search: "",
+    };
+
+    expect(ids(selectRows(SAMPLE, ROWS, request, "body"))).toEqual(["e", "c", "a"]);
+  });
+
+  it("refuses an unknown field by its place in the request", () => {
+    expect(
+      refusal(() => selectRows(SAMPLE, ROWS, { sorting: sortBy("secret", "asc"), filter: null, search: "" }, "body.query")),
+    ).toEqual({
+      "body.query.sorting.0.field": ["No column secret can be sorted"],
+    });
+  });
+});
+
+describe("facetRows", () => {
+  it("counts the values of each field among the matches, the most frequent first and empty values last", () => {
+    const match = { filter: only({ kind: "condition", field: "id", operator: "neq", value: "f" }), search: "" };
+
+    expect(facetRows(SAMPLE, ROWS, { match, fields: ["flag", "active", "amount"] })).toEqual({
+      facets: [
+        {
+          field: "flag",
+          values: [
+            { value: true, count: 2 },
+            { value: null, count: 2 },
+            { value: false, count: 1 },
+          ],
+          otherCount: 0,
+        },
+        {
+          field: "active",
+          values: [
+            { value: true, count: 3 },
+            { value: false, count: 2 },
+          ],
+          otherCount: 0,
+        },
+        {
+          field: "amount",
+          values: [
+            { value: 20, count: 2 },
+            { value: -5, count: 1 },
+            { value: 0, count: 1 },
+            { value: 10, count: 1 },
+          ],
+          otherCount: 0,
+        },
+      ],
+    });
+  });
+
+  it("lists at most 100 values and counts the rest", () => {
+    const many = Array.from({ length: 150 }, (_: undefined, index: number): Row => ({
+      ...ALPHA,
+      id: `r${index}`,
+      amount: index % 120,
+    }));
+    const [facet] = facetRows(many, ROWS, { match: { filter: null, search: "" }, fields: ["amount"] }).facets;
+
+    expect(facet?.values).toHaveLength(100);
+    expect(facet?.values.slice(0, 2)).toEqual([
+      { value: 0, count: 2 },
+      { value: 1, count: 2 },
+    ]);
+    expect(facet?.otherCount).toBe(20);
+  });
+
+  it("refuses a field outside the allow-list and a filter that does not translate, together", () => {
+    const match = { filter: only({ kind: "condition", field: "secret", operator: "isEmpty" }), search: "" };
+
+    expect(refusal(() => facetRows(SAMPLE, ROWS, { match, fields: ["active", "password"] }))).toEqual({
+      "body.match.filter.children.0.field": ["No column secret can be filtered"],
+      "body.fields": ["No column password can be counted"],
+    });
+    expect(refusal(() => facetRows(SAMPLE, ROWS, { match: { filter: null, search: "" }, fields: ["password"] }))).toEqual({
+      "body.fields": ["No column password can be counted"],
+    });
+    expect(refusal(() => facetRows(SAMPLE, ROWS, { match, fields: ["active"] }))).toEqual({
+      "body.match.filter.children.0.field": ["No column secret can be filtered"],
+    });
+  });
+});
+
+describe("orRefuse", () => {
+  it("gives the value of a translation", () => {
+    expect(orRefuse({ ok: true, value: 1 })).toBe(1);
+  });
+});
+
+describe("a catalog whose field reads text that is a number", () => {
+  it("orders by the text the field holds", () => {
+    const catalog = defineGridCatalog<Row>(
+      [{ name: "id", kind: "text", nullable: false, sortable: true, read: (row: Row): string => String(row.amount) + row.id }],
+      { search: [], id: "id" },
+    );
+
+    expect(ids(pageRows(SAMPLE, catalog, gridQuery()).rows)).toEqual(["d", "e", "a", "b", "c", "f"]);
+  });
+});
+
+describe("compiling a translation", () => {
+  it("fails for a field the catalog lacks, which only a mistake in the server's own code can name", () => {
+    expect(() => compilePredicate({ kind: "null", field: "secret" }, ROWS)).toThrow("has no field secret");
+  });
+
+  it("counts a missing sort value as an empty one", () => {
+    const compare = compareSortKeys([{ field: "score", direction: "asc", nulls: "first" }], ROWS);
+
+    expect(compare([], [1])).toBe(-1);
+    expect(compare([1], [])).toBe(1);
+    expect(compare([], [])).toBe(0);
+  });
+
+  it("goes on to the next field when two values differ only in capitals", () => {
+    const compare = compareSortKeys(
+      [
+        { field: "name", direction: "asc", nulls: "last" },
+        { field: "id", direction: "desc", nulls: "last" },
+      ],
+      ROWS,
+    );
+
+    expect(compare(["Alpha", "a"], ["alpha", "b"])).toBe(1);
+  });
+});
