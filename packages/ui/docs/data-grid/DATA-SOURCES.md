@@ -136,3 +136,141 @@ with a large server source. It exists only when the API runs with `GRID_FIXTURES
 in production. Only `id`, `index` and `createdAt` can be sorted; any field can be filtered, and a filtered page reads at
 most 100,000 records, so it may come back short or empty with a cursor to go on. The total is known only when nothing
 is filtered.
+
+## The client
+
+### Purpose
+
+A grid reads and writes through ports, never through a library. The ports are in `@repo/ui-kit-logic`
+(`data-grid/ports/`); the adapters that fill them live at the edges: local arrays in `@repo/ui-kit-logic`, the API in
+`@repo/query`, the address bar in each app. The grid and its engine therefore run the same way against a local array,
+the todos' endpoint, a million generated records or a test double.
+
+### Scope
+
+This section covers the read side (`GridQueryPort`, `GridLiveQueryPort`, `GridFacetPort`), the write side
+(`GridCommandPort`), the address bar (`GridUrlState`) and their adapters. Filtering semantics are in
+[FILTERING.md](FILTERING.md); the components that use the ports are documented with them.
+
+### Architecture
+
+| Port                | What it does                                                                            | Adapters                                                                     |
+| ------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `GridQueryPort`     | A grid query in, one `GridPage` out, with `capabilities` saying what the source does    | `createArrayGridQueryPort` (ui-kit-logic), `createGridQueryAdapter` (query)  |
+| `GridLiveQueryPort` | The same, and `watch(query, listener)`: snapshots with stale and refreshing flags       | `createGridQueryAdapter`                                                     |
+| `GridFacetPort`     | A `GridFacetRequest` in, `GridFacets` out, each field without its own conditions        | `createArrayGridFacetPort` (ui-kit-logic), `createGridFacetAdapter` (query)  |
+| `GridCommandPort`   | A typed command in, `applied`, `rejected` or `conflict` out, never rows (CQRS)          | `createGridCommandAdapter` (query)                                           |
+| `GridUrlState`      | The grid's own address parameters as a `Map`: `read`, `write({ replace })`, `subscribe` | `createMemoryGridUrlState` (ui-kit-logic), `useGridUrlState` (web and admin) |
+
+Dependencies point inwards: `@repo/query` and the apps depend on `@repo/ui-kit-logic`'s ports, and `@repo/ui-kit-logic`
+knows no React, DOM, router, TanStack Query or HTTP. `@repo/query` takes only types from it, except the facet adapter,
+which calls `withoutGridField`. `@repo/ui` never imports a router: an app hands its grid the address bar.
+
+The local array port and a server answer one query with the same rows: both plan the query with `planGridQuery` from
+`@repo/contracts`, which checks it against the field policies, and the local port evaluates the plan
+(`runGridQuery`).
+
+### Responsibilities
+
+- **`createArrayGridQueryPort(rows, { catalog })`** runs the whole query in memory, as a server would. Without a
+  catalogue it only pages, and its capabilities tell the engine to sort and filter itself.
+- **`createGridQueryAdapter(client, source)`** reads through the client's cache: one request for one input however many
+  ask, cancellation by `signal`, retries of failures that may pass (2 unless set; a 4xx never), the next page fetched
+  ahead (by offset, by cursor, or while pages are full when there is no total), the previous page kept on screen and
+  marked `stale` while a new query loads, a `refreshing` flag for a background read, and an optional
+  `refreshEveryMs`. Failures map to `aborted`, `forbidden` (401, 403), `invalid-query` (400, 404, or input the contract
+  refuses before sending) and `unavailable`.
+- **`createGridFacetAdapter(client, select)`** asks once for the fields the filter does not constrain and once per
+  constrained field without its conditions, so that picking one option keeps the others countable.
+- **`createGridCommandAdapter(client, route)`** turns a command into changes. `gridChange(calls, input, { rowId,
+  columnId })` is one call per row, shown at once by the endpoint's registered optimistic update and taken back if
+  refused; a 409 `CONFLICT` is a conflict, other refusals are rejections with an issue per field the server named.
+  `gridBulkChange(calls, input)` is one call for a whole selection, answered with a `GridBulkOutcome`.
+- **`useGridUrlState(names)`** keeps the grid's parameters (`gridUrlParamNames(prefix)`) beside the app's own, writes
+  numbers and filters as compact JSON, reads back exactly what the grid wrote, and follows Back and Forward.
+
+### How to use
+
+The todos' grid endpoints take the grid query as it is, so their source is one line:
+
+```ts
+import {
+  createGridCommandAdapter,
+  createGridFacetAdapter,
+  createGridQueryAdapter,
+  gridBulkChange,
+  gridEndpointSource,
+} from "@repo/query";
+
+const rows = createGridQueryAdapter(
+  client,
+  gridEndpointSource((api) => api.todoGrid.page),
+);
+const facets = createGridFacetAdapter(client, (api) => api.todoGrid.facets);
+const commands = createGridCommandAdapter<CompleteTodos>(client, (api, command) => [
+  gridBulkChange(api.todoGrid.update, { body: { selection: command.selection, changes: { done: true } } }),
+]);
+```
+
+An endpoint with its own input says how a grid query becomes that input and how its answer becomes a page:
+
+```ts
+const source: GridQuerySource<Page<Todo>, Todo> = {
+  read: (api, query, options) => api.todos.search.queryOptions(toSearchInput(query), options),
+  page: ({ data, meta }) => ({ rows: data, total: meta.total ?? null, nextCursor: meta.nextCursor }),
+  capabilities: { sorting: true, filtering: false, search: true, grouping: false, totals: true },
+};
+```
+
+The address bar, in a route component of web or admin:
+
+```ts
+const url = useGridUrlState(gridUrlParamNames("deals_"));
+const query = decodeGridQueryParams(url.read(), catalog, defaults, warnings, "deals_");
+// on change: url.write(encodeGridQueryParams(next, defaults, "deals_"), { replace: isTyping });
+```
+
+The export endpoint is a download: `await api.todoGrid.export.call({ body: request }, { signal })` gives
+`{ text, mediaType, fileName }`.
+
+### How not to use
+
+- Do not call `fetch` or TanStack Query from a grid or a screen: go through a port, so cancellation, retries and the
+  cache behave the same everywhere (and apps never import TanStack Query).
+- Do not return rows from a command handler, and do not patch the grid's rows after a command: the read port reads them
+  again, and an optimistic update belongs to the endpoint (`registerOptimisticUpdate`).
+- Do not put the grid's state in a route's `validateSearch` schema: the grid owns its parameters and reads them from
+  the history itself, and a strict schema that strips unknown keys does not affect it.
+- Do not tie a selection to a page: `createSelectionScope(gridQueryKey(query))` ties it to the rows the query matches.
+
+### Dependencies
+
+`@repo/contracts` (wire schemas, `planGridQuery`, `gridContract`), `@repo/ui-kit-logic` (ports, local adapters, query
+domain), `@repo/query` (API adapters), `@tanstack/react-router` in the apps (address bar).
+
+### Examples
+
+The tests are the examples: `packages/query/src/grid/__tests__/` (the API adapters against a fake API),
+`packages/ui-kit-logic/src/data-grid/adapters/__tests__/` (local ports) and `apps/{web,admin}/src/lib/__tests__/` (the
+address bar on a memory history).
+
+### Testing requirements
+
+An adapter is tested against its port's behaviour, not its library: a fake API (`packages/query/test/fake-api.ts`) for
+`@repo/query`, a memory history for the router. Every adapter keeps 100% coverage of all four measures.
+
+### Known limitations
+
+- The todos' `search` and `list` endpoints take page numbers, a title search and one sort, not a grid query; a grid on
+  them needs its own `read` and capabilities that leave filtering to the client.
+- A change sent by `gridChange` is never cancelled halfway, since the server may have made it; only a command not yet
+  sent is cancelled.
+- A command of several `gridChange`s is not all or nothing: changes that succeeded stay made and the issues name the
+  rows that did not. Use a bulk endpoint for all or nothing.
+
+### Red Flags & Anti-Patterns
+
+- A grid component importing `@repo/query`, a router or `fetch`.
+- A source whose `capabilities` claim filtering it does not do: the engine then trusts rows that were never filtered.
+- Prefetching or caching in a screen beside the adapter: two caches disagree.
+- Reading `location.search` by hand to find the grid's state instead of `GridUrlState`.
