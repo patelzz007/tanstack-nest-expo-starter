@@ -57,7 +57,7 @@ export const DocumentValueSchema = z.discriminatedUnion("kind", [
 export type DocumentValue = z.output<typeof DocumentValueSchema>;
 
 /** A formula value. */
-export type FormulaValue = z.output<typeof FormulaValueSchema>;
+export type DocumentFormulaValue = z.output<typeof FormulaValueSchema>;
 
 /** The empty value, shared. */
 export const EMPTY_VALUE: DocumentScalar = { kind: "empty" };
