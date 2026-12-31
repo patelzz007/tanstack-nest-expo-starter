@@ -5,7 +5,7 @@ import GripVerticalIcon from "lucide-react-native/icons/grip-vertical";
 import * as React from "react";
 import { Text, View } from "react-native";
 
-import { useToast } from "../../../toast/facade";
+import { useToast } from "../../../../providers/toast";
 
 type GridType = "image" | "document" | "audio" | "video" | "featured";
 

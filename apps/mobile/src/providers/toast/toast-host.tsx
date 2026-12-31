@@ -12,8 +12,8 @@ import { Toast, type ToastEdge } from "@repo/ui-native/components/toast";
 import * as React from "react";
 import { AccessibilityInfo, View } from "react-native";
 
-import { useCurrentToast, useToast } from "./facade";
-import type { ToastMessage, ToastTone } from "./state";
+import { useCurrentToast, useToast } from "./toast-provider";
+import type { ToastMessage, ToastTone } from "./toast-state";
 
 /** How long a toast stays, by tone: a warning or an error carries what to do next, so it stays longer. */
 export const TOAST_DURATION_MS: Readonly<Record<ToastTone, number>> = {

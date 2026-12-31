@@ -3,7 +3,7 @@ import { Button } from "@repo/ui-native/components/button";
 import * as React from "react";
 import { Text } from "react-native";
 
-import { useToast } from "../../../toast/facade";
+import { useToast } from "../../../../providers/toast";
 
 // A message from a teammate: their avatar leads, the message and its age follow.
 const MESSAGE = "Hey! I've finished the design review. Let me know when you're free to discuss.";

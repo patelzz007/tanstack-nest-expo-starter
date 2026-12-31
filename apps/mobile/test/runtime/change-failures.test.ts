@@ -1,7 +1,7 @@
 import type { ChangeFailure } from "@repo/query";
 import { RequestError } from "@repo/query";
 
-import { TOAST_DURATION_MS } from "../../src/features/toast/toast-host";
+import { TOAST_DURATION_MS } from "../../src/providers/toast/toast-host";
 import { createFailureReport, MAX_REASONS } from "../../src/runtime/change-failures";
 
 /** A refused change. */

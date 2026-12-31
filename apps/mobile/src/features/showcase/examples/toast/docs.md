@@ -1,6 +1,6 @@
 ## Installation
 
-The toast ships with the app: the kit's `Toast` in `packages/ui-native/src/components/toast.tsx`, shown by the app shell's `ToastHost` (`src/features/toast`). There is nothing to install.
+The toast ships with the app: the kit's `Toast` in `packages/ui-native/src/components/toast.tsx`, shown by the app shell's `ToastHost` (`src/providers/toast`). There is nothing to install.
 
 ```showcase-example
 c-sonner-1
@@ -9,7 +9,7 @@ c-sonner-1
 ## Usage
 
 ```tsx
-import { useToast } from "../features/toast/facade";
+import { useToast } from "../providers/toast";
 ```
 
 ```tsx

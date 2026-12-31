@@ -4,7 +4,7 @@ import LinkIcon from "lucide-react-native/icons/link";
 import * as React from "react";
 import { Text, View } from "react-native";
 
-import { useToast } from "../../../toast/facade";
+import { useToast } from "../../../../providers/toast";
 
 // A connected workspace: a link tile, its status and its last sync.
 const TILE = (

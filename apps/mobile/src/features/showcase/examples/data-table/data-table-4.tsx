@@ -4,7 +4,7 @@ import type { LucideIcon } from "@repo/ui-native/components/icon";
 import CircleCheckIcon from "lucide-react-native/icons/circle-check";
 import * as React from "react";
 
-import { useToast } from "../../../toast/facade";
+import { useToast } from "../../../../providers/toast";
 import { type DocumentSection, DOCUMENT_SECTIONS, SECTION_COLUMNS, SECTION_PAGINATION } from "./data-table-sample";
 
 const PAGE_SIZE = 5;

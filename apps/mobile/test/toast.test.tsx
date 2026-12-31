@@ -2,8 +2,8 @@ import { act, render, renderHook } from "@testing-library/react-native";
 import { Text } from "react-native";
 
 import { Screen } from "../src/components/screen";
-import { ToastProvider, useCurrentToast, useToast, type ToastCommands } from "../src/features/toast/facade";
-import { INITIAL_TOAST_STATE, toastReducer } from "../src/features/toast/state";
+import { ToastProvider, useCurrentToast, useToast, type ToastCommands } from "../src/providers/toast/toast-provider";
+import { INITIAL_TOAST_STATE, toastReducer } from "../src/providers/toast/toast-state";
 
 interface Toasts {
   readonly commands: ToastCommands;
@@ -14,7 +14,7 @@ function useToasts(): Toasts {
   return { commands: useToast(), message: useCurrentToast()?.message };
 }
 
-describe("the toast facade", () => {
+describe("the toast provider", () => {
   it("needs a provider above it", async () => {
     jest.spyOn(console, "error").mockImplementation((): void => undefined);
 

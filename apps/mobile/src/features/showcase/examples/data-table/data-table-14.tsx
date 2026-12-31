@@ -30,7 +30,7 @@ import Trash2Icon from "lucide-react-native/icons/trash-2";
 import * as React from "react";
 import { View } from "react-native";
 
-import { useToast } from "../../../toast/facade";
+import { useToast } from "../../../../providers/toast";
 import { lookupOr } from "../example-support";
 import { reorderSections } from "./data-table-7";
 import {

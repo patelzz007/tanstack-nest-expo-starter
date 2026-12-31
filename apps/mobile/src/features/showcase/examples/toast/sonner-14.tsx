@@ -2,7 +2,7 @@ import { Button } from "@repo/ui-native/components/button";
 import * as React from "react";
 import { Text, View } from "react-native";
 
-import { useToast } from "../../../toast/facade";
+import { useToast } from "../../../../providers/toast";
 
 // A failed build: each failing file and line, in the code face.
 interface BuildError {

@@ -1,8 +1,8 @@
 import type { ChangeFailure } from "@repo/query";
 
-import { TOAST_DURATION_MS } from "../features/toast/toast-host";
 import { todoFailureTitle } from "../features/todos/todo-failures";
 import { countLabel } from "../lib/count-label";
+import { TOAST_DURATION_MS } from "../providers/toast";
 
 /** The most reasons one message names. */
 export const MAX_REASONS = 3;

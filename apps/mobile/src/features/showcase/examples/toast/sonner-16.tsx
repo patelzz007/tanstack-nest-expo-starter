@@ -1,7 +1,7 @@
 import { Button } from "@repo/ui-native/components/button";
 import * as React from "react";
 
-import { useToast } from "../../../toast/facade";
+import { useToast } from "../../../../providers/toast";
 
 /** The warning stays longer than a usual one, so there is time to react. */
 const SESSION_WARNING_MS = 10_000;

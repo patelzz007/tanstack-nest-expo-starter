@@ -3,7 +3,7 @@ import { Progress } from "@repo/ui-native/components/progress";
 import FileIcon from "lucide-react-native/icons/file";
 import * as React from "react";
 
-import { useToast } from "../../../toast/facade";
+import { useToast } from "../../../../providers/toast";
 
 // A loading toast whose progress bar fills in place (`update` on the same id),
 // then turns into a success toast that leaves on its own.

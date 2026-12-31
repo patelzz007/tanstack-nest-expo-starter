@@ -9,8 +9,8 @@ import { Linking, View } from "react-native";
 import { type Metrics, SafeAreaProvider } from "react-native-safe-area-context";
 import type { TestInstance } from "test-renderer";
 
-import { ToastProvider } from "../src/features/toast/facade";
-import { ToastHost } from "../src/features/toast/toast-host";
+import { ToastHost } from "../src/providers/toast/toast-host";
+import { ToastProvider } from "../src/providers/toast/toast-provider";
 
 /** A phone with a notch and a home indicator: the app's root gives every screen these insets. */
 const PHONE_METRICS: Metrics = {

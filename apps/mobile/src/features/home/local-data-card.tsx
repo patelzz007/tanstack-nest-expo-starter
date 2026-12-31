@@ -7,7 +7,7 @@ import { type ReactElement, useCallback, useState } from "react";
 import { View } from "react-native";
 
 import { countLabel } from "../../lib/count-label";
-import { useToast } from "../toast/facade";
+import { useToast } from "../../providers/toast";
 
 const RELOAD_NOTE = "What is on the server stays there and is loaded again.";
 

@@ -6,9 +6,8 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { OfflineBanner } from "../components/offline-banner";
-import { ToastProvider } from "../features/toast/facade";
-import { ToastHost } from "../features/toast/toast-host";
 import { useAppFonts } from "../fonts";
+import { ToastHost, ToastProvider } from "../providers/toast";
 import { AppDataProvider } from "../runtime/app-data-provider";
 
 /** The toast, clear of the status bar and the home indicator. */

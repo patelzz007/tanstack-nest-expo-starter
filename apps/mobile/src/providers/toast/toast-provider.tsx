@@ -1,4 +1,4 @@
-// The toast facade: the only module screens import. `useToast()` confirms an action's outcome:
+// The toast's provider and hook, which screens import through index.ts. `useToast()` confirms an action's outcome:
 // `success("Profile saved.")`, `error(message)`. Every command takes options (a title, an icon or avatar, actions, rich
 // content, a look, how long it stays, top or bottom) and returns the toast's id; `update(id, …)` rewrites a toast in
 // place (a loading toast that settles), and `promise(work, messages)` shows a loading toast that turns into a success or
@@ -13,7 +13,7 @@ import {
   type ToastOptions,
   type ToastState,
   type ToastTone,
-} from "./state";
+} from "./toast-state";
 
 /** A promise toast's words: while it runs, once it succeeded (from its result), and if it failed. */
 export interface ToastPromiseMessages<TResult> {
