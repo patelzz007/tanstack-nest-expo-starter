@@ -28,3 +28,10 @@ export type Env = z.infer<typeof envSchema>;
 
 /** Parses the environment once at start-up, so that a bad value stops the application there. */
 export const validateEnv = (config: NodeJS.ProcessEnv): Env => envSchema.parse(config);
+
+/**
+ * Whether the environment turns the grid's generated records on. An environment that is not valid turns nothing on:
+ * the configuration reports it, and stops the application.
+ */
+export const gridFixturesEnabled = (config: NodeJS.ProcessEnv): boolean =>
+  envSchema.safeParse(config).data?.GRID_FIXTURES_ENABLED ?? false;

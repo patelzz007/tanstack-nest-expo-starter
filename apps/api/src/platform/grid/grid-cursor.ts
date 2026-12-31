@@ -38,18 +38,31 @@ export function gridCursor(query: string, key: readonly GridScalar[], id: GridSc
   return CursorSchema.safeParse(full).success ? full : encodeCursor({ kind: "after", query, after: id });
 }
 
-/** The position a cursor names. Fails as invalid input when it is not ours, or belongs to another query. */
-export function readGridCursor(cursor: string, query: string, path: string): GridPosition {
+/**
+ * The position a cursor names, in the form `schema` gives it. Fails as invalid input, at `path`, when it is not ours or
+ * belongs to another query than the one whose fingerprint is `query`.
+ */
+export function readCursorAt<TPosition extends { readonly query: string }>(
+  schema: z.ZodType<TPosition>,
+  cursor: string,
+  query: string,
+  path: string,
+): TPosition {
   const refuse = (): ApiException =>
     new ApiException("VALIDATION_FAILED", "The cursor is not valid", { [path]: ["Start again from the first page"] });
 
-  let position: GridPosition;
+  let position: TPosition;
   try {
-    position = GridPositionSchema.parse(JSON.parse(Buffer.from(cursor, "base64url").toString("utf8")));
+    position = schema.parse(JSON.parse(Buffer.from(cursor, "base64url").toString("utf8")));
   } catch {
     throw refuse();
   }
   if (position.query !== query) throw refuse();
 
   return position;
+}
+
+/** The position a grid page's cursor names. Fails as invalid input when it is not ours, or belongs to another query. */
+export function readGridCursor(cursor: string, query: string, path: string): GridPosition {
+  return readCursorAt(GridPositionSchema, cursor, query, path);
 }

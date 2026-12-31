@@ -1,4 +1,4 @@
-import { GRID_FIXTURES_IN_PRODUCTION, validateEnv } from "./env.js";
+import { GRID_FIXTURES_IN_PRODUCTION, gridFixturesEnabled, validateEnv } from "./env.js";
 
 const KEY = "k".repeat(32);
 
@@ -32,5 +32,13 @@ describe("GRID_FIXTURES_ENABLED", () => {
 
   it("refuses a value that is not a yes or a no", () => {
     expect(() => validateEnv({ NODE_ENV: "test", GRID_FIXTURES_ENABLED: "maybe" })).toThrow();
+  });
+});
+
+describe("gridFixturesEnabled", () => {
+  it("is true only for a valid environment that turns them on", () => {
+    expect(gridFixturesEnabled({ NODE_ENV: "test", GRID_FIXTURES_ENABLED: "true" })).toBe(true);
+    expect(gridFixturesEnabled({ NODE_ENV: "test" })).toBe(false);
+    expect(gridFixturesEnabled({ NODE_ENV: "production", GRID_FIXTURES_ENABLED: "true" })).toBe(false);
   });
 });
