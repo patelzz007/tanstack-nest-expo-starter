@@ -138,6 +138,31 @@ const PACKAGE = [...NO_APPS, ...TEST_ONLY_AUTH];
 /** What a package that runs in a browser or on a phone refuses. */
 const NEUTRAL_PACKAGE = [...PACKAGE, ...NO_PRISMA, ...NO_BACKEND, ...NO_SERVER_ONLY];
 
+/**
+ * The UI kit renders; it never fetches or routes (#51, ADR-0034). A component takes data and callbacks, or a port such
+ * as `GridQueryPort`, and the app wires @repo/query and its router into it at the composition root.
+ */
+const UI_HAS_NO_DATA_ACCESS: ImportPattern[] = [
+  {
+    regex:
+      "^(@repo/query|@tanstack/(query-[^/]+|react-query[^/]*|react-router[^/]*|router-[^/]+|react-start[^/]*|start-[^/]+))(/|$)",
+    message:
+      "ADR-0034: @repo/ui renders and never fetches or routes. Take data and callbacks, or a port such as GridQueryPort, as props; the app wires @repo/query and its router into the component where it composes the screen.",
+  },
+];
+
+/**
+ * The data grid's domain is plain TypeScript (#51, ADR-0034): no React, no React Native, no TanStack adapter, no kit
+ * and no data layer, so the web kit, the native kit and the server can all use it.
+ */
+const DOMAIN_IS_FRAMEWORK_FREE: ImportPattern[] = [
+  {
+    regex: `^(react|react-dom|@tanstack/react-[^/]+|@repo/(ui|ui-native|query))(/|$)|${REACT_NATIVE}`,
+    message:
+      "ADR-0034: the data grid's domain is framework-free. Keep React and TanStack's adapters in packages/ui/src/internal/data-grid, and reach the outside world through a port in src/data-grid/ports.",
+  },
+];
+
 /** Inside @repo/auth, a relative path to src/testing is refused too; the testing entry itself uses its own files. */
 const AUTH_SHIPS_NO_FAKE: ImportPattern[] = [
   {
@@ -321,12 +346,19 @@ export default defineConfig({
         files: ["packages/{contracts,tokens,ui-kit-logic,seo}/src/**"],
         rules: { "no-restricted-imports": restrictImports(NEUTRAL_PACKAGE) },
       },
+      {
+        files: ["packages/ui-kit-logic/src/data-grid/**"],
+        rules: { "no-restricted-imports": restrictImports(NEUTRAL_PACKAGE, DOMAIN_IS_FRAMEWORK_FREE) },
+      },
       // @repo/seo's compression and testing entries are for a server and for tests, which run in Node.
       {
         files: ["packages/seo/src/{compression,testing}.ts"],
         rules: { "no-restricted-imports": restrictImports(PACKAGE, NO_PRISMA, NO_BACKEND) },
       },
-      { files: ["packages/ui/src/**"], rules: { "no-restricted-imports": restrictImports(NEUTRAL_PACKAGE, NO_NATIVE) } },
+      {
+        files: ["packages/ui/src/**"],
+        rules: { "no-restricted-imports": restrictImports(NEUTRAL_PACKAGE, NO_NATIVE, UI_HAS_NO_DATA_ACCESS) },
+      },
       { files: ["packages/ui-native/src/**"], rules: { "no-restricted-imports": restrictImports(NEUTRAL_PACKAGE, NO_DOM) } },
       // @repo/auth (#27) runs in the browsers and on the phone, except its web forms (src/web), which only web and admin
       // import: its package.json says so in "repo.entries", and these blocks hold the rest of the package to it. The
@@ -533,7 +565,10 @@ export default defineConfig({
         files: ["packages/*/src/**/__tests__/**", "packages/*/__tests__/**"],
         rules: { "no-restricted-imports": restrictImports(NO_APPS) },
       },
-      { files: ["packages/ui/src/**/__tests__/**"], rules: { "no-restricted-imports": restrictImports(NO_APPS, NO_NATIVE) } },
+      {
+        files: ["packages/ui/src/**/__tests__/**"],
+        rules: { "no-restricted-imports": restrictImports(NO_APPS, NO_NATIVE, UI_HAS_NO_DATA_ACCESS) },
+      },
       { files: ["packages/ui-native/src/**/__tests__/**"], rules: { "no-restricted-imports": restrictImports(NO_APPS, NO_DOM) } },
       {
         // WEB_APP without TEST_ONLY_AUTH: a test may use @repo/auth/testing, the fake gateway.
