@@ -21,6 +21,7 @@ import { LinkCell, type LinkCellConfig } from "../link/link-cell";
 import { NumberCell, type NumberCellConfig } from "../number/number-cell";
 import { PercentageCell, type PercentageCellConfig } from "../percentage/percentage-cell";
 import { ProgressCell, type ProgressCellConfig } from "../progress/progress-cell";
+import { RankCell, type RankCellConfig } from "../rank/rank-cell";
 import { RatingCell, type RatingCellConfig } from "../rating/rating-cell";
 import type { DataTableCellProps } from "../shared/cell-types";
 import { SparklineCell, type SparklineCellConfig } from "../sparkline/sparkline-cell";
@@ -47,6 +48,7 @@ export interface DataTableCellRendererConfigs<TRow> {
   readonly link: LinkCellConfig<TRow>;
   readonly action: ActionCellConfig<TRow>;
   readonly check: CheckCellConfig;
+  readonly rank: RankCellConfig<TRow>;
 }
 
 /** A renderer's key. */
@@ -82,6 +84,7 @@ export const DATA_TABLE_CELL_RENDERER_KEYS: readonly DataTableCellRendererKey[] 
   "link",
   "action",
   "check",
+  "rank",
 ];
 
 /** A column's renderer: `cellRenderer("progress", { max: 100, target: 90 })`. The key decides the config's type. */
@@ -134,5 +137,7 @@ export function DataTableCell<TRow>({ spec, ...cell }: DataTableCellRendererProp
       return <ActionCell {...cell} config={spec.config} />;
     case "check":
       return <CheckCell {...cell} config={spec.config} />;
+    case "rank":
+      return <RankCell {...cell} config={spec.config} />;
   }
 }

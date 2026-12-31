@@ -17,6 +17,7 @@ export { LinkCell, type LinkCellConfig } from "./link/link-cell";
 export { NumberCell, type NumberCellConfig } from "./number/number-cell";
 export { PercentageCell, type PercentageCellConfig } from "./percentage/percentage-cell";
 export { ProgressCell, type ProgressCellConfig, type ProgressCellVariant } from "./progress/progress-cell";
+export { RankCell, type RankCellConfig, type RankMedal } from "./rank/rank-cell";
 export { RatingCell, type RatingCellConfig } from "./rating/rating-cell";
 export {
   cellRenderer,

@@ -20,6 +20,7 @@ describe("the data-table-cells entry", () => {
       "NumberCell",
       "PercentageCell",
       "ProgressCell",
+      "RankCell",
       "RatingCell",
       "SparklineCell",
       "StatusCell",
