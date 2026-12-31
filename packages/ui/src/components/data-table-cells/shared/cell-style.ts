@@ -38,6 +38,13 @@ export const CELL_ICON_CLASS: Readonly<Record<DataTableCellDensity, string>> = {
   spacious: "size-4",
 };
 
+/** The size of an avatar or image tile in a cell at each density, with the initials' text size. */
+export const CELL_AVATAR_CLASS: Readonly<Record<DataTableCellDensity, string>> = {
+  compact: "size-5 text-[0.5rem]",
+  default: "size-6 text-[0.625rem]",
+  spacious: "size-8 text-xs",
+};
+
 /** A tone as the colour of text. */
 export const TONE_TEXT_CLASS: Readonly<Record<CellTone, string>> = {
   success: "text-success-foreground",

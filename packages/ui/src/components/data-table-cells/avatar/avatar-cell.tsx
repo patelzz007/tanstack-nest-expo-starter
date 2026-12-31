@@ -12,8 +12,8 @@ import { z } from "zod";
 
 import { useDataTableCellFormat } from "../shared/cell-format-context";
 import { CellPlaceholder } from "../shared/cell-placeholder";
-import { CELL_TEXT_CLASS } from "../shared/cell-style";
-import type { DataTableCellDensity, DataTableCellProps } from "../shared/cell-types";
+import { CELL_AVATAR_CLASS, CELL_TEXT_CLASS } from "../shared/cell-style";
+import type { DataTableCellProps } from "../shared/cell-types";
 import { safeImageSource } from "../shared/safe-url";
 
 /** What an avatar cell shows besides its value, which is the name. */
@@ -29,13 +29,6 @@ export interface AvatarCellConfig<TRow> {
   /** `circle` (default) for people, `square` for things such as products or flags. */
   readonly shape?: "circle" | "square" | undefined;
 }
-
-/** The avatar's size at each density. */
-const AVATAR_SIZE_CLASS: Readonly<Record<DataTableCellDensity, string>> = {
-  compact: "size-5 text-[0.5rem]",
-  default: "size-6 text-[0.625rem]",
-  spacious: "size-8 text-xs",
-};
 
 /**
  * An avatar (spec §5.9 "Avatar: image and fallback"): the image when it is safe to load and loads, else the name's
@@ -72,7 +65,7 @@ export function AvatarCell<TRow>({
       data-slot="cell-avatar"
       className={cn("inline-flex max-w-full min-w-0 items-center gap-2", CELL_TEXT_CLASS[format.density], className)}
     >
-      <Avatar className={cn("shrink-0", AVATAR_SIZE_CLASS[format.density], radius)} aria-hidden="true">
+      <Avatar className={cn("shrink-0", CELL_AVATAR_CLASS[format.density], radius)} aria-hidden="true">
         {source === null ? null : <AvatarImage src={source.href} alt="" className="object-cover" />}
         <AvatarFallback className={radius}>{getUserInitials(name.data)}</AvatarFallback>
       </Avatar>
