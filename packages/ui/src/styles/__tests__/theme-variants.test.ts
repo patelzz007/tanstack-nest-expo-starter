@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { DARK_THEME_NAMES } from "@repo/tokens";
 
-const readStyle = (file: string): string => readFileSync(join(import.meta.dirname, "..", "src", "styles", file), "utf8");
+const readStyle = (file: string): string => readFileSync(join(import.meta.dirname, "..", file), "utf8");
 const THEME = readStyle("theme.css");
 const BASE = readStyle("base.css");
 const COMPONENTS = readStyle("components.css");
