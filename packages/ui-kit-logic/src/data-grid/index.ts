@@ -11,6 +11,7 @@ export * from "./filtering/grid-filter-commands";
 export * from "./filtering/grid-filter-normalize";
 export * from "./filtering/grid-filter-simplify";
 export * from "./filtering/grid-instant-days";
+export * from "./filtering/grid-named-filter";
 export * from "./filtering/grid-predicate";
 export * from "./ports/grid-ports";
 export * from "./ports/export-ports";
