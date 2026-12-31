@@ -1,73 +1,106 @@
-import { AUTH_MESSAGES, AuthNotConnectedError } from "@repo/auth";
-import { fireEvent, screen } from "@testing-library/react";
+import { AUTH_MESSAGES } from "@repo/auth";
+import { createCookieSessionStore, ServerCookieWriteError } from "@repo/auth/web/cookie-session-store";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { here, startBrowser, stopBrowser, visit } from "../../../../../test/auth/app";
 import { readSession } from "../../application/auth-queries";
-import { startAuthGateway } from "../auth-gateway";
+import { SESSION_COOKIE, startAuthGateway } from "../auth-gateway";
 
 // The app's own composition root, not the fake that test/setup.ts puts in its place.
 vi.unmock("../auth-gateway");
 vi.mock("@tanstack/react-query-devtools", () => ({ ReactQueryDevtools: () => null }));
 
+const server = vi.hoisted(() => ({ cookies: new Map<string, string>() }));
+
+// What TanStack Start gives a server render: the cookies of the request being rendered.
+vi.mock("@tanstack/react-start/server", () => ({
+  getCookie: (name: string): string | undefined => server.cookies.get(name),
+}));
+
 beforeEach(startBrowser);
-afterEach(stopBrowser);
+afterEach(() => {
+  stopBrowser();
+  document.cookie = `${SESSION_COOKIE}=; Path=/; Max-Age=0`;
+  server.cookies.clear();
+});
 
-const PASSWORD = "Long-enough-password-1";
+/** An address and a password nobody chose in advance, as someone trying the app would type them. */
+const EMAIL = `someone.${Date.now().toString(36)}@example.com`;
+const PASSWORD = `Any-password-${Date.now().toString(36)}`;
 
-/** Waits for the message that sign-in is not connected yet, in the alert a form shows. */
-async function expectNotConnected(): Promise<void> {
-  expect((await screen.findByRole("alert")).textContent).toContain(AUTH_MESSAGES.notConnected);
+/** Signs in through the sign-in page with `EMAIL` and `PASSWORD`. */
+async function signInByHand(): Promise<void> {
+  fireEvent.change(await screen.findByRole("textbox", { name: "Email" }), { target: { value: EMAIL } });
+  fireEvent.change(screen.getByLabelText("Password"), { target: { value: PASSWORD } });
+  fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 }
 
 describe("the auth gateway the app is built with", () => {
-  it("has nobody signed in and connects to no server", async () => {
+  it("signs in whoever types an email and a password, in the app's own cookie", async () => {
     const gateway = startAuthGateway();
-
     await expect(readSession(gateway)).resolves.toBeNull();
-    await expect(gateway.signIn({ email: "sam@example.com", password: PASSWORD })).rejects.toBeInstanceOf(AuthNotConnectedError);
+
+    await expect(gateway.signIn({ email: EMAIL, password: PASSWORD })).resolves.toMatchObject({ kind: "signedIn" });
+
+    expect(document.cookie).toContain(`${SESSION_COOKIE}=`);
+    await expect(readSession(startAuthGateway())).resolves.toMatchObject({ user: { email: EMAIL, role: "user" } });
+  });
+
+  it("reads the session from the request's cookie on the server, and leaves changing it to the browser", async () => {
+    await startAuthGateway().signIn({ email: EMAIL, password: PASSWORD });
+    const stored = (await createCookieSessionStore({ name: SESSION_COOKIE }).read()) ?? "";
+    vi.stubEnv("SSR", true);
+    const onServer = startAuthGateway();
+
+    await expect(readSession(onServer)).resolves.toBeNull();
+    server.cookies.set(SESSION_COOKIE, stored);
+    await expect(readSession(onServer)).resolves.toMatchObject({ user: { email: EMAIL } });
+    await expect(onServer.signOut()).rejects.toBeInstanceOf(ServerCookieWriteError);
   });
 });
 
-describe("the auth pages before sign-in is connected", () => {
-  it("say so when someone signs in, and keep what was typed", async () => {
-    visit("/auth/login");
-    fireEvent.change(await screen.findByRole("textbox", { name: "Email" }), { target: { value: "sam@example.com" } });
-    fireEvent.change(screen.getByLabelText("Password"), { target: { value: PASSWORD } });
-    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+describe("the app, signed in by hand", () => {
+  it("opens the page asked for with whatever was typed, then the account pages, and signs out", async () => {
+    visit("/auth/login?returnTo=%2Ftodos");
+    await signInByHand();
 
-    await expectNotConnected();
-    expect(screen.getByRole("textbox", { name: "Email" })).toHaveProperty("value", "sam@example.com");
+    expect(await screen.findByRole("heading", { level: 1, name: "Todos" })).toBeDefined();
+
+    visit("/account");
+    expect(await screen.findByRole("heading", { level: 1, name: "Account" })).toBeDefined();
+    expect(screen.getByRole("textbox", { name: "Email" })).toHaveProperty("value", EMAIL);
+    expect(screen.getByRole("textbox", { name: "Full name" })).toHaveProperty("value", EMAIL.slice(0, EMAIL.indexOf("@")));
+
+    visit("/account/security");
+    expect(await screen.findByRole("heading", { level: 1, name: "Security" })).toBeDefined();
+    expect(await screen.findByText(/^No passkeys yet\./u)).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Sign in" })).toBeDefined();
+    expect(here()).toBe("/auth/login");
+    await expect(readSession(startAuthGateway())).resolves.toBeNull();
+  });
+
+  it("asks for an email first when a provider is chosen on a browser that never signed in", async () => {
+    visit("/auth/login");
+    const providers = await screen.findByRole("group", { name: "Or continue with" });
+
+    fireEvent.click(within(providers).getByRole("button", { name: "GitHub" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain(AUTH_MESSAGES.providerNotLinked);
     expect(here()).toBe("/auth/login");
   });
 
-  it("say so when someone creates an account", async () => {
-    visit("/auth/register");
-    fireEvent.change(await screen.findByLabelText("Full name"), { target: { value: "Sam Lee" } });
-    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "sam@example.com" } });
-    fireEvent.change(screen.getByLabelText("Password"), { target: { value: PASSWORD } });
-    fireEvent.click(screen.getByRole("checkbox"));
-    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+  it("asks for an email first when a passkey is used on a browser where none was added", async () => {
+    visit("/auth/login");
 
-    await expectNotConnected();
+    fireEvent.click(await screen.findByRole("button", { name: "Use a passkey" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain(AUTH_MESSAGES.passkeyNotLinked);
   });
 
-  it("say so when someone asks for a reset link", async () => {
-    visit("/auth/forgot-password");
-    fireEvent.change(await screen.findByRole("textbox", { name: "Email" }), { target: { value: "sam@example.com" } });
-    fireEvent.click(screen.getByRole("button", { name: "Send reset link" }));
-
-    await expectNotConnected();
-    expect(screen.getByRole("heading", { level: 1, name: "Forgot your password?" })).toBeDefined();
-  });
-
-  it("say so when an emailed link is opened", async () => {
-    visit("/auth/magic-link?token=from-an-email");
-
-    await expectNotConnected();
-  });
-
-  it("send someone to sign in from a page that needs an account, since nobody is signed in", async () => {
+  it("sends someone from a page that needs an account to sign in, while nobody is signed in", async () => {
     visit("/account");
 
     expect(await screen.findByRole("heading", { level: 1, name: "Sign in" })).toBeDefined();
