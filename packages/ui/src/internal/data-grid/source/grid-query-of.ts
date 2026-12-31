@@ -10,6 +10,8 @@ import {
   GridSortSchema,
   type GridSort,
   GRID_FILTER_MAX_CHILDREN,
+  GRID_MAX_SEARCH_LENGTH,
+  GRID_MAX_SORTS,
 } from "@repo/contracts";
 import { gridWarning, type GridWarnings } from "@repo/ui-kit-logic";
 import type { ColumnFilter, ColumnSort } from "@tanstack/react-table";
@@ -60,6 +62,16 @@ function conditionsOf(filter: ColumnFilter): readonly GridFilterCondition[] | nu
   return parsed.success ? [parsed.data] : null;
 }
 
+/** `items` cut to `limit`, with a warning about `subject` when that left some out. */
+function bounded<TItem>(items: readonly TItem[], limit: number, subject: string, warnings: GridWarnings): readonly TItem[] {
+  if (items.length > limit) {
+    warnings.warn(
+      gridWarning("invalid-option", subject, `A server query carries at most ${String(limit)} of these; the rest are left out.`),
+    );
+  }
+  return items.slice(0, limit);
+}
+
 /** The column filters as one `and` group, or `null` when none can be sent. */
 function filterOf(filters: readonly ColumnFilter[], warnings: GridWarnings): GridFilterGroup | null {
   const conditions = filters.flatMap((filter: ColumnFilter): readonly GridFilterCondition[] => {
@@ -74,8 +86,8 @@ function filterOf(filters: readonly ColumnFilter[], warnings: GridWarnings): Gri
     );
     return [];
   });
-  const kept = conditions.slice(0, GRID_FILTER_MAX_CHILDREN);
-  return kept.length === 0 ? null : { kind: "group", combinator: "and", children: kept };
+  const kept = bounded(conditions, GRID_FILTER_MAX_CHILDREN, "columnFilters", warnings);
+  return kept.length === 0 ? null : { kind: "group", combinator: "and", children: [...kept] };
 }
 
 /** The wire sort order, each column with its explicit place for empty values. */
@@ -86,12 +98,34 @@ function sortingOf(sorting: readonly ColumnSort[], nullsOf: (columnId: string) =
   });
 }
 
-/** The query a server table asks for, from its state. */
+/** The trimmed search, cut to the contract's length on a whole character, with a warning when it was cut. */
+function searchOf(text: string, warnings: GridWarnings): string {
+  const trimmed = text.trim();
+  if (trimmed.length <= GRID_MAX_SEARCH_LENGTH) return trimmed;
+  warnings.warn(
+    gridWarning(
+      "invalid-option",
+      "globalFilter",
+      `A server search is at most ${String(GRID_MAX_SEARCH_LENGTH)} characters; it was cut.`,
+    ),
+  );
+  let kept = "";
+  for (const character of trimmed) {
+    if (kept.length + character.length > GRID_MAX_SEARCH_LENGTH) break;
+    kept += character;
+  }
+  return kept;
+}
+
+/**
+ * The query a server table asks for, from its state. It stays within the contract's bounds (sorts, filter
+ * conditions, search length), leaving out what is past them with a warning, so the server never refuses it.
+ */
 export function gridQueryOf(state: GridState, nullsOf: (columnId: string) => GridNullOrder, warnings: GridWarnings): GridQuery {
   return {
-    sorting: [...sortingOf(state.sorting, nullsOf)],
+    sorting: [...bounded(sortingOf(state.sorting, nullsOf), GRID_MAX_SORTS, "sorting", warnings)],
     filter: filterOf(state.columnFilters, warnings),
-    search: state.globalFilter.trim(),
+    search: searchOf(state.globalFilter, warnings),
     pagination: state.pagination,
     grouping: [],
   };

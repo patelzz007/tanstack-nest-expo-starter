@@ -1,4 +1,10 @@
-import type { GridQuery } from "@repo/contracts";
+import {
+  GRID_FILTER_MAX_CHILDREN,
+  GRID_MAX_SEARCH_LENGTH,
+  GRID_MAX_SORTS,
+  type GridQuery,
+  GridQuerySchema,
+} from "@repo/contracts";
 import { createMemoryGridWarnings } from "@repo/ui-kit-logic";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -82,6 +88,29 @@ describe("gridMatchKey", () => {
       ],
     });
     expect(warnings.list().map((warning) => warning.subject)).toEqual(["bad id!"]);
+  });
+
+  it("keeps within the contract's bounds, leaving out what is past them with a warning", () => {
+    const warnings = createMemoryGridWarnings();
+    const state = createInitialGridState({
+      sorting: Array.from({ length: GRID_MAX_SORTS + 2 }, (_, index) => ({ id: `c${String(index)}`, desc: false })),
+      columnFilters: Array.from({ length: GRID_FILTER_MAX_CHILDREN + 1 }, (_, index) => ({
+        id: `f${String(index)}`,
+        value: "x",
+      })),
+      globalFilter: ` ${"a".repeat(GRID_MAX_SEARCH_LENGTH - 1)}😀 `,
+    });
+    const query = gridQueryOf(state, () => "last", warnings);
+    expect(query.sorting).toHaveLength(GRID_MAX_SORTS);
+    expect(query.filter?.children).toHaveLength(GRID_FILTER_MAX_CHILDREN);
+    // The emoji is two UTF-16 units and would pass the limit, so the whole character is left out.
+    expect(query.search).toBe("a".repeat(GRID_MAX_SEARCH_LENGTH - 1));
+    expect(GridQuerySchema.safeParse(query).success).toBe(true);
+    expect(warnings.list().map((warning) => [warning.code, warning.subject])).toEqual([
+      ["invalid-option", "sorting"],
+      ["invalid-option", "columnFilters"],
+      ["invalid-option", "globalFilter"],
+    ]);
   });
 
   it("changes with the filter and the search, not with the order or the page", () => {
