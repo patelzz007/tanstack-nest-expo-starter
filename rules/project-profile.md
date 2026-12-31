@@ -71,8 +71,13 @@ How rule 60's names map to this repository. Where they differ, the names here wi
   Route groups are used only where they do not change a URL; see "Explicit exceptions"
 - Tests: in each app's and package's `test/` directory, not beside the code. This is the repository's convention, which
   rule 60 §14 allows
-- Guardrails: the rule 60 §20 checks run in `pnpm ci:local` and in CI. TODO(guardrails): name the exact commands and the
-  checks each one runs
+- Guardrails: the rule 60 §20 checks run in `pnpm check` (so in `pnpm ci:local`) and in CI's `checks` job, which the
+  required `verify` job needs. `pnpm lint` refuses the forbidden imports (packages importing apps, Prisma or the API in
+  a frontend, Node-only modules in client code, web and native kits crossing) and import cycles, through the
+  `restrictImports(...)` sets in `vite.config.ts`. `pnpm architecture` checks the rest: imports into a feature only
+  through its `index.ts`, no copy of a `@repo/contracts` schema in an app, route trees as TanStack Router generates them,
+  and each workspace's `repo.runtimes`. `pnpm generate:feature <name> --app web|admin|mobile [--dry-run]` scaffolds a
+  feature's screen, entry and test
 
 ## Approved decisions
 
