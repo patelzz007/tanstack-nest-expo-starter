@@ -1,0 +1,314 @@
+# Data grid ecosystem: implementation plan
+
+Issue: [#51](https://github.com/patelzz007/tanstack-nest-expo-starter/issues/51). The issue body (58 answers), the
+specification ([DATA-GRID-IMPLEMENTATION-SPEC.md](DATA-GRID-IMPLEMENTATION-SPEC.md)) and the owner's Phase 0 answers
+([OWNER-ANSWERS-PHASE0.md](OWNER-ANSWERS-PHASE0.md)) are the requirements. Later answers win over earlier ones, and
+answers win over the spec. This file records how the work is split and checked. Progress, with evidence, is in
+[PROGRESS.md](PROGRESS.md).
+
+Branch `task/data-grid`, from `main` at `3a6d0ec2` (#49 and #50 merged). One pull request for everything (answers 1, 2
+and 7). Commits stay local until every phase is done (Phase 0 answer 12): nothing is pushed and no pull request is
+opened before then.
+
+## How each task is run
+
+- Phase → subphase → task → subtask → verification → documentation (spec §12).
+- Test first: every behaviour starts with a test that fails (rule 11, the `tdd` skill).
+- One atomic, conventional, path-scoped commit per task (`git commit -m "…" -- <paths>`), with its tests. Each message
+  names `#51`.
+- After each task, this plan and [PROGRESS.md](PROGRESS.md) are updated in the same commit or the next one.
+- The gates: 100% statements, branches, functions and lines; `pnpm strict` "no change from the baseline"; no `any`,
+  `unknown`, `never`, `as`, `!`, `typeof` expressions, `in`, `Array.isArray`, numeric indexing or suppression comments;
+  explicit return types and a doc comment on every function. A phase is done only when `pnpm ci:local` exits 0.
+- Stop and report on any stop condition of spec §16.
+
+## Who builds what
+
+The work runs as parallel tracks, each in its own worktree and branch, rebased onto `task/data-grid` by the
+coordinator in order. Each track keeps its own log; this plan records the outcome. A track builds against the ports
+and contracts Phase 1 defines, and Phase 1 implements none of the tracks' areas.
+
+| Track          | Owns                                                                                                                                                                                                     |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Core (Phase 1) | `@repo/contracts` grid schemas; the domain core, ports and edge adapters in `ui-kit-logic/src/data-grid/`; the engine in `packages/ui/src/internal/data-grid/`; the minimal `DataTable`; the legacy move |
+| Dependencies   | jsPDF and jspdf-autotable, big.js, fast-check, ExcelJS (`task/data-grid-deps`, `087a8dea`)                                                                                                               |
+| CSV            | `ui-kit-logic/src/data-grid/csv/` (ADR-0043)                                                                                                                                                             |
+| Formulas       | `ui-kit-logic/src/data-grid/formulas/` (ADR-0047)                                                                                                                                                        |
+| Decimal        | `ui-kit-logic/src/data-grid/{aggregation,pivot,money}/` (ADR-0040)                                                                                                                                       |
+| Export         | `ui-kit-logic/src/data-grid/export/` and the `packages/ui` PDF, XLSX and JSON adapters (ADR-0041, ADR-0042)                                                                                              |
+| Format         | `ui-kit-logic/src/data-grid/format/` (ISO 4217 minor units, viewer-zone dates; ADR-0038, ADR-0040) and the SVG cell renderers in `packages/ui`                                                           |
+| Sheet          | `ui-kit-logic/src/data-grid/{selection,keyboard,transactions}/`: cell and range selection, the all-matching row scope, the Excel-style key map, transactions and history (ADR-0046)                      |
+| Preferences    | `ui-kit-logic/src/data-grid/preferences/` and the web storage adapters: versioned preferences, migrations, saved views (ADR-0035)                                                                        |
+| Visual         | The Playwright harness (ADR-0045)                                                                                                                                                                        |
+
+The decisions are in [ADR-0030](../../decisions/ADR-0030-data-grid-engine.md) to
+[ADR-0050](../../decisions/ADR-0050-reui-data-grid-not-vendored.md). The target architecture is in
+[DATA-GRID-ARCHITECTURE.md](DATA-GRID-ARCHITECTURE.md); the fate of every existing module and consumer is in
+[DATA-GRID-MIGRATION-PLAN.md](DATA-GRID-MIGRATION-PLAN.md).
+
+## Status
+
+| Phase | Name                                        | Status                                |
+| ----- | ------------------------------------------- | ------------------------------------- |
+| 0     | Discovery and audit                         | Done (gate approved 2027-01-01)       |
+| 1     | Core engine and public contracts            | In progress                           |
+| 2     | Basic capabilities, first `DataTable`       | Visual track started (harness)        |
+| 3     | Advanced filtering and query infrastructure | Preferences track started             |
+| 4     | Advanced column and row management          | Sheet track started (selection scope) |
+| 5     | Grouping, aggregation and pivoting          | Decimal track started (logic)         |
+| 6     | Spreadsheet selection and interaction       | Sheet track started (logic)           |
+| 7     | Spreadsheet editing and transactions        | Sheet track started (logic)           |
+| 8     | Formula engine                              | Formulas track started (logic)        |
+| 9     | Analytics and visual rendering              | Format track started                  |
+| 10    | Import and export                           | CSV and export tracks started         |
+| 11    | Presets and showcase scenarios              | Not started                           |
+| 12    | Cross-platform and accessibility            | Not started                           |
+| 13    | Hardening, migration and removal            | Not started                           |
+
+## Phase 0: discovery and audit (done)
+
+Read-only audit at `cdb962f7`. Deliverables: [DATA-GRID-AUDIT.md](DATA-GRID-AUDIT.md),
+[DATA-GRID-ARCHITECTURE.md](DATA-GRID-ARCHITECTURE.md), [DATA-GRID-MIGRATION-PLAN.md](DATA-GRID-MIGRATION-PLAN.md),
+[DEPENDENCY-DECISIONS.md](DEPENDENCY-DECISIONS.md), the ADRs, and the drafts in
+[`packages/ui/docs/data-grid/`](../../../packages/ui/docs/data-grid/README.md). Exit criterion met: every existing
+capability has a disposition (migration plan §1). The owner approved the gate with twelve answers.
+
+- 0.1 Commit the Phase 0 documents. **Verify:** `pnpm format:check`; every relative link resolves.
+
+## Phase 1: core engine and public contracts
+
+Exit criterion: a minimal `DataTable` can be created with no optional feature, is tested, and renders on the server.
+
+- **1.1 Wire contracts** (`packages/contracts/src/grid.ts`, ADR-0034). **Done** in `7da18450`.
+  - 1.1.1 `GridSortSchema`: column id, explicit direction (`asc`, `desc`) and explicit null order (`first`, `last`).
+  - 1.1.2 The filter expression: `GridFilterConditionSchema` (field, typed operator family and value; epoch ms for
+    instants, `YYYY-MM-DD` for date-only values) and `GridFilterGroupSchema` (`and`/`or`, nested), **bounded** at
+    `GRID_FILTER_MAX_DEPTH` (4) levels, `GRID_FILTER_MAX_CHILDREN` (20) children per group and
+    `GRID_FILTER_MAX_CONDITIONS` (100) in all, so a deeper input fails without recursion.
+  - 1.1.3 `GridPaginationSchema` (offset or cursor), `GridQuerySchema` (sorting, filter, search, pagination, grouping,
+    each bounded), and `GridPageSchema(row)` (`rows`, `total` or `null`, `nextCursor`).
+  - **Verify:** contract tests for every operator family, each bound and each rejection; the types infer without casts.
+- **1.2 Domain core** (`packages/ui-kit-logic/src/data-grid/`, ADR-0034, ADR-0039)
+  - 1.2.1 to 1.2.4, and the `GridWarning` values of 1.2.5: **done** in `d9c8047c`. The command base type is
+    `GridCommandBase<TType>` (`type`, `commandId`); the ids a command touches belong to each concrete command.
+  - 1.2.1 `@repo/ui-kit-logic` depends on `@repo/contracts` (both run on all three runtimes). `GridResult<T, E>`:
+    errors are values.
+  - 1.2.2 `createGridQuery(input)`: the query value object, parsed with the contract (invariants at construction); a
+    failure is a `GridResult` error, never a throw.
+  - 1.2.3 The write side's base types: `GridCommand` (a typed object with a `type` and the ids it touches) and
+    `GridCommandResult` (`applied`, `rejected`, `conflict`). The concrete commands, transactions and history belong to
+    the sheet track.
+  - 1.2.4 The selection-state slice type (`GridRowSelection`: explicit ids, or all matching a query key minus excluded
+    ids), which the sheet track implements.
+  - 1.2.5 Stable ids: `assertUniqueGridRowIds` and `assertUniqueGridColumnIds` **throw** on a duplicate (Phase 0
+    answer 7); `GridWarning` values (`code`, message) for everything else.
+  - 1.2.6 Feature registration logic: `GridFeatureId`, a descriptor (`id`, `requires`), and `resolveGridFeatures`: a
+    missing dependency or a repeated feature **warns** and turns the feature off, cascading (answer 30).
+  - 1.2.7 Introspection (`has`, `list`, `disabled`), the typed event bus (CORE-012) and the lifecycle (setup and cleanup
+    per feature, idempotent).
+  - 1.2.8 State ownership: `pickGridSlice` precedence (slice prop, then `state`, then the grid's store) and the change
+    event (`slice`, `source`).
+  - **Verify:** unit tests at 100%; a listener count proves cleanup.
+- **1.3 Ports and edge adapters** (`ui-kit-logic/src/data-grid/ports/`, `…/adapters/`). **Done** in `d9c8047c`.
+  - 1.3.1 Read side `GridQueryPort<TRow>`; write side `GridCommandPort`; `GridPreferencesStore` (implemented by the
+    preferences track); `GridClipboard` (sheet track, Phase 6); `GridClock`; `GridTimeZoneSource` (format track,
+    Phase 9); `GridWarnings`.
+  - 1.3.2 The adapters Phase 1 needs: `consoleGridWarnings`, `createMemoryGridWarnings`, `systemGridClock`,
+    `createFixedGridClock`, and `createArrayGridQueryPort` (a local array, paged; sorting and filtering arrive with
+    their features).
+  - **Verify:** each adapter tested against its port; no DOM global used.
+- **1.4 Guardrails** (`vite.config.ts`, `packages/quality-gates/src/__tests__/lint-boundaries.test.ts`)
+  - 1.4.1 `UI_HAS_NO_DATA_ACCESS`: `packages/ui/src/**` refuses `@repo/query`, TanStack Query, TanStack Router and
+    TanStack Start.
+  - 1.4.2 `DOMAIN_IS_FRAMEWORK_FREE`: `packages/ui-kit-logic/src/data-grid/**` refuses React, React DOM and React Native.
+  - **Verify:** a lint sample for each set fails as expected; `pnpm lint` clean.
+- **1.5 The legacy move** (ADR-0031)
+  - 1.5.1 Move `components/data-table.tsx`, `components/spreadsheet.tsx` and `components/data-grid/` (with their tests)
+    to `packages/ui/src/components/legacy/`. Update every consumer in the same commit: the kit's internals and
+    examples, the web and admin todos, the admin showcase (catalog modules, docs, generated files) and the lint
+    exception for `data-grid-table-virtual.tsx`.
+  - **Verify:** no test changes except import paths; the showcase generator's check is current; the affected suites
+    pass.
+- **1.6 Engine core** (`packages/ui/src/internal/data-grid/`, ADR-0030, ADR-0032, ADR-0033)
+  - 1.6.1 `GridTableFeatures` (TanStack's `TableFeatures` with our `columnMeta`), `GridFeature` (the logic descriptor
+    plus the TanStack features it registers and an optional `setup`), and the composition of the TanStack `features`
+    object from the active features only.
+  - 1.6.2 `useGridState`: one store per grid, a controlled pair per slice and the whole-state pair, passed to TanStack
+    resolved.
+  - 1.6.3 `useGrid`: features resolved and warned, ids checked, TanStack table built, lifecycle run after mount and
+    cleaned up on unmount, introspection and events on the handle. A new feature list remounts the table.
+  - **Verify:** a grid with `features={[]}` registers no optional TanStack feature; a feature with a missing dependency
+    warns and is off; setup and cleanup counted; duplicate ids throw.
+- **1.7 Minimal `DataTable`** (`packages/ui/src/components/data-table/`)
+  - 1.7.1 `DataTable` with `data`, `columns`, `getRowId`, `features` (default none), the state pairs, `warnings` and an
+    accessible name; semantic `<table>` markup; the port types re-exported from the entry; an explicit `exports` entry.
+  - **Verify:** component test with axe; `renderToString` renders the same markup as the client's first render.
+- **1.8 Documentation:** this plan and [PROGRESS.md](PROGRESS.md) per task; the guides in `packages/ui/docs/data-grid/`
+  for the code that exists; ADR-0049 recorded in the project profile. **Verify:** `pnpm format:check`; links resolve;
+  `pnpm ci:local` exits 0.
+
+## Phase 2: basic capabilities, first `DataTable`
+
+Exit criterion: the existing essential record-management use cases work through the new `DataTable`, and the web and
+admin todos use it.
+
+- **2.1 Features**, each as (a) descriptor and options schema, (b) state slice and controlled pair, (c) slots, (d) keys,
+  (e) tests including "off registers nothing": `sorting()` (cycle, multi, null order, priority badges), `filtering()`
+  (column filters with the existing select, multi-select and date-range editors), `globalSearch()` (debounced),
+  `pagination()` (offset), `columnVisibility()`, `columnOrdering()`, `columnSizing()` (resize maths and auto-size from
+  the table engine), `rowSelection()` (explicit ids), `rowActions()`, `density()` (compact, default, spacious;
+  `comfortable` renamed `default`, Phase 0 answer 10). **Verify:** per-feature tests; the moved engine tests keep their
+  behaviour.
+- **2.2 Rendering:** one renderer (head, body, footer) from the table engine; loading, error, empty and no-result
+  states; `aria-rowindex` from the display order (audit D2, test first); `"use no memo"` on render modules (ADR-0037).
+  **Verify:** jsdom tests with axe.
+- **2.3 Entry:** toolbar, pager, mobile cards and `recordsPreset()` in `components/data-table/`. **Verify:** component
+  tests (spec §11.2 for these features); server render.
+- **2.4 Visual regression** (visual track, ADR-0045): Playwright harness, `pnpm test:visual`, a separate CI job, first
+  baselines (light, dark, three densities, empty, loading, error). **Verify:** the job passes against committed
+  baselines.
+- **2.5 Migrate the todos** (web, admin `todo-table.tsx`, `utils/table-query.ts`). **Verify:** their tests and SSR
+  tests pass.
+- **2.6 Migrate** the admin `examples/data-table/*` that use only Phase 2 features; regenerate the showcase.
+
+## Phase 3: advanced filtering and query infrastructure
+
+Exit criterion: the same results for every supported operator on the client and the server.
+
+- **3.1 Query model:** `normalizeGridQuery` (documented rules, idempotent), `gridQueryKey` (stable), and the filter
+  row evaluator with explicit null rules. **Verify:** fast-check: `parse(serialize(q))` equals `normalize(q)`;
+  normalisation is idempotent; the evaluator agrees with a simplified tree.
+- **3.2 Features:** `filterBuilder()` (the `components/filters` builder connected), `quickFilters()`, `faceting()`
+  (client counts; server facets through the read port), filter chips.
+- **3.3 Data source:** `gridSource(endpoint)` in `@repo/query`, which gains a dependency on `@repo/ui-kit-logic`
+  (Phase 0 answer 3): `AbortSignal`, offset and cursor pages, unknown totals, refresh, stale flag, retry only when
+  asked (ADR-0012), prefetch. **Verify:** `@repo/query` tests; an older answer never overwrites a newer one.
+- **3.4 Backend:** the todos grid endpoint as the reference (answer 33), validated with `GridQuerySchema` and translated
+  in the API's own query code (never SQL from the client); the test-only generated-records endpoint (answer 34),
+  refused unless a test flag is set. **Verify:** API e2e tests per operator; the same cases against the client
+  evaluator; the endpoint absent from a production build.
+- **3.5 URL state:** `urlState({ router })` over a `GridRouter` port; web and admin adapters in
+  `features/todos/infrastructure/` (ADR-0014). **Verify:** route tests; SSR renders the filtered page.
+- **3.6 Saved filters and views** (preferences track, ADR-0035): versioned preferences with migrations (including
+  `comfortable` → `default`), personal saved views (answer 36), the memory, `localStorage` and `sessionStorage`
+  adapters of `GridPreferencesStore`; unknown saved columns warn and are dropped. Then `savedViews()` in the engine.
+- **3.7 Migrate** the `examples/filters/*` that pair a filter bar with a table.
+
+## Phase 4: advanced column and row management
+
+Exit criterion: column and row operations work alone and together.
+
+- **4.1** `columnPinning()`, `columnGroups()` (nested, collapsible), auto-size, reset layout, layout presets.
+- **4.2** `expanding()` (tree rows), `detailPanel()`, `rowPinning()`, `rowReorder()` (dnd-kit and keyboard).
+- **4.3** `bulkActions()` over the selection scope of the sheet track: explicit ids, excluded ids, all matching tied to
+  `gridQueryKey`, reset on a filter change, and a count confirmation before an all-matching action (answer 56). Audit
+  D1 test first. Bulk actions are `GridCommand`s sent through `GridCommandPort`.
+- **4.4** `draftRows()`, duplication, soft delete and restore as consumer commands with grid states.
+- **4.5 Integration:** pinning + resizing + horizontal scroll; tree + selection + keyboard.
+- **4.6 Virtualisation** (ADR-0048): two-dimensional, one renderer composing DnD and pinning.
+- **4.7 Migrate** the matching admin examples.
+
+## Phase 5: grouping, aggregation and pivoting
+
+Exit criterion: grouping and pivot results are deterministic and match reference datasets.
+
+- **5.1 Logic (decimal track):** aggregation with big.js (sum, average, min, max, count, distinct, median, % of total,
+  running total, weighted average, custom; explicit empty, null, invalid, large and divide-by-zero rules), money in
+  integer minor units, pivot (several dimensions and values, totals, no silent loss, versioned config). **Verify:**
+  fast-check for order independence and record conservation; hand-computed reference datasets.
+- **5.2 Features:** `grouping()`, `aggregation()`, `totals()`, `pivoting()`, server aggregation through the read port.
+- **5.3 Integration:** grouping + aggregation + virtualisation.
+
+## Phase 6: spreadsheet selection and interaction
+
+Exit criterion: standard selection and clipboard operations work reliably.
+
+- **6.1 Logic (sheet track):** cell and range selection, multi-range, anchor and focus, the Excel-style key map with Cmd
+  on macOS and Ctrl elsewhere (answer 51; audit D12 test first).
+- **6.2** Move the spreadsheet pointer, keyboard and surface into `internal/data-grid/interactions/`; row and column
+  selection; selection by id across virtual rows.
+- **6.3** `clipboard()` through `GridClipboard`: TSV and plain text only (answer 50); the CSV scanner of the CSV track;
+  paste preview; a size bound (audit D15); the `navigator.clipboard` adapter.
+- **6.4** `components/spreadsheet/` entry, `planningPreset()`, A1 headers.
+- **6.5 Interaction suite** (spec §11.3 steps 1–5, 12, 13), macOS and Windows/Linux keys tested apart.
+
+## Phase 7: spreadsheet editing and transactions
+
+Exit criterion: editing stays consistent after validation failures, server rejection and undo/redo.
+
+- **7.1 Logic (sheet track, ADR-0046):** a transaction is the set of cell changes of one `GridCommand`; history 100,
+  configurable (answer 48); compensating commands for changes the server accepted. **Verify:** fast-check: undo then
+  redo restores the state over long sequences.
+- **7.2** `editing()`, `validation()` (sync and async), `history()`; optimistic editing with save marks; conflicts
+  reported by `GridCommandPort` (answer 37).
+- **7.3** `fillHandle()`; **7.4** `formatting()` (renderers of the format track); **7.5** `sheets()` (answer 32).
+- **7.6 Interaction suite** steps 6–11, 14, 15; **7.7 Migrate** the Spreadsheet examples.
+
+## Phase 8: formula engine
+
+Exit criterion: supported formulas pass parsing, evaluation and dependency tests.
+
+- **8.1 Logic (formulas track):** parser and evaluator in `ui-kit-logic/src/data-grid/formulas/`, references by row and
+  column id (audit D8), bounds (D9), dependency graph, incremental recalculation, cycles, error values, named ranges,
+  sheet references, big.js in SUM and AVERAGE. **Verify:** fast-check round trips; graph recalculation equals a full
+  evaluation.
+- **8.2** `formulas()` feature and the formula bar.
+
+## Phase 9: analytics and visual rendering
+
+Exit criterion: every renderer works with generic typed data and no business dependency.
+
+- **9.1 Logic (format track):** number, currency (any ISO 4217 code, minor-unit table), percentage, and dates in the
+  viewer's time zone (ADR-0038).
+- **9.2 Renderers (format track):** `components/data-grid-cells/`, SVG on `chart-marks.tsx` (answer 55), each with axe
+  and WCAG 2.2 AA (answer 58).
+- **9.3** `conditionalFormatting()` and `summaryBand()`; the `GridTimeZoneSource` web adapter and the apps' `tz` cookie
+  (ADR-0038). **Verify:** server render and first client render match with and without the cookie.
+- **9.4 Migrate** the admin recipes (KPI, heatmap, conditional formatting, cohort, schedule matrix).
+
+## Phase 10: import and export
+
+Exit criterion: round-trip and security tests pass.
+
+- **10.1 CSV (CSV track):** parser and writer with the formula guard (ADR-0043).
+- **10.2 Export model, XLSX, PDF, JSON (export track):** the ExcelJS adapter (ADR-0041); jsPDF in `ui-kit-logic`, loaded
+  on demand (ADR-0042).
+- **10.3** `exporting()` (current page, selected, all matching through the consumer's server export, answer 38) and
+  `importing()` (preview, mapping, inference, validation, row errors, progress, cancel, a Web Worker with 100 MB and
+  500,000-row limits, answer 49).
+- **10.4 Migrate** `apps/admin/src/features/todos/components/export-todos.tsx` and the CSV-import recipe.
+- **10.5 Integration:** pivot + export.
+
+## Phase 11: presets and showcase scenarios
+
+Exit criterion: all 30 reference scenarios run on the shared ecosystem without engine changes.
+
+- **11.1** Generic presets in `packages/ui` ([PRESETS.md](../../../packages/ui/docs/data-grid/PRESETS.md)).
+- **11.2** Seeded sample-data generators, showcase only (answer 25), `en-MY` and MYR (answer 27).
+- **11.3** The 30 ReUI-inspired scenarios and the 12 extras as admin showcase examples, each with an axe scan.
+- **11.4** The 34 free ReUI-style examples rebuilt on the new `DataTable` and shown in the showcase (Phase 0 answer 4).
+
+## Phase 12: cross-platform and accessibility
+
+Exit criterion: no browser-only dependency leaks into shared or native entry points.
+
+- **12.1** A React Native bundle check of the `ui-kit-logic` entry in `packages/quality-gates`.
+- **12.2** Native internals use the shared logic; props unchanged; the mobile showcase shows what native can (answer 26).
+- **12.3** Keyboard-only, focus, announcements, high contrast, reduced motion, RTL with a test-only locale (answer 54).
+- **12.4** Every label in the four packs; localised errors.
+
+## Phase 13: hardening, migration and removal
+
+Exit criterion: every gate passes and no consumer is left on old code.
+
+- **13.1** The full integration suite (spec §11.5). **13.2** Benchmarks with `vitest bench`, results in
+  `PERFORMANCE.md` (answer 46). **13.3** Bundle budgets that warn (answer 47). **13.4** Security review.
+- **13.5** Migrate every remaining consumer; regenerate both showcases.
+- **13.6** Delete `components/legacy/`, `internal/{table-engine,data-table,spreadsheet}/`, `lib/table/`, the superseded
+  `ui-kit-logic` table and spreadsheet files, and the upstream data-grid mirror: its files, manifest entries and
+  examples (Phase 0 answer 5, ADR-0050). **Verify:** a grep for every old export finds nothing; `pnpm ci:local` exits 0.
+- **13.7** Documentation complete (spec §14), `MIGRATION.md`, the project profile and READMEs.
+
+## Changes after the plan
+
+None yet.
