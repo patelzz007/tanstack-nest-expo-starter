@@ -22,13 +22,13 @@ module.exports = {
     "^react/(.*)$": "<rootDir>/node_modules/react/$1",
     "^@tanstack/react-query$": "<rootDir>/node_modules/@tanstack/react-query",
   },
-  testMatch: ["<rootDir>/test/**/*.test.{ts,tsx}"],
+  testMatch: ["<rootDir>/src/**/__tests__/**/*.test.{ts,tsx}"],
   testTimeout: 120000,
   // jest-expo runs one worker when Turborepo starts it, which leaves this large suite in one process for many minutes.
   maxWorkers: "50%",
   clearMocks: true,
   restoreMocks: true,
   // Every source file counts, loaded by a test or not.
-  collectCoverageFrom: ["src/**/*.{ts,tsx}", "!src/**/*.d.ts"],
+  collectCoverageFrom: ["src/**/*.{ts,tsx}", "!src/**/__tests__/**", "!src/**/*.d.ts"],
   coverageReporters: ["text-summary", "json-summary"],
 };
