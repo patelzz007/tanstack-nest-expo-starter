@@ -226,7 +226,9 @@ function treeRows<TRow>(
   rowId: (row: TRow) => string,
 ): DocumentRow[] | null {
   const rows: DocumentRow[] = [];
-  const stack: TreeStep<TRow>[] = nodes.toReversed().map((node): TreeStep<TRow> => ({ kind: "visit", node, depth: 0 }));
+  // Copied, then reversed in place: Hermes has no `toReversed`.
+  const stack: TreeStep<TRow>[] = nodes.map((node): TreeStep<TRow> => ({ kind: "visit", node, depth: 0 }));
+  stack.reverse();
   for (let step = stack.pop(); step !== undefined; step = stack.pop()) {
     if (step.kind === "close") {
       rows.push({ kind: "subtotal", label: step.label, depth: step.depth, cells: aggregateCells(columns, step.aggregates) });
@@ -251,7 +253,9 @@ function treeRows<TRow>(
     if (node.aggregates !== undefined && !onHeader) {
       stack.push({ kind: "close", label: node.label, aggregates, depth });
     }
-    for (const child of node.children.toReversed()) {
+    const children = [...node.children];
+    children.reverse();
+    for (const child of children) {
       stack.push({ kind: "visit", node: child, depth: depth + 1 });
     }
   }
