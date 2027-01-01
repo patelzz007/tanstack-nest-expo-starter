@@ -258,7 +258,7 @@ export const SECTION_COLUMN_DEFS: readonly DataTableColumnDef<DocumentSection>[]
     size: 140,
     cell: ({ row }): React.JSX.Element => <SectionStatusBadge status={row.original.status} />,
   },
-  { accessorKey: "target", header: "Target", size: 100, meta: NUMERIC_META },
-  { accessorKey: "limit", header: "Limit", size: 100, meta: NUMERIC_META },
+  { accessorKey: "target", header: "Target", size: 120, meta: NUMERIC_META },
+  { accessorKey: "limit", header: "Limit", size: 120, meta: NUMERIC_META },
   { accessorKey: "reviewer", header: "Reviewer", size: 180 },
 ];
