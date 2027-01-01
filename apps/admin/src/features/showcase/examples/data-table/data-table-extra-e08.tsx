@@ -318,7 +318,8 @@ function featuresFor(store: ScenarioStore<ApprovalQueueState>): readonly DataTab
         port,
         actions: [
           { id: "approve", label: "Approve", icon: <CheckIcon /> },
-          { id: "reject", label: "Reject", icon: <XIcon />, destructive: true },
+          // A rejection can be undone, so picked rows are rejected at once; every matching row still asks first.
+          { id: "reject", label: "Reject", icon: <XIcon />, destructive: true, confirm: "all-matching" },
         ],
       },
     }),
