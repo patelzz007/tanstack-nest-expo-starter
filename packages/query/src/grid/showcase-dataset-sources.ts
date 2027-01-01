@@ -4,7 +4,16 @@
 // it reads and parses the rows with that dataset's own schema (from `@repo/contracts/showcase`). A page is parsed once
 // per answer, so a port's `peek` gives the same row objects while the page is the same, as the grid needs.
 
-import type { GridFacetRequest, GridFacets, GridPage, GridQuery, ShowcaseCellValue, ShowcaseRow } from "@repo/contracts";
+import type {
+  GridFacetRequest,
+  GridFacets,
+  GridMatch,
+  GridPage,
+  GridQuery,
+  ShowcaseCellValue,
+  ShowcaseNewValue,
+  ShowcaseRow,
+} from "@repo/contracts";
 
 import type { Api } from "../api.js";
 import { type GridChange, gridChange } from "./grid-command-adapter.js";
@@ -79,5 +88,69 @@ export function showcaseRowChange(api: Api, input: ShowcaseRowChangeInput): Grid
     api.showcaseDatasets.changeRow,
     { params: { id: datasetId, rowId }, body: { changes: { ...changes }, version } },
     columnId === undefined ? { rowId } : { rowId, columnId },
+  );
+}
+
+/** A row to add to a dataset, for a command route. */
+export interface ShowcaseRowAddInput {
+  readonly datasetId: string;
+  /** The values of its fields; the API makes the id. A field left out is empty. */
+  readonly values: Readonly<Record<string, ShowcaseNewValue>>;
+  /** The grid's own id of the row being added (a draft's), which a refused field is shown on. */
+  readonly draftId: string;
+}
+
+/**
+ * The addition of one row to a dataset, for `createGridCommandAdapter`'s route: a refused field is an issue on its
+ * column of the draft row. The API keeps the row in memory until it restarts, and the grid reads the rows again.
+ */
+export function showcaseRowAdd(api: Api, input: ShowcaseRowAddInput): GridChange {
+  const { datasetId, values, draftId } = input;
+  return gridChange(
+    api.showcaseDatasets.addRow,
+    { params: { id: datasetId }, body: { values: { ...values } } },
+    { rowId: draftId },
+  );
+}
+
+/** The removal of one row of a dataset, for a command route. */
+export interface ShowcaseRowRemoveInput {
+  readonly datasetId: string;
+  readonly rowId: string;
+  /** The version the remover saw, or `null` to remove it whatever it is. */
+  readonly version: number | null;
+}
+
+/**
+ * The removal of one row of a dataset, for `createGridCommandAdapter`'s route: a 409 is a conflict, when the row
+ * changed since it was read. The API keeps the removal in memory until it restarts.
+ */
+export function showcaseRowRemove(api: Api, input: ShowcaseRowRemoveInput): GridChange {
+  const { datasetId, rowId, version } = input;
+  return gridChange(
+    api.showcaseDatasets.removeRow,
+    { params: { id: datasetId, rowId }, query: version === null ? {} : { version } },
+    { rowId },
+  );
+}
+
+/** A change of every row a filter and search match, for a command route. */
+export interface ShowcaseRowsChangeMatchingInput {
+  readonly datasetId: string;
+  /** The filter and search of the rows to change: the table's own, for "all matching". */
+  readonly match: GridMatch;
+  readonly changes: Readonly<Record<string, ShowcaseCellValue>>;
+}
+
+/**
+ * The change of every matching row of a dataset ("all matching", not only the page), for `createGridCommandAdapter`'s
+ * route. It is about no one row, so a refusal names none. The API keeps the change in memory until it restarts.
+ */
+export function showcaseRowsChangeMatching(api: Api, input: ShowcaseRowsChangeMatchingInput): GridChange {
+  const { datasetId, match, changes } = input;
+  return gridChange(
+    api.showcaseDatasets.changeMatching,
+    { params: { id: datasetId }, body: { match, changes: { ...changes } } },
+    null,
   );
 }

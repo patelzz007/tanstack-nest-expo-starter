@@ -1,4 +1,12 @@
-import { GridFacetRequestSchema, type GridQuery, gridContract, type ShowcaseRow, ShowcaseRowChangeSchema } from "@repo/contracts";
+import {
+  GridFacetRequestSchema,
+  type GridQuery,
+  gridContract,
+  type ShowcaseRow,
+  ShowcaseRowAddSchema,
+  ShowcaseRowChangeSchema,
+  ShowcaseRowsChangeSchema,
+} from "@repo/contracts";
 import { describe, expect, it } from "vite-plus/test";
 import { z } from "zod";
 
@@ -7,7 +15,14 @@ import { createApiClient } from "../../api-client.js";
 import { createGridCommandAdapter } from "../grid-command-adapter.js";
 import { createGridFacetAdapter } from "../grid-facet-adapter.js";
 import { createGridQueryAdapter } from "../grid-query-adapter.js";
-import { showcaseDatasetFacets, showcaseDatasetSource, showcaseRowChange } from "../showcase-dataset-sources.js";
+import {
+  showcaseDatasetFacets,
+  showcaseDatasetSource,
+  showcaseRowAdd,
+  showcaseRowChange,
+  showcaseRowRemove,
+  showcaseRowsChangeMatching,
+} from "../showcase-dataset-sources.js";
 
 const { showcaseDatasets } = gridContract;
 
@@ -165,6 +180,94 @@ describe("showcaseRowChange", () => {
     ]);
 
     expect(await port.execute({ type: "edit-amount", commandId: "c--2", amount: -2 }, {})).toMatchObject({
+      kind: "conflict",
+      conflicts: [{ rowId: "INV-2", columnId: null }],
+    });
+  });
+});
+
+describe("adding, removing and changing all matching rows", () => {
+  interface Tidy {
+    readonly type: "tidy";
+    readonly commandId: string;
+    readonly title: string;
+    readonly version: number | null;
+  }
+
+  /** A fake of the writes: a title "bad" is refused on its field, a version 9 is stale, and all else succeeds. */
+  function writesApi(): FakeApi {
+    return new FakeApi((call: ReceivedCall) => {
+      if (call.method === "POST") {
+        const { values } = ShowcaseRowAddSchema.parse(call.body);
+        if (values["title"] === "bad")
+          return failure("VALIDATION_FAILED", "The row is not valid", { "body.values.title": ["No"] });
+        return success(showcaseDatasets.addRow, { rowId: "INV-81", version: 1 });
+      }
+      if (call.method === "DELETE") {
+        if (call.path.endsWith("version=9")) return failure("CONFLICT", "This row changed since it was read");
+        return success(showcaseDatasets.removeRow, { rowId: "INV-2" });
+      }
+      const { changes } = ShowcaseRowsChangeSchema.parse(call.body);
+      if (changes["title"] === "bad")
+        return failure("VALIDATION_FAILED", "The change is not valid", { "body.changes.title": ["No"] });
+      return success(showcaseDatasets.changeMatching, { changed: 3 });
+    });
+  }
+
+  /** A command port that adds a row, removes INV-2 and retitles every open row, in one command. */
+  const portOf = (api: FakeApi) =>
+    createGridCommandAdapter<Tidy>(createApiClient(clientConfig(api)), (calls, command) => [
+      showcaseRowAdd(calls, {
+        datasetId: "invoice-manager",
+        values: { title: command.title, tags: ["new"] },
+        draftId: "draft-1",
+      }),
+      showcaseRowRemove(calls, { datasetId: "invoice-manager", rowId: "INV-2", version: command.version }),
+      showcaseRowsChangeMatching(calls, {
+        datasetId: "invoice-manager",
+        match: { filter: null, search: "open" },
+        changes: { title: command.title },
+      }),
+    ]);
+
+  it("posts the row, deletes at the version seen or at none, and patches every match", async () => {
+    const api = writesApi();
+    const port = portOf(api);
+
+    expect(await port.execute({ type: "tidy", commandId: "c-1", title: "Done", version: 2 }, {})).toEqual({
+      kind: "applied",
+      commandId: "c-1",
+    });
+    expect(await port.execute({ type: "tidy", commandId: "c-2", title: "Done", version: null }, {})).toEqual({
+      kind: "applied",
+      commandId: "c-2",
+    });
+    expect(api.calls.map(({ method, path, body }) => ({ method, path, body }))).toEqual([
+      { method: "POST", path: "/showcase-datasets/invoice-manager/rows", body: { values: { title: "Done", tags: ["new"] } } },
+      { method: "DELETE", path: "/showcase-datasets/invoice-manager/rows/INV-2?version=2", body: undefined },
+      {
+        method: "PATCH",
+        path: "/showcase-datasets/invoice-manager/rows",
+        body: { match: { filter: null, search: "open" }, changes: { title: "Done" } },
+      },
+      { method: "POST", path: "/showcase-datasets/invoice-manager/rows", body: { values: { title: "Done", tags: ["new"] } } },
+      { method: "DELETE", path: "/showcase-datasets/invoice-manager/rows/INV-2", body: undefined },
+      {
+        method: "PATCH",
+        path: "/showcase-datasets/invoice-manager/rows",
+        body: { match: { filter: null, search: "open" }, changes: { title: "Done" } },
+      },
+    ]);
+  });
+
+  it("shows a refused field of the added row on the draft, a stale removal as a conflict, and a refused bulk change on no row", async () => {
+    const port = portOf(writesApi());
+
+    expect(await port.execute({ type: "tidy", commandId: "c-3", title: "bad", version: null }, {})).toMatchObject({
+      kind: "rejected",
+      issues: [{ rowId: "draft-1", columnId: "title", message: "No" }],
+    });
+    expect(await port.execute({ type: "tidy", commandId: "c-4", title: "Done", version: 9 }, {})).toMatchObject({
       kind: "conflict",
       conflicts: [{ rowId: "INV-2", columnId: null }],
     });

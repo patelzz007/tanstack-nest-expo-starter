@@ -95,6 +95,9 @@ export function createApi(runtime: Runtime): Api {
       analytics: queryCalls(runtime, ["showcaseDatasets", "analytics"], showcaseDatasets.analytics),
       export: downloadCalls(runtime, ["showcaseDatasets", "export"], showcaseDatasets.export),
       changeRow: commandCalls(runtime, ["showcaseDatasets", "changeRow"], showcaseDatasets.changeRow),
+      addRow: commandCalls(runtime, ["showcaseDatasets", "addRow"], showcaseDatasets.addRow),
+      removeRow: commandCalls(runtime, ["showcaseDatasets", "removeRow"], showcaseDatasets.removeRow),
+      changeMatching: commandCalls(runtime, ["showcaseDatasets", "changeMatching"], showcaseDatasets.changeMatching),
     },
     generatedRecords: {
       pathKey: (): readonly ["generatedRecords"] => ["generatedRecords"],

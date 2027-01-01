@@ -42,11 +42,11 @@ export interface GridChange {
   readonly send: (queryClient: QueryClient, toast: boolean) => Promise<GridChangeFailure | null>;
 }
 
-/** A change of `calls`'s endpoint with `input`, on `target`. */
+/** A change of `calls`'s endpoint with `input`, on `target`, or on no one row (`null`) for a change of many. */
 export function gridChange<TEndpoint extends CommandEndpoint>(
   calls: CommandCalls<TEndpoint>,
   input: EndpointInput<TEndpoint>,
-  target: GridChangeTarget,
+  target: GridChangeTarget | null,
 ): GridChange {
   return {
     target,
@@ -94,9 +94,12 @@ export interface GridCommandAdapterOptions {
   readonly toast?: boolean;
 }
 
-/** The column a field of the input names: `body.title` is `title`, and a dataset change's `body.changes.amount` is `amount`. */
+/**
+ * The column a field of the input names: `body.title` is `title`, and a dataset change's `body.changes.amount` or an
+ * added row's `body.values.amount` is `amount`.
+ */
 function columnOf(field: string): string {
-  return field.replace(/^body\.(?:changes\.)?/u, "");
+  return field.replace(/^body\.(?:changes\.|values\.)?/u, "");
 }
 
 /** The issues of a refused change: one per field the server named, or one for the row; none for a whole selection. */

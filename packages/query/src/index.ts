@@ -37,7 +37,13 @@ export {
   type ShowcaseDatasetSourceOptions,
   type ShowcaseRowParser,
   showcaseRowChange,
+  type ShowcaseRowAddInput,
   type ShowcaseRowChangeInput,
+  type ShowcaseRowRemoveInput,
+  type ShowcaseRowsChangeMatchingInput,
+  showcaseRowAdd,
+  showcaseRowRemove,
+  showcaseRowsChangeMatching,
 } from "./grid/showcase-dataset-sources.js";
 // The grid's port types the adapters above fill, named here so an app's application layer, which knows only this
 // package and the contracts, can spell them without importing the kit's logic.
