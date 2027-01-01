@@ -93,7 +93,7 @@ import {
 import { DataTableColGroup, displayedLeafColumns } from "../table/data-table-colgroup";
 import { DataTableHead } from "../table/data-table-head";
 import { type AggregateCellsContext, GroupToggle, MoreRow, RecordRow, SummaryRow } from "./analytics-rows";
-import { localGroupCondition, type ShownGroup, type ViewLine, viewLines } from "./analytics-view-lines";
+import { localGroupCondition, ownLevelSort, type ShownGroup, type ViewLine, viewLines } from "./analytics-view-lines";
 import { chartPanelModel } from "./chart-points";
 import { DataTableChartPanel } from "./data-table-chart-panel";
 import { DataTableKpiStrip } from "./data-table-kpi-strip";
@@ -251,9 +251,14 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
     [answer, fieldsKey],
   );
   const rows = table.getPrePaginatedRowModel().rows;
-  const sorts = model.levels.map((level: AppliedGroupLevel) =>
-    levelGroupSorts({ field: level.columnId, sort: [] }, runtime.query.sorting, sortMeasuresOf(model.measures)),
-  );
+  const sortMeasures = sortMeasuresOf(model.measures);
+  const sorts = model.levels.map((level: AppliedGroupLevel) => {
+    const own = ownLevelSort(
+      state.grouping.find((candidate: GroupingLevelState): boolean => candidate.column === level.columnId),
+      sortMeasures,
+    );
+    return levelGroupSorts({ field: level.columnId, sort: own }, runtime.query.sorting, sortMeasures);
+  });
   const localTree: AnalyticsTree<GridRow<TData>> | null = onServer
     ? null
     : localAnalyticsTree(model.result, rows, {

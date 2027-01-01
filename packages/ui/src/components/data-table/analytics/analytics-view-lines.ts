@@ -2,8 +2,9 @@
 // table's own rows, and the condition that names a group of rows in memory, so a group's tick selects it by query the
 // same way whether a server or the browser grouped the rows.
 
-import type { GridFilterCondition } from "@repo/contracts";
-import type { AnalyticsLine, CellScalar, GroupKey, ServerAggregateEntry } from "@repo/ui-kit-logic";
+import { GridAnalyticsAggregatorSchema, type GridFilterCondition, type GridGroupSort } from "@repo/contracts";
+import type { AnalyticsLine, AnalyticsSortMeasure, CellScalar, GroupKey, ServerAggregateEntry } from "@repo/ui-kit-logic";
+import type { GroupingLevelState } from "@repo/ui/internal/data-grid/features/analytics/analytics-state";
 import { z } from "zod";
 
 /** A group as a line of the view draws it: everything but its children. */
@@ -67,4 +68,21 @@ export function viewLines<TRow, TTableRow>(
     const row = rowOf(line.row);
     return row === undefined ? [] : [{ kind: "row", row, depth: line.depth, path: line.path, groupId: line.groupId }];
   });
+}
+
+/**
+ * A level's own group order, as the domain orders groups in memory: by key, or by one of its measures' aggregates
+ * when the measure has that aggregator and a server would compute it too. None for a level with no order of its own.
+ */
+export function ownLevelSort(level: GroupingLevelState | undefined, measures: readonly AnalyticsSortMeasure[]): GridGroupSort[] {
+  const sort = level?.sort;
+  if (sort === undefined) return [];
+  if (sort.by === "key") return [{ by: "key", direction: sort.direction, nulls: "last" }];
+  const measure = measures.find((candidate: AnalyticsSortMeasure): boolean => candidate.id === sort.column);
+  const aggregator = GridAnalyticsAggregatorSchema.safeParse(
+    measure?.aggregations.find((id: string): boolean => id === sort.aggregator),
+  );
+  return measure === undefined || !aggregator.success
+    ? []
+    : [{ by: "aggregate", measure: measure.id, aggregator: aggregator.data, direction: sort.direction, nulls: "last" }];
 }

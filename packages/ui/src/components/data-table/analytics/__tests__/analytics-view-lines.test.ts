@@ -1,7 +1,8 @@
 import type { AnalyticsLine, CellScalar, GroupKey } from "@repo/ui-kit-logic";
+import type { GroupLevelSort } from "@repo/ui/internal/data-grid/features/analytics/analytics-state";
 import { describe, expect, it } from "vite-plus/test";
 
-import { localGroupCondition, viewLines } from "../analytics-view-lines";
+import { localGroupCondition, ownLevelSort, viewLines } from "../analytics-view-lines";
 
 interface Item {
   readonly id: string;
@@ -48,5 +49,24 @@ describe("viewLines", () => {
       { kind: "row", row: "row-1", depth: 1, path: [NORTH], groupId: "g" },
       { kind: "more", path: [NORTH], groupId: "g", depth: 1, shown: 2, total: 9 },
     ]);
+  });
+});
+
+describe("ownLevelSort", () => {
+  const amount = { id: "amount", field: "amount", aggregations: ["sum", "median"] };
+
+  it("orders by key, or by an aggregate a server computes too, and by nothing otherwise", () => {
+    expect(ownLevelSort(undefined, [amount])).toEqual([]);
+    expect(ownLevelSort({ column: "region" }, [amount])).toEqual([]);
+    expect(ownLevelSort({ column: "region", sort: { by: "key", direction: "desc" } }, [amount])).toEqual([
+      { by: "key", direction: "desc", nulls: "last" },
+    ]);
+    const bySum: GroupLevelSort = { by: "aggregate", column: "amount", aggregator: "sum", direction: "asc" };
+    expect(ownLevelSort({ column: "region", sort: bySum }, [amount])).toEqual([
+      { by: "aggregate", measure: "amount", aggregator: "sum", direction: "asc", nulls: "last" },
+    ]);
+    expect(ownLevelSort({ column: "region", sort: { ...bySum, aggregator: "median" } }, [amount])).toEqual([]);
+    expect(ownLevelSort({ column: "region", sort: { ...bySum, aggregator: "average" } }, [amount])).toEqual([]);
+    expect(ownLevelSort({ column: "region", sort: { ...bySum, column: "price" } }, [amount])).toEqual([]);
   });
 });
