@@ -16,6 +16,8 @@ import {
   detailPanel,
   draftRows,
   expanding,
+  filterBuilder,
+  filterChips,
   filtering,
   globalSearch,
   grouping,
@@ -23,6 +25,7 @@ import {
   mobileCards,
   pagination,
   pivoting,
+  quickFilters,
   rowActions,
   rowCommands,
   rowPinning,
@@ -76,8 +79,10 @@ const FEATURES: readonly (readonly [string, GridFeature])[] = [
   ["totals", totals()],
   ["pivoting", pivoting()],
   ["analytics", analytics()],
-  // TODO(#51 wiring): filterBuilder, savedViews, exporting, importing, faceting, urlState join this list (ACCESSIBILITY.md,
-  // step 6).
+  ["filterBuilder", filterBuilder({ columns: {} })],
+  ["filterChips", filterChips()],
+  ["quickFilters", quickFilters({})],
+  // TODO(#51 wiring): savedViews, exporting, importing join this list (ACCESSIBILITY.md, step 6).
 ];
 
 describe("every feature with words", () => {
@@ -97,6 +102,9 @@ describe("every feature with words", () => {
     expect(totals().localise?.(PACK).config?.totals?.labels).toStrictEqual(PACK.totals);
     expect(pivoting().localise?.(PACK).config?.pivoting?.labels).toStrictEqual(PACK.pivot);
     expect(analytics().localise?.(PACK).config?.analytics?.labels).toStrictEqual(PACK.analytics);
+    expect(filterBuilder({ columns: {} }).localise?.(PACK).config?.filterBuilder?.labels).toStrictEqual(PACK.filterBuilder);
+    expect(filterChips().localise?.(PACK).config?.filterChips?.labels).toStrictEqual(PACK.filterChips);
+    expect(quickFilters({}).localise?.(PACK).config?.quickFilters?.labels).toStrictEqual(PACK.quickFilters);
     const sum = aggregation({
       measures: [{ column: "amount", aggregations: ["sum"] }],
       labels: { aggregators: { sum: "Jumlah!" } },
@@ -109,6 +117,9 @@ describe("every feature with words", () => {
 
   it("keeps the consumer's own words; a row status column takes the pack's name", () => {
     expect(sorting({ labels: { sortHint: "Urut" } }).localise?.(PACK).config?.sorting?.labels.sortHint).toBe("Urut");
+    const builder = filterBuilder({ columns: {}, labels: { apply: "Terap!" } }).localise?.(PACK).config?.filterBuilder?.labels;
+    expect(builder?.apply).toBe("Terap!");
+    expect(builder?.title).toBe(PACK.filterBuilder.title);
     const status = rowStatus({ statusOf: () => "saved", labels: { status: { saved: "Disimpan!" } } }).localise?.(PACK);
     const column = status?.slots?.leadingColumns?.().at(0);
     expect(column?.meta?.label).toBe(PACK.rowStatus.column);

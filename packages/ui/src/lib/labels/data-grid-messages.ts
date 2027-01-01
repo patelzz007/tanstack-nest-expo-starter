@@ -7,8 +7,12 @@
 // value may be unknown (`null` when a server does not count) or that takes a choice has a group of messages, one per
 // case. Lists of names are joined with the language's `listSeparator`.
 
+import { GRID_FILTER_MAX_CHILDREN, GRID_FILTER_MAX_CONDITIONS, GRID_FILTER_MAX_DEPTH } from "@repo/contracts";
 import type { MessageValues } from "@repo/ui-kit-logic";
 
+import type { FilterBuilderLabels } from "../../internal/data-grid/features/filter-builder/filter-builder-labels";
+import type { FilterChipsLabels } from "../../internal/data-grid/features/filter-builder/filter-chips-labels";
+import type { FilterBuilderOperator } from "../../internal/data-grid/features/filter-builder/filter-draft";
 import type { GridRowPinPosition } from "../../internal/data-grid/features/row-pinning/row-pinning-labels";
 import type { SpreadsheetLabels } from "../../internal/data-grid/features/spreadsheet/spreadsheet-labels";
 import type { DataGridLabels } from "../../internal/data-grid/grid-labels";
@@ -56,11 +60,50 @@ function bindSpreadsheetLabels(m: DataGridMessages["spreadsheet"], t: DataGridMe
   };
 }
 
+/** The filter builder's words: its operators by kind, its problems and its limits. */
+function bindFilterBuilderLabels(m: DataGridMessages["filterBuilder"], t: DataGridMessageFormatter): FilterBuilderLabels {
+  const { combinatorNames, operators, dateOperators, problems, ...words } = m;
+  /** Comparisons read as days for date columns; the other operators read the same for every kind. */
+  const dated: Partial<Record<FilterBuilderOperator, string>> = dateOperators;
+  return {
+    ...words,
+    trigger: (count) => t(m.trigger, { count }),
+    combinatorName: (combinator) => combinatorNames[combinator],
+    operatorName: (operator, kind) => (kind === "date" ? dated[operator] : undefined) ?? operators[operator],
+    kept: (field) => t(m.kept, { field }),
+    groupFull: t(m.groupFull, { max: GRID_FILTER_MAX_CHILDREN }),
+    filterFull: t(m.filterFull, { max: GRID_FILTER_MAX_CONDITIONS }),
+    tooDeep: t(m.tooDeep, { max: GRID_FILTER_MAX_DEPTH }),
+    problem: (problem) => problems[problem],
+    needsAttention: (count) => t(m.needsAttention, { count }),
+  };
+}
+
+/** The chips' words: an operator reads as the builder names it, but a day range as "is between". */
+function bindFilterChipsLabels(
+  m: DataGridMessages["filterChips"],
+  builder: FilterBuilderLabels,
+  t: DataGridMessageFormatter,
+  list: (names: readonly string[]) => string,
+): FilterChipsLabels {
+  const { days, ...words } = m;
+  return {
+    ...words,
+    search: (search) => t(m.search, { search }),
+    operatorName: (operator, kind) => (operator === "days" ? days : builder.operatorName(operator, kind)),
+    range: (from, to) => t(m.range, { from, to }),
+    list,
+    text: (text) => t(m.text, { text }),
+    remove: (chip) => t(m.remove, { chip }),
+  };
+}
+
 /** The data grid's labels in one language, from its catalogue block. */
 export function bindDataGridLabels(m: DataGridMessages, t: DataGridMessageFormatter, listSeparator: string): DataGridLabels {
   /** Names in a list, in the language's way of listing them. */
   const list = (names: readonly string[]): string => names.join(listSeparator);
   const { thenSeparator, ...grouping } = m.grouping;
+  const filterBuilder = bindFilterBuilderLabels(m.filterBuilder, t);
   return {
     grid: {
       ...m.grid,
@@ -80,6 +123,9 @@ export function bindDataGridLabels(m: DataGridMessages, t: DataGridMessageFormat
       selected: (count) => t(m.filtering.selected, { count }),
       results: (count) => (count === null ? m.filtering.results.uncounted : t(m.filtering.results.counted, { count })),
     },
+    filterBuilder,
+    filterChips: bindFilterChipsLabels(m.filterChips, filterBuilder, t, list),
+    quickFilters: m.quickFilters,
     globalSearch: {
       ...m.globalSearch,
       matches: (count) => t(m.globalSearch.matches, { count }),

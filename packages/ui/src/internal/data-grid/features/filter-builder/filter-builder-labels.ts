@@ -8,6 +8,7 @@ import {
   type GridFilterCombinator,
 } from "@repo/contracts";
 
+import { formatRowCount } from "../row-selection/row-selection-labels";
 import type { DraftProblem, FilterBuilderOperator } from "./filter-draft";
 
 /** The copy of the filter builder dialog and its button. */
@@ -90,12 +91,12 @@ const PROBLEMS = {
 
 /** "1 condition" or "3 conditions". */
 function conditionsText(count: number): string {
-  return `${String(count)} ${count === 1 ? "condition" : "conditions"}`;
+  return `${formatRowCount(count)} ${count === 1 ? "condition" : "conditions"}`;
 }
 
 /** The English copy. */
 export const DEFAULT_FILTER_BUILDER_LABELS: FilterBuilderLabels = {
-  trigger: (count: number): string => (count === 0 ? "Filter" : `Filter (${String(count)})`),
+  trigger: (count: number): string => (count === 0 ? "Filter" : `Filter (${formatRowCount(count)})`),
   title: "Filter rows",
   description: "Show the rows that match these conditions. Nothing changes until you apply.",
   combinator: "Match",
@@ -116,9 +117,9 @@ export const DEFAULT_FILTER_BUILDER_LABELS: FilterBuilderLabels = {
   kept: (field: string): string => `A condition on ${field}`,
   keptHint: "This condition can't be edited here. It stays as it is unless you remove it.",
   empty: "No conditions yet. Add one to filter the rows.",
-  groupFull: `A group holds at most ${String(GRID_FILTER_MAX_CHILDREN)} parts.`,
-  filterFull: `A filter holds at most ${String(GRID_FILTER_MAX_CONDITIONS)} conditions.`,
-  tooDeep: `Groups go at most ${String(GRID_FILTER_MAX_DEPTH)} levels deep.`,
+  groupFull: `A group holds at most ${formatRowCount(GRID_FILTER_MAX_CHILDREN)} parts.`,
+  filterFull: `A filter holds at most ${formatRowCount(GRID_FILTER_MAX_CONDITIONS)} conditions.`,
+  tooDeep: `Groups go at most ${formatRowCount(GRID_FILTER_MAX_DEPTH)} levels deep.`,
   problem: (problem: DraftProblem): string => PROBLEMS[problem],
   needsAttention: (count: number): string => `${conditionsText(count)} still ${count === 1 ? "needs" : "need"} a value.`,
   apply: "Apply",

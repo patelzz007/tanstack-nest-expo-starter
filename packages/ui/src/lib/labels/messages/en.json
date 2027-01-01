@@ -1118,6 +1118,88 @@
     "mobileCards": {
       "showMore": "Show {count, plural, one {# more row} other {# more rows}}",
       "shown": "{shown, number} of {total, plural, one {# row} other {# rows}} shown"
+    },
+    "quickFilters": {
+      "quickFilters": "Quick filters",
+      "presets": "Presets",
+      "full": "The filter is full. Turn a filter off to add another."
+    },
+    "filterBuilder": {
+      "trigger": "{count, plural, =0 {Filter} other {Filter ({count, number})}}",
+      "title": "Filter rows",
+      "description": "Show the rows that match these conditions. Nothing changes until you apply.",
+      "combinator": "Match",
+      "combinatorNames": {
+        "and": "all of these",
+        "or": "any of these"
+      },
+      "field": "Column",
+      "operator": "Condition",
+      "value": "Value",
+      "from": "From",
+      "to": "To",
+      "yes": "Yes",
+      "no": "No",
+      "operators": {
+        "contains": "contains",
+        "notContains": "does not contain",
+        "startsWith": "starts with",
+        "endsWith": "ends with",
+        "eq": "is",
+        "neq": "is not",
+        "lt": "is less than",
+        "lte": "is at most",
+        "gt": "is more than",
+        "gte": "is at least",
+        "between": "is between",
+        "in": "is any of",
+        "notIn": "is none of",
+        "on": "is on",
+        "notOn": "is not on",
+        "before": "is before",
+        "onOrAfter": "is on or after",
+        "days": "is from … to",
+        "isEmpty": "is empty",
+        "isNotEmpty": "is not empty"
+      },
+      "dateOperators": {
+        "lt": "is before",
+        "lte": "is on or before",
+        "gt": "is after",
+        "gte": "is on or after"
+      },
+      "addCondition": "Add condition",
+      "addGroup": "Add group",
+      "removeCondition": "Remove condition",
+      "removeGroup": "Remove group",
+      "kept": "A condition on {field}",
+      "keptHint": "This condition can't be edited here. It stays as it is unless you remove it.",
+      "empty": "No conditions yet. Add one to filter the rows.",
+      "groupFull": "A group holds at most {max, number} parts.",
+      "filterFull": "A filter holds at most {max, number} conditions.",
+      "tooDeep": "Groups go at most {max, number} levels deep.",
+      "problems": {
+        "missing-value": "Enter a value.",
+        "invalid-number": "Enter a number, such as 12 or 3.5.",
+        "invalid-day": "Pick a day.",
+        "invalid-range": "The first value must not be after the second.",
+        "no-options": "Pick at least one value."
+      },
+      "needsAttention": "{count, plural, one {# condition still needs a value.} other {# conditions still need a value.}}",
+      "apply": "Apply",
+      "cancel": "Cancel",
+      "clear": "Remove all"
+    },
+    "filterChips": {
+      "region": "Active filters",
+      "search": "Search: “{search}”",
+      "days": "is between",
+      "range": "{from} and {to}",
+      "text": "“{text}”",
+      "yes": "yes",
+      "no": "no",
+      "remove": "Remove filter: {chip}",
+      "clearAll": "Clear all"
     }
   },
   "kpiDirection": {

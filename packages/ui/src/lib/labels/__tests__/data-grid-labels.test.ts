@@ -2,6 +2,7 @@
 // pack word for word, so a grid reads the same with or without a provider; every other pack must say each thing in its
 // own words, with its own plurals and numbers.
 
+import type { GridFieldKind, GridFilterCombinator } from "@repo/contracts";
 import type { FormulaErrorReason, WorkbookCellRefusal, WorkbookColumn } from "@repo/ui-kit-logic";
 import {
   DEFAULT_AGGREGATION_LABELS,
@@ -17,6 +18,8 @@ import {
   DEFAULT_DETAIL_PANEL_LABELS,
   DEFAULT_DRAFT_ROWS_LABELS,
   DEFAULT_EXPANDING_LABELS,
+  DEFAULT_FILTER_BUILDER_LABELS,
+  DEFAULT_FILTER_CHIPS_LABELS,
   DEFAULT_FILTERING_LABELS,
   DEFAULT_GLOBAL_SEARCH_LABELS,
   DEFAULT_GROUPING_LABELS,
@@ -24,6 +27,7 @@ import {
   DEFAULT_MOBILE_CARDS_LABELS,
   DEFAULT_PAGINATION_LABELS,
   DEFAULT_PIVOT_LABELS,
+  DEFAULT_QUICK_FILTERS_LABELS,
   DEFAULT_ROW_ACTIONS_LABELS,
   DEFAULT_ROW_COMMANDS_LABELS,
   DEFAULT_ROW_PINNING_LABELS,
@@ -39,6 +43,7 @@ import {
 import type { SpreadsheetLabels } from "@repo/ui/components/spreadsheet";
 import { DEFAULT_SPREADSHEET_LABELS } from "@repo/ui/components/spreadsheet";
 import { DEFAULT_GRID_LABELS } from "@repo/ui/internal/data-grid";
+import type { DraftProblem, FilterBuilderOperator } from "@repo/ui/internal/data-grid/features/filter-builder/filter-draft";
 import { UI_KIT_LANGUAGE_PACKS } from "@repo/ui/lib/labels/all-language-packs";
 import { UI_KIT_LABELS_EN } from "@repo/ui/lib/labels/en";
 import { describe, expect, it } from "vite-plus/test";
@@ -69,6 +74,32 @@ const ROW_WORDS: readonly ("menu" | "confirmTitle" | "duplicated" | "deleted" | 
   "restored",
   "softDeleted",
 ];
+
+const COMBINATORS: readonly GridFilterCombinator[] = ["and", "or"];
+const KINDS: readonly GridFieldKind[] = ["text", "number", "boolean", "instant", "date", "enum", "multi"];
+const OPERATORS: readonly FilterBuilderOperator[] = [
+  "contains",
+  "notContains",
+  "startsWith",
+  "endsWith",
+  "eq",
+  "neq",
+  "lt",
+  "lte",
+  "gt",
+  "gte",
+  "between",
+  "in",
+  "notIn",
+  "on",
+  "notOn",
+  "before",
+  "onOrAfter",
+  "days",
+  "isEmpty",
+  "isNotEmpty",
+];
+const PROBLEMS: readonly DraftProblem[] = ["missing-value", "invalid-number", "invalid-day", "invalid-range", "no-options"];
 
 /** Counts that exercise every plural branch and the thousands separator. */
 const COUNTS: readonly number[] = [0, 1, 2, 1234];
@@ -102,6 +133,34 @@ describe("the data grid's English defaults are the English pack", () => {
     for (const count of COUNTS) {
       expect(DEFAULT_GLOBAL_SEARCH_LABELS.matches(count)).toBe(EN.globalSearch.matches(count));
     }
+  });
+
+  it("the filter builder, the chips and the quick filters", () => {
+    const builder = DEFAULT_FILTER_BUILDER_LABELS;
+    expect(stringsOf(builder)).toStrictEqual(stringsOf(EN.filterBuilder));
+    for (const count of COUNTS) {
+      expect(builder.trigger(count)).toBe(EN.filterBuilder.trigger(count));
+      expect(builder.needsAttention(count)).toBe(EN.filterBuilder.needsAttention(count));
+    }
+    for (const combinator of COMBINATORS) {
+      expect(builder.combinatorName(combinator)).toBe(EN.filterBuilder.combinatorName(combinator));
+    }
+    for (const operator of OPERATORS) {
+      for (const kind of KINDS) {
+        expect(builder.operatorName(operator, kind)).toBe(EN.filterBuilder.operatorName(operator, kind));
+        expect(DEFAULT_FILTER_CHIPS_LABELS.operatorName(operator, kind)).toBe(EN.filterChips.operatorName(operator, kind));
+      }
+    }
+    for (const problem of PROBLEMS) expect(builder.problem(problem)).toBe(EN.filterBuilder.problem(problem));
+    expect(builder.kept("Owner")).toBe(EN.filterBuilder.kept("Owner"));
+    const chips = DEFAULT_FILTER_CHIPS_LABELS;
+    expect(stringsOf(chips)).toStrictEqual(stringsOf(EN.filterChips));
+    expect(chips.search("milk")).toBe(EN.filterChips.search("milk"));
+    expect(chips.range("1", "5")).toBe(EN.filterChips.range("1", "5"));
+    expect(chips.list(["Open", "Closed"])).toBe(EN.filterChips.list(["Open", "Closed"]));
+    expect(chips.text("milk")).toBe(EN.filterChips.text("milk"));
+    expect(chips.remove("Status is Open")).toBe(EN.filterChips.remove("Status is Open"));
+    expect(DEFAULT_QUICK_FILTERS_LABELS).toStrictEqual(EN.quickFilters);
   });
 
   it("pages and infinite loading", () => {
@@ -421,6 +480,10 @@ describe("the data grid's words in every language", () => {
       pack.globalSearch.matches(0),
       pack.grid.loading,
       pack.grid.error,
+      pack.filterBuilder.trigger(2),
+      pack.filterBuilder.operatorName("lt", "date"),
+      pack.filterChips.remove("Status"),
+      pack.quickFilters.full,
     ];
     const english = [
       EN.sorting.sorted("Nama", "asc", 2, 3),
@@ -429,6 +492,10 @@ describe("the data grid's words in every language", () => {
       EN.globalSearch.matches(0),
       EN.grid.loading,
       EN.grid.error,
+      EN.filterBuilder.trigger(2),
+      EN.filterBuilder.operatorName("lt", "date"),
+      EN.filterChips.remove("Status"),
+      EN.quickFilters.full,
     ];
     said.forEach((text: string, index: number): void => {
       expect(text).not.toBe(english.at(index));

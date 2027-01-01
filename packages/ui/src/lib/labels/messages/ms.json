@@ -1118,6 +1118,88 @@
     "mobileCards": {
       "showMore": "Tunjukkan {count, plural, other {# baris lagi}}",
       "shown": "{shown, number} daripada {total, plural, other {# baris}} ditunjukkan"
+    },
+    "quickFilters": {
+      "quickFilters": "Penapis pantas",
+      "presets": "Pratetap",
+      "full": "Penapis sudah penuh. Matikan satu penapis untuk menambah yang lain."
+    },
+    "filterBuilder": {
+      "trigger": "{count, plural, =0 {Tapis} other {Tapis ({count, number})}}",
+      "title": "Tapis baris",
+      "description": "Tunjukkan baris yang sepadan dengan syarat ini. Tiada apa-apa berubah sehingga anda menggunakannya.",
+      "combinator": "Padankan",
+      "combinatorNames": {
+        "and": "semua syarat ini",
+        "or": "mana-mana syarat ini"
+      },
+      "field": "Lajur",
+      "operator": "Syarat",
+      "value": "Nilai",
+      "from": "Dari",
+      "to": "Hingga",
+      "yes": "Ya",
+      "no": "Tidak",
+      "operators": {
+        "contains": "mengandungi",
+        "notContains": "tidak mengandungi",
+        "startsWith": "bermula dengan",
+        "endsWith": "berakhir dengan",
+        "eq": "ialah",
+        "neq": "bukan",
+        "lt": "kurang daripada",
+        "lte": "paling banyak",
+        "gt": "lebih daripada",
+        "gte": "sekurang-kurangnya",
+        "between": "antara",
+        "in": "salah satu daripada",
+        "notIn": "bukan salah satu daripada",
+        "on": "pada",
+        "notOn": "bukan pada",
+        "before": "sebelum",
+        "onOrAfter": "pada atau selepas",
+        "days": "dari … hingga",
+        "isEmpty": "kosong",
+        "isNotEmpty": "tidak kosong"
+      },
+      "dateOperators": {
+        "lt": "sebelum",
+        "lte": "pada atau sebelum",
+        "gt": "selepas",
+        "gte": "pada atau selepas"
+      },
+      "addCondition": "Tambah syarat",
+      "addGroup": "Tambah kumpulan",
+      "removeCondition": "Buang syarat",
+      "removeGroup": "Buang kumpulan",
+      "kept": "Syarat pada {field}",
+      "keptHint": "Syarat ini tidak boleh disunting di sini. Ia kekal seperti sedia ada melainkan anda membuangnya.",
+      "empty": "Belum ada syarat. Tambah satu untuk menapis baris.",
+      "groupFull": "Satu kumpulan memuatkan paling banyak {max, number} bahagian.",
+      "filterFull": "Satu penapis memuatkan paling banyak {max, number} syarat.",
+      "tooDeep": "Kumpulan boleh bersarang paling banyak {max, number} aras.",
+      "problems": {
+        "missing-value": "Masukkan nilai.",
+        "invalid-number": "Masukkan nombor, seperti 12 atau 3.5.",
+        "invalid-day": "Pilih satu hari.",
+        "invalid-range": "Nilai pertama tidak boleh melebihi nilai kedua.",
+        "no-options": "Pilih sekurang-kurangnya satu nilai."
+      },
+      "needsAttention": "{count, plural, other {# syarat masih memerlukan nilai.}}",
+      "apply": "Guna",
+      "cancel": "Batal",
+      "clear": "Buang semua"
+    },
+    "filterChips": {
+      "region": "Penapis aktif",
+      "search": "Carian: “{search}”",
+      "days": "antara",
+      "range": "{from} dan {to}",
+      "text": "“{text}”",
+      "yes": "ya",
+      "no": "tidak",
+      "remove": "Buang penapis: {chip}",
+      "clearAll": "Kosongkan semua"
     }
   },
   "kpiDirection": {

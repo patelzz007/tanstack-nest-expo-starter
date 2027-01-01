@@ -13,11 +13,11 @@ import { DataTableQuickFilters } from "@repo/ui/components/data-table/quick-filt
 import type { ColumnFiltersState, RowData } from "@tanstack/react-table";
 import type * as React from "react";
 
-import type { GridFeature } from "../../grid-feature";
+import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 import type { GridView } from "../../grid-runtime";
 import { filterTreeOf, withFilterTree } from "../filter-builder/filter-tree-slice";
 import type { FilterAndSearch } from "./quick-filters";
-import type { QuickFiltersLabels } from "./quick-filters-labels";
+import { DEFAULT_QUICK_FILTERS_LABELS, type QuickFiltersLabels } from "./quick-filters-labels";
 
 /** The quick filters and presets a grid offers. */
 export interface QuickFiltersOptions {
@@ -28,13 +28,26 @@ export interface QuickFiltersOptions {
   readonly labels?: Partial<QuickFiltersLabels>;
 }
 
+/** The quick filters' words, in the language on screen. */
+export interface QuickFiltersConfig {
+  readonly labels: QuickFiltersLabels;
+}
+
+declare module "../../grid-types" {
+  interface GridFeatureConfig {
+    readonly quickFilters?: QuickFiltersConfig;
+  }
+}
+
 /** The quick filters over the live grid. */
 function QuickFiltersControl<TData extends RowData>({
   view,
   options,
+  labels,
 }: {
   readonly view: GridView<TData>;
   readonly options: QuickFiltersOptions;
+  readonly labels: QuickFiltersLabels;
 }): React.JSX.Element {
   const { state, update } = view.runtime;
   const current: FilterAndSearch = { filter: filterTreeOf(state.columnFilters), search: state.globalFilter };
@@ -43,7 +56,7 @@ function QuickFiltersControl<TData extends RowData>({
       quickFilters={options.quickFilters}
       presets={options.presets}
       current={current}
-      labels={options.labels}
+      labels={labels}
       onChange={(next: FilterAndSearch): void => {
         update(
           "columnFilters",
@@ -58,10 +71,14 @@ function QuickFiltersControl<TData extends RowData>({
 
 /** Quick filters and presets at the start of the toolbar, over the filter builder's tree and the search. */
 export function quickFilters(options: QuickFiltersOptions): GridFeature {
-  return {
-    id: "quickFilters",
-    requires: ["filterBuilder"],
-    tableFeatures: {},
-    slots: { toolbarStart: (view) => <QuickFiltersControl view={view} options={options} /> },
-  };
+  return localisedGridFeature(
+    (pack): QuickFiltersLabels => ({ ...(pack?.quickFilters ?? DEFAULT_QUICK_FILTERS_LABELS), ...options.labels }),
+    (labels: QuickFiltersLabels): GridFeature => ({
+      id: "quickFilters",
+      requires: ["filterBuilder"],
+      tableFeatures: {},
+      config: { quickFilters: { labels } },
+      slots: { toolbarStart: (view) => <QuickFiltersControl view={view} options={options} labels={labels} /> },
+    }),
+  );
 }

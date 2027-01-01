@@ -18,13 +18,13 @@ import type { ColumnFilter, RowData } from "@tanstack/react-table";
 import * as React from "react";
 
 import { gridColumnLabel } from "../../grid-columns";
-import type { GridFeature } from "../../grid-feature";
+import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 import type { GridView } from "../../grid-runtime";
 import { gridFilterOf } from "../../source/grid-query-of";
 import type { GridColumnFilterEditor } from "../filtering/filtering";
-import type { FilterBuilderLabels } from "./filter-builder-labels";
+import { DEFAULT_FILTER_BUILDER_LABELS, type FilterBuilderLabels } from "./filter-builder-labels";
 import { type FilterConditionChip, filterWithoutChip } from "./filter-chips";
-import type { FilterChipsLabels } from "./filter-chips-labels";
+import { DEFAULT_FILTER_CHIPS_LABELS, type FilterChipsLabels } from "./filter-chips-labels";
 import type { FilterBuilderField } from "./filter-draft";
 import { createFilterTreeFn, GRID_FILTER_TREE_FN } from "./filter-tree-rows";
 import { filterTreeOf, isFilterTreeEntry, withFilterTree } from "./filter-tree-slice";
@@ -46,10 +46,11 @@ export interface FilterBuilderOptions {
   readonly labels?: Partial<FilterBuilderLabels>;
 }
 
-/** What the filter builder tells the rest of the grid: its columns, so the chips name them as it does. */
+/** What the filter builder tells the rest of the grid: its columns, so the chips name them as it does, and its words. */
 export interface FilterBuilderConfig {
   readonly columns: Readonly<Record<string, FilterBuilderColumn>>;
   readonly timeZone: string | null;
+  readonly labels: FilterBuilderLabels;
 }
 
 /** How the filter chips behave. */
@@ -57,9 +58,15 @@ export interface FilterChipsOptions {
   readonly labels?: Partial<FilterChipsLabels>;
 }
 
+/** The filter chips' words, in the language on screen. */
+export interface FilterChipsConfig {
+  readonly labels: FilterChipsLabels;
+}
+
 declare module "../../grid-types" {
   interface GridFeatureConfig {
     readonly filterBuilder?: FilterBuilderConfig;
+    readonly filterChips?: FilterChipsConfig;
   }
 }
 
@@ -119,10 +126,10 @@ function chipFilterOf(entries: readonly ColumnFilter[], tree: GridFilterGroup | 
 /** The row of chips over the grid's column filters, its tree and its search. */
 function FilterChipsRow<TData extends RowData>({
   view,
-  options,
+  labels,
 }: {
   readonly view: GridView<TData>;
-  readonly options: FilterChipsOptions;
+  readonly labels: FilterChipsLabels;
 }): React.JSX.Element | null {
   const { state, update, config } = view.runtime;
   const { region } = useDataTableCellFormat();
@@ -152,7 +159,7 @@ function FilterChipsRow<TData extends RowData>({
       search={state.globalFilter}
       locale={region.locale}
       timeZone={timeZone}
-      labels={options.labels}
+      labels={labels}
       onSearchChange={(search: string): void => update("globalFilter", search, "user")}
       onRemoveCondition={removeCondition}
       onClearAll={(): void => {
@@ -167,9 +174,11 @@ function FilterChipsRow<TData extends RowData>({
 function FilterBuilderControl<TData extends RowData>({
   view,
   options,
+  labels,
 }: {
   readonly view: GridView<TData>;
   readonly options: FilterBuilderOptions;
+  readonly labels: FilterBuilderLabels;
 }): React.JSX.Element {
   const { state, update, config, warnings } = view.runtime;
   const timeZone = useViewerTimeZone(options.timeZone ?? config.filtering?.timeZone ?? null);
@@ -189,7 +198,7 @@ function FilterBuilderControl<TData extends RowData>({
       fields={fields}
       filter={filterTreeOf(state.columnFilters)}
       timeZone={timeZone}
-      labels={options.labels}
+      labels={labels}
       onApply={(tree: GridFilterGroup | null): void =>
         update("columnFilters", (previous) => withFilterTree(previous, tree), "user")
       }
@@ -208,25 +217,34 @@ export function filterBuilder(options: FilterBuilderOptions): GridFeature {
   // The test is built with the feature, before the grid has given its warnings; it says them through the grid's sink.
   const sink: { current: GridWarnings } = { current: SILENT };
   const warnings: GridWarnings = { warn: (warning: GridWarning): void => sink.current.warn(warning) };
-  return {
-    id: "filterBuilder",
-    requires: ["filtering"],
-    tableFeatures: { filterFns: { [GRID_FILTER_TREE_FN]: createFilterTreeFn(fields, warnings) } },
-    config: { filterBuilder: { columns: options.columns, timeZone: options.timeZone ?? null } },
-    setup: ({ warnings: grid }): undefined => {
-      sink.current = grid;
-      return undefined;
-    },
-    slots: { toolbarStart: (view) => <FilterBuilderControl view={view} options={options} /> },
-  };
+  // Made once, outside the build: every language's build shares the test and its warning sink.
+  const filterFns = { [GRID_FILTER_TREE_FN]: createFilterTreeFn(fields, warnings) };
+  return localisedGridFeature(
+    (pack): FilterBuilderLabels => ({ ...(pack?.filterBuilder ?? DEFAULT_FILTER_BUILDER_LABELS), ...options.labels }),
+    (labels: FilterBuilderLabels): GridFeature => ({
+      id: "filterBuilder",
+      requires: ["filtering"],
+      tableFeatures: { filterFns },
+      config: { filterBuilder: { columns: options.columns, timeZone: options.timeZone ?? null, labels } },
+      setup: ({ warnings: grid }): undefined => {
+        sink.current = grid;
+        return undefined;
+      },
+      slots: { toolbarStart: (view) => <FilterBuilderControl view={view} options={options} labels={labels} /> },
+    }),
+  );
 }
 
 /** The row of filter chips: what the grid is filtered by, each part removable, with Clear all (FIL-015). */
 export function filterChips(options: FilterChipsOptions = {}): GridFeature {
-  return {
-    id: "filterChips",
-    requires: [],
-    tableFeatures: {},
-    slots: { aboveTable: (view) => <FilterChipsRow view={view} options={options} /> },
-  };
+  return localisedGridFeature(
+    (pack): FilterChipsLabels => ({ ...(pack?.filterChips ?? DEFAULT_FILTER_CHIPS_LABELS), ...options.labels }),
+    (labels: FilterChipsLabels): GridFeature => ({
+      id: "filterChips",
+      requires: [],
+      tableFeatures: {},
+      config: { filterChips: { labels } },
+      slots: { aboveTable: (view) => <FilterChipsRow view={view} labels={labels} /> },
+    }),
+  );
 }

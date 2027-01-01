@@ -21,6 +21,8 @@ import type { DetailPanelLabels } from "./features/detail-panel/detail-panel-lab
 import type { DraftRowsLabels } from "./features/draft-rows/draft-rows-labels";
 import type { RowCommandsLabels } from "./features/draft-rows/row-commands-labels";
 import type { ExpandingLabels } from "./features/expanding/expanding-labels";
+import type { FilterBuilderLabels } from "./features/filter-builder/filter-builder-labels";
+import type { FilterChipsLabels } from "./features/filter-builder/filter-chips-labels";
 import type { FilteringLabels } from "./features/filtering/filtering-labels";
 import type { GlobalSearchLabels } from "./features/global-search/global-search-labels";
 import type { GroupingLabels } from "./features/grouping/grouping-labels";
@@ -28,6 +30,7 @@ import type { InfiniteScrollLabels } from "./features/infinite-scroll/infinite-s
 import type { MobileCardsLabels } from "./features/mobile-cards/mobile-cards-labels";
 import type { PaginationLabels } from "./features/pagination/pagination-labels";
 import type { PivotLabels } from "./features/pivoting/pivot-labels";
+import type { QuickFiltersLabels } from "./features/quick-filters/quick-filters-labels";
 import type { RowActionsLabels } from "./features/row-actions/row-actions-labels";
 import type { RowPinningLabels } from "./features/row-pinning/row-pinning-labels";
 import type { RowReorderLabels } from "./features/row-reorder/row-reorder-labels";
@@ -45,6 +48,10 @@ export interface DataGridLabels {
   readonly grid: GridLabels;
   readonly sorting: SortingLabels;
   readonly filtering: FilteringLabels;
+  /** The filter builder's dialog and button; the chips' row; the quick filters and presets. */
+  readonly filterBuilder: FilterBuilderLabels;
+  readonly filterChips: FilterChipsLabels;
+  readonly quickFilters: QuickFiltersLabels;
   readonly globalSearch: GlobalSearchLabels;
   readonly pagination: PaginationLabels;
   readonly infiniteScroll: InfiniteScrollLabels;

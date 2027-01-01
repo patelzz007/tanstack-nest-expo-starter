@@ -5,6 +5,8 @@ import {
   aggregation,
   DataTable,
   type DataTableColumnDef,
+  filterBuilder,
+  filterChips,
   grouping,
   mobileCards,
   recordsPreset,
@@ -213,5 +215,30 @@ describe("DataTable's cards", () => {
     expect(screen.getByRole("button", { name: words.showMore(1) })).toBeInTheDocument();
     expect(screen.getByText(words.shown(50, 51))).toBeInTheDocument();
     expect(words.showMore(1)).not.toBe(words.showMore(2));
+  });
+});
+
+describe("DataTable's filter builder and chips", () => {
+  it("speak the language on screen: the builder's button and dialog, and a chip", async () => {
+    const words = UI_KIT_LANGUAGE_PACKS.ms.dataGrid;
+    const user = userEvent.setup();
+    render(
+      inLanguage(
+        UI_KIT_LANGUAGE_PACKS.ms,
+        <DataTable
+          data={orders}
+          columns={[{ accessorKey: "region", header: "Region" }]}
+          getRowId={(order: Order): string => order.id}
+          aria-label="Pesanan"
+          features={[filtering(), filterBuilder({ columns: { region: { kind: "text" } } }), filterChips()]}
+          initialState={{ globalFilter: "Utara" }}
+        />,
+      ),
+    );
+    expect(screen.getByRole("group", { name: words.filterChips.region })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: words.filterChips.remove(words.filterChips.search("Utara")) })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: words.filterBuilder.trigger(0) }));
+    expect(await screen.findByRole("dialog", { name: words.filterBuilder.title })).toBeInTheDocument();
+    expect(screen.getByText(words.filterBuilder.empty)).toBeInTheDocument();
   });
 });
