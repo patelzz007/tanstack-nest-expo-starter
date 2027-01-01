@@ -155,6 +155,38 @@ export function showcaseRowRemove(api: Api, input: ShowcaseRowRemoveInput): Grid
   );
 }
 
+/** A copy of one row of a dataset, with fields set on the copy, for a command route. */
+export interface ShowcaseRowCopyInput {
+  readonly datasetId: string;
+  readonly rowId: string;
+  readonly changes: Readonly<Record<string, ShowcaseCellValue>>;
+}
+
+/**
+ * The copy of one row (`POST /showcase-datasets/:id/rows/:rowId/copy`), for `createGridCommandAdapter`'s route: every
+ * stored field is copied, then `changes` set, under an id the API makes. A refused field is an issue on the row.
+ */
+export function showcaseRowCopy(api: Api, input: ShowcaseRowCopyInput): GridChange {
+  const { datasetId, rowId, changes } = input;
+  return gridChange(
+    api.showcaseDatasets.copyRow,
+    { params: { id: datasetId, rowId }, body: { changes: { ...changes } } },
+    { rowId },
+  );
+}
+
+/** The restore of a removed row, for a command route. */
+export interface ShowcaseRowRestoreInput {
+  readonly datasetId: string;
+  readonly rowId: string;
+}
+
+/** The restore of a removed row where it stood (`POST .../rows/:rowId/restore`): a removal's Undo, for a command route. */
+export function showcaseRowRestore(api: Api, input: ShowcaseRowRestoreInput): GridChange {
+  const { datasetId, rowId } = input;
+  return gridChange(api.showcaseDatasets.restoreRow, { params: { id: datasetId, rowId } }, { rowId });
+}
+
 /** A change of every row a filter and search match, for a command route. */
 export interface ShowcaseRowsChangeMatchingInput {
   readonly datasetId: string;

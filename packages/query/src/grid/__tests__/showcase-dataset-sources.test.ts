@@ -27,6 +27,8 @@ import {
   showcaseRowChange,
   showcaseRowRemove,
   showcaseRowsChangeMatching,
+  showcaseRowCopy,
+  showcaseRowRestore,
   showcaseVisitsBook,
   showcaseVisitsRelease,
 } from "../showcase-dataset-sources.js";
@@ -362,5 +364,42 @@ describe("booking a visit plan's visits and releasing them", () => {
       "POST /showcase-datasets/service-visit-planner/visits/release",
       "POST /showcase-datasets/service-visit-planner/visits/book",
     ]);
+  });
+});
+
+describe("copying a row and restoring a removed one", () => {
+  it("posts the copy with its changes and the restore with no body, and shows a missing row on it", async () => {
+    const api = new FakeApi((call: ReceivedCall) =>
+      call.path.includes("CMP-9")
+        ? failure("NOT_FOUND", "This row does not exist")
+        : success(showcaseDatasets.copyRow, { rowId: "CMP-049", version: 1 }),
+    );
+    const port = createGridCommandAdapter<{ readonly type: "undo"; readonly commandId: string; readonly rowId: string }>(
+      createApiClient(clientConfig(api)),
+      (calls, command) => [
+        showcaseRowCopy(calls, { datasetId: "ad-campaign-performance", rowId: command.rowId, changes: { status: "draft" } }),
+        showcaseRowRestore(calls, { datasetId: "ad-campaign-performance", rowId: command.rowId }),
+      ],
+    );
+
+    expect(await port.execute({ type: "undo", commandId: "u-1", rowId: "CMP-001" }, {})).toEqual({
+      kind: "applied",
+      commandId: "u-1",
+    });
+    expect(api.calls.map(({ method, path, body }) => ({ method, path, body }))).toEqual([
+      {
+        method: "POST",
+        path: "/showcase-datasets/ad-campaign-performance/rows/CMP-001/copy",
+        body: { changes: { status: "draft" } },
+      },
+      { method: "POST", path: "/showcase-datasets/ad-campaign-performance/rows/CMP-001/restore", body: undefined },
+    ]);
+    expect(await port.execute({ type: "undo", commandId: "u-2", rowId: "CMP-9" }, {})).toMatchObject({
+      kind: "rejected",
+      issues: [
+        { rowId: "CMP-9", columnId: null, message: "This row does not exist" },
+        { rowId: "CMP-9", columnId: null, message: "This row does not exist" },
+      ],
+    });
   });
 });
