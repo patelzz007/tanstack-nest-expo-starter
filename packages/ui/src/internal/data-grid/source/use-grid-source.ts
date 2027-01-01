@@ -73,18 +73,47 @@ function requestOf(attempt: number, query: GridQuery): string {
  * A port that can `watch` is followed instead of loaded (unless accumulating): it tells of every change of the page,
  * so a background refresh or an invalidation after a command shows without the grid asking. A port that can `peek`
  * shows the page its cache holds for the query at once, on the server and in the first client render too, and is not
- * asked to load it again.
+ * asked to load it again. A port that can `preload` is waited for on the server (and while hydrating) when it does
+ * not hold the page yet: the render suspends until the page is in its cache, so the server's HTML carries the rows
+ * and the browser starts from them. A read that failed is not waited for again; the browser loads it.
+ * `settled: false` says the query is a stand-in the caller replaces during this render, so it is not waited for.
  */
 export function useGridSource<TRow>(
   source: GridQueryPort<TRow> | undefined,
   query: GridQuery,
-  options: { readonly accumulate: boolean },
+  options: { readonly accumulate: boolean; readonly settled?: boolean },
 ): GridSourceResult<TRow> {
-  const { accumulate } = options;
+  const { accumulate, settled = true } = options;
+  const pending = useServerPreload(accumulate || !settled ? undefined : source, query);
+  if (pending !== null) React.use(pending);
   const watched = !accumulate && source?.watch !== undefined;
   const loadedResult = useLoadedSource(watched ? undefined : source, query, accumulate);
   const watchedResult = useWatchedSource(watched ? source : undefined, query);
   return watched ? watchedResult : loadedResult;
+}
+
+/** Nothing to follow: whether the render is on the server never changes while it runs. */
+function subscribeToNothing(): () => void {
+  return (): void => undefined;
+}
+
+/** In the browser, after hydration. */
+function renderedInBrowser(): boolean {
+  return false;
+}
+
+/** On the server, and while the browser hydrates what it rendered. */
+function renderedOnServer(): boolean {
+  return true;
+}
+
+/**
+ * The read to wait for before this render can show the page: on the server or while hydrating, the port's `preload` of
+ * `query` when it does not hold it yet; otherwise `null`. After hydration a table shows its loading state instead.
+ */
+function useServerPreload<TRow>(source: GridQueryPort<TRow> | undefined, query: GridQuery): PromiseLike<void> | null {
+  const serverSide = React.useSyncExternalStore(subscribeToNothing, renderedInBrowser, renderedOnServer);
+  return serverSide ? (source?.preload?.(query) ?? null) : null;
 }
 
 /** The page a port's cache holds for `query`, or `null`. */

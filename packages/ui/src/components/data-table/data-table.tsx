@@ -220,6 +220,8 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
   const [noRows] = React.useState<readonly TData[]>([]);
   const page = useGridSource<TData>(source, query ?? QUERY_PLACEHOLDER, {
     accumulate: features.some((feature: DataTableFeature): boolean => feature.id === "infiniteScroll"),
+    // The stand-in of the first render is replaced before it commits: only the resolved query is waited for on the server.
+    settled: query !== null,
   });
   const server = source === undefined ? null : { rowCount: page.total };
 
