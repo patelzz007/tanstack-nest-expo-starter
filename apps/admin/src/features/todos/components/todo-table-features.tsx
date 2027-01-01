@@ -160,7 +160,15 @@ const BULK_ACTIONS: readonly BulkAction[] = [
   { id: TODO_BULK_ACTION.done, label: "Mark as done", icon: <CircleCheck />, enabled: onlyPicked },
   { id: TODO_BULK_ACTION.lock, label: "Lock", icon: <Lock />, enabled: onlyPicked },
   { id: TODO_BULK_ACTION.unlock, label: "Unlock", icon: <LockOpen />, enabled: onlyPicked },
-  { id: TODO_BULK_ACTION.remove, label: "Delete", icon: <Trash2 />, destructive: true, enabled: onlyPicked },
+  // The page asks itself (`RemoveTodos`: the count, locked todos, todos deleted meanwhile), so the kit does not ask too.
+  {
+    id: TODO_BULK_ACTION.remove,
+    label: "Delete",
+    icon: <Trash2 />,
+    destructive: true,
+    confirm: "all-matching",
+    enabled: onlyPicked,
+  },
 ];
 
 /**
