@@ -2,7 +2,8 @@
 // growth-vs-last-year slider, shown as a month heatmap, with the year's outlook against plan as a bullet per line and
 // department totals. The forecasting workbook holds the same model as formulas: last year's months on one sheet, the
 // growth inputs and the forecast on another. Last year's amounts are whole ringgit and growth is a whole percentage,
-// so every forecast month is a whole number of sen and the formulas' ROUND never meets a tie.
+// so every forecast month is a whole number of sen and the formulas' ROUND never meets a tie. The workbook holds
+// money in ringgit, as the Spreadsheet reads it, so its ROUND keeps two places.
 
 import { z } from "zod";
 
@@ -120,11 +121,11 @@ function workbookOf(random: SampleRandom): SampleWorkbook {
     sheet
       .text(line.id, "label", `${line.department} · ${line.category}`)
       .number(line.id, "growth", line.growth)
-      .number(line.id, "plan", line.plan);
+      .money(line.id, "plan", line.plan);
     for (const month of CATEGORY_FORECAST_MONTHS) {
-      history.number(line.id, month, line.lastYear[month]);
+      history.money(line.id, month, line.lastYear[month]);
       const growth = sheet.address(line.id, "growth", "column");
-      sheet.formula(line.id, month, `=ROUND(LastYear!${history.address(line.id, month)}*(1+${growth}/100),0)`);
+      sheet.formula(line.id, month, `=ROUND(LastYear!${history.address(line.id, month)}*(1+${growth}/100),2)`);
     }
     sheet.formula(line.id, "outlook", `=SUM(${sheet.range(line.id, firstMonth, line.id, lastMonth)})`);
   }
@@ -136,10 +137,10 @@ function workbookOf(random: SampleRandom): SampleWorkbook {
     sheet.formula(rowId, "vsPlan", `=ROUND(${sheet.address(rowId, "outlook")}/${sheet.address(rowId, "plan")}*100,1)`);
   }
   sheet
-    .check(firstLine.id, "outlook", `${firstLine.category} outlook`, firstLine.outlook)
-    .check(firstLine.id, lastMonth, `${firstLine.category} December forecast`, firstLine.forecast[lastMonth])
-    .check("total", "outlook", "Total outlook", sumMinorUnits(lines.map((line): number => line.outlook)))
-    .check("total", "plan", "Total plan", sumMinorUnits(lines.map((line): number => line.plan)));
+    .moneyCheck(firstLine.id, "outlook", `${firstLine.category} outlook`, firstLine.outlook)
+    .moneyCheck(firstLine.id, lastMonth, `${firstLine.category} December forecast`, firstLine.forecast[lastMonth])
+    .moneyCheck("total", "outlook", "Total outlook", sumMinorUnits(lines.map((line): number => line.outlook)))
+    .moneyCheck("total", "plan", "Total plan", sumMinorUnits(lines.map((line): number => line.plan)));
   return sampleWorkbook([history, sheet]);
 }
 

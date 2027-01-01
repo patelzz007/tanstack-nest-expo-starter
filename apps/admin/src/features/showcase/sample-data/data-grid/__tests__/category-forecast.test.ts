@@ -23,18 +23,16 @@ describe("scenario 19, Category Forecast", () => {
     }
   });
 
-  it("works the same forecast out in the workbook as in the rows", () => {
+  it("works the same forecast out in the workbook as in the rows, the workbook in ringgit", () => {
     const engine = createFormulaEngine(categoryForecastDataset.workbook?.() ?? {});
     for (const row of categoryForecastDataset.rows().toArray()) {
       for (const month of CATEGORY_FORECAST_MONTHS) {
-        expect(engine.valueOf({ sheetId: "forecast", rowId: row.id, columnId: month })).toEqual({
-          kind: "number",
-          value: row.forecast[month],
-        });
+        const forecast = engine.valueOf({ sheetId: "forecast", rowId: row.id, columnId: month });
+        expect(forecast.kind === "number" ? forecast.value : Number.NaN).toBeCloseTo(row.forecast[month] / 100, 6);
       }
       const vsPlan = engine.valueOf({ sheetId: "forecast", rowId: row.id, columnId: "vsPlan" });
       expect(vsPlan.kind === "number" ? vsPlan.value : Number.NaN).toBeCloseTo(row.outlookVsPlan, 0);
     }
-    expect(fingerprintOf(categoryForecastDataset)).toMatchInlineSnapshot(`"e43f88ee"`);
+    expect(fingerprintOf(categoryForecastDataset)).toMatchInlineSnapshot(`"c4a1f95e"`);
   });
 });

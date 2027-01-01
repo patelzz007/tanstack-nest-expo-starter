@@ -45,7 +45,10 @@ describe("scenario 26, Project Budget", () => {
         kind: "number",
         value: row.atRisk ? 1 : 0,
       });
+      const budget = engine.valueOf({ sheetId: "budget", rowId: row.id, columnId: "budget" });
+      // The workbook holds ringgit, as the Spreadsheet reads it; the row holds sen.
+      expect(budget).toEqual({ kind: "number", value: row.budget / 100 });
     }
-    expect(fingerprintOf(projectBudgetDataset)).toMatchInlineSnapshot(`"b6590825"`);
+    expect(fingerprintOf(projectBudgetDataset)).toMatchInlineSnapshot(`"e56102e5"`);
   });
 });

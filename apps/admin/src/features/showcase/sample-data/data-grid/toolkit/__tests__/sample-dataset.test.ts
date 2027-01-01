@@ -198,4 +198,13 @@ describe("SampleSheet", () => {
     expect(() => sheet.check("r1", "z", "x", 1)).toThrow(SampleSheetError);
     expect(sampleWorkbook([sheet]).names).toEqual([]);
   });
+
+  it("takes money in sen and writes it, and its checks, in ringgit", () => {
+    const sheet = new SampleSheet("s", "Plan", ["r1"], ["a"]);
+    sheet.money("r1", "a", 12_345).moneyCheck("r1", "a", "Amount", 12_345);
+    expect(sheet.cells()).toEqual([
+      { cell: { sheetId: "s", rowId: "r1", columnId: "a" }, input: { kind: "number", value: 123.45 } },
+    ]);
+    expect(sheet.checks()).toEqual([{ sheetId: "s", rowId: "r1", columnId: "a", label: "Amount", expected: 123.45 }]);
+  });
 });

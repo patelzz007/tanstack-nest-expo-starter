@@ -234,11 +234,11 @@ function workbookOf(random: SampleRandom): SampleWorkbook {
     const at = (column: string): string => sheet.address(row.id, column);
     sheet
       .text(row.id, "name", row.name)
-      .number(row.id, "budget", row.budget)
-      .number(row.id, "committed", row.committed)
-      .number(row.id, "actual", row.actual)
-      .number(row.id, "estimateToComplete", row.estimateToComplete)
-      .number(row.id, "contingency", row.contingency)
+      .money(row.id, "budget", row.budget)
+      .money(row.id, "committed", row.committed)
+      .money(row.id, "actual", row.actual)
+      .money(row.id, "estimateToComplete", row.estimateToComplete)
+      .money(row.id, "contingency", row.contingency)
       .formula(row.id, "forecast", `=${at("actual")}+${at("estimateToComplete")}`)
       .formula(row.id, "remaining", `=${at("budget")}-${at("actual")}`)
       .formula(row.id, "burn", `=ROUND(${at("actual")}/${at("budget")}*100,1)`)
@@ -254,25 +254,25 @@ function workbookOf(random: SampleRandom): SampleWorkbook {
   sheet.formula("total", "burn", `=ROUND(${sheet.address("total", "actual")}/${sheet.address("total", "budget")}*100,1)`);
   const total = (pick: (row: ProjectBudgetRow) => number): number => sumMinorUnits(rows.map(pick));
   sheet
-    .check(
+    .moneyCheck(
       "total",
       "budget",
       "Total budget",
       total((row) => row.budget),
     )
-    .check(
+    .moneyCheck(
       "total",
       "actual",
       "Total actual spend",
       total((row) => row.actual),
     )
-    .check(
+    .moneyCheck(
       "total",
       "forecast",
       "Total forecast",
       total((row) => row.forecast),
     )
-    .check(
+    .moneyCheck(
       "total",
       "contingency",
       "Total contingency",

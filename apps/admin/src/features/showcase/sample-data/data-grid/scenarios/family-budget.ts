@@ -231,9 +231,9 @@ function monthSheet(household: Household, lineIds: readonly string[], month: num
     "variance",
   ]);
   for (const line of household.lines) {
-    sheet.text(line.id, "label", line.label).number(line.id, "plan", line.plan[month]);
+    sheet.text(line.id, "label", line.label).money(line.id, "plan", line.plan[month]);
     if (month < FAMILY_BUDGET_ACTUAL_MONTHS) {
-      sheet.number(line.id, "actual", line.outcome[month]);
+      sheet.money(line.id, "actual", line.outcome[month]);
     } else {
       sheet.formula(line.id, "actual", `=${sheet.address(line.id, "plan")}`);
     }
@@ -307,14 +307,14 @@ function netWorthSheet(household: Household, year: SampleSheet): SampleSheet {
     ["investments", "Unit trusts", openings.investments, `+${yearActual("investments")}`],
     ["home", "Home", openings.home, ""],
     ["car", "Car", openings.car, ""],
-    ["homeLoan", "Home loan", openings.homeLoan, `-ROUND(${yearActual("housing")}*0.4,0)`],
+    ["homeLoan", "Home loan", openings.homeLoan, `-ROUND(${yearActual("housing")}*0.4,2)`],
     ["carLoan", "Car loan", openings.carLoan, `-${yearActual("carLoan")}`],
     ["creditCard", "Credit card", openings.creditCard, `-${yearActual("creditCard")}`],
   ];
   for (const [id, label, opening, move] of labels) {
     sheet
       .text(id, "label", label)
-      .number(id, "opening", opening)
+      .money(id, "opening", opening)
       .formula(id, "closing", `=${sheet.address(id, "opening")}${move}`);
   }
   sheet
@@ -360,11 +360,11 @@ function workbookOf(random: SampleRandom): SampleWorkbook {
     openings.creditCard -
     outcomeOf("creditCard");
   year
-    .check("incomeTotal", "plan", "Planned income for the year", income)
-    .check("cashFlow", "actual", "Cash flow for the year", cashFlow);
+    .moneyCheck("incomeTotal", "plan", "Planned income for the year", income)
+    .moneyCheck("cashFlow", "actual", "Cash flow for the year", cashFlow);
   netWorth
-    .check("assets", "closing", "Assets at the end of the year", assets)
-    .check("netWorth", "closing", "Net worth at the end of the year", assets - liabilities);
+    .moneyCheck("assets", "closing", "Assets at the end of the year", assets)
+    .moneyCheck("netWorth", "closing", "Net worth at the end of the year", assets - liabilities);
   return sampleWorkbook([...months, year, netWorth]);
 }
 

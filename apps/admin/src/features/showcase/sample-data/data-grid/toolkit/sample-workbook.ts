@@ -2,6 +2,10 @@
 // `FormulaCellInput`), named ranges, and checks (cells whose worked-out value the sample states, so a test and a demo
 // can tell the engine got it right). It is exactly what `createFormulaEngine` takes. A sheet is written through
 // `SampleSheet`, which turns row and column ids into A1 addresses, so a formula never names a cell by a guessed letter.
+//
+// A row holds money as whole sen (answer 42), but a workbook holds it as ringgit, the way a spreadsheet user types
+// it and the way the Spreadsheet's currency format reads it (12.5 is RM 12.50). `money` and `moneyCheck` take sen and
+// write ringgit, so a sample builds its rows and its workbook from the same amounts.
 
 import {
   formatA1Position,
@@ -10,6 +14,8 @@ import {
   type FormulaNameDefinition,
   type FormulaSheetDefinition,
 } from "@repo/ui-kit-logic";
+
+import { SEN_PER_RINGGIT } from "./sample-values";
 
 /** A cell whose value the sample states: the sheet, the cell's ids, what it is, and the value it must work out to. */
 export interface SampleWorkbookCheck {
@@ -90,6 +96,11 @@ export class SampleSheet {
     return this.set(rowId, columnId, { kind: "number", value });
   }
 
+  /** Sets an amount of money, given in whole sen and written as ringgit (`12345` is 123.45). */
+  public money(rowId: string, columnId: string, sen: number): this {
+    return this.number(rowId, columnId, sen / SEN_PER_RINGGIT);
+  }
+
   /** Sets text. */
   public text(rowId: string, columnId: string, value: string): this {
     return this.set(rowId, columnId, { kind: "text", value });
@@ -105,6 +116,11 @@ export class SampleSheet {
     this.address(rowId, columnId);
     this.stated.push({ sheetId: this.id, rowId, columnId, label, expected });
     return this;
+  }
+
+  /** States the amount of money a cell must work out to, given in whole sen and checked as ringgit. */
+  public moneyCheck(rowId: string, columnId: string, label: string, sen: number): this {
+    return this.check(rowId, columnId, label, sen / SEN_PER_RINGGIT);
   }
 
   /** The sheet's definition. */

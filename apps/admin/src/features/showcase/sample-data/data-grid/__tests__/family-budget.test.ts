@@ -51,6 +51,16 @@ describe("scenario 28, Family Budget", () => {
       "Year",
       "NetWorth",
     ]);
+    // Money is in ringgit, as the Spreadsheet reads it: a whole sen is two decimal places.
+    const salary = workbook?.cells.find(
+      (edit): boolean => edit.cell.sheetId === "m01" && edit.cell.rowId === "salary" && edit.cell.columnId === "actual",
+    );
+    const [january] = FAMILY_BUDGET_MONTHS;
+    const salaryRow = familyBudgetDataset
+      .rows()
+      .toArray()
+      .find((line): boolean => line.id === "salary");
+    expect(salary?.input).toEqual({ kind: "number", value: (salaryRow?.actual[january] ?? Number.NaN) / 100 });
     const engine = createFormulaEngine(workbook ?? {});
     // Editing one month's actual moves the year and the net worth.
     const before = engine.valueOf({ sheetId: "net-worth", rowId: "netWorth", columnId: "closing" });
@@ -61,6 +71,6 @@ describe("scenario 28, Family Budget", () => {
     expect(result.ok).toBe(true);
     const after = engine.valueOf({ sheetId: "net-worth", rowId: "netWorth", columnId: "closing" });
     expect(before.kind === "number" && after.kind === "number" && after.value < before.value).toBe(true);
-    expect(fingerprintOf(familyBudgetDataset)).toMatchInlineSnapshot(`"055773d2"`);
+    expect(fingerprintOf(familyBudgetDataset)).toMatchInlineSnapshot(`"6ba81182"`);
   });
 });
