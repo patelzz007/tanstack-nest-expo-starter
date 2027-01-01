@@ -3,6 +3,8 @@
 // own words, with its own plurals and numbers.
 
 import {
+  DEFAULT_AGGREGATION_LABELS,
+  DEFAULT_ANALYTICS_LABELS,
   DEFAULT_BULK_ACTIONS_LABELS,
   DEFAULT_COLUMN_GROUPS_LABELS,
   DEFAULT_COLUMN_LAYOUT_LABELS,
@@ -16,8 +18,10 @@ import {
   DEFAULT_EXPANDING_LABELS,
   DEFAULT_FILTERING_LABELS,
   DEFAULT_GLOBAL_SEARCH_LABELS,
+  DEFAULT_GROUPING_LABELS,
   DEFAULT_INFINITE_SCROLL_LABELS,
   DEFAULT_PAGINATION_LABELS,
+  DEFAULT_PIVOT_LABELS,
   DEFAULT_ROW_ACTIONS_LABELS,
   DEFAULT_ROW_COMMANDS_LABELS,
   DEFAULT_ROW_PINNING_LABELS,
@@ -26,6 +30,9 @@ import {
   DEFAULT_ROW_STATUS_LABELS,
   DEFAULT_SIDE_SHEET_LABELS,
   DEFAULT_SORTING_LABELS,
+  DEFAULT_TOTALS_LABELS,
+  type GroupingLabels,
+  type PivotLabels,
 } from "@repo/ui/components/data-table";
 import { DEFAULT_GRID_LABELS } from "@repo/ui/internal/data-grid";
 import { UI_KIT_LANGUAGE_PACKS } from "@repo/ui/lib/labels/all-language-packs";
@@ -233,6 +240,72 @@ describe("the data grid's English defaults are the English pack", () => {
     }
     expect(commands.rejected("locked")).toBe(EN.rowCommands.rejected("locked"));
     expect(DEFAULT_ROW_STATUS_LABELS).toStrictEqual(EN.rowStatus);
+  });
+});
+
+describe("the analytics features' English defaults are the English pack", () => {
+  it("aggregation, totals and the analytics panels", () => {
+    expect(stringsOf(DEFAULT_AGGREGATION_LABELS)).toStrictEqual(stringsOf(EN.aggregation));
+    expect(DEFAULT_AGGREGATION_LABELS.aggregators).toStrictEqual(EN.aggregation.aggregators);
+    expect(DEFAULT_AGGREGATION_LABELS.aggregateOf("Sum", "Amount")).toBe(EN.aggregation.aggregateOf("Sum", "Amount"));
+    expect(stringsOf(DEFAULT_TOTALS_LABELS)).toStrictEqual(stringsOf(EN.totals));
+    expect(DEFAULT_TOTALS_LABELS.subtotal("North")).toBe(EN.totals.subtotal("North"));
+    expect(stringsOf(DEFAULT_ANALYTICS_LABELS)).toStrictEqual(stringsOf(EN.analytics));
+    expect(DEFAULT_ANALYTICS_LABELS.chartTitle("Sum of Amount", "Region")).toBe(
+      EN.analytics.chartTitle("Sum of Amount", "Region"),
+    );
+  });
+
+  it("grouping", () => {
+    const own = DEFAULT_GROUPING_LABELS;
+    expect(stringsOf(own)).toStrictEqual(stringsOf(EN.grouping));
+    expect(own.operators).toStrictEqual(EN.grouping.operators);
+    for (const columns of [[], ["Region"], ["Region", "Product"]]) {
+      expect(own.groupedBy(columns)).toBe(EN.grouping.groupedBy(columns));
+      expect(own.announceGrouping(columns)).toBe(EN.grouping.announceGrouping(columns));
+    }
+    for (const word of ["removeLevel", "moveEarlier", "moveLater", "levelOrder"] satisfies readonly (keyof GroupingLabels)[]) {
+      expect(own[word]("Region")).toBe(EN.grouping[word]("Region"));
+    }
+    expect(own.aggregateDescending("Sum")).toBe(EN.grouping.aggregateDescending("Sum"));
+    expect(own.aggregateAscending("Sum")).toBe(EN.grouping.aggregateAscending("Sum"));
+    expect(own.expandGroup("North")).toBe(EN.grouping.expandGroup("North"));
+    expect(own.collapseGroup("North")).toBe(EN.grouping.collapseGroup("North"));
+    expect(own.groupName("Region", "North")).toBe(EN.grouping.groupName("Region", "North"));
+    expect(own.removeFilter("Sum > 100")).toBe(EN.grouping.removeFilter("Sum > 100"));
+    for (const count of COUNTS) {
+      expect(own.rowCount(count)).toBe(EN.grouping.rowCount(count));
+      expect(own.hiddenGroups(count, 1234)).toBe(EN.grouping.hiddenGroups(count, 1234));
+      expect(own.hiddenGroups(1, count)).toBe(EN.grouping.hiddenGroups(1, count));
+    }
+  });
+
+  it("pivot", () => {
+    const own = DEFAULT_PIVOT_LABELS;
+    expect(stringsOf(own)).toStrictEqual(stringsOf(EN.pivot));
+    expect(own.operators).toStrictEqual(EN.pivot.operators);
+    for (const word of [
+      "remove",
+      "moveEarlier",
+      "moveLater",
+      "order",
+      "expand",
+      "collapse",
+    ] satisfies readonly (keyof PivotLabels)[]) {
+      expect(own[word]("Region")).toBe(EN.pivot[word]("Region"));
+    }
+    expect(own.valueDescending("Sum")).toBe(EN.pivot.valueDescending("Sum"));
+    expect(own.valueAscending("Sum")).toBe(EN.pivot.valueAscending("Sum"));
+    expect(own.removeFilter("Sum > 100")).toBe(EN.pivot.removeFilter("Sum > 100"));
+    for (const count of COUNTS) {
+      expect(own.otherColumns(count)).toBe(EN.pivot.otherColumns(count));
+      expect(own.truncated(20, 64, count)).toBe(EN.pivot.truncated(20, 64, count));
+      expect(own.serverTruncated(count)).toBe(EN.pivot.serverTruncated(count));
+      expect(own.hiddenByFilters(count)).toBe(EN.pivot.hiddenByFilters(count));
+    }
+    for (const rows of [[], ["Region"], ["Region", "Product"]]) {
+      for (const columns of [[], ["Year"]]) expect(own.caption(rows, columns)).toBe(EN.pivot.caption(rows, columns));
+    }
   });
 });
 

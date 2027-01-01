@@ -2,6 +2,8 @@
 
 import type { GroupComparisonOperator } from "@repo/ui-kit-logic";
 
+import { formatRowCount } from "../row-selection/row-selection-labels";
+
 /** The copy of the grouping feature. */
 export interface GroupingLabels {
   /** The group-by control's button. */
@@ -57,7 +59,7 @@ export interface GroupingLabels {
 
 /** "1 row", "3 rows". */
 function rows(count: number): string {
-  return count === 1 ? "1 row" : `${String(count)} rows`;
+  return count === 1 ? "1 row" : `${formatRowCount(count)} rows`;
 }
 
 /** The English copy. */
@@ -95,7 +97,7 @@ export const DEFAULT_GROUPING_LABELS: GroupingLabels = {
   invalidFilterValue: "Enter a number, such as 100 or -2.5.",
   operators: { eq: "=", ne: "≠", gt: ">", gte: "≥", lt: "<", lte: "≤" },
   hiddenGroups: (groups: number, count: number): string =>
-    `${groups === 1 ? "1 group" : `${String(groups)} groups`} (${rows(count)}) hidden by the group filters`,
+    `${groups === 1 ? "1 group" : `${formatRowCount(groups)} groups`} (${rows(count)}) hidden by the group filters`,
   announceGrouping: (columns: readonly string[]): string =>
     columns.length === 0 ? "Rows are no longer grouped" : `Rows grouped by ${columns.join(", then ")}`,
 };

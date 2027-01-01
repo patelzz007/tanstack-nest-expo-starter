@@ -6,7 +6,7 @@
 import type { ColumnFormatInput, KpiValueInput } from "@repo/ui-kit-logic";
 import type { LucideIcon } from "lucide-react";
 
-import type { GridFeature } from "../../grid-feature";
+import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 
 /** One key figure, as the consumer computed it. */
 export interface DataTableKpi {
@@ -84,10 +84,13 @@ function chartOf(chart: boolean | AnalyticsChartOptions | undefined): AnalyticsC
 
 /** Key figures above the table, and an optional chart of the groups' totals. */
 export function analytics(options: AnalyticsOptions = {}): GridFeature {
-  return {
-    id: "analytics",
-    requires: [],
-    tableFeatures: {},
-    config: { analytics: { chart: chartOf(options.chart), labels: { ...DEFAULT_ANALYTICS_LABELS, ...options.labels } } },
-  };
+  return localisedGridFeature(
+    (pack): AnalyticsLabels => ({ ...(pack?.analytics ?? DEFAULT_ANALYTICS_LABELS), ...options.labels }),
+    (labels: AnalyticsLabels): GridFeature => ({
+      id: "analytics",
+      requires: [],
+      tableFeatures: {},
+      config: { analytics: { chart: chartOf(options.chart), labels } },
+    }),
+  );
 }

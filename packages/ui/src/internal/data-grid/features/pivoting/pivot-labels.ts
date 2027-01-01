@@ -2,6 +2,8 @@
 
 import type { GroupComparisonOperator } from "@repo/ui-kit-logic";
 
+import { formatRowCount } from "../row-selection/row-selection-labels";
+
 /** The copy of the pivot view. */
 export interface PivotLabels {
   readonly view: string;
@@ -58,7 +60,7 @@ export interface PivotLabels {
 
 /** "1 record", "3 records". */
 function records(count: number): string {
-  return count === 1 ? "1 record" : `${String(count)} records`;
+  return count === 1 ? "1 record" : `${formatRowCount(count)} records`;
 }
 
 /** The English copy. */
@@ -93,11 +95,11 @@ export const DEFAULT_PIVOT_LABELS: PivotLabels = {
   allRecords: "All records",
   expand: (name: string): string => `Expand ${name}`,
   collapse: (name: string): string => `Collapse ${name}`,
-  otherColumns: (count: number): string => (count === 1 ? "1 more column" : `${String(count)} more columns`),
+  otherColumns: (count: number): string => (count === 1 ? "1 more column" : `${formatRowCount(count)} more columns`),
   truncated: (shown: number, total: number, hiddenRecords: number): string =>
     `Showing ${String(shown)} of ${String(total)} columns. The other columns hold ${records(hiddenRecords)}, summed under “more columns”.`,
   serverTruncated: (groups: number): string =>
-    `The server left out ${String(groups)} ${groups === 1 ? "group" : "groups"} past its limit; narrow the query to see every group.`,
+    `The server left out ${formatRowCount(groups)} ${groups === 1 ? "group" : "groups"} past its limit; narrow the query to see every group.`,
   chooseValue: "Add a value in the pivot settings to see the cross-tab.",
   loading: "Loading the pivot…",
   failed: "The pivot could not be loaded.",

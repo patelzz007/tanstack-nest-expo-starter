@@ -145,7 +145,7 @@ export function bindUiKitLabels(language: UiKitLanguage, m: UiKitMessages): UiKi
       rangeBand: (low, high, last) => t(m.dataTableCells.rangeBand, { low, high, last }),
       dotMatrix: (count, low, high, last) => t(m.dataTableCells.dotMatrix, { count, low, high, last }),
     },
-    dataGrid: bindDataGridLabels(m.dataGrid, t),
+    dataGrid: bindDataGridLabels(m.dataGrid, t, m.dataTableCells.listSeparator),
     tableEngine: buildTableEngineLabels(m.tableEngine, t),
     datePicker: m.datePicker,
     dateSelector: m.dateSelector,

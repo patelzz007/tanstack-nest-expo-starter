@@ -3,6 +3,8 @@
 
 import { gridApplied, type GridCommandResult } from "@repo/ui-kit-logic";
 import {
+  aggregation,
+  analytics,
   bulkActions,
   columnGroups,
   columnLayout,
@@ -16,8 +18,10 @@ import {
   expanding,
   filtering,
   globalSearch,
+  grouping,
   infiniteScroll,
   pagination,
+  pivoting,
   rowActions,
   rowCommands,
   rowPinning,
@@ -26,6 +30,7 @@ import {
   rowStatus,
   sideSheet,
   sorting,
+  totals,
 } from "@repo/ui/components/data-table";
 import { UI_KIT_LANGUAGE_PACKS } from "@repo/ui/lib/labels/all-language-packs";
 import { describe, expect, it } from "vite-plus/test";
@@ -64,6 +69,11 @@ const FEATURES: readonly (readonly [string, GridFeature])[] = [
   ["draftRows", draftRows({ port, createDraft: () => ({}), renderEditor: () => null })],
   ["rowCommands", rowCommands({ port })],
   ["rowStatus", rowStatus({ statusOf: () => null })],
+  ["aggregation", aggregation({ measures: [] })],
+  ["grouping", grouping()],
+  ["totals", totals()],
+  ["pivoting", pivoting()],
+  ["analytics", analytics()],
 ];
 
 describe("every feature with words", () => {
@@ -79,6 +89,18 @@ describe("every feature with words", () => {
     expect(bulkActions({ port, actions: [] }).localise?.(PACK).config?.bulkActions?.labels).toStrictEqual(PACK.bulkActions);
     expect(rowActions({ actions: [] }).localise?.(PACK).config?.rowActions?.labels).toStrictEqual(PACK.rowActions);
     expect(density().localise?.(PACK).config?.density?.labels).toStrictEqual(PACK.density);
+    expect(grouping().localise?.(PACK).config?.grouping?.labels).toStrictEqual(PACK.grouping);
+    expect(totals().localise?.(PACK).config?.totals?.labels).toStrictEqual(PACK.totals);
+    expect(pivoting().localise?.(PACK).config?.pivoting?.labels).toStrictEqual(PACK.pivot);
+    expect(analytics().localise?.(PACK).config?.analytics?.labels).toStrictEqual(PACK.analytics);
+    const sum = aggregation({
+      measures: [{ column: "amount", aggregations: ["sum"] }],
+      labels: { aggregators: { sum: "Jumlah!" } },
+    });
+    const labels = sum.localise?.(PACK).config?.aggregation?.labels;
+    expect(labels?.aggregators.sum).toBe("Jumlah!");
+    expect(labels?.aggregators.average).toBe(PACK.aggregation.aggregators.average);
+    expect(sum.localise?.(PACK).config?.aggregation?.measures.at(0)?.aggregations.at(0)?.label).toBe("Jumlah!");
   });
 
   it("keeps the consumer's own words; a row status column takes the pack's name", () => {

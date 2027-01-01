@@ -24,7 +24,7 @@ import {
 } from "@repo/ui-kit-logic";
 import { z } from "zod";
 
-import type { GridFeature } from "../../grid-feature";
+import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 import { DEFAULT_AGGREGATION_LABELS, type AggregationLabels } from "./aggregation-labels";
 
 /** One aggregation of a measure: an aggregator id, or a request with its scale, rounding, base and label. */
@@ -236,21 +236,24 @@ export function resolveMeasures(
 
 /** Aggregates of columns (sum, average, minimum, maximum, counts, median, shares, running totals, weighted, custom). */
 export function aggregation(options: AggregationOptions): GridFeature {
-  const labels: AggregationLabels = {
-    ...DEFAULT_AGGREGATION_LABELS,
-    ...options.labels,
-    aggregators: { ...DEFAULT_AGGREGATION_LABELS.aggregators, ...options.labels?.aggregators },
-  };
-  const problems: GridWarning[] = [];
-  const measures = resolveMeasures(options.measures, labels, options.currencies ?? iso4217CurrencyMinorUnitLookup, problems);
-  return {
-    id: "aggregation",
-    requires: [],
-    tableFeatures: {},
-    config: { aggregation: { measures, registry: createAggregatorRegistry(options.aggregators), labels } },
-    setup: ({ warnings }): undefined => {
-      for (const problem of problems) warnings.warn(problem);
-      return undefined;
+  return localisedGridFeature(
+    (pack): AggregationLabels => {
+      const base = pack?.aggregation ?? DEFAULT_AGGREGATION_LABELS;
+      return { ...base, ...options.labels, aggregators: { ...base.aggregators, ...options.labels?.aggregators } };
     },
-  };
+    (labels: AggregationLabels): GridFeature => {
+      const problems: GridWarning[] = [];
+      const measures = resolveMeasures(options.measures, labels, options.currencies ?? iso4217CurrencyMinorUnitLookup, problems);
+      return {
+        id: "aggregation",
+        requires: [],
+        tableFeatures: {},
+        config: { aggregation: { measures, registry: createAggregatorRegistry(options.aggregators), labels } },
+        setup: ({ warnings }): undefined => {
+          for (const problem of problems) warnings.warn(problem);
+          return undefined;
+        },
+      };
+    },
+  );
 }

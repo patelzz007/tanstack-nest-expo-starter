@@ -7,6 +7,8 @@
 // A new feature with words adds its labels here, its messages to the four catalogues, its binding, and builds itself
 // with `localisedGridFeature`.
 
+import type { AggregationLabels } from "./features/aggregation/aggregation-labels";
+import type { AnalyticsLabels } from "./features/analytics-panels/analytics";
 import type { BulkActionsLabels } from "./features/bulk-actions/bulk-actions-labels";
 import type { ColumnGroupsLabels } from "./features/column-groups/column-groups-labels";
 import type { ColumnLayoutLabels } from "./features/column-layout/column-layout-labels";
@@ -21,8 +23,10 @@ import type { RowCommandsLabels } from "./features/draft-rows/row-commands-label
 import type { ExpandingLabels } from "./features/expanding/expanding-labels";
 import type { FilteringLabels } from "./features/filtering/filtering-labels";
 import type { GlobalSearchLabels } from "./features/global-search/global-search-labels";
+import type { GroupingLabels } from "./features/grouping/grouping-labels";
 import type { InfiniteScrollLabels } from "./features/infinite-scroll/infinite-scroll-labels";
 import type { PaginationLabels } from "./features/pagination/pagination-labels";
+import type { PivotLabels } from "./features/pivoting/pivot-labels";
 import type { RowActionsLabels } from "./features/row-actions/row-actions-labels";
 import type { RowPinningLabels } from "./features/row-pinning/row-pinning-labels";
 import type { RowReorderLabels } from "./features/row-reorder/row-reorder-labels";
@@ -30,6 +34,7 @@ import type { RowSelectionLabels } from "./features/row-selection/row-selection-
 import type { RowStatusLabels } from "./features/row-status/row-status-labels";
 import type { SideSheetLabels } from "./features/side-sheet/side-sheet-labels";
 import type { SortingLabels } from "./features/sorting/sorting-labels";
+import type { TotalsLabels } from "./features/totals/totals";
 import type { GridLabels } from "./grid-runtime";
 
 /** Every word of the data grid, by the part that shows it. */
@@ -59,4 +64,9 @@ export interface DataGridLabels {
   readonly draftRows: DraftRowsLabels;
   readonly rowCommands: RowCommandsLabels;
   readonly rowStatus: RowStatusLabels;
+  readonly aggregation: AggregationLabels;
+  readonly grouping: GroupingLabels;
+  readonly totals: TotalsLabels;
+  readonly pivot: PivotLabels;
+  readonly analytics: AnalyticsLabels;
 }

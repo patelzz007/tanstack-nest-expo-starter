@@ -12,7 +12,7 @@ import {
   type PivotConfigInput,
 } from "@repo/ui-kit-logic";
 
-import type { GridFeature } from "../../grid-feature";
+import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 import { DEFAULT_PIVOT_LABELS, type PivotLabels } from "./pivot-labels";
 
 /** Which view a table with pivoting shows. */
@@ -56,31 +56,34 @@ const DEFAULT_AGGREGATORS: readonly string[] = ["sum", "count", "average", "min"
 export function pivoting(options: PivotingOptions = {}): GridFeature {
   const parsed = PivotConfigSchema.safeParse(options.initialConfig ?? emptyPivotConfig());
   const aggregators = (options.aggregators ?? DEFAULT_AGGREGATORS).filter((id) => AggregatorIdSchema.safeParse(id).success);
-  return {
-    id: "pivoting",
-    requires: [],
-    tableFeatures: {},
-    config: {
-      pivoting: {
-        dimensions: options.dimensions ?? null,
-        values: options.values ?? null,
-        aggregators,
-        initialConfig: parsed.success ? parsed.data : emptyPivotConfig(),
-        initialView: options.initialView ?? "table",
-        labels: { ...DEFAULT_PIVOT_LABELS, ...options.labels },
+  return localisedGridFeature(
+    (pack): PivotLabels => ({ ...(pack?.pivot ?? DEFAULT_PIVOT_LABELS), ...options.labels }),
+    (labels: PivotLabels): GridFeature => ({
+      id: "pivoting",
+      requires: [],
+      tableFeatures: {},
+      config: {
+        pivoting: {
+          dimensions: options.dimensions ?? null,
+          values: options.values ?? null,
+          aggregators,
+          initialConfig: parsed.success ? parsed.data : emptyPivotConfig(),
+          initialView: options.initialView ?? "table",
+          labels,
+        },
       },
-    },
-    setup: ({ warnings }): undefined => {
-      if (!parsed.success) {
-        warnings.warn(
-          gridWarning(
-            "invalid-option",
-            "pivoting",
-            `The initial pivot is not valid (${parsed.error.issues.map((issue) => issue.message).join("; ")}); an empty pivot is used.`,
-          ),
-        );
-      }
-      return undefined;
-    },
-  };
+      setup: ({ warnings }): undefined => {
+        if (!parsed.success) {
+          warnings.warn(
+            gridWarning(
+              "invalid-option",
+              "pivoting",
+              `The initial pivot is not valid (${parsed.error.issues.map((issue) => issue.message).join("; ")}); an empty pivot is used.`,
+            ),
+          );
+        }
+        return undefined;
+      },
+    }),
+  );
 }

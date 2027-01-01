@@ -1,7 +1,7 @@
 import { createMemoryGridWarnings, CurrencyFormatSpecSchema, formatCurrencyValue } from "@repo/ui-kit-logic";
 // Integration (spec §11.5): grouping, aggregation and totals together over a large grouped dataset. The expected
 // totals are computed here independently, with BigInt over the minor units, and compared with what the table shows.
-import { aggregation, DataTable, grouping, totals, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import { aggregation, DataTable, formatRowCount, grouping, totals, type DataTableColumnDef } from "@repo/ui/components/data-table";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -68,11 +68,11 @@ describe("grouping, aggregation and totals over a large dataset", () => {
         .getByRole("rowheader", { name: new RegExp(`^Region: ${region}`, "u") })
         .closest("tr");
       expect(row).toHaveTextContent(ringgit(sumOf((order) => order.region === region)));
-      expect(row).toHaveTextContent(`${String(COUNT / REGIONS.length)} rows`);
+      expect(row).toHaveTextContent(`${formatRowCount(COUNT / REGIONS.length)} rows`);
     }
     const footer = table.querySelector("tfoot");
     expect(footer).toHaveTextContent(ringgit(sumOf(() => true)));
-    expect(footer).toHaveTextContent(`${String(COUNT)} rows`);
+    expect(footer).toHaveTextContent(`${formatRowCount(COUNT)} rows`);
 
     fireEvent.click(screen.getByRole("button", { name: "Expand Region: East" }));
     const products = new Set(ORDERS.filter((order) => order.region === "East").map((order) => order.product));

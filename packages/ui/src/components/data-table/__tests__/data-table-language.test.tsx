@@ -1,7 +1,7 @@
 // The DataTable in the language on screen (#51, plan 12.4): under a `UiKitLabelsProvider` the grid's core copy and
 // each feature's words come from the pack; the consumer's own `labels` still win; without a provider, English.
 
-import { DataTable, type DataTableColumnDef, recordsPreset } from "@repo/ui/components/data-table";
+import { aggregation, DataTable, type DataTableColumnDef, grouping, recordsPreset, totals } from "@repo/ui/components/data-table";
 import { UiKitLabelsProvider } from "@repo/ui/components/ui-kit-labels-provider";
 import { UI_KIT_LANGUAGE_PACKS } from "@repo/ui/lib/labels/all-language-packs";
 import type { UiKitLabels } from "@repo/ui/lib/labels/ui-kit-labels";
@@ -106,5 +106,42 @@ describe("DataTable's features", () => {
     );
     expect(screen.getByRole("searchbox", { name: "Find an invoice" })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: UI_KIT_LANGUAGE_PACKS.ta.dataGrid.pagination.navigation })).toBeInTheDocument();
+  });
+});
+
+interface Order {
+  readonly id: string;
+  readonly region: string;
+  readonly amount: number;
+}
+
+const orders: readonly Order[] = [
+  { id: "1", region: "North", amount: 100 },
+  { id: "2", region: "North", amount: 50 },
+  { id: "3", region: "South", amount: 20 },
+];
+
+describe("DataTable's analytics", () => {
+  it("name the group control, the group counts and the grand total in the pack's words", () => {
+    const pack = UI_KIT_LANGUAGE_PACKS.ms.dataGrid;
+    render(
+      inLanguage(
+        UI_KIT_LANGUAGE_PACKS.ms,
+        <DataTable
+          data={orders}
+          columns={[
+            { accessorKey: "region", header: "Region" },
+            { accessorKey: "amount", header: "Amount" },
+          ]}
+          getRowId={(order: Order): string => order.id}
+          aria-label="Pesanan"
+          features={[grouping(), aggregation({ measures: [{ column: "amount", aggregations: ["sum"] }] }), totals()]}
+          initialAnalyticsState={{ grouping: [{ column: "region" }] }}
+        />,
+      ),
+    );
+    expect(screen.getByRole("button", { name: pack.grouping.groupedBy(["Region"]) })).toBeInTheDocument();
+    expect(screen.getAllByText(pack.grouping.rowCount(2)).length).toBeGreaterThan(0);
+    expect(screen.getByText(pack.totals.grandTotal)).toBeInTheDocument();
   });
 });

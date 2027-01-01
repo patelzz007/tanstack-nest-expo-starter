@@ -5,7 +5,7 @@
 // function formatting its ICU message. Counts go through plurals (`{count, plural, one {# row} other {# rows}}`), so
 // each language counts by its own rules and writes the number by Malaysian conventions (`1,234`). A label whose
 // value may be unknown (`null` when a server does not count) or that takes a choice has a group of messages, one per
-// case.
+// case. Lists of names are joined with the language's `listSeparator`.
 
 import type { MessageValues } from "@repo/ui-kit-logic";
 
@@ -25,7 +25,10 @@ function pinKeyword(pinned: GridRowPinPosition): string {
 }
 
 /** The data grid's labels in one language, from its catalogue block. */
-export function bindDataGridLabels(m: DataGridMessages, t: DataGridMessageFormatter): DataGridLabels {
+export function bindDataGridLabels(m: DataGridMessages, t: DataGridMessageFormatter, listSeparator: string): DataGridLabels {
+  /** Names in a list, in the language's way of listing them. */
+  const list = (names: readonly string[]): string => names.join(listSeparator);
+  const { thenSeparator, ...grouping } = m.grouping;
   return {
     grid: {
       ...m.grid,
@@ -202,5 +205,53 @@ export function bindDataGridLabels(m: DataGridMessages, t: DataGridMessageFormat
       rejected: (reason) => t(m.rowCommands.rejected, { reason }),
     },
     rowStatus: m.rowStatus,
+    aggregation: {
+      ...m.aggregation,
+      aggregateOf: (aggregator, column) => t(m.aggregation.aggregateOf, { aggregator, column }),
+    },
+    grouping: {
+      ...grouping,
+      groupedBy: (columns) => t(m.grouping.groupedBy, { columns: list(columns) }),
+      removeLevel: (column) => t(m.grouping.removeLevel, { column }),
+      moveEarlier: (column) => t(m.grouping.moveEarlier, { column }),
+      moveLater: (column) => t(m.grouping.moveLater, { column }),
+      levelOrder: (column) => t(m.grouping.levelOrder, { column }),
+      aggregateDescending: (aggregate) => t(m.grouping.aggregateDescending, { aggregate }),
+      aggregateAscending: (aggregate) => t(m.grouping.aggregateAscending, { aggregate }),
+      expandGroup: (group) => t(m.grouping.expandGroup, { group }),
+      collapseGroup: (group) => t(m.grouping.collapseGroup, { group }),
+      groupName: (column, key) => t(m.grouping.groupName, { column, key }),
+      rowCount: (count) => t(m.grouping.rowCount, { count }),
+      removeFilter: (filter) => t(m.grouping.removeFilter, { filter }),
+      hiddenGroups: (groups, rows) => t(m.grouping.hiddenGroups, { groups, rows }),
+      announceGrouping: (columns) =>
+        t(m.grouping.announceGrouping, { count: columns.length, columns: columns.join(thenSeparator) }),
+    },
+    totals: {
+      ...m.totals,
+      subtotal: (group) => t(m.totals.subtotal, { group }),
+    },
+    pivot: {
+      ...m.pivot,
+      remove: (name) => t(m.pivot.remove, { name }),
+      moveEarlier: (name) => t(m.pivot.moveEarlier, { name }),
+      moveLater: (name) => t(m.pivot.moveLater, { name }),
+      order: (name) => t(m.pivot.order, { name }),
+      valueDescending: (aggregate) => t(m.pivot.valueDescending, { aggregate }),
+      valueAscending: (aggregate) => t(m.pivot.valueAscending, { aggregate }),
+      expand: (name) => t(m.pivot.expand, { name }),
+      collapse: (name) => t(m.pivot.collapse, { name }),
+      otherColumns: (count) => t(m.pivot.otherColumns, { count }),
+      truncated: (shown, total, hiddenRecords) => t(m.pivot.truncated, { shown, total, hiddenRecords }),
+      serverTruncated: (groups) => t(m.pivot.serverTruncated, { groups }),
+      removeFilter: (filter) => t(m.pivot.removeFilter, { filter }),
+      hiddenByFilters: (count) => t(m.pivot.hiddenByFilters, { count }),
+      caption: (rows, columns) =>
+        t(m.pivot.caption, { rowCount: rows.length, rows: list(rows), columnCount: columns.length, columns: list(columns) }),
+    },
+    analytics: {
+      ...m.analytics,
+      chartTitle: (aggregate, level) => t(m.analytics.chartTitle, { aggregate, level }),
+    },
   };
 }

@@ -6,7 +6,7 @@
 import type { GroupExpansion } from "@repo/ui-kit-logic";
 import { ALL_GROUPS_COLLAPSED, ALL_GROUPS_EXPANDED } from "@repo/ui-kit-logic";
 
-import type { GridFeature } from "../../grid-feature";
+import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 import { DEFAULT_GROUPING_LABELS, type GroupingLabels } from "./grouping-labels";
 
 /** How the grouping feature behaves. */
@@ -38,17 +38,20 @@ declare module "../../grid-types" {
 
 /** Grouping by columns, with counts, expand and collapse, group sorting and group filters. */
 export function grouping(options: GroupingOptions = {}): GridFeature {
-  return {
-    id: "grouping",
-    requires: [],
-    tableFeatures: {},
-    config: {
-      grouping: {
-        columns: options.columns ?? null,
-        initialExpansion: options.defaultExpanded === false ? ALL_GROUPS_COLLAPSED : ALL_GROUPS_EXPANDED,
-        control: options.control ?? true,
-        labels: { ...DEFAULT_GROUPING_LABELS, ...options.labels },
+  return localisedGridFeature(
+    (pack): GroupingLabels => ({ ...(pack?.grouping ?? DEFAULT_GROUPING_LABELS), ...options.labels }),
+    (labels: GroupingLabels): GridFeature => ({
+      id: "grouping",
+      requires: [],
+      tableFeatures: {},
+      config: {
+        grouping: {
+          columns: options.columns ?? null,
+          initialExpansion: options.defaultExpanded === false ? ALL_GROUPS_COLLAPSED : ALL_GROUPS_EXPANDED,
+          control: options.control ?? true,
+          labels,
+        },
       },
-    },
-  };
+    }),
+  );
 }

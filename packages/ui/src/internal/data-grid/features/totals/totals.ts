@@ -3,7 +3,7 @@
 // own header row, in a subtotal row that closes the open group, or both. The numbers are the domain's: a subtotal is
 // computed from the group's own rows, never by adding up cells.
 
-import type { GridFeature } from "../../grid-feature";
+import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 
 /** Where a group's subtotals appear. */
 export type SubtotalPlacement = "header" | "row" | "both" | "none";
@@ -49,17 +49,20 @@ declare module "../../grid-types" {
 
 /** Grand totals and group subtotals of the aggregation feature's measures. Needs `aggregation()`. */
 export function totals(options: TotalsOptions = {}): GridFeature {
-  return {
-    id: "totals",
-    requires: ["aggregation"],
-    tableFeatures: {},
-    config: {
-      totals: {
-        grandTotal: options.grandTotal ?? true,
-        subtotals: options.subtotals ?? "header",
-        sticky: options.sticky ?? true,
-        labels: { ...DEFAULT_TOTALS_LABELS, ...options.labels },
+  return localisedGridFeature(
+    (pack): TotalsLabels => ({ ...(pack?.totals ?? DEFAULT_TOTALS_LABELS), ...options.labels }),
+    (labels: TotalsLabels): GridFeature => ({
+      id: "totals",
+      requires: ["aggregation"],
+      tableFeatures: {},
+      config: {
+        totals: {
+          grandTotal: options.grandTotal ?? true,
+          subtotals: options.subtotals ?? "header",
+          sticky: options.sticky ?? true,
+          labels,
+        },
       },
-    },
-  };
+    }),
+  );
 }
