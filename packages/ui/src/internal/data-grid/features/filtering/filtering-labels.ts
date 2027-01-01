@@ -12,6 +12,12 @@ export interface FilteringLabels {
   readonly clearAll: string;
   /** A one-choice filter's choice that filters nothing. */
   readonly all: string;
+  /** A choice with how many rows have it, when `faceting()` counts them, such as "Open (2)". */
+  readonly optionCount: (label: string, count: number) => string;
+  /** A many-choice filter's button when more choices are picked than it names. */
+  readonly selected: (count: number) => string;
+  /** A many-choice filter's list when its search matches no choice. */
+  readonly noOptions: string;
   /** The date-range filter's button that removes its range. */
   readonly clearDates: string;
   /** Said by a filtered column's header after its name. */
@@ -29,6 +35,9 @@ export const DEFAULT_FILTERING_LABELS: FilteringLabels = {
   clearFilter: (column: string): string => `Clear the ${column} filter`,
   clearAll: "Clear filters",
   all: "All",
+  optionCount: (label: string, count: number): string => `${label} (${String(count)})`,
+  selected: (count: number): string => `${String(count)} selected`,
+  noOptions: "No results found.",
   clearDates: "Clear dates",
   filtered: "filtered",
   results: (count: number | null): string =>

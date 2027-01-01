@@ -5,11 +5,10 @@
 
 // The column filters at the start of the toolbar (spec §5.3): one labelled control per filtered column, each showing
 // its value ("Status: Open", "Tags | Bug, UI", "Created | Jan 1 – Jan 31"), and "Clear filters" while any is set. The
-// select, multi-select and date-range controls are the kit's existing filter editors, used as they are; a text filter
+// select, multi-select and date-range controls are the old DataTable's toolbar editors, moved beside it; a text filter
 // is a field. Once the rows match the new filters, how many they are is announced politely.
 
 import { gridWarning } from "@repo/ui-kit-logic";
-import type { DataTableFilterValue } from "@repo/ui-kit-logic";
 import { Button } from "@repo/ui/components/button";
 import { GridFacetCountsContext } from "@repo/ui/internal/data-grid/features/faceting/faceting-context";
 import {
@@ -24,15 +23,14 @@ import type { FilteringLabels } from "@repo/ui/internal/data-grid/features/filte
 import { gridColumnLabel } from "@repo/ui/internal/data-grid/grid-columns";
 import type { GridView } from "@repo/ui/internal/data-grid/grid-runtime";
 import type { GridTableFeatures } from "@repo/ui/internal/data-grid/grid-types";
-import { FilterMultiSelect } from "@repo/ui/internal/data-table/filter-multi-select";
-import { FilterSelect } from "@repo/ui/internal/data-table/filter-select";
 import { isText } from "@repo/ui/lib/core/guards";
-import { DEFAULT_DATA_TABLE_LABELS, DEFAULT_TABLE_ENGINE_LABELS } from "@repo/ui/lib/table/labels";
 import type { CellData, Column, ColumnFilter, RowData } from "@tanstack/react-table";
 import { XIcon } from "lucide-react";
 import * as React from "react";
 
 import { DataTableDateFilter } from "./data-table-date-filter";
+import { DataTableMultiSelectFilter } from "./data-table-multi-select-filter";
+import { DataTableSelectFilter } from "./data-table-select-filter";
 import { DataTableTextFilter } from "./data-table-text-filter";
 import { useViewerTimeZone } from "./use-viewer-time-zone";
 
@@ -184,30 +182,32 @@ export function DataTableFilterBar<TData extends RowData>(props: DataTableFilter
         }
         if (editor.kind === "select") {
           return (
-            <FilterSelect
+            <DataTableSelectFilter
               key={id}
-              filter={{ kind: "select", column: id, label, options: editor.options }}
+              columnId={id}
+              label={label}
+              options={editor.options}
               value={selectedOptionOf(value)}
               counts={facets.get(id)?.counts ?? null}
               totalCount={facets.get(id)?.total ?? 0}
-              labels={{ ...DEFAULT_DATA_TABLE_LABELS, filterAll: labels.all }}
-              onFilterChange={(_column: string, next: DataTableFilterValue | null): void =>
-                setFilter(id, isText(next) ? selectFilterValueOf(next, editor.valueType ?? "text") : null)
+              allLabel={labels.all}
+              optionCount={labels.optionCount}
+              onChange={(column: string, next: string | null): void =>
+                setFilter(column, next === null ? null : selectFilterValueOf(next, editor.valueType ?? "text"))
               }
             />
           );
         }
         return (
-          <FilterMultiSelect
+          <DataTableMultiSelectFilter
             key={id}
-            filter={{ kind: "multi-select", column: id, label, options: editor.options }}
+            columnId={id}
+            label={label}
+            options={editor.options}
             value={setValuesOf(value)}
             counts={facets.get(id)?.counts ?? null}
-            labels={{ ...DEFAULT_TABLE_ENGINE_LABELS, filterClear: labels.clearFilter(label) }}
-            onFilterChange={(_column: string, next: DataTableFilterValue | null): void => {
-              const values = setValuesOf(next);
-              setFilter(id, values.length === 0 ? null : values);
-            }}
+            labels={{ selected: labels.selected, noOptions: labels.noOptions, clear: labels.clearFilter(label) }}
+            onChange={(column: string, next: readonly string[]): void => setFilter(column, next.length === 0 ? null : next)}
           />
         );
       })}

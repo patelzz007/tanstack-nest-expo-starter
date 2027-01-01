@@ -168,7 +168,13 @@ describe("DataTable column filters", () => {
     screen.getByRole("combobox", { name: /Status/u }).focus();
     await user.keyboard("{ArrowDown}");
     await waitFor(() => expect(screen.getByRole("option", { name: "Done" })).toBeInTheDocument());
-    await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
+    // The list opens asynchronously; step down until "Done" is the highlighted option, whatever the first key found.
+    const done = screen.getByRole("option", { name: "Done" });
+    for (let step = 0; step < 4 && !done.hasAttribute("data-highlighted"); step += 1) {
+      await user.keyboard("{ArrowDown}");
+    }
+    expect(done).toHaveAttribute("data-highlighted");
+    await user.keyboard("{Enter}");
     expect(rowIds()).toEqual(["2"]);
     screen.getByRole("button", { name: "Tags" }).focus();
     await user.keyboard("{Enter}");
