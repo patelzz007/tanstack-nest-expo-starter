@@ -3,42 +3,28 @@
 // slot). Coverage is the share of a site's due visits that are done or booked, which the column sorts riskiest first.
 // The detail sheet's plan and history tabs read `visits` and `history`.
 
+import {
+  SERVICE_VISIT_DAYS,
+  SERVICE_VISIT_SITE_COUNT,
+  SERVICE_VISIT_TODAY,
+  type ServiceVisitRow,
+  ServiceVisitRowSchema,
+  ServiceVisitStateSchema,
+} from "@repo/contracts/showcase";
 import { z } from "zod";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
 import { companyName, sampleTeam } from "../toolkit/sample-names";
 import { MALAYSIAN_STATES } from "../toolkit/sample-places";
 import type { SampleRandom } from "../toolkit/sample-random";
-import { addDays, localDates } from "../toolkit/sample-time";
+import { addDays } from "../toolkit/sample-time";
 import { percentOf, recordId } from "../toolkit/sample-values";
 
-/** The public description's count of sites and days. */
-export const SERVICE_VISIT_SITE_COUNT = 18;
-/** The matrix's days: 2026-12-11 to 2026-12-31. */
-export const SERVICE_VISIT_DAYS: readonly string[] = localDates("2026-12-11", 21);
-/** The planner's "today": days before it are history, days from it are the plan. */
-export const SERVICE_VISIT_TODAY = "2026-12-21";
+export { SERVICE_VISIT_DAYS, SERVICE_VISIT_SITE_COUNT, SERVICE_VISIT_TODAY, ServiceVisitRowSchema, type ServiceVisitRow };
 
 const [FIRST_DAY] = SERVICE_VISIT_DAYS;
 
-const VisitStateSchema = z.enum(["none", "completed", "missed", "booked", "unbooked"]);
-type VisitState = z.output<typeof VisitStateSchema>;
-
-/** One site. `visits` maps each day of the matrix to that day's state. */
-export const ServiceVisitRowSchema = z.object({
-  id: z.string(),
-  site: z.string(),
-  state: z.string(),
-  town: z.string(),
-  technician: z.string(),
-  visitsDue: z.int().min(1),
-  visits: z.record(z.iso.date(), VisitStateSchema),
-  coverage: z.number().min(0).max(100),
-  history: z.array(z.object({ date: z.iso.date(), outcome: z.enum(["completed", "missed"]) })).length(3),
-});
-
-/** One site. */
-export type ServiceVisitRow = z.output<typeof ServiceVisitRowSchema>;
+type VisitState = z.output<typeof ServiceVisitStateSchema>;
 
 /** The state of a due visit on a day: done or missed in the past, booked or not yet from today. */
 function dueVisitState(random: SampleRandom, day: string): VisitState {

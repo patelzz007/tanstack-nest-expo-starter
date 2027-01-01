@@ -2,7 +2,13 @@
 // row (a swarm), with accept-rate and spend sparklines over 12 months. A lot is accepted at a score of 70 or more,
 // so the accept rate is worked out from the lots themselves.
 
-import { z } from "zod";
+import {
+  SUPPLIER_ACCEPT_SCORE,
+  SUPPLIER_CATEGORIES,
+  SUPPLIER_SCORE_AXIS,
+  type SupplierQualityRow,
+  SupplierQualityRowSchema,
+} from "@repo/contracts/showcase";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
 import { companyName } from "../toolkit/sample-names";
@@ -11,28 +17,7 @@ import type { NonEmptyList, SampleRandom } from "../toolkit/sample-random";
 import { moneyBetween, percentOf, SAMPLE_CURRENCY, sampleSeries, sumMinorUnits } from "../toolkit/sample-values";
 
 const CATEGORIES: NonEmptyList<string> = ["Packaging", "Fabrics", "Electronics", "Fasteners", "Resins", "Labels"];
-/** The score from which a lot is accepted, on the shared axis (ours). */
-export const SUPPLIER_ACCEPT_SCORE = 70;
-/** The shared axis of the swarm column. */
-export const SUPPLIER_SCORE_AXIS = { min: 0, max: 100 };
-
-/** One supplier. Money is in sen. */
-export const SupplierQualityRowSchema = z.object({
-  id: z.string(),
-  supplier: z.string(),
-  category: z.string(),
-  country: z.string(),
-  lotsInspected: z.int().positive(),
-  lotScores: z.array(z.number().min(0).max(100)).min(1),
-  acceptRate: z.number().min(0).max(100),
-  acceptRateTrend: z.array(z.number().min(0).max(100)).length(12),
-  defectPpm: z.int().min(0),
-  spend: z.int().min(0),
-  spendTrend: z.array(z.int().min(0)).length(12),
-});
-
-/** One supplier. */
-export type SupplierQualityRow = z.output<typeof SupplierQualityRowSchema>;
+export { SUPPLIER_ACCEPT_SCORE, SUPPLIER_CATEGORIES, SUPPLIER_SCORE_AXIS, SupplierQualityRowSchema, type SupplierQualityRow };
 
 /** The suppliers. */
 function generate(random: SampleRandom, size: number): SupplierQualityRow[] {

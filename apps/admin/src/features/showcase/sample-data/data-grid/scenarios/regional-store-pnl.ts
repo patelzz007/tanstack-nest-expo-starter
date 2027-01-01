@@ -3,35 +3,14 @@
 // each with its `parentId` and `depth`, so "expand to depth" and the tree's roll-ups read them as they are. The region
 // cards are the KPI tiles, one per region.
 
-import { z } from "zod";
+import { REGIONAL_STORES_PER_STATE, type RegionalStoreRow, RegionalStoreRowSchema } from "@repo/contracts/showcase";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
 import { MALAYSIAN_REGIONS, MALAYSIAN_STATES, type SampleState } from "../toolkit/sample-places";
 import type { SampleRandom } from "../toolkit/sample-random";
 import { moneyBetween, percentOf, SAMPLE_CURRENCY, sumMinorUnits } from "../toolkit/sample-values";
 
-/** Stores in each state: fixed, so the tree always has the same shape (1 + 5 + 16 + 48 rows). */
-export const REGIONAL_STORES_PER_STATE = 3;
-
-/** One node of the geography tree. Money is in sen; the percentages are in percent. */
-export const RegionalStoreRowSchema = z.object({
-  id: z.string(),
-  parentId: z.string().nullable(),
-  depth: z.int().min(0).max(3),
-  level: z.enum(["country", "region", "state", "store"]),
-  name: z.string(),
-  revenue: z.int().min(0),
-  plan: z.int().positive(),
-  attainment: z.number().min(0),
-  profit: z.int(),
-  profitLastYear: z.int(),
-  profitChange: z.int(),
-  profitChangePercent: z.number(),
-  margin: z.number(),
-});
-
-/** One node. */
-export type RegionalStoreRow = z.output<typeof RegionalStoreRowSchema>;
+export { REGIONAL_STORES_PER_STATE, RegionalStoreRowSchema, type RegionalStoreRow };
 
 /** The money of a node, before its percentages are worked out. */
 interface Figures {

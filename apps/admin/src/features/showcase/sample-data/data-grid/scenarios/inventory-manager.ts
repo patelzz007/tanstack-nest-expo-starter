@@ -3,20 +3,12 @@
 // stock-flow series, and a reorder view that drafts purchase orders against a budget. It is lazy: 10,000 lines by
 // default and up to 100,000, each made from its own stream, for virtualisation and grouping at scale.
 
-import { z } from "zod";
+import { INVENTORY_PO_BUDGET, type InventoryRow, InventoryRowSchema } from "@repo/contracts/showcase";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
 import { companyName } from "../toolkit/sample-names";
 import type { NonEmptyList, SampleRandom } from "../toolkit/sample-random";
-import {
-  moneyBetween,
-  recordId,
-  ringgit,
-  SAMPLE_CURRENCY,
-  sampleSeries,
-  sampleSku,
-  sumMinorUnits,
-} from "../toolkit/sample-values";
+import { moneyBetween, recordId, SAMPLE_CURRENCY, sampleSeries, sampleSku, sumMinorUnits } from "../toolkit/sample-values";
 
 /** The departments (rails), with the SKU code and the products of each. */
 const DEPARTMENTS: NonEmptyList<{
@@ -31,35 +23,8 @@ const DEPARTMENTS: NonEmptyList<{
   { name: "Outdoor", code: "OD", products: ["Umbrella", "Rain poncho", "Cooler box", "Picnic mat", "Torchlight"] },
 ];
 const SIZES: NonEmptyList<string> = ["S", "M", "L", "Pack of 2", "Pack of 6"];
-/** The purchase-order budget the reorder view drafts against, in sen. */
-export const INVENTORY_PO_BUDGET = ringgit(250_000);
 
-/** One stock line. Quantities are units; money is in sen. */
-export const InventoryRowSchema = z.object({
-  id: z.string(),
-  sku: z.string(),
-  name: z.string(),
-  department: z.enum(["Homeware", "Kitchen", "Pantry", "Stationery", "Outdoor"]),
-  supplier: z.string(),
-  opening: z.int().min(0),
-  receipts: z.int().min(0),
-  sales: z.int().min(0),
-  adjustments: z.int().max(0),
-  closing: z.int().min(0),
-  monthEndCount: z.int().min(0),
-  countVariance: z.int(),
-  unitCost: z.int().positive(),
-  stockValue: z.int().min(0),
-  stockFlow: z.array(z.int().min(0)).length(12),
-  reorderPoint: z.int().min(0),
-  reorderQuantity: z.int().positive(),
-  needsReorder: z.boolean(),
-  poValue: z.int().min(0),
-  status: z.enum(["in stock", "low", "out of stock"]),
-});
-
-/** One stock line. */
-export type InventoryRow = z.output<typeof InventoryRowSchema>;
+export { INVENTORY_PO_BUDGET, InventoryRowSchema, type InventoryRow };
 
 /** The status of a counted quantity against its reorder point. */
 function statusOf(count: number, reorderPoint: number): InventoryRow["status"] {

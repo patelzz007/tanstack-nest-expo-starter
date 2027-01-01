@@ -2,52 +2,23 @@
 // region. Each cell splits into the headhaul (origin to destination) and the backhaul (the way back) in TEU, with the
 // lane's rate and transit time for the lane dialog. A port has no lane to itself. The row totals feed the imbalance.
 
+import {
+  FREIGHT_DESTINATIONS,
+  FREIGHT_PORTS,
+  FreightLaneSchema,
+  type FreightRow,
+  FreightRowSchema,
+} from "@repo/contracts/showcase";
 import { z } from "zod";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
 import type { SampleRandom } from "../toolkit/sample-random";
 import { moneyBetween, percentOf } from "../toolkit/sample-values";
 
-/** The ports, by id, which are also the destination columns. */
-export const FREIGHT_PORTS: readonly { readonly id: string; readonly name: string; readonly country: string }[] = [
-  { id: "MYPKG", name: "Port Klang", country: "Malaysia" },
-  { id: "MYPEN", name: "Penang", country: "Malaysia" },
-  { id: "MYTPP", name: "Tanjung Pelepas", country: "Malaysia" },
-  { id: "MYBKI", name: "Kota Kinabalu", country: "Malaysia" },
-  { id: "MYKCH", name: "Kuching", country: "Malaysia" },
-  { id: "SGSIN", name: "Singapore", country: "Singapore" },
-  { id: "IDJKT", name: "Jakarta", country: "Indonesia" },
-  { id: "THLCH", name: "Laem Chabang", country: "Thailand" },
-  { id: "VNSGN", name: "Ho Chi Minh City", country: "Vietnam" },
-  { id: "PHMNL", name: "Manila", country: "Philippines" },
-];
-/** The destination columns' ids. */
-export const FREIGHT_DESTINATIONS: readonly string[] = FREIGHT_PORTS.map((port): string => port.id);
-
-const LaneSchema = z.object({
-  headhaul: z.int().min(0),
-  backhaul: z.int().min(0),
-  /** The rate per TEU, in sen of MYR. */
-  rate: z.int().positive(),
-  transitDays: z.int().positive(),
-});
-
-/** One origin port and its lanes. `lanes` maps each destination to its lane, or null for the port itself. */
-export const FreightRowSchema = z.object({
-  id: z.string(),
-  origin: z.string(),
-  country: z.string(),
-  lanes: z.record(z.string(), LaneSchema.nullable()),
-  totalHeadhaul: z.int().min(0),
-  totalBackhaul: z.int().min(0),
-  imbalance: z.number(),
-});
-
-/** One origin. */
-export type FreightRow = z.output<typeof FreightRowSchema>;
+export { FREIGHT_DESTINATIONS, FREIGHT_PORTS, FreightRowSchema, type FreightRow };
 
 /** One lane. */
-type Lane = z.output<typeof LaneSchema>;
+type Lane = z.output<typeof FreightLaneSchema>;
 
 /** A lane between two different ports: busy one way, lighter the other. */
 function laneOf(random: SampleRandom): Lane {

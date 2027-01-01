@@ -2,6 +2,7 @@
 // on-time-in-full on one shared lane against a common goal, and the next-buy call with the reason for it. The call
 // follows the OTIF band a factory is in, and the bands are dealt in turn, so every call appears.
 
+import { FACTORY_COUNT, FACTORY_OTIF_GOAL, FactoryCallSchema, type FactoryRow, FactoryRowSchema } from "@repo/contracts/showcase";
 import { z } from "zod";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
@@ -10,16 +11,11 @@ import { APAC_MARKETS } from "../toolkit/sample-places";
 import type { SampleRandom } from "../toolkit/sample-random";
 import { moneyBetween, SAMPLE_CURRENCY, sumMinorUnits } from "../toolkit/sample-values";
 
-/** The public description's count of factories. */
-export const FACTORY_COUNT = 26;
-/** The shared OTIF goal, in percent. */
-export const FACTORY_OTIF_GOAL = 95;
-
-const CallSchema = z.enum(["Increase", "Hold", "Reduce", "Exit"]);
+export { FACTORY_COUNT, FACTORY_OTIF_GOAL, FactoryRowSchema, type FactoryRow };
 
 /** The OTIF bands, each with its call and the reason the call gives. */
 const BANDS: readonly {
-  readonly call: z.output<typeof CallSchema>;
+  readonly call: z.output<typeof FactoryCallSchema>;
   readonly min: number;
   readonly max: number;
   readonly reason: string;
@@ -29,25 +25,6 @@ const BANDS: readonly {
   { call: "Reduce", min: 85, max: 91.9, reason: "Below goal for the quarter: move part of the buy." },
   { call: "Exit", min: 70, max: 84.9, reason: "Far below goal: plan the exit with sourcing." },
 ];
-
-/** One factory. Spend is in sen. */
-export const FactoryRowSchema = z.object({
-  id: z.string(),
-  factory: z.string(),
-  country: z.string(),
-  category: z.enum(["Textiles", "Packaging", "Electronics", "Furniture", "Ceramics"]),
-  spend: z.int().positive(),
-  rank: z.int().min(1),
-  previousRank: z.int().min(1),
-  rankChange: z.int(),
-  otif: z.number().min(0).max(100),
-  otifGoal: z.number(),
-  call: CallSchema,
-  callReason: z.string(),
-});
-
-/** One factory. */
-export type FactoryRow = z.output<typeof FactoryRowSchema>;
 
 /** Last ranking's ranks: today's, with a few neighbours swapped. */
 function previousRanks(random: SampleRandom, count: number): number[] {

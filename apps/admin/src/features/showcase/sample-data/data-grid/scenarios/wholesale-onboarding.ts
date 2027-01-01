@@ -2,6 +2,14 @@
 // sub-rows, menu-driven decision and terms cells, checks that read Yes, No or N/A, a typed credit limit, and queue
 // tiles. The detail sheet's four tabs read the application, `doors`, `checks` and `history`.
 
+import {
+  WHOLESALE_APPLICATION_COUNT,
+  type WholesaleApplicationRow,
+  WholesaleApplicationRowSchema,
+  WholesaleCheckSchema,
+  WholesaleDoorSchema,
+  WholesaleQueueSchema,
+} from "@repo/contracts/showcase";
 import { z } from "zod";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
@@ -11,38 +19,11 @@ import type { SampleRandom } from "../toolkit/sample-random";
 import { instantBetween, SAMPLE_AS_OF_MS, DAY_MS } from "../toolkit/sample-time";
 import { moneyBetween, recordId, roundMoneyBetween, SAMPLE_CURRENCY, sumMinorUnits } from "../toolkit/sample-values";
 
-/** The public description's count of applications. */
-export const WHOLESALE_APPLICATION_COUNT = 24;
-
-const CheckSchema = z.enum(["yes", "no", "na"]);
-const QueueSchema = z.enum(["New", "Credit check", "Awaiting documents", "Ready"]);
-const DoorSchema = z.object({ id: z.string(), name: z.string(), state: z.string(), monthlyVolume: z.int().min(0) });
-const HistorySchema = z.object({ at: z.int(), event: z.string() });
-
-/** One application. Money is in sen; `submittedAt` is epoch ms. */
-export const WholesaleApplicationRowSchema = z.object({
-  id: z.string(),
-  company: z.string(),
-  contact: z.string(),
-  channel: z.enum(["Retail chain", "Independent", "Online", "Hotel and cafe"]),
-  queue: QueueSchema,
-  decision: z.enum(["pending", "approved", "hold", "declined"]),
-  terms: z.enum(["COD", "Net 14", "Net 30", "Net 60"]),
-  requestedCredit: z.int().min(0),
-  creditLimit: z.int().min(0),
-  riskScore: z.int().min(0).max(100),
-  checks: z.object({ registration: CheckSchema, bankReference: CheckSchema, tradeReference: CheckSchema, halal: CheckSchema }),
-  submittedAt: z.int(),
-  doors: z.array(DoorSchema).min(1).max(4),
-  history: z.array(HistorySchema).min(1),
-});
-
-/** One application. */
-export type WholesaleApplicationRow = z.output<typeof WholesaleApplicationRowSchema>;
+export { WHOLESALE_APPLICATION_COUNT, WholesaleApplicationRowSchema, type WholesaleApplicationRow };
 
 /** A check's outcome: mostly passed, some failed, some not applicable. */
-function checkOf(random: SampleRandom): z.output<typeof CheckSchema> {
-  return random.weighted<z.output<typeof CheckSchema>>([
+function checkOf(random: SampleRandom): z.output<typeof WholesaleCheckSchema> {
+  return random.weighted<z.output<typeof WholesaleCheckSchema>>([
     { value: "yes", weight: 7 },
     { value: "no", weight: 2 },
     { value: "na", weight: 1 },
@@ -62,7 +43,7 @@ function generate(random: SampleRandom, size: number): WholesaleApplicationRow[]
       contact: samplePerson(random).fullName,
       channel: random.pick(WholesaleApplicationRowSchema.shape.channel.options),
       // Queues in turn, so every tile has applications.
-      queue: QueueSchema.options[index % QueueSchema.options.length],
+      queue: WholesaleQueueSchema.options[index % WholesaleQueueSchema.options.length],
       decision: random.weighted<WholesaleApplicationRow["decision"]>([
         { value: "pending", weight: 5 },
         { value: "approved", weight: 3 },
@@ -80,7 +61,7 @@ function generate(random: SampleRandom, size: number): WholesaleApplicationRow[]
         halal: checkOf(random),
       },
       submittedAt,
-      doors: Array.from({ length: random.integer(1, 4) }, (_slot, door): z.output<typeof DoorSchema> => ({
+      doors: Array.from({ length: random.integer(1, 4) }, (_slot, door): z.output<typeof WholesaleDoorSchema> => ({
         id: `${id}-D${String(door + 1)}`,
         name: `${random.pick(state.towns)} outlet ${String(door + 1)}`,
         state: state.name,
@@ -97,7 +78,7 @@ function generate(random: SampleRandom, size: number): WholesaleApplicationRow[]
 /** The queue tiles, and the credit asked for. */
 function kpis(rows: readonly WholesaleApplicationRow[]): SampleKpiInput[] {
   return [
-    ...QueueSchema.options.map((queue): SampleKpiInput => ({
+    ...WholesaleQueueSchema.options.map((queue): SampleKpiInput => ({
       id: queue,
       label: queue,
       format: { type: "number" },

@@ -2,7 +2,12 @@
 // ticket volume, first reply and resolution times against their targets, an SLA flag, a coaching suggestion, and the
 // QA score by channel for the detail panel.
 
-import { z } from "zod";
+import {
+  SUPPORT_FIRST_REPLY_TARGET_MINUTES,
+  SUPPORT_RESOLUTION_TARGET_HOURS,
+  type SupportScorecardRow,
+  SupportScorecardRowSchema,
+} from "@repo/contracts/showcase";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
 import { sampleTeam } from "../toolkit/sample-names";
@@ -19,29 +24,12 @@ const COACHING: NonEmptyList<string> = [
   "Escalate billing disputes sooner",
   "Keep tone notes in the ticket",
 ];
-/** First reply target, in minutes, and resolution target, in hours (ours). */
-export const SUPPORT_FIRST_REPLY_TARGET_MINUTES = 30;
-export const SUPPORT_RESOLUTION_TARGET_HOURS = 24;
-
-/** One agent. */
-export const SupportScorecardRowSchema = z.object({
-  id: z.string(),
-  agent: z.string(),
-  team: z.string(),
-  qaScore: z.number().min(0).max(100),
-  csat: z.number().min(0).max(100),
-  tickets: z.int().positive(),
-  reopenRate: z.number().min(0).max(100),
-  firstReplyMinutes: z.number().positive(),
-  resolutionHours: z.number().positive(),
-  slaBreaches: z.int().min(0),
-  sla: z.enum(["met", "breached"]),
-  coaching: z.string(),
-  qaByChannel: z.array(z.object({ channel: z.string(), score: z.number().min(0).max(100) })).length(CHANNELS.length),
-});
-
-/** One agent. */
-export type SupportScorecardRow = z.output<typeof SupportScorecardRowSchema>;
+export {
+  SUPPORT_FIRST_REPLY_TARGET_MINUTES,
+  SUPPORT_RESOLUTION_TARGET_HOURS,
+  SupportScorecardRowSchema,
+  type SupportScorecardRow,
+};
 
 /** The agents. */
 function generate(random: SampleRandom, size: number): SupportScorecardRow[] {

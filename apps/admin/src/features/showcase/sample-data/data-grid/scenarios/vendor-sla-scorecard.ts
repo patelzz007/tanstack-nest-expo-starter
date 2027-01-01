@@ -4,7 +4,7 @@
 // the grid (spec §5.9): each missed month earns a share of the monthly fee pro rata to the shortfall, and the year's
 // credit is capped at a share of the year's fees.
 
-import { z } from "zod";
+import { VENDOR_CREDIT_CAP, VENDOR_CREDIT_PER_POINT, type VendorSlaRow, VendorSlaRowSchema } from "@repo/contracts/showcase";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
 import { COMPANY_WORDS } from "../toolkit/sample-names";
@@ -22,33 +22,7 @@ const AREAS: readonly { readonly area: VendorSlaRow["area"]; readonly sla: strin
 ];
 /** How many sites there are. */
 const SITE_COUNT = 6;
-/** The share of the monthly fee credited per percentage point of shortfall, and the cap on a year's credit. */
-export const VENDOR_CREDIT_PER_POINT = 0.02;
-export const VENDOR_CREDIT_CAP = 0.1;
-
-/** One SLA at one site. Attainment and targets are percentages; money is in sen. */
-export const VendorSlaRowSchema = z.object({
-  id: z.string(),
-  site: z.string(),
-  vendor: z.string(),
-  area: z.enum(["Receiving", "Storage", "Picking", "Dispatch", "Returns"]),
-  sla: z.string(),
-  target: z.number(),
-  attainment: z.array(z.number().min(0).max(100)).length(12),
-  gaps: z.array(z.number()).length(12),
-  latest: z.number().min(0).max(100),
-  gapToTarget: z.number(),
-  monthsMissed: z.int().min(0).max(12),
-  monthlyFee: z.int().positive(),
-  creditUncapped: z.int().min(0),
-  creditCap: z.int().min(0),
-  credit: z.int().min(0),
-  claimsOpen: z.int().min(0),
-  status: z.enum(["compliant", "watch", "cure notice"]),
-});
-
-/** One SLA row. */
-export type VendorSlaRow = z.output<typeof VendorSlaRowSchema>;
+export { VENDOR_CREDIT_CAP, VENDOR_CREDIT_PER_POINT, VendorSlaRowSchema, type VendorSlaRow };
 
 /** The status from the months missed: a cure notice from four, a watch from two. */
 function statusOf(monthsMissed: number): VendorSlaRow["status"] {

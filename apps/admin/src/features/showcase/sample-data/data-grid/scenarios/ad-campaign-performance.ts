@@ -2,13 +2,15 @@
 // of new buyers, and a KPI band that rolls up the visible rows. The detail sheet's three tabs read `dailyConversions`,
 // `dailySpend` and `audiences`.
 
-import { z } from "zod";
+import { AD_CAMPAIGN_TREND_DAYS, type AdCampaignRow, AdCampaignRowSchema } from "@repo/contracts/showcase";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
 import { sampleTeam } from "../toolkit/sample-names";
 import type { NonEmptyList, SampleRandom } from "../toolkit/sample-random";
 import { addDays, localDateOf, SAMPLE_WINDOW_START_MS } from "../toolkit/sample-time";
 import { moneyBetween, percentBetween, recordId, SAMPLE_CURRENCY, sampleSeries, sumMinorUnits } from "../toolkit/sample-values";
+
+export { AD_CAMPAIGN_TREND_DAYS, AdCampaignRowSchema, type AdCampaignRow };
 
 const CHANNELS: NonEmptyList<"Search" | "Social" | "Display" | "Video" | "Marketplace"> = [
   "Search",
@@ -26,34 +28,6 @@ const PRODUCTS: NonEmptyList<string> = [
   "Orchid Diffuser",
 ];
 const AUDIENCES: NonEmptyList<string> = ["Returning buyers", "Lookalike", "Interest", "Retargeting"];
-/** The days of the conversion sparkline. */
-export const AD_CAMPAIGN_TREND_DAYS = 30;
-
-const AudienceSchema = z.object({ segment: z.string(), share: z.number().min(0).max(100) });
-
-/** One campaign. Money is in sen; `roas` is revenue per ringgit spent. */
-export const AdCampaignRowSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  channel: z.enum(["Search", "Social", "Display", "Video", "Marketplace"]),
-  status: z.enum(["active", "paused", "ended", "draft"]),
-  owner: z.string(),
-  startDate: z.iso.date(),
-  spend: z.int().min(0),
-  revenue: z.int().min(0),
-  conversions: z.int().min(0),
-  dailyConversions: z.array(z.int().min(1)).length(AD_CAMPAIGN_TREND_DAYS),
-  dailySpend: z.array(z.int().min(0)).length(AD_CAMPAIGN_TREND_DAYS),
-  roas: z.number().min(0),
-  roasTarget: z.number().positive(),
-  newBuyerShare: z.number().min(0).max(100),
-  ctr: z.number().min(0).max(100),
-  costPerAcquisition: z.int().min(0),
-  audiences: z.array(AudienceSchema).length(AUDIENCES.length),
-});
-
-/** One campaign. */
-export type AdCampaignRow = z.output<typeof AdCampaignRowSchema>;
 
 /** The audience mix of a campaign: shares that add up to 100 %. */
 function audienceMix(random: SampleRandom): AdCampaignRow["audiences"] {

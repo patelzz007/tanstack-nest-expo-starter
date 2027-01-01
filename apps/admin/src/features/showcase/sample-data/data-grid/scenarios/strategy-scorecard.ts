@@ -3,12 +3,14 @@
 // to 100 %, so the weighted roll-up and the "weights total 100 %" flag have something true to check. A row's score is
 // 0–100; a parent's is the weighted average of its children's.
 
-import { z } from "zod";
+import { type StrategyScorecardRow, StrategyScorecardRowSchema, StrategyScoringSchema } from "@repo/contracts/showcase";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
 import { sampleTeam } from "../toolkit/sample-names";
 import type { SampleRandom } from "../toolkit/sample-random";
 import { sampleSeries } from "../toolkit/sample-values";
+
+export { StrategyScorecardRowSchema, type StrategyScorecardRow };
 
 /** The perspectives, and the objectives under each (3, 2, 2 and 2: nine in all). */
 const PERSPECTIVES: readonly { readonly name: string; readonly objectives: readonly string[] }[] = [
@@ -54,29 +56,6 @@ const KPI_NAMES: readonly string[] = [
   "Regretted attrition",
   "Values survey",
 ];
-
-/** How a KPI is scored. */
-const ScoringSchema = z.enum(["Linear", "Threshold", "Binary"]);
-
-/** One node of the tree. `weight` is its share of its parent (of the whole, for a perspective), in whole percent. */
-export const StrategyScorecardRowSchema = z.object({
-  id: z.string(),
-  parentId: z.string().nullable(),
-  depth: z.int().min(0).max(2),
-  kind: z.enum(["perspective", "objective", "kpi"]),
-  name: z.string(),
-  owner: z.string(),
-  weight: z.int().min(1).max(100),
-  score: z.number().min(0).max(100),
-  status: z.enum(["on-track", "at-risk", "off-track"]),
-  monthlyChange: z.number().min(-15).max(15),
-  history: z.array(z.number().min(0).max(100)).length(12),
-  scoring: ScoringSchema.nullable(),
-  offTrackKpis: z.int().min(0),
-});
-
-/** One node. */
-export type StrategyScorecardRow = z.output<typeof StrategyScorecardRowSchema>;
 
 /** `count` whole-number weights that add up to 100. */
 function weightsOf(random: SampleRandom, count: number): number[] {
@@ -133,7 +112,7 @@ function generate(random: SampleRandom, size: number): StrategyScorecardRow[] {
           status: statusOf(score),
           monthlyChange: random.decimal(-12, 12, 1),
           history: sampleSeries(random, { length: 12, start: score, volatility: 8, min: 0, max: 100 }),
-          scoring: random.pick(ScoringSchema.options),
+          scoring: random.pick(StrategyScoringSchema.options),
           offTrackKpis: statusOf(score) === "off-track" ? 1 : 0,
         };
       });

@@ -3,11 +3,18 @@
 // status segment, presence in ten markets and a decision menu. The guardrails are consumer state; their defaults are
 // exported so a demo starts from them.
 
-import { z } from "zod";
+import {
+  PRODUCT_KPI_COUNT,
+  PRODUCT_KPI_GUARDRAILS,
+  PRODUCT_KPI_MARKETS,
+  PRODUCT_KPI_PROMO_WEEKS,
+  PRODUCT_KPI_TREND_WEEKS,
+  type ProductKpiRow,
+  ProductKpiRowSchema,
+} from "@repo/contracts/showcase";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
 import { brandName } from "../toolkit/sample-names";
-import { APAC_MARKETS } from "../toolkit/sample-places";
 import type { SampleRandom } from "../toolkit/sample-random";
 import {
   moneyBetween,
@@ -19,39 +26,18 @@ import {
   sumMinorUnits,
 } from "../toolkit/sample-values";
 
-/** The public description's count of products. */
-export const PRODUCT_KPI_COUNT = 29;
-/** The weeks of the revenue trend, and of the promotion calendar. */
-export const PRODUCT_KPI_TREND_WEEKS = 12;
-export const PRODUCT_KPI_PROMO_WEEKS = 26;
-/** The ten markets of the dot map, by ISO 3166 code. */
-export const PRODUCT_KPI_MARKETS: readonly string[] = APAC_MARKETS.slice(0, 10).map((market): string => market.iso2);
-/** The guardrails' starting values: revenue at least RM 60,000 (in sen), margin at least 25 %, discount at most 20 %. */
-export const PRODUCT_KPI_GUARDRAILS = { minRevenue: 6_000_000, minMargin: 25, maxDiscount: 20 };
+export {
+  PRODUCT_KPI_COUNT,
+  PRODUCT_KPI_GUARDRAILS,
+  PRODUCT_KPI_MARKETS,
+  PRODUCT_KPI_PROMO_WEEKS,
+  PRODUCT_KPI_TREND_WEEKS,
+  ProductKpiRowSchema,
+  type ProductKpiRow,
+};
 
 const CATEGORIES = ["Kitchen", "Living", "Outdoor", "Travel", "Wellness"];
 const NOUNS = ["Kettle", "Lantern", "Tote", "Diffuser", "Blender", "Cushion", "Flask", "Mat"];
-
-/** One product. Money is in sen; `weeklyRevenue` too. `promoWeeks` and `marketPresence` are 0/1 and 0–3 marks. */
-export const ProductKpiRowSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  sku: z.string(),
-  category: z.string(),
-  image: z.null(),
-  revenue: z.int().min(0),
-  weeklyRevenue: z.array(z.int().min(0)).length(PRODUCT_KPI_TREND_WEEKS),
-  revenueChange: z.number(),
-  margin: z.number(),
-  discount: z.number().min(0).max(100),
-  promoWeeks: z.array(z.union([z.literal(0), z.literal(1)])).length(PRODUCT_KPI_PROMO_WEEKS),
-  marketPresence: z.array(z.int().min(0).max(3)).length(PRODUCT_KPI_MARKETS.length),
-  status: z.enum(["scale", "maintain", "fix", "exit"]),
-  decision: z.enum(["undecided", "keep", "promote", "reprice", "delist"]),
-});
-
-/** One product. */
-export type ProductKpiRow = z.output<typeof ProductKpiRowSchema>;
 
 /** Whether a product breaks one of the default guardrails. */
 export function breaksGuardrails(row: ProductKpiRow): boolean {

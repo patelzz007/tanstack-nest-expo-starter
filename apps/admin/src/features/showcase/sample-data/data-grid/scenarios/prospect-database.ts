@@ -2,7 +2,7 @@
 // cards and hand-over between reps. It is lazy: 50,000 rows by default and up to 100,000, each made from its own
 // stream, so virtualisation and infinite scroll can read any window without making the rows before it.
 
-import { z } from "zod";
+import { HIGH_INTENT_SCORE, type ProspectRow, ProspectRowSchema } from "@repo/contracts/showcase";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
 import { companyName, sampleEmail, samplePerson, sampleTeam, type SamplePerson } from "../toolkit/sample-names";
@@ -31,33 +31,10 @@ export const PROSPECT_LISTS: NonEmptyList<string> = [
   "Dormant",
   "Key accounts",
 ];
-/** The score from which a prospect counts as high intent. */
-export const HIGH_INTENT_SCORE = 70;
 /** The reps prospects are owned by: a fixed team, the same whatever the dataset's seed. */
 export const PROSPECT_REPS: readonly SamplePerson[] = sampleTeam(createSampleRandom(seedOf("prospect-database:reps")), 12);
 
-/** One prospect. `estimatedValue` is in sen; `lastActivityAt` is epoch ms. */
-export const ProspectRowSchema = z.object({
-  id: z.string(),
-  company: z.string(),
-  contact: z.string(),
-  contactInitials: z.string().length(2),
-  email: z.email(),
-  title: z.string(),
-  industry: z.enum(["Retail", "Manufacturing", "Logistics", "Hospitality", "Healthcare", "Education", "Technology"]),
-  state: z.string(),
-  employees: z.int().min(1),
-  intentScore: z.int().min(0).max(100),
-  intentTopic: z.string(),
-  stage: z.enum(["new", "contacted", "qualified", "nurturing", "handed-over"]),
-  owner: z.string(),
-  lists: z.array(z.string()).max(PROSPECT_LISTS.length),
-  lastActivityAt: z.int().min(SAMPLE_WINDOW_START_MS).max(SAMPLE_AS_OF_MS),
-  estimatedValue: z.int().min(0),
-});
-
-/** One prospect. */
-export type ProspectRow = z.output<typeof ProspectRowSchema>;
+export { HIGH_INTENT_SCORE, ProspectRowSchema, type ProspectRow };
 
 /** The prospect at `index`, from its own stream. */
 function rowAt(random: SampleRandom, index: number): ProspectRow {

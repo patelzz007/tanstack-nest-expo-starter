@@ -1,6 +1,7 @@
 // Scenario 13, HR Scorecard: 24 people KPIs in six collapsible groups, each with its actual, an editable target, a
 // tinted index cell (100 is on target, whichever way is good for the KPI) and a 12-month trend.
 
+import { HR_SCORECARD_GROUPS, HrKpiUnitSchema, type HrScorecardRow, HrScorecardRowSchema } from "@repo/contracts/showcase";
 import { z } from "zod";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
@@ -8,14 +9,13 @@ import { sampleTeam } from "../toolkit/sample-names";
 import type { SampleRandom } from "../toolkit/sample-random";
 import { sampleSeries } from "../toolkit/sample-values";
 
-/** How a KPI is measured. */
-const UnitSchema = z.enum(["percent", "days", "count", "score"]);
+export { HR_SCORECARD_GROUPS, HrScorecardRowSchema, type HrScorecardRow };
 
 /** One KPI as the scorecard lists it: its group, label, unit, which way is good, and the range its target sits in. */
 interface KpiDefinition {
   readonly group: string;
   readonly label: string;
-  readonly unit: z.output<typeof UnitSchema>;
+  readonly unit: z.output<typeof HrKpiUnitSchema>;
   readonly polarity: "higher" | "lower";
   readonly min: number;
   readonly max: number;
@@ -55,27 +55,6 @@ const KPIS: readonly KpiDefinition[] = [
   { group: "Compensation", label: "Payroll errors", unit: "count", polarity: "lower", min: 1, max: 15 },
   { group: "Compensation", label: "Days to resolve pay queries", unit: "days", polarity: "lower", min: 2, max: 10 },
 ];
-
-/** The KPI groups, in order. */
-export const HR_SCORECARD_GROUPS: readonly string[] = [...new Set(KPIS.map((kpi): string => kpi.group))];
-
-/** One KPI. `index` is 100 on target, above it when better than target (for either polarity). */
-export const HrScorecardRowSchema = z.object({
-  id: z.string(),
-  group: z.string(),
-  kpi: z.string(),
-  unit: UnitSchema,
-  polarity: z.enum(["higher", "lower"]),
-  owner: z.string(),
-  actual: z.number().min(0),
-  target: z.number().positive(),
-  index: z.number().min(0),
-  status: z.enum(["on-track", "at-risk", "off-track"]),
-  trend: z.array(z.number().min(0)).length(12),
-});
-
-/** One KPI. */
-export type HrScorecardRow = z.output<typeof HrScorecardRowSchema>;
 
 /** The status an index reads as: on track from 100, at risk from 90, off track below. */
 function statusOf(index: number): HrScorecardRow["status"] {

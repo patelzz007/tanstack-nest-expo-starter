@@ -4,8 +4,8 @@
 // writes them with the currency renderer's `currencyFor`, so their hints' MYR format is only the column's default.
 // Every total and KPI is in ringgit, from `balanceMyr`, converted at the fixed demo rates below.
 
+import { type InvoiceRow, InvoiceRowSchema } from "@repo/contracts/showcase";
 import { minorUnitExponentOf } from "@repo/ui-kit-logic";
-import { z } from "zod";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
 import { companyName } from "../toolkit/sample-names";
@@ -52,25 +52,7 @@ const TIMELINE_OPEN = 1;
 const TIMELINE_DUE = 2;
 const TIMELINE_EXPECTED = 3;
 
-/** One invoice. Instants are epoch ms; `amount` and `balance` are minor units of `currency`; `balanceMyr` is sen. */
-export const InvoiceRowSchema = z.object({
-  id: z.string(),
-  customer: z.string(),
-  currency: z.enum(["MYR", "SGD", "USD", "JPY", "BHD"]),
-  amount: z.int().positive(),
-  balance: z.int().min(0),
-  balanceMyr: z.int().min(0),
-  issuedAt: z.int(),
-  dueAt: z.int(),
-  expectedPayAt: z.int(),
-  expectedDaysLate: z.int(),
-  risk: z.enum(["low", "medium", "high"]),
-  nextStep: z.enum(["Awaiting payment", "Send reminder", "Call customer", "Agree a plan", "Escalate"]),
-  timeline: z.array(z.int().min(TIMELINE_NONE).max(TIMELINE_EXPECTED)).length(12),
-});
-
-/** One invoice. */
-export type InvoiceRow = z.output<typeof InvoiceRowSchema>;
+export { InvoiceRowSchema, type InvoiceRow };
 
 /** The month (0–11) an instant falls in, clamped to the sample year. */
 function monthIndexOf(epochMs: number): number {

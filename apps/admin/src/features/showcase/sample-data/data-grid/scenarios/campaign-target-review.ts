@@ -3,6 +3,13 @@
 // attainment). The detail sheet's five tabs, stepped with J and K, read `weeklyActuals`, `weeklyTargets`, `creatives`,
 // `markets` and `notes`.
 
+import {
+  CAMPAIGN_REVIEW_WEEKS,
+  CampaignChannelSchema,
+  CampaignCreativeSchema,
+  type CampaignTargetRow,
+  CampaignTargetRowSchema,
+} from "@repo/contracts/showcase";
 import { z } from "zod";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
@@ -11,32 +18,7 @@ import { MALAYSIAN_STATES } from "../toolkit/sample-places";
 import type { SampleRandom } from "../toolkit/sample-random";
 import { moneyBetween, percentOf, recordId, SAMPLE_CURRENCY, sumMinorUnits } from "../toolkit/sample-values";
 
-/** The weeks of the review (a quarter). */
-export const CAMPAIGN_REVIEW_WEEKS = 13;
-
-const ChannelSchema = z.enum(["Search", "Social", "Retail media", "Display", "Out of home"]);
-const CreativeSchema = z.object({ name: z.string(), format: z.enum(["Static", "Video", "Carousel"]), clicks: z.int().min(0) });
-
-/** One campaign under review. Money is in sen. */
-export const CampaignTargetRowSchema = z.object({
-  id: z.string(),
-  campaign: z.string(),
-  channel: ChannelSchema,
-  market: z.string(),
-  owner: z.string(),
-  actual: z.int().min(0),
-  target: z.int().positive(),
-  variance: z.int(),
-  variancePercent: z.number(),
-  attainment: z.number().min(0),
-  weeklyActuals: z.array(z.int().min(0)).length(CAMPAIGN_REVIEW_WEEKS),
-  weeklyTargets: z.array(z.int().min(0)).length(CAMPAIGN_REVIEW_WEEKS),
-  creatives: z.array(CreativeSchema).min(1).max(4),
-  notes: z.string(),
-});
-
-/** One campaign. */
-export type CampaignTargetRow = z.output<typeof CampaignTargetRowSchema>;
+export { CAMPAIGN_REVIEW_WEEKS, CampaignTargetRowSchema, type CampaignTargetRow };
 
 const NOTES = [
   "Creative refresh planned for next flight.",
@@ -59,7 +41,7 @@ function generate(random: SampleRandom, size: number): CampaignTargetRow[] {
       id: recordId("CTR", index + 1, 4),
       campaign: `${brandName(random)} ${random.pick(["Raya", "Year-End", "Back to School", "Payday", "Mid-Year"])}`,
       // Channels in turn, so every band has campaigns.
-      channel: ChannelSchema.options[index % ChannelSchema.options.length],
+      channel: CampaignChannelSchema.options[index % CampaignChannelSchema.options.length],
       market: random.pick(MALAYSIAN_STATES).name,
       owner: random.pick(owners).fullName,
       actual,
@@ -69,9 +51,9 @@ function generate(random: SampleRandom, size: number): CampaignTargetRow[] {
       attainment: percentOf(actual, target),
       weeklyActuals,
       weeklyTargets,
-      creatives: Array.from({ length: random.integer(1, 4) }, (_slot, creative): z.output<typeof CreativeSchema> => ({
+      creatives: Array.from({ length: random.integer(1, 4) }, (_slot, creative): z.output<typeof CampaignCreativeSchema> => ({
         name: `Creative ${String.fromCharCode(65 + creative)}`,
-        format: random.pick(CreativeSchema.shape.format.options),
+        format: random.pick(CampaignCreativeSchema.shape.format.options),
         clicks: random.integer(200, 40_000),
       })),
       notes: random.pick(NOTES),

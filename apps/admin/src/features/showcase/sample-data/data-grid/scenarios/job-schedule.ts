@@ -2,17 +2,23 @@
 // with delivery and inspection marks; a day booked past eight hours with two jobs is a double booking. The daily
 // load row sums the hours per day, and `lostDays` is what the "make up lost days" slide shifts.
 
-import { z } from "zod";
+import {
+  dailyLoadOf,
+  JOB_CREW_COUNT,
+  JOB_DAY_HOURS,
+  JOB_SCHEDULE_DAYS,
+  type JobScheduleDay,
+  JobScheduleJobSchema,
+  type JobScheduleRow,
+  JobScheduleRowSchema,
+} from "@repo/contracts/showcase";
+import type { z } from "zod";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
 import { sampleTeam } from "../toolkit/sample-names";
 import type { NonEmptyList, SampleRandom } from "../toolkit/sample-random";
-import { localDates } from "../toolkit/sample-time";
 
-/** The schedule's 20 workdays, from Monday 30 November 2026. */
-export const JOB_SCHEDULE_DAYS: readonly string[] = localDates("2026-11-30", 20, true);
-/** A crew's working day, in hours; more than this with two jobs is a double booking. */
-export const JOB_DAY_HOURS = 8;
+export { dailyLoadOf, JOB_DAY_HOURS, JOB_SCHEDULE_DAYS, JobScheduleRowSchema, type JobScheduleDay, type JobScheduleRow };
 
 const TRADES: NonEmptyList<string> = ["Electrical", "Plumbing", "Carpentry", "Painting", "Tiling", "Roofing"];
 const SITES: NonEmptyList<string> = [
@@ -24,37 +30,7 @@ const SITES: NonEmptyList<string> = [
   "Nilai Depot",
 ];
 /** The crews (ours: the public page does not say how many). */
-const CREW_COUNT = 8;
-
-/** One job in a day cell. */
-const JobSchema = z.object({ site: z.string(), hours: z.int().min(1).max(JOB_DAY_HOURS) });
-
-/** One day of one crew. */
-const DaySchema = z.object({
-  jobs: z.array(JobSchema).max(2),
-  hours: z.int().min(0),
-  delivery: z.boolean(),
-  inspection: z.boolean(),
-  doubleBooked: z.boolean(),
-});
-
-/** One crew's four weeks. */
-export const JobScheduleRowSchema = z.object({
-  id: z.string(),
-  crew: z.string(),
-  lead: z.string(),
-  trade: z.string(),
-  days: z.record(z.string(), DaySchema),
-  totalHours: z.int().min(0),
-  doubleBookings: z.int().min(0),
-  lostDays: z.int().min(0),
-});
-
-/** One crew. */
-export type JobScheduleRow = z.output<typeof JobScheduleRowSchema>;
-
-/** One day cell. */
-export type JobScheduleDay = z.output<typeof DaySchema>;
+const CREW_COUNT = JOB_CREW_COUNT;
 
 /** A day: none, one or two jobs, and the marks. */
 function dayOf(random: SampleRandom): JobScheduleDay {
@@ -63,7 +39,7 @@ function dayOf(random: SampleRandom): JobScheduleDay {
     { value: 1, weight: 6 },
     { value: 2, weight: 2 },
   ]);
-  const jobs = Array.from({ length: count }, (): z.output<typeof JobSchema> => ({
+  const jobs = Array.from({ length: count }, (): z.output<typeof JobScheduleJobSchema> => ({
     site: random.pick(SITES),
     hours: random.integer(2, JOB_DAY_HOURS),
   }));
@@ -93,13 +69,6 @@ function generate(random: SampleRandom, size: number): JobScheduleRow[] {
       lostDays: random.integer(0, 2),
     };
   });
-}
-
-/** The daily load: each day's hours across the crews shown. */
-export function dailyLoadOf(rows: readonly JobScheduleRow[]): Record<string, number> {
-  return Object.fromEntries(
-    JOB_SCHEDULE_DAYS.map((day): [string, number] => [day, rows.reduce((sum, row): number => sum + row.days[day].hours, 0)]),
-  );
 }
 
 /** The strip: booked hours, double bookings and the busiest day's load. */

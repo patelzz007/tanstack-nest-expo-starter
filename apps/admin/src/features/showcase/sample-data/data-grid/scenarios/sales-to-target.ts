@@ -2,45 +2,20 @@
 // target, variance and a heat-filled attainment for December, the last three months and the year to date, plus a
 // strip of each month's attainment. The grand total pinned at the bottom is the KPI strip's totals.
 
-import { z } from "zod";
+import { SALES_TO_TARGET_MONTHS, type SalesToTargetRow, SalesToTargetRowSchema } from "@repo/contracts/showcase";
 
 import { defineSampleDataset, type SampleColumnHintInput, type SampleKpiInput } from "../toolkit/sample-dataset";
 import { sampleTeam } from "../toolkit/sample-names";
 import { MALAYSIAN_STATES } from "../toolkit/sample-places";
 import type { SampleRandom } from "../toolkit/sample-random";
-import { SAMPLE_MONTHS } from "../toolkit/sample-time";
 import { percentOf, roundMoneyBetween, SAMPLE_CURRENCY, sumMinorUnits } from "../toolkit/sample-values";
 
-/** The month columns of the attainment strip (`2026-01` …). */
-export const SALES_TO_TARGET_MONTHS: readonly string[] = SAMPLE_MONTHS.map((month): string => month.id);
 /** How many months "the last three months" spans. */
 const QUARTER_MONTHS = 3;
 /** The format of every money column and tile. */
 const MONEY = { type: "currency", currency: SAMPLE_CURRENCY } satisfies NonNullable<SampleColumnHintInput["format"]>;
 
-/** One territory. Money is in sen; attainment is actual as a percentage of target. */
-export const SalesToTargetRowSchema = z.object({
-  id: z.string(),
-  territory: z.string(),
-  region: z.string(),
-  rep: z.string(),
-  monthActual: z.int().min(0),
-  monthTarget: z.int().positive(),
-  monthVariance: z.int(),
-  monthAttainment: z.number().min(0),
-  quarterActual: z.int().min(0),
-  quarterTarget: z.int().positive(),
-  quarterVariance: z.int(),
-  quarterAttainment: z.number().min(0),
-  ytdActual: z.int().min(0),
-  ytdTarget: z.int().positive(),
-  ytdVariance: z.int(),
-  ytdAttainment: z.number().min(0),
-  monthlyAttainment: z.record(z.string(), z.number().min(0)),
-});
-
-/** One territory. */
-export type SalesToTargetRow = z.output<typeof SalesToTargetRowSchema>;
+export { SALES_TO_TARGET_MONTHS, SalesToTargetRowSchema, type SalesToTargetRow };
 
 /** Actual, target, variance and attainment of a span of months. */
 function spanOf(actuals: readonly number[], targets: readonly number[]): readonly [number, number, number, number] {

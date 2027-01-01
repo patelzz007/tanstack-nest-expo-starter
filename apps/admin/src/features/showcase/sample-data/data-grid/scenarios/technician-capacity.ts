@@ -2,40 +2,32 @@
 // off or a holiday, and carries its booked hours, which tint the cell and add up to the daily load row. Weekends are
 // off and Christmas Day (a public holiday in Malaysia) is a holiday for everyone; the rest is drawn.
 
+import {
+  TECHNICIAN_CAPACITY_DAYS,
+  TECHNICIAN_CAPACITY_HOLIDAYS,
+  TECHNICIAN_WORKDAY_HOURS,
+  type TechnicianCapacityRow,
+  TechnicianCapacityRowSchema,
+  TechnicianDayStateSchema,
+} from "@repo/contracts/showcase";
 import { z } from "zod";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
 import { sampleTeam } from "../toolkit/sample-names";
 import { MALAYSIAN_STATES } from "../toolkit/sample-places";
 import type { SampleRandom } from "../toolkit/sample-random";
-import { isWeekend, localDates } from "../toolkit/sample-time";
+import { isWeekend } from "../toolkit/sample-time";
 import { percentOf } from "../toolkit/sample-values";
 
-/** The days of the matrix: December 2026. */
-export const TECHNICIAN_CAPACITY_DAYS: readonly string[] = localDates("2026-12-01", 31);
-/** The public holidays in those days. */
-export const TECHNICIAN_CAPACITY_HOLIDAYS: ReadonlySet<string> = new Set(["2026-12-25"]);
-/** Hours in a normal working day; more is overtime. */
-export const TECHNICIAN_WORKDAY_HOURS = 8;
+export {
+  TECHNICIAN_CAPACITY_DAYS,
+  TECHNICIAN_CAPACITY_HOLIDAYS,
+  TECHNICIAN_WORKDAY_HOURS,
+  TechnicianCapacityRowSchema,
+  type TechnicianCapacityRow,
+};
 
-const DayStateSchema = z.enum(["booked", "available", "overtime", "off", "holiday"]);
-type DayState = z.output<typeof DayStateSchema>;
-
-/** One technician. `hours` and `dayStates` map each day to its booked hours and its state. */
-export const TechnicianCapacityRowSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  skill: z.enum(["HVAC", "Electrical", "Plumbing", "Lifts", "Fire safety"]),
-  base: z.string(),
-  hours: z.record(z.iso.date(), z.int().min(0).max(12)),
-  dayStates: z.record(z.iso.date(), DayStateSchema),
-  bookedHours: z.int().min(0),
-  capacityHours: z.int().min(0),
-  utilisation: z.number().min(0),
-});
-
-/** One technician. */
-export type TechnicianCapacityRow = z.output<typeof TechnicianCapacityRowSchema>;
+type DayState = z.output<typeof TechnicianDayStateSchema>;
 
 /** One day of one technician. */
 interface TechnicianDay {

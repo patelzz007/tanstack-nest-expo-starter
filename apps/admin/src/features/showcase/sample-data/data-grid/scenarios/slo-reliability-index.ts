@@ -3,6 +3,7 @@
 // is drawn first and its measurements are made to fit it, so every tab has SLOs and the budget always agrees with the
 // state. The objective and window override recompute the budget in the consumer, from `objective` and `window`.
 
+import { SLO_COUNT, SLO_TREND_DAYS, type SloRow, SloRowSchema, SloStateSchema } from "@repo/contracts/showcase";
 import { z } from "zod";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
@@ -10,30 +11,7 @@ import { sampleTeam } from "../toolkit/sample-names";
 import type { SampleRandom } from "../toolkit/sample-random";
 import { recordId, sampleSeries } from "../toolkit/sample-values";
 
-/** The public description's count of SLOs. */
-export const SLO_COUNT = 18;
-/** The days of the trend. */
-export const SLO_TREND_DAYS = 90;
-
-const StateSchema = z.enum(["exhausted", "at-risk", "healthy"]);
-
-/** One SLO. Levels are percentages (99.95 is 99.95 %); the budget left is a percentage of the budget. */
-export const SloRowSchema = z.object({
-  id: z.string(),
-  service: z.string(),
-  name: z.string(),
-  owner: z.string(),
-  objective: z.number().min(90).max(100),
-  window: z.enum(["7d", "28d", "30d", "90d"]),
-  level: z.number().min(0).max(100),
-  dailyLevels: z.array(z.number().min(0).max(100)).length(SLO_TREND_DAYS),
-  budgetLeft: z.number().min(0).max(100),
-  state: StateSchema,
-  muted: z.boolean(),
-});
-
-/** One SLO. */
-export type SloRow = z.output<typeof SloRowSchema>;
+export { SLO_COUNT, SLO_TREND_DAYS, SloRowSchema, type SloRow };
 
 const SERVICES = ["Checkout", "Payments", "Search", "Catalogue", "Auth", "Notifications"];
 const INDICATORS = ["availability", "p95 latency under 300 ms", "successful writes"];
@@ -47,14 +25,14 @@ const SLO_NAMES: readonly SloName[] = SERVICES.flatMap((service): SloName[] =>
   INDICATORS.map((indicator): SloName => ({ service, indicator })),
 );
 /** How the states are spread over the 18 SLOs: 3 exhausted, 5 at risk, the rest healthy. */
-const STATE_PLAN: readonly z.output<typeof StateSchema>[] = [
-  ...Array.from({ length: 3 }, (): z.output<typeof StateSchema> => "exhausted"),
-  ...Array.from({ length: 5 }, (): z.output<typeof StateSchema> => "at-risk"),
-  ...Array.from({ length: SLO_COUNT - 8 }, (): z.output<typeof StateSchema> => "healthy"),
+const STATE_PLAN: readonly z.output<typeof SloStateSchema>[] = [
+  ...Array.from({ length: 3 }, (): z.output<typeof SloStateSchema> => "exhausted"),
+  ...Array.from({ length: 5 }, (): z.output<typeof SloStateSchema> => "at-risk"),
+  ...Array.from({ length: SLO_COUNT - 8 }, (): z.output<typeof SloStateSchema> => "healthy"),
 ];
 
 /** The budget left for a state: none when exhausted, under a quarter at risk, the rest healthy. */
-function budgetFor(random: SampleRandom, state: z.output<typeof StateSchema>): number {
+function budgetFor(random: SampleRandom, state: z.output<typeof SloStateSchema>): number {
   switch (state) {
     case "exhausted":
       return 0;
@@ -106,7 +84,7 @@ function generate(random: SampleRandom, size: number): SloRow[] {
 
 /** The tabs' counts: SLOs in each state. */
 function kpis(rows: readonly SloRow[]): SampleKpiInput[] {
-  const count = (state: z.output<typeof StateSchema>): number => rows.filter((row): boolean => row.state === state).length;
+  const count = (state: z.output<typeof SloStateSchema>): number => rows.filter((row): boolean => row.state === state).length;
   return [
     {
       id: "slos",
