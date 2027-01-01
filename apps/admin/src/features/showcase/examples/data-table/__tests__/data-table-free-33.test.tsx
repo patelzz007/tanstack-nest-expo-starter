@@ -2,12 +2,21 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
-import { orderManagementDataset } from "@/features/showcase/sample-data/data-grid";
-
 import { DataTableFree33Example, ORDER_COPY, ORDER_LANGUAGES, type OrderCopy } from "../data-table-free-33";
-import { cellText, expectAccessible, header, renderFree, rowIds, tableNamed, watchFreeExamples } from "./data-table-free-harness";
+import { FREE_ORDERS } from "../data-table-free-orders";
+import { idsInOrder, STORED_ORDERS } from "./data-table-free-fixtures";
+import {
+  cellText,
+  expectAccessible,
+  header,
+  openingQuery,
+  renderServed,
+  rowIds,
+  tableNamed,
+  watchFreeExamples,
+} from "./data-table-free-harness";
 
-const ORDERS = orderManagementDataset.rows().toArray();
+const ORDERS = STORED_ORDERS;
 /** Long enough for a language pack's chunk to load. */
 const LOADED = { timeout: 5000 };
 
@@ -53,7 +62,8 @@ describe("free example 33, a table in the reader's language", () => {
   watchFreeExamples();
 
   it("opens in English, with money in ringgit", async () => {
-    renderFree(DataTableFree33Example);
+    const { asked } = await renderServed(DataTableFree33Example, "Orders");
+    expect(asked.at(0)).toEqual(openingQuery([], 5, FREE_ORDERS));
     const first = ORDERS.at(0);
     expect(rowIds("Orders")).toEqual(ORDERS.slice(0, 5).map((order): string => order.id));
     expect(cellText(first?.id ?? "", "total")).toMatch(/^RM/u);
@@ -63,8 +73,14 @@ describe("free example 33, a table in the reader's language", () => {
   });
 
   it("swaps every word for Malay, keeping the ticks and the order", async () => {
-    renderFree(DataTableFree33Example);
+    await renderServed(DataTableFree33Example, "Orders");
     fireEvent.click(within(header("Orders", /^Total/u)).getByRole("button", { name: /^Total/u }));
+    // The API answers with the orders by total, largest first.
+    await waitFor((): void => {
+      expect(rowIds("Orders")).toEqual(
+        idsInOrder(ORDERS, { sorting: [{ field: "total", direction: "desc", nulls: "last" }] }).slice(0, 5),
+      );
+    });
     const shown = rowIds("Orders");
     const ticked = shown.at(0) ?? "?";
     fireEvent.click(screen.getByRole("checkbox", { name: `Select order ${ticked}` }));
@@ -84,7 +100,7 @@ describe("free example 33, a table in the reader's language", () => {
   });
 
   it("swaps every word for Simplified Chinese, statuses and headers included, and back to English", async () => {
-    renderFree(DataTableFree33Example);
+    await renderServed(DataTableFree33Example, "Orders");
     await pickLanguage("中文");
     await waitFor((): void => {
       expect(tableNamed("订单")).toBeDefined();
@@ -100,7 +116,7 @@ describe("free example 33, a table in the reader's language", () => {
   });
 
   it("keeps the language when its own toggle is pressed again", async () => {
-    renderFree(DataTableFree33Example);
+    await renderServed(DataTableFree33Example, "Orders");
     await pickLanguage("English");
     expect(tableNamed("Orders")).toBeDefined();
     expect(screen.getByRole("button", { name: "English" }).getAttribute("aria-pressed")).toBe("true");

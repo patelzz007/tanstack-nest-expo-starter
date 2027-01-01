@@ -1,3 +1,4 @@
+import type { OrderRow } from "@repo/contracts/showcase";
 import { createSelectionScope } from "@repo/ui-kit-logic";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
@@ -28,7 +29,8 @@ import { loadUiKitLanguagePack } from "@repo/ui/lib/labels/language-packs";
 import * as React from "react";
 import { z } from "zod";
 
-import { orderManagementDataset, SAMPLE_CURRENCY, type OrderRow } from "@/features/showcase/sample-data/data-grid";
+import { FREE_CURRENCY } from "./data-table-free-members";
+import { useFreeOrders } from "./data-table-free-orders";
 
 /** One of the grid's languages: the kit's English, Malay and Simplified Chinese packs. */
 export type OrderLanguage = "en" | "ms" | "zh-Hans";
@@ -296,9 +298,6 @@ const CHINESE: OrderCopy = {
 /** Each language's copy. */
 export const ORDER_COPY: Readonly<Record<OrderLanguage, OrderCopy>> = { en: ENGLISH, ms: MALAY, "zh-Hans": CHINESE };
 
-/** The orders, the same on every render. */
-const ORDERS: readonly OrderRow[] = orderManagementDataset.rows().toArray();
-
 /** An order's id, which the table addresses the row by. */
 function getOrderId(order: OrderRow): string {
   return order.id;
@@ -341,7 +340,7 @@ function columnsOf(copy: OrderCopy): readonly DataTableColumnDef<OrderRow>[] {
       header: copy.columns.total,
       meta: { label: copy.columns.total, align: "end" },
       size: 140,
-      cell: analyticsCell(cellRenderer<OrderRow, "currency">("currency", { currency: SAMPLE_CURRENCY })),
+      cell: analyticsCell(cellRenderer<OrderRow, "currency">("currency", { currency: FREE_CURRENCY })),
     },
   ];
 }
@@ -384,6 +383,7 @@ const INITIAL_STATE: Partial<GridState> = { pagination: { kind: "offset", pageIn
  * are written in. The order and the ticks stay as they were; the pager starts again on the first page.
  */
 export function DataTableFree33Example(): React.JSX.Element {
+  const orders = useFreeOrders();
   const [language, setLanguage] = React.useState<OrderLanguage>("en");
   const [sortingState, setSorting] = React.useState<GridState["sorting"]>([]);
   const [selection, setSelection] = React.useState<GridRowSelection>((): GridRowSelection => createSelectionScope(""));
@@ -424,7 +424,7 @@ export function DataTableFree33Example(): React.JSX.Element {
           <DataTableCellFormatProvider locale={copy.locale}>
             <DataTable
               key={language}
-              data={ORDERS}
+              source={orders}
               columns={table.columns}
               getRowId={getOrderId}
               aria-label={copy.table}

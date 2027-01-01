@@ -1,17 +1,27 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import type { OrderRow } from "@repo/contracts/showcase";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
-import type { OrderRow } from "@/features/showcase/sample-data/data-grid";
-
-import { DataTableFree09Example, FREE_ORDERS, lineId, OrderLinesTable } from "../data-table-free-09";
-import { expectAccessible, renderFree, rowIds, tableNamed, watchFreeExamples } from "./data-table-free-harness";
+import { DataTableFree09Example, lineId, OrderLinesTable } from "../data-table-free-09";
+import { FREE_ORDERS } from "../data-table-free-orders";
+import { STORED_ORDERS } from "./data-table-free-fixtures";
+import {
+  expectAccessible,
+  header,
+  lastQuery,
+  openingQuery,
+  renderServed,
+  rowIds,
+  tableNamed,
+  watchFreeExamples,
+} from "./data-table-free-harness";
 
 const TABLE = "Orders";
 
 /** The first order, which the tests open. */
 function firstOrder(): OrderRow {
-  const order = FREE_ORDERS.at(0);
+  const order = STORED_ORDERS.at(0);
   if (order === undefined) {
     throw new Error("no orders");
   }
@@ -21,14 +31,15 @@ function firstOrder(): OrderRow {
 describe("free example 9, nested sub-tables", () => {
   watchFreeExamples();
 
-  it("opens five orders a page, the order number pinned to the start", async () => {
-    renderFree(DataTableFree09Example);
-    expect(rowIds(TABLE)).toEqual(FREE_ORDERS.slice(0, 5).map((order): string => order.id));
+  it("asks the API for five orders a page, and shows them with the order number pinned to the start", async () => {
+    const { asked } = await renderServed(DataTableFree09Example, TABLE);
+    expect(asked.at(0)).toEqual(openingQuery([], 5, FREE_ORDERS));
+    expect(rowIds(TABLE)).toEqual(STORED_ORDERS.slice(0, 5).map((order): string => order.id));
     await expectAccessible();
   });
 
   it("opens an order onto a sortable sub-table of its lines", async () => {
-    renderFree(DataTableFree09Example);
+    await renderServed(DataTableFree09Example, TABLE);
     const order = firstOrder();
     fireEvent.click(screen.getAllByRole("button", { name: new RegExp(order.id, "u") }).at(0) ?? document.body);
     const lines = tableNamed(`Lines of order ${order.id}`);
@@ -36,8 +47,20 @@ describe("free example 9, nested sub-tables", () => {
     await expectAccessible();
   });
 
-  it("hides a column from the toolbar's columns menu", () => {
-    renderFree(DataTableFree09Example);
+  it("asks for the orders by total when its header is pressed", async () => {
+    const { asked } = await renderServed(DataTableFree09Example, TABLE);
+    fireEvent.click(
+      within(header(TABLE, /^Total/u))
+        .getAllByRole("button")
+        .at(0) ?? document.body,
+    );
+    await waitFor((): void => {
+      expect(lastQuery(asked)?.sorting.at(0)?.field).toBe("total");
+    });
+  });
+
+  it("hides a column from the toolbar's columns menu", async () => {
+    await renderServed(DataTableFree09Example, TABLE);
     fireEvent.click(screen.getByRole("button", { name: /columns/iu }));
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /Customer/u }));
     expect(within(tableNamed(TABLE)).queryByRole("columnheader", { name: /Customer/u })).toBeNull();
@@ -49,8 +72,8 @@ describe("free example 9, nested sub-tables", () => {
     expect(line === undefined ? "" : lineId(line, 0)).toMatch(/-0$/u);
   });
 
-  it("says so when asked for the lines of an order it does not hold", () => {
-    render(<OrderLinesTable orderId="SO-99999" />);
+  it("says so when asked for the lines of a row that is not an order", () => {
+    render(<OrderLinesTable original={{ id: "SO-99999" }} />);
     expect(screen.getByText("No lines for this order.")).toBeDefined();
   });
 });
