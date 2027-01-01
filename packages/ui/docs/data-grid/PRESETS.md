@@ -291,6 +291,7 @@ so nothing new is needed.
   **Checks:** year 1 gross rent, effective gross income, total expenses, cash flow and ROI.
 - **Defined by us:** the line items and their order, the Malaysian expense names (assessment and quit rent), the
   rates (rent growth 2–3.5 %, vacancy 4–8 %, expense growth 2–4 %), money in ringgit inside the workbook (a spreadsheet holds major units) and in sen on the lines.
+- **Built as:** `apps/admin/src/features/showcase/examples/spreadsheet/spreadsheet-scenario-07.tsx`, `Spreadsheet` with `spreadsheetPreset()` plus `formulas({ names })` (the Assumptions sheet's named ranges, read across sheets), `formatting({ rules })` (section and subtotal rows bold, input labels blue, ROI tinted) and `validation()` (only the assumptions and year 1 of the input lines; ratios from 0 to 1, whole units). Pro Forma is the records' sheet with Line pinned; Assumptions follows with a "Measured in" column. A 5/10/15/20-year horizon picker remounts the sheet (`key`) and keeps what was typed. Amounts are plain numbers in RM and ROI in per cent, as a column has one format. Not yet: folding sections, a pinned ROI footer, per-cell formats and styles, columns that change without a remount (TODO(#51 engine)); no row menu or detail panel.
 
 ### 8. Product KPI Grid
 

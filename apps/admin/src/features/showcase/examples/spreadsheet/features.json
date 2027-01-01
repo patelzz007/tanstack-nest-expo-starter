@@ -70,5 +70,13 @@
     "file": "spreadsheet-scenario-06",
     "export": "SpreadsheetScenario06Example",
     "group": "Advanced scenarios"
+  },
+  {
+    "id": "c-spreadsheet-scenario-07",
+    "label": "Fourplex Pro Forma",
+    "description": "A fourplex's 20-year pro forma worked out from an Assumptions sheet through named ranges (Rent, Vacancy, Equity…), with line labels pinned. Only the assumptions and year 1 of the blue lines take a value; a 5/10/15/20-year horizon picker keeps edits. Uses formulas, validation, undo and sheet tabs.",
+    "file": "spreadsheet-scenario-07",
+    "export": "SpreadsheetScenario07Example",
+    "group": "Advanced scenarios"
   }
 ]
