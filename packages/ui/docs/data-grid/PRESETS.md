@@ -270,6 +270,7 @@ so nothing new is needed.
 - **Workbook:** four sheets, `CNY`, `Raya`, `MidYear`, `YearEnd` (19 rows × 9 columns each): a target row, a row per store with the category shares as inputs, a Total column, the average mix and its gap to target as formulas. **Checks** per sheet: the target total, the first and last store's totals, the capacity, the average apparel share and its gap.
 - **Size:** 16 stores (fixed: one per state or territory), max 16.
 - **Defined by us:** the six categories, the seasons as Malaysian retail calendars, the order units (capacity × share), the store formats.
+- **Built as:** `apps/admin/src/features/showcase/examples/spreadsheet/spreadsheet-scenario-06.tsx`, `Spreadsheet` with `spreadsheetPreset()` plus `formatting({ rules })` (a Total off 100 % in red, the target row bold, the average and gap rows tinted) and `validation()` (whole shares from 0 to 100, on the target and store rows only). CNY is the records' sheet, with store and capacity pinned at the start and Total at the end; Raya, MidYear and YearEnd follow as sheets. Clipboard, fill down and undo come with the preset. A line under the sheet names every store off 100 % in any season. Not yet: pins and conditional formatting on the other seasons' sheets, and a row rule refusing shares that do not add up to 100 (TODO(#51 engine)); `bulkActions()` (stage and submit orders) has no Spreadsheet counterpart. `planningPreset` is not built; `spreadsheetPreset()` stands in.
 
 ### 7. Fourplex Pro Forma
 

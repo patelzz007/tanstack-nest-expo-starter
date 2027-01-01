@@ -62,5 +62,13 @@
     "file": "spreadsheet-scenario-28",
     "export": "SpreadsheetScenario28Example",
     "group": "Advanced scenarios"
+  },
+  {
+    "id": "c-spreadsheet-scenario-06",
+    "label": "Stock Mix",
+    "description": "Four season sheets of 16 stores' category shares against a target mix, with store, capacity and Total pinned. Shares are typed, pasted and filled; Totals, average and gap are formulas. Validation takes whole shares 0–100, a Total off 100 % is flagged, with undo and sheet tabs.",
+    "file": "spreadsheet-scenario-06",
+    "export": "SpreadsheetScenario06Example",
+    "group": "Advanced scenarios"
   }
 ]
