@@ -4,7 +4,7 @@
 // needs to change. Keep this file plain data and pure functions: the unit tests import it without a browser.
 
 import type { ThemeName } from "@repo/tokens";
-import type { DataTableDensity } from "@repo/ui-kit-logic";
+import type { GridDensity } from "@repo/ui/components/data-table";
 
 /** The kinds of screen spec §11.7 asks a reference for. A screen names every kind it stands for. */
 export type ReferenceKind =
@@ -65,19 +65,28 @@ export interface ReferenceScreen {
    * The densities to pick in the example's own density menu, one screenshot each. Absent, the example is taken as it
    * opens, and needs no density menu.
    */
-  readonly densities?: readonly DataTableDensity[];
+  readonly densities?: readonly GridDensity[];
   /** What the screenshot shows: the example's preview (the default), or the viewport as the reader sees it, for sticky and fixed parts. */
   readonly target?: "example" | "page";
   /** CSS selectors of regions that change between runs (a clock, a live counter), painted over in every screenshot. */
   readonly masks?: readonly string[];
 }
 
+/**
+ * The DataTable density menu's copy in its default English (`DEFAULT_DENSITY_LABELS`, which a unit test checks this
+ * against). Kept here as plain text so the browser suite never loads the component entry.
+ */
+export const DENSITY_MENU: { readonly trigger: string; readonly names: Readonly<Record<GridDensity, string>> } = {
+  trigger: "Density",
+  names: { compact: "Compact", default: "Default", spacious: "Spacious" },
+};
+
 /** One screenshot: a screen in one theme, at one viewport, in one density (or as it opens). */
 export interface ReferenceShot {
   readonly screen: ReferenceScreen;
   readonly theme: ThemeName;
   readonly viewport: VisualViewport;
-  readonly density: DataTableDensity | undefined;
+  readonly density: GridDensity | undefined;
   /** The baseline's name without the platform suffix, such as `data-table-overview-light-desktop-wide.png`. */
   readonly fileName: string;
 }
@@ -97,7 +106,7 @@ export const REFERENCE_SCREENS: readonly ReferenceScreen[] = [
     example: { family: "data-table", part: "columns-and-layout", anchor: "layout" },
     themes: ["light"],
     viewports: ["desktop-wide"],
-    densities: ["compact", "comfortable", "spacious"],
+    densities: ["compact", "default", "spacious"],
   },
 ];
 
@@ -108,7 +117,7 @@ const KEBAB_CASE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export function referenceShots(screens: readonly ReferenceScreen[]): ReferenceShot[] {
   const shots = screens.flatMap((screen): ReferenceShot[] => {
     if (!KEBAB_CASE.test(screen.name)) throw new Error(`The reference screen "${screen.name}" is not named in kebab case.`);
-    const densities: readonly (DataTableDensity | undefined)[] = screen.densities ?? [undefined];
+    const densities: readonly (GridDensity | undefined)[] = screen.densities ?? [undefined];
     return screen.themes.flatMap((theme): ReferenceShot[] =>
       screen.viewports.flatMap((viewport): ReferenceShot[] =>
         densities.map((density): ReferenceShot => ({

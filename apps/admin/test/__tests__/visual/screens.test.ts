@@ -1,7 +1,9 @@
+import { DEFAULT_DENSITY_LABELS } from "@repo/ui/components/data-table";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
   accessibilityScans,
+  DENSITY_MENU,
   examplePath,
   REFERENCE_SCREENS,
   referenceShots,
@@ -67,6 +69,12 @@ describe("accessibilityScans", () => {
 
   it("scans nothing of a screen with no viewport", () => {
     expect(accessibilityScans([{ ...OVERVIEW, viewports: [] }])).toEqual([]);
+  });
+});
+
+describe("DENSITY_MENU", () => {
+  it("is the DataTable density menu's default English copy", () => {
+    expect(DENSITY_MENU).toEqual({ trigger: DEFAULT_DENSITY_LABELS.trigger, names: DEFAULT_DENSITY_LABELS.names });
   });
 });
 

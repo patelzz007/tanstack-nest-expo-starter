@@ -6,11 +6,10 @@ import { createRequire } from "node:module";
 
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { ThemeName } from "@repo/tokens";
-import type { DataTableDensity } from "@repo/ui-kit-logic";
-import { DEFAULT_DATA_TABLE_LABELS } from "@repo/ui/lib/table/labels";
+import type { GridDensity } from "@repo/ui/components/data-table";
 import { z } from "zod";
 
-import { examplePath, type ReferenceShot, type ShowcaseExample } from "./screens";
+import { DENSITY_MENU, examplePath, type ReferenceShot, type ShowcaseExample } from "./screens";
 
 /** The moment every page sees as now (2026-01-15 10:00 in Kuala Lumpur), so that dates and "3 days ago" never move. */
 export const FIXED_NOW = Date.UTC(2026, 0, 15, 2, 0, 0);
@@ -20,13 +19,6 @@ const THEME_STORAGE_KEY = "theme";
 
 /** The themes whose surfaces are dark, which the browser is told to prefer, as the toggle's reader would. */
 const DARK_THEMES: ReadonlySet<ThemeName> = new Set<ThemeName>(["dark", "nord"]);
-
-/** The density menu's items, by the density they pick, in the table's default English copy. */
-const DENSITY_ITEMS: Readonly<Record<DataTableDensity, string>> = {
-  compact: DEFAULT_DATA_TABLE_LABELS.densityCompact,
-  comfortable: DEFAULT_DATA_TABLE_LABELS.densityComfortable,
-  spacious: DEFAULT_DATA_TABLE_LABELS.densitySpacious,
-};
 
 /** The axe-core that @repo/ui already depends on (no @axe-core/playwright, which is MPL-2.0), as a script to inject. */
 const AXE_SCRIPT = createRequire(new URL("../../../../packages/ui/package.json", import.meta.url)).resolve("axe-core");
@@ -105,15 +97,13 @@ export async function openExample(page: Page, example: ShowcaseExample, theme: T
   return preview;
 }
 
-/** Picks `density` in the example's own density menu, as a reader would, then closes the menu. */
-export async function setDensity(page: Page, preview: Locator, density: DataTableDensity): Promise<void> {
-  await preview.getByRole("button", { name: DEFAULT_DATA_TABLE_LABELS.densityToggle, exact: true }).click();
-  const item = page.getByRole("menuitemradio", { name: DENSITY_ITEMS[density], exact: true });
-  await item.click();
-  await expect(item).toBeChecked();
-  // A radio item keeps the menu open, so that the reader sees the choice; Escape closes it, as it would for them.
-  await page.keyboard.press("Escape");
+/** Picks `density` in the example's own density menu, as a reader would. */
+export async function setDensity(page: Page, preview: Locator, density: GridDensity): Promise<void> {
+  await preview.getByRole("button", { name: DENSITY_MENU.trigger, exact: true }).click();
+  await page.getByRole("menuitemradio", { name: DENSITY_MENU.names[density], exact: true }).click();
+  // The item closes the menu as it picks, and the table marks its root with the density it now has.
   await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(preview.locator(`[data-slot="data-table-root"][data-density="${density}"]`)).toHaveCount(1);
 }
 
 /** Leaves nothing hovered or focused, so that no hover colour or focus ring reaches a screenshot. */
