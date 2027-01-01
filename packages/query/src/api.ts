@@ -97,6 +97,8 @@ export function createApi(runtime: Runtime): Api {
       changeRow: commandCalls(runtime, ["showcaseDatasets", "changeRow"], showcaseDatasets.changeRow),
       addRow: commandCalls(runtime, ["showcaseDatasets", "addRow"], showcaseDatasets.addRow),
       removeRow: commandCalls(runtime, ["showcaseDatasets", "removeRow"], showcaseDatasets.removeRow),
+      copyRow: commandCalls(runtime, ["showcaseDatasets", "copyRow"], showcaseDatasets.copyRow),
+      restoreRow: commandCalls(runtime, ["showcaseDatasets", "restoreRow"], showcaseDatasets.restoreRow),
       changeMatching: commandCalls(runtime, ["showcaseDatasets", "changeMatching"], showcaseDatasets.changeMatching),
       bookVisits: commandCalls(runtime, ["showcaseDatasets", "bookVisits"], showcaseDatasets.bookVisits),
       releaseVisits: commandCalls(runtime, ["showcaseDatasets", "releaseVisits"], showcaseDatasets.releaseVisits),

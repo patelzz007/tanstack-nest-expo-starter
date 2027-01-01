@@ -14,7 +14,9 @@ import { type DatasetField, type DatasetRow, ShowcaseDataset } from "../domain/s
 import { AddDatasetRowCommand, AddDatasetRowHandler } from "./commands/add-dataset-row.js";
 import { ChangeDatasetRowCommand, ChangeDatasetRowHandler } from "./commands/change-dataset-row.js";
 import { ChangeMatchingRowsCommand, ChangeMatchingRowsHandler } from "./commands/change-matching-rows.js";
+import { CopyDatasetRowCommand, CopyDatasetRowHandler } from "./commands/copy-dataset-row.js";
 import { RemoveDatasetRowCommand, RemoveDatasetRowHandler } from "./commands/remove-dataset-row.js";
+import { RestoreDatasetRowCommand, RestoreDatasetRowHandler } from "./commands/restore-dataset-row.js";
 import type {
   DatasetExportTable,
   ShowcaseDatasetGrid,
@@ -292,6 +294,25 @@ describe("adding, removing and changing all matching rows", () => {
     expect(stored.dataset.rows()).toEqual([{ id: "B", amount: 2 }]);
     await expect(handler.execute(new RemoveDatasetRowCommand("invoices", "A", null))).rejects.toThrow(DatasetRowNotFoundError);
     await expect(handler.execute(new RemoveDatasetRowCommand("x", "A", null))).rejects.toThrow(DatasetNotFoundError);
+  });
+
+  it("copies a row with its changes, restores a removed one, and refuses a missing or refused one", async () => {
+    const { repository, stored } = repositoryOf();
+    const copy = new CopyDatasetRowHandler(repository);
+    const restore = new RestoreDatasetRowHandler(repository);
+
+    expect(await copy.execute(new CopyDatasetRowCommand("invoices", "A", new Map([["amount", 7]])))).toEqual({
+      rowId: "added-1",
+      version: 1,
+    });
+    await expect(copy.execute(new CopyDatasetRowCommand("invoices", "Z", new Map()))).rejects.toThrow(DatasetRowNotFoundError);
+    await expect(copy.execute(new CopyDatasetRowCommand("invoices", "A", new Map([["risk", "none"]])))).rejects.toEqual(
+      new DatasetChangeRejectedError(new Map([["risk", "This field takes one of its choices"]])),
+    );
+    await new RemoveDatasetRowHandler(repository).execute(new RemoveDatasetRowCommand("invoices", "A", null));
+    expect(await restore.execute(new RestoreDatasetRowCommand("invoices", "A"))).toEqual({ rowId: "A", version: 2 });
+    expect(stored.dataset.rows().map((row) => row["id"])).toEqual(["A", "B", "added-1"]);
+    await expect(restore.execute(new RestoreDatasetRowCommand("invoices", "A"))).rejects.toThrow(DatasetRowNotFoundError);
   });
 
   it("changes every row the grid matches, and answers how many", async () => {

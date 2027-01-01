@@ -22,8 +22,10 @@ import { AddDatasetRowCommand } from "../../application/commands/add-dataset-row
 import { BookVisitsCommand } from "../../application/commands/book-visits.js";
 import { ChangeDatasetRowCommand } from "../../application/commands/change-dataset-row.js";
 import { ChangeMatchingRowsCommand } from "../../application/commands/change-matching-rows.js";
+import { CopyDatasetRowCommand } from "../../application/commands/copy-dataset-row.js";
 import { ReleaseVisitsCommand } from "../../application/commands/release-visits.js";
 import { RemoveDatasetRowCommand } from "../../application/commands/remove-dataset-row.js";
+import { RestoreDatasetRowCommand } from "../../application/commands/restore-dataset-row.js";
 import type { DatasetExportTable } from "../../application/ports/showcase-datasets.js";
 import { AnalyseDatasetQuery } from "../../application/queries/analyse-dataset.js";
 import { CountDatasetFacetsQuery } from "../../application/queries/count-dataset-facets.js";
@@ -103,6 +105,18 @@ export class ShowcaseDatasetsController {
   @HttpHandler(showcaseDatasets.changeMatching)
   public changeMatching({ params, body }: EndpointRequestInput<Datasets["changeMatching"]>): Promise<ShowcaseRowsChanged> {
     return this.commands.execute(new ChangeMatchingRowsCommand(params.id, body.match, new Map(Object.entries(body.changes))));
+  }
+
+  /** Adds a copy of a row, every stored field copied, with the changes set on the copy. */
+  @HttpHandler(showcaseDatasets.copyRow)
+  public copyRow({ params, body }: EndpointRequestInput<Datasets["copyRow"]>): Promise<ShowcaseRowVersion> {
+    return this.commands.execute(new CopyDatasetRowCommand(params.id, params.rowId, new Map(Object.entries(body.changes))));
+  }
+
+  /** Puts a removed row back where it stood, a removal's Undo. */
+  @HttpHandler(showcaseDatasets.restoreRow)
+  public restoreRow({ params }: EndpointRequestInput<Datasets["restoreRow"]>): Promise<ShowcaseRowVersion> {
+    return this.commands.execute(new RestoreDatasetRowCommand(params.id, params.rowId));
   }
 
   /** Books every visit still to book on the target's sites; the API works their coverage and counts out again. */

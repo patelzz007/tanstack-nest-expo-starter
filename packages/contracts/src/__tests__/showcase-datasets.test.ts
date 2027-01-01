@@ -13,6 +13,7 @@ import {
   type ShowcaseDatasetMeta,
   ShowcaseDatasetMetaSchema,
   ShowcaseRowChangeSchema,
+  ShowcaseRowCopySchema,
   ShowcaseRowAddSchema,
   ShowcaseRowParamsSchema,
   ShowcaseRowsChangeSchema,
@@ -263,6 +264,16 @@ describe("adding, removing and changing all matching rows", () => {
     expect(encodeOutput(showcaseDatasets.releaseVisits, { released: 1 })).toEqual({
       success: true,
       data: { released: 1 },
+      meta: {},
+    });
+  });
+
+  it("copies a row with fields set on the copy, and restores a removed row with no body", () => {
+    expect(ShowcaseRowCopySchema.parse({ changes: { status: "draft" } })).toEqual({ changes: { status: "draft" } });
+    expect(ShowcaseRowCopySchema.safeParse({ changes: {} }).success).toBe(false);
+    expect(encodeOutput(showcaseDatasets.restoreRow, { rowId: "CMP-001", version: 2 })).toEqual({
+      success: true,
+      data: { rowId: "CMP-001", version: 2 },
       meta: {},
     });
   });

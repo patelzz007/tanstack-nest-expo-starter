@@ -133,6 +133,10 @@ export const ShowcaseRowChangeSchema = z.strictObject({
 });
 export type ShowcaseRowChange = z.infer<typeof ShowcaseRowChangeSchema>;
 
+/** A copy of a row: the fields set on the copy, such as its name and status. */
+export const ShowcaseRowCopySchema = z.strictObject({ changes: ShowcaseRowChangeSchema.shape.changes });
+export type ShowcaseRowCopy = z.infer<typeof ShowcaseRowCopySchema>;
+
 /** How a change ended: the row's new version. Never the row: the grid reads it again (CQRS). */
 export const ShowcaseRowVersionSchema = z.strictObject({
   rowId: z.string().min(1).max(MAX_ROW_ID_LENGTH),

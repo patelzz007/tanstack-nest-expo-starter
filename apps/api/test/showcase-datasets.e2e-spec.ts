@@ -491,6 +491,39 @@ describe("the showcase datasets (e2e)", () => {
     });
   });
 
+  describe("POST /showcase-datasets/:id/rows/:rowId/copy and /restore", () => {
+    it("copies a campaign with every stored field under a new id, and puts a removed one back where it stood", async () => {
+      const page = async (): Promise<readonly Record<string, z.core.util.JSONType>[]> =>
+        parseOutput(
+          showcaseDatasets.page,
+          (
+            await call(
+              "ad-campaign-performance",
+              "QUERY",
+              gridQuery({ pagination: { kind: "offset", pageIndex: 0, pageSize: 100 } }),
+            )
+          ).json,
+        ).rows;
+      const [first] = await page();
+      const copied = await call(`ad-campaign-performance/rows/${String(first?.["id"])}/copy`, "POST", {
+        changes: { name: "Copy", status: "draft" },
+      });
+      const { rowId } = parseOutput(showcaseDatasets.copyRow, copied.json);
+      const copy = (await page()).find((row) => row["id"] === rowId);
+
+      expect(copied.status).toBe(201);
+      expect(copy).toEqual({ ...first, id: rowId, name: "Copy", status: "draft" });
+
+      await call(`ad-campaign-performance/rows/${rowId}`, "DELETE");
+      const restored = await call(`ad-campaign-performance/rows/${rowId}/restore`, "POST");
+
+      expect(parseOutput(showcaseDatasets.restoreRow, restored.json)).toEqual({ rowId, version: 2 });
+      expect((await page()).find((row) => row["id"] === rowId)).toEqual(copy);
+      expect((await call(`ad-campaign-performance/rows/${rowId}/restore`, "POST")).status).toBe(404);
+      await call(`ad-campaign-performance/rows/${rowId}`, "DELETE");
+    });
+  });
+
   describe("POST /showcase-datasets/:id/visits/book and /release", () => {
     /** A site of the visit plan, as the API serves it now. */
     const site = async (id: string): Promise<Record<string, z.core.util.JSONType>> => {

@@ -20,6 +20,7 @@ import {
   ShowcaseDatasetParamsSchema,
   ShowcaseRowAddSchema,
   ShowcaseRowChangeSchema,
+  ShowcaseRowCopySchema,
   ShowcaseRowParamsSchema,
   ShowcaseRowRemovedSchema,
   ShowcaseRowRemoveQuerySchema,
@@ -197,6 +198,25 @@ export const gridContract = {
       path: "/showcase-datasets/:id/rows/:rowId",
       input: { params: ShowcaseRowParamsSchema, query: ShowcaseRowRemoveQuerySchema },
       output: item(ShowcaseRowRemovedSchema),
+      queueable: false,
+    }),
+    /**
+     * Adds a copy of one row, every stored field copied, with some fields set on the copy (any listed field but the
+     * id). The API makes the copy's id. Held in memory until the API restarts.
+     */
+    copyRow: defineHttp({
+      method: "POST",
+      path: "/showcase-datasets/:id/rows/:rowId/copy",
+      input: { params: ShowcaseRowParamsSchema, body: ShowcaseRowCopySchema },
+      output: item(ShowcaseRowVersionSchema),
+      queueable: false,
+    }),
+    /** Puts a removed row back where it stood, every field as it was: a removal's Undo. */
+    restoreRow: defineHttp({
+      method: "POST",
+      path: "/showcase-datasets/:id/rows/:rowId/restore",
+      input: { params: ShowcaseRowParamsSchema },
+      output: item(ShowcaseRowVersionSchema),
       queueable: false,
     }),
     /** Sets the same fields on every row a filter and search match. Held in memory until the API restarts. */

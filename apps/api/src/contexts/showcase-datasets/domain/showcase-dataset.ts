@@ -64,6 +64,11 @@ export type DatasetRemoveOutcome =
   | { readonly kind: "missing" }
   | { readonly kind: "conflict"; readonly version: number };
 
+/** How a restore ended: the row back at its next version, or no removed row with the id. */
+export type DatasetRestoreOutcome =
+  | { readonly kind: "applied"; readonly rowId: string; readonly version: number }
+  | { readonly kind: "missing" };
+
 /** What the dataset is made from. */
 export interface DatasetDefinition {
   readonly id: string;
@@ -136,6 +141,8 @@ export class ShowcaseDataset {
   private readonly byName = new Map<string, DatasetField>();
   /** Every id a row has had, in the order first held: an id is never given to a second row. */
   private readonly issued = new Set<string>();
+  /** Each removed row, where it stood and its version, so a removal can be undone. */
+  private readonly removed = new Map<string, { readonly row: DatasetRow; readonly position: number; readonly version: number }>();
 
   /** Fails with `DatasetDefinitionError` when two rows share an id or the id field is not an allow-listed field. */
   public constructor({ id, rowId, fields, rows }: DatasetDefinition) {
@@ -254,17 +261,70 @@ export class ShowcaseDataset {
   /** Removes a row. With a `version`, the row must still be at it. Its id is never given to another row. */
   public remove(rowId: string, version: number | null): DatasetRemoveOutcome {
     const position = this.positions.get(rowId);
-    if (position === undefined) return { kind: "missing" };
+    const row = position === undefined ? undefined : this.current.at(position);
+    if (position === undefined || row === undefined) return { kind: "missing" };
     const now = this.versionOf(rowId);
     if (version !== null && version !== now) return { kind: "conflict", version: now };
 
     this.current.splice(position, 1);
+    this.removed.set(rowId, { row, position, version: now });
     this.positions.delete(rowId);
     this.versions.delete(rowId);
+    this.reindexFrom(position);
+    return { kind: "applied" };
+  }
+
+  /**
+   * Puts a removed row back where it stood (or at the end, when fewer rows are left), every field as it was, at its
+   * next version: the Undo of a removal. A row that was not removed is missing.
+   */
+  public restore(rowId: string): DatasetRestoreOutcome {
+    const held = this.removed.get(rowId);
+    if (held === undefined) return { kind: "missing" };
+    const position = Math.min(held.position, this.current.length);
+    this.removed.delete(rowId);
+    this.current.splice(position, 0, held.row);
+    this.versions.set(rowId, held.version + 1);
+    this.reindexFrom(position);
+    return { kind: "applied", rowId, version: held.version + 1 };
+  }
+
+  /**
+   * Adds a copy of a row at the end, every stored field copied (those no grid reads too), then `changes` set: any
+   * field of the allow-list but the id, each fitting its field. The copy gets a new id, made as `add` makes one.
+   * Nothing is added unless every field is accepted.
+   */
+  public copy(rowId: string, changes: ReadonlyMap<string, DatasetCellValue>): DatasetAddOutcome | { readonly kind: "missing" } {
+    const position = this.positions.get(rowId);
+    const row = position === undefined ? undefined : this.current.at(position);
+    if (row === undefined) return { kind: "missing" };
+    const issues = new Map<string, string>();
+    for (const [name, value] of changes) {
+      const field = this.byName.get(name);
+      const problem =
+        name === this.rowId
+          ? "The API makes a new row's id"
+          : field === undefined
+            ? "This field cannot be set"
+            : misfit(field, value);
+      if (problem !== null) issues.set(name, problem);
+    }
+    if (issues.size > 0) return { kind: "rejected", issues };
+    const id = this.nextId();
+    const idField = this.byName.get(this.rowId);
+    const copied: DatasetRow = { ...row, ...Object.fromEntries(changes) };
+    copied[this.rowId] = idField?.kind === "number" ? Number(id) : id;
+    this.positions.set(id, this.current.length);
+    this.issued.add(id);
+    this.current.push(copied);
+    return { kind: "applied", rowId: id, version: 1 };
+  }
+
+  /** Records the position of every row from `position` on, after a row was taken out or put back there. */
+  private reindexFrom(position: number): void {
     for (const [index, row] of this.current.entries()) {
       if (index >= position) this.positions.set(idOf(row, this.rowId), index);
     }
-    return { kind: "applied" };
   }
 
   /** Why each field of a change is refused: a field that is not editable, the id, or a value that does not fit. */

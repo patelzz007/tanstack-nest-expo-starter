@@ -2,6 +2,7 @@ import {
   type DatasetDefinition,
   type DatasetField,
   DatasetDefinitionError,
+  type DatasetCellValue,
   type DatasetNewValue,
   ShowcaseDataset,
 } from "./showcase-dataset.js";
@@ -296,6 +297,59 @@ describe("removing a row", () => {
     expect(dataset.rows().map((row) => row["id"])).toEqual(["T-001", "T-003"]);
     expect(dataset.remove("T-003", 3)).toEqual({ kind: "applied" });
     expect(dataset.add(new Map([["title", "D"]]))).toEqual({ kind: "applied", rowId: "T-004", version: 1 });
+  });
+});
+
+describe("restoring a removed row and copying a row", () => {
+  it("puts a removed row back where it stood, every field as it was, at its next version, and only once", () => {
+    const dataset = tasks([
+      { id: "T-001", title: "A", tags: [], note: null, extra: [1, 2] },
+      { id: "T-002", title: "B", tags: [], note: null },
+      { id: "T-003", title: "C", tags: [], note: null },
+    ]);
+    dataset.change("T-001", new Map([["note", "x"]]), null);
+    dataset.remove("T-001", 2);
+    dataset.remove("T-003", null);
+    dataset.remove("T-002", null);
+
+    expect(dataset.restore("T-002")).toEqual({ kind: "applied", rowId: "T-002", version: 2 });
+    expect(dataset.restore("T-003")).toEqual({ kind: "applied", rowId: "T-003", version: 2 });
+    expect(dataset.restore("T-001")).toEqual({ kind: "applied", rowId: "T-001", version: 3 });
+    expect(dataset.restore("T-001")).toEqual({ kind: "missing" });
+    expect(dataset.rows()).toEqual([
+      { id: "T-001", title: "A", tags: [], note: "x", extra: [1, 2] },
+      { id: "T-002", title: "B", tags: [], note: null },
+      { id: "T-003", title: "C", tags: [], note: null },
+    ]);
+    expect(dataset.change("T-003", new Map([["note", "y"]]), 2)).toEqual({ kind: "applied", version: 3 });
+  });
+
+  it("copies every stored field of a row under a new id, with listed fields set, and refuses the id or an unlisted field", () => {
+    const dataset = tasks([{ id: "T-001", title: "A", tags: ["ops"], note: null, extra: [1, 2] }]);
+
+    expect(dataset.copy("T-001", new Map([["title", "A (copy)"]]))).toEqual({ kind: "applied", rowId: "T-002", version: 1 });
+    expect(dataset.rows().at(1)).toEqual({ id: "T-002", title: "A (copy)", tags: ["ops"], note: null, extra: [1, 2] });
+    expect(dataset.copy("T-404", new Map())).toEqual({ kind: "missing" });
+    expect(
+      dataset.copy(
+        "T-001",
+        new Map<string, DatasetCellValue>([
+          ["id", "X"],
+          ["extra", 1],
+          ["title", null],
+        ]),
+      ),
+    ).toEqual({
+      kind: "rejected",
+      issues: new Map([
+        ["id", "The API makes a new row's id"],
+        ["extra", "This field cannot be set"],
+        ["title", "This field cannot be empty"],
+      ]),
+    });
+    const numbered = new ShowcaseDataset({ id: "n", rowId: "id", fields: [field("id", "number")], rows: [{ id: 7 }] });
+    expect(numbered.copy("7", new Map())).toEqual({ kind: "applied", rowId: "8", version: 1 });
+    expect(numbered.rows().at(1)).toEqual({ id: 8 });
   });
 });
 
