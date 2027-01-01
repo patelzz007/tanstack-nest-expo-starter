@@ -15,6 +15,7 @@ import type {
   ShowcaseCellValue,
   ShowcaseNewValue,
   ShowcaseRow,
+  ShowcaseSloWhatIf,
   ShowcaseVisit,
   ShowcaseVisitsBooked,
   ShowcaseVisitTarget,
@@ -36,10 +37,13 @@ export interface ShowcaseRowParser<TRow> {
   parse(row: ShowcaseRow): TRow;
 }
 
-/** What an app may set on a dataset's source. */
+/**
+ * What an app may set on a dataset's source, and of a dataset of SLOs the what-if its rows are read under (#51, D4):
+ * the API measures every SLO again under it, so the page is sorted, filtered and counted by the new state.
+ */
 export type ShowcaseDatasetSourceOptions<TRow> = Partial<
   Omit<GridQuerySource<GridPage<ShowcaseRow>, TRow>, "read" | "page" | "capabilities">
->;
+> & { readonly whatIf?: ShowcaseSloWhatIf };
 
 /**
  * The source of a grid over one showcase dataset: `createGridQueryAdapter(client, showcaseDatasetSource("invoice-manager",
@@ -52,11 +56,17 @@ export function showcaseDatasetSource<TRow>(
   options: ShowcaseDatasetSourceOptions<TRow> = {},
 ): GridQuerySource<GridPage<ShowcaseRow>, TRow> {
   const parsed = new WeakMap<GridPage<ShowcaseRow>, GridPage<TRow>>();
+  const { whatIf, ...source } = options;
   return {
-    ...options,
+    ...source,
     capabilities: SERVER_GRID_CAPABILITIES,
     read: (api: Api, query: GridTreeQuery, read: GridReadOptions): GridReadQuery<GridPage<ShowcaseRow>> =>
-      api.showcaseDatasets.page.queryOptions({ params: { id: datasetId }, body: query }, read),
+      api.showcaseDatasets.page.queryOptions(
+        whatIf === undefined
+          ? { params: { id: datasetId }, body: query }
+          : { params: { id: datasetId }, query: whatIf, body: query },
+        read,
+      ),
     page: (output: GridPage<ShowcaseRow>): GridPage<TRow> => {
       const held = parsed.get(output);
       if (held !== undefined) return held;

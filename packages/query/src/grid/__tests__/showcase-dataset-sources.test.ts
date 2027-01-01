@@ -126,6 +126,19 @@ describe("showcaseDatasetSource", () => {
   it("keeps the options it is given", () => {
     expect(showcaseDatasetSource("audit-log", InvoiceSchema, { prefetchNext: false }).prefetchNext).toBe(false);
   });
+
+  it("reads a set of SLOs under the what-if it is given, in the address", async () => {
+    const api = datasetsApi();
+    const source = showcaseDatasetSource("slo-reliability-index", InvoiceSchema, { whatIf: { objective: 99.9, window: "7d" } });
+    const port = createGridQueryAdapter(createApiClient(clientConfig(api)), source);
+    await port.load(QUERY, {});
+
+    expect(api.calls.at(0)).toMatchObject({
+      path: "/showcase-datasets/slo-reliability-index?objective=99.9&window=7d",
+      body: QUERY,
+    });
+    expect(Object.keys(source)).not.toContain("whatIf");
+  });
 });
 
 describe("preload", () => {
