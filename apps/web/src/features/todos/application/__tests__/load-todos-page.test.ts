@@ -1,3 +1,4 @@
+import type { GridQuery } from "@repo/contracts";
 import type { ApiClient } from "@repo/query";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -19,7 +20,7 @@ describe("loadTodosPage", () => {
     const { api, client } = start();
     api.healthGate = hold<undefined>();
 
-    await loadTodosPage({ client, hasGridQuery: false, isOpening: true });
+    await loadTodosPage({ client, gridQuery: FIRST_TODO_GRID_QUERY, isOpening: true });
 
     expect(client.queryClient.isFetching()).toBe(1);
     expect(api.requests.map(({ path }) => path)).toEqual(["/health", "/todos/grid", "/todos/grid/facets"]);
@@ -28,18 +29,22 @@ describe("loadTodosPage", () => {
     expect(page?.rows.map(({ title }) => title)).toEqual(["Buy milk"]);
   });
 
-  it("leaves a query of the address to the grid, which reads it in the browser", async () => {
+  it("fetches a shared link's query, with the counts of what it matches", async () => {
     const { api, client } = start();
+    const gridQuery: GridQuery = { ...FIRST_TODO_GRID_QUERY, search: "milk" };
 
-    await loadTodosPage({ client, hasGridQuery: true, isOpening: true });
+    await loadTodosPage({ client, gridQuery, isOpening: true });
 
-    expect(api.gridQueries).toEqual([]);
+    expect(api.gridQueries).toEqual([gridQuery]);
+    expect(api.calls.find(({ path }) => path === "/todos/grid/facets")?.body).toMatchObject({
+      match: { filter: null, search: "milk" },
+    });
   });
 
   it("does not wait at all when only the address changes", async () => {
     const { client } = start();
 
-    await loadTodosPage({ client, hasGridQuery: false, isOpening: false });
+    await loadTodosPage({ client, gridQuery: FIRST_TODO_GRID_QUERY, isOpening: false });
 
     expect(client.queryClient.isFetching()).toBe(3);
   });
@@ -48,6 +53,6 @@ describe("loadTodosPage", () => {
     const { api, client } = start();
     api.handler = (): Response => failure("NOT_FOUND");
 
-    await expect(loadTodosPage({ client, hasGridQuery: false, isOpening: true })).resolves.toBeUndefined();
+    await expect(loadTodosPage({ client, gridQuery: FIRST_TODO_GRID_QUERY, isOpening: true })).resolves.toBeUndefined();
   });
 });

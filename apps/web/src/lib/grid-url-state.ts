@@ -28,6 +28,22 @@ function valueOf(text: string): JsonValue {
 }
 
 /**
+ * The grid's parameters `names` of a search the router parsed, as the text the grid wrote: what a route's loader reads
+ * to prefetch the query of a shared link.
+ */
+export function gridUrlParamsOf(
+  search: Readonly<Record<string, JsonValue | undefined>>,
+  names: readonly string[],
+): GridUrlParams {
+  return new Map(
+    names.flatMap((name: string): [string, string][] => {
+      const value = new Map(Object.entries(search)).get(name);
+      return value === undefined ? [] : [[name, textOf(value)]];
+    }),
+  );
+}
+
+/**
  * The grid's parameters `names` in the router's address. Writing keeps every other parameter, the path and the hash,
  * and does not scroll. Reading goes to the history itself, so it is current even before the router has loaded.
  */
@@ -41,8 +57,7 @@ export function createRouterGridUrlState(router: AnyRouter, names: readonly stri
   };
 
   /** The grid's own parameters of the address. */
-  const read = (): GridUrlParams =>
-    new Map([...search()].flatMap(([name, value]): [string, string][] => (owned.has(name) ? [[name, textOf(value)]] : [])));
+  const read = (): GridUrlParams => gridUrlParamsOf(Object.fromEntries(search()), names);
 
   return {
     read,

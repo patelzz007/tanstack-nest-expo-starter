@@ -22,8 +22,3 @@ export const TodosSearchSchema = z
 
 /** The grid's parameters of the address. */
 export type TodosSearch = z.output<typeof TodosSearchSchema>;
-
-/** Whether the address holds any of the grid's parameters: then the grid opens on what it says. */
-export function hasGridQuery(search: TodosSearch): boolean {
-  return Object.values(search).some((value): boolean => value !== undefined);
-}

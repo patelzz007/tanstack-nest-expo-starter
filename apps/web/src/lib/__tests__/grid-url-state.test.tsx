@@ -5,7 +5,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { createRouterGridUrlState, useGridUrlState } from "../grid-url-state";
+import { createRouterGridUrlState, gridUrlParamsOf, useGridUrlState } from "../grid-url-state";
 
 const NAMES = ["v", "q", "f", "page", "size"];
 
@@ -120,5 +120,15 @@ describe("useGridUrlState", () => {
     const router = await routerAt("/deals?q=milk&tab=open");
     render(<RouterProvider router={router} />);
     expect(await screen.findByText('[["q","milk"]]')).toBeDefined();
+  });
+});
+
+describe("gridUrlParamsOf", () => {
+  it("gives the grid's parameters of a parsed search as the text the grid wrote, and nothing else", () => {
+    expect([...gridUrlParamsOf({ q: "milk", page: 2, f: ["&"], utm: "mail", size: undefined }, NAMES)]).toEqual([
+      ["q", "milk"],
+      ["f", '["&"]'],
+      ["page", "2"],
+    ]);
   });
 });

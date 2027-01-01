@@ -1,3 +1,4 @@
+import type { GridQuery } from "@repo/contracts";
 import { routeHead } from "@repo/seo";
 import { gridUrlParamNames } from "@repo/ui-kit-logic";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -5,8 +6,8 @@ import type { ReactElement } from "react";
 
 import { StreamedApiHealth } from "../components/shared/api-health";
 import { requireSignedIn } from "../features/auth";
-import { hasGridQuery, loadTodosPage, TodosScreen, TodosSearchSchema } from "../features/todos";
-import { useGridUrlState } from "../lib/grid-url-state";
+import { loadTodosPage, todoGridQueryOf, TodosScreen, TodosSearchSchema } from "../features/todos";
+import { gridUrlParamsOf, useGridUrlState } from "../lib/grid-url-state";
 import { todosPage } from "../lib/pages";
 import { SITE } from "../lib/site";
 
@@ -15,12 +16,15 @@ const GRID_PARAMS = gridUrlParamNames();
 
 export const Route = createFileRoute("/todos")({
   validateSearch: TodosSearchSchema,
-  // Only whether the grid has a query of its own: the grid reads it itself, and changing it loads nothing here.
-  loaderDeps: ({ search }): { readonly hasGridQuery: boolean } => ({ hasGridQuery: hasGridQuery(search) }),
+  // The query the grid sends first, read from the address as the grid reads it, so a shared link is rendered on the
+  // server with its rows, and the browser loads nothing again.
+  loaderDeps: ({ search }): { readonly gridQuery: GridQuery } => ({
+    gridQuery: todoGridQueryOf(gridUrlParamsOf(search, GRID_PARAMS)),
+  }),
   beforeLoad: requireSignedIn,
   // `cause` is "stay" when only the address's query changed.
   loader: ({ context: { client }, deps, cause }): Promise<void> =>
-    loadTodosPage({ client, hasGridQuery: deps.hasGridQuery, isOpening: cause !== "stay" }),
+    loadTodosPage({ client, gridQuery: deps.gridQuery, isOpening: cause !== "stay" }),
   head: () => routeHead(SITE, todosPage()),
   component: Todos,
 });

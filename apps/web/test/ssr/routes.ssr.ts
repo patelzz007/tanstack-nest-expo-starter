@@ -102,8 +102,8 @@ describe("web server rendering", () => {
 });
 
 describe("the todos page", () => {
-  // The grid renders its rows in the browser (#51): the server sends the page with the table's headings, and the first
-  // page of todos in the data the browser takes over (test/ssr/todos-hydration.ssr.tsx).
+  // The server renders the grid's first page (#51), and sends it in the data the browser takes over too
+  // (test/ssr/todos-hydration.ssr.tsx).
   it("is served with its table, its first page of todos and its own head", async () => {
     const response = await request("/todos", SIGNED_IN);
     const html = await response.text();
@@ -117,16 +117,18 @@ describe("the todos page", () => {
     expect(page.headings).toEqual(["Todos"]);
     expect(page.clientRendered).toBe(0);
     expect(page.text).toContain("Last changed");
-    expect(page.text).toContain("Loading todos…");
-    expect(html).toContain("Buy milk");
-    expect(html).toContain("Buy oats");
+    expect(page.text).not.toContain("Loading todos…");
+    expect(page.text).toContain("Buy milk");
+    expect(page.text).toContain("Buy oats");
     expect(html).not.toContain(stub.url);
   });
 
-  it("leaves a query in the address to the grid, and sends search engines to the page without it", async () => {
-    const html = await (await request("/todos?q=buy&page=2", SIGNED_IN)).text();
+  it("renders a shared link with its rows, and sends search engines to the page without it", async () => {
+    const html = await (await request("/todos?v=1&q=oats", SIGNED_IN)).text();
 
     expect(readPage(html).canonicals).toEqual([new URL("/todos", siteUrl).href]);
+    expect(readPage(html).text).toContain("Buy oats");
+    expect(html).toContain('value="oats"');
     expect(html).not.toContain("Buy milk");
   });
 
@@ -141,7 +143,7 @@ describe("the todos page", () => {
     for await (const chunk of (response.body ?? new Blob().stream()).pipeThrough(new TextDecoderStream())) {
       html += chunk;
       if (!html.includes("API: checking…") || stub.api.healthGate === undefined) continue;
-      expect(html).toContain("Loading todos…");
+      expect(html).toContain("Buy milk");
       expect(html).not.toContain("API: ok");
       stub.api.healthGate = undefined;
       gate.resolve(undefined);

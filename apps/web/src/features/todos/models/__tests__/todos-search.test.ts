@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { hasGridQuery, TodosSearchSchema } from "../todos-search";
+import { TodosSearchSchema } from "../todos-search";
 
 describe("TodosSearchSchema", () => {
   it.each([
@@ -24,13 +24,5 @@ describe("TodosSearchSchema", () => {
   ])("keeps $name for the grid, which reads it itself", ({ search, read }) => {
     // Through JSON, because that is how the parameters reach the address: a missing one leaves nothing behind.
     expect(JSON.parse(JSON.stringify(TodosSearchSchema.parse(search)))).toEqual(read);
-  });
-});
-
-describe("hasGridQuery", () => {
-  it("says whether the address holds any of the grid's query", () => {
-    expect(hasGridQuery(TodosSearchSchema.parse({}))).toBe(false);
-    expect(hasGridQuery(TodosSearchSchema.parse({ utm_source: "mail" }))).toBe(false);
-    expect(hasGridQuery(TodosSearchSchema.parse({ page: 2 }))).toBe(true);
   });
 });

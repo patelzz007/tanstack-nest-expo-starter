@@ -114,7 +114,7 @@ describe("the server", () => {
   // The grid reads its address once it is in the browser, so the server renders the headings of the first query.
   it("renders the first page the route prefetched on the server, with its headings", async () => {
     const { client } = createTodoClient(new DemoApi(TODOS));
-    await loadTodosPage({ client, hasGridQuery: false, isOpening: true });
+    await loadTodosPage({ client, gridQuery: FIRST_TODO_GRID_QUERY, isOpening: true });
     const Providers = providersOf(client);
     const address = createMemoryGridUrlState(gridUrlParamNames(), new Map());
 

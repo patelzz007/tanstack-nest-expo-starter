@@ -82,6 +82,8 @@ describe("the todos page", () => {
     await waitFor(() => expect(titles()).toEqual(["Buy oats"]));
     expect(screen.getByRole<HTMLInputElement>("searchbox", { name: "Search todos" }).value).toBe("buy");
     expect(await screen.findByText("API: ok, running for 2 minutes")).toBeDefined();
+    // The route fetched the linked query, and the grid read the same one from the cache: one read in all.
+    expect(api.gridQueries).toEqual([{ ...FIRST_TODO_GRID_QUERY, search: "buy", filter: statusIs(true) }]);
   });
 
   it("writes the grid's query to the address: a filter is a step to go back from, and typing a search replaces it", async () => {
@@ -144,6 +146,7 @@ describe("the todos page", () => {
     );
 
     await waitFor(() => expect(titles()).toEqual(["Task 11", "Task 12"]));
+    expect(api.gridQueries).toHaveLength(1);
   });
 
   it("still opens when the API is down, and says the todos could not be loaded", async () => {
