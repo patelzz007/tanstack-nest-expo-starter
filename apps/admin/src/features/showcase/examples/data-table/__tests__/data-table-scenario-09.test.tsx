@@ -27,6 +27,7 @@ import {
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
 import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { csvLines, exportFile, memoryExportSink } from "./data-table-wiring-test-kit";
 
 const SITES: readonly ServiceVisitRow[] = serviceVisitPlannerDataset.rows().toArray();
 const BY_RISK: readonly ServiceVisitRow[] = SITES.toSorted(riskOrder);
@@ -111,6 +112,18 @@ describe("DataTableScenario09Example", () => {
     await waitFor((): void => {
       expect(figure("unbooked")).toContain(String(toBook(SITES)));
     });
+  });
+
+  it("exports the plan shown as CSV, one line per site with a column per day", async () => {
+    const user = userEvent.setup();
+    const sink = memoryExportSink();
+    render(<DataTableScenario09Example exportSink={sink} />, { wrapper: UiKitTestProviders });
+    const { file, message } = await exportFile(user, sink, "CSV");
+    expect(file?.name).toBe("Service visit plan.csv");
+    expect(message).toBe(`Saved Service visit plan.csv with ${String(SITES.length)} rows.`);
+    const [header, ...lines] = csvLines(file);
+    expect(header?.split(",").length).toBeGreaterThan(SERVICE_VISIT_DAYS.length);
+    expect(lines).toHaveLength(SITES.length);
   });
 
   it("opens a site's plan and history in the side sheet", async () => {

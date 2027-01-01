@@ -1,7 +1,8 @@
 // ReUI Advanced scenario 9, Service Visit Planner (PRESETS.md §9): 18 sites over a 21-day matrix of visit states.
 // Days before the planner's today hold completed or missed visits; from today on, booked visits and "to book" markers.
 // Coverage (done or booked ÷ due) is pinned beside the site and sorts riskiest first. Tick sites and "Book all" books
-// every visit they still need, with Undo; a side sheet opens a site's plan and its visit history.
+// every visit they still need, with Undo; a side sheet opens a site's plan and its visit history. The Export menu writes
+// the plan as shown as CSV, one line per site with a column per day.
 //
 // The plain path, through `matrixPreset()`: the matrix needs pinned site and coverage columns, a window over its 21
 // day columns, a bounded height, selection and a side sheet, none of which the analytics view draws. The day tints
@@ -37,7 +38,7 @@ import {
   type ServiceVisitRow,
 } from "@/features/showcase/sample-data/data-grid";
 
-import { localCommandPort, scenarioKpiBand, withRecord } from "./data-table-scenario-parts";
+import { exportingTo, localCommandPort, scenarioKpiBand, withRecord, type ExampleExportProps } from "./data-table-scenario-parts";
 
 /** The sites, the same every time. */
 const SITES: readonly ServiceVisitRow[] = serviceVisitPlannerDataset.rows().toArray();
@@ -249,7 +250,10 @@ export function SiteSheet({ site }: { readonly site: ServiceVisitRow }): React.J
 }
 
 /** The features, built once: the table reads its list on the first render. */
-function visitFeatures(dispatch: (change: VisitChange) => void): readonly DataTableFeature[] {
+function visitFeatures(
+  dispatch: (change: VisitChange) => void,
+  exportSink: ExampleExportProps["exportSink"],
+): readonly DataTableFeature[] {
   const port = localCommandPort<GridBulkActionCommand>((command: GridBulkActionCommand): void =>
     dispatch({ kind: "book", target: command.target }),
   );
@@ -273,17 +277,20 @@ function visitFeatures(dispatch: (change: VisitChange) => void): readonly DataTa
     // TODO(#51 engine): cellSelection({ mode: "single" }) — a day popover with book, reschedule and mark-missed actions.
     // TODO(#51 engine): editing() — reschedule a visit on a calendar from its day cell.
     // TODO(#51 engine): history() — undo and redo across bookings and reschedules (the notice undoes the last booking).
-    // TODO(#51 wiring): exporting({ formats: ["csv"] }) — the plan as shown, one line per site and day.
+    // TODO(#51 follow-up): exporting() writes one line per table row, so the plan goes out one line per site with a
+    // column per day; one line per site and day needs a row mapping the export does not take.
+    exportingTo(exportSink, { title: "Service visit plan", formats: ["csv"] }),
   ];
 }
 
 /**
  * Scenario 9. Riskiest sites first; click Coverage to flip the order. Tick sites and press "Book all" to book every
  * visit they still need (Undo puts them back); the button at the end of a row opens the site's plan and history.
+ * Export writes the plan shown as CSV.
  */
-export function DataTableScenario09Example(): React.JSX.Element {
+export function DataTableScenario09Example({ exportSink }: ExampleExportProps = {}): React.JSX.Element {
   const [board, dispatch] = React.useReducer(visitBoardAfter, FIRST_BOARD);
-  const [features] = React.useState((): readonly DataTableFeature[] => visitFeatures(dispatch));
+  const [features] = React.useState((): readonly DataTableFeature[] => visitFeatures(dispatch, exportSink));
   const { lastBooking } = board;
 
   return (
