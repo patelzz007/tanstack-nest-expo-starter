@@ -72,6 +72,7 @@ export function rowReorder(options: RowReorderOptions = {}): GridFeature {
               meta: { label: labels.column },
               enableSorting: false,
               enableHiding: false,
+              enableResizing: false,
               size: 112,
               cell: ({ row }) => <DataTableReorderControls row={row} controller={controller} />,
             },

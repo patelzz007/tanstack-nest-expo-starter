@@ -45,6 +45,7 @@ export function rowStatus(options: RowStatusOptions): GridFeature {
             meta: { label: labels.column },
             enableSorting: false,
             enableHiding: false,
+            enableResizing: false,
             size: 40,
             cell: ({ row }) => {
               const status = options.statusOf(row);

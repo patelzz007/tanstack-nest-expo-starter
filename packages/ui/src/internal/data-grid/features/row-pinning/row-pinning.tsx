@@ -48,6 +48,7 @@ export function rowPinning(options: RowPinningOptions = {}): GridFeature {
             meta: { label: labels.column, align: "end" },
             enableSorting: false,
             enableHiding: false,
+            enableResizing: false,
             size: 48,
             cell: ({ row }) => <DataTableRowPinMenu row={row} labels={labels} label={rowLabel(row)} />,
           },

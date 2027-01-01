@@ -54,6 +54,7 @@ export function detailPanel(options: DetailPanelOptions): GridFeature {
             meta: { label: labels.column },
             enableSorting: false,
             enableHiding: false,
+            enableResizing: false,
             size: 48,
             cell: ({ row }) =>
               row.getCanExpand() ? <DataTableDetailToggle row={row} labels={labels} label={rowLabel(row)} /> : null,

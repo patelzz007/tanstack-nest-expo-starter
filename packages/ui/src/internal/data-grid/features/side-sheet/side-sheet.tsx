@@ -52,6 +52,7 @@ export function sideSheet(options: SideSheetOptions): GridFeature {
             meta: { label: labels.column, align: "end" },
             enableSorting: false,
             enableHiding: false,
+            enableResizing: false,
             size: 48,
             cell: ({ row, table }) => (
               <DataTableRowSheetOpener row={row} store={stores.of(table.store)} labels={labels} label={rowLabel(row)} />

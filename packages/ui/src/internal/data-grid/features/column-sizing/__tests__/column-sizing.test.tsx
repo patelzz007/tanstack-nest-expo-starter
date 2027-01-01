@@ -1,4 +1,5 @@
-import { createMemoryGridWarnings, type MemoryGridWarnings } from "@repo/ui-kit-logic";
+import { createMemoryGridWarnings, gridApplied, type GridCommandResult, type MemoryGridWarnings } from "@repo/ui-kit-logic";
+import { detailPanel, rowCommands, rowPinning, rowReorder, rowStatus, sideSheet } from "@repo/ui/components/data-table";
 import { type GridColumnDef, type GridFeature, type GridHandle, useGrid } from "@repo/ui/internal/data-grid";
 import { columnSizing } from "@repo/ui/internal/data-grid/features/column-sizing/column-sizing";
 import {
@@ -23,11 +24,12 @@ const columns: readonly GridColumnDef<Item>[] = [
   { accessorKey: "id", header: "Id", size: 2000 },
 ];
 
-/** A grid of two items with the given sizing feature. */
-function gridWith(feature: GridFeature | null = columnSizing()): {
+/** A grid of two items with the given sizing feature, or the given features. */
+function gridWith(feature: GridFeature | readonly GridFeature[] | null = columnSizing()): {
   readonly result: { readonly current: GridHandle<Item> };
   readonly warnings: MemoryGridWarnings;
 } {
+  const features: readonly GridFeature[] = feature === null ? [] : [feature].flat();
   const warnings = createMemoryGridWarnings();
   const hook = renderHook(() =>
     useGrid<Item>({
@@ -37,7 +39,7 @@ function gridWith(feature: GridFeature | null = columnSizing()): {
       ],
       columns,
       getRowId: (item: Item) => item.id,
-      features: feature === null ? [] : [feature],
+      features,
       warnings,
     }),
   );
@@ -102,6 +104,22 @@ describe("columnSizing", () => {
     expect(autoSizeGridColumns(null, table.getAllLeafColumns(), bounds).size).toBe(0);
     expect(autoSizeGridColumns(document.createElement("table"), table.getAllLeafColumns(), bounds).size).toBe(0);
     expect(autoSizeGridColumns(document.createElement("table"), [], bounds).size).toBe(0);
+  });
+
+  it("leaves the features' own icon columns at their width, so they get no handle and no width commands", () => {
+    const port = { execute: (): Promise<GridCommandResult> => Promise.resolve(gridApplied("command")) };
+    const { result } = gridWith([
+      columnSizing(),
+      detailPanel({ render: () => null }),
+      sideSheet({ render: () => null }),
+      rowPinning(),
+      rowReorder(),
+      rowCommands({ port }),
+      rowStatus({ statusOf: () => null }),
+    ]);
+    const columnsOf = result.current.table.getAllLeafColumns();
+    expect(columnsOf.length).toBe(8);
+    expect(columnsOf.filter((column) => column.getCanResize()).map((column) => column.id)).toEqual(["name", "id"]);
   });
 
   it("falls back to the feature's width and bounds for a column whose definition has none", () => {

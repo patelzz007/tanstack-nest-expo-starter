@@ -71,6 +71,7 @@ export function rowCommands(options: RowCommandsOptions): GridFeature {
               meta: { label: labels.column, align: "end" },
               enableSorting: false,
               enableHiding: false,
+              enableResizing: false,
               size: 56,
               cell: ({ row, table }) => <DataTableRowActions row={row} context={contextOf(table.store)} label={rowLabel(row)} />,
             },
