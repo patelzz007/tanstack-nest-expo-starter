@@ -75,3 +75,28 @@ export function useShowcaseRowCommands<TCommand extends GridCommandBase<string>>
 export function useShowcaseDatasetMeta(datasetId: string): ShowcaseDatasetMeta {
   return useApiSuspenseQuery((api) => api.showcaseDatasets.meta.queryOptions({ params: { id: datasetId } }));
 }
+
+/** The most rows one read of the temporary analytics shim takes: the grid protocol's largest page. */
+const ANALYTICS_SHIM_PAGE_SIZE = 1000;
+
+/**
+ * TEMPORARY (analytics: wired by the analytics track). The first 1,000 rows of a dataset, in the API's order, for the
+ * few grouped and pivot examples whose grouping, totals and pivot still run in the browser until the analytics track
+ * gives them `GridAnalyticsPort` over `QUERY /showcase-datasets/:id/analytics`. Nothing else may use it: every other
+ * table reads its page through `useShowcaseDatasetSource`. The render waits for the rows, on the server too.
+ */
+export function useShowcaseDatasetRowsForAnalytics<TRow>(datasetId: string, rowSchema: ShowcaseRowParser<TRow>): readonly TRow[] {
+  const page = useApiSuspenseQuery((api) =>
+    api.showcaseDatasets.page.queryOptions({
+      params: { id: datasetId },
+      body: {
+        sorting: [],
+        filter: null,
+        search: "",
+        pagination: { kind: "offset", pageIndex: 0, pageSize: ANALYTICS_SHIM_PAGE_SIZE },
+        grouping: [],
+      },
+    }),
+  );
+  return React.useMemo((): readonly TRow[] => page.rows.map((row) => rowSchema.parse(row)), [page, rowSchema]);
+}

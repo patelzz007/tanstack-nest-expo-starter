@@ -9,6 +9,7 @@ import { fakeShowcaseApi, NO_ROWS } from "../../../../test/showcase/fake-showcas
 import {
   useShowcaseDatasetFacets,
   useShowcaseDatasetMeta,
+  useShowcaseDatasetRowsForAnalytics,
   useShowcaseDatasetSource,
   useShowcaseRowCommands,
   type ShowcaseRowChangeInput,
@@ -83,6 +84,24 @@ describe("the showcase's datasets over the API", () => {
     expect(await result.current.execute({ type: "close", commandId: "c3", rowId: "none" }, {})).toMatchObject({
       kind: "rejected",
     });
+  });
+
+  it("read a grouped example's rows at once, until the analytics track wires it", async () => {
+    const member = { id: "MEM-1", name: "Aina", initials: "AI", email: "aina@example.com", company: "Orthavi", department: "Design", team: "Brand", role: "Researcher", country: "Malaysia", countryCode: "MY", flag: "🇲🇾", status: "active", presence: "away", balance: 1, transactions: 1, joinedAt: 1, lastActiveAt: 1, bio: "Bio." };
+    const fake = fakeShowcaseApi(() => ({ rows: [member], total: 1, nextCursor: null }));
+    /** Shows the names it read. */
+    function Names(): React.JSX.Element {
+      return <p>{useShowcaseDatasetRowsForAnalytics("team-members", TeamMemberRowSchema).map(({ name }) => name).join()}</p>;
+    }
+    render(
+      <React.Suspense fallback="waiting">
+        <Names />
+      </React.Suspense>,
+      { wrapper: fake.Providers },
+    );
+
+    expect(await screen.findByText("Aina")).toBeDefined();
+    expect(fake.asked.at(0)?.query.pagination).toEqual({ kind: "offset", pageIndex: 0, pageSize: 1000 });
   });
 
   it("wait for a dataset's description before rendering it", async () => {
