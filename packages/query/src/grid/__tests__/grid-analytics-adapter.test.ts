@@ -91,6 +91,33 @@ describe("createGridAnalyticsAdapter", () => {
     expect(told).toBe(1);
   });
 
+  it("sends group filters and a percentage's base as asked, and reads what the filters hid", async () => {
+    const filtered: GridAnalyticsGroupsRequest = {
+      ...request,
+      measures: [
+        {
+          id: "n",
+          field: "priority",
+          aggregations: ["sum", "percentOfTotal"],
+          scale: 4,
+          rounding: "half-even",
+          percentOf: "parent",
+        },
+      ],
+      having: [{ depth: 0, measure: "n", aggregator: "sum", operator: "gt", value: "2.5" }],
+    };
+    const hidden: GridAnalyticsResult<Todo> = { ...answer, hidden: { groups: 1, rows: 2 } };
+    const asked: GridAnalyticsRequest[] = [];
+    const api = new FakeApi((call: ReceivedCall) => {
+      asked.push(GridAnalyticsRequestSchema.parse(call.body));
+      return success(gridContract.todoGrid.analytics, hidden);
+    });
+    const port = createGridAnalyticsAdapter(createApiClient(clientConfig(api)), (calls) => calls.todoGrid.analytics);
+
+    expect(await port.analyse(filtered, {})).toEqual({ ok: true, value: hidden });
+    expect(asked).toEqual([filtered]);
+  });
+
   it("fails as the read port does", async () => {
     const refused = new FakeApi(() => failure("VALIDATION_FAILED", "No column title can be grouped by"));
     const port = createGridAnalyticsAdapter(createApiClient(clientConfig(refused)), (calls) => calls.todoGrid.analytics, {
