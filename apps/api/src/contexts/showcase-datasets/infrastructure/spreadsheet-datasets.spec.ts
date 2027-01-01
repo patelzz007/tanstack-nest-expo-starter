@@ -1,7 +1,22 @@
 // The datasets of the showcase's Spreadsheet examples (#51): every stored row reads with the schema the admin's sheet
 // parses it with, and only plain figures are in the allow-list: a column of formulas is worked out by the sheet, so
-// the API never sorts or filters by it.
-import { BudgetLineRowSchema, QuoteLineRowSchema, StoredLineRowSchema } from "@repo/contracts/showcase";
+// the API never sorts or filters by it. A workbook scenario's dataset also describes a workbook the contracts read,
+// whose checks each name a cell of its sheet.
+import {
+  BudgetLineRowSchema,
+  CategoryForecastRowSchema,
+  FamilyBudgetLineSchema,
+  FourplexLineSchema,
+  ProductLineRowSchema,
+  ProjectBudgetRowSchema,
+  QuoteLineRowSchema,
+  RetailPnlLineSchema,
+  ShowcaseWorkbookSchema,
+  StaffWeekRowSchema,
+  StockAllocationRowSchema,
+  StockMixRowSchema,
+  StoredLineRowSchema,
+} from "@repo/contracts/showcase";
 import { describe, expect, it } from "vite-plus/test";
 import type { z } from "zod";
 
@@ -15,6 +30,9 @@ const SHEET_DATASETS: readonly (readonly [string, z.ZodType, number, readonly st
   ["budget-lines", BudgetLineRowSchema, 8, ["id", "item", "category", "quantity", "unitPrice"]],
   ["quote-lines", QuoteLineRowSchema, 7, ["id", "item", "total"]],
   ["stored-lines", StoredLineRowSchema, 3, ["id", "item", "quantity", "unitPrice", "total"]],
+  ["product-lines", ProductLineRowSchema, 12, ["id", "sku", "name", "category", "restockOn", "stock", "price", "status"]],
+  ["stock-allocations", StockAllocationRowSchema, 6, ["id", "sku", "warehouse", "onHand", "allocated", "reserved"]],
+  ["staff-rota", StaffWeekRowSchema, 4, ["id", "name"]],
 ];
 
 describe("the showcase Spreadsheet examples' stored datasets", () => {
@@ -27,5 +45,33 @@ describe("the showcase Spreadsheet examples' stored datasets", () => {
     expect(rows.map((row) => schema.parse(row))).toEqual(rows);
     expect(rows).toHaveLength(size);
     expect(dataset?.fields.map(({ name }) => name)).toEqual(fields);
+  });
+});
+
+/** Each workbook scenario's dataset, its row schema and how many rows it holds. */
+const WORKBOOK_DATASETS: readonly (readonly [string, z.ZodType, number])[] = [
+  ["stock-mix", StockMixRowSchema, 16],
+  ["fourplex-pro-forma", FourplexLineSchema, 18],
+  ["retail-pnl-outlook", RetailPnlLineSchema, 18],
+  ["category-forecast", CategoryForecastRowSchema, 18],
+  ["project-budget", ProjectBudgetRowSchema, 32],
+  ["family-budget", FamilyBudgetLineSchema, 26],
+];
+
+describe("the showcase workbook scenarios' stored datasets", () => {
+  const repository = new FileDatasetRepository(FOLDER, GENERATED_DATASETS);
+
+  it.each(WORKBOOK_DATASETS)("%s holds rows and a workbook the contracts read", async (id, schema, size) => {
+    const found = await repository.find(id);
+    const rows = found?.dataset.rows() ?? [];
+    const workbook = ShowcaseWorkbookSchema.parse(found?.presentation.workbook);
+
+    expect(rows.map((row) => schema.parse(row))).toEqual(rows);
+    expect(rows).toHaveLength(size);
+    for (const check of workbook.checks) {
+      const sheet = workbook.sheets.find(({ id: sheetId }) => sheetId === check.sheetId);
+      expect(sheet?.rowIds, check.label).toContain(check.rowId);
+      expect(sheet?.columnIds, check.label).toContain(check.columnId);
+    }
   });
 });
