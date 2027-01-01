@@ -5,12 +5,21 @@
 //
 // This is the showcase's application layer: the examples call it, and only it knows `@repo/query`.
 
-import type { ShowcaseDatasetMeta } from "@repo/contracts";
+import type {
+  GridAnalyticsChildren,
+  GridAnalyticsGroupRow,
+  GridAnalyticsRequest,
+  GridAnalyticsResult,
+  ShowcaseDatasetMeta,
+  ShowcaseRow,
+} from "@repo/contracts";
 import {
   type Api,
+  createGridAnalyticsAdapter,
   createGridCommandAdapter,
   createGridFacetAdapter,
   createGridQueryAdapter,
+  type GridAnalyticsPort,
   type GridCommandPort,
   type GridFacetPort,
   type GridChange,
@@ -20,6 +29,7 @@ import {
   type ShowcaseRowParser,
   type ShowcaseRowRemoveInput,
   type ShowcaseRowsChangeMatchingInput,
+  showcaseDatasetAnalytics,
   showcaseDatasetFacets,
   showcaseDatasetSource,
   showcaseRowAdd,
@@ -60,6 +70,65 @@ export function useShowcaseDatasetFacets(datasetId: string): GridFacetPort {
     (): GridFacetPort => createGridFacetAdapter(client, showcaseDatasetFacets(datasetId)),
     [client, datasetId],
   );
+}
+
+/** The children of a group, their records read by `parse`. */
+function parsedChildren<TRow>(
+  children: GridAnalyticsChildren<ShowcaseRow>,
+  parse: (row: ShowcaseRow) => TRow,
+): GridAnalyticsChildren<TRow> {
+  if (children.kind === "rows") return { ...children, rows: children.rows.map(parse) };
+  return {
+    ...children,
+    groups: children.groups.map((group: GridAnalyticsGroupRow<ShowcaseRow>): GridAnalyticsGroupRow<TRow> => ({
+      ...group,
+      children: group.children === null ? null : parsedChildren(group.children, parse),
+    })),
+  };
+}
+
+/** An analytics answer whose open groups' records are read by `parse`; a pivot holds no records. */
+function parsedAnalytics<TRow>(
+  result: GridAnalyticsResult<ShowcaseRow>,
+  parse: (row: ShowcaseRow) => TRow,
+): GridAnalyticsResult<TRow> {
+  if (result.kind === "pivot") return result;
+  return { ...result, children: parsedChildren(result.children, parse) };
+}
+
+/**
+ * The analytics port of one showcase dataset: the API groups, counts, aggregates and pivots the rows, and the grouped
+ * view draws its answer. The open groups' records are read by `rowSchema`, once per answer, so a `peek` gives the same
+ * objects while the answer is the same. `rowSchema` must be the same object on every render, as a module's schema is.
+ */
+export function useShowcaseDatasetAnalytics<TRow>(
+  datasetId: string,
+  rowSchema: ShowcaseRowParser<TRow>,
+): GridAnalyticsPort<TRow> {
+  const client = useApiClient();
+  return React.useMemo((): GridAnalyticsPort<TRow> => {
+    const port = createGridAnalyticsAdapter(client, showcaseDatasetAnalytics(datasetId));
+    const parsed = new WeakMap<GridAnalyticsResult<ShowcaseRow>, GridAnalyticsResult<TRow>>();
+    const parse = (row: ShowcaseRow): TRow => rowSchema.parse(row);
+    /** The answer, read once. */
+    const read = (result: GridAnalyticsResult<ShowcaseRow>): GridAnalyticsResult<TRow> => {
+      const held = parsed.get(result);
+      if (held !== undefined) return held;
+      const answer = parsedAnalytics(result, parse);
+      parsed.set(result, answer);
+      return answer;
+    };
+    return {
+      analyse: async (request, call) => {
+        const result = await port.analyse(request, call);
+        return result.ok ? { ok: true, value: read(result.value) } : result;
+      },
+      peek: (request: GridAnalyticsRequest): GridAnalyticsResult<TRow> | null => {
+        const held = port.peek(request);
+        return held === null ? null : read(held);
+      },
+    };
+  }, [client, datasetId, rowSchema]);
 }
 
 /**

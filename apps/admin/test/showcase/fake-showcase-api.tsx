@@ -4,6 +4,9 @@
 // each call answers is the test's to say; the API's own tests check that it sorts, filters and searches rightly.
 
 import {
+  type GridAnalyticsRequest,
+  GridAnalyticsRequestSchema,
+  type GridAnalyticsResult,
   type GridFacetRequest,
   GridFacetRequestSchema,
   type GridFacets,
@@ -42,6 +45,12 @@ export interface AskedFacets {
   readonly request: GridFacetRequest;
 }
 
+/** One analytics request (a grouped view's or a pivot's), with the dataset it named. */
+export interface AskedAnalytics {
+  readonly datasetId: string;
+  readonly request: GridAnalyticsRequest;
+}
+
 /** One row change, with the dataset and row it named. */
 export interface AskedChange {
   readonly datasetId: string;
@@ -75,6 +84,8 @@ export type ShowcaseAnswer = (asked: AskedQuery) => GridPage<ShowcaseRow> | null
 export interface ShowcaseAnswers {
   readonly facets?: (asked: AskedFacets) => GridFacets;
   readonly meta?: (datasetId: string) => ShowcaseDatasetMeta | null;
+  /** The groups, totals or pivot of a dataset, as the API computes them. */
+  readonly analytics?: (asked: AskedAnalytics) => GridAnalyticsResult<ShowcaseRow>;
   /** How a change ends: its new version, or the HTTP refusal to send (`"CONFLICT"`, `"VALIDATION_FAILED"`). */
   readonly change?: (asked: AskedChange) => ShowcaseRowVersion | "CONFLICT" | "VALIDATION_FAILED";
   /** How an added row ends: its id and version, or a refusal. */
@@ -97,6 +108,7 @@ export interface ShowcaseCalls {
 
 const PAGE_PATH = /^\/showcase-datasets\/([a-z0-9-]+)$/u;
 const FACETS_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/facets$/u;
+const ANALYTICS_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/analytics$/u;
 const ROW_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/rows\/([^/]+)$/u;
 const ROWS_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/rows$/u;
 
@@ -108,6 +120,7 @@ function fakeClient(answer: ShowcaseAnswer, answers: ShowcaseAnswers, calls: Sho
   const api = new FakeApi((call: ReceivedCall): Response => {
     const page = PAGE_PATH.exec(call.path)?.at(1);
     const facets = FACETS_PATH.exec(call.path)?.at(1);
+    const analytics = ANALYTICS_PATH.exec(call.path)?.at(1);
     const row = ROW_PATH.exec(call.path);
     if (call.method === "QUERY" && page !== undefined) {
       const asked = { datasetId: page, query: GridQuerySchema.parse(call.body) };
@@ -123,6 +136,10 @@ function fakeClient(answer: ShowcaseAnswer, answers: ShowcaseAnswers, calls: Sho
       const asked = { datasetId: facets, request: GridFacetRequestSchema.parse(call.body) };
       calls.facets.push(asked);
       return success(showcaseDatasets.facets, answers.facets(asked));
+    }
+    if (call.method === "QUERY" && analytics !== undefined && answers.analytics !== undefined) {
+      const asked = { datasetId: analytics, request: GridAnalyticsRequestSchema.parse(call.body) };
+      return success(showcaseDatasets.analytics, answers.analytics(asked));
     }
     const [, datasetId, rowId] = row ?? [];
     if (call.method === "PATCH" && datasetId !== undefined && rowId !== undefined && answers.change !== undefined) {

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { ShowcaseDatasetMeta } from "@repo/contracts";
+import type { GridAnalyticsRequest, GridAnalyticsResult, ShowcaseDatasetMeta, ShowcaseRow } from "@repo/contracts";
 import { TeamMemberRowSchema } from "@repo/contracts/showcase";
 import { render, renderHook, screen, waitFor } from "@testing-library/react";
 import * as React from "react";
@@ -7,7 +7,9 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { fakeShowcaseApi, NO_ROWS } from "../../../../test/showcase/fake-showcase-api";
 import type { AskedAdd, AskedChangeMatching, AskedRemove } from "../../../../test/showcase/fake-showcase-api";
+import { storedDataset } from "../../../../test/showcase/stored-showcase-data";
 import {
+  useShowcaseDatasetAnalytics,
   useShowcaseDatasetFacets,
   useShowcaseDatasetMeta,
   useShowcaseDatasetRowsForAnalytics,
@@ -66,7 +68,84 @@ const closeRoute = (command: CloseRisk): readonly ShowcaseRowChangeInput[] | nul
     ? null
     : [{ datasetId: "risk-register", rowId: command.rowId, changes: { status: "closed" }, version: 1 }];
 
+/** A grouped request of the team members, by status, with the groups open. */
+const GROUPS_REQUEST: GridAnalyticsRequest = {
+  kind: "groups",
+  match: { filter: null, search: "" },
+  levels: [{ field: "status", sort: [] }],
+  measures: [],
+  rowSorting: [],
+  grandTotal: false,
+  expansion: { default: "expanded", except: [] },
+  pageSizes: [50, 50],
+  groupPageSizes: [],
+  cursors: [],
+};
+
+/** The first stored team member, as the API sends it. */
+const MEMBER: ShowcaseRow = storedDataset("team-members").rows.at(0) ?? {};
+
+/** A grouped answer: one open group holding the member, and one closed group. */
+const GROUPED: GridAnalyticsResult<ShowcaseRow> = {
+  kind: "groups",
+  rowCount: 1,
+  childCount: 2,
+  total: null,
+  idField: "id",
+  children: {
+    kind: "groups",
+    nextCursor: null,
+    groups: [
+      {
+        key: { kind: "value", value: "active" },
+        path: [{ kind: "value", value: "active" }],
+        conditions: [],
+        rowCount: 1,
+        childCount: 1,
+        aggregates: [],
+        children: { kind: "rows", rows: [MEMBER], nextCursor: null },
+      },
+      {
+        key: { kind: "null" },
+        path: [{ kind: "null" }],
+        conditions: [],
+        rowCount: 0,
+        childCount: 0,
+        aggregates: [],
+        children: null,
+      },
+    ],
+  },
+};
+
+const PIVOT: GridAnalyticsResult<ShowcaseRow> = { kind: "pivot", groups: [], total: null, truncated: null };
+
 describe("the showcase's datasets over the API", () => {
+  it("analyse a dataset on the server, reading the open groups' records once per answer", async () => {
+    const answers = [GROUPED, PIVOT];
+    const fake = fakeShowcaseApi(NO_ROWS, { analytics: () => answers.shift() ?? PIVOT });
+    const { result } = renderHook(() => useShowcaseDatasetAnalytics("team-members", TeamMemberRowSchema), {
+      wrapper: fake.Providers,
+    });
+
+    expect(result.current.peek?.(GROUPS_REQUEST)).toBeNull();
+    const grouped = await result.current.analyse(GROUPS_REQUEST, {});
+    expect(grouped).toMatchObject({ ok: true, value: { kind: "groups" } });
+    const peeked = result.current.peek?.(GROUPS_REQUEST);
+    expect(peeked).toBe(grouped.ok ? grouped.value : undefined);
+    const pivot = await result.current.analyse({ ...GROUPS_REQUEST, grandTotal: true }, {});
+    expect(pivot).toEqual({ ok: true, value: PIVOT });
+  });
+
+  it("answer an analytics failure as the port's error", async () => {
+    const fake = fakeShowcaseApi(NO_ROWS);
+    const { result } = renderHook(() => useShowcaseDatasetAnalytics("team-members", TeamMemberRowSchema), {
+      wrapper: fake.Providers,
+    });
+
+    expect(await result.current.analyse(GROUPS_REQUEST, {})).toMatchObject({ ok: false });
+  });
+
   it("read a dataset's pages and counts its values", async () => {
     const fake = fakeShowcaseApi(NO_ROWS, {
       facets: ({ request }) => ({ facets: request.fields.map((field) => ({ field, values: [], otherCount: 0 })) }),

@@ -12,6 +12,7 @@ import type * as React from "react";
 import { expect } from "vite-plus/test";
 
 import {
+  type AskedAnalytics,
   type AskedFacets,
   type AskedQuery,
   fakeShowcaseApi,
@@ -19,6 +20,7 @@ import {
   type ShowcaseApiFake,
   ShowcaseApiProvider,
 } from "../../../../../../test/showcase/fake-showcase-api";
+import { analyticsOf } from "../../../../../../test/showcase/stored-analytics";
 import {
   facetsOf,
   pageOf,
@@ -27,10 +29,14 @@ import {
   storedRows,
 } from "../../../../../../test/showcase/stored-showcase-data";
 
-/** The stand-in's answers over every stored dataset: pages, counts and descriptions. */
+/** The stand-in's answers over every stored dataset: pages, counts, descriptions and the API's own analytics. */
 const STORED_ANSWERS: ShowcaseAnswers = {
   meta: (datasetId: string) => storedDataset(datasetId).meta,
   facets: ({ datasetId, request }: AskedFacets) => facetsOf(storedDataset(datasetId).rows, request, searchedFields(datasetId)),
+  analytics: ({ datasetId, request }: AskedAnalytics) => {
+    const { meta, rows } = storedDataset(datasetId);
+    return analyticsOf(meta, rows, request);
+  },
 };
 
 /** The page a query of any stored dataset is answered with. */

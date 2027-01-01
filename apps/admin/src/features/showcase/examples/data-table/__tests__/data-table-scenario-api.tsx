@@ -26,12 +26,14 @@ import { expect } from "vite-plus/test";
 import { z } from "zod";
 
 import {
+  type AskedAnalytics,
   type AskedFacets,
   type AskedQuery,
   fakeShowcaseApi,
   type ShowcaseApiFake,
   type ShowcaseAnswers,
 } from "../../../../../../test/showcase/fake-showcase-api";
+import { analyticsOf } from "../../../../../../test/showcase/stored-analytics";
 
 // The tests run from the admin app's folder.
 const DATA_FOLDER = join(process.cwd(), "..", "api", "src", "contexts", "showcase-datasets", "data");
@@ -259,6 +261,11 @@ export function fixturesApi(datasets: ReadonlyMap<string, FixtureDataset>, answe
   return fakeShowcaseApi(({ datasetId, query }: AskedQuery) => pageOf(rowsOf(datasetId), query), {
     meta: (id: string) => datasets.get(id)?.meta ?? null,
     facets: ({ datasetId, request }: AskedFacets) => facetsOf(rowsOf(datasetId), request),
+    analytics: ({ datasetId, request }: AskedAnalytics) => {
+      const meta = datasets.get(datasetId)?.meta;
+      if (meta === undefined) throw new Error(`No fixture dataset ${datasetId}`);
+      return analyticsOf(meta, rowsOf(datasetId), request);
+    },
     change: ({ datasetId, rowId, change }) => {
       const rows = held.get(datasetId) ?? [];
       const at = rows.findIndex((row) => row.id === rowId);
