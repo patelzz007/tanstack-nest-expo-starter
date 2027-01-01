@@ -678,7 +678,7 @@ Everything beyond spec §8.2's one-line capability is defined by us.
 - **KPIs:** Customers (count of `orders`); Orders (sum of `orders`); Lifetime value (sum of `lifetimeValue`, exact)
 - **Size:** default 120, max 2,000
 - **Defined by us:** all of it (segments Enterprise/SME/Consumer/Partner, tiers, at-risk status, e-mails on example.com)
-- **Built as:** `data-table-extra-e01.tsx` in the admin showcase's Business scenarios: `recordsPreset()` with segment, tier and status selects, `bulkActions()` (tier up or down, assign a manager; all matching after the count check) and `detailPanel()` (profile); the manager picker sits beside the table. No `crmPreset` exists, so it is composed. `filterBuilder()`, `savedViews()`, `exporting()` and `quickFilters()` (with `filterBuilder()`) are `TODO(#51 wiring)` markers
+- **Built as:** `data-table-extra-e01.tsx` in the admin showcase's Business scenarios: `recordsPreset()` with segment, tier and status selects, `bulkActions()` (tier up or down, assign a manager; all matching after the count check) and `detailPanel()` (profile); the manager picker sits beside the table. No `crmPreset` exists, so it is composed. Then `filterBuilder()` (segment, tier, status, orders, last order, manager) with `quickFilters()` segment presets, each named with its count; `savedViews()` in `localStorage`; and `exporting({ formats: ["csv"], serverExport })`, where the pretend server (`localServerExport`) finds every matching customer again and writes each name with its e-mail address for a mail-out. Not yet: lifetime value in the builder, as it has no money kind over sen (`TODO(#51 follow-up)`)
 
 ### E2. Order management
 

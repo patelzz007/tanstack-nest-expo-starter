@@ -1,6 +1,9 @@
 // Extra scenario E1, Customer management (PRESETS.md): a CRM list narrowed by segment, tier and status, each customer
 // with their e-mail under their name and a profile that opens below the row. Ticked customers, or every one the filters
-// match, move up or down a tier or go to the account manager picked beside the table.
+// match, move up or down a tier or go to the account manager picked beside the table. A preset per segment, its count
+// in its name, narrows the list in one press; the filter builder adds "and / or" rules past the three selects; Views
+// keeps the account team's own arrangements by name, in this browser; and Export writes every customer the filters
+// match as CSV for a mail-out, through the pretend server, not only the page shown.
 
 import {
   consoleGridWarnings,
@@ -10,13 +13,18 @@ import {
   type GridBulkActionCommand,
   type GridCommandPort,
   type GridCommandResult,
+  type ExportColumnDefinition,
   type GridFieldCatalog,
+  type GridFilterPreset,
 } from "@repo/ui-kit-logic";
 import {
   analyticsCell,
   DataTable,
   detailPanel,
+  filterBuilder,
+  quickFilters,
   recordsPreset,
+  savedViews,
   type DataTableColumnDef,
   type DataTableFeature,
 } from "@repo/ui/components/data-table";
@@ -37,12 +45,14 @@ import { customerManagementDataset, SAMPLE_CURRENCY, type CustomerRow } from "@/
 
 import {
   createScenarioStore,
+  localServerExport,
   resolveBulkTarget,
   rowLookup,
   useScenarioStore,
   type ScenarioStore,
   ExtraScenario,
 } from "./data-table-extra-shared";
+import { choicePresets, exportingTo, type ExampleExportProps } from "./data-table-scenario-parts";
 
 /** A customer's tier. */
 export type CustomerTier = CustomerRow["tier"];
@@ -82,7 +92,10 @@ export function applyCustomerAction(customer: CustomerRow, actionId: string, ass
   return customer.accountManager === assignee ? customer : { ...customer, accountManager: assignee };
 }
 
-/** The fields the filters and the search read, under the ids of the table's columns. */
+/**
+ * The fields the filters, the filter builder and the search read, under the ids of the table's columns: every matching
+ * customer is found again from them, for a bulk action and for the export.
+ */
 export const CUSTOMER_CATALOG: GridFieldCatalog<CustomerRow> = createGridFieldCatalog<CustomerRow>(
   [
     { id: "name", kind: "text", label: "Customer", read: (customer): string => customer.name },
@@ -91,6 +104,8 @@ export const CUSTOMER_CATALOG: GridFieldCatalog<CustomerRow> = createGridFieldCa
     { id: "tier", kind: "enum", label: "Tier", read: (customer): string => customer.tier },
     { id: "status", kind: "enum", label: "Status", read: (customer): string => customer.status },
     { id: "accountManager", kind: "text", label: "Account manager", read: (customer): string => customer.accountManager },
+    { id: "orders", kind: "number", label: "Orders", read: (customer): number => customer.orders },
+    { id: "lastOrderAt", kind: "instant", label: "Last order", read: (customer): number => customer.lastOrderAt },
   ],
   consoleGridWarnings,
 );
@@ -133,6 +148,39 @@ export function tierVariant(tier: CustomerTier): "yellow" | "secondary" | "orang
   }
   return tier === "Silver" ? "secondary" : "orange";
 }
+
+/** The segments, as the segment filter and presets offer them. */
+const SEGMENTS: readonly CustomerRow["segment"][] = ["Enterprise", "SME", "Consumer", "Partner"];
+
+/**
+ * A preset per segment, its count in its name ("Enterprise (12)"). Nothing here moves a customer to another segment,
+ * so the counts are read once.
+ */
+export function segmentPresets(customers: readonly CustomerRow[]): readonly GridFilterPreset[] {
+  return choicePresets(
+    "segment",
+    SEGMENTS.map((segment) => ({
+      value: segment,
+      label: `${segment} (${String(customers.filter((customer): boolean => customer.segment === segment).length)})`,
+    })),
+  );
+}
+
+/**
+ * How the pretend server writes a customer for a mail-out: the name with the e-mail address beside it, and the
+ * lifetime value in ringgit rather than sen.
+ */
+export const CUSTOMER_EXPORT_COLUMNS: readonly ExportColumnDefinition<CustomerRow>[] = [
+  { id: "name", header: "Customer", value: (customer) => `${customer.name} <${customer.email}>` },
+  { id: "company", header: "Company", value: (customer) => customer.company },
+  { id: "segment", header: "Segment", value: (customer) => customer.segment },
+  { id: "tier", header: "Tier", value: (customer) => customer.tier },
+  { id: "status", header: "Status", value: (customer) => customer.status },
+  { id: "accountManager", header: "Account manager", value: (customer) => customer.accountManager },
+  { id: "orders", header: "Orders", type: "number", value: (customer) => customer.orders },
+  { id: "lifetimeValue", header: "Lifetime value (MYR)", type: "number", value: (customer) => customer.lifetimeValue / 100 },
+  { id: "lastOrderAt", header: "Last order", type: "date", value: (customer) => customer.lastOrderAt },
+];
 
 /** The choices of a select filter, each value its own words. */
 function choices(values: readonly string[]): readonly { readonly value: string; readonly label: string }[] {
@@ -230,8 +278,15 @@ export function customerPanel(customer: CustomerRow | undefined): React.ReactNod
   return customer === undefined ? null : <CustomerProfile customer={customer} />;
 }
 
-/** The table's features: the records preset with the three filters and three bulk actions, and a profile per row. */
-function featuresFor(store: ScenarioStore<CustomerListState>): readonly DataTableFeature[] {
+/**
+ * The table's features: the records preset with the three filters and three bulk actions, a profile per row, the
+ * filter builder with the segment presets, the saved views, and the export of every matching customer, saved to
+ * `exportSink` when one is given.
+ */
+function featuresFor(
+  store: ScenarioStore<CustomerListState>,
+  exportSink: ExampleExportProps["exportSink"],
+): readonly DataTableFeature[] {
   const customerOf = rowLookup((customer: CustomerRow): string => customer.id);
   const port: GridCommandPort<GridBulkActionCommand> = {
     execute: (command): Promise<GridCommandResult> => {
@@ -241,14 +296,10 @@ function featuresFor(store: ScenarioStore<CustomerListState>): readonly DataTabl
     },
   };
   return [
-    // TODO(#51 wiring): quickFilters() (with filterBuilder()) — segment tiles (Enterprise, SME, Consumer, Partner) with their counts.
-    // TODO(#51 wiring): filterBuilder() — "and / or" conditions past the three selects, such as lifetime value over RM 10,000.
-    // TODO(#51 wiring): savedViews() — the account team's own filters and columns, kept by name.
-    // TODO(#51 wiring): exporting() — the customers the filters match, as CSV for a mail-out.
     ...recordsPreset({
       filtering: {
         columns: {
-          segment: { kind: "select", label: "Segment", options: choices(["Enterprise", "SME", "Consumer", "Partner"]) },
+          segment: { kind: "select", label: "Segment", options: choices(SEGMENTS) },
           tier: { kind: "select", label: "Tier", options: choices(["Gold", "Silver", "Bronze"]) },
           status: { kind: "select", label: "Status", options: CUSTOMER_STATUSES },
         },
@@ -266,18 +317,46 @@ function featuresFor(store: ScenarioStore<CustomerListState>): readonly DataTabl
     detailPanel({
       render: (row): React.ReactNode => customerPanel(customerOf(store.get().customers, row.id)),
     }),
+    // TODO(#51 follow-up): filterBuilder() has no money kind that reads a typed amount in ringgit against sen, so
+    // "lifetime value over RM 10,000" cannot be a condition yet.
+    filterBuilder({
+      columns: {
+        segment: { kind: "enum", options: choices(SEGMENTS) },
+        tier: { kind: "enum", options: choices(["Gold", "Silver", "Bronze"]) },
+        status: { kind: "enum", options: CUSTOMER_STATUSES },
+        orders: { kind: "number" },
+        lastOrderAt: { kind: "instant", label: "Last order" },
+        accountManager: { kind: "text" },
+      },
+    }),
+    quickFilters({ presets: segmentPresets(store.get().customers), labels: { presets: "Segment" } }),
+    savedViews({ gridId: "showcase-data-table-extra-e01" }),
+    exportingTo(exportSink, {
+      title: "Customers",
+      formats: ["csv"],
+      serverExport: localServerExport<CustomerRow>({
+        rows: (): readonly CustomerRow[] => store.get().customers,
+        catalog: CUSTOMER_CATALOG,
+        columns: CUSTOMER_EXPORT_COLUMNS,
+        rowId: (customer): string => customer.id,
+        title: "Customers",
+      }),
+    }),
   ];
 }
 
 const CUSTOMERS: readonly CustomerRow[] = customerManagementDataset.rows().toArray();
 const MANAGERS: readonly string[] = managersOf(CUSTOMERS);
 
-/** Extra scenario E1: customers filtered by segment, tier and status, moved between tiers and managers in bulk. */
-export function DataTableExtraE01Example(): React.JSX.Element {
+/**
+ * Extra scenario E1: customers filtered by segment, tier and status, moved between tiers and managers in bulk, with
+ * segment presets, a filter builder, saved views and a CSV export of every matching customer.
+ */
+export function DataTableExtraE01Example({ exportSink }: ExampleExportProps = {}): React.JSX.Element {
   const [store] = React.useState((): ScenarioStore<CustomerListState> =>
     createScenarioStore<CustomerListState>(initialCustomerState(CUSTOMERS)),
   );
-  const [features] = React.useState((): readonly DataTableFeature[] => featuresFor(store));
+  const [features] = React.useState((): readonly DataTableFeature[] => featuresFor(store, exportSink));
   const state = useScenarioStore(store);
   const assigneeId = React.useId();
   return (

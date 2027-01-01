@@ -2,18 +2,20 @@
 // Extra scenario E1, Customer management: rendered from its seeded customers, narrowed by segment, every Bronze customer
 // moved up a tier after the count is confirmed, one customer given to another account manager, a profile opened, and
 // an axe scan with no console error; then the list's handlers on their own.
-import type { GridBulkActionCommand, GridRecordTarget } from "@repo/ui-kit-logic";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { matchGridRows, type GridBulkActionCommand, type GridRecordTarget } from "@repo/ui-kit-logic";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
   applyCustomerAction,
+  CUSTOMER_CATALOG,
   customerPanel,
   DataTableExtraE01Example,
   executeCustomerBulk,
   initialCustomerState,
   managersOf,
+  segmentPresets,
   shiftTier,
   tierVariant,
   type CustomerListState,
@@ -23,6 +25,14 @@ import { customerManagementDataset, type CustomerRow } from "@/features/showcase
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
 import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import {
+  addBuilderCondition,
+  chooseView,
+  csvLines,
+  exportFile,
+  memoryExportSink,
+  saveViewAs,
+} from "./data-table-wiring-test-kit";
 
 const CUSTOMERS: readonly CustomerRow[] = customerManagementDataset.rows().toArray();
 const BRONZE: readonly CustomerRow[] = CUSTOMERS.filter((customer) => customer.tier === "Bronze");
@@ -134,6 +144,62 @@ describe("E1's handlers", () => {
   const state: CustomerListState = { customers: CUSTOMERS, assignee: managersOf(CUSTOMERS).at(0) ?? "" };
   const gold = firstWhere((customer) => customer.tier === "Gold");
   const bronze = firstWhere((customer) => customer.tier === "Bronze");
+
+  it("narrows to one segment from its preset, its count in its name, and keeps that as a view to come back to", async () => {
+    const user = userEvent.setup();
+    render(<DataTableExtraE01Example />, { wrapper: UiKitTestProviders });
+    const enterprise = CUSTOMERS.filter((customer) => customer.segment === "Enterprise");
+    const segments = screen.getByRole("group", { name: "Segment" });
+    const preset = within(segments).getByRole("button", { name: `Enterprise (${String(enterprise.length)})` });
+    const onlyEnterprise = (): boolean =>
+      bodyRows().every(
+        (row) => firstWhere((customer) => customer.id === row.getAttribute("data-row-id")).segment === "Enterprise",
+      );
+    await user.click(preset);
+    await waitFor((): void => expect(onlyEnterprise()).toBe(true));
+    await saveViewAs(user, "Enterprise accounts");
+    await user.click(preset);
+    await waitFor((): void => expect(onlyEnterprise()).toBe(false));
+    await chooseView(user, "Enterprise accounts");
+    await waitFor((): void => expect(onlyEnterprise()).toBe(true));
+    localStorage.clear();
+  });
+
+  it("exports every customer a filter-builder rule matches, past the page, as CSV for a mail-out", async () => {
+    const user = userEvent.setup();
+    const sink = memoryExportSink();
+    render(<DataTableExtraE01Example exportSink={sink} />, { wrapper: UiKitTestProviders });
+    await addBuilderCondition(user, { column: "orders", operator: "gte", value: "20" });
+    const regulars = CUSTOMERS.filter((customer) => customer.orders >= 20);
+    expect(regulars.length).toBeGreaterThan(10);
+    await waitFor((): void => expect(bodyRows()).toHaveLength(10));
+    const { file } = await exportFile(user, sink, "CSV", /^Every matching row/u);
+    expect(file?.name).toBe("Customers.csv");
+    const [header, ...lines] = csvLines(file);
+    expect(header).toContain("Lifetime value (MYR)");
+    expect(lines).toHaveLength(regulars.length);
+    const first = regulars.at(0);
+    expect(lines.some((line) => line.includes(`<${first?.email ?? ""}>`))).toBe(true);
+  });
+
+  it("finds customers again by their last order, as the export and the bulk actions do", () => {
+    const latest = Math.max(...CUSTOMERS.map((customer) => customer.lastOrderAt));
+    const matched = matchGridRows(
+      CUSTOMERS,
+      { filter: null, search: "", sorting: [{ field: "lastOrderAt", direction: "desc", nulls: "last" }] },
+      CUSTOMER_CATALOG,
+    );
+    expect(matched.ok && matched.value.at(0)?.lastOrderAt).toBe(latest);
+  });
+
+  it("counts each segment's customers in its preset's name", () => {
+    expect(segmentPresets([]).map((preset) => preset.label)).toEqual([
+      "Enterprise (0)",
+      "SME (0)",
+      "Consumer (0)",
+      "Partner (0)",
+    ]);
+  });
 
   it("moves a tier one step, and stays at either end", () => {
     expect(shiftTier("Bronze", 1)).toBe("Silver");

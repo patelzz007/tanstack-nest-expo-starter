@@ -426,7 +426,7 @@
   {
     "id": "c-data-table-extra-e01",
     "label": "Customer Management",
-    "description": "Customers filtered by segment, tier and status, each with their e-mail under their name and a profile to open. Ticked customers, or every one the filters match after a count check, move up or down a tier or go to the manager picked beside the table. Best for account lists worked on in batches.",
+    "description": "Customers filtered by segment, tier and status, each with their e-mail under their name and a profile to open. Ticked customers, or every one the filters match after a count check, move up or down a tier or go to the manager picked beside the table. Segment presets with their counts, a filter builder, saved views and a CSV export of every matching customer come with it. Best for account lists worked on in batches.",
     "file": "data-table-extra-e01",
     "export": "DataTableExtraE01Example",
     "group": "Business scenarios"
