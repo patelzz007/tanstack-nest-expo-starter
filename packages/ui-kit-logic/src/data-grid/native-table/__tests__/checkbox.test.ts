@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { LIST_SLOT_INDEX } from "../../list/list-slot-index";
+import { LIST_SLOT_INDEX } from "../../../list/list-slot-index";
 import { includesExportFormat, resolveDataTableCheckboxConfig } from "../checkbox";
 import type { DataTableLabels } from "../labels";
 

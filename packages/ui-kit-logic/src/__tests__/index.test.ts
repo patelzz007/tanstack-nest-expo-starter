@@ -9,10 +9,10 @@ describe("the package entry point", () => {
     expect([kit.parseCsv, kit.writeCsv, kit.parseTsvClipboard, kit.createCsvParser].every(Boolean)).toBe(true);
   });
 
-  it("exports the data grid's formula engine beside the old spreadsheet formulas", () => {
+  it("exports the data grid's formula engine and its parser", () => {
     const engine = kit.createFormulaEngine({ sheets: [{ id: "s", name: "Sheet1", rowIds: ["r"], columnIds: ["c"] }] });
     engine.execute(kit.setFormulaCellInput({ sheetId: "s", rowId: "r", columnId: "c" }, kit.readFormulaCellInput("=0.1+0.2")));
     expect(engine.displayTextOf({ sheetId: "s", rowId: "r", columnId: "c" })).toBe("0.3");
-    expect(kit.parseSpreadsheetFormula("=1").kind).toBe("number");
+    expect(kit.parseFormula("=1").ok).toBe(true);
   });
 });

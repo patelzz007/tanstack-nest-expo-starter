@@ -1,17 +1,9 @@
-// The table's shared rules: selection and export config, column identity, export documents, copy, pagination modes,
-// preferences and their storage contract, and the engine's own copy.
+// The old web DataTable's shared rules, used only by the old code once plan 13.5 lands: cell-edit history, day
+// filters, the pivot, the query object and row moves (#51; plan 13.6 deletes them with the old table). What the native
+// DataTable still uses moved to `data-grid/native-table/`.
 
-export * from "./checkbox";
-export * from "./column-ids";
 export * from "./edit-history";
-export * from "./export-text";
 export * from "./filters";
-export * from "./labels";
-export * from "./pagination";
 export * from "./pivot";
-export * from "./prefs";
 export * from "./query";
 export * from "./reorder";
-export * from "./row-action-tone";
-export * from "./storage";
-export * from "./table-engine-messages";

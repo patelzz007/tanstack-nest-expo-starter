@@ -50,3 +50,4 @@ export * from "./export/index";
 export * from "./import/index";
 export * from "./workbook/index";
 export * from "./records/grid-record-commands";
+export * from "./native-table/index";

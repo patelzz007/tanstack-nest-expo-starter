@@ -4,7 +4,7 @@
 // touches the system clipboard, which is a port at the edge.
 
 import { itemAt } from "../../list/item-at";
-import { tileTableEngineClipboardBlock } from "../../spreadsheet/table-engine-clipboard";
+import { tileTableEngineClipboardBlock } from "../native-table/table-engine-clipboard";
 import {
   activeGridRange,
   gridRangeBlock,

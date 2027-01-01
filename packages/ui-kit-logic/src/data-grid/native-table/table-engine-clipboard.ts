@@ -2,7 +2,7 @@
 // Sheets copy and paste), its parser, tiling a copied block over a larger selection, and a minimal HTML table flavour.
 // Pure string work: reading and writing the clipboard is each platform's own.
 
-import { LIST_SLOT_INDEX } from "../list/list-slot-index";
+import { LIST_SLOT_INDEX } from "../../list/list-slot-index";
 
 export const TABLE_ENGINE_CLIPBOARD_QUOTE_NEEDED = /[\t\n\r"]/;
 export const TABLE_ENGINE_CLIPBOARD_LINE_BREAK = /\r\n|\r|\n/g;

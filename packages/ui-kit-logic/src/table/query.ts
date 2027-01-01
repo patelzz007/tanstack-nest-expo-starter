@@ -1,8 +1,8 @@
 // What a server-driven DataTable asks its parent for, shared by the web and native kits: ONE query object (page, page
 // size, sort, filters, search) and the reason it changed. The parent owns it (usually in the URL) and refetches.
 
+import type { DataTableSorting } from "../data-grid/native-table/prefs";
 import { isDataTableDateRange } from "./filters";
-import type { DataTableSorting } from "./prefs";
 
 /** An inclusive date range a `date-range` filter holds. Each bound is an ISO date (`2026-11-19`) or `null` for open. */
 export interface DataTableDateRange {

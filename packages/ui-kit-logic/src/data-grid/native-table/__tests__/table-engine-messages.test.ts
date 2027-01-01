@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { formatMessage } from "../../i18n/message-format";
+import { formatMessage } from "../../../i18n/message-format";
 import { formatDataTableLabel } from "../labels";
 import { buildTableEngineLabels, TABLE_ENGINE_MESSAGES_EN } from "../table-engine-messages";
 

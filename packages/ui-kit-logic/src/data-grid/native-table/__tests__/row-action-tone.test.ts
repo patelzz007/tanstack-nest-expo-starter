@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { LIST_SLOT_INDEX } from "../../list/list-slot-index";
+import { LIST_SLOT_INDEX } from "../../../list/list-slot-index";
 import { DATA_TABLE_ROW_ACTION_DEFAULT_TONES, resolveDataTableRowActionTone } from "../row-action-tone";
 
 describe("resolveDataTableRowActionTone", () => {

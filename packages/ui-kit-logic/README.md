@@ -8,7 +8,7 @@ Plain TypeScript: no React, no React Native. It depends on `date-fns`, `zod`, `i
 | `gantt/`                  | Ranges, the time axis, rows and lanes, bars, baselines, dependencies, recurrence, the Gantt's copy                                                               |
 | `event-calendar/`         | View ranges, occurrences and recurrence, packing overlapping events, the calendar's copy                                                                         |
 | `filters/`                | The query model (rules, groups, operators by value type), drafts, dates, serialisation, copy                                                                     |
-| `table/`                  | Data table rules: column ids, selection, the server query, pagination, saved preferences, export text                                                            |
+| `table/`                  | The old web DataTable's rules only the old code uses (edit history, day filters, pivot, query, row moves); deleted in plan 13.6                                  |
 | `data-grid/`              | The data grid's domain (#51): the query value object, ports and adapters, feature registry, ids, events, lifecycle, state precedence                             |
 | `data-grid/preferences/`  | Versioned grid preferences, their migrations and reconciliation, and personal saved views (commands and queries)                                                 |
 | `data-grid/csv/`          | CSV and TSV for the data grid: a streaming parser, dialect detection, a guarded writer, clipboard                                                                |
@@ -25,7 +25,8 @@ Plain TypeScript: no React, no React Native. It depends on `date-fns`, `zod`, `i
 | `data-grid/transactions/` | Spreadsheet commands, atomic transactions with inverses, undo history, server sync, fill, paste and edit sessions                                                |
 | `data-grid/export/`       | The table document, the export command and handler, and the JSON, XLSX, PDF and CSV writers                                                                      |
 | `data-grid/import/`       | Import limits, content sniffing, the JSON, XLSX and text parsers, mapping, inference, validation and the error report                                            |
-| `spreadsheet/`            | Cell addresses, formulas and clipboard text                                                                                                                      |
+| `data-grid/native-table/` | The list-table rules the native DataTable shares: column ids, selection, pagination, saved preferences, export text, copy, clipboard text                        |
+| `spreadsheet/`            | The old Spreadsheet's cell addresses and formulas, superseded by `data-grid/formulas/`; deleted in plan 13.6                                                     |
 | `kanban/`                 | Moving cards and columns                                                                                                                                         |
 | `file-type/`              | The file-type table and how a name or MIME type resolves to one                                                                                                  |
 | `emoji-search/`           | Emoji search                                                                                                                                                     |

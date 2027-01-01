@@ -3,7 +3,7 @@
 // one language's messages into labels (functions where a message has placeholders). The web builds every language's
 // pack from its catalogues; the native kit builds English and takes overrides.
 
-import { type MessageValues } from "../i18n/message-format";
+import { type MessageValues } from "../../i18n/message-format";
 
 /** Every user-facing string the data grid renders or announces. Anything interpolated is a function, so plurals and word
  * order live in the label, never in string concatenation at a call site. */

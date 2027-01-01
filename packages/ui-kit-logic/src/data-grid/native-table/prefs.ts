@@ -4,7 +4,7 @@
 
 import { z } from "zod";
 
-import { LIST_SLOT_INDEX } from "../list/list-slot-index";
+import { LIST_SLOT_INDEX } from "../../list/list-slot-index";
 
 /** Which columns are shown, by id (TanStack's `DataTableColumnVisibility`). */
 export type DataTableColumnVisibility = Record<string, boolean>;
