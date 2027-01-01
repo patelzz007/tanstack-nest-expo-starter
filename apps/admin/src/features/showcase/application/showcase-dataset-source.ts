@@ -10,6 +10,7 @@ import type {
   AggregateValueWire,
   GridAnalyticsChildren,
   GridAnalyticsGroupRow,
+  GridAnalyticsGroupsRequest,
   GridAnalyticsRequest,
   GridAnalyticsResult,
   GridExportColumn,
@@ -330,7 +331,6 @@ export function useShowcaseDatasetFigures(
 ): ReadonlyMap<string, number> {
   // A render for a new filter or search waits in the background, so the figures on screen never blank.
   const shown = React.useDeferredValue(match);
-  const fields = [...new Set(figures.map(({ field }: ShowcaseDatasetFigure): string => field))];
   const result = useApiSuspenseQuery((api) =>
     api.showcaseDatasets.analytics.queryOptions({
       params: { id: datasetId },
@@ -338,15 +338,7 @@ export function useShowcaseDatasetFigures(
         kind: "groups",
         match: { filter: shown.filter, search: shown.search },
         levels: [],
-        measures: fields.map((field: string) => ({
-          id: field,
-          field,
-          aggregations: figures
-            .filter((figure: ShowcaseDatasetFigure): boolean => figure.field === field)
-            .map(({ aggregation }: ShowcaseDatasetFigure) => aggregation),
-          scale: FIGURE_SCALE,
-          rounding: "half-even",
-        })),
+        measures: figureMeasures(figures),
         rowSorting: [],
         grandTotal: true,
         expansion: { default: "collapsed", except: [] },
@@ -356,15 +348,110 @@ export function useShowcaseDatasetFigures(
       },
     }),
   );
-  return React.useMemo((): ReadonlyMap<string, number> => {
-    const entries = result.kind === "groups" ? (result.total?.aggregates ?? []) : [];
+  return React.useMemo(
+    (): ReadonlyMap<string, number> => figuresOf(result.kind === "groups" ? (result.total?.aggregates ?? []) : []),
+    [result],
+  );
+}
+
+/** The measures of an analytics request that work out `figures`: one per field, with each aggregation asked of it. */
+function figureMeasures(figures: readonly ShowcaseDatasetFigure[]): GridAnalyticsGroupsRequest["measures"] {
+  const fields = [...new Set(figures.map(({ field }: ShowcaseDatasetFigure): string => field))];
+  return fields.map((field: string) => ({
+    id: field,
+    field,
+    aggregations: figures
+      .filter((figure: ShowcaseDatasetFigure): boolean => figure.field === field)
+      .map(({ aggregation }: ShowcaseDatasetFigure) => aggregation),
+    scale: FIGURE_SCALE,
+    rounding: "half-even",
+  }));
+}
+
+/** Aggregates by `figureKey`, those with no value left out. */
+function figuresOf(entries: readonly AggregateEntryWire[]): ReadonlyMap<string, number> {
+  return new Map(
+    entries.flatMap((entry: AggregateEntryWire): [string, number][] => {
+      const value = figureOf(entry.value);
+      return value === null ? [] : [[`${entry.measure}:${entry.aggregator}`, value]];
+    }),
+  );
+}
+
+/** One group's figures: how many rows it holds, and its aggregates by `figureKey`. */
+export interface ShowcaseGroupFigures {
+  readonly rowCount: number;
+  readonly figures: ReadonlyMap<string, number>;
+}
+
+/**
+ * The rows of a dataset that `match` keeps (every row unless given), grouped by the groupable `field` by the API, with
+ * each group's row count and `figures`, by the group's value as text (an empty value is left out): the count of each
+ * queue for the table's filter, say, or the largest change at each level of a tree. They follow every change of the
+ * rows; the first render waits for them, and a new `match` keeps those shown until its own are in.
+ */
+export function useShowcaseDatasetGroupFigures(
+  datasetId: string,
+  field: string,
+  figures: readonly ShowcaseDatasetFigure[],
+  match: GridMatch = EVERY_ROW_MATCH,
+): ReadonlyMap<string, ShowcaseGroupFigures> {
+  const shown = React.useDeferredValue(match);
+  const result = useApiSuspenseQuery((api) =>
+    api.showcaseDatasets.analytics.queryOptions({
+      params: { id: datasetId },
+      body: {
+        kind: "groups",
+        match: { filter: shown.filter, search: shown.search },
+        levels: [{ field, sort: [] }],
+        measures: figureMeasures(figures),
+        rowSorting: [],
+        grandTotal: false,
+        expansion: { default: "collapsed", except: [] },
+        pageSizes: [GRID_MAX_GROUP_PAGE_SIZE],
+        groupPageSizes: [],
+        cursors: [],
+      },
+    }),
+  );
+  return React.useMemo((): ReadonlyMap<string, ShowcaseGroupFigures> => {
+    const groups = result.kind === "groups" && result.children.kind === "groups" ? result.children.groups : [];
     return new Map(
-      entries.flatMap((entry: AggregateEntryWire): [string, number][] => {
-        const value = figureOf(entry.value);
-        return value === null ? [] : [[`${entry.measure}:${entry.aggregator}`, value]];
-      }),
+      groups.flatMap((group: GridAnalyticsGroupRow<ShowcaseRow>): [string, ShowcaseGroupFigures][] =>
+        group.key.kind === "value"
+          ? [[group.key.value, { rowCount: group.rowCount, figures: figuresOf(group.aggregates) }]]
+          : [],
+      ),
     );
   }, [result]);
+}
+
+/** The most rows one level of a tree is read with, for a list beside the table. */
+const LEVEL_PAGE_SIZE = 1000;
+
+/**
+ * The rows of a tree dataset directly under `parentId` (#51, D3), in the API's order, for a list beside the table such
+ * as a side sheet's breakdown. The render waits for them.
+ */
+export function useShowcaseDatasetLevel<TRow>(
+  datasetId: string,
+  rowSchema: ShowcaseRowParser<TRow>,
+  parentId: string,
+): readonly TRow[] {
+  const page = useApiSuspenseQuery((api) =>
+    api.showcaseDatasets.page.queryOptions({
+      params: { id: datasetId },
+      body: {
+        sorting: [],
+        filter: null,
+        search: "",
+        pagination: { kind: "offset", pageIndex: 0, pageSize: LEVEL_PAGE_SIZE },
+        grouping: [],
+        parentId,
+      },
+    }),
+  );
+  return React.useMemo((): readonly TRow[] => page.rows.map((row) => rowSchema.parse(row)), [page, rowSchema]);
 }
 
 /**
