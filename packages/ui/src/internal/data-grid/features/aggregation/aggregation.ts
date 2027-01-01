@@ -1,24 +1,20 @@
 // The aggregation feature (spec §5.5, Phase 5.2). It names the columns a DataTable aggregates, how their cells are
 // read (exact decimals, money in integer minor units of one ISO 4217 currency, or categories) and which aggregators
-// each one runs, built-in or custom. The numbers come from the domain's aggregation module (big.js, never a float);
-// the analytics view shows them in group rows, subtotal rows and the grand-total row, written by `format/`.
-// Problems in the options (an unknown currency, an invalid request) are warnings after mount, never a throw; only a
-// custom aggregator whose id is taken throws, as the domain's registry does (Phase 0 answer 7).
+// each one runs, by name: a server computes them (#51, D5), so there are no custom aggregators, whose code could not run
+// there. The analytics view shows them in group rows, subtotal rows and the grand-total row, written by `format/`.
+// Problems in the options (an unknown currency, an invalid request) are warnings after mount, never a throw.
 
 import {
   AggregationRequestSchema,
   ColumnFormatSchema,
-  createAggregatorRegistry,
   gridWarning,
   iso4217CurrencyMinorUnitLookup,
   resolveCurrencyUnit,
   type AggregationRequest,
-  type AggregatorRegistry,
   type ColumnFormat,
   type ColumnFormatInput,
   type CurrencyMinorUnitLookup,
   type CurrencyUnit,
-  type GridAggregator,
   type GridRoundingMode,
   type GridWarning,
 } from "@repo/ui-kit-logic";
@@ -36,7 +32,7 @@ export type AggregationInput =
       readonly scale?: number;
       readonly rounding?: GridRoundingMode;
       readonly percentOf?: "grand" | "parent";
-      /** The aggregate's name in the table, for a custom aggregator say. */
+      /** The aggregate's name in the table, in place of the aggregator's own. */
       readonly label?: string;
     };
 
@@ -75,8 +71,6 @@ export type MeasureOptions =
 /** How the aggregation feature behaves. */
 export interface AggregationOptions {
   readonly measures: readonly MeasureOptions[];
-  /** Custom aggregators, by id. An id that is already taken throws. */
-  readonly aggregators?: readonly GridAggregator[];
   /** Where money learns a currency's minor units; the ISO 4217 table by default. */
   readonly currencies?: CurrencyMinorUnitLookup;
   readonly labels?: Partial<AggregationLabels>;
@@ -106,7 +100,6 @@ export interface AnalyticsMeasure {
 /** What the aggregation feature tells the rest of the grid. */
 export interface AggregationConfig {
   readonly measures: readonly AnalyticsMeasure[];
-  readonly registry: AggregatorRegistry;
   readonly labels: AggregationLabels;
 }
 
@@ -230,7 +223,7 @@ export function resolveMeasures(
   });
 }
 
-/** Aggregates of columns (sum, average, minimum, maximum, counts, median, shares, running totals, weighted, custom). */
+/** Aggregates of columns, by the aggregators a server names (sum, average, minimum, maximum, counts, shares). */
 export function aggregation(options: AggregationOptions): GridFeature {
   return localisedGridFeature(
     (pack): AggregationLabels => {
@@ -246,7 +239,7 @@ export function aggregation(options: AggregationOptions): GridFeature {
         tableFeatures: {},
         config: {
           analyticsView: ANALYTICS_VIEW,
-          aggregation: { measures, registry: createAggregatorRegistry(options.aggregators), labels },
+          aggregation: { measures, labels },
         },
         setup: ({ warnings }): undefined => {
           for (const problem of problems) warnings.warn(problem);

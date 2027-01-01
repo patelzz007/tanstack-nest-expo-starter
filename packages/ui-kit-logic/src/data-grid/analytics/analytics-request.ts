@@ -16,6 +16,7 @@ import {
   GridAnalyticsAggregatorSchema,
   type GridAnalyticsGroupsRequest,
   type GridAnalyticsMeasure,
+  type GridGroupFilter,
   type GridGroupPageSize,
   type GridGroupSort,
   type GridMatch,
@@ -53,6 +54,8 @@ export interface AnalyticsRequestInput {
   readonly pageSize: number;
   /** How many children a group shows after "show more", by the group's id; the top level's is `[]`. */
   readonly shown: ReadonlyMap<string, number>;
+  /** The group filters, sent as they are; a filter on a level past the last is left out. */
+  readonly having: readonly GridGroupFilter[];
 }
 
 const TokensSchema = z.array(z.string()).max(GRID_MAX_ANALYTICS_LEVELS);
@@ -130,6 +133,7 @@ function groupPageSizes(shown: ReadonlyMap<string, number>): GridGroupPageSize[]
 /** The request of a grouped view. */
 export function analyticsGroupsRequest(input: AnalyticsRequestInput): GridAnalyticsGroupsRequest {
   const levels = input.levels.slice(0, GRID_MAX_ANALYTICS_LEVELS);
+  const having = input.having.filter((filter: GridGroupFilter): boolean => filter.depth < levels.length);
   return {
     kind: "groups",
     match: input.match,
@@ -144,6 +148,7 @@ export function analyticsGroupsRequest(input: AnalyticsRequestInput): GridAnalyt
     pageSizes: [Math.max(1, Math.min(Math.trunc(input.pageSize), GRID_MAX_GROUP_PAGE_SIZE))],
     groupPageSizes: groupPageSizes(input.shown),
     cursors: [],
+    ...(having.length === 0 ? {} : { having }),
   };
 }
 

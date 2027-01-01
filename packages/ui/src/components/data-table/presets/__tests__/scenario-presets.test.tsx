@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { z } from "zod";
 
 import { accessibilityViolations } from "../../../../../test/axe";
+import { fakeGrid } from "../../../../../test/grid-fake";
 
 /** One store's month: a region, a name and sales in sen. */
 interface Store {
@@ -42,6 +43,9 @@ const MEASURES: ScorecardPresetOptions = {
 };
 
 /** A store's id. */
+/** The fake server over the stores: sales are money in ringgit. */
+const STORE_SERVER = fakeGrid(STORES, { fields: { sales: { kind: "money", currency: "MYR" } } });
+
 const idOf = (store: Store): string => store.id;
 /** The ids of the features in a list. */
 const idsOf = (features: readonly { readonly id: string }[]): readonly string[] => features.map((feature) => feature.id);
@@ -65,7 +69,7 @@ describe("the scenario presets", () => {
     expect(idsOf(features)).toEqual(["grouping", "aggregation", "columnSizing", "totals", "analytics", "conditionalFormatting"]);
     const { container } = render(
       <DataTable
-        data={STORES}
+        analyticsSource={STORE_SERVER.analytics}
         columns={COLUMNS}
         getRowId={idOf}
         aria-label="Stores"
@@ -102,7 +106,7 @@ describe("the scenario presets", () => {
     ).toEqual(["grouping", "aggregation", "columnSizing", "totals", "analytics", "conditionalFormatting"]);
     const { container } = render(
       <DataTable
-        data={STORES}
+        analyticsSource={STORE_SERVER.analytics}
         columns={COLUMNS}
         getRowId={idOf}
         aria-label="Stores"

@@ -1,5 +1,5 @@
 import {
-  createLocalAggregateSource,
+  analyticsPivotSource,
   createMemoryGridPreferencesStore,
   createMemoryGridWarnings,
   type GridPreferencesStore,
@@ -25,7 +25,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
 import { choose, optionNames } from "../../../../../test/choose";
-import { SALE_COLUMNS, SALES, saleId, type Sale } from "../../analytics/__tests__/analytics-fixtures";
+import { fakeGrid } from "../../../../../test/grid-fake";
+import { SALE_COLUMNS, SALES, saleId, salesServer, type Sale } from "../../analytics/__tests__/analytics-fixtures";
 
 // The reference cross-tab of the sales fixture, sum of amount in MYR (worked out by hand from the fixture):
 //              A          B          Total
@@ -361,34 +362,42 @@ describe("pivoting()", () => {
     expect(pivotRowsText()).toEqual([["All records", "RM 35.20", "RM 0.30", "RM 5.00", "RM 40.50"]]);
   });
 
-  it("aggregates any column as a number when there are no measures, and names a custom aggregator by its id", () => {
+  it("reads a decimal, a money measure with its weights and a category by its text, over rows in memory", () => {
+    renderSales([
+      aggregation({
+        measures: [
+          { column: "amount", kind: "money", currency: "MYR", weightColumn: "quantity", aggregations: ["weightedAverage"] },
+          { column: "quantity", aggregations: ["sum"] },
+          { column: "product", kind: "category", aggregations: ["count"] },
+        ],
+      }),
+      pivotOf({
+        rows: [{ field: "region" }],
+        values: [
+          { id: "amount", field: "amount", aggregations: ["weightedAverage"] },
+          { id: "product", field: "product", aggregations: ["count"] },
+          { id: "quantity", field: "quantity", aggregations: ["sum"] },
+        ],
+        totals: { grand: false },
+      }),
+    ]);
+    expect(pivotRowsText().at(0)).toHaveLength(4);
+  });
+
+  it("aggregates any column as a number when there are no measures", () => {
     renderSales([
       pivotOf(
         {
           rows: [{ field: "region" }],
-          values: [{ id: "q", field: "quantity", aggregations: ["sum", "spread", "broken"] }],
+          values: [{ id: "q", field: "quantity", aggregations: ["sum"] }],
           totals: { grand: false },
         },
         {},
       ),
-      aggregation({
-        measures: [],
-        aggregators: [
-          { id: "spread", accepts: "numeric", aggregate: () => ({ kind: "count", value: 7 }) },
-          {
-            id: "broken",
-            accepts: "numeric",
-            aggregate: () => {
-              throw new Error("broken on purpose");
-            },
-          },
-        ],
-      }),
+      aggregation({ measures: [] }),
     ]);
-    expect(pivotRowsText().at(0)).toEqual(["North", "4", "7", "ErrorError: broken on purpose"]);
-    expect(pivotTable().querySelector("[data-aggregator=broken]")).toHaveAttribute("title", "broken on purpose");
-    expect(pivotTable().querySelectorAll("thead th").item(2)).toHaveTextContent("spread of Qty");
-    expect(pivotRowsText().at(-1)).toEqual(["Total", "", "", ""]);
+    expect(pivotRowsText().at(0)).toEqual(["North", "4"]);
+    expect(pivotRowsText().at(-1)).toEqual(["Total", ""]);
   });
 
   it("warns about an initial pivot it cannot use, and starts empty", () => {
@@ -456,16 +465,9 @@ describe("pivoting()", () => {
 });
 
 describe("a server pivot", () => {
-  /** The local aggregation source over the sales, bound as a pivot source. */
+  /** The fake server over the sales, as the pivot source DataTable makes of an analytics source. */
   function localSource(): ServerPivotSource {
-    const source = createLocalAggregateSource<Sale, null>(SALES, {
-      fields: [
-        { id: "region", dimension: (sale) => sale.region },
-        { id: "product", dimension: (sale) => sale.product },
-        { id: "amount", measure: { kind: "money", unit: { code: "MYR", exponent: 2 }, read: (sale) => sale.amount } },
-      ],
-    });
-    return { aggregate: (request, options) => source.aggregate(null, request, options) };
+    return analyticsPivotSource(salesServer().analytics, { filter: null, search: "" });
   }
 
   it("loads through the port, says so while it loads, and shows the same exact cross-tab", async () => {
@@ -552,21 +554,16 @@ describe("a server pivot", () => {
 describe("a server pivot that is replaced", () => {
   it("ignores a rejection that arrives after it was aborted, and forwards the server pivot's warnings", async () => {
     const waiting: (() => void)[] = [];
-    const source = createLocalAggregateSource<Sale, null>(SALES, {
-      fields: [
-        { id: "region", dimension: (sale) => sale.region },
-        { id: "amount", measure: { kind: "decimal", read: (sale) => sale.amount } },
-      ],
-    });
+    const source = analyticsPivotSource(fakeGrid(SALES).analytics, { filter: null, search: "" });
     const slow: ServerPivotSource = {
       aggregate: async (request, options) => {
         await new Promise<void>((resolve) => {
           waiting.push(resolve);
         });
-        return source.aggregate(null, request, options);
+        return source.aggregate(request, options);
       },
     };
-    const quick: ServerPivotSource = { aggregate: (request, options) => source.aggregate(null, request, options) };
+    const quick: ServerPivotSource = { aggregate: (request, options) => source.aggregate(request, options) };
     const warnings = createMemoryGridWarnings();
     const features = [
       REVENUE,

@@ -1,4 +1,4 @@
-import { createMemoryGridWarnings, type GridAggregator, type GridWarnings } from "@repo/ui-kit-logic";
+import { createMemoryGridWarnings, type GridWarnings } from "@repo/ui-kit-logic";
 import {
   aggregation,
   DataTable,
@@ -17,7 +17,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
 import { choose, optionNames } from "../../../../../test/choose";
-import { bodyLines, rowValues, SALE_COLUMNS, SALES, saleId, type Sale } from "./analytics-fixtures";
+import { bodyLines, rowValues, SALE_COLUMNS, SALES, saleId, salesServer, type Sale } from "./analytics-fixtures";
 
 const REVENUE: DataTableFeature = aggregation({
   measures: [{ column: "amount", kind: "money", currency: "MYR", aggregations: ["sum"] }],
@@ -31,7 +31,7 @@ function renderSales(
 ): HTMLElement {
   render(
     <DataTable
-      data={SALES}
+      analyticsSource={salesServer().analytics}
       columns={SALE_COLUMNS}
       getRowId={saleId}
       aria-label="Sales"
@@ -95,7 +95,7 @@ describe("grouping()", () => {
     // jsdom drops logical properties it does not know, so the indent is read from the server markup.
     const html = renderToString(
       <DataTable
-        data={SALES}
+        analyticsSource={salesServer().analytics}
         columns={SALE_COLUMNS}
         getRowId={saleId}
         aria-label="Sales"
@@ -221,14 +221,34 @@ describe("grouping()", () => {
     expect(bodyLines(table).at(1)).toBe("▾ Region: South2 rows");
   });
 
-  it("shows a blank key as its own group", () => {
-    const data: readonly Sale[] = [{ id: "x", region: "  ", product: "A", amount: 1, quantity: 1 }];
-    const table = renderSales([grouping()], { data, initialAnalyticsState: groupedBy("region") });
-    expect(bodyLines(table)).toEqual(["▾ Region: (Blank)1 row", "#x"]);
+  it("puts empty text in the no-value group, as the server's filter reads it", () => {
+    const data: readonly Sale[] = [{ id: "x", region: "", product: "A", amount: 1, quantity: 1 }];
+    const table = renderSales([grouping()], {
+      analyticsSource: salesServer(data).analytics,
+      initialAnalyticsState: groupedBy("region"),
+    });
+    expect(bodyLines(table)).toEqual(["▾ Region: (No value)1 row", "#x"]);
+  });
+
+  it("lists the table's own rows, ungrouped, without a server, and warns once of the grouping", () => {
+    const warnings = createMemoryGridWarnings();
+    const table = renderSales(
+      [grouping()],
+      { data: SALES, analyticsSource: undefined, initialAnalyticsState: groupedBy("region") },
+      warnings,
+    );
+    expect(bodyLines(table)).toEqual(["#1", "#2", "#3", "#4", "#5", "#6"]);
+    expect(warnings.list().map((warning) => warning.message)).toEqual([
+      "The rows are grouped on a server only: give the table an analyticsSource.",
+    ]);
   });
 
   it("says so when there are no rows", () => {
-    renderSales([grouping()], { data: [], emptyMessage: "No sales", initialAnalyticsState: groupedBy("region") });
+    renderSales([grouping()], {
+      analyticsSource: salesServer([]).analytics,
+      emptyMessage: "No sales",
+      initialAnalyticsState: groupedBy("region"),
+    });
     expect(screen.getByRole("cell", { name: "No sales" })).toHaveAttribute("colspan", "4");
   });
 });
@@ -257,43 +277,27 @@ describe("aggregation()", () => {
     expect(header).toHaveTextContent("Product: A4 rowsCount of Region: 3");
   });
 
-  it("names what is not a number: an empty group, a zero base and a failed aggregator", () => {
-    const fails: GridAggregator = {
-      id: "fails",
-      accepts: "numeric",
-      aggregate: () => {
-        throw new Error("no luck");
-      },
-    };
+  it("names what is not a number: an empty group and a zero base", () => {
     const data: readonly Sale[] = [
       { id: "a", region: "East", product: "A", amount: null, quantity: 0 },
-      { id: "b", region: "West", product: "A", amount: 100, quantity: 0 },
+      { id: "b", region: "West", product: "A", amount: 0, quantity: 0 },
     ];
     const features = [
       grouping(),
       aggregation({
-        measures: [
-          {
-            column: "amount",
-            kind: "money",
-            currency: "MYR",
-            aggregations: ["sum", "weightedAverage", "fails"],
-            weightColumn: "quantity",
-          },
-        ],
-        aggregators: [fails],
+        measures: [{ column: "amount", kind: "money", currency: "MYR", aggregations: ["sum", "percentOfTotal"] }],
       }),
     ];
-    const table = renderSales(features, { data, initialAnalyticsState: groupedBy("region") });
+    const table = renderSales(features, {
+      analyticsSource: salesServer(data).analytics,
+      initialAnalyticsState: groupedBy("region"),
+    });
     const east = within(table).getByRole("rowheader", { name: /East/u }).closest("tr");
     const west = within(table).getByRole("rowheader", { name: /West/u }).closest("tr");
     expect(within(east ?? table).getAllByText("No value").length).toBeGreaterThan(0);
-    const zero = west?.querySelector('[data-aggregator="weightedAverage"]');
+    const zero = west?.querySelector('[data-aggregator="percentOfTotal"]');
     expect(zero).toHaveAttribute("data-kind", "division-by-zero");
     expect(zero).toHaveTextContent("n/aNot defined: the base is zero");
-    const failed = west?.querySelector('[data-aggregator="fails"]');
-    expect(failed).toHaveAttribute("title", "no luck");
-    expect(failed).toHaveTextContent("ErrorError: no luck");
   });
 
   it("reads a decimal measure through its column format, and a category by its text", () => {
@@ -303,7 +307,7 @@ describe("aggregation()", () => {
         measures: [
           {
             column: "quantity",
-            aggregations: [{ aggregator: "average", scale: 4, label: "Mean" }, "median"],
+            aggregations: [{ aggregator: "average", scale: 4, label: "Mean" }],
             format: { type: "number", maximumFractionDigits: 3 },
           },
           { column: "product", kind: "category", aggregations: ["distinctCount"] },
@@ -311,26 +315,7 @@ describe("aggregation()", () => {
       }),
     ];
     const table = renderSales(features, { initialAnalyticsState: groupedBy("region") });
-    expect(rowValues(table, "Region: North")).toEqual(["Distinct of Product: 2", "", "Mean1.333Median1"]);
-  });
-
-  it("reads a value that is not a scalar as invalid, never as a number", () => {
-    const columns: readonly DataTableColumnDef<Sale>[] = [
-      { accessorKey: "region", header: "Region" },
-      { id: "odd", accessorFn: (sale: Sale) => ({ sale }), header: "Odd" },
-      { id: "flag", accessorFn: () => true, header: "Flag" },
-    ];
-    const features = [
-      grouping(),
-      aggregation({
-        measures: [
-          { column: "odd", aggregations: ["count"] },
-          { column: "flag", aggregations: ["count"] },
-        ],
-      }),
-    ];
-    const table = renderSales(features, { columns, initialAnalyticsState: groupedBy("region") });
-    expect(rowValues(table, "Region: North")).toEqual(["Count of Odd: 0", "Count of Flag: 0"]);
+    expect(rowValues(table, "Region: North")).toEqual(["Distinct of Product: 2", "", "Mean of Qty: 1.333"]);
   });
 
   it("warns after mount about a measure it cannot use, and still renders the rest", () => {
@@ -430,25 +415,22 @@ describe("aggregation()", () => {
     ]);
   });
 
-  it("forwards the domain's own warnings", () => {
-    const warnings = createMemoryGridWarnings();
-    renderSales(
-      [grouping(), REVENUE],
-      {
-        initialAnalyticsState: {
-          grouping: [{ column: "region", sort: { by: "aggregate", column: "amount", aggregator: "median", direction: "asc" } }],
-        },
+  it("orders a level by key when it sorts by an aggregate the server is not asked for", () => {
+    const table = renderSales([grouping(), REVENUE], {
+      initialAnalyticsState: {
+        grouping: [{ column: "region", sort: { by: "aggregate", column: "amount", aggregator: "median", direction: "asc" } }],
       },
-      warnings,
-    );
-    expect(warnings.list().map((warning) => warning.message)).toEqual([
-      'Level "region" sorts by amount.median, which the grouping does not compute; it sorts by key instead.',
+    });
+    expect(bodyLines(table).filter((line: string): boolean => line.startsWith("▾"))).toEqual([
+      "▾ Region: North3 rows",
+      "▾ Region: South2 rows",
+      "▾ Region: (No value)1 row",
     ]);
   });
 });
 
 describe("aggregation() edge cases", () => {
-  it("tones a negative aggregate by its format, and names an aggregator the registry lacks as an error", () => {
+  it("tones a negative aggregate by its format, and leaves out, with a warning, an aggregator the server lacks", () => {
     const warnings = createMemoryGridWarnings();
     const data: readonly Sale[] = [{ id: "n", region: "East", product: "A", amount: -250, quantity: -3 }];
     const features = [
@@ -466,11 +448,17 @@ describe("aggregation() edge cases", () => {
         ],
       }),
     ];
-    const table = renderSales(features, { data, initialAnalyticsState: groupedBy("region") }, warnings);
+    const table = renderSales(
+      features,
+      { analyticsSource: salesServer(data).analytics, initialAnalyticsState: groupedBy("region") },
+      warnings,
+    );
     const sum = table.querySelector('[data-aggregator="sum"]');
     expect(sum).toHaveTextContent("-RM 2.50");
     expect(sum).toHaveClass("text-destructive-foreground");
-    expect(table.querySelector('[data-aggregator="nosuch"]')).toHaveAttribute("title", 'There is no aggregator "nosuch".');
+    expect(warnings.list().map((warning) => warning.message)).toContain(
+      'The server does not compute "nosuch" of "quantity"; it is left out.',
+    );
   });
 
   it("draws an empty header above a column outside a header group", () => {
@@ -527,7 +515,7 @@ describe("the analytics view's accessibility and rendering", () => {
     const { container } = render(
       <div dir="rtl">
         <DataTable
-          data={SALES}
+          analyticsSource={salesServer().analytics}
           columns={SALE_COLUMNS}
           getRowId={saleId}
           caption="Sales"
@@ -551,7 +539,7 @@ describe("the analytics view's accessibility and rendering", () => {
       const { unmount } = render(
         <DataTableCellFormatProvider locale="en-MY" density={density}>
           <DataTable
-            data={SALES}
+            analyticsSource={salesServer().analytics}
             columns={SALE_COLUMNS}
             getRowId={saleId}
             aria-label="Sales"
@@ -569,7 +557,7 @@ describe("the analytics view's accessibility and rendering", () => {
   it("renders on the server and hydrates without a mismatch", () => {
     const tree = (
       <DataTable
-        data={SALES}
+        analyticsSource={salesServer().analytics}
         columns={SALE_COLUMNS}
         getRowId={saleId}
         aria-label="Sales"

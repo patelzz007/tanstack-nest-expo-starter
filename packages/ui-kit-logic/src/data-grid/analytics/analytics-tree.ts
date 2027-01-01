@@ -13,7 +13,7 @@ import type {
   GridAnalyticsGroupRow,
   GridAnalyticsGroupsResult,
 } from "@repo/contracts";
-import type { GridFilterCondition } from "@repo/contracts";
+import type { GridFilterCondition, GridHiddenGroups } from "@repo/contracts";
 
 import { itemAt } from "../../list/item-at";
 import { fromWireAggregateValue, type ServerAggregateEntry } from "../aggregation/server";
@@ -52,8 +52,13 @@ export interface AnalyticsTree<TRow> {
   readonly childCount: number;
   readonly total: { readonly rowCount: number; readonly aggregates: readonly ServerAggregateEntry[] } | null;
   readonly idField: string;
+  /** The groups the group filters left out, over the whole tree, and their records: none without group filters. */
+  readonly hidden: GridHiddenGroups;
   readonly children: AnalyticsChildren<TRow>;
 }
+
+/** What no group filter hides. */
+const NOTHING_HIDDEN: GridHiddenGroups = { groups: 0, rows: 0 };
 
 /** The path of the top level, whose children are the outermost groups (or every record with no level). */
 export const ROOT_GROUP_PATH: readonly GroupKey[] = [];
@@ -108,6 +113,7 @@ export function readAnalyticsTree<TRow>(
     total:
       result.total === null ? null : { rowCount: result.rowCount, aggregates: readAggregates(result.total.aggregates, lookup) },
     idField: result.idField,
+    hidden: result.hidden ?? NOTHING_HIDDEN,
     children: readChildren(result.children, 0, context),
   };
 }

@@ -5,13 +5,13 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
-import { SALE_COLUMNS, SALES, saleId, type Sale } from "./analytics-fixtures";
+import { SALE_COLUMNS, saleId, salesServer, type Sale } from "./analytics-fixtures";
 
 /** Renders the sales with `features`. */
 function renderSales(features: readonly DataTableFeature[], props: Partial<DataTableProps<Sale>> = {}): void {
   render(
     <DataTable
-      data={SALES}
+      analyticsSource={salesServer().analytics}
       columns={SALE_COLUMNS}
       getRowId={saleId}
       aria-label="Sales"
@@ -69,7 +69,7 @@ describe("the presets", () => {
       }),
     );
     expect(screen.getByRole("button", { name: "Pivot" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("rowheader", { name: "North" }).closest("tr")).toHaveTextContent("NorthRM 35.20");
+    expect((await screen.findByRole("rowheader", { name: "North" })).closest("tr")).toHaveTextContent("NorthRM 35.20");
     expect(await accessibilityViolations(document.body)).toEqual([]);
   });
 

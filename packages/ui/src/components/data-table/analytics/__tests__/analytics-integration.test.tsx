@@ -12,6 +12,8 @@ import {
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
+import { fakeGrid } from "../../../../../test/grid-fake";
+
 /** One synthetic order. */
 interface Order {
   readonly id: string;
@@ -23,6 +25,8 @@ interface Order {
 const REGIONS = ["Central", "East", "North", "South", "West"];
 const PRODUCTS = ["P00", "P01", "P02", "P03", "P04", "P05", "P06", "P07", "P08", "P09", "P10"];
 const COUNT = 10_000;
+/** How many records of a group one answer holds before "show more". */
+const SERVER_PAGE = 50;
 
 /** The orders: deterministic, with negative amounts, in every region and product. */
 const ORDERS: readonly Order[] = Array.from({ length: COUNT }, (_, index) => ({
@@ -53,7 +57,7 @@ describe("grouping, aggregation and totals over a large dataset", () => {
   it("shows exact subtotals and the grand total, and draws only the open groups' rows", () => {
     render(
       <DataTable
-        data={ORDERS}
+        analyticsSource={fakeGrid(ORDERS, { fields: { minor: { kind: "money", currency: "MYR" } } }).analytics}
         columns={COLUMNS}
         getRowId={(order: Order): string => order.id}
         aria-label="Orders"
@@ -93,6 +97,9 @@ describe("grouping, aggregation and totals over a large dataset", () => {
     const first = [...products].toSorted().at(0) ?? "";
     fireEvent.click(screen.getByRole("button", { name: `Expand Product: ${first}` }));
     const records = ORDERS.filter((order) => order.region === "East" && order.product === first).length;
-    expect(body?.querySelectorAll("tr[data-row-id]")).toHaveLength(records);
+    // The server sends one page of a group's records, with "show more" for the rest.
+    expect(records).toBeGreaterThan(SERVER_PAGE);
+    expect(body?.querySelectorAll("tr[data-row-id]")).toHaveLength(SERVER_PAGE);
+    expect(body?.querySelector('[data-slot="data-table-more-row"]')).not.toBeNull();
   });
 });

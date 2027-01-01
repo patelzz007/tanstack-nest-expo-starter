@@ -3,6 +3,7 @@ import {
   GRID_MAX_GROUP_CURSORS,
   GRID_MAX_GROUP_PAGE_SIZE,
   GridAnalyticsGroupsRequestSchema,
+  type GridGroupFilter,
   type GridAnalyticsMeasure,
   type GridGroupSort,
   type GridSort,
@@ -40,6 +41,7 @@ function input(parts: Partial<AnalyticsRequestInput> = {}): AnalyticsRequestInpu
     expansion: { default: "collapsed", except: [] },
     pageSize: 50,
     shown: new Map(),
+    having: [],
     ...parts,
   };
 }
@@ -126,6 +128,15 @@ describe("a grouped view's request", () => {
       ],
       cursors: [],
     });
+  });
+
+  it("sends the group filters of the levels it asks for, and none when there are none", () => {
+    const filter: GridGroupFilter = { depth: 0, measure: "amount", aggregator: "sum", operator: "gt", value: "10" };
+    const deeper: GridGroupFilter = { ...filter, depth: 1 };
+    const request = analyticsGroupsRequest(input({ having: [filter, deeper] }));
+    expect(request.having).toEqual([filter]);
+    expect(GridAnalyticsGroupsRequestSchema.safeParse(request).success).toBe(true);
+    expect(Object.hasOwn(analyticsGroupsRequest(input({ having: [deeper] })), "having")).toBe(false);
   });
 
   it("keeps the newest open groups and page sizes when there are more than a request carries", () => {

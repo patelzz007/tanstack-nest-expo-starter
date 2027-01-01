@@ -27,6 +27,8 @@ import type * as React from "react";
 import { describe, expect, it } from "vite-plus/test";
 import { z } from "zod";
 
+import { fakeGrid } from "../../../../test/grid-fake";
+
 interface Invoice {
   readonly id: string;
   readonly number: string;
@@ -146,7 +148,7 @@ describe("DataTable's analytics", () => {
       inLanguage(
         UI_KIT_LANGUAGE_PACKS.ms,
         <DataTable
-          data={orders}
+          analyticsSource={fakeGrid(orders).analytics}
           columns={[
             { accessorKey: "region", header: "Region" },
             { accessorKey: "amount", header: "Amount" },

@@ -2,11 +2,14 @@
 // once on its `table`, every cell but the last of its row dividing at its end; the pivot divides every column after
 // the row headers' at its start, so a column group's line spans its measures and the row-spanning corner needs none.
 import { aggregation, DataTable, grouping, pivoting } from "@repo/ui/components/data-table";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
-import { SALE_COLUMNS, SALES, saleId } from "./analytics-fixtures";
+import { SALE_COLUMNS, saleId, salesServer } from "./analytics-fixtures";
+
+/** The fake server over the sales, one for every render, so a rerender reads the same answers. */
+const SERVER = salesServer();
 
 const START_LINE = "shadow-[inset_1px_0_0_var(--data-table-column-border)]";
 
@@ -14,7 +17,7 @@ describe("the analytics views with hasBorder", () => {
   it("divide the grouped table's columns", () => {
     const { rerender } = render(
       <DataTable
-        data={SALES}
+        analyticsSource={SERVER.analytics}
         columns={SALE_COLUMNS}
         getRowId={saleId}
         aria-label="Sales"
@@ -31,7 +34,7 @@ describe("the analytics views with hasBorder", () => {
     );
     rerender(
       <DataTable
-        data={SALES}
+        analyticsSource={SERVER.analytics}
         columns={SALE_COLUMNS}
         getRowId={saleId}
         aria-label="Sales"
@@ -56,10 +59,20 @@ describe("the analytics views with hasBorder", () => {
       }),
     ];
     const { container, rerender } = render(
-      <DataTable data={SALES} columns={SALE_COLUMNS} getRowId={saleId} aria-label="Sales" features={features} hasBorder />,
+      <DataTable
+        analyticsSource={SERVER.analytics}
+        columns={SALE_COLUMNS}
+        getRowId={saleId}
+        aria-label="Sales"
+        features={features}
+        hasBorder
+      />,
     );
-    const pivot = container.querySelector("[data-slot=data-table-pivot]");
-    if (pivot === null) throw new Error("no pivot");
+    const pivot = await waitFor((): Element => {
+      const found = container.querySelector("[data-slot=data-table-pivot]");
+      if (found === null) throw new Error("The pivot has not loaded");
+      return found;
+    });
     const bodyCells = [...pivot.querySelectorAll("tbody td, tfoot td")];
     expect(bodyCells.length).toBeGreaterThan(0);
     for (const cell of bodyCells) expect(cell).toHaveClass(START_LINE, "forced-colors:border-s");
@@ -70,7 +83,16 @@ describe("the analytics views with hasBorder", () => {
       expect(rowHead.className).not.toContain("--data-table-column-border");
     }
     expect(await accessibilityViolations(container)).toEqual([]);
-    rerender(<DataTable data={SALES} columns={SALE_COLUMNS} getRowId={saleId} aria-label="Sales" features={features} />);
+    rerender(
+      <DataTable
+        analyticsSource={SERVER.analytics}
+        columns={SALE_COLUMNS}
+        getRowId={saleId}
+        aria-label="Sales"
+        features={features}
+      />,
+    );
+    await waitFor(() => expect(container.querySelector("[data-slot=data-table-pivot]")).not.toBeNull());
     expect(container.querySelector("[data-slot=data-table-pivot]")?.innerHTML).not.toContain("--data-table-column-border");
   });
 });

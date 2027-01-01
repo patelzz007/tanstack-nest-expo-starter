@@ -85,6 +85,12 @@ describe("the grouped view's tree", () => {
     expect(bare.total).toBeNull();
   });
 
+  it("reads what the group filters hid, and nothing hidden when the answer says nothing", () => {
+    expect(tree.hidden).toEqual({ groups: 0, rows: 0 });
+    const filtered = readAnalyticsTree({ ...answer, hidden: { groups: 2, rows: 9 } }, [], iso4217CurrencyMinorUnitLookup);
+    expect(filtered.hidden).toEqual({ groups: 2, rows: 9 });
+  });
+
   it("lists the open groups depth first, with subtotals and where a page ends", () => {
     expect(analyticsLines(tree, { subtotals: true }).map(shape)).toEqual([
       'group ["vNorth"] open',

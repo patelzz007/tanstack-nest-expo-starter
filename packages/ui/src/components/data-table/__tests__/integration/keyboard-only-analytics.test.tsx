@@ -9,7 +9,7 @@ import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
-import { SALE_COLUMNS, SALES, saleId } from "../../analytics/__tests__/analytics-fixtures";
+import { SALE_COLUMNS, saleId, salesServer } from "../../analytics/__tests__/analytics-fixtures";
 
 const REVENUE: DataTableFeature = aggregation({
   measures: [{ column: "amount", kind: "money", currency: "MYR", aggregations: ["sum"] }],
@@ -26,7 +26,7 @@ describe("analytics from the keyboard alone", () => {
     const user = userEvent.setup();
     const { container } = render(
       <DataTable
-        data={SALES}
+        analyticsSource={salesServer().analytics}
         columns={SALE_COLUMNS}
         getRowId={saleId}
         aria-label="Sales"
@@ -77,7 +77,7 @@ describe("analytics from the keyboard alone", () => {
     const user = userEvent.setup();
     const { container } = render(
       <DataTable
-        data={SALES}
+        analyticsSource={salesServer().analytics}
         columns={SALE_COLUMNS}
         getRowId={saleId}
         aria-label="Sales"
@@ -102,7 +102,7 @@ describe("analytics from the keyboard alone", () => {
     const collapse = await screen.findByRole("button", { name: "Collapse Region: North" });
     await tabTo(user, collapse);
     await user.keyboard("{Enter}");
-    expect(screen.getByRole("button", { name: "Expand Region: North" })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Expand Region: North" })).toHaveFocus());
     // And back: the table view's switch takes focus over too.
     await tabTo(user, screen.getByRole("button", { name: "Table" }));
     await user.keyboard("{Enter}");

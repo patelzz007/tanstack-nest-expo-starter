@@ -14,6 +14,7 @@ import {
   type GridCommandResult,
   type GridLoadError,
   type GridResult,
+  type GridWarning,
 } from "@repo/ui-kit-logic";
 import { Button } from "@repo/ui/components/button";
 import {
@@ -442,18 +443,67 @@ describe("the analytics view over a server", () => {
     });
   });
 
-  it("warns that group filters only apply to rows in memory", async () => {
-    const warn = vi.fn();
-    const { port } = serverPort();
+  it("sends the group filters to the server, on the deepest level unless they name one, and warns of one it cannot", async () => {
+    const warn = vi.fn<(warning: GridWarning) => void>();
+    const { port, requests } = serverPort();
     renderServer(port, [], {
       warnings: { warn },
       initialAnalyticsState: {
         grouping: [{ column: "region" }],
-        groupFilters: [{ id: "f1", column: "amount", aggregator: "sum", operator: "gt", value: "1" }],
+        groupFilters: [
+          { id: "f1", column: "amount", aggregator: "sum", operator: "gt", value: "1.50" },
+          { id: "f2", column: "amount", aggregator: "sum", operator: "lte", value: "-0", depth: 0 },
+          { id: "f3", column: "amount", aggregator: "median", operator: "gt", value: "1" },
+          { id: "f4", column: "amount", aggregator: "sum", operator: "gt", value: "lots" },
+          { id: "f5", column: "amount", aggregator: "sum", operator: "gt", value: "1", depth: 1 },
+        ],
       },
     });
     await groupedTable();
-    expect(warn).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining("Group filters") }));
+    expect(lastGroups(requests).having).toEqual([
+      { depth: 0, measure: "amount", aggregator: "sum", operator: "gt", value: "1.5" },
+      { depth: 0, measure: "amount", aggregator: "sum", operator: "lte", value: "0" },
+    ]);
+    const messages = warn.mock.calls.map(([warning]): string => warning.message);
+    expect(messages).toContain(
+      'The group filter "f3" reads "median" of "amount", which the server is not asked for; it is ignored.',
+    );
+    expect(messages).toContain('The group filter "f4" compares with "lots", which is not a number; it is ignored.');
+  });
+
+  it("asks for a percentage of the parent's total, at the places a percentage needs", async () => {
+    const { port, requests } = serverPort();
+    const shares = aggregation({
+      measures: [
+        {
+          column: "amount",
+          kind: "money",
+          currency: "MYR",
+          aggregations: ["sum", { aggregator: "percentOfTotal", percentOf: "parent" }],
+        },
+      ],
+    });
+    render(
+      <DataTable
+        columns={SALE_COLUMNS}
+        getRowId={saleId}
+        aria-label="Sales"
+        analyticsSource={port}
+        features={[grouping(), shares]}
+        initialAnalyticsState={{ grouping: [{ column: "region" }] }}
+      />,
+    );
+    await groupedTable();
+    expect(lastGroups(requests).measures).toEqual([
+      {
+        id: "amount",
+        field: "amount",
+        aggregations: ["sum", "percentOfTotal"],
+        scale: 10,
+        rounding: "half-even",
+        percentOf: "parent",
+      },
+    ]);
   });
 
   it("opens and closes a group by the arrow keys mirrored in right-to-left text", async () => {

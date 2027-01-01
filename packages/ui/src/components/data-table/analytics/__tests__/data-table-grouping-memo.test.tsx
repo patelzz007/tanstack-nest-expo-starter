@@ -1,25 +1,29 @@
-import * as logic from "@repo/ui-kit-logic";
 import { createMemoryGridWarnings } from "@repo/ui-kit-logic";
 import { aggregation, DataTable, grouping, type DataTableFeature } from "@repo/ui/components/data-table";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it } from "vite-plus/test";
 
-import { SALE_COLUMNS, SALES, saleId, type Sale } from "./analytics-fixtures";
-
-vi.mock("@repo/ui-kit-logic", { spy: true });
+import type { FakeGrid } from "../../../../../test/grid-fake";
+import { SALE_COLUMNS, saleId, salesServer, type Sale } from "./analytics-fixtures";
 
 const FEATURES: readonly DataTableFeature[] = [
   grouping(),
   aggregation({ measures: [{ column: "amount", kind: "money", currency: "MYR", aggregations: ["sum"] }] }),
 ];
 
-describe("the grouped model's memoisation", () => {
-  it("groups once per rows, levels and filters, never again for a collapse, a re-render or equal levels", () => {
+/** How many grouped views the table asked its server for. */
+function askedGroups(server: FakeGrid<Sale>): number {
+  return server.asked.filter((ask) => ask.kind === "analytics").length;
+}
+
+describe("the grouped view's requests", () => {
+  it("asks the server once per grouping and expansion, never again for a re-render or equal levels", async () => {
     const warnings = createMemoryGridWarnings();
-    /** The table over `data`, grouped by `levels`. */
-    const table = (data: readonly Sale[], levels: readonly string[]): React.JSX.Element => (
+    const server = salesServer();
+    /** The table grouped by `levels`. */
+    const table = (levels: readonly string[]): React.JSX.Element => (
       <DataTable
-        data={data}
+        analyticsSource={server.analytics}
         columns={SALE_COLUMNS}
         getRowId={saleId}
         aria-label="Sales"
@@ -28,17 +32,14 @@ describe("the grouped model's memoisation", () => {
         analyticsState={{ grouping: levels.map((column) => ({ column })) }}
       />
     );
-    const groupRows = vi.mocked(logic.groupRows);
-    groupRows.mockClear();
-    const { rerender } = render(table(SALES, ["region"]));
-    expect(groupRows).toHaveBeenCalledTimes(1);
+    const { rerender } = render(table(["region"]));
+    await screen.findByRole("button", { name: "Collapse Region: North" });
+    const first = askedGroups(server);
+    rerender(table(["region"]));
+    expect(askedGroups(server)).toBe(first);
     fireEvent.click(screen.getByRole("button", { name: "Collapse Region: North" }));
-    expect(groupRows).toHaveBeenCalledTimes(1);
-    rerender(table(SALES, ["region"]));
-    expect(groupRows).toHaveBeenCalledTimes(1);
-    rerender(table(SALES, ["region", "product"]));
-    expect(groupRows).toHaveBeenCalledTimes(2);
-    rerender(table([...SALES], ["region", "product"]));
-    expect(groupRows).toHaveBeenCalledTimes(3);
+    await waitFor(() => expect(askedGroups(server)).toBe(first + 1));
+    rerender(table(["region", "product"]));
+    await waitFor(() => expect(askedGroups(server)).toBe(first + 2));
   });
 });

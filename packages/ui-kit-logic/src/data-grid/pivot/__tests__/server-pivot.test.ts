@@ -3,11 +3,11 @@ import { describe, expect, it } from "vite-plus/test";
 import { iso4217CurrencyMinorUnitLookup } from "../../adapters/iso-4217-currency-lookup";
 import type { AggregateValue } from "../../aggregation/aggregate-value";
 import { toWireAggregateValue } from "../../aggregation/server";
-import { createLocalAggregateSource } from "../../grouping/local-aggregate-source";
 import type { CurrencyUnit } from "../../money/currency";
 import { pivotRows, type PivotAxisNode, type PivotField, type PivotResult } from "../pivot";
 import { PivotConfigSchema, type PivotConfig, type PivotConfigInput } from "../pivot-config";
 import { loadServerPivot, planServerPivot, serverPivotResult, type ServerPivotSource } from "../server-pivot";
+import { createLocalAggregateSource } from "./local-aggregate-source";
 
 const MYR: CurrencyUnit = { code: "MYR", exponent: 2 };
 

@@ -78,7 +78,15 @@ export function rowValues(table: HTMLElement, name: string): string[] {
 }
 
 /** The options of the sales' fake server: amounts are money in ringgit. */
-export const SALE_FIELDS: FakeGridOptions = { fields: { amount: { kind: "money", currency: "MYR" } } };
+export const SALE_FIELDS: FakeGridOptions = {
+  fields: {
+    id: { kind: "text" },
+    region: { kind: "text" },
+    product: { kind: "text" },
+    amount: { kind: "money", currency: "MYR" },
+    quantity: { kind: "number" },
+  },
+};
 
 /** A fake server over `rows` (the sales unless given), which groups, totals and pivots them as the API would. */
 export function salesServer(rows: readonly Sale[] = SALES): FakeGrid<Sale> {

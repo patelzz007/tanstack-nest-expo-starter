@@ -11,11 +11,13 @@ import {
   GRID_ANALYTICS_AGGREGATORS,
   type GridAnalyticsMeasure,
   type GridAnalyticsRequest,
+  type GridGroupFilter,
   type GridGroupSort,
   type GridQuery,
 } from "@repo/contracts";
 import {
   analyticsGroupsRequest,
+  GridDecimal,
   gridWarning,
   showMoreOf,
   type AnalyticsLevelInput,
@@ -28,9 +30,11 @@ import * as React from "react";
 import type { GridFeatureConfig } from "../../grid-feature";
 import type { AnalyticsAggregation, AnalyticsMeasure } from "../aggregation/aggregation";
 import {
+  GroupFiltersStateSchema,
   useAnalyticsState,
   type AnalyticsStateHandle,
   type DataTableAnalyticsProps,
+  type GroupFilterState,
   type GroupingLevelState,
 } from "./analytics-state";
 
@@ -60,6 +64,14 @@ export interface AnalyticsData {
   readonly showMore: (id: string, shown: number) => void;
 }
 
+/**
+ * The places an aggregation asks for: its own, or 10 for a percentage, so the table rounds it once as it writes it, and 2 for the rest. A measure
+ * has one scale on the wire, the largest its aggregations ask for.
+ */
+function scaleOf(aggregation: AnalyticsAggregation): number {
+  return aggregation.request.scale ?? (aggregation.request.aggregator === "percentOfTotal" ? 10 : 2);
+}
+
 /** A measure as the server is asked for it, or `null` when the server computes none of its aggregations. */
 function wireMeasure(measure: AnalyticsMeasure, warnings: GridWarnings): GridAnalyticsMeasure | null {
   const ids = [
@@ -78,20 +90,52 @@ function wireMeasure(measure: AnalyticsMeasure, warnings: GridWarnings): GridAna
     return [];
   });
   if (aggregations.length === 0) return null;
-  const scaled = measure.aggregations.find(
-    (aggregation: AnalyticsAggregation): boolean => aggregation.request.scale !== undefined,
-  );
   const rounded = measure.aggregations.find(
     (aggregation: AnalyticsAggregation): boolean => aggregation.request.rounding !== undefined,
   );
   const rounding: GridAnalyticsMeasure["rounding"] = rounded?.request.rounding ?? "half-even";
+  const percent = measure.aggregations.find(
+    (aggregation: AnalyticsAggregation): boolean => aggregation.request.aggregator === "percentOfTotal",
+  );
+  const base = percent?.request.percentOf;
   return {
     id: measure.columnId,
     field: measure.columnId,
     aggregations,
-    scale: scaled?.request.scale ?? 2,
+    scale: Math.max(...measure.aggregations.map(scaleOf)),
     rounding,
+    ...(base === undefined ? {} : { percentOf: base }),
   };
+}
+
+/**
+ * The group filters as the server is asked for them: each on its level (the deepest when it names none), its value
+ * as exact decimal text. A filter whose value is not a number, or whose aggregate the request does not ask for, is left
+ * out with a warning.
+ */
+function wireFilters(
+  filters: readonly GroupFilterState[],
+  levels: number,
+  measures: readonly GridAnalyticsMeasure[],
+  warnings: GridWarnings,
+): GridGroupFilter[] {
+  return filters.flatMap((filter: GroupFilterState): GridGroupFilter[] => {
+    const value = GridDecimal.parse(filter.value);
+    const depth = filter.depth ?? levels - 1;
+    const measure = measures.find((candidate: GridAnalyticsMeasure): boolean => candidate.id === filter.column);
+    const aggregator = measure?.aggregations.find((id: string): boolean => id === filter.aggregator);
+    const problem = !value.ok
+      ? `compares with "${filter.value}", which is not a number`
+      : aggregator === undefined
+        ? `reads "${filter.aggregator}" of "${filter.column}", which the server is not asked for`
+        : null;
+    if (problem !== null) {
+      warnings.warn(gridWarning("invalid-option", "grouping", `The group filter "${filter.id}" ${problem}; it is ignored.`));
+    }
+    if (!value.ok || aggregator === undefined || depth < 0 || depth >= levels) return [];
+    const text = value.value.isZero() ? "0" : value.value.toString();
+    return [{ depth, measure: filter.column, aggregator, operator: filter.operator, value: text }];
+  });
 }
 
 /** A level's own order on the wire: by key, or by one of its measures' aggregates when the request has that measure. */
@@ -141,16 +185,14 @@ export function useAnalyticsData<TData extends RowData>(input: AnalyticsDataInpu
           return wire === null ? [] : [wire];
         }),
   );
-  const [warnedFilters, setWarnedFilters] = React.useState(false);
-  if (props.analyticsSource !== undefined && state.groupFilters.length > 0 && !warnedFilters) {
-    setWarnedFilters(true);
-    warnings.warn(
-      gridWarning(
-        "invalid-option",
-        "grouping",
-        "Group filters apply to rows in memory only; a server's groups are not filtered.",
-      ),
-    );
+  // Made again only when the filters or the number of levels change, so a warning about one is given once, not on
+  // every render.
+  const filtersKey = JSON.stringify([state.groupFilters, levels.length]);
+  const [wired, setWired] = React.useState<{ readonly key: string; readonly having: readonly GridGroupFilter[] } | null>(null);
+  let having = wired?.having ?? [];
+  if (wired?.key !== filtersKey) {
+    having = wireFilters(GroupFiltersStateSchema.parse(state.groupFilters), levels.length, measures, warnings);
+    setWired({ key: filtersKey, having });
   }
 
   const tableView = config.pivoting === undefined || state.view === "table";
@@ -169,6 +211,7 @@ export function useAnalyticsData<TData extends RowData>(input: AnalyticsDataInpu
           expansion: state.groupExpansion,
           pageSize: GROUP_PAGE_SIZE,
           shown,
+          having,
         });
 
   // A new grouping, filter or search starts every group at its first page again.

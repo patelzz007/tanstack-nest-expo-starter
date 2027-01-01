@@ -5,7 +5,6 @@
 // PivotResult, so one table draws both.
 
 import {
-  type AggregatorRegistry,
   gridWarning,
   type GridWarnings,
   iso4217CurrencyMinorUnitLookup,
@@ -114,11 +113,26 @@ function reasonText(reason: Error | string | null): string {
   return error.success ? error.data.message : String(reason);
 }
 
+/** One server pivot request: the source, the configuration and the attempt (a retry asks again). */
+interface PivotRequest {
+  readonly source: ServerPivotSource | undefined;
+  readonly pivot: PivotConfig;
+  readonly attempt: number;
+}
+
+/** Whether two requests ask a server the same, whatever groups each has collapsed. */
+function sameAnswers(left: PivotRequest, right: PivotRequest): boolean {
+  const { collapsed: _left, ...leftPivot } = left.pivot;
+  const { collapsed: _right, ...rightPivot } = right.pivot;
+  return (
+    left.source === right.source && left.attempt === right.attempt && JSON.stringify(leftPivot) === JSON.stringify(rightPivot)
+  );
+}
+
 /** The pivot of the table, local or from the server. */
 export function usePivotModel<TData extends RowData>(input: PivotModelInput<TData>): PivotModel {
   const { table, config, pivot, source, warnings } = input;
   const [fields] = React.useState(() => buildFields(table, config));
-  const registry: AggregatorRegistry | undefined = config.aggregation?.registry;
   const rows = table.getPrePaginatedRowModel().rows;
   const hasValues = pivot.values.length > 0;
 
@@ -126,15 +140,15 @@ export function usePivotModel<TData extends RowData>(input: PivotModelInput<TDat
     if (source !== undefined || !hasValues) {
       return null;
     }
-    const result = pivotRows(rows, pivot, { fields: fields.fields, registry });
+    const result = pivotRows(rows, pivot, { fields: fields.fields });
     for (const warning of result.warnings) warnings.warn(gridWarning("invalid-option", "pivoting", warning.message));
     return result;
-  }, [rows, pivot, fields, registry, source, hasValues, warnings]);
+  }, [rows, pivot, fields, source, hasValues, warnings]);
 
   // Each load answers one request (a source, a configuration, an attempt); an answer to an older one is not shown.
   const [attempt, setAttempt] = React.useState(0);
-  const request = React.useMemo(() => ({ source, pivot, attempt }), [source, pivot, attempt]);
-  const [remote, setRemote] = React.useState<{ readonly request: object; readonly state: PivotModelState } | null>(null);
+  const request = React.useMemo((): PivotRequest => ({ source, pivot, attempt }), [source, pivot, attempt]);
+  const [remote, setRemote] = React.useState<{ readonly request: PivotRequest; readonly state: PivotModelState } | null>(null);
   React.useEffect((): (() => void) | undefined => {
     const { source: server, pivot: configuration } = request;
     if (server === undefined || configuration.values.length === 0) {
@@ -147,7 +161,7 @@ export function usePivotModel<TData extends RowData>(input: PivotModelInput<TDat
         setRemote({ request, state });
       }
     };
-    loadServerPivot(server, configuration, { signal: controller.signal, lookup: iso4217CurrencyMinorUnitLookup, registry }).then(
+    loadServerPivot(server, configuration, { signal: controller.signal, lookup: iso4217CurrencyMinorUnitLookup }).then(
       (loaded): void => {
         if (!loaded.ok) {
           settle({ status: "failed", issues: loaded.issues });
@@ -161,8 +175,12 @@ export function usePivotModel<TData extends RowData>(input: PivotModelInput<TDat
       (reason: Error | string | null): void => settle({ status: "failed", issues: [reasonText(reason)] }),
     );
     return (): void => controller.abort();
-  }, [request, registry, warnings]);
-  const remoteState: PivotModelState = remote !== null && remote.request === request ? remote.state : { status: "loading" };
+  }, [request, warnings]);
+  // A new collapse asks again, for the answers carry it, but the same groups come back: the pivot stays on screen, so
+  // the toggle that was pressed keeps focus, until the new answer replaces it.
+  const shown =
+    remote !== null && (remote.request === request || (remote.state.status === "ready" && sameAnswers(remote.request, request)));
+  const remoteState: PivotModelState = remote !== null && shown ? remote.state : { status: "loading" };
 
   const state: PivotModelState = !hasValues
     ? { status: "idle" }

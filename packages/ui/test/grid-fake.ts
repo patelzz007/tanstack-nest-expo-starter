@@ -112,9 +112,9 @@ function fieldOf(name: string, values: readonly z.core.util.JSONType[], hint: Fa
   };
 }
 
-/** The fields of `records`: every name any record has, in the order first seen, each as its values tell. */
+/** The fields of `records`: every name any record has, in the order first seen, then any hinted name none has. */
 function fieldsOf(records: readonly GridRecord[], hints: Readonly<Record<string, FakeFieldHint>>): RecordField[] {
-  const names = [...new Set(records.flatMap((record: GridRecord): string[] => Object.keys(record)))];
+  const names = [...new Set([...records.flatMap((record: GridRecord): string[] => Object.keys(record)), ...Object.keys(hints)])];
   return names.map((name: string): RecordField =>
     fieldOf(
       name,

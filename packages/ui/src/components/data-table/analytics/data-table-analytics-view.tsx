@@ -9,8 +9,8 @@
 // changes the grouping (#51, round 2):
 //
 // - The tree comes from a server through the `GridAnalyticsPort` (`analyticsSource`), which filters, searches, sorts,
-//   groups and aggregates, or, for rows in memory, from the domain's `groupRows` over the table's rows. One tree, one
-//   renderer.
+//   groups, aggregates and applies the group filters. Nothing is grouped or aggregated in the browser: without a
+//   source the view lists the table's own rows as they came, and warns once of a grouping it cannot apply.
 // - The head is the plain table's own: sorting (by a level's field, or by a measure's column for its groups'
 //   aggregates, with Shift for several), column sizing and the column menu. The sort is the grid's one `sorting` slice,
 //   so it is in the address and in saved views the same way.
@@ -25,14 +25,11 @@ import {
   ALL_GROUPS_EXPANDED,
   analyticsLines,
   analyticsSelectionKey,
-  groupExpansionPredicate,
+  gridWarning,
   iso4217CurrencyMinorUnitLookup,
-  levelGroupSorts,
-  localAnalyticsTree,
   readAnalyticsTree,
   toggleGroupExpansion,
   topAnalyticsGroups,
-  type AnalyticsSortMeasure,
   type AnalyticsTree,
   type GridAnalyticsPort,
   type GridWarnings,
@@ -50,14 +47,12 @@ import {
   type GridTableFeatures,
   type GridView,
 } from "@repo/ui/internal/data-grid";
-import type { AnalyticsAggregation } from "@repo/ui/internal/data-grid/features/aggregation/aggregation";
 import { DEFAULT_AGGREGATION_LABELS } from "@repo/ui/internal/data-grid/features/aggregation/aggregation-labels";
 import type {
   DataTableAnalyticsProps,
   GroupFilterState,
   GroupingLevelState,
 } from "@repo/ui/internal/data-grid/features/analytics/analytics-state";
-import { readCell } from "@repo/ui/internal/data-grid/features/analytics/cell-values";
 import type { AnalyticsData } from "@repo/ui/internal/data-grid/features/analytics/use-analytics-data";
 import {
   columnLabel,
@@ -95,7 +90,7 @@ import {
 import { DataTableColGroup, displayedLeafColumns } from "../table/data-table-colgroup";
 import { DataTableHead } from "../table/data-table-head";
 import { type AggregateCellsContext, GroupToggle, MoreRow, RecordRow, SummaryRow } from "./analytics-rows";
-import { localGroupCondition, ownLevelSort, type ShownGroup, type ViewLine, viewLines } from "./analytics-view-lines";
+import { type ShownGroup, type ViewLine, viewLines } from "./analytics-view-lines";
 import { chartPanelModel } from "./chart-points";
 import { DataTableChartPanel } from "./data-table-chart-panel";
 import { DataTableKpiStrip } from "./data-table-kpi-strip";
@@ -118,7 +113,7 @@ export interface DataTableAnalyticsViewProps<TData extends RowData> extends Data
   readonly analytics: AnalyticsData;
   /** The server's answer to that request, when there is a source. */
   readonly load: AnalyticsSourceResult<TData>;
-  /** The server that groups the records; without one, the table's rows are grouped in memory. */
+  /** The server that groups the records. The view groups nothing itself: without one it lists the table's own rows. */
   readonly analyticsSource?: GridAnalyticsPort<TData> | undefined;
   readonly caption?: React.ReactNode;
   readonly "aria-label"?: string;
@@ -156,9 +151,6 @@ function FeatureToolbar({ toolbar }: { readonly toolbar: DataTableFeatureToolbar
 /** The fields of the levels, as the memo's key holds them. */
 const FieldsSchema = z.array(z.string());
 
-/** The condition that names a group of the table's rows. */
-const tableRowCondition = localGroupCondition(readCell);
-
 /** The columns a person may group by: the grouping feature's list, or every column. */
 function groupableColumns<TData extends RowData>(
   table: ReactTable<GridTableFeatures, TData>,
@@ -170,15 +162,6 @@ function groupableColumns<TData extends RowData>(
       ? columns
       : allowed.flatMap((id: string): Column<GridTableFeatures, TData>[] => columns.filter((column) => column.id === id));
   return chosen.map((column: Column<GridTableFeatures, TData>) => ({ id: column.id, label: columnLabel(column) }));
-}
-
-/** The measures as a level's order reads them. */
-function sortMeasuresOf(measures: readonly AppliedMeasure[]): AnalyticsSortMeasure[] {
-  return measures.map((measure: AppliedMeasure): AnalyticsSortMeasure => ({
-    id: measure.columnId,
-    field: measure.columnId,
-    aggregations: measure.aggregations.map((aggregation: AnalyticsAggregation): string => aggregation.request.aggregator),
-  }));
 }
 
 /** A group's checkbox: every record it matches, some (a dash), or none. */
@@ -218,7 +201,7 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
   const viewportRef = React.useRef<HTMLDivElement | null>(null);
   const placement = config.totals?.subtotals ?? "header";
   const subtotalRows = placement === "row" || placement === "both";
-  const model = useGroupedModel({ table, config, state, subtotalRows, warnings, onServer });
+  const model = useGroupedModel({ table, config, state, warnings });
   const styles = useConditionalStyles(table, config, warnings);
 
   const groupingLabels = config.grouping?.labels ?? DEFAULT_GROUPING_LABELS;
@@ -246,52 +229,41 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
   const match: GridMatch = { filter: runtime.query.filter, search: runtime.query.search };
   const levelFields = model.levels.map((level: AppliedGroupLevel): string => level.columnId);
 
-  // The tree: the server's answer, or the rows in memory grouped by the domain, each level in the sorting's order.
+  // The tree: the server's answer, each level in the sorting's order and with the group filters applied there.
   const answer = load.answer?.kind === "groups" ? load.answer : null;
   const fieldsKey = JSON.stringify(analytics.fields);
-  const serverTree = React.useMemo(
+  const tree = React.useMemo(
     (): AnalyticsTree<TData> | null =>
       answer === null
         ? null
         : readAnalyticsTree(answer, FieldsSchema.parse(JSON.parse(fieldsKey)), iso4217CurrencyMinorUnitLookup),
     [answer, fieldsKey],
   );
-  const rows = table.getPrePaginatedRowModel().rows;
-  const sortMeasures = sortMeasuresOf(model.measures);
-  const sorts = model.levels.map((level: AppliedGroupLevel) => {
-    const own = ownLevelSort(
-      state.grouping.find((candidate: GroupingLevelState): boolean => candidate.column === level.columnId),
-      sortMeasures,
+  // Without a source the view lists the table's own rows as they came (conditional formatting needs no server), and
+  // groups nothing: a grouping asked for then is warned of once.
+  const [warnedNoSource, setWarnedNoSource] = React.useState(false);
+  if (!onServer && model.levels.length > 0 && !warnedNoSource) {
+    setWarnedNoSource(true);
+    warnings.warn(
+      gridWarning("invalid-option", "grouping", "The rows are grouped on a server only: give the table an analyticsSource."),
     );
-    return levelGroupSorts({ field: level.columnId, sort: own }, runtime.query.sorting, sortMeasures);
-  });
-  const localTree: AnalyticsTree<GridRow<TData>> | null = onServer
-    ? null
-    : localAnalyticsTree(model.result, rows, {
-        levels: model.levels.length,
-        isExpanded: groupExpansionPredicate(state.groupExpansion),
-        conditionOf: tableRowCondition,
-        idField: "id",
-        sorts,
-        grandTotal: showGrandTotal,
-      });
+  }
   const byOriginal = new Map(table.getCoreRowModel().rows.map((row: GridRow<TData>) => [row.original, row]));
-  const options = { subtotals: subtotalRows };
+  const ownRows = onServer ? [] : table.getPrePaginatedRowModel().rows;
   const lines: readonly ViewLine<GridRow<TData>>[] =
-    localTree !== null
-      ? viewLines(analyticsLines(localTree, options), (row: GridRow<TData>): GridRow<TData> => row)
-      : serverTree === null
-        ? []
-        : viewLines(analyticsLines(serverTree, options), (row: TData): GridRow<TData> | undefined => byOriginal.get(row));
-  const tree: Omit<AnalyticsTree<TData>, "children"> | null = localTree ?? serverTree;
-  const topGroups: readonly ShownGroup[] =
-    localTree !== null ? topAnalyticsGroups(localTree) : serverTree === null ? [] : topAnalyticsGroups(serverTree);
-  const totalRows = tree?.rowCount ?? 0;
+    tree === null
+      ? ownRows.map((row: GridRow<TData>): ViewLine<GridRow<TData>> => ({ kind: "row", row, depth: 0, path: [], groupId: "" }))
+      : viewLines(analyticsLines(tree, { subtotals: subtotalRows }), (row: TData): GridRow<TData> | undefined =>
+          byOriginal.get(row),
+        );
+  const topGroups: readonly ShownGroup[] = tree === null ? [] : topAnalyticsGroups(tree);
+  const totalRows = tree?.rowCount ?? ownRows.length;
 
   const selection = useAnalyticsSelection({
     key: analyticsSelectionKey(match, levelFields),
     match,
-    idField: tree?.idField ?? "id",
+    // Before the first answer no record can be picked, so no field names one yet.
+    idField: tree?.idField ?? "",
     runtime,
     selectedCount: (count: number): string => selectionLabels.selectedCount(count),
     tooComplex: groupingLabels.selectionTooComplex,
@@ -406,7 +378,7 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
       label: aggregationLabels.aggregateOf(aggregation.label, measure.label),
     })),
   );
-  const { hidden } = model.result;
+  const hidden = tree?.hidden ?? { groups: 0, rows: 0 };
   const { pivoting } = config;
   const viewSwitch =
     pivoting === undefined ? null : (
@@ -452,7 +424,7 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
   }
 
   const data = runtime.data;
-  const loading = onServer && serverTree === null && (load.status === "loading" || load.status === "idle");
+  const loading = onServer && tree === null && (load.status === "loading" || load.status === "idle");
   const failed = onServer && load.status === "error";
   const rootCheck = selection.checkOf([]);
   const everything = (
@@ -477,7 +449,7 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
         </TableRow>
       ));
     }
-    if (failed && serverTree === null) {
+    if (failed && tree === null) {
       return (
         <TableRow className="hover:bg-transparent">
           <TableCell colSpan={colSpan} className="h-24 text-center">
@@ -558,7 +530,7 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
           {groupingLabels.hiddenGroups(hidden.groups, hidden.rows)}
         </p>
       ) : null}
-      {failed && serverTree !== null ? (
+      {failed && tree !== null ? (
         <div
           data-slot="data-table-error"
           className="flex items-center justify-between gap-2 rounded-md border border-destructive/30 p-2 text-sm text-destructive"

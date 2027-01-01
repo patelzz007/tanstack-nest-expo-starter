@@ -2,8 +2,9 @@
 // sends a GridAggregateRequest (grouping levels, optional pivot columns, measures with their aggregations, which
 // totals) beside its query, through the GridAggregateSource port; the server answers with a GridAggregateResponse.
 // The wire schemas are in `@repo/contracts` (owner answer 3). `readGridAggregateResponse` is the anti-corruption
-// layer: it checks a response against them and turns it into the grid's own aggregate values. The in-memory adapter is
-// `createLocalAggregateSource`, beside the grouping it runs on.
+// layer: it checks a response against them and turns it into the grid's own aggregate values. Only a server
+// computes the aggregates; the pivot tests answer through an in-memory double
+// (`pivot/__tests__/local-aggregate-source.ts`) that answers as a server does.
 
 import {
   GridAggregateResponseSchema,
