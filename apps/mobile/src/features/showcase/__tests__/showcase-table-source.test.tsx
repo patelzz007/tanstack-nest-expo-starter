@@ -15,14 +15,14 @@ import { act, renderHook } from "@testing-library/react-native";
 import type * as React from "react";
 import { z } from "zod";
 
-import { FAKE_CSV, type ShowcaseApiRecord, ShowcaseApiProvider } from "../../../../../test/fake-showcase-api";
+import { FAKE_CSV, type ShowcaseApiRecord, ShowcaseApiProvider } from "../../../../test/fake-showcase-api";
 import {
   changeShowcaseRows,
   showcaseRowChangesOf,
   useShowcaseBulkTarget,
   useShowcaseServerExport,
   useShowcaseTable,
-} from "../showcase-table-source";
+} from "../examples/showcase-table-source";
 
 interface Invoice {
   readonly id: string;
@@ -83,7 +83,10 @@ function wrapperOf(held: ShowcaseApiRecord[]): (props: { readonly children: Reac
 }
 
 /** An export request for `format`. */
-function exportRequest(format: DataTableServerExportRequest["format"], excludedIds: readonly string[]): DataTableServerExportRequest {
+function exportRequest(
+  format: DataTableServerExportRequest["format"],
+  excludedIds: readonly string[],
+): DataTableServerExportRequest {
   return {
     format,
     query: { sorting: [], filter: PAID, search: "" },
@@ -211,7 +214,10 @@ describe("useShowcaseServerExport", () => {
       answer = await result.current(exportRequest("csv", ["INV-002"]));
     });
 
-    expect(answer).toEqual({ kind: "file", file: { format: "csv", filename: "invoices.csv", mimeType: "text/csv", text: FAKE_CSV } });
+    expect(answer).toEqual({
+      kind: "file",
+      file: { format: "csv", filename: "invoices.csv", mimeType: "text/csv", text: FAKE_CSV },
+    });
     expect(held.at(0)?.exports.at(0)).toEqual(
       expect.objectContaining({
         columns: [
