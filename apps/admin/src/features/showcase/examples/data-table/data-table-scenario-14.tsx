@@ -5,8 +5,9 @@
 // children and checks that their weights add up to 100 %. The Export menu writes the open rows as an Excel workbook,
 // each objective and KPI an outline level under its parent.
 //
-// The plain table path: the analytics view draws no tree, so the roll-up comes with the dataset (weighted, like
-// aggregation's weightedAverage), and the band of key figures is drawn above the table from every node, open or not.
+// The plain table path: the API serves the tree one level at a time (#51, D3), each node with its roll-up stored
+// (weighted, like aggregation's weightedAverage), and the band of key figures is the API's count over every node, open
+// or not.
 
 import { type StrategyScorecardRow, StrategyScorecardRowSchema } from "@repo/contracts/showcase";
 import { Button } from "@repo/ui/components/button";
@@ -21,6 +22,8 @@ import {
   sideSheet,
   type DataTableColumnDef,
   type DataTableFeature,
+  type GridCommandBase,
+  type GridCommandPort,
   type GridRowActionCommand,
   type GridRowLabel,
   type GridState,
@@ -30,59 +33,25 @@ import { cellRenderer, ProgressCell, type StatusCellOption } from "@repo/ui/comp
 import * as React from "react";
 
 import {
+  figureKey,
+  type ShowcaseDatasetFigure,
+  type ShowcaseGroupFigures,
+  type ShowcaseRowWrite,
+  useShowcaseDatasetGroupFigures,
+  useShowcaseDatasetLevel,
   useShowcaseDatasetMeta,
-  useShowcaseDatasetRowsForAnalytics,
+  useShowcaseDatasetSource,
+  useShowcaseRowCommands,
 } from "@/features/showcase/application/showcase-dataset-source";
 import { type ShowcaseKpi, showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
-import {
-  exportingTo,
-  localCommandPort,
-  recordOf,
-  ScenarioKpiBand,
-  withRecord,
-  type ExampleExportProps,
-} from "./data-table-scenario-parts";
+import { exportingTo, recordOf, ScenarioKpiBand, withRecord, type ExampleExportProps } from "./data-table-scenario-parts";
 
 /** The score every node aims for. */
 export const SCORE_TARGET = 75;
 
-/** The deepest level of the tree: perspective 0, objective 1, KPI 2. */
-const MAX_DEPTH = 2;
-
-/** One node with its children, in the dataset's order. */
-export interface StrategyNode extends StrategyScorecardRow {
-  readonly subRows: readonly StrategyNode[];
-}
-
 /** How a KPI can be scored. */
 type Scoring = NonNullable<StrategyScorecardRow["scoring"]>;
-
-/** Each parent's children, by the parent's id, in order; the roots under "". */
-export function childrenByParent(rows: readonly StrategyScorecardRow[]): ReadonlyMap<string, readonly StrategyScorecardRow[]> {
-  const children = new Map<string, StrategyScorecardRow[]>();
-  for (const row of rows) {
-    const key = row.parentId ?? "";
-    children.set(key, [...(children.get(key) ?? []), row]);
-  }
-  return children;
-}
-
-/**
- * The tree of `rows`, from their `parentId`s: the roots, each with its children under it. A node deeper than the
- * scorecard's three levels, or whose parent is missing, is left out.
- */
-export function strategyTree(rows: readonly StrategyScorecardRow[]): readonly StrategyNode[] {
-  const children = childrenByParent(rows);
-  /** The nodes under `parentId`, at `depth`. */
-  function nodesUnder(parentId: string, depth: number): readonly StrategyNode[] {
-    if (depth > MAX_DEPTH) {
-      return [];
-    }
-    return (children.get(parentId) ?? []).map((row): StrategyNode => ({ ...row, subRows: nodesUnder(row.id, depth + 1) }));
-  }
-  return nodesUnder("", 0);
-}
 
 /** The latest value of a series, oldest first; 0 for an empty one. */
 export function latestOf(series: readonly number[]): number {
@@ -122,13 +91,13 @@ export function scoringLabel(scoring: Scoring | null): string {
 }
 
 /** The columns: the node, its owner, weight, score, status, change, history, scoring and KPIs off track. */
-const COLUMNS: readonly DataTableColumnDef<StrategyNode>[] = [
+const COLUMNS: readonly DataTableColumnDef<StrategyScorecardRow>[] = [
   { accessorKey: "name", header: "Perspective, objective or KPI", size: 280 },
   {
     accessorKey: "owner",
     header: "Owner",
     size: 180,
-    cell: analyticsCell(cellRenderer<StrategyNode, "avatar">("avatar", {})),
+    cell: analyticsCell(cellRenderer<StrategyScorecardRow, "avatar">("avatar", {})),
   },
   {
     accessorKey: "weight",
@@ -137,7 +106,7 @@ const COLUMNS: readonly DataTableColumnDef<StrategyNode>[] = [
     meta: { align: "end", description: "The node's share of its parent" },
     // TODO(#51 engine): editing() with validation() and history() — the weight is editable, the weights under one
     // parent must total 100 %, and Cmd/Ctrl+Z undoes an edit.
-    cell: analyticsCell(cellRenderer<StrategyNode, "percentage">("percentage", { format: { maximumFractionDigits: 0 } })),
+    cell: analyticsCell(cellRenderer<StrategyScorecardRow, "percentage">("percentage", { format: { maximumFractionDigits: 0 } })),
   },
   {
     accessorKey: "score",
@@ -145,7 +114,7 @@ const COLUMNS: readonly DataTableColumnDef<StrategyNode>[] = [
     size: 170,
     meta: { description: `0 to 100, against a target of ${String(SCORE_TARGET)}` },
     cell: analyticsCell(
-      cellRenderer<StrategyNode, "progress">("progress", {
+      cellRenderer<StrategyScorecardRow, "progress">("progress", {
         variant: "bar",
         max: 100,
         target: SCORE_TARGET,
@@ -159,7 +128,7 @@ const COLUMNS: readonly DataTableColumnDef<StrategyNode>[] = [
     accessorKey: "status",
     header: "Status",
     size: 120,
-    cell: analyticsCell(cellRenderer<StrategyNode, "status">("status", { options: STATUSES })),
+    cell: analyticsCell(cellRenderer<StrategyScorecardRow, "status">("status", { options: STATUSES })),
   },
   {
     accessorKey: "monthlyChange",
@@ -167,7 +136,7 @@ const COLUMNS: readonly DataTableColumnDef<StrategyNode>[] = [
     size: 150,
     meta: { description: "Points gained or lost since last month" },
     cell: analyticsCell(
-      cellRenderer<StrategyNode, "bar">("bar", {
+      cellRenderer<StrategyScorecardRow, "bar">("bar", {
         variant: "diverging",
         min: -15,
         max: 15,
@@ -179,13 +148,13 @@ const COLUMNS: readonly DataTableColumnDef<StrategyNode>[] = [
   },
   {
     id: "history",
-    accessorFn: (node: StrategyNode): number => latestOf(node.history),
+    accessorFn: (node: StrategyScorecardRow): number => latestOf(node.history),
     header: "12 months",
     size: 110,
     cell: analyticsCell(
-      cellRenderer<StrategyNode, "sparkline">("sparkline", {
+      cellRenderer<StrategyScorecardRow, "sparkline">("sparkline", {
         variant: "dot-matrix",
-        points: (node: StrategyNode): readonly number[] => node.history,
+        points: (node: StrategyScorecardRow): readonly number[] => node.history,
         rows: 2,
         min: 0,
         max: 100,
@@ -198,9 +167,9 @@ const COLUMNS: readonly DataTableColumnDef<StrategyNode>[] = [
     header: "Scoring",
     size: 130,
     cell: analyticsCell(
-      cellRenderer<StrategyNode, "badge">("badge", {
+      cellRenderer<StrategyScorecardRow, "badge">("badge", {
         variant: "outline",
-        labelFor: (node: StrategyNode): string => scoringLabel(node.scoring),
+        labelFor: (node: StrategyScorecardRow): string => scoringLabel(node.scoring),
       }),
     ),
   },
@@ -209,7 +178,7 @@ const COLUMNS: readonly DataTableColumnDef<StrategyNode>[] = [
     header: "Off track",
     size: 100,
     meta: { align: "end", description: "KPIs off track at or under this node" },
-    cell: analyticsCell(cellRenderer<StrategyNode, "number">("number", {})),
+    cell: analyticsCell(cellRenderer<StrategyScorecardRow, "number">("number", {})),
   },
 ];
 
@@ -219,51 +188,56 @@ const INITIAL_STATE: Partial<GridState> = {
   expanded: { P1: true, P2: true, P3: true, P4: true },
 };
 
-/** The scorecard, and the last scoring change (so Undo can put it back). */
-export interface ScorecardBoard {
-  readonly rows: readonly StrategyScorecardRow[];
-  readonly changed: { readonly id: string; readonly name: string; readonly from: Scoring } | null;
-}
-
-/** What a KPI's menu, or Undo, does to the board. */
-export type ScorecardChange =
-  | { readonly kind: "score"; readonly id: string; readonly scoring: Scoring }
-  | { readonly kind: "undo" };
-
-/** `rows` with the KPI `id` scored by `scoring`; a node that is not a KPI keeps having none. */
-function rescored(rows: readonly StrategyScorecardRow[], id: string, scoring: Scoring): readonly StrategyScorecardRow[] {
-  return rows.map((row): StrategyScorecardRow => (row.id === id && row.kind === "kpi" ? { ...row, scoring } : row));
-}
-
-/** The board after one change. */
-export function scorecardBoardAfter(board: ScorecardBoard, change: ScorecardChange): ScorecardBoard {
-  if (change.kind === "undo") {
-    const { changed } = board;
-    return changed === null ? board : { rows: rescored(board.rows, changed.id, changed.from), changed: null };
-  }
-  const row = board.rows.find((candidate): boolean => candidate.id === change.id);
-  if (row === undefined || row.scoring === null || row.scoring === change.scoring) {
-    return board;
-  }
-  return {
-    rows: rescored(board.rows, change.id, change.scoring),
-    changed: { id: row.id, name: row.name, from: row.scoring },
-  };
-}
-
 /** The dataset the scenario reads: the 43 nodes of the tree, on the API. */
 export const STRATEGY_DATASET = "strategy-scorecard";
-
-/** The first state: the stored tree, with nothing to undo. */
-export function firstBoard(rows: readonly StrategyScorecardRow[]): ScorecardBoard {
-  return { rows, changed: null };
-}
 
 /** The scoring methods a KPI's menu offers, in order. */
 const SCORINGS: readonly Scoring[] = ["Linear", "Threshold", "Binary"];
 
+/** A KPI scored another way, by its menu or Undo. */
+export interface ScoreKpiCommand extends GridCommandBase<"score-kpi"> {
+  readonly rowId: string;
+  readonly scoring: Scoring;
+}
+
+/** What the scorecard's command port carries: a KPI scored another way. The menu's items send their own commands. */
+export type ScorecardCommand = GridRowActionCommand | ScoreKpiCommand;
+
+/** The change of a KPI's scoring on the API, or `null` for a plain row action. */
+export function scorecardWrites(command: ScorecardCommand): readonly ShowcaseRowWrite[] | null {
+  if (command.type === "row.action") return null;
+  return [{ datasetId: STRATEGY_DATASET, rowId: command.rowId, changes: { scoring: command.scoring }, version: null }];
+}
+
+/** The last scoring change, for the Undo notice: the KPI, and how it was scored before. */
+export interface LastScoring {
+  readonly id: string;
+  readonly name: string;
+  readonly from: Scoring;
+}
+
+/**
+ * Scores a KPI by `scoring` on the API, and tells `onScored` how it was scored before once the change took. A node that
+ * is no KPI (scored from its children), or a row that holds no node, is left.
+ */
+export async function scoreKpi(
+  port: GridCommandPort<ScorecardCommand>,
+  node: StrategyScorecardRow | null,
+  scoring: Scoring,
+  onScored: (last: LastScoring) => void,
+): Promise<void> {
+  const from = node?.scoring ?? null;
+  if (node === null || from === null) return;
+  const result = await port.execute({ type: "score-kpi", commandId: crypto.randomUUID(), rowId: node.id, scoring }, {});
+  if (result.kind === "applied") onScored({ id: node.id, name: node.name, from });
+}
+
 /** The menu item that scores a KPI by `scoring`, shown on KPIs scored another way. */
-function scoringAction(scoring: Scoring): RowAction {
+function scoringAction(
+  scoring: Scoring,
+  port: GridCommandPort<ScorecardCommand>,
+  onScored: (last: LastScoring) => void,
+): RowAction {
   return {
     id: scoring,
     label: `Score as ${SCORING_LABELS[scoring].toLowerCase()}`,
@@ -271,13 +245,10 @@ function scoringAction(scoring: Scoring): RowAction {
       const node = recordOf(StrategyScorecardRowSchema, row);
       return node !== null && node.scoring !== null && node.scoring !== scoring;
     },
+    onSelect: (row): void => {
+      void scoreKpi(port, recordOf(StrategyScorecardRowSchema, row), scoring, onScored);
+    },
   };
-}
-
-/** The change a row action's command makes: its id is the scoring method. */
-export function scorecardChangeOf(command: GridRowActionCommand): ScorecardChange {
-  const scoring = SCORINGS.find((candidate): boolean => candidate === command.actionId) ?? "Linear";
-  return { kind: "score", id: command.rowId, scoring };
 }
 
 /** Whether the weights under a node total 100 %, as the sheet says it; a shortfall or excess stands out. */
@@ -354,16 +325,22 @@ function NodeSheet({
 /** A node's name, in its toggle's, menu's and sheet's names. */
 const rowLabel: GridRowLabel = (row): string => row.getValue<string>("name");
 
+/** The figures the API works out by kind of node: the off-track KPIs summed over the perspectives. */
+const KIND_FIGURES: readonly ShowcaseDatasetFigure[] = [{ field: "offTrackKpis", aggregation: "sum" }];
+
 /**
- * The key figures over `rows`, as a scoring change leaves them: the weighted overall score of the perspectives, the
- * off-track KPIs under them and the count of KPIs. A figure the API adds that the scenario does not know stays as sent.
+ * The key figures from the API's groups by kind of node, over the rows as they are now: the off-track KPIs under the
+ * perspectives, and the count of KPIs. The overall score is the weighted score of the perspectives, as the dataset
+ * states it: no change this example makes moves a score. A figure the API adds that the scenario does not know stays as
+ * sent.
  */
-export function scorecardFigures(figures: readonly ShowcaseKpi[], rows: readonly StrategyScorecardRow[]): ShowcaseKpi[] {
-  const perspectives = rows.filter((row: StrategyScorecardRow): boolean => row.kind === "perspective");
-  const current: ReadonlyMap<string, number> = new Map([
-    ["overall", Math.round(perspectives.reduce((sum, row): number => sum + row.weight * row.score, 0) / 10) / 10],
-    ["offTrack", perspectives.reduce((sum, row): number => sum + row.offTrackKpis, 0)],
-    ["kpis", rows.filter((row: StrategyScorecardRow): boolean => row.kind === "kpi").length],
+export function scorecardFigures(
+  figures: readonly ShowcaseKpi[],
+  kinds: ReadonlyMap<string, ShowcaseGroupFigures>,
+): ShowcaseKpi[] {
+  const current: ReadonlyMap<string, number | undefined> = new Map([
+    ["offTrack", kinds.get("perspective")?.figures.get(figureKey({ field: "offTrackKpis", aggregation: "sum" }))],
+    ["kpis", kinds.get("kpi")?.rowCount ?? 0],
   ]);
   return figures.map((kpi: ShowcaseKpi): ShowcaseKpi => {
     const value = current.get(kpi.id);
@@ -371,15 +348,24 @@ export function scorecardFigures(figures: readonly ShowcaseKpi[], rows: readonly
   });
 }
 
+/** The band of key figures, worked out by the API over every node, open or not. */
+function ScorecardBand({ kpis }: { readonly kpis: readonly ShowcaseKpi[] }): React.JSX.Element {
+  const kinds = useShowcaseDatasetGroupFigures(STRATEGY_DATASET, "kind", KIND_FIGURES);
+  return <ScenarioKpiBand label="Key figures of the scorecard" kpis={scorecardFigures(kpis, kinds)} />;
+}
+
+/** A node's sheet, with its children read from the API. */
+function NodeSheetOver({ node }: { readonly node: StrategyScorecardRow }): React.JSX.Element {
+  const parts = useShowcaseDatasetLevel(STRATEGY_DATASET, StrategyScorecardRowSchema, node.id);
+  return <NodeSheet node={node} parts={parts} />;
+}
+
 /** The features, built once: the table reads its list on the first render. */
 function scorecardFeatures(
-  children: ReadonlyMap<string, readonly StrategyScorecardRow[]>,
-  dispatch: (change: ScorecardChange) => void,
+  port: GridCommandPort<ScorecardCommand>,
+  onScored: (last: LastScoring) => void,
   exportSink: ExampleExportProps["exportSink"],
 ): readonly DataTableFeature[] {
-  const port = localCommandPort<GridRowActionCommand>((command: GridRowActionCommand): void =>
-    dispatch(scorecardChangeOf(command)),
-  );
   return [
     expanding({ rowLabel }),
     // TODO(#51 engine): conditionalFormatting() on the plain path — the score tint; until then the score bar's tone and
@@ -387,13 +373,15 @@ function scorecardFeatures(
     columnVisibility(),
     columnPinning(),
     keyboardNavigation(),
-    rowActions({ actions: SCORINGS.map(scoringAction), port, rowLabel }),
+    rowActions({ actions: SCORINGS.map((scoring) => scoringAction(scoring, port, onScored)), port, rowLabel }),
     sideSheet({
       title: rowLabel,
       rowLabel,
       render: (row): React.ReactNode =>
         withRecord(StrategyScorecardRowSchema, row, (node: StrategyScorecardRow): React.ReactNode => (
-          <NodeSheet node={node} parts={children.get(node.id) ?? []} />
+          <React.Suspense fallback={<p className="text-sm text-muted-foreground">Loading the node…</p>}>
+            <NodeSheetOver node={node} />
+          </React.Suspense>
         )),
     }),
     exportingTo(exportSink, { title: "Strategy scorecard", formats: ["xlsx"] }),
@@ -401,25 +389,26 @@ function scorecardFeatures(
 }
 
 /**
- * Scenario 14. Open a perspective or an objective from the toggle in its first cell, or every node with "Expand all".
- * A KPI's menu scores it another way, with Undo. "Open" at a row's end shows the node and its children's weights.
- * "Export as Excel" writes the rows that are open, each level an outline level of the sheet.
+ * Scenario 14. Open a perspective or an objective from the toggle in its first cell, or every node with "Expand all":
+ * the API reads each level as it opens. A KPI's menu scores it another way on the API, with Undo. "Open" at a row's
+ * end shows the node and its children's weights. "Export as Excel" writes the rows that are open, each level an
+ * outline level of the sheet.
  */
 export function DataTableScenario14Example({ exportSink }: ExampleExportProps = {}): React.JSX.Element {
-  // analytics: wired by the analytics track. The the tree, its weighted roll-up and the key figures still run in the browser, over every row, until the
-  // analytics track gives this table a server port.
-  const stored = useShowcaseDatasetRowsForAnalytics(STRATEGY_DATASET, StrategyScorecardRowSchema);
+  const source = useShowcaseDatasetSource(STRATEGY_DATASET, StrategyScorecardRowSchema);
   const kpis = showcaseKpisOf(useShowcaseDatasetMeta(STRATEGY_DATASET).kpis);
-  const [board, dispatch] = React.useReducer(scorecardBoardAfter, stored, firstBoard);
-  const [features] = React.useState((): readonly DataTableFeature[] =>
-    scorecardFeatures(childrenByParent(stored), dispatch, exportSink),
-  );
-  const tree = React.useMemo((): readonly StrategyNode[] => strategyTree(board.rows), [board.rows]);
-  const { changed } = board;
+  const port = useShowcaseRowCommands(scorecardWrites);
+  const [changed, setChanged] = React.useState<LastScoring | null>(null);
+  const [features] = React.useState((): readonly DataTableFeature[] => scorecardFeatures(port, setChanged, exportSink));
+  /** Scores the KPI as it was, and drops the notice. */
+  const undo = (last: LastScoring): void => {
+    setChanged(null);
+    void port.execute({ type: "score-kpi", commandId: crypto.randomUUID(), rowId: last.id, scoring: last.from }, {});
+  };
 
   return (
     <div className="flex w-full flex-col gap-3">
-      <ScenarioKpiBand label="Key figures of the scorecard" kpis={scorecardFigures(kpis, board.rows)} />
+      <ScorecardBand kpis={kpis} />
       {changed === null ? null : (
         <div
           role="status"
@@ -427,16 +416,15 @@ export function DataTableScenario14Example({ exportSink }: ExampleExportProps = 
           data-slot="scenario-undo"
         >
           <span>{changed.name} is scored another way.</span>
-          <Button variant="link" size="sm" onClick={(): void => dispatch({ kind: "undo" })}>
+          <Button variant="link" size="sm" onClick={(): void => undo(changed)}>
             Undo
           </Button>
         </div>
       )}
       <DataTable
-        data={tree}
+        source={source}
         columns={COLUMNS}
-        getRowId={(node: StrategyNode): string => node.id}
-        getSubRows={(node: StrategyNode): readonly StrategyNode[] => node.subRows}
+        getRowId={(node: StrategyScorecardRow): string => node.id}
         aria-label="Strategy scorecard"
         features={features}
         initialState={INITIAL_STATE}
