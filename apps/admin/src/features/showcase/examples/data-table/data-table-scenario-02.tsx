@@ -286,7 +286,9 @@ const nodeName: GridRowLabel = (row): string => row.getValue<string>("name");
 function storeFeatures(): readonly DataTableFeature[] {
   return [
     expanding({ rowLabel: nodeName }),
-    // TODO(#51 wiring): quickFilters() — the region cards as quick filters, narrowing the tree to one region.
+    // TODO(#51 follow-up): quickFilters() — the region cards as quick filters, narrowing the tree to one region. Not
+    // wired: the filter builder's tree is tested on top-level rows only, each kept with every sub-row, and this
+    // tree's one top-level row is Malaysia, so a region condition would show all or nothing.
     sorting(),
     columnVisibility(),
     columnPinning(),
