@@ -464,6 +464,14 @@
     "group": "Business scenarios"
   },
   {
+    "id": "c-data-table-extra-e08",
+    "label": "Approval Queue",
+    "description": "Requests filtered by status, type and priority, then approved or rejected one at a time, a page at a time, or all the filters match once the count is confirmed. Only pending or escalated requests change. Each row opens to its request, and the last decision can be undone. Best for approval inboxes.",
+    "file": "data-table-extra-e08",
+    "export": "DataTableExtraE08Example",
+    "group": "Business scenarios"
+  },
+  {
     "id": "c-data-table-extra-e09",
     "label": "Risk Register",
     "description": "Risks grouped by category with the average score and residual score, high and medium scores marked by conditional formatting, and likelihood, impact and status changed in place, each change rescoring the risk and its band. Best for keeping a risk register current.",

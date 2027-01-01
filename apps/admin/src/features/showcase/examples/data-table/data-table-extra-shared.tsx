@@ -1,14 +1,19 @@
 // The parts the 12 business scenarios (PRESETS.md E1 to E12, spec §8.2) share: the strip of key figures above a table,
 // the frame a scenario sits in, and an index of rows by id. Each scenario computes its own figures (the dataset's
 // `kpis`); the strip only writes them, through the formatting domain in the viewer's locale, with the kit's KPI card.
+// The scenarios with commands (E1, E2, E8, E10) also share a store their command ports read the latest rows from, a
+// cached row lookup for slot callbacks, and the rows a bulk target names.
 
 import {
   deriveKpiDisplay,
   formatCellValue,
   formatPercentageValue,
+  matchGridRows,
   PercentageFormatSpecSchema,
   type DisplayRegion,
   type FormatResult,
+  type GridFieldCatalog,
+  type GridRecordTarget,
 } from "@repo/ui-kit-logic";
 import { useViewerDisplayRegion } from "@repo/ui/components/data-table-cells/data-table-cells";
 import { KpiStatCard, type KpiChange } from "@repo/ui/components/kpi-stat-card";
@@ -127,4 +132,82 @@ export function ExtraScenario({
 /** Rows by id, so a slot or a command that holds only an id reads the typed row. */
 export function indexRows<TRow>(rows: readonly TRow[], idOf: (row: TRow) => string): ReadonlyMap<string, TRow> {
   return new Map(rows.map((row): [string, TRow] => [idOf(row), row]));
+}
+
+/** A value kept outside React, so a command port reads the latest rows when it runs; the example subscribes to it. */
+export interface ScenarioStore<TState> {
+  get(): TState;
+  set(next: TState): void;
+  subscribe(listener: () => void): () => void;
+}
+
+/** A store that starts at `initial`. */
+export function createScenarioStore<TState>(initial: TState): ScenarioStore<TState> {
+  let current = initial;
+  const listeners = new Set<() => void>();
+  return {
+    get: (): TState => current,
+    set: (next: TState): void => {
+      current = next;
+      for (const listener of listeners) {
+        listener();
+      }
+    },
+    subscribe: (listener: () => void): (() => void) => {
+      listeners.add(listener);
+      return (): void => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}
+
+/** The store's value, rendering again whenever it is set. */
+export function useScenarioStore<TState>(store: ScenarioStore<TState>): TState {
+  return React.useSyncExternalStore(store.subscribe, store.get, store.get);
+}
+
+/** A lookup of rows by id, built again only when it is given a different array. */
+export function rowLookup<TRow>(idOf: (row: TRow) => string): (rows: readonly TRow[], id: string) => TRow | undefined {
+  let indexed: readonly TRow[] | null = null;
+  let index: ReadonlyMap<string, TRow> = new Map<string, TRow>();
+  return (rows: readonly TRow[], id: string): TRow | undefined => {
+    if (rows !== indexed) {
+      indexed = rows;
+      index = indexRows(rows, idOf);
+    }
+    return index.get(id);
+  };
+}
+
+/** The ids a bulk command reaches, or why it cannot run. */
+export type ResolvedTarget =
+  | { readonly ok: true; readonly ids: readonly string[] }
+  | { readonly ok: false; readonly reason: string };
+
+/**
+ * The ids of the rows a bulk target names. Picked rows are the ids still present. Every matching row is found again
+ * from the target's own filter and search, through the query domain over the same fields, less the rows unticked; if
+ * that no longer gives the count the person confirmed, nothing runs, so a change never reaches rows nobody counted.
+ */
+export function resolveBulkTarget<TRow>(
+  rows: readonly TRow[],
+  target: GridRecordTarget,
+  catalog: GridFieldCatalog<TRow>,
+  idOf: (row: TRow) => string,
+): ResolvedTarget {
+  if (target.kind === "rows") {
+    const present = new Set(rows.map(idOf));
+    return { ok: true, ids: target.rowIds.filter((id): boolean => present.has(id)) };
+  }
+  const matched = matchGridRows(rows, { filter: target.filter, search: target.search, sorting: [] }, catalog);
+  if (!matched.ok) {
+    return { ok: false, reason: matched.error.message };
+  }
+  const excluded = new Set(target.excludedRowIds);
+  const ids = matched.value.map(idOf).filter((id): boolean => !excluded.has(id));
+  if (target.count !== null && ids.length !== target.count) {
+    return { ok: false, reason: "The matching rows changed since they were counted. Select them again." };
+  }
+  return { ok: true, ids };
 }
