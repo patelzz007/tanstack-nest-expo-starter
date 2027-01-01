@@ -810,7 +810,7 @@
   {
     "id": "c-data-table-scenario-18",
     "label": "Supplier Quality Board",
-    "description": "Scenario 18. Every lot as a dot on one 0–100 axis with the accept line at 70, the accept rate against 90 %, defects as a heat tint, and accept-rate and spend trends. Best for quality reviews. Uses sorting, filtering, columnSizing, columnPinning and keyboardNavigation, with a key-figure band.",
+    "description": "Scenario 18. Every lot as a dot on one 0–100 axis with the accept line at 70, the accept rate against 90 %, defects as a heat tint, and accept-rate and spend trends. Best for quality reviews. Uses sorting, filtering with faceting counts, columnSizing, columnPinning and keyboardNavigation, with a key-figure band.",
     "file": "data-table-scenario-18",
     "export": "DataTableScenario18Example",
     "group": "Advanced scenarios"

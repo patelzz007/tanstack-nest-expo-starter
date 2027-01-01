@@ -1,7 +1,8 @@
 // Advanced scenario 18, Supplier Quality Board (#51, PRESETS.md): one row per supplier, with every inspected lot
 // plotted as a dot on one shared 0–100 score axis (the dashed line is the accept score, 70), the accept rate against
 // its 90 % target, defects per million as a heat tint, and twelve months of accept rate and spend as sparklines.
-// Sorting, the category filter, resizable columns and the pinned supplier are the grid's.
+// Sorting, the category filter (each choice with its supplier count), resizable columns and the pinned supplier are
+// the grid's.
 //
 // PRESETS.md lists `conditionalFormatting()`. It would draw the analytics view, where the filter, the pinning and the
 // resize handles do not reach, so the renderers' own tones flag the weak suppliers instead.
@@ -11,6 +12,7 @@ import {
   columnPinning,
   columnSizing,
   DataTable,
+  faceting,
   filtering,
   keyboardNavigation,
   sorting,
@@ -152,10 +154,10 @@ export const SUPPLIER_COLUMNS: readonly DataTableColumnDef<SupplierQualityRow>[]
   },
 ];
 
-/** Sorting, a category filter, resizable columns, the supplier pinned, and the grid's keys. */
+/** Sorting, a category filter with each category's supplier count, resizable columns, the supplier pinned, and keys. */
 const FEATURES: readonly DataTableFeature[] = [
   sorting(),
-  // TODO(#51 wiring): faceting() adds each category's supplier count to this filter's choices.
+  faceting(),
   filtering({ columns: { category: { kind: "select", options: categoryOptions(SUPPLIER_ROWS) } } }),
   columnSizing(),
   columnPinning(),

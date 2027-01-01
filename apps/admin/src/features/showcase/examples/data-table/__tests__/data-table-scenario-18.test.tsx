@@ -26,7 +26,7 @@ useScenarioHarness();
 const LOWEST_FIRST = SUPPLIER_ROWS.toSorted((left, right) => left.acceptRate - right.acceptRate);
 
 /** Picks an option of an open select. */
-function pick(name: string): void {
+function pick(name: string | RegExp): void {
   const option = screen.getByRole("option", { name });
   act((): void => {
     fireEvent.pointerDown(option, { pointerType: "mouse" });
@@ -60,11 +60,23 @@ describe("scenario 18, Supplier Quality Board", () => {
     const table = tableNamed("Supplier quality board");
     const [category] = categoryOptions(SUPPLIER_ROWS);
     act(() => fireEvent.click(screen.getByRole("combobox", { name: /Category/u })));
-    pick(category?.label ?? "");
+    pick(new RegExp(`^${category?.label ?? ""} \\(`, "u"));
     expect(rowIds(table)).toEqual(LOWEST_FIRST.filter((row) => row.category === category?.value).map((row) => row.id));
     act(() => fireEvent.click(screen.getByRole("combobox", { name: /Category/u })));
-    pick("All");
+    pick(/^All \(/u);
     expect(rowIds(table)).toHaveLength(SUPPLIER_ROWS.length);
+  });
+
+  it("counts each category's suppliers beside its choice, and every supplier beside All", () => {
+    renderScenario(<DataTableScenario18Example />);
+    act(() => fireEvent.click(screen.getByRole("combobox", { name: /Category/u })));
+    const counted = categoryOptions(SUPPLIER_ROWS).map(
+      (option) => `${option.label} (${String(SUPPLIER_ROWS.filter((row) => row.category === option.value).length)})`,
+    );
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+      `All (${String(SUPPLIER_ROWS.length)})`,
+      ...counted,
+    ]);
   });
 
   it("widens a column from its resize handle", () => {

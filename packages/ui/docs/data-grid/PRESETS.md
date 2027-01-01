@@ -438,7 +438,7 @@ so nothing new is needed.
 - **KPIs:** Spend (sum of `spend`), Lots inspected (sum of `lotsInspected`), Accepted (share of all lots ≥ 70, no source).
 - **Size:** 28 suppliers, max 200.
 - **Defined by us:** supplier count; categories; the accept score 70 (`SUPPLIER_ACCEPT_SCORE`); 6–30 lots per supplier; defect ppm.
-- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-18.tsx`: `sorting()`, `filtering()` (category), `columnSizing()`, `columnPinning()`, `keyboardNavigation()`, key-figure band; renderer tones, not `conditionalFormatting()`. TODO(#51 wiring): `faceting()`.
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-18.tsx`: `sorting()`, `filtering()` (category) with `faceting()` (each category's supplier count beside its choice), `columnSizing()`, `columnPinning()`, `keyboardNavigation()`, key-figure band; renderer tones, not `conditionalFormatting()`.
 
 ### 19. Category Forecast
 
