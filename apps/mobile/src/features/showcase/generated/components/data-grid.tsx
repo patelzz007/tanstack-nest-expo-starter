@@ -46,7 +46,7 @@ import type { ShowcaseComponentModule } from "../../showcase-feature";
 export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
   features: [
     {
-      id: "c-data-grid-1",
+      id: "c-native-data-grid-1",
       label: "Pagination",
       anchor: "pagination",
       description: "Data grid with pagination. Best for a starting point for client side paging over an in-memory list of users.",
@@ -56,7 +56,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid1Example />,
     },
     {
-      id: "c-data-grid-2",
+      id: "c-native-data-grid-2",
       label: "Cell Borders",
       anchor: "cell-borders",
       description:
@@ -67,7 +67,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid2Example />,
     },
     {
-      id: "c-data-grid-3",
+      id: "c-native-data-grid-3",
       label: "Dense Layout",
       anchor: "dense-layout",
       description:
@@ -78,7 +78,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid3Example />,
     },
     {
-      id: "c-data-grid-4",
+      id: "c-native-data-grid-4",
       label: "Borderless",
       anchor: "borderless",
       description:
@@ -89,7 +89,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid4Example />,
     },
     {
-      id: "c-data-grid-5",
+      id: "c-native-data-grid-5",
       label: "Striped Rows",
       anchor: "striped-rows",
       description:
@@ -100,7 +100,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid5Example />,
     },
     {
-      id: "c-data-grid-6",
+      id: "c-native-data-grid-6",
       label: "Auto Width",
       anchor: "auto-width",
       description:
@@ -111,7 +111,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid6Example />,
     },
     {
-      id: "c-data-grid-7",
+      id: "c-native-data-grid-7",
       label: "Row Selection",
       anchor: "row-selection",
       description:
@@ -122,7 +122,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid7Example />,
     },
     {
-      id: "c-data-grid-8",
+      id: "c-native-data-grid-8",
       label: "Expandable Rows",
       anchor: "expandable-rows",
       description:
@@ -133,7 +133,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid8Example />,
     },
     {
-      id: "c-data-grid-9",
+      id: "c-native-data-grid-9",
       label: "Sub Table",
       anchor: "sub-table",
       description:
@@ -144,7 +144,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid9Example />,
     },
     {
-      id: "c-data-grid-10",
+      id: "c-native-data-grid-10",
       label: "Column Icons",
       anchor: "column-icons",
       description:
@@ -155,7 +155,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid10Example />,
     },
     {
-      id: "c-data-grid-11",
+      id: "c-native-data-grid-11",
       label: "Sortable Columns",
       anchor: "sortable-columns",
       description:
@@ -166,7 +166,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid11Example />,
     },
     {
-      id: "c-data-grid-12",
+      id: "c-native-data-grid-12",
       label: "Movable Columns",
       anchor: "movable-columns",
       description:
@@ -177,7 +177,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid12Example />,
     },
     {
-      id: "c-data-grid-13",
+      id: "c-native-data-grid-13",
       label: "Draggable Columns",
       anchor: "draggable-columns",
       description:
@@ -188,7 +188,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid13Example />,
     },
     {
-      id: "c-data-grid-14",
+      id: "c-native-data-grid-14",
       label: "Draggable Rows",
       anchor: "draggable-rows",
       description:
@@ -199,7 +199,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid14Example />,
     },
     {
-      id: "c-data-grid-15",
+      id: "c-native-data-grid-15",
       label: "Column Resizing",
       anchor: "column-resizing",
       description:
@@ -210,7 +210,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid15Example />,
     },
     {
-      id: "c-data-grid-16",
+      id: "c-native-data-grid-16",
       label: "Pinnable Columns",
       anchor: "pinnable-columns",
       description:
@@ -221,7 +221,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid16Example />,
     },
     {
-      id: "c-data-grid-17",
+      id: "c-native-data-grid-17",
       label: "Sticky Header",
       anchor: "sticky-header",
       description:
@@ -232,7 +232,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid17Example />,
     },
     {
-      id: "c-data-grid-18",
+      id: "c-native-data-grid-18",
       label: "Column Controls",
       anchor: "column-controls",
       description:
@@ -243,7 +243,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid18Example />,
     },
     {
-      id: "c-data-grid-19",
+      id: "c-native-data-grid-19",
       label: "Card Container",
       anchor: "card-container",
       description:
@@ -254,7 +254,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid19Example />,
     },
     {
-      id: "c-data-grid-20",
+      id: "c-native-data-grid-20",
       label: "Column Visibility",
       anchor: "column-visibility",
       description:
@@ -265,7 +265,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid20Example />,
     },
     {
-      id: "c-data-grid-21",
+      id: "c-native-data-grid-21",
       label: "Loading Skeleton",
       anchor: "loading-skeleton",
       description:
@@ -276,7 +276,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid21Example />,
     },
     {
-      id: "c-data-grid-22",
+      id: "c-native-data-grid-22",
       label: "CRUD Admin",
       anchor: "crud-admin",
       description:
@@ -287,7 +287,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid22Example />,
     },
     {
-      id: "c-data-grid-23",
+      id: "c-native-data-grid-23",
       label: "CRUD in Frame",
       anchor: "crud-in-frame",
       description:
@@ -298,7 +298,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid23Example />,
     },
     {
-      id: "c-data-grid-24",
+      id: "c-native-data-grid-24",
       label: "Totals Footer",
       anchor: "totals-footer",
       description:
@@ -309,7 +309,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid24Example />,
     },
     {
-      id: "c-data-grid-25",
+      id: "c-native-data-grid-25",
       label: "Summary Stats Footer",
       anchor: "summary-stats-footer",
       description:
@@ -320,7 +320,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid25Example />,
     },
     {
-      id: "c-data-grid-26",
+      id: "c-native-data-grid-26",
       label: "Aggregate Footer",
       anchor: "aggregate-footer",
       description:
@@ -331,7 +331,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid26Example />,
     },
     {
-      id: "c-data-grid-27",
+      id: "c-native-data-grid-27",
       label: "Local Infinite Scroll",
       anchor: "local-infinite-scroll",
       description:
@@ -342,7 +342,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid27Example />,
     },
     {
-      id: "c-data-grid-28",
+      id: "c-native-data-grid-28",
       label: "Remote Infinite Scroll",
       anchor: "remote-infinite-scroll",
       description:
@@ -353,7 +353,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid28Example />,
     },
     {
-      id: "c-data-grid-29",
+      id: "c-native-data-grid-29",
       label: "Row Pinning",
       anchor: "row-pinning",
       description:
@@ -364,7 +364,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid29Example />,
     },
     {
-      id: "c-data-grid-30",
+      id: "c-native-data-grid-30",
       label: "Tree Rows",
       anchor: "tree-rows",
       description:
@@ -375,7 +375,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid30Example />,
     },
     {
-      id: "c-data-grid-31",
+      id: "c-native-data-grid-31",
       label: "Spreadsheet Editing",
       anchor: "spreadsheet-editing",
       description:
@@ -386,7 +386,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid31Example />,
     },
     {
-      id: "c-data-grid-32",
+      id: "c-native-data-grid-32",
       label: "Column Virtualization",
       anchor: "column-virtualization",
       description:
@@ -397,7 +397,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid32Example />,
     },
     {
-      id: "c-data-grid-33",
+      id: "c-native-data-grid-33",
       label: "Localized Labels",
       anchor: "localized-labels",
       description:
@@ -408,7 +408,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid33Example />,
     },
     {
-      id: "c-data-grid-34",
+      id: "c-native-data-grid-34",
       label: "Server-Side Pagination",
       anchor: "server-side-pagination",
       description:
@@ -419,7 +419,7 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       render: (): React.JSX.Element => <DataGrid34Example />,
     },
     {
-      id: "c-data-grid-35",
+      id: "c-native-data-grid-35",
       label: "Shared Formatting",
       anchor: "shared-formatting",
       description:
