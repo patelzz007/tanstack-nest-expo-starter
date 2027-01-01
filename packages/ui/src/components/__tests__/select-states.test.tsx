@@ -123,6 +123,12 @@ describe("Select labels", () => {
       "2 sélectionnés : All stores, Selected stores only",
     );
   });
+
+  it("describes a multiple selection in English by default", (): void => {
+    expect(describeSelection(["ALL_LOCATIONS", "SELECTED"], SCOPE_OPTIONS, undefined, DEFAULT_SELECT_LABELS)).toBe(
+      "2 selected: All stores, Selected stores only",
+    );
+  });
 });
 
 describe("Select refs", () => {
