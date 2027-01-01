@@ -574,5 +574,13 @@
     "file": "data-table-free-07",
     "export": "DataTableFree07Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-free-08",
+    "label": "Expandable Details",
+    "description": "Free example 8: a toggle at the start of each row opens a panel under it with the member's role, team and bio. Best for detail that would crowd the row but belongs beside it.",
+    "file": "data-table-free-08",
+    "export": "DataTableFree08Example",
+    "group": "Free examples"
   }
 ]
