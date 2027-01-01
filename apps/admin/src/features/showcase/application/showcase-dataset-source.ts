@@ -418,9 +418,7 @@ export function useShowcaseDatasetGroupFigures(
     const groups = result.kind === "groups" && result.children.kind === "groups" ? result.children.groups : [];
     return new Map(
       groups.flatMap((group: GridAnalyticsGroupRow<ShowcaseRow>): [string, ShowcaseGroupFigures][] =>
-        group.key.kind === "value"
-          ? [[group.key.value, { rowCount: group.rowCount, figures: figuresOf(group.aggregates) }]]
-          : [],
+        group.key.kind === "value" ? [[group.key.value, { rowCount: group.rowCount, figures: figuresOf(group.aggregates) }]] : [],
       ),
     );
   }, [result]);
@@ -430,13 +428,13 @@ export function useShowcaseDatasetGroupFigures(
 const LEVEL_PAGE_SIZE = 1000;
 
 /**
- * The rows of a tree dataset directly under `parentId` (#51, D3), in the API's order, for a list beside the table such
- * as a side sheet's breakdown. The render waits for them.
+ * The rows of a tree dataset directly under `parentId` (its top level for `null`; #51, D3), in the API's order, for
+ * a list beside the table such as a side sheet's breakdown. The render waits for them.
  */
 export function useShowcaseDatasetLevel<TRow>(
   datasetId: string,
   rowSchema: ShowcaseRowParser<TRow>,
-  parentId: string,
+  parentId: string | null,
 ): readonly TRow[] {
   const page = useApiSuspenseQuery((api) =>
     api.showcaseDatasets.page.queryOptions({
