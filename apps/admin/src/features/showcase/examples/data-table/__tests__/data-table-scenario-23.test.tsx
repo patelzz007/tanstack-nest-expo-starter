@@ -9,6 +9,8 @@ import {
   HAND_OVER,
   handOverAnswer,
   NO_REP_PICKED,
+  PROSPECT_FULL_SIZE,
+  PROSPECT_OPENING_SIZE,
   industryTone,
   intentTone,
   pickedProspects,
@@ -32,6 +34,11 @@ import {
 
 useScenarioHarness();
 
+// A few hundred prospects prove the window, the sizes, search and sorting; the page's 10,000 and 50,000 are for the
+// browser.
+const OPENING = 300;
+const FULL = 600;
+
 // jsdom lays nothing out: a 480 by 1280 viewport, so the row window has rows to mount.
 let viewport: readonly { mockRestore: () => void }[] = [];
 beforeEach((): void => {
@@ -49,7 +56,7 @@ afterEach((): void => {
 
 /** The seeded prospects, warmest first, as the list opens. */
 function warmestFirst(): readonly ProspectRow[] {
-  return prospectRows().toSorted((left, right) => right.intentScore - left.intentScore);
+  return prospectRows(OPENING).toSorted((left, right) => right.intentScore - left.intentScore);
 }
 
 /** The prospect at `index` of the list as it opens. */
@@ -60,10 +67,11 @@ function openingRow(index: number): ProspectRow {
 }
 
 describe("scenario 23, Prospect Database", () => {
-  it("makes the 10,000 seeded prospects once, mounts only a window of them, warmest first, under the intent cards", async () => {
-    expect(prospectRows()).toHaveLength(10_000);
-    expect(prospectRows()).toBe(prospectRows());
-    renderScenario(<DataTableScenario23Example />);
+  it("makes the seeded prospects once, mounts only a window of them, warmest first, under the intent cards", async () => {
+    expect([PROSPECT_OPENING_SIZE, PROSPECT_FULL_SIZE]).toEqual([10_000, 50_000]);
+    expect(prospectRows(OPENING)).toHaveLength(OPENING);
+    expect(prospectRows(OPENING)).toBe(prospectRows(OPENING));
+    renderScenario(<DataTableScenario23Example openingSize={OPENING} fullSize={FULL} />);
     const table = tableNamed("Prospects");
     const mounted = rowIds(table);
     expect(mounted.length).toBeGreaterThan(0);
@@ -71,22 +79,22 @@ describe("scenario 23, Prospect Database", () => {
     expect(mounted.at(0)).toBe(openingRow(0).id);
     expect(bodyCell(table, openingRow(0).id, "company").getAttribute("data-pinned")).toBe("start");
     expect(kpiLabels("Intent")).toEqual(["prospects", "high", "warm", "cold", "pipeline"]);
-    expect(kpiTile("prospects").textContent).toContain("10,000");
+    expect(kpiTile("prospects").textContent).toContain("300");
     expect(kpiTile("pipeline").textContent).toMatch(/RM/u);
     expect(await pageViolations()).toEqual([]);
   });
 
-  it("switches to the dataset's full 50,000 prospects, still a window of them", () => {
-    renderScenario(<DataTableScenario23Example />);
-    fireEvent.change(screen.getByLabelText("Prospects in the list"), { target: { value: "50000" } });
-    expect(kpiTile("prospects").textContent).toContain("50,000");
-    expect(prospectRows(50_000)).toHaveLength(50_000);
+  it("switches to the full list, still a window of it", () => {
+    renderScenario(<DataTableScenario23Example openingSize={OPENING} fullSize={FULL} />);
+    fireEvent.change(screen.getByLabelText("Prospects in the list"), { target: { value: String(FULL) } });
+    expect(kpiTile("prospects").textContent).toContain("600");
+    expect(prospectRows(FULL)).toHaveLength(FULL);
     expect(rowIds(tableNamed("Prospects")).length).toBeLessThan(60);
   });
 
   it("finds one prospect by e-mail across every row", async () => {
-    renderScenario(<DataTableScenario23Example />);
-    const wanted = openingRow(8_000);
+    renderScenario(<DataTableScenario23Example openingSize={OPENING} fullSize={FULL} />);
+    const wanted = openingRow(250);
     fireEvent.change(screen.getByRole("searchbox", { name: "Search rows" }), { target: { value: wanted.email } });
     const table = tableNamed("Prospects");
     await waitFor((): void => expect(rowIds(table)).toEqual([wanted.id]));
@@ -98,16 +106,16 @@ describe("scenario 23, Prospect Database", () => {
   });
 
   it("sorts by the number of employees, largest first, when its header is pressed", () => {
-    renderScenario(<DataTableScenario23Example />);
+    renderScenario(<DataTableScenario23Example openingSize={OPENING} fullSize={FULL} />);
     const table = tableNamed("Prospects");
     fireEvent.click(within(table).getByRole("button", { name: /^Employees/u }));
-    const largest = Math.max(...prospectRows().map((row) => row.employees));
-    const first = prospectRows().find((row) => row.id === rowIds(table).at(0));
+    const largest = Math.max(...prospectRows(OPENING).map((row) => row.employees));
+    const first = prospectRows(OPENING).find((row) => row.id === rowIds(table).at(0));
     expect(first?.employees).toBe(largest);
   });
 
   it("hands the ticked prospects over to the rep picked, and says to pick one first", async () => {
-    renderScenario(<DataTableScenario23Example />);
+    renderScenario(<DataTableScenario23Example openingSize={OPENING} fullSize={FULL} />);
     const table = tableNamed("Prospects");
     const [first, second] = [openingRow(0), openingRow(1)];
     fireEvent.click(within(table).getByRole("checkbox", { name: `Select row ${first.company}` }));
@@ -127,7 +135,7 @@ describe("scenario 23, Prospect Database", () => {
   });
 
   it("opens a prospect in the side sheet", async () => {
-    renderScenario(<DataTableScenario23Example />);
+    renderScenario(<DataTableScenario23Example openingSize={OPENING} fullSize={FULL} />);
     const first = openingRow(0);
     fireEvent.click(within(tableNamed("Prospects")).getByRole("button", { name: `Open ${first.company}` }));
     const sheet = await screen.findByRole("dialog", { name: first.company });
@@ -136,7 +144,7 @@ describe("scenario 23, Prospect Database", () => {
   });
 
   it("tones and moves prospects as the list says", () => {
-    const [row] = prospectRows();
+    const [row] = prospectRows(OPENING);
     if (row === undefined) throw new Error("No prospects");
     expect(industryTone("Retail")).toBe("blue");
     expect(industryTone("Mining")).toBe("secondary");

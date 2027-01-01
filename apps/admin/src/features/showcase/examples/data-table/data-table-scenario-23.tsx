@@ -34,17 +34,17 @@ import {
 
 import { ScenarioKpiBand } from "./data-table-scenario-kit-16-30";
 
-/** The list sizes a reader can pick: the page opens on the first, and the dataset's full 50,000 is a pick away. */
-export const PROSPECT_SIZES: readonly number[] = [10_000, prospectDatabaseDataset.defaultSize];
+/** The list the page opens on: 10,000 prospects. */
+export const PROSPECT_OPENING_SIZE = 10_000;
 
-/** The size the page opens on. */
-const OPENING_SIZE = 10_000;
+/** The dataset's full list, a pick away: 50,000 prospects. */
+export const PROSPECT_FULL_SIZE = prospectDatabaseDataset.defaultSize;
 
 /** The seeded prospects by size, made on first use and kept, so a second visit does not make them again. */
 const seeded = new Map<number, readonly ProspectRow[]>();
 
 /** The first `size` seeded prospects (10,000 unless asked), made the first time they are asked for. */
-export function prospectRows(size: number = OPENING_SIZE): readonly ProspectRow[] {
+export function prospectRows(size: number = PROSPECT_OPENING_SIZE): readonly ProspectRow[] {
   const kept = seeded.get(size);
   if (kept !== undefined) return kept;
   const rows = prospectDatabaseDataset.rows({ size }).toArray();
@@ -358,10 +358,17 @@ function ProspectList({ size }: { readonly size: number }): React.JSX.Element {
 
 /**
  * The prospect database: a size picker over the list. It opens on 10,000 prospects; 50,000 is the dataset's full
- * list, and the window keeps either smooth. A new size makes a new list, so its hand-overs start afresh.
+ * list, and the window keeps either smooth. A new size makes a new list, so its hand-overs start afresh. A test picks
+ * two small sizes instead.
  */
-export function DataTableScenario23Example(): React.JSX.Element {
-  const [size, setSize] = React.useState(OPENING_SIZE);
+export function DataTableScenario23Example({
+  openingSize = PROSPECT_OPENING_SIZE,
+  fullSize = PROSPECT_FULL_SIZE,
+}: {
+  readonly openingSize?: number;
+  readonly fullSize?: number;
+}): React.JSX.Element {
+  const [size, setSize] = React.useState(openingSize);
   return (
     <div className="flex w-full min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -374,7 +381,7 @@ export function DataTableScenario23Example(): React.JSX.Element {
           value={String(size)}
           onChange={(event: React.ChangeEvent<HTMLSelectElement>): void => setSize(Number(event.target.value))}
         >
-          {PROSPECT_SIZES.map((option): React.JSX.Element => (
+          {[openingSize, fullSize].map((option): React.JSX.Element => (
             <NativeSelectOption key={option} value={String(option)}>
               {option.toLocaleString("en-MY")}
             </NativeSelectOption>

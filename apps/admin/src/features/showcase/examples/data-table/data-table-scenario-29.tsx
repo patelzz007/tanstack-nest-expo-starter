@@ -25,13 +25,19 @@ import { inventoryManagerDataset, type InventoryRow } from "@/features/showcase/
 
 import { ScenarioKpiBand } from "./data-table-scenario-kit-16-30";
 
-/** The seeded stock lines, made on first use and kept, so a second visit does not make them again. */
-let seeded: readonly InventoryRow[] | null = null;
+/** How many stock lines the page shows: the dataset's 10,000. */
+export const INVENTORY_SIZE = 10_000;
 
-/** The 10,000 seeded stock lines, made the first time they are asked for. */
-export function inventoryRows(): readonly InventoryRow[] {
-  seeded ??= inventoryManagerDataset.rows().toArray();
-  return seeded;
+/** The seeded stock lines by size, made on first use and kept, so a second visit does not make them again. */
+const seeded = new Map<number, readonly InventoryRow[]>();
+
+/** The first `size` seeded stock lines (the page's 10,000 unless asked), made the first time they are asked for. */
+export function inventoryRows(size: number = INVENTORY_SIZE): readonly InventoryRow[] {
+  const kept = seeded.get(size);
+  if (kept !== undefined) return kept;
+  const rows = inventoryManagerDataset.rows({ size }).toArray();
+  seeded.set(size, rows);
+  return rows;
 }
 
 /** Each department's badge tone, so a department reads the same on every line. */
@@ -193,9 +199,12 @@ const FEATURES: readonly DataTableFeature[] = [
   columnPinning(),
 ];
 
-/** 10,000 stock lines under the key figures: stock value, lines to reorder, the PO draft against its budget. */
-export function DataTableScenario29Example(): React.JSX.Element {
-  const [rows] = React.useState<readonly InventoryRow[]>(inventoryRows);
+/**
+ * `size` stock lines (the page shows 10,000) under the key figures: stock value, lines to reorder, the PO draft against
+ * its budget. A test takes a few hundred lines; the window keeps any size smooth.
+ */
+export function DataTableScenario29Example({ size = INVENTORY_SIZE }: { readonly size?: number }): React.JSX.Element {
+  const [rows] = React.useState((): readonly InventoryRow[] => inventoryRows(size));
   const kpis = React.useMemo(() => inventoryManagerDataset.kpis(rows), [rows]);
   return (
     <div className="flex w-full min-w-0 flex-col gap-4">
