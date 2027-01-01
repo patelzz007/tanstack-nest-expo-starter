@@ -1,14 +1,29 @@
 // The showcase's API in its tests (#51): the showcase's tables read every page from `/showcase-datasets/:id`, which
 // sorts, filters and searches on the server, so a test checks what a table asks for and shows what comes back. The
 // fake stands behind `fetch`, as the API would: the table's real adapter, cache and cancellation run unchanged. What
-// each query answers is the test's to say; the API's own tests check that it sorts, filters and searches rightly.
+// each call answers is the test's to say; the API's own tests check that it sorts, filters and searches rightly.
 
-import { type GridPage, type GridQuery, GridQuerySchema, gridContract, type ShowcaseRow } from "@repo/contracts";
+import {
+  type GridFacetRequest,
+  GridFacetRequestSchema,
+  type GridFacets,
+  type GridPage,
+  type GridQuery,
+  GridQuerySchema,
+  gridContract,
+  type ShowcaseDatasetMeta,
+  type ShowcaseRow,
+  type ShowcaseRowChange,
+  ShowcaseRowChangeSchema,
+  type ShowcaseRowVersion,
+} from "@repo/contracts";
 import { type AdminClient, AdminApiProvider, createAdminClient } from "@repo/query/admin";
 import { TooltipProvider } from "@repo/ui/components/tooltip";
 import * as React from "react";
 
 import { FakeApi, failure, type ReceivedCall, success } from "../../../../packages/query/test/fake-api";
+
+const { showcaseDatasets } = gridContract;
 
 /** One grid query a table sent, with the dataset it named. */
 export interface AskedQuery {
@@ -16,39 +31,93 @@ export interface AskedQuery {
   readonly query: GridQuery;
 }
 
+/** One facet request, with the dataset it named. */
+export interface AskedFacets {
+  readonly datasetId: string;
+  readonly request: GridFacetRequest;
+}
+
+/** One row change, with the dataset and row it named. */
+export interface AskedChange {
+  readonly datasetId: string;
+  readonly rowId: string;
+  readonly change: ShowcaseRowChange;
+}
+
 /** Answers one query of a dataset: the page to send, or `null` for a dataset the test does not know (a 404). */
 export type ShowcaseAnswer = (asked: AskedQuery) => GridPage<ShowcaseRow> | null;
+
+/** What the fake answers besides pages. Each is optional: without it, the call is a 404. */
+export interface ShowcaseAnswers {
+  readonly facets?: (asked: AskedFacets) => GridFacets;
+  readonly meta?: (datasetId: string) => ShowcaseDatasetMeta | null;
+  /** How a change ends: its new version, or the HTTP refusal to send (`"CONFLICT"`, `"VALIDATION_FAILED"`). */
+  readonly change?: (asked: AskedChange) => ShowcaseRowVersion | "CONFLICT" | "VALIDATION_FAILED";
+}
 
 /** What a test that does not say answers: no rows, so an example renders its empty table. */
 export const NO_ROWS: ShowcaseAnswer = (): GridPage<ShowcaseRow> => ({ rows: [], total: 0, nextCursor: null });
 
-const PAGE_PATH = /^\/showcase-datasets\/([a-z0-9-]+)$/u;
+/** Everything a test heard from the tables. */
+export interface ShowcaseCalls {
+  readonly asked: AskedQuery[];
+  readonly facets: AskedFacets[];
+  readonly changes: AskedChange[];
+}
 
-/** A client over a fake API that answers each page query with `answer`, and records the queries in `asked`. */
-function fakeClient(answer: ShowcaseAnswer, asked: AskedQuery[]): { api: FakeApi; client: AdminClient } {
+const PAGE_PATH = /^\/showcase-datasets\/([a-z0-9-]+)$/u;
+const FACETS_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/facets$/u;
+const ROW_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/rows\/([^/]+)$/u;
+
+/** The answer to a call the fake was not told about. */
+const unknown = (call: ReceivedCall): Response => failure("NOT_FOUND", `No fake for ${call.method} ${call.path}`);
+
+/** A client over a fake API that answers with `answer` and `answers`, and records what it heard in `calls`. */
+function fakeClient(answer: ShowcaseAnswer, answers: ShowcaseAnswers, calls: ShowcaseCalls): AdminClient {
   const api = new FakeApi((call: ReceivedCall): Response => {
-    const datasetId = PAGE_PATH.exec(call.path)?.at(1);
-    if (call.method !== "QUERY" || datasetId === undefined)
-      return failure("NOT_FOUND", `No fake for ${call.method} ${call.path}`);
-    const query = GridQuerySchema.parse(call.body);
-    asked.push({ datasetId, query });
-    const page = answer({ datasetId, query });
-    return page === null
-      ? failure("NOT_FOUND", "This dataset does not exist")
-      : success(gridContract.showcaseDatasets.page, page);
+    const page = PAGE_PATH.exec(call.path)?.at(1);
+    const facets = FACETS_PATH.exec(call.path)?.at(1);
+    const row = ROW_PATH.exec(call.path);
+    if (call.method === "QUERY" && page !== undefined) {
+      const asked = { datasetId: page, query: GridQuerySchema.parse(call.body) };
+      calls.asked.push(asked);
+      const answered = answer(asked);
+      return answered === null ? failure("NOT_FOUND", "This dataset does not exist") : success(showcaseDatasets.page, answered);
+    }
+    if (call.method === "GET" && page !== undefined) {
+      const meta = answers.meta?.(page) ?? null;
+      return meta === null ? unknown(call) : success(showcaseDatasets.meta, meta);
+    }
+    if (call.method === "QUERY" && facets !== undefined && answers.facets !== undefined) {
+      const asked = { datasetId: facets, request: GridFacetRequestSchema.parse(call.body) };
+      calls.facets.push(asked);
+      return success(showcaseDatasets.facets, answers.facets(asked));
+    }
+    const [, datasetId, rowId] = row ?? [];
+    if (call.method === "PATCH" && datasetId !== undefined && rowId !== undefined && answers.change !== undefined) {
+      const asked = { datasetId, rowId: decodeURIComponent(rowId), change: ShowcaseRowChangeSchema.parse(call.body) };
+      calls.changes.push(asked);
+      const ended = answers.change(asked);
+      if (ended === "CONFLICT") return failure("CONFLICT", "This row changed since it was read");
+      if (ended === "VALIDATION_FAILED") return failure("VALIDATION_FAILED", "The change is not valid");
+      return success(showcaseDatasets.changeRow, ended);
+    }
+    return unknown(call);
   });
-  const client = createAdminClient({ baseUrl: "https://api.test", fetch: api.fetch, onChangeFailed: (): void => undefined });
-  return { api, client };
+  return createAdminClient({ baseUrl: "https://api.test", fetch: api.fetch, onChangeFailed: (): void => undefined });
 }
 
 /** The providers the app's root gives every example, over a fake API made once per mount. */
 export function ShowcaseApiProvider(props: {
   readonly answer: ShowcaseAnswer;
-  readonly asked?: AskedQuery[];
+  readonly answers?: ShowcaseAnswers;
+  readonly calls?: ShowcaseCalls;
   readonly children: React.ReactNode;
 }): React.ReactElement {
-  const { answer, asked, children } = props;
-  const [client] = React.useState((): AdminClient => fakeClient(answer, asked ?? []).client);
+  const { answer, answers = {}, calls, children } = props;
+  const [client] = React.useState((): AdminClient =>
+    fakeClient(answer, answers, calls ?? { asked: [], facets: [], changes: [] }),
+  );
   return (
     <AdminApiProvider client={client}>
       <TooltipProvider>{children}</TooltipProvider>
@@ -56,20 +125,19 @@ export function ShowcaseApiProvider(props: {
   );
 }
 
-/** The fake API's record of the queries, and the providers to render under. */
-export interface ShowcaseApiFake {
-  readonly asked: AskedQuery[];
+/** The fake API's record of the calls, and the providers to render under. */
+export interface ShowcaseApiFake extends ShowcaseCalls {
   readonly Providers: (props: { readonly children: React.ReactNode }) => React.ReactElement;
 }
 
-/** The API of the showcase's datasets, answering each page query with `answer`. */
-export function fakeShowcaseApi(answer: ShowcaseAnswer): ShowcaseApiFake {
-  const asked: AskedQuery[] = [];
+/** The API of the showcase's datasets, answering each page query with `answer`, and the other calls with `answers`. */
+export function fakeShowcaseApi(answer: ShowcaseAnswer, answers: ShowcaseAnswers = {}): ShowcaseApiFake {
+  const calls: ShowcaseCalls = { asked: [], facets: [], changes: [] };
   /** The providers, over this fake. */
   const Providers = ({ children }: { readonly children: React.ReactNode }): React.ReactElement => (
-    <ShowcaseApiProvider answer={answer} asked={asked}>
+    <ShowcaseApiProvider answer={answer} answers={answers} calls={calls}>
       {children}
     </ShowcaseApiProvider>
   );
-  return { asked, Providers };
+  return { ...calls, Providers };
 }

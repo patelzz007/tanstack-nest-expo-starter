@@ -1,16 +1,30 @@
 // The showcase's tables read their rows from the API (#51, the owner's decision: sorting, filtering and search always
 // run on the server). Each example names its dataset (`team-members-487`) and the row schema from
-// `@repo/contracts/showcase`; the API sorts, filters, searches, pages and counts, and the table shows the page.
+// `@repo/contracts/showcase`; the API sorts, filters, searches, pages, counts and changes rows, and the table shows
+// the page.
 //
 // This is the showcase's application layer: the examples call it, and only it knows `@repo/query`.
 
+import type { ShowcaseDatasetMeta } from "@repo/contracts";
 import {
+  createGridCommandAdapter,
+  createGridFacetAdapter,
   createGridQueryAdapter,
+  type GridCommandPort,
+  type GridFacetPort,
   type GridQueryPort,
+  type ShowcaseRowChangeInput,
   type ShowcaseRowParser,
+  showcaseDatasetFacets,
   showcaseDatasetSource,
+  showcaseRowChange,
   useApiClient,
+  type GridCommandBase,
+  useApiSuspenseQuery,
 } from "@repo/query";
+/** One row's change, as a command route of `useShowcaseRowCommands` gives it. */
+export type { ShowcaseRowChangeInput } from "@repo/query";
+
 import * as React from "react";
 
 /**
@@ -24,4 +38,40 @@ export function useShowcaseDatasetSource<TRow>(datasetId: string, rowSchema: Sho
     (): GridQueryPort<TRow> => createGridQueryAdapter(client, showcaseDatasetSource(datasetId, rowSchema)),
     [client, datasetId, rowSchema],
   );
+}
+
+/** The facet port of one showcase dataset: the API counts the values of its facetable fields among the matches. */
+export function useShowcaseDatasetFacets(datasetId: string): GridFacetPort {
+  const client = useApiClient();
+  return React.useMemo(
+    (): GridFacetPort => createGridFacetAdapter(client, showcaseDatasetFacets(datasetId)),
+    [client, datasetId],
+  );
+}
+
+/**
+ * The command port of one showcase dataset: `route` turns a grid command into the row changes it makes (or `null` when
+ * the example cannot carry it out), and each is sent as `PATCH /showcase-datasets/:id/rows/:rowId`. The API keeps the
+ * change until it restarts; a stale version is a conflict. `route` must be the same function on every render.
+ */
+export function useShowcaseRowCommands<TCommand extends GridCommandBase<string>>(
+  route: (command: TCommand) => readonly ShowcaseRowChangeInput[] | null,
+): GridCommandPort<TCommand> {
+  const client = useApiClient();
+  return React.useMemo(
+    (): GridCommandPort<TCommand> =>
+      createGridCommandAdapter<TCommand>(client, (api, command) => {
+        const changes = route(command);
+        return changes === null ? null : changes.map((input: ShowcaseRowChangeInput) => showcaseRowChange(api, input));
+      }),
+    [client, route],
+  );
+}
+
+/**
+ * A dataset's description: its allow-list, its row count, and what its demo shows beside the rows (key figures,
+ * column hints, a workbook). The render waits for it, on the server too, so the HTML carries the key figures.
+ */
+export function useShowcaseDatasetMeta(datasetId: string): ShowcaseDatasetMeta {
+  return useApiSuspenseQuery((api) => api.showcaseDatasets.meta.queryOptions({ params: { id: datasetId } }));
 }

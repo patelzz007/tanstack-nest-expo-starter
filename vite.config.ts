@@ -449,6 +449,15 @@ export default defineConfig({
           "no-restricted-imports": restrictImports(MOBILE_APP, AUTH_GATEWAY_VIA_THE_APPLICATION, SCREENS_USE_THE_APPLICATION),
         },
       },
+      // The showcase's examples read the API through the showcase's application layer, which alone knows @repo/query (#51).
+      {
+        files: ["apps/admin/src/features/showcase/**"],
+        rules: { "no-restricted-imports": restrictImports(WEB_APP, NO_SERVER_ONLY, SCREENS_USE_THE_APPLICATION) },
+      },
+      {
+        files: ["apps/admin/src/features/showcase/application/*.ts"],
+        rules: { "no-restricted-imports": restrictImports(WEB_APP, NO_SERVER_ONLY, TODOS_APPLICATION_ALLOWLIST) },
+      },
       {
         files: ["apps/{web,admin}/src/features/todos/application/**"],
         rules: { "no-restricted-imports": restrictImports(WEB_APP, NO_SERVER_ONLY, TODOS_APPLICATION_ALLOWLIST) },
