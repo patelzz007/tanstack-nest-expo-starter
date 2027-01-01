@@ -102,6 +102,31 @@ describe("scenarioKpiBand", () => {
     expect(card("total")).toBe("total2");
     expect(screen.getByRole("table", { name: "Items" })).toBeTruthy();
   });
+
+  it("works the figures out again only when the rows change, not on every render of the table", () => {
+    const sum = vi.fn((items: readonly Item[]): readonly SampleKpi[] => [
+      kpi("total", { current: items.reduce((total, item) => total + item.amount, 0) }),
+    ]);
+    const features = [scenarioKpiBand({ label: "Totals", schema: ItemSchema, kpis: sum })];
+    const first: readonly Item[] = [{ id: "a", amount: 2 }];
+    /** The table over some items. */
+    const table = (items: readonly Item[], label: string): React.JSX.Element => (
+      <DataTable
+        data={items}
+        columns={COLUMNS}
+        getRowId={(item: Item): string => item.id}
+        aria-label={label}
+        features={features}
+      />
+    );
+    const { rerender } = render(table(first, "Items"), { wrapper: UiKitTestProviders });
+    rerender(table(first, "Same items"));
+    expect(screen.getByRole("table", { name: "Same items" })).toBeTruthy();
+    expect(sum).toHaveBeenCalledTimes(1);
+    rerender(table([...first, { id: "b", amount: 3 }], "More items"));
+    expect(card("total")).toBe("total5");
+    expect(sum).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe("compactMoneyKpi", () => {

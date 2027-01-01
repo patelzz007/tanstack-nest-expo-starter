@@ -111,19 +111,27 @@ export interface ScenarioKpiBandOptions<TRecord> {
  */
 export function scenarioKpiBand<TRecord>(options: ScenarioKpiBandOptions<TRecord>): DataTableFeature {
   const { label, schema, kpis } = options;
+  // The figures of the rows last seen. The table renders on every focus, press and tick, but its rows before paging
+  // change only with the data, the filters, the sort or the open rows: parsing every record on each render made a
+  // large table slow to use.
+  let seen: { readonly rows: readonly object[]; readonly figures: readonly SampleKpi[] } | null = null;
   return {
     id: "scenarioKpiBand",
     requires: [],
     tableFeatures: {},
     slots: {
       wrapRoot: (children, view): React.ReactNode => {
-        const records = view.table.getPrePaginatedRowModel().rows.flatMap((row): TRecord[] => {
-          const record = recordOf(schema, row);
-          return record === null ? [] : [record];
-        });
+        const { rows } = view.table.getPrePaginatedRowModel();
+        if (seen === null || seen.rows !== rows) {
+          const records = rows.flatMap((row): TRecord[] => {
+            const record = recordOf(schema, row);
+            return record === null ? [] : [record];
+          });
+          seen = { rows, figures: kpis(records) };
+        }
         return (
           <>
-            <ScenarioKpiBand label={label} kpis={kpis(records)} />
+            <ScenarioKpiBand label={label} kpis={seen.figures} />
             {children}
           </>
         );
