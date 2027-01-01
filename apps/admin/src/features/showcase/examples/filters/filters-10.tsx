@@ -1,6 +1,14 @@
 import { Avatar, AvatarFallback, AvatarGroup } from "@repo/ui/components/avatar";
 import { Badge } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
+import {
+  DataTable,
+  pagination,
+  sorting,
+  type DataTableColumnDef,
+  type GridColumnMeta,
+  type GridState,
+} from "@repo/ui/components/data-table";
 import { Filters } from "@repo/ui/components/filters/filters";
 import type { FilterOperatorLabels } from "@repo/ui/components/filters/filters-operators";
 import { createFilterGroup, createFilterQuery, createFilterRule, isFilterRule } from "@repo/ui/components/filters/filters-query";
@@ -15,20 +23,12 @@ import {
   type FilterValueDisplayContext,
   type FilterValueItem,
 } from "@repo/ui/components/filters/filters-types";
-import {
-  DataTable,
-  type DataTableColumns,
-  type DataTableEmptyState,
-  type DataTableFooter,
-  type DataTableHeading,
-  type DataTableLayout,
-  type DataTablePaging,
-  type DataTableSortingOptions,
-} from "@repo/ui/components/legacy/data-table";
 import { cn } from "@repo/ui/lib/utils";
 import { BanknoteIcon, Building2Icon, SignpostIcon, UserIcon } from "lucide-react";
 import * as React from "react";
 import { z } from "zod";
+
+import { DataTableFrame } from "@/features/showcase/examples/data-table/data-table-frame";
 
 const textSchema = z.string();
 const textOrBlankSchema = z.string().catch("");
@@ -42,10 +42,12 @@ interface DotProps {
   readonly className: string;
 }
 
+/** A filled swatch. */
 function Dot({ className }: DotProps): React.JSX.Element {
   return <span className={cn("size-2 shrink-0 rounded-full", className)} />;
 }
 
+/** A name's initials, for the avatar. */
 function initials(name: string): string {
   return name
     .split(" ")
@@ -171,6 +173,7 @@ interface StackedOwnersProps {
   readonly options: readonly FilterOption[];
 }
 
+/** The owners a chip holds: one face and name, or overlapping faces and a count. */
 export function StackedOwners({ options }: StackedOwnersProps): React.JSX.Element {
   const [only] = options;
   if (only === undefined) return <>anyone</>;
@@ -376,25 +379,30 @@ export function itemText(item: FilterValueItem | undefined): string {
   return "";
 }
 
+/** A list value's items as text. */
 function list(value: FilterValue | undefined): readonly string[] {
   return isFilterValueList(value) ? value.map(itemText) : [];
 }
 
+/** A scalar value as text; a list reads as "". */
 function scalar(value: FilterValue | undefined): string {
   return isFilterValueList(value) ? "" : itemText(value);
 }
 
+/** A deal's value as lowercase text, for comparison. */
 function text(value: DealValue | undefined): string {
   return value === undefined ? "" : String(value).toLowerCase();
 }
 
 type RuleTest = (actual: DealValue | undefined, value: FilterValue | undefined) => boolean;
 
+/** Whether a value sits between a range's two bounds. */
 function inRange(actual: DealValue | undefined, value: FilterValue | undefined): boolean {
   const [from, to] = list(value);
   return Number(actual) >= Number(from) && Number(actual) <= Number(to);
 }
 
+/** Whether a deal holds nothing at this path. */
 function isBlank(actual: DealValue | undefined): boolean {
   return actual === undefined || actual === "";
 }
@@ -523,6 +531,7 @@ interface TermReachProps {
   readonly hits: number | null;
 }
 
+/** How many deals a rule keeps, when it can be counted. */
 export function TermReach({ hits }: TermReachProps): React.JSX.Element | null {
   if (hits === null) return null;
   return (
@@ -537,6 +546,7 @@ export function TermReach({ hits }: TermReachProps): React.JSX.Element | null {
   );
 }
 
+/** One bound of an amount range, as money. */
 function moneyBound(entry: FilterValueItem | undefined): string {
   if (entry === undefined || entry === null || entry === "") return "";
   const amount = Number(itemText(entry));
@@ -562,6 +572,7 @@ interface RegionValueProps {
   readonly hits: number | null;
 }
 
+/** The regions a chip holds, spelled out up to a limit, with the deals they keep. */
 export function RegionValue({ options, hits }: RegionValueProps): React.JSX.Element {
   if (options.length === 0) return <>any region</>;
 
@@ -577,6 +588,7 @@ export function RegionValue({ options, hits }: RegionValueProps): React.JSX.Elem
   );
 }
 
+/** The dots that mark where a typed pattern may continue. */
 function PatternEllipsis(): React.JSX.Element {
   return <span className="shrink-0 text-muted-foreground">...</span>;
 }
@@ -635,18 +647,22 @@ const AMOUNT_PATH: readonly string[] = ["amount"];
 const ACCOUNT_NAME_PATH: readonly string[] = ["account", "name"];
 const ACCOUNT_REGION_PATH: readonly string[] = ["account", "region"];
 
+/** A stage as a menu option with its swatch. */
 function stageOption(entry: Stage): FilterOption {
   return { value: entry.value, label: entry.label, icon: <Dot className={entry.tone} /> };
 }
 
+/** An owner as a menu option with their face. */
 function ownerOption(entry: FilterOption): FilterOption {
   return { ...entry, icon: <Person name={entry.label} /> };
 }
 
+/** Stage's chip value. */
 function renderStages({ options }: FilterValueDisplayContext): React.ReactNode {
   return <StackedTones options={options} empty="any stage" />;
 }
 
+/** Owner's chip value. */
 function renderOwners({ options }: FilterValueDisplayContext): React.ReactNode {
   return <StackedOwners options={options} />;
 }
@@ -656,6 +672,7 @@ function amountText(context: FilterValueDisplayContext): string {
   return formatMoney(context.value, context.labels.valueRange);
 }
 
+/** Amount's chip value. */
 function renderAmount(context: FilterValueDisplayContext): React.ReactNode {
   return (
     <span className="flex min-w-0 items-center gap-1.5">
@@ -665,10 +682,12 @@ function renderAmount(context: FilterValueDisplayContext): React.ReactNode {
   );
 }
 
+/** Account name's chip value. */
 function renderAccountName(context: FilterValueDisplayContext): React.ReactNode {
   return <PatternValue value={context.value} operator={context.operator.value} hits={reach(ACCOUNT_NAME_PATH, context)} />;
 }
 
+/** Region's chip value. */
 function renderRegion(context: FilterValueDisplayContext): React.ReactNode {
   return <RegionValue options={context.options} hits={reach(ACCOUNT_REGION_PATH, context)} />;
 }
@@ -774,72 +793,85 @@ const SEED: FilterQuery = createFilterQuery(
 /*                                  The report                                */
 /* -------------------------------------------------------------------------- */
 
-const NUMERIC_ALIGN = "text-right rtl:text-left";
-
 /** Column widths, each the widest line that column holds, in pixels. */
 const COLUMN_WIDTH = { account: 125, stage: 110, owner: 134, seats: 79, amount: 104 } satisfies Readonly<Record<string, number>>;
 /** The builder shows only a nested attribute's leaf, "Seats" rather than "Account > Seats". */
 const MAX_PATH_SEGMENTS = 1;
 
 const PAGE_SIZE = 5;
-const PAGING: DataTablePaging = { pageSize: PAGE_SIZE, pageSizeOptions: [PAGE_SIZE, 10, 25] };
-/** Biggest deal first to start with. */
-const SORTING: DataTableSortingOptions = { initial: [{ id: "amount", desc: true }], cycle: "asc-desc-none" };
-const TABLE_LAYOUT: DataTableLayout = { density: "compact" };
-const EMPTY_STATE: DataTableEmptyState = { title: "No deals match these filters" };
-/** A numeric column's header button moves to the end of its cell, so the sort arrow lines up with the figures. */
-const NUMERIC_HEADER = "[&>div]:-me-2 [&>div]:justify-end";
+/** Sorting by a header and a pager. At module scope: the table reads its feature list once, on its first render. */
+const FEATURES = [sorting(), pagination({ pageSizes: [PAGE_SIZE, 10, 25] })];
+/** Biggest deal first, five to a page, compact. */
+const INITIAL_STATE: Partial<GridState> = {
+  sorting: [{ id: "amount", desc: true }],
+  pagination: { kind: "offset", pageIndex: 0, pageSize: PAGE_SIZE },
+  density: "compact",
+};
+const EMPTY_MESSAGE = "No deals match these filters";
+/** Figures sit at the end of their column, under a header that ends there too. */
+const FIGURES: GridColumnMeta = { align: "end" };
 
+/** Where a stage sits in the pipeline. The Stage column's sort key. */
 function rankIn(ladder: readonly Stage[], value: string): number {
   return ladder.findIndex((entry: Stage): boolean => entry.value === value);
 }
 
-// A string header becomes the table's own sortable column header.
-const COLUMNS: DataTableColumns<Deal> = [
+/** The Account cell: the name, and the region under it. */
+function AccountCell({ deal }: { readonly deal: Deal }): React.JSX.Element {
+  return (
+    <div className="min-w-0">
+      <div className="truncate font-medium text-foreground">{deal.account.name}</div>
+      <div className="truncate text-xs text-muted-foreground">{REGION_LABELS.get(deal.account.region)}</div>
+    </div>
+  );
+}
+
+/** The Stage cell: a badge with the stage's swatch. */
+function StageCell({ deal }: { readonly deal: Deal }): React.JSX.Element {
+  const stage = stageOf(deal.stage);
+  return (
+    <Badge variant="outline" className="gap-1.5">
+      <Dot className={stage.tone} />
+      {stage.label}
+    </Badge>
+  );
+}
+
+/** The Owner cell: the face and the name. */
+function OwnerCell({ deal }: { readonly deal: Deal }): React.JSX.Element {
+  const label = ownerLabel(deal.owner);
+  return (
+    <div className="flex items-center gap-1.5">
+      <Person name={label} />
+      <span className="min-w-0 truncate">{label}</span>
+    </div>
+  );
+}
+
+// A string header becomes the table's own sortable column header once `sorting()` is on. A module constant: the
+// table rebuilds its columns whenever this array changes.
+const COLUMNS: readonly DataTableColumnDef<Deal>[] = [
   {
     id: "account",
     accessorFn: (row: Deal): string => row.account.name,
     header: "Account",
-    cell: ({ row }): React.JSX.Element => (
-      <div className="min-w-0">
-        <div className="truncate font-medium text-foreground">{row.original.account.name}</div>
-        <div className="truncate text-xs text-muted-foreground">{REGION_LABELS.get(row.original.account.region)}</div>
-      </div>
-    ),
+    cell: ({ row }): React.JSX.Element => <AccountCell deal={row.original} />,
     size: COLUMN_WIDTH.account,
-    enableSorting: true,
+    enableHiding: false,
   },
   {
     id: "stage",
     accessorFn: (row: Deal): number => rankIn(STAGES, row.stage),
     header: "Stage",
-    cell: ({ row }): React.JSX.Element => {
-      const stage = stageOf(row.original.stage);
-      return (
-        <Badge variant="outline" className="gap-1.5">
-          <Dot className={stage.tone} />
-          {stage.label}
-        </Badge>
-      );
-    },
+    cell: ({ row }): React.JSX.Element => <StageCell deal={row.original} />,
     size: COLUMN_WIDTH.stage,
-    enableSorting: true,
   },
   {
     id: "owner",
     accessorFn: (row: Deal): string => ownerLabel(row.owner),
     header: "Owner",
-    cell: ({ row }): React.JSX.Element => {
-      const label = ownerLabel(row.original.owner);
-      return (
-        <div className="flex items-center gap-1.5">
-          <Person name={label} />
-          <span className="min-w-0 truncate">{label}</span>
-        </div>
-      );
-    },
+    cell: ({ row }): React.JSX.Element => <OwnerCell deal={row.original} />,
     size: COLUMN_WIDTH.owner,
-    enableSorting: true,
   },
   {
     id: "seats",
@@ -847,17 +879,14 @@ const COLUMNS: DataTableColumns<Deal> = [
     header: "Seats",
     cell: ({ row }): React.JSX.Element => <span className="tabular-nums">{count.format(row.original.account.seats)}</span>,
     size: COLUMN_WIDTH.seats,
-    enableSorting: true,
-    meta: { headerClassName: cn(NUMERIC_ALIGN, NUMERIC_HEADER), cellClassName: NUMERIC_ALIGN },
+    meta: FIGURES,
   },
   {
     accessorKey: "amount",
-    id: "amount",
     header: "Amount",
     cell: ({ row }): React.JSX.Element => <span className="font-medium tabular-nums">{money.format(row.original.amount)}</span>,
     size: COLUMN_WIDTH.amount,
-    enableSorting: true,
-    meta: { headerClassName: cn(NUMERIC_ALIGN, NUMERIC_HEADER), cellClassName: NUMERIC_ALIGN },
+    meta: FIGURES,
   },
 ];
 
@@ -868,19 +897,22 @@ interface Totals {
 
 const NO_TOTALS: Totals = { seats: 0, amount: 0 };
 
+/** A running total with one more deal in it. */
 function addDeal(sum: Totals, deal: Deal): Totals {
   return { seats: sum.seats + deal.account.seats, amount: sum.amount + deal.amount };
 }
 
+/** The row's id. */
 function dealRowId(row: Deal): string {
   return row.id;
 }
 
+/** A pipeline report under a nested advanced filter, with the count and the totals of what the query keeps. */
 export function Filters10Example(): React.JSX.Element {
   const [query, setQuery] = React.useState<FilterQuery>(SEED);
 
-  // The FILTERED rows, so the table sorts, pages and counts what the query left standing. When a narrower query
-  // leaves fewer pages, the table moves to the last page that still exists.
+  // The FILTERED rows, so the table sorts, pages and counts what the query left standing.
+  // TODO(#51 wiring): filterBuilder() — the table's own filter feature will take this nested query and test it per row.
   const rows = React.useMemo((): Deal[] => DEALS.filter((deal: Deal): boolean => matches(deal, query)), [query]);
   const totals = React.useMemo((): Totals => rows.reduce(addDeal, NO_TOTALS), [rows]);
 
@@ -888,47 +920,23 @@ export function Filters10Example(): React.JSX.Element {
     setQuery(SEED);
   }, []);
 
-  // One totals row under the body, keyed by column id: a column with no entry stays empty.
-  const footer = React.useMemo(
-    (): DataTableFooter => ({
-      rows: [
-        {
-          key: "filtered-total",
-          cells: {
-            account: <span className="text-muted-foreground">Filtered total</span>,
-            seats: <span className="font-medium tabular-nums">{count.format(totals.seats)}</span>,
-            amount: <span className="font-medium tabular-nums">{money.format(totals.amount)}</span>,
-          },
-        },
-      ],
-    }),
-    [totals],
-  );
-
-  // The count under the title is the one thing on screen that says the query is doing something while the panel
-  // is shut.
-  const heading = React.useMemo(
-    (): DataTableHeading => ({
-      title: "Pipeline",
-      description: (
+  return (
+    <DataTableFrame
+      title="Pipeline"
+      // The count under the title is the one thing on screen that says the query is doing something while the
+      // panel is shut.
+      description={
         <span className="tabular-nums">
           {rows.length} of {DEALS.length} deals
         </span>
-      ),
-      actions: (
+      }
+      actions={
         <>
           {/*
-            POPOVER, not inline, and the grid is why. Inline reads more like a
-            real report page, and the sibling example that walks a tree back out
-            renders it that way inside its own `Card`; here the whole seeded
-            query is five rows of builder, about 260px, and spending that above
-            a table would leave the table to be scrolled rather than read. Hung
-            off a trigger it costs one 32px control, opens over the rows it is
-            about, and the count badge the primitive draws on it says how many
-            conditions are in force without opening anything.
-
-            `className` on `Filters` would land on the POPOVER panel, not on the
-            trigger, so the layout of the two controls belongs to the heading.
+            POPOVER, not inline, and the grid is why. The whole seeded query is five rows of builder, about 260px,
+            and spending that above a table would leave the table to be scrolled rather than read. Hung off a
+            trigger it costs one 32px control, opens over the rows it is about, and the count badge the primitive
+            draws on it says how many conditions are in force without opening anything.
           */}
           <Filters
             variant="advanced"
@@ -943,37 +951,34 @@ export function Filters10Example(): React.JSX.Element {
             query={query}
             onQueryChange={setQuery}
           />
-
           {/*
-              Restoring the view is the only button beside the trigger. Emptying
-              the query is the panel's own footer action, and a toolbar copy of a
-              control that already exists one click away is two places to keep in
-              agreement for nothing.
-
-              Identity, not deep equality, decides whether there is anything to
-              restore: every edit publishes a new query object, so the seeded one
-              is still the seeded one exactly while nothing has been changed.
-            */}
+            Restoring the view is the only button beside the trigger; emptying the query is the panel's own footer
+            action. Identity, not deep equality, decides whether there is anything to restore: every edit publishes
+            a new query object, so the seeded one is still the seeded one exactly while nothing has been changed.
+          */}
           <Button variant="ghost" disabled={query === SEED} onClick={resetQuery}>
             Reset
           </Button>
         </>
-      ),
-    }),
-    [query, rows.length, resetQuery],
-  );
-
-  return (
-    <DataTable
-      data={rows}
-      columns={COLUMNS}
-      getRowId={dealRowId}
-      heading={heading}
-      footer={footer}
-      sorting={SORTING}
-      paging={PAGING}
-      layout={TABLE_LAYOUT}
-      emptyState={EMPTY_STATE}
-    />
+      }
+    >
+      <DataTable
+        data={rows}
+        columns={COLUMNS}
+        getRowId={dealRowId}
+        features={FEATURES}
+        initialState={INITIAL_STATE}
+        emptyMessage={EMPTY_MESSAGE}
+        aria-label="Deals"
+      />
+      {/* The old table's footer row. The totals of every deal the query keeps, not of the page shown. */}
+      <p className="flex justify-end gap-4 text-sm text-muted-foreground tabular-nums">
+        <span>Filtered total</span>
+        <span>
+          <span className="font-medium text-foreground">{count.format(totals.seats)}</span> seats
+        </span>
+        <span className="font-medium text-foreground">{money.format(totals.amount)}</span>
+      </p>
+    </DataTableFrame>
   );
 }

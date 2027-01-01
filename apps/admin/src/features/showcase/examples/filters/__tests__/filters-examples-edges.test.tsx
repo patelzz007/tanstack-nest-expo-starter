@@ -60,7 +60,7 @@ describe("filters example edges", (): void => {
     expect(container.querySelector(".opacity-60")).not.toBeNull();
   });
 
-  it("sorts the team by its priority and status ladders", (): void => {
+  it("sorts the team by its priority and status ladders, top rung first", (): void => {
     render(<Filters7Example />, { wrapper: UiKitTestProviders });
 
     for (const column of ["Priority", "Status"]) {
@@ -72,7 +72,8 @@ describe("filters example edges", (): void => {
         throw new Error(`the ${column} column sorts`);
       }
       press(sort);
-      expect(header.getAttribute("aria-sort")).toBe("ascending");
+      // A rank is a number, and a number column's first click sorts it descending: the top rung first.
+      expect(header.getAttribute("aria-sort")).toBe("descending");
     }
   });
 

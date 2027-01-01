@@ -1,14 +1,8 @@
 import { itemAt, PLATFORM_DISPLAY_REGION, utcEpochMs } from "@repo/ui-kit-logic";
+import { DataTable, sorting, type DataTableColumnDef, type GridColumnMeta, type GridState } from "@repo/ui/components/data-table";
 import { FileType, getFileType, getFileTypeCategory, type FileTypeCategory } from "@repo/ui/components/file-type";
-import {
-  DataTable,
-  type DataTableColumns,
-  type DataTableFeatures,
-  type DataTableSortingOptions,
-} from "@repo/ui/components/legacy/data-table";
 import { formatEpochMs } from "@repo/ui/lib/format/date-time";
-import type { CellContext, Row } from "@tanstack/react-table";
-import * as React from "react";
+import type * as React from "react";
 
 interface FileItemBase {
   readonly id: string;
@@ -172,12 +166,15 @@ const FAMILY_LABELS: Readonly<Record<Exclude<FileTypeCategory, "file">, string>>
   video: "Video",
 };
 
-// A folder name is not a file name: "v2.1 exports" would resolve to a
-// "1 exports" extension, so folders never go through getFileType.
+/**
+ * The file type a row shows. A folder name is not a file name: "v2.1 exports" would resolve to a "1 exports"
+ * extension, so folders never go through getFileType.
+ */
 function fileTypeOf(file: FileItem): string {
   return file.kind === "folder" ? "folder" : getFileType(file.name);
 }
 
+/** The Type column: the file family, or the extension when it has none. */
 function kindOf(file: FileItem): string {
   const type = fileTypeOf(file);
   const category = getFileTypeCategory(type);
@@ -187,8 +184,9 @@ function kindOf(file: FileItem): string {
 
 const UNITS: readonly string[] = ["B", "KB", "MB", "GB"];
 const BYTES_PER_UNIT = 1024;
-const sizeNumber = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+const sizeNumber = new Intl.NumberFormat("en-MY", { maximumFractionDigits: 1 });
 
+/** A byte count in the largest unit that keeps it at 1 or more, such as "2.4 MB". */
 export function formatBytes(bytes: number): string {
   let value = bytes;
   let unit = 0;
@@ -207,8 +205,10 @@ const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" })
 const BEFORE = -1;
 const AFTER = 1;
 
-// Folders group ahead of files, as in a file manager. A descending sort
-// reverses the whole order, so they then move to the end.
+/**
+ * The Name order. Folders group ahead of files, as in a file manager; a descending sort reverses the whole order, so
+ * they then move to the end.
+ */
 export function compareByName(a: FileItem, b: FileItem): number {
   if (a.kind !== b.kind) {
     return a.kind === "folder" ? BEFORE : AFTER;
@@ -216,14 +216,8 @@ export function compareByName(a: FileItem, b: FileItem): number {
   return collator.compare(a.name, b.name);
 }
 
-function compareRowsByName(a: Row<DataTableFeatures, FileItem>, b: Row<DataTableFeatures, FileItem>): number {
-  return compareByName(a.original, b.original);
-}
-
-type FileCell = CellContext<DataTableFeatures, FileItem>;
-
-function NameCell({ row }: FileCell): React.JSX.Element {
-  const file = row.original;
+/** The file's name, with its file-type icon. */
+function NameCell({ file }: { readonly file: FileItem }): React.JSX.Element {
   // The name already reads its extension, so a file's icon is hidden. A
   // folder name says nothing about what the row is, so the folder icon keeps
   // its "Folder" name.
@@ -237,8 +231,8 @@ function NameCell({ row }: FileCell): React.JSX.Element {
   );
 }
 
-function SizeCell({ row }: FileCell): React.JSX.Element {
-  const file = row.original;
+/** A file's size, or how many items a folder holds. */
+function SizeCell({ file }: { readonly file: FileItem }): React.JSX.Element {
   return file.kind === "folder" ? (
     <span className="text-muted-foreground">{String(file.items)} items</span>
   ) : (
@@ -246,43 +240,56 @@ function SizeCell({ row }: FileCell): React.JSX.Element {
   );
 }
 
-function ModifiedCell({ row }: FileCell): React.JSX.Element {
-  return <>{formatEpochMs(row.original.modifiedAtEpochMs, "date", PLATFORM_DISPLAY_REGION)}</>;
-}
-
+/** The row's id. */
 function fileId(row: FileItem): string {
   return row.id;
 }
 
-// A string header becomes the table's own sortable column header.
-const COLUMNS: DataTableColumns<FileItem> = [
-  { accessorKey: "name", id: "name", header: "Name", cell: NameCell, sortFn: compareRowsByName, size: 300 },
+/** A file's byte size; a folder has none, so it sorts last either way. */
+function byteSize(file: FileItem): number | undefined {
+  return file.size;
+}
+
+/** Figures sit at the end of their column, under a header that ends there too. */
+const END: GridColumnMeta = { align: "end" };
+
+// A module constant: the table rebuilds its columns whenever this array changes.
+const COLUMNS: readonly DataTableColumnDef<FileItem>[] = [
+  {
+    accessorKey: "name",
+    header: "Name",
+    cell: ({ row }): React.JSX.Element => <NameCell file={row.original} />,
+    // The whole rows, not their names, so folders can group ahead of files.
+    sortFn: (a, b): number => compareByName(a.original, b.original),
+    size: 300,
+    enableHiding: false,
+  },
   { id: "type", accessorFn: kindOf, header: "Type", size: 130 },
   {
-    accessorKey: "size",
+    id: "size",
+    accessorFn: byteSize,
     header: "Size",
-    cell: SizeCell,
-    // Folders have no byte size, so they sit last in both directions.
-    sortFn: "basic",
-    sortUndefined: "last",
+    cell: ({ row }): React.JSX.Element => <SizeCell file={row.original} />,
     size: 100,
-    // The header is a padded button in a flex row: justify-end moves it
-    // to the end, and -me-2 mirrors the header's own -ms-2, so the sort
-    // arrow lines up with the figures below.
-    meta: {
-      headerClassName: "text-end [&>div]:-me-2 [&>div]:justify-end",
-      cellClassName: "text-end tabular-nums",
-    },
+    meta: END,
   },
-  // ISO dates sort chronologically as plain text.
-  { accessorKey: "modifiedAtEpochMs", header: "Modified", cell: ModifiedCell, sortFn: "basic", size: 130 },
+  {
+    accessorKey: "modifiedAtEpochMs",
+    header: "Modified",
+    cell: ({ row }): React.JSX.Element => <>{formatEpochMs(row.original.modifiedAtEpochMs, "date", PLATFORM_DISPLAY_REGION)}</>,
+    size: 130,
+  },
   { accessorKey: "owner", header: "Owner", size: 140 },
 ];
 
-/** Sorted by name to start with, and a third click returns to the listed order. */
-const SORTING: DataTableSortingOptions = { initial: [{ id: "name", desc: false }], cycle: "asc-desc-none" };
+/** Click a header to sort; a third click returns to the listed order. At module scope: read once, at mount. */
+const FEATURES = [sorting()];
+/** Sorted by name to start with. */
+const BY_NAME: Partial<GridState> = { sorting: [{ id: "name", desc: false }] };
 
+/** A file browser: every file shows, with no pager, folders first. */
 export function FileType6Example(): React.JSX.Element {
-  // No `paging`: every file shows.
-  return <DataTable data={files} columns={COLUMNS} getRowId={fileId} sorting={SORTING} />;
+  return (
+    <DataTable data={files} columns={COLUMNS} getRowId={fileId} features={FEATURES} initialState={BY_NAME} aria-label="Files" />
+  );
 }

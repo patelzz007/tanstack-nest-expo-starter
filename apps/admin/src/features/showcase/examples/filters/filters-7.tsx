@@ -1,5 +1,6 @@
 import { Avatar, AvatarFallback } from "@repo/ui/components/avatar";
 import { Badge } from "@repo/ui/components/badge";
+import { DataTable, pagination, sorting, type DataTableColumnDef, type GridState } from "@repo/ui/components/data-table";
 import { Filters } from "@repo/ui/components/filters/filters";
 import { createFilterQuery, createFilterRule, isFilterRule } from "@repo/ui/components/filters/filters-query";
 import {
@@ -13,15 +14,6 @@ import {
   type FilterValueDisplayContext,
   type FilterValueItem,
 } from "@repo/ui/components/filters/filters-types";
-import {
-  DataTable,
-  type DataTableColumns,
-  type DataTableEmptyState,
-  type DataTableLayout,
-  type DataTablePaging,
-  type DataTableSortingOptions,
-  type DataTableToolbar,
-} from "@repo/ui/components/legacy/data-table";
 import { cn } from "@repo/ui/lib/utils";
 import { BriefcaseBusinessIcon, CircleDotIcon, GlobeIcon, StarIcon, UserRoundIcon, WifiIcon } from "lucide-react";
 import * as React from "react";
@@ -388,22 +380,27 @@ export function StackedStars({ options }: StackedStarsProps): React.JSX.Element 
   );
 }
 
+/** Priority's chip value. */
 function renderPriorities({ options }: FilterValueDisplayContext): React.ReactNode {
   return <StackedStars options={options} />;
 }
 
+/** Status's chip value. */
 function renderStatuses({ options }: FilterValueDisplayContext): React.ReactNode {
   return <StackedDots options={options} empty="any status" />;
 }
 
+/** Availability's chip value. */
 function renderAvailabilities({ options }: FilterValueDisplayContext): React.ReactNode {
   return <StackedDots options={options} empty="any availability" />;
 }
 
+/** A tone as a menu option with its swatch. */
 function dotOption(tone: Tone): FilterOption {
   return { value: tone.value, label: tone.label, icon: <Dot className={tone.tone} /> };
 }
 
+/** A tone as a menu option with its star. */
 function starOption(tone: Tone): FilterOption {
   return { value: tone.value, label: tone.label, icon: <Star className={cn("size-3.5", tone.tone)} /> };
 }
@@ -614,6 +611,7 @@ export function testRule(actual: string, rule: FilterRule): boolean {
   }
 }
 
+/** Whether a row passes one rule, a negated rule included. */
 function matchesRule(row: Staff, rule: FilterRule): boolean {
   const [fieldId] = rule.path;
   const result = testRule(readField(row, fieldId), rule);
@@ -642,6 +640,7 @@ function isIncomplete(rule: FilterRule): boolean {
   return rule.value === undefined || (isFilterValueList(rule.value) && rule.value.length === 0);
 }
 
+/** Whether a row passes a node of the query: a rule, or a group of them. */
 export function matches(row: Staff, node: FilterNode): boolean {
   if (isFilterRule(node)) {
     if (isIncomplete(node)) return true;
@@ -656,6 +655,7 @@ export function matches(row: Staff, node: FilterNode): boolean {
 /*                                 The columns                                */
 /* -------------------------------------------------------------------------- */
 
+/** A name's initials, for the avatar. */
 function initials(name: string): string {
   return name
     .split(" ")
@@ -672,33 +672,84 @@ function rankIn(ladder: readonly Tone[], value: string): number {
 export function toneOf(ladder: readonly Tone[], value: string, neutral: string): Tone {
   return ladder.find((entry: Tone): boolean => entry.value === value) ?? { value, label: value, tone: neutral };
 }
-
 /** Column widths, each the widest line that column actually holds, in pixels. */
 const COLUMN_WIDTH = { staff: 200, role: 155, priority: 110, status: 110, availability: 115, location: 140 } satisfies Readonly<
   Record<string, number>
 >;
 
-// A string header becomes the table's own sortable column header.
-const COLUMNS: DataTableColumns<Staff> = [
+/** The Staff cell: initials, name and email. */
+function StaffCell({ person }: { readonly person: Staff }): React.JSX.Element {
+  // `min-w-0` on the text block and `truncate` on both lines, because a flex
+  // child's default `min-width: auto` refuses to shrink below its content.
+  return (
+    <div className="flex items-center gap-2.5">
+      <Avatar className="size-8 shrink-0">
+        <AvatarFallback>{initials(person.name)}</AvatarFallback>
+      </Avatar>
+      <div className="min-w-0">
+        <div className="truncate font-medium text-foreground">{person.name}</div>
+        <div className="truncate text-xs text-muted-foreground">{person.email}</div>
+      </div>
+    </div>
+  );
+}
+
+/** The Priority cell: the star in its ladder's tone, and the word. */
+function PriorityCell({ person }: { readonly person: Staff }): React.JSX.Element {
+  const tone = toneOf(PRIORITIES, person.priority, NEUTRAL_STAR);
+  return (
+    <span className="flex items-center gap-1.5">
+      <Star className={cn("size-3.5", tone.tone)} />
+      {tone.label}
+    </span>
+  );
+}
+
+/**
+ * The Status cell. A badge here and a bare swatch in the menu, deliberately: the option row prints the word beside
+ * the swatch already.
+ */
+function StatusCell({ person }: { readonly person: Staff }): React.JSX.Element {
+  const tone = toneOf(STATUSES, person.status, NEUTRAL_DOT);
+  return (
+    <Badge variant="outline" className="gap-1.5">
+      <Dot className={tone.tone} />
+      {tone.label}
+    </Badge>
+  );
+}
+
+/** The Availability cell: the swatch and the word. */
+function AvailabilityCell({ person }: { readonly person: Staff }): React.JSX.Element {
+  const tone = toneOf(AVAILABILITIES, person.availability, NEUTRAL_DOT);
+  return (
+    <span className="flex items-center gap-1.5">
+      <Dot className={tone.tone} />
+      {tone.label}
+    </span>
+  );
+}
+
+/** The Location cell: the country's code tile and its name. */
+function LocationCell({ person }: { readonly person: Staff }): React.JSX.Element {
+  return (
+    <span className="flex items-center gap-1.5">
+      <Flag code={person.flag} />
+      {person.location}
+    </span>
+  );
+}
+
+// A string header becomes the table's own sortable column header once `sorting()` is on. The three ranked columns
+// sort by their ladder's own order, not by the word. A module constant: the table rebuilds its columns whenever this
+// array changes.
+const COLUMNS: readonly DataTableColumnDef<Staff>[] = [
   {
     accessorKey: "name",
-    id: "name",
     header: "Staff",
-    // `min-w-0` on the text block and `truncate` on both lines, because a flex
-    // child's default `min-width: auto` refuses to shrink below its content.
-    cell: ({ row }): React.JSX.Element => (
-      <div className="flex items-center gap-2.5">
-        <Avatar className="size-8 shrink-0">
-          <AvatarFallback>{initials(row.original.name)}</AvatarFallback>
-        </Avatar>
-        <div className="min-w-0">
-          <div className="truncate font-medium text-foreground">{row.original.name}</div>
-          <div className="truncate text-xs text-muted-foreground">{row.original.email}</div>
-        </div>
-      </div>
-    ),
+    cell: ({ row }): React.JSX.Element => <StaffCell person={row.original} />,
     size: COLUMN_WIDTH.staff,
-    enableSorting: true,
+    enableHiding: false,
   },
   {
     accessorKey: "role",
@@ -706,70 +757,33 @@ const COLUMNS: DataTableColumns<Staff> = [
     // Wide enough for the longest title on ONE line.
     cell: ({ row }): React.JSX.Element => <span className="whitespace-nowrap">{row.original.role}</span>,
     size: COLUMN_WIDTH.role,
-    enableSorting: true,
   },
   {
-    // Sorted by the ladder's own order, not by the word.
     id: "priority",
     accessorFn: (row: Staff): number => rankIn(PRIORITIES, row.priority),
     header: "Priority",
-    cell: ({ row }): React.JSX.Element => {
-      const tone = toneOf(PRIORITIES, row.original.priority, NEUTRAL_STAR);
-      return (
-        <span className="flex items-center gap-1.5">
-          <Star className={cn("size-3.5", tone.tone)} />
-          {tone.label}
-        </span>
-      );
-    },
+    cell: ({ row }): React.JSX.Element => <PriorityCell person={row.original} />,
     size: COLUMN_WIDTH.priority,
-    enableSorting: true,
   },
   {
     id: "status",
     accessorFn: (row: Staff): number => rankIn(STATUSES, row.status),
     header: "Status",
-    // A badge here and a bare swatch in the menu, deliberately: the option row
-    // prints the word beside the swatch already.
-    cell: ({ row }): React.JSX.Element => {
-      const tone = toneOf(STATUSES, row.original.status, NEUTRAL_DOT);
-      return (
-        <Badge variant="outline" className="gap-1.5">
-          <Dot className={tone.tone} />
-          {tone.label}
-        </Badge>
-      );
-    },
+    cell: ({ row }): React.JSX.Element => <StatusCell person={row.original} />,
     size: COLUMN_WIDTH.status,
-    enableSorting: true,
   },
   {
     id: "availability",
     accessorFn: (row: Staff): number => rankIn(AVAILABILITIES, row.availability),
     header: "Availability",
-    cell: ({ row }): React.JSX.Element => {
-      const tone = toneOf(AVAILABILITIES, row.original.availability, NEUTRAL_DOT);
-      return (
-        <span className="flex items-center gap-1.5">
-          <Dot className={tone.tone} />
-          {tone.label}
-        </span>
-      );
-    },
+    cell: ({ row }): React.JSX.Element => <AvailabilityCell person={row.original} />,
     size: COLUMN_WIDTH.availability,
-    enableSorting: true,
   },
   {
     accessorKey: "location",
     header: "Location",
-    cell: ({ row }): React.JSX.Element => (
-      <span className="flex items-center gap-1.5">
-        <Flag code={row.original.flag} />
-        {row.original.location}
-      </span>
-    ),
+    cell: ({ row }): React.JSX.Element => <LocationCell person={row.original} />,
     size: COLUMN_WIDTH.location,
-    enableSorting: true,
   },
 ];
 
@@ -778,11 +792,18 @@ const COLUMNS: DataTableColumns<Staff> = [
 /* -------------------------------------------------------------------------- */
 
 const PAGE_SIZE = 5;
-const PAGING: DataTablePaging = { pageSize: PAGE_SIZE, pageSizeOptions: [PAGE_SIZE, 10, 25] };
-const SORTING: DataTableSortingOptions = { initial: [{ id: "name", desc: false }], cycle: "asc-desc-none" };
-/** Compact, because the toolbar above is the subject and the rows are the evidence. */
-const TABLE_LAYOUT: DataTableLayout = { density: "compact" };
-const EMPTY_STATE: DataTableEmptyState = { title: "No staff match these filters" };
+/** Sorting by a header and a pager. At module scope: the table reads its feature list once, on its first render. */
+const FEATURES = [sorting(), pagination({ pageSizes: [PAGE_SIZE, 10, 25] })];
+/**
+ * Sorted by name, five to a page, and compact, because the filter bar above is the subject and the rows are the
+ * evidence.
+ */
+const INITIAL_STATE: Partial<GridState> = {
+  sorting: [{ id: "name", desc: false }],
+  pagination: { kind: "offset", pageIndex: 0, pageSize: PAGE_SIZE },
+  density: "compact",
+};
+const EMPTY_MESSAGE = "No staff match these filters";
 
 const INITIAL_QUERY: FilterQuery = createFilterQuery([
   createFilterRule({
@@ -793,33 +814,31 @@ const INITIAL_QUERY: FilterQuery = createFilterQuery([
   }),
 ]);
 
+/** The row's id. */
 function staffRowId(row: Staff): string {
   return row.id;
 }
 
+/** A staff table under a filter bar: every chip narrows a column the table prints. */
 export function Filters7Example(): React.JSX.Element {
   const [query, setQuery] = React.useState<FilterQuery>(INITIAL_QUERY);
 
-  // The FILTERED rows, not the full set, so the table sorts, pages and counts what the query left standing. When
-  // a narrower query leaves fewer pages, the table moves to the last page that still exists.
+  // The FILTERED rows, not the full set, so the table sorts, pages and counts what the query left standing.
+  // TODO(#51 wiring): filterBuilder() — the table's own filter feature will take this query and test it per row.
   const rows = React.useMemo((): Staff[] => STAFF.filter((row: Staff): boolean => matches(row, query)), [query]);
 
-  // The query builder sits in the table's own toolbar row.
-  const toolbar = React.useMemo(
-    (): DataTableToolbar => ({ extra: <Filters fields={FIELDS} query={query} onQueryChange={setQuery} showClear /> }),
-    [query],
-  );
-
   return (
-    <DataTable
-      data={rows}
-      columns={COLUMNS}
-      getRowId={staffRowId}
-      toolbar={toolbar}
-      sorting={SORTING}
-      paging={PAGING}
-      layout={TABLE_LAYOUT}
-      emptyState={EMPTY_STATE}
-    />
+    <div className="flex min-w-0 flex-col gap-3">
+      <Filters fields={FIELDS} query={query} onQueryChange={setQuery} showClear />
+      <DataTable
+        data={rows}
+        columns={COLUMNS}
+        getRowId={staffRowId}
+        features={FEATURES}
+        initialState={INITIAL_STATE}
+        emptyMessage={EMPTY_MESSAGE}
+        aria-label="Staff"
+      />
+    </div>
   );
 }
