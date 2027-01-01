@@ -61,6 +61,12 @@ describe("heatLevelClass", () => {
       }
     }
     expect(heatLevelClass("info", "veryLow")).toBe("bg-info-foreground/10 text-foreground");
-    expect(heatLevelClass("danger", "veryHigh")).toBe("bg-destructive-foreground/90 text-background");
+    expect(heatLevelClass("success", "medium")).toBe("bg-success-foreground/35 text-foreground");
+    expect(heatLevelClass("warning", "high")).toBe("bg-warning-foreground/85 text-background");
+    expect(heatLevelClass("danger", "veryHigh")).toBe("bg-destructive-foreground text-background");
+  });
+
+  it("keeps the muted tone's second-strongest tint strong enough for its light text to read", () => {
+    expect(heatLevelClass("muted", "high")).toBe("bg-muted-foreground/95 text-background");
   });
 });

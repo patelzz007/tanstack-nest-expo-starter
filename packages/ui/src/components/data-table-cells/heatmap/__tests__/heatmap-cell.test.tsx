@@ -34,7 +34,7 @@ describe("HeatmapCell", () => {
     const { container } = renderHeat(82);
     const cell = heat(container);
     expect(cell?.getAttribute("data-level")).toBe("veryHigh");
-    expect(cell?.className).toContain("bg-info-foreground/90");
+    expect(cell?.className).toContain("bg-info-foreground ");
     expect(cell?.className).toContain("text-background");
     expect(cell?.className).toContain("extra");
     expect(screen.getByText("82").getAttribute("aria-hidden")).toBe("true");

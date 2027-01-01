@@ -53,7 +53,7 @@ describe("SparklineCell as a dot matrix", () => {
     ]);
     expect(dots(container).map((dot) => dot.style.width)).toEqual(["6px", "8px", "11px", "13px", "15px"]);
     expect(dots(container).at(0)?.className).toContain("bg-info-foreground/10");
-    expect(dots(container).at(-1)?.className).toContain("bg-info-foreground/90");
+    expect(dots(container).at(-1)?.className).toContain("bg-info-foreground text-background");
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 

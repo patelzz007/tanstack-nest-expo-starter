@@ -55,49 +55,54 @@ export function heatLevelOf(value: number, [first, second, third, fourth]: HeatC
   return value < fourth ? "high" : "veryHigh";
 }
 
-/** Each tone's tint at each level: opacity steps of its token, with background-coloured text on the two strongest. */
+/**
+ * Each tone's tint at each level: opacity steps of its token, with background-coloured text on the two strongest. The
+ * steps keep the text at 4.5:1 or more in the light and dark themes: up to 35% the page's own text reads on the tint,
+ * and from 85% (95% for the muted tone, which is paler) the background colour does. Between them neither does, so no
+ * level sits there.
+ */
 const HEAT_CLASS: Readonly<Record<CellTone, Readonly<Record<HeatLevel, string>>>> = {
   success: {
     veryLow: "bg-success-foreground/10 text-foreground",
-    low: "bg-success-foreground/25 text-foreground",
-    medium: "bg-success-foreground/45 text-foreground",
-    high: "bg-success-foreground/75 text-background",
-    veryHigh: "bg-success-foreground/90 text-background",
+    low: "bg-success-foreground/20 text-foreground",
+    medium: "bg-success-foreground/35 text-foreground",
+    high: "bg-success-foreground/85 text-background",
+    veryHigh: "bg-success-foreground text-background",
   },
   warning: {
     veryLow: "bg-warning-foreground/10 text-foreground",
-    low: "bg-warning-foreground/25 text-foreground",
-    medium: "bg-warning-foreground/45 text-foreground",
-    high: "bg-warning-foreground/75 text-background",
-    veryHigh: "bg-warning-foreground/90 text-background",
+    low: "bg-warning-foreground/20 text-foreground",
+    medium: "bg-warning-foreground/35 text-foreground",
+    high: "bg-warning-foreground/85 text-background",
+    veryHigh: "bg-warning-foreground text-background",
   },
   danger: {
     veryLow: "bg-destructive-foreground/10 text-foreground",
-    low: "bg-destructive-foreground/25 text-foreground",
-    medium: "bg-destructive-foreground/45 text-foreground",
-    high: "bg-destructive-foreground/75 text-background",
-    veryHigh: "bg-destructive-foreground/90 text-background",
+    low: "bg-destructive-foreground/20 text-foreground",
+    medium: "bg-destructive-foreground/35 text-foreground",
+    high: "bg-destructive-foreground/85 text-background",
+    veryHigh: "bg-destructive-foreground text-background",
   },
   info: {
     veryLow: "bg-info-foreground/10 text-foreground",
-    low: "bg-info-foreground/25 text-foreground",
-    medium: "bg-info-foreground/45 text-foreground",
-    high: "bg-info-foreground/75 text-background",
-    veryHigh: "bg-info-foreground/90 text-background",
+    low: "bg-info-foreground/20 text-foreground",
+    medium: "bg-info-foreground/35 text-foreground",
+    high: "bg-info-foreground/85 text-background",
+    veryHigh: "bg-info-foreground text-background",
   },
   neutral: {
     veryLow: "bg-foreground/10 text-foreground",
-    low: "bg-foreground/25 text-foreground",
-    medium: "bg-foreground/45 text-foreground",
-    high: "bg-foreground/75 text-background",
-    veryHigh: "bg-foreground/90 text-background",
+    low: "bg-foreground/20 text-foreground",
+    medium: "bg-foreground/35 text-foreground",
+    high: "bg-foreground/85 text-background",
+    veryHigh: "bg-foreground text-background",
   },
   muted: {
     veryLow: "bg-muted-foreground/10 text-foreground",
-    low: "bg-muted-foreground/25 text-foreground",
-    medium: "bg-muted-foreground/45 text-foreground",
-    high: "bg-muted-foreground/75 text-background",
-    veryHigh: "bg-muted-foreground/90 text-background",
+    low: "bg-muted-foreground/20 text-foreground",
+    medium: "bg-muted-foreground/35 text-foreground",
+    high: "bg-muted-foreground/95 text-background",
+    veryHigh: "bg-muted-foreground text-background",
   },
 };
 
