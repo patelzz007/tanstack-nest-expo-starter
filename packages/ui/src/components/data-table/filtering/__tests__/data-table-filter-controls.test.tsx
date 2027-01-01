@@ -95,6 +95,45 @@ describe("DataTableSelectFilter", () => {
 });
 
 describe("DataTableMultiSelectFilter", () => {
+  it("names a counted option by its words and its count, in the label pack's wording (WCAG 2.5.3)", (): void => {
+    const counts: ReadonlyMap<string, number> = new Map([
+      ["open", 3],
+      ["closed", 1],
+    ]);
+    const { unmount } = render(
+      <DataTableMultiSelectFilter
+        columnId="status"
+        label="Status"
+        options={OPTIONS}
+        value={[]}
+        counts={counts}
+        labels={MULTI_LABELS}
+        onChange={vi.fn()}
+      />,
+    );
+    open(/Status/u);
+
+    const counted = screen.getByRole("button", { name: "Open (3)", pressed: false });
+    // The count is a word of its own in what shows, so the name holds the visible words in order.
+    expect(counted.textContent).toBe("oOpen 3");
+    expect(screen.getByRole("button", { name: "Draft", pressed: false })).toBeTruthy();
+    unmount();
+
+    render(
+      <DataTableMultiSelectFilter
+        columnId="status"
+        label="Status"
+        options={OPTIONS}
+        value={[]}
+        counts={counts}
+        labels={{ ...MULTI_LABELS, optionCount: (label: string, count: number): string => `${label}, ${String(count)} rows` }}
+        onChange={vi.fn()}
+      />,
+    );
+    open(/Status/u);
+    expect(screen.getByRole("button", { name: "Closed, 1 rows" })).toBeTruthy();
+  });
+
   it("counts more than two choices on its trigger, and clears them", (): void => {
     const onChange = vi.fn<(columnId: string, value: readonly string[]) => void>();
     render(

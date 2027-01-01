@@ -72,11 +72,14 @@ async function statusOptions(user: ReturnType<typeof userEvent.setup>): Promise<
   return names;
 }
 
-/** The Tags options and their counts, as "Home 2". */
+/** The Tags options as their names read: "Home (2)", in the label pack's words, or "Home" where nothing is counted. */
 async function tagOptions(user: ReturnType<typeof userEvent.setup>): Promise<readonly string[]> {
   await user.click(screen.getByRole("button", { name: /^Tags/u }));
   const dialog = await screen.findByRole("dialog");
-  const names = [...dialog.querySelectorAll('[data-slot="data-table-filter-option"]')].map((option) => option.textContent);
+  const names = within(dialog)
+    .getAllByRole("button", { pressed: false })
+    .filter((option) => option.dataset.slot === "data-table-filter-option")
+    .map((option) => option.getAttribute("aria-label") ?? option.textContent);
   await user.keyboard("{Escape}");
   return names;
 }
@@ -96,7 +99,7 @@ describe("faceting on local rows", () => {
     );
     // The status filter does not narrow its own counts; it narrows the tags'.
     expect(await statusOptions(user)).toEqual(["All (4)", "Open (2)", "Done (2)"]);
-    expect(await tagOptions(user)).toEqual(["Home1", "Shop1", "Work1"]);
+    expect(await tagOptions(user)).toEqual(["Home (1)", "Shop (1)", "Work (1)"]);
     await user.type(screen.getByRole("searchbox", { name: "Search rows" }), "report");
     await waitFor(async () => expect(await statusOptions(user)).toEqual(["All (2)", "Open (1)", "Done (1)"]));
     expect(await accessibilityViolations(container)).toEqual([]);
@@ -136,7 +139,7 @@ describe("faceting on local rows", () => {
       />,
     );
     expect(await statusOptions(user)).toEqual(["All (3)", "Open (1)", "Done (2)"]);
-    expect(await tagOptions(user)).toEqual(["Home1", "Shop", "Work"]);
+    expect(await tagOptions(user)).toEqual(["Home (1)", "Shop", "Work"]);
   });
 
   it("renders the same counts on the server", () => {

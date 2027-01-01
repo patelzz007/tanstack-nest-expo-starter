@@ -206,7 +206,12 @@ export function DataTableFilterBar<TData extends RowData>(props: DataTableFilter
             options={editor.options}
             value={setValuesOf(value)}
             counts={facets.get(id)?.counts ?? null}
-            labels={{ selected: labels.selected, noOptions: labels.noOptions, clear: labels.clearFilter(label) }}
+            labels={{
+              selected: labels.selected,
+              noOptions: labels.noOptions,
+              clear: labels.clearFilter(label),
+              optionCount: labels.optionCount,
+            }}
             onChange={(column: string, next: readonly string[]): void => setFilter(column, next.length === 0 ? null : next)}
           />
         );

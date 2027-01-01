@@ -10,6 +10,7 @@ import { Input } from "@repo/ui/components/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
 import { Separator } from "@repo/ui/components/separator";
 import type { GridFilterOption } from "@repo/ui/internal/data-grid/features/filtering/filtering";
+import { DEFAULT_FILTERING_LABELS } from "@repo/ui/internal/data-grid/features/filtering/filtering-labels";
 import { cn } from "@repo/ui/lib/utils";
 import { cva } from "class-variance-authority";
 import { CheckIcon, CirclePlusIcon } from "lucide-react";
@@ -50,6 +51,11 @@ export interface DataTableMultiSelectFilterLabels {
   readonly noOptions: string;
   /** The button that removes every choice. */
   readonly clear: string;
+  /**
+   * The name of an option beside its count, when `faceting()` counts: "Ready (3)". Defaults to the filtering label
+   * pack's `optionCount`, the wording the one-choice select uses.
+   */
+  readonly optionCount?: (label: string, count: number) => string;
 }
 
 /** The props of `DataTableMultiSelectFilter`. */
@@ -72,14 +78,16 @@ function OptionRow(props: {
   readonly option: GridFilterOption;
   readonly selected: boolean;
   readonly count: number | undefined;
+  readonly optionCount: (label: string, count: number) => string;
   readonly onToggle: (value: string) => void;
 }): React.JSX.Element {
-  const { option, selected, count, onToggle } = props;
+  const { option, selected, count, optionCount, onToggle } = props;
   const state = selected ? "selected" : "default";
   return (
     <button
       type="button"
       aria-pressed={selected}
+      aria-label={count === undefined ? undefined : optionCount(option.label, count)}
       data-slot="data-table-filter-option"
       className={optionRowVariants({ state })}
       onClick={(): void => onToggle(option.value)}
@@ -93,7 +101,13 @@ function OptionRow(props: {
         </span>
       )}
       <span className="truncate">{option.label}</span>
-      {count === undefined ? null : <span className="ms-auto font-mono text-xs text-muted-foreground">{count}</span>}
+      {/* The count is a word of its own, so the name holds the visible words in order (WCAG 2.5.3), not "Ready3". */}
+      {count === undefined ? null : (
+        <>
+          {" "}
+          <span className="ms-auto font-mono text-xs text-muted-foreground">{count}</span>
+        </>
+      )}
     </button>
   );
 }
@@ -152,6 +166,7 @@ export function DataTableMultiSelectFilter(props: DataTableMultiSelectFilterProp
                   option={option}
                   selected={value.includes(option.value)}
                   count={counts?.get(option.value)}
+                  optionCount={labels.optionCount ?? DEFAULT_FILTERING_LABELS.optionCount}
                   onToggle={(toggled: string): void => onChange(columnId, toggleGridFilterChoice(value, toggled))}
                 />
               ))}
