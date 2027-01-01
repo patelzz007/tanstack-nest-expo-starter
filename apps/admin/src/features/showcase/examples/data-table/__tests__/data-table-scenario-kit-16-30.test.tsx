@@ -6,10 +6,12 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   dataTableKpis,
   kpiComparison,
+  kpisOverRows,
   kpiValueText,
   ScenarioKpiBand,
 } from "@/features/showcase/examples/data-table/data-table-scenario-kit-16-30";
 import { storeKpiBoardDataset, type SampleKpi } from "@/features/showcase/sample-data/data-grid";
+import type { ShowcaseKpi } from "@/features/showcase/utils/showcase-presentation";
 
 import { kpiLabels, kpiTile, pageViolations, renderScenario, useScenarioHarness } from "./data-table-scenario-16-30-harness";
 
@@ -91,5 +93,24 @@ describe("the key-figure band of scenarios 16 to 30", () => {
     const patterned = { ...sales, format: ColumnFormatSchema.parse({ type: "numberPattern", pattern: "#,##0" }) };
     const dated = { ...sales, format: ColumnFormatSchema.parse({ type: "datePattern", pattern: "dd/MM/yyyy" }) };
     expect(dataTableKpis([sales, patterned, dated]).map((kpi) => kpi.format)).toEqual([sales.format, undefined, undefined]);
+  });
+});
+
+describe("kpisOverRows", () => {
+  /** A figure that rolls `columnId` up with `aggregation`. */
+  function sourced(aggregation: NonNullable<ShowcaseKpi["source"]>["aggregation"]): ShowcaseKpi {
+    return { ...SALES, id: aggregation, source: { columnId: "amount", aggregation } };
+  }
+  const PLAIN: ShowcaseKpi = { ...SALES, source: undefined };
+  const AGGREGATIONS = [sourced("sum"), sourced("count"), sourced("average"), sourced("min"), sourced("max")];
+
+  it("rolls each sourced figure up over the rows, leaving out a cell that is not a number", () => {
+    const rows = [{ amount: 2 }, { amount: 6 }, { amount: "n/a" }, {}];
+    const currents = kpisOverRows([...AGGREGATIONS, PLAIN], rows).map((kpi) => kpi.value.current);
+    expect(currents).toEqual([8, 2, 4, 2, 6, PLAIN.value.current]);
+  });
+
+  it("gives zero for every roll-up of no rows", () => {
+    expect(kpisOverRows(AGGREGATIONS, []).map((kpi) => kpi.value.current)).toEqual([0, 0, 0, 0, 0]);
   });
 });

@@ -25,7 +25,7 @@ import { KpiStatCard, type KpiChange } from "@repo/ui/components/kpi-stat-card";
 import type * as React from "react";
 import type { z } from "zod";
 
-import type { SampleKpi } from "@/features/showcase/sample-data/data-grid";
+import type { ShowcaseKpi } from "@/features/showcase/utils/showcase-presentation";
 
 /** What a figure that cannot be written reads. */
 const NOT_AVAILABLE = "Not available";
@@ -41,13 +41,18 @@ function textOf(result: FormatResult): string {
 /** The props of {@link ScenarioKpiBand}. */
 export interface ScenarioKpiBandProps {
   /** The figures, as the scenario's dataset computed them for the rows shown. */
-  readonly kpis: readonly SampleKpi[];
+  readonly kpis: readonly ShowcaseKpi[];
   /** The band's accessible name, such as "Key figures of the campaigns shown". */
   readonly label: string;
 }
 
 /** The comparison line of one figure: the change on the previous period, else the target, else nothing. */
-function changeOf(kpi: SampleKpi, display: KpiDisplay, write: (value: number) => string, locale: string): KpiChange | undefined {
+function changeOf(
+  kpi: ShowcaseKpi,
+  display: KpiDisplay,
+  write: (value: number) => string,
+  locale: string,
+): KpiChange | undefined {
   if (display.percentChange.kind === "value") {
     return {
       status: "change",
@@ -77,7 +82,7 @@ export function ScenarioKpiBand({ kpis, label }: ScenarioKpiBandProps): React.JS
   return (
     <section aria-label={label} data-slot="scenario-kpi-band">
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {kpis.map((kpi: SampleKpi): React.JSX.Element => {
+        {kpis.map((kpi: ShowcaseKpi): React.JSX.Element => {
           const display = deriveKpiDisplay(kpi.value);
           const write = (value: number): string => textOf(formatCellValue(value, kpi.format, { ...region, nowMs: null }));
           const change = changeOf(kpi, display, write, region.locale);
@@ -105,7 +110,7 @@ export interface ScenarioKpiBandOptions<TRecord> {
   /** The record's schema: a grid row's record is read back through it, never cast. */
   readonly schema: z.ZodType<TRecord>;
   /** The figures of the records the table shows. */
-  readonly kpis: (records: readonly TRecord[]) => readonly SampleKpi[];
+  readonly kpis: (records: readonly TRecord[]) => readonly ShowcaseKpi[];
 }
 
 /**
@@ -119,7 +124,7 @@ export function scenarioKpiBand<TRecord>(options: ScenarioKpiBandOptions<TRecord
   // The figures of the rows last seen. The table renders on every focus, press and tick, but its rows before paging
   // change only with the data, the filters, the sort or the open rows: parsing every record on each render made a
   // large table slow to use.
-  let seen: { readonly rows: readonly object[]; readonly figures: readonly SampleKpi[] } | null = null;
+  let seen: { readonly rows: readonly object[]; readonly figures: readonly ShowcaseKpi[] } | null = null;
   return {
     id: "scenarioKpiBand",
     requires: [],
@@ -158,7 +163,7 @@ export function recordOf<TRecord, TOriginal>(schema: z.ZodType<TRecord>, row: { 
  * A dataset KPI as the table's strip takes it. The strip writes a number, a currency or a percentage; any other format
  * (a compiled pattern has no written form to pass on) falls back to the strip's plain number.
  */
-export function tableKpiOf(kpi: SampleKpi): DataTableKpi {
+export function tableKpiOf(kpi: ShowcaseKpi): DataTableKpi {
   const { id, label, value, format } = kpi;
   if (format.type === "number" || format.type === "currency" || format.type === "percentage") {
     return { id, label, value, format };
@@ -167,7 +172,7 @@ export function tableKpiOf(kpi: SampleKpi): DataTableKpi {
 }
 
 /** A KPI whose money is written short (RM 52.6M), for a card too narrow for every digit; any other format stays. */
-export function compactMoneyKpi(kpi: SampleKpi): SampleKpi {
+export function compactMoneyKpi(kpi: ShowcaseKpi): ShowcaseKpi {
   return kpi.format.type === "currency" ? { ...kpi, format: { ...kpi.format, notation: "compact" } } : kpi;
 }
 
