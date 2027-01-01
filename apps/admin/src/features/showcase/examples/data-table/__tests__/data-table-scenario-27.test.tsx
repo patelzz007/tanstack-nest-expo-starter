@@ -8,15 +8,18 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   DataTableScenario27Example,
   groupIdOf,
+  HIGH_RISK_MATCH,
   INVOICE_DATASET,
+  invoiceKpis,
+  OVERDUE_MATCH,
   OPEN_STEP,
-  paid,
   stepTone,
   timelineTile,
 } from "@/features/showcase/examples/data-table/data-table-scenario-27";
+import { showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
 import { kpiLabels, kpiTile, pageViolations, rowIds, tableNamed, useScenarioHarness } from "./data-table-scenario-16-30-harness";
-import { expectOpeningQuery, renderOver, settle, storedApi, storedRows } from "./data-table-scenario-api";
+import { expectOpeningAnalytics, renderOver, settle, storedApi, storedDataset, storedRows } from "./data-table-scenario-api";
 import { exportFile, memoryExportSink, openExport } from "./data-table-wiring-test-kit";
 
 useScenarioHarness();
@@ -54,7 +57,7 @@ describe("scenario 27, Invoice Manager", () => {
   it("sections the stored invoices by next step, the most overdue first, with only the escalations open", async () => {
     const api = storedApi(INVOICE_DATASET);
     await renderOver(api, <DataTableScenario27Example />);
-    expectOpeningQuery(api, INVOICE_DATASET, [], 1000);
+    expectOpeningAnalytics(api, INVOICE_DATASET, ["nextStep"]);
     const table = tableNamed("Invoice manager");
     const groups = [...table.querySelectorAll('tr[data-slot="data-table-group-row"]')].map((row) =>
       row.getAttribute("data-group-id"),
@@ -142,10 +145,26 @@ describe("scenario 27, Invoice Manager", () => {
     });
   });
 
-  it("clears a paid invoice, tones the steps and tiles the timeline", () => {
-    const [first] = INVOICE_ROWS;
-    if (first === undefined) throw new Error("No invoices");
-    expect(paid(first)).toEqual({ ...first, balance: 0, balanceMyr: 0, risk: "low", nextStep: "Awaiting payment" });
+  it("reads the key figures from the API's sums, an overdue or high-risk figure with no rows as nothing", () => {
+    const kpis = showcaseKpisOf(storedDataset(INVOICE_DATASET).meta.kpis);
+    const balance = new Map([["balanceMyr:sum", 500]]);
+    const read = (overdue: ReadonlyMap<string, number>, highRisk: ReadonlyMap<string, number>): Map<string, number> =>
+      new Map(invoiceKpis(kpis, balance, overdue, highRisk).map((kpi) => [kpi.id, kpi.value.current]));
+    expect(read(new Map([["balanceMyr:sum", 200]]), new Map([["balanceMyr:sum", 100]]))).toEqual(
+      new Map([
+        ["outstanding", 500],
+        ["overdue", 200],
+        ["highRisk", 100],
+        ["invoices", kpis.find((kpi) => kpi.id === "invoices")?.value.current ?? 0],
+      ]),
+    );
+    expect(read(new Map(), new Map()).get("overdue")).toBe(0);
+    expect(read(new Map(), new Map()).get("highRisk")).toBe(0);
+    expect(OVERDUE_MATCH.filter?.children).toHaveLength(2);
+    expect(HIGH_RISK_MATCH.search).toBe("");
+  });
+
+  it("tones the steps and tiles the timeline", () => {
     expect(stepTone("Escalate")).toBe("red");
     expect(stepTone("Write off")).toBe("secondary");
     expect(timelineTile(0)).toEqual({ label: "Not open", tone: "muted", fill: "outline" });
@@ -154,7 +173,7 @@ describe("scenario 27, Invoice Manager", () => {
     expect(timelineTile(3).label).toBe("Expected payment");
   });
 
-  it("exports the invoices as an Excel workbook, and offers a PDF too", async () => {
+  it("exports the sections as shown as an Excel workbook, and offers a PDF too", async () => {
     const user = userEvent.setup();
     const sink = memoryExportSink();
     await renderOver(storedApi(INVOICE_DATASET), <DataTableScenario27Example exportSink={sink} />);
@@ -164,7 +183,9 @@ describe("scenario 27, Invoice Manager", () => {
     expect(file?.name).toBe("Invoices.xlsx");
     expect(file?.mediaType).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     expect(file?.bytes.byteLength).toBeGreaterThan(0);
-    // The analytics view has the table's one live region, so it says the file was saved.
-    expect(message).toBe("Saved Invoices.xlsx with 60 rows.");
+    // The analytics view has the table's one live region, so it says the file was saved. The file holds the view as
+    // shown: a row per next step, with the escalations' invoices open under theirs.
+    const shown = stepsByLateness().length + invoicesOf(OPEN_STEP).length;
+    expect(message).toBe(`Saved Invoices.xlsx with ${String(shown)} rows.`);
   });
 });

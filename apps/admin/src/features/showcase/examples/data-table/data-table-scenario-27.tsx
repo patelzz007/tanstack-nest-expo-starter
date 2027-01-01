@@ -1,10 +1,12 @@
 // Advanced scenario 27, Invoice Manager (#51, PRESETS.md): 120 receivables grouped by their next step, the most
 // overdue step first, each with a twelve-month timeline, the day it is expected to be paid and how risky that is. An
 // invoice's amount and balance are written in its own currency (MYR, SGD, USD, JPY with no minor unit, BHD with
-// three); every subtotal, the grand total and the key figures are in ringgit, from the seeded `balanceMyr`. Sending a
-// reminder or recording a payment changes the example's own rows, so the totals and key figures follow. The Export menu
-// writes the invoices as a PDF or an Excel workbook.
+// three); every subtotal, the grand total and the key figures are in ringgit, from the seeded `balanceMyr`. The API
+// groups, sorts and totals the invoices (`QUERY /showcase-datasets/:id/analytics`) and works the key figures out over
+// them; recording a payment is a row change on the API, so the sections, totals and key figures follow. Sending a
+// reminder is the example's own note. The Export menu writes the sections as a PDF or an Excel workbook.
 
+import type { GridMatch } from "@repo/contracts";
 import { type InvoiceRow, InvoiceRowSchema, SHOWCASE_CURRENCY } from "@repo/contracts/showcase";
 import type { BadgeVariant } from "@repo/ui/components/badge";
 import {
@@ -31,14 +33,17 @@ import { toastMessage } from "@repo/ui/components/toast";
 import * as React from "react";
 
 import {
+  figureKey,
+  type ShowcaseDatasetFigure,
   type ShowcaseRowChangeInput,
+  useShowcaseDatasetAnalytics,
+  useShowcaseDatasetFigures,
   useShowcaseDatasetMeta,
-  useShowcaseDatasetRowsForAnalytics,
   useShowcaseRowCommands,
 } from "@/features/showcase/application/showcase-dataset-source";
-import { showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
+import { type ShowcaseKpi, showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
-import { dataTableKpis, kpisOverRows } from "./data-table-scenario-kit-16-30";
+import { dataTableKpis, kpiFigures, kpisFromFigures } from "./data-table-scenario-kit-16-30";
 import { exportingTo, type ExampleExportProps } from "./data-table-scenario-parts";
 
 /** The dataset the scenario reads: 60 invoices, on the API. */
@@ -92,17 +97,15 @@ const RISK_OPTIONS: readonly StatusCellOption[] = [
   { value: "high", label: "High", tone: "danger" },
 ];
 
-/** An invoice with its payment recorded: nothing left to pay, no risk, waiting on nothing but the bank. */
-export function paid(row: InvoiceRow): InvoiceRow {
-  return { ...row, balance: 0, balanceMyr: 0, risk: "low", nextStep: "Awaiting payment" };
-}
-
 /** A payment recorded against an invoice. */
 export interface RecordPaymentCommand extends GridCommandBase<"record-payment"> {
   readonly rowId: string;
 }
 
-/** What the API is asked to change when a payment is recorded: the fields `paid` sets, whatever the version. */
+/**
+ * What the API is asked to change when a payment is recorded, whatever the version: nothing left to pay, no risk,
+ * waiting on nothing but the bank.
+ */
 export function paymentChanges(command: RecordPaymentCommand): readonly ShowcaseRowChangeInput[] {
   return [
     {
@@ -244,8 +247,6 @@ function invoiceFeatures(exportSink: ExampleExportProps["exportSink"]): readonly
     }),
     totals(),
     analytics({ chart: false }),
-    // TODO(#51 follow-up): exporting() reads the table's rows, not the analytics view's sections, so the file lists
-    // the invoices without the next-step sections, their ringgit subtotals or the grand total.
     exportingTo(exportSink, { title: "Invoices", formats: ["pdf", "xlsx"] }),
   ];
 }
@@ -264,19 +265,66 @@ const INITIAL_ANALYTICS: Partial<DataTableAnalyticsState> = {
   groupExpansion: { default: "collapsed", except: [groupIdOf(OPEN_STEP)] },
 };
 
+/** The moment the dataset's invoices are as of: the end of 2026 in Malaysia. An invoice due before it is overdue. */
+export const INVOICE_AS_OF_MS = Date.UTC(2027, 0, 1) - 8 * 60 * 60 * 1000;
+
+/** The ringgit balance, summed by the API. */
+const BALANCE: readonly ShowcaseDatasetFigure[] = [{ field: "balanceMyr", aggregation: "sum" }];
+
+/** The invoices still to pay that fell due before the as-of moment. */
+export const OVERDUE_MATCH: GridMatch = {
+  search: "",
+  filter: {
+    kind: "group",
+    combinator: "and",
+    children: [
+      { kind: "condition", field: "balance", operator: "gt", value: 0 },
+      { kind: "condition", field: "dueAt", operator: "lt", value: INVOICE_AS_OF_MS },
+    ],
+  },
+};
+
+/** The invoices at high risk of being paid late. */
+export const HIGH_RISK_MATCH: GridMatch = {
+  search: "",
+  filter: { kind: "group", combinator: "and", children: [{ kind: "condition", field: "risk", operator: "eq", value: "high" }] },
+};
+
+/**
+ * The key figures, each from the API over the invoices as they are now: the outstanding balance and the count the
+ * dataset rolls up, the balance overdue and the balance at high risk. A figure with no rows is nothing.
+ */
+export function invoiceKpis(
+  kpis: readonly ShowcaseKpi[],
+  figures: ReadonlyMap<string, number>,
+  overdue: ReadonlyMap<string, number>,
+  highRisk: ReadonlyMap<string, number>,
+): ShowcaseKpi[] {
+  const balance = figureKey({ field: "balanceMyr", aggregation: "sum" });
+  const current = new Map([
+    ["overdue", overdue.get(balance) ?? 0],
+    ["highRisk", highRisk.get(balance) ?? 0],
+  ]);
+  return kpisFromFigures(kpis, figures).map((kpi: ShowcaseKpi): ShowcaseKpi => {
+    const value = current.get(kpi.id);
+    return value === undefined ? kpi : { ...kpi, value: { ...kpi.value, current: value } };
+  });
+}
+
+/** The key figures of the invoices, worked out by the API; they follow every payment recorded. */
+function useInvoiceKpis(kpis: readonly ShowcaseKpi[]): ShowcaseKpi[] {
+  const figures = useShowcaseDatasetFigures(INVOICE_DATASET, kpiFigures(kpis));
+  const overdue = useShowcaseDatasetFigures(INVOICE_DATASET, BALANCE, OVERDUE_MATCH);
+  const highRisk = useShowcaseDatasetFigures(INVOICE_DATASET, BALANCE, HIGH_RISK_MATCH);
+  return invoiceKpis(kpis, figures, overdue, highRisk);
+}
+
 /** The ledger under its key figures, in ringgit; its actions send reminders and record payments; Export writes it. */
 export function DataTableScenario27Example({ exportSink }: ExampleExportProps = {}): React.JSX.Element {
-  // analytics: wired by the analytics track. The grouping by risk and the totals still run in the browser, over every row, until the
-  // analytics track gives this table a server port.
-  const stored = useShowcaseDatasetRowsForAnalytics(INVOICE_DATASET, InvoiceRowSchema);
-  const kpis = showcaseKpisOf(useShowcaseDatasetMeta(INVOICE_DATASET).kpis);
+  const invoices = useShowcaseDatasetAnalytics(INVOICE_DATASET, InvoiceRowSchema);
+  const kpis = useInvoiceKpis(showcaseKpisOf(useShowcaseDatasetMeta(INVOICE_DATASET).kpis));
   const [features] = React.useState((): readonly DataTableFeature[] => invoiceFeatures(exportSink));
   const payments = useShowcaseRowCommands(paymentChanges);
-  const [paidIds, setPaidIds] = React.useState<ReadonlySet<string>>(new Set());
-  const rows = React.useMemo(
-    (): readonly InvoiceRow[] => stored.map((row: InvoiceRow): InvoiceRow => (paidIds.has(row.id) ? paid(row) : row)),
-    [stored, paidIds],
-  );
   const [reminded, setReminded] = React.useState<ReadonlySet<string>>(new Set());
   const [lastAction, setLastAction] = React.useState("");
 
@@ -291,7 +339,6 @@ export function DataTableScenario27Example({ exportSink }: ExampleExportProps = 
           toastMessage.success({ title: "Reminder sent", description: message });
         },
         recordPayment: (row: InvoiceRow): void => {
-          setPaidIds((previous) => new Set([...previous, row.id]));
           void payments.execute({ type: "record-payment", commandId: crypto.randomUUID(), rowId: row.id }, {});
           const message = `Payment recorded for ${row.id}; it now waits on the bank.`;
           setLastAction(message);
@@ -304,13 +351,13 @@ export function DataTableScenario27Example({ exportSink }: ExampleExportProps = 
   return (
     <div className="flex w-full min-w-0 flex-col gap-2">
       <DataTable
-        data={rows}
+        analyticsSource={invoices}
         columns={columns}
         getRowId={invoiceId}
         features={features}
         initialState={INITIAL_STATE}
         initialAnalyticsState={INITIAL_ANALYTICS}
-        kpis={dataTableKpis(kpisOverRows(kpis, rows))}
+        kpis={dataTableKpis(kpis)}
         aria-label="Invoice manager"
       />
       <p role="status" className="min-h-5 text-sm text-muted-foreground">
