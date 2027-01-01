@@ -2,8 +2,9 @@
 // from. Each goes through `@repo/query`'s grid adapters, so the grid gets the package's cache, cancellation and retry,
 // and the app never touches TanStack Query. The grid's query is the API's, so it goes out as the grid says it.
 //
-// The grid reads each page once. What makes it read again is a new read port: `reload` marks the cached pages out of
-// date and makes one, after a change of our own has settled and when the live stream says that others changed a todo.
+// The grid watches its page in the cache: the server renders what the route prefetched, and the page is read again
+// whenever it is out of date, after a change of our own (the client links the todos and the grid) and when the live
+// stream says that others changed a todo.
 
 import type { GridQuery, Todo } from "@repo/contracts";
 import {
@@ -13,7 +14,6 @@ import {
   createGridQueryAdapter,
   gridBulkChange,
   type GridBulkActionCommand,
-  type GridCallOptions,
   type GridChange,
   gridEndpointSource,
   type GridQueryPort,
@@ -21,7 +21,7 @@ import {
   type ServerExportResponse,
   useApiClient,
 } from "@repo/query";
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import { toSelectionScope } from "./todo-grid-query";
 
@@ -42,26 +42,21 @@ const EXPORT_HEADERS: ReadonlyMap<string, string> = new Map([
   ["updatedAt", "Last changed"],
 ]);
 
-/** The read port of one revision. */
-export interface TodoGridSource extends GridQueryPort<Todo> {
-  readonly revision: number;
-}
-
 /** What the grid gets from here. */
 export interface TodoGridPorts {
-  readonly source: TodoGridSource;
+  /** Peeks at the cached page (so the server renders it) and watches it (so a refetch shows by itself). */
+  readonly source: GridQueryPort<Todo>;
   readonly facets: ReturnType<typeof createGridFacetAdapter>;
   readonly commands: ReturnType<typeof createGridCommandAdapter<GridBulkActionCommand>>;
   readonly serverExport: (request: TodoExportRequest) => Promise<TodoExportFile>;
 }
 
-/** The pages of the todos, in the API's terms. `revision` tells one read port from the one before. */
-function sourceOf(client: ApiClient, revision: number): TodoGridSource {
-  const port = createGridQueryAdapter(
+/** The pages of the todos, one query at a time. */
+function sourceOf(client: ApiClient): TodoGridPorts["source"] {
+  return createGridQueryAdapter(
     client,
     gridEndpointSource((api) => api.todoGrid.page),
   );
-  return { capabilities: port.capabilities, revision, load: (query: GridQuery, call: GridCallOptions) => port.load(query, call) };
 }
 
 /** The counts of the status filter. */
@@ -106,41 +101,16 @@ function serverExportOf(client: ApiClient): TodoGridPorts["serverExport"] {
   };
 }
 
-/** The ports of the todos grid, new after each `reload`. */
-export function useTodoGridPorts(revision: number): TodoGridPorts {
+/** The ports of the todos grid, the same for as long as the client is. */
+export function useTodoGridPorts(): TodoGridPorts {
   const client = useApiClient();
-  // A new read port each revision: the grid reads its page again through it.
-  const source = useMemo((): TodoGridSource => sourceOf(client, revision), [client, revision]);
-  const others = useMemo(
-    (): Omit<TodoGridPorts, "source"> => ({
+  return useMemo(
+    (): TodoGridPorts => ({
+      source: sourceOf(client),
       facets: facetsOf(client),
       commands: commandsOf(client),
       serverExport: serverExportOf(client),
     }),
     [client],
   );
-  return { source, ...others };
-}
-
-/** Makes the grid read the todos again: the cached pages are out of date, and the revision moves on. */
-export type ReloadTodoGrid = () => void;
-
-/** Shares `reload` with the commands, so a change of our own is read back once it has settled. */
-export const TodoGridReloadContext = createContext<ReloadTodoGrid>((): void => undefined);
-
-/** The function that makes the grid read the todos again; does nothing outside the todos page. */
-export function useReloadTodoGrid(): ReloadTodoGrid {
-  return useContext(TodoGridReloadContext);
-}
-
-/** The revision of the grid's ports, and the function that moves it on. */
-export function useTodoGridRevision(): { readonly revision: number; readonly reload: ReloadTodoGrid } {
-  const client = useApiClient();
-  const [revision, setRevision] = useState(0);
-  const reload = useCallback((): void => {
-    void client.queryClient
-      .invalidateQueries({ queryKey: client.api.todoGrid.pathKey(), refetchType: "none" })
-      .then((): void => setRevision((previous: number): number => previous + 1));
-  }, [client]);
-  return { revision, reload };
 }

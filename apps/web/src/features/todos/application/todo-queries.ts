@@ -94,22 +94,19 @@ export function useIsLocked({ id, locked = false }: Todo): boolean {
 /**
  * Keeps the cached todos up to date with what others change. Use it once, on the screen that shows them. An event says
  * what became of one todo, but not what that does to a sorted page: which todo moves onto it, or how many now match.
- * `onChange` is told of each event, so the grid can read its page again.
+ * So the lists and the grid's pages on screen are read again.
  */
-export function useLiveTodos(onChange: () => void = (): void => undefined): SubscriptionState {
+export function useLiveTodos(): SubscriptionState {
   const client = useApiClient();
   const { list, search } = client.api.todos;
-  const refresh = useRefresh([list, search]);
+  const refresh = useRefresh([list, search, client.api.todoGrid]);
 
   return api.todos.changes.useSubscription(
     {},
     {
       onData: (change): void => {
         client.writeServerData((cache): void => applyTodoChange(cache, client.api, change));
-        if (change.type !== "todos.changed.v1") {
-          refresh();
-          onChange();
-        }
+        if (change.type !== "todos.changed.v1") refresh();
       },
     },
   );

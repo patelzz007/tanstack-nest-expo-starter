@@ -1,12 +1,10 @@
 // The commands of the todos feature: the changes its screens can ask for. Each is shown at once and taken back when the
-// API refuses it. The client tells the person when one fails. Once a change has settled, the todos grid reads its page
-// again, also when the screen that asked for it is gone. Screens call these and never `@repo/query`. The API decides, also whether a todo is locked: what a screen
-// disables is only a hint.
+// API refuses it. The client tells the person when one fails. Once a change has settled, the client reads the todos and
+// the todos grid again, also when the screen that asked for it is gone. Screens call these and never `@repo/query`. The
+// API decides, also whether a todo is locked: what a screen disables is only a hint.
 import type { CreateTodo, ReplaceTodo, UpdateTodo } from "@repo/contracts";
 import { api, useApiClient } from "@repo/query";
 import { useCallback } from "react";
-
-import { useReloadTodoGrid } from "./todo-grid";
 
 /** A change to the todos, ready to use from a screen. */
 export interface TodoChangeHandle<TInput> {
@@ -34,8 +32,7 @@ export type WithId<TBody> = TBody & { readonly id: string };
 /** Adds a todo. */
 export function useCreateTodo(): CreateTodoHandle {
   const { createId } = useApiClient();
-  const reload = useReloadTodoGrid();
-  const { mutateAsync } = api.todos.create.useMutation({ onSettled: reload });
+  const { mutateAsync } = api.todos.create.useMutation();
   const run = useCallback(
     // The ID is made here, so that the todo can be changed before the server has seen it.
     ({ title }: Pick<CreateTodo, "title">, onRefused: () => void): void => {
@@ -50,8 +47,7 @@ export function useCreateTodo(): CreateTodoHandle {
 
 /** Replaces everything about a todo that can be changed, as a form that shows the whole todo does. */
 export function useReplaceTodo(): ReplaceTodoHandle {
-  const reload = useReloadTodoGrid();
-  const { mutate, isPending } = api.todos.replace.useMutation({ onSettled: reload });
+  const { mutate, isPending } = api.todos.replace.useMutation();
   const run = useCallback(
     ({ id, ...body }: WithId<ReplaceTodo>, onSaved: () => void): void => mutate({ params: { id }, body }, { onSuccess: onSaved }),
     [mutate],
@@ -62,8 +58,7 @@ export function useReplaceTodo(): ReplaceTodoHandle {
 
 /** Changes some fields of a todo. */
 export function useUpdateTodo(): TodoChangeHandle<WithId<UpdateTodo>> {
-  const reload = useReloadTodoGrid();
-  const { mutate } = api.todos.update.useMutation({ onSettled: reload });
+  const { mutate } = api.todos.update.useMutation();
   const run = useCallback(({ id, ...body }: WithId<UpdateTodo>): void => mutate({ params: { id }, body }), [mutate]);
 
   return { run };
@@ -71,8 +66,7 @@ export function useUpdateTodo(): TodoChangeHandle<WithId<UpdateTodo>> {
 
 /** Deletes a todo. */
 export function useRemoveTodo(): TodoChangeHandle<{ readonly id: string }> {
-  const reload = useReloadTodoGrid();
-  const { mutate } = api.todos.remove.useMutation({ onSettled: reload });
+  const { mutate } = api.todos.remove.useMutation();
   const run = useCallback(({ id }: { readonly id: string }): void => mutate({ params: { id } }), [mutate]);
 
   return { run };

@@ -5,15 +5,15 @@ import { todo } from "../../../../../../../packages/query/test/fixtures";
 import { DemoApi } from "../../../../../../../packages/query/test/stub-api";
 import { createTodoClient } from "../../../../../test/todos/client";
 import { providersOf } from "../../../../../test/todos/providers";
-import { type TodoGridPorts, useReloadTodoGrid, useTodoGridPorts, useTodoGridRevision } from "../todo-grid";
+import { type TodoGridPorts, useTodoGridPorts } from "../todo-grid";
 import { FIRST_TODO_GRID_QUERY } from "../todo-grid-query";
 
 const milk = todo(1, { title: "Buy milk" });
 
 /** The ports of the grid on a fake API. */
-function ports(revision = 0): { server: DemoApi; result: { current: TodoGridPorts } } {
+function ports(): { server: DemoApi; result: { current: TodoGridPorts } } {
   const server = new DemoApi([milk]);
-  const { result } = renderHook(() => useTodoGridPorts(revision), { wrapper: providersOf(createTodoClient(server).client) });
+  const { result } = renderHook(() => useTodoGridPorts(), { wrapper: providersOf(createTodoClient(server).client) });
   return { server, result };
 }
 
@@ -49,36 +49,33 @@ describe("the grid's ports", () => {
     });
   });
 
-  it("make a new read port for each revision, and keep the others", () => {
-    const server = new DemoApi([milk]);
-    const { result, rerender } = renderHook(({ revision }) => useTodoGridPorts(revision), {
-      initialProps: { revision: 0 },
-      wrapper: providersOf(createTodoClient(server).client),
+  it("stay the same from render to render, so the grid follows one read port", () => {
+    const { result, rerender } = renderHook(() => useTodoGridPorts(), {
+      wrapper: providersOf(createTodoClient(new DemoApi([milk])).client),
     });
     const first = result.current;
 
-    rerender({ revision: 1 });
+    rerender();
 
-    expect(result.current.source).not.toBe(first.source);
-    expect(result.current.source.revision).toBe(1);
-    expect(result.current.commands).toBe(first.commands);
-  });
-});
-
-describe("reloading", () => {
-  it("does nothing outside the todos page", () => {
-    const { result } = renderHook(() => useReloadTodoGrid());
-
-    expect(result.current()).toBeUndefined();
+    expect(result.current).toBe(first);
   });
 
-  it("moves the revision on once the cached pages are out of date", async () => {
-    const { result } = renderHook(() => useTodoGridRevision(), {
-      wrapper: providersOf(createTodoClient(new DemoApi([])).client),
+  it("read the page the route prefetched without loading it, and watch it read again when it is out of date", async () => {
+    const server = new DemoApi([milk]);
+    const { client } = createTodoClient(server);
+    await client.queryClient.prefetchQuery(client.api.todoGrid.page.queryOptions({ body: FIRST_TODO_GRID_QUERY }, {}));
+    const { result } = renderHook(() => useTodoGridPorts(), { wrapper: providersOf(client) });
+    const { source } = result.current;
+
+    expect(source.peek?.(FIRST_TODO_GRID_QUERY)?.rows).toEqual([milk]);
+    const seen: string[][] = [];
+    const watch = source.watch?.(FIRST_TODO_GRID_QUERY, (snapshot) => {
+      seen.push((snapshot.page?.rows ?? []).map((row) => row.title));
     });
+    server.announce({ type: "todo.updated.v1", todo: { ...milk, title: "Buy more milk" } });
+    await client.queryClient.invalidateQueries({ queryKey: client.api.todoGrid.pathKey() });
 
-    result.current.reload();
-
-    await waitFor(() => expect(result.current.revision).toBe(1));
+    await waitFor(() => expect(seen.at(-1)).toEqual(["Buy more milk"]));
+    watch?.close();
   });
 });

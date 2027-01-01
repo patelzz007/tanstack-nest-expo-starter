@@ -112,7 +112,7 @@ describe("the headings", () => {
 
 describe("the server", () => {
   // The grid reads its address once it is in the browser, so the server renders the headings of the first query.
-  it("renders the table's headings before the todos arrive", async () => {
+  it("renders the first page the route prefetched on the server, with its headings", async () => {
     const { client } = createTodoClient(new DemoApi(TODOS));
     await loadTodosPage({ client, hasGridQuery: false, isOpening: true });
     const Providers = providersOf(client);
@@ -124,7 +124,8 @@ describe("the server", () => {
       </Providers>,
     );
 
-    expect(html).toContain("Loading todos…");
+    expect(html).not.toContain("Loading todos…");
+    for (const { title } of TODOS) expect(html).toContain(title);
     expect([...html.matchAll(/aria-sort="(?<state>\w+)"/gu)].map(({ groups }) => groups?.["state"])).toEqual([
       "none",
       "none",

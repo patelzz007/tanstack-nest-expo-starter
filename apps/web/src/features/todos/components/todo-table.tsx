@@ -74,15 +74,13 @@ function createColumns(onOpen: OpenTodo): readonly DataTableColumnDef<Todo>[] {
 interface TodoTableProps {
   /** The address bar, where the grid keeps its query. */
   readonly address: GridUrlState;
-  /** Moves on whenever the todos must be read again. */
-  readonly revision: number;
   /** Keep it the same between renders: a new one remakes every row's menu. */
   readonly onOpen: OpenTodo;
 }
 
 /** All todos in a table, page by page. */
-export function TodoTable({ address, revision, onOpen }: TodoTableProps): JSX.Element {
-  const { source, facets, commands, serverExport } = useTodoGridPorts(revision);
+export function TodoTable({ address, onOpen }: TodoTableProps): JSX.Element {
+  const { source, facets, commands, serverExport } = useTodoGridPorts();
   const { run: update } = useUpdateTodo();
   const columns = useMemo((): readonly DataTableColumnDef<Todo>[] => createColumns(onOpen), [onOpen]);
   const features = useMemo(
