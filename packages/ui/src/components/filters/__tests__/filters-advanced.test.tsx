@@ -242,6 +242,15 @@ describe("FiltersAdvanced (popover)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Advanced filter, 3 filters applied" }));
     expect(screen.getByRole("group", { name: "Advanced filter" })).toBeTruthy();
   });
+
+  it("names its trigger with the words it shows, the count included (WCAG 2.5.3)", (): void => {
+    render(<FiltersHarness variant="advanced" initialQuery={NESTED} />);
+    const trigger = screen.getByRole("button", { name: "Advanced filter, 3 filters applied" });
+    // In a browser, axe's label-content-name-mismatch joins the text on screen, the hidden count too, and asks for its
+    // words in the name in order: "Advanced filter3" is not in "Advanced filter, 3 filters applied".
+    expect(trigger.textContent).toBe("Advanced filter 3");
+    expect(trigger.getAttribute("aria-label")?.replaceAll(",", "")).toContain(trigger.textContent);
+  });
 });
 
 describe("advanced helpers", () => {
