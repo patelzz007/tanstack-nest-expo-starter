@@ -5,13 +5,20 @@
 // per answer, so a port's `peek` gives the same row objects while the page is the same, as the grid needs.
 
 import type { GridFacetRequest, GridFacets, GridPage, GridQuery, ShowcaseCellValue, ShowcaseRow } from "@repo/contracts";
-import type { z } from "zod";
 
 import type { Api } from "../api.js";
 import { type GridChange, gridChange } from "./grid-command-adapter.js";
 import type { GridFacetCalls } from "./grid-facet-adapter.js";
 import { type GridQuerySource, SERVER_GRID_CAPABILITIES } from "./grid-query-adapter.js";
 import type { GridReadOptions, GridReadQuery } from "./grid-read.js";
+
+/**
+ * What reads a dataset's row into the table's row: its schema from `@repo/contracts/showcase`, such as
+ * `TeamMemberRowSchema`. It throws on a row that does not fit, so a page the API answered wrongly is an error.
+ */
+export interface ShowcaseRowParser<TRow> {
+  parse(row: ShowcaseRow): TRow;
+}
 
 /** What an app may set on a dataset's source. */
 export type ShowcaseDatasetSourceOptions<TRow> = Partial<
@@ -24,7 +31,7 @@ export type ShowcaseDatasetSourceOptions<TRow> = Partial<
  */
 export function showcaseDatasetSource<TRow>(
   datasetId: string,
-  rowSchema: z.ZodType<TRow>,
+  rowSchema: ShowcaseRowParser<TRow>,
   options: ShowcaseDatasetSourceOptions<TRow> = {},
 ): GridQuerySource<GridPage<ShowcaseRow>, TRow> {
   const parsed = new WeakMap<GridPage<ShowcaseRow>, GridPage<TRow>>();

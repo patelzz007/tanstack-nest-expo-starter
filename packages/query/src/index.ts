@@ -35,6 +35,7 @@ export {
   showcaseDatasetFacets,
   showcaseDatasetSource,
   type ShowcaseDatasetSourceOptions,
+  type ShowcaseRowParser,
   showcaseRowChange,
   type ShowcaseRowChangeInput,
 } from "./grid/showcase-dataset-sources.js";
