@@ -622,5 +622,13 @@
     "file": "data-table-free-13",
     "export": "DataTableFree13Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-free-14",
+    "label": "Drag Rows",
+    "description": "Free example 14: a call rota whose rows are dragged by their handle, or moved with Move up and Move down, each move sent as a command the page applies. Best for a manual order such as a queue or a rota.",
+    "file": "data-table-free-14",
+    "export": "DataTableFree14Example",
+    "group": "Free examples"
   }
 ]
