@@ -35,7 +35,7 @@ describe("signing in to admin", () => {
     expect(address()).toMatch(/^\/auth\/2fa\?challenge=fake\.[\w-]+&returnTo=%2Ftodos%3Ftab%3Dtodos$/u);
     await userEvent.type(screen.getByRole("textbox", { name: "Authentication code" }), `${TEST_TWO_FACTOR_CODE}{Enter}`);
 
-    expect(await screen.findByText("Call Ann")).toBeDefined();
+    expect(await screen.findByRole("row", { name: /Call Ann/ })).toBeDefined();
     expect(address()).toBe("/todos?tab=todos");
   });
 
@@ -100,7 +100,7 @@ describe("signing in to admin", () => {
     await signInBrowser("admin");
     visit("/auth/login?returnTo=%2Ftodos%3Ftab%3Dtodos");
 
-    expect(await screen.findByText("Call Ann")).toBeDefined();
+    expect(await screen.findByRole("row", { name: /Call Ann/ })).toBeDefined();
     expect(address()).toBe("/todos?tab=todos");
   });
 
