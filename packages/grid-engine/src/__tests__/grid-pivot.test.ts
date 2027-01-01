@@ -119,7 +119,7 @@ describe("a pivot", () => {
         match: { filter: null, search: "" },
         groupBy: [{ field: "amount", sort: { by: "key", direction: "asc", nulls: "last" } }],
         pivotBy: [{ field: "secret" }],
-        measures: [{ id: "status", field: "status", aggregations: [{ aggregator: "count" }] }],
+        measures: [{ id: "status", field: "status", aggregations: [{ aggregator: "count" }, { aggregator: "sum" }] }],
       });
     } catch (error) {
       if (error instanceof GridRefusal) errors = error.fieldErrors;
@@ -127,7 +127,7 @@ describe("a pivot", () => {
     expect(errors).toEqual({
       "body.groupBy.0.field": ["No column amount can be grouped by"],
       "body.pivotBy.0.field": ["No column secret can be grouped by"],
-      "body.measures.0.field": ["No column status can be aggregated"],
+      "body.measures.0.aggregations": ["The column status holds no numbers, so it can only be counted"],
     });
   });
 });

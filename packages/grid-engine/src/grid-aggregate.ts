@@ -1,7 +1,8 @@
 // The core of a grid's analytics on the server (#51): the measures, the aggregates of a set of rows, the groups of one
 // level, and their order. The grouped view (`grid-groups.ts`) and the pivot (`grid-pivot.ts`) are built from it, so
-// both read a group, an empty value and an aggregate the same way. Only fields of the catalog that are marked
-// `groupable` or carry a `measure` can be named, so a field name from a request never looks anything up by itself.
+// both read a group, an empty value and an aggregate the same way. Only fields of the catalog can be named: a level
+// must be `groupable`, and a sum, average, minimum or maximum needs a `measure`, so a field name from a request never
+// looks anything up by itself.
 //
 // The rules, in one place:
 // - An empty cell (no value, or empty text: what the filter's `isEmpty` matches) is skipped by every aggregation
@@ -9,8 +10,8 @@
 //   and its condition is `eq` with the value itself.
 // - Sums, minimums and maximums are exact. An average is rounded once: a number to its scale, money to a whole minor
 //   unit. Money reads whole minor units, and a fraction of one is an error value, never rounded away.
-// - `count` counts the values, `distinctCount` the different ones; both are 0 for an empty group, where the others
-//   are `empty`.
+// - `count` counts the values, `distinctCount` the different ones, on any field: text, a choice, a date or a number
+//   (each value of a multi field counts). Both are 0 for an empty group, where the others are `empty`.
 import type { AggregateEntryWire, AggregateValueWire, GridFilterCondition, GridGroupKey, GridGroupSort } from "@repo/contracts";
 
 import type { GridCatalog, GridFieldSpec, GridMeasureKind, GridScalar } from "./grid-catalog.js";
@@ -20,6 +21,9 @@ import { GridRefusal } from "./grid-refusal.js";
 
 /** As a person sorts text: capitals make no difference, and 9 comes before 10, as the grid's rows sort. */
 const { compare: compareText } = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
+
+/** The aggregators that need numbers, so a `measure`; every field can be counted. */
+const NUMERIC_AGGREGATORS: ReadonlySet<string> = new Set(["sum", "average", "min", "max"]);
 
 /** The longest text of one group key the wire carries. */
 const MAX_KEY_LENGTH = 1000;
@@ -35,7 +39,8 @@ export interface GridAggregationPlan {
 export interface GridMeasurePlan<TRow> {
   readonly id: string;
   readonly spec: GridFieldSpec<TRow>;
-  readonly kind: GridMeasureKind;
+  /** How its numbers aggregate, or `null` for a field without a `measure`, which can only be counted. */
+  readonly kind: GridMeasureKind | null;
   readonly aggregations: readonly GridAggregationPlan[];
 }
 
@@ -82,9 +87,13 @@ export function planMeasures<TRow>(
   const issues = new GridIssues();
   const plans = measures.flatMap((measure: GridMeasureRequest, index: number): GridMeasurePlan<TRow>[] => {
     const spec = catalog.fields.get(measure.field);
-    const kind = spec?.measure;
-    if (spec === undefined || kind === undefined) {
+    if (spec === undefined) {
       issues.add(`${path}.${String(index)}.field`, `No column ${measure.field} can be aggregated`);
+      return [];
+    }
+    const kind = spec.measure ?? null;
+    if (kind === null && measure.aggregations.some(({ aggregator }): boolean => NUMERIC_AGGREGATORS.has(aggregator))) {
+      issues.add(`${path}.${String(index)}.aggregations`, `The column ${spec.name} holds no numbers, so it can only be counted`);
       return [];
     }
     return [{ id: measure.id, spec, kind, aggregations: measure.aggregations }];
@@ -153,6 +162,19 @@ export function partitionRows<TRow>(rows: readonly TRow[], spec: GridFieldSpec<T
   return [...buckets.values()];
 }
 
+/**
+ * The values of a field among the rows, empty cells left out, each value of a multi field on its own, as their texts,
+ * which are equal when the values are (a number's text is exact).
+ */
+function countedOf<TRow>(rows: readonly TRow[], spec: GridFieldSpec<TRow>): string[] {
+  return rows.flatMap((row: TRow): string[] => {
+    const values: readonly GridScalar[] = spec.readList === undefined ? [spec.read(row)] : spec.readList(row);
+    return values.flatMap((value: GridScalar): string[] => {
+      return isEmptyValue(value) ? [] : [String(value)];
+    });
+  });
+}
+
 /** The exact values of a measure among the rows, empty cells left out. */
 function valuesOf<TRow>(rows: readonly TRow[], measure: GridMeasurePlan<TRow>): GridExactDecimal[] {
   return rows.flatMap((row: TRow): GridExactDecimal[] => {
@@ -204,18 +226,23 @@ export function aggregateOf<TRow>(
   const { aggregator } = aggregation;
   const done = (value: AggregateValueWire, order: GridExactDecimal | null): GridComputedAggregate =>
     computed(measure.id, aggregator, value, order);
-  const values = valuesOf(rows, measure);
-
-  if (aggregator === "count") return done({ kind: "count", value: values.length }, GridExactDecimal.of(values.length));
-  if (aggregator === "distinctCount") {
-    const distinct = new Set(values.map((value: GridExactDecimal): string => value.toWire())).size;
-    return done({ kind: "count", value: distinct }, GridExactDecimal.of(distinct));
+  if (aggregator === "count" || aggregator === "distinctCount") {
+    const counted = countedOf(rows, measure.spec);
+    const count = aggregator === "count" ? counted.length : new Set(counted).size;
+    return done({ kind: "count", value: count }, GridExactDecimal.of(count));
   }
-  if (!["sum", "average", "min", "max"].includes(aggregator)) {
+  if (!NUMERIC_AGGREGATORS.has(aggregator)) {
     const message = `The server does not compute ${aggregator}`;
     return done({ kind: "error", code: "unknown-aggregator", message }, null);
   }
-  if (measure.kind.kind === "money" && values.some((value: GridExactDecimal): boolean => !value.isInteger())) {
+  const { kind } = measure;
+  if (kind === null) {
+    // Planning refuses this first; a plan made by hand still gets an error value, never a number read from text.
+    const message = `${measure.spec.name} holds no numbers, so it can only be counted`;
+    return done({ kind: "error", code: "aggregator-failed", message }, null);
+  }
+  const values = valuesOf(rows, measure);
+  if (kind.kind === "money" && values.some((value: GridExactDecimal): boolean => !value.isInteger())) {
     const message = `${measure.spec.name} holds a fraction of a minor unit`;
     return done({ kind: "error", code: "aggregator-failed", message }, null);
   }
@@ -226,9 +253,9 @@ export function aggregateOf<TRow>(
     aggregator === "sum"
       ? sumOf(values)
       : aggregator === "average"
-        ? sumOf(values).dividedBy(values.length, measure.kind.kind === "money" ? 0 : aggregation.scale, aggregation.rounding)
+        ? sumOf(values).dividedBy(values.length, kind.kind === "money" ? 0 : aggregation.scale, aggregation.rounding)
         : extreme(first, values, aggregator === "min" ? -1 : 1);
-  return done(numeric(measure.kind, result), result);
+  return done(numeric(kind, result), result);
 }
 
 /** Every aggregation of every measure over some rows, in the request's order. */

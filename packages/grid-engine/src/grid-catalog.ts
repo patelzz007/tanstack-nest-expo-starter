@@ -40,7 +40,10 @@ export interface GridFieldSpec<TRow> {
   readonly exportText?: (row: TRow) => string;
   /** Whether a grid may group its rows by it (analytics). Not unless set. */
   readonly groupable?: boolean;
-  /** How a grid may aggregate it (analytics), on a number field only. Not at all unless set. */
+  /**
+   * How a grid may sum, average, or take the lowest or highest of it (analytics), on a number field only. Without it a
+   * field can still be counted.
+   */
   readonly measure?: GridMeasureKind;
 }
 

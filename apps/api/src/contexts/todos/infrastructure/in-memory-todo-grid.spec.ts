@@ -93,7 +93,7 @@ describe("the todos' grid in memory", () => {
         match,
         groupBy: [{ field: "done", sort: { by: "key", direction: "asc", nulls: "last" } }],
         pivotBy: [{ field: "locked" }],
-        measures: [{ id: "title", field: "title", aggregations: [{ aggregator: "count" }] }],
+        measures: [{ id: "title", field: "title", aggregations: [{ aggregator: "sum" }] }],
         totals: { subtotals: true, grand: true },
         maxGroups: 100,
       }),

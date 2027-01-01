@@ -17,7 +17,7 @@ import {
   sortGroups,
   wireAggregates,
 } from "../grid-aggregate.js";
-import type { GridFieldSpec } from "../grid-catalog.js";
+import { defineGridCatalog, type GridFieldSpec } from "../grid-catalog.js";
 
 const sum: GridAggregationPlan = { aggregator: "sum", scale: 2, rounding: "half-even" };
 
@@ -70,7 +70,7 @@ describe("the allow-list of analytics", () => {
     ).toEqual({
       ok: false,
       errors: {
-        "body.measures.0.field": ["No column status can be aggregated"],
+        "body.measures.0.aggregations": ["The column status holds no numbers, so it can only be counted"],
         "body.measures.1.field": ["No column secret can be aggregated"],
       },
     });
@@ -159,6 +159,74 @@ describe("aggregates", () => {
     expect(value(none, "score", { aggregator: "count" })).toEqual({ kind: "count", value: 0 });
     expect(value(none, "score")).toEqual({ kind: "empty" });
     expect(value([], "amount", { aggregator: "average" })).toEqual({ kind: "empty" });
+  });
+
+  it("counts a field with no numbers, text, a choice, a date or a list, empty cells left out", () => {
+    const count: GridAggregationPlan = { ...sum, aggregator: "count" };
+    const distinct: GridAggregationPlan = { ...sum, aggregator: "distinctCount" };
+    const counts = (name: string, rows: readonly Sale[] = SALE_ROWS): object[] =>
+      aggregatesOf(rows, [measure(name, [count, distinct])]).map((entry) => entry.value);
+
+    expect(counts("status")).toEqual([
+      { kind: "count", value: 7 },
+      { kind: "count", value: 3 },
+    ]);
+    // Two regions are empty, a missing one and empty text.
+    expect(counts("region")).toEqual([
+      { kind: "count", value: 5 },
+      { kind: "count", value: 3 },
+    ]);
+    expect(counts("status", [])).toEqual([
+      { kind: "count", value: 0 },
+      { kind: "count", value: 0 },
+    ]);
+
+    interface Visit {
+      readonly id: string;
+      readonly day: string | null;
+      readonly tags: readonly string[];
+    }
+    const visits = defineGridCatalog<Visit>(
+      [
+        { name: "id", kind: "text", nullable: false, sortable: true, read: (visit: Visit): string => visit.id },
+        { name: "day", kind: "date", nullable: true, sortable: true, read: (visit: Visit): string | null => visit.day },
+        {
+          name: "tags",
+          kind: "multi",
+          nullable: false,
+          sortable: false,
+          read: (visit: Visit): string => visit.tags.join(", "),
+          readList: (visit: Visit): readonly string[] => visit.tags,
+        },
+      ],
+      { search: [], id: "id" },
+    );
+    const rows: readonly Visit[] = [
+      { id: "v1", day: "2027-01-01", tags: ["new", "vip"] },
+      { id: "v2", day: "2027-01-01", tags: ["vip"] },
+      { id: "v3", day: null, tags: [] },
+    ];
+    const visitCounts = (name: string): object[] => {
+      const plan = planMeasures([{ id: name, field: name, aggregations: [count, distinct] }], visits, "body.measures");
+      if (!plan.ok) throw new Error(`No measure ${name}`);
+      return aggregatesOf(rows, plan.value).map((entry) => entry.value);
+    };
+    expect(visitCounts("day")).toEqual([
+      { kind: "count", value: 2 },
+      { kind: "count", value: 1 },
+    ]);
+    // Each value of a list counts.
+    expect(visitCounts("tags")).toEqual([
+      { kind: "count", value: 3 },
+      { kind: "count", value: 2 },
+    ]);
+  });
+
+  it("answers a sum of a field with no numbers, in a plan made by hand, with an error value", () => {
+    const byHand: GridMeasurePlan<Sale> = { id: "status", spec: field("status"), kind: null, aggregations: [sum] };
+    expect(aggregatesOf(SALE_ROWS, [byHand]).map((entry) => entry.value)).toEqual([
+      { kind: "error", code: "aggregator-failed", message: "status holds no numbers, so it can only be counted" },
+    ]);
   });
 
   it("answers an aggregator it lacks, and money with a fraction of a sen, with error values", () => {

@@ -214,14 +214,14 @@ describe("what the catalog does not allow", () => {
           },
           rowSorting: [{ field: "secret", direction: "asc", nulls: "last" }],
           levels: [{ field: "amount", sort: [] }],
-          measures: [{ id: "status", field: "status", aggregations: ["count"], scale: 0, rounding: "half-even" }],
+          measures: [{ id: "status", field: "status", aggregations: ["count", "average"], scale: 0, rounding: "half-even" }],
         }),
       ),
     ).toEqual({
       "body.match.filter.children.0.field": ["No column secret can be filtered"],
       "body.rowSorting.0.field": ["No column secret can be sorted"],
       "body.levels.0.field": ["No column amount can be grouped by"],
-      "body.measures.0.field": ["No column status can be aggregated"],
+      "body.measures.0.aggregations": ["The column status holds no numbers, so it can only be counted"],
     });
   });
 });
