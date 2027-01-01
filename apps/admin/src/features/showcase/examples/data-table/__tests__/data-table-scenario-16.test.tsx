@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -45,6 +46,22 @@ function groupIds(table: HTMLElement): string[] {
 }
 
 describe("scenario 16, Store KPI Board", () => {
+  it("narrows every rail to one store format from its preset, and back to every store", async () => {
+    const user = userEvent.setup();
+    renderScenario(<DataTableScenario16Example />);
+    const table = tableNamed("Store KPI board");
+    const formats = screen.getByRole("group", { name: "Store format" });
+    await user.click(within(formats).getByRole("button", { name: "Mall" }));
+    const malls = new Set(STORE_KPI_ROWS.filter((row) => row.format === "Mall").map((row) => row.id));
+    await waitFor((): void => {
+      expect(rowIds(table)).toEqual(storesOf(HOME_MARKET).filter((id) => malls.has(id)));
+    });
+    await user.click(within(formats).getByRole("button", { name: "Mall" }));
+    await waitFor((): void => {
+      expect(rowIds(table)).toEqual(storesOf(HOME_MARKET));
+    });
+  });
+
   it("draws one rail per seeded market, best-selling first, with only the home market's stores open", async () => {
     renderScenario(<DataTableScenario16Example />);
     const table = tableNamed("Store KPI board");

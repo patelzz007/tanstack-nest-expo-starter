@@ -412,7 +412,7 @@ so nothing new is needed.
 - **KPIs:** Sales (sum of `sales`, previous = prior year), Goal pace (average of `goalPace`, target 100), Stores (count of `sales`).
 - **Size:** 94 (fixed), max 94; stores per market 20/12/11/10/9/8/8/6/6/4 over the first ten `APAC_MARKETS`.
 - **Defined by us:** the per-country split; formats Flagship/Mall/Street/Outlet/Express; store names (city + format + serial); every amount in MYR (answer 27); which 5 KPIs (sales, transactions, basket, conversion, margin) stand for "up to 7".
-- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-16.tsx`: `scorecardPreset` (grouping with a group-by control, aggregation, totals, analytics key figures) + `sorting()`. TODO(#51 wiring): `quickFilters()` for the formats.
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-16.tsx`: `scorecardPreset` (grouping with a group-by control, aggregation, totals, analytics key figures) + `sorting()` + `filtering()` with `filterBuilder()` (format, market) and `quickFilters()` presets, one per store format.
 
 ### 17. Support Scorecard
 

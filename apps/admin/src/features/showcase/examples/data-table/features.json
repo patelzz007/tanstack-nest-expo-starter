@@ -794,7 +794,7 @@
   {
     "id": "c-data-table-scenario-16",
     "label": "Store KPI Board",
-    "description": "Scenario 16. 94 stores as country rails, each market's header row with its sums and averages, a grand total, key figures, value and diverging bars, a dot matrix and a goal-pace gauge. Best for retail scorecards. Uses scorecardPreset (grouping, aggregation, totals, analytics) and sorting.",
+    "description": "Scenario 16. 94 stores as country rails, each market's header row with its sums and averages, a grand total, key figures, value and diverging bars, a dot matrix and a goal-pace gauge. Best for retail scorecards. Uses scorecardPreset (grouping, aggregation, totals, analytics), sorting, and a preset per store format over a filter builder.",
     "file": "data-table-scenario-16",
     "export": "DataTableScenario16Example",
     "group": "Advanced scenarios"

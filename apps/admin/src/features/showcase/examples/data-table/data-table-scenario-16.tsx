@@ -2,12 +2,17 @@
 // header rows carry each market's subtotals, with this month's sales, transactions, basket, conversion and margin
 // against the prior year, a twelve-month dot matrix of sales change and a goal-pace gauge. The rails, subtotals, grand
 // total and key figures are the scorecard preset's; every figure comes ready-made from the seeded dataset, in MYR.
+// One preset per store format (Flagship, Mall, Street, Outlet, Express) narrows the board to it in one press; the
+// presets are quick filters over the filter builder's tree, which `quickFilters()` needs.
 
 import { Avatar, AvatarFallback } from "@repo/ui/components/avatar";
 import type { BadgeVariant } from "@repo/ui/components/badge";
 import {
   analyticsCell,
   DataTable,
+  filterBuilder,
+  filtering,
+  quickFilters,
   scorecardPreset,
   sorting,
   type DataTableAnalyticsState,
@@ -20,6 +25,7 @@ import { cellRenderer, DataTableCell } from "@repo/ui/components/data-table-cell
 import type * as React from "react";
 
 import { dataTableKpis } from "@/features/showcase/examples/data-table/data-table-scenario-kit-16-30";
+import { choicePresets } from "@/features/showcase/examples/data-table/data-table-scenario-parts";
 import {
   SAMPLE_CURRENCY,
   STORE_KPI_MONTHS,
@@ -44,6 +50,9 @@ const FORMAT_TONES: ReadonlyMap<string, BadgeVariant> = new Map<string, BadgeVar
   ["Outlet", "orange"],
   ["Express", "green"],
 ]);
+
+/** The store formats, as the filter builder and the format presets offer them. */
+const FORMATS = [...FORMAT_TONES.keys()].map((format) => ({ value: format, label: format }));
 
 /** A store format's badge tone; an unknown format is plain. */
 export function formatTone(format: string): BadgeVariant {
@@ -201,7 +210,7 @@ function averageRate(column: string): MeasureOptions {
 
 /**
  * A rail per market, ordered by its sales, with each market's sums and averages in its header row and the grand total
- * under the board; stores are ranked by sales inside their market.
+ * under the board; stores are ranked by sales inside their market. A format preset narrows every rail to one format.
  */
 const FEATURES: readonly DataTableFeature[] = [
   sorting(),
@@ -222,7 +231,9 @@ const FEATURES: readonly DataTableFeature[] = [
       averageRate("goalPace"),
     ],
   }),
-  // TODO(#51 wiring): quickFilters(), with the filterBuilder() it needs, joins the list here, offering the store formats as one-press filters.
+  filtering(),
+  filterBuilder({ columns: { format: { kind: "enum", options: FORMATS }, country: { kind: "text", label: "Market" } } }),
+  quickFilters({ presets: choicePresets("format", FORMATS), labels: { presets: "Store format" } }),
 ];
 
 /** Stores ranked by sales inside each market. */
