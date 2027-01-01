@@ -1,4 +1,4 @@
-import { TeamMemberRowSchema } from "@repo/contracts/showcase";
+import { TeamMemberRowSchema, WHOLESALE_APPLICATION_COUNT, WholesaleLineRowSchema } from "@repo/contracts/showcase";
 
 import { withVisitFigures } from "../domain/service-visit-plan.js";
 // The stored datasets themselves: every file of data/ loads, every size of it is served, its allow-list makes a grid
@@ -105,7 +105,7 @@ const FINGERPRINTS: Readonly<Record<string, string>> = {
   "technician-capacity": "f2eb0575",
   "vendor-sla-scorecard": "ca6fd0e7",
   "weekly-kpis": "8f0ca5bb",
-  "wholesale-onboarding": "ff50452b",
+  "wholesale-onboarding": "7b2c4718",
 };
 
 describe("the stored showcase datasets", () => {
@@ -165,6 +165,21 @@ describe("the stored showcase datasets", () => {
         expect(stored?.dataset.size, variant.id).toBe(variant.size);
         expect(stored === null ? null : datasetCatalog(stored.dataset).idField.name, variant.id).toBe(file.rowId);
       }
+    }
+  });
+
+  it("hold the wholesale applications at the top, each door a child row, each volume its doors' sum", async () => {
+    const lines = ((await repository.find("wholesale-onboarding"))?.dataset.rows() ?? []).map((row) =>
+      WholesaleLineRowSchema.parse(row),
+    );
+    const applications = lines.filter((line) => line.parentId === null);
+
+    expect(applications).toHaveLength(WHOLESALE_APPLICATION_COUNT);
+    for (const application of applications) {
+      const doors = lines.filter((line) => line.parentId === application.id);
+
+      expect(doors.length, application.id).toBeGreaterThan(0);
+      expect(doors.reduce((sum, door) => sum + door.monthlyVolume, 0), application.id).toBe(application.monthlyVolume);
     }
   });
 
