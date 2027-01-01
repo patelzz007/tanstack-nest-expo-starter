@@ -154,6 +154,28 @@ From Hermes's own sources (`lib/Platform/Intl/PlatformIntlApple.mm`, `java/com/f
   (`dataGridFeatures`) and its own cells. Grouping, aggregation and pivot results can be computed with the shared
   functions, as the shared-domain tests do, but no native view lays them out.
 
+## What the native table needs to read the API
+
+The owner decided that sorting, filtering and search always run on the server, whatever the row count (ADR-0054). The
+web `DataTable` does it through a `source`, a `GridQueryPort`. The phone's `DataTable` has no such path yet: its server
+mode (`pagination: { mode: "server", ... }`) hands each sort, page and search to the parent through callbacks, and its
+client mode still sorts and filters in JavaScript. It is not migrated (accepted for #51). To give it a source path:
+
+1. **A `source` prop of type `GridQueryPort<TRow>`** (`@repo/ui-kit-logic`), as the web table has, exclusive with
+   `data`. The native table keeps its own TanStack feature bundle; with a source it runs it in manual mode
+   (`manualSorting`, `manualFiltering`, `manualPagination`) with `rowCount` from the page's `total`.
+2. **One grid query from its state.** The web table's `gridQueryOf` (`packages/ui/src/internal/data-grid/source/`)
+   turns sorting, the filter tree, the search and the page into a `GridQuery`; it is React-free, so it moves to
+   `@repo/ui-kit-logic` and both tables use it. The native select filters map to `in` conditions.
+3. **The read side**, as `useGridSource` does on the web: latest query wins, the one before is cancelled, `peek` shows
+   what the cache holds at once, and `watch` follows a port that can. It moves to `@repo/ui-kit-logic` too, or the
+   native package gets its own copy of the hook over the same port. There is no server render on the phone, so
+   `preload` is never read there.
+4. **An adapter in the app**: `apps/mobile` builds the port with `@repo/query`'s `createGridQueryAdapter` and
+   `showcaseDatasetSource` (or `gridEndpointSource` for its own endpoints), as the admin does; the native package never
+   imports `@repo/query`.
+5. **Then remove client mode**, as the web table did, and the phone has one query semantics: the API's.
+
 ## Dependencies
 
 No new dependency. The phone uses `@repo/ui-kit-logic` (with `zod`, `date-fns`, `@date-fns/tz`, `big.js`), `react-native`'s
