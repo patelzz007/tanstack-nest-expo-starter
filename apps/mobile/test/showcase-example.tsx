@@ -1,5 +1,5 @@
-// Renders a showcase example as the showcase does: inside the app's safe area and its toast store, in a frame the
-// test can find. Shared by the showcase's render suite and its per-example interaction tests.
+// Renders a showcase example as the showcase does: inside the app's safe area, its toast store and its API (a fake of
+// the showcase's datasets, #51), in a frame the test can find. Shared by the showcase's render suite and its per-example interaction tests.
 
 // The kit's handle on the iOS action sheet: the same native module, named in its `.ios` file.
 import { IOS_ACTION_SHEET } from "@repo/ui-native/lib/system-picker.ios";
@@ -11,6 +11,7 @@ import type { TestInstance } from "test-renderer";
 
 import { ToastHost } from "../src/providers/toast/toast-host";
 import { ToastProvider } from "../src/providers/toast/toast-provider";
+import { ShowcaseApiProvider, type ShowcaseAnswer, type ShowcaseApiRecord } from "./fake-showcase-api";
 
 /** A phone with a notch and a home indicator: the app's root gives every screen these insets. */
 const PHONE_METRICS: Metrics = {
@@ -18,15 +19,30 @@ const PHONE_METRICS: Metrics = {
   insets: { top: 47, right: 0, bottom: 34, left: 0 },
 };
 
-/** Renders `example` in a frame named `testID`, and checks that it drew. */
-export async function renderShowcaseExample(example: React.JSX.Element, testID = "example"): Promise<void> {
+/** What a test may set on the showcase's fake API: its answers, and a hand for what it records. */
+export interface ShowcaseApiOptions {
+  readonly answer?: ShowcaseAnswer | undefined;
+  readonly record?: ((record: ShowcaseApiRecord) => void) | undefined;
+}
+
+/**
+ * Renders `example` in a frame named `testID`, and checks that it drew. The showcase's tables read the fake API's
+ * stored rows; their first pages arrive after the render's microtasks, which `settle` (or any `act`) lets run.
+ */
+export async function renderShowcaseExample(
+  example: React.JSX.Element,
+  testID = "example",
+  api: ShowcaseApiOptions = {},
+): Promise<void> {
   await render(
     <SafeAreaProvider initialMetrics={PHONE_METRICS}>
-      <ToastProvider>
-        <View testID={testID}>{example}</View>
-        {/* The app's toast host, so a toast an example shows can be read and its buttons pressed. */}
-        <ToastHost top={PHONE_METRICS.insets.top} bottom={PHONE_METRICS.insets.bottom} />
-      </ToastProvider>
+      <ShowcaseApiProvider answer={api.answer} record={api.record}>
+        <ToastProvider>
+          <View testID={testID}>{example}</View>
+          {/* The app's toast host, so a toast an example shows can be read and its buttons pressed. */}
+          <ToastHost top={PHONE_METRICS.insets.top} bottom={PHONE_METRICS.insets.bottom} />
+        </ToastProvider>
+      </ShowcaseApiProvider>
     </SafeAreaProvider>,
   );
   expect(screen.getByTestId(testID)).toBeOnTheScreen();
