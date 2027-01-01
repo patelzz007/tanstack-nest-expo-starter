@@ -159,4 +159,32 @@ describe("ShowcaseDataset", () => {
       issues: new Map([["customer", "This field cannot be empty"]]),
     });
   });
+
+  it("takes a calendar day for a date field, and never a single value for a list", () => {
+    const dataset = new ShowcaseDataset({
+      id: "tasks",
+      rowId: "id",
+      fields: [field("id", "text"), field("dueOn", "date"), field("tags", "multi")],
+      rows: [{ id: "T-1", dueOn: "2026-03-07", tags: ["ops"] }],
+    });
+
+    expect(dataset.change("T-1", new Map([["dueOn", "2026-12-31"]]), null)).toEqual({ kind: "applied", version: 2 });
+    expect(dataset.rows().at(0)?.["dueOn"]).toBe("2026-12-31");
+    expect(
+      dataset.change(
+        "T-1",
+        new Map([
+          ["dueOn", "2026-13-01"],
+          ["tags", "ops"],
+        ]),
+        null,
+      ),
+    ).toEqual({
+      kind: "rejected",
+      issues: new Map([
+        ["dueOn", "This field takes a date, as YYYY-MM-DD"],
+        ["tags", "This field cannot be changed"],
+      ]),
+    });
+  });
 });

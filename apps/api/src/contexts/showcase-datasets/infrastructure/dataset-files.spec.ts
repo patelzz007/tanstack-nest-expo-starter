@@ -86,6 +86,28 @@ describe("the stored showcase datasets", () => {
     }
   });
 
+  it("read every stored calendar day as a date and every stored list as its values", async () => {
+    const stores = await Promise.all((await listDatasetFiles(FOLDER)).map(readDatasetFile));
+    const kinds = new Set<string>();
+    for (const file of stores) {
+      const dataset = (await repository.find(file.id))?.dataset;
+      const catalog = dataset === undefined ? null : datasetCatalog(dataset);
+      for (const field of file.fields.filter(({ kind }) => kind === "date" || kind === "multi")) {
+        kinds.add(field.kind);
+        const spec = catalog?.fields.get(field.name);
+        const unread = dataset?.rows().filter((row) => {
+          const stored = JSON.stringify(row[field.name] ?? null);
+          const empty = stored === "null" || stored === "[]";
+          return empty !== (spec?.read(row) === null);
+        });
+
+        expect(unread, `${file.id}.${field.name}`).toEqual([]);
+      }
+    }
+
+    expect([...kinds].toSorted()).toEqual(["date", "multi"]);
+  });
+
   it("serve every size under its own id, and make a grid catalog of their allow-list", async () => {
     for (const file of await Promise.all((await listDatasetFiles(FOLDER)).map(readDatasetFile))) {
       for (const variant of file.variants) {

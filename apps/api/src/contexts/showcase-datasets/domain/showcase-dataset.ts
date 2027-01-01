@@ -12,8 +12,11 @@ export type DatasetRow = Record<string, DatasetJson>;
 /** A value a change may set. */
 export type DatasetCellValue = string | number | boolean | null;
 
-/** What a field holds. An instant is epoch milliseconds. */
-export type DatasetFieldKind = "text" | "number" | "instant" | "boolean";
+/**
+ * What a field holds. An instant is epoch milliseconds, a date the text of a calendar day (`YYYY-MM-DD`), and a multi
+ * field a list of texts, such as a row's tags.
+ */
+export type DatasetFieldKind = "text" | "number" | "instant" | "boolean" | "date" | "multi";
 
 /** One field of the dataset's allow-list. */
 /** How a number field is aggregated: as a number, or as money in whole minor units of one currency. */
@@ -61,6 +64,14 @@ export function isDatasetText(value: DatasetJson | undefined): value is string {
   return value === String(value);
 }
 
+/** The text of a calendar day: four digits of the year, two of the month and two of the day. */
+const CALENDAR_DAY = /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/u;
+
+/** Whether a value is the text of a calendar day, such as `2026-03-07`. */
+export function isDatasetDay(value: DatasetJson | undefined): value is string {
+  return isDatasetText(value) && CALENDAR_DAY.test(value);
+}
+
 /** Whether a value is a finite number. */
 export function isDatasetNumber(value: DatasetJson | undefined): value is number {
   return value === Number(value) && Number.isFinite(value);
@@ -87,6 +98,11 @@ function misfit(field: DatasetField, value: DatasetCellValue): string | null {
       return isDatasetNumber(value) ? null : "This field takes a number";
     case "boolean":
       return value === true || value === false ? null : "This field takes true or false";
+    case "date":
+      return isDatasetDay(value) ? null : "This field takes a date, as YYYY-MM-DD";
+    case "multi":
+      // A change sets one value, and a list is not one.
+      return "This field cannot be changed";
   }
 }
 
