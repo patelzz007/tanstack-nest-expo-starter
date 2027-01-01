@@ -3,6 +3,8 @@
 // motion utility in the grid's own source (the DataTable, the Spreadsheet, the cell renderers and the grid engine) is
 // either behind `motion-safe:` or reset by a `motion-reduce:` utility on the same element, so the rule holds in every
 // state, drawn or not. The kit's own primitives (Button, Popover, Dialog) are outside this rule: they are not the grid's.
+// The row motion (components/data-table/motion) plays Web Animations, which no class guards: only that module may start
+// one, and it asks for reduced motion before every change. The grid's CSS animations stop under reduced motion too.
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
@@ -65,6 +67,24 @@ describe("reduced motion", () => {
       "animate-spin",
       "scroll-smooth",
     ]);
+  });
+
+  it("starts Web Animations only in the row motion, which holds still under reduced motion", () => {
+    const animating = GRID_FOLDERS.flatMap((folder) =>
+      sourceFiles(join(SOURCE, folder)).filter((file) => /\.animate\(/u.test(readFileSync(file, "utf8"))),
+    ).map((file) => relative(SOURCE, file));
+    expect(animating).toStrictEqual([join("components", "data-table", "motion", "use-row-motion.ts")]);
+    expect(readFileSync(join(SOURCE, "components", "data-table", "motion", "use-row-motion.ts"), "utf8")).toContain(
+      "prefersReducedMotion()",
+    );
+  });
+
+  it("stops the DataTable's CSS animations under reduced motion", () => {
+    const css = readFileSync(join(SOURCE, "styles", "components.css"), "utf8");
+    const reduced = css.match(/@media \(prefers-reduced-motion: reduce\) \{[^@]*/gu) ?? [];
+    for (const animated of ["data-table-refresh-bar", "skeleton-bone"]) {
+      expect(reduced.some((block) => new RegExp(`\\.${animated} \\{[^}]*animation: none`, "u").test(block))).toBe(true);
+    }
   });
 
   it("leaves no animation of the grid's running", () => {

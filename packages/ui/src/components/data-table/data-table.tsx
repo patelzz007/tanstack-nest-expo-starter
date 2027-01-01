@@ -55,6 +55,7 @@ import type { Column, Row, RowData } from "@tanstack/react-table";
 import * as React from "react";
 
 import { navigableRowKeys, useGridKeyboard } from "./keyboard/use-grid-keyboard";
+import { useRowMotion } from "./motion/use-row-motion";
 import { dataStateMessage, useDataStateAnnouncement } from "./table/data-state-announcement";
 import { belowRowsOf, DataTableBody } from "./table/data-table-body";
 import { pinnedEdgesOf, VIEWPORT_CLASS } from "./table/data-table-cells";
@@ -345,6 +346,14 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
     columnIds: visible.map((column: Column<GridTableFeatures, TData>): string => column.id),
     revealRow: reveal,
     revealColumn: windows.scrollToColumn,
+  });
+  // Rows fade in, glide and fade out as the reader filters, sorts, pages and expands (motion/). Not while dragging
+  // to reorder, whose rows dnd-kit already moves, nor in a windowed body.
+  useRowMotion({
+    table: tableRef,
+    viewport: viewportRef,
+    windowed: windows.rowWindow !== undefined || windows.columnWindow !== undefined,
+    moves: !grid.features.has("rowReorder"),
   });
   const toolbarStart = renderViewSlots(slots, (slot) => slot.toolbarStart, view);
   const toolbarEnd = renderViewSlots(slots, (slot) => slot.toolbarEnd, view);
