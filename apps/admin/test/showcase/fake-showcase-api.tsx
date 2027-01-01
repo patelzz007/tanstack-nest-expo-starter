@@ -28,6 +28,8 @@ import {
   type ShowcaseRowVersion,
   type ShowcaseRowCopy,
   ShowcaseRowCopySchema,
+  type ShowcaseRowMove,
+  ShowcaseRowMoveSchema,
   type ShowcaseSloWhatIf,
   ShowcaseSloWhatIfSchema,
   type ShowcaseVisitBooking,
@@ -94,6 +96,13 @@ export interface AskedChangeMatching {
 }
 
 /** Answers one query of a dataset: the page to send, or `null` for a dataset the test does not know (a 404). */
+/** A move of one row in a dataset's manual order. */
+export interface AskedMove {
+  readonly datasetId: string;
+  readonly rowId: string;
+  readonly move: ShowcaseRowMove;
+}
+
 export type ShowcaseAnswer = (asked: AskedQuery) => GridPage<ShowcaseRow> | null;
 
 /** What the fake answers besides pages. Each is optional: without it, the call is a 404. */
@@ -120,6 +129,8 @@ export interface ShowcaseAnswers {
   }) => ShowcaseRowVersion | "NOT_FOUND";
   /** How a restore of a removed row ends: its id and version, or a 404. */
   readonly restore?: (asked: { readonly datasetId: string; readonly rowId: string }) => ShowcaseRowVersion | "NOT_FOUND";
+  /** How a move of a row in a manual order ends: the moved row's version, or a refusal. */
+  readonly move?: (asked: AskedMove) => ShowcaseRowVersion | "CONFLICT" | "VALIDATION_FAILED";
   /** How a booking of a visit plan's visits ends: the visits booked, or a conflict of the count confirmed. */
   readonly bookVisits?: (asked: {
     readonly datasetId: string;
@@ -151,6 +162,7 @@ const ROW_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/rows\/([^/]+)$/u;
 const ROWS_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/rows$/u;
 const EXPORT_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/export$/u;
 const COPY_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/rows\/([^/]+)\/(copy|restore)$/u;
+const MOVE_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/rows\/([^/]+)\/move$/u;
 const BOOK_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/visits\/book$/u;
 const RELEASE_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/visits\/release$/u;
 
@@ -250,6 +262,14 @@ function visitAnswer(call: ReceivedCall, answers: ShowcaseAnswers): Response {
     return ended === "NOT_FOUND"
       ? failure("NOT_FOUND", "This row does not exist")
       : success(verb === "copy" ? showcaseDatasets.copyRow : showcaseDatasets.restoreRow, ended);
+  }
+  const [, movedIn, movedRow] = MOVE_PATH.exec(call.path) ?? [];
+  if (call.method === "POST" && movedIn !== undefined && movedRow !== undefined && answers.move !== undefined) {
+    const move = ShowcaseRowMoveSchema.parse(call.body);
+    const ended = answers.move({ datasetId: movedIn, rowId: decodeURIComponent(movedRow), move });
+    if (ended === "CONFLICT") return failure("CONFLICT", "This row changed since it was read");
+    if (ended === "VALIDATION_FAILED") return failure("VALIDATION_FAILED", "The move is not valid");
+    return success(showcaseDatasets.moveRow, ended);
   }
   const booked = BOOK_PATH.exec(call.path)?.at(1);
   const released = RELEASE_PATH.exec(call.path)?.at(1);

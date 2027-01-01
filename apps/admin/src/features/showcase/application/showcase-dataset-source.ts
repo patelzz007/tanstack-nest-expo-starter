@@ -46,6 +46,8 @@ import {
   showcaseRowsChangeMatching,
   showcaseRowCopy,
   type ShowcaseRowCopyInput,
+  showcaseRowMove,
+  type ShowcaseRowMoveInput,
   showcaseRowRestore,
   type ShowcaseRowRestoreInput,
   showcaseVisitsBook,
@@ -63,6 +65,7 @@ export type {
   ShowcaseRowAddInput,
   ShowcaseRowChangeInput,
   ShowcaseRowCopyInput,
+  ShowcaseRowMoveInput,
   ShowcaseRowRemoveInput,
   ShowcaseRowRestoreInput,
   ShowcaseRowsChangeMatchingInput,
@@ -206,8 +209,8 @@ export function useShowcaseDatasetAnalytics<TRow>(
 /**
  * One write a command route gives: a change of one row's fields (a `ShowcaseRowChangeInput`, with no `kind` or
  * `kind: "change"`), a row to add (`"add"`), a row to remove (`"remove"`), a copy of a row with every stored field
- * (`"copy"`), a removed row put back (`"restore"`), or the same change of every row a filter and
- * search match (`"changeMatching"`, the "all matching" of a bulk action); and on a visit plan, a booking of the visits
+ * (`"copy"`), a removed row put back (`"restore"`), a row moved in a manual order (`"move"`), or the same change of
+ * every row a filter and search match (`"changeMatching"`, the "all matching" of a bulk action); and on a visit plan, a booking of the visits
  * still to book (`"bookVisits"`) or the release of booked ones (`"releaseVisits"`), domain commands whose figures the
  * API works out again.
  */
@@ -217,6 +220,7 @@ export type ShowcaseRowWrite =
   | (ShowcaseRowRemoveInput & { readonly kind: "remove" })
   | (ShowcaseRowCopyInput & { readonly kind: "copy" })
   | (ShowcaseRowRestoreInput & { readonly kind: "restore" })
+  | (ShowcaseRowMoveInput & { readonly kind: "move" })
   | (ShowcaseRowsChangeMatchingInput & { readonly kind: "changeMatching" })
   | (ShowcaseVisitsBookInput & { readonly kind: "bookVisits" })
   | (ShowcaseVisitsReleaseInput & { readonly kind: "releaseVisits" });
@@ -235,6 +239,8 @@ function writeOf(api: Api, write: ShowcaseRowWrite): GridChange {
       return showcaseRowCopy(api, write);
     case "restore":
       return showcaseRowRestore(api, write);
+    case "move":
+      return showcaseRowMove(api, write);
     case "changeMatching":
       return showcaseRowsChangeMatching(api, write);
     case "bookVisits":
@@ -248,7 +254,7 @@ function writeOf(api: Api, write: ShowcaseRowWrite): GridChange {
  * The command port of one showcase dataset: `route` turns a grid command into the writes it makes (or `null` when the
  * example cannot carry it out). A change is sent as `PATCH /showcase-datasets/:id/rows/:rowId`, an added row as
  * `POST /showcase-datasets/:id/rows`, a removal as `DELETE /showcase-datasets/:id/rows/:rowId` and a change of all
- * matching rows as `PATCH /showcase-datasets/:id/rows`. The API keeps them until it restarts; a stale version is a
+ * matching rows as `PATCH /showcase-datasets/:id/rows` and a move as `POST /showcase-datasets/:id/rows/:rowId/move`. The API keeps them until it restarts; a stale version is a
  * conflict. `route` must be the same function on every render.
  */
 export function useShowcaseRowCommands<TCommand extends GridCommandBase<string>>(

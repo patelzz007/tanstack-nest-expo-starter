@@ -15,7 +15,7 @@ import * as React from "react";
 import { describe, expect, it } from "vite-plus/test";
 
 import { fakeShowcaseApi, NO_ROWS } from "../../../../test/showcase/fake-showcase-api";
-import type { AskedAdd, AskedChangeMatching, AskedRemove } from "../../../../test/showcase/fake-showcase-api";
+import type { AskedAdd, AskedChangeMatching, AskedMove, AskedRemove } from "../../../../test/showcase/fake-showcase-api";
 import { storedDataset } from "../../../../test/showcase/stored-showcase-data";
 import {
   figureKey,
@@ -69,6 +69,13 @@ const TIDY_ROUTE = (command: TidyRisks): readonly ShowcaseRowWrite[] => [
   },
   { kind: "change", datasetId: "risk-register", rowId: "RSK-1", changes: { owner: "Aina" }, version: null },
 ];
+
+/** A move of one step, at the version seen. */
+interface MoveStep {
+  readonly type: "move";
+  readonly commandId: string;
+  readonly version: number;
+}
 
 interface CloseRisk {
   readonly type: "close";
@@ -243,6 +250,27 @@ describe("the showcase's datasets over the API", () => {
       commandId: "t3",
     });
     expect(removed.at(-1)).toEqual({ datasetId: "risk-register", rowId: "RSK-2", version: null });
+  });
+
+  it("move a row in a manual order through the API, and show a stale version as a conflict", async () => {
+    const moves: AskedMove[] = [];
+    const fake = fakeShowcaseApi(NO_ROWS, {
+      move: (asked) => {
+        moves.push(asked);
+        return asked.move.version === 9 ? "CONFLICT" : { rowId: asked.rowId, version: 2 };
+      },
+    });
+    const route = (command: MoveStep): readonly ShowcaseRowWrite[] => [
+      { kind: "move", datasetId: "section-order", rowId: "s-3", beforeRowId: "s-1", version: command.version },
+    ];
+    const { result } = renderHook(() => useShowcaseRowCommands(route), { wrapper: fake.Providers });
+
+    expect(await result.current.execute({ type: "move", commandId: "m1", version: 1 }, {})).toEqual({
+      kind: "applied",
+      commandId: "m1",
+    });
+    expect(moves).toEqual([{ datasetId: "section-order", rowId: "s-3", move: { beforeRowId: "s-1", version: 1 } }]);
+    expect(await result.current.execute({ type: "move", commandId: "m2", version: 9 }, {})).toMatchObject({ kind: "conflict" });
   });
 
   it("wait for a dataset's description before rendering it", async () => {
