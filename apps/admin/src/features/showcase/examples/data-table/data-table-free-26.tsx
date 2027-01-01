@@ -1,5 +1,13 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
-import { aggregation, DataTable, sorting, totals, type DataTableColumnDef, type GridState } from "@repo/ui/components/data-table";
+import {
+  aggregation,
+  DataTable,
+  exporting,
+  sorting,
+  totals,
+  type DataTableColumnDef,
+  type GridState,
+} from "@repo/ui/components/data-table";
 import type * as React from "react";
 
 import { SAMPLE_CURRENCY, type TeamMemberRow } from "@/features/showcase/sample-data/data-grid";
@@ -29,12 +37,14 @@ const FEATURES = [
     ],
   }),
   totals({ sticky: true, labels: { grandTotal: "All members" } }),
+  exporting({ title: "Column aggregates", formats: ["csv", "xlsx"] }),
 ];
 const INITIAL_STATE: Partial<GridState> = { sorting: [{ id: "balance", desc: true }] };
 
 /**
  * Free example 26: column aggregates in a card. Under each numeric column the footer gives its average and its range
- * across every member, worked out exactly; the rows open with the largest balance first.
+ * across every member, worked out exactly; the rows open with the largest balance first, and the Export menu writes
+ * them as CSV or Excel.
  */
 export function DataTableFree26Example(): React.JSX.Element {
   return (
@@ -43,7 +53,6 @@ export function DataTableFree26Example(): React.JSX.Element {
         <CardTitle>Column aggregates</CardTitle>
         <CardDescription>The average and the range of each numeric column, across every member.</CardDescription>
       </CardHeader>
-      {/* TODO(#51 wiring): exporting() adds the original's Export button to this header. */}
       <CardContent className="px-0">
         <DataTable
           data={FREE_MEMBERS}

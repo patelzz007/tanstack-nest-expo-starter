@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { createSelectionScope, toggleSelectionScopeRow } from "@repo/ui-kit-logic";
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
 
 import { actionMessage, balanceFooterText, DataTableFree24Example, formatBalanceTotal, rowBalances } from "../data-table-free-24";
@@ -20,6 +21,20 @@ function footerValue(term: string): string {
 
 describe("free example 24, footer totals with row actions and selection", () => {
   watchFreeExamples();
+
+  it("offers an Export menu of CSV and Excel, which opens the chosen format's dialog", async () => {
+    const user = userEvent.setup();
+    renderFree(DataTableFree24Example);
+    await user.click(screen.getByRole("button", { name: "Export" }));
+    const menu = await screen.findByRole("menu");
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item): string => item.textContent),
+    ).toEqual(["CSV", "Excel (XLSX)"]);
+    await user.click(within(menu).getByRole("menuitem", { name: "CSV" }));
+    expect(await screen.findByRole("dialog", { name: "Export as CSV" })).toBeDefined();
+  });
 
   it("writes an exact total, and the ticked rows' total", () => {
     expect(formatBalanceTotal([1, 2])).toBe("RM 0.03");

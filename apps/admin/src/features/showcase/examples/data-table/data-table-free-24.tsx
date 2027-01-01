@@ -17,6 +17,7 @@ import {
   columnSizing,
   columnVisibility,
   DataTable,
+  exporting,
   pagination,
   ROW_SELECTION_COLUMN_ID,
   rowActions,
@@ -178,6 +179,7 @@ function useMemberActions(): {
           { id: "remove", label: "Remove", destructive: true },
         ],
       }),
+      exporting({ title: "Member balances", formats: ["csv", "xlsx"] }),
       balanceTotal(),
       pagination({ pageSizes: [5, 10, 25] }),
     ];
@@ -188,7 +190,7 @@ function useMemberActions(): {
 /**
  * Free example 24: member balances with a total under the table. Tick rows to see their total beside everyone's;
  * each row's menu sends a reminder or removes the member, and the total follows. Columns can be hidden, resized and
- * pinned from their header menus.
+ * pinned from their header menus, and the Export menu writes the page, the ticked rows or everyone as CSV or Excel.
  */
 export function DataTableFree24Example(): React.JSX.Element {
   const { members, message, features } = useMemberActions();
@@ -198,7 +200,6 @@ export function DataTableFree24Example(): React.JSX.Element {
         <CardTitle>Member balances</CardTitle>
         <CardDescription>The total covers every member; tick rows to total them too.</CardDescription>
       </CardHeader>
-      {/* TODO(#51 wiring): exporting() adds the original's Export button to this header. */}
       <CardContent className="px-0">
         <DataTable
           data={members}
