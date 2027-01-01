@@ -5,18 +5,12 @@ import { NO_ROWS, ShowcaseApiProvider, type ShowcaseAnswers } from "./fake-showc
 import { analyticsOf } from "./stored-analytics";
 import { storedDataset } from "./stored-showcase-data";
 
-/** The description of any dataset the default API is asked for: empty, with no key figures or hints. */
+/**
+ * The description of a dataset the default API is asked for: the stored one, with its fields, column hints and workbook,
+ * but holding no rows, so no count and no key figures.
+ */
 function emptyMeta(id: string): ShowcaseDatasetMeta {
-  return {
-    id,
-    rowId: "id",
-    total: 0,
-    fields: [],
-    scenario: { id, number: "0", title: id, catalogue: "example", entry: "DataTable", preset: "records" },
-    columns: [],
-    kpis: [],
-    workbook: null,
-  };
+  return { ...storedDataset(id).meta, total: 0, kpis: [] };
 }
 
 const EMPTY_ANSWERS: ShowcaseAnswers = {

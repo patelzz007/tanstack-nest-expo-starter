@@ -37,4 +37,21 @@ describe("a sheet's own copy of its rows", () => {
       },
     ]);
   });
+
+  it("reads one empty page of an empty dataset", async () => {
+    const fake = fakeShowcaseApi(() => ({ rows: [], total: 0, nextCursor: null }));
+    /** Shows how many items it read. */
+    function Count(): React.JSX.Element {
+      return <p>{`${useShowcaseSheetRows("budget-lines", BudgetLineRowSchema, 0).length} items`}</p>;
+    }
+    render(
+      <React.Suspense fallback="waiting">
+        <Count />
+      </React.Suspense>,
+      { wrapper: fake.Providers },
+    );
+
+    expect(await screen.findByText("0 items")).toBeDefined();
+    expect(fake.asked.map(({ query }) => query.pagination)).toEqual([{ kind: "offset", pageIndex: 0, pageSize: 1 }]);
+  });
 });

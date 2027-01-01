@@ -5,7 +5,7 @@ import type { ShowcaseWorkbook } from "@repo/contracts/showcase";
 import { createGridDocument, createGridRecordModel } from "@repo/ui-kit-logic";
 import { formatting, validation } from "@repo/ui/components/spreadsheet";
 import { cleanup, render, screen } from "@testing-library/react";
-import type * as React from "react";
+import * as React from "react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import {
@@ -27,7 +27,8 @@ import {
   workbookSheet,
 } from "@/features/showcase/examples/spreadsheet/spreadsheet-scenario-parts";
 
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { fakeShowcaseApi, NO_ROWS } from "../../../../../../test/showcase/fake-showcase-api";
+import { storedDataset } from "../../../../../../test/showcase/stored-showcase-data";
 
 const WORKBOOK: ShowcaseWorkbook = {
   sheets: [{ id: "s", name: "S", rowIds: ["a", "b"], columnIds: ["x", "y"] }],
@@ -174,11 +175,15 @@ describe("ScenarioSheetIntro", () => {
 
 describe("ScenarioWorkbookGate", () => {
   it("says there is nothing to edit when the dataset came back without a workbook", async () => {
+    const stored = storedDataset("stock-mix").meta;
+    const fake = fakeShowcaseApi(NO_ROWS, { meta: () => ({ ...stored, workbook: null }) });
     render(
-      <ScenarioWorkbookGate datasetId="stock-mix" label="stock mix">
-        {(): React.JSX.Element => <p>The sheet</p>}
-      </ScenarioWorkbookGate>,
-      { wrapper: UiKitTestProviders },
+      <React.Suspense fallback={null}>
+        <ScenarioWorkbookGate datasetId="stock-mix" label="stock mix">
+          {(): React.JSX.Element => <p>The sheet</p>}
+        </ScenarioWorkbookGate>
+      </React.Suspense>,
+      { wrapper: fake.Providers },
     );
     expect(await screen.findByText("No workbook to show")).toBeTruthy();
     expect(screen.getByText(/^The stock mix dataset came back without its workbook/u)).toBeTruthy();

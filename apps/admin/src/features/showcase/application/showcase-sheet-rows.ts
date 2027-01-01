@@ -22,7 +22,8 @@ export function useShowcaseSheetRows<TRow>(
         sorting: [],
         filter: null,
         search: "",
-        pagination: { kind: "offset", pageIndex: 0, pageSize: count },
+        // A page holds at least one row, so an empty dataset reads one empty page.
+        pagination: { kind: "offset", pageIndex: 0, pageSize: Math.max(count, 1) },
         grouping: [],
       },
     }),
