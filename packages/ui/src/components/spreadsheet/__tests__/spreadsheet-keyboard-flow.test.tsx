@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../test/axe";
-import { activeAddress, grid, renderSheet, screen, shown, useViewport } from "./spreadsheet-fixtures";
+import { activeAddress, grid, renderSheet, screen, shown, useViewport, waitFor, within } from "./spreadsheet-fixtures";
 
 useViewport();
 
@@ -45,5 +45,22 @@ describe("a Spreadsheet from the keyboard alone", () => {
     observer.disconnect();
     expect(said).toEqual(["Amount needs a number.", "B1 changed.", "Filled 3 cells.", "Undone.", "Pasted 1 cell."]);
     expect(await accessibilityViolations(container)).toEqual([]);
+  });
+
+  it("gives focus back to the grid when a previewed paste is cancelled with Escape or confirmed", async () => {
+    const { user } = renderSheet();
+    for (let press = 0; press < 20 && document.activeElement !== grid(); press += 1) await user.tab();
+    await user.keyboard("{Control>}{End}{/Control}{Home}");
+    expect(activeAddress()).toBe("A4");
+    await user.paste("Total\tx\ty\tz\nmore");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(grid()).toHaveFocus());
+    await user.paste("Total\tx\ty\tz\nmore");
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: /^Paste/u }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(grid()).toHaveFocus());
   });
 });

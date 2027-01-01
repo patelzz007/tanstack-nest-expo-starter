@@ -15,7 +15,7 @@ import {
 } from "@repo/ui-kit-logic";
 import { DataTable, type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table";
 import { rowCommands, type RowCommandsOptions } from "@repo/ui/internal/data-grid/features/draft-rows/row-commands";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, within, waitFor } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -216,6 +216,9 @@ describe("DataTable row commands", () => {
     const dialog = await screen.findByRole("alertdialog", { name: "Delete Chen?" });
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(commands).toEqual([]);
+    // Focus goes back to the button that opened the menu the dialog came from.
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Actions for Chen" })).toHaveFocus());
     await choose(user, "Chen", "Delete");
     await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }));
     expect(commands).toEqual([{ type: "row.delete", commandId: "c1", target: { kind: "rows", rowIds: ["1"] }, mode: "hard" }]);
