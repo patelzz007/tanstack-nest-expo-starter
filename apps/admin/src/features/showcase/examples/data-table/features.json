@@ -962,7 +962,7 @@
   {
     "id": "c-data-table-scenario-12",
     "label": "Freight & Cargo Services",
-    "description": "An origin × destination matrix of container lanes between ten ports. Each cell splits headhaul and backhaul on one shared scale; row totals are tinted by volume. Uses matrixPreset (sorting, pinned origin, row and column windows, grid keys), a key-figure band and a side sheet of a port's lanes with rates.",
+    "description": "An origin × destination matrix of container lanes between ten ports. Each cell splits headhaul and backhaul on one shared scale; row totals are tinted by volume. Uses sorting, matrixPreset (pinned origin, row and column windows, grid keys), a key-figure band and a side sheet of a port's lanes with rates.",
     "file": "data-table-scenario-12",
     "export": "DataTableScenario12Example",
     "group": "Advanced scenarios"
