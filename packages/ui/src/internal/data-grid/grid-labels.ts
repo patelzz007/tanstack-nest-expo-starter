@@ -74,4 +74,6 @@ export interface DataGridLabels {
   readonly analytics: AnalyticsLabels;
   /** The Spreadsheet: its toolbar, tabs, status bar, announcements, validation refusals and formula errors. */
   readonly spreadsheet: SpreadsheetLabels;
+  // TODO(#51 wiring): filterBuilder, savedViews, exporting, importing, faceting, urlState. Each adds its `*Labels` here
+  // (ACCESSIBILITY.md, "Binding a feature's words to the packs", step 1).
 }

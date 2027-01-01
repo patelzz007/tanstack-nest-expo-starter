@@ -388,4 +388,5 @@ lost.
   references like a copy.
 - Conditional formatting applies to the records' sheet only.
 - A grid with no height (inside a hidden panel) draws no rows until it is shown.
-- Words come from the `labels` prop with English defaults; they are not yet in the kit's `UiKitLabels` packs.
+- Words come from the kit's `UiKitLabels` packs (the `dataGrid` family's `spreadsheet`), with the `labels` prop over them
+  and English defaults without a provider ([ACCESSIBILITY.md](ACCESSIBILITY.md)).

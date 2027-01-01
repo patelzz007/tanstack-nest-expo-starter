@@ -290,5 +290,7 @@ export function bindDataGridLabels(m: DataGridMessages, t: DataGridMessageFormat
       chartTitle: (aggregate, level) => t(m.analytics.chartTitle, { aggregate, level }),
     },
     spreadsheet: bindSpreadsheetLabels(m.spreadsheet, t),
+    // TODO(#51 wiring): filterBuilder, savedViews, exporting, importing, faceting, urlState. Each binds its messages
+    // here (ACCESSIBILITY.md, step 3).
   };
 }

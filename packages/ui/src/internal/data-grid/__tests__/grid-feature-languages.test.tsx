@@ -76,6 +76,8 @@ const FEATURES: readonly (readonly [string, GridFeature])[] = [
   ["totals", totals()],
   ["pivoting", pivoting()],
   ["analytics", analytics()],
+  // TODO(#51 wiring): filterBuilder, savedViews, exporting, importing, faceting, urlState join this list (ACCESSIBILITY.md,
+  // step 6).
 ];
 
 describe("every feature with words", () => {
