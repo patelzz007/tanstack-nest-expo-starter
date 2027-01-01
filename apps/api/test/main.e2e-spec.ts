@@ -95,6 +95,12 @@ describe("bootstrap", () => {
         "put /admin/todos/{id}/lock",
         "delete /admin/todos/{id}/lock",
         "put /admin/reset",
+        "get /showcase-datasets/{id}",
+        "query /showcase-datasets/{id}",
+        "query /showcase-datasets/{id}/facets",
+        "query /showcase-datasets/{id}/analytics",
+        "query /showcase-datasets/{id}/export",
+        "patch /showcase-datasets/{id}/rows/{rowId}",
       ],
     );
     expect(search?.parameters).toEqual([
