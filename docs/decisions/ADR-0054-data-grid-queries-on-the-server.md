@@ -74,10 +74,9 @@ not), a browser that held every row, and a first paint without rows when the que
 - **Bad:** the admin's dev server, the visual suite and any demo need the API running (turbo starts it with the
   admin's dev server; Playwright starts it for the visual suite). A table cannot be shown from rows alone: a consumer
   with a local array writes a port (the tests' fakes do).
-- **Temporary:** the grouped, pivot and totals examples read their first 1,000 rows through
-  `useShowcaseDatasetRowsForAnalytics` and pass them as `data` until the analytics track gives them
-  `GridAnalyticsPort`. Only then can `data`, TanStack's client row models and the client engine be removed; until
-  then `source` is the rule every other example follows. A few examples that reorder rows by hand keep that order
+- **Temporary:** the grouped, pivot and totals examples read through `GridAnalyticsPort` (`analyticsSource`), the
+  rest through `source`. A few small examples still hand `DataTable` their rows as `data`; once they move to the
+  API's writes, `data`, TanStack's client row models and the client engine are removed (round 2, items l and n). A few examples that reorder rows by hand keep that order
   over the page in the browser: the API has no manual order.
 - **Shared memory:** the showcase's writes live in one process until it restarts, and every visitor sees them.
 - **Not migrated:** the phone's `DataTable` has no source path yet; NATIVE-COMPATIBILITY.md says what it needs.
