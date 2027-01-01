@@ -17,11 +17,11 @@ afterEach(() => {
 describe("example catalogue", () => {
   it("groups the files into sorted families", () => {
     expect(familyNames).toEqual(familyNames.toSorted());
-    expect(familyNames).toContain("data-grid");
+    expect(familyNames).toContain("sonner");
   });
 
   it("orders a family by file number, not by text", () => {
-    const numbers = getExamples("data-grid").map((example) => Number(example.name.split("-").at(-1)));
+    const numbers = getExamples("sonner").map((example) => Number(example.name.split("-").at(-1)));
 
     expect(numbers.length).toBeGreaterThan(9);
     expect(numbers).toEqual(numbers.toSorted((a, b) => a - b));
@@ -42,8 +42,8 @@ describe("example catalogue", () => {
   }, 60_000);
 
   it("loads an example on demand", async () => {
-    const example = getExamples("data-grid").at(0);
-    if (!example) throw new Error("data-grid has no examples");
+    const example = getExamples("sonner").at(0);
+    if (!example) throw new Error("sonner has no examples");
 
     const { container } = render(<ExampleCard {...example} />);
     await vi.waitFor(() => expect(screen.queryByRole("status")).toBeNull(), { timeout: 10_000 });

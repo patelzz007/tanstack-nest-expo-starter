@@ -116,17 +116,17 @@ describe("admin routes", () => {
     await screen.findByRole("heading", { name: "Components" });
 
     expect(screen.getByRole("link", { name: /^Button\b/ }).getAttribute("href")).toBe("/components/button");
-    expect(screen.getByRole("link", { name: `data-grid${getExamples("data-grid").length}` })).toBeDefined();
+    expect(screen.getByRole("link", { name: `sonner${getExamples("sonner").length}` })).toBeDefined();
     expect(screen.queryByRole("link", { name: `button${getExamples("button").length}` })).toBeNull();
   });
 
   it("previews each example of a family without documentation", async () => {
-    visit("/components/data-grid");
+    visit("/components/sonner");
 
-    await screen.findByRole("heading", { level: 1, name: "data-grid" });
+    await screen.findByRole("heading", { level: 1, name: "sonner" });
 
     expect(screen.getAllByRole("heading", { level: 2 }).map((title) => title.textContent)).toEqual(
-      getExamples("data-grid").map((example) => example.name),
+      getExamples("sonner").map((example) => example.name),
     );
   });
 
@@ -143,7 +143,7 @@ describe("admin routes", () => {
   });
 
   it("has no docs page for a family without documentation", async () => {
-    visit("/components/data-grid/docs");
+    visit("/components/sonner/docs");
 
     expect(await screen.findByRole("heading", { name: "404" })).toBeDefined();
   });
