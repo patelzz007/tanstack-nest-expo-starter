@@ -792,6 +792,14 @@
     "group": "Free examples"
   },
   {
+    "id": "c-data-table-free-borders",
+    "label": "Bordered columns",
+    "description": "Free example: hasBorder draws a line between every column of 60 members, with the tick and name pinned to the start, the balance to the end, Work and Account group headers and resizable columns. A switch turns the lines off and on. Best for wide tables read across a row.",
+    "file": "data-table-free-borders",
+    "export": "DataTableFreeBordersExample",
+    "group": "Free examples"
+  },
+  {
     "id": "c-data-table-scenario-16",
     "label": "Store KPI Board",
     "description": "Scenario 16. 94 stores as country rails, each market's header row with its sums and averages, a grand total, key figures, value and diverging bars, a dot matrix and a goal-pace gauge. Best for retail scorecards. Uses scorecardPreset (grouping, aggregation, totals, analytics), sorting and store-format presets.",
