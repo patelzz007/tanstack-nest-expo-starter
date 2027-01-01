@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The analytics examples on the new DataTable: footer totals, a pivot and grouping. Each draws its figures from the
 // rows the API sends (on the analytics shim until the analytics track wires them), switches what it shows from its heading, passes an axe scan and logs nothing.
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
 
 import { DataTable25Example } from "@/features/showcase/examples/data-table/data-table-25";
@@ -71,7 +71,8 @@ describe("DataTable31Example: a pivot", () => {
     await renderSuspended(<DataTable31Example />, "Pivot of Region by Quarter");
 
     fireEvent.click(screen.getByRole("button", { name: "Orders" }));
-    expect(rowText(name, "East")).toBe("3 | 3 | 3 | 3 | 12");
+    // The API pivots again for the new figure.
+    await waitFor(() => expect(rowText(name, "East")).toBe("3 | 3 | 3 | 3 | 12"));
 
     fireEvent.click(screen.getByRole("button", { name: "Orders" }));
     expect(screen.getByRole("button", { name: "Orders" }).getAttribute("aria-pressed")).toBe("true");
@@ -86,9 +87,9 @@ describe("DataTable31Example: a pivot", () => {
         .filter((text: string): boolean => ["East", "North", "South", "West"].includes(text));
 
     fireEvent.click(within(screen.getByRole("table", { name })).getByRole("button", { name: /^Sales/u }));
-    expect(regions()).toEqual(["West", "East", "South", "North"]);
+    await waitFor(() => expect(regions()).toEqual(["West", "East", "South", "North"]));
     fireEvent.click(screen.getByRole("button", { name: "Largest" }));
-    expect(regions()).toEqual(["East", "North", "South", "West"]);
+    await waitFor(() => expect(regions()).toEqual(["East", "North", "South", "West"]));
   });
 
   it("writes the configuration of each figure with its own value name", () => {
@@ -112,10 +113,11 @@ describe("DataTable32Example: grouping", () => {
     expect(table().textContent).toContain("Sum of Target: 185");
 
     fireEvent.click(screen.getByRole("button", { name: "Reviewer" }));
-    expect(table().textContent).toContain("Reviewer: Raj Patel");
+    // The API groups again for each choice.
+    await waitFor(() => expect(table().textContent).toContain("Reviewer: Raj Patel"));
 
     fireEvent.click(screen.getByRole("button", { name: "No grouping" }));
-    expect(table().textContent).not.toContain("Reviewer: Raj Patel");
+    await waitFor(() => expect(table().textContent).not.toContain("Reviewer: Raj Patel"));
 
     fireEvent.click(screen.getByRole("button", { name: "No grouping" }));
     expect(screen.getByRole("button", { name: "No grouping" }).getAttribute("aria-pressed")).toBe("true");

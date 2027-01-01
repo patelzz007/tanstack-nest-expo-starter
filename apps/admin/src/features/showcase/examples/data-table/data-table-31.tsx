@@ -13,7 +13,7 @@ import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
 import * as React from "react";
 import { z } from "zod";
 
-import { useShowcaseDatasetRowsForAnalytics } from "@/features/showcase/application/showcase-dataset-source";
+import { useShowcaseDatasetAnalytics, useShowcaseDatasetMeta } from "@/features/showcase/application/showcase-dataset-source";
 
 import { DataTableFrame } from "./data-table-frame";
 import { NUMERIC_META } from "./data-table-sample";
@@ -92,9 +92,9 @@ const count = new Intl.NumberFormat("en-MY");
  * recomputed from the order lines; the table's own "Pivot" settings change the rest.
  */
 export function DataTable31Example(): React.JSX.Element {
-  // analytics: wired by the analytics track. The pivot still runs in the browser over the rows the API sends, until the
-  // table reads it from QUERY /showcase-datasets/:id/analytics.
-  const sales = useShowcaseDatasetRowsForAnalytics(SALES_DATASET, RegionalSaleRowSchema);
+  // The API pivots the order lines (QUERY /showcase-datasets/:id/analytics); the table draws its answer.
+  const sales = useShowcaseDatasetAnalytics(SALES_DATASET, RegionalSaleRowSchema);
+  const { total } = useShowcaseDatasetMeta(SALES_DATASET);
   const [aggregator, setAggregator] = React.useState<Aggregator>("sum");
   // The pivot is held here, so a header's sort and the pivot settings change it as well as the figure does.
   const [pivot, setPivot] = React.useState<PivotConfig>(() => pivotFor("sum"));
@@ -116,7 +116,7 @@ export function DataTable31Example(): React.JSX.Element {
   return (
     <DataTableFrame
       title="Sales by region and quarter"
-      description={`${count.format(sales.length)} order lines, pivoted`}
+      description={`${count.format(total)} order lines, pivoted`}
       actions={
         <ToggleGroup variant="outline" size="sm" value={[aggregator]} onValueChange={handleAggregatorChange} aria-label="Figure">
           {aggregatorSchema.options.map((option) => (
@@ -128,7 +128,7 @@ export function DataTable31Example(): React.JSX.Element {
       }
     >
       <DataTable
-        data={sales}
+        analyticsSource={sales}
         columns={SALE_COLUMNS}
         getRowId={getSaleId}
         aria-label="Sales by region and quarter"
