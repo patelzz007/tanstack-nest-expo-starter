@@ -1,6 +1,6 @@
 ## Installation
 
-`DataTable` ships with the kit in `packages/ui/src/components/legacy/data-table.tsx`, built on TanStack Table; there is nothing to install. Its strings come from the `dataTable` and `tableEngine` labels.
+`DataTable` ships with the kit in `packages/ui/src/components/data-table`, built on TanStack Table v9; there is nothing to install. Each job it can do is a feature you register in `features`, and its English copy comes from each feature's `DEFAULT_<FEATURE>_LABELS`. The guide to the whole API is `packages/ui/docs/data-grid/DATA-TABLE.md`; a page moving off the old table reads `MIGRATION.md` beside it.
 
 ```showcase-example
 c-data-table-1
@@ -9,28 +9,63 @@ c-data-table-1
 ## Usage
 
 ```tsx
-import { DataTable, type DataTableColumns, type DataTableFilter } from "@repo/ui/components/legacy/data-table";
-```
+import {
+  DataTable,
+  filtering,
+  globalSearch,
+  pagination,
+  rowActions,
+  sorting,
+  type DataTableColumnDef,
+  type DataTableFeature,
+} from "@repo/ui/components/data-table";
+import type * as React from "react";
 
-```tsx
-// Module constants: a new array on every render would redraw the table.
-const COLUMNS: DataTableColumns<Invoice> = [
+interface Invoice {
+  readonly id: string;
+  readonly number: string;
+  readonly merchant: string;
+  readonly status: "Paid" | "Due";
+  readonly amount: number;
+}
+
+// Module constants: the engine rebuilds its columns when this array changes, and reads the features once.
+const COLUMNS: readonly DataTableColumnDef<Invoice>[] = [
   { accessorKey: "number", header: "Invoice" },
   { accessorKey: "merchant", header: "Merchant" },
-  { accessorKey: "amount", header: "Amount" },
+  { accessorKey: "status", header: "Status" },
+  { accessorKey: "amount", header: "Amount", meta: { align: "end" } },
 ];
-const FILTERS: readonly DataTableFilter[] = [{ kind: "select", column: "status", label: "Status", options: STATUS_OPTIONS }];
-const SEARCH = { columns: ["number", "merchant"] };
-const PAGING = { pageSize: 10 };
+
+const FEATURES: readonly DataTableFeature[] = [
+  globalSearch(),
+  filtering({
+    columns: {
+      status: {
+        kind: "select",
+        label: "Status",
+        options: [
+          { value: "Paid", label: "Paid" },
+          { value: "Due", label: "Due" },
+        ],
+      },
+    },
+  }),
+  sorting(),
+  pagination({ pageSizes: [10, 25, 50] }),
+  rowActions({ actions: [{ id: "open", label: "Open", onSelect: (row) => console.info(row.id) }] }),
+];
 
 function getInvoiceId(invoice: Invoice): string {
   return invoice.id;
 }
 
-<DataTable data={invoices} columns={COLUMNS} getRowId={getInvoiceId} filters={FILTERS} search={SEARCH} paging={PAGING} />;
+export function Invoices({ invoices }: { readonly invoices: readonly Invoice[] }): React.JSX.Element {
+  return <DataTable data={invoices} columns={COLUMNS} getRowId={getInvoiceId} features={FEATURES} aria-label="Invoices" />;
+}
 ```
 
-`data`, `columns` and `getRowId` are required. Every other prop switches one job on. A string `header` becomes a sortable column header with that title.
+`data`, `columns` and `getRowId` are required, and `aria-label` or `caption` names the table. Everything else is a feature in `features`: with none, the table is a plain, accessible `<table>`. The list is read once, so keep it (and the columns) at module scope. A string `header` is the column's title; `sorting()` makes it a sort button. Presets bundle the usual lists: `recordsPreset()` for a list of records, `minimalPreset()`, `analyticsPreset()` and `pivotPreset()`.
 
 ## Finding rows
 
@@ -60,9 +95,9 @@ c-data-table-12
 c-data-table-3
 ```
 
-Each entry in the ⋯ menu has an icon tile, a title (`label`) and a subtitle (`description`), and both are required. The icon tile is coloured. Set `tone` to pick a colour (`blue`, `violet`, `teal`, `green`, `orange`, `yellow`), or `destructive` for an action that removes something. If an entry has no tone, it takes the next colour in menu order, so neighbouring entries never share one.
+Each action in the row menu has an `id`, a `label` and an optional `icon`; `destructive: true` marks one that removes something. An action with `onSelect(row)` runs there; one without it is sent to the feature's `port` as a command, and the menu shows it busy, then the refusal's reason with Try again if the port refuses. The same menu opens on a right-click or Shift+F10.
 
-An action can be offered on some rows only. Give it `isAvailable: (row) => boolean`: rows it returns `false` for leave the action out of the ⋯ menu, the inline buttons and the mobile card. For example, `isAvailable: (job) => job.state === "failed"` shows Retry on failed jobs only. The actions column keeps the width every action needs, so it does not jump from row to row.
+An action can be offered on some rows only: `visible: (row) => boolean` leaves it out where it returns `false`, and `disabled` shows it greyed. For example, `visible: (row) => jobOf(row).state === "failed"` offers Retry on failed jobs only.
 
 ### Bulk selection
 
@@ -76,9 +111,11 @@ c-data-table-4
 c-data-table-5
 ```
 
-Search and export both take `keys`: the row's own field names, typed from the row, so a misspelled key fails typecheck. A key doesn't have to be a column. An email shown under a name, or a currency next to an amount, is searched and exported the same way. `search.keys` lists the fields the search box matches. `exporting.keys` lists the fields written, in that order; leave it out to export every column. In the dialog, the keys are listed first and start ticked.
+The rows an export covers follow the table: the ticked rows, or every row the search and filters keep. The export dialog itself arrives with the `exporting()` feature.
 
 ### Inline editing
+
+`DataTable` edits no cells. This example edits in place on `Spreadsheet` (`editing()`, `validation()`, `history()`); in a table of records, edit a row in a `sideSheet()` or a `draftRows()` editor instead.
 
 ```showcase-example
 c-data-table-6
@@ -110,9 +147,7 @@ c-data-table-8
 c-data-table-9
 ```
 
-The table always fills its container. If the columns are narrower than the table, the spare width is shared across the unpinned data columns in proportion to their widths, so they spread out evenly, keep their relative widths, and leave no empty strip. Pinned and utility columns keep their own width. To give all the spare width to one column, set `meta: { fillWidth: true }` on it.
-
-A short, soft divider marks each column's edge in the header, with no lines through the rows. Hovering or focusing an edge turns it into a full-height line in the primary colour. While you drag, a guide line runs down the whole table and the column changes width as you move. The edge follows the pointer exactly, and the columns after it take up the difference, so the table keeps its width. On release every column keeps the width it was drawn at, so nothing jumps.
+`columnSizing()` gives each header a resize handle: drag its edge, or focus it and use the arrow keys (Shift for a larger step). The column menu adds auto-size, widen, narrow and reset. Widths are part of the table's state (`columnSizing`), so a page can save and restore them.
 
 ### Reordering
 
@@ -142,7 +177,7 @@ c-data-table-22
 
 ### Detail panel
 
-`detail={{ mode: "panel", render, title }}` opens a row's details beside the table on a row click. ↑ and ↓ step through the rows, Escape closes, and `hideColumnsWhileOpen` makes room. Under 640px of table width the panel is a sheet.
+`sideSheet({ render, title })` adds a button at the end of each row that opens the row's details in a side sheet. Escape closes it and focus returns to the row's button. Under the `sm` breakpoint the sheet covers the screen.
 
 ```showcase-example
 c-data-table-33
@@ -168,7 +203,7 @@ c-data-table-25
 
 ### Grouping
 
-`grouping={{ by: ["type"] }}` groups the rows by a column's value. A column with `aggregationFn` (`"sum"`, `"count"`, `"mean"`, `"min"`, `"max"`) shows a subtotal on each group's row, drawn by its `aggregatedCell`. Client and infinite tables only.
+`grouping()` groups the rows by the columns in `analyticsState.grouping`. With `aggregation()`, a column's figure (sum, count, average, min, max) is worked out for each group, and `totals({ subtotals })` draws it on the group's row and under the table.
 
 ```showcase-example
 c-data-table-32
@@ -176,7 +211,7 @@ c-data-table-32
 
 ### Pivot
 
-A pivot is a transform of your data, so there is no pivot prop. `pivotDataTableRows(rows, { rowKey, columnKey, value, aggregation })` returns the grid (keys, cells, row totals, column totals, grand total); turn it into `data`, `columns` and a `footer`. Totals are worked out from the source rows, so an average total is a true average, not an average of averages.
+`pivotPreset()` turns the rows into a pivot: the row and column fields and the figure are set through `analyticsState.pivot`, and the pivot settings let the reader change them. Totals are worked out from the source rows, so an average total is a true average, not an average of averages.
 
 ```showcase-example
 c-data-table-31
@@ -236,12 +271,7 @@ c-data-table-17
 
 ## Printing
 
-Print the page (Ctrl or Cmd + P) and every table on it switches to a print view by itself; there is no prop.
-
-- A client table prints every row it holds, not only the current page. A server table prints the page it has, and a virtualised table prints the rows in view: for everything else, use the export menu.
-- The toolbar, the pager, the selection bar and the columns the table adds itself (checkboxes, grips, toggles, pins, row menus) are left out.
-- The height limit is dropped, nothing scrolls, and the lines between cells are always drawn.
-- A phone prints the table, not the cards.
+There is no print view yet: a printed page shows the rows on screen, without the pager. To take every row away, use the export the `exporting()` feature will add.
 
 ## Wording and memory
 
@@ -265,14 +295,14 @@ c-data-table-29
 
 ## Recipes
 
-Recipes are whole screens built only from the public props: the table draws the cells, and every rule (colours, validation, timers, parsing) lives in the recipe. Each is one file in this folder (`data-table-recipe-*.tsx`), with its pure helpers exported and tested. The component page splits its examples into groups, one route each, so a page never runs every live table at once; the recipes are two of them.
+Recipes are whole screens built only from the public features: the table draws the cells, with the kit's cell renderers where they fit, and every rule (colours, validation, timers, parsing) lives in the recipe. Each is one file in this folder (`data-table-recipe-*.tsx`), with its pure helpers exported and tested. The component page splits its examples into groups, one route each, so a page never runs every live table at once; the recipes are two of them.
 
-| Group     | Recipes                                                                                                                                                                           |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Analytics | Heatmap, Cohort Retention, Conditional Formatting, Production Dashboard, KPIs With Sparklines, Anomaly Investigation, Comparison, Live Status, Deployments, Log Viewer            |
-| Workflows | People Directory, Job Queue, Tree Variants, File Browser, Inventory Allocation, Permissions Matrix, Change Review, CSV Import, Schedule Matrix (on `Spreadsheet`), Animated Icons |
+| Group     | Recipes                                                                                                                                                                                              |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Analytics | Heatmap, Cohort Retention, Conditional Formatting, Production Dashboard, KPIs With Sparklines, Anomaly Investigation, Comparison, Live Status, Deployments, Log Viewer                               |
+| Workflows | People Directory, Job Queue, Tree Variants, File Browser, Inventory Allocation (on `Spreadsheet`), Permissions Matrix, Change Review, CSV Import, Schedule Matrix (on `Spreadsheet`), Animated Icons |
 
-The job queue is why `rowActions[].isAvailable` exists: Retry is offered on failed jobs only.
+The job queue shows `RowAction.visible`: Retry is offered on failed jobs only, and each job opens in a side sheet that stays open while the queue ticks.
 
 ```showcase-example
 c-data-table-recipe-job-queue
@@ -309,51 +339,50 @@ c-data-table-scenario-27
 
 ## Props at a glance
 
-| Prop             | Type                                                                | What it does                                                 |
-| ---------------- | ------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `data`           | `readonly Row[]`                                                    | The rows. In server mode, the current page only.             |
-| `columns`        | `DataTableColumns<Row>`                                             | TanStack column definitions.                                 |
-| `getRowId`       | `(row) => string`                                                   | A row's stable id.                                           |
-| `source`         | `client` \| `server` \| `infinite`                                  | Where the rows come from.                                    |
-| `heading`        | `{ title, description, actions }`                                   | The header above the table.                                  |
-| `toolbar`        | `{ layout, extra }`                                                 | The toolbar's layout and your own controls in it.            |
-| `footer`         | `{ rows }`                                                          | Totals and summary rows under the body.                      |
-| `status`         | `{ loading, error, onRetry, skeletonRows }`                         | Loading and error state.                                     |
-| `emptyState`     | `{ icon, title, description, action }`                              | What to show with no rows at all.                            |
-| `search`         | `{ keys, debounceMs }`                                              | A search box over the named row fields.                      |
-| `filters`        | `DataTableFilter[]`                                                 | `select`, `multi-select` and `date-range` filters.           |
-| `sorting`        | `{ cycle, initial }`                                                | The click cycle and the starting sort.                       |
-| `paging`         | `{ pageSize, pageSizeOptions }`                                     | Pages the rows and shows the pager.                          |
-| `onRowClick`     | `(row) => void`                                                     | A row click, or Enter or Space on a focused row.             |
-| `rowActions`     | `DataTableRowAction<Row>[]`                                         | The menu at the end of each row.                             |
-| `selection`      | `{ bulkActions, onDelete, scope, onScopeChange }`                   | Checkboxes and bulk actions.                                 |
-| `exporting`      | `{ formats, filename, keys, mode }`                                 | The export menu, or with `mode: "dialog"` an export dialog.  |
-| `tree`           | `{ getSubRows, defaultExpanded, indent }`                           | Rows with child rows.                                        |
-| `detail`         | `{ render }`                                                        | Extra content under a row.                                   |
-| `rowReorder`     | `{ onReorder }`                                                     | Drag rows to reorder them.                                   |
-| `rowPinning`     | `boolean`                                                           | A pin button on every row.                                   |
-| `rowStatus`      | `(row) => "new" \| "dirty" \| "deleted" \| undefined`               | A lifecycle mark per row.                                    |
-| `columnControls` | `{ visibility, pinning, resizing, reordering, density }`            | What readers may change about the columns.                   |
-| `editing`        | `{ onCellEdit, trigger, history }`                                  | In-place cell editing, saving with a revert, and undo.       |
-| `layout`         | `{ density, striped, cellBorders, stickyHeader, width, maxHeight }` | The table's look.                                            |
-| `virtualize`     | `{ rows, columns, estimateRowHeight }`                              | Draw only what is in view.                                   |
-| `mobileCard`     | `(row, rowActions) => ReactNode`                                    | Draws each row as a card when the table is under 640px wide. |
-| `preferences`    | `{ key, storage }`                                                  | Saves the reader's choices.                                  |
-| `labels`         | `DataTableLabelsOverride`                                           | Overrides some of the table's wording.                       |
+| Prop                            | Type                                   | What it does                                                                                      |
+| ------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `data`                          | `readonly Row[]`                       | The rows of a local table.                                                                        |
+| `source`                        | `GridQueryPort<Row>`                   | Instead of `data`: a read port the grid sends each query to.                                      |
+| `columns`                       | `readonly DataTableColumnDef<Row>[]`   | TanStack v9 column definitions, with `meta` (`label`, `align`, `nulls`, `access`, `description`). |
+| `getRowId`                      | `(row) => string`                      | A row's stable id.                                                                                |
+| `features`                      | `readonly DataTableFeature[]`          | The jobs the table does, in order. Read once.                                                     |
+| `initialState`                  | `Partial<GridState>`                   | Where an uncontrolled table starts (sort, page, density, …).                                      |
+| `sorting`, `onSortingChange`, … | each slice and its handler             | Controls one slice of the state; the handler gets the next value and what changed.                |
+| `state`, `onStateChange`        | `GridState`                            | Controls the whole state at once.                                                                 |
+| `getSubRows`                    | `(row) => readonly Row[] \| undefined` | A row's children, for `expanding()`.                                                              |
+| `caption`, `aria-label`         | `ReactNode`, `string`                  | Names the table; give one.                                                                        |
+| `emptyMessage`                  | `ReactNode`                            | What the body says with no rows.                                                                  |
+| `maxHeight`                     | `number`                               | Bounds the scroll box; the header sticks and the box is a tab stop.                               |
+| `labels`                        | `Partial<GridLabels>`                  | The core copy (empty, loading, error, …); each feature takes its own `labels`.                    |
+| `className`                     | `string`                               | Classes on the `<table>`.                                                                         |
+
+## Features at a glance
+
+| Job            | Feature                                                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Find rows      | `globalSearch()`, `filtering({ columns })`, `sorting()`, `pagination({ pageSizes })`, `infiniteScroll()`                                                     |
+| Act on rows    | `rowActions({ actions, port })`, `rowSelection()`, `bulkActions({ port, actions })`, `rowReorder({ onMove })`, `draftRows()`, `rowCommands()`, `rowStatus()` |
+| Columns        | `columnVisibility()`, `columnPinning()`, `columnSizing()`, `columnOrdering()`, `columnGroups()`, `columnLayout()`                                            |
+| Row structure  | `expanding()`, `detailPanel({ render })`, `sideSheet({ render })`, `rowPinning()`                                                                            |
+| Analytics      | `aggregation()`, `totals()`, `grouping()`, `conditionalFormatting({ rules })`, `pivotPreset()`                                                               |
+| Look and scale | `density()`, `mobileCards({ breakpoint })`, `virtualization()`, `keyboardNavigation()`                                                                       |
 
 ## Keyboard
 
-| Key                                           | Action                                                               |
-| :-------------------------------------------- | :------------------------------------------------------------------- |
-| `Enter` `Space` on a sortable header          | Changes the column's sort.                                           |
-| `Enter` `Space` on a clickable row            | Opens the row (`onRowClick`).                                        |
-| `Space` on a row checkbox                     | Selects the row.                                                     |
-| `Enter` `F2` on an editable cell              | Opens the editor. `Enter` saves, `Esc` cancels.                      |
-| `Space`, then the arrow keys, on a row's grip | Picks the row up and moves it. `Space` drops it, `Esc` puts it back. |
-| Arrow keys on a header's edge                 | Resizes the column.                                                  |
+| Key                                             | Action                                                                  |
+| :---------------------------------------------- | :---------------------------------------------------------------------- |
+| `Enter` `Space` on a sort button                | Changes the column's sort; with `Shift`, adds the column to the sort.   |
+| `Space` on a row checkbox                       | Ticks the row.                                                          |
+| `Shift+F10` or the `ContextMenu` key on a row   | Opens the row's menu (`rowActions()`).                                  |
+| `Space`, then the arrow keys, on a row's grip   | Picks the row up and moves it. `Space` drops it, `Escape` puts it back. |
+| Arrow keys on a header's resize handle          | Resizes the column (`Shift` for a larger step).                         |
+| `ArrowRight` `ArrowLeft` on a tree row          | Opens and closes it (`expanding()`).                                    |
+| `Escape`                                        | Clears the search, closes a detail panel or side sheet.                 |
+| Arrow keys, `Home`, `End`, `PageUp`, `PageDown` | With `keyboardNavigation()`: move between cells, as in a spreadsheet.   |
 
 ## Accessibility
 
-- A real table: sortable headers expose `aria-sort`, and checkboxes and menus are labelled from the `dataTable` messages.
-- Selection, page changes and row moves are announced through a live region.
-- A clickable row is in the tab order and shows a focus ring.
+- A real `<table>`, or with `keyboardNavigation()` a `grid` (a `treegrid` with `expanding()`) with one tab stop. Sort buttons expose `aria-sort`, and checkboxes, menus and handles are named from each feature's labels and the row's label.
+- Selection, page changes, row moves and command results are announced through a live region.
+- A bounded table's scroll box is a tab stop, so it scrolls by keyboard when it holds no control.
+- Rows are addressed by id, so selection and focus follow a row after a sort or a new page.

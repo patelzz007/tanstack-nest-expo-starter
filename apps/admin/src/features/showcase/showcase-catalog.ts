@@ -462,7 +462,7 @@ export const SHOWCASE_FAMILIES: readonly ShowcaseFamily[] = [
       {
         slug: "data-table",
         name: "DataTable",
-        modules: ["components/legacy/data-table"],
+        modules: ["components/data-table/data-table"],
         description:
           "The records table: search, filters, sorting, paging, row and bulk actions, export, column controls, tree and detail rows, editing and virtual scrolling.",
       },
@@ -550,7 +550,7 @@ export const SHOWCASE_FAMILIES: readonly ShowcaseFamily[] = [
       {
         slug: "spreadsheet",
         name: "Spreadsheet",
-        modules: ["components/legacy/spreadsheet"],
+        modules: ["components/spreadsheet/spreadsheet"],
         description: "A grid of cells: range selection, copy and paste, a fill handle and in-place editing.",
       },
       {

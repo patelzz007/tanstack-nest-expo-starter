@@ -2,7 +2,7 @@
   {
     "id": "c-data-table-1",
     "label": "Overview",
-    "description": "A table of proposal sections with a heading, sortable columns and a pager. Best for the smallest working DataTable: data, columns, getRowId.",
+    "description": "A table of proposal sections under a heading, with sortable columns and a pager. Best for the smallest working DataTable: data, columns, getRowId and two features.",
     "file": "data-table-1",
     "export": "DataTable1Example",
     "group": "Basics"
@@ -10,7 +10,7 @@
   {
     "id": "c-data-table-12",
     "label": "Pagination & Sorting",
-    "description": "A pager with three page sizes and a table that opens sorted, largest target first. Best for choosing the starting sort and the sort cycle.",
+    "description": "A pager with three page sizes and a table that opens sorted, largest target first. Best for choosing the starting sort and page in initialState.",
     "file": "data-table-12",
     "export": "DataTable12Example",
     "group": "Basics"
@@ -18,7 +18,7 @@
   {
     "id": "c-data-table-2",
     "label": "Search & Filters",
-    "description": "A search across two columns, a select filter for status and a multi-select filter for type. Best for narrowing a long list from the toolbar without a server.",
+    "description": "A search across the columns, a select filter for status and a multi-select filter for type. Best for narrowing a long list from the toolbar without a server.",
     "file": "data-table-2",
     "export": "DataTable2Example",
     "group": "Basics"
@@ -34,7 +34,7 @@
   {
     "id": "c-data-table-15",
     "label": "Loading, Empty & Error",
-    "description": "Buttons that switch the table between skeleton rows, a dimmed refresh, an empty state and an error with retry. Best for checking every state a list can be in.",
+    "description": "Buttons that switch a server table between its first load, earlier rows kept while a new query loads, an empty message with a next step, and an error with Try again that recovers. Best for checking every state a list can be in.",
     "file": "data-table-15",
     "export": "DataTable15Example",
     "group": "Basics"
@@ -42,7 +42,7 @@
   {
     "id": "c-data-table-3",
     "label": "Row Actions",
-    "description": "An inline Publish button that shows a spinner and, on failure, a retry, beside a menu with view, duplicate and a destructive delete. Best for the two or three things people do to one record.",
+    "description": "A menu on every row with View, Duplicate and a destructive Delete, and Publish sent to a command port that shows a spinner and, on a refusal, the reason with Try again. Best for the two or three things people do to one record.",
     "file": "data-table-3",
     "export": "DataTable3Example",
     "group": "Acting on rows"
@@ -50,7 +50,7 @@
   {
     "id": "c-data-table-4",
     "label": "Bulk Selection",
-    "description": "Row checkboxes that open a bar with a bulk action and delete. Best for acting on many records at once, with ticks that follow their rows by id.",
+    "description": "Row checkboxes that open a bar with Mark done and a destructive Delete, each sent as a command on the ticked rows or every matching row. Best for acting on many records at once, with ticks that follow their rows by id.",
     "file": "data-table-4",
     "export": "DataTable4Example",
     "group": "Acting on rows"
@@ -58,7 +58,7 @@
   {
     "id": "c-data-table-5",
     "label": "Export",
-    "description": "An export dialog to pick the format, the rows (ticked, matching or every row) and the columns, with the row count shown before the file is written. Best for downloads people tailor each time.",
+    "description": "Ticked rows and a status filter that choose what an export covers; the export dialog arrives with the exporting feature. Best for letting readers take a list away.",
     "file": "data-table-5",
     "export": "DataTable5Example",
     "group": "Acting on rows"
@@ -66,7 +66,7 @@
   {
     "id": "c-data-table-6",
     "label": "Inline Editing",
-    "description": "Cells edited in place with a double-click, Enter or F2, page counts that refuse text, a title that cannot be left empty, and undo and redo. Best for quick corrections without opening a form.",
+    "description": "Sections edited in place on a Spreadsheet: double-click, Enter or F2, page counts that refuse text and fractions, a title that cannot be left empty, and Undo and Redo. Best for fixing values in a list without a form.",
     "file": "data-table-6",
     "export": "DataTable6Example",
     "group": "Acting on rows"
@@ -74,7 +74,7 @@
   {
     "id": "c-data-table-7",
     "label": "Drag To Reorder",
-    "description": "A grip on every row that drags with a pointer, touch or the keyboard. Best for lists whose order is the data, such as steps or priorities.",
+    "description": "A grip and Move up and Move down buttons on every row, by pointer, touch or keyboard, each move a command. Best for lists whose order is the data, such as a running order.",
     "file": "data-table-7",
     "export": "DataTable7Example",
     "group": "Acting on rows"
@@ -82,7 +82,7 @@
   {
     "id": "c-data-table-26",
     "label": "CRUD With Row Status",
-    "description": "Add, edit and delete with nothing written until Save, each unsaved row marked new, dirty or deleted. Best for batch editing with a clear undo.",
+    "description": "Edit titles and reviewers in place, add sections above the table, and duplicate, delete or restore from each row's menu, each row marked draft or deleted. Nothing is saved until Save, and every section needs a title first. Best for batch editing with a clear undo.",
     "file": "data-table-26",
     "export": "DataTable26Example",
     "group": "Acting on rows"
@@ -98,7 +98,7 @@
   {
     "id": "c-data-table-9",
     "label": "Column Resizing",
-    "description": "Header edges that drag, or move with the arrow keys, to resize a column. Best for tables whose cell content varies a lot in length.",
+    "description": "A resize handle on every header edge that drags, or moves with the arrow keys, plus auto-size and reset in the column menu. Best for tables whose cell content varies a lot in length.",
     "file": "data-table-9",
     "export": "DataTable9Example",
     "group": "Columns and layout"
@@ -122,7 +122,7 @@
   {
     "id": "c-data-table-13",
     "label": "Layout",
-    "description": "Compact rows, stripes, column lines, content-sized columns and a sticky header over a scrolling body, with a density menu for compact, comfortable or spacious rows. Best for dense reference tables.",
+    "description": "Compact rows, stripes and column lines set through className, content-sized columns, and a header that stays in view over a scrolling body, with a density menu. Best for dense operational lists.",
     "file": "data-table-13",
     "export": "DataTable13Example",
     "group": "Columns and layout"
@@ -130,7 +130,7 @@
   {
     "id": "c-data-table-14",
     "label": "Mobile Cards",
-    "description": "Rows drawn as cards when the table itself is narrower than 640px, each with its row actions. Best for tables that must stay usable on a phone.",
+    "description": "Rows drawn as cards below the md breakpoint, built from the columns, each with its actions menu. Best for tables that must stay usable on a phone.",
     "file": "data-table-14",
     "export": "DataTable14Example",
     "group": "Columns and layout"
@@ -138,7 +138,7 @@
   {
     "id": "c-data-table-21",
     "label": "Tree Rows",
-    "description": "An outline three levels deep, with a toggle and an indent on the first column, and a search that keeps each match's parents and opens its branch. Best for records that hold records, such as chapters and sections.",
+    "description": "An outline three levels deep, with a toggle and an indent on the first column, Expand all and Collapse all, and a search that keeps each match's parents. Best for records that hold records.",
     "file": "data-table-21",
     "export": "DataTable21Example",
     "group": "Row structure"
@@ -154,7 +154,7 @@
   {
     "id": "c-data-table-33",
     "label": "Detail Panel",
-    "description": "A panel beside the table with the clicked section's details, stepped through with the arrow keys, hiding two columns while open and becoming a sheet on narrow screens. Best for reading records one after another without leaving the list.",
+    "description": "A side sheet with the section's details, opened from a button at the row's end and closed with Escape, focus returning to the row. Best for records with more fields than fit in a row.",
     "file": "data-table-33",
     "export": "DataTable33Example",
     "group": "Row structure"
@@ -178,7 +178,7 @@
   {
     "id": "c-data-table-25",
     "label": "Footer Totals",
-    "description": "Three rows under the body: a subtotal, an average and a total, keyed by column. Best for figures that sum down a column.",
+    "description": "The total and average page budget per section, under the rows. Best for figures that sum down a column.",
     "file": "data-table-25",
     "export": "DataTable25Example",
     "group": "Row structure"
@@ -186,7 +186,7 @@
   {
     "id": "c-data-table-32",
     "label": "Grouping",
-    "description": "Sections grouped by type or reviewer, each group a row with its count and the summed page budget, switchable from the heading. Best for reading a long list group by group.",
+    "description": "Group by type or reviewer, with a row count and page budget for each group. Best for reading a long list group by group.",
     "file": "data-table-32",
     "export": "DataTable32Example",
     "group": "Row structure"
@@ -194,7 +194,7 @@
   {
     "id": "c-data-table-31",
     "label": "Pivot",
-    "description": "Order lines pivoted into regions by quarters, with row totals, column totals and a grand total, switchable between total, average, count and largest. Best for summarising a list across two dimensions.",
+    "description": "Sales by region and quarter in ringgit, with row, column and grand totals; pick the figure or open the pivot settings. Best for summarising a list across two dimensions.",
     "file": "data-table-31",
     "export": "DataTable31Example",
     "group": "Row structure"
@@ -202,7 +202,7 @@
   {
     "id": "c-data-table-18",
     "label": "Server Source",
-    "description": "One page at a time from a pretend server, driven by a single query object for page, sort, filters and search. Best for lists backed by an API.",
+    "description": "One page at a time from a pretend server behind a read port that receives the grid's query (page, sort, filters, search). Best for lists backed by an API.",
     "file": "data-table-18",
     "export": "DataTable18Example",
     "group": "Data sources and scale"
@@ -210,7 +210,7 @@
   {
     "id": "c-data-table-19",
     "label": "Infinite Source, Local",
-    "description": "Rows already in memory, revealed a batch at a time as the reader scrolls. Best for a long list that should start light.",
+    "description": "Rows already in memory, six more loaded each time the reader nears the end, or on Load more. Best for a long list that should start light.",
     "file": "data-table-19",
     "export": "DataTable19Example",
     "group": "Data sources and scale"
@@ -218,7 +218,7 @@
   {
     "id": "c-data-table-20",
     "label": "Infinite Source, Remote",
-    "description": "Batches fetched from a pretend server with loading rows while a request is out. Best for feeds and logs with no page numbers.",
+    "description": "Batches fetched by cursor from a pretend server, six more each time the reader nears the end, or on Load more. Best for feeds and logs with no page numbers.",
     "file": "data-table-20",
     "export": "DataTable20Example",
     "group": "Data sources and scale"
@@ -242,7 +242,7 @@
   {
     "id": "c-data-table-27",
     "label": "Localised Labels",
-    "description": "A table with its own wording for the search, the counts, the pager and the menus. Best for domain wording on top of the translated language pack.",
+    "description": "A table with its own wording for the search, the filters, the pager and the menus, through each feature's labels. Best for domain wording on top of the translated language pack.",
     "file": "data-table-27",
     "export": "DataTable27Example",
     "group": "Wording, memory and everything"
@@ -250,7 +250,7 @@
   {
     "id": "c-data-table-28",
     "label": "Saved Preferences",
-    "description": "Column choices, the sort and the page size remembered across reloads under one key. Best for tables people return to every day.",
+    "description": "Column, sort and page-size choices saved in the browser and brought back after a reload. Best for tables people return to every day.",
     "file": "data-table-28",
     "export": "DataTable28Example",
     "group": "Wording, memory and everything"
@@ -258,7 +258,7 @@
   {
     "id": "c-data-table-29",
     "label": "Kitchen Sink",
-    "description": "Search, filters, sorting, paging, row and bulk actions, export, column controls, inline editing, mobile cards and saved preferences in one table. Best for seeing the features work together.",
+    "description": "Search, filter, sort, select, bulk-act and use each row's menu in one table; rows turn into cards on phones. Best for seeing the features work together.",
     "file": "data-table-29",
     "export": "DataTable29Example",
     "group": "Wording, memory and everything"
@@ -266,7 +266,7 @@
   {
     "id": "c-data-table-recipe-heatmap",
     "label": "Heatmap",
-    "description": "Every cell coloured by where its number sits on one scale for the whole grid, in token colours that hold in light and dark mode. Best for spotting the hot and cold spots of a grid of figures.",
+    "description": "Orders by hour and weekday, each figure tinted by the kit's heatmap renderer on one scale for the whole grid. Best for spotting the hot and cold spots of a grid of figures.",
     "file": "data-table-recipe-heatmap",
     "export": "DataTableRecipeHeatmap",
     "group": "Recipes: analytics"
@@ -274,7 +274,7 @@
   {
     "id": "c-data-table-recipe-cohort-retention",
     "label": "Cohort Retention",
-    "description": "Signup months by months since, each cell the share still active on the heat scale; months still to come show a dash, so the grid reads as a triangle. Best for retention reviews.",
+    "description": "Each signup cohort's retention by month as heatmap percentages; months not yet reached show a dash. Best for retention reviews.",
     "file": "data-table-recipe-cohort-retention",
     "export": "DataTableRecipeCohortRetention",
     "group": "Recipes: analytics"
@@ -282,7 +282,7 @@
   {
     "id": "c-data-table-recipe-conditional-formatting",
     "label": "Conditional Formatting",
-    "description": "A small rule list (first match wins) that gives each stock line its level, badge and emphasis. Best for keeping formatting rules in the page, not in the table.",
+    "description": "Stock on hand styled by conditionalFormatting() rules (the first rule met wins), with the level as a status pill. Best for keeping formatting rules in the page, not in the table.",
     "file": "data-table-recipe-conditional-formatting",
     "export": "DataTableRecipeConditionalFormatting",
     "group": "Recipes: analytics"
@@ -290,7 +290,7 @@
   {
     "id": "c-data-table-recipe-production-dashboard",
     "label": "Production Dashboard",
-    "description": "A progress bar against each line's target, the change since last shift and yield flagged under 95%. Best for a shift board read at a glance.",
+    "description": "Each line's output on a bar against its own target (amber below 90%), the change since last shift, and yield badges; sortable. Best for a shift board read at a glance.",
     "file": "data-table-recipe-production-dashboard",
     "export": "DataTableRecipeProductionDashboard",
     "group": "Recipes: analytics"
@@ -298,7 +298,7 @@
   {
     "id": "c-data-table-recipe-kpi",
     "label": "KPIs With Sparklines",
-    "description": "This week, the change since last week coloured by whether it is good news for that metric, and an eight-week sparkline drawn as plain SVG. Best for a metrics overview.",
+    "description": "This week's figure, the change coloured by whether it is good news for that metric, and an eight-week sparkline renderer. Best for a metrics overview.",
     "file": "data-table-recipe-kpi",
     "export": "DataTableRecipeKpi",
     "group": "Recipes: analytics"
@@ -306,7 +306,7 @@
   {
     "id": "c-data-table-recipe-anomaly-investigation",
     "label": "Anomaly Investigation",
-    "description": "Each series with its expected band from history and today's value as a dot, red outside the band, over an operations or a finance data set. Best for finding outliers first.",
+    "description": "Each series' expected band and today's value as a named range bar, a status pill, sort by how far out; switch between operations and finance. Best for finding outliers first.",
     "file": "data-table-recipe-anomaly-investigation",
     "export": "DataTableRecipeAnomalyInvestigation",
     "group": "Recipes: analytics"
@@ -314,7 +314,7 @@
   {
     "id": "c-data-table-recipe-comparison",
     "label": "Comparison",
-    "description": "Plan columns built from the reader's choice, with the recommended plan highlighted down its whole column. Best for pricing and feature comparisons.",
+    "description": "Pick which plans to compare (dynamic columns); ticks and crosses in words; the recommended plan tinted down its column and badged. Best for pricing and feature comparisons.",
     "file": "data-table-recipe-comparison",
     "export": "DataTableRecipeComparison",
     "group": "Recipes: analytics"
@@ -322,7 +322,7 @@
   {
     "id": "c-data-table-recipe-live-status",
     "label": "Live Status",
-    "description": "Rows replaced every two seconds with new objects, re-sorting as latencies move, with a switch to pause. Best for monitoring boards.",
+    "description": "Rows replaced every two seconds by a timer in the example, with a Live switch to pause; status pills; sortable. Best for monitoring boards.",
     "file": "data-table-recipe-live-status",
     "export": "DataTableRecipeLiveStatus",
     "group": "Recipes: analytics"
@@ -330,7 +330,7 @@
   {
     "id": "c-data-table-recipe-deployments",
     "label": "Deployments",
-    "description": "Status, environment and project filters with live counts plus a search over branch and commit, newest first. Best for release and CI history.",
+    "description": "Search over commit and branch, three multi-select filters, the newest first, and a row menu (logs, redeploy, roll back). Best for release and CI history.",
     "file": "data-table-recipe-deployments",
     "export": "DataTableRecipeDeployments",
     "group": "Recipes: analytics"
@@ -338,7 +338,7 @@
   {
     "id": "c-data-table-recipe-logs",
     "label": "Log Viewer",
-    "description": "A time range, level and service filters and a message search; a clicked line opens in the side panel, and the arrow keys step through. Best for reading logs.",
+    "description": "Time range, level and service filters, search over message and request, ten compact lines a page, each opening in a side sheet. Best for reading logs.",
     "file": "data-table-recipe-logs",
     "export": "DataTableRecipeLogs",
     "group": "Recipes: analytics"
@@ -346,7 +346,7 @@
   {
     "id": "c-data-table-recipe-crm-employees",
     "label": "People Directory",
-    "description": "Stacked cells (a name over its email, a role over its department) and multi-select filters with live counts. Best for CRM and staff lists.",
+    "description": "Stacked cells (a name over its email, a role over its department), a search, and multi-select filters for department and location. Best for CRM and staff lists.",
     "file": "data-table-recipe-crm-employees",
     "export": "DataTableRecipeCrmEmployees",
     "group": "Recipes: workflows"
@@ -354,7 +354,7 @@
   {
     "id": "c-data-table-recipe-job-queue",
     "label": "Job Queue",
-    "description": "Running jobs advance on a timer, each row opens to its log, and a failed job's Retry (offered on failed rows only) puts it back in the queue. Best for background work.",
+    "description": "Running jobs advance every second. Open a job to see its live log in a side sheet; a failed job's row menu offers Retry. Best for background work.",
     "file": "data-table-recipe-job-queue",
     "export": "DataTableRecipeJobQueue",
     "group": "Recipes: workflows"
@@ -362,7 +362,7 @@
   {
     "id": "c-data-table-recipe-tree-variants",
     "label": "Tree Variants",
-    "description": "One tree in three looks: an open outline, a compact closed tree and a selectable tree with cascading checkboxes. Best for choosing how a hierarchy reads.",
+    "description": "Outline (all open, spacious), Compact (closed) and Selectable (ticking a parent ticks its children; bulk Message). Best for choosing how a hierarchy reads.",
     "file": "data-table-recipe-tree-variants",
     "export": "DataTableRecipeTreeVariants",
     "group": "Recipes: workflows"
@@ -370,7 +370,7 @@
   {
     "id": "c-data-table-recipe-file-browser",
     "label": "File Browser",
-    "description": "Folders that open on a click, a breadcrumb that walks back up, and a name column that sorts folders first either way. Best for browsing stored files.",
+    "description": "Open a folder by its name; folders stay first whichever way names sort; the crumbs walk back up. Best for browsing stored files.",
     "file": "data-table-recipe-file-browser",
     "export": "DataTableRecipeFileBrowser",
     "group": "Recipes: workflows"
@@ -378,7 +378,7 @@
   {
     "id": "c-data-table-recipe-inventory-allocation",
     "label": "Inventory Allocation",
-    "description": "Allocated and Reserved edited in place, each refusing a figure that would promise more than is on the shelf, with undo and a detail bar per row. Best for stock planning.",
+    "description": "On the Spreadsheet: type Allocated or Reserved in place; a figure that promises more than is on hand is refused with the reason. Free is a formula of its row, the bars below show how each line's stock is spoken for, with Undo and Redo. Best for stock planning.",
     "file": "data-table-recipe-inventory-allocation",
     "export": "DataTableRecipeInventoryAllocation",
     "group": "Recipes: workflows"
@@ -394,7 +394,7 @@
   {
     "id": "c-data-table-recipe-change-review",
     "label": "Change Review",
-    "description": "Rows marked added, changed or removed, the before and after in the side panel, and Approve and Reject while a change is pending. Best for reviewing a change set.",
+    "description": "Rows marked Added, Changed or Removed (struck through). Open a change for its before and after in a side sheet; Approve or Reject it from its row menu. Best for reviewing a change set.",
     "file": "data-table-recipe-change-review",
     "export": "DataTableRecipeChangeReview",
     "group": "Recipes: workflows"
@@ -402,7 +402,7 @@
   {
     "id": "c-data-table-recipe-csv-import",
     "label": "CSV Import",
-    "description": "Pasted CSV mapped column by column from selects in the headers, each line checked, with lines that will import marked new and the rest struck through with the reason. Best for import review.",
+    "description": "Paste CSV, map each column from its header select; lines that will import are marked, skipped lines are struck through with the reason. Best for import review.",
     "file": "data-table-recipe-csv-import",
     "export": "DataTableRecipeCsvImport",
     "group": "Recipes: workflows"
@@ -410,7 +410,7 @@
   {
     "id": "c-data-table-recipe-schedule-matrix",
     "label": "Schedule Matrix",
-    "description": "A rota on Spreadsheet in single-cell mode: type D, E, N or OFF, copy a day over others, and see the cover per shift recalculated underneath. Best for shift planning.",
+    "description": "On the Spreadsheet: type D, E, N or OFF in a day (anything else is refused); copy, paste or drag the fill handle to repeat a pattern. Shifts are tinted by conditional formatting; the cover line recounts after every change. Best for shift planning.",
     "file": "data-table-recipe-schedule-matrix",
     "export": "DataTableRecipeScheduleMatrix",
     "group": "Recipes: workflows"
@@ -418,7 +418,7 @@
   {
     "id": "c-data-table-recipe-animated-icons",
     "label": "Animated Icons",
-    "description": "Row actions whose icons move when their button or menu item is hovered or focused, still under reduced motion, with a sync that shows a spinner and a retry. Best for lively action menus.",
+    "description": "Row actions in a menu, each icon moving when its item is pointed at or focused (still under reduced motion). Sync runs as a command: the billing provider refuses once, showing the reason and Try again. Best for lively action menus.",
     "file": "data-table-recipe-animated-icons",
     "export": "DataTableRecipeAnimatedIcons",
     "group": "Recipes: workflows"
