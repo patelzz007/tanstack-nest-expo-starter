@@ -3,6 +3,7 @@
 // the order, "Book all" books a ticked site's visits (with Undo), the side sheet opens its plan and history, and axe
 // finds nothing serious.
 import { SERVICE_VISIT_DAYS, SERVICE_VISIT_TODAY, type ServiceVisitRow, ServiceVisitRowSchema } from "@repo/contracts/showcase";
+import type { GridAllMatchingTarget, GridBulkActionCommand } from "@repo/ui/components/data-table";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -10,14 +11,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import {
   SERVICE_VISIT_DATASET,
   bookedNotice,
-  bookedSite,
+  bookingTarget,
   DataTableScenario09Example,
-  riskOrder,
+  riskSorting,
   SiteSheet,
-  visitBoardAfter,
+  visitOf,
   visitOn,
-  visitsIn,
-  type VisitBoard,
+  visitWrites,
 } from "@/features/showcase/examples/data-table/data-table-scenario-09";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
@@ -27,11 +27,17 @@ import { renderOver, storedApi, storedRows } from "./data-table-scenario-api";
 import { csvLines, exportFile, memoryExportSink } from "./data-table-wiring-test-kit";
 
 const SITES = storedRows(SERVICE_VISIT_DATASET, ServiceVisitRowSchema);
+
+/** The risk order: the lowest coverage first, then the most visits still to book, then the most missed. */
+function riskOrder(left: ServiceVisitRow, right: ServiceVisitRow): number {
+  return left.coverage - right.coverage || right.unbooked - left.unbooked || right.missed - left.missed;
+}
+
 const BY_RISK: readonly ServiceVisitRow[] = SITES.toSorted(riskOrder);
 
 /** The riskiest site that still has a visit to book. */
 function siteToBook(): ServiceVisitRow {
-  const site = BY_RISK.find((candidate) => visitsIn(candidate, "unbooked") > 0);
+  const site = BY_RISK.find((candidate) => candidate.unbooked > 0);
   if (site === undefined) throw new Error("no site to book");
   return site;
 }
@@ -45,7 +51,7 @@ function figure(id: string): string {
 
 /** How many visits are still to book across the sites. */
 function toBook(sites: readonly ServiceVisitRow[]): number {
-  return sites.reduce((sum, site) => sum + visitsIn(site, "unbooked"), 0);
+  return sites.reduce((sum, site) => sum + site.unbooked, 0);
 }
 
 let consoleError: ReturnType<typeof vi.spyOn>;
@@ -79,24 +85,32 @@ describe("DataTableScenario09Example", () => {
     expect(await accessibilityViolations(document.body)).toEqual([]);
   });
 
-  it("flips Coverage to the safest sites first", async () => {
+  it("flips Coverage to the safest sites first, the API breaking ties by the visits to book and missed", async () => {
     const user = userEvent.setup();
-    await renderOver(storedApi(SERVICE_VISIT_DATASET), <DataTableScenario09Example />);
+    const api = storedApi(SERVICE_VISIT_DATASET);
+    await renderOver(api, <DataTableScenario09Example />);
     const header = screen.getByRole("columnheader", { name: /Coverage/u });
     await user.click(within(header).getByRole("button", { name: /^Coverage/u }));
     await waitFor((): void => {
       expect(header.getAttribute("aria-sort")).toBe("descending");
+      expect(api.asked.at(-1)?.query.sorting).toEqual([
+        { field: "coverage", direction: "desc", nulls: "last" },
+        { field: "unbooked", direction: "asc", nulls: "last" },
+        { field: "missed", direction: "asc", nulls: "last" },
+      ]);
     });
-    const [, firstBodyRow] = screen.getAllByRole("row");
     const safest = SITES.toSorted((left, right) => riskOrder(right, left)).at(0);
-    expect(firstBodyRow?.textContent).toContain(safest?.site ?? "");
+    await waitFor((): void => {
+      const [, firstBodyRow] = screen.getAllByRole("row");
+      expect(firstBodyRow?.textContent).toContain(safest?.site ?? "");
+    });
   });
 
   it("books every visit a ticked site still needs, then puts them back with Undo", async () => {
     const user = userEvent.setup();
     await renderOver(storedApi(SERVICE_VISIT_DATASET), <DataTableScenario09Example />);
     const site = siteToBook();
-    const count = visitsIn(site, "unbooked");
+    const count = site.unbooked;
     await user.click(screen.getByRole("checkbox", { name: `Select row ${site.site}` }));
     const bar = await screen.findByRole("group", { name: "Bulk actions" });
     await user.click(within(bar).getByRole("button", { name: "Book all" }));
@@ -111,13 +125,25 @@ describe("DataTableScenario09Example", () => {
     });
   });
 
-  it("exports the plan shown as CSV, one line per site with a column per day", async () => {
+  it("books nothing and shows no notice for a site with no visit to book", async () => {
+    const user = userEvent.setup();
+    await renderOver(storedApi(SERVICE_VISIT_DATASET), <DataTableScenario09Example />);
+    const booked = SITES.find((candidate) => candidate.unbooked === 0);
+    await user.click(screen.getByRole("checkbox", { name: `Select row ${booked?.site ?? ""}` }));
+    const bar = await screen.findByRole("group", { name: "Bulk actions" });
+    await user.click(within(bar).getByRole("button", { name: "Book all" }));
+    await waitFor((): void => {
+      expect(screen.queryByRole("group", { name: "Bulk actions" })).toBeNull();
+    });
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
+  it("exports the plan as CSV from the API, one line per site with a column per day", async () => {
     const user = userEvent.setup();
     const sink = memoryExportSink();
     await renderOver(storedApi(SERVICE_VISIT_DATASET), <DataTableScenario09Example exportSink={sink} />);
-    const { file, message } = await exportFile(user, sink, "CSV");
+    const { file } = await exportFile(user, sink, "CSV", /^Every matching row/u);
     expect(file?.name).toBe("Service visit plan.csv");
-    expect(message).toBe(`Saved Service visit plan.csv with ${String(SITES.length)} rows.`);
     const [header, ...lines] = csvLines(file);
     expect(header?.split(",").length).toBeGreaterThan(SERVICE_VISIT_DAYS.length);
     expect(lines).toHaveLength(SITES.length);
@@ -157,38 +183,49 @@ describe("the visit plan", () => {
     expect(visitOn(site, none)).toBeNull();
   });
 
-  it("orders by coverage, then visits to book, then visits missed", () => {
+  it("reads a day's column value as the day's visit", () => {
     const site = siteToBook();
-    const low = { ...site, coverage: 10 };
-    expect(riskOrder(low, { ...site, coverage: 90 })).toBeLessThan(0);
-    const booked = bookedSite(site);
-    expect(riskOrder({ ...site, coverage: 50 }, { ...booked, coverage: 50 })).toBeLessThan(0);
-    const missed: ServiceVisitRow = { ...booked, visits: { ...booked.visits, [SERVICE_VISIT_DAYS.at(0) ?? ""]: "missed" } };
-    expect(riskOrder({ ...missed, coverage: 50 }, { ...booked, coverage: 50 })).toBeLessThanOrEqual(0);
-    expect(riskOrder(site, site)).toBe(0);
+    const day = SERVICE_VISIT_DAYS.find((candidate) => site.visits[candidate] === "unbooked") ?? "";
+    expect(visitOf(day)(site)).toBe("unbooked");
   });
 
-  it("books every site a bulk target names, skips a target with nothing to book, and undoes the last booking", () => {
-    const board: VisitBoard = { sites: SITES, lastBooking: null };
-    const site = siteToBook();
-    const everything = visitBoardAfter(board, {
-      kind: "book",
-      target: { kind: "all-matching", queryKey: "q", filter: null, search: "", excludedRowIds: [site.id], count: null },
+  it("breaks a coverage sort's ties by the visits to book and missed, the other way round, and leaves other sorts", () => {
+    expect(riskSorting([{ field: "coverage", direction: "asc", nulls: "last" }])).toEqual([
+      { field: "coverage", direction: "asc", nulls: "last" },
+      { field: "unbooked", direction: "desc", nulls: "last" },
+      { field: "missed", direction: "desc", nulls: "last" },
+    ]);
+    expect(riskSorting([{ field: "site", direction: "asc", nulls: "last" }])).toEqual([
+      { field: "site", direction: "asc", nulls: "last" },
+    ]);
+  });
+
+  it("books picked sites or every matching one at its count, refuses one without a count, and releases on Undo", () => {
+    const onBooked = vi.fn();
+    const matching: Omit<GridAllMatchingTarget, "count"> = {
+      kind: "all-matching",
+      queryKey: "q",
+      filter: null,
+      search: "Kuantan",
+      excludedRowIds: ["S2"],
+    };
+    expect(bookingTarget({ kind: "rows", rowIds: ["S1"] })).toEqual({ kind: "rows", rowIds: ["S1"] });
+    expect(bookingTarget({ ...matching, count: 3 })).toEqual({
+      kind: "all-matching",
+      match: { filter: null, search: "Kuantan" },
+      excludedRowIds: ["S2"],
+      count: 3,
     });
-    expect(toBook(everything.sites)).toBe(visitsIn(site, "unbooked"));
-    expect(everything.lastBooking?.visits).toBe(toBook(SITES) - visitsIn(site, "unbooked"));
-    const booked = bookedSite(site);
-    expect(visitsIn(booked, "unbooked")).toBe(0);
-    expect(booked.coverage).toBe(
-      Math.round(((visitsIn(booked, "completed") + visitsIn(booked, "booked")) / site.visitsDue) * 1000) / 10,
-    );
-    const again = visitBoardAfter(
-      { sites: [booked], lastBooking: null },
-      { kind: "book", target: { kind: "rows", rowIds: [site.id] } },
-    );
-    expect(again.lastBooking).toBeNull();
-    expect(visitBoardAfter(everything, { kind: "undo" }).sites).toBe(SITES);
-    expect(visitBoardAfter(board, { kind: "undo" })).toBe(board);
+    expect(bookingTarget({ ...matching, count: null })).toBeNull();
+    const bulk: Omit<GridBulkActionCommand, "target"> = { type: "row.bulk-action", commandId: "c-1", actionId: "book-all" };
+    expect(visitWrites({ ...bulk, target: { ...matching, count: null } }, onBooked)).toBeNull();
+    expect(visitWrites({ ...bulk, target: { kind: "rows", rowIds: ["S1"] } }, onBooked)).toEqual([
+      { kind: "bookVisits", datasetId: SERVICE_VISIT_DATASET, target: { kind: "rows", rowIds: ["S1"] }, onBooked },
+    ]);
+    const visits = [{ rowId: "S1", day: "2026-12-29" }];
+    expect(visitWrites({ type: "release-visits", commandId: "c-2", visits }, onBooked)).toEqual([
+      { kind: "releaseVisits", datasetId: SERVICE_VISIT_DATASET, visits },
+    ]);
   });
 
   it("counts the booked visits in the Undo notice", () => {

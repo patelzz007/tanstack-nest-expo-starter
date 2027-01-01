@@ -2,15 +2,21 @@
 // Days before the planner's today hold completed or missed visits; from today on, booked visits and "to book" markers.
 // Coverage (done or booked ÷ due) is pinned beside the site and sorts riskiest first. Tick sites and "Book all" books
 // every visit they still need, with Undo; a side sheet opens a site's plan and its visit history. The Export menu writes
-// the plan as shown as CSV, one line per site with a column per day.
+// the plan as CSV, one line per site with a column per day.
+//
+// Everything runs on the API: it sorts and pages the sites (a day is a field of its own, so a day sorts too), sums the
+// visits to book and missed for the band, and books and releases visits as domain commands that work each site's
+// coverage and counts out again (`POST .../visits/book` and `.../release`). The browser never works out a figure.
 //
 // The plain path, through `matrixPreset()`: the matrix needs pinned site and coverage columns, a window over its 21
 // day columns, a bounded height, selection and a side sheet, none of which the analytics view draws. The day tints
-// come from the status renderer, and the band of key figures is the example's own `scenarioKpiBand`.
+// come from the status renderer.
 
+import type { GridMatch, GridSort, ShowcaseVisit, ShowcaseVisitsBooked } from "@repo/contracts";
 import {
   SERVICE_VISIT_DAYS,
   SERVICE_VISIT_TODAY,
+  serviceVisitField,
   type ServiceVisitRow,
   ServiceVisitRecordSchema,
   ServiceVisitRowSchema,
@@ -30,6 +36,8 @@ import {
   type DataTableColumnDef,
   type DataTableFeature,
   type GridBulkActionCommand,
+  type GridCommandBase,
+  type GridCommandPort,
   type GridRecordTarget,
   type GridState,
 } from "@repo/ui/components/data-table";
@@ -38,13 +46,19 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/ta
 import * as React from "react";
 
 import {
+  type ShowcaseDatasetExport,
+  type ShowcaseRowWrite,
+  useShowcaseDatasetExport,
+  useShowcaseDatasetFigures,
   useShowcaseDatasetMeta,
-  useShowcaseDatasetRowsForAnalytics,
+  useShowcaseDatasetSource,
+  useShowcaseRowCommands,
 } from "@/features/showcase/application/showcase-dataset-source";
+import { useOrderedShowcaseSource } from "@/features/showcase/application/showcase-ordered-source";
 import { type ShowcaseKpi, showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
-import { kpisOverRows } from "./data-table-scenario-kit-16-30";
-import { exportingTo, localCommandPort, scenarioKpiBand, withRecord, type ExampleExportProps } from "./data-table-scenario-parts";
+import { kpiFigures, kpisFromFigures } from "./data-table-scenario-kit-16-30";
+import { exportingTo, ScenarioKpiBand, serverKpiBand, withRecord, type ExampleExportProps } from "./data-table-scenario-parts";
 
 /** The dataset the scenario reads: the 18 sites, on the API. */
 export const SERVICE_VISIT_DATASET = "service-visit-planner";
@@ -70,37 +84,41 @@ function dateOf(day: string): Date {
   return new Date(`${day}T00:00:00Z`);
 }
 
+/** A day's header: "Mon 21", and "· today" on the planner's today. */
+function dayHeader(day: string): string {
+  return day === SERVICE_VISIT_TODAY ? `${DAY_HEADER.format(dateOf(day))} · today` : DAY_HEADER.format(dateOf(day));
+}
+
+/** The value of a day's column: the site's visit that day, or `null` for none. */
+export function visitOf(day: string): (site: ServiceVisitRow) => VisitState | null {
+  return (site: ServiceVisitRow): VisitState | null => visitOn(site, day);
+}
+
 /** A site's state on a day, or `null` for a day without a visit. */
 export function visitOn(site: ServiceVisitRow, day: string): VisitState | null {
   const visit = site.visits[day];
   return visit === undefined || visit === "none" ? null : visit;
 }
 
-/** How many of a site's visits are in a state. */
-export function visitsIn(site: ServiceVisitRow, state: VisitState): number {
-  return Object.values(site.visits).filter((visit): boolean => visit === state).length;
-}
-
 /**
- * The risk order: the lowest coverage first, then the most visits still to book, then the most missed. An ascending
- * sort by the coverage column reads it, so the riskiest site comes first.
+ * The risk order the API sorts by: a sort by coverage breaks its ties by the visits still to book, then the visits
+ * missed, the other way round, so a rising sort puts the riskiest site first. Any other sort is left as it is.
  */
-export function riskOrder(left: ServiceVisitRow, right: ServiceVisitRow): number {
-  return (
-    left.coverage - right.coverage ||
-    visitsIn(right, "unbooked") - visitsIn(left, "unbooked") ||
-    visitsIn(right, "missed") - visitsIn(left, "missed")
-  );
+export function riskSorting(sorts: readonly GridSort[]): readonly GridSort[] {
+  return sorts.flatMap((sort: GridSort): readonly GridSort[] => {
+    if (sort.field !== "coverage") return [sort];
+    const direction = sort.direction === "asc" ? "desc" : "asc";
+    return [sort, { field: "unbooked", direction, nulls: "last" }, { field: "missed", direction, nulls: "last" }];
+  });
 }
 
-/** One column per day of the matrix, today's header marked. */
+/** One column per day of the matrix, on the day's own field, today's header marked. */
 const DAY_COLUMNS: readonly DataTableColumnDef<ServiceVisitRow>[] = SERVICE_VISIT_DAYS.map(
   (day): DataTableColumnDef<ServiceVisitRow> => ({
-    id: `day-${day}`,
-    accessorFn: (site: ServiceVisitRow): VisitState | null => visitOn(site, day),
-    header: day === SERVICE_VISIT_TODAY ? `${DAY_HEADER.format(dateOf(day))} · today` : DAY_HEADER.format(dateOf(day)),
+    id: serviceVisitField(day),
+    accessorFn: visitOf(day),
+    header: dayHeader(day),
     size: day === SERVICE_VISIT_TODAY ? 124 : 100,
-    enableSorting: false,
     meta: { description: DAY_NAME.format(dateOf(day)) },
     cell: analyticsCell(cellRenderer<ServiceVisitRow, "status">("status", { options: VISIT_STATES })),
   }),
@@ -114,7 +132,6 @@ const COLUMNS: readonly DataTableColumnDef<ServiceVisitRow>[] = [
     header: "Coverage",
     size: 144,
     sortDescFirst: false,
-    sortFn: (rowA, rowB): number => riskOrder(rowA.original, rowB.original),
     meta: { align: "end", description: "Due visits done or booked; sorts riskiest first" },
     cell: analyticsCell(cellRenderer<ServiceVisitRow, "percentage">("percentage", { format: { maximumFractionDigits: 0 } })),
   },
@@ -134,53 +151,40 @@ const INITIAL_STATE: Partial<GridState> = {
   sorting: [{ id: "coverage", desc: false }],
 };
 
-/** A site with every visit still to book booked, and its coverage worked out again. */
-export function bookedSite(site: ServiceVisitRow): ServiceVisitRow {
-  const visits = Object.fromEntries(
-    Object.entries(site.visits).map(([day, visit]): [string, VisitState] => [day, visit === "unbooked" ? "booked" : visit]),
-  );
-  const covered = Object.values(visits).filter((visit): boolean => visit === "completed" || visit === "booked").length;
-  return { ...site, visits, coverage: Math.round((covered / site.visitsDue) * 1000) / 10 };
-}
-
-/** The sites, and the sites as they stood before the last booking (so Undo can put them back). */
-export interface VisitBoard {
-  readonly sites: readonly ServiceVisitRow[];
-  readonly lastBooking: { readonly before: readonly ServiceVisitRow[]; readonly visits: number } | null;
-}
-
-/** What "Book all", or Undo, does to the board. */
-export type VisitChange = { readonly kind: "book"; readonly target: GridRecordTarget } | { readonly kind: "undo" };
-
-/** Whether a site is in a bulk action's target. */
-function inTarget(site: ServiceVisitRow, target: GridRecordTarget): boolean {
-  return target.kind === "rows" ? target.rowIds.includes(site.id) : !target.excludedRowIds.includes(site.id);
-}
-
-/** The board after one change. */
-export function visitBoardAfter(board: VisitBoard, change: VisitChange): VisitBoard {
-  if (change.kind === "undo") {
-    return board.lastBooking === null ? board : { sites: board.lastBooking.before, lastBooking: null };
-  }
-  const { target } = change;
-  const visits = board.sites
-    .filter((site): boolean => inTarget(site, target))
-    .reduce((sum, site): number => sum + visitsIn(site, "unbooked"), 0);
-  if (visits === 0) return board;
-  return {
-    sites: board.sites.map((site): ServiceVisitRow => (inTarget(site, target) ? bookedSite(site) : site)),
-    lastBooking: { before: board.sites, visits },
-  };
-}
-
 /** The Undo notice's words for a booking. */
 export function bookedNotice(visits: number): string {
   return visits === 1 ? "1 visit booked." : `${String(visits)} visits booked.`;
 }
 
-/** The board the example opens on. */
-export function firstBoard(rows: readonly ServiceVisitRow[]): VisitBoard {
-  return { sites: rows, lastBooking: null };
+/** The Undo of the last booking: put the visits it booked back to book. */
+export interface ReleaseVisitsCommand extends GridCommandBase<"release-visits"> {
+  readonly visits: readonly ShowcaseVisit[];
+}
+
+/** What the plan's command port carries: "Book all", and its Undo. */
+export type VisitCommand = GridBulkActionCommand | ReleaseVisitsCommand;
+
+/** A bulk action's sites as the booking names them, or `null` for "all matching" without a count to check. */
+export function bookingTarget(target: GridRecordTarget): Extract<ShowcaseRowWrite, { kind: "bookVisits" }>["target"] | null {
+  if (target.kind === "rows") return { kind: "rows", rowIds: [...target.rowIds] };
+  if (target.count === null) return null;
+  const match: GridMatch = { filter: target.filter, search: target.search };
+  return { kind: "all-matching", match, excludedRowIds: [...target.excludedRowIds], count: target.count };
+}
+
+/**
+ * The writes of a command: "Book all" books on the API, which answers the visits it booked to `onBooked`; the Undo
+ * releases them. `null` for a command the plan does not carry out.
+ */
+export function visitWrites(
+  command: VisitCommand,
+  onBooked: (booked: ShowcaseVisitsBooked) => void,
+): readonly ShowcaseRowWrite[] | null {
+  if (command.type === "release-visits") {
+    return [{ kind: "releaseVisits", datasetId: SERVICE_VISIT_DATASET, visits: command.visits }];
+  }
+  const target = bookingTarget(command.target);
+  return target === null ? null : [{ kind: "bookVisits", datasetId: SERVICE_VISIT_DATASET, target, onBooked }];
 }
 
 /** The one bulk action. */
@@ -257,32 +261,30 @@ export function SiteSheet({ site }: { readonly site: ServiceVisitRow }): React.J
   );
 }
 
-/** The features, built once: the table reads its list on the first render. */
-/** The figures with the unbooked and missed visits counted over `records`, so the band follows the search and a booking. */
-export function countedFigures(figures: readonly ShowcaseKpi[], records: readonly ServiceVisitRow[]): ShowcaseKpi[] {
-  const visits = records.flatMap((row: ServiceVisitRow): string[] => Object.values(row.visits));
-  return figures.map((kpi: ShowcaseKpi): ShowcaseKpi => {
-    if (kpi.id !== "unbooked" && kpi.id !== "missed") return kpi;
-    const current = visits.filter((visit: string): boolean => visit === kpi.id).length;
-    return { ...kpi, value: { ...kpi.value, current } };
-  });
+/** The columns the CSV writes, by field, with their headers: the site, its figures, and a column per day. */
+const EXPORT_HEADERS: ReadonlyMap<string, string> = new Map([
+  ["site", "Site"],
+  ["coverage", "Coverage"],
+  ["town", "Town"],
+  ["technician", "Technician"],
+  ...SERVICE_VISIT_DAYS.map((day: string): [string, string] => [serviceVisitField(day), dayHeader(day)]),
+]);
+
+/** The band of key figures: the visits to book and missed and the average coverage, worked out by the API over the matches. */
+function VisitKpiBand({ kpis, match }: { readonly kpis: readonly ShowcaseKpi[]; readonly match: GridMatch }): React.JSX.Element {
+  const figures = useShowcaseDatasetFigures(SERVICE_VISIT_DATASET, kpiFigures(kpis), match);
+  return <ScenarioKpiBand label="Key figures of the visit plan" kpis={kpisFromFigures(kpis, figures)} />;
 }
 
+/** The features, built once: the table reads its list on the first render. */
 function visitFeatures(
-  figures: readonly ShowcaseKpi[],
-  dispatch: (change: VisitChange) => void,
+  kpis: readonly ShowcaseKpi[],
+  port: GridCommandPort<VisitCommand>,
   exportSink: ExampleExportProps["exportSink"],
+  serverExport: ShowcaseDatasetExport,
 ): readonly DataTableFeature[] {
-  const port = localCommandPort<GridBulkActionCommand>((command: GridBulkActionCommand): void =>
-    dispatch({ kind: "book", target: command.target }),
-  );
   return [
-    scenarioKpiBand({
-      label: "Key figures of the visit plan",
-      schema: ServiceVisitRecordSchema,
-      kpis: (records: readonly ServiceVisitRow[]): readonly ShowcaseKpi[] =>
-        countedFigures(kpisOverRows(figures, records), records),
-    }),
+    serverKpiBand((match: GridMatch): React.ReactNode => <VisitKpiBand kpis={kpis} match={match} />),
     sorting(),
     ...matrixPreset(),
     sideSheet({
@@ -297,42 +299,48 @@ function visitFeatures(
     // TODO(#51 engine): cellSelection({ mode: "single" }) — a day popover with book, reschedule and mark-missed actions.
     // TODO(#51 engine): editing() — reschedule a visit on a calendar from its day cell.
     // TODO(#51 engine): history() — undo and redo across bookings and reschedules (the notice undoes the last booking).
-    // TODO(#51 follow-up): exporting() writes one line per table row, so the plan goes out one line per site with a
-    // column per day; one line per site and day needs a row mapping the export does not take.
-    exportingTo(exportSink, { title: "Service visit plan", formats: ["csv"] }),
+    exportingTo(exportSink, { title: "Service visit plan", formats: ["csv"], serverExport, serverFormats: ["csv"] }),
   ];
 }
 
 /**
  * Scenario 9. Riskiest sites first; click Coverage to flip the order. Tick sites and press "Book all" to book every
  * visit they still need (Undo puts them back); the button at the end of a row opens the site's plan and history.
- * Export writes the plan shown as CSV.
+ * Export writes the plan as CSV.
  */
 export function DataTableScenario09Example({ exportSink }: ExampleExportProps = {}): React.JSX.Element {
-  // analytics: wired by the analytics track. The bookings (kept in the browser) and the key figures of the rows shown still run in the browser, over every row, until the
-  // analytics track gives this table a server port.
-  const rows = useShowcaseDatasetRowsForAnalytics(SERVICE_VISIT_DATASET, ServiceVisitRowSchema);
+  const source = useOrderedShowcaseSource(useShowcaseDatasetSource(SERVICE_VISIT_DATASET, ServiceVisitRowSchema), riskSorting);
   const kpis = showcaseKpisOf(useShowcaseDatasetMeta(SERVICE_VISIT_DATASET).kpis);
-  const [board, dispatch] = React.useReducer(visitBoardAfter, rows, firstBoard);
-  const [features] = React.useState((): readonly DataTableFeature[] => visitFeatures(kpis, dispatch, exportSink));
-  const { lastBooking } = board;
+  const serverExport = useShowcaseDatasetExport(SERVICE_VISIT_DATASET, EXPORT_HEADERS);
+  const [lastBooking, setLastBooking] = React.useState<ShowcaseVisitsBooked | null>(null);
+  const route = React.useCallback(
+    (command: VisitCommand): readonly ShowcaseRowWrite[] | null => visitWrites(command, setLastBooking),
+    [],
+  );
+  const port = useShowcaseRowCommands(route);
+  const [features] = React.useState((): readonly DataTableFeature[] => visitFeatures(kpis, port, exportSink, serverExport));
+  /** Releases a booking's visits on the API, and drops the notice. */
+  const undo = (booking: ShowcaseVisitsBooked): void => {
+    setLastBooking(null);
+    void port.execute({ type: "release-visits", commandId: crypto.randomUUID(), visits: booking.visits }, {});
+  };
 
   return (
     <div className="flex w-full flex-col gap-3">
-      {lastBooking === null ? null : (
+      {lastBooking === null || lastBooking.visits.length === 0 ? null : (
         <div
           role="status"
           className="flex items-center justify-between gap-2 rounded-md border bg-muted/40 px-3 py-2 text-sm"
           data-slot="scenario-undo"
         >
-          <span>{bookedNotice(lastBooking.visits)}</span>
-          <Button variant="link" size="sm" onClick={(): void => dispatch({ kind: "undo" })}>
+          <span>{bookedNotice(lastBooking.visits.length)}</span>
+          <Button variant="link" size="sm" onClick={(): void => undo(lastBooking)}>
             Undo
           </Button>
         </div>
       )}
       <DataTable
-        data={board.sites}
+        source={source}
         columns={COLUMNS}
         getRowId={(site: ServiceVisitRow): string => site.id}
         aria-label="Service visit plan"

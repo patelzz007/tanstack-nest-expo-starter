@@ -17,6 +17,8 @@ import type {
   GridSort,
   ShowcaseDatasetMeta,
   ShowcaseRow,
+  ShowcaseVisit,
+  ShowcaseVisitTarget,
 } from "@repo/contracts";
 import { ShowcaseFieldSchema, ShowcaseScenarioSchema } from "@repo/contracts";
 import { render, waitFor, type RenderResult } from "@testing-library/react";
@@ -278,8 +280,75 @@ export function fixturesApi(datasets: ReadonlyMap<string, FixtureDataset>, answe
       if (at >= 0 && row !== undefined) rows.splice(at, 1, { ...row, ...change.changes });
       return { rowId, version: (change.version ?? 1) + 1 };
     },
+    ...visitAnswers(held),
     ...answers,
   });
+}
+
+/** The start of a visit plan's day fields. */
+const VISIT_FIELD = "visit-";
+
+/**
+ * A site of a visit plan with each of its days that holds `from` (and is in `days`, when given) set to `to`, its
+ * coverage and counts worked out again, as the API's visit plan rule does; the days it moved go to `moved`.
+ */
+function movedSite(
+  row: ShowcaseRow,
+  from: string,
+  to: string,
+  moved: ShowcaseVisit[],
+  days: readonly string[] | null,
+): ShowcaseRow {
+  const next: ShowcaseRow = { ...row };
+  for (const [field, visit] of Object.entries(row)) {
+    const day = field.slice(VISIT_FIELD.length);
+    if (field.startsWith(VISIT_FIELD) && visit === from && (days === null || days.includes(day))) {
+      next[field] = to;
+      moved.push({ rowId: String(row["id"]), day });
+    }
+  }
+  const visits = Object.entries(next)
+    .filter(([field]) => field.startsWith(VISIT_FIELD))
+    .map(([, visit]) => visit);
+  const covered = visits.filter((visit) => visit === "completed" || visit === "booked").length;
+  next["coverage"] = Math.round((covered / Number(row["visitsDue"])) * 1000) / 10;
+  next["unbooked"] = visits.filter((visit) => visit === "unbooked").length;
+  next["missed"] = visits.filter((visit) => visit === "missed").length;
+  return next;
+}
+
+/** The ids of a booking's sites among `rows`, or `null` when "all matching" no longer matches its count. */
+function bookedSites(rows: readonly ShowcaseRow[], target: ShowcaseVisitTarget): readonly string[] | null {
+  if (target.kind === "rows") return target.rowIds;
+  const ids = matching(rows, target.match.filter, target.match.search)
+    .map((row) => String(row["id"]))
+    .filter((id) => !target.excludedRowIds.includes(id));
+  return ids.length === target.count ? ids : null;
+}
+
+/** The answers of a visit plan's booking and release, over the rows a fake holds. */
+function visitAnswers(held: ReadonlyMap<string, ShowcaseRow[]>): ShowcaseAnswers {
+  return {
+    bookVisits: ({ datasetId, booking }) => {
+      const rows = held.get(datasetId) ?? [];
+      const sites = bookedSites(rows, booking.target);
+      if (sites === null) return "CONFLICT";
+      const visits: ShowcaseVisit[] = [];
+      rows.forEach((row, at) => {
+        if (sites.includes(String(row["id"]))) rows.splice(at, 1, movedSite(row, "unbooked", "booked", visits, null));
+      });
+      return { visits };
+    },
+    releaseVisits: ({ datasetId, release }) => {
+      const rows = held.get(datasetId) ?? [];
+      const released: ShowcaseVisit[] = [];
+      rows.forEach((row, at) => {
+        const days = release.visits.filter((visit) => visit.rowId === String(row["id"])).map((visit) => visit.day);
+        rows.splice(at, 1, movedSite(row, "booked", "unbooked", released, days));
+      });
+      return { released: released.length };
+    },
+  };
 }
 
 /** The last grid query a table sent, or `undefined` before the first. */

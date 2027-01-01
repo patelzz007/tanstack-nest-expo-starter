@@ -26,6 +26,12 @@ import {
   type ShowcaseRowsChanged,
   ShowcaseRowsChangeSchema,
   type ShowcaseRowVersion,
+  type ShowcaseVisitBooking,
+  ShowcaseVisitBookingSchema,
+  type ShowcaseVisitRelease,
+  ShowcaseVisitReleaseSchema,
+  type ShowcaseVisitsBooked,
+  type ShowcaseVisitsReleased,
 } from "@repo/contracts";
 import { type AdminClient, AdminApiProvider, createAdminClient } from "@repo/query/admin";
 import { TooltipProvider } from "@repo/ui/components/tooltip";
@@ -98,6 +104,16 @@ export interface ShowcaseAnswers {
   readonly remove?: (asked: AskedRemove) => "removed" | "CONFLICT";
   /** How a change of all matching rows ends: how many changed, or a refusal. */
   readonly changeMatching?: (asked: AskedChangeMatching) => ShowcaseRowsChanged | "VALIDATION_FAILED";
+  /** How a booking of a visit plan's visits ends: the visits booked, or a conflict of the count confirmed. */
+  readonly bookVisits?: (asked: {
+    readonly datasetId: string;
+    readonly booking: ShowcaseVisitBooking;
+  }) => ShowcaseVisitsBooked | "CONFLICT";
+  /** How a release of booked visits ends. */
+  readonly releaseVisits?: (asked: {
+    readonly datasetId: string;
+    readonly release: ShowcaseVisitRelease;
+  }) => ShowcaseVisitsReleased;
 }
 
 /** What a test that does not say answers: no rows, so an example renders its empty table. */
@@ -118,6 +134,8 @@ const ANALYTICS_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/analytics$/u;
 const ROW_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/rows\/([^/]+)$/u;
 const ROWS_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/rows$/u;
 const EXPORT_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/export$/u;
+const BOOK_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/visits\/book$/u;
+const RELEASE_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/visits\/release$/u;
 
 /** The answer to a call the fake was not told about. */
 const unknown = (call: ReceivedCall): Response => failure("NOT_FOUND", `No fake for ${call.method} ${call.path}`);
@@ -192,6 +210,23 @@ function writeAnswer(call: ReceivedCall, answers: ShowcaseAnswers): Response {
     return ended === "CONFLICT"
       ? failure("CONFLICT", "This row changed since it was read")
       : success(showcaseDatasets.removeRow, { rowId: removed });
+  }
+  return visitAnswer(call, answers);
+}
+
+/** The answer to a booking of visits or their release, when the test gives one; else a 404. */
+function visitAnswer(call: ReceivedCall, answers: ShowcaseAnswers): Response {
+  const booked = BOOK_PATH.exec(call.path)?.at(1);
+  const released = RELEASE_PATH.exec(call.path)?.at(1);
+  if (call.method === "POST" && booked !== undefined && answers.bookVisits !== undefined) {
+    const ended = answers.bookVisits({ datasetId: booked, booking: ShowcaseVisitBookingSchema.parse(call.body) });
+    return ended === "CONFLICT"
+      ? failure("CONFLICT", "The rows confirmed no longer match")
+      : success(showcaseDatasets.bookVisits, ended);
+  }
+  if (call.method === "POST" && released !== undefined && answers.releaseVisits !== undefined) {
+    const release = ShowcaseVisitReleaseSchema.parse(call.body);
+    return success(showcaseDatasets.releaseVisits, answers.releaseVisits({ datasetId: released, release }));
   }
   return unknown(call);
 }
