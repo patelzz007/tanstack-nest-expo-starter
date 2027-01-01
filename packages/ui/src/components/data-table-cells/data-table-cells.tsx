@@ -44,6 +44,25 @@ export {
   type DataTableCellRendererProps,
 } from "./registry/cell-registry";
 export {
+  cellEditor,
+  DATA_TABLE_CELL_EDITOR_KEYS,
+  type BooleanEditorConfig,
+  type CellEditorSpec,
+  type CellEditorSpecOf,
+  type CustomEditorConfig,
+  type DataTableCellEditorConfigs,
+  type DataTableCellEditorKey,
+  type DateEditorConfig,
+  type MoneyEditorConfig,
+  type MultiSelectEditorConfig,
+  type NumberEditorConfig,
+  type PercentEditorConfig,
+  type SelectEditorConfig,
+  type TextEditorConfig,
+} from "./editors/cell-editor-behaviour";
+export { draftValueOf } from "./editors/cell-editor-registry";
+export type { DataTableCellEditorProps, DataTableEditRow, DataTableEditSurface } from "./editors/cell-editor-types";
+export {
   DataTableCellFormatProvider,
   useDataTableCellFormat,
   useViewerDisplayRegion,
