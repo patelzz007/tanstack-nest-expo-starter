@@ -27,12 +27,14 @@ function statusName(_level: string, key: string): string {
   return key === "true" ? "Done" : "To do";
 }
 
+// Widths that about fill the card, so the checkbox column keeps its own width: a sized table shares the space left over.
 const COLUMNS: readonly DataTableColumnDef<Todo>[] = [
-  { accessorKey: "title", header: "Todo" },
-  { accessorKey: "done", header: "Status", cell: ({ row }) => (row.original.done ? "Done" : "To do") },
+  { accessorKey: "title", header: "Todo", size: 520 },
+  { accessorKey: "done", header: "Status", size: 180, cell: ({ row }) => (row.original.done ? "Done" : "To do") },
   {
     accessorKey: "updatedAt",
     header: "Last changed",
+    size: 220,
     meta: { align: "end" },
     cell: ({ row }) => <TimeAgo epochMs={row.original.updatedAt} />,
   },
