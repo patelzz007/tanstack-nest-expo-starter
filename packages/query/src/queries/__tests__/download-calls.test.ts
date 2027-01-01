@@ -132,4 +132,13 @@ describe("the grid endpoints on the client", () => {
     expect(generatedRecords.page.pathKey()).toEqual(["generatedRecords", "page"]);
     expect(generatedRecords.pathKey()).toEqual(["generatedRecords"]);
   });
+
+  it("has the showcase datasets under their own resource", () => {
+    const { showcaseDatasets } = setUp(() => new Response("")).client.api;
+    expect(showcaseDatasets.pathKey()).toEqual(["showcaseDatasets"]);
+    expect([showcaseDatasets.analytics.pathKey(), showcaseDatasets.changeRow.mutationKey()]).toEqual([
+      ["showcaseDatasets", "analytics"],
+      ["showcaseDatasets", "changeRow"],
+    ]);
+  });
 });

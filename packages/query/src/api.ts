@@ -60,7 +60,7 @@ export type Api = ApiOf<typeof contract> & ApiOf<typeof gridContract>;
  */
 export function createApi(runtime: Runtime): Api {
   const { health, todos } = contract;
-  const { todoGrid, generatedRecords } = gridContract;
+  const { todoGrid, showcaseDatasets, generatedRecords } = gridContract;
 
   return {
     health: {
@@ -82,9 +82,19 @@ export function createApi(runtime: Runtime): Api {
       pathKey: (): readonly ["todoGrid"] => ["todoGrid"],
       page: queryCalls(runtime, ["todoGrid", "page"], todoGrid.page),
       facets: queryCalls(runtime, ["todoGrid", "facets"], todoGrid.facets),
+      analytics: queryCalls(runtime, ["todoGrid", "analytics"], todoGrid.analytics),
       export: downloadCalls(runtime, ["todoGrid", "export"], todoGrid.export),
       update: commandCalls(runtime, ["todoGrid", "update"], todoGrid.update),
       remove: commandCalls(runtime, ["todoGrid", "remove"], todoGrid.remove),
+    },
+    showcaseDatasets: {
+      pathKey: (): readonly ["showcaseDatasets"] => ["showcaseDatasets"],
+      meta: queryCalls(runtime, ["showcaseDatasets", "meta"], showcaseDatasets.meta),
+      page: queryCalls(runtime, ["showcaseDatasets", "page"], showcaseDatasets.page),
+      facets: queryCalls(runtime, ["showcaseDatasets", "facets"], showcaseDatasets.facets),
+      analytics: queryCalls(runtime, ["showcaseDatasets", "analytics"], showcaseDatasets.analytics),
+      export: downloadCalls(runtime, ["showcaseDatasets", "export"], showcaseDatasets.export),
+      changeRow: commandCalls(runtime, ["showcaseDatasets", "changeRow"], showcaseDatasets.changeRow),
     },
     generatedRecords: {
       pathKey: (): readonly ["generatedRecords"] => ["generatedRecords"],

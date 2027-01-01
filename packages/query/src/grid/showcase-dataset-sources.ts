@@ -1,0 +1,76 @@
+// The admin showcase's datasets on the API (#51, the owner's decision that sorting, filtering and search always run on
+// the server): the sources of the grid adapters for one dataset id. `gridContract.showcaseDatasets` serves every
+// dataset on the same endpoints, with the id in the path and the rows as plain JSON, so each source says which dataset
+// it reads and parses the rows with that dataset's own schema (from `@repo/contracts/showcase`). A page is parsed once
+// per answer, so a port's `peek` gives the same row objects while the page is the same, as the grid needs.
+
+import type { GridFacetRequest, GridFacets, GridPage, GridQuery, ShowcaseCellValue, ShowcaseRow } from "@repo/contracts";
+import type { z } from "zod";
+
+import type { Api } from "../api.js";
+import { type GridChange, gridChange } from "./grid-command-adapter.js";
+import type { GridFacetCalls } from "./grid-facet-adapter.js";
+import { type GridQuerySource, SERVER_GRID_CAPABILITIES } from "./grid-query-adapter.js";
+import type { GridReadOptions, GridReadQuery } from "./grid-read.js";
+
+/** What an app may set on a dataset's source. */
+export type ShowcaseDatasetSourceOptions<TRow> = Partial<
+  Omit<GridQuerySource<GridPage<ShowcaseRow>, TRow>, "read" | "page" | "capabilities">
+>;
+
+/**
+ * The source of a grid over one showcase dataset: `createGridQueryAdapter(client, showcaseDatasetSource("invoice-manager",
+ * InvoiceRowSchema))`. The API sorts, filters, searches, pages and counts; the grid only shows the page.
+ */
+export function showcaseDatasetSource<TRow>(
+  datasetId: string,
+  rowSchema: z.ZodType<TRow>,
+  options: ShowcaseDatasetSourceOptions<TRow> = {},
+): GridQuerySource<GridPage<ShowcaseRow>, TRow> {
+  const parsed = new WeakMap<GridPage<ShowcaseRow>, GridPage<TRow>>();
+  return {
+    ...options,
+    capabilities: SERVER_GRID_CAPABILITIES,
+    read: (api: Api, query: GridQuery, read: GridReadOptions): GridReadQuery<GridPage<ShowcaseRow>> =>
+      api.showcaseDatasets.page.queryOptions({ params: { id: datasetId }, body: query }, read),
+    page: (output: GridPage<ShowcaseRow>): GridPage<TRow> => {
+      const held = parsed.get(output);
+      if (held !== undefined) return held;
+      const page: GridPage<TRow> = { ...output, rows: output.rows.map((row: ShowcaseRow): TRow => rowSchema.parse(row)) };
+      parsed.set(output, page);
+      return page;
+    },
+  };
+}
+
+/** The facet endpoint of one dataset: `createGridFacetAdapter(client, showcaseDatasetFacets("invoice-manager"))`. */
+export function showcaseDatasetFacets(datasetId: string): (api: Api) => GridFacetCalls {
+  return (api: Api): GridFacetCalls => ({
+    queryOptions: (input: { body: GridFacetRequest }, read: GridReadOptions): GridReadQuery<GridFacets> =>
+      api.showcaseDatasets.facets.queryOptions({ params: { id: datasetId }, body: input.body }, read),
+  });
+}
+
+/** One row's change of a dataset, for a command route. */
+export interface ShowcaseRowChangeInput {
+  readonly datasetId: string;
+  readonly rowId: string;
+  /** The column the change edits, when it edits one cell: a refusal without a field is shown on it. */
+  readonly columnId?: string;
+  readonly changes: Readonly<Record<string, ShowcaseCellValue>>;
+  /** The version the editor saw, or `null` to set the fields whatever it is (the last write wins). */
+  readonly version: number | null;
+}
+
+/**
+ * The change of one row of a dataset, for `createGridCommandAdapter`'s route: a 409 is a conflict, and a refused field
+ * is an issue on its column. The API keeps the change in memory until it restarts, and the grid reads the rows again.
+ */
+export function showcaseRowChange(api: Api, input: ShowcaseRowChangeInput): GridChange {
+  const { datasetId, rowId, columnId, changes, version } = input;
+  return gridChange(
+    api.showcaseDatasets.changeRow,
+    { params: { id: datasetId, rowId }, body: { changes: { ...changes }, version } },
+    columnId === undefined ? { rowId } : { rowId, columnId },
+  );
+}

@@ -1,0 +1,172 @@
+import { GridFacetRequestSchema, type GridQuery, gridContract, type ShowcaseRow, ShowcaseRowChangeSchema } from "@repo/contracts";
+import { describe, expect, it } from "vite-plus/test";
+import { z } from "zod";
+
+import { clientConfig, FakeApi, failure, type ReceivedCall, success } from "../../../test/fake-api.js";
+import { createApiClient } from "../../api-client.js";
+import { createGridCommandAdapter } from "../grid-command-adapter.js";
+import { createGridFacetAdapter } from "../grid-facet-adapter.js";
+import { createGridQueryAdapter } from "../grid-query-adapter.js";
+import { showcaseDatasetFacets, showcaseDatasetSource, showcaseRowChange } from "../showcase-dataset-sources.js";
+
+const { showcaseDatasets } = gridContract;
+
+const InvoiceSchema = z.object({ id: z.string(), amount: z.number() });
+
+const QUERY: GridQuery = {
+  sorting: [{ field: "amount", direction: "desc", nulls: "last" }],
+  filter: null,
+  search: "",
+  pagination: { kind: "offset", pageIndex: 0, pageSize: 2 },
+  grouping: [],
+};
+
+/** A fake of the datasets' endpoints, which remembers each call. */
+function datasetsApi(rows: readonly ShowcaseRow[] = [{ id: "INV-2", amount: 200, extra: [1] }]): FakeApi {
+  return new FakeApi((call: ReceivedCall) => {
+    if (call.path.endsWith("/facets")) {
+      const request = GridFacetRequestSchema.parse(call.body);
+      return success(showcaseDatasets.facets, {
+        facets: request.fields.map((field) => ({ field, values: [{ value: "high", count: 2 }], otherCount: 0 })),
+      });
+    }
+    if (call.method === "PATCH") {
+      const { changes } = ShowcaseRowChangeSchema.parse(call.body);
+      if (changes["amount"] === -1)
+        return failure("VALIDATION_FAILED", "The change is not valid", { "body.changes.amount": ["No"] });
+      if (changes["amount"] === -2) return failure("CONFLICT", "This row changed since it was read");
+      return success(showcaseDatasets.changeRow, { rowId: "INV-2", version: 2 });
+    }
+    return success(showcaseDatasets.page, { rows: [...rows], total: 1, nextCursor: null });
+  });
+}
+
+describe("showcaseDatasetSource", () => {
+  it("reads a page of the dataset named, with the grid query in the body, and parses its rows", async () => {
+    const api = datasetsApi();
+    const port = createGridQueryAdapter(
+      createApiClient(clientConfig(api)),
+      showcaseDatasetSource("invoice-manager", InvoiceSchema),
+    );
+    const result = await port.load(QUERY, {});
+
+    expect(result).toEqual({ ok: true, value: { rows: [{ id: "INV-2", amount: 200 }], total: 1, nextCursor: null } });
+    expect(port.capabilities).toMatchObject({ sorting: true, filtering: true, search: true });
+    expect(api.calls.at(0)).toMatchObject({ method: "QUERY", path: "/showcase-datasets/invoice-manager", body: QUERY });
+  });
+
+  it("gives the same rows for the same answer, so a peek never renders again", async () => {
+    const port = createGridQueryAdapter(
+      createApiClient(clientConfig(datasetsApi())),
+      showcaseDatasetSource("invoice-manager", InvoiceSchema),
+    );
+    await port.load(QUERY, {});
+
+    expect(port.peek(QUERY)).toBe(port.peek(QUERY));
+  });
+
+  it("keeps the options it is given", () => {
+    expect(showcaseDatasetSource("audit-log", InvoiceSchema, { prefetchNext: false }).prefetchNext).toBe(false);
+  });
+});
+
+describe("preload", () => {
+  it("starts one read per query, and has nothing to wait for once the page is held", async () => {
+    const api = datasetsApi();
+    const port = createGridQueryAdapter(
+      createApiClient(clientConfig(api)),
+      showcaseDatasetSource("invoice-manager", InvoiceSchema),
+    );
+    const first = port.preload(QUERY);
+
+    expect(port.preload(QUERY)).toBe(first);
+    await first;
+    expect(api.calls).toHaveLength(1);
+    expect(port.peek(QUERY)?.rows).toEqual([{ id: "INV-2", amount: 200 }]);
+    expect(port.preload(QUERY)).toBeNull();
+  });
+
+  it("has nothing to wait for when the read failed, so a server render does not try forever", async () => {
+    const api = new FakeApi(() => failure("NOT_FOUND", "This dataset does not exist"));
+    const port = createGridQueryAdapter(createApiClient(clientConfig(api)), showcaseDatasetSource("nope", InvoiceSchema));
+    await port.preload(QUERY);
+
+    expect(port.peek(QUERY)).toBeNull();
+    expect(port.preload(QUERY)).toBeNull();
+  });
+});
+
+describe("showcaseDatasetFacets", () => {
+  it("counts the values of the dataset named", async () => {
+    const api = datasetsApi();
+    const port = createGridFacetAdapter(createApiClient(clientConfig(api)), showcaseDatasetFacets("invoice-manager"));
+    const result = await port.facets({ match: { filter: null, search: "" }, fields: ["risk"] }, {});
+
+    expect(result).toEqual({
+      ok: true,
+      value: { facets: [{ field: "risk", values: [{ value: "high", count: 2 }], otherCount: 0 }] },
+    });
+    expect(api.calls.at(0)?.path).toBe("/showcase-datasets/invoice-manager/facets");
+  });
+});
+
+describe("showcaseRowChange", () => {
+  interface EditAmount {
+    readonly type: "edit-amount";
+    readonly commandId: string;
+    readonly amount: number;
+  }
+
+  /** A command port that changes row INV-2's amount. */
+  const portOf = (api: FakeApi) =>
+    createGridCommandAdapter<EditAmount>(createApiClient(clientConfig(api)), (calls, command) => [
+      showcaseRowChange(calls, {
+        datasetId: "invoice-manager",
+        rowId: "INV-2",
+        columnId: "amount",
+        changes: { amount: command.amount },
+        version: 1,
+      }),
+    ]);
+
+  it("patches the row with the fields and the version the editor saw", async () => {
+    const api = datasetsApi();
+
+    expect(await portOf(api).execute({ type: "edit-amount", commandId: "c-5", amount: 5 }, {})).toEqual({
+      kind: "applied",
+      commandId: "c-5",
+    });
+    expect(api.calls.at(0)).toMatchObject({
+      method: "PATCH",
+      path: "/showcase-datasets/invoice-manager/rows/INV-2",
+      body: { changes: { amount: 5 }, version: 1 },
+    });
+  });
+
+  it("reports a refused field on its column, and a 409 as a conflict", async () => {
+    const port = portOf(datasetsApi());
+
+    expect(await port.execute({ type: "edit-amount", commandId: "c--1", amount: -1 }, {})).toMatchObject({
+      kind: "rejected",
+      issues: [{ rowId: "INV-2", columnId: "amount", message: "No" }],
+    });
+    expect(await port.execute({ type: "edit-amount", commandId: "c--2", amount: -2 }, {})).toMatchObject({ kind: "conflict" });
+  });
+
+  it("names only the row when the change edits no one cell", async () => {
+    const api = datasetsApi();
+    const port = createGridCommandAdapter<EditAmount>(createApiClient(clientConfig(api)), (calls, command) => [
+      showcaseRowChange(calls, {
+        datasetId: "invoice-manager",
+        rowId: "INV-2",
+        changes: { amount: command.amount },
+        version: null,
+      }),
+    ]);
+
+    expect(await port.execute({ type: "edit-amount", commandId: "c--2", amount: -2 }, {})).toMatchObject({
+      kind: "conflict",
+      conflicts: [{ rowId: "INV-2", columnId: null }],
+    });
+  });
+});

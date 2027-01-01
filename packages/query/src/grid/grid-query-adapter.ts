@@ -59,13 +59,16 @@ function nextQuery<TRow>(query: GridQuery, page: GridPage<TRow>): GridQuery | nu
 
 /**
  * A grid's read port over the API. `load` reads once, through the cache; `peek` gives what the cache holds without
- * loading (a server render, hydration); `watch` follows one query as it changes, with the page of the query before
+ * loading (a server render, hydration); `preload` starts the read a server render waits for; `watch` follows one query as it changes, with the page of the query before
  * kept on screen, marked stale, until the new one arrives.
  */
 export function createGridQueryAdapter<TOutput, TRow>(
   client: Pick<ApiClient, "api" | "queryClient">,
   source: GridQuerySource<TOutput, TRow>,
-): GridLiveQueryPort<TRow> & { peek(query: GridQuery): GridPage<TRow> | null } {
+): GridLiveQueryPort<TRow> & {
+  peek(query: GridQuery): GridPage<TRow> | null;
+  preload(query: GridQuery): Promise<void> | null;
+} {
   const { api, queryClient } = client;
   const read: GridReadOptions = { retry: source.retry ?? DEFAULT_GRID_RETRY };
   const optionsOf = (query: GridQuery): GridReadQuery<TOutput> => source.read(api, query, read);
@@ -135,7 +138,22 @@ export function createGridQueryAdapter<TOutput, TRow>(
     return held === undefined ? null : source.page(held);
   };
 
-  return { capabilities: source.capabilities, load, peek, watch };
+  /** The reads a server render waits for, by query key, while they are on their way. */
+  const preloading = new Map<string, Promise<void>>();
+  /** Starts the read of `query` for a server render to wait for: `null` once the cache holds it or the read failed. */
+  const preload = (query: GridQuery): Promise<void> | null => {
+    const options = optionsOf(query);
+    const state = queryClient.getQueryState(options.queryKey);
+    if (state?.data !== undefined || state?.status === "error") return null;
+    const key = JSON.stringify(options.queryKey);
+    const held = preloading.get(key);
+    if (held !== undefined) return held;
+    const started = queryClient.prefetchQuery(options).finally((): void => void preloading.delete(key));
+    preloading.set(key, started);
+    return started;
+  };
+
+  return { capabilities: source.capabilities, load, peek, preload, watch };
 }
 
 /** What a server endpoint that takes a grid query does: everything but grouping, which the engine does on the page. */

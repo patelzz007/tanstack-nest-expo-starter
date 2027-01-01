@@ -31,6 +31,13 @@ export {
   type GridReadOptions,
   type GridReadQuery,
 } from "./grid/grid-query-adapter.js";
+export {
+  showcaseDatasetFacets,
+  showcaseDatasetSource,
+  type ShowcaseDatasetSourceOptions,
+  showcaseRowChange,
+  type ShowcaseRowChangeInput,
+} from "./grid/showcase-dataset-sources.js";
 // The grid's port types the adapters above fill, named here so an app's application layer, which knows only this
 // package and the contracts, can spell them without importing the kit's logic.
 export type {
