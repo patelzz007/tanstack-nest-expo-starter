@@ -19,6 +19,10 @@ export const AUDIT_LOG_SLOT_MS = Math.floor((SAMPLE_WINDOW_END_MS - SAMPLE_WINDO
 
 /** The people who act, the same for every seed and every row. */
 export const AUDIT_LOG_TEAM: readonly SamplePerson[] = sampleTeam(createSampleRandom(seedOf("audit-log:team")), 24);
+/** Each team member with their place in the team (from 1), which their e-mail address carries. */
+const TEAM_MEMBERS: readonly { readonly person: SamplePerson; readonly serial: number }[] = AUDIT_LOG_TEAM.map(
+  (person, index) => ({ person, serial: index + 1 }),
+);
 /** Services that act on their own. */
 const SERVICES: NonEmptyList<string> = ["billing-worker", "nightly-sync", "report-scheduler", "import-runner"];
 /** RFC 5737's documentation ranges: addresses that never belong to anyone. */
@@ -54,9 +58,9 @@ function actorOf(random: SampleRandom): Pick<AuditEvent, "actorKind" | "actor" |
   if (random.chance(0.15)) {
     return { actorKind: "service", actor: random.pick(SERVICES), actorEmail: null };
   }
-  const member = random.integer(0, AUDIT_LOG_TEAM.length - 1);
-  const person = AUDIT_LOG_TEAM[member];
-  return { actorKind: "user", actor: person.fullName, actorEmail: sampleEmail(person, member + 1) };
+  // The same draw as an index into the team (`pick` takes one integer over the list), so the rows do not change.
+  const { person, serial } = random.pick(TEAM_MEMBERS);
+  return { actorKind: "user", actor: person.fullName, actorEmail: sampleEmail(person, serial) };
 }
 
 /** Event `index`: inside its own slot, so a later index is always an earlier instant. */
