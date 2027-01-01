@@ -448,6 +448,14 @@
     "group": "Business scenarios"
   },
   {
+    "id": "c-data-table-extra-e07",
+    "label": "Audit Log",
+    "description": "A hundred thousand events, newest first, loaded a page at a time from the server and drawn in a virtualised window. Filter by a range of days, by actor or by result on the server. Each time shows the milliseconds in the viewer's zone, so events within one second keep their order. Best for audit trails and event logs.",
+    "file": "data-table-extra-e07",
+    "export": "DataTableExtraE07Example",
+    "group": "Business scenarios"
+  },
+  {
     "id": "c-data-table-extra-e09",
     "label": "Risk Register",
     "description": "Risks grouped by category with the average score and residual score, high and medium scores marked by conditional formatting, and likelihood, impact and status changed in place, each change rescoring the risk and its band. Best for keeping a risk register current.",
