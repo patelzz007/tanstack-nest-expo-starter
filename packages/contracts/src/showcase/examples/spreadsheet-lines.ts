@@ -1,5 +1,6 @@
 // The rows of the showcase's Spreadsheet example datasets (#51): the budget every Spreadsheet example edits, the quote
-// worked out with formulas, and the lines whose total is stored. The API serves them, sorted, filtered and searched;
+// worked out with formulas, the lines whose total is stored, and the sheets of the DataTable pages (the product list,
+// the stock allocation and the staff rota). The API serves them, sorted, filtered and searched;
 // a sheet parses each row with its schema, so the admin and the API agree on one shape.
 
 import { z } from "zod";
@@ -36,3 +37,56 @@ export const StoredLineRowSchema = z.object({
   total: z.number().nonnegative(),
 });
 export type StoredLineRow = z.output<typeof StoredLineRowSchema>;
+
+/**
+ * One product line of the product sheet (`product-lines`). The price is in ringgit (major units); the restock day is
+ * an epoch day. A cell the person clears is empty, so every figure but the SKU may be missing.
+ */
+export const ProductLineRowSchema = z.object({
+  id: z.string().min(1),
+  sku: z.string().min(1),
+  name: z.string().nullable(),
+  category: z.string().nullable(),
+  restockOn: z.int().nullable(),
+  stock: z.int().nonnegative().nullable(),
+  price: z.number().nonnegative().nullable(),
+  status: z.string().nullable(),
+});
+export type ProductLineRow = z.output<typeof ProductLineRowSchema>;
+
+/** One SKU in one warehouse (`stock-allocations`): what is on the shelf, and the units promised and held back. */
+export const StockAllocationRowSchema = z.object({
+  id: z.string().min(1),
+  sku: z.string().min(1),
+  warehouse: z.string().min(1),
+  onHand: z.int().nonnegative(),
+  /** Units promised to open orders. */
+  allocated: z.int().nonnegative(),
+  /** Units held back (damage checks, safety stock). */
+  reserved: z.int().nonnegative(),
+});
+export type StockAllocationRow = z.output<typeof StockAllocationRowSchema>;
+
+/** A shift code: day, evening, night, or off. */
+export const StaffShiftSchema = z.enum(["D", "E", "N", "OFF"]);
+export type StaffShift = z.output<typeof StaffShiftSchema>;
+
+/** A day of the rota's week, Monday first. */
+export const StaffDaySchema = z.enum(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
+export type StaffDay = z.output<typeof StaffDaySchema>;
+
+/** One person's week of the rota (`staff-rota`): a shift code for every day, so no day is ever missing. */
+export const StaffWeekRowSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  shifts: z.object({
+    Mon: StaffShiftSchema,
+    Tue: StaffShiftSchema,
+    Wed: StaffShiftSchema,
+    Thu: StaffShiftSchema,
+    Fri: StaffShiftSchema,
+    Sat: StaffShiftSchema,
+    Sun: StaffShiftSchema,
+  }),
+});
+export type StaffWeekRow = z.output<typeof StaffWeekRowSchema>;

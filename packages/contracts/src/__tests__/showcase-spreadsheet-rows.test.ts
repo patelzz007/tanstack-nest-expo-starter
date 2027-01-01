@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { BudgetLineRowSchema, QuoteLineRowSchema, StoredLineRowSchema } from "../showcase/index.js";
+import {
+  BudgetLineRowSchema,
+  FOURPLEX_YEARS,
+  QuoteLineRowSchema,
+  RETAIL_PNL_FORECAST_MONTHS,
+  ShowcaseWorkbookSchema,
+  StoredLineRowSchema,
+} from "../showcase/index.js";
 
 const LINE = { id: "b-3", item: "Design tool seats", category: "Software", quantity: 6, unitPrice: 640 };
 
@@ -21,5 +28,34 @@ describe("the Spreadsheet examples' rows", () => {
     const stored = { id: "b-1", item: "Laptops", quantity: 4, unitPrice: 5450, total: 21_800 };
     expect(StoredLineRowSchema.parse(stored)).toEqual(stored);
     expect(StoredLineRowSchema.safeParse({ ...stored, total: -1 }).success).toBe(false);
+  });
+});
+
+describe("a workbook scenario's workbook", () => {
+  const sheet = { id: "outlook", name: "Outlook", rowIds: ["sales"], columnIds: ["label", "jan"] };
+  const cell = { sheetId: "outlook", rowId: "sales", columnId: "jan" };
+
+  it("reads sheets, inputs, names and checks", () => {
+    const workbook = {
+      sheets: [sheet],
+      cells: [
+        { cell, input: { kind: "formula", text: "=1+1" } },
+        { cell: { ...cell, columnId: "label" }, input: { kind: "text", value: "Sales" } },
+      ],
+      names: [{ name: "Sales", sheetId: "outlook", reference: "$B$1" }],
+      checks: [{ ...cell, label: "January sales", expected: 2 }],
+    };
+    expect(ShowcaseWorkbookSchema.parse(workbook)).toEqual(workbook);
+  });
+
+  it("refuses a workbook without sheets, and a formula not marked with =", () => {
+    expect(ShowcaseWorkbookSchema.safeParse({ sheets: [], cells: [], names: [], checks: [] }).success).toBe(false);
+    const unmarked = { sheets: [sheet], cells: [{ cell, input: { kind: "formula", text: "1+1" } }], names: [], checks: [] };
+    expect(ShowcaseWorkbookSchema.safeParse(unmarked).success).toBe(false);
+  });
+
+  it("names the year and forecast columns the sheets are laid out with", () => {
+    expect(FOURPLEX_YEARS.slice(0, 2)).toEqual(["y1", "y2"]);
+    expect(RETAIL_PNL_FORECAST_MONTHS).toEqual(["2026-10", "2026-11", "2026-12"]);
   });
 });
