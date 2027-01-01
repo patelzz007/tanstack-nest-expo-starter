@@ -163,6 +163,10 @@ describe("the data grid's English defaults are the English pack", () => {
     expect(stringsOf(DEFAULT_FILTERING_LABELS)).toStrictEqual(stringsOf(EN.filtering));
     expect(DEFAULT_FILTERING_LABELS.filterBy("Region")).toBe(EN.filtering.filterBy("Region"));
     expect(DEFAULT_FILTERING_LABELS.clearFilter("Region")).toBe(EN.filtering.clearFilter("Region"));
+    for (const count of COUNTS) {
+      expect(DEFAULT_FILTERING_LABELS.optionCount("North", count)).toBe(EN.filtering.optionCount("North", count));
+      expect(DEFAULT_FILTERING_LABELS.selected(count)).toBe(EN.filtering.selected(count));
+    }
     expect(stringsOf(DEFAULT_GLOBAL_SEARCH_LABELS)).toStrictEqual(stringsOf(EN.globalSearch));
     for (const count of [null, ...COUNTS]) {
       expect(DEFAULT_FILTERING_LABELS.results(count)).toBe(EN.filtering.results(count));
