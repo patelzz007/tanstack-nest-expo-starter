@@ -223,6 +223,35 @@ import { aggregation, DataTable, grouping, totals } from "@repo/ui/components/da
 - **Speed.** The group tree is built once per change of rows, levels, filters or measures (a test counts the calls),
   not on every render.
 - **Key figures and charts** above a grouped table are the analytics panels; see [RENDERERS.md](RENDERERS.md).
+- **The head is the table's own.** The grouped view draws `DataTableHead` and `DataTableColGroup`, so `sorting()`,
+  `columnSizing()` and the column menu work as in a plain table. Widths persist in the same `columnSizing` slice.
+- **Sorting.** A press on a grouping level's column orders that level's groups by key; a press on a measure's column
+  orders every level's groups by that measure's first aggregation, and the records inside them by the column. Shift
+  adds a sort, as in a plain table. The sort is the grid's one `sorting` slice, so it is in the address and in saved
+  views. A level's own order (from the "Group by" menu) applies when the sort names none of its columns.
+- **Selection.** With `rowSelection()`, each record, each group and the header have a checkbox. A group's tick selects
+  every record it matches, loaded or not, open or closed. A group with some records ticked shows a dash. The selection
+  is the domain's `AnalyticsSelection` (ui-kit-logic `analytics/analytics-selection.ts`): picked records and groups,
+  and the ones taken back out. Changing the filter, the search or the grouping clears it.
+  - With `bulkActions()`, the bar acts on that selection. Picked records go by id. Groups go as one query: the filter,
+    AND an OR of each picked group's conditions (less the groups taken out), OR the picked ids. Rows taken back out go
+    as `excludedRowIds`. A person confirms the count first.
+  - A tick whose query would pass the filter bounds (depth 4, 20 children, 100 conditions, 1,000 set values) is
+    refused, and the live region says why.
+- **On a server.** Pass `analyticsSource`, a `GridAnalyticsPort` (`createGridAnalyticsAdapter` in `@repo/query`). The
+  server then filters, searches, sorts, groups, counts, aggregates and pages, and the view draws its answer. The port's
+  cached answer is read during render (`peek`), so a server render carries the groups.
+  - Each open group shows a first page of 50 children. "Show more" asks for 50 more, up to 500 (the contract's bound).
+  - The API's executor is `apps/api/src/platform/grid/grid-groups.ts`. It is behind the catalogue's `groupable` and
+    `measure` allow-list, and computes exact decimals through big.js.
+- **Two implementations of the grouping semantics.** Rows in memory are grouped by `groupRows` in ui-kit-logic. A
+  server groups in `apps/api/src/platform/grid`, because the API cannot load the UI domain at run time. Both follow
+  the same contract (`@repo/contracts` `grid-analytics.ts`): key order, empty values in one `isEmpty` group, exact
+  aggregates, half-even rounding by default. Their tests check the same hand-computed cases.
+- **Treegrid.** A grouped table has `role="treegrid"`. Each row has `aria-level`, and a group row has `aria-expanded`.
+  On a group's toggle, the right arrow opens a closed group and the left arrow closes an open one; they swap in
+  right-to-left text. Changes are said through the grid's one live region. Rows glide and fade when groups sort, open
+  and close, but only the rows in view move.
 
 ## How not to use it
 
@@ -273,8 +302,13 @@ import { aggregation, DataTable, grouping, totals } from "@repo/ui/components/da
 ## Known limitations
 
 - **Group by is a menu, not drag and drop.** Levels are added, moved and removed from the "Group by" menu.
-- **The analytics view draws its own header.** A grouped table does not yet use the sorting, column and selection
-  features of the table; the two are joined when the tracks are integrated.
+- **Group filters apply to rows in memory only.** With `analyticsSource`, the "Group by" menu's group filters are not
+  sent to the server, and the grid warns once.
+- **Aggregators on a server:** `sum`, `average`, `min`, `max`, `count` and `distinctCount`. Any other is left out of
+  the request, with a warning, and a level cannot be ordered by it.
+- **Selecting groups of rows in memory** names each group by the value of its first record (`eq`), or `isEmpty` for
+  the empty group. It assumes the records are named by an `id` field. A server names its own field (`idField`).
+- **Show more stops at 500** children per group, the contract's page bound. Past that, narrow the filter.
 - **Measure kinds:** decimal, money and category only. Dates are grouped through a key function, such as
   `(row) => monthOf(row.at)`, not aggregated.
 - **Distinct counts compare text.** A category's distinct count uses each value's text, so `true` and `"true"` count

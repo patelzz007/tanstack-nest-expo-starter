@@ -221,7 +221,25 @@ import { aggregation, DataTable, pivoting } from "@repo/ui/components/data-table
   ```
 
 - **On the server.** Pass `pivotSource` and the view loads through `loadServerPivot`, with loading, failed (with a
-  retry) and ready states. A late answer to an old configuration is ignored.
+  retry) and ready states. A late answer to an old configuration is ignored. With `analyticsSource` (a
+  `GridAnalyticsPort`; see [GROUPING-AND-AGGREGATION.md](GROUPING-AND-AGGREGATION.md)), the pivot loads through it
+  (`analyticsPivotSource` in ui-kit-logic), with the table's filter and search, so `pivotSource` is not needed.
+- **Sorting from the headers.** With `sorting()`, the headers order the pivot the way a table's headers do, and each
+  says its order through `aria-sort`:
+  - The corner orders the row groups by key, ascending then descending.
+  - A measure header of the row totals (or of the one column, when nothing pivots across) orders the row groups by that
+    aggregate: descending, then ascending, then back to key order.
+  - The column-totals row header orders the column groups by the first measure, in the same cycle.
+
+  Every level of the axis takes the order. It is the `pivot` slice's dimension `sort`, so it is saved with the pivot.
+  A row sort goes to the server; the column groups are ordered over the server's aggregates. The cycle is
+  `pivot-sort-cycle.ts` in ui-kit-logic.
+
+- **Column sizing.** With `columnSizing()`, the corner and every measure header have the table's resize handle: drag,
+  the arrow keys, Home and End. Enter or a double-click resets the width, since a pivot has no content to fit to. The
+  widths live in the grid's `columnSizing` slice under keys no column takes: `pivot:rows` and
+  `pivot:value:<value>:<aggregator>` (`pivot-widths.ts`). They persist, and go into saved views, with the table's.
+  The preferences reconcile keeps them.
 
 ## How not to use it
 
@@ -281,6 +299,9 @@ Take the reference dataset in `pivot/__tests__/pivot.test.ts`: amounts by region
 - **The settings panel has no record filters.** Filter the records before they reach the table, or in the server
   query.
 - **A server pivot refetches the whole plan** when an axis is collapsed.
+- **One width per measure.** A measure's aggregation has one width in every column group and the totals. A single
+  column group cannot be sized on its own, since groups come and go with the data.
+- **Do not name a table column `pivot:…`.** Those ids are kept for the pivot's widths.
 - **`useGridPreferences` is not yet in the package entry.** It lives in `internal/data-grid`; until it is exported,
   only code inside `packages/ui` can save a pivot this way.
 

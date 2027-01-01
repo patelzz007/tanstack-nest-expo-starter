@@ -80,7 +80,7 @@ a few behaviours have no equivalent yet, and those are listed with what an examp
 | Old                                             | New                                                                                                                                 |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | Hand-drawn heat, bar, sparkline and trend cells | The renderers: `heatmap`, `bar`, `sparkline`, `trend`, `status`, `badge`, `check`, `number`, `date` ([RENDERERS.md](RENDERERS.md)). |
-| A rule list styling rows in the cell renderer   | `conditionalFormatting({ rules })`. It draws the analytics view, which has no sort buttons yet.                                     |
+| A rule list styling rows in the cell renderer   | `conditionalFormatting({ rules })`. It draws the analytics view, whose headers sort with `sorting()`.                               |
 
 ### Package-level names
 
