@@ -16,7 +16,7 @@ People take grid data out to share, print or edit it elsewhere, and bring data b
   - **Errors:** row-level errors, with a downloadable error report.
   - **Running:** progress, cancel, retry, and partial or atomic commits.
 - **Formats here:** JSON (the grid's versioned envelope, or a plain array of objects), XLSX (ExcelJS, web only), PDF (jsPDF and jspdf-autotable, with a plain-text fallback) and CSV (the CSV module, through the same ports; see [CSV](#csv)).
-- **Out of scope:** the old `packages/ui/src/lib/table/export.ts` and the DataTable export menu. They stay until Phase 13 and are rewired during integration.
+- **Out of scope:** the old `packages/ui/src/lib/table/export.ts` and the legacy DataTable's export menu. They stay until Phase 13. The new `DataTable` exports and imports through `exporting()` and `importing()` (see [In the DataTable](#in-the-datatable)).
 
 ## Architecture
 
@@ -230,3 +230,42 @@ const parsed = await parseImportFile(source, { parsers: [textImportParser(), jso
 - Keyed lookups on imported data through a plain object, instead of a `Map` or `Object.fromEntries`.
 - Catching an export or import outcome and ignoring its `warnings`.
 - Treating `committed` with `errors` as complete success. A partial import must show the error report.
+
+## In the DataTable
+
+```tsx
+import { DataTable, exporting, importing, pagination, rowSelection } from "@repo/ui/components/data-table";
+
+<DataTable
+  source={todoPort}
+  columns={columns}
+  getRowId={(todo) => todo.id}
+  aria-label="Todos"
+  features={[
+    pagination(),
+    rowSelection(),
+    exporting({ formats: ["csv", "xlsx"], serverExport: exportTodos, columns: { createdAt: { type: "date" } } }),
+    importing({ schema: TodoSchema, fields, keyFields: ["title"], onImport: todoCommitter }),
+  ]}
+/>;
+```
+
+- **`exporting({ formats?, serverExport?, columns?, title?, labels?, loaders?, sink? })`**: an Export menu at the end
+  of the toolbar. Choosing a format opens a dialog that reads the grid as it is then: the rows (this page, the loaded
+  rows, the selection when `rowSelection()` is on, every matching row when `serverExport` is given), the columns
+  (visible or every permitted one; the choice is hidden when they are the same), raw or shown values (raw by default
+  for XLSX and JSON, shown for CSV and PDF), and the viewer's locale and zone. XLSX and PDF writers load only when
+  used. A pivot on screen is exported as its matrix by "this page". `serverExport` receives the grid's query and the
+  ids of the permitted columns, and answers with a file.
+- **`importing({ schema, fields, onImport, keyFields?, existingKeys?, limits?, formats?, mode?, number?, timeZone?,
+  parsers?, sink?, labels?, errorReportLabels? })`**: an Import dialog at the end of the toolbar. Choose a file, map
+  its columns to `fields` (suggested from the headers, with a sample), validate every row with `schema`, then commit
+  through `onImport` (an `ImportCommitter`) all at once (`mode: "atomic"`, the default) or only the valid rows
+  (`"partial"`). Progress is shown and Cancel stops it. Rows that fail are listed with their row number and reason,
+  and a report can be downloaded. XLSX and JSON are parsed in a Web Worker, so ExcelJS stays out of the page's bundle.
+  Options it had to correct are reported as grid warnings; after a commit, a server table reads its page again.
+- Both work on local and server tables. Neither fetches rows itself: "every matching row" is the consumer's
+  `serverExport`, and saved records come back through the read port.
+
+Limitations of the UI: an export shows a spinner, not a percentage; CSV drops header groups and totals; a server export
+is a file only; the import's error report names fields by their ids.

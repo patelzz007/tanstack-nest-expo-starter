@@ -277,3 +277,45 @@ An adapter is tested against its port's behaviour, not its library: a fake API (
 - A source whose `capabilities` claim filtering it does not do: the engine then trusts rows that were never filtered.
 - Prefetching or caching in a screen beside the adapter: two caches disagree.
 - Reading `location.search` by hand to find the grid's state instead of `GridUrlState`.
+
+## In the DataTable
+
+A server table is a `DataTable` with a `source` port in place of `data`. The table's own read pipeline
+(`useGridSource`) turns its state into a `GridQuery` (`gridQueryOf`), asks the port, cancels the load before on every
+change (an older answer never replaces a newer one), keeps the previous rows marked stale while the next page loads,
+shows loading, refreshing and error states with Retry, and says "of many" when the server does not count. Every
+feature that filters, sorts or pages writes the state; none loads on its own.
+
+```tsx
+import { createGridFacetAdapter, createGridQueryAdapter, gridEndpointSource, useApiClient } from "@repo/query";
+import { DataTable, faceting, filtering, pagination, sorting } from "@repo/ui/components/data-table";
+
+function TodoGrid(): JSX.Element {
+  const client = useApiClient();
+  const source = useMemo(
+    () =>
+      createGridQueryAdapter(
+        client,
+        gridEndpointSource((api) => api.todoGrid.page),
+      ),
+    [client],
+  );
+  const facets = useMemo(() => createGridFacetAdapter(client, (api) => api.todoGrid.facets), [client]);
+  return (
+    <DataTable
+      source={source}
+      columns={columns}
+      getRowId={(todo) => todo.id}
+      aria-label="Todos"
+      features={[filtering({ columns: { status: STATUS_FILTER } }), sorting(), pagination(), faceting({ port: facets })]}
+    />
+  );
+}
+```
+
+- **No `dataSource()` feature.** The port is a prop, not a feature: the feature list is not typed by the row, so a
+  typed `GridQueryPort<TRow>` could only ride in it through a cast, and the table already owns the one read pipeline.
+  The app builds the port with `@repo/query`'s adapters (it never imports TanStack Query), memoised on the client.
+- **Infinite loading** is the table track's `infiniteScroll()` over the same port (cursor pages).
+- **Facets** come from a `GridFacetPort` given to `faceting({ port })`; **export** from `exporting({ serverExport })`;
+  neither goes through the read port.

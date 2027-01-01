@@ -19,13 +19,13 @@ In scope, and built:
 - **Its commands:** create, rename, update, duplicate, delete and set the default.
 - **Its queries:** list, get, and get the default.
 - **A service** that keeps the views in a `GridPreferencesStore`.
+- **The DataTable's picker and saved filters**: `savedViews()` and `savedFilters()` (see [In the DataTable](#in-the-datatable)).
 
 Views are personal only. They connect to real users after #41: the scope's `userId` is part of the key.
 
 Not built yet:
 
 - **Shared or team views.** Answer 36 keeps views personal for now.
-- **A view picker.** The engine phase builds the UI on top of this service.
 - **Remote storage.** It comes after #41.
 
 ## Architecture
@@ -210,3 +210,31 @@ All four coverage measures are at 100%. The tests cover:
 - A command that returns the collection to the UI.
 - A view name compared with `===` instead of through the aggregate's rule.
 - `Date.now()` or `crypto.randomUUID()` called inside `saved-views.ts`.
+
+## In the DataTable
+
+```tsx
+import { DataTable, filterBuilder, filtering, savedFilters, savedViews } from "@repo/ui/components/data-table";
+
+features={[
+  filtering(),
+  filterBuilder({ columns }),
+  savedViews({ gridId: "todos" }),
+  savedFilters({ gridId: "todos" }),
+]}
+```
+
+- **`savedViews({ gridId, userId?, store?, service?, applyDefault?, labels? })`**: a "View" picker at the start of the
+  toolbar: save the grid as a new view, update, rename, duplicate, delete, and pick the one the table opens with. A
+  view keeps sorting, column filters (the filter builder's tree among them), search, column order, widths,
+  visibility, pinning and density, read from the state slices and written back with `runtime.update`, so it works
+  whichever feature owns a slice. The default view is applied when the grid opens unless `applyDefault` is `false`.
+- **`savedFilters({ gridId, userId?, store?, service?, labels? })`** (FIL-016): a menu of named filters, each the filter
+  builder's tree and the search, applied in one step.
+- Both keep their documents in `localStorage` per grid and person (`useSavedViewsService`, `useSavedFiltersService`)
+  unless given a `store` (a `GridPreferencesStore`) or a `service`. They load after hydration, so the server and the
+  first client render agree.
+- With `urlState()`, an applied view is written to the address like any other change, and Back steps away from it.
+
+Limitations of the UI: grouping is saved as none and not restored (the table has no grouping slice yet); applying a
+view writes each slice in turn, so a consumer controlling the whole state hears one change per slice.

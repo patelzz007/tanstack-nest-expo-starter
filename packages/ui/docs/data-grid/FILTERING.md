@@ -220,3 +220,77 @@ and `test/data-grid/grid-fixtures.ts` a small catalogue to start from.
 - A `catch` around query parsing that resets the whole query: normalise instead, and keep what still applies.
 - A selection that survives a change of filter or search without checking `gridQueryKey`.
 - A date filter on an instant column with no time zone.
+
+## In the DataTable
+
+The features below build on the table track's `filtering()` and `globalSearch()` and write their slices; none of
+them filters rows its own way.
+
+```tsx
+import { gridUrlParamNames } from "@repo/ui-kit-logic";
+import {
+  DataTable,
+  faceting,
+  filterBuilder,
+  filterChips,
+  filtering,
+  globalSearch,
+  quickFilters,
+  urlState,
+} from "@repo/ui/components/data-table";
+
+const address = useGridUrlState(gridUrlParamNames()); // the app's router adapter
+
+<DataTable
+  source={todoPort}
+  columns={columns}
+  getRowId={(todo) => todo.id}
+  aria-label="Todos"
+  features={[
+    filtering({ columns: { status: { kind: "select", options: STATUS } } }),
+    globalSearch(),
+    filterBuilder({
+      columns: {
+        title: { kind: "text" },
+        status: { kind: "enum", options: STATUS },
+        createdAt: { kind: "instant", label: "Created" },
+      },
+    }),
+    filterChips(),
+    quickFilters({ quickFilters: [{ id: "open", label: "Open", node: OPEN }], presets: [MINE_THIS_WEEK] }),
+    faceting({ port: todoFacets }),
+    urlState({ state: address }),
+  ]}
+/>;
+```
+
+- **`filterBuilder({ columns })`** (FIL-012, FIL-013): a "Filter" button at the start of the toolbar opens a dialog of
+  nested AND/OR groups. Each column offers only its kind's operators, an enum its options, and an instant column its
+  days in the viewer's zone (`timeZone` overrides it). The contract's limits (depth, children, set values) are shown
+  before they are reached. Applying writes one tree. Only columns the table has are offered, so a column
+  `meta.access` hides is never a field; a configured column the table lacks is reported once.
+- **Where the tree lives.** The tree is one entry of the filtering feature's `columnFilters` slice, under the reserved
+  id `GRID_FILTER_TREE_ID` (`"__filter"`). Saved views, the address bar and controlled state carry it with the other
+  filters, and clearing the filters clears it. `filterTreeOf(columnFilters)` and `withFilterTree(columnFilters, tree)`
+  read and write it. A server table sends it joined with the column filters by AND (`gridFilterOf`); past the
+  contract's bounds, the column filters go alone with an `invalid-option` warning. Local rows go through TanStack's
+  filtered row model and then the tree, tested the query domain's way, so a local and a server grid show the same rows.
+- **`filterChips()`** (FIL-015): between the toolbar and the table, one chip per column filter, per condition of the
+  tree and for the search, each removable, and "Clear all".
+- **`quickFilters({ quickFilters, presets })`** (FIL-014, FIL-020): toggles that add their condition to the tree's root
+  AND and take it out again, and presets that replace the tree and the search (clicking the one shown clears them).
+  They require `filterBuilder()`, whose columns the tree is tested with. The filter bar's column filters are left as
+  they are.
+- **`faceting({ columns?, port? })`** (FIL-010, FIL-011): counts beside the filter bar's select and multi-select options.
+  Each column's counts leave out its own filter. Local rows are counted from TanStack's per-row filter results and the
+  tree; a server table asks the port (`createGridFacetAdapter` in `@repo/query`), cancelling the request before on
+  every change. A server table without a port shows no counts. `useGridFacetCounts(columnId)` gives them to any
+  other control.
+- **`urlState({ state, prefix? })`** (FIL-017): see "In the address bar" above. The app passes its router adapter, so
+  `@repo/ui` never imports a router. Reading one filter back gives each filter bar control its value (text
+  "contains", a select's "in", a date range's "gte" and "lt") and the rest to the builder's tree.
+
+Limitations of the UI: a condition the filter bar could show but the builder wrote may come back in the bar from an
+address (the rows are the same); the address is applied after hydration, so a page opened from a link renders the
+grid's own state on the server and switches on the client; local facet counts are computed on every render, fine for
+the rows a local grid holds.

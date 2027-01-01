@@ -126,7 +126,10 @@ The schema enforces the invariants:
 - A column is pinned to one side at most.
 - Ids are 1–200 characters.
 - Lists are capped (500 columns, 50 sorts, 200 filters).
-- Bounded JSON nests at most 8 levels and holds at most 1,000 entries per list or object.
+- Bounded JSON nests at most 8 levels and holds at most 1,000 entries per list or object. A saved column filter's
+  value may nest as deep as the contract's deepest filter tree (`PREFERENCES_FILTER_VALUE_MAX_DEPTH`, 10), since the
+  filter builder keeps its tree as one column filter; a whole stored document is checked against its own levels plus
+  that (`PREFERENCES_DOCUMENT_MAX_DEPTH`) before its schema reads each part.
 
 Every field is JSON, with `null` for "nothing saved", so the stored text reads back as exactly the same document.
 
@@ -337,6 +340,28 @@ All four coverage measures are at 100% for every file. The tests sit in `__tests
 - Writing to the store from a query, or returning the preferences from a command.
 - A test that silences `console.warn` instead of passing `createMemoryGridWarnings()`.
 - A preferences key built by string concatenation outside `gridPreferencesKey` and `savedViewsKey`.
+
+## In the DataTable
+
+Every feature reads and writes the grid's state slices through `runtime.update(slice, value, "user")`, so the wiring
+features compose with the table's features and with a consumer's controlled state:
+
+| Feature           | Reads                                     | Writes                                               |
+| ----------------- | ----------------------------------------- | ---------------------------------------------------- |
+| `filterBuilder()` | the tree entry of `columnFilters`         | the tree entry (`withFilterTree`)                    |
+| `filterChips()`   | `columnFilters`, `globalFilter`           | one entry or condition less; everything on Clear all |
+| `quickFilters()`  | the tree entry, `globalFilter`            | the tree entry, `globalFilter`                       |
+| `faceting()`      | `columnFilters`, `globalFilter`, query    | nothing (counts go through a context)                |
+| `urlState()`      | sorting, filters, search, pagination      | the same, from the address                           |
+| `savedViews()`    | sorting, filters, search, layout, density | the same, from a view                                |
+| `savedFilters()`  | the tree entry, `globalFilter`            | the tree entry, `globalFilter`                       |
+
+- **The filter builder's tree** is one entry of `columnFilters` under `GRID_FILTER_TREE_ID` (`"__filter"`), so it is
+  saved, restored, put in the address and cleared with the other filters, and a consumer controlling `columnFilters`
+  controls it too.
+- **Preferences in a DataTable**: `useDataTablePreferences(options)` is `useGridPreferences` with `localStorage` as the
+  default store, read after mount so the server and the first client render agree.
+- **The address** (`urlState()`) is applied after hydration too: the server renders the grid's own state.
 
 ## Decisions
 
