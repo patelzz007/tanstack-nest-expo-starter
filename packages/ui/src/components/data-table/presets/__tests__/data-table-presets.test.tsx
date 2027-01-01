@@ -39,6 +39,7 @@ describe("the DataTable presets", () => {
 
   it("records: the record-management features, with filters and actions only when given", () => {
     expect(idsOf(recordsPreset())).toEqual([
+      "mobileCards",
       "globalSearch",
       "sorting",
       "pagination",
@@ -47,7 +48,6 @@ describe("the DataTable presets", () => {
       "columnSizing",
       "rowSelection",
       "density",
-      "mobileCards",
       "keyboardNavigation",
     ]);
     const port = { execute: vi.fn((): Promise<GridCommandResult> => Promise.resolve(gridApplied("c1"))) };
@@ -86,6 +86,19 @@ describe("the DataTable presets", () => {
     expect(hydrated.recoverable).toEqual([]);
     expect(hydrated.consoleErrors).toBe(0);
     hydrated.unmount();
+  });
+
+  it("renders a records table with row menus and cards on small screens, each card's menu inside the menus' provider", () => {
+    render(
+      <DataTable
+        data={people.slice(0, 2)}
+        columns={columns}
+        getRowId={idOf}
+        aria-label="People"
+        features={recordsPreset({ rowActions: { actions: [{ id: "open", label: "Open" }], rowLabel: (): string => "P" } })}
+      />,
+    );
+    expect(screen.getAllByRole("button", { name: "Actions for P" }).length).toBeGreaterThan(0);
   });
 
   it("renders a minimal table that passes axe", async () => {

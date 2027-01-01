@@ -69,6 +69,9 @@ export function minimalPreset(options: MinimalPresetOptions = {}): readonly Grid
  */
 export function recordsPreset(options: RecordsPresetOptions = {}): readonly GridFeature[] {
   return [
+    // The cards come first, as a records list reads top down. Any place works: the cards are drawn in the table's place
+    // inside every feature's table wrapper (`swapTable`), so the row menus' and the selection's providers hold them.
+    ...featureOf(options.mobileCards, mobileCards, {}),
     ...featureOf(options.globalSearch, globalSearch, {}),
     ...featureOf(options.filtering, filtering),
     ...featureOf(options.sorting, sorting, {}),
@@ -80,7 +83,6 @@ export function recordsPreset(options: RecordsPresetOptions = {}): readonly Grid
     ...featureOf(options.bulkActions, bulkActions),
     ...featureOf(options.rowActions, rowActions),
     ...featureOf(options.density, density, {}),
-    ...featureOf(options.mobileCards, mobileCards, {}),
     ...featureOf(options.keyboardNavigation, keyboardNavigation, {}),
   ];
 }

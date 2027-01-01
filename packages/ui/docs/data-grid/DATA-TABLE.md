@@ -92,10 +92,12 @@ spreads: `features={[...recordsPreset(), rowPinning()]}`.
 | `sorting`    | on      | `SortingOptions`, or `false` to drop    |
 | `pagination` | on      | `PaginationOptions`, or `false` to drop |
 
-`recordsPreset(options)` is a records table. Its features, in this order:
+`recordsPreset(options)` is a records table. Its features, in this order (the cards may go anywhere in a list of your
+own: they are drawn inside every feature's table wrapper, so the row menus and the selection reach them):
 
 | Option               | Default | Takes                                                                                                  |
 | -------------------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `mobileCards`        | on      | Its options, or `false`                                                                                |
 | `globalSearch`       | on      | Its options, or `false`                                                                                |
 | `filtering`          | off     | Its options; on when given, because they name the columns                                              |
 | `sorting`            | on      | Its options, or `false`                                                                                |
@@ -107,7 +109,6 @@ spreads: `features={[...recordsPreset(), rowPinning()]}`.
 | `bulkActions`        | off     | Its options; on when given. It needs `rowSelection`, so with `rowSelection: false` it warns and is off |
 | `rowActions`         | off     | Its options; on when given                                                                             |
 | `density`            | on      | Its options, or `false`                                                                                |
-| `mobileCards`        | on      | Its options, or `false`                                                                                |
 | `keyboardNavigation` | on      | Its options, or `false`. The table becomes a `grid` (see Accessibility)                                |
 
 ```tsx
