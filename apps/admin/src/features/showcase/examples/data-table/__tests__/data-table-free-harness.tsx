@@ -16,7 +16,7 @@ import {
 } from "../../../../../../test/showcase/fake-showcase-api";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
 import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
-import { analyticsOf } from "../../../../../../test/showcase/stored-analytics";
+import { analyticsOf, exportOf } from "../../../../../../test/showcase/stored-analytics";
 import { storedDataset } from "../../../../../../test/showcase/stored-showcase-data";
 import { serveStored } from "./data-table-free-fixtures";
 
@@ -63,6 +63,10 @@ export async function renderServed(
     analytics: ({ datasetId, request }) => {
       const stored = storedDataset(datasetId);
       return analyticsOf(stored.meta, stored.rows, request);
+    },
+    export: ({ datasetId, request }) => {
+      const stored = storedDataset(datasetId);
+      return exportOf(stored.meta, stored.rows, request);
     },
     ...answers,
   });
