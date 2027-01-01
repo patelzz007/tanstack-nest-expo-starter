@@ -330,7 +330,7 @@
   {
     "id": "c-data-table-recipe-deployments",
     "label": "Deployments",
-    "description": "Search over commit and branch, three multi-select filters, the newest first, and a row menu (logs, redeploy, roll back). Best for release and CI history.",
+    "description": "Search over commit and branch, three multi-select filters with live counts, the newest first, and a row menu (logs, redeploy, roll back). Best for release and CI history.",
     "file": "data-table-recipe-deployments",
     "export": "DataTableRecipeDeployments",
     "group": "Recipes: analytics"
@@ -338,7 +338,7 @@
   {
     "id": "c-data-table-recipe-logs",
     "label": "Log Viewer",
-    "description": "Time range, level and service filters, search over message and request, ten compact lines a page, each opening in a side sheet. Best for reading logs.",
+    "description": "Time range, level and service filters (each option with its live count), search over message and request, ten compact lines a page, each opening in a side sheet. Best for reading logs.",
     "file": "data-table-recipe-logs",
     "export": "DataTableRecipeLogs",
     "group": "Recipes: analytics"
@@ -346,7 +346,7 @@
   {
     "id": "c-data-table-recipe-crm-employees",
     "label": "People Directory",
-    "description": "Stacked cells (a name over its email, a role over its department), a search, and multi-select filters for department and location. Best for CRM and staff lists.",
+    "description": "Stacked cells (a name over its email, a role over its department), a search, and multi-select filters for department and location that count their people. Best for CRM and staff lists.",
     "file": "data-table-recipe-crm-employees",
     "export": "DataTableRecipeCrmEmployees",
     "group": "Recipes: workflows"

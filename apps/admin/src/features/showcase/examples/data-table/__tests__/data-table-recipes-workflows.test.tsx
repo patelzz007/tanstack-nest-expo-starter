@@ -129,11 +129,32 @@ describe("DataTableRecipeCrmEmployees", () => {
     show(<DataTableRecipeCrmEmployees />);
 
     fireEvent.click(screen.getByRole("button", { name: "Department" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Support" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Support/u }));
 
     await waitFor((): void => {
       expect(firstCells("People")).toHaveLength(2);
     });
+  });
+
+  it("counts the people of each department, following the search", async () => {
+    show(<DataTableRecipeCrmEmployees />);
+    const departments = async (): Promise<readonly string[]> => {
+      fireEvent.click(screen.getByRole("button", { name: "Department" }));
+      const dialog = await screen.findByRole("dialog");
+      const options = [...dialog.querySelectorAll('[data-slot="data-table-filter-option"]')].map((option) => option.textContent);
+      fireEvent.keyDown(dialog, { key: "Escape" });
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      return options;
+    };
+    const support = EMPLOYEES.filter((employee) => employee.department === "Support").length;
+    expect(await departments()).toContain(`Support${String(support)}`);
+
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "grace@" } });
+    await waitFor((): void => {
+      expect(firstCells("People")).toHaveLength(1);
+    });
+    const grace = EMPLOYEES.find((employee) => employee.email.startsWith("grace@"));
+    expect(await departments()).toContain(`${grace?.department ?? ""}1`);
   });
 
   it("sorts by the person", () => {

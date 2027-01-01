@@ -3,6 +3,7 @@ import type { BadgeVariant } from "@repo/ui/components/badge";
 import {
   analyticsCell,
   DataTable,
+  faceting,
   filtering,
   globalSearch,
   rowActions,
@@ -221,11 +222,14 @@ const ROW_ACTIONS: readonly RowAction[] = [
   { id: "rollback", label: "Roll back to this", icon: <Undo2 aria-hidden="true" />, onSelect: noop },
 ];
 
-// TODO(#51 wiring): faceting(), for each filter choice's live count of matching deployments.
-/** Search, filters, sorting and the row menu. At module scope: the table reads its feature list once. */
+/**
+ * Search, filters with each choice's live count of matching deployments, sorting and the row menu. At module scope:
+ * the table reads its feature list once.
+ */
 const FEATURES = [
   globalSearch(),
   filtering({ columns: FILTER_COLUMNS }),
+  faceting(),
   sorting(),
   rowActions({ actions: ROW_ACTIONS, rowLabel: deploymentLabel }),
 ];

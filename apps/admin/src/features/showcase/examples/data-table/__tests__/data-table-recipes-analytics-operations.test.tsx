@@ -76,6 +76,15 @@ function cellOf(id: string, columnId: string): HTMLElement {
   return cell;
 }
 
+/** The options of the multi-select filter named `name`, each as its text and its count ("Ready3"). */
+async function filterOptions(user: ReturnType<typeof userEvent.setup>, name: string): Promise<readonly string[]> {
+  await user.click(screen.getByRole("button", { name }));
+  const dialog = await screen.findByRole("dialog");
+  const options = [...dialog.querySelectorAll('[data-slot="data-table-filter-option"]')].map((option) => option.textContent);
+  await user.keyboard("{Escape}");
+  return options;
+}
+
 /** The record ids of the body rows, in the order shown. */
 function rowIds(): readonly string[] {
   return [...document.querySelectorAll("tbody tr[data-row-id]")].map((row): string => row.getAttribute("data-row-id") ?? "");
@@ -243,9 +252,23 @@ describe("DataTableRecipeDeployments", () => {
     render(<DataTableRecipeDeployments />, { wrapper: UiKitTestProviders });
 
     await user.click(screen.getByRole("button", { name: "Status" }));
-    await user.click(screen.getByRole("button", { name: "Ready" }));
+    await user.click(screen.getByRole("button", { name: /^Ready/u }));
 
     expect(rowIds().toSorted()).toEqual(["d-1", "d-4", "d-6"]);
+  });
+
+  it("counts each status among the deployments the search leaves", async () => {
+    const user = userEvent.setup();
+    render(<DataTableRecipeDeployments />, { wrapper: UiKitTestProviders });
+    const counted = (): Promise<readonly string[]> => filterOptions(user, "Status");
+
+    expect(await counted()).toContain(`Ready${String(DEPLOYMENTS.filter((deployment) => deployment.state === "ready").length)}`);
+    await user.type(screen.getByRole("searchbox"), "feat/");
+    await waitFor(() => expect(rowIds()).toHaveLength(2));
+    // The search leaves one building and one queued deployment, and no ready one.
+    const left = await counted();
+    expect(left).toContain("Building1");
+    expect(left.filter((option) => option.startsWith("Ready"))).not.toContain("Ready3");
   });
 
   it("offers the build logs, a redeploy and a roll back in each row's menu", async () => {
@@ -300,10 +323,24 @@ describe("DataTableRecipeLogs", () => {
     render(<DataTableRecipeLogs />, { wrapper: UiKitTestProviders });
 
     await user.click(screen.getByRole("button", { name: "Level" }));
-    await user.click(screen.getByRole("button", { name: "Error" }));
+    await user.click(screen.getByRole("button", { name: /^Error/u }));
     expect(rowIds()).toHaveLength(LOGS.filter((entry) => entry.level === "error").length);
     await user.type(screen.getByRole("searchbox"), "checkout");
     await waitFor(() => expect(rowIds()).toEqual([]));
+  });
+
+  it("counts each level and service among every line, the other filter narrowing them", async () => {
+    const user = userEvent.setup();
+    render(<DataTableRecipeLogs />, { wrapper: UiKitTestProviders });
+    const errors = LOGS.filter((entry) => entry.level === "error");
+
+    expect(await filterOptions(user, "Level")).toContain(`Error${String(errors.length)}`);
+    const service = errors.at(0)?.service ?? "";
+    await user.click(screen.getByRole("button", { name: "Service" }));
+    await user.click(screen.getByRole("button", { name: new RegExp(`^${service}`, "u") }));
+    await user.keyboard("{Escape}");
+    const inService = errors.filter((entry) => entry.service === service);
+    expect(await filterOptions(user, "Level")).toContain(`Error${String(inService.length)}`);
   });
 
   it("wraps round its sample lists, and names a line by its service and level", () => {

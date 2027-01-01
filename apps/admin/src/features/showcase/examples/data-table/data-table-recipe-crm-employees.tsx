@@ -2,6 +2,7 @@ import { Avatar, AvatarFallback } from "@repo/ui/components/avatar";
 import { Badge } from "@repo/ui/components/badge";
 import {
   DataTable,
+  faceting,
   filtering,
   globalSearch,
   pagination,
@@ -134,12 +135,13 @@ export function personText(employee: Employee): string {
 }
 
 /**
- * A search over every column (the person column holds the name and the email), two multi-select filters, sorting and
- * five people a page. At module scope: the table reads its feature list once.
+ * A search over every column (the person column holds the name and the email), two multi-select filters whose options
+ * count the people they would show (following the other filter and the search), sorting and five people a page. At
+ * module scope: the table reads its feature list once.
  */
 const FEATURES = [
   globalSearch(),
-  // TODO(#51 wiring): faceting() — each option's live count, following the other filter and the search.
+  faceting(),
   filtering({
     columns: {
       department: {

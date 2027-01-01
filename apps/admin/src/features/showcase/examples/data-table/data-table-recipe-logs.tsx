@@ -3,6 +3,7 @@ import type { BadgeVariant } from "@repo/ui/components/badge";
 import {
   analyticsCell,
   DataTable,
+  faceting,
   filtering,
   globalSearch,
   pagination,
@@ -198,11 +199,14 @@ export function logSheetContent(rowId: string): React.ReactNode {
   return entry === undefined ? null : <LogPanel entry={entry} />;
 }
 
-// TODO(#51 wiring): faceting(), for each level's and service's live count of matching lines.
-/** Search, filters, sorting, pages and the side sheet. At module scope: the table reads its feature list once. */
+/**
+ * Search, filters with each level's and service's live count of matching lines, sorting, pages and the side sheet. At
+ * module scope: the table reads its feature list once.
+ */
 const FEATURES = [
   globalSearch(),
   filtering({ columns: FILTER_COLUMNS }),
+  faceting({ columns: ["level", "service"] }),
   sorting(),
   pagination({ pageSizes: [10, 25, 50] }),
   sideSheet({
