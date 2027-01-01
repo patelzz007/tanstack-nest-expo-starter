@@ -266,9 +266,10 @@ describe("GridPageSchema", () => {
     const tree = [{ childCount: 2, matched: false }];
     expect(PageOfRows.parse({ rows: [{ id: "a" }], total: 1, nextCursor: null, tree }).tree).toEqual(tree);
     expect(PageOfRows.safeParse({ rows: [], total: 0, nextCursor: null, tree }).success).toBe(false);
-    expect(PageOfRows.safeParse({ rows: [{ id: "a" }], total: 1, nextCursor: null, tree: [{ childCount: -1, matched: true }] }).success).toBe(
-      false,
-    );
+    expect(
+      PageOfRows.safeParse({ rows: [{ id: "a" }], total: 1, nextCursor: null, tree: [{ childCount: -1, matched: true }] })
+        .success,
+    ).toBe(false);
   });
 });
 
@@ -289,7 +290,9 @@ describe("GridTreeQuerySchema", () => {
 
   it("refuses an empty parent id and one longer than the bound", () => {
     expect(GridTreeQuerySchema.safeParse({ ...topLevel, parentId: "" }).success).toBe(false);
-    expect(GridTreeQuerySchema.safeParse({ ...topLevel, parentId: "x".repeat(GRID_MAX_PARENT_ID_LENGTH + 1) }).success).toBe(false);
+    expect(GridTreeQuerySchema.safeParse({ ...topLevel, parentId: "x".repeat(GRID_MAX_PARENT_ID_LENGTH + 1) }).success).toBe(
+      false,
+    );
   });
 });
 

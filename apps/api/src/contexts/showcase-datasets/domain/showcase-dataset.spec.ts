@@ -82,7 +82,9 @@ describe("ShowcaseDataset", () => {
     expect(tree.parentField).toBe("parentId");
     expect(new ShowcaseDataset({ id: "flat", rowId: "id", fields, rows: [] }).parentField).toBeNull();
     for (const parentField of ["id", "pages", "missing"]) {
-      expect(() => new ShowcaseDataset({ id: "bad", rowId: "id", parentField, fields, rows: [] })).toThrow(DatasetDefinitionError);
+      expect(() => new ShowcaseDataset({ id: "bad", rowId: "id", parentField, fields, rows: [] })).toThrow(
+        DatasetDefinitionError,
+      );
     }
   });
 

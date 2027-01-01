@@ -64,7 +64,11 @@ describe("pageRows over tree rows", () => {
   });
 
   it("answers one parent's children, sorted within their level", () => {
-    const page = pageRows(ROWS, TREE, query({ parentId: "front", sorting: [{ field: "pages", direction: "desc", nulls: "last" }] }));
+    const page = pageRows(
+      ROWS,
+      TREE,
+      query({ parentId: "front", sorting: [{ field: "pages", direction: "desc", nulls: "last" }] }),
+    );
     expect(ids(page.rows)).toEqual(["front-summary", "front-cover"]);
     expect(pageRows(ROWS, TREE, query({ parentId: "nowhere" })).rows).toEqual([]);
   });

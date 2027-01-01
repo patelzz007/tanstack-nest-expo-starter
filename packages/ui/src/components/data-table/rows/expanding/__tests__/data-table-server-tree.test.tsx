@@ -1,7 +1,4 @@
 import type { GridPage, GridTreeQuery } from "@repo/contracts";
-import { DataTable, type DataTableColumnDef, globalSearch } from "@repo/ui/components/data-table";
-import { expanding } from "@repo/ui/internal/data-grid/features/expanding/expanding";
-import { keyboardNavigation } from "@repo/ui/internal/data-grid/features/keyboard-navigation/keyboard-navigation";
 import {
   gridErr,
   gridOk,
@@ -10,6 +7,9 @@ import {
   type GridQuerySnapshot,
   type GridResult,
 } from "@repo/ui-kit-logic";
+import { DataTable, type DataTableColumnDef, globalSearch } from "@repo/ui/components/data-table";
+import { expanding } from "@repo/ui/internal/data-grid/features/expanding/expanding";
+import { keyboardNavigation } from "@repo/ui/internal/data-grid/features/keyboard-navigation/keyboard-navigation";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -231,7 +231,14 @@ describe("DataTable over a server tree", () => {
   });
 
   it("settles over a watched port still loading rows that form no tree, whose empty page is new each render", () => {
-    const loading: GridQuerySnapshot<Section> = { status: "loading", page: null, stale: false, refreshing: false, error: null, updatedAt: null };
+    const loading: GridQuerySnapshot<Section> = {
+      status: "loading",
+      page: null,
+      stale: false,
+      refreshing: false,
+      error: null,
+      updatedAt: null,
+    };
     const port: GridQueryPort<Section> = {
       capabilities: { sorting: true, filtering: true, search: true, grouping: false, totals: true },
       load: () => new Promise<Answer>(() => undefined),

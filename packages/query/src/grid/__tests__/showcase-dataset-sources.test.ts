@@ -73,7 +73,12 @@ function datasetsApi(rows: readonly ShowcaseRow[] = [{ id: "INV-2", amount: 200,
       return success(showcaseDatasets.changeRow, { rowId: "INV-2", version: 2 });
     }
     if (GridTreeQuerySchema.safeParse(call.body).data?.parentId === "INV-1") {
-      return success(showcaseDatasets.page, { rows: [...rows], total: 1, nextCursor: null, tree: [{ childCount: 0, matched: false }] });
+      return success(showcaseDatasets.page, {
+        rows: [...rows],
+        total: 1,
+        nextCursor: null,
+        tree: [{ childCount: 0, matched: false }],
+      });
     }
     return success(showcaseDatasets.page, { rows: [...rows], total: 1, nextCursor: null });
   });

@@ -179,7 +179,10 @@ describe("the stored showcase datasets", () => {
       const doors = lines.filter((line) => line.parentId === application.id);
 
       expect(doors.length, application.id).toBeGreaterThan(0);
-      expect(doors.reduce((sum, door) => sum + door.monthlyVolume, 0), application.id).toBe(application.monthlyVolume);
+      expect(
+        doors.reduce((sum, door) => sum + door.monthlyVolume, 0),
+        application.id,
+      ).toBe(application.monthlyVolume);
     }
   });
 

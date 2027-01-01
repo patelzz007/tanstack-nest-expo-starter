@@ -268,7 +268,13 @@ function pageTreeLevel<TRow>(
   const parentId = query.parentId ?? null;
   const level = treeLevel(rows, catalog, predicate.kind === "all" ? null : compilePredicate(predicate, catalog), parentId);
   const match = { filter: query.filter, search: query.search };
-  const page = pageOf(sortedRows(level.rows, catalog, order), catalog, order, query.pagination, queryFingerprint(order, match, parentId));
+  const page = pageOf(
+    sortedRows(level.rows, catalog, order),
+    catalog,
+    order,
+    query.pagination,
+    queryFingerprint(order, match, parentId),
+  );
 
   return { ...page, tree: page.rows.map(level.nodeOf) };
 }

@@ -43,9 +43,7 @@ export interface GridTreeRows<TRow> {
 }
 
 /** The answer to one read of a parent's children. */
-type ChildAnswer<TRow> =
-  | { readonly ok: true; readonly page: GridPage<TRow> }
-  | { readonly ok: false; readonly error: string };
+type ChildAnswer<TRow> = { readonly ok: true; readonly page: GridPage<TRow> } | { readonly ok: false; readonly error: string };
 
 /** One open parent whose children are to be read. */
 interface WantedLevel {
@@ -202,7 +200,8 @@ export function useTreeSource<TRow>(
   ]);
   const [held, setHeld] = React.useState({ top: top.rows, signature, rows: top.rows });
   if (top.tree === null) return { rows: top.rows, getSubRows: undefined, getRowCanExpand: undefined, tree: null };
-  const current = held.top === top.rows && held.signature === signature ? held : { top: top.rows, signature, rows: [...top.rows] };
+  const current =
+    held.top === top.rows && held.signature === signature ? held : { top: top.rows, signature, rows: [...top.rows] };
   if (current !== held) setHeld(current);
   return {
     rows: current.rows,

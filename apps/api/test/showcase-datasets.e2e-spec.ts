@@ -43,7 +43,10 @@ describe("the showcase datasets (e2e)", () => {
       expect(top.rows.map((row) => row["id"])).toEqual(["approach", "front", "pricing"]);
       expect(top.tree?.map(({ childCount }) => childCount)).toEqual([2, 3, 0]);
 
-      const searched = parseOutput(showcaseDatasets.page, (await call("proposal-outline", "QUERY", gridQuery({ search: "API" }))).json);
+      const searched = parseOutput(
+        showcaseDatasets.page,
+        (await call("proposal-outline", "QUERY", gridQuery({ search: "API" }))).json,
+      );
       expect(searched.rows.map((row) => row["id"])).toEqual(["approach"]);
       expect(searched.tree).toEqual([{ childCount: 1, matched: false }]);
 
