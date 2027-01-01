@@ -438,7 +438,7 @@ language forms its own plurals. Give only what differs.
 - **Do not repeat row ids.** The grid throws, because a duplicate sends a selection or an edit to the wrong row.
 - **Do not compute business values in a cell renderer.** The consumer computes them and the cell shows them. A derived,
   read-only column is `createDataTableColumnHelper<TRow>().computed(id, { header, compute })`.
-- **Do not import `internal/data-grid/*` from an app**, and do not import `components/legacy/*` in new code.
+- **Do not import `internal/data-grid/*` from an app**.
 
 ## Every feature
 

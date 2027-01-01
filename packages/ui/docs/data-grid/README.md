@@ -55,14 +55,12 @@ is in [DATA-GRID-ARCHITECTURE.md](../../../../docs/initiatives/data-grid/DATA-GR
 
 The minimal table needs rows, columns and a stable id for each row. Features are turned on with registration functions,
 and presets bundle them (answer 28). Each slice of state can be controlled with a pair of props, as TanStack does, or
-all at once with `state` and `onStateChange` (answer 29). The feature functions arrive from Phase 2; see the
-[implementation plan](../../../../docs/initiatives/data-grid/IMPLEMENTATION-PLAN.md). The usage example is added with
-the minimal `DataTable` in Phase 1.
+all at once with `state` and `onStateChange` (answer 29). [DATA-TABLE.md](DATA-TABLE.md) and
+[SPREADSHEET.md](SPREADSHEET.md) show each component in use, [PRESETS.md](PRESETS.md) the presets, and
+[MIGRATION.md](MIGRATION.md) how a consumer of the old components moves.
 
 ## How not to use it
 
-- Do not import `components/legacy/*` in new code. It holds the old `DataTable`, `Spreadsheet` and ReUI grid until
-  Phase 13 deletes them.
 - Do not import `internal/data-grid/*` from an app; use the component entries.
 - Do not treat hidden columns as protection: the API decides what a person may see.
 - Do not pass rows whose ids repeat: the grid throws, because duplicates corrupt selection and editing. Everything else
@@ -87,8 +85,9 @@ logic gets property-based tests where spec §11.4 asks for them.
 
 ## Known limitations
 
-The engine and the minimal `DataTable` are built in Phase 1. Everything else in the spec is planned, phase by phase, in
-the [implementation plan](../../../../docs/initiatives/data-grid/IMPLEMENTATION-PLAN.md).
+Each guide lists its own known limitations; [MIGRATION.md](MIGRATION.md) names the old behaviours with no equivalent
+yet. What the plan has not finished is in the
+[implementation plan](../../../../docs/initiatives/data-grid/IMPLEMENTATION-PLAN.md)'s status table.
 
 ## Red flags and anti-patterns
 
@@ -102,23 +101,24 @@ the [implementation plan](../../../../docs/initiatives/data-grid/IMPLEMENTATION-
 
 ## Guides
 
-| Guide                                                                                                                                                          | Status                                                                      |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| [PRESETS.md](PRESETS.md) (the 42 scenarios, their data and checks)                                                                                             | Demodata track: written                                                     |
-| [PRESETS-AND-VIEWS.md](PRESETS-AND-VIEWS.md) (saved views); persistence in [STATE-MANAGEMENT.md](STATE-MANAGEMENT.md)                                          | Written (preferences track)                                                 |
-| [DATA-TABLE.md](DATA-TABLE.md) (the component, its props, state and read port)                                                                                 | Table track: written                                                        |
-| [ARCHITECTURE.md](ARCHITECTURE.md), [FEATURE-REGISTRY.md](FEATURE-REGISTRY.md), [STATE-MANAGEMENT.md](STATE-MANAGEMENT.md), [DATA-SOURCES.md](DATA-SOURCES.md) | Phase 1: written; FEATURE-REGISTRY.md rewritten by the table track          |
-| [FILTERING.md](FILTERING.md) (filters, search, sorting, the query in the address bar)                                                                          | Query track: written                                                        |
-| [FEATURE-COMPATIBILITY.md](FEATURE-COMPATIBILITY.md)                                                                                                           | Table track: written                                                        |
-| [GROUPING-AND-AGGREGATION.md](GROUPING-AND-AGGREGATION.md), [PIVOTING.md](PIVOTING.md)                                                                         | Decimal track: written (the logic); the features in Phase 5.2               |
-| [SPREADSHEET.md](SPREADSHEET.md), [CLIPBOARD.md](CLIPBOARD.md), [TRANSACTIONS.md](TRANSACTIONS.md)                                                             | Sheet and spreadsheet tracks: written (the logic and the component)         |
-| [FORMULA-ENGINE.md](FORMULA-ENGINE.md)                                                                                                                         | Formulas track: written (the engine); the `formulas()` feature in Phase 8.2 |
-| [CSV.md](CSV.md) (CSV and TSV, the clipboard's TSV)                                                                                                            | CSV track: written                                                          |
-| [RENDERERS.md](RENDERERS.md), [FORMATTING.md](FORMATTING.md)                                                                                                   | Format track: written                                                       |
-| [IMPORT-EXPORT.md](IMPORT-EXPORT.md) (export, import, the worker; CSV through the same ports)                                                                  | Export track: written                                                       |
-| [NATIVE-COMPATIBILITY.md](NATIVE-COMPATIBILITY.md) (what the phone shares, Hermes' gaps)                                                                       | Native track: written                                                       |
-| [VIRTUALIZATION.md](VIRTUALIZATION.md)                                                                                                                         | Table track: written                                                        |
-| [ACCESSIBILITY.md](ACCESSIBILITY.md) (WCAG 2.2 AA, the words in four languages)                                                                                | A11y track: written                                                         |
-| [TESTING.md](TESTING.md) (visual regression and the browser axe suite)                                                                                         | Visual track: written; the rest in Phase 13                                 |
-| [PERFORMANCE.md](PERFORMANCE.md) (benchmarks, memory, bundle budgets)                                                                                          | Bench track: written                                                        |
-| `SECURITY.md`, `MIGRATION.md`                                                                                                                                  | Phase 13                                                                    |
+| Guide                                                                                                                                                          | Status                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| [PRESETS.md](PRESETS.md) (the 42 scenarios, their data and checks)                                                                                             | Demodata track: written                                             |
+| [PRESETS-AND-VIEWS.md](PRESETS-AND-VIEWS.md) (saved views); persistence in [STATE-MANAGEMENT.md](STATE-MANAGEMENT.md)                                          | Written (preferences track)                                         |
+| [DATA-TABLE.md](DATA-TABLE.md) (the component, its props, state and read port)                                                                                 | Table track: written                                                |
+| [ARCHITECTURE.md](ARCHITECTURE.md), [FEATURE-REGISTRY.md](FEATURE-REGISTRY.md), [STATE-MANAGEMENT.md](STATE-MANAGEMENT.md), [DATA-SOURCES.md](DATA-SOURCES.md) | Phase 1: written; FEATURE-REGISTRY.md rewritten by the table track  |
+| [FILTERING.md](FILTERING.md) (filters, search, sorting, the query in the address bar)                                                                          | Query track: written                                                |
+| [FEATURE-COMPATIBILITY.md](FEATURE-COMPATIBILITY.md)                                                                                                           | Table track: written                                                |
+| [GROUPING-AND-AGGREGATION.md](GROUPING-AND-AGGREGATION.md), [PIVOTING.md](PIVOTING.md)                                                                         | Written (decimal track, then the analytics track)                   |
+| [SPREADSHEET.md](SPREADSHEET.md), [CLIPBOARD.md](CLIPBOARD.md), [TRANSACTIONS.md](TRANSACTIONS.md)                                                             | Sheet and spreadsheet tracks: written (the logic and the component) |
+| [FORMULA-ENGINE.md](FORMULA-ENGINE.md)                                                                                                                         | Written (formulas track, then the spreadsheet track)                |
+| [CSV.md](CSV.md) (CSV and TSV, the clipboard's TSV)                                                                                                            | CSV track: written                                                  |
+| [RENDERERS.md](RENDERERS.md), [FORMATTING.md](FORMATTING.md)                                                                                                   | Format track: written                                               |
+| [IMPORT-EXPORT.md](IMPORT-EXPORT.md) (export, import, the worker; CSV through the same ports)                                                                  | Export track: written                                               |
+| [NATIVE-COMPATIBILITY.md](NATIVE-COMPATIBILITY.md) (what the phone shares, Hermes' gaps)                                                                       | Native track: written                                               |
+| [VIRTUALIZATION.md](VIRTUALIZATION.md)                                                                                                                         | Table track: written                                                |
+| [ACCESSIBILITY.md](ACCESSIBILITY.md) (WCAG 2.2 AA, the words in four languages)                                                                                | A11y track: written                                                 |
+| [TESTING.md](TESTING.md) (visual regression and the browser axe suite)                                                                                         | Written (visual track)                                              |
+| [PERFORMANCE.md](PERFORMANCE.md) (benchmarks, memory, bundle budgets)                                                                                          | Bench track: written                                                |
+| [MIGRATION.md](MIGRATION.md) (old prop → new feature, what was removed)                                                                                        | Written (migrate track, final at integration)                       |
+| `SECURITY.md`                                                                                                                                                  | Not written: the security review (plan 13.4) is open                |

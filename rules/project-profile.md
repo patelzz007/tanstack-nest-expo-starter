@@ -108,8 +108,8 @@ How rule 60's names map to this repository. Where they differ, the names here wi
   own explicit `exports` entry, such as `@repo/ui/components/data-table`
   ([ADR-0049](../docs/decisions/ADR-0049-nested-component-folders.md)).
   The data grid's domain is `packages/ui-kit-logic/src/data-grid/` (DDD, CQRS and ports;
-  [ADR-0034](../docs/decisions/ADR-0034-data-grid-ports.md)). The old `DataTable`, `Spreadsheet` and data grid parts
-  sit in `packages/ui/src/components/legacy/` until #51 removes them
+  [ADR-0034](../docs/decisions/ADR-0034-data-grid-ports.md)). Its two web components are `DataTable` and `Spreadsheet`
+  ([ADR-0031](../docs/decisions/ADR-0031-data-grid-components.md)); the old ones were removed in #51
 - Guardrails: the rule 60 §20 checks run in `pnpm check` (so in `pnpm ci:local`) and in CI's `checks` job, which the
   required `verify` job needs. `pnpm lint` refuses the forbidden imports (packages importing apps, Prisma or the API in
   a frontend, Node-only modules in client code, web and native kits crossing) and import cycles, through the

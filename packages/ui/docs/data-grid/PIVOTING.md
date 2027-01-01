@@ -20,8 +20,8 @@ The module also holds `server-pivot.ts`, which builds the same `PivotResult` fro
 [On the server](#on-the-server)). The `pivoting()` table feature lives in `packages/ui` and has its own section,
 [In DataTable](#in-datatable). Formatting and export are the formatting and export modules' work.
 
-The old `table/pivot.ts` (`pivotDataTableRows`) is **superseded**: it allows one dimension of each kind and uses float
-aggregates. It stays, untouched, until its consumers move and it is deleted in Phase 13. New code uses `pivotRows`.
+The old `table/pivot.ts` (`pivotDataTableRows`), which allowed one dimension of each kind and used float aggregates, was
+deleted in plan 13.6. `pivotRows` replaces it.
 
 ## Architecture
 

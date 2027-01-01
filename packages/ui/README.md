@@ -32,9 +32,9 @@ showcase lists them in `NOT_SHOWN_MODULES`; the sign-in pages show them.
 
 ## Tests
 
-A test sits in a `__tests__/` folder beside the code it tests (rule 11): `src/components/code-block/code-block.tsx` is tested in `src/components/code-block/__tests__/code-block.test.tsx`, `src/lib/table/storage.ts` in `src/lib/table/__tests__/table-storage.test.ts`. A test of several modules sits beside the one it is mainly about. Tests import the kit as `@repo/ui/...`, as an app does.
+A test sits in a `__tests__/` folder beside the code it tests (rule 11): `src/components/code-block/code-block.tsx` is tested in `src/components/code-block/__tests__/code-block.test.tsx`, `src/lib/form/date-input.ts` in `src/lib/form/__tests__/date-input.test.ts`. A test of several modules sits beside the one it is mainly about. Tests import the kit as `@repo/ui/...`, as an app does.
 
-A fixture or harness that only one folder's tests use sits in that `__tests__/` folder (`cascader-fixtures.tsx`, `gantt-testing.tsx`). `test/` holds the setup and the helpers that tests in several folders share (`axe.ts`, `table-engine-test-harness.tsx`, `resize-observer-stub.ts` and the like); the tests of those helpers sit in `test/__tests__/`. Vitest collects only `src/**/__tests__/` and `test/__tests__/`, coverage leaves `__tests__/` out, and nothing outside this package imports a `__tests__/` folder.
+A fixture or harness that only one folder's tests use sits in that `__tests__/` folder (`cascader-fixtures.tsx`, `gantt-testing.tsx`). `test/` holds the setup and the helpers that tests in several folders share (`axe.ts`, `server-render.tsx`, `resize-observer-stub.ts` and the like); the tests of those helpers sit in `test/__tests__/`. Vitest collects only `src/**/__tests__/` and `test/__tests__/`, coverage leaves `__tests__/` out, and nothing outside this package imports a `__tests__/` folder.
 
 ```sh
 pnpm --filter @repo/ui test       # every test of the kit

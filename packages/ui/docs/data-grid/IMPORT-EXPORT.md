@@ -16,7 +16,7 @@ People take grid data out to share, print or edit it elsewhere, and bring data b
   - **Errors:** row-level errors, with a downloadable error report.
   - **Running:** progress, cancel, retry, and partial or atomic commits.
 - **Formats here:** JSON (the grid's versioned envelope, or a plain array of objects), XLSX (ExcelJS, web only), PDF (jsPDF and jspdf-autotable, with a plain-text fallback) and CSV (the CSV module, through the same ports; see [CSV](#csv)).
-- **Out of scope:** the old `packages/ui/src/lib/table/export.ts` and the legacy DataTable's export menu. They stay until Phase 13. The new `DataTable` exports and imports through `exporting()` and `importing()` (see [In the DataTable](#in-the-datatable)).
+- **Out of scope:** the old `packages/ui/src/lib/table/export.ts` and the legacy DataTable's export menu, deleted in plan 13.6. The new `DataTable` exports and imports through `exporting()` and `importing()` (see [In the DataTable](#in-the-datatable)).
 
 ## Architecture
 
