@@ -7,6 +7,10 @@
 // exact sums of its children, so the roll-ups need no `aggregation()` or `totals()`. The region cards read the region
 // rows, not a column sum, which over a tree would count each store at every level; so they stay put while the tree
 // opens and closes.
+//
+// Everything runs on the API (#51, D3): the tree comes a level at a time, each open node's children read when it
+// opens and sorted among themselves there; which nodes a level opens and each level's gain-or-loss scale are the
+// API's groups of the nodes (by parent, and by depth); a sheet's breakdown reads the node's own level.
 
 import { type RegionalStoreRow, RegionalStoreRowSchema, SHOWCASE_CURRENCY } from "@repo/contracts/showcase";
 import type { CellTone, NumberFormatInput } from "@repo/ui-kit-logic";
@@ -37,8 +41,12 @@ import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
 import * as React from "react";
 
 import {
+  type ShowcaseDatasetFigure,
+  type ShowcaseGroupFigures,
+  useShowcaseDatasetGroupFigures,
+  useShowcaseDatasetLevel,
   useShowcaseDatasetMeta,
-  useShowcaseDatasetRowsForAnalytics,
+  useShowcaseDatasetSource,
 } from "@/features/showcase/application/showcase-dataset-source";
 import { showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
@@ -50,27 +58,6 @@ const STORE_DEPTH = 3;
 /** The dataset the scenario reads: the 70 nodes of the tree, on the API. */
 export const REGIONAL_STORE_DATASET = "regional-store-pnl";
 
-/** One node with its children, as the table's tree reads it. */
-export interface StoreNode extends RegionalStoreRow {
-  readonly children: readonly StoreNode[];
-}
-
-/**
- * The nodes as a tree, from their `parentId`s. The recursion stops at the store level, so a cycle or a deeper row in
- * the input cannot run away.
- */
-export function storeTree(nodes: readonly RegionalStoreRow[]): readonly StoreNode[] {
-  const byParent = new Map<string | null, RegionalStoreRow[]>();
-  for (const node of nodes) {
-    byParent.set(node.parentId, [...(byParent.get(node.parentId) ?? []), node]);
-  }
-  const build = (parentId: string | null, depth: number): StoreNode[] =>
-    depth > STORE_DEPTH
-      ? []
-      : (byParent.get(parentId) ?? []).map((node): StoreNode => ({ ...node, children: build(node.id, depth + 1) }));
-  return build(null, 0);
-}
-
 /** The levels the tree can be opened down to, shallowest first. */
 export const LEVELS = [
   { depth: 0, label: "Country" },
@@ -79,32 +66,53 @@ export const LEVELS = [
   { depth: STORE_DEPTH, label: "Stores" },
 ];
 
-/** The rows open when the tree shows every level above `depth`: each node shallower than it. */
-export function expandedTo(nodes: readonly RegionalStoreRow[], depth: number): Record<string, boolean> {
-  return Object.fromEntries(nodes.filter((node) => node.depth < depth).map((node): [string, boolean] => [node.id, true]));
+/** What the API works out of each parent's children: their depth. */
+export const CHILD_DEPTH: readonly ShowcaseDatasetFigure[] = [{ field: "depth", aggregation: "max" }];
+
+/** What the API works out of each level's nodes: the largest gain and the largest loss. */
+export const CHANGE_RANGE: readonly ShowcaseDatasetFigure[] = [
+  { field: "profitChange", aggregation: "max" },
+  { field: "profitChange", aggregation: "min" },
+];
+
+/**
+ * Every node that has children, by id, with its depth: the API's groups of the nodes by their parent, each one level
+ * above its children. A group without the figure is taken for the country's.
+ */
+export function parentDepthsOf(groups: ReadonlyMap<string, ShowcaseGroupFigures>): ReadonlyMap<string, number> {
+  return new Map([...groups].map(([id, { figures }]): [string, number] => [id, (figures.get("depth:max") ?? 1) - 1]));
+}
+
+/** The rows open when the tree shows every level above `depth`: each parent shallower than it. */
+export function expandedTo(parents: ReadonlyMap<string, number>, depth: number): Record<string, boolean> {
+  return Object.fromEntries([...parents].flatMap(([id, at]): [string, boolean][] => (at < depth ? [[id, true]] : [])));
 }
 
 /**
  * The level the open rows show exactly, or `null` when a row was opened or closed by hand. "Expand all" opens every
  * row, the store level.
  */
-export function levelOf(nodes: readonly RegionalStoreRow[], expanded: GridState["expanded"]): number | null {
+export function levelOf(parents: ReadonlyMap<string, number>, expanded: GridState["expanded"]): number | null {
   if (expanded === true) return STORE_DEPTH;
   const open = new Set(Object.entries(expanded).flatMap(([id, isOpen]): string[] => (isOpen ? [id] : [])));
   const level = LEVELS.find(({ depth }): boolean => {
-    const wanted = nodes.filter((node) => node.depth < depth);
-    return wanted.length === open.size && wanted.every((node) => open.has(node.id));
+    const wanted = Object.keys(expandedTo(parents, depth));
+    return wanted.length === open.size && wanted.every((id) => open.has(id));
   });
   return level === undefined ? null : level.depth;
 }
 
-/** The largest gain or loss of `nodes` at each level, in ringgit, so a store's bar is not dwarfed by the country's. */
-export function changeScalesOf(nodes: readonly RegionalStoreRow[]): ReadonlyMap<number, number> {
+/**
+ * The largest gain or loss at each level, in ringgit, from the API's groups of the nodes by depth (sen), so a store's
+ * bar is not dwarfed by the country's.
+ */
+export function changeScalesOf(levels: ReadonlyMap<string, ShowcaseGroupFigures>): ReadonlyMap<number, number> {
   return new Map(
-    LEVELS.map(({ depth }): [number, number] => [
-      depth,
-      Math.max(1, ...nodes.filter((node) => node.depth === depth).map((node) => Math.abs(node.profitChange) / 100)),
-    ]),
+    LEVELS.map(({ depth }): [number, number] => {
+      const figures = levels.get(String(depth))?.figures;
+      const extremes = ["profitChange:max", "profitChange:min"].map((key) => Math.abs(figures?.get(key) ?? 0) / 100);
+      return [depth, Math.max(1, ...extremes)];
+    }),
   );
 }
 
@@ -123,7 +131,7 @@ export function attainmentTone(node: RegionalStoreRow): CellTone {
 const CHANGE_FORMAT: NumberFormatInput = { notation: "compact", signDisplay: "exceptZero", maximumFractionDigits: 1 };
 
 /** Over the levels' gain-or-loss `scales`, the columns. The name holds the tree's toggle and indent. */
-export function storeColumns(scales: ReadonlyMap<number, number>): DataTableColumnDef<StoreNode>[] {
+export function storeColumns(scales: ReadonlyMap<number, number>): DataTableColumnDef<RegionalStoreRow>[] {
   return [
     { accessorKey: "name", header: "Geography", size: 250 },
     {
@@ -131,14 +139,14 @@ export function storeColumns(scales: ReadonlyMap<number, number>): DataTableColu
       header: "Revenue",
       size: 150,
       meta: { align: "end" },
-      cell: analyticsCell(cellRenderer<StoreNode, "currency">("currency", { currency: SHOWCASE_CURRENCY })),
+      cell: analyticsCell(cellRenderer<RegionalStoreRow, "currency">("currency", { currency: SHOWCASE_CURRENCY })),
     },
     {
       accessorKey: "plan",
       header: "Plan",
       size: 150,
       meta: { align: "end" },
-      cell: analyticsCell(cellRenderer<StoreNode, "currency">("currency", { currency: SHOWCASE_CURRENCY })),
+      cell: analyticsCell(cellRenderer<RegionalStoreRow, "currency">("currency", { currency: SHOWCASE_CURRENCY })),
     },
     {
       accessorKey: "attainment",
@@ -146,7 +154,7 @@ export function storeColumns(scales: ReadonlyMap<number, number>): DataTableColu
       size: 190,
       meta: { description: "Revenue as a share of plan; the tick marks the plan" },
       cell: analyticsCell(
-        cellRenderer<StoreNode, "progress">("progress", {
+        cellRenderer<RegionalStoreRow, "progress">("progress", {
           variant: "bar",
           max: 130,
           target: 100,
@@ -160,7 +168,7 @@ export function storeColumns(scales: ReadonlyMap<number, number>): DataTableColu
       header: "Profit",
       size: 150,
       meta: { align: "end" },
-      cell: analyticsCell(cellRenderer<StoreNode, "currency">("currency", { currency: SHOWCASE_CURRENCY })),
+      cell: analyticsCell(cellRenderer<RegionalStoreRow, "currency">("currency", { currency: SHOWCASE_CURRENCY })),
     },
     {
       accessorKey: "profitChangePercent",
@@ -168,20 +176,20 @@ export function storeColumns(scales: ReadonlyMap<number, number>): DataTableColu
       size: 130,
       meta: { align: "end", description: "Profit against last year's, in percent" },
       cell: analyticsCell(
-        cellRenderer<StoreNode, "trend">("trend", { unit: "percent", percentFormat: { maximumFractionDigits: 1 } }),
+        cellRenderer<RegionalStoreRow, "trend">("trend", { unit: "percent", percentFormat: { maximumFractionDigits: 1 } }),
       ),
     },
     {
       id: "profitChange",
-      accessorFn: (node: StoreNode): number => node.profitChange / 100,
+      accessorFn: (node: RegionalStoreRow): number => node.profitChange / 100,
       header: "Gain or loss, RM",
       size: 200,
       meta: { description: "Profit against last year, in ringgit; the bars are scaled within each level" },
       cell: analyticsCell(
-        cellRenderer<StoreNode, "bar">("bar", {
+        cellRenderer<RegionalStoreRow, "bar">("bar", {
           variant: "diverging",
           max: 1,
-          maxFor: (node: StoreNode): number => changeScaleOf(node, scales),
+          maxFor: (node: RegionalStoreRow): number => changeScaleOf(node, scales),
           tone: "success",
           format: CHANGE_FORMAT,
         }),
@@ -193,7 +201,7 @@ export function storeColumns(scales: ReadonlyMap<number, number>): DataTableColu
       size: 110,
       meta: { align: "end", description: "Profit as a share of revenue" },
       cell: analyticsCell(
-        cellRenderer<StoreNode, "percentage">("percentage", { format: { input: "percent", maximumFractionDigits: 1 } }),
+        cellRenderer<RegionalStoreRow, "percentage">("percentage", { format: { input: "percent", maximumFractionDigits: 1 } }),
       ),
     },
   ];
@@ -209,16 +217,42 @@ function Figure({ label, children }: { readonly label: string; readonly children
   );
 }
 
+/** A node's children's gains and losses, read from the API: the level under it. */
+function Breakdown({
+  node,
+  scales,
+}: {
+  readonly node: RegionalStoreRow;
+  readonly scales: ReadonlyMap<number, number>;
+}): React.JSX.Element {
+  const children = useShowcaseDatasetLevel(REGIONAL_STORE_DATASET, RegionalStoreRowSchema, node.id);
+  if (children.length === 0) {
+    return <p className="text-sm text-muted-foreground">{node.name} is a single store, with nothing below it.</p>;
+  }
+  return (
+    <ul className="flex flex-col gap-2 text-sm" aria-label={`Gain or loss below ${node.name}`}>
+      {children.map((child): React.JSX.Element => (
+        <li key={child.id} className="grid grid-cols-[9rem_1fr] items-center gap-2">
+          <span className="truncate">{child.name}</span>
+          <BarCell
+            row={child}
+            value={child.profitChange / 100}
+            config={{ variant: "diverging", max: changeScaleOf(child, scales), tone: "success", format: CHANGE_FORMAT }}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** A node's three tabs: its plan, its profit, and its children's gains and losses. */
 function StoreSheet({
   node,
-  nodes,
+  scales,
 }: {
   readonly node: RegionalStoreRow;
-  readonly nodes: readonly RegionalStoreRow[];
+  readonly scales: ReadonlyMap<number, number>;
 }): React.JSX.Element {
-  const children = nodes.filter((child) => child.parentId === node.id);
-  const scales = changeScalesOf(nodes);
   const money = { currency: SHOWCASE_CURRENCY };
   return (
     <Tabs defaultValue="plan" className="gap-4">
@@ -263,22 +297,9 @@ function StoreSheet({
         </dl>
       </TabsContent>
       <TabsContent value="breakdown">
-        {children.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{node.name} is a single store, with nothing below it.</p>
-        ) : (
-          <ul className="flex flex-col gap-2 text-sm" aria-label={`Gain or loss below ${node.name}`}>
-            {children.map((child): React.JSX.Element => (
-              <li key={child.id} className="grid grid-cols-[9rem_1fr] items-center gap-2">
-                <span className="truncate">{child.name}</span>
-                <BarCell
-                  row={child}
-                  value={child.profitChange / 100}
-                  config={{ variant: "diverging", max: changeScaleOf(child, scales), tone: "success", format: CHANGE_FORMAT }}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
+        <React.Suspense fallback={<p className="text-sm text-muted-foreground">Loading the breakdown…</p>}>
+          <Breakdown node={node} scales={scales} />
+        </React.Suspense>
       </TabsContent>
     </Tabs>
   );
@@ -287,8 +308,8 @@ function StoreSheet({
 /** A node's name, for its toggle, its sheet button and the sheet's title. */
 const nodeName: GridRowLabel = (row): string => row.getValue<string>("name");
 
-/** The features, built once: the table reads its list on the first render. */
-function storeFeatures(nodes: readonly RegionalStoreRow[]): readonly DataTableFeature[] {
+/** The features, built once: the table reads its list on the first render. `scales` holds each level's scale. */
+function storeFeatures(scales: { readonly current: ReadonlyMap<number, number> }): readonly DataTableFeature[] {
   return [
     expanding({ rowLabel: nodeName }),
     // TODO(#51 follow-up): quickFilters() — the region cards as quick filters, narrowing the tree to one region. Not
@@ -303,7 +324,7 @@ function storeFeatures(nodes: readonly RegionalStoreRow[]): readonly DataTableFe
       rowLabel: nodeName,
       render: (row): React.ReactNode =>
         withRecord(RegionalStoreRowSchema, row, (node: RegionalStoreRow): React.ReactNode => (
-          <StoreSheet node={node} nodes={nodes} />
+          <StoreSheet node={node} scales={scales.current} />
         )),
     }),
   ];
@@ -318,23 +339,28 @@ const INITIAL_STATE: Partial<GridState> = { columnPinning: { start: ["name"], en
  * profit and breakdown in a side sheet.
  */
 export function DataTableScenario02Example(): React.JSX.Element {
-  // analytics: wired by the analytics track. The the tree, its levels and the gain-or-loss scale of each level still run in the browser, over every row, until the
-  // analytics track gives this table a server port.
-  const nodes = useShowcaseDatasetRowsForAnalytics(REGIONAL_STORE_DATASET, RegionalStoreRowSchema);
+  const source = useShowcaseDatasetSource(REGIONAL_STORE_DATASET, RegionalStoreRowSchema);
   const kpis = showcaseKpisOf(useShowcaseDatasetMeta(REGIONAL_STORE_DATASET).kpis);
   const regionKpis = React.useMemo(() => kpis.map(compactMoneyKpi), [kpis]);
-  const tree = React.useMemo((): readonly StoreNode[] => storeTree(nodes), [nodes]);
-  const columns = React.useMemo((): DataTableColumnDef<StoreNode>[] => storeColumns(changeScalesOf(nodes)), [nodes]);
-  const [expanded, setExpanded] = React.useState((): GridState["expanded"] => expandedTo(nodes, 1));
-  const [features] = React.useState((): readonly DataTableFeature[] => storeFeatures(nodes));
-  const level = levelOf(nodes, expanded);
+  const parents = parentDepthsOf(useShowcaseDatasetGroupFigures(REGIONAL_STORE_DATASET, "parentId", CHILD_DEPTH));
+  const levels = useShowcaseDatasetGroupFigures(REGIONAL_STORE_DATASET, "depth", CHANGE_RANGE);
+  const scales = React.useMemo((): ReadonlyMap<number, number> => changeScalesOf(levels), [levels]);
+  const columns = React.useMemo((): DataTableColumnDef<RegionalStoreRow>[] => storeColumns(scales), [scales]);
+  const [expanded, setExpanded] = React.useState((): GridState["expanded"] => expandedTo(parents, 1));
+  // The sheet reads the scales of the latest render; the features are built once.
+  const shownScales = React.useRef(scales);
+  React.useEffect((): void => {
+    shownScales.current = scales;
+  });
+  const [features] = React.useState((): readonly DataTableFeature[] => storeFeatures(shownScales));
+  const level = levelOf(parents, expanded);
   const levelId = React.useId();
 
   /** Opens the tree down to the level pressed. */
   const showLevel = (pressed: readonly string[]): void => {
     const [label] = pressed;
     const chosen = LEVELS.find((candidate) => candidate.label === label);
-    if (chosen !== undefined) setExpanded(expandedTo(nodes, chosen.depth));
+    if (chosen !== undefined) setExpanded(expandedTo(parents, chosen.depth));
   };
 
   return (
@@ -360,10 +386,9 @@ export function DataTableScenario02Example(): React.JSX.Element {
         </ToggleGroup>
       </div>
       <DataTable
-        data={tree}
+        source={source}
         columns={columns}
-        getRowId={(node: StoreNode): string => node.id}
-        getSubRows={(node: StoreNode): readonly StoreNode[] => node.children}
+        getRowId={(node: RegionalStoreRow): string => node.id}
         aria-label="Store profit and loss by geography"
         features={features}
         initialState={INITIAL_STATE}

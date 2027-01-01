@@ -14,7 +14,7 @@ import {
   DataTableScenario02Example,
   expandedTo,
   levelOf,
-  storeTree,
+  parentDepthsOf,
 } from "@/features/showcase/examples/data-table/data-table-scenario-02";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
@@ -128,7 +128,7 @@ describe("DataTableScenario02Example", () => {
     expect(within(dialog).getByText("Last year")).toBeTruthy();
     await user.click(within(dialog).getByRole("tab", { name: "Breakdown" }));
     const states = NODES.filter((node) => node.parentId === region.id);
-    const list = within(dialog).getByRole("list", { name: `Gain or loss below ${region.name}` });
+    const list = await within(dialog).findByRole("list", { name: `Gain or loss below ${region.name}` });
     expect(within(list).getAllByRole("listitem")).toHaveLength(states.length);
     expect(await accessibilityViolations(dialog)).toEqual([]);
   });
@@ -141,39 +141,52 @@ describe("DataTableScenario02Example", () => {
     await user.click(await screen.findByRole("button", { name: `Open ${store.name}` }));
     const dialog = await screen.findByRole("dialog", { name: store.name });
     await user.click(within(dialog).getByRole("tab", { name: "Breakdown" }));
-    expect(within(dialog).getByText(`${store.name} is a single store, with nothing below it.`)).toBeTruthy();
+    expect(await within(dialog).findByText(`${store.name} is a single store, with nothing below it.`)).toBeTruthy();
   });
 });
 
-describe("the store tree", () => {
-  it("nests the nodes by their parents, stopping below the store level", () => {
-    const [country] = storeTree(NODES);
-    expect(country?.name).toBe("Malaysia");
-    expect(country?.children.length).toBe(NODES.filter((node) => node.depth === 1).length);
-    const store = firstAt(3);
-    const runaway = storeTree([
-      { ...firstAt(0), id: "a", parentId: null },
-      { ...store, id: "b", parentId: "a" },
-      { ...store, id: "c", parentId: "b" },
-      { ...store, id: "d", parentId: "c" },
-      { ...store, id: "e", parentId: "d" },
-    ]);
-    expect(runaway.at(0)?.children.at(0)?.children.at(0)?.children.at(0)?.children).toEqual([]);
-    expect(storeTree([firstAt(0)]).at(0)?.children).toEqual([]);
+describe("the store tree's levels", () => {
+  /** The API's groups of the stored nodes by `field`, with `figure` of each: its row count and its aggregate. */
+  function groupsBy(field: "parentId" | "depth", figure: (rows: readonly RegionalStoreRow[]) => ReadonlyMap<string, number>) {
+    const groups = new Map<string, RegionalStoreRow[]>();
+    for (const node of NODES) {
+      const key = node[field];
+      if (key !== null) groups.set(String(key), [...(groups.get(String(key)) ?? []), node]);
+    }
+    return new Map([...groups].map(([key, rows]) => [key, { rowCount: rows.length, figures: figure(rows) }]));
+  }
+  const PARENTS = parentDepthsOf(
+    groupsBy("parentId", (rows) => new Map([["depth:max", Math.max(...rows.map((row) => row.depth))]])),
+  );
+  const LEVEL_GROUPS = groupsBy(
+    "depth",
+    (rows) =>
+      new Map([
+        ["profitChange:max", Math.max(...rows.map((row) => row.profitChange))],
+        ["profitChange:min", Math.min(...rows.map((row) => row.profitChange))],
+      ]),
+  );
+
+  it("knows each parent's depth from its children's, the country's when the figure is missing", () => {
+    expect(PARENTS.get("MY")).toBe(0);
+    expect(PARENTS.get(firstAt(1).id)).toBe(1);
+    expect(parentDepthsOf(new Map([["MY", { rowCount: 5, figures: new Map() }]])).get("MY")).toBe(0);
   });
 
   it("opens every node above a level, and names the level the open rows show", () => {
-    expect(Object.keys(expandedTo(NODES, 1))).toEqual(["MY"]);
-    expect(levelOf(NODES, expandedTo(NODES, 2))).toBe(2);
-    expect(levelOf(NODES, {})).toBe(0);
-    expect(levelOf(NODES, true)).toBe(3);
-    expect(levelOf(NODES, { MY: false })).toBe(0);
-    expect(levelOf(NODES, { [firstAt(1).id]: true })).toBeNull();
+    expect(Object.keys(expandedTo(PARENTS, 1))).toEqual(["MY"]);
+    expect(levelOf(PARENTS, expandedTo(PARENTS, 2))).toBe(2);
+    expect(levelOf(PARENTS, {})).toBe(0);
+    expect(levelOf(PARENTS, true)).toBe(3);
+    expect(levelOf(PARENTS, { MY: false })).toBe(0);
+    expect(levelOf(PARENTS, { [firstAt(1).id]: true })).toBeNull();
   });
 
   it("scales the gain or loss per level and tones the attainment", () => {
-    expect(changeScaleOf(firstAt(0), changeScalesOf(NODES))).toBe(Math.abs(firstAt(0).profitChange) / 100);
-    expect(changeScaleOf({ ...firstAt(0), depth: 9 }, changeScalesOf(NODES))).toBe(1);
+    const scales = changeScalesOf(LEVEL_GROUPS);
+    expect(changeScaleOf(firstAt(0), scales)).toBe(Math.max(1, Math.abs(firstAt(0).profitChange) / 100));
+    expect(changeScaleOf({ ...firstAt(0), depth: 9 }, scales)).toBe(1);
+    expect(changeScalesOf(new Map()).get(0)).toBe(1);
     const node = firstAt(3);
     expect(attainmentTone({ ...node, attainment: 104 })).toBe("success");
     expect(attainmentTone({ ...node, attainment: 95 })).toBe("warning");
