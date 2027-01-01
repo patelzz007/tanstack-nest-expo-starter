@@ -480,6 +480,14 @@
     "group": "Business scenarios"
   },
   {
+    "id": "c-data-table-extra-e10",
+    "label": "Compliance Tracker",
+    "description": "Controls sorted by nearest deadline, each with an evidence bar, a link to its evidence folder and an Overdue flag once the deadline passes unfinished. A row menu asks the owner for the missing evidence or marks the control reviewed, and each row opens to its evidence. Best for audit and certification tracking.",
+    "file": "data-table-extra-e10",
+    "export": "DataTableExtraE10Example",
+    "group": "Business scenarios"
+  },
+  {
     "id": "c-data-table-extra-e11",
     "label": "Agent Monitoring",
     "description": "Agent runs come from a server, so the table shows its own loading, refreshing and stale states. Each run shows its state, duration, two hours of activity bars and whether its heartbeat has gone quiet. Filter by state, sort on the server, and refresh. Best for job and agent dashboards.",
