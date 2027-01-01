@@ -359,7 +359,7 @@ export function SpreadsheetGrid(props: SpreadsheetGridProps): React.JSX.Element 
           sticky(placement),
           displayClass(display),
           cellClass(sheetId, rowId, column.id),
-          selected && "bg-primary/10",
+          selected && "bg-primary/10 forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]",
           isActive && "z-10 outline-2 -outline-offset-2 outline-primary",
           (within(copied, rowIndex, columnIndex) || within(fillPreview, rowIndex, columnIndex)) &&
             "outline-1 -outline-offset-1 outline-primary outline-dashed",

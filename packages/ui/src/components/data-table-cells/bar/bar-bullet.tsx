@@ -93,7 +93,10 @@ export function BulletBar<TRow>({ row, value, config, format, className }: Bulle
         ))}
         <span
           data-slot="cell-bar-fill"
-          className={cn("absolute inset-y-[30%] start-0 rounded-[1px] bg-current", TONE_TEXT_CLASS[barToneOf(row, config)])}
+          className={cn(
+            "absolute inset-y-[30%] start-0 rounded-[1px] bg-current forced-colors:bg-[CanvasText]",
+            TONE_TEXT_CLASS[barToneOf(row, config)],
+          )}
           style={{ width: `${String(barFraction(read.value, domain) * 100)}%` }}
         />
         {target === null ? null : <BarTargetTick fraction={barFraction(target, domain)} />}

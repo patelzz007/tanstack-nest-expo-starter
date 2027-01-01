@@ -89,7 +89,7 @@ export function SparklineDotMatrixChart({
               <span
                 data-slot="cell-sparkline-matrix-dot"
                 data-level={level}
-                className={cn("block rounded-full", heatLevelClass(tone, level))}
+                className={cn("block rounded-full", heatLevelClass(tone, level), "forced-colors:bg-[CanvasText]")}
                 style={{ width: `${String(size)}px`, height: `${String(size)}px` }}
               />
             </span>

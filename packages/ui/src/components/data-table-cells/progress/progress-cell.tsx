@@ -79,13 +79,13 @@ function ProgressBarMark({ fraction, targetFraction, toneClass }: ProgressMarkPr
     <>
       <span
         data-slot="cell-progress-indicator"
-        className={cn("absolute inset-y-0 start-0 rounded-full bg-current", toneClass)}
+        className={cn("absolute inset-y-0 start-0 rounded-full bg-current forced-colors:bg-[CanvasText]", toneClass)}
         style={{ width: `${fraction * 100}%` }}
       />
       {targetFraction === null ? null : (
         <span
           data-slot="cell-progress-target"
-          className="absolute inset-y-0 w-0.5 bg-foreground"
+          className="absolute inset-y-0 w-0.5 bg-foreground forced-colors:bg-[CanvasText]"
           style={{ insetInlineStart: `calc(${targetFraction * 100}% - 1px)` }}
         />
       )}
@@ -212,7 +212,11 @@ export function ProgressCell<TRow>({
         aria-valuemin={range.min}
         aria-valuemax={range.max}
         aria-valuenow={clampToRange(read.value, range)}
-        className={variant === "bar" ? "relative inline-block shrink-0 overflow-hidden rounded-full bg-muted" : "inline-flex"}
+        className={
+          variant === "bar"
+            ? "relative inline-block shrink-0 overflow-hidden rounded-full bg-muted forced-colors:outline-1 forced-colors:-outline-offset-1 forced-colors:outline-[color:GrayText]"
+            : "inline-flex"
+        }
         style={variant === "bar" ? { width: widthPx, height: progressTrackThickness(heightPx) } : undefined}
       >
         {variant === "bar" ? <ProgressBarMark {...mark} /> : <ProgressRoundMark variant={variant} {...mark} />}

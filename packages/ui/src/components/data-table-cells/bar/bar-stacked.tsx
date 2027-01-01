@@ -109,7 +109,10 @@ export function StackedBar<TRow>({ row, config, format, className }: StackedBarP
               key={`${String(index)}-${segment.label}`}
               data-slot="cell-bar-segment"
               data-chart-slot={slot}
-              className={cn("absolute inset-y-0 border-e border-background last:border-e-0", CHART_SLOT_BACKGROUNDS[slot])}
+              className={cn(
+                "absolute inset-y-0 border-e border-background last:border-e-0 forced-colors:border-[Canvas] forced-colors:bg-[CanvasText]",
+                CHART_SLOT_BACKGROUNDS[slot],
+              )}
               style={{
                 ...chartPatternStyle(CHART_SLOT_ENCODINGS[slot].pattern),
                 insetInlineStart: `${String(start * 100)}%`,

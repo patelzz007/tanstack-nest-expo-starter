@@ -62,8 +62,14 @@ describe("heatLevelClass", () => {
     }
     expect(heatLevelClass("info", "veryLow")).toBe("bg-info-foreground/8 text-foreground");
     expect(heatLevelClass("info", "medium")).toBe("bg-info-foreground/22 text-foreground");
-    expect(heatLevelClass("info", "high")).toBe("bg-info-foreground/90 text-background");
-    expect(heatLevelClass("muted", "high")).toBe("bg-muted-foreground/95 text-background");
-    expect(heatLevelClass("danger", "veryHigh")).toBe("bg-destructive-foreground text-background");
+    expect(heatLevelClass("info", "high")).toBe(
+      "bg-info-foreground/90 text-background forced-colors:bg-[CanvasText] forced-colors:text-[Canvas]",
+    );
+    expect(heatLevelClass("muted", "high")).toBe(
+      "bg-muted-foreground/95 text-background forced-colors:bg-[CanvasText] forced-colors:text-[Canvas]",
+    );
+    expect(heatLevelClass("danger", "veryHigh")).toBe(
+      "bg-destructive-foreground text-background forced-colors:bg-[CanvasText] forced-colors:text-[Canvas]",
+    );
   });
 });

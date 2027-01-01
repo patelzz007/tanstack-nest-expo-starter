@@ -136,15 +136,19 @@ describe("CellPlaceholder", () => {
 describe("the cell styles", () => {
   it("map every tone to semantic tokens on each surface", () => {
     expect(toneClass("danger")).toBe("text-destructive-foreground");
-    expect(toneClass("success", "soft")).toBe("bg-success-soft text-success-foreground");
-    expect(toneClass("info", "solid")).toBe("bg-info-foreground text-background");
+    expect(toneClass("success", "soft")).toBe(
+      "bg-success-soft text-success-foreground forced-colors:outline-1 forced-colors:-outline-offset-1 forced-colors:outline-[color:CanvasText]",
+    );
+    expect(toneClass("info", "solid")).toBe(
+      "bg-info-foreground text-background forced-colors:bg-[CanvasText] forced-colors:text-[Canvas]",
+    );
     expect(toneClass("muted", "text")).toBe("text-muted-foreground");
   });
 
   it("turn a resolved conditional style into classes", () => {
     expect(resolvedStyleClass(NO_CONDITIONAL_STYLE)).toBe("");
     expect(resolvedStyleClass({ tone: "warning", surface: "soft", weight: "strong", ruleIds: ["r"] })).toBe(
-      "bg-warning-soft text-warning-foreground font-semibold",
+      "bg-warning-soft text-warning-foreground forced-colors:outline-1 forced-colors:-outline-offset-1 forced-colors:outline-[color:CanvasText] font-semibold",
     );
     expect(resolvedStyleClass({ tone: null, surface: null, weight: "regular", ruleIds: ["r"] })).toBe("font-normal");
   });

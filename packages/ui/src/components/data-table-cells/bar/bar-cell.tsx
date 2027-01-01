@@ -100,13 +100,13 @@ function ValueBar<TRow>({ row, value, config, format, className }: ValueBarProps
       <BarTrack name={name} format={format}>
         <span
           data-slot="cell-bar-fill"
-          className={cn("absolute inset-y-0 rounded-sm bg-current", TONE_TEXT_CLASS[tone])}
+          className={cn("absolute inset-y-0 rounded-sm bg-current forced-colors:bg-[CanvasText]", TONE_TEXT_CLASS[tone])}
           style={{ insetInlineStart: `${String(span.start * 100)}%`, width: `${String(span.size * 100)}%` }}
         />
         {variant === "diverging" ? (
           <span
             data-slot="cell-bar-zero"
-            className="absolute inset-y-0 w-px bg-foreground/40"
+            className="absolute inset-y-0 w-px bg-foreground/40 forced-colors:bg-[CanvasText]"
             style={{ insetInlineStart: `calc(${String(barFraction(domain.baseline, domain) * 100)}% - 0.5px)` }}
           />
         ) : null}

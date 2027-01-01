@@ -1,9 +1,16 @@
-// High contrast (#51, plan 12.3; spec §11.6): under `forced-colors: active` the browser drops box shadows, so a focus ring
-// drawn as a ring alone would vanish. Wherever the grid, or a kit primitive it puts focus on, hides the outline for a
-// ring, it keeps `focus-visible:outline-hidden`: a transparent outline the system paints in its own colour.
+// High contrast (#51, plan 12.3; spec §11.6): under `forced-colors: active` the browser drops box shadows and replaces
+// author colours with the reader's palette, so what the grid shows by a shadow or a tint alone would vanish. Each of
+// those states carries a CSS system colour instead: selected rows and cards take Highlight and HighlightText (a
+// spreadsheet range is checked in the Spreadsheet's own test), the focus ring becomes a transparent outline the system
+// paints, a pinned block's edge is a CanvasText border, conditional fills are outlined or inverted, and chart marks are
+// drawn in CanvasText on GrayText rails.
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
+import { columnPinning, DataTable, type DataTableColumnDef, rowSelection } from "@repo/ui/components/data-table";
+import { toneClass } from "@repo/ui/components/data-table-cells/shared/cell-style";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
 
 const SOURCE = join(import.meta.dirname, "..", "..", "..");
@@ -56,5 +63,58 @@ describe("the focus ring under forced colours", () => {
       missing("outline-none", (other) => other === "focus-visible:outline-hidden" || /^focus-visible:outline-\d/u.test(other)),
     ).toStrictEqual([]);
     expect(missing("focus-visible:outline-none", () => false)).toStrictEqual([]);
+  });
+});
+
+describe("chart cells under forced colours", () => {
+  it("draw every mark in CanvasText", () => {
+    expect(missing("bg-current", (other) => other === "forced-colors:bg-[CanvasText]")).toStrictEqual([]);
+  });
+
+  it("outline conditional fills, and invert solid ones", () => {
+    expect(toneClass("danger", "soft")).toContain("forced-colors:outline-[color:CanvasText]");
+    expect(toneClass("success", "solid")).toContain("forced-colors:bg-[CanvasText] forced-colors:text-[Canvas]");
+    expect(toneClass("info")).not.toContain("forced-colors:");
+  });
+});
+
+interface Person {
+  readonly id: string;
+  readonly name: string;
+  readonly team: string;
+}
+
+const people: readonly Person[] = [
+  { id: "1", name: "Chen", team: "Ops" },
+  { id: "2", name: "Aisha", team: "Sales" },
+];
+const columns: readonly DataTableColumnDef<Person>[] = [
+  { accessorKey: "name", header: "Name" },
+  { accessorKey: "team", header: "Team" },
+];
+
+describe("selection and pinning under forced colours", () => {
+  it("mark a selected row, its pinned cells and the pinned block's edge in system colours", async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <DataTable
+        data={people}
+        columns={columns}
+        getRowId={(person: Person): string => person.id}
+        aria-label="People"
+        features={[rowSelection({ rowLabel: (row) => row.getValue<string>("name") }), columnPinning()]}
+        initialState={{ columnPinning: { start: ["name"], end: [] } }}
+      />,
+    );
+    await user.click(screen.getByRole("checkbox", { name: "Select row Chen" }));
+    const row = container.querySelector('tr[data-row-id="1"]');
+    expect(row).toHaveAttribute("data-state", "selected");
+    expect(row).toHaveClass(
+      "forced-colors:data-[state=selected]:bg-[Highlight]",
+      "forced-colors:data-[state=selected]:text-[HighlightText]",
+    );
+    const pinned = screen.getByRole("cell", { name: "Chen" });
+    expect(pinned).toHaveClass("forced-colors:group-data-[state=selected]/row:bg-[Highlight]");
+    expect(pinned).toHaveClass("forced-colors:border-e", "forced-colors:border-[CanvasText]");
   });
 });

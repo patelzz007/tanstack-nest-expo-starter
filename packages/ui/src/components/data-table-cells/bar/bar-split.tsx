@@ -48,11 +48,15 @@ function SplitLane({
   readonly tone: CellTone;
 }): React.JSX.Element {
   return (
-    <span data-slot="cell-bar-lane" data-lane={lane} className="relative block flex-1 overflow-hidden rounded-[1px] bg-muted/60">
+    <span
+      data-slot="cell-bar-lane"
+      data-lane={lane}
+      className="relative block flex-1 overflow-hidden rounded-[1px] bg-muted/60 forced-colors:outline-1 forced-colors:-outline-offset-1 forced-colors:outline-[color:GrayText]"
+    >
       {value === null ? null : (
         <span
           data-slot="cell-bar-fill"
-          className={cn("absolute inset-y-0 start-0 bg-current", TONE_TEXT_CLASS[tone])}
+          className={cn("absolute inset-y-0 start-0 bg-current forced-colors:bg-[CanvasText]", TONE_TEXT_CLASS[tone])}
           style={{ width: `${String(barFraction(value, domain) * 100)}%` }}
         />
       )}

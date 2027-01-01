@@ -146,7 +146,7 @@ function DataTableRow<TData extends RowData>({
       aria-setsize={position?.setSize}
       {...dataProps(attributes.data)}
       className={cn(
-        "group/row",
+        "group/row forced-colors:data-[state=selected]:bg-[Highlight] forced-colors:data-[state=selected]:text-[HighlightText]",
         stickyRows && pinned === "top" ? "sticky top-[var(--data-table-head-height,0px)] z-[1] bg-background" : "",
         stickyRows && pinned === "bottom" ? "sticky bottom-0 z-[1] bg-background" : "",
         attributes.className,

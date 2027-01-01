@@ -124,18 +124,18 @@ export function StripSpanMark({
       role="img"
       aria-label={labels.stripSpan(write(start), write(end))}
       data-slot="cell-strip-span"
-      className="relative inline-block shrink-0 rounded-sm bg-muted/60"
+      className="relative inline-block shrink-0 rounded-sm bg-muted/60 forced-colors:outline-1 forced-colors:-outline-offset-1 forced-colors:outline-[color:GrayText]"
       style={{ width: widthPx, height: heightPx }}
     >
       <span
         data-slot="cell-strip-span-fill"
-        className={cn("absolute inset-y-0 rounded-sm bg-current", toneClass)}
+        className={cn("absolute inset-y-0 rounded-sm bg-current forced-colors:bg-[CanvasText]", toneClass)}
         style={{ insetInlineStart: `${String(from * 100)}%`, width: `max(2px, ${String((to - from) * 100)}%)` }}
       />
       {marker === null ? null : (
         <span
           data-slot="cell-strip-marker"
-          className="absolute -inset-y-0.5 w-0.5 bg-foreground"
+          className="absolute -inset-y-0.5 w-0.5 bg-foreground forced-colors:bg-[CanvasText]"
           style={{ insetInlineStart: `calc(${String(axisFraction(marker, axis) * 100)}% - 1px)` }}
         />
       )}

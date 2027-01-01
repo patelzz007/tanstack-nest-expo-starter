@@ -61,9 +61,9 @@ export function pinnedEdgesOf<TData extends RowData>(table: Table<GridTableFeatu
 }
 
 const START_EDGE =
-  "shadow-[inset_-1px_0_0_var(--border),4px_0_6px_-4px_rgb(0_0_0/0.15)] rtl:shadow-[inset_1px_0_0_var(--border),-4px_0_6px_-4px_rgb(0_0_0/0.15)]";
+  "shadow-[inset_-1px_0_0_var(--border),4px_0_6px_-4px_rgb(0_0_0/0.15)] rtl:shadow-[inset_1px_0_0_var(--border),-4px_0_6px_-4px_rgb(0_0_0/0.15)] forced-colors:border-e forced-colors:border-[CanvasText]";
 const END_EDGE =
-  "shadow-[inset_1px_0_0_var(--border),-4px_0_6px_-4px_rgb(0_0_0/0.15)] rtl:shadow-[inset_-1px_0_0_var(--border),4px_0_6px_-4px_rgb(0_0_0/0.15)]";
+  "shadow-[inset_1px_0_0_var(--border),-4px_0_6px_-4px_rgb(0_0_0/0.15)] rtl:shadow-[inset_-1px_0_0_var(--border),4px_0_6px_-4px_rgb(0_0_0/0.15)] forced-colors:border-s forced-colors:border-[CanvasText]";
 
 /**
  * The placement of a column's cells. A pinned column sticks to its logical side (`inset-inline-start` or `-end`, so
@@ -78,7 +78,9 @@ export function placementOf<TData extends RowData>(
   if (edges === null) return UNPINNED;
   const side = column.getIsPinned();
   if (side === false) return UNPINNED;
-  const background = header ? "bg-background" : "bg-background group-data-[state=selected]/row:bg-muted";
+  const background = header
+    ? "bg-background"
+    : "bg-background group-data-[state=selected]/row:bg-muted forced-colors:group-data-[state=selected]/row:bg-[Highlight]";
   const zIndex = header ? 3 : 1;
   if (side === "start") {
     return {

@@ -91,7 +91,10 @@ export function BarTrack({ name, format, className, children }: BarTrackProps): 
       role="img"
       aria-label={name}
       data-slot="cell-bar-track"
-      className={cn("relative inline-block shrink-0 overflow-hidden rounded-sm bg-muted/60", className)}
+      className={cn(
+        "relative inline-block shrink-0 overflow-hidden rounded-sm bg-muted/60 forced-colors:outline-1 forced-colors:-outline-offset-1 forced-colors:outline-[color:GrayText]",
+        className,
+      )}
       style={{ width: CELL_CHART_WIDTH_PX[format.density], height: barThickness(CELL_CHART_HEIGHT_PX[format.density]) }}
     >
       {children}
@@ -104,7 +107,7 @@ export function BarTargetTick({ fraction }: { readonly fraction: number }): Reac
   return (
     <span
       data-slot="cell-bar-target"
-      className="absolute inset-y-0 w-0.5 bg-foreground"
+      className="absolute inset-y-0 w-0.5 bg-foreground forced-colors:bg-[CanvasText]"
       style={{ insetInlineStart: `calc(${String(fraction * 100)}% - 1px)` }}
     />
   );

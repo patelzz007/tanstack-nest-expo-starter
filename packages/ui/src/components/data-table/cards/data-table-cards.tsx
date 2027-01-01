@@ -102,7 +102,7 @@ function DataTableCard<TData extends RowData>({
       data-slot="data-table-card"
       data-card-row-id={row.id}
       data-state={selected ? "selected" : undefined}
-      className="rounded-md border bg-card p-3 text-sm text-card-foreground data-[state=selected]:bg-muted"
+      className="rounded-md border bg-card p-3 text-sm text-card-foreground data-[state=selected]:bg-muted forced-colors:data-[state=selected]:bg-[Highlight] forced-colors:data-[state=selected]:text-[HighlightText]"
     >
       <div className="flex items-start gap-2">
         <CardControls cells={parts.before} />

@@ -57,22 +57,27 @@ export const TONE_TEXT_CLASS: Readonly<Record<CellTone, string>> = {
 
 /** A tone as a soft fill behind text. */
 const TONE_SOFT_CLASS: Readonly<Record<CellTone, string>> = {
-  success: "bg-success-soft text-success-foreground",
-  warning: "bg-warning-soft text-warning-foreground",
-  danger: "bg-destructive-soft text-destructive-foreground",
-  info: "bg-info-soft text-info-foreground",
-  neutral: "bg-muted text-foreground",
-  muted: "bg-muted/60 text-muted-foreground",
+  success:
+    "bg-success-soft text-success-foreground forced-colors:outline-1 forced-colors:-outline-offset-1 forced-colors:outline-[color:CanvasText]",
+  warning:
+    "bg-warning-soft text-warning-foreground forced-colors:outline-1 forced-colors:-outline-offset-1 forced-colors:outline-[color:CanvasText]",
+  danger:
+    "bg-destructive-soft text-destructive-foreground forced-colors:outline-1 forced-colors:-outline-offset-1 forced-colors:outline-[color:CanvasText]",
+  info: "bg-info-soft text-info-foreground forced-colors:outline-1 forced-colors:-outline-offset-1 forced-colors:outline-[color:CanvasText]",
+  neutral:
+    "bg-muted text-foreground forced-colors:outline-1 forced-colors:-outline-offset-1 forced-colors:outline-[color:CanvasText]",
+  muted:
+    "bg-muted/60 text-muted-foreground forced-colors:outline-1 forced-colors:-outline-offset-1 forced-colors:outline-[color:CanvasText]",
 };
 
 /** A tone as a solid fill. */
 const TONE_SOLID_CLASS: Readonly<Record<CellTone, string>> = {
-  success: "bg-success-foreground text-background",
-  warning: "bg-warning-foreground text-background",
-  danger: "bg-destructive-foreground text-background",
-  info: "bg-info-foreground text-background",
-  neutral: "bg-foreground text-background",
-  muted: "bg-muted-foreground text-background",
+  success: "bg-success-foreground text-background forced-colors:bg-[CanvasText] forced-colors:text-[Canvas]",
+  warning: "bg-warning-foreground text-background forced-colors:bg-[CanvasText] forced-colors:text-[Canvas]",
+  danger: "bg-destructive-foreground text-background forced-colors:bg-[CanvasText] forced-colors:text-[Canvas]",
+  info: "bg-info-foreground text-background forced-colors:bg-[CanvasText] forced-colors:text-[Canvas]",
+  neutral: "bg-foreground text-background forced-colors:bg-[CanvasText] forced-colors:text-[Canvas]",
+  muted: "bg-muted-foreground text-background forced-colors:bg-[CanvasText] forced-colors:text-[Canvas]",
 };
 
 /** A tone as the fill of an SVG mark (`currentColor` keeps it in step with the text tone). */
