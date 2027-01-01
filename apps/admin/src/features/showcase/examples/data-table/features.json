@@ -974,5 +974,13 @@
     "file": "data-table-scenario-04",
     "export": "DataTableScenario04Example",
     "group": "Advanced scenarios"
+  },
+  {
+    "id": "c-data-table-scenario-05",
+    "label": "Wholesale Onboarding",
+    "description": "24 wholesale applications in a review queue, each opening onto the doors it would supply: decisions, terms, four checks, credit asked and offered, risk bars, queue tiles, bulk approve or hold with Undo, a row menu to decide one, and a side sheet with four tabs.",
+    "file": "data-table-scenario-05",
+    "export": "DataTableScenario05Example",
+    "group": "Advanced scenarios"
   }
 ]
