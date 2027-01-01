@@ -85,9 +85,7 @@ async function openPage(todos: readonly Todo[] = [milk, oats], first: TodosSearc
 
 /** The titles in `area`, from top to bottom. */
 function titlesIn(area: HTMLElement): string[] {
-  return within(area)
-    .queryAllByRole("button", { name: /, show details$/ })
-    .map(({ textContent }) => textContent.replace(", show details", ""));
+  return [...area.querySelectorAll('[data-slot="todo-title"]')].map(({ textContent }) => textContent);
 }
 
 /**
@@ -95,7 +93,7 @@ function titlesIn(area: HTMLElement): string[] {
  * both are in the page, and the table is where the tests look unless they are about the cards.
  */
 function titles(): string[] {
-  return titlesIn(screen.getByRole("table", { name: "Todos" }));
+  return titlesIn(screen.getByRole("grid", { name: "Todos" }));
 }
 
 /** The row of a todo. */
@@ -807,7 +805,7 @@ describe("locking", () => {
   it("is told in the details", async () => {
     await openPage([lockedMilk]);
 
-    press("Buy milk, show details", screen.getByRole("table", { name: "Todos" }));
+    await choose("Buy milk", /^View/);
 
     expect(await screen.findByText("Yes, until an admin unlocks it")).toBeDefined();
   });
@@ -818,7 +816,7 @@ describe("details", () => {
     const { server } = await openPage();
     server.announce({ type: "todo.updated.v1", todo: { ...oats, title: "Buy more oats" } });
     await waitFor(() => expect(titles()).toEqual(["Buy milk", "Buy more oats"]));
-    press("Buy more oats, show details", screen.getByRole("table", { name: "Todos" }));
+    await choose("Buy more oats", /^View/);
 
     const dialog = await screen.findByRole("dialog", { name: "Buy more oats" });
     expect(within(dialog).getByText("Done")).toBeDefined();
@@ -828,9 +826,10 @@ describe("details", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("opens from the menu as well", async () => {
+  it("opens from a card's menu as well, and not from the title, which is plain text", async () => {
     await openPage();
-    await choose("Buy milk", /^View/);
+    expect(within(row("Buy milk")).queryByRole("link")).toBeNull();
+    await choose("Buy milk", /^View/, card("Buy milk"));
 
     expect(within(await screen.findByRole("dialog", { name: "Buy milk" })).getByText("To do")).toBeDefined();
   });
@@ -842,7 +841,7 @@ describe("details", () => {
     const { server } = await openPage();
     const { handler } = server;
     server.handler = (): Response => failure(code);
-    press("Buy milk, show details", screen.getByRole("table", { name: "Todos" }));
+    await choose("Buy milk", /^View/);
     expect(await screen.findByText(title)).toBeDefined();
     expect(screen.getByRole("dialog", { name: "Buy milk" })).toBeDefined();
 

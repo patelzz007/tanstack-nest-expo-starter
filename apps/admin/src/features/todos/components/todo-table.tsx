@@ -1,4 +1,4 @@
-import type { Todo } from "@repo/contracts";
+import { ReplaceTodoSchema, type Todo, TodoSchema } from "@repo/contracts";
 import {
   DataTable,
   type DataTableColumnDef,
@@ -6,15 +6,17 @@ import {
   type GridCommandResult,
   type GridLabels,
 } from "@repo/ui/components/data-table";
+import { cellEditor } from "@repo/ui/components/data-table-cells/data-table-cells";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@repo/ui/components/empty";
 import { Spinner } from "@repo/ui/components/spinner";
 import { ListTodo } from "lucide-react";
-import { type JSX, type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type JSX, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { useLockTodo, useLockTodos } from "../application/admin-commands";
 import { useTodoServerExport } from "../application/export-todos";
 import { useUpdateTodos } from "../application/todo-commands";
 import { type TodoPageResult, useTodoPage } from "../application/todo-queries";
+import { TODO_TITLE_COLUMN, useTodoTitleEdits } from "../application/todo-title-edits";
 import { useMarkTodo } from "../hooks/use-mark-todo";
 import { useTablePreferences } from "../hooks/use-table-preferences";
 import { type TodoOrder, toPageRequest, type TodosSearch, withoutDefaults } from "../models/todos-search";
@@ -29,19 +31,30 @@ import { type LockTodo, type OpenTodo, TodoMarks, TodoTitle } from "./todo-row";
 import { createTodoFeatures, LatestTodoHandlers, type TodoHandlers } from "./todo-table-features";
 import { TodoToolbarContext, type TodoToolbarValue } from "./todo-toolbar";
 
+/** The columns, the same for every render. */
+const COLUMNS = createColumns();
+
 /** Tells the table which todo a row is. */
 function readId({ id }: Todo): string {
   return id;
 }
 
-/** The columns of the table. Their IDs are what the API sorts by. */
-function createColumns(onOpen: OpenTodo): readonly DataTableColumnDef<Todo>[] {
+/** What the title cell reads of a todo to tell whether it can be edited: the API refuses to change a locked one. */
+const LockedSchema = TodoSchema.pick({ locked: true });
+
+/** The columns of the table. Their IDs are what the API sorts by. The title edits in its cell, by the contract's rules. */
+function createColumns(): readonly DataTableColumnDef<Todo>[] {
   return [
     {
-      accessorKey: "title",
+      accessorKey: TODO_TITLE_COLUMN,
       header: "Title",
       enableHiding: false,
-      cell: ({ row }): JSX.Element => <TodoTitle todo={row.original} onOpen={onOpen} />,
+      meta: {
+        editor: cellEditor("text", {}),
+        validate: { schema: ReplaceTodoSchema.shape.title },
+        editable: (row): boolean => LockedSchema.safeParse(row.original).data?.locked !== true,
+      },
+      cell: ({ row, getValue }): JSX.Element => <TodoTitle todo={row.original} title={getValue<string>()} />,
     },
     {
       accessorKey: "done",
@@ -133,6 +146,7 @@ export function TodoTable({ search, onSearchChange, onOpen, fallbackFocus }: Tod
   const { run: setAllLocked } = useLockTodos(toastFailedChanges);
   const [preferences, savePreferences] = useTablePreferences();
   const serverExport = useTodoServerExport(toApiFilter);
+  const titleEdits = useTodoTitleEdits();
   const [typed, setTyped] = useState("");
   const [removal, setRemoval] = useState<Removal>();
   const [isRemoving, setIsRemoving] = useState(false);
@@ -191,8 +205,7 @@ export function TodoTable({ search, onSearchChange, onOpen, fallbackFocus }: Tod
     if (!isRemoving) removal?.onSettled(false);
   }, [isRemoving, removal]);
   // Built once: the table reads its features on its first render. They act through the latest handlers.
-  const [features] = useState((): readonly DataTableFeature[] => createTodoFeatures(latest, serverExport));
-  const columns = useMemo((): readonly DataTableColumnDef<Todo>[] => createColumns(onOpen), [onOpen]);
+  const [features] = useState((): readonly DataTableFeature[] => createTodoFeatures(latest, serverExport, titleEdits));
   const grid = toGridState(search, total, typed);
   const toolbar: TodoToolbarValue = { search, onOrderChange };
 
@@ -207,7 +220,7 @@ export function TodoTable({ search, onSearchChange, onOpen, fallbackFocus }: Tod
         <DataTable
           aria-label="Todos"
           source={source}
-          columns={columns}
+          columns={COLUMNS}
           getRowId={readId}
           features={features}
           emptyMessage={<EmptyTodos isLoading={isLoading} />}

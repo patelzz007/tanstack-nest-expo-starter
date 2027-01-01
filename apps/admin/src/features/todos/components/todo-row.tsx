@@ -1,5 +1,4 @@
 import type { Todo } from "@repo/contracts";
-import { Button } from "@repo/ui/components/button";
 import { StatusBadge } from "@repo/ui/components/status-badge";
 import { CircleCheck, CircleDashed, Lock } from "lucide-react";
 import type { JSX } from "react";
@@ -12,10 +11,6 @@ export type OpenTodo = (action: TodoAction, todo: Todo) => void;
 
 interface TodoProps {
   readonly todo: Todo;
-}
-
-interface OpenableTodoProps extends TodoProps {
-  readonly onOpen: OpenTodo;
 }
 
 /** Marks a todo as done, or as not done. */
@@ -49,20 +44,17 @@ export function TodoMarks({ todo }: TodoProps): JSX.Element {
   );
 }
 
-/** The title of a todo, which opens its details. */
-export function TodoTitle({ todo, onOpen }: OpenableTodoProps): JSX.Element {
+/**
+ * The title of a todo, as plain text: its cell edits it in place, and the row's View opens its details. `title` is what
+ * the cell shows, which is the new title while its save is on its way.
+ */
+export function TodoTitle({ todo, title }: TodoProps & { readonly title: string }): JSX.Element {
   return (
-    <Button
-      variant="link"
-      className={`h-auto min-h-6 max-w-full min-w-0 shrink justify-start px-0 py-0 text-start whitespace-normal ${
-        todo.done ? "text-muted-foreground line-through" : "text-foreground"
-      }`}
-      onClick={(): void => onOpen("view", todo)}
+    <span
+      data-slot="todo-title"
+      className={`min-w-0 wrap-anywhere ${todo.done ? "text-muted-foreground line-through" : "text-foreground"}`}
     >
-      <span className="min-w-0 wrap-anywhere">
-        {todo.title}
-        <span className="sr-only">, show details</span>
-      </span>
-    </Button>
+      {title}
+    </span>
   );
 }
