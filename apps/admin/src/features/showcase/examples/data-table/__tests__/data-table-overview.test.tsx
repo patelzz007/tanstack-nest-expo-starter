@@ -98,5 +98,4 @@ describe("the sample's readers", () => {
     expect(parsePageCount("1.5")).toBeUndefined();
     expect(parsePageCount("-1")).toBeUndefined();
   });
-
 });
