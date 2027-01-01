@@ -9,7 +9,6 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import {
   DataTableExtraE05Example,
-  ownersOf,
   progressFor,
   PROJECTS_DATASET,
   projectTaskChangeOf,
@@ -86,9 +85,9 @@ describe("E5 project management", () => {
     const statusName = `Status of ${closed.title}, ${closed.id}`;
     expect(within(table).queryByRole("combobox", { name: statusName })).toBeNull();
     act(() => fireEvent.click(within(table).getByRole("button", { name: `Expand Project: ${closed.project}` })));
-    expect(within(table).getByRole("combobox", { name: statusName })).toBeTruthy();
+    expect(await within(table).findByRole("combobox", { name: statusName })).toBeTruthy();
     act(() => fireEvent.click(within(table).getByRole("button", { name: `Collapse Project: ${closed.project}` })));
-    expect(within(table).queryByRole("combobox", { name: statusName })).toBeNull();
+    await waitFor((): void => expect(within(table).queryByRole("combobox", { name: statusName })).toBeNull());
     await expectAccessible();
   });
 
@@ -106,7 +105,7 @@ describe("E5 project management", () => {
     expect(document.querySelector(`tr[data-row-id="${task.id}"]`)?.textContent).toContain("100");
 
     const ownerName = `Owner of ${task.title}, ${task.id}`;
-    const other = ownersOf(TASKS).find((owner) => owner !== task.owner) ?? task.owner;
+    const other = TASKS.map((row) => row.owner).find((owner) => owner !== task.owner) ?? task.owner;
     await choose(user, choiceNamed(ownerName), other);
     await waitFor((): void => {
       expect(choiceNamed(ownerName).textContent).toContain(other);

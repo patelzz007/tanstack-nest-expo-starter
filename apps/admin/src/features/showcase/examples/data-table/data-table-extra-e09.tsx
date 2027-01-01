@@ -22,7 +22,8 @@ import * as React from "react";
 
 import {
   type ShowcaseRowChangeInput,
-  useShowcaseDatasetRowsForAnalytics,
+  useShowcaseDatasetAnalytics,
+  useShowcaseDatasetValues,
 } from "@/features/showcase/application/showcase-dataset-source";
 
 import { ExtraScenario, firstGroupOpen, useExtraKpis, useRowChanges } from "./data-table-extra-shared";
@@ -277,9 +278,10 @@ const FEATURES = [
 
 /** Extra scenario E9: risks by category on a heat scale, rated and closed in place. */
 export function DataTableExtraE09Example(): React.JSX.Element {
-  // analytics: wired by the analytics track. The grouping, its averages and the formatting run in the browser over
-  // every risk until then; an edit is the API's, and the risks are read again once it has it.
-  const risks = useShowcaseDatasetRowsForAnalytics(RISKS_DATASET, RiskRowSchema);
+  // The API groups and averages the risks (QUERY /showcase-datasets/:id/analytics); an edit is the API's, and the
+  // table asks for its groups again once it has it.
+  const risks = useShowcaseDatasetAnalytics(RISKS_DATASET, RiskRowSchema);
+  const categories = useShowcaseDatasetValues(RISKS_DATASET, "category");
   const kpis = useExtraKpis(RISKS_DATASET);
   const changes = useRowChanges();
   const edit = React.useCallback(
@@ -291,13 +293,13 @@ export function DataTableExtraE09Example(): React.JSX.Element {
     },
     [changes],
   );
-  // The open category is read once, from the risks first shown, so an edit does not close a group.
-  const [firstCategoryOpen] = React.useState((): GroupExpansion => firstGroupOpen(risks.map((risk): string => risk.category)));
+  // The open category is read once, from the API's first answer, so an edit does not close a group.
+  const [firstCategoryOpen] = React.useState((): GroupExpansion => firstGroupOpen(categories));
   const columns = React.useMemo((): readonly DataTableColumnDef<RiskRow>[] => columnsFor(edit), [edit]);
   return (
     <ExtraScenario kpis={kpis} kpiLabel="Key figures of the register">
       <DataTable
-        data={risks}
+        analyticsSource={risks}
         columns={columns}
         getRowId={(risk): string => risk.id}
         aria-label="Risk register"

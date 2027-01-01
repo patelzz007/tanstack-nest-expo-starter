@@ -20,7 +20,8 @@ import * as React from "react";
 
 import {
   type ShowcaseRowChangeInput,
-  useShowcaseDatasetRowsForAnalytics,
+  useShowcaseDatasetAnalytics,
+  useShowcaseDatasetValues,
 } from "@/features/showcase/application/showcase-dataset-source";
 
 import { EXTRA_CURRENCY, ExtraScenario, firstGroupOpen, useExtraKpis, useRowChanges } from "./data-table-extra-shared";
@@ -75,11 +76,6 @@ export function projectTaskChangeOf(task: ProjectTask, edit: ProjectTaskEdit): S
 /** A status from a select's value, or `null` for a value that is not one. */
 export function projectTaskStatusOf(value: string): ProjectTaskStatus | null {
   return PROJECT_TASK_STATUSES.find((status): boolean => status.value === value)?.value ?? null;
-}
-
-/** The people who own tasks, in alphabetical order. */
-export function ownersOf(tasks: readonly ProjectTask[]): readonly string[] {
-  return [...new Set(tasks.map((task): string => task.owner))].toSorted((left, right): number => left.localeCompare(right, "en"));
 }
 
 const money = analyticsCell(cellRenderer<ProjectTask, "currency">("currency", { currency: EXTRA_CURRENCY }));
@@ -171,9 +167,11 @@ const FEATURES = [
 
 /** Extra scenario E5: tasks by project, with exact subtotals and the status and owner edited in place. */
 export function DataTableExtraE05Example(): React.JSX.Element {
-  // analytics: wired by the analytics track. The grouping and its subtotals run in the browser over every task until
-  // then; an edit is the API's, and the tasks are read again once it has it.
-  const tasks = useShowcaseDatasetRowsForAnalytics(PROJECTS_DATASET, ProjectTaskSchema);
+  // The API groups and totals the tasks (QUERY /showcase-datasets/:id/analytics); an edit is the API's, and the table
+  // asks for its groups again once it has it.
+  const tasks = useShowcaseDatasetAnalytics(PROJECTS_DATASET, ProjectTaskSchema);
+  const ownerValues = useShowcaseDatasetValues(PROJECTS_DATASET, "owner");
+  const projects = useShowcaseDatasetValues(PROJECTS_DATASET, "project");
   const kpis = useExtraKpis(PROJECTS_DATASET);
   const changes = useRowChanges();
   const edit = React.useCallback(
@@ -185,14 +183,14 @@ export function DataTableExtraE05Example(): React.JSX.Element {
     },
     [changes],
   );
-  // The owners and the open project are read once, from the tasks first shown, so an edit does not close a group.
-  const [owners] = React.useState((): readonly string[] => ownersOf(tasks));
-  const [firstProjectOpen] = React.useState((): GroupExpansion => firstGroupOpen(tasks.map((task): string => task.project)));
+  // The owners and the open project are read once, from the API's first answer, so an edit does not close a group.
+  const [owners] = React.useState((): readonly string[] => ownerValues);
+  const [firstProjectOpen] = React.useState((): GroupExpansion => firstGroupOpen(projects));
   const columns = React.useMemo((): readonly DataTableColumnDef<ProjectTask>[] => columnsFor(edit, owners), [edit, owners]);
   return (
     <ExtraScenario kpis={kpis} kpiLabel="Key figures of every project">
       <DataTable
-        data={tasks}
+        analyticsSource={tasks}
         columns={columns}
         getRowId={(task): string => task.id}
         aria-label="Project tasks"

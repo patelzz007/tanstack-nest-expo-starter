@@ -67,8 +67,10 @@ describe("E9 risk register", () => {
     expect(within(table).getByRole("rowheader", { name: new RegExp(`^Category: ${risk.category}`, "u") })).toBeTruthy();
 
     act(() => fireEvent.click(within(table).getByRole("button", { name: `Expand Category: ${risk.category}` })));
-    expect(table.querySelectorAll("tbody tr[data-row-id]")).toHaveLength(
-      inFirst + RISKS.filter((row) => row.category === risk.category).length,
+    await waitFor((): void =>
+      expect(table.querySelectorAll("tbody tr[data-row-id]")).toHaveLength(
+        inFirst + RISKS.filter((row) => row.category === risk.category).length,
+      ),
     );
 
     await choose(user, choiceNamed(`Likelihood of ${risk.id}, ${risk.title}`), "5");
