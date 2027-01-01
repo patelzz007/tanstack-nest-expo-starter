@@ -426,7 +426,7 @@
   {
     "id": "c-data-table-extra-e01",
     "label": "Customer Management",
-    "description": "Customers filtered by segment, tier and status, each with their e-mail under their name and a profile to open. Ticked customers, or every one the filters match after a count check, move up or down a tier or go to the manager picked beside the table. Segment presets with their counts, a filter builder, saved views and a CSV export of every matching customer come with it. Best for account lists worked on in batches.",
+    "description": "Customers filtered by segment, tier and status, each with their e-mail and a profile to open. Ticked customers, or every match after a count check, move a tier or go to the manager picked. Segment presets with counts, a filter builder, saved views and a CSV export of every match. Best for account lists in batches.",
     "file": "data-table-extra-e01",
     "export": "DataTableExtraE01Example",
     "group": "Business scenarios"
@@ -434,7 +434,7 @@
   {
     "id": "c-data-table-extra-e02",
     "label": "Order Management",
-    "description": "Orders open to their line items as sub-rows, and each shows a strip of its five fulfilment steps, done, to come or cancelled. A row menu moves an order to its next step or cancels it, orders are marked packed or shipped in bulk, a status filter and status presets narrow them, and Export writes a PDF packing list. Best for order desks and fulfilment queues.",
+    "description": "Orders open to their line items as sub-rows, each with a strip of its five fulfilment steps. A row menu moves an order on or cancels it, orders are marked packed or shipped in bulk, status presets narrow them, and Export writes a PDF packing list. Best for order desks and fulfilment queues.",
     "file": "data-table-extra-e02",
     "export": "DataTableExtraE02Example",
     "group": "Business scenarios"
@@ -442,7 +442,7 @@
   {
     "id": "c-data-table-extra-e03",
     "label": "Product Catalogue",
-    "description": "Products open to their colour and size variants, the name and SKU pinned. Price and stock change in a side sheet that checks them first: whole sen, a variant never below its product's price, whole stock of zero or more. A product's stock is the sum of its variants'. Import brings in a supplier's price and stock sheet, checked line by line with the same rules. Best for catalogues and other parent-child records.",
+    "description": "Products open to their colour and size variants, the name and SKU pinned. Price and stock change in a side sheet that checks them first, and a product's stock is the sum of its variants'. Import brings in a supplier's price and stock sheet, checked line by line with the same rules. Best for parent-child catalogues.",
     "file": "data-table-extra-e03",
     "export": "DataTableExtraE03Example",
     "group": "Business scenarios"
@@ -474,7 +474,7 @@
   {
     "id": "c-data-table-extra-e07",
     "label": "Audit Log",
-    "description": "A hundred thousand events, newest first, loaded a page at a time from the server and drawn in a virtualised window. Filter by a range of days, by actor or by result on the server. Each time shows the milliseconds in the viewer's zone, so events within one second keep their order, and Export writes every matching event as CSV or JSON through the server. Best for audit trails and event logs.",
+    "description": "A hundred thousand events, newest first, loaded a page at a time from the server into a virtualised window, filtered by days, actor or result on the server. Times show milliseconds in the viewer's zone, and Export writes every matching event as CSV or JSON through the server. Best for audit trails and event logs.",
     "file": "data-table-extra-e07",
     "export": "DataTableExtraE07Example",
     "group": "Business scenarios"
@@ -498,7 +498,7 @@
   {
     "id": "c-data-table-extra-e10",
     "label": "Compliance Tracker",
-    "description": "Controls sorted by nearest deadline, each with an evidence bar, a link to its evidence folder and an Overdue flag once the deadline passes unfinished. A row menu asks the owner for the missing evidence or marks the control reviewed, each row opens to its evidence, and Overdue (n) narrows the list in one press. Best for audit and certification tracking.",
+    "description": "Controls by nearest deadline, each with an evidence bar, a link to its evidence folder and an Overdue flag once the deadline passes unfinished. A row menu asks for the missing evidence or marks the control reviewed, rows open to their evidence, and Overdue (n) narrows the list. Best for audit and certification.",
     "file": "data-table-extra-e10",
     "export": "DataTableExtraE10Example",
     "group": "Business scenarios"
@@ -514,7 +514,7 @@
   {
     "id": "c-data-table-extra-e12",
     "label": "Subscription Management",
-    "description": "Subscriptions grouped by plan, each plan's monthly recurring revenue and seats summed exactly, a grand total under the table, and the MRR, annual run rate, active subscriptions and seats above it. Plan, billing, status, MRR change, owner and renewal dates read at a glance; a filter builder narrows them, and Export writes CSV or Excel. Best for reviewing recurring revenue.",
+    "description": "Subscriptions grouped by plan, each plan's MRR and seats summed exactly, a grand total, and the MRR, annual run rate, active subscriptions and seats above. Plan, billing, status, MRR change, owner and renewal read at a glance; a filter builder narrows them, and Export writes CSV or Excel. Best for recurring revenue.",
     "file": "data-table-extra-e12",
     "export": "DataTableExtraE12Example",
     "group": "Business scenarios"
@@ -794,7 +794,7 @@
   {
     "id": "c-data-table-scenario-16",
     "label": "Store KPI Board",
-    "description": "Scenario 16. 94 stores as country rails, each market's header row with its sums and averages, a grand total, key figures, value and diverging bars, a dot matrix and a goal-pace gauge. Best for retail scorecards. Uses scorecardPreset (grouping, aggregation, totals, analytics), sorting, and a preset per store format over a filter builder.",
+    "description": "Scenario 16. 94 stores as country rails, each market's header row with its sums and averages, a grand total, key figures, value and diverging bars, a dot matrix and a goal-pace gauge. Best for retail scorecards. Uses scorecardPreset (grouping, aggregation, totals, analytics), sorting and store-format presets.",
     "file": "data-table-scenario-16",
     "export": "DataTableScenario16Example",
     "group": "Advanced scenarios"
@@ -842,7 +842,7 @@
   {
     "id": "c-data-table-scenario-23",
     "label": "Prospect Database",
-    "description": "Scenario 23. 10,000 or 50,000 prospects in one windowed list under intent cards, with search, a filter builder with chips, the saved lists as presets, saved views, sorting, a side sheet per prospect and a hand-over of the ticked ones to another rep. Best for long CRM lists. Uses crmPreset (search, sorting, selection, bulk actions, side sheet, virtualization), filterBuilder, quickFilters and savedViews.",
+    "description": "Scenario 23. 10,000 or 50,000 prospects in one windowed list under intent cards, with search, a filter builder with chips, the saved lists as presets, saved views, a side sheet per prospect and a hand-over of the ticked ones. Best for long CRM lists. Uses crmPreset, filterBuilder, quickFilters and savedViews.",
     "file": "data-table-scenario-23",
     "export": "DataTableScenario23Example",
     "group": "Advanced scenarios"
@@ -866,7 +866,7 @@
   {
     "id": "c-data-table-scenario-27",
     "label": "Invoice Manager",
-    "description": "Scenario 27. 60 receivables by next step, each in its own currency (MYR, SGD, USD, JPY, BHD), with ringgit subtotals, totals and key figures, a timeline and a risk status; actions send a reminder or record a payment, and Export writes the invoices as PDF or Excel. Best for chasing receivables. Uses grouping, aggregation, totals, analytics, sorting, exporting.",
+    "description": "Scenario 27. 60 receivables by next step, each in its own currency (MYR, SGD, USD, JPY, BHD), with ringgit subtotals, totals, key figures, a timeline and a risk status; actions send a reminder or record a payment, and Export writes PDF or Excel. Uses grouping, aggregation, totals, analytics, sorting, exporting.",
     "file": "data-table-scenario-27",
     "export": "DataTableScenario27Example",
     "group": "Advanced scenarios"
@@ -874,7 +874,7 @@
   {
     "id": "c-data-table-scenario-29",
     "label": "Inventory Manager",
-    "description": "Scenario 29. 10,000 stock lines in one windowed list: movements and count, value at cost, stock flow, status and a reorder check, under key figures against the PO budget. Best for large stock lists. Import recounts the lines a month-end count sheet names, Needs reorder is a one-press filter, and Views keeps an arrangement. Uses inventoryPreset (search, sorting, department and status filters, virtualization), columnPinning, filterBuilder, quickFilters, savedViews and importing.",
+    "description": "Scenario 29. 10,000 stock lines in one windowed list: movements and count, value at cost, stock flow, status and a reorder check, under key figures against the PO budget. Import recounts from a count sheet, Needs reorder is one press, Views keeps arrangements. Uses inventoryPreset, filterBuilder, savedViews, importing.",
     "file": "data-table-scenario-29",
     "export": "DataTableScenario29Example",
     "group": "Advanced scenarios"
@@ -890,7 +890,7 @@
   {
     "id": "c-data-table-scenario-01",
     "label": "Ad Campaign Performance",
-    "description": "Campaigns with 30-day conversion sparklines, ROAS bullets against each target and new-buyer bars, under key figures that follow the search and the filter. Uses a KPI band feature, globalSearch, filterBuilder with filterChips, sorting, columnPinning, columnVisibility, keyboardNavigation, pagination, rowActions (pause, duplicate, delete with Undo), a 3-tab sideSheet and CSV or Excel export.",
+    "description": "Campaigns with 30-day conversion sparklines, ROAS bullets against each target and new-buyer bars, under key figures that follow the search and the filter. Uses a KPI band, globalSearch, filterBuilder with chips, sorting, pinning, visibility, pagination, rowActions with Undo, a 3-tab sideSheet and CSV or Excel export.",
     "file": "data-table-scenario-01",
     "export": "DataTableScenario01Example",
     "group": "Advanced scenarios"
@@ -914,7 +914,7 @@
   {
     "id": "c-data-table-scenario-04",
     "label": "SLO Reliability Index",
-    "description": "18 service-level objectives with 90-day trend lines, budget-left gauges and states, a band of counts by state, Exhausted, At risk and Healthy presets with a filter builder, controls that set one objective or window for every SLO and recompute the budget, a row menu to mute or delete with Undo, and a detail panel per SLO.",
+    "description": "18 service-level objectives with 90-day trend lines, budget-left gauges and states, a band of counts by state, Exhausted, At risk and Healthy presets with a filter builder, controls that set one objective or window for every SLO, a row menu to mute or delete with Undo, and a detail panel per SLO.",
     "file": "data-table-scenario-04",
     "export": "DataTableScenario04Example",
     "group": "Advanced scenarios"
@@ -954,7 +954,7 @@
   {
     "id": "c-data-table-scenario-11",
     "label": "Factory Scorecard",
-    "description": "26 factories ranked by spend with medals and rank movement, OTIF bullets on one shared lane with the 95 % goal tick tinted against it, the next-buy call badge with its reason, pinned rank and factory, sorting, global search, a preset per next-buy call, CSV or Excel export and a band of spend, average OTIF and factories below goal.",
+    "description": "26 factories ranked by spend with medals and rank movement, OTIF bullets on one shared lane with the 95 % goal tick, the next-buy call badge with its reason, pinned rank and factory, sorting, search, a preset per next-buy call, CSV or Excel export and a band of spend, average OTIF and factories below goal.",
     "file": "data-table-scenario-11",
     "export": "DataTableScenario11Example",
     "group": "Advanced scenarios"
