@@ -5,18 +5,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import {
   CREW_CAPACITY_HOURS,
-  DAILY_LOAD_ID,
+  dailyLoad,
   DataTableScenario22Example,
   dayChips,
   dayHeader,
+  dayHoursField,
   dayOf,
   JOB_SCHEDULE_DATASET,
-  scheduleLines,
+  loadChip,
   type ScheduleLine,
+  scheduleKpis,
 } from "@/features/showcase/examples/data-table/data-table-scenario-22";
+import { showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
 import { bodyCell, kpiLabels, pageViolations, rowIds, tableNamed, useScenarioHarness } from "./data-table-scenario-16-30-harness";
-import { expectOpeningQuery, renderOver, settle, storedApi, storedRows } from "./data-table-scenario-api";
+import { expectOpeningQuery, renderOver, settle, storedApi, storedDataset, storedRows } from "./data-table-scenario-api";
 
 useScenarioHarness();
 
@@ -41,7 +44,6 @@ function viewport(): HTMLElement {
 
 /** A crew line of no days. */
 const BASE: ScheduleLine = {
-  kind: "crew",
   id: "c",
   crew: "Crew X",
   lead: "Lee Mei",
@@ -61,16 +63,21 @@ function crewWith(day: Partial<ScheduleLine["days"][string]>): ScheduleLine {
 }
 
 describe("scenario 22, Job Schedule", () => {
-  it("draws the eight stored crews and the daily load under them, pinned, under three key figures", async () => {
+  it("draws the eight stored crews, pinned, each day's header with its load, under three key figures", async () => {
     const api = storedApi(JOB_SCHEDULE_DATASET);
     await renderOver(api, <DataTableScenario22Example />);
-    expectOpeningQuery(api, JOB_SCHEDULE_DATASET, [], 1000);
+    expectOpeningQuery(api, JOB_SCHEDULE_DATASET, [], 10);
     const table = tableNamed("Job schedule");
-    expect(rowIds(table)).toEqual([...JOB_CREWS.map((crew) => crew.id), DAILY_LOAD_ID]);
+    expect(rowIds(table)).toEqual(JOB_CREWS.map((crew) => crew.id));
     const [first] = JOB_CREWS;
     expect(bodyCell(table, first?.id ?? "", "crew").getAttribute("data-pinned")).toBe("start");
     expect(bodyCell(table, first?.id ?? "", "totalHours").getAttribute("data-pinned")).toBe("end");
-    expect(bodyCell(table, DAILY_LOAD_ID, "lead").textContent).toBe("All crews");
+    const [day = ""] = JOB_SCHEDULE_DAYS;
+    const hours = JOB_CREWS.reduce((sum, crew) => sum + dayOf(crew, day).hours, 0);
+    const headers = screen.getAllByRole("columnheader").map((header) => header.textContent);
+    expect(headers).toContain(`${dayHeader(day)}, load ${loadChip(hours).label}`);
+    const peak = Math.max(...JOB_SCHEDULE_DAYS.map((each) => JOB_CREWS.reduce((sum, crew) => sum + dayOf(crew, each).hours, 0)));
+    expect(document.querySelector('[data-kpi-id="peakLoad"]')?.textContent).toContain(String(peak));
     expect(screen.getByRole("columnheader", { name: "Week 1" })).toBeDefined();
     expect(kpiLabels("Job schedule key figures")).toEqual(["hours", "doubleBookings", "peakLoad"]);
     expect(await pageViolations()).toEqual([]);
@@ -79,31 +86,29 @@ describe("scenario 22, Job Schedule", () => {
   it("windows the day columns: the last week mounts once the board is scrolled to it", async () => {
     await renderOver(storedApi(JOB_SCHEDULE_DATASET), <DataTableScenario22Example />);
     const last = JOB_SCHEDULE_DAYS.at(-1) ?? "";
-    expect(screen.queryByRole("columnheader", { name: dayHeader(last) })).toBeNull();
+    const header = new RegExp(`^${dayHeader(last)}`, "u");
+    expect(screen.queryByRole("columnheader", { name: header })).toBeNull();
     act(() => {
       viewport().scrollLeft = 4000;
       fireEvent.scroll(viewport());
     });
     await settle((): void => {
-      expect(screen.getByRole("columnheader", { name: dayHeader(last) })).toBeDefined();
+      expect(screen.getByRole("columnheader", { name: header })).toBeDefined();
     });
   });
 
-  it("sums every crew's hours into the daily load, against the crews' capacity", () => {
-    const load = scheduleLines(JOB_CREWS).at(-1);
-    const [day] = JOB_SCHEDULE_DAYS;
-    const hours = JOB_CREWS.reduce((sum, crew) => sum + dayOf(crew, day ?? "").hours, 0);
-    expect(load?.kind).toBe("load");
-    expect(load === undefined ? [] : dayChips(load, day ?? "")).toEqual([
-      {
-        label: `${String(hours)} of ${String(CREW_CAPACITY_HOURS)} h`,
-        variant: hours >= CREW_CAPACITY_HOURS * 0.9 ? "warning-light" : "outline",
-      },
-    ]);
-    const busy: ScheduleLine = { ...BASE, kind: "load", days: { d: { ...dayOf(crewWith({}), "d"), hours: 60 } } };
-    expect(dayChips(busy, "d")).toEqual([{ label: `60 of ${String(CREW_CAPACITY_HOURS)} h`, variant: "warning-light" }]);
-    const quiet: ScheduleLine = { ...busy, days: { d: { ...dayOf(crewWith({}), "d"), hours: 4 } } };
-    expect(dayChips(quiet, "d")).toEqual([{ label: `4 of ${String(CREW_CAPACITY_HOURS)} h`, variant: "outline" }]);
+  it("reads each day's load from the API's sums, against the crews' capacity, and the busiest day from them", () => {
+    const loads = new Map([[`${dayHoursField("2026-12-01")}:sum`, 60]]);
+    expect(dailyLoad(loads, "2026-12-01")).toBe(60);
+    expect(dailyLoad(loads, "2026-12-02")).toBe(0);
+    expect(loadChip(60)).toEqual({ label: `60 of ${String(CREW_CAPACITY_HOURS)} h`, variant: "warning-light" });
+    expect(loadChip(4)).toEqual({ label: `4 of ${String(CREW_CAPACITY_HOURS)} h`, variant: "outline" });
+    const kpis = showcaseKpisOf(storedDataset(JOB_SCHEDULE_DATASET).meta.kpis);
+    const figures = new Map([["totalHours:sum", 900]]);
+    const read = new Map(scheduleKpis(kpis, figures, loads).map((kpi) => [kpi.id, kpi.value.current]));
+    expect(read.get("hours")).toBe(900);
+    expect(read.get("peakLoad")).toBe(60);
+    expect(new Map(scheduleKpis(kpis, figures, new Map()).map((kpi) => [kpi.id, kpi.value.current])).get("peakLoad")).toBe(0);
   });
 
   it("marks a crew's day: a double booking first, then the jobs' hours, then the delivery and inspection", () => {
