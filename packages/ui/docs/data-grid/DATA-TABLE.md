@@ -120,6 +120,24 @@ const features = recordsPreset({
 });
 ```
 
+`crmPreset(options)` and `inventoryPreset(options)` are large lists: the records preset's options less `pagination`
+(no pages, no cards by default), with `virtualization` on (its options, or `false`). The features that need your own
+words are off unless given, so an existing list is unchanged:
+
+| Preset            | Option          | Takes                                                                                              |
+| ----------------- | --------------- | -------------------------------------------------------------------------------------------------- |
+| `crmPreset`       | `filterBuilder` | `FilterBuilderOptions` (its columns). It turns `filtering` on too, with yours when given           |
+| `crmPreset`       | `savedViews`    | `SavedViewsOptions` (`gridId`, and `store` or `service` to keep the views elsewhere)               |
+| `crmPreset`       | `sideSheet`     | `SideSheetOptions`: one record at a time in a side sheet                                           |
+| `inventoryPreset` | `importing`     | `ImportingOptions` (schema, fields, committer). It takes CSV and XLSX unless its `formats` say not |
+
+```tsx
+const features = crmPreset({
+  filterBuilder: { columns: { stage: { kind: "enum", options: STAGES }, owner: { kind: "text" } } },
+  savedViews: { gridId: "prospects" },
+});
+```
+
 ## State
 
 Every table has every slice of state, whatever its features, so a slice can be controlled, saved or put in the URL in

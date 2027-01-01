@@ -1,3 +1,4 @@
+import { type CommitOutcome, createMemoryGridPreferencesStore } from "@repo/ui-kit-logic";
 import {
   crmPreset,
   DataTable,
@@ -6,10 +7,13 @@ import {
   matrixPreset,
   scorecardPreset,
   type DataTableColumnDef,
+  type FilterBuilderOptions,
+  type FilteringOptions,
   type ScorecardPresetOptions,
 } from "@repo/ui/components/data-table";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { z } from "zod";
 
 import { accessibilityViolations } from "../../../../../test/axe";
 
@@ -154,6 +158,56 @@ describe("the scenario presets", () => {
     const grid = screen.getByRole("grid", { name: "Stores" });
     expect(grid.querySelectorAll("tbody tr[data-row-id]")).toHaveLength(3);
     expect(screen.queryByRole("navigation", { name: /pagination/iu })).toBeNull();
+    expect(await accessibilityViolations(container)).toEqual([]);
+  });
+
+  it("crm: the filter builder (with the filtering it needs) and the saved views, each on only when given", async () => {
+    const records = ["globalSearch", "sorting", "columnVisibility", "columnOrdering", "columnSizing", "rowSelection", "density"];
+    const builder: FilterBuilderOptions = {
+      columns: { region: { kind: "enum", options: [{ value: "North", label: "North" }] } },
+    };
+    const store = createMemoryGridPreferencesStore();
+    const features = crmPreset({ filterBuilder: builder, savedViews: { gridId: "stores", store }, keyboardNavigation: false });
+    expect(idsOf(features)).toEqual([
+      "globalSearch",
+      "filtering",
+      ...records.slice(1),
+      "virtualization",
+      "filterBuilder",
+      "savedViews",
+    ]);
+    // Filters of its own are kept, not replaced.
+    const filters: FilteringOptions = { columns: { region: { kind: "select", options: [{ value: "North", label: "North" }] } } };
+    expect(idsOf(crmPreset({ filtering: filters, filterBuilder: builder })).filter((id) => id === "filtering")).toHaveLength(1);
+    const { container } = render(
+      <DataTable data={STORES} columns={COLUMNS} getRowId={idOf} aria-label="Stores" features={features} />,
+    );
+    expect(screen.getByRole("button", { name: /^Filter/u })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /View/u })).toBeInTheDocument();
+    expect(await accessibilityViolations(container)).toEqual([]);
+  });
+
+  it("inventory: an Import button for CSV and XLSX when given a schema and a committer", async () => {
+    const commit = vi.fn(async (): Promise<CommitOutcome> => ({ kind: "committed", rejected: [] }));
+    const features = inventoryPreset({
+      importing: {
+        schema: z.object({ name: z.string() }),
+        fields: [{ id: "name", label: "Store", type: "text" }],
+        onImport: { supportsAtomic: true, commit },
+      },
+    });
+    expect(idsOf(features).at(-1)).toBe("importing");
+    expect(idsOf(inventoryPreset())).not.toContain("importing");
+    const { container } = render(
+      <DataTable data={STORES} columns={COLUMNS} getRowId={idOf} aria-label="Stores" features={features} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^Import/u }));
+    const dialog = await screen.findByRole("dialog");
+    // The file picker takes delimited text and workbooks, not JSON.
+    const picker = dialog.querySelector('input[type="file"]');
+    expect(picker?.getAttribute("accept")).toMatch(/csv/u);
+    expect(picker?.getAttribute("accept")).toMatch(/xlsx/u);
+    expect(picker?.getAttribute("accept")).not.toMatch(/json/u);
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 });

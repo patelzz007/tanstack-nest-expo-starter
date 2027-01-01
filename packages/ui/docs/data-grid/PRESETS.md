@@ -104,17 +104,17 @@ From spec §5.9, plus variants and four renderers of our own. In-cell charts are
 A preset is a function that returns a list of features, with options: `analyticsPreset({ … })`. A consumer can add to
 it or take something out. Presets name no business (spec §2).
 
-| Preset              | For                                                         | Features                                                                                                                 |
-| ------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `recordsPreset`     | `DataTable` records: CRUD and admin lists                   | sorting, filtering, pagination, rowSelection, rowActions, bulkActions, columnVisibility, density, preferences, exporting |
-| `analyticsPreset`   | `DataTable` analytics: dense exploration                    | sorting, filtering, faceting, columnSizing, columnPinning, virtualization, conditionalFormatting, exporting              |
-| `financialPreset`   | Budgets, P&L, forecasts                                     | analytics + grouping, aggregation, totals, columnGroups, expanding, formatting                                           |
-| `scorecardPreset`   | KPI and SLA scorecards                                      | analytics + grouping, expanding, aggregation (weighted), conditionalFormatting, summaryBand                              |
-| `matrixPreset`      | Day, lane or category matrices (schedules, capacity, lanes) | columnPinning, virtualization (columns), cellSelection (single), conditionalFormatting, detailPanel                      |
-| `reviewQueuePreset` | Approvals and onboarding                                    | recordsPreset + expanding, quickFilters, editing (cell, quick-update), history                                           |
-| `planningPreset`    | `Spreadsheet`'s default                                     | cellSelection (range), clipboard, fillHandle, editing, validation, history, formatting, formulas, totals, sheets         |
-| `inventoryPreset`   | Stock and catalogue tables                                  | records + editing, validation, grouping, totals, conditionalFormatting, importing                                        |
-| `crmPreset`         | Large record lists                                          | records + filterBuilder, savedViews, detailPanel, virtualization, infiniteScroll                                         |
+| Preset              | For                                                         | Features                                                                                                                          |
+| ------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `recordsPreset`     | `DataTable` records: CRUD and admin lists                   | sorting, filtering, pagination, rowSelection, rowActions, bulkActions, columnVisibility, density, preferences, exporting          |
+| `analyticsPreset`   | `DataTable` analytics: dense exploration                    | sorting, filtering, faceting, columnSizing, columnPinning, virtualization, conditionalFormatting, exporting                       |
+| `financialPreset`   | Budgets, P&L, forecasts                                     | analytics + grouping, aggregation, totals, columnGroups, expanding, formatting                                                    |
+| `scorecardPreset`   | KPI and SLA scorecards                                      | analytics + grouping, expanding, aggregation (weighted), conditionalFormatting, summaryBand                                       |
+| `matrixPreset`      | Day, lane or category matrices (schedules, capacity, lanes) | columnPinning, virtualization (columns), cellSelection (single), conditionalFormatting, detailPanel                               |
+| `reviewQueuePreset` | Approvals and onboarding                                    | recordsPreset + expanding, quickFilters, editing (cell, quick-update), history                                                    |
+| `planningPreset`    | `Spreadsheet`'s default                                     | cellSelection (range), clipboard, fillHandle, editing, validation, history, formatting, formulas, totals, sheets                  |
+| `inventoryPreset`   | Stock and catalogue tables                                  | records + virtualization; importing (CSV, XLSX) when given. Planned: editing, validation, grouping, totals, conditionalFormatting |
+| `crmPreset`         | Large record lists                                          | records + virtualization; filterBuilder, savedViews and sideSheet when given. Planned: infiniteScroll                             |
 
 In-cell renderers that exist today (`DATA_TABLE_CELL_RENDERER_KEYS` in
 `packages/ui/src/components/data-table-cells/registry/cell-registry.tsx`): `text`, `number`, `currency`,
