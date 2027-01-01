@@ -55,6 +55,7 @@ import type { Column, Row, RowData } from "@tanstack/react-table";
 import * as React from "react";
 
 import { navigableRowKeys, useGridKeyboard } from "./keyboard/use-grid-keyboard";
+import { dataStateMessage, useDataStateAnnouncement } from "./table/data-state-announcement";
 import { belowRowsOf, DataTableBody } from "./table/data-table-body";
 import { pinnedEdgesOf } from "./table/data-table-cells";
 import { DataTableColGroup } from "./table/data-table-colgroup";
@@ -171,15 +172,23 @@ function slicePairsOf(props: DataTableStateProps): GridSlicePairs<GridState> {
   return pairs;
 }
 
-/** A polite live region and the function that speaks through it. */
-function useAnnouncer(): { readonly message: string; readonly announce: (message: string) => void } {
+/** A polite live region, the function that speaks through it, and the one that takes a message back. */
+function useAnnouncer(): {
+  readonly message: string;
+  readonly announce: (message: string) => void;
+  readonly withdraw: (message: string) => void;
+} {
   const [message, setMessage] = React.useState("");
   const announce = React.useCallback((next: string): void => {
     // Clearing first makes a repeated message heard again.
     setMessage("");
     queueMicrotask((): void => setMessage(next));
   }, []);
-  return { message, announce };
+  // After the microtask of any announcement already on its way, so a message said meanwhile is never cleared.
+  const withdraw = React.useCallback((said: string): void => {
+    queueMicrotask((): void => setMessage((current: string): string => (current === said ? "" : current)));
+  }, []);
+  return { message, announce, withdraw };
 }
 
 /** Each slot's node for the whole grid, keyed by its position. */
@@ -325,6 +334,7 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
   const total = data.total;
   const busy = data.kind === "loading" || data.kind === "refreshing";
   const tableRef = React.useRef<HTMLTableElement | null>(null);
+  useDataStateAnnouncement(dataStateMessage(data, shownRows.length, labels, state), announcer);
   const keyboard = useGridKeyboard({
     config: config.keyboardNavigation,
     table: tableRef,
@@ -432,7 +442,7 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
       )}
       {data.kind === "error" && page.rows.length > 0 ? (
         <div
-          role="alert"
+          data-slot="data-table-error"
           className="flex items-center justify-between gap-2 rounded-md border border-destructive/30 p-2 text-sm text-destructive"
         >
           <span>{gridErrorMessage(data, labels)}</span>
@@ -442,7 +452,7 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
         </div>
       ) : null}
       {data.kind === "refreshing" ? (
-        <p role="status" className="text-xs text-muted-foreground">
+        <p data-slot="data-table-refreshing" className="text-xs text-muted-foreground">
           {data.stale ? labels.stale : labels.refreshing}
         </p>
       ) : null}

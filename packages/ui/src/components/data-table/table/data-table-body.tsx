@@ -229,7 +229,7 @@ function stateOf<TData extends RowData>(view: GridView<TData>, rowCount: number,
   if (rowCount > 0) return null;
   if (data.kind === "loading") {
     return (
-      <span role="status" className="inline-flex items-center gap-2">
+      <span data-slot="data-table-loading" className="inline-flex items-center gap-2">
         <Spinner aria-hidden="true" />
         {labels.loading}
       </span>
@@ -237,7 +237,7 @@ function stateOf<TData extends RowData>(view: GridView<TData>, rowCount: number,
   }
   if (data.kind === "error") {
     return (
-      <span role="alert" className="inline-flex flex-col items-center gap-2 text-destructive">
+      <span data-slot="data-table-error" className="inline-flex flex-col items-center gap-2 text-destructive">
         <span className="inline-flex items-center gap-2">
           <CircleAlert className="size-4" aria-hidden="true" />
           {gridErrorMessage(data, labels)}

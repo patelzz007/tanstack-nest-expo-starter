@@ -245,7 +245,7 @@ describe("DataTable search", () => {
     await waitFor(() => expect(announced(container)).toBe("Search cleared"));
   });
 
-  it("announces nothing when the server fails, leaving the error to the table", async () => {
+  it("announces nothing itself when the server fails: the table says why, and takes it back once rows come", async () => {
     const user = userEvent.setup();
     const port = manualPort();
     const { container } = render(
@@ -261,13 +261,13 @@ describe("DataTable search", () => {
     await user.type(screen.getByRole("searchbox"), "z");
     await waitFor(() => expect(port.calls.at(-1)?.query.search).toBe("z"));
     await port.calls.at(-1)?.answer(gridErr({ code: "unavailable", message: "Down" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Down");
-    expect(announced(container)).toBe("");
+    expect(container.querySelector('[data-slot="data-table-error"]')).toHaveTextContent("Down");
+    await waitFor(() => expect(announced(container)).toBe("Down"));
     // The retry's rows are the table's to show; the search was already settled by the failure.
     await user.click(screen.getByRole("button", { name: "Try again" }));
     await port.calls.at(-1)?.answer(gridOk({ rows: [], total: 0, nextCursor: null }));
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(announced(container)).toBe("");
+    expect(container.querySelector('[data-slot="data-table-error"]')).toBeNull();
+    await waitFor(() => expect(announced(container)).toBe(""));
   });
 
   it("passes axe and renders on the server with the same markup", async () => {

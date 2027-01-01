@@ -17,7 +17,7 @@ import {
   rowPaginationFeature,
   rowSelectionFeature,
 } from "@tanstack/react-table";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -316,6 +316,13 @@ function manualPort(): GridQueryPort<Todo> & {
   };
 }
 
+/** The element of a `data-slot`. */
+function slotOf(slot: string): HTMLElement {
+  const element = document.querySelector<HTMLElement>(`[data-slot="${slot}"]`);
+  if (element === null) throw new Error(`no ${slot}`);
+  return element;
+}
+
 const serverPaging: DataTableFeature = {
   id: "pagination",
   requires: [],
@@ -335,12 +342,14 @@ describe("DataTable with a read port", () => {
         initialState={{ pagination: { kind: "offset", pageIndex: 2, pageSize: 1 } }}
       />,
     );
-    expect(screen.getByRole("status")).toHaveTextContent("Loading rows");
+    expect(slotOf("data-table-loading")).toHaveTextContent("Loading rows");
+    await waitFor(() => expect(slotOf("data-table-announcer")).toHaveTextContent("Loading rows"));
     expect(screen.getByRole("table")).toHaveAttribute("aria-busy", "true");
     expect(port.calls).toHaveLength(1);
     expect(port.calls.at(0)?.query.pagination).toEqual({ kind: "offset", pageIndex: 2, pageSize: 1 });
     await port.calls.at(0)?.answer(gridOk({ rows: [{ id: "3", title: "Read a book" }], total: 3, nextCursor: null }));
     expect(rowIds()).toEqual(["3"]);
+    await waitFor(() => expect(slotOf("data-table-announcer")).toHaveTextContent(""));
     const table = screen.getByRole("table");
     expect(table).toHaveAttribute("aria-rowcount", "4");
     expect(screen.getAllByRole("row").at(1)).toHaveAttribute("aria-rowindex", "4");
@@ -364,7 +373,8 @@ describe("DataTable with a read port", () => {
     await port.calls.at(0)?.answer(gridOk({ rows: todos, total: null, nextCursor: null }));
     expect(screen.getByRole("table")).toHaveAttribute("aria-rowcount", "-1");
     act(() => screen.getByRole("button", { name: "narrow" }).click());
-    expect(screen.getByRole("status")).toHaveTextContent("Showing earlier results while the new ones load");
+    expect(slotOf("data-table-refreshing")).toHaveTextContent("Showing earlier results while the new ones load");
+    expect(slotOf("data-table-announcer")).toHaveTextContent("");
     await port.calls.at(1)?.answer(gridOk({ rows: [], total: 0, nextCursor: null }));
     expect(screen.getByRole("cell", { name: "No rows match" })).toBeInTheDocument();
   });
@@ -374,12 +384,35 @@ describe("DataTable with a read port", () => {
     const user = userEvent.setup();
     render(<DataTable source={port} columns={columns} getRowId={idOf} aria-label="Todos" />);
     await port.calls.at(0)?.answer(gridErr({ code: "unavailable", message: "Server down" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Server down");
+    expect(slotOf("data-table-error")).toHaveTextContent("Server down");
+    await waitFor(() => expect(slotOf("data-table-announcer")).toHaveTextContent("Server down"));
     await user.click(screen.getByRole("button", { name: "Try again" }));
-    expect(screen.getByRole("status")).toHaveTextContent("Updating rows");
+    expect(slotOf("data-table-refreshing")).toHaveTextContent("Updating rows");
     await port.calls.at(1)?.answer(gridOk({ rows: todos, total: 3, nextCursor: null }));
     expect(rowIds()).toEqual(["1", "2", "3"]);
     expect(await accessibilityViolations(document.body)).toEqual([]);
+  });
+
+  it("says each state of its rows once, in its one polite region, and nothing else is live", async () => {
+    const port = manualPort();
+    const user = userEvent.setup();
+    const { container } = render(<DataTable source={port} columns={columns} getRowId={idOf} aria-label="Todos" />);
+    const region = slotOf("data-table-announcer");
+    const said: string[] = [];
+    const observer = new MutationObserver((): void => {
+      if (region.textContent !== "") said.push(region.textContent);
+    });
+    observer.observe(region, { childList: true, characterData: true, subtree: true });
+    await waitFor(() => expect(region).toHaveTextContent("Loading rows"));
+    await port.calls.at(0)?.answer(gridErr({ code: "unavailable", message: "Server down" }));
+    await waitFor(() => expect(region).toHaveTextContent("Server down"));
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await port.calls.at(1)?.answer(gridOk({ rows: [], total: 0, nextCursor: null }));
+    await waitFor(() => expect(region).toHaveTextContent("No rows"));
+    observer.disconnect();
+    expect(said).toEqual(["Loading rows", "Server down", "No rows"]);
+    expect(region).toHaveAttribute("aria-live", "polite");
+    expect(container.querySelectorAll('[aria-live], [role="status"], [role="alert"]')).toHaveLength(1);
   });
 
   it("keeps the rows of a failed refresh and offers to try again", async () => {
@@ -401,9 +434,9 @@ describe("DataTable with a read port", () => {
     await port.calls.at(0)?.answer(gridOk({ rows: todos, total: 3, nextCursor: null }));
     await user.click(screen.getByRole("button", { name: "reload" }));
     await port.calls.at(1)?.answer(gridErr({ code: "unavailable", message: "" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("The rows could not be loaded");
+    expect(slotOf("data-table-error")).toHaveTextContent("The rows could not be loaded");
     expect(rowIds()).toEqual(["1", "2", "3"]);
-    await user.click(within(screen.getByRole("alert")).getByRole("button", { name: "Try again" }));
+    await user.click(within(slotOf("data-table-error")).getByRole("button", { name: "Try again" }));
     expect(port.calls).toHaveLength(3);
   });
 });
