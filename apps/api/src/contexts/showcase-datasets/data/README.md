@@ -27,6 +27,14 @@ one no longer matches).
 A field that is not listed cannot be sorted, filtered, searched, counted, exported or changed: a query that names it is
 refused with `VALIDATION_FAILED` and the path of the part that named it.
 
+## The mobile showcase's
+
+The `mobile-*` files are the samples the phone's showcase (`apps/mobile/src/features/showcase/examples/`) once held
+inline: document sections, people, employees (served at 48 and at 12), log rows (200 and 60), orders, a product
+sheet, a 1,000 × 36 metric matrix, an organisation tree as rows with a `parentId`, priced orders and product lines.
+They are scenario `example`, numbered `M1` to `M10`. The phone reads them through `@repo/query` as every other
+table does, so a phone never sorts, filters or searches a row either.
+
 ## The generated ones
 
 `inventory-manager`, `prospect-database` and `audit-log` hold 10,000 to 100,000 rows, about 4 to 24 MB each as JSON.
