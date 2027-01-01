@@ -238,3 +238,25 @@ export type ShowcaseVisitRelease = z.infer<typeof ShowcaseVisitReleaseSchema>;
 /** How a release ended: how many visits are to book again. */
 export const ShowcaseVisitsReleasedSchema = z.strictObject({ released: z.int().min(0) });
 export type ShowcaseVisitsReleased = z.infer<typeof ShowcaseVisitsReleasedSchema>;
+
+/** The windows a service-level objective's level may be measured over. */
+export const ShowcaseSloWindowSchema = z.enum(["7d", "28d", "30d", "90d"]);
+export type ShowcaseSloWindow = z.infer<typeof ShowcaseSloWindowSchema>;
+
+/** The lowest objective a what-if may set, in percent. */
+export const SHOWCASE_SLO_MIN_OBJECTIVE = 90;
+
+/**
+ * A what-if over a dataset of service-level objectives (#51, D4), in the address of a page or an analytics read
+ * (`?objective=99.9&window=28d`): one objective, one window, or both, set for every SLO. The API works each SLO's
+ * level, budget left and state out again under it before it filters, sorts, counts or aggregates, and stores nothing;
+ * a part left out keeps each SLO's own. An objective is at least 90 % and short of 100 % (a 100 % SLO has no budget).
+ * Only a dataset of SLOs takes one: on any other it is invalid input.
+ */
+export const ShowcaseSloWhatIfSchema = z
+  .strictObject({
+    objective: z.coerce.number<number>().min(SHOWCASE_SLO_MIN_OBJECTIVE).lt(100).optional(),
+    window: ShowcaseSloWindowSchema.optional(),
+  })
+  .prefault({});
+export type ShowcaseSloWhatIf = z.output<typeof ShowcaseSloWhatIfSchema>;

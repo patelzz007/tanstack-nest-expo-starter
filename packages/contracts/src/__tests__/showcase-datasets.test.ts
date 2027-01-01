@@ -5,6 +5,7 @@ import {
   gridContract,
   parseInput,
   parseOutput,
+  toRequest,
   SHOWCASE_MAX_CHANGED_FIELDS,
   SHOWCASE_MAX_FIELDS_OF_ROW,
   SHOWCASE_MAX_LIST_ITEMS,
@@ -17,6 +18,7 @@ import {
   ShowcaseRowAddSchema,
   ShowcaseRowParamsSchema,
   ShowcaseRowsChangeSchema,
+  ShowcaseSloWhatIfSchema,
   ShowcaseVisitBookingSchema,
   ShowcaseVisitReleaseSchema,
 } from "../index.js";
@@ -100,9 +102,28 @@ describe("the showcase datasets' endpoints", () => {
   it("reads a grid query for a dataset named in the path", () => {
     expect(parseInput(showcaseDatasets.page, { params: { id: "invoice-manager" }, body: query })).toEqual({
       params: { id: "invoice-manager" },
+      query: {},
       body: query,
     });
     expect(() => parseInput(showcaseDatasets.page, { params: { id: "Invoice" }, body: query })).toThrow();
+  });
+
+  it("reads an SLO what-if from the address of a page or an analytics read, within its bounds", () => {
+    const page = parseInput(showcaseDatasets.page, {
+      params: { id: "slo-reliability-index" },
+      query: { objective: "99.9", window: "28d" },
+      body: query,
+    });
+    expect(page.query).toEqual({ objective: 99.9, window: "28d" });
+    expect(ShowcaseSloWhatIfSchema.parse(undefined)).toEqual({});
+    expect(ShowcaseSloWhatIfSchema.parse({ objective: "90" })).toEqual({ objective: 90 });
+    for (const refused of [{ objective: "89.9" }, { objective: "100" }, { window: "14d" }, { level: "99" }]) {
+      expect(ShowcaseSloWhatIfSchema.safeParse(refused).success).toBe(false);
+    }
+    expect(toRequest(showcaseDatasets.page, { params: { id: "slo" }, query: { window: "7d" }, body: query }).path).toBe(
+      "/showcase-datasets/slo?window=7d",
+    );
+    expect(toRequest(showcaseDatasets.page, { params: { id: "slo" }, body: query }).path).toBe("/showcase-datasets/slo");
   });
 
   it("answers any JSON row, keeping every field", () => {

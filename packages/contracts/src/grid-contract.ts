@@ -29,6 +29,7 @@ import {
   ShowcaseRowsChangeSchema,
   ShowcaseRowSchema,
   ShowcaseRowVersionSchema,
+  ShowcaseSloWhatIfSchema,
   ShowcaseVisitBookingSchema,
   ShowcaseVisitReleaseSchema,
   ShowcaseVisitsBookedSchema,
@@ -142,11 +143,14 @@ export const gridContract = {
       output: item(ShowcaseDatasetMetaSchema),
       queueable: false,
     }),
-    /** One page of the dataset's rows that a grid query asks for: of a tree, the top level or the rows under `parentId`. */
+    /**
+     * One page of the dataset's rows that a grid query asks for: of a tree, the top level or the rows under `parentId`.
+     * A dataset of SLOs takes a what-if in the address, which its rows are read under.
+     */
     page: defineHttp({
       method: "QUERY",
       path: "/showcase-datasets/:id",
-      input: { params: ShowcaseDatasetParamsSchema, body: GridTreeQuerySchema },
+      input: { params: ShowcaseDatasetParamsSchema, query: ShowcaseSloWhatIfSchema, body: GridTreeQuerySchema },
       output: item(GridPageSchema(ShowcaseRowSchema)),
       queueable: false,
     }),
@@ -160,12 +164,12 @@ export const gridContract = {
     }),
     /**
      * The dataset's analytics: a grouped view with its aggregates and the open groups' rows, or a pivot, computed in the
-     * API over the fields its allow-list marks groupable or measured.
+     * API over the fields its allow-list marks groupable or measured. A dataset of SLOs takes a what-if in the address.
      */
     analytics: defineHttp({
       method: "QUERY",
       path: "/showcase-datasets/:id/analytics",
-      input: { params: ShowcaseDatasetParamsSchema, body: GridAnalyticsRequestSchema },
+      input: { params: ShowcaseDatasetParamsSchema, query: ShowcaseSloWhatIfSchema, body: GridAnalyticsRequestSchema },
       output: item(GridAnalyticsResultSchema(ShowcaseRowSchema)),
       queueable: false,
     }),
