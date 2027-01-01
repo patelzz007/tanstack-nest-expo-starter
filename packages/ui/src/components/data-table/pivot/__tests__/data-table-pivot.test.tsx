@@ -99,6 +99,9 @@ describe("pivoting()", () => {
     expect(screen.getByText("Add a value in the pivot settings to see the cross-tab.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Table" }));
     expect(screen.getByRole("table", { name: "Sales" })).toBeInTheDocument();
+    // The view it is already on changes nothing, and moves no focus.
+    fireEvent.click(screen.getByRole("button", { name: "Table" }));
+    expect(screen.getByRole("button", { name: "Table" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("builds the cross-tab from the panel, with exact totals", () => {

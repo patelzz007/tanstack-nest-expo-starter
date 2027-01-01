@@ -145,6 +145,8 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
   const bounded = maxHeight !== undefined;
   const { region, density } = useDataTableCellFormat();
   const { state, update } = useAnalyticsState(config, props);
+  // Whether the view just changed from its switch: the next view's switch takes focus over (#51, 12.3).
+  const switchFocus = React.useRef(false);
   const placement = config.totals?.subtotals ?? "header";
   const model = useGroupedModel({
     table,
@@ -247,7 +249,15 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
   const { pivoting } = config;
   const viewSwitch =
     pivoting === undefined ? null : (
-      <DataTableViewSwitch view={state.view} onViewChange={(view) => update("view", view)} labels={pivoting.labels} />
+      <DataTableViewSwitch
+        view={state.view}
+        onViewChange={(view) => {
+          if (view !== state.view) switchFocus.current = true;
+          update("view", view);
+        }}
+        labels={pivoting.labels}
+        focusOnMount={switchFocus}
+      />
     );
 
   const panels = config.analytics;
