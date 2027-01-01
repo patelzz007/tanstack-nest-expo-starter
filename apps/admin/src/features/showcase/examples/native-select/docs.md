@@ -1,5 +1,7 @@
 ## Installation
 
+This project's rules (rule 07) do not use `NativeSelect` in screens: choices use [Select](/components/select), or [Combobox](/components/combobox) for a long or searchable list. The component stays in the kit, and this page documents it.
+
 `NativeSelect`, `NativeSelectOption` and `NativeSelectOptGroup` ship with the kit in `packages/ui/src/components/native-select.tsx`; there is nothing to install.
 
 ```showcase-example
