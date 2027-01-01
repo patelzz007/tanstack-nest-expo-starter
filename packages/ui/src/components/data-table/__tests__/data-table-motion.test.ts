@@ -69,14 +69,16 @@ describe("reduced motion", () => {
     ]);
   });
 
-  it("starts Web Animations only in the row motion, which holds still under reduced motion", () => {
+  it("starts Web Animations only in the row motion and an edited row's flash, which hold still under reduced motion", () => {
     const animating = GRID_FOLDERS.flatMap((folder) =>
       sourceFiles(join(SOURCE, folder)).filter((file) => /\.animate\(/u.test(readFileSync(file, "utf8"))),
     ).map((file) => relative(SOURCE, file));
-    expect(animating).toStrictEqual([join("components", "data-table", "motion", "use-row-motion.ts")]);
-    expect(readFileSync(join(SOURCE, "components", "data-table", "motion", "use-row-motion.ts"), "utf8")).toContain(
-      "prefersReducedMotion()",
-    );
+    const allowed = [
+      join("components", "data-table", "editing", "data-table-edited-row.tsx"),
+      join("components", "data-table", "motion", "use-row-motion.ts"),
+    ];
+    expect(animating.toSorted()).toStrictEqual(allowed);
+    for (const file of allowed) expect(readFileSync(join(SOURCE, file), "utf8")).toContain("prefersReducedMotion()");
   });
 
   it("stops the DataTable's CSS animations under reduced motion", () => {
