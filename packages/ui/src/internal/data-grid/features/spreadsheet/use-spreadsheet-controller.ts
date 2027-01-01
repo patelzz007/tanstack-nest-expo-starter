@@ -187,6 +187,21 @@ interface GridEditRefusal {
 
 const IDLE: SpreadsheetEdit = { session: idleGridEdit(), target: "cell" };
 
+/**
+ * Whether Tab or Shift+Tab left a single active cell where it was, at the grid's edge. The key is then not the grid's,
+ * so the browser moves focus on: the grid is one tab stop and never a keyboard trap (WCAG 2.1.2). Inside a range Tab
+ * cycles, as in Excel, and an arrow collapses the range.
+ */
+export function tabbedPastEdge(
+  before: GridCellSelection | null,
+  after: GridCellSelection | null,
+  direction: GridAdvanceDirection,
+): boolean {
+  if (direction !== "next-column" && direction !== "previous-column") return false;
+  if (before === null || after === null) return false;
+  return before.active.rowIndex === after.active.rowIndex && before.active.columnIndex === after.active.columnIndex;
+}
+
 /** A sheet's selection layout. */
 function sheetLayout(
   rowIds: readonly string[],
@@ -780,6 +795,9 @@ export function useSpreadsheetController(options: SpreadsheetControllerOptions):
             return cell === null || workbook.value(sheetId, cell.rowId, cell.columnId) === null;
           },
         });
+        if (command.type === "advance" && tabbedPastEdge(selection, moved.selection, command.direction)) {
+          return false;
+        }
         if (moved.handled && (ranges || command.type === "move" || command.type === "page" || command.type === "advance")) {
           setSelection(moved.selection);
           return true;

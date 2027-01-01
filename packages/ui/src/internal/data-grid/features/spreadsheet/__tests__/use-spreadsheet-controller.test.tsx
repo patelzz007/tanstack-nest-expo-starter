@@ -1,6 +1,7 @@
 // The controller as an application service, without the view: the guards the view never reaches (an empty sheet, a
 // call with nothing to act on), a refused command, and an undo of a change the server cannot take back.
 import {
+  selectGridCell,
   createGridIntrospection,
   createSpreadsheetWorkbook,
   gridApplied,
@@ -18,7 +19,12 @@ import { describe, expect, it } from "vite-plus/test";
 import { useGridState } from "../../../use-grid-state";
 import { rangeSelection, spreadsheetCapabilities, spreadsheetPreset, type SpreadsheetFeature } from "../spreadsheet-features";
 import { DEFAULT_SPREADSHEET_LABELS } from "../spreadsheet-labels";
-import { useSpreadsheetController, type SpreadsheetController, type SpreadsheetState } from "../use-spreadsheet-controller";
+import {
+  tabbedPastEdge,
+  useSpreadsheetController,
+  type SpreadsheetController,
+  type SpreadsheetState,
+} from "../use-spreadsheet-controller";
 
 const KEY = { key: "c", code: "KeyC", shiftKey: false, ctrlKey: true, metaKey: false, altKey: false };
 
@@ -174,5 +180,25 @@ describe("the controller's keys and guards", () => {
     });
     act(() => controller.current().undo());
     expect(controller.current().message).toBe(DEFAULT_SPREADSHEET_LABELS.cannotUndo);
+  });
+});
+
+describe("tabbedPastEdge", () => {
+  const a1 = selectGridCell({ rowId: "r1", columnId: "a", rowIndex: 0, columnIndex: 0 });
+  const b1 = selectGridCell({ rowId: "r1", columnId: "b", rowIndex: 0, columnIndex: 1 });
+
+  it("is true only when Tab or Shift+Tab left the active cell where it was", () => {
+    expect(tabbedPastEdge(a1, a1, "next-column")).toBe(true);
+    expect(tabbedPastEdge(a1, a1, "previous-column")).toBe(true);
+    expect(tabbedPastEdge(a1, b1, "next-column")).toBe(false);
+    expect(tabbedPastEdge(a1, selectGridCell({ rowId: "r2", columnId: "a", rowIndex: 1, columnIndex: 0 }), "next-column")).toBe(
+      false,
+    );
+  });
+
+  it("is false for Enter's moves and without a selection", () => {
+    expect(tabbedPastEdge(a1, a1, "next-row")).toBe(false);
+    expect(tabbedPastEdge(null, a1, "next-column")).toBe(false);
+    expect(tabbedPastEdge(a1, null, "next-column")).toBe(false);
   });
 });

@@ -2,6 +2,7 @@
 // pinned columns. macOS and Windows/Linux keys are tested separately.
 import type { GridCellSelection } from "@repo/ui-kit-logic";
 import type { SpreadsheetColumn } from "@repo/ui/components/spreadsheet";
+import { fireEvent } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { activeAddress, cell, COLUMNS, grid, LINES, renderSheet, screen, useViewport, type Line } from "./spreadsheet-fixtures";
@@ -126,6 +127,22 @@ describe("selecting with the keyboard", () => {
     expect(activeAddress()).toBe("A4");
     await user.keyboard("{Meta>}{ArrowUp}{/Meta}");
     expect(activeAddress()).toBe("A1");
+  });
+
+  it("lets Tab out of the grid from its last cell and Shift+Tab from its first, and cycles Tab inside a range", async () => {
+    const { user } = renderSheet();
+    await user.click(cell("A1"));
+    await user.keyboard("{Control>}{End}{/Control}");
+    expect(activeAddress()).toBe("C4");
+    expect(fireEvent.keyDown(grid(), { key: "Tab" })).toBe(true);
+    expect(fireEvent.keyDown(grid(), { key: "Tab", shiftKey: true })).toBe(false);
+    expect(activeAddress()).toBe("B4");
+    await user.keyboard("{Control>}{Home}{/Control}");
+    expect(fireEvent.keyDown(grid(), { key: "Tab", shiftKey: true })).toBe(true);
+    expect(activeAddress()).toBe("A1");
+    await user.keyboard("{Shift>}{ArrowRight}{/Shift}");
+    expect(fireEvent.keyDown(grid(), { key: "Tab", shiftKey: true })).toBe(false);
+    expect(activeAddress()).toBe("B1");
   });
 
   it("selects whole rows and columns with Shift+Space and Ctrl+Space, and ignores keys it has no use for", async () => {
