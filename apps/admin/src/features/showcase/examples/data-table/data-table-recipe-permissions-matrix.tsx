@@ -1,8 +1,9 @@
 import { Checkbox } from "@repo/ui/components/checkbox";
-import { DataTable, type DataTableColumns, type DataTableLayout } from "@repo/ui/components/legacy/data-table";
+import { DataTable, type DataTableColumnDef } from "@repo/ui/components/data-table";
 import * as React from "react";
 import { z } from "zod";
 
+import { DataTableFrame } from "./data-table-frame";
 const roleSchema = z.enum(["viewer", "editor", "admin", "owner"]);
 type Role = z.output<typeof roleSchema>;
 const ROLES: readonly Role[] = roleSchema.options;
@@ -60,6 +61,7 @@ interface GrantCellProps {
   readonly onToggle: (permissionId: string, role: Role, granted: boolean) => void;
 }
 
+/** The tick where a permission meets a role; the owner's is shown but cannot be changed. */
 function GrantCell({ row, role, onToggle }: GrantCellProps): React.JSX.Element {
   const handleChange = React.useCallback(
     (checked: boolean): void => {
@@ -68,7 +70,7 @@ function GrantCell({ row, role, onToggle }: GrantCellProps): React.JSX.Element {
     [onToggle, row.id, role],
   );
   return (
-    <div className="flex justify-center" data-cell-interactive="">
+    <div className="flex justify-center">
       <Checkbox
         checked={row.granted.has(role)}
         disabled={role === LOCKED_ROLE}
@@ -79,24 +81,25 @@ function GrantCell({ row, role, onToggle }: GrantCellProps): React.JSX.Element {
   );
 }
 
+/** A row's stable id. */
 function getPermissionId(row: PermissionRow): string {
   return row.id;
 }
 
-const LAYOUT: DataTableLayout = { cellBorders: true };
+/** Column lines, so each role reads as its own column of ticks. */
+const GRID_LINES = "[&_td]:border-e [&_th]:border-e [&_td:last-child]:border-e-0 [&_th:last-child]:border-e-0";
 
 /** Area and permission, then one checkbox column per role. */
-function permissionColumns(onToggle: GrantCellProps["onToggle"]): DataTableColumns<PermissionRow> {
+function permissionColumns(onToggle: GrantCellProps["onToggle"]): readonly DataTableColumnDef<PermissionRow>[] {
   return [
     { accessorKey: "area", header: "Area", size: 110 },
     { accessorKey: "permission", header: "Permission", size: 200 },
-    ...ROLES.map((role): DataTableColumns<PermissionRow>[number] => ({
+    ...ROLES.map((role): DataTableColumnDef<PermissionRow> => ({
       id: role,
       header: ROLE_NAMES[role],
       size: 100,
-      enableSorting: false,
+      meta: { align: "center" },
       cell: ({ row }): React.JSX.Element => <GrantCell row={row.original} role={role} onToggle={onToggle} />,
-      meta: { headerClassName: "text-center [&>div]:justify-center" },
     })),
   ];
 }
@@ -112,7 +115,15 @@ export function DataTableRecipePermissionsMatrix(): React.JSX.Element {
     setRows((current) => togglePermission(current, permissionId, role, granted));
   }, []);
 
-  const columns = React.useMemo((): DataTableColumns<PermissionRow> => permissionColumns(handleToggle), [handleToggle]);
+  // Built once: the engine rebuilds its columns whenever this array changes.
+  const columns = React.useMemo(
+    (): readonly DataTableColumnDef<PermissionRow>[] => permissionColumns(handleToggle),
+    [handleToggle],
+  );
 
-  return <DataTable data={rows} columns={columns} getRowId={getPermissionId} layout={LAYOUT} />;
+  return (
+    <DataTableFrame title="Permissions" description="Who can do what. The owner always holds every permission.">
+      <DataTable data={rows} columns={columns} getRowId={getPermissionId} aria-label="Permissions" className={GRID_LINES} />
+    </DataTableFrame>
+  );
 }

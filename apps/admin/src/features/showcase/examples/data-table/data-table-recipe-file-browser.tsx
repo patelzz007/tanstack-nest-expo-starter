@@ -8,19 +8,12 @@ import {
   BreadcrumbSeparator,
 } from "@repo/ui/components/breadcrumb";
 import { Button } from "@repo/ui/components/button";
-import {
-  DataTable,
-  type DataTableColumns,
-  type DataTableEmptyState,
-  type DataTableFeatures,
-  type DataTableSortingOptions,
-  type DataTableToolbar,
-} from "@repo/ui/components/legacy/data-table";
+import { DataTable, sorting, type DataTableColumnDef, type GridState } from "@repo/ui/components/data-table";
 import { formatEpochMs } from "@repo/ui/lib/format/date-time";
-import type { Row } from "@tanstack/react-table";
 import { File, FileImage, FileText, Folder } from "lucide-react";
 import * as React from "react";
 
+import { DataTableFrame } from "./data-table-frame";
 /** One entry of a folder. A folder holds entries; a file has a size. */
 interface FileEntry {
   readonly id: string;
@@ -124,14 +117,6 @@ export function compareFoldersFirst(left: FileEntry, right: FileEntry, descendin
   return left.name.localeCompare(right.name);
 }
 
-function sortNameFoldersFirst(left: Row<DataTableFeatures, FileEntry>, right: Row<DataTableFeatures, FileEntry>): number {
-  const sort = left
-    .getAllCells()
-    .find((cell) => cell.column.id === "name")
-    ?.column.getIsSorted();
-  return compareFoldersFirst(left.original, right.original, sort === "desc");
-}
-
 const KIND_ICON: Readonly<Record<FileEntry["kind"], typeof File>> = {
   folder: Folder,
   document: FileText,
@@ -139,132 +124,161 @@ const KIND_ICON: Readonly<Record<FileEntry["kind"], typeof File>> = {
   other: File,
 };
 
+/** A row's stable id. */
 function getEntryId(entry: FileEntry): string {
   return entry.id;
 }
 
-const EMPTY_FOLDER: DataTableEmptyState = {
-  title: "This folder is empty",
-  description: "Files you add here will show up in this list.",
-};
+/** What an empty folder says instead of rows. */
+const EMPTY_FOLDER = (
+  <div className="flex flex-col items-center gap-1 py-6 text-center">
+    <Folder className="size-6 text-muted-foreground" aria-hidden="true" />
+    <p className="font-medium">This folder is empty</p>
+    <p className="text-sm text-muted-foreground">Files you add here will show up in this list.</p>
+  </div>
+);
 
-const COLUMNS: DataTableColumns<FileEntry> = [
-  {
-    accessorKey: "name",
-    header: "Name",
-    size: 300,
-    sortFn: sortNameFoldersFirst,
-    cell: ({ row }): React.JSX.Element => {
-      const Icon = KIND_ICON[row.original.kind];
-      return (
-        <span className="flex items-center gap-2">
-          <Icon
-            className={row.original.kind === "folder" ? "size-4 text-primary" : "size-4 text-muted-foreground"}
-            aria-hidden="true"
-          />
-          <span className="truncate">{row.original.name}</span>
-        </span>
-      );
+/** Sorting by a header; the list opens sorted by name. At module scope: the table reads its features once. */
+const FEATURES = [sorting()];
+const BY_NAME: Partial<GridState> = { sorting: [{ id: "name", desc: false }] };
+
+/** An entry's name with its icon. A folder's name is a button that opens it. */
+function EntryName({ entry, onOpen }: { readonly entry: FileEntry; readonly onOpen: (id: string) => void }): React.JSX.Element {
+  const Icon = KIND_ICON[entry.kind];
+  const handleClick = React.useCallback((): void => {
+    onOpen(entry.id);
+  }, [entry.id, onOpen]);
+  if (entry.kind !== "folder") {
+    return (
+      <span className="flex items-center gap-2">
+        <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
+        <span className="truncate">{entry.name}</span>
+      </span>
+    );
+  }
+  return (
+    <Button variant="link" size="sm" className="h-auto gap-2 p-0 text-foreground" onClick={handleClick}>
+      <Icon className="size-4 text-primary" aria-hidden="true" />
+      <span className="truncate">{entry.name}</span>
+    </Button>
+  );
+}
+
+/** The columns; a folder's name opens it through `onOpen`. */
+function fileColumns(onOpen: (id: string) => void): readonly DataTableColumnDef<FileEntry>[] {
+  return [
+    {
+      accessorKey: "name",
+      header: "Name",
+      size: 300,
+      // Folders first either way round: the column's own comparator, with the direction read off the column.
+      sortFn: (left, right): number => {
+        const sort = left
+          .getAllCells()
+          .find((cell) => cell.column.id === "name")
+          ?.column.getIsSorted();
+        return compareFoldersFirst(left.original, right.original, sort === "desc");
+      },
+      cell: ({ row }): React.JSX.Element => <EntryName entry={row.original} onOpen={onOpen} />,
     },
-  },
-  {
-    accessorKey: "sizeBytes",
-    header: "Size",
-    size: 110,
-    cell: ({ row }): string => formatFileSize(row.original),
-    meta: { cellClassName: "text-end tabular-nums", headerClassName: "text-end [&>div]:justify-end" },
-  },
-  {
-    accessorKey: "modifiedEpochMs",
-    header: "Modified",
-    size: 150,
-    cell: ({ row }): string => formatEpochMs(row.original.modifiedEpochMs, "date", PLATFORM_DISPLAY_REGION),
-  },
-];
+    {
+      accessorKey: "sizeBytes",
+      header: "Size",
+      size: 110,
+      meta: { align: "end" },
+      cell: ({ row }): string => formatFileSize(row.original),
+    },
+    {
+      accessorKey: "modifiedEpochMs",
+      header: "Modified",
+      size: 150,
+      cell: ({ row }): string => formatEpochMs(row.original.modifiedEpochMs, "date", PLATFORM_DISPLAY_REGION),
+    },
+  ];
+}
+
+/** The path as a breadcrumb: every folder but the open one is a button that walks back up to it. */
+function FileCrumbs({
+  folders,
+  onClimb,
+}: {
+  readonly folders: readonly FileEntry[];
+  readonly onClimb: (event: React.MouseEvent<HTMLButtonElement>) => void;
+}): React.JSX.Element {
+  return (
+    <Breadcrumb>
+      <BreadcrumbList>
+        <BreadcrumbItem>
+          {folders.length === 0 ? (
+            <BreadcrumbPage>Files</BreadcrumbPage>
+          ) : (
+            <BreadcrumbLink
+              render={
+                <Button variant="link" size="sm" className="h-auto p-0" data-depth={0} onClick={onClimb}>
+                  Files
+                </Button>
+              }
+            />
+          )}
+        </BreadcrumbItem>
+        {folders.map((folder, index) => {
+          const isLast = index === folders.length - 1;
+          return (
+            <React.Fragment key={folder.id}>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                {isLast ? (
+                  <BreadcrumbPage>{folder.name}</BreadcrumbPage>
+                ) : (
+                  <BreadcrumbLink
+                    render={
+                      <Button variant="link" size="sm" className="h-auto p-0" data-depth={index + 1} onClick={onClimb}>
+                        {folder.name}
+                      </Button>
+                    }
+                  />
+                )}
+              </BreadcrumbItem>
+            </React.Fragment>
+          );
+        })}
+      </BreadcrumbList>
+    </Breadcrumb>
+  );
+}
 
 /**
- * Recipe: a file browser. Click a folder to open it; the breadcrumb in `toolbar.extra` walks back up. The name column
+ * Recipe: a file browser. A folder's name opens it; the breadcrumb above the table walks back up. The name column
  * sorts folders first either way round, through its own `sortFn`.
  */
 export function DataTableRecipeFileBrowser(): React.JSX.Element {
   const [path, setPath] = React.useState<readonly string[]>([]);
 
-  const handleRowClick = React.useCallback((entry: FileEntry): void => {
-    if (entry.kind === "folder") {
-      setPath((current) => [...current, entry.id]);
-    }
+  const handleOpen = React.useCallback((id: string): void => {
+    setPath((current) => [...current, id]);
   }, []);
 
   // One delegated handler for every crumb: it reads how deep to go off the pressed link.
-  const handleCrumbClick = React.useCallback((event: React.MouseEvent<HTMLButtonElement>): void => {
+  const handleClimb = React.useCallback((event: React.MouseEvent<HTMLButtonElement>): void => {
     const depth = Number(event.currentTarget.dataset.depth);
     setPath((current) => current.slice(0, depth));
   }, []);
 
-  const folders = foldersOnPath(FILE_TREE, path);
-  const toolbar = React.useMemo(
-    (): DataTableToolbar => ({
-      extra: (
-        <Breadcrumb>
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              {folders.length === 0 ? (
-                <BreadcrumbPage>Files</BreadcrumbPage>
-              ) : (
-                <BreadcrumbLink
-                  render={
-                    <Button variant="link" size="sm" className="h-auto p-0" data-depth={0} onClick={handleCrumbClick}>
-                      Files
-                    </Button>
-                  }
-                />
-              )}
-            </BreadcrumbItem>
-            {folders.map((folder, index) => {
-              const isLast = index === folders.length - 1;
-              return (
-                <React.Fragment key={folder.id}>
-                  <BreadcrumbSeparator />
-                  <BreadcrumbItem>
-                    {isLast ? (
-                      <BreadcrumbPage>{folder.name}</BreadcrumbPage>
-                    ) : (
-                      <BreadcrumbLink
-                        render={
-                          <Button
-                            variant="link"
-                            size="sm"
-                            className="h-auto p-0"
-                            data-depth={index + 1}
-                            onClick={handleCrumbClick}
-                          >
-                            {folder.name}
-                          </Button>
-                        }
-                      />
-                    )}
-                  </BreadcrumbItem>
-                </React.Fragment>
-              );
-            })}
-          </BreadcrumbList>
-        </Breadcrumb>
-      ),
-    }),
-    [folders, handleCrumbClick],
-  );
+  // Built once: the engine rebuilds its columns whenever this array changes.
+  const columns = React.useMemo((): readonly DataTableColumnDef<FileEntry>[] => fileColumns(handleOpen), [handleOpen]);
 
   return (
-    <DataTable
-      data={entriesAt(FILE_TREE, path)}
-      columns={COLUMNS}
-      getRowId={getEntryId}
-      onRowClick={handleRowClick}
-      toolbar={toolbar}
-      emptyState={EMPTY_FOLDER}
-      sorting={SORTING}
-    />
+    <DataTableFrame title="Files" description="A shared drive: open a folder by its name, walk back up from the path.">
+      <FileCrumbs folders={foldersOnPath(FILE_TREE, path)} onClimb={handleClimb} />
+      <DataTable
+        data={entriesAt(FILE_TREE, path)}
+        columns={columns}
+        getRowId={getEntryId}
+        aria-label="Files"
+        features={FEATURES}
+        initialState={BY_NAME}
+        emptyMessage={EMPTY_FOLDER}
+      />
+    </DataTableFrame>
   );
 }
-
-const SORTING: DataTableSortingOptions = { initial: [{ id: "name", desc: false }] };

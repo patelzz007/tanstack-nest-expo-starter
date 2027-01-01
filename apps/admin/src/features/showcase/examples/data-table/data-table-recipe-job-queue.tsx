@@ -1,28 +1,37 @@
 import { Badge } from "@repo/ui/components/badge";
 import {
   DataTable,
-  type DataTableColumns,
-  type DataTableDetail,
-  type DataTableRowAction,
-} from "@repo/ui/components/legacy/data-table";
+  rowActions,
+  sideSheet,
+  type DataTableColumnDef,
+  type DataTableFeature,
+  type GridColumnMeta,
+} from "@repo/ui/components/data-table";
 import { Progress, ProgressIndicator, ProgressTrack } from "@repo/ui/components/progress";
+import { RotateCcw } from "lucide-react";
 import * as React from "react";
+import { z } from "zod";
 
-type JobState = "queued" | "running" | "done" | "failed";
+import { DataTableFrame } from "./data-table-frame";
+
+const jobStateSchema = z.enum(["queued", "running", "done", "failed"]);
+type JobState = z.output<typeof jobStateSchema>;
+
+/** One background job, as a schema: the log's side sheet reads a row back through it. */
+const jobSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  queue: z.string(),
+  state: jobStateSchema,
+  /** Work done, 0..100. */
+  progress: z.number(),
+  attempts: z.number(),
+  /** What happened, newest last. */
+  log: z.array(z.string()).readonly(),
+});
 
 /** One background job. */
-interface Job {
-  readonly id: string;
-  readonly name: string;
-  readonly queue: string;
-  readonly state: JobState;
-  /** Work done, 0..100. */
-  readonly progress: number;
-  readonly attempts: number;
-  /** What happened, newest last. */
-  readonly log: readonly string[];
-}
-
+type Job = z.output<typeof jobSchema>;
 export const INITIAL_JOBS: readonly Job[] = [
   {
     id: "j-1",
@@ -103,18 +112,21 @@ const STATE_BADGE: Readonly<
   failed: { label: "Failed", variant: "destructive-light" },
 };
 
-/** Only a failed job can be retried. */
-export function isJobFailed(job: Job): boolean {
-  return job.state === "failed";
-}
-
+/** A row's stable id. */
 function getJobId(job: Job): string {
   return job.id;
 }
 
-const COLUMNS: DataTableColumns<Job> = [
+const END_META: GridColumnMeta = { align: "end" };
+
+const COLUMNS: readonly DataTableColumnDef<Job>[] = [
   { accessorKey: "name", header: "Job", size: 230 },
-  { accessorKey: "queue", header: "Queue", size: 110, meta: { cellClassName: "font-mono text-xs" } },
+  {
+    accessorKey: "queue",
+    header: "Queue",
+    size: 110,
+    cell: ({ row }): React.JSX.Element => <span className="font-mono text-xs">{row.original.queue}</span>,
+  },
   {
     accessorKey: "state",
     header: "Status",
@@ -139,17 +151,13 @@ const COLUMNS: DataTableColumns<Job> = [
       </div>
     ),
   },
-  {
-    accessorKey: "attempts",
-    header: "Attempts",
-    size: 100,
-    meta: { cellClassName: "text-end tabular-nums", headerClassName: "text-end [&>div]:justify-end" },
-  },
+  { accessorKey: "attempts", header: "Attempts", size: 100, meta: END_META },
 ];
 
-function renderJobLog(job: Job): React.JSX.Element {
+/** A job's log, numbered, oldest first: the body of its side sheet. */
+export function JobLog({ job }: { readonly job: Job }): React.JSX.Element {
   return (
-    <ol className="grid gap-1 text-sm">
+    <ol className="grid gap-1 text-sm" aria-label={`Log of ${job.name}`}>
       {job.log.map((entry, index) => (
         // The log only grows at the end, so an entry's position is a stable key.
         <li key={`${job.id}-${String(index)}`} className="flex gap-2">
@@ -161,14 +169,48 @@ function renderJobLog(job: Job): React.JSX.Element {
   );
 }
 
-const DETAIL: DataTableDetail<Job> = { render: renderJobLog };
+/**
+ * The job queue's features: each row opens its log in a side sheet, and a failed job's menu offers Retry. A feature's callbacks
+ * serve every row type, so they read the row back through the job schema, or by the state column's value.
+ */
+export function jobQueueFeatures(onRetry: (jobId: string) => void): readonly DataTableFeature[] {
+  return [
+    // A side sheet, not a panel under the row: the queue's rows change every tick, and the table closes its row
+    // panels whenever its rows change; the sheet stays open, and its log grows as the job runs.
+    sideSheet({
+      title: (row): string => row.getValue<string>("name"),
+      // The rows are the queue's own jobs, so each reads back whole.
+      render: (row): React.ReactNode => <JobLog job={jobSchema.parse(row.original)} />,
+    }),
+    rowActions({
+      rowLabel: (row): string => row.getValue<string>("name"),
+      actions: [
+        {
+          id: "retry",
+          label: "Retry",
+          icon: <RotateCcw />,
+          visible: (row): boolean => row.getValue<string>("state") === "failed",
+          onSelect: (row): void => {
+            onRetry(row.id);
+          },
+        },
+      ],
+    }),
+  ];
+}
 
 /**
- * Recipe: a job queue. A timer advances running jobs and starts the next queued one; each row expands to the job's
- * log, and a failed job's Retry (an inline row action) puts it back in the queue.
+ * Recipe: a job queue. A timer advances running jobs and starts the next queued one; each row opens the job's
+ * log in a side sheet, and a failed job's Retry (in its row menu) puts it back in the queue.
  */
 export function DataTableRecipeJobQueue(): React.JSX.Element {
   const [jobs, setJobs] = React.useState<readonly Job[]>(INITIAL_JOBS);
+  // Built once: the table reads its feature list on its first render. `setJobs` never changes.
+  const [features] = React.useState((): readonly DataTableFeature[] =>
+    jobQueueFeatures((jobId: string): void => {
+      setJobs((current) => retryJob(current, jobId));
+    }),
+  );
 
   React.useEffect((): (() => void) => {
     const timer = window.setInterval((): void => {
@@ -179,21 +221,9 @@ export function DataTableRecipeJobQueue(): React.JSX.Element {
     };
   }, []);
 
-  const rowActions = React.useMemo(
-    (): readonly DataTableRowAction<Job>[] => [
-      {
-        key: "retry",
-        label: "Retry",
-        description: "Run the failed job again",
-        inline: true,
-        isAvailable: isJobFailed,
-        onSelect: (job: Job): void => {
-          setJobs((current) => retryJob(current, job.id));
-        },
-      },
-    ],
-    [],
+  return (
+    <DataTableFrame title="Background jobs" description="Running jobs move on every second; open a row for its log.">
+      <DataTable data={jobs} columns={COLUMNS} getRowId={getJobId} aria-label="Background jobs" features={features} />
+    </DataTableFrame>
   );
-
-  return <DataTable data={jobs} columns={COLUMNS} getRowId={getJobId} detail={DETAIL} rowActions={rowActions} />;
 }

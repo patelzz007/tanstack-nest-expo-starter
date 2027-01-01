@@ -1,15 +1,24 @@
+import { gridCellValue, type GridCellValue, type GridRecordModel } from "@repo/ui-kit-logic";
 import {
-  DataTable,
-  type DataTableCellEdit,
-  type DataTableColumns,
-  type DataTableDetail,
-  type DataTableEditing,
-} from "@repo/ui/components/legacy/data-table";
+  clipboard,
+  editing,
+  formatting,
+  formulas,
+  history,
+  rangeSelection,
+  Spreadsheet,
+  validation,
+  type SpreadsheetCellValidator,
+  type SpreadsheetColumn,
+  type SpreadsheetTransactionEvent,
+  type SpreadsheetValidationInput,
+  type SpreadsheetValidationResult,
+} from "@repo/ui/components/spreadsheet";
 import { cn } from "@repo/ui/lib/utils";
-import type { CellData, RowData } from "@tanstack/react-table";
 import * as React from "react";
 import { z } from "zod";
 
+import { DataTableFrame } from "./data-table-frame";
 const allocationSchema = z.object({
   id: z.string(),
   sku: z.string(),
@@ -22,7 +31,7 @@ const allocationSchema = z.object({
 });
 
 /** One SKU in one warehouse: what is on the shelf, and how it is spoken for. */
-type Allocation = z.output<typeof allocationSchema>;
+export type Allocation = z.output<typeof allocationSchema>;
 
 export const ALLOCATIONS: readonly Allocation[] = [
   { id: "a-1", sku: "CHAIR-OAK", warehouse: "Shah Alam", onHand: 120, allocated: 84, reserved: 10 },
@@ -39,45 +48,84 @@ export function availableOf(row: Allocation): number {
   return row.onHand - row.allocated - row.reserved;
 }
 
-/** Typed text as a whole number of units, or `undefined` to refuse it. */
-export function parseUnits(raw: string): number | undefined {
-  const units = Number(raw);
-  return raw.trim() !== "" && Number.isInteger(units) && units >= 0 ? units : undefined;
-}
-
 type Commitment = "allocated" | "reserved";
 
 /**
- * A validator that refuses a figure promising more than the shelf holds. It is given the row as it was before the
- * edit, so it weighs the new figure against the other commitment.
+ * The refusal of a figure that promises more than the shelf holds, or `null` to accept it. It weighs the new figure
+ * against the row's other commitment as the sheet holds it now.
  */
-export function commitmentValidator(column: Commitment): (value: CellData, row: RowData) => string | undefined {
-  return (value: CellData, row: RowData): string | undefined => {
-    const units = z.number().safeParse(value);
-    const current = allocationSchema.safeParse(row);
-    if (!units.success || !current.success) {
-      return undefined;
-    }
-    const other = column === "allocated" ? current.data.reserved : current.data.allocated;
-    const room = current.data.onHand - other;
-    return units.data > room ? `At most ${String(room)} can be ${column} here` : undefined;
+export function commitmentRefusal(row: Allocation, column: Commitment, units: number): string | null {
+  const other = column === "allocated" ? row.reserved : row.allocated;
+  const room = row.onHand - other;
+  return units > room ? `At most ${String(room)} can be ${column} here` : null;
+}
+
+/** The commitment a column holds, or `null` for a column that is not one. */
+function commitmentOf(columnId: string): Commitment | null {
+  return columnId === "allocated" || columnId === "reserved" ? columnId : null;
+}
+
+/** A whole, non-negative number of units, or `null`. */
+const unitsSchema = z.number().int().nonnegative();
+
+/**
+ * The validator the sheet asks before it takes an edit, a paste or a fill: a commitment must be a whole number of
+ * units, and must not promise more than is on the shelf. `current` gives a row as the sheet holds it now.
+ */
+export function allocationValidator(current: (rowId: string) => Allocation | undefined): SpreadsheetCellValidator {
+  return {
+    validate: ({ rowId, columnId, value }: SpreadsheetValidationInput): SpreadsheetValidationResult => {
+      const commitment = commitmentOf(columnId);
+      const row = current(rowId);
+      if (commitment === null || row === undefined) {
+        return { ok: true };
+      }
+      const units = unitsSchema.safeParse(value);
+      if (!units.success) {
+        return { ok: false, message: "Enter a whole number of units" };
+      }
+      const refusal = commitmentRefusal(row, commitment, units.data);
+      return refusal === null ? { ok: true } : { ok: false, message: refusal };
+    },
   };
 }
 
-/** Writes an edited figure into its row, keeping the row unchanged when the result would not be a valid allocation. */
-export function withAllocationValue(row: Allocation, columnId: string, value: CellData): Allocation {
-  const written = allocationSchema.safeParse({ ...row, [columnId]: value });
-  return written.success ? written.data : row;
+/** The rows as the sheet holds them now, kept outside React state for the validator, which runs between renders. */
+export interface AllocationBook {
+  readonly find: (rowId: string) => Allocation | undefined;
+  readonly update: (rows: readonly Allocation[]) => void;
 }
 
-/** The rows with one cell edit applied to its own row. A pure step, so it is testable. */
-export function applyAllocationEdit(rows: readonly Allocation[], edit: DataTableCellEdit<Allocation>): Allocation[] {
-  return rows.map((row) => (row.id === edit.rowId ? withAllocationValue(row, edit.columnId, edit.value) : row));
+/** A book that starts with `initial`. */
+export function createAllocationBook(initial: readonly Allocation[]): AllocationBook {
+  let rows = initial;
+  return {
+    find: (rowId: string): Allocation | undefined => rows.find((row) => row.id === rowId),
+    update: (next: readonly Allocation[]): void => {
+      rows = next;
+    },
+  };
+}
+
+/** A cell's value as a whole number of units, or `fallback` when it holds something else. */
+function unitsIn(value: GridCellValue, fallback: number): number {
+  const units = unitsSchema.safeParse(value);
+  return units.success ? units.data : fallback;
+}
+
+/** The rows with the commitments the sheet's model holds now. A pure step, so it is testable. */
+export function allocationsFromModel(rows: readonly Allocation[], model: GridRecordModel): Allocation[] {
+  return rows.map((row): Allocation => ({
+    ...row,
+    allocated: unitsIn(gridCellValue(model, row.id, "allocated"), row.allocated),
+    reserved: unitsIn(gridCellValue(model, row.id, "reserved"), row.reserved),
+  }));
 }
 
 /** A row's share of shelf space as a stacked bar: allocated, reserved, then what is free. */
 const PERCENT = 100;
 
+/** The bar of one row's stock: allocated, then reserved, then the free rest. */
 function AllocationBar({ row }: { readonly row: Allocation }): React.JSX.Element {
   const share = (units: number): string => `${String(row.onHand === 0 ? 0 : (units / row.onHand) * PERCENT)}%`;
   return (
@@ -88,90 +136,117 @@ function AllocationBar({ row }: { readonly row: Allocation }): React.JSX.Element
   );
 }
 
-function renderAllocationDetail(row: Allocation): React.JSX.Element {
-  return (
-    <div className="grid max-w-md gap-3 text-sm">
-      <AllocationBar row={row} />
-      <dl className="grid grid-cols-3 gap-2">
-        <div>
-          <dt className="text-xs text-muted-foreground">Allocated</dt>
-          <dd className="font-medium tabular-nums">{row.allocated}</dd>
-        </div>
-        <div>
-          <dt className="text-xs text-muted-foreground">Reserved</dt>
-          <dd className="font-medium tabular-nums">{row.reserved}</dd>
-        </div>
-        <div>
-          <dt className="text-xs text-muted-foreground">Free to promise</dt>
-          <dd className="font-medium tabular-nums">{availableOf(row)}</dd>
-        </div>
-      </dl>
-    </div>
-  );
-}
-
-const DETAIL: DataTableDetail<Allocation> = { render: renderAllocationDetail };
-
 /** Fewer free units than this is shown as tight. */
 const TIGHT_BELOW = 5;
 
-const NUMBER_META = { cellClassName: "text-end tabular-nums", headerClassName: "text-end [&>div]:justify-end" };
+/** Each row's stock as a bar with its figures, recalculated from the sheet after every change. */
+function AllocationSummary({ rows }: { readonly rows: readonly Allocation[] }): React.JSX.Element {
+  return (
+    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="How the stock is spoken for">
+      {rows.map((row) => {
+        const free = availableOf(row);
+        return (
+          <li key={row.id} className="grid gap-1.5 rounded-md border p-3 text-sm">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-mono text-xs">{row.sku}</span>
+              <span className="text-xs text-muted-foreground">{row.warehouse}</span>
+            </div>
+            <AllocationBar row={row} />
+            <p className="text-xs text-muted-foreground tabular-nums">
+              {row.allocated} allocated · {row.reserved} reserved ·{" "}
+              <span className={cn("font-medium", free < TIGHT_BELOW ? "text-warning-foreground" : "text-success-foreground")}>
+                {free} free
+              </span>
+            </p>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
-const COLUMNS: DataTableColumns<Allocation> = [
-  { accessorKey: "sku", header: "SKU", size: 130, meta: { cellClassName: "font-mono text-xs" } },
-  { accessorKey: "warehouse", header: "Warehouse", size: 140 },
-  { accessorKey: "onHand", header: "On hand", size: 100, meta: NUMBER_META },
+/** A row's number in the sheet (from 1), for its Free formula: the sheet shows the rows in their given order. */
+function rowNumberOf(row: Allocation): string {
+  return String(ALLOCATIONS.findIndex((other) => other.id === row.id) + 1);
+}
+
+/**
+ * SKU and warehouse (read-only, the SKU pinned), On hand (read-only), Allocated and Reserved (edited), and Free: a
+ * formula the sheet works out again after every change, `=C-D-E` of its own row.
+ */
+const COLUMNS: readonly SpreadsheetColumn<Allocation>[] = [
+  { id: "sku", header: "SKU", accessor: (row) => row.sku, type: "text", readOnly: true, pin: "start", width: 130 },
+  { id: "warehouse", header: "Warehouse", accessor: (row) => row.warehouse, type: "text", readOnly: true, width: 140 },
+  { id: "onHand", header: "On hand", accessor: (row) => row.onHand, type: "number", readOnly: true, width: 100 },
+  { id: "allocated", header: "Allocated", accessor: (row) => row.allocated, type: "number", width: 110 },
+  { id: "reserved", header: "Reserved", accessor: (row) => row.reserved, type: "number", width: 110 },
   {
-    accessorKey: "allocated",
-    header: "Allocated",
-    size: 110,
-    meta: { ...NUMBER_META, cellEdit: { parse: parseUnits, validate: commitmentValidator("allocated") } },
-  },
-  {
-    accessorKey: "reserved",
-    header: "Reserved",
-    size: 110,
-    meta: { ...NUMBER_META, cellEdit: { parse: parseUnits, validate: commitmentValidator("reserved") } },
-  },
-  {
-    id: "available",
+    id: "free",
     header: "Free",
-    size: 90,
-    // A computed column: never edited, recalculated from the row every time the row changes.
-    accessorFn: availableOf,
-    cell: ({ row }): React.JSX.Element => {
-      const free = availableOf(row.original);
-      return (
-        <span className={cn("font-medium", free < TIGHT_BELOW ? "text-warning-foreground" : "text-success-foreground")}>
-          {free}
-        </span>
-      );
+    accessor: (row): string => {
+      const number = rowNumberOf(row);
+      return `=C${number}-D${number}-E${number}`;
     },
-    meta: NUMBER_META,
+    type: "number",
+    formulas: true,
+    readOnly: true,
+    width: 90,
   },
 ];
 
+/** A row's stable id. */
 function getAllocationId(row: Allocation): string {
   return row.id;
 }
 
 /**
- * Recipe: inventory allocation. Allocated and Reserved are editable; each refuses a figure that would promise more
- * than is on the shelf, with the reason under the editor. Free is computed from the row, and each row opens to a
- * bar of how its stock is spoken for. Undo and Redo walk back through the edits.
+ * Recipe: inventory allocation, on the `Spreadsheet`. Allocated and Reserved are edited in place; each refuses a
+ * figure that would promise more than is on the shelf, with the reason under the editor. Free is a formula of its
+ * row, and the bars under the sheet show how each row's stock is spoken for. Undo and Redo walk back through the
+ * edits.
  */
 export function DataTableRecipeInventoryAllocation(): React.JSX.Element {
   const [rows, setRows] = React.useState<readonly Allocation[]>(ALLOCATIONS);
+  // Built once: the sheet reads its features when it mounts. The book is what the validator weighs a new figure
+  // against: the rows as the sheet holds them after its last change.
+  const [{ book, features }] = React.useState(() => {
+    const created = createAllocationBook(ALLOCATIONS);
+    return {
+      book: created,
+      features: [
+        rangeSelection(),
+        clipboard(),
+        editing(),
+        history(),
+        formatting(),
+        formulas(),
+        validation({ validator: allocationValidator(created.find) }),
+      ],
+    };
+  });
 
-  const editing = React.useMemo(
-    (): DataTableEditing<Allocation> => ({
-      onCellEdit: (edit: DataTableCellEdit<Allocation>): void => {
-        setRows((current) => applyAllocationEdit(current, edit));
-      },
-      history: true,
-    }),
-    [],
+  const handleTransaction = React.useCallback(
+    (event: SpreadsheetTransactionEvent): void => {
+      const next = allocationsFromModel(ALLOCATIONS, event.document.model);
+      book.update(next);
+      setRows(next);
+    },
+    [book],
   );
 
-  return <DataTable data={rows} columns={COLUMNS} getRowId={getAllocationId} editing={editing} detail={DETAIL} />;
+  return (
+    <DataTableFrame title="Stock allocation" description="Allocated and Reserved are editable; Free is worked out from them.">
+      <Spreadsheet
+        data={ALLOCATIONS}
+        columns={COLUMNS}
+        getRowId={getAllocationId}
+        features={features}
+        onTransaction={handleTransaction}
+        locale="en-MY"
+        height={280}
+        aria-label="Stock allocation"
+      />
+      <AllocationSummary rows={rows} />
+    </DataTableFrame>
+  );
 }

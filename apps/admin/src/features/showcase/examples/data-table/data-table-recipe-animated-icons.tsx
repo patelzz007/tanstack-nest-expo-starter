@@ -1,9 +1,17 @@
 import { Badge } from "@repo/ui/components/badge";
-import { DataTable, type DataTableColumns, type DataTableRowAction } from "@repo/ui/components/legacy/data-table";
+import {
+  DataTable,
+  rowActions,
+  type DataTableColumnDef,
+  type GridCommandPort,
+  type GridCommandResult,
+  type GridRowActionCommand,
+} from "@repo/ui/components/data-table";
 import { RefreshCw, Send, Trash2, type LucideIcon } from "lucide-react";
 import { useAnimate, useReducedMotion, type DOMKeyframesDefinition } from "motion/react";
 import * as React from "react";
 
+import { DataTableFrame } from "./data-table-frame";
 // ── Animated icons ─────────────────────────────────────────────────────────
 
 /** One icon's hover motion: the keyframes it plays, and for how long. */
@@ -30,7 +38,7 @@ interface AnimatedIconProps {
  * An icon that plays its motion when the control holding it is hovered or focused, so the whole button (not only the
  * glyph) is the target. It stands still when the reader asks for reduced motion.
  */
-function AnimatedIcon({ icon: Icon, motion }: AnimatedIconProps): React.JSX.Element {
+export function AnimatedIcon({ icon: Icon, motion }: AnimatedIconProps): React.JSX.Element {
   const [scope, animate] = useAnimate<HTMLSpanElement>();
   const prefersReducedMotion = useReducedMotion() === true;
 
@@ -78,78 +86,84 @@ export const INTEGRATIONS: readonly Integration[] = [
 export const SYNC_DURATION_MS = 1200;
 
 /**
- * A pretend sync. The billing provider fails its first attempt, so the retry state can be seen; every other sync,
- * and the billing provider's retry, succeeds.
+ * A pretend integration server for the row menu's commands. Sync takes a moment; the billing provider refuses its
+ * first sync, so the table's "Try again" can be seen, and accepts every one after. The other actions apply at once.
  */
-export function createSync(): (integration: Integration) => Promise<void> {
+export function createSyncPort(): GridCommandPort<GridRowActionCommand> {
   const attempts = new Map<string, number>();
-  return (integration: Integration): Promise<void> => {
-    const attempt = (attempts.get(integration.id) ?? 0) + 1;
-    attempts.set(integration.id, attempt);
-    return new Promise((resolve, reject): void => {
-      window.setTimeout((): void => {
-        if (integration.id === "billing" && attempt === 1) {
-          reject(new Error("The billing provider did not answer"));
-        } else {
-          resolve();
-        }
-      }, SYNC_DURATION_MS);
-    });
+  return {
+    execute: (command: GridRowActionCommand): Promise<GridCommandResult> => {
+      if (command.actionId !== "sync") {
+        return Promise.resolve({ kind: "applied", commandId: command.commandId });
+      }
+      const attempt = (attempts.get(command.rowId) ?? 0) + 1;
+      attempts.set(command.rowId, attempt);
+      return new Promise((resolve): void => {
+        window.setTimeout((): void => {
+          resolve(
+            command.rowId === "billing" && attempt === 1
+              ? { kind: "rejected", commandId: command.commandId, reason: "The billing provider did not answer", issues: [] }
+              : { kind: "applied", commandId: command.commandId },
+          );
+        }, SYNC_DURATION_MS);
+      });
+    },
   };
 }
 
-const NOOP = (): void => undefined;
+/**
+ * The row menu: Sync, Send test event and Disconnect, each with an icon that moves when its item is hovered or
+ * focused. Every action goes to the port. At module scope: the table reads its feature list once.
+ */
+const FEATURES = [
+  rowActions({
+    port: createSyncPort(),
+    rowLabel: (row): string => row.getValue<string>("name"),
+    actions: [
+      { id: "sync", label: "Sync", icon: <AnimatedIcon icon={RefreshCw} motion={ICON_MOTIONS.sync} /> },
+      { id: "send", label: "Send test event", icon: <AnimatedIcon icon={Send} motion={ICON_MOTIONS.send} /> },
+      {
+        id: "disconnect",
+        label: "Disconnect",
+        destructive: true,
+        icon: <AnimatedIcon icon={Trash2} motion={ICON_MOTIONS.delete} />,
+      },
+    ],
+  }),
+];
 
-const COLUMNS: DataTableColumns<Integration> = [
+const COLUMNS: readonly DataTableColumnDef<Integration>[] = [
   { accessorKey: "name", header: "Integration", size: 200 },
   {
     accessorKey: "events",
     header: "Events today",
     size: 130,
-    cell: ({ row }): React.JSX.Element => <Badge variant="info-light">{row.original.events.toLocaleString("en-US")}</Badge>,
+    cell: ({ row }): React.JSX.Element => <Badge variant="info-light">{row.original.events.toLocaleString("en-MY")}</Badge>,
   },
-  { accessorKey: "lastSync", header: "Last sync", size: 150, enableSorting: false },
+  { accessorKey: "lastSync", header: "Last sync", size: 150 },
 ];
 
+/** A row's stable id. */
 function getIntegrationId(integration: Integration): string {
   return integration.id;
 }
 
 /**
- * Recipe: row actions with animated icons. Each icon plays a short motion when its button or menu item is hovered or
- * focused, and stands still under reduced motion. Sync returns a promise, so the kit shows a spinner while it runs
- * and a retry if it fails (the billing provider fails once). The icons come from the recipe; the table only places
- * them.
+ * Recipe: row actions with animated icons. Each icon plays a short motion when its menu item is hovered or focused,
+ * and stands still under reduced motion. Sync is a command the pretend server takes a moment over, so the table shows
+ * it running and, when it is refused (the billing provider refuses once), its reason with "Try again". The icons come
+ * from the recipe; the table only places them.
  */
 export function DataTableRecipeAnimatedIcons(): React.JSX.Element {
-  const rowActions = React.useMemo(
-    (): readonly DataTableRowAction<Integration>[] => [
-      {
-        key: "sync",
-        label: "Sync",
-        description: "Pull the latest data now",
-        inline: true,
-        icon: <AnimatedIcon icon={RefreshCw} motion={ICON_MOTIONS.sync} />,
-        onSelect: createSync(),
-      },
-      {
-        key: "send",
-        label: "Send test event",
-        description: "Check the connection end to end",
-        icon: <AnimatedIcon icon={Send} motion={ICON_MOTIONS.send} />,
-        onSelect: NOOP,
-      },
-      {
-        key: "delete",
-        label: "Disconnect",
-        description: "Stop syncing and remove the link",
-        tone: "destructive",
-        icon: <AnimatedIcon icon={Trash2} motion={ICON_MOTIONS.delete} />,
-        onSelect: NOOP,
-      },
-    ],
-    [],
+  return (
+    <DataTableFrame title="Integrations" description="Open a row's menu: each action's icon moves as you point at it.">
+      <DataTable
+        data={INTEGRATIONS}
+        columns={COLUMNS}
+        getRowId={getIntegrationId}
+        aria-label="Integrations"
+        features={FEATURES}
+      />
+    </DataTableFrame>
   );
-
-  return <DataTable data={INTEGRATIONS} columns={COLUMNS} getRowId={getIntegrationId} rowActions={rowActions} />;
 }

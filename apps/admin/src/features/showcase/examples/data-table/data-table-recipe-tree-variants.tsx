@@ -1,15 +1,21 @@
 import {
+  bulkActions,
   DataTable,
-  type DataTableColumns,
-  type DataTableHeading,
-  type DataTableLayout,
-  type DataTableSelection,
-  type DataTableTree,
-} from "@repo/ui/components/legacy/data-table";
+  expanding,
+  rowSelection,
+  type DataTableColumnDef,
+  type DataTableFeature,
+  type GridBulkActionCommand,
+  type GridColumnMeta,
+  type GridCommandPort,
+  type GridState,
+} from "@repo/ui/components/data-table";
 import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
+import { MessageSquare } from "lucide-react";
 import * as React from "react";
 import { z } from "zod";
 
+import { DataTableFrame } from "./data-table-frame";
 /** One unit of the organisation: a department, a team in it, or a person in a team. */
 interface OrgUnit {
   readonly id: string;
@@ -40,68 +46,66 @@ export const ORGANISATION: readonly OrgUnit[] = [
   department("support", "Support", [team("support-tier1", "Tier 1", [person("p-8", "Elena Petrova")])]),
 ];
 
+/** A row's stable id. */
 function getUnitId(unit: OrgUnit): string {
   return unit.id;
 }
 
+/** A unit's children: the teams of a department, the people of a team. */
 function getUnitChildren(unit: OrgUnit): OrgUnit[] | undefined {
   return unit.children;
 }
 
-const COLUMNS: DataTableColumns<OrgUnit> = [
+const END_META: GridColumnMeta = { align: "end" };
+
+const COLUMNS: readonly DataTableColumnDef<OrgUnit>[] = [
   { accessorKey: "name", header: "Name", size: 300 },
   { accessorKey: "kind", header: "Kind", size: 130 },
-  {
-    accessorKey: "headcount",
-    header: "Headcount",
-    size: 120,
-    meta: { cellClassName: "text-end tabular-nums", headerClassName: "text-end [&>div]:justify-end" },
-  },
+  { accessorKey: "headcount", header: "Headcount", size: 120, meta: END_META },
 ];
 
 const variantSchema = z.enum(["outline", "compact", "selectable"]);
 type TreeVariant = z.output<typeof variantSchema>;
 
-/** Indents in pixels per level: the outline's roomy step and the compact one. */
-const OUTLINE_INDENT_PX = 24;
-const COMPACT_INDENT_PX = 12;
+/** A pretend messaging service: every message is sent. The table clears the ticks once it is. */
+const MESSAGE_PORT: GridCommandPort<GridBulkActionCommand> = {
+  execute: async (command) => ({ kind: "applied", commandId: command.commandId }),
+};
 
-/** What each variant switches on: the tree's shape, the density, and whether rows can be ticked. */
+/** What each variant switches on: the tree's features, and where its state starts (open branches, row height). */
 interface VariantSetup {
   readonly label: string;
-  readonly tree: DataTableTree<OrgUnit>;
-  readonly layout: DataTableLayout;
-  readonly selection: DataTableSelection<OrgUnit> | undefined;
+  readonly features: readonly DataTableFeature[];
+  readonly initialState: Partial<GridState>;
 }
-
-const NOOP = (): void => undefined;
 
 export const TREE_VARIANTS: Readonly<Record<TreeVariant, VariantSetup>> = {
   outline: {
     label: "Outline",
-    tree: { getSubRows: getUnitChildren, defaultExpanded: true, indent: OUTLINE_INDENT_PX },
-    layout: { density: "comfortable" },
-    selection: undefined,
+    features: [expanding()],
+    initialState: { expanded: true, density: "spacious" },
   },
   compact: {
     label: "Compact",
-    tree: { getSubRows: getUnitChildren, defaultExpanded: false, indent: COMPACT_INDENT_PX },
-    layout: { density: "compact" },
-    selection: undefined,
+    features: [expanding()],
+    initialState: { expanded: {}, density: "compact" },
   },
-  // `cascade`: ticking a department ticks every team and person under it; a part-ticked parent shows a dash.
+  // Ticks on every row, and a bar with a bulk action once some are ticked.
   selectable: {
     label: "Selectable",
-    tree: { getSubRows: getUnitChildren, defaultExpanded: true, indent: OUTLINE_INDENT_PX },
-    layout: { density: "comfortable" },
-    selection: { cascade: true, bulkActions: [{ key: "message", label: "Message", onSelect: NOOP }] },
+    features: [
+      expanding(),
+      rowSelection({ rowLabel: (row): string => row.getValue<string>("name") }),
+      bulkActions({ port: MESSAGE_PORT, actions: [{ id: "message", label: "Message", icon: <MessageSquare /> }] }),
+    ],
+    initialState: { expanded: true, density: "default" },
   },
 };
 
 /**
- * Recipe: three looks for one tree. Outline opens every branch with a roomy indent, Compact starts closed with a
- * tight indent, and Selectable adds cascading checkboxes. Each variant is only a different `tree`, `layout` and
- * `selection`; the `key` gives each its own table, so expansion starts fresh when switching.
+ * Recipe: three looks for one tree. Outline opens every branch with roomy rows, Compact starts closed with tight
+ * rows, and Selectable adds checkboxes and a bulk action. Each variant is only a different feature list and starting
+ * state; the `key` gives each its own table, so expansion starts fresh when switching.
  */
 export function DataTableRecipeTreeVariants(): React.JSX.Element {
   const [variant, setVariant] = React.useState<TreeVariant>("outline");
@@ -112,10 +116,12 @@ export function DataTableRecipeTreeVariants(): React.JSX.Element {
     }
   }, []);
 
-  const heading = React.useMemo(
-    (): DataTableHeading => ({
-      title: "Organisation",
-      actions: (
+  const setup = TREE_VARIANTS[variant];
+  return (
+    <DataTableFrame
+      title="Organisation"
+      description="Departments, their teams and the people in them."
+      actions={
         <ToggleGroup variant="outline" size="sm" value={[variant]} onValueChange={handleVariantChange} aria-label="Tree variant">
           {variantSchema.options.map((option) => (
             <ToggleGroupItem key={option} value={option}>
@@ -123,22 +129,18 @@ export function DataTableRecipeTreeVariants(): React.JSX.Element {
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
-      ),
-    }),
-    [variant, handleVariantChange],
-  );
-
-  const setup = TREE_VARIANTS[variant];
-  return (
-    <DataTable
-      key={variant}
-      data={ORGANISATION}
-      columns={COLUMNS}
-      getRowId={getUnitId}
-      heading={heading}
-      tree={setup.tree}
-      layout={setup.layout}
-      selection={setup.selection}
-    />
+      }
+    >
+      <DataTable
+        key={variant}
+        data={ORGANISATION}
+        columns={COLUMNS}
+        getRowId={getUnitId}
+        getSubRows={getUnitChildren}
+        aria-label="Organisation"
+        features={setup.features}
+        initialState={setup.initialState}
+      />
+    </DataTableFrame>
   );
 }

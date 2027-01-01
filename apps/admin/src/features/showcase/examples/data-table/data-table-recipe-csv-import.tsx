@@ -1,65 +1,26 @@
-import { itemAt } from "@repo/ui-kit-logic";
+import { itemAt, parseCsv } from "@repo/ui-kit-logic";
 import { Badge } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
+import { DataTable, rowStatus, type DataTableColumnDef, type GridRowStatus } from "@repo/ui/components/data-table";
 import { Label } from "@repo/ui/components/label";
-import {
-  DataTable,
-  type DataTableColumns,
-  type DataTableHeading,
-  type DataTableRowStatus,
-} from "@repo/ui/components/legacy/data-table";
 import { NativeSelect, NativeSelectOption } from "@repo/ui/components/native-select";
 import { Textarea } from "@repo/ui/components/textarea";
 import * as React from "react";
 import { z } from "zod";
 
+import { DataTableFrame } from "./data-table-frame";
+
 // ── Parsing ────────────────────────────────────────────────────────────────
 
 /**
- * Splits CSV text into rows of fields. Handles quoted fields, commas and doubled quotes inside them, and CRLF or LF
- * line ends. Blank lines are skipped.
+ * The CSV text as lines of fields, through the kit's CSV engine (`parseCsv` in `@repo/ui-kit-logic`): quoted fields,
+ * doubled quotes, CRLF or LF, and the delimiter detected. Lines with nothing in them are left out.
  */
-export function parseCsv(text: string): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let field = "";
-  let isQuoted = false;
-  let previous = "";
-  const endRow = (): void => {
-    row.push(field);
-    if (row.some((cell) => cell.trim() !== "")) {
-      rows.push(row);
-    }
-    row = [];
-    field = "";
-  };
-  for (const char of text) {
-    if (isQuoted) {
-      if (char === '"') {
-        isQuoted = false;
-      } else {
-        field += char;
-      }
-    } else if (char === '"') {
-      // A quote right after a closing quote is an escaped quote inside the field.
-      if (previous === '"') {
-        field += '"';
-      }
-      isQuoted = true;
-    } else if (char === ",") {
-      row.push(field);
-      field = "";
-    } else if (char === "\n") {
-      endRow();
-    } else if (char !== "\r") {
-      field += char;
-    }
-    previous = char;
-  }
-  endRow();
-  return rows;
+export function csvLines(text: string): readonly (readonly string[])[] {
+  return parseCsv(text)
+    .rows.map((row) => row.fields)
+    .filter((fields) => fields.some((field) => field.trim() !== ""));
 }
-
 // ── Mapping ────────────────────────────────────────────────────────────────
 
 const targetSchema = z.enum(["name", "email", "plan", "ignore"]);
@@ -115,11 +76,24 @@ export function reviewRows(lines: readonly (readonly string[])[], mapping: reado
   });
 }
 
-/** A line that will import is marked new; one that will be skipped is struck through. */
-export function importRowStatus(row: ImportRow): DataTableRowStatus {
-  return row.problem === null ? "new" : "deleted";
+/** A line that will import is marked saved ("Will import"); one that will be skipped is struck through ("Skipped"). */
+export function importRowStatus(problem: string | null): GridRowStatus {
+  return problem === null ? "saved" : "deleted";
 }
 
+/** The marks' words, for a screen reader and the tooltip. */
+const IMPORT_STATUS_WORDS: Partial<Record<GridRowStatus, string>> = { saved: "Will import", deleted: "Skipped" };
+
+/** A line's mark, read off its result column: the problem, or empty text for a line that will import. */
+const FEATURES = [
+  rowStatus({
+    statusOf: (row) => {
+      const problem = row.getValue<string>("result");
+      return importRowStatus(problem === "" ? null : problem);
+    },
+    labels: { column: "Import", status: IMPORT_STATUS_WORDS },
+  }),
+];
 export const SAMPLE_CSV = [
   "Name,Email,Plan,Notes",
   "Aisha Rahman,aisha@example.com,team,Renewal in March",
@@ -151,7 +125,7 @@ function MappingSelect({ column, heading, onChange }: MappingSelectProps): React
     [column, onChange],
   );
   return (
-    <div className="grid gap-1 py-1" data-cell-interactive="">
+    <div className="grid gap-1 py-1">
       <span className="text-xs text-muted-foreground">{heading}</span>
       <NativeSelect size="sm" value={target} onChange={handleChange} aria-label={`Field for column ${heading}`}>
         {targetSchema.options.map((option) => (
@@ -164,23 +138,28 @@ function MappingSelect({ column, heading, onChange }: MappingSelectProps): React
   );
 }
 
+/** A row's stable id. */
 function getImportRowId(row: ImportRow): string {
   return row.id;
 }
 
 /** The line number, one column per CSV heading with its field select, then what happens to the line. */
-function importColumns(headings: readonly string[], onChange: MappingSelectProps["onChange"]): DataTableColumns<ImportRow> {
+function importColumns(
+  headings: readonly string[],
+  onChange: MappingSelectProps["onChange"],
+): readonly DataTableColumnDef<ImportRow>[] {
   return [
     {
       accessorKey: "line",
       header: "Line",
       size: 70,
-      meta: { cellClassName: "text-end tabular-nums text-muted-foreground", headerClassName: "text-end [&>div]:justify-end" },
+      meta: { align: "end" },
+      cell: ({ row }): React.JSX.Element => <span className="text-muted-foreground tabular-nums">{row.original.line}</span>,
     },
-    ...headings.map((heading, column): DataTableColumns<ImportRow>[number] => ({
+    ...headings.map((heading, column): DataTableColumnDef<ImportRow> => ({
       id: `column-${String(column)}`,
       size: 170,
-      enableSorting: false,
+      meta: { label: heading },
       header: (): React.JSX.Element => <MappingSelect column={column} heading={heading} onChange={onChange} />,
       accessorFn: (row: ImportRow): string => row.cells.at(column) ?? "",
     })),
@@ -188,7 +167,8 @@ function importColumns(headings: readonly string[], onChange: MappingSelectProps
       id: "result",
       header: "Result",
       size: 240,
-      enableSorting: false,
+      // The problem, or empty text for a line that will import: the row mark reads it.
+      accessorFn: (row: ImportRow): string => row.problem ?? "",
       cell: ({ row }): React.JSX.Element =>
         row.original.problem === null ? (
           <Badge variant="success-light">Ready</Badge>
@@ -201,20 +181,24 @@ function importColumns(headings: readonly string[], onChange: MappingSelectProps
 
 /**
  * Recipe: importing a CSV. Paste text, then map each column to a field with the select in its header (common
- * headings map themselves). Every line is checked: lines that will import are marked new, lines that will be skipped
- * are struck through with the reason. Parsing and checking live in the recipe; the table only shows the result.
+ * headings map themselves). Every line is checked: lines that will import are marked, lines that will be skipped
+ * are struck through with the reason. Parsing is the kit's CSV engine; checking lives in the recipe; the table only
+ * shows the result.
  */
 export function DataTableRecipeCsvImport(): React.JSX.Element {
   const textId = React.useId();
   const [text, setText] = React.useState(SAMPLE_CSV);
   // Split once per text, so `headings` and `lines` keep their identity between renders and the memos below hold.
-  const { headings, lines } = React.useMemo((): { readonly headings: readonly string[]; readonly lines: readonly string[][] } => {
-    const [first = [], ...rest] = parseCsv(text);
+  const { headings, lines } = React.useMemo((): {
+    readonly headings: readonly string[];
+    readonly lines: readonly (readonly string[])[];
+  } => {
+    const [first = [], ...rest] = csvLines(text);
     return { headings: first, lines: rest };
   }, [text]);
-  const [mappingOverrides, setMappingOverrides] = React.useState<Readonly<Record<number, ImportTarget>>>({});
+  const [mappingOverrides, setMappingOverrides] = React.useState<ReadonlyMap<number, ImportTarget>>(new Map());
   const mapping = React.useMemo(
-    (): ImportTarget[] => headings.map((heading, column) => mappingOverrides[column] ?? guessTarget(heading)),
+    (): ImportTarget[] => headings.map((heading, column) => mappingOverrides.get(column) ?? guessTarget(heading)),
     [headings, mappingOverrides],
   );
   const rows = React.useMemo((): ImportRow[] => reviewRows(lines, mapping), [lines, mapping]);
@@ -222,29 +206,16 @@ export function DataTableRecipeCsvImport(): React.JSX.Element {
 
   const handleTextChange = React.useCallback((event: React.ChangeEvent<HTMLTextAreaElement>): void => {
     setText(event.currentTarget.value);
-    setMappingOverrides({});
+    setMappingOverrides(new Map());
   }, []);
 
   const handleMappingChange = React.useCallback((column: number, target: ImportTarget): void => {
-    setMappingOverrides((current) => ({ ...current, [column]: target }));
+    setMappingOverrides((current) => new Map(current).set(column, target));
   }, []);
 
   const columns = React.useMemo(
-    (): DataTableColumns<ImportRow> => importColumns(headings, handleMappingChange),
+    (): readonly DataTableColumnDef<ImportRow>[] => importColumns(headings, handleMappingChange),
     [headings, handleMappingChange],
-  );
-
-  const heading = React.useMemo(
-    (): DataTableHeading => ({
-      title: "Review import",
-      description: `${String(readyCount)} of ${String(rows.length)} lines will import.`,
-      actions: (
-        <Button size="sm" disabled={readyCount === 0}>
-          Import {readyCount}
-        </Button>
-      ),
-    }),
-    [readyCount, rows.length],
   );
 
   return (
@@ -253,9 +224,20 @@ export function DataTableRecipeCsvImport(): React.JSX.Element {
         <Label htmlFor={textId}>CSV</Label>
         <Textarea id={textId} value={text} onChange={handleTextChange} rows={6} className="font-mono text-xs" />
       </div>
-      <MappingContext value={mapping}>
-        <DataTable data={rows} columns={columns} getRowId={getImportRowId} rowStatus={importRowStatus} heading={heading} />
-      </MappingContext>
+      <DataTableFrame
+        title="Review import"
+        description={`${String(readyCount)} of ${String(rows.length)} lines will import.`}
+        actions={
+          // TODO(#51 wiring): importing() — the import dialog (preview, mapping, progress) plugs in here.
+          <Button size="sm" disabled={readyCount === 0}>
+            Import {readyCount}
+          </Button>
+        }
+      >
+        <MappingContext value={mapping}>
+          <DataTable data={rows} columns={columns} getRowId={getImportRowId} aria-label="Lines to import" features={FEATURES} />
+        </MappingContext>
+      </DataTableFrame>
     </div>
   );
 }
