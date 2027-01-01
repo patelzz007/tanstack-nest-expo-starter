@@ -4,6 +4,7 @@
 // its dataset works out (`dataset.kpis(rows)`). Every figure arrives as a number and its format; this file only
 // writes it, in the showcase's `en-MY`.
 
+import type { DataTableKpi } from "@repo/ui/components/data-table";
 import { KpiStatCard, type KpiChange, type KpiChangeDirection, type KpiChangeSentiment } from "@repo/ui/components/kpi-stat-card";
 import { formatMinorUnits, formatMinorUnitsCompact } from "@repo/ui/lib/format/money";
 import { formatCount, formatPercent, formatPercentChange } from "@repo/ui/lib/format/number";
@@ -107,4 +108,22 @@ export function ScenarioKpiBand({ kpis, label, previousLabel = "vs prior period"
       </ul>
     </section>
   );
+}
+
+/**
+ * A figure's format as the analytics view's key-figure strip takes it, written. A compiled number or date pattern has
+ * no written form left, so a figure in one falls back to the strip's plain number.
+ */
+function writtenFormat(format: SampleKpi["format"]): DataTableKpi["format"] {
+  return format.type === "numberPattern" || format.type === "datePattern" ? undefined : format;
+}
+
+/** A dataset's key figures as the DataTable's `kpis` prop takes them, for the scenarios on the analytics view. */
+export function dataTableKpis(kpis: readonly SampleKpi[]): DataTableKpi[] {
+  return kpis.map((kpi): DataTableKpi => ({
+    id: kpi.id,
+    label: kpi.label,
+    value: kpi.value,
+    format: writtenFormat(kpi.format),
+  }));
 }

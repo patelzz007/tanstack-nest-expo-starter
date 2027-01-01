@@ -29,7 +29,7 @@ describe("scenario 20, Scale-up Index", () => {
     const [first] = SCALE_UP_ROWS;
     expect(bodyCell(table, first?.id ?? "", "rank").textContent).toContain("1");
     expect(bodyCell(table, first?.id ?? "", "rank").textContent).toMatch(/gold medal/u);
-    expect(kpiLabels("Key figures")).toEqual(["scaleUps", "funding"]);
+    expect(kpiLabels("Scale-up index key figures")).toEqual(["scaleUps", "funding"]);
     expect(kpiTile("funding").textContent).toMatch(/RM/u);
     expect(screen.getByRole("columnheader", { name: "What the state offers" })).toBeDefined();
     expect(await pageViolations()).toEqual([]);

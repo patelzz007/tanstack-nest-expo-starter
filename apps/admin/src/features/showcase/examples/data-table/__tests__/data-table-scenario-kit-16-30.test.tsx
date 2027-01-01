@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+import { ColumnFormatSchema } from "@repo/ui-kit-logic";
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  dataTableKpis,
   kpiComparison,
   kpiValueText,
   ScenarioKpiBand,
@@ -82,5 +84,12 @@ describe("the key-figure band of scenarios 16 to 30", () => {
     expect(kpiTile("sales").textContent).toContain("vs prior period");
     expect(screen.getByRole("region", { name: "Store figures" })).toBeDefined();
     expect(await pageViolations()).toEqual([]);
+  });
+
+  it("hands the analytics strip each key figure as written, and one in a compiled pattern as a plain number", () => {
+    const sales = figure(SALES);
+    const patterned = { ...sales, format: ColumnFormatSchema.parse({ type: "numberPattern", pattern: "#,##0" }) };
+    const dated = { ...sales, format: ColumnFormatSchema.parse({ type: "datePattern", pattern: "dd/MM/yyyy" }) };
+    expect(dataTableKpis([sales, patterned, dated]).map((kpi) => kpi.format)).toEqual([sales.format, undefined, undefined]);
   });
 });

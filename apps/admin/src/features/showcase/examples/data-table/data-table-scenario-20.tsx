@@ -113,7 +113,7 @@ const INITIAL_STATE: Partial<GridState> = {
 export function DataTableScenario20Example(): React.JSX.Element {
   return (
     <div className="flex flex-col gap-4">
-      <ScenarioKpiBand kpis={scaleUpIndexDataset.kpis(SCALE_UP_ROWS)} label="Key figures" />
+      <ScenarioKpiBand kpis={scaleUpIndexDataset.kpis(SCALE_UP_ROWS)} label="Scale-up index key figures" />
       <DataTable
         data={SCALE_UP_ROWS}
         columns={SCALE_UP_COLUMNS}
