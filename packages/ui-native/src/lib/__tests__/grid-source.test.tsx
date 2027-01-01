@@ -249,6 +249,20 @@ describe("useGridSource over watch", () => {
     expect(watch.close).toHaveBeenCalled();
   });
 
+  it("settles once the watch follows the new query, even when moving it sends no snapshot", async () => {
+    const watch = fakeWatch();
+    const { result, rerender } = await renderHook(
+      ({ query }: { readonly query: GridQuery }) => useGridSource(watch.port, query),
+      { initialProps: { query: FIRST } },
+    );
+    await act((): void => {
+      watch.push(snapshot({ page: PAGE }));
+    });
+    await rerender({ query: SECOND });
+    expect(watch.updates).toEqual([FIRST, SECOND]);
+    expect(result.current).toEqual(expect.objectContaining({ status: "ready", stale: false }));
+  });
+
   it("before a page: loading, or the first load's error", async () => {
     const watch = fakeWatch();
     const { result } = await renderHook(() => useGridSource(watch.port, FIRST));

@@ -174,12 +174,20 @@ function useLoadedSource<TRow>(
   };
 }
 
-/** A port's watch as an external store: subscribing starts it on the query it was last told to follow. */
+/** What a watch shows: its snapshot, and the query it follows, as a key. */
+interface WatchView<TRow> {
+  readonly snapshot: GridQuerySnapshot<TRow>;
+  readonly following: string;
+}
+
+/**
+ * A port's watch as an external store: subscribing starts it on the query it was last told to follow. The query it
+ * follows is part of what it shows, so a render reads it through the store, never as a value held outside React.
+ */
 interface WatchStore<TRow> {
   readonly subscribe: (notify: () => void) => () => void;
-  readonly snapshot: () => GridQuerySnapshot<TRow> | null;
-  /** The query the watch follows now, as a key; `null` before it starts. */
-  readonly following: () => string | null;
+  /** The same object while neither the snapshot nor the query followed changes; `null` before the watch starts. */
+  readonly view: () => WatchView<TRow> | null;
   /** Follows `query`: the watch moves to it, or starts on it when subscribed to. */
   readonly follow: (query: GridQuery) => void;
   readonly refresh: () => void;
@@ -188,33 +196,44 @@ interface WatchStore<TRow> {
 /** The store over `source`'s watch, to start on `first` unless told to follow another query before. */
 function createWatchStore<TRow>(source: GridQueryPort<TRow> | null, first: GridQuery): WatchStore<TRow> {
   let wanted = first;
-  let watch: GridQueryWatch<TRow> | null = null;
-  let key: string | null = null;
+  /** The watch while subscribed, with the subscriber to tell of a change. */
+  let live: { readonly watch: GridQueryWatch<TRow>; readonly notify: () => void } | null = null;
+  let key = "";
+  let shown: WatchView<TRow> | null = null;
   return {
     subscribe: (notify: () => void): (() => void) => {
       const query = wanted;
       const started = source?.watch?.(query, (): void => notify()) ?? null;
-      watch = started;
-      key = started === null ? null : JSON.stringify(query);
+      live = started === null ? null : { watch: started, notify };
+      key = JSON.stringify(query);
       return (): void => {
         started?.close();
-        watch = null;
-        key = null;
+        live = null;
       };
     },
-    snapshot: (): GridQuerySnapshot<TRow> | null => watch?.current() ?? null,
-    following: (): string | null => key,
+    view: (): WatchView<TRow> | null => {
+      const snapshot = live?.watch.current() ?? null;
+      if (snapshot === null) {
+        return null;
+      }
+      if (shown?.snapshot !== snapshot || shown.following !== key) {
+        shown = { snapshot, following: key };
+      }
+      return shown;
+    },
     follow: (query: GridQuery): void => {
       wanted = query;
       const next = JSON.stringify(query);
-      if (watch === null || next === key) {
+      if (live === null || next === key) {
         return;
       }
       key = next;
-      watch.update(query);
+      live.watch.update(query);
+      // The query followed is part of the view: a watch that sends no snapshot on a move still has the table read it.
+      live.notify();
     },
     refresh: (): void => {
-      watch?.refresh();
+      live?.watch.refresh();
     },
   };
 }
@@ -232,18 +251,19 @@ function useWatchedSource<TRow>(source: GridQueryPort<TRow>, query: GridQuery, a
   React.useEffect((): void => {
     store.follow(query);
   }, [store, query]);
-  const snapshot = React.useSyncExternalStore(store.subscribe, store.snapshot);
+  const view = React.useSyncExternalStore(store.subscribe, store.view);
   const retry = store.refresh;
-  if (snapshot === null) {
+  if (view === null) {
     const held = active ? peekOf(source, query) : null;
     return held === null ? emptyResult(active ? "loading" : "ready", null, retry) : peekedResult(held, retry);
   }
+  const { snapshot, following } = view;
   const { page, error } = snapshot;
   if (page === null) {
     return emptyResult(snapshot.status === "error" ? "error" : "loading", error?.message ?? null, retry);
   }
   // Rows of another query: the watch has not been moved yet, or the new page is on its way.
-  const stale = snapshot.stale || store.following() !== JSON.stringify(query);
+  const stale = snapshot.stale || following !== JSON.stringify(query);
   const failed = stale ? null : (error?.message ?? null);
   const status: GridSourceStatus = stale || snapshot.refreshing ? "refreshing" : failed === null ? "ready" : "error";
   return { rows: page.rows, status, error: failed, total: page.total, nextCursor: page.nextCursor, stale, retry };
