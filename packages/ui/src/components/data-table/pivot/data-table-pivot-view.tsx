@@ -18,6 +18,7 @@ import { Skeleton } from "@repo/ui/components/skeleton";
 import type { GridFeatureConfig, GridRuntime, GridTableFeatures } from "@repo/ui/internal/data-grid";
 import { aggregatorLabel } from "@repo/ui/internal/data-grid/features/aggregation/aggregation-labels";
 import { DEFAULT_AGGREGATION_LABELS } from "@repo/ui/internal/data-grid/features/aggregation/aggregation-labels";
+import type { ColumnSizingConfig } from "@repo/ui/internal/data-grid/features/column-sizing/column-sizing";
 import type { PivotingConfig } from "@repo/ui/internal/data-grid/features/pivoting/pivoting";
 import { usePivotModel } from "@repo/ui/internal/data-grid/features/pivoting/use-pivot-model";
 import type { ReactTable, RowData } from "@tanstack/react-table";
@@ -73,7 +74,9 @@ export function DataTablePivotView<TData extends RowData>(props: DataTablePivotV
   );
 
   const { runtime } = props;
-  const { columnSizing: sizingConfig, sorting: sortingConfig } = config;
+  const { sorting: sortingConfig } = config;
+  // Named by its type, so the column-sizing feature's config key is known to any program that reaches this view.
+  const sizingConfig: ColumnSizingConfig | undefined = config.columnSizing;
   // The widths live in the grid's one columnSizing slice, so they persist and are saved in views as the table's do.
   const sizing: PivotTableSizing | undefined =
     sizingConfig === undefined

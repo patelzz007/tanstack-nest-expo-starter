@@ -59,6 +59,7 @@ import type {
 } from "@repo/ui/internal/data-grid/features/analytics/analytics-state";
 import { readCell } from "@repo/ui/internal/data-grid/features/analytics/cell-values";
 import type { AnalyticsData } from "@repo/ui/internal/data-grid/features/analytics/use-analytics-data";
+import type { BulkActionsConfig } from "@repo/ui/internal/data-grid/features/bulk-actions/bulk-actions-config";
 import {
   columnLabel,
   useGroupedModel,
@@ -221,6 +222,8 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
   const aggregationLabels = config.aggregation?.labels ?? DEFAULT_AGGREGATION_LABELS;
   const totalsLabels = config.totals?.labels ?? DEFAULT_TOTALS_LABELS;
   const selectionConfig = config.rowSelection;
+  // Named by its type, so the bulk-actions feature's config key is known to any program that reaches this view.
+  const bulkConfig: BulkActionsConfig | undefined = config.bulkActions;
   const selectionLabels = selectionConfig?.labels ?? DEFAULT_ROW_SELECTION_LABELS;
   const shownColumns = displayedLeafColumns(table);
   const select = selectionConfig?.mode === "multiple" && shownColumns.some((column) => column.id === ROW_SELECTION_COLUMN_ID);
@@ -562,8 +565,8 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
           </Button>
         </div>
       ) : null}
-      {config.bulkActions === undefined ? null : (
-        <DataTableBulkBar view={analyticsBulkView(view, selection)} config={config.bulkActions} />
+      {bulkConfig === undefined ? null : (
+        <DataTableBulkBar view={analyticsBulkView(view, selection)} config={bulkConfig} />
       )}
       {/* The one scroll container around the table, framed as the plain DataTable frames it; bounded, the rows
           scroll under the sticky header and grand total. */}

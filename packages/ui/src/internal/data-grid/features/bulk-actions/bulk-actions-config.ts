@@ -35,6 +35,12 @@ export interface BulkActionsConfig {
   readonly labels: BulkActionsLabels;
 }
 
+declare module "../../grid-types" {
+  interface GridFeatureConfig {
+    readonly bulkActions?: BulkActionsConfig;
+  }
+}
+
 /** When `action` asks to confirm: as it says, else always for a destructive action and on every matching row otherwise. */
 export function bulkActionConfirmOf(action: BulkAction): BulkActionConfirm {
   return action.confirm ?? (action.destructive === true ? "always" : "all-matching");

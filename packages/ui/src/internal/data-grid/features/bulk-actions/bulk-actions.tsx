@@ -27,12 +27,6 @@ export interface BulkActionsOptions {
   readonly labels?: Partial<BulkActionsLabels>;
 }
 
-declare module "../../grid-types" {
-  interface GridFeatureConfig {
-    readonly bulkActions?: BulkActionsConfig;
-  }
-}
-
 /** Actions on the selected rows, or on every row the query matches after a count confirmation. */
 export function bulkActions(options: BulkActionsOptions): GridFeature {
   return localisedGridFeature(
