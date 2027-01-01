@@ -1,5 +1,6 @@
-// The native data table's chrome around its body: the heading, the search field, the toolbar, the selection bar and
-// the footer with the page size and pagination.
+// The native data table's chrome around its body: the heading, the search field, the toolbar, the notice strip, the
+// selection bar with its confirmation, and the footer with the page size and pagination (or an infinite list's
+// "load more").
 //
 // **Design:** one presentational component per strip (Single Responsibility); each takes only the values and
 // callbacks it draws (Interface Segregation) and returns `null` when the table's props switch it off, so the table
@@ -11,6 +12,8 @@ import SearchIcon from "lucide-react-native/icons/search";
 import * as React from "react";
 import { Text, View } from "react-native";
 
+import { Alert } from "../../components/alert";
+import { AlertDialog } from "../../components/alert-dialog";
 import { Button } from "../../components/button";
 import { DropdownMenu, type DropdownMenuItemData } from "../../components/dropdown-menu";
 import { Icon, type LucideIcon } from "../../components/icon";
@@ -20,6 +23,7 @@ import { dataTablePageRangeOf } from "../../lib/data-table";
 import { ColumnsMenu, ExportMenu, FilterMenu } from "./data-table-menus";
 import type { DataTableFeatures, DataTableFilter, NativeDataTableLabels } from "./data-table-model";
 import { BulkActionButton, ClearSearchButton } from "./data-table-rows";
+import type { DataTableFacetCounts, DataTablePendingBulkAction } from "./use-data-table-controls";
 
 /** The table's title and description, when it has either. */
 export function DataTableHeading({
@@ -73,6 +77,7 @@ export interface DataTableToolbarProps {
   readonly filters: readonly DataTableFilter[];
   readonly filterValueOf: (key: string) => string | null;
   readonly onFilterChange: (key: string, value: string | null) => void;
+  readonly facetCounts: DataTableFacetCounts;
   readonly enableColumnVisibility: boolean;
   readonly enableColumnPinning: boolean;
   readonly columns: readonly Column<DataTableFeatures, RowData>[];
@@ -89,6 +94,7 @@ export function DataTableToolbar(props: DataTableToolbarProps): React.ReactNode 
     filters,
     filterValueOf,
     onFilterChange,
+    facetCounts,
     enableColumnVisibility,
     enableColumnPinning,
     columns,
@@ -109,6 +115,7 @@ export function DataTableToolbar(props: DataTableToolbarProps): React.ReactNode 
           key={filter.key}
           filter={filter}
           value={filterValueOf(filter.key)}
+          counts={facetCounts.get(filter.key)}
           onChange={onFilterChange}
           labels={labels}
         />
@@ -130,7 +137,8 @@ export interface DataTableBulkActionView {
 
 export interface DataTableSelectionBarProps {
   readonly visible: boolean;
-  readonly selectAllPages: boolean;
+  /** Whether the selection is every row the query matches (less any ticked off). */
+  readonly allMatching: boolean;
   readonly selectedCount: number;
   readonly totalCount: number;
   readonly pageRowCount: number;
@@ -144,12 +152,12 @@ export interface DataTableSelectionBarProps {
 
 /** The selection's count line: every matching row, one row, or a number of rows. */
 export function selectionCountText(
-  selectAllPages: boolean,
+  allMatching: boolean,
   selectedCount: number,
   totalCount: number,
   labels: NativeDataTableLabels,
 ): string {
-  if (selectAllPages) {
+  if (allMatching && selectedCount === totalCount) {
     return formatDataTableLabel(labels.allRowsSelected, { totalCount });
   }
   return selectedCount === 1 ? labels.selectedRowCount : formatDataTableLabel(labels.selectedRowsCount, { count: selectedCount });
@@ -159,7 +167,7 @@ export function selectionCountText(
 export function DataTableSelectionBar(props: DataTableSelectionBarProps): React.ReactNode {
   const {
     visible,
-    selectAllPages,
+    allMatching,
     selectedCount,
     totalCount,
     pageRowCount,
@@ -176,9 +184,9 @@ export function DataTableSelectionBar(props: DataTableSelectionBarProps): React.
   return (
     <View accessibilityLiveRegion="polite" className="gap-2 rounded-lg bg-muted p-3">
       <Text className="text-label font-sans-medium text-foreground">
-        {selectionCountText(selectAllPages, selectedCount, totalCount, labels)}
+        {selectionCountText(allMatching, selectedCount, totalCount, labels)}
       </Text>
-      {allPageSelected && !selectAllPages && totalCount > pageRowCount ? (
+      {allPageSelected && !allMatching && totalCount > pageRowCount ? (
         <Button
           label={formatDataTableLabel(labels.selectAllFilteredRows, { totalCount })}
           variant="link"
@@ -200,6 +208,107 @@ export function DataTableSelectionBar(props: DataTableSelectionBarProps): React.
         ))}
         <Button label={labels.clearSelection} variant="ghost" size="sm" onPress={onClearSelection} />
       </View>
+    </View>
+  );
+}
+
+export interface DataTableNoticeProps {
+  /** A load that failed while rows stay, with its retry; `null` when the latest load did not fail. */
+  readonly loadError: string | null;
+  readonly onRetry: () => void;
+  /** What the table announced last (an export or an edit that failed), until dismissed. */
+  readonly notice: string | null;
+  readonly onDismiss: () => void;
+  readonly labels: NativeDataTableLabels;
+}
+
+/** The notice strip: a failed refresh with its retry, or the last failure the table announced, read out as it shows. */
+export function DataTableNotice({ loadError, onRetry, notice, onDismiss, labels }: DataTableNoticeProps): React.ReactNode {
+  if (loadError !== null) {
+    return (
+      <View accessibilityLiveRegion="assertive">
+        <Alert tone="error" message={loadError === "" ? labels.loadFailed : loadError}>
+          <Button label={labels.retry} variant="outline" size="sm" onPress={onRetry} className="self-start" />
+        </Alert>
+      </View>
+    );
+  }
+  if (notice === null) {
+    return null;
+  }
+  return (
+    <View accessibilityLiveRegion="assertive">
+      <Alert tone="error" message={notice} onDismiss={onDismiss} dismissLabel={labels.dismissNotice} />
+    </View>
+  );
+}
+
+export interface DataTableBulkConfirmationProps {
+  readonly pending: DataTablePendingBulkAction | null;
+  readonly totalCount: number;
+  /** Runs the confirmed action, by its key. */
+  readonly onConfirm: (key: string) => void;
+  readonly onCancel: () => void;
+  readonly labels: NativeDataTableLabels;
+}
+
+/** Asks before a bulk action reaches every matching row, with the count it is about to change (answer 56). */
+export function DataTableBulkConfirmation({
+  pending,
+  totalCount,
+  onConfirm,
+  onCancel,
+  labels,
+}: DataTableBulkConfirmationProps): React.JSX.Element {
+  const values = { action: pending?.label ?? "", count: pending?.count ?? totalCount };
+  return (
+    <AlertDialog
+      visible={pending !== null}
+      title={formatDataTableLabel(labels.confirmBulkTitle, values)}
+      description={labels.confirmBulkDescription}
+      confirmLabel={formatDataTableLabel(labels.confirmBulkAction, values)}
+      cancelLabel={labels.exportDialogCancel}
+      destructive={pending?.destructive ?? false}
+      // While the dialog leaves, nothing waits: a second press only closes it.
+      onConfirm={pending === null ? onCancel : (): void => onConfirm(pending.key)}
+      onCancel={onCancel}
+    />
+  );
+}
+
+export interface DataTableLoadMoreProps {
+  readonly visible: boolean;
+  readonly shownCount: number;
+  readonly totalCount: number;
+  readonly hasMore: boolean;
+  readonly loadingMore: boolean;
+  readonly onLoadMore: () => void;
+  readonly labels: NativeDataTableLabels;
+}
+
+/** An infinite list's footer: how many rows of how many are shown, and a button for the next page while there is one. */
+export function DataTableLoadMore(props: DataTableLoadMoreProps): React.ReactNode {
+  const { visible, shownCount, totalCount, hasMore, loadingMore, onLoadMore, labels } = props;
+  if (!visible) {
+    return null;
+  }
+  return (
+    <View className="gap-2">
+      <Text accessibilityLiveRegion="polite" className="text-caption font-sans text-muted-foreground">
+        {loadingMore
+          ? labels.loadingMore
+          : formatDataTableLabel(labels.resultsCount, { filtered: shownCount, total: totalCount })}
+      </Text>
+      {hasMore ? (
+        <Button
+          label={labels.loadMore}
+          variant="outline"
+          size="sm"
+          onPress={onLoadMore}
+          loading={loadingMore}
+          className="self-start"
+        />
+      ) : null}
     </View>
   );
 }

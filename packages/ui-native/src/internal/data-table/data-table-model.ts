@@ -2,36 +2,30 @@
 // styles and the small row readers.
 //
 // **Design:** shapes, styles and pure readers only (Single Responsibility); the hooks and the views build on them.
-// Row callbacks are typed bivariantly so a `DataTable<Invoice>` keeps its row type through `React.memo`.
+// Row callbacks are typed bivariantly so a `DataTable<Invoice>` keeps its row type through `React.memo`. The rows come
+// from a `GridQueryPort` (#51: the server sorts, filters, searches and pages every table), so TanStack here only holds
+// the header's sort, the visible and pinned columns, and the page's rows: it computes nothing.
 
+import type { GridFilterGroup, GridQuery } from "@repo/contracts";
 import {
-  createSelectionScope,
   DataTableCellScalarSchema,
-  selectAllMatchingInScope,
-  selectionScopeCount,
-  setSelectionScopeRows,
   type DataTableCellScalar,
   type DataTableCheckboxConfig,
   type DataTableColumnPinning,
   type DataTableExportFormat,
-  type DataTablePagination,
   type DataTableRowActionTone,
   type DataTableSorting,
   type DataTableStorageAdapter,
-  type GroupKeyOrder,
+  type GridCommandPort,
+  type GridFacetPort,
+  type GridIdGenerator,
+  type GridQueryPort,
+  type GridTransactionCommand,
   type SelectionScope,
 } from "@repo/ui-kit-logic";
 import {
-  columnFilteringFeature,
   columnPinningFeature,
   columnVisibilityFeature,
-  createFilteredRowModel,
-  createPaginatedRowModel,
-  createSortedRowModel,
-  filterFn_equalsStringSensitive,
-  globalFilteringFeature,
-  rowPaginationFeature,
-  rowSelectionFeature,
   rowSortingFeature,
   tableFeatures,
   type Row,
@@ -40,7 +34,6 @@ import {
 import { cva } from "class-variance-authority";
 import type * as React from "react";
 import { Share } from "react-native";
-import { z } from "zod";
 
 import type { LucideIcon } from "../../components/icon";
 import type {
@@ -50,20 +43,10 @@ import type {
   DataTableSortCycle,
   NativeDataTableLabels,
 } from "../../lib/data-table";
+import type { DataTablePaging } from "../../lib/data-table-query";
 
-/** The TanStack features every native table uses, built once. */
-export const dataTableFeatures = tableFeatures({
-  columnFilteringFeature,
-  columnPinningFeature,
-  columnVisibilityFeature,
-  globalFilteringFeature,
-  rowPaginationFeature,
-  rowSelectionFeature,
-  rowSortingFeature,
-  filteredRowModel: createFilteredRowModel(),
-  sortedRowModel: createSortedRowModel(),
-  paginatedRowModel: createPaginatedRowModel(),
-});
+/** The TanStack features every native table uses, built once: no row model, since the server computes the rows. */
+export const dataTableFeatures = tableFeatures({ columnPinningFeature, columnVisibilityFeature, rowSortingFeature });
 
 export type DataTableFeatures = typeof dataTableFeatures;
 /** One TanStack row of a native table. */
@@ -85,10 +68,12 @@ export type DataTableColumnWidth = "xs" | "sm" | "md" | "lg";
 
 /** One column: what it is called, the value it holds, and how its cell looks. */
 export interface DataTableColumn<TData> {
-  /** The column's id: what filters, search keys, editing, pinning and export name. */
+  /** The column's id: what filters, editing, pinning and export name. */
   readonly id: string;
+  /** The server's field the column sorts and edits by. Default: its `id`. */
+  readonly field?: string | undefined;
   readonly header: string;
-  /** The cell's value: what the table sorts, searches, filters, edits and exports. */
+  /** The cell's value: what the table shows, edits and exports (the server sorts and filters its own field). */
   readonly value: RowReader<TData, DataTableCellScalar>;
   /** Draws the cell (a badge, an avatar and a name). Default: the value as text. */
   readonly cell?: RowReader<TData, React.ReactNode> | undefined;
@@ -96,7 +81,7 @@ export interface DataTableColumn<TData> {
   readonly width?: DataTableColumnWidth | undefined;
   /** `end` for numbers. */
   readonly align?: "start" | "end" | undefined;
-  /** Whether a header press sorts by it. Default `true`. */
+  /** Whether a header press sorts by it (the server must allow sorting its field). Default `true`. */
   readonly enableSorting?: boolean | undefined;
   /** Whether the columns menu can hide it. Default `true`. */
   readonly enableHiding?: boolean | undefined;
@@ -104,9 +89,9 @@ export interface DataTableColumn<TData> {
   readonly enablePinning?: boolean | undefined;
 }
 
-/** A select filter on one column: its choices, each an exact value. */
+/** A choice filter on one of the server's fields: its options, each an exact value. */
 export interface DataTableFilter {
-  /** The column it filters (a server parameter's name in server mode). */
+  /** The server's field it filters. */
   readonly key: string;
   readonly label: string;
   readonly options: readonly { readonly value: string; readonly label: string }[];
@@ -145,29 +130,80 @@ export interface DataTableEmptyState {
   readonly action?: { readonly label: string; readonly onPress: () => void } | undefined;
 }
 
+/**
+ * What the table asks for when an export reaches past the rows it holds: every row the query matches (its filter,
+ * search and sort), less the ones taken out of "every matching row", in these columns.
+ */
+export interface DataTableServerExportRequest {
+  readonly format: DataTableExportFormat;
+  readonly query: Pick<GridQuery, "sorting" | "filter" | "search">;
+  readonly excludedIds: readonly string[];
+  /** The columns' server fields, in order. */
+  readonly fields: readonly string[];
+  /** The file's name, without its extension. */
+  readonly fileName: string;
+  readonly signal: AbortSignal;
+}
+
+/** What a server export answers: a finished file (the API's CSV), or the rows for the table to write. */
+export type DataTableServerExportAnswer<TData> =
+  | { readonly kind: "file"; readonly file: DataTableExportFile }
+  | { readonly kind: "rows"; readonly rows: readonly TData[] };
+
+/** The consumer's server export: the table never reads every matching row itself. */
+export type DataTableServerExport<TData> = {
+  bivarianceHack(request: DataTableServerExportRequest): Promise<DataTableServerExportAnswer<TData>>;
+}["bivarianceHack"];
+
 export interface DataTableProps<TData extends RowData> {
-  /** The rows. In server mode, only the current page. */
-  readonly data: readonly TData[];
+  /** Where the rows come from: the server sorts, filters, searches, pages and counts them; the table shows the page. */
+  readonly source: GridQueryPort<TData>;
+  /** A row's stable id: selection, edits and exports address rows by it. */
+  readonly getRowId: RowReader<TData, string>;
   /** The columns, in order. Keep the array stable (a module constant or a memo). */
   readonly columns: readonly DataTableColumn<TData>[];
-  /** Select filters above the rows, each on one column `key`. */
+  /** Choice filters above the rows, each on one server field. */
   readonly filters?: readonly DataTableFilter[] | undefined;
+  /**
+   * A filter the caller sets (a filter bar beside the table, a tree's branch), joined with AND to the choice filters.
+   * A change goes back to the first page and, like any filter, resets the selection. "Clear filters" leaves it: it is
+   * the caller's.
+   */
+  readonly filter?: GridFilterGroup | null | undefined;
+  /**
+   * Told the query the table sends whenever it changes (its sort, filters, search and page), so a caller can act on
+   * every matching row: a bulk action over every matching row gets only the rows on screen, and the caller reads or
+   * changes the rest by this query's match (less the selection's exclusions, from `onSelectionChange`).
+   */
+  readonly onQueryChange?: ((query: GridQuery) => void) | undefined;
+  /** Counts each filter's options among the matching rows, shown beside them. */
+  readonly facets?: GridFacetPort | undefined;
   /** Row actions: a ⋯ menu at each row's end, buttons on its card. */
   readonly actions?: readonly DataTableAction<TData>[] | undefined;
-  /** The columns the search matches. No search field without it. */
-  readonly searchKeys?: readonly string[] | undefined;
+  /** A search field; the server decides which fields it looks in. */
+  readonly searchable?: boolean | undefined;
   /** Rows per page to start with. Default 10. */
   readonly pageSize?: number | undefined;
   /** The page sizes people can pick. */
   readonly pageSizeOptions?: readonly number[] | undefined;
-  /** `{ mode: "client" }` (the default) or `{ mode: "server", … }` when the parent fetches each page. */
-  readonly pagination?: DataTablePagination<TData> | undefined;
+  /** `pages` (default): numbered pages. `infinite`: one list that reads the next page at its end. */
+  readonly paging?: DataTablePaging | undefined;
+  /** The sort to start with, when no saved one applies. */
+  readonly initialSorting?: DataTableSorting | undefined;
   readonly title?: string | undefined;
   readonly description?: string | undefined;
   /** Draws each row as a card instead of a table row (the web's `mobileCardRender`). */
   readonly renderCard?: CardRenderer<TData> | undefined;
   /** Row checkboxes: `true`, or a config with bulk actions, a bulk delete and export. */
   readonly checkbox?: boolean | DataTableCheckboxConfig<TData, LucideIcon> | undefined;
+  /**
+   * The selection, controlled: rows picked by id, or every row the query matches less some (spec §5.8). It resets when
+   * the filters or the search change. A bulk action on every matching row asks for the count to be confirmed first.
+   */
+  readonly selection?: SelectionScope | undefined;
+  readonly onSelectionChange?: ((selection: SelectionScope) => void) | undefined;
+  /** Exports every matching row through the consumer's API. Without it, an export holds the rows the table holds. */
+  readonly serverExport?: DataTableServerExport<TData> | undefined;
   /** Hands an export on. Default: the system share sheet, with the file's text. */
   readonly exporter?: DataTableExporter | undefined;
   readonly emptyState?: DataTableEmptyState | undefined;
@@ -180,22 +216,19 @@ export interface DataTableProps<TData extends RowData> {
   /** Remembers hidden and pinned columns, the page size and the sort under this key, in `storage`. */
   readonly persistKey?: string | undefined;
   readonly storage?: DataTableStorageAdapter | undefined;
-  /** Whether the selection spans every matching row, not just the page, controlled. */
-  readonly selectAllPages?: boolean | undefined;
-  readonly onSelectAllPagesChange?: ((selectAllPages: boolean) => void) | undefined;
-  /** The sort, controlled (server mode: the parent's). */
-  readonly sorting?: DataTableSorting | undefined;
-  /** Server mode: a header press asks the parent to sort. */
-  readonly onManualSortingChange?: ((sorting: DataTableSorting) => void) | undefined;
-  /** Server mode: the filters' values, controlled. */
-  readonly manualColumnFilters?: Readonly<Record<string, string>> | undefined;
-  readonly onManualColumnFilterChange?: ((filterKey: string, value: string | null) => void) | undefined;
   /** Cells edit in place: a press opens the value, done saves it. */
   readonly editable?: boolean | undefined;
   /** The columns that edit, by id. All of them when absent. */
   readonly editableColumns?: readonly string[] | undefined;
-  /** An edit, with the row it belongs to: write it back by the row's id. */
+  /** Told of each edit, with the row it belongs to. */
   readonly onCellEdit?: CellEditHandler<TData> | undefined;
+  /**
+   * Saves each edit as a `GridTransactionCommand` (one `set-cells` on the column's field). A refusal or a conflict is
+   * announced, and the table reads the row again from the source.
+   */
+  readonly commands?: GridCommandPort<GridTransactionCommand> | undefined;
+  /** The ids of the commands. Default: this table's own counter (React Native has no `crypto.randomUUID`). */
+  readonly ids?: GridIdGenerator | undefined;
   /**
    * Rows get a reorder handle: drag it, or use its move actions. The handle leads the scrolling part of each row (the
    * part that moves), after any pinned columns; a virtualised body (`virtualizeRows`) draws none.
@@ -203,21 +236,13 @@ export interface DataTableProps<TData extends RowData> {
   readonly draggable?: boolean | undefined;
   /** A move, from and to positions among the rows shown, with those rows: reorder by id. */
   readonly onRowReorder?: RowReorderHandler<TData> | undefined;
-  /** How long typing settles before the search filters. */
+  /** How long typing settles before the search is sent. Default 300 ms. */
   readonly searchDebounceMs?: number | undefined;
-  /** Draws only the rows in view, in a body `maxHeight` tall: for long local datasets. */
+  /** Draws only the rows in view, in a body `maxHeight` tall: for long lists (and `paging="infinite"`). */
   readonly virtualizeRows?: boolean | undefined;
   readonly maxHeight?: number | undefined;
-  /** The first load: skeleton rows in place of the table. */
-  readonly isLoading?: boolean | undefined;
-  /** A refetch: the rows stay, dimmed and announced busy. */
-  readonly isRefetching?: boolean | undefined;
   readonly skeletonRows?: number | undefined;
-  /** A message in place of the rows. */
-  readonly error?: string | null | undefined;
-  /** Offers a retry with the error. */
-  readonly onRetry?: (() => void) | undefined;
-  /** `asc-desc` (default), or `asc-desc-none` to return to the original order on the third press. */
+  /** `asc-desc` (default), or `asc-desc-none` to return to the server's own order on the third press. */
   readonly sortCycle?: DataTableSortCycle | undefined;
   /** Anything more in the toolbar, after the menus. */
   readonly toolbarContent?: React.ReactNode | undefined;
@@ -254,6 +279,7 @@ export const dataTableCellVariants = cva("h-full grow justify-center px-3", {
 /** The table's own narrow columns: the handle, the checkbox, the ⋯ menu. */
 export const dataTableUtilityCellVariants = cva("h-full w-12 items-center justify-center");
 
+/** The rows while a newer page is on its way: dimmed, with no animation (a fade would move under Reduce Motion). */
 export const dataTableBodyVariants = cva("", {
   variants: { refetching: { true: "opacity-60", false: "" } },
   defaultVariants: { refetching: false },
@@ -264,14 +290,13 @@ export const ROW_HEIGHT = 48;
 export const DEFAULT_PAGE_SIZE = 10;
 export const DEFAULT_PAGE_SIZE_OPTIONS: readonly number[] = [5, 10, 20, 50, 100];
 export const DEFAULT_SKELETON_ROWS = 5;
-/** The column a select filter stores through: an exact value match (TanStack's "auto" would match substrings). */
-export const SELECT_FILTER_FN = filterFn_equalsStringSensitive;
+export const DEFAULT_SEARCH_DEBOUNCE_MS = 300;
 /** Formats the native share sheet can hand on as text. A PDF needs a print module the app supplies. */
 export const SHAREABLE_FORMATS: readonly DataTableExportFormat[] = ["csv", "json", "xlsx"];
 export const NO_FILTERS: readonly DataTableFilter[] = [];
 export const NO_ACTIONS: readonly DataTableAction<RowData>[] = [];
-export const NO_SEARCH_KEYS: readonly string[] = [];
 export const NO_PINNING: DataTableColumnPinning = { start: [], end: [] };
+export const NO_SORTING: DataTableSorting = [];
 
 /** The default exporter: the system share sheet, carrying the file's text. */
 export async function shareExport(file: DataTableExportFile): Promise<void> {
@@ -297,53 +322,6 @@ export function rowNameOf(row: DataTableRow, firstColumnId: string | undefined):
  */
 export function cellValueOf(row: DataTableRow, columnId: string): DataTableCellScalar {
   return DataTableCellScalarSchema.catch(null).parse(row.getValue(columnId));
-}
-
-/**
- * Where empty values sort: last, in either direction. The grid contract states a null order on every sort
- * (`GridSort.nulls`), so a server and a client never disagree; a native table sorts locally with the same rule.
- */
-export const DATA_TABLE_NULL_ORDER: GroupKeyOrder["nulls"] = "last";
-
-/**
- * A cell's value as TanStack sorts it: `null` reads as `undefined`, the one value TanStack's `sortUndefined` places
- * the same way in either direction. Every other reader goes through {@link cellValueOf}, which reads it as `null` again.
- */
-export function sortableValueOf(value: DataTableCellScalar): Exclude<DataTableCellScalar, null> | undefined {
-  return value ?? undefined;
-}
-
-/**
- * The identity a native table's selection scope is tied to. The table clears its own selection (a deselection ends
- * "every matching row", and a bulk action clears it), so every scope of one table shares it.
- */
-const NATIVE_SELECTION_KEY = "native-data-table";
-
-/**
- * The table's selection as the shared domain's `SelectionScope` (spec §5.8): every matching row, or the ticked rows by
- * id. The public `selectAllPages` is a boolean, and a deselection ends it, so "every matching row" never excludes one.
- */
-export function dataTableSelectionScopeOf(
-  selectAllPages: boolean,
-  selectedRowIds: readonly string[],
-  totalCount: number,
-): SelectionScope {
-  const none = createSelectionScope(NATIVE_SELECTION_KEY);
-  return selectAllPages
-    ? selectAllMatchingInScope(none, { total: totalCount, loadedRowCount: 0 })
-    : setSelectionScopeRows(none, selectedRowIds, true);
-}
-
-/** How many rows a native table's scope holds. The table always knows its total, so the count is always known. */
-export function dataTableSelectedCountOf(scope: SelectionScope): number {
-  return z.number().catch(0).parse(selectionScopeCount(scope));
-}
-
-/** The ids a TanStack row selection ticks. */
-export function selectedRowIdsOf(rowSelection: Readonly<Record<string, boolean>>): string[] {
-  return Object.entries(rowSelection)
-    .filter(([, selected]): boolean => selected)
-    .map(([id]): string => id);
 }
 
 export type { NativeDataTableLabels };

@@ -37,6 +37,20 @@ export interface NativeDataTableLabels extends DataTableLabels {
   readonly pageSizeOption: string;
   /** e.g. `Pin {column}`: a column's row in the columns menu's pin group. */
   readonly pinNamedColumn: string;
+  /** A load that failed and gave no words of its own. */
+  readonly loadFailed: string;
+  /** An infinite list's button for its next page, and what it says while that page is on its way. */
+  readonly loadMore: string;
+  readonly loadingMore: string;
+  /** An export that could not be made. */
+  readonly exportFailed: string;
+  /** The notice strip's close button. */
+  readonly dismissNotice: string;
+  /** e.g. `{action} {count} rows?`: the confirmation of a bulk action on every matching row. */
+  readonly confirmBulkTitle: string;
+  readonly confirmBulkDescription: string;
+  /** e.g. `{action} {count} rows`: its confirm button. */
+  readonly confirmBulkAction: string;
 }
 
 /** The English copy, the web's (`en.json`) plus the native additions. */
@@ -123,6 +137,14 @@ export const DEFAULT_DATA_TABLE_LABELS: NativeDataTableLabels = {
   pageSizeTitle: "Rows per page",
   pageSizeOption: "{count} per page",
   pinNamedColumn: "Pin {column}",
+  loadFailed: "The rows could not be loaded.",
+  loadMore: "Load more",
+  loadingMore: "Loading more rows…",
+  exportFailed: "The export could not be made. Try again.",
+  dismissNotice: "Dismiss",
+  confirmBulkTitle: "{action} {count} rows?",
+  confirmBulkDescription: "This reaches every row that matches the filters and the search, not only the rows on screen.",
+  confirmBulkAction: "{action} {count} rows",
 };
 
 /** A column's sort: ascending, descending, or none. */
