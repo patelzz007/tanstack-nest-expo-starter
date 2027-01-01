@@ -72,6 +72,20 @@ describe("a grouped view's request", () => {
     expect(levelGroupSorts({ field: "region", sort: [] }, [byAmount], [empty])).toEqual([]);
   });
 
+  it("puts a level's own order first, the entries that reach it after, each target once", () => {
+    const own: GridGroupSort[] = [
+      { by: "aggregate", measure: "amount", aggregator: "average", direction: "desc", nulls: "last" },
+      { by: "key", direction: "desc", nulls: "last" },
+    ];
+
+    expect(levelGroupSorts({ field: "region", sort: own }, [byAmount, byRegion], [amount])).toEqual([
+      ...own,
+      { by: "aggregate", measure: "amount", aggregator: "sum", direction: "desc", nulls: "last" },
+    ]);
+    const bySum: GridGroupSort[] = [{ by: "aggregate", measure: "amount", aggregator: "sum", direction: "asc", nulls: "first" }];
+    expect(levelGroupSorts({ field: "region", sort: bySum }, [byAmount], [amount])).toEqual(bySum);
+  });
+
   it("orders by no aggregate whose first aggregator a server does not compute", () => {
     const median = { id: "amount", field: "amount", aggregations: ["median", "sum"] };
     expect(levelGroupSorts({ field: "region", sort: [] }, [byAmount], [median])).toEqual([]);
@@ -94,7 +108,15 @@ describe("a grouped view's request", () => {
 
     expect(GridAnalyticsGroupsRequestSchema.safeParse(request).success).toBe(true);
     expect(request).toMatchObject({
-      levels: [{ field: "region", sort: [{ by: "aggregate", measure: "amount" }] }],
+      levels: [
+        {
+          field: "region",
+          sort: [
+            { by: "rowCount", direction: "desc" },
+            { by: "aggregate", measure: "amount" },
+          ],
+        },
+      ],
       rowSorting: [byAmount],
       expansion: { default: "collapsed", except: [[{ kind: "value", value: "North" }]] },
       pageSizes: [1],

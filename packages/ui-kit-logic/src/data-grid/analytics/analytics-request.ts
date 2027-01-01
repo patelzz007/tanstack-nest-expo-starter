@@ -77,7 +77,17 @@ export function groupPathOfId(id: string): GroupKey[] | null {
   return keys.every((key: GroupKey | null): key is GroupKey => key !== null) ? keys : null;
 }
 
-/** The order of one level's groups: the sorting entries that reach it, or its own order. */
+/** What a group order compares: the key, the row count, or one aggregate. */
+function sortTarget(sort: GridGroupSort): string {
+  return sort.by === "aggregate" ? `aggregate:${sort.measure}:${sort.aggregator}` : sort.by;
+}
+
+/**
+ * The order of one level's groups: its own order first, then the sorting entries that reach it (its column, by key;
+ * a measure's column, by that measure's first aggregate) and compare something else. A level with no order of its own
+ * follows the sorting, so a header orders the groups; one the owner or the person ordered keeps that order, and the
+ * header only breaks its ties (and orders the records inside the groups).
+ */
 export function levelGroupSorts(
   level: AnalyticsLevelInput,
   sorting: readonly GridSort[],
@@ -92,7 +102,9 @@ export function levelGroupSorts(
       ? []
       : [{ by: "aggregate", measure: measure.id, aggregator: aggregator.data, direction: sort.direction, nulls: sort.nulls }];
   });
-  return (reached.length === 0 ? [...level.sort] : reached).slice(0, GRID_MAX_GROUP_SORTS);
+  const own = new Set(level.sort.map(sortTarget));
+  const after = reached.filter((sort: GridGroupSort): boolean => !own.has(sortTarget(sort)));
+  return [...level.sort, ...after].slice(0, GRID_MAX_GROUP_SORTS);
 }
 
 /** The paths of the open-or-closed exceptions, the newest ones when there are more than a request carries. */
