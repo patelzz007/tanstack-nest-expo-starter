@@ -5,6 +5,7 @@ import {
   DocumentSectionRowSchema,
   DueSectionRowSchema,
   OrderedSectionRowSchema,
+  PurchaseOrderLineRowSchema,
   FileEntryRowSchema,
   FileTypeFileRowSchema,
   OrgUnitRowSchema,
@@ -30,6 +31,23 @@ describe("the showcase examples' rows", () => {
     expect(OrderedSectionRowSchema.parse({ ...SECTION, order: 2 }).order).toBe(2);
     expect(OrderedSectionRowSchema.safeParse({ ...SECTION, order: 0 }).success).toBe(false);
     expect(SHOWCASE_EXAMPLES_CATALOGUE).toBe("example");
+  });
+
+  it("read a purchase order line, and refuse one of another supplier or of no units", () => {
+    const line = {
+      id: "PO-1001",
+      item: "Steel brackets",
+      supplier: "acme",
+      quantity: 120,
+      unitPrice: 1850,
+      discount: 5,
+      due: 1_800_000_000_000,
+      tags: ["bulk"],
+      urgent: false,
+    };
+    expect(PurchaseOrderLineRowSchema.parse(line)).toEqual(line);
+    expect(PurchaseOrderLineRowSchema.safeParse({ ...line, supplier: "umbrella" }).success).toBe(false);
+    expect(PurchaseOrderLineRowSchema.safeParse({ ...line, quantity: 0 }).success).toBe(false);
   });
 
   it("read an outline's chapter and a section under it, and refuse an empty parent id", () => {

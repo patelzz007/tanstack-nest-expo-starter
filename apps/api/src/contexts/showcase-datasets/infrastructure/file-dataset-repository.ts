@@ -3,6 +3,7 @@
 // back). A dataset whose rows are too many for a file names a seeded generator instead, the second adapter behind the
 // same port. Which files exist is read once, so a request's id only ever picks a dataset the folder already holds.
 import type { ShowcaseDatasetRepository, StoredShowcaseDataset } from "../application/ports/showcase-datasets.js";
+import { isPurchaseLineSet, purchaseApproval } from "../domain/purchase-approval.js";
 import { type DatasetRow, ShowcaseDataset } from "../domain/showcase-dataset.js";
 import { isSloSet, sloAfterWrite } from "../domain/slo-measure.js";
 import { type DatasetFile, listDatasetFiles, readDatasetFile } from "./dataset-file.js";
@@ -80,6 +81,7 @@ export class FileDatasetRepository implements ShowcaseDatasetRepository {
         fields: file.fields,
         rows,
         afterWrite: isSloSet(file.fields) ? sloAfterWrite : null,
+        guard: isPurchaseLineSet(file.fields) ? purchaseApproval : null,
       }),
       presentation: { scenario: file.scenario, columns: file.columns, kpis: variant.kpis, workbook: file.workbook },
     };

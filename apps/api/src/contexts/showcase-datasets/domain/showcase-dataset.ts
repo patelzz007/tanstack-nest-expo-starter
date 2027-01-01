@@ -96,6 +96,8 @@ export interface DatasetDefinition {
   readonly rows: readonly DatasetRow[];
   /** The rule a written row passes through, such as fields worked out from others; none by default. */
   readonly afterWrite?: DatasetWriteRule | null;
+  /** The rule every written row must keep, such as a limit a manager must approve past; none by default. */
+  readonly guard?: DatasetWriteGuard | null;
 }
 
 /**
@@ -104,6 +106,12 @@ export interface DatasetDefinition {
  * what it sets.
  */
 export type DatasetWriteRule = (row: DatasetRow, changed: ReadonlySet<string>) => DatasetRow;
+
+/**
+ * A domain rule every written row (changed, added or copied) must keep: it answers, by field, why the row as it would
+ * be stored breaks it, and no entry when it does not. A row that breaks it is not written.
+ */
+export type DatasetWriteGuard = (row: DatasetRow) => ReadonlyMap<string, string>;
 
 /** A dataset that breaks its own rules: a mistake in the stored data, found when it is loaded. */
 export class DatasetDefinitionError extends Error {
@@ -164,6 +172,7 @@ export class ShowcaseDataset {
   public readonly orderField: string | null;
   public readonly fields: readonly DatasetField[];
   private readonly afterWrite: DatasetWriteRule | null;
+  private readonly guard: DatasetWriteGuard | null;
   private readonly current: DatasetRow[];
   private readonly positions = new Map<string, number>();
   private readonly versions = new Map<string, number>();
@@ -178,13 +187,23 @@ export class ShowcaseDataset {
    * parent field is not an allow-listed text field other than the id, or the order field is not an allow-listed number
    * field other than the id.
    */
-  public constructor({ id, rowId, parentField = null, orderField = null, fields, rows, afterWrite = null }: DatasetDefinition) {
+  public constructor({
+    id,
+    rowId,
+    parentField = null,
+    orderField = null,
+    fields,
+    rows,
+    afterWrite = null,
+    guard = null,
+  }: DatasetDefinition) {
     this.id = id;
     this.rowId = rowId;
     this.parentField = parentField;
     this.orderField = orderField;
     this.fields = fields;
     this.afterWrite = afterWrite;
+    this.guard = guard;
     for (const field of fields) this.byName.set(field.name, field);
     if (!this.byName.has(rowId)) throw new DatasetDefinitionError(`The id field ${rowId} is not a field of ${id}`);
     if (parentField !== null && (parentField === rowId || this.byName.get(parentField)?.kind !== "text")) {
@@ -232,7 +251,10 @@ export class ShowcaseDataset {
     const issues = this.changeIssues(changes);
     if (issues.size > 0) return { kind: "rejected", issues };
 
-    this.current.splice(position, 1, this.written({ ...row, ...storedValues(changes) }, changes.keys()));
+    const next = this.written({ ...row, ...storedValues(changes) }, changes.keys());
+    const broken = this.brokenRules(next);
+    if (broken.size > 0) return { kind: "rejected", issues: broken };
+    this.current.splice(position, 1, next);
     this.versions.set(rowId, now + 1);
     return { kind: "applied", version: now + 1 };
   }
@@ -318,6 +340,8 @@ export class ShowcaseDataset {
       else issues.set(field.name, problem);
     }
     if (issues.size > 0) return { kind: "rejected", issues };
+    const broken = this.brokenRules(row);
+    if (broken.size > 0) return { kind: "rejected", issues: broken };
 
     const id = this.nextId();
     const idField = this.byName.get(this.rowId);
@@ -383,6 +407,8 @@ export class ShowcaseDataset {
     const id = this.nextId();
     const idField = this.byName.get(this.rowId);
     const copied: DatasetRow = { ...row, ...storedValues(changes) };
+    const broken = this.brokenRules(copied);
+    if (broken.size > 0) return { kind: "rejected", issues: broken };
     copied[this.rowId] = idField?.kind === "number" ? Number(id) : id;
     this.positions.set(id, this.current.length);
     this.issued.add(id);
@@ -397,6 +423,11 @@ export class ShowcaseDataset {
   public seenAs(rule: (row: DatasetRow) => DatasetRow): ShowcaseDataset {
     const { id, rowId, parentField, orderField, fields } = this;
     return new ShowcaseDataset({ id, rowId, parentField, orderField, fields, rows: this.current.map(rule) });
+  }
+
+  /** Why a row as it would be written breaks the dataset's guard, by field; none when it keeps it or there is none. */
+  private brokenRules(row: DatasetRow): ReadonlyMap<string, string> {
+    return this.guard === null ? new Map() : this.guard(row);
   }
 
   /** A written row after the dataset's write rule, told the fields the write set; as it is when there is none. */
