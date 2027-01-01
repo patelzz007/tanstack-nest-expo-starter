@@ -379,7 +379,7 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
     <div
       ref={viewportRef}
       data-slot="data-table-viewport"
-      className="relative w-full overflow-auto rounded-md border outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:scroll-smooth"
+      className="relative w-full overflow-auto rounded-md border outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden motion-safe:scroll-smooth"
       style={boundedHeight === undefined ? undefined : { maxHeight: boundedHeight }}
       tabIndex={scrollStop}
       onFocusCapture={windowFocus.onFocusCapture}

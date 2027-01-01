@@ -105,7 +105,7 @@ export function DataTableImportDialog<TRecord>({ config, onFinished }: DataTable
               type="file"
               accept={accept}
               aria-describedby={`${id}-limits`}
-              className="block w-full cursor-pointer rounded-md border border-input bg-transparent text-sm file:me-3 file:cursor-pointer file:border-0 file:border-e file:border-input file:bg-muted file:px-3 file:py-2 file:text-sm file:font-medium file:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="block w-full cursor-pointer rounded-md border border-input bg-transparent text-sm file:me-3 file:cursor-pointer file:border-0 file:border-e file:border-input file:bg-muted file:px-3 file:py-2 file:text-sm file:font-medium file:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-hidden"
               onChange={(event: React.ChangeEvent<HTMLInputElement>): void => {
                 const file = event.target.files?.item(0);
                 if (file !== undefined && file !== null) flow.choose(file);
@@ -222,7 +222,7 @@ export function DataTableImportDialog<TRecord>({ config, onFinished }: DataTable
           <DialogTitle>{labels.title}</DialogTitle>
           {state.step === "choose" ? <DialogDescription>{labels.chooseDescription}</DialogDescription> : null}
         </DialogHeader>
-        <div ref={bodyRef} tabIndex={-1} className="max-h-[60vh] overflow-y-auto outline-none">
+        <div ref={bodyRef} tabIndex={-1} className="max-h-[60vh] overflow-y-auto outline-none focus-visible:outline-hidden">
           {body}
         </div>
         {actions === null ? null : <DialogFooter>{actions}</DialogFooter>}
