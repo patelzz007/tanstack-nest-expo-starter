@@ -6,8 +6,8 @@ import UserPlusIcon from "lucide-react-native/icons/user-plus";
 import * as React from "react";
 import { View } from "react-native";
 
+import { useToast } from "../../../../providers/toast";
 import { COLUMN_WIDTH, LocationCell, PersonCell, StatusCell, usePeopleTable, type PersonColumns } from "./data-grid-sample";
-import { DATA_GRID_SAMPLE_PEOPLE } from "./data-grid-sample-people";
 
 const header: PersonColumns[number]["header"] = ({ column }) => <DataGridColumnHeader column={column} />;
 
@@ -18,12 +18,16 @@ const COLUMNS: PersonColumns = [
 ];
 const TITLE = "Users";
 
-// The grid in a Card: a title and an Add user action in its header, the pager in its footer.
+// The grid in a Card: a title and an Add user action in its header, the pager in its footer. The API has no way to add a
+// user, so Add user says so.
 export function DataGrid19Example(): React.JSX.Element {
-  const table = usePeopleTable({ columns: COLUMNS });
-  const add = React.useCallback((): void => undefined, []);
+  const grid = usePeopleTable({ columns: COLUMNS });
+  const toast = useToast();
+  const add = React.useCallback((): void => {
+    toast.info("A demo: nothing was added.", { title: "Add user" });
+  }, [toast]);
   return (
-    <DataGrid table={table} recordCount={DATA_GRID_SAMPLE_PEOPLE.length}>
+    <DataGrid table={grid.table} recordCount={grid.recordCount} isLoading={grid.isLoading}>
       <Card className="w-full">
         <CardHeader>
           <View className="flex-row items-center justify-between gap-3">

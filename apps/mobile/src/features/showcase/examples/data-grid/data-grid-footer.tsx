@@ -1,20 +1,20 @@
-// The footer examples' grid: the employees in a card, with whatever footer rows the example adds.
+// The footer examples' grid: the first employees of the API's twelve in a card, with whatever footer rows the example
+// makes from the rows on screen.
 
 import { Card, CardContent, CardHeader, CardTitle } from "@repo/ui-native/components/card";
 import { DataGrid, DataGridTable, type DataGridFootRow } from "@repo/ui-native/components/data-grid";
 import { DataGridColumnHeader } from "@repo/ui-native/components/data-grid-parts";
-import { dataGridFeatures, type DataGridTableLayout } from "@repo/ui-native/lib/data-grid";
-import { useTable } from "@tanstack/react-table";
+import type { DataGridTableLayout } from "@repo/ui-native/lib/data-grid";
 import * as React from "react";
 import { Text } from "react-native";
 
-import { EmployeeBalanceCell, EmployeeCell, EmployeeStatusCell, type EmployeeColumns } from "./data-grid-sample";
-import { EMPLOYEES, employeeId, type Employee } from "./data-grid-sample-records";
+import { useShowcaseDatasetSource } from "../../application/showcase-datasets";
+import { EmployeeBalanceCell, EmployeeCell, EmployeeStatusCell, useServerGrid, type EmployeeColumns } from "./data-grid-sample";
+import { EMPLOYEE_ROWS, EMPLOYEES_12_DATASET, employeeId, type Employee } from "./data-grid-sample-records";
 
 const WIDTH = { person: 200, status: 110, balance: 130, transactions: 120 } satisfies Record<string, number>;
 /** Six people: enough to sum, short enough to show the footer without scrolling. */
 const SHOWN = 6;
-export const FOOTER_EMPLOYEES: readonly Employee[] = EMPLOYEES.slice(0, SHOWN);
 
 export const FOOTER_COLUMNS: EmployeeColumns = [
   {
@@ -43,22 +43,26 @@ export const FOOTER_COLUMNS: EmployeeColumns = [
 
 const LAYOUT: DataGridTableLayout = { footerBackground: true };
 
+/** The grid in its card: the page of employees, and the footer rows `footer` makes from the rows shown. */
 export function FooterGrid({
   title,
   footer,
 }: {
   readonly title: string;
-  readonly footer: readonly DataGridFootRow[];
+  readonly footer: (rows: readonly Employee[]) => readonly DataGridFootRow[];
 }): React.JSX.Element {
-  const table = useTable({ features: dataGridFeatures, columns: FOOTER_COLUMNS, data: FOOTER_EMPLOYEES, getRowId: employeeId });
+  const source = useShowcaseDatasetSource(EMPLOYEES_12_DATASET, EMPLOYEE_ROWS);
+  const grid = useServerGrid({ source, columns: FOOTER_COLUMNS, getRowId: employeeId, pageSize: SHOWN });
+  const rows = grid.page.rows;
+  const footRows = React.useMemo((): readonly DataGridFootRow[] => footer(rows), [footer, rows]);
   return (
-    <DataGrid table={table} recordCount={FOOTER_EMPLOYEES.length} tableLayout={LAYOUT}>
+    <DataGrid table={grid.table} recordCount={SHOWN} isLoading={grid.isLoading} tableLayout={LAYOUT}>
       <Card className="w-full">
         <CardHeader>
           <CardTitle>{title}</CardTitle>
         </CardHeader>
         <CardContent className="px-0">
-          <DataGridTable footer={footer} />
+          <DataGridTable footer={footRows} />
         </CardContent>
       </Card>
     </DataGrid>

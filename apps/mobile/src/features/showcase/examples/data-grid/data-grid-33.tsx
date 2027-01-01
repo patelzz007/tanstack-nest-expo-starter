@@ -11,7 +11,6 @@ import * as React from "react";
 import { View } from "react-native";
 
 import { BalanceCell, COLUMN_WIDTH, PersonCell, usePeopleTable, type PersonColumns } from "./data-grid-sample";
-import { DATA_GRID_SAMPLE_PEOPLE } from "./data-grid-sample-people";
 
 type Language = "en" | "de" | "ja";
 
@@ -87,13 +86,14 @@ export function DataGrid33Example(): React.JSX.Element {
   const [language, setLanguage] = React.useState<Language>("en");
   const titles = TITLES[language];
   const columns = React.useMemo((): PersonColumns => personColumns(titles), [titles]);
-  const table = usePeopleTable({ columns, options: { enableRowSelection: true } });
+  const grid = usePeopleTable({ columns, options: { enableRowSelection: true } });
   return (
     <View className="w-full gap-3">
       <SegmentedControl label="Language" options={LANGUAGES} value={language} onChange={setLanguage} />
       <DataGrid
-        table={table}
-        recordCount={DATA_GRID_SAMPLE_PEOPLE.length}
+        table={grid.table}
+        recordCount={grid.recordCount}
+        isLoading={grid.isLoading}
         labels={LABELS[language]}
         tableLayout={{ columnsMovable: true }}
       >

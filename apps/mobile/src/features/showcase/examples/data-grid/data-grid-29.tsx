@@ -1,13 +1,14 @@
 import { Button } from "@repo/ui-native/components/button";
 import { DataGrid, DataGridContainer, DataGridTable } from "@repo/ui-native/components/data-grid";
 import { DataGridPagination, DataGridRowPin } from "@repo/ui-native/components/data-grid-parts";
-import { dataGridFeatures, type DataGridTableLayout } from "@repo/ui-native/lib/data-grid";
-import { useTable, type PaginationState, type RowPinningState } from "@tanstack/react-table";
+import type { DataGridTableLayout } from "@repo/ui-native/lib/data-grid";
+import type { RowPinningState } from "@tanstack/react-table";
 import * as React from "react";
 import { Text, View } from "react-native";
 
-import { EmployeeBalanceCell, EmployeeCell, EmployeeStatusCell, type EmployeeColumns } from "./data-grid-sample";
-import { EMPLOYEES, employeeId } from "./data-grid-sample-records";
+import { useShowcaseDatasetSource } from "../../application/showcase-datasets";
+import { EmployeeBalanceCell, EmployeeCell, EmployeeStatusCell, useServerGrid, type EmployeeColumns } from "./data-grid-sample";
+import { EMPLOYEE_ROWS, EMPLOYEES_12_DATASET, employeeId } from "./data-grid-sample-records";
 
 const WIDTH = { pin: 44, person: 200, status: 110, balance: 120 } satisfies Record<string, number>;
 const PAGE_SIZE = 5;
@@ -22,26 +23,22 @@ const COLUMNS: EmployeeColumns = [
 
 const LAYOUT: DataGridTableLayout = { rowsPinnable: true };
 
-// Pin rows above the rest from the pin column; they stay pinned across pages, with a count and Unpin all.
+// Pin rows above the rest from the pin column, with a count and Unpin all. The API pages the rows, so a pin holds the
+// row's id and the row sits above its page whenever that page is on screen (the phone holds no other page's rows).
 export function DataGrid29Example(): React.JSX.Element {
-  const [pagination, setPagination] = React.useState<PaginationState>({ pageIndex: 0, pageSize: PAGE_SIZE });
   const [rowPinning, setRowPinning] = React.useState<RowPinningState>(NO_PINS);
-  const table = useTable({
-    features: dataGridFeatures,
-    columns: COLUMNS,
-    data: EMPLOYEES,
-    getRowId: employeeId,
-    keepPinnedRows: true,
-    state: { pagination, rowPinning },
-    onPaginationChange: setPagination,
-    onRowPinningChange: setRowPinning,
-  });
+  const source = useShowcaseDatasetSource(EMPLOYEES_12_DATASET, EMPLOYEE_ROWS);
+  const options = React.useMemo(
+    () => ({ keepPinnedRows: false, state: { rowPinning }, onRowPinningChange: setRowPinning }),
+    [rowPinning],
+  );
+  const grid = useServerGrid({ source, columns: COLUMNS, getRowId: employeeId, pageSize: PAGE_SIZE, options });
   const pinned = rowPinning.top.length;
   const unpinAll = React.useCallback((): void => {
     setRowPinning(NO_PINS);
   }, []);
   return (
-    <DataGrid table={table} recordCount={EMPLOYEES.length} tableLayout={LAYOUT}>
+    <DataGrid table={grid.table} recordCount={grid.recordCount} isLoading={grid.isLoading} tableLayout={LAYOUT}>
       <View className="w-full gap-2.5">
         <View className="flex-row items-center justify-between gap-2">
           <Text className="text-caption font-sans text-muted-foreground">

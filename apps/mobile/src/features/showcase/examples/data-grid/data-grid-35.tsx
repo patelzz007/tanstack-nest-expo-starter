@@ -9,42 +9,42 @@ import {
   type FormatResult,
 } from "@repo/ui-kit-logic";
 import { DataGrid, DataGridContainer, DataGridTable, type DataGridFootRow } from "@repo/ui-native/components/data-grid";
-import { dataGridFeatures, type DataGridFeatures, type DataGridTableLayout } from "@repo/ui-native/lib/data-grid";
+import type { DataGridFeatures, DataGridTableLayout } from "@repo/ui-native/lib/data-grid";
 import { useGridTimeZone } from "@repo/ui-native/lib/grid-time-zone";
-import { useTable, type ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 import * as React from "react";
 import { Text } from "react-native";
+import { z } from "zod";
 
-/** A made-up product line: revenue in sen (integer minor units), the margin in percent, the last update in epoch ms. */
-interface ProductLine {
-  readonly id: string;
-  readonly product: string;
-  readonly revenueSen: number;
-  readonly marginPercent: number;
-  readonly updatedAt: number;
+import { useShowcaseDatasetSource } from "../../application/showcase-datasets";
+import { useServerGrid } from "./data-grid-sample";
+
+/**
+ * A made-up product line as the API sends one (`mobile-product-lines`): revenue in sen (integer minor units), the
+ * margin in percent, the last update in epoch ms.
+ */
+const PRODUCT_LINE_ROWS = z.object({
+  id: z.string(),
+  product: z.string(),
+  revenueSen: z.number(),
+  marginPercent: z.number(),
+  updatedAt: z.number(),
+});
+type ProductLine = z.output<typeof PRODUCT_LINE_ROWS>;
+
+/** All four lines on one page. */
+const PAGE_SIZE = 20;
+
+/** A line's id. */
+function lineId(line: ProductLine): string {
+  return line.id;
 }
-
-// Seeded sample data, the same every run.
-const LINES: readonly ProductLine[] = [
-  {
-    id: "p1",
-    product: "Kopi O beans, 1 kg",
-    revenueSen: 1_284_550,
-    marginPercent: 32.5,
-    updatedAt: Date.UTC(2026, 11, 31, 17, 0),
-  },
-  { id: "p2", product: "Teh tarik mix, 500 g", revenueSen: 643_020, marginPercent: 28, updatedAt: Date.UTC(2027, 0, 1, 2, 30) },
-  { id: "p3", product: "Kaya jam, 6 jars", revenueSen: 219_900, marginPercent: -4.75, updatedAt: Date.UTC(2027, 0, 1, 8, 5) },
-  { id: "p4", product: "Pandan cake, whole", revenueSen: 98_000, marginPercent: 41.2, updatedAt: Date.UTC(2027, 0, 2, 0, 40) },
-];
 
 const LOCALE = "en-MY";
 const MONEY = CurrencyFormatSpecSchema.parse({});
 const MARGIN = PercentageFormatSpecSchema.parse({ maximumFractionDigits: 2, negative: "tone" });
 const WIDTH = { product: 190, revenue: 140, margin: 100, updated: 170 } satisfies Record<string, number>;
 const LAYOUT: DataGridTableLayout = { footerBackground: true, headerBackground: true };
-/** The whole revenue, summed in sen so no float ever rounds it. */
-const TOTAL_SEN = LINES.reduce((total: number, line: ProductLine): number => total + line.revenueSen, 0);
 
 /** A formatted value as cell text, in the danger colour when its format says so. */
 function Formatted({ result }: { readonly result: FormatResult }): React.JSX.Element {
@@ -88,32 +88,34 @@ function columnsFor(timeZone: string): ColumnDef<DataGridFeatures, ProductLine>[
   ];
 }
 
-const FOOTER: readonly DataGridFootRow[] = [
-  {
-    key: "total",
-    cells: [
-      { key: "label", content: <Text className="text-label font-sans-semibold text-foreground">Total</Text> },
-      { key: "revenue", align: "end", content: <Formatted result={formatCurrencyValue(TOTAL_SEN, "MYR", MONEY, LOCALE)} /> },
-      { key: "rest", span: 2 },
-    ],
-  },
-];
+/** The footer: the revenue of the lines on screen, summed in sen so no float ever rounds it. */
+export function revenueFooter(lines: readonly ProductLine[]): readonly DataGridFootRow[] {
+  const totalSen = lines.reduce((total: number, line: ProductLine): number => total + line.revenueSen, 0);
+  return [
+    {
+      key: "total",
+      cells: [
+        { key: "label", content: <Text className="text-label font-sans-semibold text-foreground">Total</Text> },
+        { key: "revenue", align: "end", content: <Formatted result={formatCurrencyValue(totalSen, "MYR", MONEY, LOCALE)} /> },
+        { key: "rest", span: 2 },
+      ],
+    },
+  ];
+}
 
-// Ringgit from whole sen, margins as percentages and update times in the viewer's own zone, through the formatters the
+// Product lines from the API. Ringgit from whole sen, margins as percentages and update times in the viewer's own zone, through the formatters the
 // web grid uses (@repo/ui-kit-logic): the phone and the web write the same text for the same figures.
 export function DataGrid35Example(): React.JSX.Element {
   const timeZone = useGridTimeZone();
   const columns = React.useMemo((): ColumnDef<DataGridFeatures, ProductLine>[] => columnsFor(timeZone), [timeZone]);
-  const table = useTable({
-    features: dataGridFeatures,
-    columns,
-    data: LINES,
-    getRowId: (line: ProductLine): string => line.id,
-  });
+  const source = useShowcaseDatasetSource("mobile-product-lines", PRODUCT_LINE_ROWS);
+  const grid = useServerGrid({ source, columns, getRowId: lineId, pageSize: PAGE_SIZE });
+  const rows = grid.page.rows;
+  const footer = React.useMemo((): readonly DataGridFootRow[] => revenueFooter(rows), [rows]);
   return (
-    <DataGrid table={table} recordCount={LINES.length} tableLayout={LAYOUT}>
+    <DataGrid table={grid.table} recordCount={grid.recordCount} isLoading={grid.isLoading} tableLayout={LAYOUT}>
       <DataGridContainer>
-        <DataGridTable footer={FOOTER} />
+        <DataGridTable footer={footer} />
       </DataGridContainer>
     </DataGrid>
   );

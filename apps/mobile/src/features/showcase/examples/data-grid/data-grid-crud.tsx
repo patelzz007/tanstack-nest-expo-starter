@@ -1,6 +1,9 @@
 // The two CRUD examples' shared admin list: a search, a status filter that counts each status, row checkboxes and a
-// row menu (copy the email, block or unblock, remove), over employees the example holds in its own state.
+// row menu (copy the email, block or unblock, remove), over the API's twelve employees (`mobile-employees-12`): the
+// server searches, filters, sorts, pages and counts them, and a block is a change sent to it.
 
+import type { GridFacets, GridFilterGroup } from "@repo/contracts";
+import type { GridFacetPort } from "@repo/ui-kit-logic";
 import { Badge } from "@repo/ui-native/components/badge";
 import { DataGrid, DataGridTable } from "@repo/ui-native/components/data-grid";
 import {
@@ -12,8 +15,8 @@ import {
 import { DropdownMenu, type DropdownMenuItemData } from "@repo/ui-native/components/dropdown-menu";
 import { Icon } from "@repo/ui-native/components/icon";
 import { Input } from "@repo/ui-native/components/input";
-import { dataGridFeatures, type DataGridTableLayout } from "@repo/ui-native/lib/data-grid";
-import { useTable, type PaginationState, type RowSelectionState, type SortingState } from "@tanstack/react-table";
+import type { DataGridTableLayout } from "@repo/ui-native/lib/data-grid";
+import type { RowSelectionState } from "@tanstack/react-table";
 import * as Clipboard from "expo-clipboard";
 import MoreHorizontalIcon from "lucide-react-native/icons/ellipsis";
 import FunnelIcon from "lucide-react-native/icons/funnel";
@@ -21,40 +24,81 @@ import SearchIcon from "lucide-react-native/icons/search";
 import * as React from "react";
 import { Text, View } from "react-native";
 
-import { EmployeeBalanceCell, EmployeeCell, EmployeeStatusCell, type EmployeeColumns } from "./data-grid-sample";
-import { EMPLOYEE_STATUSES, EMPLOYEES, employeeId, type Employee, type EmployeeStatus } from "./data-grid-sample-records";
+import { changeShowcaseRows, useShowcaseTable } from "../showcase-table-source";
+import { EmployeeBalanceCell, EmployeeCell, EmployeeStatusCell, useServerGrid, type EmployeeColumns } from "./data-grid-sample";
+import {
+  EMPLOYEE_ROWS,
+  EMPLOYEE_STATUSES,
+  EMPLOYEES_12_DATASET,
+  employeeId,
+  type Employee,
+  type EmployeeStatus,
+} from "./data-grid-sample-records";
 
 const WIDTH = { select: 48, person: 200, status: 110, balance: 120, actions: 56 } satisfies Record<string, number>;
 const PAGE_SIZE = 5;
 
-/** The people whose name or email holds `search` (ignoring case) and whose status is one of `statuses` (any when none). */
-export function filterEmployees(
-  rows: readonly Employee[],
-  search: string,
-  statuses: readonly EmployeeStatus[],
-): readonly Employee[] {
-  const needle = search.trim().toLowerCase();
-  return rows.filter(
-    (row: Employee): boolean =>
-      (needle === "" || row.name.toLowerCase().includes(needle) || row.email.includes(needle)) &&
-      (statuses.length === 0 || statuses.includes(row.status)),
-  );
+/** The employees with one of `statuses`, or every employee for none: the filter the server is sent. */
+export function statusesFilter(statuses: readonly EmployeeStatus[]): GridFilterGroup | null {
+  return statuses.length === 0
+    ? null
+    : {
+        kind: "group",
+        combinator: "and",
+        children: [{ kind: "condition", field: "status", operator: "in", values: [...statuses] }],
+      };
 }
 
-/** How many people hold each status. */
-export function countStatuses(rows: readonly Employee[]): Readonly<Record<EmployeeStatus, number>> {
+/** How many matching people hold each status, as the server counted them (none it did not count). */
+export function countStatuses(facets: GridFacets | null): Readonly<Record<EmployeeStatus, number>> {
+  const counted = new Map(
+    (facets?.facets.find((facet): boolean => facet.field === "status")?.values ?? []).map((entry): [string, number] => [
+      String(entry.value),
+      entry.count,
+    ]),
+  );
   return {
-    Active: 0,
-    Inactive: 0,
-    Pending: 0,
-    Blocked: 0,
-    ...Object.fromEntries(
-      EMPLOYEE_STATUSES.map((status: EmployeeStatus): [EmployeeStatus, number] => [
-        status,
-        rows.filter((row: Employee): boolean => row.status === status).length,
-      ]),
-    ),
+    Active: counted.get("Active") ?? 0,
+    Inactive: counted.get("Inactive") ?? 0,
+    Pending: counted.get("Pending") ?? 0,
+    Blocked: counted.get("Blocked") ?? 0,
   };
+}
+
+/** The status counts, and how to read them again (after a change). */
+interface StatusCounts {
+  readonly counts: GridFacets | null;
+  readonly refresh: () => void;
+}
+
+/** The status counts among the people the search matches (the status filter aside), read again as the search moves. */
+function useStatusCounts(facets: GridFacetPort, search: string): StatusCounts {
+  const [counts, setCounts] = React.useState<GridFacets | null>(null);
+  const read = React.useCallback(
+    (signal: AbortSignal): void => {
+      facets.facets({ match: { filter: null, search }, fields: ["status"] }, { signal }).then(
+        (result): void => {
+          if (result.ok && !signal.aborted) {
+            setCounts(result.value);
+          }
+        },
+        // Counts that could not be read leave the last ones on the menu.
+        (): void => undefined,
+      );
+    },
+    [facets, search],
+  );
+  React.useEffect((): (() => void) => {
+    const controller = new AbortController();
+    read(controller.signal);
+    return (): void => {
+      controller.abort();
+    };
+  }, [read]);
+  const refresh = React.useCallback((): void => {
+    read(new AbortController().signal);
+  }, [read]);
+  return { counts, refresh };
 }
 
 type RowAction = "copy" | "block" | "remove";
@@ -146,55 +190,56 @@ function employeeColumns(act: RowMenuProps["onAction"]): EmployeeColumns {
 
 /** The admin list: its own rows, search, status filter, selection and row actions; `frame` lays them out. */
 export function CrudGrid({ layout, frame }: CrudGridProps): React.JSX.Element {
-  const [rows, setRows] = React.useState<readonly Employee[]>(EMPLOYEES);
+  const { source, facets, commands } = useShowcaseTable(EMPLOYEES_12_DATASET, EMPLOYEE_ROWS);
   const [search, setSearch] = React.useState("");
   const [statuses, setStatuses] = React.useState<readonly EmployeeStatus[]>([]);
-  const [pagination, setPagination] = React.useState<PaginationState>({ pageIndex: 0, pageSize: PAGE_SIZE });
-  const [sorting, setSorting] = React.useState<SortingState>([]);
   const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
   const [notice, setNotice] = React.useState("");
-  const shown = React.useMemo(() => filterEmployees(rows, search, statuses), [rows, search, statuses]);
-  const counts = React.useMemo(() => countStatuses(rows), [rows]);
+  const statusCounts = useStatusCounts(facets, search.trim());
+  const counts = countStatuses(statusCounts.counts);
+  const { refresh } = statusCounts;
 
-  const act = React.useCallback((employee: Employee, action: RowAction): void => {
-    if (action === "copy") {
-      Clipboard.setStringAsync(employee.email)
-        .then((): void => {
-          setNotice(`Copied ${employee.email}`);
-        })
-        // A clipboard that refuses the copy leaves nothing to undo: the notice simply does not change.
-        .catch((): void => undefined);
-      return;
-    }
-    if (action === "remove") {
-      setRows((current) => current.filter((row: Employee): boolean => row.id !== employee.id));
-      setNotice(`Removed ${employee.name}`);
-      return;
-    }
-    setRows((current) =>
-      current.map((row: Employee): Employee =>
-        row.id === employee.id ? { ...row, status: row.status === "Blocked" ? "Active" : "Blocked" } : row,
-      ),
-    );
-  }, []);
+  const act = React.useCallback(
+    (employee: Employee, action: RowAction): void => {
+      if (action === "copy") {
+        Clipboard.setStringAsync(employee.email)
+          .then((): void => {
+            setNotice(`Copied ${employee.email}`);
+          })
+          // A clipboard that refuses the copy leaves nothing to undo: the notice simply does not change.
+          .catch((): void => undefined);
+        return;
+      }
+      if (action === "remove") {
+        setNotice(`A demo: ${employee.name} was not removed`);
+        return;
+      }
+      const status: EmployeeStatus = employee.status === "Blocked" ? "Active" : "Blocked";
+      // It never rejects: a change that was not applied is `false`.
+      void changeShowcaseRows(commands, [employee.id], { status }).then((applied: boolean): void => {
+        setNotice(applied ? `${employee.name} is ${status}` : `${employee.name} could not be changed`);
+        // The counts move with the change.
+        refresh();
+      });
+    },
+    [commands, refresh],
+  );
 
   const columns = React.useMemo((): EmployeeColumns => employeeColumns(act), [act]);
-  const table = useTable({
-    features: dataGridFeatures,
+  const options = React.useMemo(
+    () => ({ enableRowSelection: true, state: { rowSelection }, onRowSelectionChange: setRowSelection }),
+    [rowSelection],
+  );
+  const grid = useServerGrid({
+    source,
     columns,
-    data: shown,
     getRowId: employeeId,
-    enableRowSelection: true,
-    state: { pagination, sorting, rowSelection },
-    onPaginationChange: setPagination,
-    onSortingChange: setSorting,
-    onRowSelectionChange: setRowSelection,
+    pageSize: PAGE_SIZE,
+    search: search.trim(),
+    filter: statusesFilter(statuses),
+    options,
   });
 
-  const changeSearch = React.useCallback((text: string): void => {
-    setSearch(text);
-    setPagination((current) => ({ ...current, pageIndex: 0 }));
-  }, []);
   const filterItems = React.useMemo(
     (): readonly DropdownMenuItemData<EmployeeStatus>[] =>
       EMPLOYEE_STATUSES.map((status: EmployeeStatus): DropdownMenuItemData<EmployeeStatus> => ({
@@ -212,7 +257,6 @@ export function CrudGrid({ layout, frame }: CrudGridProps): React.JSX.Element {
         ? current.filter((candidate: EmployeeStatus): boolean => candidate !== status)
         : [...current, status],
     );
-    setPagination((current) => ({ ...current, pageIndex: 0 }));
   }, []);
   const selected = Object.values(rowSelection).filter(Boolean).length;
 
@@ -222,7 +266,7 @@ export function CrudGrid({ layout, frame }: CrudGridProps): React.JSX.Element {
         <View className="flex-1">
           <Input
             value={search}
-            onChange={changeSearch}
+            onChange={setSearch}
             placeholder="Search members"
             accessibilityLabel="Search members"
             leading={<Icon icon={SearchIcon} size="sm" colorClassName="accent-muted-foreground" />}
@@ -250,12 +294,18 @@ export function CrudGrid({ layout, frame }: CrudGridProps): React.JSX.Element {
     </View>
   );
   return (
-    <DataGrid table={table} recordCount={shown.length} tableLayout={layout} emptyMessage="No members match.">
+    <DataGrid
+      table={grid.table}
+      recordCount={grid.recordCount}
+      isLoading={grid.isLoading}
+      tableLayout={layout}
+      emptyMessage="No members match."
+    >
       {frame({
         toolbar,
         grid: <DataGridTable />,
         pager: <DataGridPagination />,
-        count: selected === 0 ? `${String(shown.length)} members` : `${String(selected)} selected`,
+        count: selected === 0 ? `${String(grid.recordCount)} members` : `${String(selected)} selected`,
       })}
     </DataGrid>
   );

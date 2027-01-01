@@ -5,7 +5,6 @@ import { fakeDeviceBoundaries, renderShowcaseExample, settle } from "../../../..
 import { DataGrid22Example } from "../examples/data-grid/data-grid-22";
 import { DataGrid31Example } from "../examples/data-grid/data-grid-31";
 import { DataGrid34Example } from "../examples/data-grid/data-grid-34";
-import * as SampleRecords from "../examples/data-grid/data-grid-sample-records";
 import { PdfViewer1Example } from "../examples/pdf-viewer/pdf-viewer-1";
 
 /** The clipboard refuses every copy while this is on. */
@@ -64,9 +63,8 @@ describe("examples when what they call on fails", () => {
     expect(screen.queryByText(/^Copied /u)).toBeNull();
   });
 
-  it("keeps waiting on a server page that fails", async () => {
-    jest.spyOn(SampleRecords, "fetchServerPage").mockRejectedValueOnce(new Error("Server down"));
-    await renderShowcaseExample(<DataGrid34Example />);
+  it("keeps its frame when the API refuses the page", async () => {
+    await renderShowcaseExample(<DataGrid34Example />, "example", { answer: (): null => null });
     await act(async (): Promise<void> => {
       await jest.advanceTimersByTimeAsync(SERVER_MS);
     });

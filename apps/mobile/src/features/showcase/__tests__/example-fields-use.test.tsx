@@ -3,12 +3,14 @@ import { DEFAULT_FILTER_LABELS, type FilterBarEditorProps, type FilterBarField }
 import type { UploadFile } from "@repo/ui-native/lib/use-file-upload";
 import { render, screen } from "@testing-library/react-native";
 
+import { storedRows } from "../../../../test/fake-showcase-api";
 import { TwoLines } from "../examples/cascader/cascader-6";
 import { ZoneSummary } from "../examples/cascader/cascader-18";
 import { GroupAndDot } from "../examples/cascader/cascader-19";
 import { PersonSummary } from "../examples/data-grid/data-grid-sample";
 import {
-  DATA_GRID_SAMPLE_PEOPLE,
+  DATA_GRID_SAMPLE_PEOPLE_DATASET,
+  DATA_GRID_SAMPLE_PERSON_ROWS,
   type DataGridSamplePerson,
   getDataGridSampleInitials,
 } from "../examples/data-grid/data-grid-sample-people";
@@ -35,13 +37,13 @@ const NO_OPTIONS: FilterBarField = { id: "empty", label: "Empty" };
 const BARE_CHANNELS: FilterBarField = { id: "channel", label: "Channel", options: [{ value: "email", label: "Email" }] };
 const ignoreChange = jest.fn();
 
-/** The grid samples' first person. */
+/** The grid samples' first person, as the API stores them. */
 function firstSamplePerson(): DataGridSamplePerson {
-  const [person] = DATA_GRID_SAMPLE_PEOPLE;
-  if (person === undefined) {
+  const [row] = storedRows(DATA_GRID_SAMPLE_PEOPLE_DATASET) ?? [];
+  if (row === undefined) {
     throw new Error("The data grid samples list no people.");
   }
-  return person;
+  return DATA_GRID_SAMPLE_PERSON_ROWS.parse(row);
 }
 
 function editorProps(field: FilterBarField): FilterBarEditorProps {

@@ -184,7 +184,7 @@
   {
     "id": "c-native-data-grid-27",
     "label": "Local Infinite Scroll",
-    "description": "Data grid with local infinite scroll. Best for 200 in-memory rows drawn as they scroll into a 480 point window, with a sticky header and no pager.",
+    "description": "Data grid with infinite scroll over one page. Best for 200 rows read from the API at once and drawn as they scroll into a 480 point window, with a sticky header and no pager.",
     "file": "data-grid-27",
     "export": "DataGrid27Example"
   },
@@ -198,7 +198,7 @@
   {
     "id": "c-native-data-grid-29",
     "label": "Row Pinning",
-    "description": "Data grid with row pinning. Best for rows pinned above the rest from a pin column, kept across pages with a count and Unpin all.",
+    "description": "Data grid with row pinning. Best for rows pinned above the rest of their page from a pin column, with a count and Unpin all.",
     "file": "data-grid-29",
     "export": "DataGrid29Example"
   },

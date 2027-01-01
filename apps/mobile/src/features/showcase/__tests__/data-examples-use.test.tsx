@@ -1,7 +1,8 @@
+import type { GridPage, ShowcaseRow } from "@repo/contracts";
 import { act, fireEvent, screen } from "@testing-library/react-native";
 import type { TestInstance } from "test-renderer";
 
-import type { ShowcaseApiRecord } from "../../../../test/fake-showcase-api";
+import { STORED_ROWS, type AskedQuery, type ShowcaseApiRecord } from "../../../../test/fake-showcase-api";
 import { fakeDeviceBoundaries, renderShowcaseExample, settle } from "../../../../test/showcase-example";
 import { DataGrid22Example } from "../examples/data-grid/data-grid-22";
 import { DataTable14Example } from "../examples/data-table/data-table-14";
@@ -58,6 +59,15 @@ describe("the data table's full example, used", () => {
     expect(screen.getByText("This is a demo: no data was removed.")).toBeOnTheScreen();
   });
 
+  it("says the server refused the selected rows", async () => {
+    await renderShowcaseExample(<DataTable14Example />, "example", { refuseChanges: true });
+    await settle();
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Select Cover page" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Mark as done" }));
+    await settle();
+    expect(screen.getByText("Could not mark 1 section")).toBeOnTheScreen();
+  });
+
   it("edits a cell on the server, and says a move it cannot keep", async () => {
     const records: ShowcaseApiRecord[] = [];
     await renderShowcaseExample(<DataTable14Example />, "example", {
@@ -82,9 +92,14 @@ describe("the data table's full example, used", () => {
   });
 });
 
+/** The stored rows, and none for a search: the server finds no one (the fake itself searches nothing). */
+function noOneForASearch(asked: AskedQuery, rows: readonly ShowcaseRow[] | undefined): GridPage<ShowcaseRow> | null {
+  return asked.query.search === "" ? STORED_ROWS(asked, rows) : { rows: [], total: 0, nextCursor: null };
+}
+
 describe("the data grid's members example, used", () => {
   it("filters by status and search, selects rows, and blocks, unblocks, copies and removes a member", async () => {
-    await renderShowcaseExample(<DataGrid22Example />);
+    await renderShowcaseExample(<DataGrid22Example />, "example", { answer: noOneForASearch });
     const member = String(firstOf(screen.getAllByRole("button", { name: /^Actions for /u })).props.accessibilityLabel).replace(
       "Actions for ",
       "",
@@ -100,7 +115,7 @@ describe("the data grid's members example, used", () => {
     await choose("Unblock");
     await choose("Copy email");
     await choose("Remove");
-    expect(screen.getByText(`Removed ${member}`)).toBeOnTheScreen();
+    expect(screen.getByText(`A demo: ${member} was not removed`)).toBeOnTheScreen();
 
     await fireEvent.press(firstOf(screen.getAllByRole("checkbox", { name: "Select row" })));
     expect(screen.getByText("1 selected")).toBeOnTheScreen();
@@ -114,6 +129,7 @@ describe("the data grid's members example, used", () => {
     await fireEvent.press(screen.getByRole("checkbox", { name: "Active" }));
     await settle();
     await fireEvent.changeText(screen.getByLabelText("Search members"), "zzz-no-one");
+    await settle();
     expect(screen.getByText("No members match.")).toBeOnTheScreen();
   });
 });
