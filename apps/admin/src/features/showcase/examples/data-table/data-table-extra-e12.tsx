@@ -1,14 +1,27 @@
 // Extra scenario E12, Subscription management (PRESETS.md): subscriptions grouped by plan, each plan's MRR and seats
 // summed exactly, the grand total under the table, and the key figures (MRR, the annual run rate, active subscriptions
-// and seats) above it. Renewals and the MRR change on last month read at a glance.
+// and seats) above it. Renewals and the MRR change on last month read at a glance. The filter builder narrows the
+// subscriptions by plan, status, billing, seats and owner, and the plans and the grand total follow; "Export" writes
+// the subscriptions as CSV or an Excel workbook.
 
-import { aggregation, analyticsCell, DataTable, grouping, totals, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import {
+  aggregation,
+  analyticsCell,
+  DataTable,
+  filterBuilder,
+  filtering,
+  grouping,
+  totals,
+  type DataTableColumnDef,
+  type DataTableFeature,
+} from "@repo/ui/components/data-table";
 import { cellRenderer, type StatusCellOption } from "@repo/ui/components/data-table-cells/data-table-cells";
 import * as React from "react";
 
 import { SAMPLE_CURRENCY, subscriptionManagementDataset, type SubscriptionRow } from "@/features/showcase/sample-data/data-grid";
 
 import { ExtraScenario, firstGroupOpen } from "./data-table-extra-shared";
+import { exportingTo, type ExampleExportProps } from "./data-table-scenario-parts";
 
 /** A subscription's statuses, with their words and tones. */
 export const SUBSCRIPTION_STATUSES: readonly StatusCellOption[] = [
@@ -79,26 +92,58 @@ const COLUMNS: readonly DataTableColumnDef<SubscriptionRow>[] = [
   { accessorKey: "renewsOn", header: "Renews", cell: localDate },
 ];
 
-// TODO(#51 wiring): filterBuilder() joins this list, so a reader narrows the subscriptions by plan, status and MRR.
-// TODO(#51 wiring): exporting() joins this list, for the subscriptions and their plan totals as CSV or XLSX.
-const FEATURES = [
-  grouping({ columns: ["plan", "billing", "status", "owner"], defaultExpanded: false }),
-  aggregation({
-    measures: [
-      { column: "mrr", kind: "money", currency: SAMPLE_CURRENCY, aggregations: ["sum"] },
-      { column: "seats", aggregations: ["sum"] },
-    ],
-  }),
-  totals({ subtotals: "header" }),
-];
+/** The plans, from the smallest to the largest. */
+const PLANS = ["Starter", "Growth", "Scale", "Enterprise"].map((plan) => ({ value: plan, label: plan }));
+
+/**
+ * The plans as sections with their exact MRR and seats, the grand total, the filter builder over the subscriptions,
+ * and the Export menu, saving to `exportSink` when one is given.
+ */
+function subscriptionFeatures(exportSink: ExampleExportProps["exportSink"]): readonly DataTableFeature[] {
+  return [
+    grouping({ columns: ["plan", "billing", "status", "owner"], defaultExpanded: false }),
+    aggregation({
+      measures: [
+        { column: "mrr", kind: "money", currency: SAMPLE_CURRENCY, aggregations: ["sum"] },
+        { column: "seats", aggregations: ["sum"] },
+      ],
+    }),
+    totals({ subtotals: "header" }),
+    filtering(),
+    // TODO(#51 follow-up): filterBuilder() has no money kind that reads a typed amount in ringgit against sen, so MRR
+    // cannot be filtered on yet.
+    filterBuilder({
+      columns: {
+        plan: { kind: "enum", options: PLANS },
+        status: { kind: "enum", options: SUBSCRIPTION_STATUSES },
+        billing: {
+          kind: "enum",
+          options: [
+            { value: "monthly", label: "Monthly" },
+            { value: "annual", label: "Annual" },
+          ],
+        },
+        seats: { kind: "number" },
+        owner: { kind: "text" },
+      },
+    }),
+    // TODO(#51 follow-up): exporting() reads the table's rows, not the analytics view's sections, so the file lists
+    // the subscriptions without the plan totals or the grand total.
+    exportingTo(exportSink, { title: "Subscriptions", formats: ["csv", "xlsx"] }),
+  ];
+}
 
 const SUBSCRIPTIONS: readonly SubscriptionRow[] = subscriptionManagementDataset.rows().toArray();
 /** The plan that sorts first starts open; the others are a click away. */
 const FIRST_PLAN_OPEN = firstGroupOpen(SUBSCRIPTIONS.map((subscription): string => subscription.plan));
 const KPIS = subscriptionManagementDataset.kpis(SUBSCRIPTIONS);
 
-/** Extra scenario E12: subscriptions by plan, with exact MRR and seat subtotals and the key billing figures. */
-export function DataTableExtraE12Example(): React.JSX.Element {
+/**
+ * Extra scenario E12: subscriptions by plan, with exact MRR and seat subtotals and the key billing figures; a filter
+ * builder and an Export menu above them.
+ */
+export function DataTableExtraE12Example({ exportSink }: ExampleExportProps = {}): React.JSX.Element {
+  const [features] = React.useState((): readonly DataTableFeature[] => subscriptionFeatures(exportSink));
   return (
     <ExtraScenario kpis={KPIS} kpiLabel="Key figures of every subscription">
       <DataTable
@@ -106,7 +151,7 @@ export function DataTableExtraE12Example(): React.JSX.Element {
         columns={COLUMNS}
         getRowId={(row): string => row.id}
         aria-label="Subscriptions"
-        features={FEATURES}
+        features={features}
         initialAnalyticsState={{ grouping: [{ column: "plan" }], groupExpansion: FIRST_PLAN_OPEN }}
         maxHeight={560}
       />

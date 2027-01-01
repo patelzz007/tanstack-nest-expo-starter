@@ -810,7 +810,7 @@ Everything beyond spec §8.2's one-line capability is defined by us.
 - **KPIs:** MRR (sum of `mrr`, exact); Annual run rate (MRR × 12, derived); Active (derived); Seats (sum of `seats`)
 - **Size:** default 150, max 3,000
 - **Defined by us:** all of it (plan prices RM 29/59/99/149 a seat; a cancelled subscription has MRR 0)
-- **Built as:** `data-table-extra-e12.tsx` in the admin showcase's Business scenarios: `grouping()` (plan) + `aggregation()` (MRR and seat sums) + `totals()` and the key figures above. No `crmPreset` exists. `filterBuilder()` and `exporting()` are `TODO(#51 wiring)` markers
+- **Built as:** `data-table-extra-e12.tsx` in the admin showcase's Business scenarios: `grouping()` (plan) + `aggregation()` (MRR and seat sums) + `totals()` and the key figures above, + `filtering()` with `filterBuilder()` (plan, status, billing, seats, owner) and `exporting({ formats: ["csv", "xlsx"] })` of the subscriptions. No `crmPreset` exists. Not yet: MRR in the builder, as it has no money kind over sen, and the plan totals in the file, as the export reads the table's rows rather than the analytics view's groups (`TODO(#51 follow-up)`)
 
 ## The 34 free examples (owner answer 4)
 

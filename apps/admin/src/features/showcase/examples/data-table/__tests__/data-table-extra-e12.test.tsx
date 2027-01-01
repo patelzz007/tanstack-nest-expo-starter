@@ -3,7 +3,8 @@
 // subtotals and the grand total, a plan opened to its subscriptions, the key figures above, and an axe scan with no
 // console error.
 import { CurrencyFormatSpecSchema, formatCurrencyValue } from "@repo/ui-kit-logic";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
@@ -16,6 +17,7 @@ import { subscriptionManagementDataset, type SubscriptionRow } from "@/features/
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
 import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { addBuilderCondition, csvLines, exportFile, memoryExportSink } from "./data-table-wiring-test-kit";
 
 const SUBSCRIPTIONS: readonly SubscriptionRow[] = subscriptionManagementDataset.rows().toArray();
 
@@ -67,6 +69,27 @@ describe("E12 subscription management", () => {
 
     expect(await accessibilityViolations(document.body)).toEqual([]);
     expect(errors).not.toHaveBeenCalled();
+  });
+
+  it("keeps only the Growth plan from the filter builder, its total the grand total", async () => {
+    const user = userEvent.setup();
+    render(<DataTableExtraE12Example />, { wrapper: UiKitTestProviders });
+    const table = screen.getByRole("table", { name: "Subscriptions" });
+    await addBuilderCondition(user, { column: "plan", operator: "in", ticks: ["Growth"] });
+    await waitFor((): void => expect(within(table).queryByRole("rowheader", { name: /^Plan: Enterprise/u })).toBeNull());
+    expect(within(table).getByRole("rowheader", { name: /^Plan: Growth/u })).toBeTruthy();
+    expect(table.querySelector("tfoot")?.textContent).toContain(ringgit(mrrOf((row) => row.plan === "Growth")));
+  });
+
+  it("exports the subscriptions as CSV, one line each, without the plan totals", async () => {
+    const user = userEvent.setup();
+    const sink = memoryExportSink();
+    render(<DataTableExtraE12Example exportSink={sink} />, { wrapper: UiKitTestProviders });
+    const { file } = await exportFile(user, sink, "CSV");
+    expect(file?.name).toBe("Subscriptions.csv");
+    const [header, ...lines] = csvLines(file);
+    expect(header).toContain("Customer");
+    expect(lines).toHaveLength(SUBSCRIPTIONS.length);
   });
 });
 
