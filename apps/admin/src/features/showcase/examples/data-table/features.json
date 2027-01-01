@@ -96,6 +96,14 @@
     "group": "Acting on rows"
   },
   {
+    "id": "c-data-table-34",
+    "label": "Cell Editing",
+    "description": "Edit cells in place with the kit's editor for each kind of value. Each change is saved through a command and shown at once; a refused save goes back with its reason, a conflict shows the other person's value, and Undo takes changes back. Best for records people correct where they read them.",
+    "file": "data-table-34",
+    "export": "DataTable34Example",
+    "group": "Acting on rows"
+  },
+  {
     "id": "c-data-table-8",
     "label": "Column Visibility & Pinning",
     "description": "A columns menu that hides columns and header menus that pin one to an edge. Best for wide tables where readers keep a key column in view.",
