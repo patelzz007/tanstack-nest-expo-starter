@@ -6,13 +6,20 @@ import {
   DocumentSectionRowSchema,
   DueSectionRowSchema,
   EmployeeRowSchema,
+  FileEntryRowSchema,
+  FileTypeFileRowSchema,
   IntegrationRowSchema,
   LineShiftRowSchema,
   LogEntryRowSchema,
   ObservationRowSchema,
   OrderHourRowSchema,
+  OrgUnitRowSchema,
+  PipelineDealRowSchema,
   PlanFeatureRowSchema,
   RegionalSaleRowSchema,
+  SectionRevisionRowSchema,
+  ServiceProbeRowSchema,
+  StaffMemberRowSchema,
   StockItemRowSchema,
   StoreWeeklySalesRowSchema,
   WeeklyKpiRowSchema,
@@ -50,10 +57,22 @@ const EXAMPLE_DATASETS: readonly (readonly [string, z.ZodType, number])[] = [
   ["service-logs", LogEntryRowSchema, 36],
   ["line-shifts", LineShiftRowSchema, 5],
   ["integrations", IntegrationRowSchema, 4],
+  ["section-revisions", SectionRevisionRowSchema, 60],
+  ["service-probes", ServiceProbeRowSchema, 5],
+  ["file-entries", FileEntryRowSchema, 9],
+  ["org-units", OrgUnitRowSchema, 3],
+  ["file-type-files", FileTypeFileRowSchema, 15],
+  ["staff-directory", StaffMemberRowSchema, 12],
+  ["pipeline-deals", PipelineDealRowSchema, 14],
 ];
 
 describe("the showcase examples' stored datasets", () => {
   const repository = new FileDatasetRepository(FOLDER, GENERATED_DATASETS);
+
+  /** The fields the search of dataset `id` reads. */
+  async function searched(id: string): Promise<readonly string[]> {
+    return ((await repository.find(id))?.dataset.fields ?? []).filter(({ searchable }) => searchable).map(({ name }) => name);
+  }
 
   it.each(EXAMPLE_DATASETS)("%s holds rows its example's schema reads", async (id, schema, size) => {
     const rows = (await repository.find(id))?.dataset.rows() ?? [];
@@ -67,5 +86,10 @@ describe("the showcase examples' stored datasets", () => {
     const fields = meta?.fields.filter(({ facetable }) => facetable).map(({ name }) => name);
 
     expect(fields).toEqual(["type", "status", "target", "limit", "reviewer"]);
+  });
+
+  it("lets the search read only the fields a recipe searches", async () => {
+    expect(await searched("service-logs")).toEqual(["message", "requestId"]);
+    expect(await searched("deployments")).toEqual(["branch", "commit"]);
   });
 });
