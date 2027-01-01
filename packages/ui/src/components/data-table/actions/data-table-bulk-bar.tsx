@@ -28,10 +28,12 @@ import {
   type BulkActionsConfig,
 } from "@repo/ui/internal/data-grid/features/bulk-actions/bulk-actions-config";
 import type { GridRuntime, GridView } from "@repo/ui/internal/data-grid/grid-runtime";
+import { cn } from "@repo/ui/lib/utils";
 import type { RowData } from "@tanstack/react-table";
 import { CircleAlertIcon } from "lucide-react";
 import * as React from "react";
 
+import { ENTRANCE_DROP, useEntrance } from "../motion/use-entrance";
 import { focusSelectionStart, focusWithinOrLost } from "../selection/focus-selection";
 
 /** Where the bar's last action is. */
@@ -146,13 +148,13 @@ export function DataTableBulkBar<TData extends RowData>({
   const confirming = run.kind === "confirming" ? run : null;
 
   return (
-    <div
+    <BulkBarFrame
       ref={self}
       role="group"
       aria-label={labels.bar}
       aria-busy={running || undefined}
       data-slot="data-table-bulk-bar"
-      className="flex flex-col gap-2 rounded-md border bg-background px-3 py-2"
+      className="flex flex-col gap-2 rounded-lg border bg-(--data-table-surface) px-3 py-2"
     >
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-medium tabular-nums">{labels.selected(count, target.kind === "all-matching")}</span>
@@ -223,6 +225,15 @@ export function DataTableBulkBar<TData extends RowData>({
           </AlertDialogContent>
         )}
       </AlertDialog>
-    </div>
+    </BulkBarFrame>
   );
 }
+
+/** The bar's frame, mounted each time a selection begins, so the bar fades in as it appears. */
+const BulkBarFrame = React.forwardRef<HTMLDivElement, React.ComponentProps<"div">>(function BulkBarFrame(
+  { className, ...props },
+  ref,
+): React.JSX.Element {
+  const entrance = useEntrance(ENTRANCE_DROP);
+  return <div ref={ref} className={cn(className, entrance)} {...props} />;
+});

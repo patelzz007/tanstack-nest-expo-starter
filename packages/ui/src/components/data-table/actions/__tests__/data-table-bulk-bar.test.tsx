@@ -187,6 +187,8 @@ describe("DataTable bulk actions", () => {
     expect(screen.queryByRole("group", { name: "Bulk actions" })).toBeNull();
     await user.click(screen.getByRole("checkbox", { name: "Select row Chen" }));
     const bar = screen.getByRole("group", { name: "Bulk actions" });
+    // It appears because of what the reader did, so it fades in (behind motion-safe).
+    expect(bar).toHaveClass("motion-safe:animate-in", "motion-safe:fade-in-0");
     expect(within(bar).getByText("1 selected")).toBeInTheDocument();
     expect(within(bar).getByRole("button", { name: "Merge" })).toHaveAttribute("aria-disabled", "true");
     expect(within(bar).getByRole("button", { name: "Delete" })).toHaveClass("bg-destructive/10");

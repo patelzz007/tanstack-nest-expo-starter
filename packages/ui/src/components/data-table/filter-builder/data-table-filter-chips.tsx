@@ -20,8 +20,11 @@ import {
   resolveFilterChipsLabels,
 } from "@repo/ui/internal/data-grid/features/filter-builder/filter-chips-labels";
 import type { FilterBuilderField } from "@repo/ui/internal/data-grid/features/filter-builder/filter-draft";
+import { cn } from "@repo/ui/lib/utils";
 import { XIcon } from "lucide-react";
 import * as React from "react";
+
+import { ENTRANCE_POP, useEntrance } from "../motion/use-entrance";
 
 /** The props of `DataTableFilterChips`. */
 export interface DataTableFilterChipsProps {
@@ -40,6 +43,22 @@ export interface DataTableFilterChipsProps {
   /** Clears everything, in place of `onFilterChange(null)` and `onSearchChange("")`. */
   readonly onClearAll?: (() => void) | undefined;
   readonly labels?: Partial<FilterChipsLabels> | undefined;
+}
+
+/** One chip's item, which fades in when the chip is added (never when it is drawn with the page). */
+function ChipItem({ children }: { readonly children: React.ReactNode }): React.JSX.Element {
+  const entrance = useEntrance(ENTRANCE_POP);
+  return (
+    <li
+      data-slot="filter-chip"
+      className={cn(
+        "inline-flex h-7 max-w-full items-center gap-1 rounded-full border border-border bg-muted ps-3 pe-1 text-xs text-foreground",
+        entrance,
+      )}
+    >
+      {children}
+    </li>
+  );
 }
 
 /** The formatters of one locale and zone. */
@@ -134,11 +153,7 @@ export function DataTableFilterChips({
         {chips.map((chip: FilterChip, index: number): React.JSX.Element => {
           const text = chip.kind === "search" ? labels.search(chip.search) : conditionText(chip, formats, labels);
           return (
-            <li
-              key={chip.key}
-              data-slot="filter-chip"
-              className="inline-flex h-7 max-w-full items-center gap-1 rounded-full border border-border bg-muted ps-3 pe-1 text-xs text-foreground"
-            >
+            <ChipItem key={chip.key}>
               <span className="truncate">{text}</span>
               <Button
                 ref={(element: HTMLButtonElement | null): void => {
@@ -154,7 +169,7 @@ export function DataTableFilterChips({
               >
                 <XIcon aria-hidden="true" />
               </Button>
-            </li>
+            </ChipItem>
           );
         })}
       </ul>
