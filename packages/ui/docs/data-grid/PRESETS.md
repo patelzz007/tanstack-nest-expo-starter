@@ -784,10 +784,57 @@ Everything beyond spec §8.2's one-line capability is defined by us.
 
 ## The 34 free examples (owner answer 4)
 
-The 34 ReUI free data-grid examples (`packages/ui/src/components/examples/c-data-grid-1…34.tsx`) are rebuilt on the new
-`DataTable`, each with the same function, and shown in the admin showcase with docs, beside the 30 + 12 scenarios. The
-originals are deleted once their rewrites exist (Phase 11); the upstream mirror of the ReUI grid goes in Phase 13
-([ADR-0050](../../../../docs/decisions/ADR-0050-reui-data-grid-not-vendored.md)). Phase 11 adds one row per example here.
+The 34 ReUI free data-grid examples (`c-data-grid-1…34.tsx`) are rebuilt on the new `DataTable`, each with the same
+function, and shown in the admin showcase's "Free examples" group (`/components/data-table/free-examples`). The
+originals, their tests and the upstream mirror's copy of the ReUI grid are deleted
+([ADR-0050](../../../../docs/decisions/ADR-0050-reui-data-grid-not-vendored.md)); only the function of each carried
+over. The rows are made up: most examples list **F1, Team members**
+(`free/team-members.ts` → `teamMembersDataset`, 60 rows by default), example 32 reads **F2, Performance matrix**
+(`free/performance-matrix.ts` → `performanceMatrixDataset`, 1,000 people by 36 weeks), and 09, 31 and 33 reuse the
+scenario datasets. Money is MYR and the locale en-MY. The files are in
+`apps/admin/src/features/showcase/examples/data-table/`; shared columns are in `data-table-free-members.tsx`.
+
+| #   | What it does                                                                                                                    | File                     |
+| --- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| 1   | Members five a page, sorted by name from Z to A, with a pager                                                                   | `data-table-free-01.tsx` |
+| 2   | A line between every column as well as every row (`className`)                                                                  | `data-table-free-02.tsx` |
+| 3   | Opens in the compact density; the Density menu switches it back                                                                 | `data-table-free-03.tsx` |
+| 4   | Rows with no dividers, rounded on hover, and a presence dot on each avatar that is read as a word                               | `data-table-free-04.tsx` |
+| 5   | Striped rows, by place on screen, so the stripes stay even after a sort or a page                                               | `data-table-free-05.tsx` |
+| 6   | A table as wide as its content, the frame following                                                                             | `data-table-free-06.tsx` |
+| 7   | Row ticks, a page tick, Shift-click ranges and a count of the members picked                                                    | `data-table-free-07.tsx` |
+| 8   | A toggle per row opening a detail panel (role, team, bio) under it                                                              | `data-table-free-08.tsx` |
+| 9   | Orders opening onto a sortable sub-table of their lines; columns hide, move and pin; the order is pinned                        | `data-table-free-09.tsx` |
+| 10  | An icon before each header; every column but the e-mail sorts, Shift adds a second sort                                         | `data-table-free-10.tsx` |
+| 11  | A header menu to sort ascending, descending or clear, from an app-side feature (`headerMenuItems` slot)                         | `data-table-free-11.tsx` |
+| 12  | Move left and Move right in the header menus, and the Reorder panel with a reset                                                | `data-table-free-12.tsx` |
+| 13  | Columns dragged into order in the Reorder panel, by pointer, touch or keyboard                                                  | `data-table-free-13.tsx` |
+| 14  | A rota whose rows are dragged by a handle or moved up and down, each move a command the page applies                            | `data-table-free-14.tsx` |
+| 15  | Columns resized from the header edge, its arrow keys or the header menu, which also fits them to content                        | `data-table-free-15.tsx` |
+| 16  | The member pinned to the start and the balance to the end, the rest scrolling between; any column pins                          | `data-table-free-16.tsx` |
+| 17  | Ten members a page in a 24rem scroll box, the header sticking to its top (`maxHeight`)                                          | `data-table-free-17.tsx` |
+| 18  | Every column control: header menus to sort, hide, pin, move and auto-size, resize handles, Columns and Reorder                  | `data-table-free-18.tsx` |
+| 19  | The table in a card with a title, a member count and Add member; newest first; the column controls                              | `data-table-free-19.tsx` |
+| 20  | A Columns menu to show and hide columns, with Show all; Company and Joined start hidden                                         | `data-table-free-20.tsx` |
+| 21  | The loading state (a spinner, "Loading rows", the table busy), with a switch to the loaded rows                                 | `data-table-free-21.tsx` |
+| 22  | Search (names and e-mail), a Status filter with counts, ticks, a row menu (Copy ID, Remove member), Add member, column controls | `data-table-free-22.tsx` |
+| 23  | Example 22 in compact rows inside a Frame, without resizing                                                                     | `data-table-free-23.tsx` |
+| 24  | Balances with a total of every member and of the ticked rows under the table; a row menu; column controls                       | `data-table-free-24.tsx` |
+| 25  | A sticky grand-total row: the member count and the average, lowest and highest balance, exact in sen                            | `data-table-free-25.tsx` |
+| 26  | A card whose footer gives each numeric column's average and range; largest balance first                                        | `data-table-free-26.tsx` |
+| 27  | 2,000 members virtualised in a scroll box, with sorting and resizable columns                                                   | `data-table-free-27.tsx` |
+| 28  | An infinite feed over a cursor read port: 20 a page, Load more, a new sort starting again from page one                         | `data-table-free-28.tsx` |
+| 29  | A pin menu per row (top, bottom, unpin) that holds across sorting and paging                                                    | `data-table-free-29.tsx` |
+| 30  | Departments, teams and members as a tree (`expanding()`), with Expand all and the arrow keys                                    | `data-table-free-30.tsx` |
+| 31  | A product sheet on `Spreadsheet`: ranges, edits checked as typed, clipboard, fill, undo; Add and Delete product                 | `data-table-free-31.tsx` |
+| 32  | 1,000 people by 36 weekly heatmap scores, rows and columns virtualised, name and total pinned                                   | `data-table-free-32.tsx` |
+| 33  | Orders in English, Malay or Simplified Chinese: every built-in word, the headers, the statuses and the cell locale              | `data-table-free-33.tsx` |
+| 34  | 487 members behind a read port 600 ms away: search, a status filter, sorting and pages worked out by the server                 | `data-table-free-34.tsx` |
+
+Example 31 is the one not on `DataTable`: cell ranges, the clipboard and in-cell editing are the Spreadsheet's job
+([ADR-0031](../../../../docs/decisions/ADR-0031-data-grid-components.md)). Where a wiring feature will take
+over from what an example writes by hand, the file says so with `TODO(#51 wiring)`: `faceting()` in 22, `exporting()`
+in 24 and 26, and `dataSource()` in 28 and 34.
 
 ## Mobile showcase (answer 26)
 

@@ -265,7 +265,7 @@ c-data-table-29
 
 ## Recipes
 
-Recipes are whole screens built only from the public props: the table draws the cells, and every rule (colours, validation, timers, parsing) lives in the recipe. Each is one file in this folder (`data-table-recipe-*.tsx`), with its pure helpers exported and tested. The component page splits its examples into groups, one route each, so a page never runs every live table at once; the recipes are the last two groups.
+Recipes are whole screens built only from the public props: the table draws the cells, and every rule (colours, validation, timers, parsing) lives in the recipe. Each is one file in this folder (`data-table-recipe-*.tsx`), with its pure helpers exported and tested. The component page splits its examples into groups, one route each, so a page never runs every live table at once; the recipes are two of them.
 
 | Group     | Recipes                                                                                                                                                                           |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -276,6 +276,14 @@ The job queue is why `rowActions[].isAvailable` exists: Retry is offered on fail
 
 ```showcase-example
 c-data-table-recipe-job-queue
+```
+
+## Free examples
+
+The 34 free ReUI-style data-grid examples, rebuilt one for one on the new `DataTable` from `@repo/ui/components/data-table` (issue #51, owner answer 4), in a group of their own. Example 31, a product sheet edited cell by cell, is built on `Spreadsheet`, which owns ranges, the clipboard and in-cell editing. Each keeps what its original lets a reader do (a layout, a column or row feature, a footer, a server source) and turns it on with registration functions in `features` rather than props. They list seeded, made-up people, orders and products from the showcase's sample data, in `en-MY` and MYR. Each is one file, `data-table-free-01.tsx` to `data-table-free-34.tsx`; `packages/ui/docs/data-grid/PRESETS.md` lists the original each one replaces.
+
+```showcase-example
+c-data-table-free-01
 ```
 
 ## API Reference
