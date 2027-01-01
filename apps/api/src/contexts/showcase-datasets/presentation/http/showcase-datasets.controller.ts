@@ -1,0 +1,80 @@
+import { Controller, Inject, type StreamableFile, UseInterceptors } from "@nestjs/common";
+import { CommandBus, QueryBus } from "@nestjs/cqrs";
+import {
+  type EndpointRequestInput,
+  type GridAnalyticsResult,
+  type GridFacets,
+  type GridPage,
+  gridContract,
+  type ShowcaseDatasetMeta,
+  type ShowcaseRow,
+  type ShowcaseRowVersion,
+} from "@repo/contracts";
+
+import { DownloadHandler, fileOf } from "../../../../platform/contract/download-handler.decorator.js";
+import { HttpHandler } from "../../../../platform/contract/http-handler.decorator.js";
+import { csvChunks } from "../../../../platform/export/csv.js";
+import { ChangeDatasetRowCommand } from "../../application/commands/change-dataset-row.js";
+import type { DatasetExportTable } from "../../application/ports/showcase-datasets.js";
+import { AnalyseDatasetQuery } from "../../application/queries/analyse-dataset.js";
+import { CountDatasetFacetsQuery } from "../../application/queries/count-dataset-facets.js";
+import { ExportDatasetQuery } from "../../application/queries/export-dataset.js";
+import { GetDatasetMetaQuery } from "../../application/queries/get-dataset-meta.js";
+import { ReadDatasetPageQuery } from "../../application/queries/read-dataset-page.js";
+import { ShowcaseDatasetErrorsInterceptor } from "./showcase-dataset-errors.interceptor.js";
+
+const { showcaseDatasets } = gridContract;
+type Datasets = typeof showcaseDatasets;
+
+/**
+ * The showcase datasets' endpoints of the contract (#51): the grid protocol over each dataset (a page, the facets, the
+ * export), its description, and the change of a row. Each sends one query or command; the contract validates and
+ * encodes, so an unknown dataset is a 404 and an unknown field a typed validation error.
+ */
+@Controller()
+@UseInterceptors(new ShowcaseDatasetErrorsInterceptor())
+export class ShowcaseDatasetsController {
+  public constructor(
+    @Inject(CommandBus) private readonly commands: CommandBus,
+    @Inject(QueryBus) private readonly queries: QueryBus,
+  ) {}
+
+  /** The dataset's allow-list, row count and presentation data. */
+  @HttpHandler(showcaseDatasets.meta)
+  public meta({ params }: EndpointRequestInput<Datasets["meta"]>): Promise<ShowcaseDatasetMeta> {
+    return this.queries.execute(new GetDatasetMetaQuery(params.id));
+  }
+
+  /** One page of the rows a grid query asks for. */
+  @HttpHandler(showcaseDatasets.page)
+  public page({ params, body }: EndpointRequestInput<Datasets["page"]>): Promise<GridPage<ShowcaseRow>> {
+    return this.queries.execute(new ReadDatasetPageQuery(params.id, body));
+  }
+
+  /** How often each value of some columns occurs among the matching rows. */
+  @HttpHandler(showcaseDatasets.facets)
+  public facets({ params, body }: EndpointRequestInput<Datasets["facets"]>): Promise<GridFacets> {
+    return this.queries.execute(new CountDatasetFacetsQuery(params.id, body));
+  }
+
+  /** The matching rows grouped and aggregated, with the rows of the open groups, or pivoted. */
+  @HttpHandler(showcaseDatasets.analytics)
+  public analytics({ params, body }: EndpointRequestInput<Datasets["analytics"]>): Promise<GridAnalyticsResult<ShowcaseRow>> {
+    return this.queries.execute(new AnalyseDatasetQuery(params.id, body));
+  }
+
+  /** Every matching row as a CSV file, written as it is sent. A bad query is refused before the first byte. */
+  @DownloadHandler(showcaseDatasets.export)
+  public async export({ params, body }: EndpointRequestInput<Datasets["export"]>): Promise<StreamableFile> {
+    const table: DatasetExportTable = await this.queries.execute(new ExportDatasetQuery(params.id, body));
+    return fileOf(showcaseDatasets.export, csvChunks(table));
+  }
+
+  /** Sets some fields of one row, if it is still at the version the editor saw. */
+  @HttpHandler(showcaseDatasets.changeRow)
+  public changeRow({ params, body }: EndpointRequestInput<Datasets["changeRow"]>): Promise<ShowcaseRowVersion> {
+    return this.commands.execute(
+      new ChangeDatasetRowCommand(params.id, params.rowId, new Map(Object.entries(body.changes)), body.version),
+    );
+  }
+}

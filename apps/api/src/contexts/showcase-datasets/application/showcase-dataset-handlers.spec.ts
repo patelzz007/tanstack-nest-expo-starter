@@ -1,0 +1,247 @@
+import type {
+  GridAnalyticsRequest,
+  GridAnalyticsResult,
+  GridExportRequest,
+  GridFacetRequest,
+  GridFacets,
+  GridPage,
+  GridQuery,
+  ShowcaseRowVersion,
+} from "@repo/contracts";
+
+import { type DatasetField, type DatasetRow, ShowcaseDataset } from "../domain/showcase-dataset.js";
+import { ChangeDatasetRowCommand, ChangeDatasetRowHandler } from "./commands/change-dataset-row.js";
+import type {
+  DatasetExportTable,
+  ShowcaseDatasetGrid,
+  ShowcaseDatasetRepository,
+  StoredShowcaseDataset,
+} from "./ports/showcase-datasets.js";
+import { AnalyseDatasetHandler, AnalyseDatasetQuery } from "./queries/analyse-dataset.js";
+import { CountDatasetFacetsHandler, CountDatasetFacetsQuery } from "./queries/count-dataset-facets.js";
+import { ExportDatasetHandler, ExportDatasetQuery } from "./queries/export-dataset.js";
+import { GetDatasetMetaHandler, GetDatasetMetaQuery } from "./queries/get-dataset-meta.js";
+import { ReadDatasetPageHandler, ReadDatasetPageQuery } from "./queries/read-dataset-page.js";
+import {
+  DatasetChangeRejectedError,
+  DatasetNotFoundError,
+  DatasetRowConflictError,
+  DatasetRowNotFoundError,
+} from "./showcase-dataset-errors.js";
+
+const FIELDS: readonly DatasetField[] = [
+  {
+    name: "id",
+    kind: "text",
+    nullable: false,
+    sortable: true,
+    searchable: true,
+    facetable: false,
+    editable: false,
+    options: null,
+    groupable: false,
+    measure: null,
+  },
+  {
+    name: "amount",
+    kind: "number",
+    nullable: false,
+    sortable: true,
+    searchable: false,
+    facetable: true,
+    editable: true,
+    options: null,
+    groupable: false,
+    measure: { kind: "number" },
+  },
+  {
+    name: "risk",
+    kind: "text",
+    nullable: false,
+    sortable: true,
+    searchable: true,
+    facetable: true,
+    editable: false,
+    options: ["low", "high"],
+    groupable: true,
+    measure: null,
+  },
+];
+
+const QUERY: GridQuery = {
+  sorting: [],
+  filter: null,
+  search: "",
+  pagination: { kind: "offset", pageIndex: 0, pageSize: 5 },
+  grouping: [],
+};
+const FACETS: GridFacetRequest = { match: { filter: null, search: "" }, fields: ["amount"] };
+const EXPORT: GridExportRequest = {
+  sorting: [],
+  filter: null,
+  search: "",
+  columns: [{ field: "amount", header: "Amount" }],
+  timeZone: "UTC",
+};
+
+const ANALYTICS: GridAnalyticsRequest = {
+  kind: "pivot",
+  match: { filter: null, search: "" },
+  groupBy: [],
+  pivotBy: [],
+  measures: [{ id: "amount", field: "amount", aggregations: [{ aggregator: "sum" }] }],
+  totals: { subtotals: false, grand: true },
+  maxGroups: 10,
+};
+
+/** A repository holding one dataset of two rows. */
+function repositoryOf(): { repository: ShowcaseDatasetRepository; stored: StoredShowcaseDataset } {
+  const stored: StoredShowcaseDataset = {
+    dataset: new ShowcaseDataset({
+      id: "invoices",
+      rowId: "id",
+      fields: [...FIELDS],
+      rows: [
+        { id: "A", amount: 1 },
+        { id: "B", amount: 2 },
+      ],
+    }),
+    presentation: {
+      scenario: {
+        id: "invoices",
+        number: "27",
+        title: "Invoices",
+        catalogue: "advanced",
+        entry: "DataTable",
+        preset: "financial",
+      },
+      columns: [],
+      kpis: [{ id: "count" }],
+      workbook: null,
+    },
+  };
+  return { stored, repository: { find: async (id: string) => (id === "invoices" ? stored : null) } };
+}
+
+/** A grid that answers what it was asked, so a test sees that the handler passed it on. */
+const grid: ShowcaseDatasetGrid = {
+  page: (dataset: ShowcaseDataset, query: GridQuery): GridPage<DatasetRow> => ({
+    rows: [...dataset.rows()],
+    total: query.pagination.kind === "offset" ? query.pagination.pageSize : 0,
+    nextCursor: null,
+  }),
+  facets: (dataset: ShowcaseDataset, request: GridFacetRequest): GridFacets => ({
+    facets: request.fields.map((field) => ({ field, values: [], otherCount: dataset.size })),
+  }),
+  analytics: (dataset: ShowcaseDataset, request: GridAnalyticsRequest): GridAnalyticsResult<DatasetRow> => ({
+    kind: "pivot",
+    groups: [],
+    total: null,
+    truncated: { hiddenGroups: request.kind === "pivot" ? request.maxGroups : 0, hiddenRows: dataset.size },
+  }),
+  exportTable: (dataset: ShowcaseDataset, request: GridExportRequest): DatasetExportTable => ({
+    header: request.columns.map(({ header }) => header),
+    rows: [[dataset.id]],
+  }),
+};
+
+describe("the showcase datasets' queries", () => {
+  it("read a page, count facets and export the dataset named, through the grid", async () => {
+    const { repository } = repositoryOf();
+
+    expect(await new ReadDatasetPageHandler(repository, grid).execute(new ReadDatasetPageQuery("invoices", QUERY))).toEqual({
+      rows: [
+        { id: "A", amount: 1 },
+        { id: "B", amount: 2 },
+      ],
+      total: 5,
+      nextCursor: null,
+    });
+    expect(
+      await new CountDatasetFacetsHandler(repository, grid).execute(new CountDatasetFacetsQuery("invoices", FACETS)),
+    ).toEqual({
+      facets: [{ field: "amount", values: [], otherCount: 2 }],
+    });
+    expect(await new AnalyseDatasetHandler(repository, grid).execute(new AnalyseDatasetQuery("invoices", ANALYTICS))).toEqual({
+      kind: "pivot",
+      groups: [],
+      total: null,
+      truncated: { hiddenGroups: 10, hiddenRows: 2 },
+    });
+    expect(await new ExportDatasetHandler(repository, grid).execute(new ExportDatasetQuery("invoices", EXPORT))).toEqual({
+      header: ["Amount"],
+      rows: [["invoices"]],
+    });
+  });
+
+  it("describe the dataset with its rows counted as they are now", async () => {
+    const { repository, stored } = repositoryOf();
+
+    expect(await new GetDatasetMetaHandler(repository).execute(new GetDatasetMetaQuery("invoices"))).toEqual({
+      id: "invoices",
+      rowId: "id",
+      total: 2,
+      fields: FIELDS,
+      ...stored.presentation,
+    });
+  });
+
+  it.each([
+    [
+      "the page",
+      (repository: ShowcaseDatasetRepository) =>
+        new ReadDatasetPageHandler(repository, grid).execute(new ReadDatasetPageQuery("x", QUERY)),
+    ],
+    [
+      "the facets",
+      (repository: ShowcaseDatasetRepository) =>
+        new CountDatasetFacetsHandler(repository, grid).execute(new CountDatasetFacetsQuery("x", FACETS)),
+    ],
+    [
+      "the export",
+      (repository: ShowcaseDatasetRepository) =>
+        new ExportDatasetHandler(repository, grid).execute(new ExportDatasetQuery("x", EXPORT)),
+    ],
+    [
+      "the description",
+      (repository: ShowcaseDatasetRepository) => new GetDatasetMetaHandler(repository).execute(new GetDatasetMetaQuery("x")),
+    ],
+  ])("fail for %s of a dataset that does not exist", async (_, run) => {
+    await expect(run(repositoryOf().repository)).rejects.toThrow(DatasetNotFoundError);
+  });
+});
+
+/** Sends a change of row `rowId`. */
+const change = (
+  repository: ShowcaseDatasetRepository,
+  rowId: string,
+  changes: [string, number | string][],
+  version: number | null,
+): Promise<ShowcaseRowVersion> =>
+  new ChangeDatasetRowHandler(repository).execute(new ChangeDatasetRowCommand("invoices", rowId, new Map(changes), version));
+
+describe("changing a row of a dataset", () => {
+  it("answers the row's new version, and the grid reads the change", async () => {
+    const { repository, stored } = repositoryOf();
+
+    expect(await change(repository, "A", [["amount", 5]], 1)).toEqual({ rowId: "A", version: 2 });
+    expect(stored.dataset.rows().at(0)).toEqual({ id: "A", amount: 5 });
+  });
+
+  it("fails for a row that does not exist, a row that moved on, and a field that is refused", async () => {
+    const { repository } = repositoryOf();
+    await change(repository, "A", [["amount", 5]], null);
+
+    await expect(change(repository, "Z", [["amount", 5]], null)).rejects.toThrow(DatasetRowNotFoundError);
+    await expect(change(repository, "A", [["amount", 6]], 1)).rejects.toEqual(new DatasetRowConflictError(2));
+    await expect(change(repository, "A", [["amount", "six"]], null)).rejects.toEqual(
+      new DatasetChangeRejectedError(new Map([["amount", "This field takes a number"]])),
+    );
+  });
+
+  it("fails for a dataset that does not exist", async () => {
+    await expect(
+      new ChangeDatasetRowHandler(repositoryOf().repository).execute(new ChangeDatasetRowCommand("x", "A", new Map(), null)),
+    ).rejects.toThrow(DatasetNotFoundError);
+  });
+});

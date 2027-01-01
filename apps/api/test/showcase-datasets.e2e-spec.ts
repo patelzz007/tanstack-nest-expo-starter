@@ -1,0 +1,323 @@
+import { type GridQuery, gridContract, parseOutput } from "@repo/contracts";
+import { z } from "zod";
+
+import { errorOf, send, startApp, type TestApp } from "./support/test-app.js";
+
+const { showcaseDatasets } = gridContract;
+
+/** A query of the first page of 10 rows, with these parts replaced. */
+function gridQuery(parts: Partial<GridQuery> = {}): GridQuery {
+  return {
+    sorting: [],
+    filter: null,
+    search: "",
+    pagination: { kind: "offset", pageIndex: 0, pageSize: 10 },
+    grouping: [],
+    ...parts,
+  };
+}
+
+/** A value as the JSON a request carries. */
+function json(value: object): z.core.util.JSONType {
+  return z.json().parse(JSON.parse(JSON.stringify(value)));
+}
+
+describe("the showcase datasets (e2e)", () => {
+  let server: TestApp;
+
+  beforeAll(async () => {
+    server = await startApp();
+  });
+
+  afterAll(async () => {
+    await server.app.close();
+  });
+
+  /** Sends a request to a path of the datasets. */
+  const call = (path: string, method: string, body?: object): ReturnType<typeof send> =>
+    send(`${server.origin}/showcase-datasets/${path}`, method, body === undefined ? undefined : json(body));
+
+  describe("QUERY /showcase-datasets/:id", () => {
+    it("sorts, filters, searches and pages a dataset on the server, with the total of the matches", async () => {
+      const reply = await call("invoice-manager", "QUERY", {
+        ...gridQuery({ sorting: [{ field: "balanceMyr", direction: "desc", nulls: "last" }] }),
+        filter: {
+          kind: "group",
+          combinator: "and",
+          children: [{ kind: "condition", field: "risk", operator: "eq", value: "high" }],
+        },
+      });
+      const page = parseOutput(showcaseDatasets.page, reply.json);
+      const balances = page.rows.map((row) => z.number().parse(row["balanceMyr"]));
+
+      expect(reply.status).toBe(200);
+      expect(page.total).toBeGreaterThan(0);
+      expect(page.rows.every((row) => row["risk"] === "high")).toBe(true);
+      expect(balances).toEqual(balances.toSorted((left, right) => right - left));
+    });
+
+    it("searches the dataset's text fields, whatever the capitals", async () => {
+      const all = parseOutput(
+        showcaseDatasets.page,
+        (await call("team-members", "QUERY", gridQuery({ pagination: { kind: "offset", pageIndex: 0, pageSize: 1 } }))).json,
+      );
+      const name = z.string().parse(all.rows.at(0)?.["name"]);
+      const found = parseOutput(
+        showcaseDatasets.page,
+        (await call("team-members", "QUERY", gridQuery({ search: name.toUpperCase() }))).json,
+      );
+
+      expect(found.rows.map((row) => row["name"])).toContain(name);
+    });
+
+    it("serves each size of a dataset under its own id", async () => {
+      const whole = parseOutput(showcaseDatasets.page, (await call("team-members", "QUERY", gridQuery())).json);
+      const larger = parseOutput(showcaseDatasets.page, (await call("team-members-200", "QUERY", gridQuery())).json);
+
+      expect(whole.total).toBe(60);
+      expect(larger.total).toBe(200);
+      expect(larger.rows.slice(0, 10)).toEqual(whole.rows.slice(0, 10));
+    });
+
+    it("pages a generated dataset by cursor", async () => {
+      const query = gridQuery({
+        sorting: [{ field: "at", direction: "desc", nulls: "last" }],
+        pagination: { kind: "cursor", cursor: null, pageSize: 50 },
+      });
+      const first = parseOutput(showcaseDatasets.page, (await call("audit-log", "QUERY", query)).json);
+      const second = parseOutput(
+        showcaseDatasets.page,
+        (await call("audit-log", "QUERY", { ...query, pagination: { kind: "cursor", cursor: first.nextCursor, pageSize: 50 } }))
+          .json,
+      );
+
+      expect(first.total).toBe(100_000);
+      expect(first.rows.at(0)?.["id"]).toBe("EVT-0000001");
+      expect(second.rows.at(0)?.["id"]).toBe("EVT-0000051");
+    });
+
+    it("answers a dataset that does not exist with NOT_FOUND", async () => {
+      const reply = await call("no-such-dataset", "QUERY", gridQuery());
+
+      expect(reply.status).toBe(404);
+      expect(errorOf(reply).code).toBe("NOT_FOUND");
+    });
+
+    it("refuses a field the dataset does not list, naming where the request used it", async () => {
+      const reply = await call(
+        "invoice-manager",
+        "QUERY",
+        gridQuery({ sorting: [{ field: "secret", direction: "asc", nulls: "last" }] }),
+      );
+
+      expect(reply.status).toBe(400);
+      expect(errorOf(reply)).toMatchObject({
+        code: "VALIDATION_FAILED",
+        fieldErrors: { "body.sorting.0.field": [expect.any(String)] },
+      });
+    });
+
+    it("refuses an id that is not a dataset id and a query beyond the contract's limits", async () => {
+      const badId = await call("Invoice_Manager", "QUERY", gridQuery());
+      const tooLarge = await call(
+        "invoice-manager",
+        "QUERY",
+        gridQuery({ pagination: { kind: "offset", pageIndex: 0, pageSize: 100_000 } }),
+      );
+
+      expect(badId.status).toBe(400);
+      expect(tooLarge.status).toBe(400);
+      expect(errorOf(tooLarge).code).toBe("VALIDATION_FAILED");
+    });
+  });
+
+  describe("QUERY /showcase-datasets/:id/facets", () => {
+    it("counts a facetable field among the matching rows", async () => {
+      const reply = await call("invoice-manager/facets", "QUERY", { match: { filter: null, search: "" }, fields: ["risk"] });
+      const { facets } = parseOutput(showcaseDatasets.facets, reply.json);
+      const counted = facets.at(0)?.values.reduce((sum, { count }) => sum + count, 0);
+
+      expect(facets.at(0)?.field).toBe("risk");
+      expect(counted).toBe(120);
+    });
+
+    it("refuses a field that cannot be counted", async () => {
+      const reply = await call("invoice-manager/facets", "QUERY", { match: { filter: null, search: "" }, fields: ["amount"] });
+
+      expect(reply.status).toBe(400);
+      expect(errorOf(reply).fieldErrors).toEqual({ "body.fields": ["No column amount can be counted"] });
+    });
+  });
+
+  describe("QUERY /showcase-datasets/:id/analytics", () => {
+    /** A grouped view of the invoices by risk, with the sum of their balances in ringgit. */
+    const byRisk = (parts: object = {}): object => ({
+      kind: "groups",
+      match: { filter: null, search: "" },
+      levels: [{ field: "risk", sort: [{ by: "rowCount", direction: "desc" }] }],
+      measures: [{ id: "balanceMyr", field: "balanceMyr", aggregations: ["sum"], scale: 2, rounding: "half-even" }],
+      rowSorting: [],
+      grandTotal: true,
+      expansion: { default: "collapsed", except: [] },
+      pageSizes: [10, 5],
+      cursors: [],
+      groupPageSizes: [],
+      ...parts,
+    });
+
+    it("groups a dataset in the API, with the count and the money sum of each group, as its facets count them", async () => {
+      const result = parseOutput(showcaseDatasets.analytics, (await call("invoice-manager/analytics", "QUERY", byRisk())).json);
+      const facets = parseOutput(
+        showcaseDatasets.facets,
+        (await call("invoice-manager/facets", "QUERY", { match: { filter: null, search: "" }, fields: ["risk"] })).json,
+      );
+      const groups = result.kind === "groups" && result.children.kind === "groups" ? result.children.groups : [];
+
+      expect(result).toMatchObject({ kind: "groups", rowCount: 120, idField: "id" });
+      expect(groups.map(({ key, rowCount }) => [key, rowCount])).toEqual(
+        facets.facets.at(0)?.values.map(({ value, count }) => [{ kind: "value", value }, count]),
+      );
+      expect(result.kind === "groups" ? result.total?.aggregates.at(0)?.value : null).toMatchObject({
+        kind: "money",
+        currency: "MYR",
+      });
+    });
+
+    it("pivots a dataset by two of its fields, with the grand total", async () => {
+      const result = parseOutput(
+        showcaseDatasets.analytics,
+        (
+          await call("invoice-manager/analytics", "QUERY", {
+            kind: "pivot",
+            match: { filter: null, search: "" },
+            groupBy: [{ field: "risk", sort: { by: "key", direction: "asc", nulls: "last" } }],
+            pivotBy: [{ field: "currency" }],
+            measures: [{ id: "amount", field: "amount", aggregations: [{ aggregator: "count" }] }],
+            totals: { subtotals: false, grand: true },
+            maxGroups: 100,
+          })
+        ).json,
+      );
+
+      expect(result.kind === "pivot" ? result.total?.rowCount : null).toBe(120);
+      expect(result.kind === "pivot" ? result.groups.reduce((sum, { rowCount }) => sum + rowCount, 0) : null).toBe(120);
+    });
+
+    it("refuses a field the dataset cannot be grouped by, and an unknown dataset", async () => {
+      const customer = await call("invoice-manager/analytics", "QUERY", byRisk({ levels: [{ field: "customer", sort: [] }] }));
+      const missing = await call("no-such-dataset/analytics", "QUERY", byRisk());
+
+      expect(customer.status).toBe(400);
+      expect(errorOf(customer).fieldErrors).toEqual({ "body.levels.0.field": ["No column customer can be grouped by"] });
+      expect(missing.status).toBe(404);
+    });
+  });
+
+  describe("QUERY /showcase-datasets/:id/export", () => {
+    it("writes every matching row as a CSV file, with the headings asked for", async () => {
+      const response = await fetch(`${server.origin}/showcase-datasets/invoice-manager/export`, {
+        method: "QUERY",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          sorting: [{ field: "id", direction: "asc", nulls: "last" }],
+          filter: null,
+          search: "",
+          columns: [
+            { field: "id", header: "Invoice" },
+            { field: "risk", header: "Risk" },
+          ],
+          timeZone: "Asia/Kuala_Lumpur",
+        }),
+      });
+      const lines = (await response.text()).trim().split(/\r?\n/u);
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("content-type")).toContain("text/csv");
+      expect(lines.at(0)).toBe("Invoice,Risk");
+      expect(lines).toHaveLength(121);
+    });
+
+    it("refuses a column the dataset does not list before writing anything", async () => {
+      const reply = await call("invoice-manager/export", "QUERY", {
+        sorting: [],
+        filter: null,
+        search: "",
+        columns: [{ field: "secret", header: "Secret" }],
+        timeZone: "UTC",
+      });
+
+      expect(reply.status).toBe(400);
+      expect(errorOf(reply).code).toBe("VALIDATION_FAILED");
+    });
+  });
+
+  describe("GET /showcase-datasets/:id", () => {
+    it("describes a dataset: its allow-list, its row count and its presentation data", async () => {
+      const meta = parseOutput(showcaseDatasets.meta, (await call("invoice-manager-60", "GET")).json);
+
+      expect(meta).toMatchObject({ id: "invoice-manager-60", rowId: "id", total: 60, scenario: { id: "invoice-manager" } });
+      expect(meta.fields.map(({ name }) => name)).toContain("balanceMyr");
+      expect(meta.columns.length).toBeGreaterThan(0);
+    });
+
+    it("gives a spreadsheet scenario its workbook", async () => {
+      const meta = parseOutput(showcaseDatasets.meta, (await call("family-budget", "GET")).json);
+
+      expect(meta.scenario.entry).toBe("Spreadsheet");
+      expect(meta.workbook).not.toBeNull();
+    });
+
+    it("answers a dataset that does not exist with NOT_FOUND", async () => {
+      expect((await call("no-such-dataset", "GET")).status).toBe(404);
+    });
+  });
+
+  describe("PATCH /showcase-datasets/:id/rows/:rowId", () => {
+    /** The row of risk-register with this id, read through the grid. */
+    const rowOf = async (id: string): Promise<Record<string, z.core.util.JSONType> | undefined> => {
+      const filter = {
+        kind: "group",
+        combinator: "and",
+        children: [{ kind: "condition", field: "id", operator: "eq", value: id }],
+      };
+      return parseOutput(showcaseDatasets.page, (await call("risk-register", "QUERY", { ...gridQuery(), filter })).json).rows.at(
+        0,
+      );
+    };
+
+    it("changes an editable field, moves the version on, and the grid reads the change", async () => {
+      const reply = await call("risk-register/rows/RSK-002", "PATCH", {
+        changes: { status: "closed", likelihood: 1 },
+        version: 1,
+      });
+
+      expect(reply.status).toBe(200);
+      expect(parseOutput(showcaseDatasets.changeRow, reply.json)).toEqual({ rowId: "RSK-002", version: 2 });
+      expect(await rowOf("RSK-002")).toMatchObject({ status: "closed", likelihood: 1 });
+
+      const stale = await call("risk-register/rows/RSK-002", "PATCH", { changes: { status: "open" }, version: 1 });
+      expect(stale.status).toBe(409);
+      expect(errorOf(stale).code).toBe("CONFLICT");
+      expect((await rowOf("RSK-002"))?.["status"]).toBe("closed");
+    });
+
+    it("rejects a field that cannot be changed or a value outside its choices, naming each, and a row that does not exist", async () => {
+      const missing = await call("risk-register/rows/RSK-999", "PATCH", { changes: { status: "closed" }, version: null });
+      const refused = await call("risk-register/rows/RSK-003", "PATCH", { changes: { id: "X", status: "lost" }, version: null });
+
+      expect(missing.status).toBe(404);
+      expect(refused.status).toBe(400);
+      expect(errorOf(refused).fieldErrors).toEqual({
+        "body.changes.id": ["This field cannot be changed"],
+        "body.changes.status": ["This field takes one of its choices"],
+      });
+    });
+
+    it("refuses a change the contract does not allow", async () => {
+      const reply = await call("risk-register/rows/x", "PATCH", { changes: {}, version: null });
+
+      expect(reply.status).toBe(400);
+      expect(errorOf(reply).code).toBe("VALIDATION_FAILED");
+    });
+  });
+});

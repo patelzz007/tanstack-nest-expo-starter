@@ -1,0 +1,42 @@
+/** Why a use case of the showcase datasets could not be carried out. */
+export type ShowcaseDatasetFailure = "dataset-not-found" | "row-not-found" | "version-conflict" | "change-rejected";
+
+/** A use case that cannot be carried out. Nothing changed when it is thrown. */
+export class ShowcaseDatasetUseCaseError extends Error {
+  public override readonly name: string = "ShowcaseDatasetUseCaseError";
+
+  protected constructor(
+    public readonly failure: ShowcaseDatasetFailure,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/** There is no dataset with the id. */
+export class DatasetNotFoundError extends ShowcaseDatasetUseCaseError {
+  public constructor() {
+    super("dataset-not-found", "This dataset does not exist");
+  }
+}
+
+/** The dataset has no row with the id. */
+export class DatasetRowNotFoundError extends ShowcaseDatasetUseCaseError {
+  public constructor() {
+    super("row-not-found", "This row does not exist");
+  }
+}
+
+/** The row changed since the version the editor saw. */
+export class DatasetRowConflictError extends ShowcaseDatasetUseCaseError {
+  public constructor(public readonly version: number) {
+    super("version-conflict", "This row changed since it was read. Read it again and retry");
+  }
+}
+
+/** The change sets a field it may not, or a value that does not fit. */
+export class DatasetChangeRejectedError extends ShowcaseDatasetUseCaseError {
+  public constructor(public readonly issues: ReadonlyMap<string, string>) {
+    super("change-rejected", "The change is not valid");
+  }
+}

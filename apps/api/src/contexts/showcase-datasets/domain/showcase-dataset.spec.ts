@@ -1,0 +1,162 @@
+import { type DatasetField, DatasetDefinitionError, ShowcaseDataset } from "./showcase-dataset.js";
+
+/** A field of the test dataset. */
+function field(name: string, kind: DatasetField["kind"], options: Partial<DatasetField> = {}): DatasetField {
+  return {
+    name,
+    kind,
+    nullable: false,
+    sortable: true,
+    searchable: false,
+    facetable: false,
+    editable: true,
+    options: null,
+    groupable: false,
+    measure: null,
+    ...options,
+  };
+}
+
+const FIELDS: readonly DatasetField[] = [
+  field("id", "text"),
+  field("customer", "text", { searchable: true }),
+  field("amount", "number"),
+  field("dueAt", "instant"),
+  field("paid", "boolean"),
+  field("note", "text", { nullable: true }),
+  field("risk", "text", { editable: false }),
+  field("status", "text", { options: ["open", "closed"] }),
+];
+
+/** A dataset of two invoices. */
+function invoices(): ShowcaseDataset {
+  return new ShowcaseDataset({
+    id: "invoices",
+    rowId: "id",
+    fields: FIELDS,
+    rows: [
+      { id: "INV-1", customer: "Avelo", amount: 100, dueAt: 1, paid: false, note: null, risk: "low", timeline: [1, 2] },
+      { id: "INV-2", customer: "Borin", amount: 200, dueAt: 2, paid: true, note: "call", risk: "high", timeline: [] },
+    ],
+  });
+}
+
+describe("ShowcaseDataset", () => {
+  it("holds its rows in their stored order, each at version 1", () => {
+    const dataset = invoices();
+
+    expect(dataset.size).toBe(2);
+    expect(dataset.rows().map((row) => row["id"])).toEqual(["INV-1", "INV-2"]);
+    expect(dataset.versionOf("INV-1")).toBe(1);
+  });
+
+  it("reads numeric ids as text", () => {
+    const dataset = new ShowcaseDataset({ id: "n", rowId: "id", fields: [field("id", "number")], rows: [{ id: 7 }] });
+
+    expect(dataset.change("7", new Map([["id", 8]]), null)).toEqual({
+      kind: "rejected",
+      issues: new Map([["id", "This field cannot be changed"]]),
+    });
+  });
+
+  it.each([
+    ["two rows share an id", { rowId: "id", rows: [{ id: "A" }, { id: "A" }] }],
+    ["a row has no id", { rowId: "id", rows: [{ name: "A" }] }],
+    ["a row's id is empty", { rowId: "id", rows: [{ id: null }] }],
+    ["a row's id is not text or a number", { rowId: "id", rows: [{ id: [1] }] }],
+    ["the id is not a field", { rowId: "key", rows: [] }],
+  ])("refuses a definition where %s", (_, { rowId, rows }) => {
+    expect(() => new ShowcaseDataset({ id: "bad", rowId, fields: [field("id", "text")], rows })).toThrow(DatasetDefinitionError);
+  });
+
+  it("sets editable fields, keeps the others, and moves the version on", () => {
+    const dataset = invoices();
+    const outcome = dataset.change(
+      "INV-1",
+      new Map<string, string | number | boolean | null>([
+        ["customer", "Avelo Sdn Bhd"],
+        ["amount", 150],
+        ["dueAt", 5],
+        ["paid", true],
+        ["note", null],
+      ]),
+      1,
+    );
+
+    expect(outcome).toEqual({ kind: "applied", version: 2 });
+    expect(dataset.rows().at(0)).toEqual({
+      id: "INV-1",
+      customer: "Avelo Sdn Bhd",
+      amount: 150,
+      dueAt: 5,
+      paid: true,
+      note: null,
+      risk: "low",
+      timeline: [1, 2],
+    });
+    expect(dataset.versionOf("INV-1")).toBe(2);
+    expect(dataset.change("INV-1", new Map([["amount", 1]]), null)).toEqual({ kind: "applied", version: 3 });
+  });
+
+  it("answers a conflict, changing nothing, when the row moved past the version the editor saw", () => {
+    const dataset = invoices();
+    dataset.change("INV-2", new Map([["amount", 1]]), null);
+
+    expect(dataset.change("INV-2", new Map([["amount", 5]]), 1)).toEqual({ kind: "conflict", version: 2 });
+    expect(dataset.rows().at(1)?.["amount"]).toBe(1);
+  });
+
+  it("answers a row it does not hold as missing", () => {
+    expect(invoices().change("INV-9", new Map([["amount", 1]]), null)).toEqual({ kind: "missing" });
+  });
+
+  it("rejects the whole change, naming each field, when any field is refused", () => {
+    const dataset = invoices();
+    const outcome = dataset.change(
+      "INV-1",
+      new Map<string, string | number | boolean | null>([
+        ["amount", 5],
+        ["customer", 3],
+        ["dueAt", "soon"],
+        ["paid", "yes"],
+        ["note", 4],
+        ["risk", "high"],
+        ["secret", 1],
+        ["id", "INV-3"],
+      ]),
+      null,
+    );
+
+    expect(outcome).toEqual({
+      kind: "rejected",
+      issues: new Map([
+        ["customer", "This field takes text"],
+        ["dueAt", "This field takes a number"],
+        ["paid", "This field takes true or false"],
+        ["note", "This field takes text"],
+        ["risk", "This field cannot be changed"],
+        ["secret", "This field cannot be changed"],
+        ["id", "This field cannot be changed"],
+      ]),
+    });
+    expect(dataset.rows().at(0)?.["amount"]).toBe(100);
+    expect(dataset.versionOf("INV-1")).toBe(1);
+  });
+
+  it("takes only a choice of a field that has choices", () => {
+    const dataset = invoices();
+
+    expect(dataset.change("INV-1", new Map([["status", "closed"]]), null)).toEqual({ kind: "applied", version: 2 });
+    expect(dataset.change("INV-1", new Map([["status", "lost"]]), null)).toEqual({
+      kind: "rejected",
+      issues: new Map([["status", "This field takes one of its choices"]]),
+    });
+  });
+
+  it("refuses an empty value for a field that must have one", () => {
+    expect(invoices().change("INV-1", new Map([["customer", null]]), null)).toEqual({
+      kind: "rejected",
+      issues: new Map([["customer", "This field cannot be empty"]]),
+    });
+  });
+});
