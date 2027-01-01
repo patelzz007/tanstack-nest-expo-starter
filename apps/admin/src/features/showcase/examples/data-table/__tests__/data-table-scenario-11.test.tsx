@@ -86,7 +86,10 @@ describe("DataTableScenario11Example", () => {
     await waitFor((): void => {
       expect(screen.getAllByRole("row")).toHaveLength(matching.length + 1);
     });
-    expect(figure("below-goal")).toContain(String(below));
+    // The API works the figure out again over the factories the search leaves.
+    await waitFor((): void => {
+      expect(figure("below-goal")).toContain(String(below));
+    });
   });
 
   it("shows every factory of one next-buy call from its preset", async () => {
@@ -97,7 +100,9 @@ describe("DataTableScenario11Example", () => {
     await waitFor((): void => {
       expect(screen.getAllByRole("row")).toHaveLength(exits.length + 1);
     });
-    expect(figure("below-goal")).toContain(String(exits.filter((factory) => factory.otif < FACTORY_OTIF_GOAL).length));
+    await waitFor((): void => {
+      expect(figure("below-goal")).toContain(String(exits.filter((factory) => factory.otif < FACTORY_OTIF_GOAL).length));
+    });
   });
 
   it("exports the scorecard shown as CSV, one line per factory", async () => {

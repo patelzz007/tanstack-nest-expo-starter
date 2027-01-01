@@ -8,6 +8,7 @@
 // the bullet's per-row tone, so nothing needs the analytics view. The call presets are quick filters over the filter
 // builder's tree, which `quickFilters()` needs; the builder also offers the country, the category and OTIF.
 
+import type { GridFilterCondition, GridMatch } from "@repo/contracts";
 import { FACTORY_OTIF_GOAL, type FactoryRow, FactoryRowSchema, SHOWCASE_CURRENCY } from "@repo/contracts/showcase";
 import type { CellTone } from "@repo/ui-kit-logic";
 import type { BadgeVariant } from "@repo/ui/components/badge";
@@ -30,13 +31,23 @@ import { cellRenderer } from "@repo/ui/components/data-table-cells/data-table-ce
 import * as React from "react";
 
 import {
+  figureKey,
+  type ShowcaseDatasetFigure,
+  useShowcaseDatasetFigures,
   useShowcaseDatasetMeta,
-  useShowcaseDatasetRowsForAnalytics,
+  useShowcaseDatasetSource,
 } from "@/features/showcase/application/showcase-dataset-source";
 import { type ShowcaseKpi, showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
-import { kpisOverRows } from "./data-table-scenario-kit-16-30";
-import { choicePresets, exportingTo, scenarioKpiBand, type ExampleExportProps } from "./data-table-scenario-parts";
+import { EVERY_ROW, kpiFigures, kpisFromFigures } from "./data-table-scenario-kit-16-30";
+import {
+  choicePresets,
+  exportingTo,
+  matchWith,
+  ScenarioKpiBand,
+  serverKpiBand,
+  type ExampleExportProps,
+} from "./data-table-scenario-parts";
 
 /** The dataset the scenario reads: the 26 factories, on the API. */
 export const FACTORY_DATASET = "factory-scorecard";
@@ -141,32 +152,47 @@ const COLUMNS: readonly DataTableColumnDef<FactoryRow>[] = [
   { accessorKey: "callReason", header: "Why", size: 340 },
 ];
 
-/** Rank and factory pinned at the start, sorted by spend, highest first. */
+/** Rank and factory pinned at the start, sorted by spend, highest first, every factory on the one page. */
 const INITIAL_STATE: Partial<GridState> = {
+  pagination: EVERY_ROW,
   columnPinning: { start: ["rank", "factory"], end: [] },
   sorting: [{ id: "spend", desc: true }],
 };
 
-/** The features, built once: the table reads its list on the first render. */
-/** The figures with the factories below the OTIF goal counted over `records`, so the band follows the search. */
-export function countedFigures(figures: readonly ShowcaseKpi[], records: readonly FactoryRow[]): ShowcaseKpi[] {
-  return figures.map((kpi: ShowcaseKpi): ShowcaseKpi => {
-    if (kpi.id !== "below-goal") return kpi;
-    const current = records.filter((row: FactoryRow): boolean => row.otif < FACTORY_OTIF_GOAL).length;
-    return { ...kpi, value: { ...kpi.value, current } };
-  });
+/** The factories below the OTIF goal. */
+const BELOW_GOAL: GridFilterCondition = { kind: "condition", field: "otif", operator: "lt", value: FACTORY_OTIF_GOAL };
+
+/** How the API counts the factories: one per id. */
+const FACTORY_COUNT: ShowcaseDatasetFigure = { field: "id", aggregation: "count" };
+
+/**
+ * The key figures of the factories the search and the filters leave, on every page, worked out by the API: the spend
+ * and OTIF over them, and how many of them are below the goal.
+ */
+function FactoryKpiBand({
+  kpis,
+  match,
+}: {
+  readonly kpis: readonly ShowcaseKpi[];
+  readonly match: GridMatch;
+}): React.JSX.Element {
+  const figures = useShowcaseDatasetFigures(FACTORY_DATASET, kpiFigures(kpis), match);
+  const below = useShowcaseDatasetFigures(FACTORY_DATASET, [FACTORY_COUNT], matchWith(match, BELOW_GOAL)).get(
+    figureKey(FACTORY_COUNT),
+  );
+  const shown = kpisFromFigures(kpis, figures).map((kpi: ShowcaseKpi): ShowcaseKpi =>
+    kpi.id === "below-goal" && below !== undefined ? { ...kpi, value: { ...kpi.value, current: below } } : kpi,
+  );
+  return <ScenarioKpiBand label="Key figures of the factories shown" kpis={shown} />;
 }
 
+/** The features, built once: the table reads its list on the first render. */
 function factoryFeatures(
-  figures: readonly ShowcaseKpi[],
+  kpis: readonly ShowcaseKpi[],
   exportSink: ExampleExportProps["exportSink"],
 ): readonly DataTableFeature[] {
   return [
-    scenarioKpiBand({
-      label: "Key figures of the factories shown",
-      schema: FactoryRowSchema,
-      kpis: (records: readonly FactoryRow[]): readonly ShowcaseKpi[] => countedFigures(kpisOverRows(figures, records), records),
-    }),
+    serverKpiBand((match: GridMatch): React.ReactNode => <FactoryKpiBand kpis={kpis} match={match} />),
     globalSearch(),
     filtering(),
     filterBuilder({
@@ -192,14 +218,13 @@ function factoryFeatures(
  * Press a next-buy call to see only its factories; Export writes the scorecard shown for the sourcing review.
  */
 export function DataTableScenario11Example({ exportSink }: ExampleExportProps = {}): React.JSX.Element {
-  // analytics: wired by the analytics track. The scorecard grouping, totals and the key figures of the rows shown still run in the browser, over every row, until the
-  // analytics track gives this table a server port.
-  const rows = useShowcaseDatasetRowsForAnalytics(FACTORY_DATASET, FactoryRowSchema);
+  // The API sorts, filters, searches and pages the factories, and works out the band's figures.
+  const source = useShowcaseDatasetSource(FACTORY_DATASET, FactoryRowSchema);
   const kpis = showcaseKpisOf(useShowcaseDatasetMeta(FACTORY_DATASET).kpis);
   const [features] = React.useState((): readonly DataTableFeature[] => factoryFeatures(kpis, exportSink));
   return (
     <DataTable
-      data={rows}
+      source={source}
       columns={COLUMNS}
       getRowId={(factory: FactoryRow): string => factory.id}
       aria-label="Factory scorecard"
