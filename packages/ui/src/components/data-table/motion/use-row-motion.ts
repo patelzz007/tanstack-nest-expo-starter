@@ -15,7 +15,8 @@ import { planRowMotion, ROW_MOTION, ROW_MOTION_SCROLL_QUIET, type RowMotionFrame
 const AnimatableSchema = z.object({ animate: z.function() });
 
 /** The rows the motion follows: the body's own rows and detail panels, never a nested table's, nor the sticky pinned rows. */
-const ROW_SELECTOR = ":scope > tbody > tr[data-row-id]:not([data-pinned]), :scope > tbody > tr[data-detail-for]";
+const ROW_SELECTOR =
+  ":scope > tbody > tr[data-row-id]:not([data-pinned]), :scope > tbody > tr[data-detail-for], :scope > tbody > tr[data-motion-group]";
 
 /** The options of `useRowMotion`. */
 export interface RowMotionOptions {
@@ -33,9 +34,12 @@ export interface MeasuredRows {
   readonly elements: ReadonlyMap<string, HTMLTableRowElement>;
 }
 
-/** A drawn row's motion key: `row:<id>`, or `detail:<id>` for the panel below a row. */
+/** A drawn row's motion key: `row:<id>`, `detail:<id>` for the panel below a row, or `group:<id>` for a group's row. */
 export function rowMotionKeyOf(element: HTMLTableRowElement): string {
   const detail = element.dataset["detailFor"];
+  // A grouped view's group row moves as its records do (analytics/analytics-rows.tsx).
+  const group = element.dataset["motionGroup"];
+  if (group !== undefined) return `group:${group}`;
   return detail === undefined ? `row:${element.dataset["rowId"] ?? ""}` : `detail:${detail}`;
 }
 

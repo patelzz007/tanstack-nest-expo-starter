@@ -143,7 +143,7 @@ export function SummaryRow<TData extends RowData>({
     <TableRow
       data-slot={slot}
       data-group-id={group?.id}
-      data-row-id={group === undefined || slot !== "data-table-group-row" ? undefined : `group:${group.id}`}
+      data-motion-group={group === undefined || slot !== "data-table-group-row" ? undefined : group.id}
       data-level={level}
       aria-level={level}
       aria-expanded={group?.expanded}

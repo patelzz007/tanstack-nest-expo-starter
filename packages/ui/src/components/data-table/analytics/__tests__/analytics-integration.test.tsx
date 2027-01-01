@@ -93,6 +93,6 @@ describe("grouping, aggregation and totals over a large dataset", () => {
     const first = [...products].toSorted().at(0) ?? "";
     fireEvent.click(screen.getByRole("button", { name: `Expand Product: ${first}` }));
     const records = ORDERS.filter((order) => order.region === "East" && order.product === first).length;
-    expect(body?.querySelectorAll("tr[data-row-id]:not([data-slot=data-table-group-row])")).toHaveLength(records);
+    expect(body?.querySelectorAll("tr[data-row-id]")).toHaveLength(records);
   });
 });

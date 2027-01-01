@@ -281,6 +281,8 @@ describe("the row motion's parts", () => {
     expect(rowMotionKeyOf(row)).toBe("row:7");
     row.dataset["detailFor"] = "7";
     expect(rowMotionKeyOf(row)).toBe("detail:7");
+    row.dataset["motionGroup"] = "g1";
+    expect(rowMotionKeyOf(row)).toBe("group:g1");
   });
 
   it("counts a row visible only when it overlaps the band the reader sees", () => {
