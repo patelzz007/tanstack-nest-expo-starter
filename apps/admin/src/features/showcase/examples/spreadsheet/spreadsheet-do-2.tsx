@@ -1,10 +1,10 @@
 import { Spreadsheet } from "@repo/ui/components/spreadsheet";
 import type * as React from "react";
 
-import { BUDGET_COLUMNS, BUDGET_LINES, getBudgetLineId, savesAfter, SHEET_LOCALE, type BudgetLine } from "./spreadsheet-sample";
+import { BUDGET_COLUMNS, getBudgetLineId, savesAfter, SHEET_LOCALE, useBudgetLines } from "./spreadsheet-sample";
 
+/** The sheet asks the API for its first three lines. */
 const SHOWN_LINE_COUNT = 3;
-const LINES: readonly BudgetLine[] = BUDGET_LINES.slice(0, SHOWN_LINE_COUNT);
 
 /** How long the pretend server takes to save a change. */
 export const SAVE_LATENCY_MS = 2000;
@@ -19,7 +19,8 @@ const SAVES = savesAfter(SAVE_LATENCY_MS);
 export function SpreadsheetDo2Example(): React.JSX.Element {
   return (
     <Spreadsheet
-      data={LINES}
+      source={useBudgetLines()}
+      pageSize={SHOWN_LINE_COUNT}
       columns={BUDGET_COLUMNS}
       getRowId={getBudgetLineId}
       commandPort={SAVES}

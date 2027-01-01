@@ -1,3 +1,4 @@
+import { BudgetLineRowSchema } from "@repo/contracts/showcase";
 import { Button } from "@repo/ui/components/button";
 import {
   clipboard,
@@ -13,17 +14,18 @@ import {
 import { Plus } from "lucide-react";
 import * as React from "react";
 
+import { useShowcaseSheetRows } from "@/features/showcase/application/showcase-sheet-rows";
+
 import {
   applyBudgetChanges,
   BUDGET_COLUMNS,
-  BUDGET_LINES,
+  BUDGET_DATASET,
   getBudgetLineId,
   SHEET_LOCALE,
   type BudgetLine,
 } from "./spreadsheet-sample";
 
 const SHOWN_LINE_COUNT = 4;
-const LINES: readonly BudgetLine[] = BUDGET_LINES.slice(0, SHOWN_LINE_COUNT);
 
 /**
  * Every feature of the preset, with one conditional rule: a line with no item yet is tinted as new, the whole row, until its item is
@@ -56,12 +58,13 @@ export function addBudgetLine(lines: readonly BudgetLine[]): readonly BudgetLine
 }
 
 /**
- * The sheet keeps the records' order, so a new line is the example's to add: "Add budget line" appends an empty line
- * to `data`, tinted as new until its item is typed. Every change the sheet made is read back into the lines first
+ * The sheet keeps its own copy of the first lines the API serves (it adds lines of its own, so it is not reordered:
+ * no sort or filter), so a new line is the example's to add: "Add budget line" appends an empty line to `data`, tinted as new until its item is typed. Every change the sheet made is read back into the lines first
  * (`onTransaction`), so adding a line never loses an edit.
  */
 export function Spreadsheet4Example(): React.JSX.Element {
-  const [lines, setLines] = React.useState<readonly BudgetLine[]>(LINES);
+  const served = useShowcaseSheetRows(BUDGET_DATASET, BudgetLineRowSchema, SHOWN_LINE_COUNT);
+  const [lines, setLines] = React.useState<readonly BudgetLine[]>(served);
 
   const handleTransaction = React.useCallback((event: SpreadsheetTransactionEvent): void => {
     // The budget is the only sheet here: no `sheets()` feature adds another.

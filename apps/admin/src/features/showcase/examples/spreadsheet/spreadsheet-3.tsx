@@ -4,12 +4,12 @@ import * as React from "react";
 
 import {
   BUDGET_COLUMNS,
-  BUDGET_LINES,
   BUDGET_VALIDATOR,
   getBudgetLineId,
   holdSaves,
   SHEET_LOCALE,
   type HeldSaves,
+  useBudgetLines,
 } from "./spreadsheet-sample";
 
 /** The whole preset, and the budget's own rules: whole quantities, prices that are not negative. */
@@ -23,11 +23,12 @@ const FEATURES = [...spreadsheetPreset(), validation({ validator: BUDGET_VALIDAT
 export function Spreadsheet3Example(): React.JSX.Element {
   const [waiting, setWaiting] = React.useState(0);
   const [saves] = React.useState((): HeldSaves => holdSaves(setWaiting));
+  const source = useBudgetLines();
 
   return (
     <div className="flex w-full flex-col gap-2">
       <Spreadsheet
-        data={BUDGET_LINES}
+        source={source}
         columns={BUDGET_COLUMNS}
         getRowId={getBudgetLineId}
         features={FEATURES}

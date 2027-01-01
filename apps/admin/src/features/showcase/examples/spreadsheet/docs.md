@@ -21,7 +21,7 @@ export const BUDGET_COLUMNS: readonly SpreadsheetColumn<BudgetLine>[] = [
   {
     id: "total",
     header: "Total",
-    accessor: (line) => `=C${String(budgetRowNumber(line))}*D${String(budgetRowNumber(line))}`,
+    accessor: (_line, { rowNumber }) => `=C${String(rowNumber)}*D${String(rowNumber)}`,
     type: "number",
     formulas: true,
     readOnly: true,
@@ -31,7 +31,7 @@ export const BUDGET_COLUMNS: readonly SpreadsheetColumn<BudgetLine>[] = [
 ];
 
 <Spreadsheet
-  data={BUDGET_LINES}
+  source={useBudgetLines()}
   columns={BUDGET_COLUMNS}
   getRowId={getBudgetLineId}
   locale={SHEET_LOCALE}
@@ -41,6 +41,8 @@ export const BUDGET_COLUMNS: readonly SpreadsheetColumn<BudgetLine>[] = [
 ```
 
 A column names its cell value with `accessor`, its kind with `type` (`general`, `text`, `number`, `boolean` or `date`), and how its value is written with `format` (`{ type: "currency", currency: "MYR" }`). A `readOnly` column refuses edits and pastes; a `formulas` column works out every value that starts with `=`.
+
+The lines come from the API through `source` (`useBudgetLines()` reads the `budget-lines` dataset): the sheet sorts, filters and searches nothing itself. The bar above it sends the chosen sort, filter and search to the server, and the sheet shows the rows the server answers, in its order. The accessor gets the row a line sits on now (`rowNumber`), so each Total multiplies its own row after any sort. A formula column has no server field, so it is not offered in Sort by or Filter by. A sheet whose formulas name other rows by position, such as a quote's subtotal, reads its rows once and passes them as `data`, with no sort or filter.
 
 The sheet keeps its own document: a local sheet needs no handler. Every change it applies calls `onTransaction({ sheetId, kind, transaction, document })`, where `kind` is `change`, `undo`, `redo` or `retry` and `document.model` holds the sheet's cells after it. A sheet given a `commandPort` saves each transaction through it, marks its cells "Saving" until the answer, and rolls a refusal back with Try again.
 
@@ -81,7 +83,7 @@ c-spreadsheet-3
 
 ### Adding lines
 
-The sheet keeps the records' order and does not insert rows itself, so the page adds a line to `data`. Read the sheet's changes back into your lines in `onTransaction` first, so a new `data` never loses an edit. A conditional rule in `formatting({ rules })` tints the new line until its item is typed.
+This sheet adds lines of its own, so it keeps its own copy of the first lines the API serves, in the API's order, with no sort or filter, and the page adds a line to `data`. Read the sheet's changes back into your lines in `onTransaction` first, so a new `data` never loses an edit. A conditional rule in `formatting({ rules })` tints the new line until its item is typed.
 
 ```tsx
 const handleTransaction = React.useCallback((event: SpreadsheetTransactionEvent): void => {

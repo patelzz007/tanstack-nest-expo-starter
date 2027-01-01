@@ -1,48 +1,34 @@
+import { BudgetLineRowSchema, type BudgetLineRow } from "@repo/contracts/showcase";
 import type {
   GridCommandPort,
   GridDocument,
+  GridQueryPort,
   GridTransactionCommand,
   SpreadsheetCellValidator,
   SpreadsheetColumn,
   SpreadsheetValidationInput,
   SpreadsheetValidationResult,
 } from "@repo/ui/components/spreadsheet";
-import { z } from "zod";
 
-// The sample the Spreadsheet examples share: the lines of a small budget, schema first with the type derived from
-// it. Every example edits the same cells and differs only in the feature it shows.
+import { useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
 
-const budgetLineSchema = z.object({
-  /** Ends in the line's row number (`b-3` is row 3), so its Total formula can name its own row. */
-  id: z.string().regex(/^[a-z]+-\d+$/u),
-  item: z.string(),
-  category: z.string(),
-  quantity: z.number().int().nonnegative(),
-  /** In ringgit (major units). */
-  unitPrice: z.number().nonnegative(),
-});
+// The sample the Spreadsheet examples share: the lines of a small budget, which the API serves (`budget-lines`) and
+// sorts, filters and searches; the sheet parses each with the schema from @repo/contracts/showcase. Every example
+// edits the same cells and differs only in the feature it shows.
 
-export type BudgetLine = z.output<typeof budgetLineSchema>;
+export type BudgetLine = BudgetLineRow;
 
-export const BUDGET_LINES: readonly BudgetLine[] = budgetLineSchema.array().parse([
-  { id: "b-1", item: "Laptops", category: "Hardware", quantity: 4, unitPrice: 5450 },
-  { id: "b-2", item: "Monitors", category: "Hardware", quantity: 8, unitPrice: 1320 },
-  { id: "b-3", item: "Design tool seats", category: "Software", quantity: 6, unitPrice: 640 },
-  { id: "b-4", item: "Cloud hosting", category: "Services", quantity: 12, unitPrice: 910 },
-  { id: "b-5", item: "Security audit", category: "Services", quantity: 1, unitPrice: 21_500 },
-  { id: "b-6", item: "Team offsite", category: "Travel", quantity: 1, unitPrice: 15_800 },
-  { id: "b-7", item: "Conference tickets", category: "Travel", quantity: 3, unitPrice: 3_690 },
-  { id: "b-8", item: "Office chairs", category: "Hardware", quantity: 5, unitPrice: 1_150 },
-]);
+/** The budget's dataset in the API. */
+export const BUDGET_DATASET = "budget-lines";
+
+/** The budget's lines, read from the API: the sheet's sort, filter and search go to it. */
+export function useBudgetLines(): GridQueryPort<BudgetLine> {
+  return useShowcaseDatasetSource(BUDGET_DATASET, BudgetLineRowSchema);
+}
 
 /** A row's stable id: every change names its cell by row id and column id. */
 export function getBudgetLineId(line: BudgetLine): string {
   return line.id;
-}
-
-/** The line's row number on the sheet, read from the end of its id. */
-export function budgetRowNumber(line: BudgetLine): number {
-  return Number(line.id.split("-").at(-1));
 }
 
 /** Typed or pasted text as a whole quantity, or `undefined` to refuse it. */
@@ -69,7 +55,8 @@ export const SHEET_LOCALE = "en-MY";
 
 /**
  * The budget's columns: A Item, B Category, C Quantity, D Unit price, E Total. Total is a formula column the reader
- * cannot edit: each line's total is `=C{row}*D{row}`, so it follows every edit and refuses a paste.
+ * cannot edit: each line's total is `=C{row}*D{row}` of the row the line sits on now, so it follows every edit, stays
+ * right after the server sorts or filters the lines, and refuses a paste. The server cannot sort by it.
  */
 export const BUDGET_COLUMNS: readonly SpreadsheetColumn<BudgetLine>[] = [
   { id: "item", header: "Item", accessor: (line) => line.item, type: "text", width: 200 },
@@ -79,7 +66,7 @@ export const BUDGET_COLUMNS: readonly SpreadsheetColumn<BudgetLine>[] = [
   {
     id: "total",
     header: "Total",
-    accessor: (line) => `=C${String(budgetRowNumber(line))}*D${String(budgetRowNumber(line))}`,
+    accessor: (_line, { rowNumber }) => `=C${String(rowNumber)}*D${String(rowNumber)}`,
     type: "number",
     formulas: true,
     readOnly: true,
@@ -120,7 +107,7 @@ export function applyBudgetChanges(lines: readonly BudgetLine[], document: GridD
     if (record === undefined) {
       return line;
     }
-    const written = budgetLineSchema.safeParse({
+    const written = BudgetLineRowSchema.safeParse({
       id: line.id,
       item: record.get("item") ?? "",
       category: record.get("category") ?? "",

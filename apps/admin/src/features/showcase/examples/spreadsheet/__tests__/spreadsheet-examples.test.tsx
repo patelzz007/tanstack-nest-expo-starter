@@ -2,7 +2,7 @@
 // The Spreadsheet examples on the new Spreadsheet: each renders the sample, does what it shows when a reader works on
 // it, passes an axe scan and logs nothing.
 import { createGridDocument, createGridRecordModel, type GridDocument } from "@repo/ui-kit-logic";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
@@ -11,16 +11,15 @@ import { Spreadsheet1Example } from "@/features/showcase/examples/spreadsheet/sp
 import { cellsOfCommand, describeTransaction, Spreadsheet2Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-2";
 import { Spreadsheet3Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-3";
 import { addBudgetLine, Spreadsheet4Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-4";
-import { QUOTE_LINES, Spreadsheet5Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-5";
+import { Spreadsheet5Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-5";
 import { SpreadsheetDo1Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-do-1";
 import { SAVE_LATENCY_MS, SpreadsheetDo2Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-do-2";
 import { SpreadsheetDont1Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-dont-1";
 import { SpreadsheetDont2Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-dont-2";
-import { BUDGET_LINES } from "@/features/showcase/examples/spreadsheet/spreadsheet-sample";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { BUDGET_ROWS, sheetApi } from "./spreadsheet-api";
 
 installJsdomUiShims();
 
@@ -56,9 +55,16 @@ const EXAMPLES: readonly NamedExample[] = [
   { name: "dont 2", component: SpreadsheetDont2Example },
 ];
 
-/** Renders an example with the app's providers, and a user to drive it. */
-function show(Example: () => React.JSX.Element, user: UserEvent = userEvent.setup()): UserEvent {
-  render(<Example />, { wrapper: UiKitTestProviders });
+let api = sheetApi();
+
+beforeEach((): void => {
+  api = sheetApi();
+});
+
+/** Renders an example with the app's providers over the fake API, waits for its first rows, and gives a user to drive it. */
+async function show(Example: () => React.JSX.Element, user: UserEvent = userEvent.setup()): Promise<UserEvent> {
+  render(<Example />, { wrapper: api.Wrapper });
+  await waitFor(() => expect(shown("A1")).toBe("Laptops"));
   return user;
 }
 
@@ -94,7 +100,7 @@ async function type(user: UserEvent, address: string, keys: string): Promise<voi
 
 describe.each(EXAMPLES)("the $name example", ({ component }) => {
   it("draws a grid of cells with no serious accessibility problem", async () => {
-    show(component);
+    await show(component);
 
     expect(screen.getByRole("grid")).toBeTruthy();
     expect(await accessibilityViolations(document.body)).toEqual([]);
@@ -103,7 +109,7 @@ describe.each(EXAMPLES)("the $name example", ({ component }) => {
 
 describe("Spreadsheet1Example", () => {
   it("works out the total again when a quantity changes", async () => {
-    const user = show(Spreadsheet1Example);
+    const user = await show(Spreadsheet1Example);
     expect(shown("E1")).toBe("RM 21,800.00");
 
     await type(user, "C1", "10{Enter}");
@@ -111,11 +117,39 @@ describe("Spreadsheet1Example", () => {
     expect(shown("E1")).toBe("RM 54,500.00");
     expect(status()).toBe("C1 changed.");
   });
+
+  it("sorts on the server, and each total still multiplies its own row", async () => {
+    const user = await show(Spreadsheet1Example);
+
+    await user.click(screen.getByRole("combobox", { name: /Sort by/u }));
+    await user.click(await screen.findByRole("option", { name: "Unit price, largest first" }));
+
+    await waitFor(() => expect(shown("A1")).toBe("Security audit"));
+    expect(api.asked.at(-1)?.query.sorting).toEqual([{ field: "unitPrice", direction: "desc", nulls: "last" }]);
+    expect(shown("E1")).toBe("RM 21,500.00");
+    expect(shown("E2")).toBe("RM 15,800.00");
+  });
+
+  it("asks the API for the budget's first page of lines", async () => {
+    await show(Spreadsheet1Example);
+
+    expect(api.asked.at(0)).toEqual({
+      datasetId: "budget-lines",
+      query: {
+        sorting: [],
+        filter: null,
+        search: "",
+        pagination: { kind: "offset", pageIndex: 0, pageSize: 1000 },
+        grouping: [],
+      },
+    });
+    expect(screen.getByText("8 rows")).toBeTruthy();
+  });
 });
 
 describe("Spreadsheet2Example", () => {
   it("says what each change wrote, a clear and an undo included", async () => {
-    const user = show(Spreadsheet2Example);
+    const user = await show(Spreadsheet2Example);
     expect(screen.getByText("Last change: Nothing changed yet")).toBeTruthy();
 
     await type(user, "C1", "3{Enter}");
@@ -168,7 +202,7 @@ function emptyDocument(): GridDocument {
 
 describe("Spreadsheet3Example", () => {
   it("refuses a quantity that is not a whole number, and says why", async () => {
-    const user = show(Spreadsheet3Example);
+    const user = await show(Spreadsheet3Example);
 
     await type(user, "C1", "many{Enter}");
     expect(screen.getByRole("textbox", { name: "Edit C1" }).getAttribute("aria-invalid")).toBe("true");
@@ -181,7 +215,7 @@ describe("Spreadsheet3Example", () => {
   });
 
   it("marks a good edit as not saved until Save lands it", async () => {
-    const user = show(Spreadsheet3Example);
+    const user = await show(Spreadsheet3Example);
     const save = screen.getByRole("button", { name: "Save" });
     expect(screen.getByText("Everything is saved.")).toBeTruthy();
     expect(save.hasAttribute("disabled")).toBe(true);
@@ -201,7 +235,7 @@ describe("Spreadsheet3Example", () => {
 
 describe("Spreadsheet4Example", () => {
   it("adds an empty line under the last one and keeps the edits made before", async () => {
-    const user = show(Spreadsheet4Example);
+    const user = await show(Spreadsheet4Example);
     await type(user, "C1", "7{Enter}");
 
     await user.click(screen.getByRole("button", { name: "Add budget line" }));
@@ -213,14 +247,14 @@ describe("Spreadsheet4Example", () => {
   });
 
   it("numbers a new line after the lines before it", () => {
-    expect(addBudgetLine(BUDGET_LINES.slice(0, 2)).at(-1)?.id).toBe("new-3");
+    expect(addBudgetLine(BUDGET_ROWS.slice(0, 2)).at(-1)?.id).toBe("new-3");
   });
 });
 
 describe("Spreadsheet5Example", () => {
   it("works the quote out, and every total follows a quantity", async () => {
-    const user = show(Spreadsheet5Example);
-    expect(QUOTE_LINES).toHaveLength(7);
+    const user = await show(Spreadsheet5Example);
+    expect(api.asked.at(0)?.query.pagination).toEqual({ kind: "offset", pageIndex: 0, pageSize: 7 });
     expect(shown("D5")).toBe("RM 35,800.00");
 
     await type(user, "B1", "5{Enter}");
@@ -230,7 +264,7 @@ describe("Spreadsheet5Example", () => {
   });
 
   it("shows the active cell's formula in the formula bar", async () => {
-    const user = show(Spreadsheet5Example);
+    const user = await show(Spreadsheet5Example);
 
     await user.click(cell("D1"));
 
@@ -240,7 +274,7 @@ describe("Spreadsheet5Example", () => {
 
 describe("SpreadsheetDo1Example and SpreadsheetDont1Example", () => {
   it("keeps a worked-out total read-only, and right after an edit", async () => {
-    const user = show(SpreadsheetDo1Example);
+    const user = await show(SpreadsheetDo1Example);
 
     await type(user, "E1", "9");
     expect(status()).toBe("Total can't be changed.");
@@ -249,7 +283,7 @@ describe("SpreadsheetDo1Example and SpreadsheetDont1Example", () => {
   });
 
   it("lets a stored total go stale", async () => {
-    const user = show(SpreadsheetDont1Example);
+    const user = await show(SpreadsheetDont1Example);
 
     await type(user, "B1", "1{Enter}");
 
@@ -260,7 +294,7 @@ describe("SpreadsheetDo1Example and SpreadsheetDont1Example", () => {
 describe("SpreadsheetDo2Example", () => {
   it("marks an edit as saving until the pretend server answers", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    const user = show(SpreadsheetDo2Example, userEvent.setup({ advanceTimers: vi.advanceTimersByTime }));
+    const user = await show(SpreadsheetDo2Example, userEvent.setup({ advanceTimers: vi.advanceTimersByTime }));
 
     await type(user, "C1", "2{Enter}");
     expect(cell("C1").getAttribute("data-save")).toBe("saving");
@@ -276,7 +310,7 @@ describe("SpreadsheetDo2Example", () => {
 
 describe("SpreadsheetDont2Example", () => {
   it("shows an edit like every other cell", async () => {
-    const user = show(SpreadsheetDont2Example);
+    const user = await show(SpreadsheetDont2Example);
 
     await type(user, "C1", "2{Enter}");
 

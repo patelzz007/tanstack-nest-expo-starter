@@ -1,26 +1,18 @@
+import { StoredLineRowSchema, type StoredLineRow } from "@repo/contracts/showcase";
 import { Spreadsheet, type SpreadsheetColumn } from "@repo/ui/components/spreadsheet";
 import type * as React from "react";
-import { z } from "zod";
+
+import { useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
 
 import { RINGGIT, SHEET_LOCALE } from "./spreadsheet-sample";
 
 // The total is stored and writable here, so it goes stale the moment Quantity or Unit price changes, and a reader
-// can type a total that no longer matches the row.
-const storedLineSchema = z.object({
-  id: z.string().min(1),
-  item: z.string(),
-  quantity: z.number().int().nonnegative(),
-  unitPrice: z.number().nonnegative(),
-  total: z.number().nonnegative(),
-});
+// can type a total that no longer matches the row. The lines come from the API (`stored-lines`).
 
-export type StoredLine = z.output<typeof storedLineSchema>;
+export type StoredLine = StoredLineRow;
 
-const LINES: readonly StoredLine[] = storedLineSchema.array().parse([
-  { id: "b-1", item: "Laptops", quantity: 4, unitPrice: 5450, total: 21_800 },
-  { id: "b-2", item: "Monitors", quantity: 8, unitPrice: 1320, total: 10_560 },
-  { id: "b-3", item: "Design tool seats", quantity: 6, unitPrice: 640, total: 3840 },
-]);
+/** The stored lines' dataset in the API. */
+export const STORED_DATASET = "stored-lines";
 
 /** A stored line's stable id. */
 function getLineId(line: StoredLine): string {
@@ -38,6 +30,13 @@ const COLUMNS: readonly SpreadsheetColumn<StoredLine>[] = [
 /** A stored, writable total: change a quantity and the total beside it is wrong. */
 export function SpreadsheetDont1Example(): React.JSX.Element {
   return (
-    <Spreadsheet data={LINES} columns={COLUMNS} getRowId={getLineId} locale={SHEET_LOCALE} height={180} aria-label="Budget" />
+    <Spreadsheet
+      source={useShowcaseDatasetSource(STORED_DATASET, StoredLineRowSchema)}
+      columns={COLUMNS}
+      getRowId={getLineId}
+      locale={SHEET_LOCALE}
+      height={180}
+      aria-label="Budget"
+    />
   );
 }

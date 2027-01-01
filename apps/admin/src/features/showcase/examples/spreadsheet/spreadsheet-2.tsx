@@ -11,7 +11,7 @@ import {
 } from "@repo/ui/components/spreadsheet";
 import * as React from "react";
 
-import { BUDGET_COLUMNS, BUDGET_LINES, getBudgetLineId, SHEET_LOCALE } from "./spreadsheet-sample";
+import { BUDGET_COLUMNS, getBudgetLineId, SHEET_LOCALE, useBudgetLines } from "./spreadsheet-sample";
 
 /** Ranges, the clipboard, typing, undo and the fill handle; formulas for the Total column. Read once, at mount. */
 const FEATURES = [rangeSelection(), clipboard(), editing(), history(), fillHandle(), formulas()];
@@ -56,7 +56,7 @@ export function Spreadsheet2Example(): React.JSX.Element {
   return (
     <div className="flex w-full flex-col gap-2">
       <Spreadsheet
-        data={BUDGET_LINES}
+        source={useBudgetLines()}
         columns={BUDGET_COLUMNS}
         getRowId={getBudgetLineId}
         features={FEATURES}

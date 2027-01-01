@@ -11,14 +11,14 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
   applyBudgetChanges,
-  BUDGET_LINES,
   BUDGET_VALIDATOR,
-  budgetRowNumber,
   holdSaves,
   parsePrice,
   parseQuantity,
   savesAfter,
 } from "@/features/showcase/examples/spreadsheet/spreadsheet-sample";
+
+import { BUDGET_ROWS } from "./spreadsheet-api";
 
 /** What the validator says about `text` in `columnId`. */
 function verdict(columnId: string, text: string): SpreadsheetValidationResult | undefined {
@@ -49,10 +49,6 @@ describe("the budget's readers", () => {
     expect(parsePrice("-3")).toBeUndefined();
     expect(parsePrice("many")).toBeUndefined();
   });
-
-  it("reads a line's row number from its id", () => {
-    expect(BUDGET_LINES.map(budgetRowNumber)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-  });
 });
 
 describe("the budget's validator", () => {
@@ -77,12 +73,12 @@ describe("applyBudgetChanges", () => {
       { rowId: "b-1", values: [{ columnId: "item", value: "Pens" }] },
       { rowId: "b-2", values: [{ columnId: "quantity", value: 1.5 }] },
     ]);
-    const lines = applyBudgetChanges(BUDGET_LINES.slice(0, 3), createGridDocument(model, { mode: "local" }));
+    const lines = applyBudgetChanges(BUDGET_ROWS.slice(0, 3), createGridDocument(model, { mode: "local" }));
 
     expect(lines.at(0)).toEqual({ id: "b-1", item: "Pens", category: "", quantity: 0, unitPrice: 0 });
     // A quantity the schema refuses keeps the line as it was, and so does a line the sheet does not hold.
-    expect(lines.at(1)).toBe(BUDGET_LINES.at(1));
-    expect(lines.at(2)).toBe(BUDGET_LINES.at(2));
+    expect(lines.at(1)).toBe(BUDGET_ROWS.at(1));
+    expect(lines.at(2)).toBe(BUDGET_ROWS.at(2));
   });
 });
 
