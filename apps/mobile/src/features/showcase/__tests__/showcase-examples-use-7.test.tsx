@@ -168,16 +168,22 @@ describe("the rest of the showcase examples, used", () => {
   it("loads the rows again from its error", async () => {
     await renderShowcaseExample(<DataTable11Example />);
     await fireEvent.press(screen.getByRole("radio", { name: "Error" }));
+    await settle();
     await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+    await settle();
 
-    expect(screen.getByRole("radio", { name: "Rows" })).toBeChecked();
+    expect(screen.getByText("Table of contents")).toBeOnTheScreen();
   });
 
   it("deletes every row across the pages at once", async () => {
     await renderShowcaseExample(<DataTable4Example />);
+    await settle();
     await fireEvent.press(screen.getByRole("checkbox", { name: "Select all" }));
     await fireEvent.press(screen.getByRole("button", { name: /^Select all \d+ rows$/u }));
     await fireEvent.press(screen.getByRole("button", { name: "Delete selected" }));
+    await settle();
+    // An action on more than the page asks for the count first.
+    await fireEvent.press(screen.getByRole("button", { name: /^Delete\b.* \d+ rows$/u }));
     await settle();
 
     expect(screen.getByText(/^Removed /u)).toBeOnTheScreen();

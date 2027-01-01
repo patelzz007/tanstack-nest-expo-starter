@@ -1,33 +1,33 @@
 import { fireEvent, screen } from "@testing-library/react-native";
 
+import { type ShowcaseApiRecord, storedRows } from "../../../../../../test/fake-showcase-api";
 import { fakeDeviceBoundaries, renderShowcaseExample, settle } from "../../../../../../test/showcase-example";
-import { CUSTOMER_COLUMNS, DataTableExtraE01Example, moveCustomerTier } from "../data-table-extra-e01";
-import { APPROVAL_COLUMNS, DataTableExtraE08Example, decideApprovals, isOpenRequest, waitingText } from "../data-table-extra-e08";
+import { CUSTOMER_COLUMNS, DataTableExtraE01Example, tierChange } from "../data-table-extra-e01";
 import {
-  byDeadline,
-  CONTROL_COLUMNS,
-  controlLook,
-  DataTableExtraE10Example,
-  evidenceText,
-  markControlReviewed,
-} from "../data-table-extra-e10";
+  APPROVAL_COLUMNS,
+  DataTableExtraE08Example,
+  decidedRequestIds,
+  isOpenRequest,
+  waitingText,
+} from "../data-table-extra-e08";
+import { CONTROL_COLUMNS, controlLook, DataTableExtraE10Example, evidenceText, reviewChange } from "../data-table-extra-e10";
 import {
-  addDays,
-  controlStatusOf,
+  type ExtraApproval,
+  ExtraApprovalSchema,
   EXTRA_AS_OF_MS,
-  extraApprovals,
-  extraControls,
-  extraCustomers,
+  type ExtraControl,
+  ExtraControlSchema,
+  type ExtraCustomer,
+  ExtraCustomerSchema,
   extraDateText,
   extraInstantText,
   extraMoneyText,
-  extraRandom,
-  integerBetween,
 } from "../data-table-extra-sample";
 
-/** The seeds the examples use, so the tests read the rows the examples draw. */
-const CUSTOMERS = extraCustomers(0x0e_01, 24);
-const APPROVALS = extraApprovals(0x0e_08, 18);
+/** The rows the API holds for each example, read through the example's own schema. */
+const CUSTOMERS: readonly ExtraCustomer[] = (storedRows("mobile-customers") ?? []).map((row) => ExtraCustomerSchema.parse(row));
+const APPROVALS: readonly ExtraApproval[] = (storedRows("mobile-approvals") ?? []).map((row) => ExtraApprovalSchema.parse(row));
+const CONTROLS: readonly ExtraControl[] = (storedRows("mobile-controls") ?? []).map((row) => ExtraControlSchema.parse(row));
 
 /** The first item of a list a test needs to exist. */
 function firstOf<T>(list: readonly T[]): T {
@@ -36,6 +36,17 @@ function firstOf<T>(list: readonly T[]): T {
     throw new Error("The list is empty");
   }
   return item;
+}
+
+/** A fake API's record, caught when the example mounts. */
+function recorder(): { readonly take: (record: ShowcaseApiRecord) => void; readonly record: () => ShowcaseApiRecord } {
+  const held: ShowcaseApiRecord[] = [];
+  return {
+    take: (record: ShowcaseApiRecord): void => {
+      held.push(record);
+    },
+    record: (): ShowcaseApiRecord => firstOf(held),
+  };
 }
 
 beforeEach((): void => {
@@ -48,39 +59,13 @@ afterEach((): void => {
 });
 
 describe("the mobile business scenarios' sample", () => {
-  it("makes the same rows from the same seed, and other rows from another", () => {
-    expect(extraCustomers(0x0e_01, 24)).toEqual(CUSTOMERS);
-    expect(extraCustomers(7, 3)).not.toEqual(CUSTOMERS.slice(0, 3));
-  });
-
-  it("draws whole numbers inside their bounds", () => {
-    const random = extraRandom(42);
-    const draws = Array.from({ length: 200 }, (): number => integerBetween(random, 3, 5));
-    expect(new Set(draws)).toEqual(new Set([3, 4, 5]));
-  });
-
-  it("asks no money for leave and access, and computes each request's age from its submission", () => {
-    const requests = extraApprovals(3, 60);
-    for (const request of requests) {
-      expect(request.amount === null).toBe(request.type === "leave" || request.type === "access");
-      expect(request.ageDays).toBe(Math.floor((EXTRA_AS_OF_MS - request.submittedAt) / 86_400_000));
-    }
-  });
-
-  it("marks a control overdue only when its deadline has passed and its evidence is incomplete", () => {
-    for (const control of extraControls(5, 60)) {
-      expect(control.status).toBe(controlStatusOf(control.evidenceCount, control.evidenceRequired));
-      expect(control.overdue).toBe(control.deadline < "2027-01-01" && control.status !== "complete");
-    }
-    expect(controlStatusOf(0, 3)).toBe("not-started");
-    expect(controlStatusOf(2, 3)).toBe("in-progress");
-    expect(controlStatusOf(3, 3)).toBe("complete");
+  it("holds the phone's own rows in the API, each read by its schema", () => {
+    expect([CUSTOMERS.length, APPROVALS.length, CONTROLS.length]).toEqual([24, 18, 16]);
   });
 
   it("writes money, calendar days and instants in en-MY", () => {
     expect(extraMoneyText(123_450)).toBe("RM 1,234.50");
     expect(extraMoneyText(null)).toBe("—");
-    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
     expect(extraDateText("2027-01-01")).toBe("1 Jan 2027");
     // 1 January 2027 00:00 in Kuala Lumpur is still 31 December 2026 in New York.
     expect(extraInstantText(EXTRA_AS_OF_MS, "Asia/Kuala_Lumpur")).toBe("1 Jan 2027");
@@ -88,7 +73,7 @@ describe("the mobile business scenarios' sample", () => {
   });
 });
 
-describe("the columns the search, the filters and the sort read", () => {
+describe("the columns the table shows and the server sorts", () => {
   it("reads each column's value from a row", () => {
     const customer = firstOf(CUSTOMERS);
     expect(CUSTOMER_COLUMNS.map((column) => column.value(customer))).toEqual([
@@ -109,7 +94,7 @@ describe("the columns the search, the filters and the sort read", () => {
       request.amount,
       request.dueOn,
     ]);
-    const control = firstOf(extraControls(0x0e_10, 1));
+    const control = firstOf(CONTROLS);
     expect(CONTROL_COLUMNS.map((column) => column.value(control))).toEqual([
       control.control,
       control.framework,
@@ -122,23 +107,21 @@ describe("the columns the search, the filters and the sort read", () => {
 });
 
 describe("the commands' handlers", () => {
-  it("moves one customer to a tier and keeps every other customer", () => {
-    const customer = firstOf(CUSTOMERS.filter((row) => row.tier !== "Gold"));
-    const moved = moveCustomerTier(CUSTOMERS, { kind: "customer.move-tier", customerId: customer.id, tier: "Gold" });
-    expect(moved.find((row) => row.id === customer.id)?.tier).toBe("Gold");
-    expect(moved.filter((row) => row.id !== customer.id)).toEqual(CUSTOMERS.filter((row) => row.id !== customer.id));
+  it("changes a customer's tier", () => {
+    expect(tierChange({ kind: "customer.move-tier", customerId: "CUS-0001", tier: "Gold" })).toEqual({ tier: "Gold" });
   });
 
   it("decides only the open requests it names", () => {
     const open = firstOf(APPROVALS.filter(isOpenRequest));
     const decided = firstOf(APPROVALS.filter((row) => !isOpenRequest(row)));
-    const after = decideApprovals(APPROVALS, {
-      kind: "approval.decide",
-      requestIds: [open.id, decided.id],
-      decision: "rejected",
-    });
-    expect(after.find((row) => row.id === open.id)?.status).toBe("rejected");
-    expect(after.find((row) => row.id === decided.id)).toBe(decided);
+    const unnamed = firstOf(APPROVALS.filter((row) => isOpenRequest(row) && row.id !== open.id));
+    expect(
+      decidedRequestIds([open, decided, unnamed], {
+        kind: "approval.decide",
+        requestIds: [open.id, decided.id],
+        decision: "rejected",
+      }),
+    ).toEqual([open.id]);
   });
 
   it("says how long a request has waited", () => {
@@ -147,13 +130,9 @@ describe("the commands' handlers", () => {
     expect(waitingText(9)).toBe("9 days");
   });
 
-  it("records a review, orders by deadline and counts the evidence", () => {
-    const controls = extraControls(0x0e_10, 16);
-    const control = firstOf(controls);
-    const reviewed = markControlReviewed(controls, { kind: "control.mark-reviewed", controlId: control.id, reviewedAt: 5 });
-    expect(reviewed.find((row) => row.id === control.id)?.lastReviewedAt).toBe(5);
-    const deadlines = byDeadline(controls).map((row) => row.deadline);
-    expect(deadlines.every((deadline, index) => index === 0 || (deadlines.at(index - 1) ?? "") <= deadline)).toBe(true);
+  it("records a review, and reads each control's state and evidence", () => {
+    const control = firstOf(CONTROLS);
+    expect(reviewChange({ kind: "control.mark-reviewed", controlId: control.id, reviewedAt: 5 })).toEqual({ lastReviewedAt: 5 });
     expect(controlLook({ ...control, overdue: true }).label).toBe("Overdue");
     expect(controlLook({ ...control, overdue: false, status: "complete" }).label).toBe("Complete");
     expect(controlLook({ ...control, overdue: false, status: "in-progress" }).label).toBe("In progress");
@@ -163,66 +142,67 @@ describe("the commands' handlers", () => {
 });
 
 describe("the mobile business scenarios, used", () => {
-  it("moves a customer to Gold from its card", async () => {
-    await renderShowcaseExample(<DataTableExtraE01Example />);
+  it("moves a customer to Gold from its card, on the server", async () => {
+    const api = recorder();
+    await renderShowcaseExample(<DataTableExtraE01Example />, "example", { record: api.take });
+    await settle();
     const customer = firstOf(CUSTOMERS);
     expect(screen.getByText(customer.name)).toBeOnTheScreen();
-    const [moveToGold] = screen.getAllByRole("button", { name: "Move to Gold" });
-    if (moveToGold === undefined) {
-      throw new Error("No card has the action");
-    }
-    await fireEvent.press(moveToGold);
+    await fireEvent.press(firstOf(screen.getAllByRole("button", { name: "Move to Gold" })));
     await settle();
+    expect(api.record().changes).toEqual([
+      { path: `mobile-customers/${customer.id}`, body: expect.objectContaining({ changes: { tier: "Gold" } }) },
+    ]);
     expect(screen.getAllByLabelText(`Segment: ${customer.segment}, Gold`).length).toBeGreaterThan(0);
   });
 
   it("approves a request from its card, and rejects the selected ones", async () => {
-    await renderShowcaseExample(<DataTableExtraE08Example />);
-    const shown = APPROVALS.slice(0, 5);
-    const openCount = shown.filter(isOpenRequest).length;
-    expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(openCount);
-
-    const [approve] = screen.getAllByRole("button", { name: "Approve" });
-    if (approve === undefined) {
-      throw new Error("No open request on the first page");
-    }
-    await fireEvent.press(approve);
+    const api = recorder();
+    await renderShowcaseExample(<DataTableExtraE08Example />, "example", { record: api.take });
     await settle();
-    expect(screen.queryAllByRole("button", { name: "Approve" })).toHaveLength(openCount - 1);
+    const shown = APPROVALS.slice(0, 5);
+    const open = shown.filter(isOpenRequest);
+    expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(open.length);
 
-    // The rest of the page: the first still open one rejected, then every one on the page approved.
-    const stillOpen = shown.filter(isOpenRequest).slice(1);
-    const [rejected, ...approved] = stillOpen;
-    if (rejected === undefined) {
-      throw new Error("Only one open request on the first page");
-    }
+    await fireEvent.press(firstOf(screen.getAllByRole("button", { name: "Approve" })));
+    await settle();
+    expect(screen.queryAllByRole("button", { name: "Approve" })).toHaveLength(open.length - 1);
+
+    const rejected = firstOf(open.slice(1));
     await fireEvent.press(screen.getByRole("checkbox", { name: `Select ${rejected.title} ${rejected.id}` }));
     await fireEvent.press(screen.getByRole("button", { name: "Reject selected" }));
     await settle();
-    expect(screen.queryAllByRole("button", { name: "Reject" })).toHaveLength(approved.length);
-    const [reject] = screen.getAllByRole("button", { name: "Reject" });
-    if (reject !== undefined) {
-      await fireEvent.press(reject);
-      await settle();
-    }
+    expect(api.record().changes.map((change) => change.path)).toEqual([
+      `mobile-approvals/${firstOf(open).id}`,
+      `mobile-approvals/${rejected.id}`,
+    ]);
 
-    for (const request of shown) {
-      await fireEvent.press(screen.getByRole("checkbox", { name: `Select ${request.title} ${request.id}` }));
-    }
+    // A decided request is not decided again: selecting only decided ones changes nothing.
+    const decided = firstOf(shown.filter((row) => !isOpenRequest(row)));
+    await fireEvent.press(screen.getByRole("checkbox", { name: `Select ${decided.title} ${decided.id}` }));
     await fireEvent.press(screen.getByRole("button", { name: "Approve selected" }));
     await settle();
-    expect(screen.queryAllByRole("button", { name: "Approve" })).toHaveLength(0);
+    expect(api.record().changes).toHaveLength(2);
+    expect(screen.getByText("Only pending and escalated requests can be decided.")).toBeOnTheScreen();
   });
 
-  it("shows the nearest deadline first and records a review from the card", async () => {
-    await renderShowcaseExample(<DataTableExtraE10Example />);
-    const first = firstOf(byDeadline(extraControls(0x0e_10, 16)));
-    expect(screen.getAllByLabelText(`Deadline: ${extraDateText(first.deadline)}`).length).toBeGreaterThan(0);
-    const [markReviewed] = screen.getAllByRole("button", { name: "Mark reviewed" });
-    if (markReviewed === undefined) {
-      throw new Error("No card has the action");
-    }
-    await fireEvent.press(markReviewed);
+  it("asks for the nearest deadline first, narrows to the overdue ones, and records a review", async () => {
+    const api = recorder();
+    await renderShowcaseExample(<DataTableExtraE10Example />, "example", { record: api.take });
+    await settle();
+    expect(api.record().asked.at(0)?.query.sorting).toEqual([{ field: "deadline", direction: "asc", nulls: "last" }]);
+
+    await fireEvent.press(screen.getByRole("switch", { name: "Overdue only" }));
+    await settle();
+    expect(api.record().asked.at(-1)?.query.filter).toEqual({
+      kind: "group",
+      combinator: "and",
+      children: [{ kind: "condition", field: "overdue", operator: "eq", value: true }],
+    });
+    await fireEvent.press(screen.getByRole("switch", { name: "Overdue only" }));
+    await settle();
+
+    await fireEvent.press(firstOf(screen.getAllByRole("button", { name: "Mark reviewed" })));
     await settle();
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     expect(screen.getAllByLabelText(`Last reviewed: ${extraInstantText(EXTRA_AS_OF_MS, zone)}`).length).toBeGreaterThan(0);

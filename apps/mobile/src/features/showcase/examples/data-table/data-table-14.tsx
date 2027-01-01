@@ -1,7 +1,7 @@
 // The DataTable kitchen sink: every feature at once, as an app's screen uses it.
 //
-// The smart layer for the shared `DataTable`: it owns the rows, the columns, the filters, the
-// row and bulk actions, the card and every string. The kit's `DataTable` stays presentational — it receives
+// The smart layer for the shared `DataTable`: it owns the source (the API, which sorts, filters, searches, pages,
+// counts, changes and exports the rows), the columns, the filters, the row and bulk actions, the card and every string. The kit's `DataTable` stays presentational — it receives
 // everything through props and knows nothing about the domain. A switch shows the same table as cards.
 
 import type {
@@ -32,15 +32,16 @@ import { View } from "react-native";
 
 import { useToast } from "../../../../providers/toast";
 import { lookupOr } from "../example-support";
-import { reorderSections } from "./data-table-7";
+import { changeShowcaseRows, useShowcaseBulkTarget } from "../showcase-table-source";
+import { reorderMessage } from "./data-table-7";
 import {
   type DocumentSection,
-  DOCUMENT_SECTIONS,
   SECTION_COLUMNS,
-  SECTION_PAGINATION,
+  sectionId,
   SectionStatusBadge,
   STATUS_FILTER,
   TYPE_FILTER,
+  useSectionsTable,
 } from "./data-table-sample";
 
 type Layout = "table" | "cards";
@@ -51,7 +52,6 @@ const LAYOUTS: readonly SegmentedOption<Layout>[] = [
 ];
 
 const FILTERS: readonly DataTableFilter[] = [STATUS_FILTER, TYPE_FILTER];
-const SEARCH_KEYS: readonly string[] = ["header", "reviewer"];
 const EDITABLE_COLUMNS: readonly string[] = ["header", "target", "limit", "reviewer"];
 const PAGE_SIZE = 10;
 const PAGE_SIZE_OPTIONS: readonly number[] = [10, 20, 50];
@@ -79,12 +79,6 @@ const SESSION_STORAGE: DataTableStorageAdapter = {
   },
 };
 
-type SectionField = "header" | "target" | "limit" | "reviewer";
-
-function isSectionField(columnId: string): columnId is SectionField {
-  return EDITABLE_COLUMNS.includes(columnId);
-}
-
 function countOf(rows: readonly DocumentSection[], context: DataTableBulkSelectionContext): string {
   const count = context.selectAllPages ? context.totalMatchingRows : rows.length;
   return `${String(count)} section${count === 1 ? "" : "s"}`;
@@ -93,8 +87,8 @@ function countOf(rows: readonly DocumentSection[], context: DataTableBulkSelecti
 function fieldsOf(item: DocumentSection): readonly DataTableCardField[] {
   return [
     { label: "Type", value: item.type },
-    { label: "Target", value: item.target },
-    { label: "Limit", value: item.limit },
+    { label: "Target", value: String(item.target) },
+    { label: "Limit", value: String(item.limit) },
   ];
 }
 
@@ -113,8 +107,10 @@ function renderSectionCard(item: DocumentSection, actions: readonly DataTableBou
 export function DataTable14Example(): React.JSX.Element {
   const toast = useToast();
   const [layout, setLayout] = React.useState<Layout>("table");
-  // Edits and reorders are data changes: the smart layer owns them, so the rows live in state.
-  const [rows, setRows] = React.useState<readonly DocumentSection[]>(DOCUMENT_SECTIONS);
+  // Edits and bulk changes are commands to the API; the table reads the page again when each settles.
+  const { source, facets, commands, serverExport } = useSectionsTable();
+  const target = useShowcaseBulkTarget(source, sectionId);
+  const { idsOf } = target;
 
   const actions = React.useMemo(
     (): DataTableAction<DocumentSection>[] => [
@@ -162,25 +158,20 @@ export function DataTable14Example(): React.JSX.Element {
   const checkbox = React.useMemo(
     (): DataTableCheckboxConfig<DocumentSection, LucideIcon> => ({
       onDeleteAll: (selected: DocumentSection[], context: DataTableBulkSelectionContext): void => {
-        const ids = new Set(selected.map(({ id }): number => id));
-        setRows((current): readonly DocumentSection[] =>
-          context.selectAllPages ? [] : current.filter((row): boolean => !ids.has(row.id)),
-        );
-        toast.success(`Removed ${countOf(selected, context)}`);
+        toast.error("This is a demo: no data was removed.", { title: `Removed ${countOf(selected, context)}` });
       },
       bulkActions: [
         {
           key: "mark-done",
           label: "Mark as done",
           icon: CircleCheckIcon,
-          onClick: (selected: DocumentSection[], context: DataTableBulkSelectionContext): void => {
-            const ids = new Set(selected.map(({ id }): number => id));
-            setRows((current): readonly DocumentSection[] =>
-              current.map((row): DocumentSection =>
-                context.selectAllPages || ids.has(row.id) ? { ...row, status: "Done" } : row,
-              ),
-            );
-            toast.success(`Marked ${countOf(selected, context)} as done`);
+          onClick: async (selected: DocumentSection[], context: DataTableBulkSelectionContext): Promise<void> => {
+            const applied = await changeShowcaseRows(commands, await idsOf(selected), { status: "Done" });
+            if (applied) {
+              toast.success(`Marked ${countOf(selected, context)} as done`);
+            } else {
+              toast.error("Nothing was changed. Try again.", { title: `Could not mark ${countOf(selected, context)}` });
+            }
           },
         },
       ],
@@ -188,7 +179,7 @@ export function DataTable14Example(): React.JSX.Element {
       exportFilename: "document-sections",
       exportableColumns: ["header", "type", "status", "target", "limit", "reviewer"],
     }),
-    [toast],
+    [commands, idsOf, toast],
   );
 
   const handleRowPress = React.useCallback(
@@ -197,29 +188,20 @@ export function DataTable14Example(): React.JSX.Element {
     },
     [toast],
   );
-  // The table reports the column id and the row: the edit lands on the record by its id.
+  // The table sends the edit to the API itself (`commands`); this only tells the reader.
   const handleCellEdit = React.useCallback(
     (_rowIndex: number, columnId: string, value: DataTableEditedCell, row: DocumentSection): void => {
-      const text = String(value);
-      // Only the editable columns are edited: the check narrows the id to a field the record has.
-      [columnId].filter(isSectionField).forEach((field: SectionField): void => {
-        setRows((current): readonly DocumentSection[] =>
-          current.map((item): DocumentSection => (item.id === row.id ? { ...item, [field]: text } : item)),
-        );
-        toast.success(`${lookupOr(COLUMN_LABELS, field, field)} → ${text}`, { title: `Updated “${row.header}”` });
-      });
+      toast.success(`${lookupOr(COLUMN_LABELS, columnId, columnId)} → ${String(value)}`, { title: `Updated “${row.header}”` });
     },
     [toast],
   );
+  // The order is the server's: an app would send the move; the demo says what it would send.
   const handleRowReorder = React.useCallback(
     (fromIndex: number, toIndex: number, visibleRows: DocumentSection[]): void => {
-      setRows((current): readonly DocumentSection[] => reorderSections(current, visibleRows, fromIndex, toIndex));
-      // The table reports a row it shows, so the moved one is always there.
-      [visibleRows.at(fromIndex)]
-        .filter((moved) => moved !== undefined)
-        .forEach((moved: DocumentSection): void => {
-          toast.success(`Reordered “${moved.header}”`);
-        });
+      const message = reorderMessage(visibleRows, fromIndex, toIndex);
+      if (message !== null) {
+        toast.info("A demo: the server keeps its order.", { title: `Moved ${message}` });
+      }
     },
     [toast],
   );
@@ -228,12 +210,17 @@ export function DataTable14Example(): React.JSX.Element {
     <View className="w-full gap-4">
       <SegmentedControl label="Layout" options={LAYOUTS} value={layout} onChange={setLayout} />
       <DataTable
-        data={rows}
+        source={source}
+        getRowId={sectionId}
+        facets={facets}
+        serverExport={serverExport}
+        commands={commands}
+        onQueryChange={target.onQueryChange}
+        onSelectionChange={target.onSelectionChange}
         columns={SECTION_COLUMNS}
-        pagination={SECTION_PAGINATION}
         title="Document sections"
         description="Every smart choice (columns, filters, actions, copy) is owned here; the shared table just renders it."
-        searchKeys={SEARCH_KEYS}
+        searchable
         searchDebounceMs={SEARCH_DEBOUNCE_MS}
         filters={FILTERS}
         actions={actions}

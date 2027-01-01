@@ -1,8 +1,9 @@
 // E1 customer management on a phone (issue #51, PRESETS.md "Mobile showcase"): the records-shaped scenario as cards,
 // one customer a card, searched by name or company and narrowed by segment, tier and status. A tap on "Move to Gold"
-// changes the customer through a typed command and a pure handler, so the card, the filters and the search follow.
+// is a typed command, whose pure handler makes the change the API (`mobile-customers`) is sent; the API sorts,
+// filters, searches and pages the customers, so the card, the filters and the search follow what it holds.
 
-import type { DataTableClientPagination } from "@repo/ui-kit-logic";
+import type { ShowcaseCellValue } from "@repo/contracts";
 import { Badge, type BadgeTone } from "@repo/ui-native/components/badge";
 import {
   DataTable,
@@ -16,13 +17,12 @@ import { useGridTimeZone } from "@repo/ui-native/lib/grid-time-zone";
 import AwardIcon from "lucide-react-native/icons/award";
 import * as React from "react";
 
-import { type ExtraCustomer, extraCustomers, extraInstantText, extraMoneyText } from "./data-table-extra-sample";
+import { useToast } from "../../../../providers/toast";
+import { changeShowcaseRows, useShowcaseTable } from "../showcase-table-source";
+import { type ExtraCustomer, ExtraCustomerSchema, extraInstantText, extraMoneyText } from "./data-table-extra-sample";
 
-/** The sample's seed and size: one seed, the same customers on every phone. */
-const CUSTOMER_SEED = 0x0e_01;
-const CUSTOMER_COUNT = 24;
+const CUSTOMERS_DATASET = "mobile-customers";
 const PAGE_SIZE = 5;
-const SEARCH_KEYS: readonly string[] = ["name", "company"];
 
 /** What a customer's status reads, and its badge's tone. */
 const STATUS_LOOK: Readonly<Record<ExtraCustomer["status"], { readonly label: string; readonly tone: BadgeTone }>> = {
@@ -38,11 +38,14 @@ export interface MoveCustomerTier {
   readonly tier: ExtraCustomer["tier"];
 }
 
-/** Applies a tier move: the customer with that id gets the tier; every other customer stays the same object. */
-export function moveCustomerTier(customers: readonly ExtraCustomer[], command: MoveCustomerTier): ExtraCustomer[] {
-  return customers.map((customer: ExtraCustomer): ExtraCustomer =>
-    customer.id === command.customerId ? { ...customer, tier: command.tier } : customer,
-  );
+/** The change a tier move makes: the customer's tier. */
+export function tierChange(command: MoveCustomerTier): Readonly<Record<string, ShowcaseCellValue>> {
+  return { tier: command.tier };
+}
+
+/** A customer's id, which the table tracks rows by. */
+function customerId(row: ExtraCustomer): string {
+  return row.id;
 }
 
 const FILTERS: readonly DataTableFilter[] = [
@@ -62,11 +65,6 @@ const FILTERS: readonly DataTableFilter[] = [
     ],
   },
 ];
-
-const PAGINATION: DataTableClientPagination<ExtraCustomer> = {
-  mode: "client",
-  getRowId: (row: ExtraCustomer): string => row.id,
-};
 
 /** A customer's status as a badge. */
 function CustomerStatusBadge({ status }: { readonly status: ExtraCustomer["status"] }): React.JSX.Element {
@@ -119,7 +117,8 @@ function customerCard(timeZone: string): (row: ExtraCustomer, actions: readonly 
 
 export function DataTableExtraE01Example(): React.JSX.Element {
   const timeZone = useGridTimeZone();
-  const [customers, setCustomers] = React.useState((): readonly ExtraCustomer[] => extraCustomers(CUSTOMER_SEED, CUSTOMER_COUNT));
+  const toast = useToast();
+  const { source, facets, commands } = useShowcaseTable(CUSTOMERS_DATASET, ExtraCustomerSchema);
   const renderCard = React.useMemo(() => customerCard(timeZone), [timeZone]);
   const actions = React.useMemo(
     (): DataTableAction<ExtraCustomer>[] => [
@@ -129,26 +128,30 @@ export function DataTableExtraE01Example(): React.JSX.Element {
         description: "Give this customer the Gold tier",
         icon: AwardIcon,
         onPress: (row: ExtraCustomer): void => {
-          setCustomers((current: readonly ExtraCustomer[]): ExtraCustomer[] =>
-            moveCustomerTier(current, { kind: "customer.move-tier", customerId: row.id, tier: "Gold" }),
-          );
+          const command: MoveCustomerTier = { kind: "customer.move-tier", customerId: row.id, tier: "Gold" };
+          void changeShowcaseRows(commands, [command.customerId], tierChange(command)).then((applied: boolean): void => {
+            if (!applied) {
+              toast.error("Nothing was changed. Try again.", { title: `${row.name} stays ${row.tier}` });
+            }
+          });
         },
       },
     ],
-    [],
+    [commands, toast],
   );
   return (
     <DataTable
-      data={customers}
+      source={source}
+      getRowId={customerId}
+      facets={facets}
       columns={CUSTOMER_COLUMNS}
       filters={FILTERS}
-      searchKeys={SEARCH_KEYS}
+      searchable
       actions={actions}
       renderCard={renderCard}
-      pagination={PAGINATION}
       pageSize={PAGE_SIZE}
       title="Customers"
-      description="Search by name or company, then narrow by segment, tier and status."
+      description="Search by name, company or account manager, then narrow by segment, tier and status."
     />
   );
 }

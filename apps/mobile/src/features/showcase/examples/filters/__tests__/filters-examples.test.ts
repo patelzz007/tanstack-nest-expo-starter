@@ -1,10 +1,8 @@
 import { createFilterGroup, createFilterQuery, createFilterRule, type FilterCondition } from "@repo/ui-kit-logic";
 
-import { filterStaff, staffMatches } from "../filters-7";
+import { staffConditionOf, staffFilterOf } from "../filters-7";
 import { validateDomain } from "../filters-9";
 import { scalarText } from "../filters-sample";
-
-const ADA = { id: "s1", name: "Ada Lovelace", team: "platform", role: "Engineer", years: 6 };
 
 function condition(field: string, operator: string, values: FilterCondition["values"], negated = false): FilterCondition {
   return { path: [field], field, operator, values, negated };
@@ -21,45 +19,63 @@ describe("scalarText", () => {
   });
 });
 
-describe("staffMatches", () => {
+describe("staffConditionOf", () => {
   it.each([
-    ["name", "contains", ["love"], true],
-    ["name", "contains", ["hopper"], false],
-    ["name", "not_contains", ["hopper"], true],
-    ["team", "is_any_of", ["platform", "growth"], true],
-    ["team", "has_any_of", ["design"], false],
-    ["team", "is_none_of", ["design"], true],
-    ["team", "has_none_of", ["platform"], false],
-    ["years", "gt", [5], true],
-    ["years", "gte", [6], true],
-    ["years", "lt", [6], false],
-    ["years", "lte", [6], true],
-    ["years", "eq", [6], true],
-    ["years", "between", [2, 5], false],
-    ["years", "between", [5, 10], true],
-    ["years", "starts_with", ["x"], true],
-  ] satisfies [string, string, FilterCondition["values"], boolean][])(
-    "%s %s %j keeps Ada: %s",
-    (field, operator, values, kept) => {
-      expect(staffMatches(ADA, condition(field, operator, values))).toBe(kept);
+    ["name", "contains", ["love"], false, { operator: "contains", value: "love" }],
+    ["name", "contains", ["love"], true, { operator: "notContains", value: "love" }],
+    ["name", "not_contains", ["hopper"], false, { operator: "notContains", value: "hopper" }],
+    ["team", "is_any_of", ["platform", "growth"], false, { operator: "in", values: ["platform", "growth"] }],
+    ["team", "has_any_of", ["design"], true, { operator: "notIn", values: ["design"] }],
+    ["team", "is_none_of", ["design"], false, { operator: "notIn", values: ["design"] }],
+    ["team", "has_none_of", ["platform"], true, { operator: "in", values: ["platform"] }],
+    ["years", "gt", [5], false, { operator: "gt", value: 5 }],
+    ["years", "gt", [5], true, { operator: "lte", value: 5 }],
+    ["years", "gte", [6], false, { operator: "gte", value: 6 }],
+    ["years", "lt", [6], false, { operator: "lt", value: 6 }],
+    ["years", "lte", [6], false, { operator: "lte", value: 6 }],
+    ["years", "eq", [6], false, { operator: "eq", value: 6 }],
+    ["years", "eq", [6], true, { operator: "neq", value: 6 }],
+    ["years", "between", [2, 5], false, { operator: "between", from: 2, to: 5 }],
+  ] satisfies [string, string, FilterCondition["values"], boolean, object][])(
+    "%s %s %j (negated: %s) is the wire condition %j",
+    (field, operator, values, negated, wire) => {
+      expect(staffConditionOf(condition(field, operator, values, negated))).toEqual({ kind: "condition", field, ...wire });
     },
   );
 
-  it("turns a negated condition around", () => {
-    expect(staffMatches(ADA, condition("years", "gt", [5], true))).toBe(false);
+  it("turns a negated range into below it or above it", () => {
+    expect(staffConditionOf(condition("years", "between", [2, 5], true))).toEqual({
+      kind: "group",
+      combinator: "or",
+      children: [
+        { kind: "condition", field: "years", operator: "lt", value: 2 },
+        { kind: "condition", field: "years", operator: "gt", value: 5 },
+      ],
+    });
+  });
+
+  it("leaves out an operator these fields do not offer, and an empty text", () => {
+    expect(staffConditionOf(condition("years", "starts_with", ["x"]))).toBeNull();
+    expect(staffConditionOf(condition("name", "contains", [null]))).toBeNull();
   });
 });
 
-describe("filterStaff", () => {
-  it("keeps the rows every complete rule keeps, at any depth", () => {
-    const grace = { ...ADA, id: "s2", name: "Grace Hopper", years: 11 };
-    const alan = { ...ADA, id: "s3", name: "Alan Turing", team: "growth", years: 3 };
+describe("staffFilterOf", () => {
+  it("joins every complete rule, at any depth, with and; or is null with none", () => {
     const query = createFilterQuery([
       createFilterRule({ id: "team", path: ["team"], operator: "has_any_of", value: ["platform"] }),
       createFilterGroup({ id: "g", rules: [createFilterRule({ id: "years", path: ["years"], operator: "gt", value: 8 })] }),
+      createFilterRule({ id: "odd", path: ["years"], operator: "starts_with", value: "1" }),
     ]);
-    expect(filterStaff([ADA, grace, alan], query)).toEqual([grace]);
-    expect(filterStaff([ADA, grace, alan], createFilterQuery())).toHaveLength(3);
+    expect(staffFilterOf(query)).toEqual({
+      kind: "group",
+      combinator: "and",
+      children: [
+        { kind: "condition", field: "team", operator: "in", values: ["platform"] },
+        { kind: "condition", field: "years", operator: "gt", value: 8 },
+      ],
+    });
+    expect(staffFilterOf(createFilterQuery())).toBeNull();
   });
 });
 

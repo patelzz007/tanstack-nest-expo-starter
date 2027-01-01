@@ -1,8 +1,9 @@
 // E8 approval queue on a phone (issue #51, PRESETS.md "Mobile showcase"): each request a card, approved or rejected
-// from the card, or many at once from the selection. Every decision is a typed command applied by a pure handler that
-// decides only open requests (pending or escalated), so a request already decided never changes by accident.
+// from the card, or many at once from the selection. Every decision is a typed command; a pure handler picks the open
+// requests (pending or escalated) it reaches, so a request already decided never changes by accident, and their
+// new status is sent to the API (`mobile-approvals`), which also sorts, filters and pages the queue.
 
-import type { DataTableCheckboxConfig, DataTableClientPagination } from "@repo/ui-kit-logic";
+import type { DataTableCheckboxConfig } from "@repo/ui-kit-logic";
 import { Badge, type BadgeTone } from "@repo/ui-native/components/badge";
 import {
   DataTable,
@@ -17,10 +18,11 @@ import CheckIcon from "lucide-react-native/icons/check";
 import XIcon from "lucide-react-native/icons/x";
 import * as React from "react";
 
-import { type ExtraApproval, extraApprovals, extraDateText, extraMoneyText } from "./data-table-extra-sample";
+import { useToast } from "../../../../providers/toast";
+import { changeShowcaseRows, useShowcaseBulkTarget, useShowcaseTable } from "../showcase-table-source";
+import { type ExtraApproval, ExtraApprovalSchema, extraDateText, extraMoneyText } from "./data-table-extra-sample";
 
-const APPROVAL_SEED = 0x0e_08;
-const APPROVAL_COUNT = 18;
+const APPROVALS_DATASET = "mobile-approvals";
 const PAGE_SIZE = 5;
 
 /** What a request's status reads, and its badge's tone. */
@@ -43,12 +45,17 @@ export function isOpenRequest(request: ExtraApproval): boolean {
   return request.status === "pending" || request.status === "escalated";
 }
 
-/** Applies a decision: each open request it names takes the decision; decided and unnamed requests stay as they are. */
-export function decideApprovals(requests: readonly ExtraApproval[], command: DecideApprovals): ExtraApproval[] {
+/** The requests a decision changes: each open request it names; decided and unnamed requests stay as they are. */
+export function decidedRequestIds(requests: readonly ExtraApproval[], command: DecideApprovals): string[] {
   const named = new Set(command.requestIds);
-  return requests.map((request: ExtraApproval): ExtraApproval =>
-    named.has(request.id) && isOpenRequest(request) ? { ...request, status: command.decision } : request,
-  );
+  return requests
+    .filter((request: ExtraApproval): boolean => named.has(request.id) && isOpenRequest(request))
+    .map((request: ExtraApproval): string => request.id);
+}
+
+/** A request's id, which the table tracks rows by. */
+function requestId(row: ExtraApproval): string {
+  return row.id;
 }
 
 const FILTERS: readonly DataTableFilter[] = [
@@ -64,11 +71,6 @@ const FILTERS: readonly DataTableFilter[] = [
   },
   { key: "priority", label: "Priority", options: ["Urgent", "Normal", "Low"].map((value: string) => ({ value, label: value })) },
 ];
-
-const PAGINATION: DataTableClientPagination<ExtraApproval> = {
-  mode: "client",
-  getRowId: (row: ExtraApproval): string => row.id,
-};
 
 /** A request's status as a badge. */
 function RequestStatusBadge({ status }: { readonly status: ExtraApproval["status"] }): React.JSX.Element {
@@ -121,12 +123,24 @@ function renderRequestCard(row: ExtraApproval, actions: readonly DataTableBoundA
 }
 
 export function DataTableExtraE08Example(): React.JSX.Element {
-  const [requests, setRequests] = React.useState((): readonly ExtraApproval[] => extraApprovals(APPROVAL_SEED, APPROVAL_COUNT));
-  const decide = React.useCallback((requestIds: readonly string[], decision: DecideApprovals["decision"]): void => {
-    setRequests((current: readonly ExtraApproval[]): ExtraApproval[] =>
-      decideApprovals(current, { kind: "approval.decide", requestIds, decision }),
-    );
-  }, []);
+  const toast = useToast();
+  const { source, facets, commands } = useShowcaseTable(APPROVALS_DATASET, ExtraApprovalSchema);
+  const target = useShowcaseBulkTarget(source, requestId);
+  const { rowsOf } = target;
+  const decide = React.useCallback(
+    async (requests: readonly ExtraApproval[], decision: DecideApprovals["decision"]): Promise<void> => {
+      const command: DecideApprovals = { kind: "approval.decide", requestIds: requests.map(requestId), decision };
+      const ids = decidedRequestIds(requests, command);
+      if (ids.length === 0) {
+        toast.info("Only pending and escalated requests can be decided.", { title: "Nothing to decide" });
+        return;
+      }
+      if (!(await changeShowcaseRows(commands, ids, { status: decision }))) {
+        toast.error("Nothing was changed. Try again.", { title: "The decision was not saved" });
+      }
+    },
+    [commands, toast],
+  );
   const actions = React.useMemo(
     (): DataTableAction<ExtraApproval>[] => [
       {
@@ -136,7 +150,7 @@ export function DataTableExtraE08Example(): React.JSX.Element {
         icon: CheckIcon,
         tone: "green",
         onPress: (row: ExtraApproval): void => {
-          decide([row.id], "approved");
+          void decide([row], "approved");
         },
       },
       {
@@ -146,7 +160,7 @@ export function DataTableExtraE08Example(): React.JSX.Element {
         icon: XIcon,
         tone: "destructive",
         onPress: (row: ExtraApproval): void => {
-          decide([row.id], "rejected");
+          void decide([row], "rejected");
         },
       },
     ],
@@ -159,11 +173,8 @@ export function DataTableExtraE08Example(): React.JSX.Element {
           key: "approve-selected",
           label: "Approve selected",
           icon: CheckIcon,
-          onClick: (selected: ExtraApproval[]): void => {
-            decide(
-              selected.map((row: ExtraApproval): string => row.id),
-              "approved",
-            );
+          onClick: async (selected: ExtraApproval[]): Promise<void> => {
+            await decide(await rowsOf(selected), "approved");
           },
         },
         {
@@ -171,26 +182,26 @@ export function DataTableExtraE08Example(): React.JSX.Element {
           label: "Reject selected",
           icon: XIcon,
           variant: "destructive",
-          onClick: (selected: ExtraApproval[]): void => {
-            decide(
-              selected.map((row: ExtraApproval): string => row.id),
-              "rejected",
-            );
+          onClick: async (selected: ExtraApproval[]): Promise<void> => {
+            await decide(await rowsOf(selected), "rejected");
           },
         },
       ],
     }),
-    [decide],
+    [decide, rowsOf],
   );
   return (
     <DataTable
-      data={requests}
+      source={source}
+      getRowId={requestId}
+      facets={facets}
+      onQueryChange={target.onQueryChange}
+      onSelectionChange={target.onSelectionChange}
       columns={APPROVAL_COLUMNS}
       filters={FILTERS}
       actions={actions}
       checkbox={checkbox}
       renderCard={renderRequestCard}
-      pagination={PAGINATION}
       pageSize={PAGE_SIZE}
       title="Approvals"
       description="Approve or reject each request, or select several. Only open requests change."

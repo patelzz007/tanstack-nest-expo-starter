@@ -6,45 +6,40 @@ import {
   formatResultText,
   PercentageFormatSpecSchema,
   resolveDisplayRegion,
-  type DataTableClientPagination,
   type FormatResult,
 } from "@repo/ui-kit-logic";
 import { DataTable, type DataTableColumn } from "@repo/ui-native/components/data-table";
 import { useGridTimeZone } from "@repo/ui-native/lib/grid-time-zone";
 import * as React from "react";
 import { Text } from "react-native";
+import { z } from "zod";
 
-/** A made-up order: money in sen (integer minor units), the time it was placed in epoch milliseconds. */
-interface Order {
-  readonly id: string;
-  readonly customer: string;
-  /** `null` while the order is still being priced. */
-  readonly totalSen: number | null;
-  /** The discount, in percent. */
-  readonly discount: number;
-  readonly placedAt: number;
+import { useShowcaseTable } from "../showcase-table-source";
+
+/**
+ * A made-up order, as the API (`mobile-priced-orders`) holds it: money in sen (integer minor units, `null` while the
+ * order is still being priced), the discount in percent, the time it was placed in epoch milliseconds. The first was
+ * placed at 1:00 on 1 January 2027 in Kuala Lumpur, which is still 31 December 2026 in New York: each reader sees it
+ * on their own phone's clock.
+ */
+const ORDER_ROWS = z.object({
+  id: z.string(),
+  customer: z.string(),
+  totalSen: z.number().int().nullable(),
+  discount: z.number(),
+  placedAt: z.number().int(),
+});
+
+type Order = z.output<typeof ORDER_ROWS>;
+
+/** An order's id, which the table tracks rows by. */
+function orderId(row: Order): string {
+  return row.id;
 }
-
-// Seeded sample data. The first order was placed at 1:00 on 1 January 2027 in Kuala Lumpur, which is still
-// 31 December 2026 in New York: each reader sees it on their own phone's clock.
-const ORDERS: readonly Order[] = [
-  { id: "ORD-1041", customer: "Kedai Kopi Aminah", totalSen: 12_450, discount: 0, placedAt: Date.UTC(2026, 11, 31, 17, 0) },
-  { id: "ORD-1042", customer: "Syarikat Lim & Anak", totalSen: 389_900, discount: 12.5, placedAt: Date.UTC(2027, 0, 2, 3, 30) },
-  { id: "ORD-1043", customer: "Restoran Nasi Kandar Ali", totalSen: -4_500, discount: 0, placedAt: Date.UTC(2027, 0, 3, 9, 15) },
-  { id: "ORD-1044", customer: "Butik Siti", totalSen: null, discount: 5, placedAt: Date.UTC(2027, 0, 4, 1, 45) },
-  {
-    id: "ORD-1045",
-    customer: "Penang Hardware Sdn Bhd",
-    totalSen: 1_250_000,
-    discount: 7.25,
-    placedAt: Date.UTC(2027, 0, 5, 6, 0),
-  },
-];
 
 const LOCALE = "en-MY";
 const MONEY = CurrencyFormatSpecSchema.parse({ negative: "tone" });
 const PERCENT = PercentageFormatSpecSchema.parse({ maximumFractionDigits: 2 });
-const PAGINATION: DataTableClientPagination<Order> = { mode: "client", getRowId: (row: Order): string => row.id };
 
 /** A formatted value as cell text: an empty value reads as a dash, and a refund in the danger colour. */
 function FormattedCell({ result }: { readonly result: FormatResult }): React.JSX.Element {
@@ -68,9 +63,10 @@ function columnsFor(timeZone: string): readonly DataTableColumn<Order>[] {
     { id: "customer", header: "Customer", width: "lg", value: (row: Order): string => row.customer },
     {
       id: "total",
+      field: "totalSen",
       header: "Total",
       align: "end",
-      // The table sorts the sen; an order not yet priced sorts last either way.
+      // The server sorts the sen; an order not yet priced sorts last either way.
       value: (row: Order): number | null => row.totalSen,
       cell: (row: Order): React.ReactNode => <FormattedCell result={formatCurrencyValue(row.totalSen, "MYR", MONEY, LOCALE)} />,
     },
@@ -97,11 +93,12 @@ function columnsFor(timeZone: string): readonly DataTableColumn<Order>[] {
 export function DataTable15Example(): React.JSX.Element {
   const timeZone = useGridTimeZone();
   const columns = React.useMemo((): readonly DataTableColumn<Order>[] => columnsFor(timeZone), [timeZone]);
+  const { source } = useShowcaseTable("mobile-priced-orders", ORDER_ROWS);
   return (
     <DataTable
-      data={ORDERS}
+      source={source}
+      getRowId={orderId}
       columns={columns}
-      pagination={PAGINATION}
       title="Orders"
       description={`Times are shown in ${timeZone}.`}
     />
