@@ -490,3 +490,15 @@ export {
   DataTableSavedFilters,
   type DataTableSavedFiltersProps,
 } from "@repo/ui/components/data-table/saved-views/data-table-saved-filters";
+
+// The scenario presets (PRESETS.md, plan 11.1): feature lists for scorecards, statements, matrices and large lists.
+export { scorecardPreset, type ScorecardPresetOptions } from "./presets/scorecard-preset";
+export { financialPreset, type FinancialPresetOptions } from "./presets/financial-preset";
+export { matrixPreset, type MatrixPresetOptions } from "./presets/matrix-preset";
+export {
+  crmPreset,
+  inventoryPreset,
+  type CrmPresetOptions,
+  type InventoryPresetOptions,
+  type LargeRecordsPresetOptions,
+} from "./presets/large-records-presets";
