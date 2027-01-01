@@ -182,7 +182,11 @@ export {
   type RowSelectionLabels,
 } from "@repo/ui/internal/data-grid/features/row-selection/row-selection-labels";
 export { bulkActions, type BulkActionsOptions } from "@repo/ui/internal/data-grid/features/bulk-actions/bulk-actions";
-export type { BulkAction, BulkActionsConfig } from "@repo/ui/internal/data-grid/features/bulk-actions/bulk-actions-config";
+export type {
+  BulkAction,
+  BulkActionConfirm,
+  BulkActionsConfig,
+} from "@repo/ui/internal/data-grid/features/bulk-actions/bulk-actions-config";
 export {
   DEFAULT_BULK_ACTIONS_LABELS,
   type BulkActionsLabels,

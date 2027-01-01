@@ -5,11 +5,12 @@
 
 // The bulk-action bar (spec §5.8, answer 56, audit D1). It shows while rows are selected: how many, the consumer's
 // actions, and "Clear". An action's target is the selection model's plan for the current query, never the loaded
-// rows. A command on every matching row first asks the person to confirm the count, in an alert dialog that is
-// portalled out of the table like any overlay. While the command runs the bar is busy; its result is shown here, where
-// the person started it: applied is announced, clears the selection and reads the rows again; a rejection keeps the
-// selection and says why, for which rows, with "Try again" (the same command, so the server can tell a retry); a
-// conflict says the rows changed and offers "Reload".
+// rows. A command on every matching row, and a destructive one (or one that says `confirm: "always"`) on picked rows,
+// first asks the person to confirm the count, in an alert dialog that is portalled out of the table like any overlay.
+// While the command runs the bar is busy; its result is shown here, where the person started it: applied is
+// announced, clears the selection and reads the rows again; a rejection keeps the selection and says why, for which
+// rows, with "Try again" (the same command, so the server can tell a retry); a conflict says the rows changed and
+// offers "Reload".
 
 import {
   type GridBulkActionCommand,
@@ -21,7 +22,11 @@ import {
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from "@repo/ui/components/alert-dialog";
 import { Button } from "@repo/ui/components/button";
 import { Spinner } from "@repo/ui/components/spinner";
-import type { BulkAction, BulkActionsConfig } from "@repo/ui/internal/data-grid/features/bulk-actions/bulk-actions-config";
+import {
+  type BulkAction,
+  bulkActionConfirmOf,
+  type BulkActionsConfig,
+} from "@repo/ui/internal/data-grid/features/bulk-actions/bulk-actions-config";
 import type { GridRuntime, GridView } from "@repo/ui/internal/data-grid/grid-runtime";
 import type { RowData } from "@tanstack/react-table";
 import { CircleAlertIcon } from "lucide-react";
@@ -112,7 +117,10 @@ export function DataTableBulkBar<TData extends RowData>({
     finish(action, command, result);
   };
 
-  /** Starts an action: at once on picked rows, after a count confirmation on every matching row. */
+  /**
+   * Starts an action: after a count confirmation on every matching row, or on picked rows when the action confirms
+   * always (a destructive one by default); at once otherwise.
+   */
   const start = (action: BulkAction): void => {
     const command: GridBulkActionCommand = {
       type: "row.bulk-action",
@@ -120,7 +128,7 @@ export function DataTableBulkBar<TData extends RowData>({
       actionId: action.id,
       target,
     };
-    if (gridCommandNeedsConfirmation(command)) {
+    if (gridCommandNeedsConfirmation(command) || bulkActionConfirmOf(action) === "always") {
       setRun({ kind: "confirming", action, command });
       return;
     }
@@ -209,7 +217,9 @@ export function DataTableBulkBar<TData extends RowData>({
             <AlertDialogTitle>
               {labels.confirmTitle(confirming.action.label, gridTargetCount(confirming.command.target))}
             </AlertDialogTitle>
-            <AlertDialogDescription>{labels.confirmDescription}</AlertDialogDescription>
+            <AlertDialogDescription>
+              {gridCommandNeedsConfirmation(confirming.command) ? labels.confirmDescription : labels.confirmPickedDescription}
+            </AlertDialogDescription>
           </AlertDialogContent>
         )}
       </AlertDialog>

@@ -19,9 +19,11 @@ export interface BulkActionsLabels {
   readonly cleared: string;
   /** What the bar says while an action runs. */
   readonly running: (action: string) => string;
-  /** The confirmation's question before an action on every matching row. */
+  /** The confirmation's question, with the action and how many rows it acts on. */
   readonly confirmTitle: (action: string, count: number | null) => string;
   readonly confirmDescription: string;
+  /** The confirmation's description before an action on rows picked one by one. */
+  readonly confirmPickedDescription: string;
   /** The confirming button, from the action's label. */
   readonly confirm: (action: string) => string;
   readonly cancel: string;
@@ -51,6 +53,7 @@ export const DEFAULT_BULK_ACTIONS_LABELS: BulkActionsLabels = {
   running: (action: string): string => `${action}…`,
   confirmTitle: (action: string, count: number | null): string => `${action} ${rows(count)}?`,
   confirmDescription: "This acts on every row that matches the current filters and search, not only the rows on this page.",
+  confirmPickedDescription: "This acts on the selected rows only.",
   confirm: (action: string): string => action,
   cancel: "Cancel",
   applied: (action: string, count: number | null): string => `${action}: done for ${rows(count)}`,

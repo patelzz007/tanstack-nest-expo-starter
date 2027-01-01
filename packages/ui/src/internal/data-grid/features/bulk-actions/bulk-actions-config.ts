@@ -6,6 +6,9 @@ import type * as React from "react";
 
 import type { BulkActionsLabels } from "./bulk-actions-labels";
 
+/** When a bulk action asks the person to confirm. */
+export type BulkActionConfirm = "always" | "all-matching";
+
 /** One action on the selected rows. */
 export interface BulkAction {
   /** The command's `actionId`. */
@@ -15,6 +18,11 @@ export interface BulkAction {
   readonly icon?: React.ReactNode;
   /** Whether the action destroys data: its button and confirmation are styled as dangerous. */
   readonly destructive?: boolean;
+  /**
+   * When the person confirms first: `"always"`, or only on every matching row (`"all-matching"`, whose count may be far
+   * more than the page shows). A destructive action confirms always by default, any other on every matching row.
+   */
+  readonly confirm?: BulkActionConfirm;
   /** Whether the action can run on this target, such as "merge needs two rows"; always by default. */
   readonly enabled?: (target: GridRecordTarget) => boolean;
 }
@@ -25,4 +33,9 @@ export interface BulkActionsConfig {
   readonly actions: readonly BulkAction[];
   readonly newCommandId: () => string;
   readonly labels: BulkActionsLabels;
+}
+
+/** When `action` asks to confirm: as it says, else always for a destructive action and on every matching row otherwise. */
+export function bulkActionConfirmOf(action: BulkAction): BulkActionConfirm {
+  return action.confirm ?? (action.destructive === true ? "always" : "all-matching");
 }

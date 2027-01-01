@@ -14,7 +14,7 @@ import {
 import { DataTable, type DataTableColumnDef } from "@repo/ui/components/data-table";
 import { bulkActions } from "@repo/ui/internal/data-grid/features/bulk-actions/bulk-actions";
 import { rowSelection } from "@repo/ui/internal/data-grid/features/row-selection/row-selection";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ArchiveIcon } from "lucide-react";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -177,7 +177,7 @@ describe("DataTable bulk actions", () => {
           bulkActions({
             port: commands.port,
             actions: [
-              { id: "delete", label: "Delete", destructive: true },
+              { id: "delete", label: "Delete", destructive: true, confirm: "all-matching" },
               { id: "merge", label: "Merge", enabled: (target) => target.kind === "rows" && target.rowIds.length > 1 },
             ],
           }),
@@ -383,5 +383,47 @@ describe("DataTable bulk actions", () => {
     expect(hydrated.recoverable).toEqual([]);
     expect(hydrated.consoleErrors).toBe(0);
     hydrated.unmount();
+  });
+});
+
+describe("DataTable bulk actions that confirm picked rows", () => {
+  it("asks before a destructive action on picked rows by default, naming the count, and cancels back to its button", async () => {
+    const user = userEvent.setup();
+    const commands = commandPort();
+    const { container } = render(
+      <DataTable
+        data={people}
+        columns={columns}
+        getRowId={idOf}
+        aria-label="People"
+        features={[
+          byName,
+          bulkActions({
+            port: commands.port,
+            actions: [
+              { id: "delete", label: "Delete", destructive: true },
+              { id: "archive", label: "Archive", confirm: "always" },
+            ],
+          }),
+        ]}
+      />,
+    );
+    await user.click(screen.getByRole("checkbox", { name: "Select row Chen" }));
+    await user.click(screen.getByRole("checkbox", { name: "Select row Bala" }));
+    const bar = screen.getByRole("group", { name: "Bulk actions" });
+    await user.click(within(bar).getByRole("button", { name: "Delete" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete 2 rows?" });
+    expect(within(dialog).getByText("This acts on the selected rows only.")).toBeInTheDocument();
+    expect(await accessibilityViolations(container.ownerDocument.body)).toEqual([]);
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(commands.commands).toEqual([]);
+    await waitFor(() => expect(within(bar).getByRole("button", { name: "Delete" })).toHaveFocus());
+
+    // An action that says so asks too, and runs once confirmed.
+    await user.click(within(bar).getByRole("button", { name: "Archive" }));
+    const archive = await screen.findByRole("alertdialog", { name: "Archive 2 rows?" });
+    await user.click(within(archive).getByRole("button", { name: "Archive" }));
+    expect(commands.commands.at(0)).toMatchObject({ actionId: "archive", target: { kind: "rows", rowIds: ["1", "3"] } });
   });
 });
