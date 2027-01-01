@@ -934,5 +934,13 @@
     "file": "data-table-scenario-09",
     "export": "DataTableScenario09Example",
     "group": "Advanced scenarios"
+  },
+  {
+    "id": "c-data-table-scenario-10",
+    "label": "Technician Capacity",
+    "description": "20 technicians by the 31 days of December 2026 on matrixPreset: heatmap day cells toned by state (booked, overtime, available), Off and Holiday chips, each day's load in its header, pinned name and utilisation bar, row and column windows, days sorted by hours and a band of booked hours, capacity and utilisation.",
+    "file": "data-table-scenario-10",
+    "export": "DataTableScenario10Example",
+    "group": "Advanced scenarios"
   }
 ]

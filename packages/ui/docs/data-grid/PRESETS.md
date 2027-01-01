@@ -328,6 +328,7 @@ so nothing new is needed.
 - **KPIs:** Booked hours (sum of `bookedHours`), Capacity hours (sum of `capacityHours`), Utilisation.
 - **Size:** 20 technicians, max 200.
 - **Defined by us:** the month, weekends off, Christmas Day as a Malaysian public holiday, the skills and bases.
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-10.tsx`, `DataTable` on the plain path through `matrixPreset()`: `sorting()` (each day by its hours; utilisation first), `columnPinning()` (name and utilisation), `virtualization()` of rows and columns in a bounded height, `keyboardNavigation()`; also `columnVisibility()` and the example's KPI band (`scenarioKpiBand`). Day-state tints are renderer tones, and each day's load sits in its header, as `conditionalFormatting()` and `totals()` draw only in the analytics view. Renderers: text, badge, heatmap (hours, toned by state) or chips (Off, Holiday) per day, number, progress (goal 85 %). Not yet: `totals()` on the plain path (TODO(#51 engine)).
 
 ### 11. Factory Scorecard
 
