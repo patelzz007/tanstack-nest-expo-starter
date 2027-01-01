@@ -1,4 +1,4 @@
-import { createArrayGridQueryPort, createGridFieldCatalog, createMemoryGridWarnings } from "@repo/ui-kit-logic";
+import { type TeamMemberRow, TeamMemberRowSchema } from "@repo/contracts/showcase";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   columnSizing,
@@ -9,12 +9,11 @@ import {
   sorting,
   type DataTableColumnDef,
   type GridFilterOption,
-  type GridQueryPort,
   type GridState,
 } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import { teamMembersDataset, withSampleLatency, type TeamMemberRow } from "@/features/showcase/sample-data/data-grid";
+import { useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
 
 import {
   balanceColumn,
@@ -25,47 +24,10 @@ import {
   statusColumn,
 } from "./data-table-free-members";
 
-/** How many members the pretend server holds. */
+/** The API's dataset of 487 members: `/showcase-datasets/team-members-487`. */
+export const SERVER_MEMBERS = "team-members-487";
+/** How many members the server holds. */
 export const SERVER_MEMBER_COUNT = 487;
-/** How long the pretend server takes to answer, so the table's loading and updating states show. */
-export const SERVER_LATENCY_MS = 600;
-
-/** The pretend server's rows: seeded members, held where the browser cannot page them itself. */
-const SERVER_ROWS: readonly TeamMemberRow[] = teamMembersDataset.rows({ size: SERVER_MEMBER_COUNT }).toArray();
-
-/** What the server lets a query name, as a real endpoint's field policies would. */
-const CATALOG = createGridFieldCatalog<TeamMemberRow>(
-  [
-    { id: "name", kind: "text", label: "Member", read: (row): string => row.name },
-    { id: "company", kind: "text", label: "Company", read: (row): string => row.company },
-    {
-      id: "status",
-      kind: "enum",
-      label: "Status",
-      read: (row): string => row.status,
-      options: MEMBER_STATUS_OPTIONS.map((option): { value: string; label: string } => ({
-        value: option.value,
-        label: option.label,
-      })),
-    },
-    { id: "balance", kind: "number", label: "Balance", read: (row): number => row.balance },
-  ],
-  createMemoryGridWarnings(),
-);
-
-/**
- * A read port over a pretend server: after `latencyMs` it answers one page of the query, filtered, searched and sorted
- * the way an endpoint would (the kit's `createArrayGridQueryPort` plans the query against the field policies first),
- * with the total count.
- * A cancelled query answers `aborted`. An app's real port calls its API instead (see DATA-TABLE.md).
- */
-export function membersServer(rows: readonly TeamMemberRow[], latencyMs: number): GridQueryPort<TeamMemberRow> {
-  return withSampleLatency(createArrayGridQueryPort(rows, { catalog: CATALOG }), latencyMs);
-}
-
-// The read port goes to the table as its `source` (ADR-0034). An app builds it over its API with `@repo/query`'s
-// `createGridQueryAdapter`; here the kit's array port plays the server.
-const SOURCE = membersServer(SERVER_ROWS, SERVER_LATENCY_MS);
 
 const COLUMNS: readonly DataTableColumnDef<TeamMemberRow>[] = [memberColumn, companyColumn, statusColumn, balanceColumn];
 const FEATURES = [
@@ -89,12 +51,14 @@ const INITIAL_STATE: Partial<GridState> = {
 };
 
 /**
- * Free example 34: a table whose rows come from a server a page at a time. Searching, filtering by status, sorting
- * and moving between pages each send a new query; the server answers after a pause, so the table shows "Loading rows"
- * first and "Updating rows" over the old page after that, and the pager counts every matching member, not just the
- * page.
+ * Free example 34: a table whose rows come from the API a page at a time. Searching, filtering by status, sorting and
+ * moving between pages each send a new grid query, which the API answers with one page and the count of every match,
+ * so the pager counts every matching member, not just the page. The server renders the first page into the HTML.
  */
 export function DataTableFree34Example(): React.JSX.Element {
+  // The read port goes to the table as its `source` (ADR-0034): `@repo/query`'s grid adapter over the dataset's
+  // endpoint, with its cache, cancellation and retry.
+  const source = useShowcaseDatasetSource(SERVER_MEMBERS, TeamMemberRowSchema);
   return (
     <Card className="w-full">
       <CardHeader>
@@ -105,7 +69,7 @@ export function DataTableFree34Example(): React.JSX.Element {
       </CardHeader>
       <CardContent>
         <DataTable
-          source={SOURCE}
+          source={source}
           columns={COLUMNS}
           getRowId={getMemberId}
           aria-label="Members on the server"

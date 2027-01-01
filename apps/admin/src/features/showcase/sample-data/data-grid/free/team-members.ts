@@ -3,7 +3,7 @@
 // sen, a count of transactions and the day they joined, so one dataset serves the plain tables, the layouts, the
 // column and row features, the footers and the tree of departments and teams.
 
-import { z } from "zod";
+import { type TeamMemberRow, TeamMemberRowSchema, type TeamMemberStatus, TeamMemberStatusSchema } from "@repo/contracts/showcase";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
 import { companyName, sampleEmail, sampleTeam } from "../toolkit/sample-names";
@@ -54,39 +54,11 @@ export const TEAM_MEMBER_DEPARTMENTS: NonEmptyList<TeamMemberDepartment> = [
   },
 ];
 
-/** A member's standing in the directory. */
-export const TeamMemberStatusSchema = z.enum(["active", "pending", "inactive", "blocked"]);
-
-/** A member's standing. */
-export type TeamMemberStatus = z.output<typeof TeamMemberStatusSchema>;
+// The row's schema is the API's (`@repo/contracts/showcase`), which serves these rows at /showcase-datasets/team-members.
+export { TeamMemberRowSchema, TeamMemberStatusSchema, type TeamMemberRow, type TeamMemberStatus };
 
 /** Malaysia, where most members are, and the other markets. */
 const [HOME_MARKET, ...OTHER_MARKETS] = APAC_MARKETS;
-
-/** One member. The balance is in sen; `joinedAt` and `lastActiveAt` are epoch milliseconds. */
-export const TeamMemberRowSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  initials: z.string().length(2),
-  email: z.email(),
-  company: z.string(),
-  department: z.string(),
-  team: z.string(),
-  role: z.string(),
-  country: z.string(),
-  countryCode: z.string().length(2),
-  flag: z.string().min(1),
-  status: TeamMemberStatusSchema,
-  presence: z.enum(["online", "away", "offline"]),
-  balance: z.int().min(0),
-  transactions: z.int().min(0),
-  joinedAt: z.int().min(SAMPLE_WINDOW_START_MS - 5 * 365 * DAY_MS),
-  lastActiveAt: z.int().max(SAMPLE_AS_OF_MS),
-  bio: z.string().min(1),
-});
-
-/** One member. */
-export type TeamMemberRow = z.output<typeof TeamMemberRowSchema>;
 
 /** The members: a directory of made-up people, each in one team of one department. */
 function generate(random: SampleRandom, size: number): TeamMemberRow[] {
