@@ -7,7 +7,6 @@ import {
   CATEGORY_MARGIN_DATASET,
   DataTableScenario24Example,
   promotionTiles,
-  treeOf,
 } from "@/features/showcase/examples/data-table/data-table-scenario-24";
 
 import {
@@ -26,11 +25,8 @@ useScenarioHarness();
 /** The 52 rows of the tree the API stores. */
 const CATEGORY_MARGIN_ROWS = storedRows(CATEGORY_MARGIN_DATASET, CategoryMarginRowSchema);
 
-/** The tree of those rows. */
-const TREE = treeOf(CATEGORY_MARGIN_ROWS);
-
 /** The departments: the tree's roots. */
-const DEPARTMENT_ROWS = TREE.roots;
+const DEPARTMENT_ROWS = CATEGORY_MARGIN_ROWS.filter((row) => row.parentId === null);
 
 /** The stored row whose id is `id`. */
 function rowOf(id: string): CategoryMarginRow {
@@ -45,10 +41,11 @@ function hasColumn(table: HTMLElement, columnId: string): boolean {
 }
 
 describe("scenario 24, Category Margin", () => {
-  it("opens on the four departments, reading every row through the analytics shim, the name pinned, under revenue, gross profit and margin against the prior year", async () => {
+  it("opens on the four departments, read as the tree's top level, the name pinned, under revenue, gross profit and margin against the prior year", async () => {
     const api = storedApi(CATEGORY_MARGIN_DATASET);
     await renderOver(api, <DataTableScenario24Example />);
-    expectOpeningQuery(api, CATEGORY_MARGIN_DATASET, [], 1000);
+    expectOpeningQuery(api, CATEGORY_MARGIN_DATASET, [], 10);
+    expect(api.asked.at(0)?.query.parentId ?? null).toBeNull();
     const table = tableNamed("Category margin");
     expect(rowIds(table)).toEqual(DEPARTMENT_ROWS.map((row) => row.id));
     expect(rowIds(table)).toEqual(["d1", "d2", "d3", "d4"]);
@@ -62,11 +59,11 @@ describe("scenario 24, Category Margin", () => {
   it("drills from a department to its categories and from a category to its lines", async () => {
     await renderOver(storedApi(CATEGORY_MARGIN_DATASET), <DataTableScenario24Example />);
     const table = tableNamed("Category margin");
-    fireEvent.click(within(table).getByRole("button", { name: "Expand Fresh" }));
+    fireEvent.click(await within(table).findByRole("button", { name: "Expand Fresh" }));
     await settle((): void => {
       expect(rowIds(table)).toEqual(["d1", "d1c1", "d1c2", "d1c3", "d2", "d3", "d4"]);
     });
-    fireEvent.click(within(table).getByRole("button", { name: "Expand Bakery" }));
+    fireEvent.click(await within(table).findByRole("button", { name: "Expand Bakery" }));
     await settle((): void => {
       expect(rowIds(table).slice(0, 6)).toEqual(["d1", "d1c1", "d1c2", "d1c2l1", "d1c2l2", "d1c2l3"]);
     });
@@ -94,7 +91,7 @@ describe("scenario 24, Category Margin", () => {
     });
   });
 
-  it("sorts the departments by their year margin, highest first", async () => {
+  it("sorts the departments by their year margin, highest first, and leaves the months unsorted", async () => {
     await renderOver(storedApi(CATEGORY_MARGIN_DATASET), <DataTableScenario24Example />);
     const table = tableNamed("Category margin");
     fireEvent.click(within(table).getByRole("button", { name: /^Year margin/u }));
@@ -102,15 +99,14 @@ describe("scenario 24, Category Margin", () => {
     await settle((): void => {
       expect(rowIds(table)).toEqual(highestFirst);
     });
+    expect(within(table).queryByRole("button", { name: /^Jan/u })).toBeNull();
   });
 
-  it("fills the weeks with a promotion, and gives a line no children", () => {
+  it("fills the weeks with a promotion", () => {
     const tiles = promotionTiles({ ...rowOf("d1"), promoWeeks: [1, 0] });
     expect(tiles).toEqual([
       { label: "Week 1: promotion", tone: "info", fill: "solid" },
       { label: "Week 2: no promotion", tone: "muted", fill: "soft" },
     ]);
-    expect(TREE.childrenOf(rowOf("d1c1l1"))).toBeUndefined();
-    expect(TREE.childrenOf(rowOf("d1"))?.map((row) => row.id)).toEqual(["d1c1", "d1c2", "d1c3"]);
   });
 });
