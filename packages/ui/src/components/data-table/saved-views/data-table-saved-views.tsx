@@ -27,7 +27,6 @@ import {
   type SavedViewsLabelsOverrides,
 } from "@repo/ui/internal/data-grid/features/saved-views/saved-views-labels";
 import { useSavedViews } from "@repo/ui/internal/data-grid/features/saved-views/use-saved-views";
-import { SAVED_MENU_TRIGGER_CLASS_NAME } from "./saved-menu-trigger";
 import { Bookmark } from "lucide-react";
 import * as React from "react";
 
@@ -39,6 +38,7 @@ import {
   type SavedNameRequest,
   SavedStatus,
 } from "./saved-item-dialogs";
+import { SAVED_MENU_TRIGGER_CLASS_NAME } from "./saved-menu-trigger";
 
 /** The props of `DataTableSavedViews`. */
 export interface DataTableSavedViewsProps {

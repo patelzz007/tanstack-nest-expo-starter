@@ -27,7 +27,6 @@ import {
   type SavedFiltersLabelsOverrides,
 } from "@repo/ui/internal/data-grid/features/saved-views/saved-views-labels";
 import { type GridFilterAndSearch, useSavedFilters } from "@repo/ui/internal/data-grid/features/saved-views/use-saved-filters";
-import { SAVED_MENU_TRIGGER_CLASS_NAME } from "./saved-menu-trigger";
 import { ListFilter } from "lucide-react";
 import * as React from "react";
 
@@ -39,6 +38,7 @@ import {
   type SavedNameRequest,
   SavedStatus,
 } from "./saved-item-dialogs";
+import { SAVED_MENU_TRIGGER_CLASS_NAME } from "./saved-menu-trigger";
 
 /** The props of `DataTableSavedFilters`. */
 export interface DataTableSavedFiltersProps {

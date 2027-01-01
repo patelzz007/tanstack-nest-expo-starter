@@ -665,9 +665,7 @@ export default defineConfig({
         },
       },
       {
-        files: [
-          "packages/ui/src/components/cascader/cascader-virtual.tsx",
-        ],
+        files: ["packages/ui/src/components/cascader/cascader-virtual.tsx"],
         rules: {
           "react/incompatible-library": "off",
         },
