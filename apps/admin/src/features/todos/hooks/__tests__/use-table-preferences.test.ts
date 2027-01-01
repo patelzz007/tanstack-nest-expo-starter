@@ -2,7 +2,13 @@ import { gridPreferencesKey } from "@repo/ui-kit-logic";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { DEFAULT_TABLE_PREFERENCES, TODOS_GRID_ID, type TablePreferences, useTablePreferences } from "../use-table-preferences";
+import {
+  DEFAULT_TABLE_PREFERENCES,
+  OLD_TABLE_PREFERENCES_KEY,
+  TODOS_GRID_ID,
+  type TablePreferences,
+  useTablePreferences,
+} from "../use-table-preferences";
 
 /** What `renderHook` holds of the hook. */
 interface Rendered {
@@ -65,5 +71,37 @@ describe("the kept choice of columns and density", () => {
     await waitFor(() => expect(shown(second.result).density).toBe("spacious"));
     expect(shown(second.result).columnVisibility).toEqual({ createdAt: false });
     expect(warn).toHaveBeenCalled();
+  });
+});
+
+describe("a choice kept under the old key", () => {
+  it("is moved into the grid's document once, and the old key goes", async () => {
+    localStorage.setItem(
+      OLD_TABLE_PREFERENCES_KEY,
+      JSON.stringify({ columnVisibility: { updatedAt: false }, density: "spacious" }),
+    );
+
+    const first = renderHook(() => useTablePreferences());
+    await waitFor(() => expect(shown(first.result)).toEqual({ columnVisibility: { updatedAt: false }, density: "spacious" }));
+    await waitFor(() => expect(stored()).toContain("spacious"));
+    expect(localStorage.getItem(OLD_TABLE_PREFERENCES_KEY)).toBeNull();
+    first.unmount();
+
+    const second = renderHook(() => useTablePreferences());
+    await waitFor(() => expect(shown(second.result)).toEqual({ columnVisibility: { updatedAt: false }, density: "spacious" }));
+  });
+
+  it("keeps what the old key could read, and drops it when it is not JSON", async () => {
+    localStorage.setItem(OLD_TABLE_PREFERENCES_KEY, JSON.stringify({ columnVisibility: "all", density: "compact" }));
+    const partly = renderHook(() => useTablePreferences());
+    await waitFor(() => expect(shown(partly.result)).toEqual({ columnVisibility: {}, density: "compact" }));
+    partly.unmount();
+    localStorage.clear();
+
+    localStorage.setItem(OLD_TABLE_PREFERENCES_KEY, "{not json");
+    const broken = renderHook(() => useTablePreferences());
+    await waitFor(() => expect(localStorage.getItem(OLD_TABLE_PREFERENCES_KEY)).toBeNull());
+    expect(shown(broken.result)).toEqual(DEFAULT_TABLE_PREFERENCES);
+    expect(stored()).toBe("");
   });
 });
