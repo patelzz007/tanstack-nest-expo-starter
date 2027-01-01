@@ -49,6 +49,12 @@ describe("gridContract", () => {
       { method: "QUERY", path: "/todos/grid/export", queueable: false },
       { method: "POST", path: "/todos/grid/update", queueable: false },
       { method: "POST", path: "/todos/grid/remove", queueable: false },
+      { method: "GET", path: "/showcase-datasets/:id", queueable: false },
+      { method: "QUERY", path: "/showcase-datasets/:id", queueable: false },
+      { method: "QUERY", path: "/showcase-datasets/:id/facets", queueable: false },
+      { method: "QUERY", path: "/showcase-datasets/:id/analytics", queueable: false },
+      { method: "QUERY", path: "/showcase-datasets/:id/export", queueable: false },
+      { method: "PATCH", path: "/showcase-datasets/:id/rows/:rowId", queueable: false },
       { method: "QUERY", path: "/grid-fixtures/records", queueable: false },
     ]);
     expect(routes.filter(({ method, path }) => taken.has(`${method} ${path}`))).toEqual([]);

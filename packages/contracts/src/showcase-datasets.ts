@@ -1,0 +1,136 @@
+// The showcase's datasets on the server (#51, the owner's decision that sorting, filtering and search always run on the
+// server): the wire shapes of the admin showcase's seeded datasets, which the API serves through the grid protocol. A
+// row travels as plain JSON; each dataset's own row schema is in `@repo/contracts/showcase`, where a client reads the
+// rows it receives. The column hints, key figures and workbook are presentation data the API stores and never reads,
+// so they travel as JSON too and the client parses them with the kit's schemas.
+import { z } from "zod";
+
+import { GridFieldSchema } from "./grid.js";
+
+/** The longest id of a dataset. */
+const MAX_DATASET_ID_LENGTH = 64;
+/** The longest id of a row. */
+const MAX_ROW_ID_LENGTH = 128;
+/** The most fields one change may set. */
+export const SHOWCASE_MAX_CHANGED_FIELDS = 32;
+/** The longest text a change may set. */
+export const SHOWCASE_MAX_TEXT_LENGTH = 1000;
+
+/** A dataset's id: lower-case words joined by hyphens, such as `invoice-manager`. */
+export const ShowcaseDatasetIdSchema = z
+  .string()
+  .min(1)
+  .max(MAX_DATASET_ID_LENGTH)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u, { error: "A dataset id is lower-case words joined by hyphens" });
+export type ShowcaseDatasetId = z.infer<typeof ShowcaseDatasetIdSchema>;
+
+/** The address of a dataset. */
+export const ShowcaseDatasetParamsSchema = z.strictObject({ id: ShowcaseDatasetIdSchema });
+
+/** The address of one row of a dataset. */
+export const ShowcaseRowParamsSchema = z.strictObject({
+  id: ShowcaseDatasetIdSchema,
+  rowId: z.string().min(1).max(MAX_ROW_ID_LENGTH),
+});
+
+/** A row as the wire carries it: any JSON object. A client parses it with its dataset's row schema. */
+export const ShowcaseRowSchema = z.record(z.string(), z.json());
+export type ShowcaseRow = z.infer<typeof ShowcaseRowSchema>;
+
+/** What a field of a dataset holds. An instant is epoch milliseconds. */
+export const ShowcaseFieldKindSchema = z.enum(["text", "number", "instant", "boolean"]);
+export type ShowcaseFieldKind = z.infer<typeof ShowcaseFieldKindSchema>;
+
+/** One field of a dataset's allow-list, and what a grid may do with it. Every field of the list can be filtered. */
+/** How a number field is aggregated: as a number, or as money in whole minor units of one ISO 4217 currency. */
+export const ShowcaseMeasureSchema = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("number") }),
+  z.strictObject({ kind: z.literal("money"), currency: z.string().regex(/^[A-Z]{3}$/u) }),
+]);
+export type ShowcaseMeasure = z.infer<typeof ShowcaseMeasureSchema>;
+
+export const ShowcaseFieldSchema = z.strictObject({
+  name: GridFieldSchema,
+  kind: ShowcaseFieldKindSchema,
+  /** Whether a row may lack a value. */
+  nullable: z.boolean(),
+  sortable: z.boolean(),
+  /** Whether the global search looks in it. Text fields only. */
+  searchable: z.boolean(),
+  /** Whether its values can be counted. */
+  facetable: z.boolean(),
+  /** Whether a change may set it. */
+  editable: z.boolean(),
+  /** The only values a text field takes, when it is a choice, such as a status; otherwise `null`. */
+  options: z.array(z.string().max(SHOWCASE_MAX_TEXT_LENGTH)).max(1000).nullable(),
+  /** Whether a grid may group the rows by it (analytics). */
+  groupable: z.boolean(),
+  /**
+   * How a grid may aggregate it (analytics), on a number field only: as a number, or as money in whole minor units of
+   * one currency. `null` when it cannot be aggregated.
+   */
+  measure: ShowcaseMeasureSchema.nullable(),
+});
+export type ShowcaseField = z.infer<typeof ShowcaseFieldSchema>;
+
+/** Which scenario of the showcase a dataset serves. */
+export const ShowcaseScenarioSchema = z.strictObject({
+  id: z.string().min(1),
+  number: z.string().min(1),
+  title: z.string().min(1),
+  catalogue: z.enum(["advanced", "extra", "free", "example"]),
+  entry: z.enum(["DataTable", "Spreadsheet"]),
+  preset: z.string().min(1),
+});
+export type ShowcaseScenario = z.infer<typeof ShowcaseScenarioSchema>;
+
+/** A dataset without its rows: its allow-list, how many rows it holds, and the presentation data a demo needs. */
+export const ShowcaseDatasetMetaSchema = z.strictObject({
+  id: ShowcaseDatasetIdSchema,
+  scenario: ShowcaseScenarioSchema,
+  /** The field that no two rows share. */
+  rowId: GridFieldSchema,
+  /** How many rows it holds now. */
+  total: z.number().int().min(0),
+  fields: z.array(ShowcaseFieldSchema),
+  /** The column hints: renderer, format and aggregation per column, as the showcase wrote them. */
+  columns: z.array(z.json()),
+  /** The key figures of the whole dataset, worked out when it was made. */
+  kpis: z.array(z.json()),
+  /** A spreadsheet scenario's workbook, as the formula engine takes it, or `null`. */
+  workbook: z.json(),
+});
+export type ShowcaseDatasetMeta = z.infer<typeof ShowcaseDatasetMetaSchema>;
+
+/** A value a change may set. */
+export const ShowcaseCellValueSchema = z.union([
+  z.string().max(SHOWCASE_MAX_TEXT_LENGTH),
+  z.number().finite(),
+  z.boolean(),
+  z.null(),
+]);
+export type ShowcaseCellValue = z.infer<typeof ShowcaseCellValueSchema>;
+
+/**
+ * A change of one row: the fields to set, and the version the editor saw. A version that is no longer the row's is a
+ * conflict; `null` sets the fields whatever the version (the last write wins).
+ */
+export const ShowcaseRowChangeSchema = z.strictObject({
+  changes: z
+    .record(GridFieldSchema, ShowcaseCellValueSchema)
+    .refine((changes: Record<string, ShowcaseCellValue>): boolean => Object.keys(changes).length > 0, {
+      error: "Change at least one field",
+    })
+    .refine((changes: Record<string, ShowcaseCellValue>): boolean => Object.keys(changes).length <= SHOWCASE_MAX_CHANGED_FIELDS, {
+      error: `Change at most ${String(SHOWCASE_MAX_CHANGED_FIELDS)} fields at once`,
+    }),
+  version: z.number().int().min(1).nullable(),
+});
+export type ShowcaseRowChange = z.infer<typeof ShowcaseRowChangeSchema>;
+
+/** How a change ended: the row's new version. Never the row: the grid reads it again (CQRS). */
+export const ShowcaseRowVersionSchema = z.strictObject({
+  rowId: z.string().min(1).max(MAX_ROW_ID_LENGTH),
+  version: z.number().int().min(1),
+});
+export type ShowcaseRowVersion = z.infer<typeof ShowcaseRowVersionSchema>;

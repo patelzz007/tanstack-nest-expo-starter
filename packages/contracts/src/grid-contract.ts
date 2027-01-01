@@ -15,6 +15,14 @@ import {
   GridQuerySchema,
   GridSelectionScopeSchema,
 } from "./grid.js";
+import {
+  ShowcaseDatasetMetaSchema,
+  ShowcaseDatasetParamsSchema,
+  ShowcaseRowChangeSchema,
+  ShowcaseRowParamsSchema,
+  ShowcaseRowSchema,
+  ShowcaseRowVersionSchema,
+} from "./showcase-datasets.js";
 import { EpochMsSchema, TodoIdSchema, TodoSchema } from "./todos.js";
 
 /** What a bulk change of todos may set. Completing or reopening many at once is the one a list needs. */
@@ -111,6 +119,59 @@ export const gridContract = {
       path: "/todos/grid/remove",
       input: { body: TodoBulkRemoveSchema },
       output: item(GridBulkOutcomeSchema),
+      queueable: false,
+    }),
+  },
+  showcaseDatasets: {
+    /** A dataset's allow-list, row count and presentation data. An unknown dataset is NOT_FOUND. */
+    meta: defineHttp({
+      method: "GET",
+      path: "/showcase-datasets/:id",
+      input: { params: ShowcaseDatasetParamsSchema },
+      output: item(ShowcaseDatasetMetaSchema),
+      queueable: false,
+    }),
+    /** One page of the dataset's rows that a grid query asks for. */
+    page: defineHttp({
+      method: "QUERY",
+      path: "/showcase-datasets/:id",
+      input: { params: ShowcaseDatasetParamsSchema, body: GridQuerySchema },
+      output: item(GridPageSchema(ShowcaseRowSchema)),
+      queueable: false,
+    }),
+    /** The values of some columns among the matching rows, with their counts. */
+    facets: defineHttp({
+      method: "QUERY",
+      path: "/showcase-datasets/:id/facets",
+      input: { params: ShowcaseDatasetParamsSchema, body: GridFacetRequestSchema },
+      output: item(GridFacetsSchema),
+      queueable: false,
+    }),
+    /**
+     * The dataset's analytics: a grouped view with its aggregates and the open groups' rows, or a pivot, computed in the
+     * API over the fields its allow-list marks groupable or measured.
+     */
+    analytics: defineHttp({
+      method: "QUERY",
+      path: "/showcase-datasets/:id/analytics",
+      input: { params: ShowcaseDatasetParamsSchema, body: GridAnalyticsRequestSchema },
+      output: item(GridAnalyticsResultSchema(ShowcaseRowSchema)),
+      queueable: false,
+    }),
+    /** Every matching row, as a CSV file. */
+    export: defineDownload({
+      method: "QUERY",
+      path: "/showcase-datasets/:id/export",
+      input: { params: ShowcaseDatasetParamsSchema, body: GridExportRequestSchema },
+      mediaType: "text/csv",
+      fileName: "dataset.csv",
+    }),
+    /** Changes some fields of one row. Held in the API's memory until it restarts. */
+    changeRow: defineHttp({
+      method: "PATCH",
+      path: "/showcase-datasets/:id/rows/:rowId",
+      input: { params: ShowcaseRowParamsSchema, body: ShowcaseRowChangeSchema },
+      output: item(ShowcaseRowVersionSchema),
       queueable: false,
     }),
   },

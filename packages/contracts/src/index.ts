@@ -13,6 +13,7 @@ export * from "./method.js";
 export * from "./pagination.js";
 export * from "./path.js";
 export * from "./request.js";
+export * from "./showcase-datasets.js";
 export * from "./stream.js";
 export * from "./todos.js";
 export * from "./upload.js";
