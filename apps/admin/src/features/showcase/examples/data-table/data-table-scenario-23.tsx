@@ -1,7 +1,8 @@
-// Advanced scenario 23, Prospect Database (#51, PRESETS.md): 50,000 made-up prospects in one windowed list, with
-// intent cards over them, search, sorting, a side sheet per prospect, and a hand-over of the ticked prospects to
-// another rep. The rows are made once, on first use, never at import: the showcase imports every example, and 50,000
-// rows belong only to the page that shows them. The window mounts only the rows in view, so it scrolls smoothly.
+// Advanced scenario 23, Prospect Database (#51, PRESETS.md): made-up prospects in one windowed list, 10,000 to start
+// and the dataset's full 50,000 a pick away, with intent cards over them, search, sorting, a side sheet per prospect,
+// and a hand-over of the ticked prospects to another rep. The rows are made once per size, on first use, never at
+// import: the showcase imports every example, and the rows belong only to the page that shows them. The window mounts
+// only the rows in view, so it scrolls smoothly at either size.
 
 import type { BadgeVariant } from "@repo/ui/components/badge";
 import {
@@ -33,13 +34,22 @@ import {
 
 import { ScenarioKpiBand } from "./data-table-scenario-kit-16-30";
 
-/** The seeded prospects, made on first use and kept, so a second visit does not make them again. */
-let seeded: readonly ProspectRow[] | null = null;
+/** The list sizes a reader can pick: the page opens on the first, and the dataset's full 50,000 is a pick away. */
+export const PROSPECT_SIZES: readonly number[] = [10_000, prospectDatabaseDataset.defaultSize];
 
-/** The 50,000 seeded prospects, made the first time they are asked for. */
-export function prospectRows(): readonly ProspectRow[] {
-  seeded ??= prospectDatabaseDataset.rows().toArray();
-  return seeded;
+/** The size the page opens on. */
+const OPENING_SIZE = 10_000;
+
+/** The seeded prospects by size, made on first use and kept, so a second visit does not make them again. */
+const seeded = new Map<number, readonly ProspectRow[]>();
+
+/** The first `size` seeded prospects (10,000 unless asked), made the first time they are asked for. */
+export function prospectRows(size: number = OPENING_SIZE): readonly ProspectRow[] {
+  const kept = seeded.get(size);
+  if (kept !== undefined) return kept;
+  const rows = prospectDatabaseDataset.rows({ size }).toArray();
+  seeded.set(size, rows);
+  return rows;
 }
 
 /** Each industry's badge tone, so an industry reads the same on every row. */
@@ -303,10 +313,13 @@ function featuresOf(book: ProspectBook): readonly DataTableFeature[] {
   ];
 }
 
-/** 50,000 prospects under their intent cards; tick some, pick a rep and hand them over. */
-export function DataTableScenario23Example(): React.JSX.Element {
-  const [rows, setRows] = React.useState<readonly ProspectRow[]>(prospectRows);
-  const [book] = React.useState((): ProspectBook => new ProspectBook(prospectRows(), setRows));
+/**
+ * The list of `size` prospects under their intent cards; tick some, pick a rep and hand them over. Its rows, hand-over
+ * book and features are its own, made again when the size changes.
+ */
+function ProspectList({ size }: { readonly size: number }): React.JSX.Element {
+  const [rows, setRows] = React.useState<readonly ProspectRow[]>((): readonly ProspectRow[] => prospectRows(size));
+  const [book] = React.useState((): ProspectBook => new ProspectBook(prospectRows(size), setRows));
   const [features] = React.useState((): readonly DataTableFeature[] => featuresOf(book));
   const kpis = React.useMemo((): readonly SampleKpi[] => prospectDatabaseDataset.kpis(rows), [rows]);
 
@@ -339,6 +352,36 @@ export function DataTableScenario23Example(): React.JSX.Element {
         initialState={INITIAL_STATE}
         aria-label="Prospects"
       />
+    </div>
+  );
+}
+
+/**
+ * The prospect database: a size picker over the list. It opens on 10,000 prospects; 50,000 is the dataset's full
+ * list, and the window keeps either smooth. A new size makes a new list, so its hand-overs start afresh.
+ */
+export function DataTableScenario23Example(): React.JSX.Element {
+  const [size, setSize] = React.useState(OPENING_SIZE);
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <label htmlFor="prospect-size" className="text-muted-foreground">
+          Prospects in the list
+        </label>
+        <NativeSelect
+          id="prospect-size"
+          size="sm"
+          value={String(size)}
+          onChange={(event: React.ChangeEvent<HTMLSelectElement>): void => setSize(Number(event.target.value))}
+        >
+          {PROSPECT_SIZES.map((option): React.JSX.Element => (
+            <NativeSelectOption key={option} value={String(option)}>
+              {option.toLocaleString("en-MY")}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      </div>
+      <ProspectList key={size} size={size} />
     </div>
   );
 }

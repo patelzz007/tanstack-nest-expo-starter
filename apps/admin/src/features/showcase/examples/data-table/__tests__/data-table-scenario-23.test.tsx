@@ -60,8 +60,8 @@ function openingRow(index: number): ProspectRow {
 }
 
 describe("scenario 23, Prospect Database", () => {
-  it("makes the 50,000 seeded prospects once, mounts only a window of them, warmest first, under the intent cards", async () => {
-    expect(prospectRows()).toHaveLength(50_000);
+  it("makes the 10,000 seeded prospects once, mounts only a window of them, warmest first, under the intent cards", async () => {
+    expect(prospectRows()).toHaveLength(10_000);
     expect(prospectRows()).toBe(prospectRows());
     renderScenario(<DataTableScenario23Example />);
     const table = tableNamed("Prospects");
@@ -71,14 +71,22 @@ describe("scenario 23, Prospect Database", () => {
     expect(mounted.at(0)).toBe(openingRow(0).id);
     expect(bodyCell(table, openingRow(0).id, "company").getAttribute("data-pinned")).toBe("start");
     expect(kpiLabels("Intent")).toEqual(["prospects", "high", "warm", "cold", "pipeline"]);
-    expect(kpiTile("prospects").textContent).toContain("50,000");
+    expect(kpiTile("prospects").textContent).toContain("10,000");
     expect(kpiTile("pipeline").textContent).toMatch(/RM/u);
     expect(await pageViolations()).toEqual([]);
   });
 
+  it("switches to the dataset's full 50,000 prospects, still a window of them", () => {
+    renderScenario(<DataTableScenario23Example />);
+    fireEvent.change(screen.getByLabelText("Prospects in the list"), { target: { value: "50000" } });
+    expect(kpiTile("prospects").textContent).toContain("50,000");
+    expect(prospectRows(50_000)).toHaveLength(50_000);
+    expect(rowIds(tableNamed("Prospects")).length).toBeLessThan(60);
+  });
+
   it("finds one prospect by e-mail across every row", async () => {
     renderScenario(<DataTableScenario23Example />);
-    const wanted = openingRow(30_000);
+    const wanted = openingRow(8_000);
     fireEvent.change(screen.getByRole("searchbox", { name: "Search rows" }), { target: { value: wanted.email } });
     const table = tableNamed("Prospects");
     await waitFor((): void => expect(rowIds(table)).toEqual([wanted.id]));
