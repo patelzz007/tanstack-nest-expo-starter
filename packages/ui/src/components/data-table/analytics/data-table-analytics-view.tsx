@@ -15,16 +15,7 @@ import {
 } from "@repo/ui-kit-logic";
 import { Button } from "@repo/ui/components/button";
 import { useDataTableCellFormat } from "@repo/ui/components/data-table-cells/shared/cell-format-context";
-import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableFooter,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@repo/ui/components/table";
+import { TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
 import type { GridFeatureConfig, GridTableFeatures } from "@repo/ui/internal/data-grid";
 import { DEFAULT_AGGREGATION_LABELS } from "@repo/ui/internal/data-grid/features/aggregation/aggregation-labels";
 import {
@@ -49,6 +40,7 @@ import * as React from "react";
 import { columnName, DataTableGroupBy } from "../grouping/data-table-group-by";
 import { DataTablePivotView } from "../pivot/data-table-pivot-view";
 import { DataTableViewSwitch } from "../pivot/data-table-view-switch";
+import { HEAD_CELL_CLASS, VIEWPORT_CLASS } from "../table/data-table-cells";
 import { type AggregateCellsContext, alignClass, GroupToggle, RecordRow, SummaryRow } from "./analytics-rows";
 import { chartPanelModel } from "./chart-points";
 import { DataTableChartPanel } from "./data-table-chart-panel";
@@ -109,15 +101,15 @@ function HeaderRows<TData extends RowData>({
   readonly sticky: boolean;
 }): React.JSX.Element {
   return (
-    <TableHeader className={sticky ? "sticky top-0 z-[2] bg-background" : undefined}>
+    <TableHeader className={sticky ? "sticky top-0 z-[2] bg-(--data-table-head)" : undefined}>
       {table.getHeaderGroups().map((group: HeaderGroup<GridTableFeatures, TData>): React.JSX.Element => (
-        <TableRow key={group.id}>
+        <TableRow key={group.id} className="hover:bg-transparent">
           {group.headers.map((header: Header<GridTableFeatures, TData>): React.JSX.Element => (
             <TableHead
               key={header.id}
               colSpan={header.colSpan}
               scope="col"
-              className={alignClass(header.column.columnDef.meta?.align)}
+              className={cn(HEAD_CELL_CLASS, alignClass(header.column.columnDef.meta?.align))}
             >
               {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
             </TableHead>
@@ -370,19 +362,13 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
           {groupingLabels.hiddenGroups(hidden.groups, hidden.rows)}
         </p>
       ) : null}
-      {bounded ? (
-        // A bounded viewport is the one scroll container around the table (the kit's Table adds its own, which
-        // the sticky header and grand total would stick to instead), so the rows scroll under both.
-        <div data-slot="data-table-viewport" className="relative w-full overflow-auto rounded-md border" style={{ maxHeight }}>
-          <table data-slot="data-table" aria-label={ariaLabel} className="w-full caption-bottom text-sm">
-            {body}
-          </table>
-        </div>
-      ) : (
-        <Table data-slot="data-table" aria-label={ariaLabel}>
+      {/* The one scroll container around the table, framed as the plain DataTable frames it; bounded, the rows
+          scroll under the sticky header and grand total. */}
+      <div data-slot="data-table-viewport" className={VIEWPORT_CLASS} style={bounded ? { maxHeight } : undefined}>
+        <table data-slot="data-table" aria-label={ariaLabel} className="w-full caption-bottom text-sm">
           {body}
-        </Table>
-      )}
+        </table>
+      </div>
       <div role="status" aria-live="polite" className="sr-only" data-slot="data-table-analytics-status">
         {announcement}
       </div>

@@ -3,10 +3,38 @@
 // header and the body place a column the same way.
 
 import { type GridDensity, type GridTableFeatures, hasTableFeature } from "@repo/ui/internal/data-grid";
+import { cn } from "@repo/ui/lib/utils";
 import type { Column, Header, RowData, Table } from "@tanstack/react-table";
 import type * as React from "react";
 
-const ALIGN_CLASS = { start: "text-start", center: "text-center", end: "text-end" } satisfies Record<string, string>;
+// End-aligned columns hold numbers, money and dates, so their figures line up digit under digit (rule 35 §5.6).
+const ALIGN_CLASS = { start: "text-start", center: "text-center", end: "text-end tabular-nums" } satisfies Record<string, string>;
+
+/**
+ * The scrolling box around the table: the card surface with one border, so a table reads as one surface on any page,
+ * and the pinned cells and the sticky header (which paint the same surface) never show a seam.
+ */
+export const VIEWPORT_CLASS =
+  "relative w-full overflow-auto rounded-lg border bg-(--data-table-surface) outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden";
+
+/**
+ * A body row (a plain `tr`, not the kit's `TableRow`, whose open-toggle tint would light every expanded tree row): a
+ * divider, a neutral hover and an accent wash when selected (both opaque, `styles/components.css`), a row whose menu
+ * is open kept lit, and only colour transitions.
+ */
+export const BODY_ROW_CLASS = cn(
+  "group/row border-b hover:bg-(--data-table-row-hover) has-data-popup-open:bg-(--data-table-row-hover)",
+  "data-[state=selected]:bg-(--data-table-row-selected) data-[state=selected]:hover:bg-(--data-table-row-selected-hover)",
+  "motion-safe:transition-colors motion-safe:duration-150 motion-reduce:transition-none",
+  "forced-colors:data-[state=selected]:bg-[Highlight] forced-colors:data-[state=selected]:text-[HighlightText]",
+);
+
+/**
+ * A header cell: the header's quiet tint, muted words in the medium weight, and a divider drawn by the cell itself, so
+ * it stays under a sticky header (a collapsed table's borders scroll away with the body).
+ */
+export const HEAD_CELL_CLASS =
+  "relative bg-(--data-table-head) font-medium text-muted-foreground after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-border";
 
 /** The text alignment class of a column. */
 export function alignClassOf(align: "start" | "center" | "end" | undefined): string {
@@ -61,9 +89,19 @@ export function pinnedEdgesOf<TData extends RowData>(table: Table<GridTableFeatu
 }
 
 const START_EDGE =
-  "shadow-[inset_-1px_0_0_var(--border),4px_0_6px_-4px_rgb(0_0_0/0.15)] rtl:shadow-[inset_1px_0_0_var(--border),-4px_0_6px_-4px_rgb(0_0_0/0.15)] forced-colors:border-e forced-colors:border-[CanvasText]";
+  "shadow-[inset_-1px_0_0_var(--border),4px_0_6px_-4px_var(--shadow-key)] rtl:shadow-[inset_1px_0_0_var(--border),-4px_0_6px_-4px_var(--shadow-key)] forced-colors:border-e forced-colors:border-[CanvasText]";
 const END_EDGE =
-  "shadow-[inset_1px_0_0_var(--border),-4px_0_6px_-4px_rgb(0_0_0/0.15)] rtl:shadow-[inset_-1px_0_0_var(--border),4px_0_6px_-4px_rgb(0_0_0/0.15)] forced-colors:border-s forced-colors:border-[CanvasText]";
+  "shadow-[inset_1px_0_0_var(--border),-4px_0_6px_-4px_var(--shadow-key)] rtl:shadow-[inset_-1px_0_0_var(--border),4px_0_6px_-4px_var(--shadow-key)] forced-colors:border-s forced-colors:border-[CanvasText]";
+
+/**
+ * A pinned body cell's own surface, which must be opaque over the cells scrolling beneath it, so it follows its row's
+ * hover and selection itself (with the same colour transition).
+ */
+const PINNED_BODY_BACKGROUND = cn(
+  "bg-(--data-table-surface) group-hover/row:bg-(--data-table-row-hover) group-has-data-popup-open/row:bg-(--data-table-row-hover)",
+  "group-data-[state=selected]/row:bg-(--data-table-row-selected) group-data-[state=selected]/row:group-hover/row:bg-(--data-table-row-selected-hover)",
+  "motion-safe:transition-colors motion-safe:duration-150 forced-colors:group-data-[state=selected]/row:bg-[Highlight]",
+);
 
 /**
  * The placement of a column's cells. A pinned column sticks to its logical side (`inset-inline-start` or `-end`, so
@@ -78,9 +116,7 @@ export function placementOf<TData extends RowData>(
   if (edges === null) return UNPINNED;
   const side = column.getIsPinned();
   if (side === false) return UNPINNED;
-  const background = header
-    ? "bg-background"
-    : "bg-background group-data-[state=selected]/row:bg-muted forced-colors:group-data-[state=selected]/row:bg-[Highlight]";
+  const background = header ? "bg-(--data-table-head)" : PINNED_BODY_BACKGROUND;
   const zIndex = header ? 3 : 1;
   if (side === "start") {
     return {

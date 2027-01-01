@@ -28,6 +28,7 @@ import * as React from "react";
 
 import {
   alignClassOf,
+  BODY_ROW_CLASS,
   CELL_FOCUS_CLASS,
   densityCellClassOf,
   type GridPinnedEdges,
@@ -176,7 +177,8 @@ function DataTableRow<TData extends RowData>(props: {
     return node === undefined || node === null ? [] : [<React.Fragment key={index}>{node}</React.Fragment>];
   });
   const element = (
-    <TableRow
+    <tr
+      data-slot="table-row"
       data-row-id={row.id}
       data-state={selected ? "selected" : undefined}
       data-pinned={pinned ?? undefined}
@@ -186,9 +188,9 @@ function DataTableRow<TData extends RowData>(props: {
       aria-setsize={position?.setSize}
       {...dataProps(attributes.data)}
       className={cn(
-        "group/row forced-colors:data-[state=selected]:bg-[Highlight] forced-colors:data-[state=selected]:text-[HighlightText]",
-        stickyRows && pinned === "top" ? "sticky top-[var(--data-table-head-height,0px)] z-[1] bg-background" : "",
-        stickyRows && pinned === "bottom" ? "sticky bottom-0 z-[1] bg-background" : "",
+        BODY_ROW_CLASS,
+        stickyRows && pinned === "top" ? "sticky top-[var(--data-table-head-height,0px)] z-[1] bg-(--data-table-surface)" : "",
+        stickyRows && pinned === "bottom" ? "sticky bottom-0 z-[1] bg-(--data-table-surface)" : "",
         attributes.className,
       )}
       style={attributes.style}
@@ -202,7 +204,7 @@ function DataTableRow<TData extends RowData>(props: {
         <td aria-hidden="true" data-slot="data-table-spacer" className="p-0" />
       )}
       {cellsOf(blocks.end)}
-    </TableRow>
+    </tr>
   );
   const wrapped = slots.reduce<React.ReactElement>(
     (node: React.ReactElement, slot: GridSlots): React.ReactElement => slot.wrapRow?.(node, row, view) ?? node,
@@ -222,7 +224,7 @@ function DataTableRow<TData extends RowData>(props: {
   );
 }
 
-/** What the body says instead of rows, or `null` when there are rows. */
+/** What the body says instead of rows, or `null` when there are rows (or bones stand in for them while they load). */
 function stateOf<TData extends RowData>(view: GridView<TData>, rowCount: number, emptyMessage: React.ReactNode): React.ReactNode {
   const { runtime, table } = view;
   const { data, labels, state } = runtime;
@@ -237,8 +239,8 @@ function stateOf<TData extends RowData>(view: GridView<TData>, rowCount: number,
   }
   if (data.kind === "error") {
     return (
-      <span data-slot="data-table-error" className="inline-flex flex-col items-center gap-2 text-destructive">
-        <span className="inline-flex items-center gap-2">
+      <span data-slot="data-table-error" className="inline-flex flex-col items-center gap-2">
+        <span className="inline-flex items-center gap-2 text-destructive">
           <CircleAlert className="size-4" aria-hidden="true" />
           {gridErrorMessage(data, labels)}
         </span>
@@ -283,12 +285,13 @@ export function DataTableBody<TData extends RowData>(props: DataTableBodyProps<T
     tree: props.tree ?? false,
     below: belowRowsOf([...top, ...center, ...bottom], view, slots),
   };
-  const message = stateOf(view, top.length + center.length + bottom.length, emptyMessage);
+  const rowCount = top.length + center.length + bottom.length;
+  const message = stateOf(view, rowCount, emptyMessage);
   const first = headerRowCount + 1;
   const messageRow =
     message === null ? null : (
       <TableRow className="hover:bg-transparent">
-        <TableCell colSpan={columnCount} className="h-24 text-center whitespace-normal text-muted-foreground">
+        <TableCell colSpan={columnCount} className="h-32 text-center whitespace-normal text-muted-foreground">
           {message}
         </TableCell>
       </TableRow>
@@ -325,7 +328,10 @@ export function DataTableBody<TData extends RowData>(props: DataTableBodyProps<T
     <>
       {messageRow === null ? null : <TableBody data-slot="data-table-body">{messageRow}</TableBody>}
       {topRows.length === 0 ? null : (
-        <tbody data-slot="data-table-pinned-top" className="sticky top-[var(--data-table-head-height,0px)] z-[1] bg-background">
+        <tbody
+          data-slot="data-table-pinned-top"
+          className="sticky top-[var(--data-table-head-height,0px)] z-[1] bg-(--data-table-surface)"
+        >
           {topRows}
         </tbody>
       )}
@@ -345,7 +351,7 @@ export function DataTableBody<TData extends RowData>(props: DataTableBodyProps<T
         </tbody>
       )}
       {bottomRows.length === 0 ? null : (
-        <tbody data-slot="data-table-pinned-bottom" className="sticky bottom-0 z-[1] bg-background">
+        <tbody data-slot="data-table-pinned-bottom" className="sticky bottom-0 z-[1] bg-(--data-table-surface)">
           {bottomRows}
         </tbody>
       )}

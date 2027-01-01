@@ -373,7 +373,7 @@ export function DataTablePivotTable(props: DataTablePivotTableProps): React.JSX.
       {rowLevels > 0 && totals.columns ? (
         <TableFooter>
           <TableRow data-slot="data-table-pivot-total-row">
-            <TableHead id={rowHeaderId("total")} scope="row" className={cn("h-auto font-semibold", cellClass)}>
+            <TableHead id={rowHeaderId("total")} scope="row" className={cn("h-auto font-medium", cellClass)}>
               {labels.total}
             </TableHead>
             {dataCells(null, [rowHeaderId("total")], totals.grand ? NOTHING_BLANK : GRAND_IN_FOOTER)}

@@ -66,7 +66,7 @@ describe("the DataTable right to left", () => {
     expect(start.style.insetInlineStart).toBe("0px");
     expect(start.style.left).toBe("");
     expect(end.style.insetInlineEnd).toBe("0px");
-    expect(start.className).toContain("rtl:shadow-[inset_1px_0_0_var(--border),-4px_0_6px_-4px_rgb(0_0_0/0.15)]");
+    expect(start.className).toContain("rtl:shadow-[inset_1px_0_0_var(--border),-4px_0_6px_-4px_var(--shadow-key)]");
     expect(start).toHaveClass("forced-colors:border-e");
     expect(end).toHaveClass("forced-colors:border-s");
   });

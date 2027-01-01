@@ -107,7 +107,7 @@ function DataTableCard<TData extends RowData>({
       data-slot="data-table-card"
       data-card-row-id={row.id}
       data-state={selected ? "selected" : undefined}
-      className="rounded-md border bg-card p-3 text-sm text-card-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-hidden data-[state=selected]:bg-muted forced-colors:data-[state=selected]:bg-[Highlight] forced-colors:data-[state=selected]:text-[HighlightText]"
+      className="rounded-lg border bg-(--data-table-surface) p-3 text-sm text-card-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-hidden data-[state=selected]:bg-(--data-table-row-selected) motion-safe:transition-colors motion-safe:duration-150 forced-colors:data-[state=selected]:bg-[Highlight] forced-colors:data-[state=selected]:text-[HighlightText]"
     >
       <div className="flex items-start gap-2">
         <CardControls cells={parts.before} />

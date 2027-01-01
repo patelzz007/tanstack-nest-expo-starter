@@ -57,7 +57,7 @@ import * as React from "react";
 import { navigableRowKeys, useGridKeyboard } from "./keyboard/use-grid-keyboard";
 import { dataStateMessage, useDataStateAnnouncement } from "./table/data-state-announcement";
 import { belowRowsOf, DataTableBody } from "./table/data-table-body";
-import { pinnedEdgesOf } from "./table/data-table-cells";
+import { pinnedEdgesOf, VIEWPORT_CLASS } from "./table/data-table-cells";
 import { DataTableColGroup } from "./table/data-table-colgroup";
 import { DataTableHead } from "./table/data-table-head";
 import { scrollingRowsOf, useDataTableWindows, useKeptRows } from "./virtual/use-data-table-windows";
@@ -381,7 +381,7 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
     <div
       ref={viewportRef}
       data-slot="data-table-viewport"
-      className="relative w-full overflow-auto rounded-md border outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden motion-safe:scroll-smooth"
+      className={cn(VIEWPORT_CLASS, "motion-safe:scroll-smooth")}
       style={boundedHeight === undefined ? undefined : { maxHeight: boundedHeight }}
       tabIndex={scrollStop}
       onFocusCapture={windowFocus.onFocusCapture}

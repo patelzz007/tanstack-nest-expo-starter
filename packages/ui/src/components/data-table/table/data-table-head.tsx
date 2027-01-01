@@ -23,6 +23,7 @@ import {
   CELL_FOCUS_CLASS,
   densityHeadClassOf,
   type GridPinnedEdges,
+  HEAD_CELL_CLASS,
   headerSizeStyleOf,
   placementOf,
 } from "./data-table-cells";
@@ -101,7 +102,8 @@ function DataTableHeadCell<TData extends RowData>({
       // A header cut by the column window takes its width from the table's columns, not from its full span.
       style={{ ...(colSpan === header.colSpan ? headerSizeStyleOf(header) : {}), ...placement.style }}
       className={cn(
-        "relative bg-background",
+        "group/head",
+        HEAD_CELL_CLASS,
         CELL_FOCUS_CLASS,
         alignClassOf(column.columnDef.meta?.align),
         densityHeadClassOf(view.runtime.state.density),
@@ -171,7 +173,7 @@ export function DataTableHead<TData extends RowData>(props: DataTableHeadProps<T
     <TableHeader
       data-slot="data-table-header"
       // The whole `thead` sticks, so grouped header rows stay stacked, and the first body row starts right under it.
-      className={sticky ? "sticky top-0 z-[2] bg-background" : undefined}
+      className={sticky ? "sticky top-0 z-[2] bg-(--data-table-head)" : undefined}
     >
       {view.table.getHeaderGroups().map((group: HeaderGroup<GridTableFeatures, TData>, depth: number): React.JSX.Element => {
         const { blocks, before, after } = headerCellsOf(group, depth, columnWindow);

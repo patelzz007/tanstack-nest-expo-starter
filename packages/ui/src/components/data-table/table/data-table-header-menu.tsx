@@ -25,6 +25,13 @@ export interface DataTableHeaderMenuProps {
   readonly groups: readonly React.ReactNode[];
 }
 
+/**
+ * With a fine pointer the trigger rests hidden until its header is hovered or holds the focus, so a row of headers is
+ * not a row of identical icons; a keyboard reaches it as before, and on touch it always shows, since nothing hovers.
+ */
+export const HEADER_MENU_TRIGGER_CLASS =
+  "ms-auto shrink-0 pointer-fine:opacity-0 pointer-fine:group-hover/head:opacity-100 pointer-fine:group-focus-within/head:opacity-100 data-popup-open:opacity-100 motion-safe:transition-opacity motion-safe:duration-150";
+
 /** A header's menu of column commands; renders nothing when no feature has a command for the column. */
 export function DataTableHeaderMenu({ label, groups }: DataTableHeaderMenuProps): React.JSX.Element | null {
   if (groups.length === 0) return null;
@@ -32,7 +39,7 @@ export function DataTableHeaderMenu({ label, groups }: DataTableHeaderMenuProps)
     <DropdownMenu>
       <DropdownMenuTrigger
         data-slot="data-table-header-menu"
-        render={<Button variant="ghost" size="icon-xs" aria-label={label} className="ms-auto shrink-0" />}
+        render={<Button variant="ghost" size="icon-xs" aria-label={label} className={HEADER_MENU_TRIGGER_CLASS} />}
       >
         <EllipsisVerticalIcon aria-hidden />
       </DropdownMenuTrigger>

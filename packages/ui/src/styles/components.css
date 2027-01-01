@@ -110,6 +110,23 @@
 }
 
 /*
+ * The DataTable's surfaces (components/data-table/table/data-table-cells.ts), derived from the semantic tokens so every
+ * theme gets them without a role of its own. The table sits on the card surface; the header is a quiet tint of it;
+ * hover stays neutral (rule 07); a selected row takes a light wash of the accent, so selection never reads as hover.
+ * Every one is opaque, because pinned cells and the sticky header must hide what scrolls beneath them. The flashes
+ * are the row-status tints a saved or refused row starts from (components/data-table/motion/row-motion.ts), fading to its own surface.
+ */
+:root {
+  --data-table-surface: var(--card);
+  --data-table-head: color-mix(in oklab, var(--muted) 45%, var(--card));
+  --data-table-row-hover: color-mix(in oklab, var(--muted) 60%, var(--card));
+  --data-table-row-selected: color-mix(in oklab, var(--primary) 7%, var(--card));
+  --data-table-row-selected-hover: color-mix(in oklab, var(--primary) 11%, var(--card));
+  --data-table-flash-saved: color-mix(in oklab, var(--success) 18%, var(--card));
+  --data-table-flash-error: color-mix(in oklab, var(--destructive) 16%, var(--card));
+}
+
+/*
  * Code blocks on a dark highlighting theme (One Dark Pro, the default) carry the `.dark` tokens and
  * One Dark Pro's own editor chrome in every app theme: the editor background, the tab-bar header and
  * the group border. Its token colours that fall below WCAG AA on that background are lifted just enough

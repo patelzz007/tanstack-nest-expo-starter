@@ -67,9 +67,11 @@ describe("totals()", () => {
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 
-  it("has no bounded viewport without maxHeight", () => {
+  it("frames the table in an unbounded viewport without maxHeight", () => {
     const table = renderSales([grouping(), REVENUE, totals()]);
-    expect(table.closest("[data-slot=data-table-viewport]")).toBeNull();
+    const viewport = table.closest("[data-slot=data-table-viewport]");
+    expect(viewport).toHaveClass("rounded-lg", "border");
+    expect(viewport?.getAttribute("style") ?? null).toBeNull();
     expect(table.querySelector("thead")).not.toHaveClass("sticky");
   });
 
