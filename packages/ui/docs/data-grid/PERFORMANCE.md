@@ -269,6 +269,35 @@ chunk pulls in a shared chunk of Base UI, date-fns, Floating UI and ICU message 
 the Spreadsheet carries the grid engine and its features. The Spreadsheet row was measured again when the probe moved
 from the legacy Spreadsheet (269.2 kB, budget 300 kB) to the new one (plan 13.5).
 
+### The DataTable at integration (2027-01-01)
+
+The probe's DataTable chunk is `export { DataTable } from "…/components/data-table"`, the package's whole DataTable
+entry. So it counts every feature the entry exports, and it grew to 310 kB against its 30 kB budget. The 22.9 kB above
+was measured when the DataTable had no features. To separate what the component costs from what the probe adds, the
+DataTable was measured alone in the probe, with no other component beside it (gzip, the budget tool's measurement):
+
+| What the route imports               |   Before | After `adf6346b` |
+| ------------------------------------ | -------: | ---------------: |
+| `DataTable` only                     | 223.3 kB |         162.5 kB |
+| `DataTable` and `recordsPreset()`    | 315.4 kB |         269.3 kB |
+| `DataTable` and `scorecardPreset()`  |        — |         223.6 kB |
+| The whole entry (the probe as it is) | 310.2 kB |         281.4 kB |
+
+One real leak was found: `data-table.tsx` imported the analytics view (group rows, pivot, KPI strip and panels, about
+60 kB) statically, so every records table carried it. The analytics features now bring the view in their
+configuration (`config.analyticsView`), and a table without them never loads it. The rest of the core is shared code
+any DataTable route needs:
+
+- Base UI's menus, dialogs and popovers;
+- zod, for the grid's contracts;
+- date-fns, for the cell formats;
+- TanStack Table and Virtual;
+- ICU message formatting and the language packs' binding.
+
+The probe still imports the whole entry, so its row stays over budget. The 30 kB budget predates every feature, so the
+budget, not the component, is out of date. The cell renderers are 4.5 kB over theirs. Both budgets are the owner's
+call (answer 47); neither is changed here.
+
 ## Misses and proposals
 
 None of these is fixed in this change: each belongs to another phase or track, and is listed for its owner.
