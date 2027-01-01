@@ -45,9 +45,9 @@ export function createGridAnalyticsAdapter<TRow>(
       request: GridAnalyticsRequest,
       call: GridCallOptions,
     ): Promise<GridResult<GridAnalyticsResult<TRow>, GridLoadError>> => {
-      const options = optionsOf(request);
-      served.add(hashKey(options.queryKey));
-      return readThroughCache(queryClient, options, call.signal);
+      const asked = optionsOf(request);
+      served.add(hashKey(asked.queryKey));
+      return readThroughCache(queryClient, asked, call.signal);
     },
     peek: (request: GridAnalyticsRequest): GridAnalyticsResult<TRow> | null =>
       queryClient.getQueryData<GridAnalyticsResult<TRow>>(optionsOf(request).queryKey) ?? null,
