@@ -1,7 +1,8 @@
 # Testing the data grid
 
 How the data grid's components (`DataTable`, `Spreadsheet` and their cell renderers) are tested. The unit, property and
-component tests follow rule 11 and run in `pnpm test`. This guide covers the two suites that run in a real browser.
+component tests follow rule 11 and run in `pnpm test`. This guide covers the two suites that run in a real browser, and how the showcase's tables are tested now that every page they
+show comes from the API (ADR-0054).
 
 ## Visual regression
 
@@ -42,8 +43,11 @@ pnpm --filter admin test:visual          # the app only, once the packages are b
 VISUAL_PORT=3520 pnpm test:visual        # another port for the preview server
 ```
 
-Playwright builds the admin app and previews it on port 3510, or on `VISUAL_PORT`. It refuses the dev servers' ports
-(3000–3003) and stops the server when it ends. The first time, install the browser:
+Playwright starts two servers and stops both when it ends. First the API (`pnpm --filter @repo/api run build`, then
+`start`) on port 3590, or on `VISUAL_API_PORT`, ready once `/health` answers: the showcase's tables read every page
+from `/showcase-datasets/:id`, so the reference screens show the rows the API serves. Then it builds the admin app and
+previews it on port 3510, or on `VISUAL_PORT`, with `API_URL` pointing at that API. It refuses the dev servers' ports
+(3000–3003). The datasets are the same rows the admin used to generate, byte for byte, so the baselines did not change. The first time, install the browser:
 `pnpm --filter admin exec playwright install chromium`.
 
 The suite is not part of `pnpm check` or `pnpm ci:local`. In CI it runs in the **Visual** workflow
@@ -153,3 +157,25 @@ axe is not a Playwright plugin here: `harness.ts` injects the `axe-core` that `@
 
 Every screen added to `screens.ts` is scanned; there is nothing else to add. To scan a page outside the list, call
 `accessibilityViolations(page, selector)` from `harness.ts` after `openExample`.
+
+## The showcase's tables and the API
+
+Every showcase table reads its rows from the API's `showcase-datasets` context, which sorts, filters, searches, pages,
+counts, groups and changes them (ADR-0054). The suites are split along that line:
+
+| What                                        | Where                                                    | Against                                                              |
+| ------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------- |
+| Sorting, filtering, search, facets, changes | `apps/api/src/contexts/showcase-datasets/**/*.spec.ts`   | the domain and the in-memory grid, with typed fakes of the ports     |
+| The endpoints, one e2e per family           | `apps/api/test/showcase-datasets.e2e-spec.ts`            | the API started in the test, over the stored datasets                |
+| The stored files                            | `infrastructure/dataset-files.spec.ts`                   | every `data/*.json`: it loads, parses with its contract, fingerprint |
+| An example's queries and states             | `apps/admin/src/features/showcase/examples/**/__tests__` | `fakeShowcaseApi` (`apps/admin/test/showcase/fake-showcase-api.tsx`) |
+| The first page in the server's HTML         | `apps/admin/test/ssr/routes.ssr.ts` (`pnpm test:ssr`)    | the SSR stub (`packages/query/test/stub-api.ts`, `showcasePages`)    |
+| The reference screens                       | `apps/admin/test/visual` (`pnpm test:visual`)            | the real API, which Playwright starts                                |
+
+An example's test renders it over `fakeShowcaseApi(answer, answers)`: a fake API behind `fetch`, so the table's real
+adapter, cache and cancellation run. `answer` says what each page query returns, and the test checks the `GridQuery`
+the table sent (`asked`) and what it shows, not that the fake sorted rightly: that is the API's test. `answers` adds
+facets, descriptions (`meta`) and row changes. Without one, the examples render over `NO_ROWS` (the sweeps do).
+
+In development, `pnpm --filter @repo/admin dev` starts the API with it (`turbo.json`, `with`), and the admin reads it
+at `API_URL`, `http://localhost:4000` unless set.
