@@ -94,6 +94,31 @@ describe("DataTableScenario04Example", () => {
     expect(figure("slos")).toContain(String(bodyRows().length));
   });
 
+  it("shows one state at a time from the state presets, and every SLO when the pressed one is pressed again", async () => {
+    const user = userEvent.setup();
+    render(<DataTableScenario04Example />, { wrapper: UiKitTestProviders });
+    const states = screen.getByRole("group", { name: "SLO state" });
+    const exhausted = SLOS.filter((slo) => slo.state === "exhausted");
+    await user.click(within(states).getByRole("button", { name: "Exhausted" }));
+    await waitFor((): void => {
+      expect(
+        bodyRows()
+          .map((row) => row.getAttribute("data-row-id"))
+          .toSorted(),
+      ).toEqual(exhausted.map((slo) => slo.id).toSorted());
+    });
+    expect(figure("slos")).toContain(String(exhausted.length));
+    expect(within(states).getByRole("button", { name: "Exhausted" }).getAttribute("aria-pressed")).toBe("true");
+    await user.click(within(states).getByRole("button", { name: "Healthy" }));
+    await waitFor((): void => {
+      expect(bodyRows()).toHaveLength(SLOS.filter((slo) => slo.state === "healthy").length);
+    });
+    await user.click(within(states).getByRole("button", { name: "Healthy" }));
+    await waitFor((): void => {
+      expect(bodyRows()).toHaveLength(SLOS.length);
+    });
+  });
+
   it("sets one objective and one window for every SLO, and recomputes the budget and the band", async () => {
     const user = userEvent.setup();
     render(<DataTableScenario04Example />, { wrapper: UiKitTestProviders });

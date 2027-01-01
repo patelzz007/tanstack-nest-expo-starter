@@ -1,6 +1,7 @@
 // The parts the ReUI Advanced scenario examples share (#51, plan 11.3): the band of key figures above a table, a
-// lookup from a grid row back to its record, a command port that applies commands to the example's own state, and
-// the Export menu with its files sent where a test asks (the browser's downloads otherwise).
+// lookup from a grid row back to its record, a command port that applies commands to the example's own state, one
+// quick-filter preset per choice of a column, and the Export menu with its files sent where a test asks (the browser's
+// downloads otherwise).
 // Each scenario computes its figures with its dataset's `kpis(rows)`; the band only writes them, through the
 // formatting domain, in the viewer's locale.
 
@@ -12,6 +13,8 @@ import {
   type FileSink,
   type FormatResult,
   type GridCommandBase,
+  type GridFieldOption,
+  type GridFilterPreset,
   type GridCommandPort,
   type GridCommandResult,
   type KpiDisplay,
@@ -202,4 +205,22 @@ export interface ExampleExportProps {
 /** `exporting()` with its files saved to `sink` when one is given, else downloaded by the browser. */
 export function exportingTo(sink: FileSink | undefined, options: ExportingOptions): DataTableFeature {
   return exporting(sink === undefined ? options : { ...options, sink });
+}
+
+/**
+ * One quick-filter preset per choice of the column `field`, in the choices' order: pressing one shows only the rows
+ * with that choice (and clears the search), pressing it again shows every row. The condition is "is any of" the one
+ * choice, as the filter builder writes it, so the builder opens on it.
+ */
+export function choicePresets(field: string, choices: readonly GridFieldOption[]): GridFilterPreset[] {
+  return choices.map((choice: GridFieldOption): GridFilterPreset => ({
+    id: `${field}:${String(choice.value)}`,
+    label: choice.label,
+    filter: {
+      kind: "group",
+      combinator: "and",
+      children: [{ kind: "condition", field, operator: "in", values: [String(choice.value)] }],
+    },
+    search: "",
+  }));
 }

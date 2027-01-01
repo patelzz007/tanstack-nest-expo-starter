@@ -1,10 +1,13 @@
 // ReUI Advanced scenario 4, SLO Reliability Index (PRESETS.md §4): 18 service-level objectives with a 90-day trend of
 // the measured level, the error budget left as a gauge, and a band of counts by state. Two controls above the table
 // set one objective or one window for every SLO and recompute the level, the budget and the state from the daily
-// levels. A row's menu mutes, unmutes or deletes an SLO, with Undo; a row's detail panel shows its trend in full.
+// levels. Exhausted, At risk and Healthy over the table show one state at a time. A row's menu mutes, unmutes or
+// deletes an SLO, with Undo; a row's detail panel shows its trend in full.
 //
 // The plain path: the scenario is a list of records with row menus and detail panels, which only the plain table
-// has; nothing is grouped or totalled, and the band counts the rows the search leaves.
+// has; nothing is grouped or totalled, and the band counts the rows the search and the state leave. The states are
+// quick-filter presets over the filter builder's tree, which `quickFilters()` needs; the builder also offers the
+// service and the window.
 
 import type { CellTone } from "@repo/ui-kit-logic";
 import { Button } from "@repo/ui/components/button";
@@ -14,8 +17,11 @@ import {
   columnVisibility,
   DataTable,
   detailPanel,
+  filterBuilder,
+  filtering,
   globalSearch,
   keyboardNavigation,
+  quickFilters,
   rowActions,
   sorting,
   type DataTableColumnDef,
@@ -37,7 +43,7 @@ import * as React from "react";
 
 import { SLO_TREND_DAYS, sloReliabilityIndexDataset, SloRowSchema, type SloRow } from "@/features/showcase/sample-data/data-grid";
 
-import { localCommandPort, scenarioKpiBand, withRecord } from "./data-table-scenario-parts";
+import { choicePresets, localCommandPort, scenarioKpiBand, withRecord } from "./data-table-scenario-parts";
 
 /** The SLOs, the same every time. */
 const SLOS: readonly SloRow[] = sloReliabilityIndexDataset.rows().toArray();
@@ -54,6 +60,9 @@ const STATES: readonly StatusCellOption[] = [
   { value: "at-risk", label: "At risk", tone: "warning" },
   { value: "healthy", label: "Healthy", tone: "success" },
 ];
+
+/** The states as the filter builder and the state presets offer them. */
+const STATE_OPTIONS = STATES.map(({ value, label }) => ({ value, label }));
 
 /** The budget left below which an SLO is at risk, in percent of its budget. */
 const AT_RISK_BELOW = 25;
@@ -336,7 +345,15 @@ function sloFeatures(dispatch: (change: SloChange) => void): readonly DataTableF
   const port = localCommandPort<GridRowActionCommand>((command: GridRowActionCommand): void => dispatch(sloChangeOf(command)));
   return [
     scenarioKpiBand({ label: "SLOs by state", schema: SloRowSchema, kpis: sloReliabilityIndexDataset.kpis }),
-    // TODO(#51 wiring): quickFilters() — the Exhausted, At risk and Healthy tabs over the table.
+    filtering(),
+    filterBuilder({
+      columns: {
+        state: { kind: "enum", options: STATE_OPTIONS },
+        service: { kind: "text" },
+        window: { kind: "enum", options: WINDOW_OPTIONS },
+      },
+    }),
+    quickFilters({ presets: choicePresets("state", STATE_OPTIONS), labels: { presets: "SLO state" } }),
     globalSearch(),
     sorting(),
     columnVisibility(),

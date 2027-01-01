@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // The parts the scenario examples share: the band writes each figure with its change, its target (met or missed,
 // for either polarity) or nothing; the band feature rolls up only the rows its schema reads; a record is read back
-// through its schema; the local command port applies what it is sent; the Export menu saves to a sink when given one.
+// through its schema; the local command port applies what it is sent; a column's choices become presets; the Export
+// menu saves to a sink when given one.
 import { ColumnFormatSchema } from "@repo/ui-kit-logic";
 import { DataTable, type DataTableColumnDef, type GridRowActionCommand } from "@repo/ui/components/data-table";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -9,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
 
 import {
+  choicePresets,
   compactMoneyKpi,
   exportingTo,
   localCommandPort,
@@ -177,5 +179,37 @@ describe("exportingTo", () => {
     const sink = { save: (): Promise<void> => Promise.resolve() };
     expect(exportingTo(undefined, { formats: ["csv"] }).id).toBe("exporting");
     expect(exportingTo(sink, { formats: ["csv"] }).config?.exporting?.formats).toEqual(["csv"]);
+  });
+});
+
+describe("choicePresets", () => {
+  it("makes one preset per choice, each the one choice of the column and no search", () => {
+    expect(
+      choicePresets("state", [
+        { value: "ok", label: "Healthy" },
+        { value: 2, label: "Two" },
+      ]),
+    ).toEqual([
+      {
+        id: "state:ok",
+        label: "Healthy",
+        filter: {
+          kind: "group",
+          combinator: "and",
+          children: [{ kind: "condition", field: "state", operator: "in", values: ["ok"] }],
+        },
+        search: "",
+      },
+      {
+        id: "state:2",
+        label: "Two",
+        filter: {
+          kind: "group",
+          combinator: "and",
+          children: [{ kind: "condition", field: "state", operator: "in", values: ["2"] }],
+        },
+        search: "",
+      },
+    ]);
   });
 });
