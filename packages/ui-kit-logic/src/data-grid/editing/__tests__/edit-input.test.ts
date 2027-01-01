@@ -5,11 +5,13 @@ import { iso4217CurrencyMinorUnitLookup } from "../../adapters/iso-4217-currency
 import {
   GRID_MAX_NUMBER_INPUT_LENGTH,
   GRID_PLAIN_SEPARATORS,
+  gridDateDraft,
   gridEditCurrencyUnit,
   gridMoneyDraft,
   gridNumberDraft,
   gridPercentDraft,
   normalizeGridNumberText,
+  parseGridDateInput,
   parseGridMoneyInput,
   parseGridNumberInput,
   parseGridPercentInput,
@@ -112,5 +114,42 @@ describe("typed text", () => {
     expect(parseGridTextInput("  hi ")).toEqual({ ok: true, value: "hi" });
     expect(parseGridTextInput("  ")).toEqual({ ok: true, value: null });
     expect(parseGridTextInput("", { emptyAs: "text" })).toEqual({ ok: true, value: "" });
+  });
+});
+
+describe("picked dates", () => {
+  const KL = "Asia/Kuala_Lumpur";
+  // 2026-03-10 14:30 in Kuala Lumpur (UTC+8).
+  const meeting = Date.UTC(2026, 2, 10, 6, 30);
+
+  it("open on the instant's day on the viewer's wall clock, or the calendar date", () => {
+    expect(gridDateDraft(meeting, KL, false)).toBe("2026-03-10");
+    expect(gridDateDraft(Date.UTC(2026, 2, 10, 20), KL, false)).toBe("2026-03-11");
+    expect(gridDateDraft("2026-03-10", KL, true)).toBe("2026-03-10");
+    expect(gridDateDraft("soon", KL, true)).toBeNull();
+    expect(gridDateDraft(null, KL, false)).toBeNull();
+  });
+
+  it("keep the time of day when an instant moves to another day", () => {
+    expect(parseGridDateInput("2026-03-12", { timeZone: KL, dateOnly: false, previous: meeting })).toEqual({
+      ok: true,
+      value: Date.UTC(2026, 2, 12, 6, 30),
+    });
+    expect(parseGridDateInput("2026-03-12", { timeZone: KL, dateOnly: false, previous: null })).toEqual({
+      ok: true,
+      value: Date.UTC(2026, 2, 11, 16),
+    });
+  });
+
+  it("store a calendar date as it is, no date as empty, and refuse a malformed day", () => {
+    expect(parseGridDateInput("2026-03-12", { timeZone: KL, dateOnly: true, previous: null })).toEqual({
+      ok: true,
+      value: "2026-03-12",
+    });
+    expect(parseGridDateInput(null, { timeZone: KL, dateOnly: true, previous: null })).toEqual({ ok: true, value: null });
+    expect(parseGridDateInput("12/03/2026", { timeZone: KL, dateOnly: false, previous: null })).toEqual({
+      ok: false,
+      error: { code: "invalid-format" },
+    });
   });
 });

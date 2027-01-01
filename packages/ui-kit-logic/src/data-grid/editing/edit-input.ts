@@ -6,11 +6,14 @@
 
 import { z } from "zod";
 
+import { MS_PER_DAY } from "../../time/units";
+import { instantOfWallClock, localDateInTimeZone, wallClockAsUtcMs } from "../../time/wall-clock";
 import { GridDecimal } from "../decimal/decimal";
 import { resolveCurrencyUnit, type CurrencyMinorUnitLookup, type CurrencyUnit } from "../money/currency";
 import { Money } from "../money/money";
 import { gridErr, gridOk, type GridResult } from "../types/grid-result";
 import type { GridEditProblem } from "./edit-problem";
+import type { GridEditValue } from "./edit-value";
 
 /** How the viewer writes numbers: the decimal mark and the grouping mark, as `Intl` gives them for the locale. */
 export interface GridNumberSeparators {
@@ -156,4 +159,39 @@ export function parseGridTextInput(text: string, options: { readonly emptyAs?: "
   const trimmed = text.trim();
   if (trimmed === "" && options.emptyAs !== "text") return gridOk(null);
   return gridOk(trimmed);
+}
+
+/** A calendar day, `YYYY-MM-DD`. */
+const LocalDaySchema = z.iso.date();
+
+/**
+ * The day a date editor opens on (`YYYY-MM-DD`), or `null` for none: an instant's day on the viewer's wall clock
+ * (answer 2), or a calendar date as it is.
+ */
+export function gridDateDraft(value: GridEditValue, timeZone: string, dateOnly: boolean): string | null {
+  if (dateOnly) {
+    const day = LocalDaySchema.safeParse(value);
+    return day.success ? day.data : null;
+  }
+  const instant = z.number().finite().safeParse(value);
+  return instant.success ? localDateInTimeZone(instant.data, timeZone) : null;
+}
+
+/**
+ * The value a picked day (`YYYY-MM-DD`, or `null` for none) stores: the day itself for a calendar-date column, or an
+ * instant in epoch milliseconds that keeps the time of day the cell had (midnight when it had none), in the viewer's
+ * zone, so moving a 14:30 meeting to another day keeps it at 14:30.
+ */
+export function parseGridDateInput(
+  day: string | null,
+  options: { readonly timeZone: string; readonly dateOnly: boolean; readonly previous: GridEditValue },
+): GridEditReading<string | number> {
+  if (day === null) return gridOk(null);
+  const parsed = LocalDaySchema.safeParse(day);
+  if (!parsed.success) return gridErr({ code: "invalid-format" });
+  if (options.dateOnly) return gridOk(parsed.data);
+  const previous = z.number().finite().safeParse(options.previous);
+  const wallClock = previous.success ? wallClockAsUtcMs(previous.data, options.timeZone) : 0;
+  const timeOfDay = ((wallClock % MS_PER_DAY) + MS_PER_DAY) % MS_PER_DAY;
+  return gridOk(instantOfWallClock(Date.parse(`${parsed.data}T00:00:00.000Z`) + timeOfDay, options.timeZone));
 }
