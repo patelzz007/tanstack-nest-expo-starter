@@ -5,6 +5,7 @@ import {
   DocumentSectionRowSchema,
   DueSectionRowSchema,
   OrderedSectionRowSchema,
+  PricingChangeRowSchema,
   PurchaseOrderLineRowSchema,
   RolePermissionRowSchema,
   FileEntryRowSchema,
@@ -46,6 +47,20 @@ describe("the showcase examples' rows", () => {
     };
     expect(RolePermissionRowSchema.parse(permission)).toEqual(permission);
     expect(RolePermissionRowSchema.safeParse({ ...permission, owner: null }).success).toBe(false);
+  });
+
+  it("read a proposed change with no value before it, and refuse one of another decision", () => {
+    const change = {
+      id: "c-3",
+      key: "plans.business.sso",
+      kind: "added",
+      before: null,
+      after: "true",
+      author: "Ben Ortega",
+      decision: "pending",
+    };
+    expect(PricingChangeRowSchema.parse(change)).toEqual(change);
+    expect(PricingChangeRowSchema.safeParse({ ...change, decision: "merged" }).success).toBe(false);
   });
 
   it("read a purchase order line, and refuse one of another supplier or of no units", () => {
