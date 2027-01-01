@@ -726,5 +726,13 @@
     "file": "data-table-free-26",
     "export": "DataTableFree26Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-free-27",
+    "label": "Virtualised Directory",
+    "description": "Free example 27: 2,000 members in a scroll box that mounts only the rows in view, under a header that stays put, with sorting and resizable columns. Best for long local lists that must stay fast.",
+    "file": "data-table-free-27",
+    "export": "DataTableFree27Example",
+    "group": "Free examples"
   }
 ]
