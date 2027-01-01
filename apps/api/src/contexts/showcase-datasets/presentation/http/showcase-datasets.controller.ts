@@ -24,6 +24,7 @@ import { BookVisitsCommand } from "../../application/commands/book-visits.js";
 import { ChangeDatasetRowCommand } from "../../application/commands/change-dataset-row.js";
 import { ChangeMatchingRowsCommand } from "../../application/commands/change-matching-rows.js";
 import { CopyDatasetRowCommand } from "../../application/commands/copy-dataset-row.js";
+import { MoveDatasetRowCommand } from "../../application/commands/move-dataset-row.js";
 import { ReleaseVisitsCommand } from "../../application/commands/release-visits.js";
 import { RemoveDatasetRowCommand } from "../../application/commands/remove-dataset-row.js";
 import { RestoreDatasetRowCommand } from "../../application/commands/restore-dataset-row.js";
@@ -128,6 +129,12 @@ export class ShowcaseDatasetsController {
   @HttpHandler(showcaseDatasets.restoreRow)
   public restoreRow({ params }: EndpointRequestInput<Datasets["restoreRow"]>): Promise<ShowcaseRowVersion> {
     return this.commands.execute(new RestoreDatasetRowCommand(params.id, params.rowId));
+  }
+
+  /** Moves a row in the manual order, before another row or last. */
+  @HttpHandler(showcaseDatasets.moveRow)
+  public moveRow({ params, body }: EndpointRequestInput<Datasets["moveRow"]>): Promise<ShowcaseRowVersion> {
+    return this.commands.execute(new MoveDatasetRowCommand(params.id, params.rowId, body.beforeRowId, body.version));
   }
 
   /** Books every visit still to book on the target's sites; the API works their coverage and counts out again. */

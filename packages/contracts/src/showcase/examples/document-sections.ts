@@ -26,3 +26,7 @@ export type DocumentSectionRow = z.output<typeof DocumentSectionRowSchema>;
 /** A section with the day it is due, as epoch milliseconds at midnight UTC (`section-due-dates`). */
 export const DueSectionRowSchema = DocumentSectionRowSchema.extend({ dueOnEpochMs: z.int() });
 export type DueSectionRow = z.output<typeof DueSectionRowSchema>;
+
+/** A section with its place in the proposal's manual order, 1 first (`section-order`): only a move changes it. */
+export const OrderedSectionRowSchema = DocumentSectionRowSchema.extend({ order: z.int().positive() });
+export type OrderedSectionRow = z.output<typeof OrderedSectionRowSchema>;

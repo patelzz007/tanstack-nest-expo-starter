@@ -30,6 +30,8 @@ export const DatasetFileSchema = z
     rowId: GridFieldSchema,
     /** The field that holds a row's parent id, when the rows form a tree (#51, D3); a page then holds one level. */
     parentField: GridFieldSchema.optional(),
+    /** The number field that holds each row's place in a manual order, which only a move changes. */
+    orderField: GridFieldSchema.optional(),
     /** A hash of the first rows and the workbook, which the tests pin so that screenshots never change. */
     fingerprint: z.string().regex(/^[0-9a-f]{8}$/u),
     /** Whether a seeded generator makes the rows, which are then left out of the file. */

@@ -59,6 +59,7 @@ describe("gridContract", () => {
       { method: "DELETE", path: "/showcase-datasets/:id/rows/:rowId", queueable: false },
       { method: "POST", path: "/showcase-datasets/:id/rows/:rowId/copy", queueable: false },
       { method: "POST", path: "/showcase-datasets/:id/rows/:rowId/restore", queueable: false },
+      { method: "POST", path: "/showcase-datasets/:id/rows/:rowId/move", queueable: false },
       { method: "PATCH", path: "/showcase-datasets/:id/rows", queueable: false },
       { method: "POST", path: "/showcase-datasets/:id/visits/book", queueable: false },
       { method: "POST", path: "/showcase-datasets/:id/visits/release", queueable: false },

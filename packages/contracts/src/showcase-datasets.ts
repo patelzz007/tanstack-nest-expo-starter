@@ -176,6 +176,16 @@ export const ShowcaseRowRemoveQuerySchema = z.strictObject({
 });
 export type ShowcaseRowRemoveQuery = z.infer<typeof ShowcaseRowRemoveQuerySchema>;
 
+/**
+ * A move of a row in a dataset's manual order: just before the row `beforeRowId`, or last when it is `null`, if the
+ * moved row is still at the version the mover saw (`null`: whatever its version).
+ */
+export const ShowcaseRowMoveSchema = z.strictObject({
+  beforeRowId: z.string().min(1).max(MAX_ROW_ID_LENGTH).nullable(),
+  version: z.number().int().min(1).nullable(),
+});
+export type ShowcaseRowMove = z.infer<typeof ShowcaseRowMoveSchema>;
+
 /** How a removal ended: the id of the row that went. */
 export const ShowcaseRowRemovedSchema = z.strictObject({ rowId: z.string().min(1).max(MAX_ROW_ID_LENGTH) });
 export type ShowcaseRowRemoved = z.infer<typeof ShowcaseRowRemovedSchema>;

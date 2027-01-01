@@ -15,6 +15,7 @@ import { AddDatasetRowCommand, AddDatasetRowHandler } from "./commands/add-datas
 import { ChangeDatasetRowCommand, ChangeDatasetRowHandler } from "./commands/change-dataset-row.js";
 import { ChangeMatchingRowsCommand, ChangeMatchingRowsHandler } from "./commands/change-matching-rows.js";
 import { CopyDatasetRowCommand, CopyDatasetRowHandler } from "./commands/copy-dataset-row.js";
+import { MoveDatasetRowCommand, MoveDatasetRowHandler } from "./commands/move-dataset-row.js";
 import { RemoveDatasetRowCommand, RemoveDatasetRowHandler } from "./commands/remove-dataset-row.js";
 import { RestoreDatasetRowCommand, RestoreDatasetRowHandler } from "./commands/restore-dataset-row.js";
 import type {
@@ -30,8 +31,10 @@ import { GetDatasetMetaHandler, GetDatasetMetaQuery } from "./queries/get-datase
 import { ReadDatasetPageHandler, ReadDatasetPageQuery } from "./queries/read-dataset-page.js";
 import {
   DatasetChangeRejectedError,
+  DatasetMoveRejectedError,
   DatasetNotAnSloSetError,
   DatasetNotFoundError,
+  DatasetNotOrderedError,
   DatasetRowConflictError,
   DatasetRowNotFoundError,
   DatasetRowRejectedError,
@@ -103,11 +106,15 @@ const ANALYTICS: GridAnalyticsRequest = {
 };
 
 /** A repository holding one dataset of two rows. */
-function repositoryOf(): { repository: ShowcaseDatasetRepository; stored: StoredShowcaseDataset } {
+function repositoryOf(orderField: string | null = null): {
+  repository: ShowcaseDatasetRepository;
+  stored: StoredShowcaseDataset;
+} {
   const stored: StoredShowcaseDataset = {
     dataset: new ShowcaseDataset({
       id: "invoices",
       rowId: "id",
+      orderField,
       fields: [...FIELDS],
       rows: [
         { id: "A", amount: 1 },
@@ -314,6 +321,28 @@ describe("adding, removing and changing all matching rows", () => {
     expect(await restore.execute(new RestoreDatasetRowCommand("invoices", "A"))).toEqual({ rowId: "A", version: 2 });
     expect(stored.dataset.rows().map((row) => row["id"])).toEqual(["A", "B", "added-1"]);
     await expect(restore.execute(new RestoreDatasetRowCommand("invoices", "A"))).rejects.toThrow(DatasetRowNotFoundError);
+  });
+
+  it("moves a row in the manual order, and refuses a missing row, a stale version, a bad place and an unordered dataset", async () => {
+    const { repository, stored } = repositoryOf("amount");
+    const move = new MoveDatasetRowHandler(repository);
+
+    expect(await move.execute(new MoveDatasetRowCommand("invoices", "B", "A", 1))).toEqual({ rowId: "B", version: 2 });
+    expect(stored.dataset.rows().map((row) => [row["id"], row["amount"]])).toEqual([
+      ["A", 2],
+      ["B", 1],
+    ]);
+    await expect(move.execute(new MoveDatasetRowCommand("invoices", "Z", null, null))).rejects.toThrow(DatasetRowNotFoundError);
+    await expect(move.execute(new MoveDatasetRowCommand("invoices", "B", null, 1))).rejects.toEqual(
+      new DatasetRowConflictError(2),
+    );
+    await expect(move.execute(new MoveDatasetRowCommand("invoices", "B", "Z", null))).rejects.toEqual(
+      new DatasetMoveRejectedError("No row has this id"),
+    );
+    await expect(move.execute(new MoveDatasetRowCommand("x", "B", null, null))).rejects.toThrow(DatasetNotFoundError);
+    await expect(
+      new MoveDatasetRowHandler(repositoryOf().repository).execute(new MoveDatasetRowCommand("invoices", "A", null, null)),
+    ).rejects.toThrow(DatasetNotOrderedError);
   });
 
   it("changes every row the grid matches, and answers how many", async () => {

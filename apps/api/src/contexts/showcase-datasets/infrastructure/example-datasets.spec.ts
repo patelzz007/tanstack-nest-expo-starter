@@ -12,6 +12,7 @@ import {
   LineShiftRowSchema,
   LogEntryRowSchema,
   ObservationRowSchema,
+  OrderedSectionRowSchema,
   OrderHourRowSchema,
   OrgUnitRowSchema,
   PipelineDealRowSchema,
@@ -44,6 +45,7 @@ const EXAMPLE_DATASETS: readonly (readonly [string, z.ZodType, number])[] = [
   ["document-sections-12", DocumentSectionRowSchema, 12],
   ["section-copies", DocumentSectionRowSchema, 5000],
   ["section-due-dates", DueSectionRowSchema, 12],
+  ["section-order", OrderedSectionRowSchema, 6],
   ["store-weekly-sales", StoreWeeklySalesRowSchema, 40],
   ["regional-sales", RegionalSaleRowSchema, 48],
   ["observations-operations", ObservationRowSchema, 4],
@@ -88,6 +90,14 @@ describe("the showcase examples' stored datasets", () => {
     const fields = meta?.fields.filter(({ facetable }) => facetable).map(({ name }) => name);
 
     expect(fields).toEqual(["type", "status", "target", "limit", "reviewer"]);
+  });
+
+  it("keeps the sections of example 7 in a manual order, which a move changes", async () => {
+    const dataset = (await repository.find("section-order"))?.dataset;
+
+    expect(dataset?.orderField).toBe("order");
+    expect(dataset?.rows().map((row) => row["order"])).toEqual([1, 2, 3, 4, 5, 6]);
+    expect((await repository.find("document-sections"))?.dataset.orderField).toBeNull();
   });
 
   it("lets the search read only the fields a recipe searches", async () => {

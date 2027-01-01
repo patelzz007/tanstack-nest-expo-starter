@@ -551,6 +551,33 @@ describe("the showcase datasets (e2e)", () => {
     });
   });
 
+  describe("POST /showcase-datasets/:id/rows/:rowId/move", () => {
+    it("moves a section in the manual order, numbers every place again, and refuses a place it cannot take", async () => {
+      const order = async (): Promise<readonly string[]> =>
+        parseOutput(
+          showcaseDatasets.page,
+          (await call("section-order", "QUERY", gridQuery({ sorting: [{ field: "order", direction: "asc", nulls: "last" }] })))
+            .json,
+        ).rows.map((row) => `${String(row["id"])}:${String(row["order"])}`);
+
+      const moved = await call("section-order/rows/s-3/move", "POST", { beforeRowId: "s-1", version: 1 });
+
+      expect(moved.status).toBe(201);
+      expect(parseOutput(showcaseDatasets.moveRow, moved.json)).toEqual({ rowId: "s-3", version: 2 });
+      expect(await order()).toEqual(["s-3:1", "s-1:2", "s-2:3", "s-4:4", "s-5:5", "s-6:6"]);
+
+      const stale = await call("section-order/rows/s-3/move", "POST", { beforeRowId: null, version: 1 });
+      expect(stale.status).toBe(409);
+      const nowhere = await call("section-order/rows/s-3/move", "POST", { beforeRowId: "s-99", version: null });
+      expect(nowhere.status).toBe(400);
+      expect(errorOf(nowhere).fieldErrors).toEqual({ "body.beforeRowId": ["No row has this id"] });
+      expect((await call("document-sections/rows/s-3/move", "POST", { beforeRowId: null, version: null })).status).toBe(400);
+
+      await call("section-order/rows/s-3/move", "POST", { beforeRowId: "s-4", version: null });
+      expect(await order()).toEqual(["s-1:1", "s-2:2", "s-3:3", "s-4:4", "s-5:5", "s-6:6"]);
+    });
+  });
+
   describe("POST /showcase-datasets/:id/visits/book and /release", () => {
     /** A site of the visit plan, as the API serves it now. */
     const site = async (id: string): Promise<Record<string, z.core.util.JSONType>> => {

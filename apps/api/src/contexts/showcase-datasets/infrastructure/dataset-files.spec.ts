@@ -83,6 +83,7 @@ const FINGERPRINTS: Readonly<Record<string, string>> = {
   "sales-to-target": "e786eeea",
   "scale-up-index": "ac8589c2",
   "section-copies": "ee2a063c",
+  "section-order": "d0656f75",
   "section-due-dates": "10907e98",
   "section-revisions": "f6784200",
   "service-logs": "c78fa1f8",

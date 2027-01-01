@@ -4,6 +4,7 @@ import {
   DeploymentRowSchema,
   DocumentSectionRowSchema,
   DueSectionRowSchema,
+  OrderedSectionRowSchema,
   FileEntryRowSchema,
   FileTypeFileRowSchema,
   OrgUnitRowSchema,
@@ -23,9 +24,11 @@ const SECTION = {
 };
 
 describe("the showcase examples' rows", () => {
-  it("read a proposal section, and one with its due day", () => {
+  it("read a proposal section, one with its due day, and one with its place in a manual order", () => {
     expect(DocumentSectionRowSchema.parse(SECTION)).toEqual(SECTION);
     expect(DueSectionRowSchema.parse({ ...SECTION, dueOnEpochMs: 1_793_491_200_000 }).dueOnEpochMs).toBe(1_793_491_200_000);
+    expect(OrderedSectionRowSchema.parse({ ...SECTION, order: 2 }).order).toBe(2);
+    expect(OrderedSectionRowSchema.safeParse({ ...SECTION, order: 0 }).success).toBe(false);
     expect(SHOWCASE_EXAMPLES_CATALOGUE).toBe("example");
   });
 

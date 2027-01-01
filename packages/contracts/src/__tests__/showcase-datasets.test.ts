@@ -15,6 +15,7 @@ import {
   ShowcaseDatasetMetaSchema,
   ShowcaseRowChangeSchema,
   ShowcaseRowCopySchema,
+  ShowcaseRowMoveSchema,
   ShowcaseRowAddSchema,
   ShowcaseRowParamsSchema,
   ShowcaseRowsChangeSchema,
@@ -285,6 +286,19 @@ describe("adding, removing and changing all matching rows", () => {
     expect(encodeOutput(showcaseDatasets.releaseVisits, { released: 1 })).toEqual({
       success: true,
       data: { released: 1 },
+      meta: {},
+    });
+  });
+
+  it("moves a row before another or last, at a version or any, and answers the moved row's version", () => {
+    expect(ShowcaseRowMoveSchema.parse({ beforeRowId: "s-2", version: 1 })).toEqual({ beforeRowId: "s-2", version: 1 });
+    expect(ShowcaseRowMoveSchema.parse({ beforeRowId: null, version: null })).toEqual({ beforeRowId: null, version: null });
+    expect(ShowcaseRowMoveSchema.safeParse({ beforeRowId: "", version: null }).success).toBe(false);
+    expect(ShowcaseRowMoveSchema.safeParse({ beforeRowId: null }).success).toBe(false);
+    expect(showcaseDatasets.moveRow.path).toBe("/showcase-datasets/:id/rows/:rowId/move");
+    expect(encodeOutput(showcaseDatasets.moveRow, { rowId: "s-3", version: 2 })).toEqual({
+      success: true,
+      data: { rowId: "s-3", version: 2 },
       meta: {},
     });
   });

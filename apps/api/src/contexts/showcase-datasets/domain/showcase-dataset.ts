@@ -69,6 +69,17 @@ export type DatasetRestoreOutcome =
   | { readonly kind: "applied"; readonly rowId: string; readonly version: number }
   | { readonly kind: "missing" };
 
+/**
+ * How a move of a row in the manual order ended: the row's version after it, a row it does not hold, a version the row
+ * is no longer at, a dataset with no manual order, or a place it cannot take (before a row it does not hold, or itself).
+ */
+export type DatasetMoveOutcome =
+  | { readonly kind: "applied"; readonly version: number }
+  | { readonly kind: "missing" }
+  | { readonly kind: "conflict"; readonly version: number }
+  | { readonly kind: "unordered" }
+  | { readonly kind: "rejected"; readonly issue: string };
+
 /** What the dataset is made from. */
 export interface DatasetDefinition {
   readonly id: string;
@@ -76,6 +87,11 @@ export interface DatasetDefinition {
   readonly rowId: string;
   /** The text field that holds a row's parent id when the rows form a tree, or `null` (#51, D3). */
   readonly parentField?: string | null;
+  /**
+   * The number field that holds each row's place in a manual order (1 first), or `null`: a grid sorts by it to show
+   * that order, and only a move changes it.
+   */
+  readonly orderField?: string | null;
   readonly fields: readonly DatasetField[];
   readonly rows: readonly DatasetRow[];
   /** The rule a written row passes through, such as fields worked out from others; none by default. */
@@ -147,6 +163,8 @@ export class ShowcaseDataset {
   public readonly rowId: string;
   /** The field that holds a row's parent id when the rows form a tree, or `null`. */
   public readonly parentField: string | null;
+  /** The number field that holds each row's place in a manual order, or `null`. */
+  public readonly orderField: string | null;
   public readonly fields: readonly DatasetField[];
   private readonly afterWrite: DatasetWriteRule | null;
   private readonly current: DatasetRow[];
@@ -160,18 +178,23 @@ export class ShowcaseDataset {
 
   /**
    * Fails with `DatasetDefinitionError` when two rows share an id, the id field is not an allow-listed field, or the
-   * parent field is not an allow-listed text field other than the id.
+   * parent field is not an allow-listed text field other than the id, or the order field is not an allow-listed number
+   * field other than the id.
    */
-  public constructor({ id, rowId, parentField = null, fields, rows, afterWrite = null }: DatasetDefinition) {
+  public constructor({ id, rowId, parentField = null, orderField = null, fields, rows, afterWrite = null }: DatasetDefinition) {
     this.id = id;
     this.rowId = rowId;
     this.parentField = parentField;
+    this.orderField = orderField;
     this.fields = fields;
     this.afterWrite = afterWrite;
     for (const field of fields) this.byName.set(field.name, field);
     if (!this.byName.has(rowId)) throw new DatasetDefinitionError(`The id field ${rowId} is not a field of ${id}`);
     if (parentField !== null && (parentField === rowId || this.byName.get(parentField)?.kind !== "text")) {
       throw new DatasetDefinitionError(`The parent field ${parentField} is not a text field of ${id} other than its id`);
+    }
+    if (orderField !== null && (orderField === rowId || this.byName.get(orderField)?.kind !== "number")) {
+      throw new DatasetDefinitionError(`The order field ${orderField} is not a number field of ${id} other than its id`);
     }
     this.current = [...rows];
     for (const [position, row] of rows.entries()) {
@@ -246,6 +269,33 @@ export class ShowcaseDataset {
     this.current.splice(position, 1, { ...next, ...Object.fromEntries(id) });
     this.versions.set(rowId, this.versionOf(rowId) + 1);
     return true;
+  }
+
+  /**
+   * Moves a row in the manual order: just before `beforeRowId`, or last when that is `null`. Every row's place is then
+   * numbered again from 1, in the new order, so the order field never holds a gap or a tie; each row whose place
+   * changed moves to its next version. With a `version`, the moved row must still be at it. A domain rule, not an
+   * edit: the order field need not be editable.
+   */
+  public move(rowId: string, beforeRowId: string | null, version: number | null): DatasetMoveOutcome {
+    const { orderField } = this;
+    if (orderField === null) return { kind: "unordered" };
+    if (!this.positions.has(rowId)) return { kind: "missing" };
+    const now = this.versionOf(rowId);
+    if (version !== null && version !== now) return { kind: "conflict", version: now };
+    if (beforeRowId === rowId) return { kind: "rejected", issue: "A row cannot go before itself" };
+    if (beforeRowId !== null && !this.positions.has(beforeRowId)) return { kind: "rejected", issue: "No row has this id" };
+
+    const others = this.inOrder(orderField).filter((id: string): boolean => id !== rowId);
+    const at = beforeRowId === null ? others.length : others.indexOf(beforeRowId);
+    const order = [...others.slice(0, at), rowId, ...others.slice(at)];
+    for (const [index, id] of order.entries()) {
+      const place = index + 1;
+      this.revise(id, (row: DatasetRow): DatasetRow | null =>
+        row[orderField] === place ? null : { ...row, [orderField]: place },
+      );
+    }
+    return { kind: "applied", version: this.versionOf(rowId) };
   }
 
   /**
@@ -347,13 +397,25 @@ export class ShowcaseDataset {
    * a reading of this moment, for a query: a write to it is stored nowhere.
    */
   public seenAs(rule: (row: DatasetRow) => DatasetRow): ShowcaseDataset {
-    const { id, rowId, parentField, fields } = this;
-    return new ShowcaseDataset({ id, rowId, parentField, fields, rows: this.current.map(rule) });
+    const { id, rowId, parentField, orderField, fields } = this;
+    return new ShowcaseDataset({ id, rowId, parentField, orderField, fields, rows: this.current.map(rule) });
   }
 
   /** A written row after the dataset's write rule, told the fields the write set; as it is when there is none. */
   private written(row: DatasetRow, changed: Iterable<string>): DatasetRow {
     return this.afterWrite === null ? row : this.afterWrite(row, new Set(changed));
+  }
+
+  /** The ids of the rows in their manual order: by place, a row with none last, and in their stored order on a tie. */
+  private inOrder(orderField: string): string[] {
+    return this.current
+      .map((row: DatasetRow, position: number): PlacedRow => ({
+        id: idOf(row, this.rowId),
+        place: placeOf(row[orderField]),
+        position,
+      }))
+      .toSorted((left: PlacedRow, right: PlacedRow): number => left.place - right.place || left.position - right.position)
+      .map(({ id }): string => id);
   }
 
   /** Records the position of every row from `position` on, after a row was taken out or put back there. */
@@ -396,6 +458,18 @@ export class ShowcaseDataset {
     }
     return `${prefix}${String(largest + 1).padStart(digits.length, "0")}`;
   }
+}
+
+/** A row's id with its place in a manual order and its position in the stored order. */
+interface PlacedRow {
+  readonly id: string;
+  readonly place: number;
+  readonly position: number;
+}
+
+/** A row's place in a manual order: its number, or after every number when it holds none. */
+function placeOf(value: DatasetJson | undefined): number {
+  return isDatasetNumber(value) ? value : Number.MAX_SAFE_INTEGER;
 }
 
 /** An id that ends in digits, such as `INV-0080` or `17`. */

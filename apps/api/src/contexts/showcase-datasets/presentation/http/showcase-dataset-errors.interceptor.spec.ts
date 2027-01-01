@@ -5,7 +5,9 @@ import { lastValueFrom, of, throwError } from "rxjs";
 import { ApiException } from "../../../../platform/errors/api-exception.js";
 import {
   DatasetChangeRejectedError,
+  DatasetMoveRejectedError,
   DatasetNotFoundError,
+  DatasetNotOrderedError,
   DatasetRowConflictError,
   DatasetRowNotFoundError,
   DatasetRowRejectedError,
@@ -40,6 +42,14 @@ describe("the showcase datasets' errors", () => {
     expect(answerOf(rejected)).toEqual({
       code: "VALIDATION_FAILED",
       fieldErrors: { "body.values.title": ["This field cannot be empty"] },
+    });
+  });
+
+  it("answer a dataset with no manual order, and a move to a place a row cannot take, with VALIDATION_FAILED", () => {
+    expect(answerOf(new DatasetNotOrderedError())).toEqual({ code: "VALIDATION_FAILED", fieldErrors: {} });
+    expect(answerOf(new DatasetMoveRejectedError("No row has this id"))).toEqual({
+      code: "VALIDATION_FAILED",
+      fieldErrors: { "body.beforeRowId": ["No row has this id"] },
     });
   });
 

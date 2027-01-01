@@ -22,6 +22,7 @@ import {
   ShowcaseRowAddSchema,
   ShowcaseRowChangeSchema,
   ShowcaseRowCopySchema,
+  ShowcaseRowMoveSchema,
   ShowcaseRowParamsSchema,
   ShowcaseRowRemovedSchema,
   ShowcaseRowRemoveQuerySchema,
@@ -221,6 +222,17 @@ export const gridContract = {
       method: "POST",
       path: "/showcase-datasets/:id/rows/:rowId/restore",
       input: { params: ShowcaseRowParamsSchema },
+      output: item(ShowcaseRowVersionSchema),
+      queueable: false,
+    }),
+    /**
+     * Moves one row in a dataset's manual order, before another or last; the API numbers every place again. Answers
+     * the moved row's version. Held in memory until the API restarts.
+     */
+    moveRow: defineHttp({
+      method: "POST",
+      path: "/showcase-datasets/:id/rows/:rowId/move",
+      input: { params: ShowcaseRowParamsSchema, body: ShowcaseRowMoveSchema },
       output: item(ShowcaseRowVersionSchema),
       queueable: false,
     }),

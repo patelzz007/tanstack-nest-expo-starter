@@ -390,3 +390,98 @@ describe("changing many rows", () => {
     expect(dataset.rows().at(0)?.["title"]).toBe("Plan");
   });
 });
+
+/** Four steps, their places stored out of their stored order, and one with no place yet. */
+function steps(): ShowcaseDataset {
+  return new ShowcaseDataset({
+    id: "steps",
+    rowId: "id",
+    orderField: "place",
+    fields: [field("id", "text"), field("name", "text"), field("place", "number", { nullable: true, editable: false })],
+    rows: [
+      { id: "b", name: "Second", place: 2 },
+      { id: "a", name: "First", place: 1 },
+      { id: "d", name: "Unplaced", place: null },
+      { id: "c", name: "Third", place: 3 },
+    ],
+  });
+}
+
+/** The ids by place, and each row's place. */
+function order(dataset: ShowcaseDataset): Record<string, DatasetCellValue> {
+  return Object.fromEntries(dataset.rows().map((row): [string, DatasetCellValue] => [String(row["id"]), Number(row["place"])]));
+}
+
+/** A dataset of steps whose order field is `orderField`. */
+function ordered(orderField: string): DatasetDefinition {
+  return {
+    id: "steps",
+    rowId: "id",
+    orderField,
+    fields: [field("id", "number"), field("name", "text"), field("place", "number")],
+    rows: [],
+  };
+}
+
+describe("moving a row in the manual order", () => {
+  it("puts the row before another, numbers every place again from 1, and moves each changed row on a version", () => {
+    const dataset = steps();
+
+    expect(dataset.move("c", "a", 1)).toEqual({ kind: "applied", version: 2 });
+    expect(order(dataset)).toEqual({ c: 1, a: 2, b: 3, d: 4 });
+    expect(["a", "b", "c", "d"].map((id) => dataset.versionOf(id))).toEqual([2, 2, 2, 2]);
+  });
+
+  it("puts the row last with no row to go before, and leaves a row whose place stays on its version", () => {
+    const dataset = steps();
+
+    expect(dataset.move("a", null, null)).toEqual({ kind: "applied", version: 2 });
+    expect(order(dataset)).toEqual({ b: 1, c: 2, d: 3, a: 4 });
+    expect(dataset.move("a", null, null)).toEqual({ kind: "applied", version: 2 });
+  });
+
+  it("keeps rows that share a place in their stored order", () => {
+    const dataset = new ShowcaseDataset({
+      id: "ties",
+      rowId: "id",
+      orderField: "place",
+      fields: [field("id", "text"), field("place", "number")],
+      rows: [
+        { id: "y", place: 1 },
+        { id: "x", place: 1 },
+        { id: "z", place: 0 },
+      ],
+    });
+
+    dataset.move("z", null, null);
+
+    expect(dataset.rows().map((row) => [row["id"], row["place"]])).toEqual([
+      ["y", 1],
+      ["x", 2],
+      ["z", 3],
+    ]);
+  });
+
+  it("refuses a row it does not hold, a version the row left, a place it cannot take, and a dataset with no order", () => {
+    const dataset = steps();
+    dataset.move("a", "c", null);
+
+    expect(dataset.move("x", null, null)).toEqual({ kind: "missing" });
+    expect(dataset.move("a", null, 1)).toEqual({ kind: "conflict", version: 2 });
+    expect(dataset.move("a", "a", null)).toEqual({ kind: "rejected", issue: "A row cannot go before itself" });
+    expect(dataset.move("a", "x", null)).toEqual({ kind: "rejected", issue: "No row has this id" });
+    expect(invoices().move("INV-1", null, null)).toEqual({ kind: "unordered" });
+    expect(invoices().orderField).toBeNull();
+  });
+
+  it("keeps the order field when seen through a rule", () => {
+    expect(steps().seenAs((row) => row).orderField).toBe("place");
+  });
+
+  it("takes a number field other than the id as the order field, and refuses any other", () => {
+    expect(new ShowcaseDataset(ordered("place")).orderField).toBe("place");
+    expect(() => new ShowcaseDataset(ordered("id"))).toThrow(DatasetDefinitionError);
+    expect(() => new ShowcaseDataset(ordered("name"))).toThrow("The order field name is not a number field of steps");
+    expect(() => new ShowcaseDataset(ordered("missing"))).toThrow(DatasetDefinitionError);
+  });
+});

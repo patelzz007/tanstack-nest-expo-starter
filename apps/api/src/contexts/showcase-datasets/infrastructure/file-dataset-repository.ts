@@ -76,6 +76,7 @@ export class FileDatasetRepository implements ShowcaseDatasetRepository {
         id: variant.id,
         rowId: file.rowId,
         parentField: file.parentField ?? null,
+        orderField: file.orderField ?? null,
         fields: file.fields,
         rows,
         afterWrite: isSloSet(file.fields) ? sloAfterWrite : null,

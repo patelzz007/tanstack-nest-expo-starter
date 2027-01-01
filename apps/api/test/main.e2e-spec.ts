@@ -104,6 +104,11 @@ describe("bootstrap", () => {
         "delete /showcase-datasets/{id}/rows/{rowId}",
         "post /showcase-datasets/{id}/rows",
         "patch /showcase-datasets/{id}/rows",
+        "post /showcase-datasets/{id}/rows/{rowId}/copy",
+        "post /showcase-datasets/{id}/rows/{rowId}/restore",
+        "post /showcase-datasets/{id}/rows/{rowId}/move",
+        "post /showcase-datasets/{id}/visits/book",
+        "post /showcase-datasets/{id}/visits/release",
       ],
     );
     expect(search?.parameters).toEqual([

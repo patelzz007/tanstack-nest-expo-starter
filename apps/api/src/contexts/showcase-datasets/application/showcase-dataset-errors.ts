@@ -7,7 +7,9 @@ export type ShowcaseDatasetFailure =
   | "row-rejected"
   | "not-a-visit-plan"
   | "not-an-slo-set"
-  | "count-conflict";
+  | "count-conflict"
+  | "not-ordered"
+  | "move-rejected";
 
 /** A use case that cannot be carried out. Nothing changed when it is thrown. */
 export class ShowcaseDatasetUseCaseError extends Error {
@@ -80,5 +82,19 @@ export class DatasetMatchCountConflictError extends ShowcaseDatasetUseCaseError 
       "count-conflict",
       `${String(expectedCount)} rows were confirmed, but ${String(actualCount)} match now. Check the rows and retry`,
     );
+  }
+}
+
+/** The dataset keeps no manual order, so its rows cannot be moved. */
+export class DatasetNotOrderedError extends ShowcaseDatasetUseCaseError {
+  public constructor() {
+    super("not-ordered", "This dataset keeps no manual order");
+  }
+}
+
+/** The row cannot go where the move puts it: before a row the dataset does not hold, or before itself. */
+export class DatasetMoveRejectedError extends ShowcaseDatasetUseCaseError {
+  public constructor(public readonly issue: string) {
+    super("move-rejected", "The move is not valid");
   }
 }
