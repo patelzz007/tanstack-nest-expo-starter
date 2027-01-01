@@ -454,5 +454,13 @@
     "file": "data-table-extra-e09",
     "export": "DataTableExtraE09Example",
     "group": "Business scenarios"
+  },
+  {
+    "id": "c-data-table-extra-e12",
+    "label": "Subscription Management",
+    "description": "Subscriptions grouped by plan, each plan's monthly recurring revenue and seats summed exactly, a grand total under the table, and the MRR, annual run rate, active subscriptions and seats above it. Plan, billing, status, MRR change, owner and renewal dates read at a glance. Best for reviewing recurring revenue.",
+    "file": "data-table-extra-e12",
+    "export": "DataTableExtraE12Example",
+    "group": "Business scenarios"
   }
 ]
