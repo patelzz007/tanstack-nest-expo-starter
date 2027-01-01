@@ -9,6 +9,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
+  durationText,
   AGENT_SERVER_LATENCY_MS,
   agentRunsPort,
   DataTableExtraE11Example,
@@ -100,7 +101,7 @@ describe("E11 agent monitoring", () => {
     await waitFor((): void => {
       expect(shownIds().length).toBeGreaterThan(0);
     }, ANSWERED);
-    fireEvent.click(screen.getByRole("button", { name: /^Duration \(ms\)/u }));
+    fireEvent.click(screen.getByRole("button", { name: /^Duration/u }));
     // A number column sorts longest first.
     const longest = Math.max(...RUNS.map((run) => run.durationMs));
     await waitFor((): void => {
@@ -112,6 +113,14 @@ describe("E11 agent monitoring", () => {
     expect(await screen.findByText(/^Stale means running/u, {}, ANSWERED)).toBeTruthy();
     expect(shownIds().length).toBeGreaterThan(0);
     expect(errors).not.toHaveBeenCalled();
+  });
+});
+
+describe("E11's duration text", () => {
+  it("writes whole minutes, then hours and minutes", () => {
+    expect(durationText(44 * 60_000)).toBe("44 min");
+    expect(durationText(60 * 60_000)).toBe("1 h");
+    expect(durationText(65 * 60_000)).toBe("1 h 5 min");
   });
 });
 

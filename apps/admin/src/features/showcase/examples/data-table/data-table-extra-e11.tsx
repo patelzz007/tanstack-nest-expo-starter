@@ -109,9 +109,20 @@ export function agentRunsPort(
   };
 }
 
+/** A run's duration in whole minutes, hours once it reaches one: "45 min", "1 h 5 min". */
+export function durationText(durationMs: number): string {
+  const minutes = Math.round(durationMs / 60_000);
+  if (minutes < 60) {
+    return `${String(minutes)} min`;
+  }
+  const rest = minutes % 60;
+  const hours = `${String(Math.floor(minutes / 60))} h`;
+  return rest === 0 ? hours : `${hours} ${String(rest)} min`;
+}
+
 const COLUMNS: readonly DataTableColumnDef<AgentRun>[] = [
   { accessorKey: "agent", header: "Agent" },
-  { accessorKey: "task", header: "Task" },
+  { accessorKey: "task", header: "Task", size: 240 },
   {
     accessorKey: "state",
     header: "State",
@@ -119,9 +130,9 @@ const COLUMNS: readonly DataTableColumnDef<AgentRun>[] = [
   },
   {
     accessorKey: "durationMs",
-    header: "Duration (ms)",
+    header: "Duration",
     meta: { align: "end" },
-    cell: analyticsCell(cellRenderer<AgentRun, "number">("number", { format: { maximumFractionDigits: 0 } })),
+    cell: ({ row }): string => durationText(row.original.durationMs),
   },
   {
     accessorKey: "activity",
