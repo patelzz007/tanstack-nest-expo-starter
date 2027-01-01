@@ -614,5 +614,13 @@
     "file": "data-table-free-12",
     "export": "DataTableFree12Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-free-13",
+    "label": "Drag Columns",
+    "description": "Free example 13: columns dragged into a new order by their handles in the Reorder panel, with a pointer, a finger or the keyboard. Best for reordering many columns quickly.",
+    "file": "data-table-free-13",
+    "export": "DataTableFree13Example",
+    "group": "Free examples"
   }
 ]
