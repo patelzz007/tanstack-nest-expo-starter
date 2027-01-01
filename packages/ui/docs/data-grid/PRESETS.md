@@ -862,8 +862,8 @@ scenario datasets. Money is MYR and the locale en-MY. The files are in
 
 Example 31 is the one not on `DataTable`: cell ranges, the clipboard and in-cell editing are the Spreadsheet's job
 ([ADR-0031](../../../../docs/decisions/ADR-0031-data-grid-components.md)). Each example uses the wiring features where the original had the control: `faceting()` counts the statuses in
-22, `exporting()` gives 24 and 26 their Export menu, and 28 and 34 pass a read port as `source`, the kit's
-`createArrayGridQueryPort` behind a pretend latency (`withSampleLatency`).
+22, `exporting()` gives 24 and 26 their Export menu, and 28 and 34 pass a read port as `source`, the showcase's
+read port over the API (see [DATA-SOURCES.md](DATA-SOURCES.md)).
 
 ## Mobile showcase (answer 26)
 

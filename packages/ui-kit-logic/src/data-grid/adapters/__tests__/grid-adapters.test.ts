@@ -1,24 +1,17 @@
-import type { GridFacetRequest, GridQuery } from "@repo/contracts";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { sampleCatalog, type SampleRow } from "../../../../test/data-grid/grid-fixtures";
 import {
   consoleGridWarnings,
-  createArrayGridFacetPort,
-  createArrayGridQueryPort,
   createMemoryGridUrlState,
   createFixedGridClock,
   createFixedGridTimeZoneSource,
   createMemoryGridWarnings,
   createRuntimeGridTimeZoneSource,
-  emptyGridQuery,
   type GridClock,
   gridWarning,
   type GridWarnings,
   systemGridClock,
 } from "../../index";
-
-const rows = ["a", "b", "c", "d", "e"].map((id: string) => ({ id }));
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -107,102 +100,6 @@ describe("warnings", () => {
     expect(warnings.list().map((warning) => warning.message)).toEqual(["first", "second"]);
     warnings.clear();
     expect(warnings.list()).toEqual([]);
-  });
-});
-
-describe("createArrayGridQueryPort", () => {
-  const port = createArrayGridQueryPort(rows);
-
-  it("says it pages and counts, and leaves sorting, filtering, search and grouping to the client", () => {
-    expect(port.capabilities).toEqual({ sorting: false, filtering: false, search: false, grouping: false, totals: true });
-  });
-
-  it("reads an offset page with the total", async () => {
-    const query: GridQuery = { ...emptyGridQuery(2), pagination: { kind: "offset", pageIndex: 1, pageSize: 2 } };
-    expect(await port.load(query, {})).toEqual({
-      ok: true,
-      value: { rows: [{ id: "c" }, { id: "d" }], total: 5, nextCursor: null },
-    });
-  });
-
-  it("reads cursor pages to the end", async () => {
-    const first = await port.load({ ...emptyGridQuery(2), pagination: { kind: "cursor", cursor: null, pageSize: 2 } }, {});
-    expect(first).toEqual({ ok: true, value: { rows: [{ id: "a" }, { id: "b" }], total: 5, nextCursor: "2" } });
-    const last = await port.load({ ...emptyGridQuery(2), pagination: { kind: "cursor", cursor: "4", pageSize: 2 } }, {});
-    expect(last).toEqual({ ok: true, value: { rows: [{ id: "e" }], total: 5, nextCursor: null } });
-  });
-
-  it("refuses a cursor it did not give out", async () => {
-    const result = await port.load({ ...emptyGridQuery(2), pagination: { kind: "cursor", cursor: "x", pageSize: 2 } }, {});
-    expect(result).toEqual({ ok: false, error: { code: "invalid-query", message: "Unknown cursor" } });
-  });
-
-  it("answers an aborted load with an error value", async () => {
-    const controller = new AbortController();
-    controller.abort();
-    expect(await port.load(emptyGridQuery(2), { signal: controller.signal })).toEqual({
-      ok: false,
-      error: { code: "aborted", message: "The load was cancelled" },
-    });
-  });
-});
-
-describe("createArrayGridQueryPort with a catalogue", () => {
-  const catalog = sampleCatalog();
-  const sample: SampleRow[] = [
-    { id: "a", title: "Milk", revenue: 3 },
-    { id: "b", title: "Bread", revenue: 1 },
-    { id: "c", title: "Milk powder", revenue: 2 },
-  ];
-  const local = createArrayGridQueryPort(sample, { catalog });
-
-  it("says it filters, searches and sorts itself, and leaves grouping to the engine", () => {
-    expect(local.capabilities).toEqual({ sorting: true, filtering: true, search: true, grouping: false, totals: true });
-  });
-
-  it("runs the whole query as a server would", async () => {
-    const query: GridQuery = {
-      ...emptyGridQuery(10),
-      search: "milk",
-      sorting: [{ field: "revenue", direction: "asc", nulls: "last" }],
-    };
-    const result = await local.load(query, {});
-    expect(result.ok && result.value.rows.map((row: SampleRow): string => row.id)).toEqual(["c", "a"]);
-    expect(result.ok && result.value.total).toBe(2);
-  });
-});
-
-describe("createArrayGridFacetPort", () => {
-  const catalog = sampleCatalog();
-  const sample: SampleRow[] = [{ id: "a", status: "ACTIVE" }, { id: "b", status: "ACTIVE" }, { id: "c" }];
-  const facets = createArrayGridFacetPort(sample, catalog, createMemoryGridWarnings());
-  const request: GridFacetRequest = { match: { filter: null, search: "" }, fields: ["status"] };
-
-  it("answers with the facets computed from the rows", async () => {
-    expect(await facets.facets(request, {})).toEqual({
-      ok: true,
-      value: {
-        facets: [
-          {
-            field: "status",
-            values: [
-              { value: "ACTIVE", count: 2 },
-              { value: null, count: 1 },
-            ],
-            otherCount: 0,
-          },
-        ],
-      },
-    });
-  });
-
-  it("answers an aborted request with an error value", async () => {
-    const controller = new AbortController();
-    controller.abort();
-    expect(await facets.facets(request, { signal: controller.signal })).toEqual({
-      ok: false,
-      error: { code: "aborted", message: "The facets were cancelled" },
-    });
   });
 });
 

@@ -24,7 +24,7 @@ normalizeGridQuery ── warnings (never throws)
         ▼
 GridQuery ──► planGridQuery (@repo/contracts) ──► GridQueryPlan
                                                   ├─► server: translated to its own query builder, never SQL text
-                                                  └─► client: runGridQuery (match, sort, page) · computeGridFacets
+                                                  └─► the API: @repo/grid-engine (match, sort, page, facets)
 ```
 
 - **The plan is the single definition.** `planGridQuery` checks a query against the fields an endpoint or grid allows
@@ -110,8 +110,8 @@ and its search. Two filters written differently that mean the same get the same 
 
 ### Facets
 
-`computeGridFacets(rows, { match, fields }, catalog, warnings)` counts each field's values over the rows that match,
-counting each field without its own conditions so that picking one option leaves the others countable. The answer is
+The API counts each field's values over the rows that match (`QUERY /…/facets`, read through a `GridFacetPort`),
+counting each field without its own conditions (`withoutGridField`) so that picking one option leaves the others countable. The answer is
 the API's `GridFacets`: each field's values with counts, most frequent first, an empty value last among equals, then
 by the API's text order; at most `GRID_MAX_FACET_VALUES` (100), with the rest summed in `otherCount`.
 
@@ -171,7 +171,7 @@ const catalog = createGridFieldCatalog<Deal>(
   warnings,
 );
 const query = decodeGridQueryParams(url.read(), catalog, defaults, warnings, "deals_");
-const page = runGridQuery(deals, query, catalog, { warnings });
+const page = await source.load(query, {}); // the API runs it
 
 const thisMonth = gridInstantDayRangeFilter("closedAt", "2027-01-01", "2027-01-31", timeZone);
 const next = applyGridFilterCommand(query, { kind: "toggle-quick-filter", quickFilter: open }, warnings);

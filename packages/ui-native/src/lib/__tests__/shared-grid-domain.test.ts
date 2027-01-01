@@ -2,7 +2,6 @@
 // contract it parses with (@repo/contracts' grid schemas), load and run under the native kit's Jest, with no DOM, and
 // inside a Hermes-like runtime that lacks the array methods and Intl services Hermes lacks.
 import {
-  createArrayGridQueryPort,
   createDefaultGridPreferences,
   createGridQuery,
   createMemoryGridPreferencesStore,
@@ -156,16 +155,7 @@ describe("the shared data grid domain under React Native's Jest", () => {
     expect(planBulkAction(everything)?.confirmation).toEqual({ queryKey: "sales", count: 4 });
   });
 
-  it("loads a page through the read port and keeps preferences through the store port", async () => {
-    const port = createArrayGridQueryPort(SALES);
-    const query = createGridQuery({
-      sorting: [],
-      filter: null,
-      search: "",
-      pagination: { kind: "offset", pageIndex: 1, pageSize: 3 },
-      grouping: [],
-    });
-    const page = query.ok ? await port.load(query.value, {}) : query;
+  it("keeps preferences through the store port", async () => {
     const dependencies = { store: createMemoryGridPreferencesStore(), warnings: createMemoryGridWarnings() };
     const saved = await handleGridPreferencesCommand(dependencies, {
       type: "save-grid-preferences",
@@ -173,7 +163,6 @@ describe("the shared data grid domain under React Native's Jest", () => {
     });
     const loaded = await loadGridPreferences(dependencies, { gridId: "sales" }, ["region", "amount"]);
 
-    expect(page.ok ? page.value.rows.map((sale) => sale.id) : []).toEqual(["s4"]);
     expect(saved).toEqual({ ok: true });
     expect(loaded?.density).toBe("compact");
     expect(dependencies.warnings.list()).toEqual([]);

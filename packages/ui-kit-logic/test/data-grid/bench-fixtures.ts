@@ -2,7 +2,7 @@
 // 10,000 and 100,000 records; 100 and 500 columns), and the catalogues and queries over them. Every value comes from a
 // seeded generator, so two runs measure the same data; none of it is about a real person or company.
 
-import type { GridFilterGroup, GridQuery } from "@repo/contracts";
+import type { GridQuery } from "@repo/contracts";
 import { test, type TestContext } from "vite-plus/test";
 
 import {
@@ -103,48 +103,6 @@ export function benchRows(count: number, seed = 46): BenchRow[] {
     };
   });
 }
-
-/** The benchmark rows' fields: text, enums, numbers, a boolean, an instant and a multi-value list. */
-export const BENCH_FIELDS: readonly GridFieldDefinition<BenchRow>[] = [
-  { id: "id", kind: "text", label: "Id", read: (row: BenchRow): GridCellInput => row.id, searchable: false },
-  { id: "name", kind: "text", label: "Name", read: (row: BenchRow): GridCellInput => row.name },
-  {
-    id: "region",
-    kind: "enum",
-    label: "Region",
-    read: (row: BenchRow): GridCellInput => row.region,
-    options: BENCH_REGIONS.map((value: string) => ({ value, label: value })),
-  },
-  {
-    id: "status",
-    kind: "enum",
-    label: "Status",
-    read: (row: BenchRow): GridCellInput => row.status,
-    options: BENCH_STATUSES.map((value: string) => ({ value, label: value })),
-  },
-  { id: "amount", kind: "number", label: "Amount", read: (row: BenchRow): GridCellInput => row.amount },
-  { id: "quantity", kind: "number", label: "Quantity", read: (row: BenchRow): GridCellInput => row.quantity },
-  { id: "score", kind: "number", label: "Score", read: (row: BenchRow): GridCellInput => row.score },
-  { id: "active", kind: "boolean", label: "Active", read: (row: BenchRow): GridCellInput => row.active },
-  { id: "createdAt", kind: "instant", label: "Created", read: (row: BenchRow): GridCellInput => row.createdAt },
-  { id: "tags", kind: "multi", label: "Tags", read: (row: BenchRow): GridCellInput => row.tags },
-];
-
-/** The catalogue of the benchmark rows. */
-export function benchCatalog(): GridFieldCatalog<BenchRow> {
-  return createGridFieldCatalog(BENCH_FIELDS, createMemoryGridWarnings());
-}
-
-/** Active rows over 5,000.00 in APAC or EMEA: about one row in five matches. */
-export const BENCH_FILTER: GridFilterGroup = {
-  kind: "group",
-  combinator: "and",
-  children: [
-    { kind: "condition", field: "status", operator: "eq", value: "ACTIVE" },
-    { kind: "condition", field: "amount", operator: "gt", value: 500_000 },
-    { kind: "condition", field: "region", operator: "in", values: ["APAC", "EMEA"] },
-  ],
-};
 
 /** A query with nothing but a page of `pageSize` rows. */
 export function benchQuery(parts: Partial<GridQuery> = {}): GridQuery {

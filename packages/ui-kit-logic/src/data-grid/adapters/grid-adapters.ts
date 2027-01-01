@@ -1,23 +1,9 @@
 // Edge adapters that need no platform: they run in the browser, on the server and on the phone. Browser adapters
 // (storage, clipboard, the viewer's zone) live in `@repo/ui`; the data source over HTTP lives in `@repo/query`.
 
-import type { GridFacetRequest, GridFacets, GridPage, GridQuery } from "@repo/contracts";
-
 import { PLATFORM_DISPLAY_REGION } from "../../time/display-region";
-import { computeGridFacets } from "../filtering/grid-facets";
-import type { GridFieldCatalog } from "../filtering/grid-field";
-import type {
-  GridCallOptions,
-  GridClock,
-  GridLoadError,
-  GridQueryPort,
-  GridTimeZoneSource,
-  GridWarnings,
-} from "../ports/grid-ports";
-import type { GridFacetPort, GridUrlParams, GridUrlState } from "../ports/grid-read-ports";
-import { paginateGridRows, runGridQuery } from "../query/grid-query-run";
-import type { GridSortOptions } from "../query/grid-sort";
-import { gridErr, gridOk, type GridResult } from "../types/grid-result";
+import type { GridClock, GridTimeZoneSource, GridWarnings } from "../ports/grid-ports";
+import type { GridUrlParams, GridUrlState } from "../ports/grid-read-ports";
 import type { GridWarning } from "../types/grid-warning";
 
 /** The runtime's own clock. */
@@ -126,46 +112,6 @@ export function createMemoryGridWarnings(): MemoryGridWarnings {
     list: (): readonly GridWarning[] => [...warnings],
     clear: (): void => {
       warnings.length = 0;
-    },
-  };
-}
-
-/** What a local read port needs to run queries itself; without it, the port only pages. */
-export interface ArrayGridQueryOptions<TRow> extends GridSortOptions {
-  /** The grid's fields. With them the port filters, searches and sorts, as a server would. */
-  readonly catalog?: GridFieldCatalog<TRow>;
-}
-
-/**
- * A read port over a local array. Without a catalogue it pages and counts, and leaves sorting, filtering, search and
- * grouping to the client, as its capabilities say. With one it runs the whole query (`runGridQuery`): the same
- * operators and order a server applies. Cursors are row offsets as text. Grouping is always the engine's.
- */
-export function createArrayGridQueryPort<TRow>(
-  rows: readonly TRow[],
-  options: ArrayGridQueryOptions<TRow> = {},
-): GridQueryPort<TRow> {
-  const { catalog } = options;
-  const runs = catalog !== undefined;
-  return {
-    capabilities: { sorting: runs, filtering: runs, search: runs, grouping: false, totals: true },
-    load: async (query: GridQuery, call: GridCallOptions): Promise<GridResult<GridPage<TRow>, GridLoadError>> => {
-      if (call.signal?.aborted === true) return gridErr({ code: "aborted", message: "The load was cancelled" });
-      return catalog === undefined ? paginateGridRows(rows, query.pagination) : runGridQuery(rows, query, catalog, options);
-    },
-  };
-}
-
-/** A facet port over a local array: the facets a server would give, computed from the rows (`computeGridFacets`). */
-export function createArrayGridFacetPort<TRow>(
-  rows: readonly TRow[],
-  catalog: GridFieldCatalog<TRow>,
-  warnings: GridWarnings,
-): GridFacetPort {
-  return {
-    facets: async (request: GridFacetRequest, call: GridCallOptions): Promise<GridResult<GridFacets, GridLoadError>> => {
-      if (call.signal?.aborted === true) return gridErr({ code: "aborted", message: "The facets were cancelled" });
-      return gridOk(computeGridFacets(rows, request, catalog, warnings));
     },
   };
 }

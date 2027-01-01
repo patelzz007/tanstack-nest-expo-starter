@@ -123,10 +123,10 @@ Sorting, filtering and searching always run on the server. A table (and a Spread
 reads them through `apps/admin/src/features/showcase/application`. A test gives the table a fake API behind `fetch`
 and checks the query it sends (TESTING.md).
 
-`data` stays only for the grouped, pivot and totals examples until the analytics port reaches them; then it goes, with
-TanStack's client row models and the client engine of `@repo/ui-kit-logic` (`runGridQuery`, `matchGridRows`,
-`paginateGridRows`, `computeGridFacets`, `createArrayGridQueryPort`, `createArrayGridFacetPort`). `withoutGridField`
-and `compileGridPredicate` stay while the filter builder and the facet adapter use them.
+The client engine of `@repo/ui-kit-logic` is gone (`runGridQuery`, `matchGridRows`, `paginateGridRows`,
+`computeGridFacets`, `createArrayGridQueryPort`, `createArrayGridFacetPort`), with its tests and benchmarks: every
+showcase table reads the API, and a test reads a fake server over the API's engine. `withoutGridField` and
+`compileGridPredicate` stay while the filter builder and the facet adapter use them.
 
 ## What was removed
 

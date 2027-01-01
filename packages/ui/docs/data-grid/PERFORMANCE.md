@@ -80,6 +80,8 @@ Measured on 2027-01-01.
 
 ### Client query (`runGridQuery`, `@repo/ui-kit-logic`)
 
+A record: #51 removed the client query engine and its benchmarks, as the API runs every query (`@repo/grid-engine`).
+
 Rows of ten fields: two text, two enum, three number, a boolean, an instant and a multi-value field. The filter has
 three conditions (status equals ACTIVE, amount greater than 500,000, region in APAC or EMEA); the search is one word
 ("chen") over every searchable field; the sort is region ascending, then amount descending; the page query filters,
@@ -99,6 +101,8 @@ Wide rows, 10,000 rows (p50 / p99):
 | 500     | 1.40 / 10.8               | 6.55 / 22.5             | 0.251 / 4.11              |
 
 ### Filter model and facets
+
+The facet rows are a record too: #51 removed the client facet count and its benchmark, as the API counts facets.
 
 | Benchmark                                                    | p50 ms | p99 ms |
 | ------------------------------------------------------------ | -----: | -----: |

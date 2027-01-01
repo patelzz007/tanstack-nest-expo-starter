@@ -48,10 +48,7 @@ reasons it was refused, as a value.
 
 In `packages/ui-kit-logic/src/data-grid/adapters/grid-adapters.ts`:
 
-- `createArrayGridQueryPort(rows, { catalog })`: a read port over a local array. Without a catalogue it pages and
-  counts, and leaves sorting, filtering and search to the client, as its `capabilities` say. With one it runs the whole
-  query as a server would. `createArrayGridFacetPort` and `createMemoryGridUrlState` are its facet and address-bar
-  partners.
+- `createMemoryGridUrlState(names)`: an address bar in memory, for a grid without a router (a story, a test).
 - `createRuntimeGridTimeZoneSource()` and `createFixedGridTimeZoneSource(zone)`.
 - `systemGridClock` and `createFixedGridClock(epochMs)`.
 - `consoleGridWarnings` (the default of `DataTable`) and `createMemoryGridWarnings()` for tests.
@@ -159,9 +156,9 @@ This section covers the read side (`GridQueryPort`, `GridLiveQueryPort`, `GridFa
 
 | Port                | What it does                                                                            | Adapters                                                                     |
 | ------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `GridQueryPort`     | A grid query in, one `GridPage` out, with `capabilities` saying what the source does    | `createArrayGridQueryPort` (ui-kit-logic), `createGridQueryAdapter` (query)  |
+| `GridQueryPort`     | A grid query in, one `GridPage` out, with `capabilities` saying what the source does    | `createGridQueryAdapter` (query)                                             |
 | `GridLiveQueryPort` | The same, and `watch(query, listener)`: snapshots with stale and refreshing flags       | `createGridQueryAdapter`                                                     |
-| `GridFacetPort`     | A `GridFacetRequest` in, `GridFacets` out, each field without its own conditions        | `createArrayGridFacetPort` (ui-kit-logic), `createGridFacetAdapter` (query)  |
+| `GridFacetPort`     | A `GridFacetRequest` in, `GridFacets` out, each field without its own conditions        | `createGridFacetAdapter` (query)                                             |
 | `GridCommandPort`   | A typed command in, `applied`, `rejected` or `conflict` out, never rows (CQRS)          | `createGridCommandAdapter` (query)                                           |
 | `GridUrlState`      | The grid's own address parameters as a `Map`: `read`, `write({ replace })`, `subscribe` | `createMemoryGridUrlState` (ui-kit-logic), `useGridUrlState` (web and admin) |
 
@@ -169,14 +166,12 @@ Dependencies point inwards: `@repo/query` and the apps depend on `@repo/ui-kit-l
 knows no React, DOM, router, TanStack Query or HTTP. `@repo/query` takes only types from it, except the facet adapter,
 which calls `withoutGridField`. `@repo/ui` never imports a router: an app hands its grid the address bar.
 
-The local array port and a server answer one query with the same rows: both plan the query with `planGridQuery` from
-`@repo/contracts`, which checks it against the field policies, and the local port evaluates the plan
-(`runGridQuery`).
+The API answers every query: it plans it with `planGridQuery` from `@repo/contracts`, which checks it against the
+field policies, and runs the plan with `@repo/grid-engine`. A test reads through a fake server over the same engine
+(`fakeGrid` in `packages/ui/test/grid-fake.ts`), so there is no second, client-side engine to disagree with it (#51).
 
 ### Responsibilities
 
-- **`createArrayGridQueryPort(rows, { catalog })`** runs the whole query in memory, as a server would. Without a
-  catalogue it only pages, and its capabilities tell the engine to sort and filter itself.
 - **`createGridQueryAdapter(client, source)`** reads through the client's cache: one request for one input however many
   ask, cancellation by `signal`, retries of failures that may pass (2 unless set; a 4xx never), the next page fetched
   ahead (by offset, by cursor, or while pages are full when there is no total), the previous page kept on screen and
