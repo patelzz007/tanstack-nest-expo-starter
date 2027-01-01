@@ -1,7 +1,15 @@
 // @vitest-environment jsdom
 // Scenario 10, Technician Capacity, used: the month opens busiest first with the band of key figures and each day's
-// load in its header, the API sorts by a column while a day does not sort, a day off shows its chip, and axe finds nothing serious.
-import { TECHNICIAN_CAPACITY_DAYS, type TechnicianCapacityRow, TechnicianCapacityRowSchema } from "@repo/contracts/showcase";
+// load in its header (summed by the API), the API sorts by a column and by a day, a day off shows its chip, and axe finds
+// nothing serious.
+import {
+  TECHNICIAN_CAPACITY_DAYS,
+  type TechnicianCapacityRow,
+  TechnicianCapacityRowSchema,
+  TechnicianDayStateSchema,
+  technicianHoursField,
+  TechnicianSkillSchema,
+} from "@repo/contracts/showcase";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -13,6 +21,7 @@ import {
   dayOffChips,
   dayStateLabel,
   dayTone,
+  hoursOf,
   hoursOn,
   skillVariant,
   stateOn,
@@ -73,17 +82,24 @@ describe("DataTableScenario10Example", () => {
     const [, firstBodyRow] = screen.getAllByRole("row");
     expect(firstBodyRow?.textContent).toContain(busiest?.name ?? "");
     const firstDay = screen.getByRole("columnheader", { name: /^Tue 1, load/u });
-    expect(firstDay.textContent).toContain(`${dailyLoad(TECHNICIANS, FIRST_DAY).toLocaleString("en-MY")} h`);
+    const load = TECHNICIANS.reduce((sum, technician) => sum + hoursOn(technician, FIRST_DAY), 0);
+    await waitFor((): void => {
+      expect(firstDay.textContent).toContain(`${load.toLocaleString("en-MY")} h`);
+    });
     expect(await accessibilityViolations(document.body)).toEqual([]);
   });
 
-  it("sorts by name on the API, while a day, which no query names, does not sort", async () => {
+  it("sorts by a day and by name on the API", async () => {
     const user = userEvent.setup();
     const api = storedApi(TECHNICIAN_DATASET);
     await renderOver(api, <DataTableScenario10Example />);
     const day = screen.getByRole("columnheader", { name: /^Tue 1, load/u });
-    expect(within(day).queryByRole("button", { name: /^Tue 1, load/u })).toBeNull();
-    expect(day.getAttribute("aria-sort")).toBeNull();
+    await user.click(within(day).getByRole("button", { name: /^Tue 1, load/u }));
+    await waitFor((): void => {
+      expect(api.asked.at(-1)?.query.sorting).toEqual([
+        { field: technicianHoursField(FIRST_DAY), direction: "desc", nulls: "last" },
+      ]);
+    });
     const name = screen.getByRole("columnheader", { name: /^Technician/u });
     await user.click(within(name).getByRole("button", { name: /^Technician/u }));
     await waitFor((): void => {
@@ -109,10 +125,16 @@ describe("DataTableScenario10Example", () => {
 });
 
 describe("the capacity days", () => {
+  it("read a day's load from the API's figures, 0 when it gave none", () => {
+    expect(dailyLoad(new Map([[`${technicianHoursField(FIRST_DAY)}:sum`, 42]]), FIRST_DAY)).toBe(42);
+    expect(dailyLoad(new Map(), FIRST_DAY)).toBe(0);
+  });
+
   it("read a day outside the month as off, with no hours", () => {
     const technician = firstTechnician();
     expect(stateOn(technician, "2027-01-01")).toBe("off");
     expect(hoursOn(technician, "2027-01-01")).toBe(0);
+    expect(hoursOf(FIRST_DAY)(technician)).toBe(hoursOn(technician, FIRST_DAY));
     expect(stateOn(technician, "2026-12-25")).toBe("holiday");
   });
 
@@ -146,10 +168,10 @@ describe("the capacity days", () => {
 
 /** A state's words read back through the dataset's schema. */
 function stateOf(state: string): TechnicianCapacityRow["dayStates"][string] {
-  return TechnicianCapacityRowSchema.shape.dayStates.valueType.parse(state);
+  return TechnicianDayStateSchema.parse(state);
 }
 
 /** A skill's words read back through the dataset's schema. */
 function skillOf(skill: string): TechnicianCapacityRow["skill"] {
-  return TechnicianCapacityRowSchema.shape.skill.parse(skill);
+  return TechnicianSkillSchema.parse(skill);
 }

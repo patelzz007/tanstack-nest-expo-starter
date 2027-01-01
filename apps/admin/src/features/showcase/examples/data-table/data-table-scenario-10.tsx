@@ -1,7 +1,7 @@
 // ReUI Advanced scenario 10, Technician Capacity (PRESETS.md §10): 20 technicians by the 31 days of December 2026.
 // A working day shows its booked hours as a heat tint (amber for overtime, green for a free day); a weekend or
-// Christmas Day shows an Off or Holiday chip. Each day's header carries the day's load across the technicians shown,
-// and the band of key figures rolls up booked hours, capacity and utilisation.
+// Christmas Day shows an Off or Holiday chip. Each day's header carries the day's load across the team, and the band of
+// key figures rolls up booked hours, capacity and utilisation; the API sums both, and sorts by any day.
 //
 // The plain path, through `matrixPreset()`: 31 day columns need the pinned name and utilisation, a window over the
 // columns and a bounded height, none of which the analytics view draws. So the day-state tints are the renderers' own
@@ -9,9 +9,11 @@
 // row (both draw only in the analytics view). A day cell is the one column here that is not a single renderer: it is
 // the heatmap on a working day and a chip on a day off, so it composes the kit's HeatmapCell and ChipsCell.
 
+import { GRID_MAX_ANALYTICS_MEASURES } from "@repo/contracts";
 import {
   TECHNICIAN_CAPACITY_DAYS,
   TECHNICIAN_WORKDAY_HOURS,
+  technicianHoursField,
   type TechnicianCapacityRow,
   TechnicianCapacityRowSchema,
 } from "@repo/contracts/showcase";
@@ -31,6 +33,8 @@ import { cellRenderer, ChipsCell, HeatmapCell, type CellChip } from "@repo/ui/co
 import * as React from "react";
 
 import {
+  figureKey,
+  type ShowcaseDatasetFigure,
   useShowcaseDatasetFigures,
   useShowcaseDatasetMeta,
   useShowcaseDatasetSource,
@@ -67,6 +71,11 @@ export function stateOn(technician: TechnicianCapacityRow, day: string): DayStat
 /** A technician's booked hours on a day. */
 export function hoursOn(technician: TechnicianCapacityRow, day: string): number {
   return technician.hours[day] ?? 0;
+}
+
+/** The value of a day's column: the day's booked hours, which the grid sorts by (on the API). */
+export function hoursOf(day: string): (technician: TechnicianCapacityRow) => number {
+  return (technician: TechnicianCapacityRow): number => hoursOn(technician, day);
 }
 
 /** The tint of a working day: amber for overtime, green for a free day, blue for booked hours. */
@@ -143,8 +152,31 @@ export function TechnicianDay({
   );
 }
 
-/** A day's header: its short name and the hours booked that day across the technicians shown. */
-function DayHeader({ day, load }: { readonly day: string; readonly load: number }): React.JSX.Element {
+/** The figures of the day headers: each day's booked hours, summed by the API over the team. */
+const DAILY_LOAD_FIGURES: readonly ShowcaseDatasetFigure[] = TECHNICIAN_CAPACITY_DAYS.map(
+  (day: string): ShowcaseDatasetFigure => ({ field: technicianHoursField(day), aggregation: "sum" }),
+);
+/** The most measures one analytics request takes, so the month's loads are asked for in two halves. */
+const LOADS_PER_REQUEST = GRID_MAX_ANALYTICS_MEASURES;
+
+/** The month's day loads, worked out by the API in two requests of at most 16 days each. */
+function useDailyLoads(): ReadonlyMap<string, number> {
+  const first = useShowcaseDatasetFigures(TECHNICIAN_DATASET, DAILY_LOAD_FIGURES.slice(0, LOADS_PER_REQUEST));
+  const rest = useShowcaseDatasetFigures(TECHNICIAN_DATASET, DAILY_LOAD_FIGURES.slice(LOADS_PER_REQUEST));
+  return React.useMemo((): ReadonlyMap<string, number> => new Map([...first, ...rest]), [first, rest]);
+}
+
+/** The day loads the API worked out, by `figureKey`; the headers read them. */
+const DailyLoads = React.createContext<ReadonlyMap<string, number>>(new Map());
+
+/** A day's load among the figures: the hours booked that day across the team, 0 when the API gave none. */
+export function dailyLoad(figures: ReadonlyMap<string, number>, day: string): number {
+  return figures.get(figureKey({ field: technicianHoursField(day), aggregation: "sum" })) ?? 0;
+}
+
+/** A day's header: its short name and the hours booked that day across the team. */
+function DayHeader({ day }: { readonly day: string }): React.JSX.Element {
+  const load = dailyLoad(React.use(DailyLoads), day);
   return (
     <span className="flex flex-col items-end leading-tight">
       <span>{DAY_HEADER.format(dateOf(day))}</span>
@@ -156,33 +188,18 @@ function DayHeader({ day, load }: { readonly day: string; readonly load: number 
   );
 }
 
-/** The hours booked on a day across some technicians: the day's load. */
-export function dailyLoad(technicians: readonly TechnicianCapacityRow[], day: string): number {
-  return technicians.reduce((sum, technician): number => sum + hoursOn(technician, day), 0);
-}
-
-/**
- * One column per day of the month. A day does not sort: the API sorts by the dataset's fields, and a day's hours sit in
- * the row's month of hours, which no query names.
- */
+/** One column per day of the month, on the day's own field, so the API sorts by it. */
 const DAY_COLUMNS: readonly DataTableColumnDef<TechnicianCapacityRow>[] = TECHNICIAN_CAPACITY_DAYS.map(
   (day): DataTableColumnDef<TechnicianCapacityRow> => ({
-    id: `day-${day}`,
-    header: ({ table }): React.JSX.Element => (
-      <DayHeader
-        day={day}
-        load={dailyLoad(
-          table.getRowModel().rows.map((row) => row.original),
-          day,
-        )}
-      />
-    ),
+    id: technicianHoursField(day),
+    accessorFn: hoursOf(day),
+    header: (): React.JSX.Element => <DayHeader day={day} />,
     size: 112,
-    enableSorting: false,
+    sortDescFirst: true,
     meta: {
       label: DAY_NAME.format(dateOf(day)),
       align: "end",
-      description: `${DAY_NAME.format(dateOf(day))}: booked hours, and the day's load across the technicians shown`,
+      description: `${DAY_NAME.format(dateOf(day))}: booked hours, and the day's load across the team`,
     },
     cell: ({ row }): React.JSX.Element => <TechnicianDay technician={row.original} day={day} />,
   }),
@@ -259,11 +276,12 @@ function capacityFeatures(kpis: readonly ShowcaseKpi[]): readonly DataTableFeatu
 
 /**
  * Scenario 10. Scroll the month sideways: the technician and utilisation stay pinned. Each day's header shows the
- * hours booked across the team; sort by utilisation or booked hours to see who is busiest.
+ * hours booked across the team; sort by utilisation, booked hours or a day to see who is busiest.
  */
 export function DataTableScenario10Example(): React.JSX.Element {
-  // The API sorts and pages the technicians; every one fits the page, so each day's load is of the whole team.
+  // The API sorts and pages the technicians, and sums each day's hours over the team.
   const source = useShowcaseDatasetSource(TECHNICIAN_DATASET, TechnicianCapacityRowSchema);
+  const loads = useDailyLoads();
   const kpis = showcaseKpisOf(useShowcaseDatasetMeta(TECHNICIAN_DATASET).kpis);
   const [features] = React.useState((): readonly DataTableFeature[] => capacityFeatures(kpis));
   return (
@@ -272,15 +290,17 @@ export function DataTableScenario10Example(): React.JSX.Element {
         Each working day shows its booked hours, darker for more: amber is overtime, green a free day. Weekends and Christmas Day
         show Off or Holiday.
       </p>
-      <DataTable
-        source={source}
-        columns={COLUMNS}
-        getRowId={(technician: TechnicianCapacityRow): string => technician.id}
-        aria-label="Technician capacity, December 2026"
-        features={features}
-        initialState={INITIAL_STATE}
-        maxHeight={560}
-      />
+      <DailyLoads value={loads}>
+        <DataTable
+          source={source}
+          columns={COLUMNS}
+          getRowId={(technician: TechnicianCapacityRow): string => technician.id}
+          aria-label="Technician capacity, December 2026"
+          features={features}
+          initialState={INITIAL_STATE}
+          maxHeight={560}
+        />
+      </DailyLoads>
     </div>
   );
 }

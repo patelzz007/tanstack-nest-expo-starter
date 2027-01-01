@@ -100,7 +100,7 @@ const FINGERPRINTS: Readonly<Record<string, string>> = {
   "supplier-quality-board": "8e53201d",
   "support-scorecard": "5ec8a686",
   "team-members": "8d92d5dc",
-  "technician-capacity": "4e205225",
+  "technician-capacity": "f2eb0575",
   "vendor-sla-scorecard": "ca6fd0e7",
   "weekly-kpis": "8f0ca5bb",
   "wholesale-onboarding": "ff50452b",

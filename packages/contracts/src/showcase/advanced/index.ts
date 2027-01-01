@@ -7,6 +7,7 @@ export * from "./supplier-quality-board.js";
 export * from "./scale-up-index.js";
 export * from "./support-scorecard.js";
 export * from "./showcase-calendar.js";
+export * from "./showcase-flat-fields.js";
 export * from "./category-margin.js";
 export * from "./brand-scorecard.js";
 export * from "./vendor-sla-scorecard.js";

@@ -9,6 +9,7 @@ import {
   type TechnicianCapacityRow,
   TechnicianCapacityRowSchema,
   TechnicianDayStateSchema,
+  TechnicianSkillSchema,
 } from "@repo/contracts/showcase";
 import { z } from "zod";
 
@@ -28,6 +29,22 @@ export {
 };
 
 type DayState = z.output<typeof TechnicianDayStateSchema>;
+
+/**
+ * A technician as this generator makes it, with `hours` as one map. The API's file stores each day's hours as a field
+ * of its own (`hours-2026-12-01`), which `TechnicianCapacityRowSchema` reads back into this shape.
+ */
+const GeneratedTechnicianSchema: z.ZodType<TechnicianCapacityRow> = z.object({
+  id: z.string(),
+  name: z.string(),
+  skill: TechnicianSkillSchema,
+  base: z.string(),
+  hours: z.record(z.iso.date(), z.int().min(0).max(12)),
+  dayStates: z.record(z.iso.date(), TechnicianDayStateSchema),
+  bookedHours: z.int().min(0),
+  capacityHours: z.int().min(0),
+  utilisation: z.number().min(0),
+});
 
 /** One day of one technician. */
 interface TechnicianDay {
@@ -67,7 +84,7 @@ function generate(random: SampleRandom, size: number): TechnicianCapacityRow[] {
     return {
       id: `TECH-${String(index + 1).padStart(3, "0")}`,
       name: person.fullName,
-      skill: random.pick(TechnicianCapacityRowSchema.shape.skill.options),
+      skill: random.pick(TechnicianSkillSchema.options),
       base: random.pick(MALAYSIAN_STATES).name,
       hours: Object.fromEntries(days.map(([day, value]): [string, number] => [day, value.hours])),
       dayStates: Object.fromEntries(days.map(([day, value]): [string, DayState] => [day, value.state])),
@@ -117,7 +134,7 @@ export const technicianCapacityDataset = defineSampleDataset<TechnicianCapacityR
     preset: "matrix",
   },
   mode: "eager",
-  rowSchema: TechnicianCapacityRowSchema,
+  rowSchema: GeneratedTechnicianSchema,
   rowId: (row): string => row.id,
   defaultSize: 20,
   maxSize: 200,

@@ -1,10 +1,12 @@
 // The rows of the showcase's technician-capacity dataset (Advanced scenario 10), as
 // `/showcase-datasets/technician-capacity` serves them: one row per technician, with each December day's booked hours
-// and state. The API stores them as plain JSON; a table parses them with this schema.
+// and state. A day's hours are a field of their own (`hours-2026-12-01`), so the API sorts a day and sums its load;
+// the schema reads them back into `hours`, by day.
 
 import { z } from "zod";
 
 import { showcaseDays } from "./showcase-calendar.js";
+import { flatField, flatMap } from "./showcase-flat-fields.js";
 
 /** The days of the matrix: December 2026. */
 export const TECHNICIAN_CAPACITY_DAYS: readonly string[] = showcaseDays("2026-12-01", 31);
@@ -15,18 +17,45 @@ export const TECHNICIAN_CAPACITY_HOLIDAYS: ReadonlySet<string> = new Set(["2026-
 /** Hours in a normal working day; more is overtime. */
 export const TECHNICIAN_WORKDAY_HOURS = 8;
 
+/** The field of a day's booked hours: `hours-2026-12-01`. */
+export function technicianHoursField(day: string): string {
+  return flatField("hours", day);
+}
+
+export const TechnicianSkillSchema = z.enum(["HVAC", "Electrical", "Plumbing", "Lifts", "Fire safety"]);
+
 export const TechnicianDayStateSchema = z.enum(["booked", "available", "overtime", "off", "holiday"]);
 
-/** One technician. `hours` and `dayStates` map each day to its booked hours and its state. */
-export const TechnicianCapacityRowSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  skill: z.enum(["HVAC", "Electrical", "Plumbing", "Lifts", "Fire safety"]),
-  base: z.string(),
-  hours: z.record(z.iso.date(), z.int().min(0).max(12)),
-  dayStates: z.record(z.iso.date(), TechnicianDayStateSchema),
-  bookedHours: z.int().min(0),
-  capacityHours: z.int().min(0),
-  utilisation: z.number().min(0),
-});
+/** The hours one day can hold. */
+const DayHoursSchema = z.int().min(0).max(12);
+
+/**
+ * One technician, as stored: a field per day of booked hours beside the rest. `dayStates` maps each day to its
+ * state; the table only draws it, so it stays one field.
+ */
+const StoredTechnicianSchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    skill: TechnicianSkillSchema,
+    base: z.string(),
+    dayStates: z.record(z.iso.date(), TechnicianDayStateSchema),
+    bookedHours: z.int().min(0),
+    capacityHours: z.int().min(0),
+    utilisation: z.number().min(0),
+  })
+  .catchall(z.json());
+
+/** One technician, with `hours` mapping each day to its booked hours. */
+export const TechnicianCapacityRowSchema = StoredTechnicianSchema.transform((row, context) => ({
+  id: row.id,
+  name: row.name,
+  skill: row.skill,
+  base: row.base,
+  hours: flatMap(row, "hours", TECHNICIAN_CAPACITY_DAYS, DayHoursSchema, context),
+  dayStates: row.dayStates,
+  bookedHours: row.bookedHours,
+  capacityHours: row.capacityHours,
+  utilisation: row.utilisation,
+}));
 export type TechnicianCapacityRow = z.output<typeof TechnicianCapacityRowSchema>;
