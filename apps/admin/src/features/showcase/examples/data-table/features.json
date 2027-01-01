@@ -678,5 +678,13 @@
     "file": "data-table-free-21",
     "export": "DataTableFree21Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-free-22",
+    "label": "Search, Status Filter & Ticks",
+    "description": "Free example 22: a directory with a search over every column, a Status filter with a count per status, row ticks, a row menu to copy an id or remove a member, Add member and every column control. Best for the everyday admin list.",
+    "file": "data-table-free-22",
+    "export": "DataTableFree22Example",
+    "group": "Free examples"
   }
 ]

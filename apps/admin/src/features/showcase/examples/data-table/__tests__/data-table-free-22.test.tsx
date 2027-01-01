@@ -1,0 +1,138 @@
+// @vitest-environment jsdom
+import { toastMessage } from "@repo/ui/components/toast";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi, type Mock } from "vite-plus/test";
+
+import type { TeamMemberRow } from "@/features/showcase/sample-data/data-grid";
+
+import { copyMemberId, DataTableFree22Example, DIRECTORY_MEMBERS_TO_ADD, STATUS_FILTER_OPTIONS } from "../data-table-free-22";
+import { FREE_MEMBERS } from "../data-table-free-members";
+import { expectAccessible, renderFree, rowIds, tableNamed, watchFreeExamples } from "./data-table-free-harness";
+
+const TABLE = "Team members";
+
+/** The member ids sorted by name, from Z to A, as the directory opens. */
+const BY_NAME_DESC = FREE_MEMBERS.toSorted((left, right): number => right.name.localeCompare(left.name, "en")).map(
+  (member): string => member.id,
+);
+
+/** A member of the directory by id. */
+function memberOf(id: string | undefined): TeamMemberRow {
+  const found = FREE_MEMBERS.find((member): boolean => member.id === id);
+  if (found === undefined) throw new Error(`no member ${String(id)}`);
+  return found;
+}
+
+/** Puts a clipboard on the navigator whose write resolves, or rejects when `fails`. */
+function stubClipboard(fails: boolean): Mock<() => Promise<void>> {
+  const writeText = vi.fn((): Promise<void> => (fails ? Promise.reject(new Error("denied")) : Promise.resolve()));
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  return writeText;
+}
+
+afterEach((): void => {
+  Reflect.deleteProperty(navigator, "clipboard");
+});
+
+describe("free example 22, search, a status filter, ticks and a row menu", () => {
+  watchFreeExamples();
+
+  it("opens with its toolbar, a checkbox and a menu per row, and counts per status", async () => {
+    renderFree(DataTableFree22Example);
+    expect(rowIds(TABLE)).toEqual(BY_NAME_DESC.slice(0, 5));
+    expect(screen.getByRole("searchbox", { name: "Search rows" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Status" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Columns" })).toBeDefined();
+    const first = memberOf(BY_NAME_DESC.at(0));
+    expect(screen.getByRole("checkbox", { name: `Select row ${first.name}` })).toBeDefined();
+    expect(screen.getByRole("button", { name: `Actions for ${first.name}` })).toBeDefined();
+    const counted = STATUS_FILTER_OPTIONS.map((option): number => Number(/\((\d+)\)/u.exec(option.label)?.at(1)));
+    expect(counted.reduce((sum, count): number => sum + count, 0)).toBe(60);
+    await expectAccessible();
+  });
+
+  it("searches every column", async () => {
+    const user = userEvent.setup();
+    renderFree(DataTableFree22Example);
+    const target = memberOf(BY_NAME_DESC.at(7));
+    await user.type(screen.getByRole("searchbox", { name: "Search rows" }), target.name);
+    await waitFor((): void => {
+      expect(rowIds(TABLE)).toEqual([target.id]);
+    });
+  });
+
+  it("narrows to the statuses ticked in the Status filter", async () => {
+    const user = userEvent.setup();
+    renderFree(DataTableFree22Example);
+    await user.click(screen.getByRole("button", { name: "Status" }));
+    const blocked = STATUS_FILTER_OPTIONS.find((option): boolean => option.value === "blocked");
+    await user.click(screen.getByRole("button", { name: blocked?.label ?? "" }));
+    const ids = FREE_MEMBERS.filter((member): boolean => member.status === "blocked").map((member): string => member.id);
+    expect(rowIds(TABLE).every((id): boolean => ids.includes(id))).toBe(true);
+    expect(rowIds(TABLE).length).toBe(Math.min(5, ids.length));
+  });
+
+  it("ticks a row and every row of the page", () => {
+    renderFree(DataTableFree22Example);
+    const first = memberOf(BY_NAME_DESC.at(0));
+    const box = screen.getByRole("checkbox", { name: `Select row ${first.name}` });
+    fireEvent.click(box);
+    expect(box.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select all rows on this page" }));
+    const table = tableNamed(TABLE);
+    expect(within(table).getAllByRole("checkbox", { checked: true }).length).toBeGreaterThanOrEqual(5);
+  });
+
+  it("removes a member from the row menu", async () => {
+    renderFree(DataTableFree22Example);
+    const first = memberOf(BY_NAME_DESC.at(0));
+    fireEvent.click(screen.getByRole("button", { name: `Actions for ${first.name}` }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Remove member" }));
+    expect(rowIds(TABLE)).not.toContain(first.id);
+    expect(screen.getByText("59 members")).toBeDefined();
+  });
+
+  it("copies a member's id from the row menu", async () => {
+    const writeText = stubClipboard(false);
+    renderFree(DataTableFree22Example);
+    const first = memberOf(BY_NAME_DESC.at(0));
+    fireEvent.click(screen.getByRole("button", { name: `Actions for ${first.name}` }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Copy ID" }));
+    expect(writeText).toHaveBeenCalledWith(first.id);
+  });
+
+  it("adds a member from the header until every one is in", () => {
+    renderFree(DataTableFree22Example);
+    const add = screen.getByRole("button", { name: "Add member" });
+    for (let press = 0; press < DIRECTORY_MEMBERS_TO_ADD.length; press += 1) fireEvent.click(add);
+    expect(screen.getByText("70 members")).toBeDefined();
+    expect(add.hasAttribute("disabled")).toBe(true);
+  });
+
+  it("hides a column from its header menu, and resizes one with its handle", async () => {
+    renderFree(DataTableFree22Example);
+    const handle = within(tableNamed(TABLE)).getByRole("separator", { name: "Resize Role" });
+    const before = Number(handle.getAttribute("aria-valuenow"));
+    fireEvent.keyDown(handle, { key: "ArrowRight" });
+    expect(Number(handle.getAttribute("aria-valuenow"))).toBeGreaterThan(before);
+    fireEvent.click(screen.getByRole("button", { name: "Options for Role" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Hide column" }));
+    expect(tableNamed(TABLE).querySelector('th[data-column-id="role"]')).toBeNull();
+  });
+});
+
+describe("copying a member's id", () => {
+  it("says in a toast that it was copied, or that it could not be", async () => {
+    const success = vi.spyOn(toastMessage, "success");
+    const failure = vi.spyOn(toastMessage, "error");
+    stubClipboard(false);
+    await copyMemberId("MEM-0001");
+    expect(success).toHaveBeenCalledWith({ title: "ID copied", description: "MEM-0001" });
+    stubClipboard(true);
+    await copyMemberId("MEM-0002");
+    expect(failure).toHaveBeenCalledWith({ title: "The ID could not be copied", description: "MEM-0002" });
+    success.mockRestore();
+    failure.mockRestore();
+  });
+});
