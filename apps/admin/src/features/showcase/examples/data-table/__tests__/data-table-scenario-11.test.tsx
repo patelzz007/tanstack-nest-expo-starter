@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Scenario 11, Factory Scorecard, used: the factories open ranked by spend with the band of key figures, sorting by
-// OTIF reorders them, the search narrows the band, the OTIF tone and the call's badge follow the goal, and axe finds
-// nothing serious.
+// OTIF reorders them, the search and a next-buy call narrow the band, the Export menu writes the scorecard, the OTIF
+// tone and the call's badge follow the goal, and axe finds nothing serious.
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -16,6 +16,7 @@ import { FACTORY_OTIF_GOAL, factoryScorecardDataset, type FactoryRow } from "@/f
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
 import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { csvLines, exportFile, memoryExportSink } from "./data-table-wiring-test-kit";
 
 const FACTORIES: readonly FactoryRow[] = factoryScorecardDataset.rows().toArray();
 
@@ -85,6 +86,29 @@ describe("DataTableScenario11Example", () => {
       expect(screen.getAllByRole("row")).toHaveLength(matching.length + 1);
     });
     expect(figure("below-goal")).toContain(String(below));
+  });
+
+  it("shows every factory of one next-buy call from its preset", async () => {
+    const user = userEvent.setup();
+    render(<DataTableScenario11Example />, { wrapper: UiKitTestProviders });
+    const exits = FACTORIES.filter((factory) => factory.call === "Exit");
+    await user.click(within(screen.getByRole("group", { name: "Next-buy call" })).getByRole("button", { name: "Exit" }));
+    await waitFor((): void => {
+      expect(screen.getAllByRole("row")).toHaveLength(exits.length + 1);
+    });
+    expect(figure("below-goal")).toContain(String(exits.filter((factory) => factory.otif < FACTORY_OTIF_GOAL).length));
+  });
+
+  it("exports the scorecard shown as CSV, one line per factory", async () => {
+    const user = userEvent.setup();
+    const sink = memoryExportSink();
+    render(<DataTableScenario11Example exportSink={sink} />, { wrapper: UiKitTestProviders });
+    const { file, message } = await exportFile(user, sink, "CSV");
+    expect(file?.name).toBe("Factory scorecard.csv");
+    expect(message).toBe(`Saved Factory scorecard.csv with ${String(FACTORIES.length)} rows.`);
+    const [header, ...lines] = csvLines(file);
+    expect(header).toContain("Rank,Factory,Country");
+    expect(lines).toHaveLength(FACTORIES.length);
   });
 });
 

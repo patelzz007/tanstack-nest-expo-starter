@@ -1,10 +1,12 @@
 // ReUI Advanced scenario 11, Factory Scorecard (PRESETS.md §11): 26 supplying factories ranked by spend, with how many
 // places each moved since the last ranking, on-time-in-full on one shared lane against the common goal, and the
-// next-buy call with the reason for it. A band of key figures rolls up the factories the search leaves.
+// next-buy call with the reason for it. A band of key figures rolls up the factories the search and the call leave: one
+// preset per next-buy call shows, say, every Exit at once. The Export menu writes the scorecard shown as CSV or Excel.
 //
 // The plain path, not `scorecardPreset()`: the scenario asks for sorting by spend and pinned rank and factory columns,
 // and the analytics view draws neither sort buttons nor pinning. Its conditional formatting (OTIF against the goal) is
-// the bullet's per-row tone, so nothing needs the analytics view.
+// the bullet's per-row tone, so nothing needs the analytics view. The call presets are quick filters over the filter
+// builder's tree, which `quickFilters()` needs; the builder also offers the country, the category and OTIF.
 
 import type { CellTone } from "@repo/ui-kit-logic";
 import type { BadgeVariant } from "@repo/ui/components/badge";
@@ -13,8 +15,11 @@ import {
   columnPinning,
   columnVisibility,
   DataTable,
+  filterBuilder,
+  filtering,
   globalSearch,
   keyboardNavigation,
+  quickFilters,
   sorting,
   type DataTableColumnDef,
   type DataTableFeature,
@@ -31,7 +36,7 @@ import {
   type FactoryRow,
 } from "@/features/showcase/sample-data/data-grid";
 
-import { scenarioKpiBand } from "./data-table-scenario-parts";
+import { choicePresets, exportingTo, scenarioKpiBand, type ExampleExportProps } from "./data-table-scenario-parts";
 
 /** The factories, the same every time: ranked by spend, highest first. */
 const FACTORIES: readonly FactoryRow[] = factoryScorecardDataset.rows().toArray();
@@ -66,6 +71,9 @@ export function callVariant(call: FactoryRow["call"]): BadgeVariant {
       return "destructive";
   }
 }
+
+/** The next-buy calls, best first, as the filter builder and the call presets offer them. */
+const CALLS = ["Increase", "Hold", "Reduce", "Exit"].map((call) => ({ value: call, label: call }));
 
 /** The columns. */
 const COLUMNS: readonly DataTableColumnDef<FactoryRow>[] = [
@@ -140,7 +148,7 @@ const INITIAL_STATE: Partial<GridState> = {
 };
 
 /** The features, built once: the table reads its list on the first render. */
-function factoryFeatures(): readonly DataTableFeature[] {
+function factoryFeatures(exportSink: ExampleExportProps["exportSink"]): readonly DataTableFeature[] {
   return [
     scenarioKpiBand({
       label: "Key figures of the factories shown",
@@ -148,21 +156,31 @@ function factoryFeatures(): readonly DataTableFeature[] {
       kpis: factoryScorecardDataset.kpis,
     }),
     globalSearch(),
-    // TODO(#51 wiring): quickFilters() — one segment per next-buy call, so a buyer sees every Exit at once.
+    filtering(),
+    filterBuilder({
+      columns: {
+        call: { kind: "enum", label: "Next buy", options: CALLS },
+        country: { kind: "text" },
+        category: { kind: "text" },
+        otif: { kind: "number", label: "OTIF, %" },
+      },
+    }),
+    quickFilters({ presets: choicePresets("call", CALLS), labels: { presets: "Next-buy call" } }),
     sorting(),
     columnVisibility(),
     columnPinning(),
     keyboardNavigation(),
-    // TODO(#51 wiring): exporting({ formats: ["csv", "xlsx"] }) — the scorecard as shown, for the sourcing review.
+    exportingTo(exportSink, { title: "Factory scorecard", formats: ["csv", "xlsx"] }),
   ];
 }
 
 /**
  * Scenario 11. Sort by spend (the default), OTIF or the move; the rank and factory stay pinned while the lane scrolls.
  * Each OTIF bullet shares one lane with the goal tick, tinted green at the goal, amber within three points, red below.
+ * Press a next-buy call to see only its factories; Export writes the scorecard shown for the sourcing review.
  */
-export function DataTableScenario11Example(): React.JSX.Element {
-  const [features] = React.useState(factoryFeatures);
+export function DataTableScenario11Example({ exportSink }: ExampleExportProps = {}): React.JSX.Element {
+  const [features] = React.useState((): readonly DataTableFeature[] => factoryFeatures(exportSink));
   return (
     <DataTable
       data={FACTORIES}
