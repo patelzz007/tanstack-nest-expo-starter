@@ -1,5 +1,4 @@
-import type { GridPage, GridQuery } from "@repo/contracts";
-import { createGridFieldCatalog, createMemoryGridWarnings, gridErr, runGridQuery, type GridResult } from "@repo/ui-kit-logic";
+import { createArrayGridQueryPort, createGridFieldCatalog, createMemoryGridWarnings } from "@repo/ui-kit-logic";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   columnSizing,
@@ -10,13 +9,12 @@ import {
   sorting,
   type DataTableColumnDef,
   type GridFilterOption,
-  type GridLoadError,
   type GridQueryPort,
   type GridState,
 } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import { teamMembersDataset, type TeamMemberRow } from "@/features/showcase/sample-data/data-grid";
+import { teamMembersDataset, withSampleLatency, type TeamMemberRow } from "@/features/showcase/sample-data/data-grid";
 
 import {
   balanceColumn,
@@ -55,38 +53,18 @@ const CATALOG = createGridFieldCatalog<TeamMemberRow>(
   createMemoryGridWarnings(),
 );
 
-/** Waits `ms`, or stops early when the query is cancelled. Says whether the wait ran to its end. */
-function wait(ms: number, signal: AbortSignal | undefined): Promise<boolean> {
-  return new Promise((resolve): void => {
-    const timer = setTimeout((): void => {
-      resolve(true);
-    }, ms);
-    signal?.addEventListener("abort", (): void => {
-      clearTimeout(timer);
-      resolve(false);
-    });
-  });
-}
-
 /**
  * A read port over a pretend server: after `latencyMs` it answers one page of the query, filtered, searched and sorted
- * the way an endpoint would (`runGridQuery` plans the query against the field policies first), with the total count.
+ * the way an endpoint would (the kit's `createArrayGridQueryPort` plans the query against the field policies first),
+ * with the total count.
  * A cancelled query answers `aborted`. An app's real port calls its API instead (see DATA-TABLE.md).
  */
 export function membersServer(rows: readonly TeamMemberRow[], latencyMs: number): GridQueryPort<TeamMemberRow> {
-  return {
-    capabilities: { sorting: true, filtering: true, search: true, grouping: false, totals: true },
-    load: async (query: GridQuery, { signal }): Promise<GridResult<GridPage<TeamMemberRow>, GridLoadError>> => {
-      const finished = await wait(latencyMs, signal);
-      if (!finished) {
-        return gridErr({ code: "aborted", message: "The query was replaced by a newer one" });
-      }
-      return runGridQuery(rows, query, CATALOG);
-    },
-  };
+  return withSampleLatency(createArrayGridQueryPort(rows, { catalog: CATALOG }), latencyMs);
 }
 
-// TODO(#51 wiring): dataSource() — the wiring track's data-source adapter replaces this hand-written port.
+// The read port goes to the table as its `source` (ADR-0034). An app builds it over its API with `@repo/query`'s
+// `createGridQueryAdapter`; here the kit's array port plays the server.
 const SOURCE = membersServer(SERVER_ROWS, SERVER_LATENCY_MS);
 
 const COLUMNS: readonly DataTableColumnDef<TeamMemberRow>[] = [memberColumn, companyColumn, statusColumn, balanceColumn];

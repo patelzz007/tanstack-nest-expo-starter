@@ -102,6 +102,7 @@ export type {
 export type { SampleRows } from "./toolkit/sample-rows";
 export type { SampleWorkbook, SampleWorkbookCheck } from "./toolkit/sample-workbook";
 export { SAMPLE_AS_OF_MS, SAMPLE_MONTHS, SAMPLE_WINDOW_END_MS, SAMPLE_WINDOW_START_MS } from "./toolkit/sample-time";
+export { SAMPLE_QUERY_REPLACED, withSampleLatency } from "./toolkit/sample-latency";
 export { SAMPLE_CURRENCY, SAMPLE_LOCALE } from "./toolkit/sample-values";
 
 /** The 42 scenarios in catalogue order: the 30 ReUI Advanced ones (spec §8), then the 12 extra ones (spec §8.2). */

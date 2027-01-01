@@ -1,14 +1,4 @@
-import type { GridPage, GridQuery } from "@repo/contracts";
-import {
-  consoleGridWarnings,
-  createGridFieldCatalog,
-  gridErr,
-  runGridQuery,
-  type GridCallOptions,
-  type GridFieldCatalog,
-  type GridLoadError,
-  type GridResult,
-} from "@repo/ui-kit-logic";
+import { consoleGridWarnings, createArrayGridQueryPort, createGridFieldCatalog, type GridFieldCatalog } from "@repo/ui-kit-logic";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   DataTable,
@@ -21,7 +11,7 @@ import {
 } from "@repo/ui/components/data-table";
 import * as React from "react";
 
-import { teamMembersDataset, type TeamMemberRow } from "@/features/showcase/sample-data/data-grid";
+import { teamMembersDataset, withSampleLatency, type TeamMemberRow } from "@/features/showcase/sample-data/data-grid";
 
 import { balanceColumn, getMemberId, memberColumn, roleColumn, statusColumn } from "./data-table-free-members";
 
@@ -42,31 +32,12 @@ const CATALOG: GridFieldCatalog<TeamMemberRow> = createGridFieldCatalog<TeamMemb
   consoleGridWarnings,
 );
 
-/** Waits `ms` milliseconds, or less when `signal` aborts first. */
-function wait(ms: number, signal: AbortSignal | undefined): Promise<void> {
-  return new Promise((resolve): void => {
-    const timer = setTimeout(resolve, ms);
-    signal?.addEventListener("abort", (): void => {
-      clearTimeout(timer);
-      resolve();
-    });
-  });
-}
-
 /**
  * A read port over `rows` that answers each cursor page after `latencyMs`, sorted as the query asks: a pretend server
  * for the example. A cancelled query answers `aborted`, and the grid drops it.
  */
 export function createMemberFeed(rows: readonly TeamMemberRow[], latencyMs: number): GridQueryPort<TeamMemberRow> {
-  return {
-    capabilities: { sorting: true, filtering: false, search: false, grouping: false, totals: true },
-    load: async (query: GridQuery, options: GridCallOptions): Promise<GridResult<GridPage<TeamMemberRow>, GridLoadError>> => {
-      await wait(latencyMs, options.signal);
-      return options.signal?.aborted === true
-        ? gridErr({ code: "aborted", message: "The query was replaced." })
-        : runGridQuery(rows, query, CATALOG);
-    },
-  };
+  return withSampleLatency(createArrayGridQueryPort(rows, { catalog: CATALOG }), latencyMs);
 }
 
 const COLUMNS: readonly DataTableColumnDef<TeamMemberRow>[] = [memberColumn, roleColumn, statusColumn, balanceColumn];
@@ -87,7 +58,8 @@ export interface DataTableFree28ExampleProps {
  * the first page.
  */
 export function DataTableFree28Example({ latencyMs = FEED_LATENCY_MS }: DataTableFree28ExampleProps): React.JSX.Element {
-  // TODO(#51 wiring): dataSource() over @repo/query replaces this hand-written port.
+  // The read port goes to the table as its `source` (ADR-0034). An app builds it over its API with `@repo/query`'s
+  // `createGridQueryAdapter`; here the kit's array port plays the server.
   const [source] = React.useState((): GridQueryPort<TeamMemberRow> => createMemberFeed(FEED_MEMBERS, latencyMs));
   return (
     <Card className="w-full gap-0 py-0">

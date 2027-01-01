@@ -56,7 +56,7 @@ describe("free example 28, infinite scroll", () => {
     const controller = new AbortController();
     const pending = createMemberFeed(FEED_MEMBERS, 10_000).load(query, { signal: controller.signal });
     controller.abort();
-    expect(await pending).toEqual({ ok: false, error: { code: "aborted", message: "The query was replaced." } });
+    expect(await pending).toEqual({ ok: false, error: { code: "aborted", message: "The query was replaced by a newer one" } });
   });
 
   it("shows the first page, then appends the next one from Load more", async () => {
