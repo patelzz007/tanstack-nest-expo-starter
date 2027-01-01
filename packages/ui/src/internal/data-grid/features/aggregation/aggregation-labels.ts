@@ -40,3 +40,8 @@ export const DEFAULT_AGGREGATION_LABELS: AggregationLabels = {
   error: "Error",
   invalid: "Invalid",
 };
+
+/** The name of a built-in aggregator, read only from the labels' own keys (an id such as `constructor` names none). */
+export function aggregatorLabel(labels: AggregationLabels, aggregator: string): string | undefined {
+  return Object.hasOwn(labels.aggregators, aggregator) ? labels.aggregators[aggregator] : undefined;
+}

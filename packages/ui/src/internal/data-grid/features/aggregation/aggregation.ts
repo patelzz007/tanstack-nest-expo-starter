@@ -25,7 +25,8 @@ import {
 import { z } from "zod";
 
 import { type GridFeature, localisedGridFeature } from "../../grid-feature";
-import { DEFAULT_AGGREGATION_LABELS, type AggregationLabels } from "./aggregation-labels";
+import { ANALYTICS_VIEW } from "../analytics/analytics-view-config";
+import { aggregatorLabel, DEFAULT_AGGREGATION_LABELS, type AggregationLabels } from "./aggregation-labels";
 
 /** One aggregation of a measure: an aggregator id, or a request with its scale, rounding, base and label. */
 export type AggregationInput =
@@ -118,11 +119,6 @@ declare module "../../grid-types" {
 /** Whether an aggregation is written as a bare aggregator id. */
 function isAggregatorId(input: AggregationInput): input is string {
   return z.string().safeParse(input).success;
-}
-
-/** The name of a built-in aggregator, read only from the labels' own keys (an id such as `constructor` names none). */
-export function aggregatorLabel(labels: AggregationLabels, aggregator: string): string | undefined {
-  return Object.hasOwn(labels.aggregators, aggregator) ? labels.aggregators[aggregator] : undefined;
 }
 
 /** A measure's aggregations, checked; the ones that are not valid requests are left out with a warning. */
@@ -248,7 +244,10 @@ export function aggregation(options: AggregationOptions): GridFeature {
         id: "aggregation",
         requires: [],
         tableFeatures: {},
-        config: { aggregation: { measures, registry: createAggregatorRegistry(options.aggregators), labels } },
+        config: {
+          analyticsView: ANALYTICS_VIEW,
+          aggregation: { measures, registry: createAggregatorRegistry(options.aggregators), labels },
+        },
         setup: ({ warnings }): undefined => {
           for (const problem of problems) warnings.warn(problem);
           return undefined;

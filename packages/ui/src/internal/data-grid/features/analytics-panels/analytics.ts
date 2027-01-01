@@ -7,6 +7,7 @@ import type { ColumnFormatInput, KpiValueInput } from "@repo/ui-kit-logic";
 import type { LucideIcon } from "lucide-react";
 
 import { type GridFeature, localisedGridFeature } from "../../grid-feature";
+import { ANALYTICS_VIEW } from "../analytics/analytics-view-config";
 
 /** One key figure, as the consumer computed it. */
 export interface DataTableKpi {
@@ -90,7 +91,7 @@ export function analytics(options: AnalyticsOptions = {}): GridFeature {
       id: "analytics",
       requires: [],
       tableFeatures: {},
-      config: { analytics: { chart: chartOf(options.chart), labels } },
+      config: { analyticsView: ANALYTICS_VIEW, analytics: { chart: chartOf(options.chart), labels } },
     }),
   );
 }

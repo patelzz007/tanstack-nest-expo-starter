@@ -87,17 +87,6 @@ function FeatureToolbar({ toolbar }: { readonly toolbar: DataTableFeatureToolbar
   );
 }
 
-/** Whether any analytics feature is on, so DataTable renders this view. */
-export function hasAnalyticsFeatures(config: Partial<GridFeatureConfig>): boolean {
-  return (
-    config.grouping !== undefined ||
-    config.aggregation !== undefined ||
-    config.conditionalFormatting !== undefined ||
-    config.pivoting !== undefined ||
-    config.analytics !== undefined
-  );
-}
-
 /** The columns a person may group by: the grouping feature's list, or every column. */
 function groupableColumns<TData extends RowData>(
   table: ReactTable<GridTableFeatures, TData>,

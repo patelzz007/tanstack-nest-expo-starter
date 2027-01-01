@@ -13,6 +13,7 @@ import {
 } from "@repo/ui-kit-logic";
 
 import { type GridFeature, localisedGridFeature } from "../../grid-feature";
+import { ANALYTICS_VIEW } from "../analytics/analytics-view-config";
 import { DEFAULT_PIVOT_LABELS, type PivotLabels } from "./pivot-labels";
 
 /** Which view a table with pivoting shows. */
@@ -63,6 +64,7 @@ export function pivoting(options: PivotingOptions = {}): GridFeature {
       requires: [],
       tableFeatures: {},
       config: {
+        analyticsView: ANALYTICS_VIEW,
         pivoting: {
           dimensions: options.dimensions ?? null,
           values: options.values ?? null,

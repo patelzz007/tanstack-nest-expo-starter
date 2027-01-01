@@ -7,6 +7,7 @@
 import type { CellScalar, ConditionalRuleInput, FormulaConditionPort, RowPredicate } from "@repo/ui-kit-logic";
 
 import type { GridFeature } from "../../grid-feature";
+import { ANALYTICS_VIEW } from "../analytics/analytics-view-config";
 
 /** The row a condition sees: its id and any column's value. The feature is not generic over the row type. */
 export interface ConditionRow {
@@ -44,6 +45,7 @@ export function conditionalFormatting(options: ConditionalFormattingOptions): Gr
     requires: [],
     tableFeatures: {},
     config: {
+      analyticsView: ANALYTICS_VIEW,
       conditionalFormatting: {
         rules: options.rules,
         predicates: options.predicates ?? new Map(),

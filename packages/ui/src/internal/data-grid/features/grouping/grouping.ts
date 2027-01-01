@@ -7,6 +7,7 @@ import type { GroupExpansion } from "@repo/ui-kit-logic";
 import { ALL_GROUPS_COLLAPSED, ALL_GROUPS_EXPANDED } from "@repo/ui-kit-logic";
 
 import { type GridFeature, localisedGridFeature } from "../../grid-feature";
+import { ANALYTICS_VIEW } from "../analytics/analytics-view-config";
 import { DEFAULT_GROUPING_LABELS, type GroupingLabels } from "./grouping-labels";
 
 /** How the grouping feature behaves. */
@@ -45,6 +46,7 @@ export function grouping(options: GroupingOptions = {}): GridFeature {
       requires: [],
       tableFeatures: {},
       config: {
+        analyticsView: ANALYTICS_VIEW,
         grouping: {
           columns: options.columns ?? null,
           initialExpansion: options.defaultExpanded === false ? ALL_GROUPS_COLLAPSED : ALL_GROUPS_EXPANDED,

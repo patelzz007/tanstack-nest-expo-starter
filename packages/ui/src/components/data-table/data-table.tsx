@@ -22,7 +22,6 @@ import {
   type GridWarnings,
 } from "@repo/ui-kit-logic";
 import { Button } from "@repo/ui/components/button";
-import { DataTableAnalyticsView, hasAnalyticsFeatures } from "@repo/ui/components/data-table/analytics/data-table-analytics-view";
 import { useUiKitLabelFamily } from "@repo/ui/components/ui-kit-labels-provider";
 import { useResetScrollOnChange } from "@repo/ui/hooks/use-reset-scroll-on-change";
 import {
@@ -47,6 +46,7 @@ import {
   useGrid,
 } from "@repo/ui/internal/data-grid";
 import type { DataTableAnalyticsProps } from "@repo/ui/internal/data-grid/features/analytics/analytics-state";
+import type { GridAnalyticsView } from "@repo/ui/internal/data-grid/features/analytics/analytics-view-config";
 import { onceGridWarnings } from "@repo/ui/internal/data-grid/once-warnings";
 import { gridQueryOf } from "@repo/ui/internal/data-grid/source/grid-query-of";
 import { useGridSource } from "@repo/ui/internal/data-grid/source/use-grid-source";
@@ -348,12 +348,14 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
   });
   const toolbarStart = renderViewSlots(slots, (slot) => slot.toolbarStart, view);
   const toolbarEnd = renderViewSlots(slots, (slot) => slot.toolbarEnd, view);
-  if (hasAnalyticsFeatures(config)) {
+  const AnalyticsView: GridAnalyticsView | undefined = config.analyticsView;
+  if (AnalyticsView !== undefined) {
     // Grouping, aggregation, totals and the other analytics features draw their own body (ADR-0031, "As built
-    // (analytics track)"). The features' toolbar reaches it; the table's head, other slots and selection do not yet.
-    // It branches after every hook, so the hooks run in one order whichever body is drawn.
+    // (analytics track)"), which they bring in their configuration: a table without them never loads it. The
+    // features' toolbar reaches it; the table's head, other slots and selection do not yet. It branches after every
+    // hook, so the hooks run in one order whichever body is drawn.
     return (
-      <DataTableAnalyticsView<TData>
+      <AnalyticsView<TData>
         {...props}
         table={table}
         config={config}

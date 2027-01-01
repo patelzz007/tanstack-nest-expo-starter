@@ -22,6 +22,7 @@ import { z } from "zod";
 import type { GridFeatureConfig } from "../../grid-feature";
 import { useGridState } from "../../use-grid-state";
 import type { DataTableKpi } from "../analytics-panels/analytics";
+import type { GroupingConfig } from "../grouping/grouping";
 import type { DataTableView } from "../pivoting/pivoting";
 
 /** The most group filters a table keeps. */
@@ -131,9 +132,10 @@ export function createInitialAnalyticsState(
   config: Partial<GridFeatureConfig>,
   initial: Partial<DataTableAnalyticsState> | undefined,
 ): DataTableAnalyticsState {
+  const groupingConfig: GroupingConfig | undefined = config.grouping;
   return {
     grouping: [],
-    groupExpansion: config.grouping?.initialExpansion ?? ALL_GROUPS_EXPANDED,
+    groupExpansion: groupingConfig?.initialExpansion ?? ALL_GROUPS_EXPANDED,
     groupFilters: [],
     view: config.pivoting?.initialView ?? "table",
     pivot: config.pivoting?.initialConfig ?? emptyPivotConfig(),

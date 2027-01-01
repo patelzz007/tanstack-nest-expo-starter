@@ -15,7 +15,7 @@ import {
 import { Button } from "@repo/ui/components/button";
 import { Skeleton } from "@repo/ui/components/skeleton";
 import type { GridFeatureConfig, GridTableFeatures } from "@repo/ui/internal/data-grid";
-import { aggregatorLabel } from "@repo/ui/internal/data-grid/features/aggregation/aggregation";
+import { aggregatorLabel } from "@repo/ui/internal/data-grid/features/aggregation/aggregation-labels";
 import { DEFAULT_AGGREGATION_LABELS } from "@repo/ui/internal/data-grid/features/aggregation/aggregation-labels";
 import type { PivotingConfig } from "@repo/ui/internal/data-grid/features/pivoting/pivoting";
 import { usePivotModel } from "@repo/ui/internal/data-grid/features/pivoting/use-pivot-model";
