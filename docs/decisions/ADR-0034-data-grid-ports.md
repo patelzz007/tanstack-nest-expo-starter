@@ -224,7 +224,7 @@ pipeline.
 
 How an app wires it: `<DataTable source={port}>`, with the port built by
 `createGridQueryAdapter(useApiClient(), gridEndpointSource(…))`. No `dataSource()` feature exists. The demo tracks'
-`// TODO(#51 wiring)` markers for `dataSource(…)` become `source={port}`.
+`// TODO(#51 wiring)` markers for `dataSource(…)` became `source={port}`; none is left.
 
 **A read port may peek and watch.** Both are optional:
 
