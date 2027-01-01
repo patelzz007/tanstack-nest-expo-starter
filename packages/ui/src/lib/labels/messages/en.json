@@ -1276,6 +1276,50 @@
         "store-failed": "Your filters could not be saved on this device. Check that the browser allows storage, then try again.",
         "unsupported-version": "A newer version of the app saved these filters, so they cannot be changed here. Reload the page."
       }
+    },
+    "exporting": {
+      "menu": "Export",
+      "formats": {
+        "csv": "CSV",
+        "xlsx": "Excel (XLSX)",
+        "json": "JSON",
+        "pdf": "PDF"
+      },
+      "title": "Export as {format}",
+      "description": "Choose what goes into the file. Only the columns you may see are exported.",
+      "rows": "Rows",
+      "currentPage": "This page ({count, plural, one {# row} other {# rows}})",
+      "selected": {
+        "uncounted": "Selected rows",
+        "counted": "Selected rows ({count, plural, one {# row} other {# rows}})"
+      },
+      "nothingSelected": "Select rows in the table first.",
+      "selectedNeedsServer": "Every matching row is selected; this table cannot export them.",
+      "allMatching": {
+        "uncounted": "Every matching row",
+        "counted": "Every matching row ({count, plural, one {# row} other {# rows}})"
+      },
+      "columns": "Columns",
+      "visibleColumns": "Shown columns ({count, number})",
+      "allColumns": "Every column you may see ({count, number})",
+      "values": "Values",
+      "formatted": "As shown",
+      "formattedHint": "Dates, numbers and money as the table shows them.",
+      "raw": "Raw values",
+      "rawHint": "Numbers and dates others can calculate with.",
+      "confirm": "Export",
+      "cancel": "Cancel",
+      "close": "Close",
+      "working": "Preparing the file…",
+      "stop": "Stop",
+      "done": {
+        "uncounted": "Saved {fileName}.",
+        "counted": "Saved {fileName} with {count, plural, one {# row} other {# rows}}."
+      },
+      "cancelled": "The export was stopped. Nothing was saved.",
+      "failed": "The file could not be exported.",
+      "retry": "Try again",
+      "warnings": "Some things were changed to fit the file:"
     }
   },
   "kpiDirection": {

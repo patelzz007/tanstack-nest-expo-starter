@@ -3,7 +3,7 @@
 // own words, with its own plurals and numbers.
 
 import type { GridFieldKind, GridFilterCombinator } from "@repo/contracts";
-import type { FormulaErrorReason, WorkbookCellRefusal, WorkbookColumn } from "@repo/ui-kit-logic";
+import type { ExportFormat, FormulaErrorReason, WorkbookCellRefusal, WorkbookColumn } from "@repo/ui-kit-logic";
 import {
   DEFAULT_AGGREGATION_LABELS,
   DEFAULT_ANALYTICS_LABELS,
@@ -18,6 +18,7 @@ import {
   DEFAULT_DETAIL_PANEL_LABELS,
   DEFAULT_DRAFT_ROWS_LABELS,
   DEFAULT_EXPANDING_LABELS,
+  DEFAULT_EXPORTING_LABELS,
   DEFAULT_FILTER_BUILDER_LABELS,
   DEFAULT_FILTER_CHIPS_LABELS,
   DEFAULT_FILTERING_LABELS,
@@ -103,6 +104,7 @@ const OPERATORS: readonly FilterBuilderOperator[] = [
   "isEmpty",
   "isNotEmpty",
 ];
+const EXPORT_FORMATS: readonly ExportFormat[] = ["csv", "xlsx", "json", "pdf"];
 const VIEW_WORDS = [
   "triggerWithView",
   "update",
@@ -199,6 +201,25 @@ describe("the data grid's English defaults are the English pack", () => {
     expect(stringsOf(filters)).toStrictEqual(stringsOf(EN.savedFilters));
     expect(filters.errors).toStrictEqual(EN.savedFilters.errors);
     for (const word of FILTER_WORDS) expect(filters[word]("Overdue")).toBe(EN.savedFilters[word]("Overdue"));
+  });
+
+  it("the export menu and dialog", () => {
+    const own = DEFAULT_EXPORTING_LABELS;
+    expect(stringsOf(own)).toStrictEqual(stringsOf(EN.exporting));
+    for (const format of EXPORT_FORMATS) {
+      expect(own.format(format)).toBe(EN.exporting.format(format));
+      expect(own.title(format)).toBe(EN.exporting.title(format));
+    }
+    for (const count of [null, ...COUNTS]) {
+      expect(own.selected(count)).toBe(EN.exporting.selected(count));
+      expect(own.allMatching(count)).toBe(EN.exporting.allMatching(count));
+      expect(own.done("orders.csv", count)).toBe(EN.exporting.done("orders.csv", count));
+    }
+    for (const count of COUNTS) {
+      expect(own.currentPage(count)).toBe(EN.exporting.currentPage(count));
+      expect(own.visibleColumns(count)).toBe(EN.exporting.visibleColumns(count));
+      expect(own.allColumns(count)).toBe(EN.exporting.allColumns(count));
+    }
   });
 
   it("pages and infinite loading", () => {
@@ -524,6 +545,7 @@ describe("the data grid's words in every language", () => {
       pack.quickFilters.full,
       pack.savedViews.applied("Kewangan"),
       pack.savedFilters.errors["store-failed"],
+      pack.exporting.done("pesanan.csv", 3),
     ];
     const english = [
       EN.sorting.sorted("Nama", "asc", 2, 3),
@@ -538,6 +560,7 @@ describe("the data grid's words in every language", () => {
       EN.quickFilters.full,
       EN.savedViews.applied("Kewangan"),
       EN.savedFilters.errors["store-failed"],
+      EN.exporting.done("pesanan.csv", 3),
     ];
     said.forEach((text: string, index: number): void => {
       expect(text).not.toBe(english.at(index));

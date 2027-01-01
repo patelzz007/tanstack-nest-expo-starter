@@ -21,6 +21,7 @@ import type { DetailPanelLabels } from "./features/detail-panel/detail-panel-lab
 import type { DraftRowsLabels } from "./features/draft-rows/draft-rows-labels";
 import type { RowCommandsLabels } from "./features/draft-rows/row-commands-labels";
 import type { ExpandingLabels } from "./features/expanding/expanding-labels";
+import type { ExportingLabels } from "./features/exporting/exporting-labels";
 import type { FilterBuilderLabels } from "./features/filter-builder/filter-builder-labels";
 import type { FilterChipsLabels } from "./features/filter-builder/filter-chips-labels";
 import type { FilteringLabels } from "./features/filtering/filtering-labels";
@@ -56,6 +57,8 @@ export interface DataGridLabels {
   /** The saved-view picker and the saved-filter menu. */
   readonly savedViews: SavedViewsLabels;
   readonly savedFilters: SavedFiltersLabels;
+  /** The export menu and dialog. */
+  readonly exporting: ExportingLabels;
   readonly globalSearch: GlobalSearchLabels;
   readonly pagination: PaginationLabels;
   readonly infiniteScroll: InfiniteScrollLabels;

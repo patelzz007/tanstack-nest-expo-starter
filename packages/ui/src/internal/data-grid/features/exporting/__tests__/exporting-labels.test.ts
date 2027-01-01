@@ -20,7 +20,7 @@ describe("DEFAULT_EXPORTING_LABELS", () => {
     expect(labels.currentPage(50)).toBe("This page (50 rows)");
     expect(labels.selected(3)).toBe("Selected rows (3 rows)");
     expect(labels.selected(null)).toBe("Selected rows");
-    expect(labels.allMatching(1200)).toBe("Every matching row (1200 rows)");
+    expect(labels.allMatching(1200)).toBe("Every matching row (1,200 rows)");
     expect(labels.allMatching(null)).toBe("Every matching row");
   });
 

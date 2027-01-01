@@ -6,6 +6,7 @@ import {
   aggregation,
   DataTable,
   type DataTableColumnDef,
+  exporting,
   filterBuilder,
   filterChips,
   grouping,
@@ -267,5 +268,29 @@ describe("DataTable's saved views and saved filters", () => {
     await user.click(screen.getByRole("button", { name: words.savedViews.trigger }));
     expect(await screen.findByText(words.savedViews.empty)).toBeInTheDocument();
     expect(screen.getByText(words.savedViews.heading)).toBeInTheDocument();
+  });
+});
+
+describe("DataTable's export menu", () => {
+  it("speaks the language on screen: the menu, a format and the dialog's title", async () => {
+    const words = UI_KIT_LANGUAGE_PACKS.ms.dataGrid.exporting;
+    const user = userEvent.setup();
+    render(
+      inLanguage(
+        UI_KIT_LANGUAGE_PACKS.ms,
+        <DataTable
+          data={orders}
+          columns={[{ accessorKey: "region", header: "Region" }]}
+          getRowId={(order: Order): string => order.id}
+          aria-label="Pesanan"
+          features={[exporting({ formats: ["csv", "xlsx"] })]}
+        />,
+      ),
+    );
+    await user.click(screen.getByRole("button", { name: words.menu }));
+    await user.click(await screen.findByRole("menuitem", { name: words.format("csv") }));
+    const dialog = await screen.findByRole("dialog", { name: words.title("csv") });
+    expect(within(dialog).getByText(words.description)).toBeInTheDocument();
+    expect(words.title("csv")).toBe("Eksport sebagai CSV");
   });
 });

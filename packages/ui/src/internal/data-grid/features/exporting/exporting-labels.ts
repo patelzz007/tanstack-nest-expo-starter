@@ -2,6 +2,8 @@
 
 import type { ExportFormat } from "@repo/ui-kit-logic";
 
+import { formatRowCount } from "../row-selection/row-selection-labels";
+
 /** The copy of the export menu and dialog. */
 export interface ExportingLabels {
   /** The menu button's text. */
@@ -51,7 +53,7 @@ const FORMAT_NAMES = {
 
 /** "1 row" or "3 rows". */
 function rowsText(count: number): string {
-  return `${String(count)} ${count === 1 ? "row" : "rows"}`;
+  return `${formatRowCount(count)} ${count === 1 ? "row" : "rows"}`;
 }
 
 /** The English copy. */
@@ -68,8 +70,8 @@ export const DEFAULT_EXPORTING_LABELS: ExportingLabels = {
   allMatching: (count: number | null): string =>
     count === null ? "Every matching row" : `Every matching row (${rowsText(count)})`,
   columns: "Columns",
-  visibleColumns: (count: number): string => `Shown columns (${String(count)})`,
-  allColumns: (count: number): string => `Every column you may see (${String(count)})`,
+  visibleColumns: (count: number): string => `Shown columns (${formatRowCount(count)})`,
+  allColumns: (count: number): string => `Every column you may see (${formatRowCount(count)})`,
   values: "Values",
   formatted: "As shown",
   formattedHint: "Dates, numbers and money as the table shows them.",

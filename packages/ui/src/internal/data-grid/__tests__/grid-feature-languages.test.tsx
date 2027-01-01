@@ -16,6 +16,7 @@ import {
   detailPanel,
   draftRows,
   expanding,
+  exporting,
   filterBuilder,
   filterChips,
   filtering,
@@ -86,7 +87,8 @@ const FEATURES: readonly (readonly [string, GridFeature])[] = [
   ["quickFilters", quickFilters({})],
   ["savedViews", savedViews({ gridId: "orders" })],
   ["savedFilters", savedFilters({ gridId: "orders" })],
-  // TODO(#51 wiring): exporting, importing join this list (ACCESSIBILITY.md, step 6).
+  ["exporting", exporting()],
+  // TODO(#51 wiring): importing joins this list (ACCESSIBILITY.md, step 6).
 ];
 
 describe("every feature with words", () => {
@@ -110,6 +112,9 @@ describe("every feature with words", () => {
     expect(filterChips().localise?.(PACK).config?.filterChips?.labels).toStrictEqual(PACK.filterChips);
     expect(quickFilters({}).localise?.(PACK).config?.quickFilters?.labels).toStrictEqual(PACK.quickFilters);
     expect(savedViews({ gridId: "orders" }).localise?.(PACK).config?.savedViews?.labels).toStrictEqual(PACK.savedViews);
+    const exported = exporting({ formats: ["csv"] }).localise?.(PACK).config?.exporting;
+    expect(exported?.labels).toStrictEqual(PACK.exporting);
+    expect(exported?.formats).toStrictEqual(["csv"]);
     expect(savedFilters({ gridId: "orders" }).localise?.(PACK).config?.savedFilters?.labels).toStrictEqual(PACK.savedFilters);
     const sum = aggregation({
       measures: [{ column: "amount", aggregations: ["sum"] }],
@@ -135,6 +140,7 @@ describe("every feature with words", () => {
       ?.labels;
     expect(filters?.heading).toBe("Tapisan saya");
     expect(filters?.errors).toStrictEqual(PACK.savedFilters.errors);
+    expect(exporting({ labels: { menu: "Muat turun" } }).localise?.(PACK).config?.exporting?.labels.menu).toBe("Muat turun");
     const status = rowStatus({ statusOf: () => "saved", labels: { status: { saved: "Disimpan!" } } }).localise?.(PACK);
     const column = status?.slots?.leadingColumns?.().at(0);
     expect(column?.meta?.label).toBe(PACK.rowStatus.column);

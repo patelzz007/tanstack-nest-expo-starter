@@ -1263,6 +1263,50 @@
         "store-failed": "无法在此设备上保存你的筛选。请确认浏览器允许存储，然后重试。",
         "unsupported-version": "这些筛选由更新版本的应用保存，因此无法在这里更改。请重新加载页面。"
       }
+    },
+    "exporting": {
+      "menu": "导出",
+      "formats": {
+        "csv": "CSV",
+        "xlsx": "Excel (XLSX)",
+        "json": "JSON",
+        "pdf": "PDF"
+      },
+      "title": "导出为 {format}",
+      "description": "选择要写入文件的内容。只会导出你有权查看的列。",
+      "rows": "行",
+      "currentPage": "本页（{count, plural, other {# 行}}）",
+      "selected": {
+        "uncounted": "已选择的行",
+        "counted": "已选择的行（{count, plural, other {# 行}}）"
+      },
+      "nothingSelected": "请先在表格中选择行。",
+      "selectedNeedsServer": "已选择所有匹配的行；此表格无法导出这些行。",
+      "allMatching": {
+        "uncounted": "所有匹配的行",
+        "counted": "所有匹配的行（{count, plural, other {# 行}}）"
+      },
+      "columns": "列",
+      "visibleColumns": "显示的列（{count, number}）",
+      "allColumns": "你有权查看的所有列（{count, number}）",
+      "values": "值",
+      "formatted": "按显示格式",
+      "formattedHint": "日期、数字和金额与表格中显示的一致。",
+      "raw": "原始值",
+      "rawHint": "便于他人计算的数字和日期。",
+      "confirm": "导出",
+      "cancel": "取消",
+      "close": "关闭",
+      "working": "正在准备文件…",
+      "stop": "停止",
+      "done": {
+        "uncounted": "已保存 {fileName}。",
+        "counted": "已保存 {fileName}，共 {count, plural, other {# 行}}。"
+      },
+      "cancelled": "导出已停止。没有保存任何内容。",
+      "failed": "无法导出文件。",
+      "retry": "重试",
+      "warnings": "为适应文件格式，部分内容已更改："
     }
   },
   "kpiDirection": {

@@ -10,6 +10,7 @@
 import { GRID_FILTER_MAX_CHILDREN, GRID_FILTER_MAX_CONDITIONS, GRID_FILTER_MAX_DEPTH } from "@repo/contracts";
 import type { MessageValues } from "@repo/ui-kit-logic";
 
+import type { ExportingLabels } from "../../internal/data-grid/features/exporting/exporting-labels";
 import type { FilterBuilderLabels } from "../../internal/data-grid/features/filter-builder/filter-builder-labels";
 import type { FilterChipsLabels } from "../../internal/data-grid/features/filter-builder/filter-chips-labels";
 import type { FilterBuilderOperator } from "../../internal/data-grid/features/filter-builder/filter-draft";
@@ -98,6 +99,23 @@ function bindFilterChipsLabels(
   };
 }
 
+/** The export menu's words: each format's name, and the counts a server may not know. */
+function bindExportingLabels(m: DataGridMessages["exporting"], t: DataGridMessageFormatter): ExportingLabels {
+  const { formats, selected, allMatching, done, ...words } = m;
+  return {
+    ...words,
+    format: (format) => formats[format],
+    title: (format) => t(m.title, { format: formats[format] }),
+    currentPage: (count) => t(m.currentPage, { count }),
+    selected: (count) => (count === null ? selected.uncounted : t(selected.counted, { count })),
+    allMatching: (count) => (count === null ? allMatching.uncounted : t(allMatching.counted, { count })),
+    visibleColumns: (count) => t(m.visibleColumns, { count }),
+    allColumns: (count) => t(m.allColumns, { count }),
+    done: (fileName, rowCount) =>
+      rowCount === null ? t(done.uncounted, { fileName }) : t(done.counted, { fileName, count: rowCount }),
+  };
+}
+
 /** The data grid's labels in one language, from its catalogue block. */
 export function bindDataGridLabels(m: DataGridMessages, t: DataGridMessageFormatter, listSeparator: string): DataGridLabels {
   /** Names in a list, in the language's way of listing them. */
@@ -141,6 +159,7 @@ export function bindDataGridLabels(m: DataGridMessages, t: DataGridMessageFormat
       saved: (name) => t(m.savedViews.saved, { name }),
       deleted: (name) => t(m.savedViews.deleted, { name }),
     },
+    exporting: bindExportingLabels(m.exporting, t),
     savedFilters: {
       ...m.savedFilters,
       rename: (name) => t(m.savedFilters.rename, { name }),

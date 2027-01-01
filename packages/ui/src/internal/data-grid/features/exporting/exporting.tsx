@@ -10,7 +10,7 @@ import { DataTableExportMenu } from "@repo/ui/components/data-table/exporting/da
 import type { Row, RowData } from "@tanstack/react-table";
 import type * as React from "react";
 
-import type { GridFeature } from "../../grid-feature";
+import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 import type { GridView } from "../../grid-runtime";
 import type { GridTableFeatures } from "../../grid-types";
 import { type ExportColumnHint, exportColumnsOf } from "./export-columns";
@@ -106,17 +106,20 @@ function ExportControl<TData extends RowData>({ view, options, config }: ExportC
 
 /** An Export menu that writes the page, the selection or every matching row as CSV, XLSX, JSON or PDF. */
 export function exporting(options: ExportingOptions = {}): GridFeature {
-  const config: ExportingConfig = {
-    formats: options.formats ?? DEFAULT_EXPORT_FORMATS,
-    labels: { ...DEFAULT_EXPORTING_LABELS, ...options.labels },
-  };
-  return {
-    id: "exporting",
-    requires: [],
-    tableFeatures: {},
-    config: { exporting: config },
-    slots: {
-      toolbarEnd: (view) => <ExportControl view={view} options={options} config={config} />,
+  const formats = options.formats ?? DEFAULT_EXPORT_FORMATS;
+  return localisedGridFeature(
+    (pack): ExportingLabels => ({ ...(pack?.exporting ?? DEFAULT_EXPORTING_LABELS), ...options.labels }),
+    (labels: ExportingLabels): GridFeature => {
+      const config: ExportingConfig = { formats, labels };
+      return {
+        id: "exporting",
+        requires: [],
+        tableFeatures: {},
+        config: { exporting: config },
+        slots: {
+          toolbarEnd: (view) => <ExportControl view={view} options={options} config={config} />,
+        },
+      };
     },
-  };
+  );
 }

@@ -1276,6 +1276,50 @@
         "store-failed": "Penapis anda tidak dapat disimpan pada peranti ini. Pastikan pelayar membenarkan storan, kemudian cuba lagi.",
         "unsupported-version": "Versi aplikasi yang lebih baharu telah menyimpan penapis ini, jadi ia tidak boleh diubah di sini. Muat semula halaman."
       }
+    },
+    "exporting": {
+      "menu": "Eksport",
+      "formats": {
+        "csv": "CSV",
+        "xlsx": "Excel (XLSX)",
+        "json": "JSON",
+        "pdf": "PDF"
+      },
+      "title": "Eksport sebagai {format}",
+      "description": "Pilih kandungan fail. Hanya lajur yang boleh anda lihat akan dieksport.",
+      "rows": "Baris",
+      "currentPage": "Halaman ini ({count, plural, other {# baris}})",
+      "selected": {
+        "uncounted": "Baris dipilih",
+        "counted": "Baris dipilih ({count, plural, other {# baris}})"
+      },
+      "nothingSelected": "Pilih baris dalam jadual dahulu.",
+      "selectedNeedsServer": "Semua baris yang sepadan dipilih; jadual ini tidak dapat mengeksportnya.",
+      "allMatching": {
+        "uncounted": "Semua baris yang sepadan",
+        "counted": "Semua baris yang sepadan ({count, plural, other {# baris}})"
+      },
+      "columns": "Lajur",
+      "visibleColumns": "Lajur yang ditunjukkan ({count, number})",
+      "allColumns": "Semua lajur yang boleh anda lihat ({count, number})",
+      "values": "Nilai",
+      "formatted": "Seperti dipaparkan",
+      "formattedHint": "Tarikh, nombor dan wang seperti yang dipaparkan dalam jadual.",
+      "raw": "Nilai mentah",
+      "rawHint": "Nombor dan tarikh yang boleh digunakan untuk pengiraan.",
+      "confirm": "Eksport",
+      "cancel": "Batal",
+      "close": "Tutup",
+      "working": "Menyediakan fail…",
+      "stop": "Henti",
+      "done": {
+        "uncounted": "{fileName} disimpan.",
+        "counted": "{fileName} disimpan dengan {count, plural, other {# baris}}."
+      },
+      "cancelled": "Eksport dihentikan. Tiada apa-apa disimpan.",
+      "failed": "Fail tidak dapat dieksport.",
+      "retry": "Cuba lagi",
+      "warnings": "Beberapa perkara telah diubah supaya sesuai dengan fail:"
     }
   },
   "kpiDirection": {
