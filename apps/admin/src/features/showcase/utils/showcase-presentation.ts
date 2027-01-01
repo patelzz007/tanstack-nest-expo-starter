@@ -72,6 +72,11 @@ export const ShowcaseColumnHintSchema = z
     editable: z.boolean().default(false),
     /** One column per entry of this exported list (days, months, brands): the name of the export that lists them. */
     repeat: z.string().min(1).optional(),
+    /**
+     * The top of a bar's or heatmap's scale, when no column of the rows holds it: the busiest lane of a matrix, whose
+     * lanes sit in one field the API cannot aggregate.
+     */
+    max: z.number().positive().optional(),
   })
   .refine((hint): boolean => hint.variant === undefined || (RENDERER_VARIANTS.get(hint.renderer) ?? []).includes(hint.variant), {
     message: "The variant is not one the renderer has.",
