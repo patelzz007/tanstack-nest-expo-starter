@@ -1,4 +1,10 @@
-import type { GridAggregateRequest, GridAnalyticsRequest, GridAnalyticsResult } from "@repo/contracts";
+import {
+  type GridAggregateRequest,
+  type GridAnalyticsRequest,
+  type GridAnalyticsResult,
+  GRID_AGGREGATE_LIMITS,
+  GRID_MAX_PIVOT_GROUPS,
+} from "@repo/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { GridAnalyticsPort } from "../../ports/grid-read-ports";
@@ -55,6 +61,13 @@ describe("the pivot over the analytics port", () => {
       truncated: null,
     });
     expect(asked).toEqual([{ kind: "pivot", match, ...request }]);
+  });
+
+  it("asks for no more groups than the analytics endpoint sends, whatever the plan allows", async () => {
+    const { port, asked } = portAnswering(gridOk(pivot));
+
+    await analyticsPivotSource(port, match).aggregate({ ...request, maxGroups: GRID_AGGREGATE_LIMITS.maxGroups }, { signal });
+    expect(asked.at(0)).toMatchObject({ kind: "pivot", maxGroups: GRID_MAX_PIVOT_GROUPS });
   });
 
   it("rejects a request the contract refuses, a failed load and an answer that is not a pivot", async () => {

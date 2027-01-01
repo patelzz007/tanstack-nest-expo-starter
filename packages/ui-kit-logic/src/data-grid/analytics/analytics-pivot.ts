@@ -7,6 +7,7 @@ import {
   type GridAggregateResponse,
   GridAnalyticsPivotRequestSchema,
   type GridMatch,
+  GRID_MAX_PIVOT_GROUPS,
 } from "@repo/contracts";
 
 import type { ServerPivotSource } from "../pivot/server-pivot";
@@ -17,11 +18,20 @@ function failure(message: string, signal: AbortSignal): Error {
   return signal.aborted && signal.reason instanceof Error ? signal.reason : new Error(message);
 }
 
-/** A pivot source that asks `port`, over the rows `match` matches. */
+/**
+ * A pivot source that asks `port`, over the rows `match` matches. The pivot's plan may allow more groups than the
+ * analytics endpoint sends at once (`GRID_MAX_PIVOT_GROUPS`), so the request asks for at most that many, and the
+ * answer says when there were more.
+ */
 export function analyticsPivotSource<TRow>(port: GridAnalyticsPort<TRow>, match: GridMatch): ServerPivotSource {
   return {
     aggregate: async (request: GridAggregateRequest, { signal }): Promise<GridAggregateResponse> => {
-      const parsed = GridAnalyticsPivotRequestSchema.safeParse({ kind: "pivot", match, ...request });
+      const parsed = GridAnalyticsPivotRequestSchema.safeParse({
+        kind: "pivot",
+        match,
+        ...request,
+        maxGroups: Math.min(request.maxGroups, GRID_MAX_PIVOT_GROUPS),
+      });
       if (!parsed.success) throw new Error(`The pivot cannot be asked of the server: ${parsed.error.message}`);
       const answer = await port.analyse(parsed.data, { signal });
       if (!answer.ok) throw failure(answer.error.message, signal);
