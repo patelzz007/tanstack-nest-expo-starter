@@ -630,5 +630,13 @@
     "file": "data-table-free-14",
     "export": "DataTableFree14Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-free-15",
+    "label": "Resizable Columns",
+    "description": "Free example 15: columns resized by dragging a header's edge, with the arrow keys on that handle, or from the header menu, which also fits columns to their content. Best for long values people want to read in full.",
+    "file": "data-table-free-15",
+    "export": "DataTableFree15Example",
+    "group": "Free examples"
   }
 ]
