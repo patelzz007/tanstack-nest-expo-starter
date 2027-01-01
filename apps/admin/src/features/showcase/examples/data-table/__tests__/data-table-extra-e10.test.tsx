@@ -121,16 +121,16 @@ describe("E10's handlers", () => {
   it("narrows to the overdue controls from the Overdue quick filter, its count in its name, and back", async () => {
     const user = userEvent.setup();
     render(<DataTableExtraE10Example />, { wrapper: UiKitTestProviders });
-    const overdue = CONTROLS.filter((control) => control.overdue);
+    const overdueControls = CONTROLS.filter((control) => control.overdue);
     const quick = screen.getByRole("group", { name: "Quick filters" });
-    const button = within(quick).getByRole("button", { name: `Overdue (${String(overdue.length)})` });
+    const button = within(quick).getByRole("button", { name: `Overdue (${String(overdueControls.length)})` });
     const grid = screen.getByRole("grid", { name: "Compliance controls" });
     const shownIds = (): string[] =>
       [...grid.querySelectorAll("tbody tr[data-row-id]")].map((row) => row.getAttribute("data-row-id") ?? "");
     await user.click(button);
-    const ids = new Set(overdue.map((control) => control.id));
+    const ids = new Set(overdueControls.map((control) => control.id));
     await waitFor((): void => {
-      expect(shownIds().length).toBe(Math.min(10, overdue.length));
+      expect(shownIds().length).toBe(Math.min(10, overdueControls.length));
       expect(shownIds().every((id) => ids.has(id))).toBe(true);
     });
     await user.click(button);
