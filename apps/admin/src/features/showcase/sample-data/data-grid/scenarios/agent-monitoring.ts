@@ -2,6 +2,7 @@
 // activity series for a sparkline and the last heartbeat. A running agent whose last heartbeat is older than
 // `AGENT_STALE_AFTER_MS` is stale, which the stale indicator shows after a refresh from the data source.
 
+import { type AgentRun, AgentRunSchema } from "@repo/contracts/showcase";
 import { z } from "zod";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
@@ -27,22 +28,8 @@ const TASKS: NonEmptyList<string> = [
 const AgentStateSchema = z.enum(["queued", "running", "succeeded", "failed", "cancelled"]);
 type AgentState = z.output<typeof AgentStateSchema>;
 
-/** One run. Instants are epoch ms; `durationMs` is how long it has run, or ran. */
-export const AgentRunSchema = z.object({
-  id: z.string(),
-  agent: z.string(),
-  task: z.string(),
-  state: AgentStateSchema,
-  startedAt: z.int().max(SAMPLE_AS_OF_MS),
-  durationMs: z.int().min(0),
-  lastHeartbeatAt: z.int().max(SAMPLE_AS_OF_MS),
-  stale: z.boolean(),
-  activity: z.array(z.int().min(0)).length(AGENT_ACTIVITY_POINTS),
-  steps: z.int().min(0),
-});
-
-/** One run. */
-export type AgentRun = z.output<typeof AgentRunSchema>;
+// The row's schema is the API's (`@repo/contracts/showcase`), which serves these rows at /showcase-datasets/agent-monitoring.
+export { AgentRunSchema, type AgentRun };
 
 /** When a run started, how long it took and its last heartbeat. */
 function timingOf(random: SampleRandom, state: AgentState): Pick<AgentRun, "startedAt" | "durationMs" | "lastHeartbeatAt"> {

@@ -2,7 +2,7 @@
 // person's weekly capacity. A week above capacity is over-allocated, which conditional formatting flags; the totals
 // sum capacity and allocation.
 
-import { z } from "zod";
+import { type ResourceRow, ResourceRowSchema } from "@repo/contracts/showcase";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
 import { sampleTeam } from "../toolkit/sample-names";
@@ -19,23 +19,8 @@ const ROLES: NonEmptyList<string> = ["Designer", "Engineer", "Analyst", "Project
 const TEAMS: NonEmptyList<string> = ["Platform", "Retail apps", "Data", "Operations"];
 const PROJECTS: NonEmptyList<string> = ["Loyalty app", "Payroll", "Supplier portal", "Warehouse", "Catalogue", "Support desk"];
 
-/** One person. Hours are whole hours a week. */
-export const ResourceRowSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  role: z.string(),
-  team: z.string(),
-  capacityHours: z.int().positive(),
-  allocation: z.record(z.string(), z.int().min(0)),
-  allocatedHours: z.int().min(0),
-  totalCapacityHours: z.int().positive(),
-  utilisation: z.number().min(0),
-  overAllocatedWeeks: z.int().min(0),
-  projects: z.array(z.string()).min(1),
-});
-
-/** One person. */
-export type ResourceRow = z.output<typeof ResourceRowSchema>;
+// The row's schema is the API's (`@repo/contracts/showcase`), which serves these rows at /showcase-datasets/resource-planning.
+export { ResourceRowSchema, type ResourceRow };
 
 /** The people and their weeks. */
 function generate(random: SampleRandom, size: number): ResourceRow[] {

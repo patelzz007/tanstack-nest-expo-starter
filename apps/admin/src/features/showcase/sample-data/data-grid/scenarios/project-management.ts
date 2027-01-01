@@ -1,6 +1,7 @@
 // Extra scenario E5, Project management: tasks grouped by project, with an owner and a status to edit, progress that
 // follows the status, budget and spend for the totals, and hours for the workload.
 
+import { type ProjectTask, ProjectTaskSchema } from "@repo/contracts/showcase";
 import { z } from "zod";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
@@ -41,25 +42,8 @@ const PROGRESS_RANGE: Readonly<Record<TaskStatus, readonly [number, number]>> = 
   done: [100, 100],
 };
 
-/** One task. Money is in sen. */
-export const ProjectTaskSchema = z.object({
-  id: z.string(),
-  project: z.string(),
-  title: z.string(),
-  owner: z.string(),
-  status: TaskStatusSchema,
-  priority: z.enum(["Low", "Medium", "High"]),
-  progress: z.int().min(0).max(100),
-  budget: z.int().min(0),
-  spent: z.int().min(0),
-  estimateHours: z.int().min(1),
-  loggedHours: z.int().min(0),
-  startDate: z.iso.date(),
-  dueDate: z.iso.date(),
-});
-
-/** One task. */
-export type ProjectTask = z.output<typeof ProjectTaskSchema>;
+// The row's schema is the API's (`@repo/contracts/showcase`), which serves these rows at /showcase-datasets/project-management.
+export { ProjectTaskSchema, type ProjectTask };
 
 /** The tasks. */
 function generate(random: SampleRandom, size: number): ProjectTask[] {

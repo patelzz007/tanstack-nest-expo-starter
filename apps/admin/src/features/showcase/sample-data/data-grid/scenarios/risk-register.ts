@@ -2,7 +2,7 @@
 // heat-tinted score and conditional formatting by band, with editable ratings validated to 1…5. A risk's residual
 // score, after its mitigation, is never above its score.
 
-import { z } from "zod";
+import { type RiskRow, RiskRowSchema } from "@repo/contracts/showcase";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
 import { sampleTeam } from "../toolkit/sample-names";
@@ -40,25 +40,8 @@ export function riskBandOf(score: number): "high" | "medium" | "low" {
   return score >= 8 ? "medium" : "low";
 }
 
-const RatingSchema = z.int().min(1).max(5);
-
-/** One risk. */
-export const RiskRowSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  category: z.string(),
-  owner: z.string(),
-  likelihood: RatingSchema,
-  impact: RatingSchema,
-  score: z.int().min(1).max(25),
-  band: z.enum(["high", "medium", "low"]),
-  residualScore: z.int().min(1).max(25),
-  status: z.enum(["open", "mitigating", "accepted", "closed"]),
-  reviewDue: z.iso.date(),
-});
-
-/** One risk. */
-export type RiskRow = z.output<typeof RiskRowSchema>;
+// The row's schema is the API's (`@repo/contracts/showcase`), which serves these rows at /showcase-datasets/risk-register.
+export { RiskRowSchema, type RiskRow };
 
 /** The risks. */
 function generate(random: SampleRandom, size: number): RiskRow[] {

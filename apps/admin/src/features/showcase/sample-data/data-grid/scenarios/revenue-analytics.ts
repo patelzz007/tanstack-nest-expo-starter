@@ -2,7 +2,7 @@
 // this year's revenue, last year's and a forecast, all in sen. `pivoting()` turns periods into columns and segments
 // into rows; totals and the KPI strip roll the facts up.
 
-import { z } from "zod";
+import { type RevenueFact, RevenueFactSchema } from "@repo/contracts/showcase";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
 import { MALAYSIAN_REGIONS } from "../toolkit/sample-places";
@@ -17,23 +17,8 @@ export const REVENUE_CHANNELS: readonly string[] = ["Online", "Retail"];
 /** Every combination: 12 months × 3 segments × 5 regions × 2 channels. */
 const FACT_COUNT = SAMPLE_MONTHS.length * REVENUE_SEGMENTS.length * MALAYSIAN_REGIONS.length * REVENUE_CHANNELS.length;
 
-/** One fact. Money is in sen; `growth` is the change on last year, in percent. */
-export const RevenueFactSchema = z.object({
-  id: z.string(),
-  period: z.string().regex(/^2026-\d{2}$/u),
-  periodLabel: z.string(),
-  quarter: z.enum(["Q1", "Q2", "Q3", "Q4"]),
-  segment: z.string(),
-  region: z.string(),
-  channel: z.string(),
-  revenue: z.int().min(0),
-  priorYearRevenue: z.int().min(0),
-  forecast: z.int().min(0),
-  growth: z.number(),
-});
-
-/** One fact. */
-export type RevenueFact = z.output<typeof RevenueFactSchema>;
+// The row's schema is the API's (`@repo/contracts/showcase`), which serves these rows at /showcase-datasets/revenue-analytics.
+export { RevenueFactSchema, type RevenueFact };
 
 const QUARTERS: readonly RevenueFact["quarter"][] = ["Q1", "Q2", "Q3", "Q4"];
 

@@ -1,7 +1,7 @@
 // Extra scenario E1, Customer management: a CRM list with segments for quick filters, account managers, lifetime value
 // and the last order, for a filter builder, saved views, bulk actions and a detail panel.
 
-import { z } from "zod";
+import { type CustomerRow, CustomerRowSchema } from "@repo/contracts/showcase";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
 import { companyName, sampleEmail, samplePerson, sampleTeam } from "../toolkit/sample-names";
@@ -10,26 +10,8 @@ import type { SampleRandom } from "../toolkit/sample-random";
 import { addDays, localDateOf, SAMPLE_AS_OF_MS, SAMPLE_WINDOW_START_MS, instantBetween, DAY_MS } from "../toolkit/sample-time";
 import { moneyBetween, recordId, SAMPLE_CURRENCY, sumMinorUnits } from "../toolkit/sample-values";
 
-/** One customer. Money is in sen. */
-export const CustomerRowSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  initials: z.string().length(2),
-  email: z.email(),
-  company: z.string(),
-  state: z.string(),
-  segment: z.enum(["Enterprise", "SME", "Consumer", "Partner"]),
-  tier: z.enum(["Gold", "Silver", "Bronze"]),
-  status: z.enum(["active", "at-risk", "churned"]),
-  accountManager: z.string(),
-  orders: z.int().min(1),
-  lifetimeValue: z.int().min(0),
-  lastOrderAt: z.int(),
-  signedUpOn: z.iso.date(),
-});
-
-/** One customer. */
-export type CustomerRow = z.output<typeof CustomerRowSchema>;
+// The row's schema is the API's (`@repo/contracts/showcase`), which serves these rows at /showcase-datasets/customer-management.
+export { CustomerRowSchema, type CustomerRow };
 
 /** The customers. */
 function generate(random: SampleRandom, size: number): CustomerRow[] {

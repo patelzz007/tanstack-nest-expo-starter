@@ -4,7 +4,7 @@
 // actors are a fixed team, made from their own seed, so every row's actor is one of the same 24 people; addresses come
 // only from the documentation ranges of RFC 5737.
 
-import { z } from "zod";
+import { type AuditEvent, AuditEventSchema } from "@repo/contracts/showcase";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
 import { sampleEmail, sampleTeam, type SamplePerson } from "../toolkit/sample-names";
@@ -36,22 +36,8 @@ const ENTITY_PREFIXES: Readonly<Record<AuditEvent["entityType"], string>> = {
   report: "RPT",
 };
 
-/** One event. `at` is epoch ms, to the millisecond. */
-export const AuditEventSchema = z.object({
-  id: z.string(),
-  at: z.int().min(SAMPLE_WINDOW_START_MS).max(SAMPLE_AS_OF_MS),
-  actorKind: z.enum(["user", "service"]),
-  actor: z.string(),
-  actorEmail: z.email().nullable(),
-  action: z.enum(["create", "update", "delete", "sign-in", "sign-out", "export", "permission-change"]),
-  entityType: z.enum(["invoice", "customer", "order", "user", "role", "report"]),
-  entityId: z.string(),
-  result: z.enum(["success", "failure", "denied"]),
-  ipAddress: z.ipv4(),
-});
-
-/** One event. */
-export type AuditEvent = z.output<typeof AuditEventSchema>;
+// The row's schema is the API's (`@repo/contracts/showcase`), which serves these rows at /showcase-datasets/audit-log.
+export { AuditEventSchema, type AuditEvent };
 
 /** Who acted: one of the team (with an address) or a service (without). */
 function actorOf(random: SampleRandom): Pick<AuditEvent, "actorKind" | "actor" | "actorEmail"> {

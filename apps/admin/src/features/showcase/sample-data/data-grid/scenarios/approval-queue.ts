@@ -2,6 +2,7 @@
 // (with answer 56's count confirmation), bulk approve and reject, a detail panel and undo. Money requests carry an
 // amount in sen; leave and access requests carry none.
 
+import { type ApprovalRequest, ApprovalRequestSchema } from "@repo/contracts/showcase";
 import { z } from "zod";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
@@ -22,23 +23,8 @@ const REQUEST_TYPES: Readonly<Record<RequestType, { readonly title: string; read
   access: { title: "System access", money: false },
 };
 
-/** One request. `amount` is in sen, or null for a request that asks for no money. */
-export const ApprovalRequestSchema = z.object({
-  id: z.string(),
-  type: RequestTypeSchema,
-  title: z.string(),
-  requester: z.string(),
-  approver: z.string(),
-  status: z.enum(["pending", "approved", "rejected", "escalated"]),
-  priority: z.enum(["Low", "Normal", "Urgent"]),
-  amount: z.int().min(0).nullable(),
-  submittedAt: z.int().max(SAMPLE_AS_OF_MS),
-  ageDays: z.int().min(0),
-  dueOn: z.iso.date(),
-});
-
-/** One request. */
-export type ApprovalRequest = z.output<typeof ApprovalRequestSchema>;
+// The row's schema is the API's (`@repo/contracts/showcase`), which serves these rows at /showcase-datasets/approval-queue.
+export { ApprovalRequestSchema, type ApprovalRequest };
 
 /** The requests. */
 function generate(random: SampleRandom, size: number): ApprovalRequest[] {

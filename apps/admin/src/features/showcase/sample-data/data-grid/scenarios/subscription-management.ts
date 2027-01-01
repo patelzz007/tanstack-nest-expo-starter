@@ -2,6 +2,7 @@
 // (MRR, in sen: seats × the plan's seat price), the change in MRR on last month, and the renewal date. A cancelled
 // subscription brings in no MRR. The totals and the KPI strip sum MRR.
 
+import { type SubscriptionRow, SubscriptionRowSchema } from "@repo/contracts/showcase";
 import { z } from "zod";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
@@ -21,23 +22,8 @@ export const SUBSCRIPTION_SEAT_PRICES: Readonly<Record<Plan, number>> = {
   Enterprise: ringgit(149),
 };
 
-/** One subscription. Money is in sen; `mrrChange` is the change on last month, in percent. */
-export const SubscriptionRowSchema = z.object({
-  id: z.string(),
-  customer: z.string(),
-  plan: PlanSchema,
-  billing: z.enum(["monthly", "annual"]),
-  status: z.enum(["active", "trialing", "past-due", "cancelled"]),
-  seats: z.int().min(1),
-  mrr: z.int().min(0),
-  mrrChange: z.number(),
-  owner: z.string(),
-  startedOn: z.iso.date(),
-  renewsOn: z.iso.date(),
-});
-
-/** One subscription. */
-export type SubscriptionRow = z.output<typeof SubscriptionRowSchema>;
+// The row's schema is the API's (`@repo/contracts/showcase`), which serves these rows at /showcase-datasets/subscription-management.
+export { SubscriptionRowSchema, type SubscriptionRow };
 
 /** The subscriptions. */
 function generate(random: SampleRandom, size: number): SubscriptionRow[] {

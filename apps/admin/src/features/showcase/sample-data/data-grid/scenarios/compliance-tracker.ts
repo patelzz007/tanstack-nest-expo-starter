@@ -2,7 +2,7 @@
 // as-of day), the evidence collected so far against what it needs, and a link to that evidence. A control is overdue
 // when its deadline has passed and its evidence is not complete; the quick filter shows those.
 
-import { z } from "zod";
+import { type ComplianceControl, ComplianceControlSchema } from "@repo/contracts/showcase";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
 import { sampleTeam } from "../toolkit/sample-names";
@@ -25,24 +25,8 @@ const CONTROLS: NonEmptyList<string> = [
   "Security awareness training",
 ];
 
-/** One control. `evidenceProgress` is the share of the evidence collected, in percent. */
-export const ComplianceControlSchema = z.object({
-  id: z.string(),
-  framework: z.string(),
-  control: z.string(),
-  owner: z.string(),
-  deadline: z.iso.date(),
-  status: z.enum(["complete", "in-progress", "not-started"]),
-  overdue: z.boolean(),
-  evidenceCount: z.int().min(0),
-  evidenceRequired: z.int().min(1),
-  evidenceProgress: z.number().min(0).max(100),
-  evidenceUrl: z.url(),
-  lastReviewedAt: z.int().max(SAMPLE_AS_OF_MS),
-});
-
-/** One control. */
-export type ComplianceControl = z.output<typeof ComplianceControlSchema>;
+// The row's schema is the API's (`@repo/contracts/showcase`), which serves these rows at /showcase-datasets/compliance-tracker.
+export { ComplianceControlSchema, type ComplianceControl };
 
 /** A control's status from its evidence. */
 function statusOf(count: number, required: number): ComplianceControl["status"] {
