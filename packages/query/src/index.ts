@@ -56,6 +56,7 @@ export type {
   GridAnalyticsPort,
   GridBulkActionCommand,
   GridCallOptions,
+  GridCellEditCommand,
   GridCommandBase,
   GridCommandPort,
   GridFacetPort,

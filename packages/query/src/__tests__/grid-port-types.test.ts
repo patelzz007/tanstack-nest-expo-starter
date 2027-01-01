@@ -14,6 +14,9 @@ describe("the grid's port types from @repo/query", () => {
     expectTypeOf<Query.GridCommandPort<Query.GridBulkActionCommand>>().toEqualTypeOf<
       Kit.GridCommandPort<Kit.GridBulkActionCommand>
     >();
+    expectTypeOf<Query.GridCommandPort<Query.GridCellEditCommand>>().toEqualTypeOf<
+      Kit.GridCommandPort<Kit.GridCellEditCommand>
+    >();
     expectTypeOf<Query.GridCallOptions>().toEqualTypeOf<Kit.GridCallOptions>();
     expectTypeOf<Query.GridRecordTarget>().toEqualTypeOf<Kit.GridRecordTarget>();
     expectTypeOf<Query.ServerExportRequest<GridQuery>>().toEqualTypeOf<Kit.ServerExportRequest<GridQuery>>();
