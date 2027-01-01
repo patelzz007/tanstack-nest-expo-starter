@@ -41,6 +41,11 @@ function rowIds(): readonly string[] {
   });
 }
 
+/** The table's failed-load message in its body, if it shows one. */
+function errorMessage(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('tbody [data-slot="data-table-error"]');
+}
+
 const SIX_IDS = DOCUMENT_SECTIONS.slice(0, 6).map((section): string => section.id);
 const FIVE_IDS = SIX_IDS.slice(0, 5);
 
@@ -64,9 +69,9 @@ describe("DataTable15Example", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Ready" }).getAttribute("aria-pressed")).toBe("true"));
 
     await user.click(screen.getByRole("button", { name: "Error" }));
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("The sections could not be loaded.");
-    await user.click(within(alert).getByRole("button", { name: "Try again" }));
+    // The message has no live role of its own: the table says it once, through its one polite region.
+    await waitFor(() => expect(errorMessage()?.textContent).toContain("The sections could not be loaded."));
+    await user.click(within(errorMessage() ?? document.body).getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Ready" }).getAttribute("aria-pressed")).toBe("true"));
     await waitFor(() => expect(rowIds()).toEqual(FIVE_IDS));
   });
