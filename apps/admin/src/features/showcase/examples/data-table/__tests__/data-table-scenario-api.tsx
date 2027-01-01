@@ -1,0 +1,308 @@
+// The advanced scenarios' tests over the API's own data (#51): each scenario reads its dataset from
+// `/showcase-datasets/:id`, so its tests answer from the rows and key figures the API stores
+// (apps/api/src/contexts/showcase-datasets/data), read from the file, not imported. The answer is a small, plain
+// stand-in for the API's query executor: enough to sort, filter, search, page and count these rows as the API would,
+// so a test checks what a table asks for and what it shows. The API's own tests check its executor.
+
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import type {
+  GridFacetRequest,
+  GridFacets,
+  GridFilterCondition,
+  GridFilterGroup,
+  GridPage,
+  GridQuery,
+  GridSort,
+  ShowcaseDatasetMeta,
+  ShowcaseRow,
+} from "@repo/contracts";
+import { ShowcaseFieldSchema, ShowcaseScenarioSchema } from "@repo/contracts";
+import { render, waitFor, type RenderResult } from "@testing-library/react";
+import { Suspense } from "react";
+import type * as React from "react";
+import { expect } from "vite-plus/test";
+import { z } from "zod";
+
+import {
+  type AskedFacets,
+  type AskedQuery,
+  fakeShowcaseApi,
+  type ShowcaseApiFake,
+  type ShowcaseAnswers,
+} from "../../../../../../test/showcase/fake-showcase-api";
+
+// The tests run from the admin app's folder.
+const DATA_FOLDER = join(process.cwd(), "..", "api", "src", "contexts", "showcase-datasets", "data");
+
+/** A stored dataset file, as far as the tests read it. */
+const StoredFileSchema = z.object({
+  id: z.string(),
+  scenario: ShowcaseScenarioSchema,
+  rowId: z.string(),
+  fields: z.array(ShowcaseFieldSchema),
+  columns: z.array(z.json()),
+  workbook: z.json(),
+  variants: z.array(z.object({ id: z.string(), size: z.number().int(), kpis: z.array(z.json()) })),
+  rows: z.array(z.record(z.string(), z.json())),
+});
+
+/** A dataset as the API serves one of its variants: its rows and its description. */
+export interface StoredDataset {
+  readonly rows: readonly ShowcaseRow[];
+  readonly meta: ShowcaseDatasetMeta;
+}
+
+const STORED = new Map<string, StoredDataset>();
+
+/** The dataset the API serves under `variantId` (`team-members` or `team-members-200`), from its stored file. */
+export function storedDataset(variantId: string): StoredDataset {
+  const held = STORED.get(variantId);
+  if (held !== undefined) return held;
+  const name = existsSync(join(DATA_FOLDER, `${variantId}.json`)) ? variantId : variantId.replace(/-\d+$/u, "");
+  const file = StoredFileSchema.parse(JSON.parse(readFileSync(join(DATA_FOLDER, `${name}.json`), "utf8")));
+  const variant = file.variants.find(({ id }) => id === variantId);
+  if (variant === undefined) throw new Error(`No stored variant ${variantId}`);
+  const { rowId, fields, scenario, columns, workbook } = file;
+  const dataset: StoredDataset = {
+    rows: file.rows.slice(0, variant.size),
+    meta: { id: variantId, rowId, total: variant.size, fields, scenario, columns, kpis: variant.kpis, workbook },
+  };
+  STORED.set(variantId, dataset);
+  return dataset;
+}
+
+/** The rows of a stored dataset, read with the table's row schema. */
+export function storedRows<TRow>(variantId: string, schema: { parse(row: ShowcaseRow): TRow }): readonly TRow[] {
+  return storedDataset(variantId).rows.map((row: ShowcaseRow): TRow => schema.parse(row));
+}
+
+type Cell = z.core.util.JSONType | undefined;
+
+const ListSchema = z.array(z.json());
+
+/** Whether a cell is a number. */
+function isNumber(cell: Cell): cell is number {
+  return cell === Number(cell);
+}
+
+/** Whether a cell is true or false. */
+function isBoolean(cell: Cell): cell is boolean {
+  return cell === true || cell === false;
+}
+
+/** Whether a cell is text. */
+function isText(cell: Cell): cell is string {
+  return cell === String(cell);
+}
+
+/** The items of a cell: each item of a list, or the cell alone. */
+function itemsOf(cell: Cell): readonly Cell[] {
+  const list = ListSchema.safeParse(cell);
+  return list.success ? list.data : [cell];
+}
+
+/** A cell of a row, by field. */
+function cellOf(row: ShowcaseRow, field: string): Cell {
+  return Object.hasOwn(row, field) ? row[field] : undefined;
+}
+
+/** Whether a cell is empty: missing, `null` or blank text. */
+function isEmpty(cell: Cell): boolean {
+  return cell === undefined || cell === null || cell === "";
+}
+
+/** Two cells in order: numbers by value, text in English order, `false` before `true`. */
+function compareCells(left: Cell, right: Cell): number {
+  if (isNumber(left) && isNumber(right)) return left - right;
+  if (isBoolean(left) && isBoolean(right)) return Number(left) - Number(right);
+  return String(left).localeCompare(String(right), "en", { numeric: true });
+}
+
+/** The text of a cell, lower case, for the text operators and the search. */
+function textOf(cell: Cell): string {
+  return isText(cell) ? cell.toLowerCase() : "";
+}
+
+/** Whether a row meets one condition. A list cell meets `in` when any of its items does. */
+function meets(row: ShowcaseRow, condition: GridFilterCondition): boolean {
+  const cell = cellOf(row, condition.field);
+  const items = itemsOf(cell);
+  switch (condition.operator) {
+    case "eq":
+      return items.some((item) => item === condition.value);
+    case "neq":
+      return items.every((item) => item !== condition.value);
+    case "lt":
+      return !isEmpty(cell) && compareCells(cell, condition.value) < 0;
+    case "lte":
+      return !isEmpty(cell) && compareCells(cell, condition.value) <= 0;
+    case "gt":
+      return !isEmpty(cell) && compareCells(cell, condition.value) > 0;
+    case "gte":
+      return !isEmpty(cell) && compareCells(cell, condition.value) >= 0;
+    case "contains":
+      return textOf(cell).includes(String(condition.value).toLowerCase());
+    case "notContains":
+      return !textOf(cell).includes(String(condition.value).toLowerCase());
+    case "startsWith":
+      return textOf(cell).startsWith(String(condition.value).toLowerCase());
+    case "endsWith":
+      return textOf(cell).endsWith(String(condition.value).toLowerCase());
+    case "in":
+      return items.some((item) => condition.values.some((value) => value === item));
+    case "notIn":
+      return items.every((item) => condition.values.every((value) => value !== item));
+    case "between":
+      return !isEmpty(cell) && compareCells(cell, condition.from) >= 0 && compareCells(cell, condition.to) <= 0;
+    case "isEmpty":
+      return isEmpty(cell);
+    case "isNotEmpty":
+      return !isEmpty(cell);
+  }
+}
+
+/** Whether a row meets a filter tree. */
+function matches(row: ShowcaseRow, node: GridFilterGroup | GridFilterCondition): boolean {
+  if (node.kind === "condition") return meets(row, node);
+  const met = node.children.map((child) => matches(row, child));
+  return node.combinator === "and" ? met.every(Boolean) : met.some(Boolean);
+}
+
+/** The rows a filter and a search match. */
+function matching(rows: readonly ShowcaseRow[], filter: GridFilterGroup | null, search: string): ShowcaseRow[] {
+  const words = search.trim().toLowerCase();
+  return rows.filter(
+    (row) =>
+      (filter === null || matches(row, filter)) &&
+      (words === "" || Object.values(row).some((cell) => textOf(cell).includes(words))),
+  );
+}
+
+/** The rows in the order of `sorting`, nulls where each key says. */
+function sorted(rows: readonly ShowcaseRow[], sorting: readonly GridSort[]): ShowcaseRow[] {
+  return rows.toSorted((left, right) => {
+    for (const { field, direction, nulls } of sorting) {
+      const a = cellOf(left, field);
+      const b = cellOf(right, field);
+      if (isEmpty(a) !== isEmpty(b)) return isEmpty(a) === (nulls === "first") ? -1 : 1;
+      const order = isEmpty(a) ? 0 : compareCells(a, b);
+      if (order !== 0) return direction === "asc" ? order : -order;
+    }
+    return 0;
+  });
+}
+
+/** The page of `rows` a grid query asks for. A cursor is the offset of its first row. */
+export function pageOf(rows: readonly ShowcaseRow[], query: GridQuery): GridPage<ShowcaseRow> {
+  const found = sorted(matching(rows, query.filter, query.search), query.sorting);
+  const { pagination } = query;
+  const start = pagination.kind === "offset" ? pagination.pageIndex * pagination.pageSize : Number(pagination.cursor ?? "0");
+  const end = start + pagination.pageSize;
+  const nextCursor = pagination.kind === "cursor" && end < found.length ? String(end) : null;
+  return { rows: found.slice(start, end), total: found.length, nextCursor };
+}
+
+/** How often each value of the asked fields occurs among the matching rows, most frequent first. */
+export function facetsOf(rows: readonly ShowcaseRow[], request: GridFacetRequest): GridFacets {
+  const found = matching(rows, request.match.filter, request.match.search);
+  return {
+    facets: request.fields.map((field) => {
+      const counts = new Map<string, number>();
+      for (const row of found) {
+        const cell = cellOf(row, field);
+        for (const item of itemsOf(cell)) {
+          if (!isEmpty(item)) counts.set(String(item), (counts.get(String(item)) ?? 0) + 1);
+        }
+      }
+      const values = [...counts].map(([value, count]) => ({ value, count })).toSorted((a, b) => b.count - a.count);
+      return { field, values, otherCount: 0 };
+    }),
+  };
+}
+
+/** The API of one stored dataset: pages, counts and its description; other datasets answer as empty. */
+export function storedApi(variantId: string, answers: ShowcaseAnswers = {}): ShowcaseApiFake {
+  return fixtureApi(variantId, storedDataset(variantId).rows, answers);
+}
+
+/** A dataset a fake API serves: its rows and its description. */
+export interface FixtureDataset {
+  readonly rows: readonly ShowcaseRow[];
+  readonly meta: ShowcaseDatasetMeta;
+}
+
+/** The stored description of `variantId`, under the id `datasetId`, counting `rows`. */
+export function fixtureDataset(variantId: string, rows: readonly ShowcaseRow[], datasetId: string = variantId): FixtureDataset {
+  return { rows, meta: { ...storedDataset(variantId).meta, id: datasetId, total: rows.length } };
+}
+
+/**
+ * The API of one dataset holding `rows` (a generated dataset stores none: the API makes them when it starts), with
+ * the stored description; other datasets answer as empty.
+ */
+export function fixtureApi(variantId: string, rows: readonly ShowcaseRow[], answers: ShowcaseAnswers = {}): ShowcaseApiFake {
+  return fixturesApi(new Map([[variantId, fixtureDataset(variantId, rows)]]), answers);
+}
+
+/**
+ * The API of some datasets, by id: pages, counts and descriptions, and a change of a row kept in its dataset (a
+ * later page shows it), answered with the row's next version. Other datasets answer as empty.
+ */
+export function fixturesApi(datasets: ReadonlyMap<string, FixtureDataset>, answers: ShowcaseAnswers = {}): ShowcaseApiFake {
+  const held = new Map(
+    [...datasets].map(([id, dataset]): [string, ShowcaseRow[]] => [id, dataset.rows.map((row) => ({ ...row }))]),
+  );
+  const none: readonly ShowcaseRow[] = [];
+  const rowsOf = (id: string): readonly ShowcaseRow[] => held.get(id) ?? none;
+  return fakeShowcaseApi(({ datasetId, query }: AskedQuery) => pageOf(rowsOf(datasetId), query), {
+    meta: (id: string) => datasets.get(id)?.meta ?? null,
+    facets: ({ datasetId, request }: AskedFacets) => facetsOf(rowsOf(datasetId), request),
+    change: ({ datasetId, rowId, change }) => {
+      const rows = held.get(datasetId) ?? [];
+      const at = rows.findIndex((row) => row.id === rowId);
+      const row = rows.at(at);
+      if (at >= 0 && row !== undefined) rows.splice(at, 1, { ...row, ...change.changes });
+      return { rowId, version: (change.version ?? 1) + 1 };
+    },
+    ...answers,
+  });
+}
+
+/** The last grid query a table sent, or `undefined` before the first. */
+export function lastQuery(asked: readonly AskedQuery[]): GridQuery | undefined {
+  return asked.at(-1)?.query;
+}
+
+/** Renders an example over a fake API, then waits until the first page of rows is drawn. */
+export async function renderOver(api: ShowcaseApiFake, element: React.ReactElement): Promise<RenderResult> {
+  // The preview frame's Suspense boundary: an example that reads its dataset's description waits for it.
+  const view = render(<Suspense fallback="Loading the dataset">{element}</Suspense>, { wrapper: api.Providers });
+  await waitFor((): void => {
+    expect(api.asked.length).toBeGreaterThan(0);
+    expect(document.querySelector("tbody tr[data-row-id]")).not.toBeNull();
+  });
+  return view;
+}
+
+/** Waits until the table has asked for, and drawn, what `check` expects. */
+export async function settle(check: () => void): Promise<void> {
+  await waitFor(check);
+}
+
+/**
+ * Checks the first query a scenario sent: its opening sort, no filter or search, and its first page (every row, for a
+ * scenario without a pager).
+ */
+export function expectOpeningQuery(
+  api: ShowcaseApiFake,
+  datasetId: string,
+  sorting: readonly GridSort[],
+  pageSize: number = 100,
+): void {
+  expect(api.asked.at(0)).toEqual({
+    datasetId,
+    query: { sorting, filter: null, search: "", pagination: { kind: "offset", pageIndex: 0, pageSize }, grouping: [] },
+  });
+}
