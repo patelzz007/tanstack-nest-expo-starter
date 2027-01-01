@@ -6,6 +6,7 @@ import {
   DueSectionRowSchema,
   OrderedSectionRowSchema,
   PurchaseOrderLineRowSchema,
+  RolePermissionRowSchema,
   FileEntryRowSchema,
   FileTypeFileRowSchema,
   OrgUnitRowSchema,
@@ -31,6 +32,20 @@ describe("the showcase examples' rows", () => {
     expect(OrderedSectionRowSchema.parse({ ...SECTION, order: 2 }).order).toBe(2);
     expect(OrderedSectionRowSchema.safeParse({ ...SECTION, order: 0 }).success).toBe(false);
     expect(SHOWCASE_EXAMPLES_CATALOGUE).toBe("example");
+  });
+
+  it("read a permission with each role's grant, and refuse one without the owner's", () => {
+    const permission = {
+      id: "orders.read",
+      area: "Orders",
+      permission: "View orders",
+      viewer: true,
+      editor: true,
+      admin: true,
+      owner: true,
+    };
+    expect(RolePermissionRowSchema.parse(permission)).toEqual(permission);
+    expect(RolePermissionRowSchema.safeParse({ ...permission, owner: null }).success).toBe(false);
   });
 
   it("read a purchase order line, and refuse one of another supplier or of no units", () => {
