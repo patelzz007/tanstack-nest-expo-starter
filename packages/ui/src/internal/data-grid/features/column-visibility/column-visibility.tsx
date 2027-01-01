@@ -12,7 +12,7 @@ import { DataTableHideColumnItem } from "@repo/ui/components/data-table/column-m
 import { DataTableColumnsMenu } from "@repo/ui/components/data-table/toolbar/data-table-columns-menu";
 import { columnVisibilityFeature } from "@tanstack/react-table";
 
-import type { GridFeature } from "../../grid-feature";
+import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 import { isManagedColumn } from "./column-list";
 import { type ColumnVisibilityLabels, DEFAULT_COLUMN_VISIBILITY_LABELS } from "./column-visibility-labels";
 
@@ -36,24 +36,26 @@ declare module "../../grid-types" {
 
 /** Showing and hiding columns from a toolbar menu and each column's header menu, with a guard for the last one. */
 export function columnVisibility(options: ColumnVisibilityOptions = {}): GridFeature {
-  const labels: ColumnVisibilityLabels = { ...DEFAULT_COLUMN_VISIBILITY_LABELS, ...options.labels };
   const headerMenu = options.headerMenu ?? true;
-  return {
-    id: "columnVisibility",
-    requires: [],
-    tableFeatures: { columnVisibilityFeature },
-    tableOptions: { enableHiding: true },
-    config: { columnVisibility: { labels } },
-    slots: {
-      toolbarEnd: (view) => <DataTableColumnsMenu view={view} labels={labels} />,
-      ...(headerMenu
-        ? {
-            headerMenuItems: (header, view) =>
-              header.subHeaders.length === 0 && isManagedColumn(header.column) && header.column.getCanHide() ? (
-                <DataTableHideColumnItem column={header.column} view={view} labels={labels} />
-              ) : null,
-          }
-        : {}),
-    },
-  };
+  return localisedGridFeature(
+    (pack): ColumnVisibilityLabels => ({ ...(pack?.columnVisibility ?? DEFAULT_COLUMN_VISIBILITY_LABELS), ...options.labels }),
+    (labels: ColumnVisibilityLabels): GridFeature => ({
+      id: "columnVisibility",
+      requires: [],
+      tableFeatures: { columnVisibilityFeature },
+      tableOptions: { enableHiding: true },
+      config: { columnVisibility: { labels } },
+      slots: {
+        toolbarEnd: (view) => <DataTableColumnsMenu view={view} labels={labels} />,
+        ...(headerMenu
+          ? {
+              headerMenuItems: (header, view) =>
+                header.subHeaders.length === 0 && isManagedColumn(header.column) && header.column.getCanHide() ? (
+                  <DataTableHideColumnItem column={header.column} view={view} labels={labels} />
+                ) : null,
+            }
+          : {}),
+      },
+    }),
+  );
 }

@@ -23,7 +23,7 @@ import {
 } from "@tanstack/react-table";
 import type * as React from "react";
 
-import type { GridFeature } from "../../grid-feature";
+import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 import type { GridColumnDefaults } from "../../grid-types";
 import { createGridFilteredRowModel } from "../filter-builder/filter-tree-rows";
 import { filterFn_gridDateRange, gridColumnFilterFn } from "./filter-values";
@@ -104,38 +104,40 @@ function filterDefaults<TData extends RowData>(): GridColumnDefaults<TData> {
 
 /** Column filters with text, select, multi-select and date-range controls. */
 export function filtering(options: FilteringOptions = {}): GridFeature {
-  const labels: FilteringLabels = { ...DEFAULT_FILTERING_LABELS, ...options.labels };
   const columns = Object.entries(options.columns ?? {}).map(
     ([id, editor]: readonly [string, GridColumnFilterEditor]): GridColumnFilterEntry => ({ id, editor }),
   );
   const timeZone = options.timeZone ?? null;
   const debounceMs = Math.max(0, options.debounceMs ?? DEFAULT_FILTER_DEBOUNCE_MS);
-  return {
-    id: "filtering",
-    requires: [],
-    tableFeatures: {
-      columnFilteringFeature,
-      filteredRowModel: createGridFilteredRowModel(),
-      filterFns: {
-        includesString: filterFn_includesString,
-        arrHas: filterFn_arrHas,
-        equals: filterFn_equals,
-        inDateRange: filterFn_inDateRange,
-        gridDateRange: filterFn_gridDateRange,
+  return localisedGridFeature(
+    (pack): FilteringLabels => ({ ...(pack?.filtering ?? DEFAULT_FILTERING_LABELS), ...options.labels }),
+    (labels: FilteringLabels): GridFeature => ({
+      id: "filtering",
+      requires: [],
+      tableFeatures: {
+        columnFilteringFeature,
+        filteredRowModel: createGridFilteredRowModel(),
+        filterFns: {
+          includesString: filterFn_includesString,
+          arrHas: filterFn_arrHas,
+          equals: filterFn_equals,
+          inDateRange: filterFn_inDateRange,
+          gridDateRange: filterFn_gridDateRange,
+        },
       },
-    },
-    config: { filtering: { columns, timeZone, labels } },
-    columnDefaults: filterDefaults,
-    slots: {
-      toolbarStart: (view) => (
-        <DataTableFilterBar view={view} entries={columns} labels={labels} timeZone={timeZone} debounceMs={debounceMs} />
-      ),
-      headerEnd: (header, view) => (
-        <DataTableFilterIndicator
-          filtered={view.runtime.state.columnFilters.some((filter: ColumnFilter): boolean => filter.id === header.column.id)}
-          labels={labels}
-        />
-      ),
-    },
-  };
+      config: { filtering: { columns, timeZone, labels } },
+      columnDefaults: filterDefaults,
+      slots: {
+        toolbarStart: (view) => (
+          <DataTableFilterBar view={view} entries={columns} labels={labels} timeZone={timeZone} debounceMs={debounceMs} />
+        ),
+        headerEnd: (header, view) => (
+          <DataTableFilterIndicator
+            filtered={view.runtime.state.columnFilters.some((filter: ColumnFilter): boolean => filter.id === header.column.id)}
+            labels={labels}
+          />
+        ),
+      },
+    }),
+  );
 }

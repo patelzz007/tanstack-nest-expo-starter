@@ -1,5 +1,7 @@
 // The column-sizing feature's copy, in English by default; a grid passes its own through `columnSizing({ labels })`.
 
+import { formatRowCount } from "../row-selection/row-selection-labels";
+
 /** The copy of the column-sizing feature. */
 export interface ColumnSizingLabels {
   /** The resize handle's accessible name, such as "Resize Name". */
@@ -29,6 +31,6 @@ export const DEFAULT_COLUMN_SIZING_LABELS: ColumnSizingLabels = {
   narrow: "Narrow column",
   reset: "Reset width",
   resized: (column: string, pixels: number): string => `${column} is ${String(pixels)} pixels wide`,
-  autoSizedAll: (count: number): string => `${String(count)} ${count === 1 ? "column" : "columns"} auto-sized`,
+  autoSizedAll: (count: number): string => `${formatRowCount(count)} ${count === 1 ? "column" : "columns"} auto-sized`,
   wasReset: (column: string, pixels: number): string => `${column} is back to its default width, ${String(pixels)} pixels`,
 };

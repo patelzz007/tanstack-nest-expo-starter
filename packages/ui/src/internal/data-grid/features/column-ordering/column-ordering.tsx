@@ -10,7 +10,7 @@ import { canMoveColumn, DataTableMoveColumnItems } from "@repo/ui/components/dat
 import { DataTableColumnOrderPanel } from "@repo/ui/components/data-table/toolbar/data-table-column-order-panel";
 import { columnOrderingFeature } from "@tanstack/react-table";
 
-import type { GridFeature } from "../../grid-feature";
+import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 import { isManagedColumn } from "../column-visibility/column-list";
 import { type ColumnOrderingLabels, DEFAULT_COLUMN_ORDERING_LABELS } from "./column-ordering-labels";
 
@@ -39,23 +39,25 @@ declare module "../../grid-types" {
 
 /** Reordering columns by dragging, by keyboard and by buttons, each within its pinned block. */
 export function columnOrdering(options: ColumnOrderingOptions = {}): GridFeature {
-  const labels: ColumnOrderingLabels = { ...DEFAULT_COLUMN_ORDERING_LABELS, ...options.labels };
   const { direction } = options;
-  return {
-    id: "columnOrdering",
-    requires: [],
-    tableFeatures: { columnOrderingFeature },
-    config: { columnOrdering: { labels } },
-    slots: {
-      toolbarEnd: (view) => <DataTableColumnOrderPanel view={view} labels={labels} />,
-      ...((options.headerMenu ?? true)
-        ? {
-            headerMenuItems: (header, view) =>
-              header.subHeaders.length === 0 && isManagedColumn(header.column) && canMoveColumn(view, header.column) ? (
-                <DataTableMoveColumnItems column={header.column} view={view} labels={labels} direction={direction} />
-              ) : null,
-          }
-        : {}),
-    },
-  };
+  return localisedGridFeature(
+    (pack): ColumnOrderingLabels => ({ ...(pack?.columnOrdering ?? DEFAULT_COLUMN_ORDERING_LABELS), ...options.labels }),
+    (labels: ColumnOrderingLabels): GridFeature => ({
+      id: "columnOrdering",
+      requires: [],
+      tableFeatures: { columnOrderingFeature },
+      config: { columnOrdering: { labels } },
+      slots: {
+        toolbarEnd: (view) => <DataTableColumnOrderPanel view={view} labels={labels} />,
+        ...((options.headerMenu ?? true)
+          ? {
+              headerMenuItems: (header, view) =>
+                header.subHeaders.length === 0 && isManagedColumn(header.column) && canMoveColumn(view, header.column) ? (
+                  <DataTableMoveColumnItems column={header.column} view={view} labels={labels} direction={direction} />
+                ) : null,
+            }
+          : {}),
+      },
+    }),
+  );
 }

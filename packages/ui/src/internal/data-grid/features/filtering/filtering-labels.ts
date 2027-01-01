@@ -1,5 +1,7 @@
 // The filtering feature's copy, in English by default; a grid passes its own through `filtering({ labels })`.
 
+import { formatRowCount } from "../row-selection/row-selection-labels";
+
 /** The copy of the column filters. */
 export interface FilteringLabels {
   /** The accessible name of the group of filters. */
@@ -41,6 +43,6 @@ export const DEFAULT_FILTERING_LABELS: FilteringLabels = {
   clearDates: "Clear dates",
   filtered: "filtered",
   results: (count: number | null): string =>
-    count === null ? "The rows were filtered" : count === 1 ? "1 row matches" : `${String(count)} rows match`,
+    count === null ? "The rows were filtered" : count === 1 ? "1 row matches" : `${formatRowCount(count)} rows match`,
   cleared: "Every filter was removed",
 };

@@ -13,7 +13,7 @@
 import { DataTableColumnPinningItems } from "@repo/ui/components/data-table/columns/data-table-column-pinning-items";
 import { columnPinningFeature, columnSizingFeature, columnVisibilityFeature } from "@tanstack/react-table";
 
-import type { GridFeature } from "../../grid-feature";
+import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 import { type ColumnPinningLabels, DEFAULT_COLUMN_PINNING_LABELS } from "./column-pinning-labels";
 
 /** How the column-pinning feature behaves. */
@@ -34,16 +34,18 @@ declare module "../../grid-types" {
 
 /** Columns frozen at the start or the end of the table while the rest scrolls, with header-menu commands. */
 export function columnPinning(options: ColumnPinningOptions = {}): GridFeature {
-  const labels: ColumnPinningLabels = { ...DEFAULT_COLUMN_PINNING_LABELS, ...options.labels };
-  return {
-    id: "columnPinning",
-    requires: [],
-    tableFeatures: { columnPinningFeature, columnSizingFeature, columnVisibilityFeature },
-    tableOptions: { enableColumnPinning: true },
-    config: { columnPinning: { labels } },
-    slots: {
-      headerMenuItems: (header, view) =>
-        header.column.getCanPin() ? <DataTableColumnPinningItems header={header} view={view} labels={labels} /> : null,
-    },
-  };
+  return localisedGridFeature(
+    (pack): ColumnPinningLabels => ({ ...(pack?.columnPinning ?? DEFAULT_COLUMN_PINNING_LABELS), ...options.labels }),
+    (labels: ColumnPinningLabels): GridFeature => ({
+      id: "columnPinning",
+      requires: [],
+      tableFeatures: { columnPinningFeature, columnSizingFeature, columnVisibilityFeature },
+      tableOptions: { enableColumnPinning: true },
+      config: { columnPinning: { labels } },
+      slots: {
+        headerMenuItems: (header, view) =>
+          header.column.getCanPin() ? <DataTableColumnPinningItems header={header} view={view} labels={labels} /> : null,
+      },
+    }),
+  );
 }

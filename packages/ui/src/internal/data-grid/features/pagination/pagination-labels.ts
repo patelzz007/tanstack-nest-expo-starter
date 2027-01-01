@@ -1,5 +1,7 @@
 // The pagination feature's copy, in English by default; a grid passes its own through `pagination({ labels })`.
 
+import { formatRowCount } from "../row-selection/row-selection-labels";
+
 /** The copy of the pager. */
 export interface PaginationLabels {
   /** The accessible name of the pager's navigation landmark. */
@@ -31,10 +33,10 @@ export const DEFAULT_PAGINATION_LABELS: PaginationLabels = {
   nextPage: "Next page",
   lastPage: "Last page",
   range: (from: number, to: number, total: number | null): string =>
-    `${String(from)}–${String(to)} of ${total === null ? "many" : String(total)}`,
-  pageRows: (count: number): string => `${String(count)} ${count === 1 ? "row" : "rows"} on this page`,
+    `${formatRowCount(from)}–${formatRowCount(to)} of ${total === null ? "many" : formatRowCount(total)}`,
+  pageRows: (count: number): string => `${formatRowCount(count)} ${count === 1 ? "row" : "rows"} on this page`,
   page: (page: number, pageCount: number | null): string =>
     pageCount === null ? `Page ${String(page)}` : `Page ${String(page)} of ${String(pageCount)}`,
-  rows: (from: number, to: number): string => `Rows ${String(from)}–${String(to)}`,
+  rows: (from: number, to: number): string => `Rows ${formatRowCount(from)}–${formatRowCount(to)}`,
   pageSizeChanged: (pageSize: number): string => `${String(pageSize)} rows per page, page 1`,
 };

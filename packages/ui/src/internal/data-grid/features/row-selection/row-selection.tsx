@@ -12,7 +12,7 @@ import { DataTableSelectionAnnouncer } from "@repo/ui/components/data-table/sele
 import { DataTableSelectionBanner } from "@repo/ui/components/data-table/selection/data-table-selection-banner";
 import { type RowData, rowSelectionFeature } from "@tanstack/react-table";
 
-import type { GridFeature } from "../../grid-feature";
+import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 import type { GridColumnDef } from "../../grid-types";
 import {
   type GridRowLabel,
@@ -62,25 +62,29 @@ function selectionColumn<TData extends RowData>(config: RowSelectionConfig): Gri
 /** Selecting rows with a checkbox column: one, several, a Shift range, the page, or every matching row. */
 export function rowSelection(options: RowSelectionOptions = {}): GridFeature {
   const mode = options.mode ?? "multiple";
-  const labels: RowSelectionLabels = { ...DEFAULT_ROW_SELECTION_LABELS, ...options.labels };
-  const config: RowSelectionConfig = { mode, rowLabel: options.rowLabel ?? rowIdLabel, labels };
-  return {
-    id: "rowSelection",
-    requires: [],
-    tableFeatures: { rowSelectionFeature },
-    tableOptions: {
-      enableRowSelection: options.enableRow ?? true,
-      enableMultiRowSelection: mode === "multiple",
+  return localisedGridFeature(
+    (pack): RowSelectionLabels => ({ ...(pack?.rowSelection ?? DEFAULT_ROW_SELECTION_LABELS), ...options.labels }),
+    (labels: RowSelectionLabels): GridFeature => {
+      const config: RowSelectionConfig = { mode, rowLabel: options.rowLabel ?? rowIdLabel, labels };
+      return {
+        id: "rowSelection",
+        requires: [],
+        tableFeatures: { rowSelectionFeature },
+        tableOptions: {
+          enableRowSelection: options.enableRow ?? true,
+          enableMultiRowSelection: mode === "multiple",
+        },
+        config: { rowSelection: config },
+        slots: {
+          leadingColumns: <TData extends RowData>(): readonly GridColumnDef<TData>[] => [selectionColumn<TData>(config)],
+          ...(mode === "multiple" ? { aboveTable: (view) => <DataTableSelectionBanner view={view} labels={labels} /> } : {}),
+          wrapTable: (children, view) => (
+            <DataTableSelectionAnnouncer view={view} labels={labels}>
+              {children}
+            </DataTableSelectionAnnouncer>
+          ),
+        },
+      };
     },
-    config: { rowSelection: config },
-    slots: {
-      leadingColumns: <TData extends RowData>(): readonly GridColumnDef<TData>[] => [selectionColumn<TData>(config)],
-      ...(mode === "multiple" ? { aboveTable: (view) => <DataTableSelectionBanner view={view} labels={labels} /> } : {}),
-      wrapTable: (children, view) => (
-        <DataTableSelectionAnnouncer view={view} labels={labels}>
-          {children}
-        </DataTableSelectionAnnouncer>
-      ),
-    },
-  };
+  );
 }

@@ -14,7 +14,7 @@ import { gridRowLabel, type GridRowLabel, type GridRowPredicate } from "@repo/ui
 import { type Row, type RowData, rowExpandingFeature } from "@tanstack/react-table";
 import type * as React from "react";
 
-import type { GridFeature } from "../../grid-feature";
+import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 import type { GridColumnDef, GridTableFeatures } from "../../grid-types";
 import { DEFAULT_DETAIL_PANEL_LABELS, type DetailPanelLabels } from "./detail-panel-labels";
 
@@ -37,33 +37,35 @@ export const DETAIL_PANEL_COLUMN_ID = "detailPanel";
 
 /** A panel below a row, opened by a toggle at the row's start, with focus moving into it and back. */
 export function detailPanel(options: DetailPanelOptions): GridFeature {
-  const labels: DetailPanelLabels = { ...DEFAULT_DETAIL_PANEL_LABELS, ...options.labels };
   const rowLabel = options.rowLabel ?? gridRowLabel;
   const canExpand: GridRowPredicate = options.canExpand ?? ((): boolean => true);
-  return {
-    id: "detailPanel",
-    requires: [],
-    tableFeatures: { rowExpandingFeature },
-    tableOptions: { enableExpanding: true, getRowCanExpand: canExpand },
-    slots: {
-      leadingColumns: <TData extends RowData>(): readonly GridColumnDef<TData>[] => [
-        {
-          id: DETAIL_PANEL_COLUMN_ID,
-          header: () => <span className="sr-only">{labels.column}</span>,
-          meta: { label: labels.column },
-          enableSorting: false,
-          enableHiding: false,
-          size: 48,
-          cell: ({ row }) =>
-            row.getCanExpand() ? <DataTableDetailToggle row={row} labels={labels} label={rowLabel(row)} /> : null,
-        },
-      ],
-      afterRow: (row, view) =>
-        row.getCanExpand() && row.getIsExpanded() ? (
-          <DataTableDetailPanel row={row} gridId={view.runtime.id} labels={labels} label={rowLabel(row)}>
-            {options.render(row)}
-          </DataTableDetailPanel>
-        ) : null,
-    },
-  };
+  return localisedGridFeature(
+    (pack): DetailPanelLabels => ({ ...(pack?.detailPanel ?? DEFAULT_DETAIL_PANEL_LABELS), ...options.labels }),
+    (labels: DetailPanelLabels): GridFeature => ({
+      id: "detailPanel",
+      requires: [],
+      tableFeatures: { rowExpandingFeature },
+      tableOptions: { enableExpanding: true, getRowCanExpand: canExpand },
+      slots: {
+        leadingColumns: <TData extends RowData>(): readonly GridColumnDef<TData>[] => [
+          {
+            id: DETAIL_PANEL_COLUMN_ID,
+            header: () => <span className="sr-only">{labels.column}</span>,
+            meta: { label: labels.column },
+            enableSorting: false,
+            enableHiding: false,
+            size: 48,
+            cell: ({ row }) =>
+              row.getCanExpand() ? <DataTableDetailToggle row={row} labels={labels} label={rowLabel(row)} /> : null,
+          },
+        ],
+        afterRow: (row, view) =>
+          row.getCanExpand() && row.getIsExpanded() ? (
+            <DataTableDetailPanel row={row} gridId={view.runtime.id} labels={labels} label={rowLabel(row)}>
+              {options.render(row)}
+            </DataTableDetailPanel>
+          ) : null,
+      },
+    }),
+  );
 }

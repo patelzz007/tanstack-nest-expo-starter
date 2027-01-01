@@ -581,6 +581,291 @@
       "error": "Baris tidak dapat dimuatkan",
       "retry": "Cuba lagi",
       "columnMenu": "Pilihan untuk {column}"
+    },
+    "sorting": {
+      "sortHint": "Isih",
+      "priority": "isihan {priority} daripada {count}",
+      "sorted": "Diisih mengikut {label}, {direction, select, asc {menaik} other {menurun}}{count, plural, =1 {} other {, isihan {priority} daripada {count}}}",
+      "cleared": "{label} tidak lagi diisih"
+    },
+    "filtering": {
+      "group": "Penapis",
+      "filterBy": "Tapis {column}",
+      "clearFilter": "Kosongkan penapis {column}",
+      "clearAll": "Kosongkan penapis",
+      "all": "Semua",
+      "optionCount": "{label} ({count, number})",
+      "selected": "{count, number} dipilih",
+      "noOptions": "Tiada hasil ditemui.",
+      "clearDates": "Kosongkan tarikh",
+      "filtered": "ditapis",
+      "results": {
+        "uncounted": "Baris telah ditapis",
+        "counted": "{count, plural, other {# baris sepadan}}"
+      },
+      "cleared": "Semua penapis telah dibuang"
+    },
+    "globalSearch": {
+      "label": "Cari baris",
+      "placeholder": "Cari…",
+      "clear": "Kosongkan carian",
+      "matches": "{count, plural, =0 {Tiada baris yang sepadan} other {# baris sepadan}}",
+      "updated": "Hasil carian dikemas kini",
+      "cleared": {
+        "uncounted": "Carian dikosongkan",
+        "counted": "Carian dikosongkan, {count, plural, other {# baris}}"
+      }
+    },
+    "pagination": {
+      "navigation": "Halaman",
+      "rowsPerPage": "Baris setiap halaman",
+      "firstPage": "Halaman pertama",
+      "previousPage": "Halaman sebelumnya",
+      "nextPage": "Halaman seterusnya",
+      "lastPage": "Halaman terakhir",
+      "range": {
+        "uncounted": "{from, number}–{to, number} daripada banyak",
+        "counted": "{from, number}–{to, number} daripada {total, number}"
+      },
+      "pageRows": "{count, plural, other {# baris}} di halaman ini",
+      "page": {
+        "uncounted": "Halaman {page}",
+        "counted": "Halaman {page} daripada {pageCount}"
+      },
+      "rows": "Baris {from, number}–{to, number}",
+      "pageSizeChanged": "{pageSize} baris setiap halaman, halaman 1"
+    },
+    "infiniteScroll": {
+      "loadMore": "Muatkan lagi",
+      "loadingMore": "Memuatkan lagi…",
+      "allLoaded": "{count, plural, =1 {Satu-satunya baris telah dimuatkan} other {Kesemua # baris dimuatkan}}",
+      "loaded": "{added, plural, other {# baris lagi dimuatkan}}"
+    },
+    "columnVisibility": {
+      "trigger": "Lajur",
+      "heading": "Tunjukkan lajur",
+      "showAll": "Tunjukkan semua",
+      "hide": "Sembunyikan lajur",
+      "lastVisible": "Sekurang-kurangnya satu lajur mesti kekal kelihatan",
+      "shown": "{label} ditunjukkan",
+      "hidden": "{label} disembunyikan. Tunjukkannya semula daripada menu Lajur",
+      "allShown": "Semua lajur ditunjukkan"
+    },
+    "columnSizing": {
+      "resizeHandle": "Ubah saiz {column}",
+      "width": "{pixels} piksel",
+      "autoSize": "Laraskan saiz lajur secara automatik",
+      "autoSizeAll": "Laraskan saiz semua lajur secara automatik",
+      "widen": "Lebarkan lajur",
+      "narrow": "Sempitkan lajur",
+      "reset": "Tetapkan semula lebar",
+      "resized": "Lebar {column} kini {pixels} piksel",
+      "autoSizedAll": "Saiz {count, plural, other {# lajur}} dilaraskan secara automatik",
+      "wasReset": "{column} kembali ke lebar lalainya, {pixels} piksel"
+    },
+    "columnPinning": {
+      "pinStart": "Semat ke permulaan",
+      "pinEnd": "Semat ke penghujung",
+      "unpin": "Nyahsemat",
+      "pinned": "{column} disemat ke {side, select, start {permulaan} other {penghujung}}",
+      "unpinned": "{column} dinyahsemat"
+    },
+    "columnGroups": {
+      "collapse": "Runtuhkan {group}",
+      "expand": "Kembangkan {group}",
+      "collapsed": "{group} diruntuhkan menjadi satu lajur",
+      "expanded": "{group} dikembangkan"
+    },
+    "columnOrdering": {
+      "trigger": "Susun semula",
+      "title": "Susunan lajur",
+      "description": "Seret lajur menggunakan pemegangnya, atau alihkannya dengan anak panahnya. Lajur yang disemat beralih dalam bloknya sendiri.",
+      "blocks": {
+        "start": "Disemat ke permulaan",
+        "center": "Lajur",
+        "end": "Disemat ke penghujung"
+      },
+      "hidden": "tersembunyi",
+      "drag": "Seret {label}",
+      "moveUp": "Alih {label} ke atas",
+      "moveDown": "Alih {label} ke bawah",
+      "reset": "Tetapkan semula susunan",
+      "moveLeft": "Alih ke kiri",
+      "moveRight": "Alih ke kanan",
+      "dragInstructions": "Untuk mengangkat lajur, tekan Space atau Enter. Gunakan kekunci anak panah untuk mengalihkannya, Space atau Enter untuk melepaskannya, atau Escape untuk membatalkan.",
+      "moved": "{label} dialihkan ke kedudukan {position} daripada {count}",
+      "pickedUp": "{label} diangkat, kedudukan {position} daripada {count}",
+      "over": "{label} berada di atas kedudukan {position} daripada {count}",
+      "cancelled": "Pengalihan {label} dibatalkan. Ia kembali ke kedudukan {position} daripada {count}",
+      "unchanged": "{label} dilepaskan di tempat asalnya",
+      "resetDone": "Susunan lajur ditetapkan semula"
+    },
+    "columnLayout": {
+      "trigger": "Susun atur",
+      "presets": "Pilihan susun atur",
+      "reset": "Tetapkan semula susun atur",
+      "applied": "Susun atur {label} digunakan",
+      "resetDone": "Susun atur dikembalikan seperti keadaan asal jadual"
+    },
+    "density": {
+      "trigger": "Kepadatan",
+      "names": {
+        "compact": "Padat",
+        "default": "Lalai",
+        "spacious": "Lapang"
+      },
+      "changed": "Kepadatan baris ditetapkan kepada {name}"
+    },
+    "rowSelection": {
+      "column": "Pilih",
+      "selectRow": "Pilih baris {row}",
+      "selectPage": "Pilih semua baris di halaman ini",
+      "pageSelected": "{count, plural, =1 {Baris di halaman ini dipilih.} other {Kesemua # baris di halaman ini dipilih.}}",
+      "selectAllMatching": {
+        "uncounted": "Pilih semua baris yang sepadan",
+        "counted": "Pilih kesemua {total, number} baris yang sepadan"
+      },
+      "allMatchingSelected": {
+        "uncounted": "{excluded, plural, =0 {Semua baris yang sepadan dipilih.} other {Semua baris yang sepadan dipilih, kecuali yang dinyahtanda.}}",
+        "counted": "{excluded, plural, =0 {Kesemua {count, plural, other {# baris yang sepadan}} dipilih.} other {{count, plural, other {# baris yang sepadan}} dipilih.}}"
+      },
+      "clearSelection": "Kosongkan pilihan",
+      "selectedCount": {
+        "uncounted": "Semua baris yang sepadan dipilih",
+        "counted": "{count, plural, =0 {Tiada baris dipilih} other {# baris dipilih}}"
+      },
+      "cleared": "Pilihan dikosongkan"
+    },
+    "bulkActions": {
+      "bar": "Tindakan pukal",
+      "selected": {
+        "uncounted": "Semua yang sepadan dipilih",
+        "counted": "{count, number} dipilih",
+        "allCounted": "Kesemua {count, number} dipilih"
+      },
+      "clear": "Kosongkan",
+      "cleared": "Pilihan dikosongkan",
+      "running": "{action}…",
+      "confirmTitle": {
+        "uncounted": "{action} semua baris yang sepadan?",
+        "counted": "{action} {count, plural, other {# baris}}?"
+      },
+      "confirmDescription": "Tindakan ini melibatkan setiap baris yang sepadan dengan penapis dan carian semasa, bukan hanya baris di halaman ini.",
+      "confirmPickedDescription": "Tindakan ini hanya melibatkan baris yang dipilih.",
+      "confirm": "{action}",
+      "cancel": "Batal",
+      "applied": {
+        "uncounted": "{action}: selesai untuk semua baris yang sepadan",
+        "counted": "{action}: selesai untuk {count, plural, other {# baris}}"
+      },
+      "rejected": "{action} ditolak: {reason}",
+      "issueRows": "Baris: {rows}",
+      "retry": "Cuba lagi",
+      "conflict": "{action} tidak dilakukan: sebahagian baris ini telah diubah oleh orang lain. Muat semula baris tersebut, kemudian cuba lagi.",
+      "reload": "Muat semula",
+      "failed": "Tindakan tidak dapat dihantar. Semak sambungan dan cuba lagi."
+    },
+    "rowActions": {
+      "column": "Tindakan",
+      "menu": "Tindakan untuk {row}",
+      "applied": "{action}: selesai untuk {row}",
+      "rejected": "{action} untuk {row} ditolak: {reason}",
+      "conflict": "{action} untuk {row} tidak dilakukan: baris ini telah diubah oleh orang lain. Muat semula baris ini, kemudian cuba lagi.",
+      "failed": "{action} untuk {row} tidak dapat dihantar. Semak sambungan dan cuba lagi.",
+      "retry": "Cuba lagi",
+      "reload": "Muat semula",
+      "dismiss": "Tutup"
+    },
+    "expanding": {
+      "expand": "Kembangkan {row}",
+      "position": "peringkat {level}, {posInSet} daripada {setSize}",
+      "expandAll": "Kembangkan semua",
+      "collapseAll": "Runtuhkan semua",
+      "expandedAll": "Setiap baris dikembangkan",
+      "collapsedAll": "Setiap baris diruntuhkan"
+    },
+    "detailPanel": {
+      "column": "Butiran",
+      "toggle": "Tunjukkan butiran untuk {row}",
+      "region": "Butiran untuk {row}",
+      "close": "Tutup butiran untuk {row}"
+    },
+    "sideSheet": {
+      "column": "Buka",
+      "open": "Buka {row}",
+      "close": "Tutup"
+    },
+    "rowPinning": {
+      "column": "Semat",
+      "menu": "{pinned, select, top {Semat {row}, disemat di atas} bottom {Semat {row}, disemat di bawah} other {Semat {row}}}",
+      "pinTop": "Semat ke atas",
+      "pinBottom": "Semat ke bawah",
+      "unpin": "Nyahsemat",
+      "pinned": "{pinned, select, top {{row} disemat di atas} bottom {{row} disemat di bawah} other {{row} tidak lagi disemat}}"
+    },
+    "rowReorder": {
+      "column": "Susunan",
+      "handle": "Alih {row}",
+      "moveUp": "Alih {row} ke atas",
+      "moveDown": "Alih {row} ke bawah",
+      "instructions": "Untuk mengangkat baris, tekan Space atau Enter. Semasa menyeret, gunakan kekunci anak panah untuk mengalihkannya. Tekan Space atau Enter sekali lagi untuk melepaskannya di tempat baharu, atau Escape untuk membatalkan.",
+      "pickedUp": "{row} diangkat.",
+      "movedOver": "{row} dialihkan ke atas {over}.",
+      "movedOutside": "{row} tidak lagi berada di atas baris.",
+      "dropped": "{row} dilepaskan di atas {over}.",
+      "droppedOutside": "{row} dilepaskan.",
+      "cancelled": "Pengalihan dibatalkan. {row} dikembalikan ke tempatnya.",
+      "moved": {
+        "toEnd": "{row} dialihkan ke penghujung",
+        "before": "{row} dialihkan ke sebelum {before}"
+      },
+      "rejected": "{row} tidak dapat dialihkan: {reason}",
+      "conflict": "{row} tidak dialihkan kerana orang lain telah mengubah baris ini. Susunan kekal seperti yang disimpan.",
+      "failed": "{row} tidak dapat dialihkan. Cuba lagi.",
+      "dismiss": "Tutup",
+      "sorted": "Baris sedang diisih, jadi susunannya tidak boleh diubah secara manual. Kosongkan isihan untuk mengalihkan baris."
+    },
+    "draftRows": {
+      "add": "Tambah baris",
+      "region": "Baris baharu",
+      "draft": "Baris baharu {number}",
+      "save": "Simpan",
+      "discard": "Buang",
+      "saved": "Baris baharu {number} disimpan",
+      "discarded": "Baris baharu {number} dibuang",
+      "rejected": "Baris tidak disimpan: {reason}",
+      "conflict": "Baris tidak disimpan kerana baris telah berubah sementara itu. Semak jadual dan simpan sekali lagi.",
+      "unavailable": "Baris tidak dapat disimpan. Semak sambungan anda dan simpan sekali lagi."
+    },
+    "rowCommands": {
+      "column": "Tindakan",
+      "menu": "Tindakan untuk {row}",
+      "duplicate": "Buat pendua",
+      "delete": "Padam",
+      "restore": "Pulihkan",
+      "confirmTitle": "Padam {row}?",
+      "confirmDescription": "Baris ini akan dibuang secara kekal. Tindakan ini tidak boleh dibuat asal.",
+      "confirmDelete": "Padam",
+      "cancel": "Batal",
+      "duplicated": "Pendua {row} dibuat",
+      "deleted": "{row} dipadam",
+      "restored": "{row} dipulihkan",
+      "softDeleted": "{row} dipadam.",
+      "undo": "Buat asal",
+      "dismiss": "Tutup",
+      "rejected": "Tidak dilakukan: {reason}",
+      "conflict": "Tidak dilakukan: baris ini telah berubah sementara itu. Semak baris ini dan cuba lagi.",
+      "unavailable": "Tidak dilakukan: perubahan tidak berjaya. Cuba lagi."
+    },
+    "rowStatus": {
+      "column": "Status",
+      "status": {
+        "draft": "Draf",
+        "saving": "Menyimpan",
+        "saved": "Disimpan",
+        "error": "Tidak disimpan",
+        "deleted": "Dipadam"
+      }
     }
   },
   "kpiDirection": {

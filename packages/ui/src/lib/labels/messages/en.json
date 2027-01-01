@@ -581,6 +581,291 @@
       "error": "The rows could not be loaded",
       "retry": "Try again",
       "columnMenu": "Options for {column}"
+    },
+    "sorting": {
+      "sortHint": "Sort",
+      "priority": "sort {priority} of {count}",
+      "sorted": "Sorted by {label}, {direction, select, asc {ascending} other {descending}}{count, plural, =1 {} other {, sort {priority} of {count}}}",
+      "cleared": "{label} is no longer sorted"
+    },
+    "filtering": {
+      "group": "Filters",
+      "filterBy": "Filter {column}",
+      "clearFilter": "Clear the {column} filter",
+      "clearAll": "Clear filters",
+      "all": "All",
+      "optionCount": "{label} ({count, number})",
+      "selected": "{count, number} selected",
+      "noOptions": "No results found.",
+      "clearDates": "Clear dates",
+      "filtered": "filtered",
+      "results": {
+        "uncounted": "The rows were filtered",
+        "counted": "{count, plural, one {# row matches} other {# rows match}}"
+      },
+      "cleared": "Every filter was removed"
+    },
+    "globalSearch": {
+      "label": "Search rows",
+      "placeholder": "Search…",
+      "clear": "Clear search",
+      "matches": "{count, plural, =0 {No rows match} one {# row matches} other {# rows match}}",
+      "updated": "Search results updated",
+      "cleared": {
+        "uncounted": "Search cleared",
+        "counted": "Search cleared, {count, plural, one {# row} other {# rows}}"
+      }
+    },
+    "pagination": {
+      "navigation": "Pages",
+      "rowsPerPage": "Rows per page",
+      "firstPage": "First page",
+      "previousPage": "Previous page",
+      "nextPage": "Next page",
+      "lastPage": "Last page",
+      "range": {
+        "uncounted": "{from, number}–{to, number} of many",
+        "counted": "{from, number}–{to, number} of {total, number}"
+      },
+      "pageRows": "{count, plural, one {# row} other {# rows}} on this page",
+      "page": {
+        "uncounted": "Page {page}",
+        "counted": "Page {page} of {pageCount}"
+      },
+      "rows": "Rows {from, number}–{to, number}",
+      "pageSizeChanged": "{pageSize} rows per page, page 1"
+    },
+    "infiniteScroll": {
+      "loadMore": "Load more",
+      "loadingMore": "Loading more…",
+      "allLoaded": "{count, plural, =1 {The only row is loaded} other {All # rows loaded}}",
+      "loaded": "{added, plural, one {# more row loaded} other {# more rows loaded}}"
+    },
+    "columnVisibility": {
+      "trigger": "Columns",
+      "heading": "Show columns",
+      "showAll": "Show all",
+      "hide": "Hide column",
+      "lastVisible": "One column must stay visible",
+      "shown": "{label} shown",
+      "hidden": "{label} hidden. Show it again from the Columns menu",
+      "allShown": "All columns shown"
+    },
+    "columnSizing": {
+      "resizeHandle": "Resize {column}",
+      "width": "{pixels} pixels",
+      "autoSize": "Auto-size column",
+      "autoSizeAll": "Auto-size all columns",
+      "widen": "Widen column",
+      "narrow": "Narrow column",
+      "reset": "Reset width",
+      "resized": "{column} is {pixels} pixels wide",
+      "autoSizedAll": "{count, plural, one {# column} other {# columns}} auto-sized",
+      "wasReset": "{column} is back to its default width, {pixels} pixels"
+    },
+    "columnPinning": {
+      "pinStart": "Pin to start",
+      "pinEnd": "Pin to end",
+      "unpin": "Unpin",
+      "pinned": "{column} pinned to the {side, select, start {start} other {end}}",
+      "unpinned": "{column} unpinned"
+    },
+    "columnGroups": {
+      "collapse": "Collapse {group}",
+      "expand": "Expand {group}",
+      "collapsed": "{group} collapsed to one column",
+      "expanded": "{group} expanded"
+    },
+    "columnOrdering": {
+      "trigger": "Reorder",
+      "title": "Column order",
+      "description": "Drag a column by its handle, or move it with its arrows. Pinned columns move within their block.",
+      "blocks": {
+        "start": "Pinned to start",
+        "center": "Columns",
+        "end": "Pinned to end"
+      },
+      "hidden": "hidden",
+      "drag": "Drag {label}",
+      "moveUp": "Move {label} up",
+      "moveDown": "Move {label} down",
+      "reset": "Reset order",
+      "moveLeft": "Move left",
+      "moveRight": "Move right",
+      "dragInstructions": "To pick up a column, press Space or Enter. Use the arrow keys to move it, Space or Enter to drop it, or Escape to cancel.",
+      "moved": "{label} moved to position {position} of {count}",
+      "pickedUp": "Picked up {label}, position {position} of {count}",
+      "over": "{label} is over position {position} of {count}",
+      "cancelled": "Moving {label} was cancelled. It is back at position {position} of {count}",
+      "unchanged": "{label} was dropped where it was",
+      "resetDone": "Column order reset"
+    },
+    "columnLayout": {
+      "trigger": "Layout",
+      "presets": "Layouts",
+      "reset": "Reset layout",
+      "applied": "Layout {label} applied",
+      "resetDone": "Layout reset to how the table started"
+    },
+    "density": {
+      "trigger": "Density",
+      "names": {
+        "compact": "Compact",
+        "default": "Default",
+        "spacious": "Spacious"
+      },
+      "changed": "Row density set to {name}"
+    },
+    "rowSelection": {
+      "column": "Select",
+      "selectRow": "Select row {row}",
+      "selectPage": "Select all rows on this page",
+      "pageSelected": "{count, plural, =1 {The row on this page is selected.} other {All # rows on this page are selected.}}",
+      "selectAllMatching": {
+        "uncounted": "Select all matching rows",
+        "counted": "Select all {total, number} matching rows"
+      },
+      "allMatchingSelected": {
+        "uncounted": "{excluded, plural, =0 {All matching rows are selected.} other {All matching rows but the ones unticked are selected.}}",
+        "counted": "{excluded, plural, =0 {All {count, plural, one {# matching row is} other {# matching rows are}} selected.} other {{count, plural, one {# matching row is} other {# matching rows are}} selected.}}"
+      },
+      "clearSelection": "Clear selection",
+      "selectedCount": {
+        "uncounted": "All matching rows selected",
+        "counted": "{count, plural, =0 {No rows selected} one {# row selected} other {# rows selected}}"
+      },
+      "cleared": "Selection cleared"
+    },
+    "bulkActions": {
+      "bar": "Bulk actions",
+      "selected": {
+        "uncounted": "All matching selected",
+        "counted": "{count, number} selected",
+        "allCounted": "All {count, number} selected"
+      },
+      "clear": "Clear",
+      "cleared": "Selection cleared",
+      "running": "{action}…",
+      "confirmTitle": {
+        "uncounted": "{action} all matching rows?",
+        "counted": "{action} {count, plural, one {# row} other {# rows}}?"
+      },
+      "confirmDescription": "This acts on every row that matches the current filters and search, not only the rows on this page.",
+      "confirmPickedDescription": "This acts on the selected rows only.",
+      "confirm": "{action}",
+      "cancel": "Cancel",
+      "applied": {
+        "uncounted": "{action}: done for all matching rows",
+        "counted": "{action}: done for {count, plural, one {# row} other {# rows}}"
+      },
+      "rejected": "{action} was refused: {reason}",
+      "issueRows": "Rows: {rows}",
+      "retry": "Try again",
+      "conflict": "{action} was not done: some of these rows were changed by someone else. Reload them, then try again.",
+      "reload": "Reload",
+      "failed": "The action could not be sent. Check the connection and try again."
+    },
+    "rowActions": {
+      "column": "Actions",
+      "menu": "Actions for {row}",
+      "applied": "{action}: done for {row}",
+      "rejected": "{action} for {row} was refused: {reason}",
+      "conflict": "{action} for {row} was not done: the row was changed by someone else. Reload it, then try again.",
+      "failed": "{action} for {row} could not be sent. Check the connection and try again.",
+      "retry": "Try again",
+      "reload": "Reload",
+      "dismiss": "Dismiss"
+    },
+    "expanding": {
+      "expand": "Expand {row}",
+      "position": "level {level}, {posInSet} of {setSize}",
+      "expandAll": "Expand all",
+      "collapseAll": "Collapse all",
+      "expandedAll": "Every row is expanded",
+      "collapsedAll": "Every row is collapsed"
+    },
+    "detailPanel": {
+      "column": "Details",
+      "toggle": "Show details for {row}",
+      "region": "Details for {row}",
+      "close": "Close details for {row}"
+    },
+    "sideSheet": {
+      "column": "Open",
+      "open": "Open {row}",
+      "close": "Close"
+    },
+    "rowPinning": {
+      "column": "Pin",
+      "menu": "{pinned, select, top {Pin {row}, pinned to the top} bottom {Pin {row}, pinned to the bottom} other {Pin {row}}}",
+      "pinTop": "Pin to top",
+      "pinBottom": "Pin to bottom",
+      "unpin": "Unpin",
+      "pinned": "{pinned, select, top {{row} pinned to the top} bottom {{row} pinned to the bottom} other {{row} is no longer pinned}}"
+    },
+    "rowReorder": {
+      "column": "Order",
+      "handle": "Move {row}",
+      "moveUp": "Move {row} up",
+      "moveDown": "Move {row} down",
+      "instructions": "To pick up a row, press Space or Enter. While dragging, use the arrow keys to move it. Press Space or Enter again to drop it in its new place, or Escape to cancel.",
+      "pickedUp": "Picked up {row}.",
+      "movedOver": "{row} was moved over {over}.",
+      "movedOutside": "{row} is no longer over a row.",
+      "dropped": "{row} was dropped over {over}.",
+      "droppedOutside": "{row} was dropped.",
+      "cancelled": "Moving was cancelled. {row} was returned to its place.",
+      "moved": {
+        "toEnd": "Moved {row} to the end",
+        "before": "Moved {row} before {before}"
+      },
+      "rejected": "{row} could not be moved: {reason}",
+      "conflict": "{row} was not moved, because someone else changed these rows. The order is as saved.",
+      "failed": "{row} could not be moved. Try again.",
+      "dismiss": "Dismiss",
+      "sorted": "Rows are sorted, so their order can't be changed by hand. Clear the sort to move rows."
+    },
+    "draftRows": {
+      "add": "Add row",
+      "region": "New rows",
+      "draft": "New row {number}",
+      "save": "Save",
+      "discard": "Discard",
+      "saved": "New row {number} saved",
+      "discarded": "New row {number} discarded",
+      "rejected": "The row was not saved: {reason}",
+      "conflict": "The row was not saved because the rows changed meanwhile. Check the table and save again.",
+      "unavailable": "The row could not be saved. Check your connection and save again."
+    },
+    "rowCommands": {
+      "column": "Actions",
+      "menu": "Actions for {row}",
+      "duplicate": "Duplicate",
+      "delete": "Delete",
+      "restore": "Restore",
+      "confirmTitle": "Delete {row}?",
+      "confirmDescription": "The row is removed for good. This cannot be undone.",
+      "confirmDelete": "Delete",
+      "cancel": "Cancel",
+      "duplicated": "{row} duplicated",
+      "deleted": "{row} deleted",
+      "restored": "{row} restored",
+      "softDeleted": "{row} deleted.",
+      "undo": "Undo",
+      "dismiss": "Dismiss",
+      "rejected": "Not done: {reason}",
+      "conflict": "Not done: the row changed meanwhile. Check it and try again.",
+      "unavailable": "Not done: the change did not go through. Try again."
+    },
+    "rowStatus": {
+      "column": "Status",
+      "status": {
+        "draft": "Draft",
+        "saving": "Saving",
+        "saved": "Saved",
+        "error": "Not saved",
+        "deleted": "Deleted"
+      }
     }
   },
   "kpiDirection": {

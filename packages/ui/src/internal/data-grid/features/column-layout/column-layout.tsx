@@ -13,7 +13,7 @@
 import { findDuplicateGridIds } from "@repo/ui-kit-logic";
 import { DataTableLayoutMenu } from "@repo/ui/components/data-table/toolbar/data-table-layout-menu";
 
-import type { GridFeature } from "../../grid-feature";
+import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 import { type ColumnLayoutLabels, DEFAULT_COLUMN_LAYOUT_LABELS } from "./column-layout-labels";
 import type { GridLayoutPreset } from "./column-layout-state";
 
@@ -45,14 +45,16 @@ export function columnLayout(options: ColumnLayoutOptions = {}): GridFeature {
   if (duplicates.length > 0) {
     throw new Error(`Two layout presets have the id "${duplicates.join('", "')}". Give each preset its own id.`);
   }
-  const labels: ColumnLayoutLabels = { ...DEFAULT_COLUMN_LAYOUT_LABELS, ...options.labels };
-  return {
-    id: "columnLayout",
-    requires: [],
-    tableFeatures: {},
-    config: { columnLayout: { presets, labels } },
-    slots: {
-      toolbarEnd: (view) => <DataTableLayoutMenu view={view} presets={presets} labels={labels} />,
-    },
-  };
+  return localisedGridFeature(
+    (pack): ColumnLayoutLabels => ({ ...(pack?.columnLayout ?? DEFAULT_COLUMN_LAYOUT_LABELS), ...options.labels }),
+    (labels: ColumnLayoutLabels): GridFeature => ({
+      id: "columnLayout",
+      requires: [],
+      tableFeatures: {},
+      config: { columnLayout: { presets, labels } },
+      slots: {
+        toolbarEnd: (view) => <DataTableLayoutMenu view={view} presets={presets} labels={labels} />,
+      },
+    }),
+  );
 }

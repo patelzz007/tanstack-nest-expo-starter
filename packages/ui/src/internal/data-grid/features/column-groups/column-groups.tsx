@@ -8,7 +8,7 @@
 
 import { DataTableGroupToggle } from "@repo/ui/components/data-table/columns/data-table-group-toggle";
 
-import type { GridFeature } from "../../grid-feature";
+import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 import { collapseGridColumnGroups } from "./column-groups-collapse";
 import { type ColumnGroupsLabels, DEFAULT_COLUMN_GROUPS_LABELS } from "./column-groups-labels";
 
@@ -39,22 +39,24 @@ declare module "../../grid-types" {
 
 /** Collapsible column groups: a toggle in each group's header, the collapsed groups kept in their own slice. */
 export function columnGroups(options: ColumnGroupsOptions = {}): GridFeature {
-  const labels: ColumnGroupsLabels = { ...DEFAULT_COLUMN_GROUPS_LABELS, ...options.labels };
-  return {
-    id: "columnGroups",
-    requires: [],
-    tableFeatures: {},
-    config: { columnGroups: { labels } },
-    transformColumns: collapseGridColumnGroups,
-    slots: {
-      headerEnd: (header, view) => {
-        const { column } = header;
-        if (header.subHeaders.length === 0 || column.columnDef.meta?.collapsible === false) return null;
-        const collapsed = view.runtime.state.collapsedColumnGroups.includes(column.id);
-        return collapsed || column.getLeafColumns().length > 1 ? (
-          <DataTableGroupToggle header={header} view={view} labels={labels} collapsed={collapsed} />
-        ) : null;
+  return localisedGridFeature(
+    (pack): ColumnGroupsLabels => ({ ...(pack?.columnGroups ?? DEFAULT_COLUMN_GROUPS_LABELS), ...options.labels }),
+    (labels: ColumnGroupsLabels): GridFeature => ({
+      id: "columnGroups",
+      requires: [],
+      tableFeatures: {},
+      config: { columnGroups: { labels } },
+      transformColumns: collapseGridColumnGroups,
+      slots: {
+        headerEnd: (header, view) => {
+          const { column } = header;
+          if (header.subHeaders.length === 0 || column.columnDef.meta?.collapsible === false) return null;
+          const collapsed = view.runtime.state.collapsedColumnGroups.includes(column.id);
+          return collapsed || column.getLeafColumns().length > 1 ? (
+            <DataTableGroupToggle header={header} view={view} labels={labels} collapsed={collapsed} />
+          ) : null;
+        },
       },
-    },
-  };
+    }),
+  );
 }

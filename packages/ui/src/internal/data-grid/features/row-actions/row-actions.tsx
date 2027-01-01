@@ -11,7 +11,7 @@ import { DataTableRowActionsProvider } from "@repo/ui/components/data-table/acti
 import { DataTableRowContextMenu } from "@repo/ui/components/data-table/actions/data-table-row-context-menu";
 import type { RowData } from "@tanstack/react-table";
 
-import type { GridFeature } from "../../grid-feature";
+import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 import type { GridColumnDef } from "../../grid-types";
 import { newGridCommandId } from "../bulk-actions/grid-command-id";
 import { type GridRowLabel, rowIdLabel } from "../row-selection/row-selection-config";
@@ -60,26 +60,31 @@ function actionsColumn<TData extends RowData>(config: RowActionsConfig): GridCol
 
 /** A menu of actions per row, in an actions column and in the row's context menu. */
 export function rowActions(options: RowActionsOptions): GridFeature {
-  const config: RowActionsConfig = {
-    actions: options.actions,
-    port: options.port ?? null,
-    rowLabel: options.rowLabel ?? rowIdLabel,
-    newCommandId: options.newCommandId ?? newGridCommandId,
-    labels: { ...DEFAULT_ROW_ACTIONS_LABELS, ...options.labels },
-  };
-  return {
-    id: "rowActions",
-    requires: [],
-    tableFeatures: {},
-    config: { rowActions: config },
-    slots: {
-      trailingColumns: <TData extends RowData>(): readonly GridColumnDef<TData>[] => [actionsColumn<TData>(config)],
-      wrapRow: (element, row) => <DataTableRowContextMenu element={element} row={row} config={config} />,
-      wrapTable: (children, view) => (
-        <DataTableRowActionsProvider view={view} config={config}>
-          {children}
-        </DataTableRowActionsProvider>
-      ),
+  return localisedGridFeature(
+    (pack): RowActionsLabels => ({ ...(pack?.rowActions ?? DEFAULT_ROW_ACTIONS_LABELS), ...options.labels }),
+    (labels: RowActionsLabels): GridFeature => {
+      const config: RowActionsConfig = {
+        actions: options.actions,
+        port: options.port ?? null,
+        rowLabel: options.rowLabel ?? rowIdLabel,
+        newCommandId: options.newCommandId ?? newGridCommandId,
+        labels,
+      };
+      return {
+        id: "rowActions",
+        requires: [],
+        tableFeatures: {},
+        config: { rowActions: config },
+        slots: {
+          trailingColumns: <TData extends RowData>(): readonly GridColumnDef<TData>[] => [actionsColumn<TData>(config)],
+          wrapRow: (element, row) => <DataTableRowContextMenu element={element} row={row} config={config} />,
+          wrapTable: (children, view) => (
+            <DataTableRowActionsProvider view={view} config={config}>
+              {children}
+            </DataTableRowActionsProvider>
+          ),
+        },
+      };
     },
-  };
+  );
 }

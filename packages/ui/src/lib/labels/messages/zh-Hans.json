@@ -568,6 +568,291 @@
       "error": "无法加载行",
       "retry": "重试",
       "columnMenu": "“{column}”的选项"
+    },
+    "sorting": {
+      "sortHint": "排序",
+      "priority": "第 {priority} 个排序，共 {count} 个",
+      "sorted": "已按{label}{direction, select, asc {升序} other {降序}}排序{count, plural, =1 {} other {，第 {priority} 个排序，共 {count} 个}}",
+      "cleared": "{label}已取消排序"
+    },
+    "filtering": {
+      "group": "筛选",
+      "filterBy": "筛选“{column}”",
+      "clearFilter": "清除“{column}”的筛选",
+      "clearAll": "清除筛选",
+      "all": "全部",
+      "optionCount": "{label}（{count, number}）",
+      "selected": "已选 {count, number} 项",
+      "noOptions": "未找到结果。",
+      "clearDates": "清除日期",
+      "filtered": "已筛选",
+      "results": {
+        "uncounted": "已筛选行",
+        "counted": "{count, plural, other {# 行匹配}}"
+      },
+      "cleared": "已移除所有筛选"
+    },
+    "globalSearch": {
+      "label": "搜索行",
+      "placeholder": "搜索…",
+      "clear": "清除搜索",
+      "matches": "{count, plural, =0 {没有匹配的行} other {# 行匹配}}",
+      "updated": "搜索结果已更新",
+      "cleared": {
+        "uncounted": "已清除搜索",
+        "counted": "已清除搜索，共 {count, plural, other {# 行}}"
+      }
+    },
+    "pagination": {
+      "navigation": "分页",
+      "rowsPerPage": "每页行数",
+      "firstPage": "第一页",
+      "previousPage": "上一页",
+      "nextPage": "下一页",
+      "lastPage": "最后一页",
+      "range": {
+        "uncounted": "第 {from, number}–{to, number} 条，共多条",
+        "counted": "第 {from, number}–{to, number} 条，共 {total, number} 条"
+      },
+      "pageRows": "本页有 {count, plural, other {# 行}}",
+      "page": {
+        "uncounted": "第 {page} 页",
+        "counted": "第 {page} 页，共 {pageCount} 页"
+      },
+      "rows": "第 {from, number}–{to, number} 行",
+      "pageSizeChanged": "每页 {pageSize} 行，第 1 页"
+    },
+    "infiniteScroll": {
+      "loadMore": "加载更多",
+      "loadingMore": "正在加载更多…",
+      "allLoaded": "{count, plural, =1 {已加载仅有的一行} other {已加载全部 # 行}}",
+      "loaded": "{added, plural, other {又加载了 # 行}}"
+    },
+    "columnVisibility": {
+      "trigger": "列",
+      "heading": "显示列",
+      "showAll": "全部显示",
+      "hide": "隐藏列",
+      "lastVisible": "至少须保留一列可见",
+      "shown": "{label}已显示",
+      "hidden": "{label}已隐藏。可从“列”菜单重新显示",
+      "allShown": "已显示所有列"
+    },
+    "columnSizing": {
+      "resizeHandle": "调整“{column}”列宽度",
+      "width": "{pixels} 像素",
+      "autoSize": "自动调整列宽",
+      "autoSizeAll": "自动调整所有列宽",
+      "widen": "加宽列",
+      "narrow": "缩窄列",
+      "reset": "重置宽度",
+      "resized": "{column}的宽度为 {pixels} 像素",
+      "autoSizedAll": "已自动调整 {count, plural, other {# 列}}的宽度",
+      "wasReset": "{column}已恢复默认宽度：{pixels} 像素"
+    },
+    "columnPinning": {
+      "pinStart": "固定到左侧",
+      "pinEnd": "固定到右侧",
+      "unpin": "取消固定",
+      "pinned": "{column}已固定到{side, select, start {左侧} other {右侧}}",
+      "unpinned": "{column}已取消固定"
+    },
+    "columnGroups": {
+      "collapse": "折叠{group}",
+      "expand": "展开{group}",
+      "collapsed": "{group}已折叠为一列",
+      "expanded": "{group}已展开"
+    },
+    "columnOrdering": {
+      "trigger": "重新排序",
+      "title": "列顺序",
+      "description": "拖动列的手柄，或用其箭头按钮移动列。固定的列只能在所属区域内移动。",
+      "blocks": {
+        "start": "固定在左侧",
+        "center": "列",
+        "end": "固定在右侧"
+      },
+      "hidden": "已隐藏",
+      "drag": "拖动{label}",
+      "moveUp": "上移{label}",
+      "moveDown": "下移{label}",
+      "reset": "重置顺序",
+      "moveLeft": "左移",
+      "moveRight": "右移",
+      "dragInstructions": "按空格键或回车键拿起列。用方向键移动它，按空格键或回车键放下，或按 Escape 取消。",
+      "moved": "{label}已移到第 {position} 位，共 {count} 位",
+      "pickedUp": "已拿起{label}，第 {position} 位，共 {count} 位",
+      "over": "{label}位于第 {position} 位上方，共 {count} 位",
+      "cancelled": "已取消移动{label}。它已回到第 {position} 位，共 {count} 位",
+      "unchanged": "{label}已放回原位",
+      "resetDone": "已重置列顺序"
+    },
+    "columnLayout": {
+      "trigger": "布局",
+      "presets": "布局方案",
+      "reset": "重置布局",
+      "applied": "已应用布局“{label}”",
+      "resetDone": "布局已恢复为表格的初始状态"
+    },
+    "density": {
+      "trigger": "密度",
+      "names": {
+        "compact": "紧凑",
+        "default": "默认",
+        "spacious": "宽松"
+      },
+      "changed": "行密度已设为{name}"
+    },
+    "rowSelection": {
+      "column": "选择",
+      "selectRow": "选择行{row}",
+      "selectPage": "选择本页所有行",
+      "pageSelected": "{count, plural, =1 {已选择本页的这一行。} other {已选择本页全部 # 行。}}",
+      "selectAllMatching": {
+        "uncounted": "选择所有匹配的行",
+        "counted": "选择所有匹配的行（共 {total, number} 行）"
+      },
+      "allMatchingSelected": {
+        "uncounted": "{excluded, plural, =0 {已选择所有匹配的行。} other {已选择除取消勾选的行以外的所有匹配行。}}",
+        "counted": "{excluded, plural, =0 {已选择全部匹配的 {count, plural, other {# 行}}。} other {已选择匹配的 {count, plural, other {# 行}}。}}"
+      },
+      "clearSelection": "清除选择",
+      "selectedCount": {
+        "uncounted": "已选择所有匹配的行",
+        "counted": "{count, plural, =0 {未选择任何行} other {已选择 # 行}}"
+      },
+      "cleared": "已清除选择"
+    },
+    "bulkActions": {
+      "bar": "批量操作",
+      "selected": {
+        "uncounted": "已选择所有匹配项",
+        "counted": "已选 {count, number} 项",
+        "allCounted": "已选全部 {count, number} 项"
+      },
+      "clear": "清除",
+      "cleared": "已清除选择",
+      "running": "{action}…",
+      "confirmTitle": {
+        "uncounted": "要{action}所有匹配的行吗？",
+        "counted": "要{action} {count, plural, other {# 行}}吗？"
+      },
+      "confirmDescription": "此操作会作用于符合当前筛选和搜索条件的所有行，而不仅是本页的行。",
+      "confirmPickedDescription": "此操作只作用于已选择的行。",
+      "confirm": "{action}",
+      "cancel": "取消",
+      "applied": {
+        "uncounted": "{action}：已对所有匹配的行完成",
+        "counted": "{action}：已对 {count, plural, other {# 行}}完成"
+      },
+      "rejected": "{action}被拒绝：{reason}",
+      "issueRows": "行：{rows}",
+      "retry": "重试",
+      "conflict": "{action}未执行：其中部分行已被他人更改。请重新加载后再试。",
+      "reload": "重新加载",
+      "failed": "无法发送该操作。请检查网络连接后重试。"
+    },
+    "rowActions": {
+      "column": "操作",
+      "menu": "{row}的操作",
+      "applied": "{action}：已对{row}完成",
+      "rejected": "对{row}执行{action}被拒绝：{reason}",
+      "conflict": "未对{row}执行{action}：该行已被他人更改。请重新加载后再试。",
+      "failed": "无法发送对{row}的{action}。请检查网络连接后重试。",
+      "retry": "重试",
+      "reload": "重新加载",
+      "dismiss": "关闭"
+    },
+    "expanding": {
+      "expand": "展开{row}",
+      "position": "第 {level} 层，第 {posInSet} 项，共 {setSize} 项",
+      "expandAll": "全部展开",
+      "collapseAll": "全部折叠",
+      "expandedAll": "已展开所有行",
+      "collapsedAll": "已折叠所有行"
+    },
+    "detailPanel": {
+      "column": "详情",
+      "toggle": "显示{row}的详情",
+      "region": "{row}的详情",
+      "close": "关闭{row}的详情"
+    },
+    "sideSheet": {
+      "column": "打开",
+      "open": "打开{row}",
+      "close": "关闭"
+    },
+    "rowPinning": {
+      "column": "固定",
+      "menu": "{pinned, select, top {固定{row}，已固定到顶部} bottom {固定{row}，已固定到底部} other {固定{row}}}",
+      "pinTop": "固定到顶部",
+      "pinBottom": "固定到底部",
+      "unpin": "取消固定",
+      "pinned": "{pinned, select, top {{row}已固定到顶部} bottom {{row}已固定到底部} other {{row}已取消固定}}"
+    },
+    "rowReorder": {
+      "column": "顺序",
+      "handle": "移动{row}",
+      "moveUp": "上移{row}",
+      "moveDown": "下移{row}",
+      "instructions": "按空格键或回车键拿起行。拖动时，用方向键移动它。再次按空格键或回车键将其放到新位置，或按 Escape 取消。",
+      "pickedUp": "已拿起{row}。",
+      "movedOver": "{row}已移到{over}上方。",
+      "movedOutside": "{row}已不在任何行上方。",
+      "dropped": "{row}已放到{over}上。",
+      "droppedOutside": "{row}已放下。",
+      "cancelled": "已取消移动。{row}已回到原位。",
+      "moved": {
+        "toEnd": "已将{row}移到末尾",
+        "before": "已将{row}移到{before}之前"
+      },
+      "rejected": "无法移动{row}：{reason}",
+      "conflict": "{row}未移动，因为他人更改了这些行。顺序保持为已保存的状态。",
+      "failed": "无法移动{row}。请重试。",
+      "dismiss": "关闭",
+      "sorted": "行已排序，因此无法手动更改顺序。清除排序后即可移动行。"
+    },
+    "draftRows": {
+      "add": "添加行",
+      "region": "新行",
+      "draft": "新行 {number}",
+      "save": "保存",
+      "discard": "放弃",
+      "saved": "新行 {number} 已保存",
+      "discarded": "新行 {number} 已放弃",
+      "rejected": "该行未保存：{reason}",
+      "conflict": "该行未保存，因为这期间行已发生变化。请检查表格后再次保存。",
+      "unavailable": "无法保存该行。请检查网络连接后再次保存。"
+    },
+    "rowCommands": {
+      "column": "操作",
+      "menu": "{row}的操作",
+      "duplicate": "复制",
+      "delete": "删除",
+      "restore": "恢复",
+      "confirmTitle": "删除{row}？",
+      "confirmDescription": "该行将被永久删除。此操作无法撤销。",
+      "confirmDelete": "删除",
+      "cancel": "取消",
+      "duplicated": "已复制{row}",
+      "deleted": "已删除{row}",
+      "restored": "已恢复{row}",
+      "softDeleted": "已删除{row}。",
+      "undo": "撤销",
+      "dismiss": "关闭",
+      "rejected": "未完成：{reason}",
+      "conflict": "未完成：这期间该行已发生变化。请检查后重试。",
+      "unavailable": "未完成：更改未能提交。请重试。"
+    },
+    "rowStatus": {
+      "column": "状态",
+      "status": {
+        "draft": "草稿",
+        "saving": "正在保存",
+        "saved": "已保存",
+        "error": "未保存",
+        "deleted": "已删除"
+      }
     }
   },
   "kpiDirection": {

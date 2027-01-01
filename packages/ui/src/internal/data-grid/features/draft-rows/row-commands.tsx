@@ -16,7 +16,7 @@ import { gridRowLabel, type GridRowLabel, type GridRowPredicate } from "@repo/ui
 import { createGridTableStores } from "@repo/ui/components/data-table/rows/table-store";
 import type { RowData } from "@tanstack/react-table";
 
-import type { GridFeature } from "../../grid-feature";
+import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 import type { GridColumnDef } from "../../grid-types";
 import { newGridCommandId } from "../bulk-actions/grid-command-id";
 import { DEFAULT_ROW_COMMANDS_LABELS, type RowCommandsLabels } from "./row-commands-labels";
@@ -44,41 +44,45 @@ export const ROW_COMMANDS_COLUMN_ID = "__rowCommands";
 
 /** Duplicate, delete and restore each row through a command port, with busy rows, failures kept and Undo. */
 export function rowCommands(options: RowCommandsOptions): GridFeature {
-  const labels: RowCommandsLabels = { ...DEFAULT_ROW_COMMANDS_LABELS, ...options.labels };
   const rowLabel = options.rowLabel ?? gridRowLabel;
   const stores = createGridTableStores<GridRowCommandsState>(noGridRowCommands);
-  /** What the parts of the table whose state store is `tableStore` share. */
-  const contextOf = (tableStore: object): DataTableRowCommandsContext => ({
-    store: stores.of(tableStore),
-    port: options.port,
-    deleteMode: options.deleteMode ?? "soft",
-    duplicate: options.duplicate ?? true,
-    isDeleted: options.isDeleted ?? ((): boolean => false),
-    newCommandId: options.newCommandId ?? newGridCommandId,
-    labels,
-  });
-  return {
-    id: "rowCommands",
-    requires: [],
-    tableFeatures: {},
-    slots: {
-      trailingColumns: <TData extends RowData>(): readonly GridColumnDef<TData>[] => [
-        {
-          id: ROW_COMMANDS_COLUMN_ID,
-          header: () => <span className="sr-only">{labels.column}</span>,
-          meta: { label: labels.column, align: "end" },
-          enableSorting: false,
-          enableHiding: false,
-          size: 56,
-          cell: ({ row, table }) => <DataTableRowActions row={row} context={contextOf(table.store)} label={rowLabel(row)} />,
+  return localisedGridFeature(
+    (pack): RowCommandsLabels => ({ ...(pack?.rowCommands ?? DEFAULT_ROW_COMMANDS_LABELS), ...options.labels }),
+    (labels: RowCommandsLabels): GridFeature => {
+      /** What the parts of the table whose state store is `tableStore` share. */
+      const contextOf = (tableStore: object): DataTableRowCommandsContext => ({
+        store: stores.of(tableStore),
+        port: options.port,
+        deleteMode: options.deleteMode ?? "soft",
+        duplicate: options.duplicate ?? true,
+        isDeleted: options.isDeleted ?? ((): boolean => false),
+        newCommandId: options.newCommandId ?? newGridCommandId,
+        labels,
+      });
+      return {
+        id: "rowCommands",
+        requires: [],
+        tableFeatures: {},
+        slots: {
+          trailingColumns: <TData extends RowData>(): readonly GridColumnDef<TData>[] => [
+            {
+              id: ROW_COMMANDS_COLUMN_ID,
+              header: () => <span className="sr-only">{labels.column}</span>,
+              meta: { label: labels.column, align: "end" },
+              enableSorting: false,
+              enableHiding: false,
+              size: 56,
+              cell: ({ row, table }) => <DataTableRowActions row={row} context={contextOf(table.store)} label={rowLabel(row)} />,
+            },
+          ],
+          aboveTable: (view) => <DataTableUndoDelete context={contextOf(view.table.store)} runtime={view.runtime} />,
+          wrapRow: (element, row, view) => (
+            <DataTableRowCommandState key={row.id} store={stores.of(view.table.store)} rowId={row.id}>
+              {element}
+            </DataTableRowCommandState>
+          ),
         },
-      ],
-      aboveTable: (view) => <DataTableUndoDelete context={contextOf(view.table.store)} runtime={view.runtime} />,
-      wrapRow: (element, row, view) => (
-        <DataTableRowCommandState key={row.id} store={stores.of(view.table.store)} rowId={row.id}>
-          {element}
-        </DataTableRowCommandState>
-      ),
+      };
     },
-  };
+  );
 }

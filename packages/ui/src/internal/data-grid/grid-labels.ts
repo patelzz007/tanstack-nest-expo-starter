@@ -7,10 +7,56 @@
 // A new feature with words adds its labels here, its messages to the four catalogues, its binding, and builds itself
 // with `localisedGridFeature`.
 
+import type { BulkActionsLabels } from "./features/bulk-actions/bulk-actions-labels";
+import type { ColumnGroupsLabels } from "./features/column-groups/column-groups-labels";
+import type { ColumnLayoutLabels } from "./features/column-layout/column-layout-labels";
+import type { ColumnOrderingLabels } from "./features/column-ordering/column-ordering-labels";
+import type { ColumnPinningLabels } from "./features/column-pinning/column-pinning-labels";
+import type { ColumnSizingLabels } from "./features/column-sizing/column-sizing-labels";
+import type { ColumnVisibilityLabels } from "./features/column-visibility/column-visibility-labels";
+import type { DensityLabels } from "./features/density/density-labels";
+import type { DetailPanelLabels } from "./features/detail-panel/detail-panel-labels";
+import type { DraftRowsLabels } from "./features/draft-rows/draft-rows-labels";
+import type { RowCommandsLabels } from "./features/draft-rows/row-commands-labels";
+import type { ExpandingLabels } from "./features/expanding/expanding-labels";
+import type { FilteringLabels } from "./features/filtering/filtering-labels";
+import type { GlobalSearchLabels } from "./features/global-search/global-search-labels";
+import type { InfiniteScrollLabels } from "./features/infinite-scroll/infinite-scroll-labels";
+import type { PaginationLabels } from "./features/pagination/pagination-labels";
+import type { RowActionsLabels } from "./features/row-actions/row-actions-labels";
+import type { RowPinningLabels } from "./features/row-pinning/row-pinning-labels";
+import type { RowReorderLabels } from "./features/row-reorder/row-reorder-labels";
+import type { RowSelectionLabels } from "./features/row-selection/row-selection-labels";
+import type { RowStatusLabels } from "./features/row-status/row-status-labels";
+import type { SideSheetLabels } from "./features/side-sheet/side-sheet-labels";
+import type { SortingLabels } from "./features/sorting/sorting-labels";
 import type { GridLabels } from "./grid-runtime";
 
 /** Every word of the data grid, by the part that shows it. */
 export interface DataGridLabels {
   /** The core copy: the body's empty, loading and error states, and the column menu. */
   readonly grid: GridLabels;
+  readonly sorting: SortingLabels;
+  readonly filtering: FilteringLabels;
+  readonly globalSearch: GlobalSearchLabels;
+  readonly pagination: PaginationLabels;
+  readonly infiniteScroll: InfiniteScrollLabels;
+  readonly columnVisibility: ColumnVisibilityLabels;
+  readonly columnSizing: ColumnSizingLabels;
+  readonly columnPinning: ColumnPinningLabels;
+  readonly columnGroups: ColumnGroupsLabels;
+  readonly columnOrdering: ColumnOrderingLabels;
+  readonly columnLayout: ColumnLayoutLabels;
+  readonly density: DensityLabels;
+  readonly rowSelection: RowSelectionLabels;
+  readonly bulkActions: BulkActionsLabels;
+  readonly rowActions: RowActionsLabels;
+  readonly expanding: ExpandingLabels;
+  readonly detailPanel: DetailPanelLabels;
+  readonly sideSheet: SideSheetLabels;
+  readonly rowPinning: RowPinningLabels;
+  readonly rowReorder: RowReorderLabels;
+  readonly draftRows: DraftRowsLabels;
+  readonly rowCommands: RowCommandsLabels;
+  readonly rowStatus: RowStatusLabels;
 }

@@ -9,7 +9,7 @@
 
 import { DataTableBulkBar } from "@repo/ui/components/data-table/actions/data-table-bulk-bar";
 
-import type { GridFeature } from "../../grid-feature";
+import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 import type { BulkAction, BulkActionsConfig } from "./bulk-actions-config";
 import { type BulkActionsLabels, DEFAULT_BULK_ACTIONS_LABELS } from "./bulk-actions-labels";
 import { newGridCommandId } from "./grid-command-id";
@@ -35,17 +35,22 @@ declare module "../../grid-types" {
 
 /** Actions on the selected rows, or on every row the query matches after a count confirmation. */
 export function bulkActions(options: BulkActionsOptions): GridFeature {
-  const config: BulkActionsConfig = {
-    port: options.port,
-    actions: options.actions,
-    newCommandId: options.newCommandId ?? newGridCommandId,
-    labels: { ...DEFAULT_BULK_ACTIONS_LABELS, ...options.labels },
-  };
-  return {
-    id: "bulkActions",
-    requires: ["rowSelection"],
-    tableFeatures: {},
-    config: { bulkActions: config },
-    slots: { aboveTable: (view) => <DataTableBulkBar view={view} config={config} /> },
-  };
+  return localisedGridFeature(
+    (pack): BulkActionsLabels => ({ ...(pack?.bulkActions ?? DEFAULT_BULK_ACTIONS_LABELS), ...options.labels }),
+    (labels: BulkActionsLabels): GridFeature => {
+      const config: BulkActionsConfig = {
+        port: options.port,
+        actions: options.actions,
+        newCommandId: options.newCommandId ?? newGridCommandId,
+        labels,
+      };
+      return {
+        id: "bulkActions",
+        requires: ["rowSelection"],
+        tableFeatures: {},
+        config: { bulkActions: config },
+        slots: { aboveTable: (view) => <DataTableBulkBar view={view} config={config} /> },
+      };
+    },
+  );
 }

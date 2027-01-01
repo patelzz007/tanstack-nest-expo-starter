@@ -9,7 +9,7 @@ import { DataTablePager } from "@repo/ui/components/data-table/pagination/data-t
 import { createPaginatedRowModel, rowPaginationFeature } from "@tanstack/react-table";
 import { z } from "zod";
 
-import type { GridFeature, GridFeatureContext } from "../../grid-feature";
+import { type GridFeature, type GridFeatureContext, localisedGridFeature } from "../../grid-feature";
 import { DEFAULT_PAGINATION_LABELS, type PaginationLabels } from "./pagination-labels";
 
 /** The page sizes offered when a grid does not say. */
@@ -50,17 +50,19 @@ function warnAboutSizes({ warnings }: GridFeatureContext): undefined {
 
 /** Pages of rows, by offset or by cursor, with the pager in the footer. */
 export function pagination(options: PaginationOptions = {}): GridFeature {
-  const labels: PaginationLabels = { ...DEFAULT_PAGINATION_LABELS, ...options.labels };
   const parsed = PageSizesSchema.safeParse(options.pageSizes ?? DEFAULT_PAGE_SIZES);
   const pageSizes = parsed.success ? parsed.data : DEFAULT_PAGE_SIZES;
-  return {
-    id: "pagination",
-    requires: [],
-    tableFeatures: { rowPaginationFeature, paginatedRowModel: createPaginatedRowModel() },
-    config: { pagination: { pageSizes, labels } },
-    ...(parsed.success ? {} : { setup: warnAboutSizes }),
-    slots: {
-      footer: (view) => <DataTablePager view={view} labels={labels} pageSizes={pageSizes} />,
-    },
-  };
+  return localisedGridFeature(
+    (pack): PaginationLabels => ({ ...(pack?.pagination ?? DEFAULT_PAGINATION_LABELS), ...options.labels }),
+    (labels: PaginationLabels): GridFeature => ({
+      id: "pagination",
+      requires: [],
+      tableFeatures: { rowPaginationFeature, paginatedRowModel: createPaginatedRowModel() },
+      config: { pagination: { pageSizes, labels } },
+      ...(parsed.success ? {} : { setup: warnAboutSizes }),
+      slots: {
+        footer: (view) => <DataTablePager view={view} labels={labels} pageSizes={pageSizes} />,
+      },
+    }),
+  );
 }

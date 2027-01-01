@@ -1,5 +1,7 @@
 // The search feature's copy, in English by default; a grid passes its own through `globalSearch({ labels })`.
 
+import { formatRowCount } from "../row-selection/row-selection-labels";
+
 /** The copy of the search feature. */
 export interface GlobalSearchLabels {
   /** The search field's name, read by a screen reader. */
@@ -17,7 +19,7 @@ export interface GlobalSearchLabels {
 
 /** "1 row" or "12 rows". */
 function rows(count: number): string {
-  return `${String(count)} ${count === 1 ? "row" : "rows"}`;
+  return `${formatRowCount(count)} ${count === 1 ? "row" : "rows"}`;
 }
 
 /** The English copy. */

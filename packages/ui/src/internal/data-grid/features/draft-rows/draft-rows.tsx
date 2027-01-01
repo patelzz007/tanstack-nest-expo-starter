@@ -16,7 +16,7 @@ import { createGridTableStores } from "@repo/ui/components/data-table/rows/table
 import type { RowData } from "@tanstack/react-table";
 import type * as React from "react";
 
-import type { GridFeature } from "../../grid-feature";
+import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 import type { GridView } from "../../grid-runtime";
 import { newGridCommandId } from "../bulk-actions/grid-command-id";
 import { DEFAULT_DRAFT_ROWS_LABELS, type DraftRowsLabels } from "./draft-rows-labels";
@@ -37,25 +37,29 @@ export interface DraftRowsOptions<TRow> {
 
 /** New rows started in the toolbar, filled in above the table, and saved or discarded one by one. */
 export function draftRows<TRow>(options: DraftRowsOptions<TRow>): GridFeature {
-  const labels: DraftRowsLabels = { ...DEFAULT_DRAFT_ROWS_LABELS, ...options.labels };
   const stores = createGridTableStores<GridDraftsState<TRow>>(noGridDrafts);
-  /** What the draft parts of the table in `view` share. */
-  const contextOf = <TData extends RowData>(view: GridView<TData>): DataTableDraftsContext<TRow> => ({
-    store: stores.of(view.table.store),
-    port: options.port,
-    createDraft: options.createDraft,
-    renderEditor: options.renderEditor,
-    newCommandId: options.newCommandId ?? newGridCommandId,
-    labels,
-    runtime: view.runtime,
-  });
-  return {
-    id: "draftRows",
-    requires: [],
-    tableFeatures: {},
-    slots: {
-      toolbarEnd: (view) => <DataTableAddRow context={contextOf(view)} />,
-      aboveTable: (view) => <DataTableDrafts context={contextOf(view)} />,
+  return localisedGridFeature(
+    (pack): DraftRowsLabels => ({ ...(pack?.draftRows ?? DEFAULT_DRAFT_ROWS_LABELS), ...options.labels }),
+    (labels: DraftRowsLabels): GridFeature => {
+      /** What the draft parts of the table in `view` share. */
+      const contextOf = <TData extends RowData>(view: GridView<TData>): DataTableDraftsContext<TRow> => ({
+        store: stores.of(view.table.store),
+        port: options.port,
+        createDraft: options.createDraft,
+        renderEditor: options.renderEditor,
+        newCommandId: options.newCommandId ?? newGridCommandId,
+        labels,
+        runtime: view.runtime,
+      });
+      return {
+        id: "draftRows",
+        requires: [],
+        tableFeatures: {},
+        slots: {
+          toolbarEnd: (view) => <DataTableAddRow context={contextOf(view)} />,
+          aboveTable: (view) => <DataTableDrafts context={contextOf(view)} />,
+        },
+      };
     },
-  };
+  );
 }

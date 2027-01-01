@@ -4,7 +4,7 @@
 
 import { DataTableDensityMenu } from "@repo/ui/components/data-table/toolbar/data-table-density-menu";
 
-import type { GridFeature } from "../../grid-feature";
+import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 import { DEFAULT_DENSITY_LABELS, type DensityLabels } from "./density-labels";
 
 /** How the density feature behaves. */
@@ -26,14 +26,16 @@ declare module "../../grid-types" {
 
 /** A toolbar menu that makes rows compact, default or spacious. */
 export function density(options: DensityOptions = {}): GridFeature {
-  const labels: DensityLabels = { ...DEFAULT_DENSITY_LABELS, ...options.labels };
-  return {
-    id: "density",
-    requires: [],
-    tableFeatures: {},
-    config: { density: { labels } },
-    slots: {
-      toolbarEnd: (view) => <DataTableDensityMenu view={view} labels={labels} />,
-    },
-  };
+  return localisedGridFeature(
+    (pack): DensityLabels => ({ ...(pack?.density ?? DEFAULT_DENSITY_LABELS), ...options.labels }),
+    (labels: DensityLabels): GridFeature => ({
+      id: "density",
+      requires: [],
+      tableFeatures: {},
+      config: { density: { labels } },
+      slots: {
+        toolbarEnd: (view) => <DataTableDensityMenu view={view} labels={labels} />,
+      },
+    }),
+  );
 }

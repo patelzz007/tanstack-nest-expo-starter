@@ -18,7 +18,7 @@ import {
 import { createGridTableStores } from "@repo/ui/components/data-table/rows/table-store";
 import type { RowData } from "@tanstack/react-table";
 
-import type { GridFeature } from "../../grid-feature";
+import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 import type { GridColumnDef } from "../../grid-types";
 import { newGridCommandId } from "../bulk-actions/grid-command-id";
 import { DEFAULT_ROW_REORDER_LABELS, type RowReorderLabels } from "./row-reorder-labels";
@@ -41,47 +41,53 @@ export const ROW_REORDER_COLUMN_ID = "rowReorder";
 
 /** Rows in a manual order, moved by drag and drop or by buttons, as commands to the consumer. */
 export function rowReorder(options: RowReorderOptions = {}): GridFeature {
-  const labels: RowReorderLabels = { ...DEFAULT_ROW_REORDER_LABELS, ...options.labels };
-  const controller = createRowReorderController({
-    port: options.port,
-    onMove: options.onMove,
-    newCommandId: options.newCommandId ?? newGridCommandId,
-    labels,
-    rowLabel: options.rowLabel ?? gridRowLabel,
-    stores: createGridTableStores<RowReorderState>(() => INITIAL_ROW_REORDER_STATE),
-  });
-  return {
-    id: "rowReorder",
-    requires: [],
-    tableFeatures: {},
-    slots: {
-      toolbarStart: (view) =>
-        view.runtime.state.sorting.length > 0 ? (
-          <p data-slot="data-table-reorder-sorted" className="text-xs text-muted-foreground">
-            {labels.sorted}
-          </p>
-        ) : null,
-      leadingColumns: <TData extends RowData>(): readonly GridColumnDef<TData>[] => [
-        {
-          id: ROW_REORDER_COLUMN_ID,
-          header: () => <span className="sr-only">{labels.column}</span>,
-          meta: { label: labels.column },
-          enableSorting: false,
-          enableHiding: false,
-          size: 112,
-          cell: ({ row }) => <DataTableReorderControls row={row} controller={controller} />,
+  // One store for every build, so a drag in progress survives a change of language.
+  const stores = createGridTableStores<RowReorderState>(() => INITIAL_ROW_REORDER_STATE);
+  return localisedGridFeature(
+    (pack): RowReorderLabels => ({ ...(pack?.rowReorder ?? DEFAULT_ROW_REORDER_LABELS), ...options.labels }),
+    (labels: RowReorderLabels): GridFeature => {
+      const controller = createRowReorderController({
+        port: options.port,
+        onMove: options.onMove,
+        newCommandId: options.newCommandId ?? newGridCommandId,
+        labels,
+        rowLabel: options.rowLabel ?? gridRowLabel,
+        stores,
+      });
+      return {
+        id: "rowReorder",
+        requires: [],
+        tableFeatures: {},
+        slots: {
+          toolbarStart: (view) =>
+            view.runtime.state.sorting.length > 0 ? (
+              <p data-slot="data-table-reorder-sorted" className="text-xs text-muted-foreground">
+                {labels.sorted}
+              </p>
+            ) : null,
+          leadingColumns: <TData extends RowData>(): readonly GridColumnDef<TData>[] => [
+            {
+              id: ROW_REORDER_COLUMN_ID,
+              header: () => <span className="sr-only">{labels.column}</span>,
+              meta: { label: labels.column },
+              enableSorting: false,
+              enableHiding: false,
+              size: 112,
+              cell: ({ row }) => <DataTableReorderControls row={row} controller={controller} />,
+            },
+          ],
+          wrapRow: (element, row) => (
+            <DataTableSortableRow key={row.id} row={row} controller={controller}>
+              {element}
+            </DataTableSortableRow>
+          ),
+          wrapTable: (children, view) => (
+            <DataTableReorderHost view={view} controller={controller}>
+              {children}
+            </DataTableReorderHost>
+          ),
         },
-      ],
-      wrapRow: (element, row) => (
-        <DataTableSortableRow key={row.id} row={row} controller={controller}>
-          {element}
-        </DataTableSortableRow>
-      ),
-      wrapTable: (children, view) => (
-        <DataTableReorderHost view={view} controller={controller}>
-          {children}
-        </DataTableReorderHost>
-      ),
+      };
     },
-  };
+  );
 }

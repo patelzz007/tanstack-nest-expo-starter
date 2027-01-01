@@ -1,11 +1,11 @@
 // The DataTable in the language on screen (#51, plan 12.4): under a `UiKitLabelsProvider` the grid's core copy and
 // each feature's words come from the pack; the consumer's own `labels` still win; without a provider, English.
 
-import { DataTable, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import { DataTable, type DataTableColumnDef, recordsPreset } from "@repo/ui/components/data-table";
 import { UiKitLabelsProvider } from "@repo/ui/components/ui-kit-labels-provider";
 import { UI_KIT_LANGUAGE_PACKS } from "@repo/ui/lib/labels/all-language-packs";
 import type { UiKitLabels } from "@repo/ui/lib/labels/ui-kit-labels";
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type * as React from "react";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -43,5 +43,68 @@ describe("DataTable's core copy", () => {
   it("is English without a provider", () => {
     render(<DataTable data={[]} columns={columns} getRowId={idOf} aria-label="Invoices" />);
     expect(screen.getByRole("cell", { name: "No rows" })).toBeInTheDocument();
+  });
+});
+
+const invoices: readonly Invoice[] = [
+  { id: "a", number: "INV-1" },
+  { id: "b", number: "INV-2" },
+];
+
+const FEATURES = recordsPreset({ mobileCards: false });
+
+describe("DataTable's features", () => {
+  it("speak the pack's words: the search, the sort hint, the selection and the pager", async () => {
+    const pack = UI_KIT_LANGUAGE_PACKS.ms.dataGrid;
+    render(
+      inLanguage(
+        UI_KIT_LANGUAGE_PACKS.ms,
+        <DataTable data={invoices} columns={columns} getRowId={idOf} aria-label="Invois" features={FEATURES} />,
+      ),
+    );
+    expect(screen.getByRole("searchbox", { name: pack.globalSearch.label })).toBeInTheDocument();
+    const table = screen.getByRole("grid", { name: "Invois" });
+    expect(within(table).getByRole("button", { name: `Number, ${pack.sorting.sortHint}` })).toBeInTheDocument();
+    expect(within(table).getByRole("checkbox", { name: pack.rowSelection.selectPage })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: pack.pagination.navigation })).toBeInTheDocument();
+
+    fireEvent.click(within(table).getByRole("button", { name: `Number, ${pack.sorting.sortHint}` }));
+    await act(async (): Promise<void> => {
+      await Promise.resolve();
+    });
+    expect(screen.getByText(pack.sorting.sorted("Number", "asc", 1, 1))).toBeInTheDocument();
+  });
+
+  it("follow a change of language and keep the state", () => {
+    const view = (language: "ms" | "zh-Hans"): React.JSX.Element =>
+      inLanguage(
+        UI_KIT_LANGUAGE_PACKS[language],
+        <DataTable data={invoices} columns={columns} getRowId={idOf} aria-label="Invois" features={FEATURES} />,
+      );
+    const { rerender } = render(view("ms"));
+    fireEvent.click(screen.getByRole("checkbox", { name: UI_KIT_LANGUAGE_PACKS.ms.dataGrid.rowSelection.selectRow("a") }));
+
+    rerender(view("zh-Hans"));
+
+    const chinese = UI_KIT_LANGUAGE_PACKS["zh-Hans"].dataGrid;
+    expect(screen.getByRole("searchbox", { name: chinese.globalSearch.label })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: chinese.rowSelection.selectRow("a") })).toBeChecked();
+  });
+
+  it("keep a consumer's own words over the pack's", () => {
+    render(
+      inLanguage(
+        UI_KIT_LANGUAGE_PACKS.ta,
+        <DataTable
+          data={invoices}
+          columns={columns}
+          getRowId={idOf}
+          aria-label="Invoices"
+          features={recordsPreset({ mobileCards: false, globalSearch: { labels: { label: "Find an invoice" } } })}
+        />,
+      ),
+    );
+    expect(screen.getByRole("searchbox", { name: "Find an invoice" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: UI_KIT_LANGUAGE_PACKS.ta.dataGrid.pagination.navigation })).toBeInTheDocument();
   });
 });

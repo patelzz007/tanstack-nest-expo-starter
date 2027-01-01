@@ -13,7 +13,7 @@ import {
 import { createGridTableStores } from "@repo/ui/components/data-table/rows/table-store";
 import type { RowData } from "@tanstack/react-table";
 
-import type { GridFeature } from "../../grid-feature";
+import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 import type { GridColumnDef } from "../../grid-types";
 import { DEFAULT_SIDE_SHEET_LABELS, type SideSheetLabels } from "./side-sheet-labels";
 
@@ -35,37 +35,39 @@ export const SIDE_SHEET_COLUMN_ID = "sideSheet";
 
 /** One row at a time in a side sheet, opened from a button at the row's end. */
 export function sideSheet(options: SideSheetOptions): GridFeature {
-  const labels: SideSheetLabels = { ...DEFAULT_SIDE_SHEET_LABELS, ...options.labels };
   const rowLabel = options.rowLabel ?? gridRowLabel;
   const title = options.title ?? rowLabel;
   const stores = createGridTableStores<DataTableRowSheetState>(() => CLOSED_ROW_SHEET);
-  return {
-    id: "sideSheet",
-    requires: [],
-    tableFeatures: {},
-    slots: {
-      trailingColumns: <TData extends RowData>(): readonly GridColumnDef<TData>[] => [
-        {
-          id: SIDE_SHEET_COLUMN_ID,
-          header: () => <span className="sr-only">{labels.column}</span>,
-          meta: { label: labels.column, align: "end" },
-          enableSorting: false,
-          enableHiding: false,
-          size: 48,
-          cell: ({ row, table }) => (
-            <DataTableRowSheetOpener row={row} store={stores.of(table.store)} labels={labels} label={rowLabel(row)} />
-          ),
-        },
-      ],
-      overlay: (view) => (
-        <DataTableRowSheet
-          view={view}
-          store={stores.of(view.table.store)}
-          labels={labels}
-          title={(row) => title(row)}
-          render={options.render}
-        />
-      ),
-    },
-  };
+  return localisedGridFeature(
+    (pack): SideSheetLabels => ({ ...(pack?.sideSheet ?? DEFAULT_SIDE_SHEET_LABELS), ...options.labels }),
+    (labels: SideSheetLabels): GridFeature => ({
+      id: "sideSheet",
+      requires: [],
+      tableFeatures: {},
+      slots: {
+        trailingColumns: <TData extends RowData>(): readonly GridColumnDef<TData>[] => [
+          {
+            id: SIDE_SHEET_COLUMN_ID,
+            header: () => <span className="sr-only">{labels.column}</span>,
+            meta: { label: labels.column, align: "end" },
+            enableSorting: false,
+            enableHiding: false,
+            size: 48,
+            cell: ({ row, table }) => (
+              <DataTableRowSheetOpener row={row} store={stores.of(table.store)} labels={labels} label={rowLabel(row)} />
+            ),
+          },
+        ],
+        overlay: (view) => (
+          <DataTableRowSheet
+            view={view}
+            store={stores.of(view.table.store)}
+            labels={labels}
+            title={(row) => title(row)}
+            render={options.render}
+          />
+        ),
+      },
+    }),
+  );
 }

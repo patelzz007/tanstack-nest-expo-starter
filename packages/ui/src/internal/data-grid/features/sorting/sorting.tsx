@@ -17,7 +17,7 @@ import {
   sortFn_text,
 } from "@tanstack/react-table";
 
-import type { GridFeature } from "../../grid-feature";
+import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 import type { GridColumnDefaults, GridNullOrder, GridTableFeatures } from "../../grid-types";
 import { DEFAULT_SORTING_LABELS, type SortingLabels } from "./sorting-labels";
 
@@ -128,37 +128,39 @@ function defaultSortFnOf(nulls: GridNullOrder, locale: string): <TData extends R
 export function sorting(options: SortingOptions = {}): GridFeature {
   const multi = options.multi ?? true;
   const nulls = options.nulls ?? "last";
-  const labels: SortingLabels = { ...DEFAULT_SORTING_LABELS, ...options.labels };
-  return {
-    id: "sorting",
-    requires: [],
-    tableFeatures: {
-      rowSortingFeature,
-      sortedRowModel: createSortedRowModel(),
-      sortFns: { alphanumeric: sortFn_alphanumeric, basic: sortFn_basic, datetime: sortFn_datetime, text: sortFn_text },
-    },
-    tableOptions: {
-      enableMultiSort: multi,
-      enableSortingRemoval: options.removable ?? true,
-      ...(options.maxColumns === undefined ? {} : { maxMultiSortColCount: options.maxColumns }),
-      ...(options.descFirst === undefined ? {} : { sortDescFirst: options.descFirst }),
-    },
-    config: { sorting: { multi, nulls, labels } },
-    columnDefaults: defaultSortFnOf(nulls, options.locale ?? "en"),
-    slots: {
-      headerAttributes: (header) => {
-        if (header.isPlaceholder || !header.column.getCanSort()) return {};
-        const sorted = header.column.getIsSorted();
-        return { ariaSort: sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : "none" };
+  return localisedGridFeature(
+    (pack): SortingLabels => ({ ...(pack?.sorting ?? DEFAULT_SORTING_LABELS), ...options.labels }),
+    (labels: SortingLabels): GridFeature => ({
+      id: "sorting",
+      requires: [],
+      tableFeatures: {
+        rowSortingFeature,
+        sortedRowModel: createSortedRowModel(),
+        sortFns: { alphanumeric: sortFn_alphanumeric, basic: sortFn_basic, datetime: sortFn_datetime, text: sortFn_text },
       },
-      wrapHeaderLabel: (label, header, view) =>
-        header.column.getCanSort() ? (
-          <DataTableSortButton column={header.column} view={view} labels={labels}>
-            {label}
-          </DataTableSortButton>
-        ) : (
-          label
-        ),
-    },
-  };
+      tableOptions: {
+        enableMultiSort: multi,
+        enableSortingRemoval: options.removable ?? true,
+        ...(options.maxColumns === undefined ? {} : { maxMultiSortColCount: options.maxColumns }),
+        ...(options.descFirst === undefined ? {} : { sortDescFirst: options.descFirst }),
+      },
+      config: { sorting: { multi, nulls, labels } },
+      columnDefaults: defaultSortFnOf(nulls, options.locale ?? "en"),
+      slots: {
+        headerAttributes: (header) => {
+          if (header.isPlaceholder || !header.column.getCanSort()) return {};
+          const sorted = header.column.getIsSorted();
+          return { ariaSort: sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : "none" };
+        },
+        wrapHeaderLabel: (label, header, view) =>
+          header.column.getCanSort() ? (
+            <DataTableSortButton column={header.column} view={view} labels={labels}>
+              {label}
+            </DataTableSortButton>
+          ) : (
+            label
+          ),
+      },
+    }),
+  );
 }

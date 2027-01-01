@@ -15,7 +15,7 @@ import { DataTableColumnSizingItems } from "@repo/ui/components/data-table/colum
 import { DataTableResizeHandle } from "@repo/ui/components/data-table/columns/data-table-resize-handle";
 import { columnResizingFeature, columnSizingFeature, type RowData } from "@tanstack/react-table";
 
-import type { GridFeature } from "../../grid-feature";
+import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 import type { GridColumnDefaults } from "../../grid-types";
 import type { GridColumnBounds } from "./column-sizing-actions";
 import { DEFAULT_COLUMN_SIZING_LABELS, type ColumnSizingLabels } from "./column-sizing-labels";
@@ -93,47 +93,51 @@ function resolveNumbers(options: ColumnSizingOptions): {
 /** Resizable, auto-sizing columns with a pointer and keyboard handle and header-menu commands. */
 export function columnSizing(options: ColumnSizingOptions = {}): GridFeature {
   const { values, invalid } = resolveNumbers(options);
-  const labels: ColumnSizingLabels = { ...DEFAULT_COLUMN_SIZING_LABELS, ...options.labels };
   const bounds: GridColumnBounds = { size: values.defaultWidth, minSize: values.minWidth, maxSize: values.maxWidth };
   const steps: GridResizeSteps = { step: values.step, largeStep: values.largeStep };
   const { direction } = options;
-  return {
-    id: "columnSizing",
-    requires: [],
-    tableFeatures: { columnSizingFeature, columnResizingFeature },
-    tableOptions: {
-      enableColumnResizing: true,
-      columnResizeMode: "onChange",
-      ...(direction === undefined ? {} : { columnResizeDirection: direction }),
-    },
-    config: { columnSizing: { bounds, steps, labels } },
-    columnDefaults: <TData extends RowData>(): GridColumnDefaults<TData> => ({
-      size: values.defaultWidth,
-      minSize: values.minWidth,
-      maxSize: values.maxWidth,
+  return localisedGridFeature(
+    (pack): ColumnSizingLabels => ({ ...(pack?.columnSizing ?? DEFAULT_COLUMN_SIZING_LABELS), ...options.labels }),
+    (labels: ColumnSizingLabels): GridFeature => ({
+      id: "columnSizing",
+      requires: [],
+      tableFeatures: { columnSizingFeature, columnResizingFeature },
+      tableOptions: {
+        enableColumnResizing: true,
+        columnResizeMode: "onChange",
+        ...(direction === undefined ? {} : { columnResizeDirection: direction }),
+      },
+      config: { columnSizing: { bounds, steps, labels } },
+      columnDefaults: <TData extends RowData>(): GridColumnDefaults<TData> => ({
+        size: values.defaultWidth,
+        minSize: values.minWidth,
+        maxSize: values.maxWidth,
+      }),
+      setup: ({ warnings }) => {
+        for (const name of invalid) {
+          warnings.warn(
+            gridWarning("invalid-option", `columnSizing.${name}`, `columnSizing's ${name} must be a positive number.`),
+          );
+        }
+        return undefined;
+      },
+      slots: {
+        headerEnd: (header, view) =>
+          header.column.getCanResize() ? (
+            <DataTableResizeHandle
+              header={header}
+              view={view}
+              labels={labels}
+              bounds={bounds}
+              steps={steps}
+              {...(direction === undefined ? {} : { direction })}
+            />
+          ) : null,
+        headerMenuItems: (header, view) =>
+          header.subHeaders.length === 0 && header.column.getCanResize() ? (
+            <DataTableColumnSizingItems header={header} view={view} labels={labels} bounds={bounds} steps={steps} />
+          ) : null,
+      },
     }),
-    setup: ({ warnings }) => {
-      for (const name of invalid) {
-        warnings.warn(gridWarning("invalid-option", `columnSizing.${name}`, `columnSizing's ${name} must be a positive number.`));
-      }
-      return undefined;
-    },
-    slots: {
-      headerEnd: (header, view) =>
-        header.column.getCanResize() ? (
-          <DataTableResizeHandle
-            header={header}
-            view={view}
-            labels={labels}
-            bounds={bounds}
-            steps={steps}
-            {...(direction === undefined ? {} : { direction })}
-          />
-        ) : null,
-      headerMenuItems: (header, view) =>
-        header.subHeaders.length === 0 && header.column.getCanResize() ? (
-          <DataTableColumnSizingItems header={header} view={view} labels={labels} bounds={bounds} steps={steps} />
-        ) : null,
-    },
-  };
+  );
 }

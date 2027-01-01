@@ -6,7 +6,7 @@
 
 import { DataTableLoadMore } from "@repo/ui/components/data-table/pagination/data-table-load-more";
 
-import type { GridFeature } from "../../grid-feature";
+import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 import { GRID_DEFAULT_PAGE_SIZE } from "../../grid-state";
 import { DEFAULT_INFINITE_SCROLL_LABELS, type InfiniteScrollLabels } from "./infinite-scroll-labels";
 
@@ -34,17 +34,19 @@ declare module "../../grid-types" {
 
 /** Loads the next cursor page as the reader nears the end, and appends it. */
 export function infiniteScroll(options: InfiniteScrollOptions = {}): GridFeature {
-  const labels: InfiniteScrollLabels = { ...DEFAULT_INFINITE_SCROLL_LABELS, ...options.labels };
   const margin = Math.max(0, options.margin ?? DEFAULT_INFINITE_SCROLL_MARGIN);
-  return {
-    id: "infiniteScroll",
-    requires: [],
-    tableFeatures: {},
-    config: { infiniteScroll: { margin, labels } },
-    // Pages are appended by cursor, so the grid starts on the first cursor page and its first load is already one.
-    initialState: { pagination: { kind: "cursor", cursor: null, pageSize: GRID_DEFAULT_PAGE_SIZE } },
-    slots: {
-      footer: (view) => <DataTableLoadMore view={view} labels={labels} margin={margin} />,
-    },
-  };
+  return localisedGridFeature(
+    (pack): InfiniteScrollLabels => ({ ...(pack?.infiniteScroll ?? DEFAULT_INFINITE_SCROLL_LABELS), ...options.labels }),
+    (labels: InfiniteScrollLabels): GridFeature => ({
+      id: "infiniteScroll",
+      requires: [],
+      tableFeatures: {},
+      config: { infiniteScroll: { margin, labels } },
+      // Pages are appended by cursor, so the grid starts on the first cursor page and its first load is already one.
+      initialState: { pagination: { kind: "cursor", cursor: null, pageSize: GRID_DEFAULT_PAGE_SIZE } },
+      slots: {
+        footer: (view) => <DataTableLoadMore view={view} labels={labels} margin={margin} />,
+      },
+    }),
+  );
 }

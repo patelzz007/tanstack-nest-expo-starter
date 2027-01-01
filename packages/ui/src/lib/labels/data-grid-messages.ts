@@ -9,6 +9,7 @@
 
 import type { MessageValues } from "@repo/ui-kit-logic";
 
+import type { GridRowPinPosition } from "../../internal/data-grid/features/row-pinning/row-pinning-labels";
 import type { DataGridLabels } from "../../internal/data-grid/grid-labels";
 import type ENGLISH_MESSAGES from "./messages/en.json";
 
@@ -18,12 +19,188 @@ export type DataGridMessages = (typeof ENGLISH_MESSAGES)["dataGrid"];
 /** Formats one message of the language at hand. */
 export type DataGridMessageFormatter = (message: string, values?: MessageValues) => string;
 
+/** A row's pin place as a `select` keyword: `top`, `bottom` or `none`. */
+function pinKeyword(pinned: GridRowPinPosition): string {
+  return pinned === false ? "none" : pinned;
+}
+
 /** The data grid's labels in one language, from its catalogue block. */
 export function bindDataGridLabels(m: DataGridMessages, t: DataGridMessageFormatter): DataGridLabels {
   return {
     grid: {
       ...m.grid,
-      columnMenu: (column: string): string => t(m.grid.columnMenu, { column }),
+      columnMenu: (column) => t(m.grid.columnMenu, { column }),
     },
+    sorting: {
+      ...m.sorting,
+      priority: (priority, count) => t(m.sorting.priority, { priority, count }),
+      sorted: (label, direction, priority, count) => t(m.sorting.sorted, { label, direction, priority, count }),
+      cleared: (label) => t(m.sorting.cleared, { label }),
+    },
+    filtering: {
+      ...m.filtering,
+      filterBy: (column) => t(m.filtering.filterBy, { column }),
+      clearFilter: (column) => t(m.filtering.clearFilter, { column }),
+      optionCount: (label, count) => t(m.filtering.optionCount, { label, count }),
+      selected: (count) => t(m.filtering.selected, { count }),
+      results: (count) => (count === null ? m.filtering.results.uncounted : t(m.filtering.results.counted, { count })),
+    },
+    globalSearch: {
+      ...m.globalSearch,
+      matches: (count) => t(m.globalSearch.matches, { count }),
+      cleared: (count) => (count === null ? m.globalSearch.cleared.uncounted : t(m.globalSearch.cleared.counted, { count })),
+    },
+    pagination: {
+      ...m.pagination,
+      range: (from, to, total) =>
+        total === null ? t(m.pagination.range.uncounted, { from, to }) : t(m.pagination.range.counted, { from, to, total }),
+      pageRows: (count) => t(m.pagination.pageRows, { count }),
+      page: (page, pageCount) =>
+        pageCount === null ? t(m.pagination.page.uncounted, { page }) : t(m.pagination.page.counted, { page, pageCount }),
+      rows: (from, to) => t(m.pagination.rows, { from, to }),
+      pageSizeChanged: (pageSize) => t(m.pagination.pageSizeChanged, { pageSize }),
+    },
+    infiniteScroll: {
+      ...m.infiniteScroll,
+      allLoaded: (count) => t(m.infiniteScroll.allLoaded, { count }),
+      loaded: (added) => t(m.infiniteScroll.loaded, { added }),
+    },
+    columnVisibility: {
+      ...m.columnVisibility,
+      shown: (label) => t(m.columnVisibility.shown, { label }),
+      hidden: (label) => t(m.columnVisibility.hidden, { label }),
+    },
+    columnSizing: {
+      ...m.columnSizing,
+      resizeHandle: (column) => t(m.columnSizing.resizeHandle, { column }),
+      width: (pixels) => t(m.columnSizing.width, { pixels }),
+      resized: (column, pixels) => t(m.columnSizing.resized, { column, pixels }),
+      autoSizedAll: (count) => t(m.columnSizing.autoSizedAll, { count }),
+      wasReset: (column, pixels) => t(m.columnSizing.wasReset, { column, pixels }),
+    },
+    columnPinning: {
+      ...m.columnPinning,
+      pinned: (column, side) => t(m.columnPinning.pinned, { column, side }),
+      unpinned: (column) => t(m.columnPinning.unpinned, { column }),
+    },
+    columnGroups: {
+      collapse: (group) => t(m.columnGroups.collapse, { group }),
+      expand: (group) => t(m.columnGroups.expand, { group }),
+      collapsed: (group) => t(m.columnGroups.collapsed, { group }),
+      expanded: (group) => t(m.columnGroups.expanded, { group }),
+    },
+    columnOrdering: {
+      ...m.columnOrdering,
+      drag: (label) => t(m.columnOrdering.drag, { label }),
+      moveUp: (label) => t(m.columnOrdering.moveUp, { label }),
+      moveDown: (label) => t(m.columnOrdering.moveDown, { label }),
+      moved: (label, position, count) => t(m.columnOrdering.moved, { label, position, count }),
+      pickedUp: (label, position, count) => t(m.columnOrdering.pickedUp, { label, position, count }),
+      over: (label, position, count) => t(m.columnOrdering.over, { label, position, count }),
+      cancelled: (label, position, count) => t(m.columnOrdering.cancelled, { label, position, count }),
+      unchanged: (label) => t(m.columnOrdering.unchanged, { label }),
+    },
+    columnLayout: {
+      ...m.columnLayout,
+      applied: (label) => t(m.columnLayout.applied, { label }),
+    },
+    density: {
+      ...m.density,
+      changed: (name) => t(m.density.changed, { name }),
+    },
+    rowSelection: {
+      ...m.rowSelection,
+      selectRow: (row) => t(m.rowSelection.selectRow, { row }),
+      pageSelected: (count) => t(m.rowSelection.pageSelected, { count }),
+      selectAllMatching: (total) =>
+        total === null ? m.rowSelection.selectAllMatching.uncounted : t(m.rowSelection.selectAllMatching.counted, { total }),
+      allMatchingSelected: (count, excluded) =>
+        count === null
+          ? t(m.rowSelection.allMatchingSelected.uncounted, { excluded })
+          : t(m.rowSelection.allMatchingSelected.counted, { count, excluded }),
+      selectedCount: (count) =>
+        count === null ? m.rowSelection.selectedCount.uncounted : t(m.rowSelection.selectedCount.counted, { count }),
+    },
+    bulkActions: {
+      ...m.bulkActions,
+      selected: (count, allMatching) => {
+        if (count === null) return m.bulkActions.selected.uncounted;
+        return t(allMatching ? m.bulkActions.selected.allCounted : m.bulkActions.selected.counted, { count });
+      },
+      running: (action) => t(m.bulkActions.running, { action }),
+      confirmTitle: (action, count) =>
+        count === null
+          ? t(m.bulkActions.confirmTitle.uncounted, { action })
+          : t(m.bulkActions.confirmTitle.counted, { action, count }),
+      confirm: (action) => t(m.bulkActions.confirm, { action }),
+      applied: (action, count) =>
+        count === null ? t(m.bulkActions.applied.uncounted, { action }) : t(m.bulkActions.applied.counted, { action, count }),
+      rejected: (action, reason) => t(m.bulkActions.rejected, { action, reason }),
+      issueRows: (rowIds) => t(m.bulkActions.issueRows, { rows: rowIds.join(", ") }),
+      conflict: (action) => t(m.bulkActions.conflict, { action }),
+    },
+    rowActions: {
+      ...m.rowActions,
+      menu: (row) => t(m.rowActions.menu, { row }),
+      applied: (action, row) => t(m.rowActions.applied, { action, row }),
+      rejected: (action, row, reason) => t(m.rowActions.rejected, { action, row, reason }),
+      conflict: (action, row) => t(m.rowActions.conflict, { action, row }),
+      failed: (action, row) => t(m.rowActions.failed, { action, row }),
+    },
+    expanding: {
+      ...m.expanding,
+      expand: (row) => t(m.expanding.expand, { row }),
+      position: (level, posInSet, setSize) => t(m.expanding.position, { level, posInSet, setSize }),
+    },
+    detailPanel: {
+      ...m.detailPanel,
+      toggle: (row) => t(m.detailPanel.toggle, { row }),
+      region: (row) => t(m.detailPanel.region, { row }),
+      close: (row) => t(m.detailPanel.close, { row }),
+    },
+    sideSheet: {
+      ...m.sideSheet,
+      open: (row) => t(m.sideSheet.open, { row }),
+    },
+    rowPinning: {
+      ...m.rowPinning,
+      menu: (row, pinned) => t(m.rowPinning.menu, { row, pinned: pinKeyword(pinned) }),
+      pinned: (row, pinned) => t(m.rowPinning.pinned, { row, pinned: pinKeyword(pinned) }),
+    },
+    rowReorder: {
+      ...m.rowReorder,
+      handle: (row) => t(m.rowReorder.handle, { row }),
+      moveUp: (row) => t(m.rowReorder.moveUp, { row }),
+      moveDown: (row) => t(m.rowReorder.moveDown, { row }),
+      pickedUp: (row) => t(m.rowReorder.pickedUp, { row }),
+      movedOver: (row, over) => t(m.rowReorder.movedOver, { row, over }),
+      movedOutside: (row) => t(m.rowReorder.movedOutside, { row }),
+      dropped: (row, over) => t(m.rowReorder.dropped, { row, over }),
+      droppedOutside: (row) => t(m.rowReorder.droppedOutside, { row }),
+      cancelled: (row) => t(m.rowReorder.cancelled, { row }),
+      moved: (row, before) =>
+        before === null ? t(m.rowReorder.moved.toEnd, { row }) : t(m.rowReorder.moved.before, { row, before }),
+      rejected: (row, reason) => t(m.rowReorder.rejected, { row, reason }),
+      conflict: (row) => t(m.rowReorder.conflict, { row }),
+      failed: (row) => t(m.rowReorder.failed, { row }),
+    },
+    draftRows: {
+      ...m.draftRows,
+      draft: (number) => t(m.draftRows.draft, { number }),
+      saved: (number) => t(m.draftRows.saved, { number }),
+      discarded: (number) => t(m.draftRows.discarded, { number }),
+      rejected: (reason) => t(m.draftRows.rejected, { reason }),
+    },
+    rowCommands: {
+      ...m.rowCommands,
+      menu: (row) => t(m.rowCommands.menu, { row }),
+      confirmTitle: (row) => t(m.rowCommands.confirmTitle, { row }),
+      duplicated: (row) => t(m.rowCommands.duplicated, { row }),
+      deleted: (row) => t(m.rowCommands.deleted, { row }),
+      restored: (row) => t(m.rowCommands.restored, { row }),
+      softDeleted: (row) => t(m.rowCommands.softDeleted, { row }),
+      rejected: (reason) => t(m.rowCommands.rejected, { reason }),
+    },
+    rowStatus: m.rowStatus,
   };
 }

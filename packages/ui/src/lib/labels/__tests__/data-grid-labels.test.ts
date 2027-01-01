@@ -1,0 +1,275 @@
+// The data grid's words in the four packs (#51, plan 12.4). Each feature's English defaults must equal the English
+// pack word for word, so a grid reads the same with or without a provider; every other pack must say each thing in its
+// own words, with its own plurals and numbers.
+
+import {
+  DEFAULT_BULK_ACTIONS_LABELS,
+  DEFAULT_COLUMN_GROUPS_LABELS,
+  DEFAULT_COLUMN_LAYOUT_LABELS,
+  DEFAULT_COLUMN_ORDERING_LABELS,
+  DEFAULT_COLUMN_PINNING_LABELS,
+  DEFAULT_COLUMN_SIZING_LABELS,
+  DEFAULT_COLUMN_VISIBILITY_LABELS,
+  DEFAULT_DENSITY_LABELS,
+  DEFAULT_DETAIL_PANEL_LABELS,
+  DEFAULT_DRAFT_ROWS_LABELS,
+  DEFAULT_EXPANDING_LABELS,
+  DEFAULT_FILTERING_LABELS,
+  DEFAULT_GLOBAL_SEARCH_LABELS,
+  DEFAULT_INFINITE_SCROLL_LABELS,
+  DEFAULT_PAGINATION_LABELS,
+  DEFAULT_ROW_ACTIONS_LABELS,
+  DEFAULT_ROW_COMMANDS_LABELS,
+  DEFAULT_ROW_PINNING_LABELS,
+  DEFAULT_ROW_REORDER_LABELS,
+  DEFAULT_ROW_SELECTION_LABELS,
+  DEFAULT_ROW_STATUS_LABELS,
+  DEFAULT_SIDE_SHEET_LABELS,
+  DEFAULT_SORTING_LABELS,
+} from "@repo/ui/components/data-table";
+import { DEFAULT_GRID_LABELS } from "@repo/ui/internal/data-grid";
+import { UI_KIT_LANGUAGE_PACKS } from "@repo/ui/lib/labels/all-language-packs";
+import { UI_KIT_LABELS_EN } from "@repo/ui/lib/labels/en";
+import { describe, expect, it } from "vite-plus/test";
+import { z } from "zod";
+
+const EN = UI_KIT_LABELS_EN.dataGrid;
+
+/** The plain strings of a label set, by key: what must match word for word. */
+function stringsOf(labels: object): Readonly<Record<string, string>> {
+  return Object.fromEntries(
+    Object.entries(labels).flatMap(([key, value]: readonly [string, string | object]): readonly (readonly [string, string])[] => {
+      const text = z.string().safeParse(value);
+      return text.success ? [[key, text.data]] : [];
+    }),
+  );
+}
+
+/** The languages other than English. */
+const TRANSLATED: readonly ("ms" | "zh-Hans" | "ta")[] = ["ms", "zh-Hans", "ta"];
+const DIRECTIONS: readonly ("asc" | "desc")[] = ["asc", "desc"];
+const SIDES: readonly ("start" | "end")[] = ["start", "end"];
+const PIN_PLACES: readonly ("top" | "bottom" | false)[] = ["top", "bottom", false];
+const ROW_WORDS: readonly ("menu" | "confirmTitle" | "duplicated" | "deleted" | "restored" | "softDeleted")[] = [
+  "menu",
+  "confirmTitle",
+  "duplicated",
+  "deleted",
+  "restored",
+  "softDeleted",
+];
+
+/** Counts that exercise every plural branch and the thousands separator. */
+const COUNTS: readonly number[] = [0, 1, 2, 1234];
+
+describe("the data grid's English defaults are the English pack", () => {
+  it("core copy", () => {
+    expect(stringsOf(DEFAULT_GRID_LABELS)).toStrictEqual(stringsOf(EN.grid));
+    expect(DEFAULT_GRID_LABELS.columnMenu("Amount")).toBe(EN.grid.columnMenu("Amount"));
+  });
+
+  it("sorting", () => {
+    const own = DEFAULT_SORTING_LABELS;
+    expect(stringsOf(own)).toStrictEqual(stringsOf(EN.sorting));
+    expect(own.priority(2, 3)).toBe(EN.sorting.priority(2, 3));
+    for (const direction of DIRECTIONS) {
+      expect(own.sorted("Name", direction, 1, 1)).toBe(EN.sorting.sorted("Name", direction, 1, 1));
+      expect(own.sorted("Name", direction, 2, 3)).toBe(EN.sorting.sorted("Name", direction, 2, 3));
+    }
+    expect(own.cleared("Name")).toBe(EN.sorting.cleared("Name"));
+  });
+
+  it("filtering and search", () => {
+    expect(stringsOf(DEFAULT_FILTERING_LABELS)).toStrictEqual(stringsOf(EN.filtering));
+    expect(DEFAULT_FILTERING_LABELS.filterBy("Region")).toBe(EN.filtering.filterBy("Region"));
+    expect(DEFAULT_FILTERING_LABELS.clearFilter("Region")).toBe(EN.filtering.clearFilter("Region"));
+    expect(stringsOf(DEFAULT_GLOBAL_SEARCH_LABELS)).toStrictEqual(stringsOf(EN.globalSearch));
+    for (const count of [null, ...COUNTS]) {
+      expect(DEFAULT_FILTERING_LABELS.results(count)).toBe(EN.filtering.results(count));
+      expect(DEFAULT_GLOBAL_SEARCH_LABELS.cleared(count)).toBe(EN.globalSearch.cleared(count));
+    }
+    for (const count of COUNTS) {
+      expect(DEFAULT_GLOBAL_SEARCH_LABELS.matches(count)).toBe(EN.globalSearch.matches(count));
+    }
+  });
+
+  it("pages and infinite loading", () => {
+    const own = DEFAULT_PAGINATION_LABELS;
+    expect(stringsOf(own)).toStrictEqual(stringsOf(EN.pagination));
+    expect(own.range(1, 50, 1234)).toBe(EN.pagination.range(1, 50, 1234));
+    expect(own.range(1001, 1050, null)).toBe(EN.pagination.range(1001, 1050, null));
+    expect(own.page(2, 5)).toBe(EN.pagination.page(2, 5));
+    expect(own.page(2, null)).toBe(EN.pagination.page(2, null));
+    expect(own.rows(1051, 1100)).toBe(EN.pagination.rows(1051, 1100));
+    expect(own.pageSizeChanged(25)).toBe(EN.pagination.pageSizeChanged(25));
+    expect(stringsOf(DEFAULT_INFINITE_SCROLL_LABELS)).toStrictEqual(stringsOf(EN.infiniteScroll));
+    for (const count of COUNTS) {
+      expect(own.pageRows(count)).toBe(EN.pagination.pageRows(count));
+      expect(DEFAULT_INFINITE_SCROLL_LABELS.allLoaded(count)).toBe(EN.infiniteScroll.allLoaded(count));
+      expect(DEFAULT_INFINITE_SCROLL_LABELS.loaded(count)).toBe(EN.infiniteScroll.loaded(count));
+    }
+  });
+
+  it("column visibility, sizing, pinning and groups", () => {
+    expect(stringsOf(DEFAULT_COLUMN_VISIBILITY_LABELS)).toStrictEqual(stringsOf(EN.columnVisibility));
+    expect(DEFAULT_COLUMN_VISIBILITY_LABELS.shown("Amount")).toBe(EN.columnVisibility.shown("Amount"));
+    expect(DEFAULT_COLUMN_VISIBILITY_LABELS.hidden("Amount")).toBe(EN.columnVisibility.hidden("Amount"));
+    const sizing = DEFAULT_COLUMN_SIZING_LABELS;
+    expect(stringsOf(sizing)).toStrictEqual(stringsOf(EN.columnSizing));
+    expect(sizing.resizeHandle("Amount")).toBe(EN.columnSizing.resizeHandle("Amount"));
+    expect(sizing.width(160)).toBe(EN.columnSizing.width(160));
+    expect(sizing.resized("Amount", 160)).toBe(EN.columnSizing.resized("Amount", 160));
+    expect(sizing.wasReset("Amount", 160)).toBe(EN.columnSizing.wasReset("Amount", 160));
+    for (const count of COUNTS) expect(sizing.autoSizedAll(count)).toBe(EN.columnSizing.autoSizedAll(count));
+    expect(stringsOf(DEFAULT_COLUMN_PINNING_LABELS)).toStrictEqual(stringsOf(EN.columnPinning));
+    for (const side of SIDES) {
+      expect(DEFAULT_COLUMN_PINNING_LABELS.pinned("Name", side)).toBe(EN.columnPinning.pinned("Name", side));
+    }
+    expect(DEFAULT_COLUMN_PINNING_LABELS.unpinned("Name")).toBe(EN.columnPinning.unpinned("Name"));
+    const groups = DEFAULT_COLUMN_GROUPS_LABELS;
+    expect(groups.collapse("Money")).toBe(EN.columnGroups.collapse("Money"));
+    expect(groups.expand("Money")).toBe(EN.columnGroups.expand("Money"));
+    expect(groups.collapsed("Money")).toBe(EN.columnGroups.collapsed("Money"));
+    expect(groups.expanded("Money")).toBe(EN.columnGroups.expanded("Money"));
+  });
+
+  it("column order, layouts and density", () => {
+    const own = DEFAULT_COLUMN_ORDERING_LABELS;
+    expect(stringsOf(own)).toStrictEqual(stringsOf(EN.columnOrdering));
+    expect(own.blocks).toStrictEqual(EN.columnOrdering.blocks);
+    expect(own.drag("Name")).toBe(EN.columnOrdering.drag("Name"));
+    expect(own.moveUp("Name")).toBe(EN.columnOrdering.moveUp("Name"));
+    expect(own.moveDown("Name")).toBe(EN.columnOrdering.moveDown("Name"));
+    expect(own.moved("Name", 2, 5)).toBe(EN.columnOrdering.moved("Name", 2, 5));
+    expect(own.pickedUp("Name", 2, 5)).toBe(EN.columnOrdering.pickedUp("Name", 2, 5));
+    expect(own.over("Name", 2, 5)).toBe(EN.columnOrdering.over("Name", 2, 5));
+    expect(own.cancelled("Name", 2, 5)).toBe(EN.columnOrdering.cancelled("Name", 2, 5));
+    expect(own.unchanged("Name")).toBe(EN.columnOrdering.unchanged("Name"));
+    expect(stringsOf(DEFAULT_COLUMN_LAYOUT_LABELS)).toStrictEqual(stringsOf(EN.columnLayout));
+    expect(DEFAULT_COLUMN_LAYOUT_LABELS.applied("Finance")).toBe(EN.columnLayout.applied("Finance"));
+    expect(stringsOf(DEFAULT_DENSITY_LABELS)).toStrictEqual(stringsOf(EN.density));
+    expect(DEFAULT_DENSITY_LABELS.names).toStrictEqual(EN.density.names);
+    expect(DEFAULT_DENSITY_LABELS.changed("Compact")).toBe(EN.density.changed("Compact"));
+  });
+
+  it("selection and bulk actions", () => {
+    const own = DEFAULT_ROW_SELECTION_LABELS;
+    expect(stringsOf(own)).toStrictEqual(stringsOf(EN.rowSelection));
+    expect(own.selectRow("INV-1")).toBe(EN.rowSelection.selectRow("INV-1"));
+    for (const count of [null, ...COUNTS]) {
+      expect(own.selectAllMatching(count)).toBe(EN.rowSelection.selectAllMatching(count));
+      expect(own.selectedCount(count)).toBe(EN.rowSelection.selectedCount(count));
+      for (const excluded of [0, 3]) {
+        expect(own.allMatchingSelected(count, excluded)).toBe(EN.rowSelection.allMatchingSelected(count, excluded));
+      }
+      for (const allMatching of [true, false]) {
+        expect(DEFAULT_BULK_ACTIONS_LABELS.selected(count, allMatching)).toBe(EN.bulkActions.selected(count, allMatching));
+      }
+      expect(DEFAULT_BULK_ACTIONS_LABELS.confirmTitle("Archive", count)).toBe(EN.bulkActions.confirmTitle("Archive", count));
+      expect(DEFAULT_BULK_ACTIONS_LABELS.applied("Archive", count)).toBe(EN.bulkActions.applied("Archive", count));
+    }
+    for (const count of [1, 2, 1234]) expect(own.pageSelected(count)).toBe(EN.rowSelection.pageSelected(count));
+    const bulk = DEFAULT_BULK_ACTIONS_LABELS;
+    expect(stringsOf(bulk)).toStrictEqual(stringsOf(EN.bulkActions));
+    expect(bulk.running("Archive")).toBe(EN.bulkActions.running("Archive"));
+    expect(bulk.confirm("Archive")).toBe(EN.bulkActions.confirm("Archive"));
+    expect(bulk.rejected("Archive", "locked")).toBe(EN.bulkActions.rejected("Archive", "locked"));
+    expect(bulk.issueRows(["a", "b"])).toBe(EN.bulkActions.issueRows(["a", "b"]));
+    expect(bulk.conflict("Archive")).toBe(EN.bulkActions.conflict("Archive"));
+  });
+
+  it("row actions, expanding, details and the side sheet", () => {
+    const actions = DEFAULT_ROW_ACTIONS_LABELS;
+    expect(stringsOf(actions)).toStrictEqual(stringsOf(EN.rowActions));
+    expect(actions.menu("INV-1")).toBe(EN.rowActions.menu("INV-1"));
+    expect(actions.applied("Archive", "INV-1")).toBe(EN.rowActions.applied("Archive", "INV-1"));
+    expect(actions.rejected("Archive", "INV-1", "locked")).toBe(EN.rowActions.rejected("Archive", "INV-1", "locked"));
+    expect(actions.conflict("Archive", "INV-1")).toBe(EN.rowActions.conflict("Archive", "INV-1"));
+    expect(actions.failed("Archive", "INV-1")).toBe(EN.rowActions.failed("Archive", "INV-1"));
+    expect(stringsOf(DEFAULT_EXPANDING_LABELS)).toStrictEqual(stringsOf(EN.expanding));
+    expect(DEFAULT_EXPANDING_LABELS.expand("North")).toBe(EN.expanding.expand("North"));
+    expect(DEFAULT_EXPANDING_LABELS.position(2, 1, 3)).toBe(EN.expanding.position(2, 1, 3));
+    expect(stringsOf(DEFAULT_DETAIL_PANEL_LABELS)).toStrictEqual(stringsOf(EN.detailPanel));
+    expect(DEFAULT_DETAIL_PANEL_LABELS.toggle("INV-1")).toBe(EN.detailPanel.toggle("INV-1"));
+    expect(DEFAULT_DETAIL_PANEL_LABELS.region("INV-1")).toBe(EN.detailPanel.region("INV-1"));
+    expect(DEFAULT_DETAIL_PANEL_LABELS.close("INV-1")).toBe(EN.detailPanel.close("INV-1"));
+    expect(stringsOf(DEFAULT_SIDE_SHEET_LABELS)).toStrictEqual(stringsOf(EN.sideSheet));
+    expect(DEFAULT_SIDE_SHEET_LABELS.open("INV-1")).toBe(EN.sideSheet.open("INV-1"));
+  });
+
+  it("row pinning, reorder, drafts, commands and status", () => {
+    const pinning = DEFAULT_ROW_PINNING_LABELS;
+    expect(stringsOf(pinning)).toStrictEqual(stringsOf(EN.rowPinning));
+    for (const pinned of PIN_PLACES) {
+      expect(pinning.menu("INV-1", pinned)).toBe(EN.rowPinning.menu("INV-1", pinned));
+      expect(pinning.pinned("INV-1", pinned)).toBe(EN.rowPinning.pinned("INV-1", pinned));
+    }
+    const reorder = DEFAULT_ROW_REORDER_LABELS;
+    expect(stringsOf(reorder)).toStrictEqual(stringsOf(EN.rowReorder));
+    expect(reorder.handle("A")).toBe(EN.rowReorder.handle("A"));
+    expect(reorder.moveUp("A")).toBe(EN.rowReorder.moveUp("A"));
+    expect(reorder.moveDown("A")).toBe(EN.rowReorder.moveDown("A"));
+    expect(reorder.pickedUp("A")).toBe(EN.rowReorder.pickedUp("A"));
+    expect(reorder.movedOver("A", "B")).toBe(EN.rowReorder.movedOver("A", "B"));
+    expect(reorder.movedOutside("A")).toBe(EN.rowReorder.movedOutside("A"));
+    expect(reorder.dropped("A", "B")).toBe(EN.rowReorder.dropped("A", "B"));
+    expect(reorder.droppedOutside("A")).toBe(EN.rowReorder.droppedOutside("A"));
+    expect(reorder.cancelled("A")).toBe(EN.rowReorder.cancelled("A"));
+    expect(reorder.moved("A", "B")).toBe(EN.rowReorder.moved("A", "B"));
+    expect(reorder.moved("A", null)).toBe(EN.rowReorder.moved("A", null));
+    expect(reorder.rejected("A", "locked")).toBe(EN.rowReorder.rejected("A", "locked"));
+    expect(reorder.conflict("A")).toBe(EN.rowReorder.conflict("A"));
+    expect(reorder.failed("A")).toBe(EN.rowReorder.failed("A"));
+    const drafts = DEFAULT_DRAFT_ROWS_LABELS;
+    expect(stringsOf(drafts)).toStrictEqual(stringsOf(EN.draftRows));
+    expect(drafts.draft(2)).toBe(EN.draftRows.draft(2));
+    expect(drafts.saved(2)).toBe(EN.draftRows.saved(2));
+    expect(drafts.discarded(2)).toBe(EN.draftRows.discarded(2));
+    expect(drafts.rejected("taken")).toBe(EN.draftRows.rejected("taken"));
+    const commands = DEFAULT_ROW_COMMANDS_LABELS;
+    expect(stringsOf(commands)).toStrictEqual(stringsOf(EN.rowCommands));
+    for (const word of ROW_WORDS) {
+      expect(commands[word]("INV-1")).toBe(EN.rowCommands[word]("INV-1"));
+    }
+    expect(commands.rejected("locked")).toBe(EN.rowCommands.rejected("locked"));
+    expect(DEFAULT_ROW_STATUS_LABELS).toStrictEqual(EN.rowStatus);
+  });
+});
+
+describe("the data grid's words in every language", () => {
+  it("count by each language's rules and write numbers the Malaysian way", () => {
+    expect(EN.rowSelection.selectAllMatching(1234)).toBe("Select all 1,234 matching rows");
+    expect(EN.bulkActions.confirmTitle("Archive", 1234)).toBe("Archive 1,234 rows?");
+    expect(EN.bulkActions.selected(3, false)).toBe("3 selected");
+    expect(UI_KIT_LANGUAGE_PACKS.ms.dataGrid.rowSelection.selectedCount(1234)).toBe("1,234 baris dipilih");
+    expect(UI_KIT_LANGUAGE_PACKS["zh-Hans"].dataGrid.rowSelection.selectedCount(1234)).toBe("已选择 1,234 行");
+    expect(UI_KIT_LANGUAGE_PACKS.ta.dataGrid.rowSelection.selectedCount(1)).toBe("1 வரிசை தேர்ந்தெடுக்கப்பட்டது");
+    expect(UI_KIT_LANGUAGE_PACKS.ta.dataGrid.rowSelection.selectedCount(1234)).toBe("1,234 வரிசைகள் தேர்ந்தெடுக்கப்பட்டன");
+    expect(UI_KIT_LANGUAGE_PACKS.ms.dataGrid.bulkActions.confirmTitle("Arkibkan", 1234)).toBe("Arkibkan 1,234 baris?");
+    expect(UI_KIT_LANGUAGE_PACKS["zh-Hans"].dataGrid.bulkActions.confirmTitle("归档", 1234)).toBe("要归档 1,234 行吗？");
+  });
+
+  it.each(TRANSLATED)("%s says the grid's announcements in its own words", (language) => {
+    const pack = UI_KIT_LANGUAGE_PACKS[language].dataGrid;
+    const said = [
+      pack.sorting.sorted("Nama", "asc", 2, 3),
+      pack.rowSelection.selectedCount(3),
+      pack.bulkActions.applied("Arkib", 12),
+      pack.globalSearch.matches(0),
+      pack.grid.loading,
+      pack.grid.error,
+    ];
+    const english = [
+      EN.sorting.sorted("Nama", "asc", 2, 3),
+      EN.rowSelection.selectedCount(3),
+      EN.bulkActions.applied("Arkib", 12),
+      EN.globalSearch.matches(0),
+      EN.grid.loading,
+      EN.grid.error,
+    ];
+    said.forEach((text: string, index: number): void => {
+      expect(text).not.toBe(english.at(index));
+      expect(text).not.toMatch(/[{}]/u);
+    });
+  });
+});

@@ -1,0 +1,90 @@
+// Every feature with words follows the language pack (#51, plan 12.4): built again for a pack, its configuration
+// carries the pack's words, and a consumer's own words still win.
+
+import { gridApplied, type GridCommandResult } from "@repo/ui-kit-logic";
+import {
+  bulkActions,
+  columnGroups,
+  columnLayout,
+  columnOrdering,
+  columnPinning,
+  columnSizing,
+  columnVisibility,
+  density,
+  detailPanel,
+  draftRows,
+  expanding,
+  filtering,
+  globalSearch,
+  infiniteScroll,
+  pagination,
+  rowActions,
+  rowCommands,
+  rowPinning,
+  rowReorder,
+  rowSelection,
+  rowStatus,
+  sideSheet,
+  sorting,
+} from "@repo/ui/components/data-table";
+import { UI_KIT_LANGUAGE_PACKS } from "@repo/ui/lib/labels/all-language-packs";
+import { describe, expect, it } from "vite-plus/test";
+
+import type { GridFeature } from "../grid-feature";
+
+const PACK = UI_KIT_LANGUAGE_PACKS.ms.dataGrid;
+
+/** A command port that accepts everything. */
+const port = {
+  execute: (): Promise<GridCommandResult> => Promise.resolve(gridApplied("command")),
+};
+
+/** Each feature with words, built with its required options only. */
+const FEATURES: readonly (readonly [string, GridFeature])[] = [
+  ["sorting", sorting()],
+  ["filtering", filtering()],
+  ["globalSearch", globalSearch()],
+  ["pagination", pagination()],
+  ["infiniteScroll", infiniteScroll()],
+  ["columnVisibility", columnVisibility()],
+  ["columnSizing", columnSizing()],
+  ["columnPinning", columnPinning()],
+  ["columnGroups", columnGroups()],
+  ["columnOrdering", columnOrdering()],
+  ["columnLayout", columnLayout()],
+  ["density", density()],
+  ["rowSelection", rowSelection()],
+  ["bulkActions", bulkActions({ port, actions: [] })],
+  ["rowActions", rowActions({ actions: [] })],
+  ["expanding", expanding()],
+  ["detailPanel", detailPanel({ render: () => null })],
+  ["sideSheet", sideSheet({ render: () => null })],
+  ["rowPinning", rowPinning()],
+  ["rowReorder", rowReorder()],
+  ["draftRows", draftRows({ port, createDraft: () => ({}), renderEditor: () => null })],
+  ["rowCommands", rowCommands({ port })],
+  ["rowStatus", rowStatus({ statusOf: () => null })],
+];
+
+describe("every feature with words", () => {
+  it.each(FEATURES)("%s can be built again for a language pack, under the same id", (id, feature) => {
+    const localised = feature.localise?.(PACK);
+    expect(localised?.id).toBe(feature.id);
+    expect(localised?.id).toBe(id);
+  });
+
+  it("carries the pack's words in its configuration", () => {
+    expect(sorting().localise?.(PACK).config?.sorting?.labels).toStrictEqual(PACK.sorting);
+    expect(rowSelection().localise?.(PACK).config?.rowSelection?.labels).toStrictEqual(PACK.rowSelection);
+    expect(bulkActions({ port, actions: [] }).localise?.(PACK).config?.bulkActions?.labels).toStrictEqual(PACK.bulkActions);
+    expect(rowActions({ actions: [] }).localise?.(PACK).config?.rowActions?.labels).toStrictEqual(PACK.rowActions);
+    expect(density().localise?.(PACK).config?.density?.labels).toStrictEqual(PACK.density);
+  });
+
+  it("keeps the consumer's own words; a row status column takes the pack's name", () => {
+    expect(sorting({ labels: { sortHint: "Urut" } }).localise?.(PACK).config?.sorting?.labels.sortHint).toBe("Urut");
+    const status = rowStatus({ statusOf: () => "saved", labels: { status: { saved: "Disimpan!" } } }).localise?.(PACK);
+    const column = status?.slots?.leadingColumns?.().at(0);
+    expect(column?.meta?.label).toBe(PACK.rowStatus.column);
+  });
+});

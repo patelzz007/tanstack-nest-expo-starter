@@ -22,7 +22,7 @@ import {
 } from "@tanstack/react-table";
 import { z } from "zod";
 
-import type { GridFeature } from "../../grid-feature";
+import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 import type { GridColumnDef, GridTableFeatures } from "../../grid-types";
 import { DEFAULT_EXPANDING_LABELS, type ExpandingLabels } from "./expanding-labels";
 
@@ -104,48 +104,50 @@ export function gridTreePositionOf<TData extends RowData>(row: Row<GridTableFeat
 
 /** Tree and nested rows: a toggle and indent in the first data cell, the tree keys, and expand-all in the toolbar. */
 export function expanding(options: ExpandingOptions = {}): GridFeature {
-  const labels: ExpandingLabels = { ...DEFAULT_EXPANDING_LABELS, ...options.labels };
   const rowLabel = options.rowLabel ?? gridRowLabel;
-  return {
-    id: "expanding",
-    requires: [],
-    tableFeatures: { rowExpandingFeature, expandedRowModel: createExpandedRowModel() },
-    tableOptions: {
-      enableExpanding: true,
-      ...(options.paginateExpandedRows === undefined ? {} : { paginateExpandedRows: options.paginateExpandedRows }),
-    },
-    config: { expanding: { labels } },
-    transformColumns: <TData extends RowData>(columns: readonly GridColumnDef<TData>[]): readonly GridColumnDef<TData>[] =>
-      withFirstLeaf(columns, (column: GridColumnDef<TData>): GridColumnDef<TData> => {
-        const own = column.cell;
-        return {
-          ...column,
-          cell: (context: CellContext<GridTableFeatures, TData, CellData>) => (
-            <DataTableTreeCell
-              row={context.row}
-              labels={labels}
-              label={rowLabel(context.row)}
-              position={gridTreePositionOf(context.row)}
-            >
-              {own === undefined ? gridCellText(context.renderValue()) : flexRender(own, context)}
-            </DataTableTreeCell>
-          ),
-        };
-      }),
-    slots: {
-      toolbarStart: (view) => <DataTableExpandAll view={view} labels={labels} />,
-      // The tree's place as data, for styling and for a treegrid renderer to turn into `aria-level` and its kin.
-      rowAttributes: (row) => {
-        const position = gridTreePositionOf(row);
-        return {
-          data: {
-            depth: String(row.depth),
-            level: String(position.level),
-            posinset: String(position.posInSet),
-            setsize: String(position.setSize),
-          },
-        };
+  return localisedGridFeature(
+    (pack): ExpandingLabels => ({ ...(pack?.expanding ?? DEFAULT_EXPANDING_LABELS), ...options.labels }),
+    (labels: ExpandingLabels): GridFeature => ({
+      id: "expanding",
+      requires: [],
+      tableFeatures: { rowExpandingFeature, expandedRowModel: createExpandedRowModel() },
+      tableOptions: {
+        enableExpanding: true,
+        ...(options.paginateExpandedRows === undefined ? {} : { paginateExpandedRows: options.paginateExpandedRows }),
       },
-    },
-  };
+      config: { expanding: { labels } },
+      transformColumns: <TData extends RowData>(columns: readonly GridColumnDef<TData>[]): readonly GridColumnDef<TData>[] =>
+        withFirstLeaf(columns, (column: GridColumnDef<TData>): GridColumnDef<TData> => {
+          const own = column.cell;
+          return {
+            ...column,
+            cell: (context: CellContext<GridTableFeatures, TData, CellData>) => (
+              <DataTableTreeCell
+                row={context.row}
+                labels={labels}
+                label={rowLabel(context.row)}
+                position={gridTreePositionOf(context.row)}
+              >
+                {own === undefined ? gridCellText(context.renderValue()) : flexRender(own, context)}
+              </DataTableTreeCell>
+            ),
+          };
+        }),
+      slots: {
+        toolbarStart: (view) => <DataTableExpandAll view={view} labels={labels} />,
+        // The tree's place as data, for styling and for a treegrid renderer to turn into `aria-level` and its kin.
+        rowAttributes: (row) => {
+          const position = gridTreePositionOf(row);
+          return {
+            data: {
+              depth: String(row.depth),
+              level: String(position.level),
+              posinset: String(position.posInSet),
+              setsize: String(position.setSize),
+            },
+          };
+        },
+      },
+    }),
+  );
 }

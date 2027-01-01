@@ -8,7 +8,7 @@
 import { DataTableSearch } from "@repo/ui/components/data-table/toolbar/data-table-search";
 import { globalFilteringFeature } from "@tanstack/react-table";
 
-import type { GridFeature } from "../../grid-feature";
+import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 import { createGridFilteredRowModel } from "../filter-builder/filter-tree-rows";
 import { DEFAULT_GLOBAL_SEARCH_LABELS, type GlobalSearchLabels } from "./global-search-labels";
 
@@ -37,14 +37,16 @@ export const DEFAULT_SEARCH_DEBOUNCE_MS = 300;
 /** A search field over every column, debounced, with the count of matching rows announced. */
 export function globalSearch(options: GlobalSearchOptions = {}): GridFeature {
   const debounceMs = Math.max(0, options.debounceMs ?? DEFAULT_SEARCH_DEBOUNCE_MS);
-  const labels: GlobalSearchLabels = { ...DEFAULT_GLOBAL_SEARCH_LABELS, ...options.labels };
-  return {
-    id: "globalSearch",
-    requires: [],
-    tableFeatures: { globalFilteringFeature, filteredRowModel: createGridFilteredRowModel() },
-    config: { globalSearch: { debounceMs, labels } },
-    slots: {
-      toolbarStart: (view) => <DataTableSearch view={view} debounceMs={debounceMs} labels={labels} />,
-    },
-  };
+  return localisedGridFeature(
+    (pack): GlobalSearchLabels => ({ ...(pack?.globalSearch ?? DEFAULT_GLOBAL_SEARCH_LABELS), ...options.labels }),
+    (labels: GlobalSearchLabels): GridFeature => ({
+      id: "globalSearch",
+      requires: [],
+      tableFeatures: { globalFilteringFeature, filteredRowModel: createGridFilteredRowModel() },
+      config: { globalSearch: { debounceMs, labels } },
+      slots: {
+        toolbarStart: (view) => <DataTableSearch view={view} debounceMs={debounceMs} labels={labels} />,
+      },
+    }),
+  );
 }
