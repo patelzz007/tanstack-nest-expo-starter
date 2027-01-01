@@ -4,6 +4,7 @@ import type {
   GridExportRequest,
   GridFacetRequest,
   GridFacets,
+  GridMatch,
   GridPage,
   GridQuery,
 } from "@repo/contracts";
@@ -12,7 +13,7 @@ import { ApiException } from "../../../platform/errors/api-exception.js";
 import { exportTable } from "../../../platform/grid/grid-export.js";
 import { analyseGroups } from "../../../platform/grid/grid-groups.js";
 import { analysePivot } from "../../../platform/grid/grid-pivot.js";
-import { facetRows, pageRows } from "../../../platform/grid/in-memory-grid.js";
+import { facetRows, pageRows, selectRows } from "../../../platform/grid/in-memory-grid.js";
 import type { DatasetExportTable, ShowcaseDatasetGrid } from "../application/ports/showcase-datasets.js";
 import type { DatasetField, DatasetRow, ShowcaseDataset } from "../domain/showcase-dataset.js";
 import { datasetCatalog } from "./dataset-catalog.js";
@@ -58,5 +59,13 @@ export class InMemoryDatasetGrid implements ShowcaseDatasetGrid {
   /** Every matching row, as text. */
   public exportTable(dataset: ShowcaseDataset, request: GridExportRequest): DatasetExportTable {
     return exportTable(dataset.rows(), datasetCatalog(dataset), request);
+  }
+
+  /** The ids of every row the match matches, in stored order. A field the allow-list lacks is invalid input. */
+  public matchingIds(dataset: ShowcaseDataset, match: GridMatch): readonly string[] {
+    const catalog = datasetCatalog(dataset);
+    return selectRows(dataset.rows(), catalog, { ...match, sorting: [] }, "body.match").map((row: DatasetRow): string =>
+      String(catalog.idField.read(row)),
+    );
   }
 }

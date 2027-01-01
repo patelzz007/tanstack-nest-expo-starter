@@ -8,13 +8,18 @@ import {
   gridContract,
   type ShowcaseDatasetMeta,
   type ShowcaseRow,
+  type ShowcaseRowRemoved,
+  type ShowcaseRowsChanged,
   type ShowcaseRowVersion,
 } from "@repo/contracts";
 
 import { DownloadHandler, fileOf } from "../../../../platform/contract/download-handler.decorator.js";
 import { HttpHandler } from "../../../../platform/contract/http-handler.decorator.js";
 import { csvChunks } from "../../../../platform/export/csv.js";
+import { AddDatasetRowCommand } from "../../application/commands/add-dataset-row.js";
 import { ChangeDatasetRowCommand } from "../../application/commands/change-dataset-row.js";
+import { ChangeMatchingRowsCommand } from "../../application/commands/change-matching-rows.js";
+import { RemoveDatasetRowCommand } from "../../application/commands/remove-dataset-row.js";
 import type { DatasetExportTable } from "../../application/ports/showcase-datasets.js";
 import { AnalyseDatasetQuery } from "../../application/queries/analyse-dataset.js";
 import { CountDatasetFacetsQuery } from "../../application/queries/count-dataset-facets.js";
@@ -28,7 +33,7 @@ type Datasets = typeof showcaseDatasets;
 
 /**
  * The showcase datasets' endpoints of the contract (#51): the grid protocol over each dataset (a page, the facets, the
- * export), its description, and the change of a row. Each sends one query or command; the contract validates and
+ * export), its description, and the writes: a row changed, added or removed, and a change of all matching rows. Each sends one query or command; the contract validates and
  * encodes, so an unknown dataset is a 404 and an unknown field a typed validation error.
  */
 @Controller()
@@ -76,5 +81,23 @@ export class ShowcaseDatasetsController {
     return this.commands.execute(
       new ChangeDatasetRowCommand(params.id, params.rowId, new Map(Object.entries(body.changes)), body.version),
     );
+  }
+
+  /** Adds a row with the values given; the API makes its id. */
+  @HttpHandler(showcaseDatasets.addRow)
+  public addRow({ params, body }: EndpointRequestInput<Datasets["addRow"]>): Promise<ShowcaseRowVersion> {
+    return this.commands.execute(new AddDatasetRowCommand(params.id, new Map(Object.entries(body.values))));
+  }
+
+  /** Removes one row, if it is still at the version the remover saw. */
+  @HttpHandler(showcaseDatasets.removeRow)
+  public removeRow({ params, query }: EndpointRequestInput<Datasets["removeRow"]>): Promise<ShowcaseRowRemoved> {
+    return this.commands.execute(new RemoveDatasetRowCommand(params.id, params.rowId, query.version ?? null));
+  }
+
+  /** Sets the same fields on every row the filter and search match. */
+  @HttpHandler(showcaseDatasets.changeMatching)
+  public changeMatching({ params, body }: EndpointRequestInput<Datasets["changeMatching"]>): Promise<ShowcaseRowsChanged> {
+    return this.commands.execute(new ChangeMatchingRowsCommand(params.id, body.match, new Map(Object.entries(body.changes))));
   }
 }

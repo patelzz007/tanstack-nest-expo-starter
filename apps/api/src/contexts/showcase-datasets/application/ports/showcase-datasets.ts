@@ -4,6 +4,7 @@ import type {
   GridExportRequest,
   GridFacetRequest,
   GridFacets,
+  GridMatch,
   GridPage,
   GridQuery,
   ShowcaseDatasetMeta,
@@ -52,4 +53,6 @@ export interface ShowcaseDatasetGrid {
   analytics(dataset: ShowcaseDataset, request: GridAnalyticsRequest): GridAnalyticsResult<DatasetRow>;
   /** Every matching row, in the order asked for, in the columns asked for. */
   exportTable(dataset: ShowcaseDataset, request: GridExportRequest): DatasetExportTable;
+  /** The ids of every row a filter and search match, for a change of all matching rows. */
+  matchingIds(dataset: ShowcaseDataset, match: GridMatch): readonly string[];
 }

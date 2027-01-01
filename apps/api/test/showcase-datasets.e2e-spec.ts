@@ -413,4 +413,81 @@ describe("the showcase datasets (e2e)", () => {
       expect(errorOf(reply).code).toBe("VALIDATION_FAILED");
     });
   });
+
+  describe("adding, removing and changing all matching rows of risk-register", () => {
+    /** The risk-register rows a filter of one condition matches, read through the grid. */
+    const rowsWhere = async (field: string, value: string): Promise<readonly Record<string, z.core.util.JSONType>[]> => {
+      const filter = { kind: "group", combinator: "and", children: [{ kind: "condition", field, operator: "eq", value }] };
+      const page = { kind: "offset", pageIndex: 0, pageSize: 100 };
+      return parseOutput(
+        showcaseDatasets.page,
+        (await call("risk-register", "QUERY", { ...gridQuery(), filter, pagination: page })).json,
+      ).rows;
+    };
+
+    const RISK = {
+      title: "Supplier insolvency",
+      category: "People",
+      owner: "Aina",
+      likelihood: 2,
+      impact: 3,
+      score: 6,
+      band: "medium",
+      residualScore: 3,
+      status: "open",
+      reviewDue: "2027-02-01",
+    };
+
+    it("adds a row with the next id, removes it at the version seen, and the grid reads both", async () => {
+      const added = await call("risk-register/rows", "POST", { values: RISK });
+      expect(added.status).toBe(201);
+      const { rowId, version } = parseOutput(showcaseDatasets.addRow, added.json);
+      expect({ rowId, version }).toEqual({ rowId: "RSK-061", version: 1 });
+      expect(await rowsWhere("id", rowId)).toEqual([{ id: rowId, ...RISK }]);
+
+      await call(`risk-register/rows/${rowId}`, "PATCH", { changes: { status: "closed" }, version: 1 });
+      const stale = await call(`risk-register/rows/${rowId}?version=1`, "DELETE");
+      expect(stale.status).toBe(409);
+      const removed = await call(`risk-register/rows/${rowId}?version=2`, "DELETE");
+      expect(removed.status).toBe(200);
+      expect(parseOutput(showcaseDatasets.removeRow, removed.json)).toEqual({ rowId });
+      expect(await rowsWhere("id", rowId)).toEqual([]);
+      expect((await call(`risk-register/rows/${rowId}`, "DELETE")).status).toBe(404);
+    });
+
+    it("refuses a row that gives its id, or leaves out a field that cannot be empty, naming each", async () => {
+      const { title: _title, ...untitled } = RISK;
+      const refused = await call("risk-register/rows", "POST", { values: { ...untitled, id: "RSK-500" } });
+
+      expect(refused.status).toBe(400);
+      expect(errorOf(refused).fieldErrors).toEqual({
+        "body.values.id": ["The API makes a new row's id"],
+        "body.values.title": ["This field cannot be empty"],
+      });
+    });
+
+    it("changes every row a filter matches, answering how many, and refuses a field that cannot be changed", async () => {
+      const open = await rowsWhere("status", "open");
+      const reply = await call("risk-register/rows", "PATCH", {
+        match: {
+          filter: {
+            kind: "group",
+            combinator: "and",
+            children: [{ kind: "condition", field: "status", operator: "eq", value: "open" }],
+          },
+          search: "",
+        },
+        changes: { status: "accepted" },
+      });
+
+      expect(reply.status).toBe(200);
+      expect(parseOutput(showcaseDatasets.changeMatching, reply.json)).toEqual({ changed: open.length });
+      expect(open.length).toBeGreaterThan(0);
+      expect(await rowsWhere("status", "open")).toEqual([]);
+
+      const refused = await call("risk-register/rows", "PATCH", { match: { filter: null, search: "" }, changes: { title: "X" } });
+      expect(refused.status).toBe(400);
+      expect(errorOf(refused).fieldErrors).toEqual({ "body.changes.title": ["This field cannot be changed"] });
+    });
+  });
 });

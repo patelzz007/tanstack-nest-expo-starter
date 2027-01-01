@@ -129,6 +129,21 @@ describe("InMemoryDatasetGrid", () => {
     });
   });
 
+  it("lists the ids of every row a filter and search match, and refuses a field the dataset does not list", () => {
+    expect(grid.matchingIds(dataset, { filter: null, search: "tech" })).toEqual(["INV-2", "INV-3"]);
+    expect(grid.matchingIds(dataset, { filter: null, search: "" })).toEqual(["INV-1", "INV-2", "INV-3"]);
+    expect(() =>
+      grid.matchingIds(dataset, {
+        filter: {
+          kind: "group",
+          combinator: "and",
+          children: [{ kind: "condition", field: "secret", operator: "eq", value: "x" }],
+        },
+        search: "",
+      }),
+    ).toThrow(ApiException);
+  });
+
   it("exports every matching row in the columns asked for", () => {
     const table = grid.exportTable(dataset, {
       sorting: [{ field: "customer", direction: "asc", nulls: "last" }],

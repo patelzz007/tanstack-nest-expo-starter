@@ -8,6 +8,7 @@ import {
   DatasetNotFoundError,
   DatasetRowConflictError,
   DatasetRowNotFoundError,
+  DatasetRowRejectedError,
 } from "../../application/showcase-dataset-errors.js";
 import { ShowcaseDatasetErrorsInterceptor, toApiError } from "./showcase-dataset-errors.interceptor.js";
 
@@ -30,6 +31,15 @@ describe("the showcase datasets' errors", () => {
     expect(answerOf(rejected)).toEqual({
       code: "VALIDATION_FAILED",
       fieldErrors: { "body.changes.amount": ["This field takes a number"] },
+    });
+  });
+
+  it("answer a refused row with VALIDATION_FAILED, naming each field among the values sent", () => {
+    const rejected = new DatasetRowRejectedError(new Map([["title", "This field cannot be empty"]]));
+
+    expect(answerOf(rejected)).toEqual({
+      code: "VALIDATION_FAILED",
+      fieldErrors: { "body.values.title": ["This field cannot be empty"] },
     });
   });
 

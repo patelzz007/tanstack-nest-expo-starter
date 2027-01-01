@@ -1,5 +1,10 @@
 /** Why a use case of the showcase datasets could not be carried out. */
-export type ShowcaseDatasetFailure = "dataset-not-found" | "row-not-found" | "version-conflict" | "change-rejected";
+export type ShowcaseDatasetFailure =
+  | "dataset-not-found"
+  | "row-not-found"
+  | "version-conflict"
+  | "change-rejected"
+  | "row-rejected";
 
 /** A use case that cannot be carried out. Nothing changed when it is thrown. */
 export class ShowcaseDatasetUseCaseError extends Error {
@@ -38,5 +43,12 @@ export class DatasetRowConflictError extends ShowcaseDatasetUseCaseError {
 export class DatasetChangeRejectedError extends ShowcaseDatasetUseCaseError {
   public constructor(public readonly issues: ReadonlyMap<string, string>) {
     super("change-rejected", "The change is not valid");
+  }
+}
+
+/** The row to add gives a field it may not, leaves out one that cannot be empty, or has a value that does not fit. */
+export class DatasetRowRejectedError extends ShowcaseDatasetUseCaseError {
+  public constructor(public readonly issues: ReadonlyMap<string, string>) {
+    super("row-rejected", "The row is not valid");
   }
 }

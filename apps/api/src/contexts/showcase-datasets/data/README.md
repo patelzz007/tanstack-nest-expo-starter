@@ -35,4 +35,15 @@ repository port, identical to what the admin generated.
 
 ## Changes
 
-`PATCH /showcase-datasets/:id/rows/:rowId` changes a row in the API's memory only. A restart brings these files back.
+The writes change the rows in the API's memory only, and never these files. A restart brings the files back, and
+every visitor of one running API sees the others' writes.
+
+| Endpoint                                    | What it does                                                                                                  |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `PATCH /showcase-datasets/:id/rows/:rowId`  | Sets editable fields of one row, at the version the editor saw (a stale version is a 409)                     |
+| `POST /showcase-datasets/:id/rows`          | Adds a row at the end. The API makes its id, the number after the stored ids' (`RSK-061` after `RSK-060`)     |
+| `DELETE /showcase-datasets/:id/rows/:rowId` | Removes a row, at `?version=` when given. Its id is never given to another row                                |
+| `PATCH /showcase-datasets/:id/rows`         | Sets editable fields on every row a filter and search match ("all matching"), and answers how many it changed |
+
+An added row may give any listed field but the id; a field left out is empty (a list field an empty list), so a field
+that cannot be empty must be given. A change, one row or many, may only set fields marked `editable`.

@@ -4,13 +4,17 @@ import type {
   GridExportRequest,
   GridFacetRequest,
   GridFacets,
+  GridMatch,
   GridPage,
   GridQuery,
   ShowcaseRowVersion,
 } from "@repo/contracts";
 
 import { type DatasetField, type DatasetRow, ShowcaseDataset } from "../domain/showcase-dataset.js";
+import { AddDatasetRowCommand, AddDatasetRowHandler } from "./commands/add-dataset-row.js";
 import { ChangeDatasetRowCommand, ChangeDatasetRowHandler } from "./commands/change-dataset-row.js";
+import { ChangeMatchingRowsCommand, ChangeMatchingRowsHandler } from "./commands/change-matching-rows.js";
+import { RemoveDatasetRowCommand, RemoveDatasetRowHandler } from "./commands/remove-dataset-row.js";
 import type {
   DatasetExportTable,
   ShowcaseDatasetGrid,
@@ -27,6 +31,7 @@ import {
   DatasetNotFoundError,
   DatasetRowConflictError,
   DatasetRowNotFoundError,
+  DatasetRowRejectedError,
 } from "./showcase-dataset-errors.js";
 
 const FIELDS: readonly DatasetField[] = [
@@ -143,6 +148,12 @@ const grid: ShowcaseDatasetGrid = {
     header: request.columns.map(({ header }) => header),
     rows: [[dataset.id]],
   }),
+  // Every row when the search is empty, else the row whose id is the search.
+  matchingIds: (dataset: ShowcaseDataset, match: GridMatch): readonly string[] =>
+    dataset
+      .rows()
+      .map((row: DatasetRow): string => String(row.id))
+      .filter((id: string): boolean => match.search === "" || id === match.search),
 };
 
 describe("the showcase datasets' queries", () => {
@@ -242,6 +253,66 @@ describe("changing a row of a dataset", () => {
   it("fails for a dataset that does not exist", async () => {
     await expect(
       new ChangeDatasetRowHandler(repositoryOf().repository).execute(new ChangeDatasetRowCommand("x", "A", new Map(), null)),
+    ).rejects.toThrow(DatasetNotFoundError);
+  });
+});
+
+describe("adding, removing and changing all matching rows", () => {
+  it("adds a row with an id the dataset makes, and the grid reads it", async () => {
+    const { repository, stored } = repositoryOf();
+    const handler = new AddDatasetRowHandler(repository);
+
+    expect(
+      await handler.execute(
+        new AddDatasetRowCommand(
+          "invoices",
+          new Map<string, number | string>([
+            ["amount", 7],
+            ["risk", "low"],
+          ]),
+        ),
+      ),
+    ).toEqual({ rowId: "added-1", version: 1 });
+    expect(stored.dataset.rows().at(-1)).toEqual({ id: "added-1", amount: 7, risk: "low" });
+    await expect(handler.execute(new AddDatasetRowCommand("invoices", new Map([["amount", 7]])))).rejects.toEqual(
+      new DatasetRowRejectedError(new Map([["risk", "This field cannot be empty"]])),
+    );
+    await expect(handler.execute(new AddDatasetRowCommand("x", new Map()))).rejects.toThrow(DatasetNotFoundError);
+  });
+
+  it("removes a row at the version the remover saw", async () => {
+    const { repository, stored } = repositoryOf();
+    const handler = new RemoveDatasetRowHandler(repository);
+    await change(repository, "A", [["amount", 5]], null);
+
+    await expect(handler.execute(new RemoveDatasetRowCommand("invoices", "A", 1))).rejects.toEqual(
+      new DatasetRowConflictError(2),
+    );
+    expect(await handler.execute(new RemoveDatasetRowCommand("invoices", "A", 2))).toEqual({ rowId: "A" });
+    expect(stored.dataset.rows()).toEqual([{ id: "B", amount: 2 }]);
+    await expect(handler.execute(new RemoveDatasetRowCommand("invoices", "A", null))).rejects.toThrow(DatasetRowNotFoundError);
+    await expect(handler.execute(new RemoveDatasetRowCommand("x", "A", null))).rejects.toThrow(DatasetNotFoundError);
+  });
+
+  it("changes every row the grid matches, and answers how many", async () => {
+    const { repository, stored } = repositoryOf();
+    const handler = new ChangeMatchingRowsHandler(repository, grid);
+
+    expect(
+      await handler.execute(new ChangeMatchingRowsCommand("invoices", { filter: null, search: "" }, new Map([["amount", 9]]))),
+    ).toEqual({ changed: 2 });
+    expect(
+      await handler.execute(new ChangeMatchingRowsCommand("invoices", { filter: null, search: "B" }, new Map([["amount", 3]]))),
+    ).toEqual({ changed: 1 });
+    expect(stored.dataset.rows()).toEqual([
+      { id: "A", amount: 9 },
+      { id: "B", amount: 3 },
+    ]);
+    await expect(
+      handler.execute(new ChangeMatchingRowsCommand("invoices", { filter: null, search: "" }, new Map([["risk", "high"]]))),
+    ).rejects.toEqual(new DatasetChangeRejectedError(new Map([["risk", "This field cannot be changed"]])));
+    await expect(
+      handler.execute(new ChangeMatchingRowsCommand("x", { filter: null, search: "" }, new Map([["amount", 1]]))),
     ).rejects.toThrow(DatasetNotFoundError);
   });
 });

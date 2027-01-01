@@ -5,6 +5,7 @@ import { catchError, type Observable, throwError } from "rxjs";
 import { ApiException } from "../../../../platform/errors/api-exception.js";
 import {
   DatasetChangeRejectedError,
+  DatasetRowRejectedError,
   type ShowcaseDatasetFailure,
   ShowcaseDatasetUseCaseError,
 } from "../../application/showcase-dataset-errors.js";
@@ -15,13 +16,20 @@ const FAILURE_CODES: Readonly<Record<ShowcaseDatasetFailure, ErrorCode>> = {
   "row-not-found": "NOT_FOUND",
   "version-conflict": "CONFLICT",
   "change-rejected": "VALIDATION_FAILED",
+  "row-rejected": "VALIDATION_FAILED",
 };
 
-/** The API's error for a failure of a showcase dataset, with its message and, for a refused change, each field's issue. */
+/** The API's error for a failure of a showcase dataset, with its message and, for a refused change or row, each field's issue. */
 export function toApiError(error: Error): Error {
   if (error instanceof DatasetChangeRejectedError) {
     const fieldErrors = Object.fromEntries(
       [...error.issues].map(([field, issue]: [string, string]): [string, string[]] => [`body.changes.${field}`, [issue]]),
+    );
+    return new ApiException("VALIDATION_FAILED", error.message, fieldErrors);
+  }
+  if (error instanceof DatasetRowRejectedError) {
+    const fieldErrors = Object.fromEntries(
+      [...error.issues].map(([field, issue]: [string, string]): [string, string[]] => [`body.values.${field}`, [issue]]),
     );
     return new ApiException("VALIDATION_FAILED", error.message, fieldErrors);
   }
