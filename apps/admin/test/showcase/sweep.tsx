@@ -151,15 +151,19 @@ function typeableFields(): (HTMLInputElement | HTMLTextAreaElement)[] {
 /** A file far larger than any upload example accepts: its size is reported, not allocated. */
 const OVERSIZED_FILE_BYTES = 512 * 1024 * 1024;
 
-/** What a reader picks for a file field: a small image, a document, and one file far too large. */
-function pickedFiles(): File[] {
+/**
+ * What a reader picks for a file field: a small image, a document, and one file far too large. A list with `item`,
+ * as a browser's FileList has, so a field that reads `files.item(0)` reads them too.
+ */
+function pickedFiles(): File[] & { readonly item: (index: number) => File | null } {
   const oversized = new File(["0"], "archive.zip", { type: "application/zip" });
   Object.defineProperty(oversized, "size", { value: OVERSIZED_FILE_BYTES });
-  return [
+  const files = [
     new File(["\u0089PNG"], "photo.png", { type: "image/png" }),
     new File(["%PDF-1.7"], "brief.pdf", { type: "application/pdf" }),
     oversized,
   ];
+  return Object.assign(files, { item: (index: number): File | null => files.at(index) ?? null });
 }
 
 /**
