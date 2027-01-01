@@ -43,3 +43,30 @@ describe("defineGridCatalog", () => {
     expect(() => defineGridCatalog([{ ...id, nullable: true }], { search: [], id: "id" })).toThrow("sortable and never empty");
   });
 });
+
+describe("the analytics allow-list", () => {
+  it("keeps which fields group and how each measure aggregates", () => {
+    const catalog = defineGridCatalog(
+      [
+        { ...id, groupable: true },
+        { ...size, measure: { kind: "money", currency: "MYR" } },
+      ],
+      {
+        search: [],
+        id: "id",
+      },
+    );
+
+    expect(catalog.fields.get("id")?.groupable).toBe(true);
+    expect(catalog.fields.get("size")?.measure).toEqual({ kind: "money", currency: "MYR" });
+  });
+
+  it("refuses a measure that holds no numbers, and money in no currency", () => {
+    expect(() => defineGridCatalog([{ ...id, measure: { kind: "number" } }], { search: [], id: "id" })).toThrow(
+      "holds no numbers",
+    );
+    expect(() =>
+      defineGridCatalog([id, { ...size, measure: { kind: "money", currency: "myr" } }], { search: [], id: "id" }),
+    ).toThrow("names no ISO 4217 currency");
+  });
+});

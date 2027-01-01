@@ -8,6 +8,12 @@ export type GridScalar = string | number | boolean | null;
 /** What a field holds, which decides the operators it takes: an instant is epoch milliseconds. */
 export type GridFieldKind = "text" | "number" | "instant" | "boolean";
 
+/**
+ * How a field is aggregated (#51, analytics): as a number, or as money in whole minor units of one ISO 4217 currency.
+ * The catalog says so, never a request, so a client cannot turn a count into money.
+ */
+export type GridMeasureKind = { readonly kind: "number" } | { readonly kind: "money"; readonly currency: string };
+
 /** One field of the allow-list. */
 export interface GridFieldSpec<TRow> {
   readonly name: string;
@@ -23,6 +29,10 @@ export interface GridFieldSpec<TRow> {
    * sorts and counts still use `read`.
    */
   readonly exportText?: (row: TRow) => string;
+  /** Whether a grid may group its rows by it (analytics). Not unless set. */
+  readonly groupable?: boolean;
+  /** How a grid may aggregate it (analytics), on a number field only. Not at all unless set. */
+  readonly measure?: GridMeasureKind;
 }
 
 /** Everything a server lets a grid query use, by field name. */
@@ -56,6 +66,11 @@ export function defineGridCatalog<TRow>(
   const byName = new Map<string, GridFieldSpec<TRow>>();
   for (const spec of fields) {
     if (RESERVED.has(spec.name) || byName.has(spec.name)) throw new Error(`The grid field ${spec.name} is reserved or repeated`);
+    if (spec.measure !== undefined && spec.kind !== "number")
+      throw new Error(`The grid field ${spec.name} is aggregated but holds no numbers`);
+    if (spec.measure?.kind === "money" && !/^[A-Z]{3}$/u.test(spec.measure.currency)) {
+      throw new Error(`The grid field ${spec.name} names no ISO 4217 currency`);
+    }
     byName.set(spec.name, spec);
   }
 

@@ -1,0 +1,270 @@
+import type { GridGroupSort } from "@repo/contracts";
+
+import { NORTH_WON, SALE_ROWS, type Sale, SALES } from "../../../test/support/analytics-rows.js";
+import {
+  aggregateOf,
+  aggregatesOf,
+  groupCondition,
+  groupKeyOf,
+  type GridAggregationPlan,
+  type GridMeasurePlan,
+  type GridSortableGroup,
+  partitionRows,
+  planLevels,
+  planMeasures,
+  refuseUnlessValid,
+  sortGroups,
+  wireAggregates,
+} from "./grid-aggregate.js";
+import type { GridFieldSpec } from "./grid-catalog.js";
+
+const sum: GridAggregationPlan = { aggregator: "sum", scale: 2, rounding: "half-even" };
+
+/** The catalog's field, which the tests know is there. */
+function field(name: string): GridFieldSpec<Sale> {
+  const spec = SALES.fields.get(name);
+  if (spec === undefined) throw new Error(`No field ${name}`);
+  return spec;
+}
+
+/** The measure of a field, with these aggregations. */
+function measure(name: string, aggregations: readonly GridAggregationPlan[] = [sum]): GridMeasurePlan<Sale> {
+  const plan = planMeasures([{ id: name, field: name, aggregations }], SALES, "body.measures");
+  if (!plan.ok) throw new Error(`No measure ${name}`);
+  const [only] = plan.value;
+  if (only === undefined) throw new Error(`No measure ${name}`);
+  return only;
+}
+
+/** One aggregation of a field over some rows, as its wire value. */
+function value(rows: readonly Sale[], name: string, aggregation: Partial<GridAggregationPlan> = {}): object {
+  return aggregateOf(rows, measure(name), { ...sum, ...aggregation }).value;
+}
+
+/** The groups of a field over the sample, each with its measures. */
+function groupsBy(name: string, measures: readonly GridMeasurePlan<Sale>[] = []): GridSortableGroup<Sale>[] {
+  return partitionRows(SALE_ROWS, field(name)).map((bucket) => ({ bucket, aggregates: aggregatesOf(bucket.rows, measures) }));
+}
+
+/** The keys of some groups in their order. */
+function keys(groups: readonly GridSortableGroup<Sale>[]): string[] {
+  return groups.map(({ bucket }): string => (bucket.key.kind === "value" ? bucket.key.value : "∅"));
+}
+
+describe("the allow-list of analytics", () => {
+  it("plans the measures and levels it allows, and names every field it does not", () => {
+    expect(planMeasures([{ id: "a", field: "amount", aggregations: [sum] }], SALES, "body.measures")).toMatchObject({
+      ok: true,
+      value: [{ id: "a", kind: { kind: "money", currency: "MYR" } }],
+    });
+    expect(
+      planMeasures(
+        [
+          { id: "s", field: "status", aggregations: [sum] },
+          { id: "x", field: "secret", aggregations: [sum] },
+        ],
+        SALES,
+        "body.measures",
+      ),
+    ).toEqual({
+      ok: false,
+      errors: {
+        "body.measures.0.field": ["No column status can be aggregated"],
+        "body.measures.1.field": ["No column secret can be aggregated"],
+      },
+    });
+    expect(planLevels([{ field: "region" }], SALES, "body.levels")).toMatchObject({
+      ok: true,
+      value: [{ spec: field("region") }],
+    });
+    expect(planLevels([{ field: "amount" }], SALES, "body.levels")).toEqual({
+      ok: false,
+      errors: { "body.levels.0.field": ["No column amount can be grouped by"] },
+    });
+  });
+});
+
+describe("a request that is not valid", () => {
+  it("fails with the problems of every part at once, and passes when there are none", () => {
+    expect(() => refuseUnlessValid([{ ok: true, value: {} }])).not.toThrow();
+    expect(() =>
+      refuseUnlessValid([
+        { ok: false, errors: { "body.a": ["One"] } },
+        { ok: true, value: {} },
+        { ok: false, errors: { "body.b": ["Two"] } },
+      ]),
+    ).toThrow(expect.objectContaining({ code: "VALIDATION_FAILED", fieldErrors: { "body.a": ["One"], "body.b": ["Two"] } }));
+  });
+});
+
+describe("groups", () => {
+  it("keys an empty cell, no value or empty text, as the empty group, and any other value by its text", () => {
+    expect(groupKeyOf(null)).toEqual({ kind: "null" });
+    expect(groupKeyOf("")).toEqual({ kind: "null" });
+    expect(groupKeyOf(false)).toEqual({ kind: "value", value: "false" });
+    expect(groupKeyOf(2.5)).toEqual({ kind: "value", value: "2.5" });
+    expect(() => groupKeyOf("x".repeat(1001))).toThrow("longer than 1000");
+  });
+
+  it("matches a group's rows with isEmpty for the empty group, and eq with the value for the others", () => {
+    expect(groupCondition(field("region"), null)).toEqual({ kind: "condition", field: "region", operator: "isEmpty" });
+    expect(groupCondition(field("active"), true)).toEqual({ kind: "condition", field: "active", operator: "eq", value: true });
+  });
+
+  it("splits the rows by value, groups in the order their first row comes, rows in their order", () => {
+    const buckets = partitionRows(SALE_ROWS, field("region"));
+    expect(buckets.map(({ key }) => key)).toEqual([
+      { kind: "value", value: "North" },
+      { kind: "value", value: "South" },
+      { kind: "value", value: "East" },
+      { kind: "null" },
+    ]);
+    expect(buckets.map(({ value: held, rows }) => [held, rows.map(({ id }) => id)])).toEqual([
+      ["North", ["s1", "s2"]],
+      ["South", ["s3", "s7"]],
+      ["East", ["s4"]],
+      [null, ["s5", "s6"]],
+    ]);
+  });
+});
+
+describe("aggregates", () => {
+  it("sums money in exact minor units and decimals in base ten", () => {
+    expect(value(SALE_ROWS, "amount")).toEqual({ kind: "money", currency: "MYR", minor: "7566" });
+    expect(value(SALE_ROWS.slice(0, 2), "score")).toEqual({ kind: "decimal", value: "0.3" });
+  });
+
+  it("averages money to a whole minor unit and decimals to their scale, rounding once", () => {
+    const five = SALE_ROWS.slice(4, 6);
+    expect(value(five, "amount", { aggregator: "average" })).toEqual({ kind: "money", currency: "MYR", minor: "8" });
+    expect(value(five, "amount", { aggregator: "average", rounding: "toward-zero" })).toEqual({
+      kind: "money",
+      currency: "MYR",
+      minor: "7",
+    });
+    expect(value(SALE_ROWS, "score", { aggregator: "average", scale: 3 })).toEqual({ kind: "decimal", value: "1.675" });
+  });
+
+  it("finds the least and the greatest value, skipping empty cells", () => {
+    expect(value(SALE_ROWS, "score", { aggregator: "min" })).toEqual({ kind: "decimal", value: "0.1" });
+    expect(value(SALE_ROWS, "score", { aggregator: "max" })).toEqual({ kind: "decimal", value: "3" });
+    expect(value(SALE_ROWS, "amount", { aggregator: "min" })).toEqual({ kind: "money", currency: "MYR", minor: "1" });
+  });
+
+  it("counts values and different values, 0 for none, where the others are empty", () => {
+    expect(value(SALE_ROWS, "score", { aggregator: "count" })).toEqual({ kind: "count", value: 6 });
+    expect(value(SALE_ROWS, "score", { aggregator: "distinctCount" })).toEqual({ kind: "count", value: 5 });
+    const none = SALE_ROWS.slice(2, 3);
+    expect(value(none, "score", { aggregator: "count" })).toEqual({ kind: "count", value: 0 });
+    expect(value(none, "score")).toEqual({ kind: "empty" });
+    expect(value([], "amount", { aggregator: "average" })).toEqual({ kind: "empty" });
+  });
+
+  it("answers an aggregator it lacks, and money with a fraction of a sen, with error values", () => {
+    expect(value(SALE_ROWS, "amount", { aggregator: "median" })).toEqual({
+      kind: "error",
+      code: "unknown-aggregator",
+      message: "The server does not compute median",
+    });
+    const fraction: Sale = { id: "f", region: "North", status: "won", amount: 1.5, score: 0, active: true, quarter: 1 };
+    expect(value([fraction], "amount")).toEqual({
+      kind: "error",
+      code: "aggregator-failed",
+      message: "amount holds a fraction of a minor unit",
+    });
+  });
+
+  it("gives every aggregation of every measure, and their wire entries", () => {
+    const aggregates = aggregatesOf(SALE_ROWS.slice(0, 1), [
+      measure("amount"),
+      measure("score", [{ ...sum, aggregator: "max" }]),
+    ]);
+    expect(wireAggregates(aggregates)).toEqual([
+      { measure: "amount", aggregator: "sum", value: { kind: "money", currency: "MYR", minor: "1000" } },
+      { measure: "score", aggregator: "max", value: { kind: "decimal", value: "0.1" } },
+    ]);
+  });
+});
+
+/** By key, in a direction, the empty group first or last. */
+function byKey(direction: "asc" | "desc", nulls: "first" | "last"): GridGroupSort[] {
+  return [{ by: "key", direction, nulls }];
+}
+
+/** By the amount's sum, in a direction. */
+function bySum(direction: "asc" | "desc"): GridGroupSort[] {
+  return [{ by: "aggregate", measure: "amount", aggregator: "sum", direction, nulls: "last" }];
+}
+
+/** By the score's greatest value, descending, then by row count. */
+function byMax(nulls: "first" | "last"): GridGroupSort[] {
+  return [
+    { by: "aggregate", measure: "score", aggregator: "max", direction: "desc", nulls },
+    { by: "rowCount", direction: "asc" },
+  ];
+}
+
+describe("the order of a level's groups", () => {
+  it("goes by key ascending, empty last, when nothing else orders it", () => {
+    expect(keys(sortGroups(groupsBy("region"), [], field("region")))).toEqual(["East", "North", "South", "∅"]);
+  });
+
+  it("puts the empty group first or last whatever the direction", () => {
+    expect(keys(sortGroups(groupsBy("region"), byKey("desc", "first"), field("region")))).toEqual([
+      "∅",
+      "South",
+      "North",
+      "East",
+    ]);
+    expect(keys(sortGroups(groupsBy("region"), byKey("desc", "last"), field("region")))).toEqual(["South", "North", "East", "∅"]);
+  });
+
+  it("orders numbers as numbers and text as a person reads it, telling capitals apart only to break a tie", () => {
+    expect(keys(sortGroups(groupsBy("quarter"), [], field("quarter")))).toEqual(["1", "2", "10"]);
+    expect(keys(sortGroups(groupsBy("active"), byKey("desc", "last"), field("active")))).toEqual(["true", "false"]);
+    const cased = ["b", "B", "a"].map((region: string, index: number) => ({ ...NORTH_WON, id: String(index), region }));
+    const groups = partitionRows(cased, field("region")).map((bucket) => ({ bucket, aggregates: [] }));
+    expect(keys(sortGroups(groups, [], field("region")))).toEqual(["a", "B", "b"]);
+    const reversed = partitionRows(cased.toReversed(), field("region")).map((bucket) => ({ bucket, aggregates: [] }));
+    expect(keys(sortGroups(reversed, [], field("region")))).toEqual(["a", "B", "b"]);
+  });
+
+  it("orders by row count, then key", () => {
+    expect(keys(sortGroups(groupsBy("status"), [{ by: "rowCount", direction: "desc" }], field("status")))).toEqual([
+      "won",
+      "lost",
+      "open",
+    ]);
+    expect(keys(sortGroups(groupsBy("status"), [{ by: "rowCount", direction: "asc" }], field("status")))).toEqual([
+      "lost",
+      "open",
+      "won",
+    ]);
+  });
+
+  it("orders by an aggregate, several keys deep, groups with an empty aggregate first or last", () => {
+    const measures = [measure("amount"), measure("score", [{ ...sum, aggregator: "max" }])];
+    expect(keys(sortGroups(groupsBy("region", measures), bySum("desc"), field("region")))).toEqual([
+      "South",
+      "North",
+      "East",
+      "∅",
+    ]);
+    expect(keys(sortGroups(groupsBy("region", measures), bySum("asc"), field("region")))).toEqual([
+      "∅",
+      "East",
+      "North",
+      "South",
+    ]);
+
+    const rows = [...SALE_ROWS, { ...NORTH_WON, id: "w", region: "West", score: null }];
+    const groups = partitionRows(rows, field("region")).map((bucket) => ({
+      bucket,
+      aggregates: aggregatesOf(bucket.rows, measures),
+    }));
+    expect(keys(sortGroups(groups, byMax("first"), field("region")))).toEqual(["West", "∅", "South", "East", "North"]);
+    expect(keys(sortGroups(groups, byMax("last"), field("region")))).toEqual(["∅", "South", "East", "North", "West"]);
+    const unknown: GridGroupSort[] = [{ by: "aggregate", measure: "none", aggregator: "sum", direction: "asc", nulls: "last" }];
+    expect(keys(sortGroups(groups, unknown, field("region")))).toEqual(["East", "North", "South", "West", "∅"]);
+  });
+});

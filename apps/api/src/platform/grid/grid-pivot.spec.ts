@@ -1,0 +1,132 @@
+import type { GridAnalyticsPivotRequest, GridAnalyticsPivotResult, GridGroupKey, GridPivotGroup } from "@repo/contracts";
+
+import { NORTH_WON, pivotRequest, SALE_ROWS, type Sale, SALES } from "../../../test/support/analytics-rows.js";
+import { ApiException } from "../errors/api-exception.js";
+import { analysePivot } from "./grid-pivot.js";
+
+/** The pivot of the sample for a request with these parts. */
+function pivot(parts: Partial<GridAnalyticsPivotRequest> = {}, rows: readonly Sale[] = SALE_ROWS): GridAnalyticsPivotResult {
+  return analysePivot(rows, SALES, pivotRequest(parts));
+}
+
+/** A path's text: each key's value, `∅` for the empty one. */
+function text(path: readonly GridGroupKey[]): string {
+  return path.map((key: GridGroupKey): string => (key.kind === "value" ? key.value : "∅")).join("/");
+}
+
+/** Each group as `rows × columns = sum`. */
+function cells(result: GridAnalyticsPivotResult): string[] {
+  return result.groups.map((group: GridPivotGroup): string => {
+    const sum = group.aggregates.at(0)?.value;
+    return `${text(group.path)} × ${text(group.columnPath)} = ${sum?.kind === "money" ? sum.minor : String(sum?.kind)}`;
+  });
+}
+
+describe("a pivot", () => {
+  it("lists every level's groups depth-first, the column levels by key, with the grand total", () => {
+    const result = pivot();
+
+    expect(cells(result)).toEqual([
+      "East ×  = 50",
+      "East × 2 = 50",
+      "North ×  = 3500",
+      "North × 1 = 1000",
+      "North × 2 = 2500",
+      "South ×  = 4001",
+      "South × 1 = 4000",
+      "South × 2 = 1",
+      "∅ ×  = 15",
+      "∅ × 1 = 7",
+      "∅ × 10 = 8",
+    ]);
+    expect(result.total).toEqual({
+      rowCount: 7,
+      aggregates: [{ measure: "amount", aggregator: "sum", value: { kind: "money", currency: "MYR", minor: "7566" } }],
+    });
+    expect(result.truncated).toBeNull();
+  });
+
+  it("lists only the deepest groups without subtotals, and no total unless asked", () => {
+    const result = pivot({ totals: { subtotals: false, grand: false } });
+
+    expect(cells(result)).toEqual([
+      "East × 2 = 50",
+      "North × 1 = 1000",
+      "North × 2 = 2500",
+      "South × 1 = 4000",
+      "South × 2 = 1",
+      "∅ × 1 = 7",
+      "∅ × 10 = 8",
+    ]);
+    expect(result.total).toBeNull();
+  });
+
+  it("orders the rows by an aggregate, and gives an error value for an aggregator the server lacks", () => {
+    const result = pivot({
+      groupBy: [{ field: "region", sort: { by: "aggregate", measure: "amount", aggregator: "sum", direction: "desc" } }],
+      pivotBy: [],
+      measures: [
+        { id: "amount", field: "amount", aggregations: [{ aggregator: "sum" }] },
+        {
+          id: "score",
+          field: "score",
+          aggregations: [{ aggregator: "average" }, { aggregator: "median", scale: 2, rounding: "half-up" }],
+        },
+      ],
+    });
+
+    expect(cells(result)).toEqual(["South ×  = 4001", "North ×  = 3500", "East ×  = 50", "∅ ×  = 15"]);
+    expect(result.groups.at(1)?.aggregates.slice(1)).toEqual([
+      { measure: "score", aggregator: "average", value: { kind: "decimal", value: "0.15" } },
+      {
+        measure: "score",
+        aggregator: "median",
+        value: { kind: "error", code: "unknown-aggregator", message: "The server does not compute median" },
+      },
+    ]);
+    const unknown = pivot({
+      groupBy: [{ field: "region", sort: { by: "aggregate", measure: "amount", aggregator: "median", direction: "desc" } }],
+      pivotBy: [],
+    });
+    expect(cells(unknown)).toEqual(["East ×  = 50", "North ×  = 3500", "South ×  = 4001", "∅ ×  = 15"]);
+  });
+
+  it("counts the groups it leaves out past its group limit", () => {
+    const result = pivot({ maxGroups: 3 });
+
+    expect(result.groups).toHaveLength(3);
+    expect(result.truncated).toEqual({ hiddenGroups: 8, hiddenRows: 10 });
+  });
+
+  it("spreads across at most 200 column paths, counting the groups of the others", () => {
+    const rows = Array.from({ length: 250 }, (_, quarter: number): Sale => ({
+      ...NORTH_WON,
+      id: `q${String(quarter)}`,
+      quarter,
+    }));
+    const result = pivot({ groupBy: [], totals: { subtotals: false, grand: true } }, rows);
+
+    expect(result.groups).toHaveLength(200);
+    expect(result.truncated).toEqual({ hiddenGroups: 50, hiddenRows: 50 });
+    expect(result.total?.rowCount).toBe(250);
+  });
+
+  it("names every field it may not filter, group or aggregate", () => {
+    let errors: Record<string, string[]> = {};
+    try {
+      pivot({
+        match: { filter: null, search: "" },
+        groupBy: [{ field: "amount", sort: { by: "key", direction: "asc", nulls: "last" } }],
+        pivotBy: [{ field: "secret" }],
+        measures: [{ id: "status", field: "status", aggregations: [{ aggregator: "count" }] }],
+      });
+    } catch (error) {
+      if (error instanceof ApiException) errors = error.fieldErrors;
+    }
+    expect(errors).toEqual({
+      "body.groupBy.0.field": ["No column amount can be grouped by"],
+      "body.pivotBy.0.field": ["No column secret can be grouped by"],
+      "body.measures.0.field": ["No column status can be aggregated"],
+    });
+  });
+});
