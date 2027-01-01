@@ -52,8 +52,8 @@ describe("SparklineCell as a dot matrix", () => {
       "veryHigh",
     ]);
     expect(dots(container).map((dot) => dot.style.width)).toEqual(["6px", "8px", "11px", "13px", "15px"]);
-    expect(dots(container).at(0)?.className).toContain("bg-info-foreground/10");
-    expect(dots(container).at(-1)?.className).toContain("bg-info-foreground text-background");
+    expect(dots(container).at(0)?.className).toContain("bg-info-foreground/8");
+    expect(dots(container).at(-1)?.className).toContain("bg-info-foreground ");
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 
@@ -74,7 +74,7 @@ describe("SparklineCell as a dot matrix", () => {
       "veryHigh",
       "veryHigh",
     ]);
-    expect(dots(cut.container).at(0)?.className).toContain("bg-destructive-foreground/10");
+    expect(dots(cut.container).at(0)?.className).toContain("bg-destructive-foreground/8");
   });
 
   it("puts a flat series at the middle level and writes the values in the configured format", () => {

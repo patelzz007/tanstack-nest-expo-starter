@@ -78,13 +78,13 @@ describe("HeatmapCell", () => {
 
   it("takes a fixed or per-row tone", () => {
     const { container, rerender } = renderHeat(10, { tone: "success" });
-    expect(heat(container)?.className).toContain("bg-success-foreground/10");
+    expect(heat(container)?.className).toContain("bg-success-foreground/8");
     expect(heat(container)?.className).toContain("text-foreground");
     const perRow: HeatmapCellConfig<Store> = { tone: "success", toneFor: (store) => (store.overdue ? "danger" : null) };
     rerender(<HeatmapCell row={{ code: "PG-02", overdue: true }} value={10} config={perRow} />);
-    expect(heat(container)?.className).toContain("bg-destructive-foreground/10");
+    expect(heat(container)?.className).toContain("bg-destructive-foreground/8");
     rerender(<HeatmapCell row={STORE} value={10} config={perRow} />);
-    expect(heat(container)?.className).toContain("bg-info-foreground/10");
+    expect(heat(container)?.className).toContain("bg-info-foreground/8");
   });
 
   it("shows the empty placeholder for a missing value", () => {
