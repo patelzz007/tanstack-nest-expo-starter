@@ -12,6 +12,7 @@ import { z } from "zod";
 
 import { itemAt } from "../../list/item-at";
 import { mapValue, requireMapValue } from "../../list/map-value";
+import { isUnsafeFormula } from "../export/text-safety";
 import type { ColumnFormat, FormatContext } from "../format/column-format";
 import { a1ColumnLetters, isValidFormulaSheetName } from "../formulas/a1";
 import type { FormulaCellEdit, FormulaNameDefinition, FormulaRejectionCode, FormulaSheetDefinition } from "../formulas/commands";
@@ -28,6 +29,7 @@ import {
   formulaTextValue,
   type FormulaValue,
 } from "../formulas/values";
+import { guardFormulaText } from "../security/formula-guard";
 import type { GridRangeBounds } from "../selection/cell-selection";
 import type { GridCommandContext } from "../transactions/command-handlers";
 import type { GridCellAddress, GridTransaction } from "../transactions/commands";
@@ -330,6 +332,17 @@ export class SpreadsheetWorkbook {
       return this.engine.editTextOf({ sheetId, rowId, columnId });
     }
     return workbookEditTextOf(column, this.value(sheetId, rowId, columnId));
+  }
+
+  /**
+   * The text a copy puts on the clipboard: a formula's edit text, so it pastes as a formula; any other cell's edit text
+   * through the grid's one formula guard, so text that a spreadsheet would run pastes as text (spec §10). A formula
+   * that reaches outside the workbook (`WEBSERVICE`, `HYPERLINK`, a DDE call) is guarded too, as the XLSX export does.
+   */
+  public clipboardText(sheetId: string, rowId: string, columnId: string): string {
+    const text = this.editText(sheetId, rowId, columnId);
+    const formula = this.engine !== null && this.isFormula(sheetId, rowId, columnId);
+    return formula && !isUnsafeFormula(text) ? text : guardFormulaText(text);
   }
 
   /** The save marks of a sheet's cells and rows. */

@@ -182,7 +182,9 @@ Both limits are configurable. Nothing in the engine reads unbounded data.
     (`-Infinity` becomes `'-Infinity`).
   - The header row is guarded too.
   - The clipboard writer leaves the guard off by default, so a copied formula pastes as a formula. Turn it on with
-    `writeTsvClipboard(grid, "escape")` when the cells are untrusted text going to another application.
+    `writeTsvClipboard(grid, "escape")` when the cells are untrusted text going to another application. The
+    Spreadsheet's copy does the same per cell: `SpreadsheetWorkbook.clipboardText` keeps a formula's text and guards
+    every other cell, and a paste of that copy back into the sheet reads the unguarded cells.
 - **Prototype pollution.** Rows are `Map`s. Header names `__proto__`, `constructor` and `prototype` are renamed
   (`__proto___1`) and reported, in case a consumer builds objects from rows.
 - **No code runs.** Typing is pattern matching. There is no `eval` and no `Function`.

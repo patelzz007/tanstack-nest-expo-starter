@@ -7,6 +7,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   cell,
   copyFromGrid,
+  type Line,
   MemoryClipboard,
   renderSheet,
   screen,
@@ -39,6 +40,30 @@ describe("copy and cut", () => {
     await user.click(cell("C2"));
     copyFromGrid("cut");
     expect(shown("C2")).toBe("F");
+  });
+
+  it("guards text that a spreadsheet would run, and keeps the sheet's own formulas and numbers (spec §10)", async () => {
+    const lines: readonly Line[] = [
+      { id: "evil", item: '=HYPERLINK("https://evil.example")', amount: -5, code: "+cmd" },
+      { id: "total", item: "@SUM(1)", amount: "=SUM(B1:B1)", code: "T" },
+    ];
+    const { user } = renderSheet({ data: lines });
+    await user.click(cell("A1"));
+    await user.keyboard("{Shift>}{End}{ArrowDown}{/Shift}");
+    expect(copyFromGrid("copy").text).toBe(`"'=HYPERLINK(""https://evil.example"")"\t-5\t'+cmd\r\n'@SUM(1)\t=SUM(B1:B1)\tT\r\n`);
+  });
+
+  it("pastes its own guarded copy back as the values it copied", async () => {
+    const lines: readonly Line[] = [
+      { id: "evil", item: "=HYPERLINK(1)", amount: 1, code: "R" },
+      { id: "other", item: "Other", amount: 2, code: "F" },
+    ];
+    const { user } = renderSheet({ data: lines });
+    await user.click(cell("A1"));
+    const { text } = copyFromGrid("copy");
+    await user.click(cell("A2"));
+    await user.paste(text);
+    expect(shown("A2")).toBe("=HYPERLINK(1)");
   });
 
   it("refuses to copy several ranges", async () => {

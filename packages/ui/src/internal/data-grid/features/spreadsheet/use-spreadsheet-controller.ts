@@ -296,7 +296,13 @@ export function useSpreadsheetController(options: SpreadsheetControllerOptions):
   const editRef = React.useRef<SpreadsheetEdit>(IDLE);
   const [review, setReview] = React.useState<SpreadsheetPasteReview | null>(null);
   const [copied, setCopied] = React.useState<{ readonly sheetId: string; readonly bounds: GridRangeBounds } | null>(null);
-  const copyRef = React.useRef<{ readonly text: string; readonly origin: Omit<WorkbookPasteOrigin, "target"> } | null>(null);
+  // What the last copy put on the clipboard (`text`, guarded), and the same cells unguarded (`raw`): a paste of that
+  // text back into the sheet reads `raw`, so the guard never changes a value that stays in the sheet.
+  const copyRef = React.useRef<{
+    readonly text: string;
+    readonly raw: string;
+    readonly origin: Omit<WorkbookPasteOrigin, "target">;
+  } | null>(null);
   const [fillPreview, setFillPreview] = React.useState<GridRangeBounds | null>(null);
   const [message, setMessage] = React.useState("");
   const validationRef = React.useRef<AbortController | null>(null);
@@ -514,9 +520,14 @@ export function useSpreadsheetController(options: SpreadsheetControllerOptions):
       return null;
     }
     const bounds = gridRangeBounds(activeGridRange(selection), layout);
-    const text = writeTsvClipboard(result.grid);
+    const raw = writeTsvClipboard(result.grid);
+    const range = result.block;
+    const text = writeTsvClipboard(
+      range.rowIds.map((rowId) => range.columnIds.map((columnId) => workbook.clipboardText(sheetId, rowId, columnId))),
+    );
     copyRef.current = {
       text,
+      raw,
       origin: {
         rowIndex: bounds.top,
         columnIndex: bounds.left,
@@ -552,9 +563,10 @@ export function useSpreadsheetController(options: SpreadsheetControllerOptions):
     }
     const target = gridPasteTarget(selection, layout);
     const copy = copyRef.current;
-    const origin = copy?.text === text ? { ...copy.origin, target } : undefined;
+    const own = copy?.text === text ? copy : undefined;
+    const origin = own === undefined ? undefined : { ...own.origin, target };
     const preview = previewGridPaste({
-      grid: parseTsvClipboard(text).cells,
+      grid: parseTsvClipboard(own?.raw ?? text).cells,
       layout,
       target,
       value: (rowId, columnId) => workbook.value(sheetId, rowId, columnId),
