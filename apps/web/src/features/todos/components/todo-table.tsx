@@ -3,7 +3,7 @@
 // shows the page that comes back. The query stays in the address, so a filtered list can be shared and survives a
 // reload, and Back steps through what changed.
 
-import type { Todo } from "@repo/contracts";
+import { ReplaceTodoSchema, type Todo } from "@repo/contracts";
 import type { GridUrlState } from "@repo/ui-kit-logic";
 import {
   bulkActions,
@@ -13,10 +13,12 @@ import {
   type DataTableFeature,
   type DataTableStateProps,
   density,
+  editing,
   exporting,
   faceting,
   filtering,
   globalSearch,
+  keyboardNavigation,
   mobileCards,
   pagination,
   rowActions,
@@ -25,12 +27,14 @@ import {
   urlState,
   useDataTablePreferences,
 } from "@repo/ui/components/data-table";
+import { cellEditor } from "@repo/ui/components/data-table-cells/data-table-cells";
 import { CircleCheck, CircleDashed, Trash2 } from "lucide-react";
 import { type JSX, useMemo } from "react";
 
 import { useUpdateTodo } from "../application/todo-commands";
 import { TODO_BULK_ACTIONS, useTodoGridPorts } from "../application/todo-grid";
 import { FIRST_TODO_FACETS, FIRST_TODO_GRID_PAGE, TODO_STATUS } from "../application/todo-grid-query";
+import { TODO_TITLE_COLUMN, useTodoTitleEdits } from "../application/todo-title-edits";
 import { TodoMoment } from "./todo-moment";
 import { type OpenTodo, TodoStatus, TodoTitle } from "./todo-row";
 import { createRowActions, rowIsLocked, rowTitle } from "./todo-row-actions";
@@ -46,32 +50,38 @@ const LABELS = {
   error: "The todos could not be loaded",
 };
 
-/** The columns of the table. Their ids are the API's fields, which it filters, sorts and exports by. */
-function createColumns(onOpen: OpenTodo): readonly DataTableColumnDef<Todo>[] {
-  return [
-    {
-      accessorKey: "title",
-      header: "Title",
-      enableHiding: false,
-      cell: ({ row }): JSX.Element => <TodoTitle todo={row.original} onOpen={onOpen} />,
+/**
+ * The columns of the table. Their ids are the API's fields, which it filters, sorts and exports by. The title edits in
+ * its cell, by the contract's rules, unless the todo is locked.
+ */
+const COLUMNS: readonly DataTableColumnDef<Todo>[] = [
+  {
+    accessorKey: TODO_TITLE_COLUMN,
+    header: "Title",
+    enableHiding: false,
+    meta: {
+      editor: cellEditor("text", {}),
+      validate: { schema: ReplaceTodoSchema.shape.title },
+      editable: (row): boolean => !rowIsLocked(row),
     },
-    {
-      accessorKey: "done",
-      header: "Status",
-      cell: ({ row }): JSX.Element => <TodoStatus done={row.original.done} />,
-    },
-    {
-      accessorKey: "createdAt",
-      header: "Added",
-      cell: ({ row }): JSX.Element => <TodoMoment epochMs={row.original.createdAt} />,
-    },
-    {
-      accessorKey: "updatedAt",
-      header: "Last changed",
-      cell: ({ row }): JSX.Element => <TodoMoment epochMs={row.original.updatedAt} />,
-    },
-  ];
-}
+    cell: ({ row, getValue }): JSX.Element => <TodoTitle todo={row.original} title={getValue<string>()} />,
+  },
+  {
+    accessorKey: "done",
+    header: "Status",
+    cell: ({ row }): JSX.Element => <TodoStatus done={row.original.done} />,
+  },
+  {
+    accessorKey: "createdAt",
+    header: "Added",
+    cell: ({ row }): JSX.Element => <TodoMoment epochMs={row.original.createdAt} />,
+  },
+  {
+    accessorKey: "updatedAt",
+    header: "Last changed",
+    cell: ({ row }): JSX.Element => <TodoMoment epochMs={row.original.updatedAt} />,
+  },
+];
 
 /** The ids of the table's own columns, whose visibility is remembered. */
 const TODO_COLUMN_IDS: readonly string[] = ["title", "done", "createdAt", "updatedAt"];
@@ -105,7 +115,7 @@ interface TodoTableProps {
 export function TodoTable({ address, onOpen }: TodoTableProps): JSX.Element {
   const { source, facets, commands, serverExport } = useTodoGridPorts();
   const { run: update } = useUpdateTodo();
-  const columns = useMemo((): readonly DataTableColumnDef<Todo>[] => createColumns(onOpen), [onOpen]);
+  const titleEdits = useTodoTitleEdits();
   const layout = useRememberedLayout();
   const features = useMemo(
     (): readonly DataTableFeature[] => [
@@ -137,6 +147,9 @@ export function TodoTable({ address, onOpen }: TodoTableProps): JSX.Element {
           { id: TODO_BULK_ACTIONS.remove, label: "Delete", icon: <Trash2 />, destructive: true },
         ],
       }),
+      // The grid keys, which the title's editing needs: Enter, F2 or typing edits it, and Enter saves.
+      keyboardNavigation(),
+      editing({ port: titleEdits, rowLabel: rowTitle }),
       rowActions({
         actions: createRowActions(onOpen, (todo, done) => update({ id: todo.id, done })),
         rowLabel: rowTitle,
@@ -147,13 +160,13 @@ export function TodoTable({ address, onOpen }: TodoTableProps): JSX.Element {
       exporting({ formats: ["csv"], serverExport, title: "todos" }),
       urlState({ state: address }),
     ],
-    [address, commands, facets, onOpen, serverExport, update],
+    [address, commands, facets, onOpen, serverExport, titleEdits, update],
   );
 
   return (
     <DataTable
       source={source}
-      columns={columns}
+      columns={COLUMNS}
       getRowId={(todo: Todo): string => todo.id}
       aria-label="Todos"
       features={features}

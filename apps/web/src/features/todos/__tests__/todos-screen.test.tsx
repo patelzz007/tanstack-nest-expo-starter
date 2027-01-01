@@ -173,7 +173,7 @@ describe("the cards", () => {
     await openPage([milk, oats]);
     const cards = screen.getByRole("list");
 
-    expect(within(cards).getByRole("button", { name: "Buy milk, show details" })).toBeDefined();
+    expect(within(cards).getByText("Buy milk")).toBeDefined();
     expect(within(cards).getByText("To do")).toBeDefined();
     fireEvent.click(within(cards).getByRole("button", { name: "Open the menu of Buy milk" }));
     expect(await screen.findByRole("menuitem", { name: /^Mark as done/u })).toBeDefined();
@@ -406,7 +406,7 @@ describe("details", () => {
     const { server } = await openPage([milk, oats]);
     act(() => server.announce({ type: "todo.updated.v1", todo: { ...oats, title: "Buy more oats" } }));
     await waitFor(() => expect(titles()).toEqual(["Buy milk", "Buy more oats"]));
-    press("Buy more oats, show details", screen.getByRole("table"));
+    await choose("Buy more oats", /^View/u);
 
     const dialog = await screen.findByRole("dialog", { name: "Buy more oats" });
     expect(within(dialog).getByText("Done")).toBeDefined();
@@ -416,8 +416,9 @@ describe("details", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("opens from the menu as well", async () => {
+  it("opens from the row's View, and not from the title, which is plain text", async () => {
     await openPage([milk, oats]);
+    expect(within(row("Buy milk")).queryByRole("link")).toBeNull();
     await choose("Buy milk", /^View/u);
 
     expect(within(await screen.findByRole("dialog", { name: "Buy milk" })).getByText("To do")).toBeDefined();
@@ -430,7 +431,7 @@ describe("details", () => {
     const { server } = await openPage([milk, oats]);
     const { handler } = server;
     server.handler = (): Response => failure(code);
-    press("Buy milk, show details", screen.getByRole("table"));
+    await choose("Buy milk", /^View/u);
     expect(await screen.findByText(title)).toBeDefined();
     expect(screen.getByRole("dialog", { name: "Buy milk" })).toBeDefined();
 

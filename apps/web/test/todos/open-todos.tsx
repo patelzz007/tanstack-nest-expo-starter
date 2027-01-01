@@ -28,12 +28,10 @@ export function visit(server: DemoApi, params: GridUrlParams = new Map()): OpenP
   return { server, client, messages, address };
 }
 
-/** The titles on screen, from top to bottom. */
+/** The titles in the grid, from top to bottom. */
 export function titles(): string[] {
-  const table = screen.queryByRole("table");
-  return (table === null ? [] : within(table).queryAllByRole("button", { name: /, show details$/u })).map(({ textContent }) =>
-    textContent.replace(", show details", ""),
-  );
+  const table = screen.queryByRole("grid");
+  return table === null ? [] : [...table.querySelectorAll('[data-slot="todo-title"]')].map(({ textContent }) => textContent);
 }
 
 /** Opens the page and waits for the first todos and the live stream. */

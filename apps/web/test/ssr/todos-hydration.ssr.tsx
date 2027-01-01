@@ -63,7 +63,7 @@ describe("the todos page in the browser", () => {
     // The live stream only starts once the page works, so everything before it has had its chance to fetch.
     expect(await screen.findByText("Live")).toBeDefined();
     // The browser takes the rows over, from the data the server sent.
-    expect(await screen.findAllByRole("button", { name: "Buy milk, show details" })).not.toEqual([]);
+    expect(await screen.findAllByText("Buy milk")).not.toEqual([]);
     expect(screen.getByText("API: ok, running for 2 minutes")).toBeDefined();
     expect(api.log).toEqual(["GET /todos/changes"]);
     expect(recovered).not.toHaveBeenCalled();
