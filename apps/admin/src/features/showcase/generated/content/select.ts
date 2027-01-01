@@ -11,10 +11,10 @@ export const SHOWCASE_COMPONENT_CONTENT: ShowcaseContent = {
     ],
     whenNotToUse: [
       "A long list people want to search by typing part of a name: use [Combobox](/components/combobox)",
-      "A plain form field that should open the phone's or browser's own picker: use [Native Select](/components/native-select)",
       "Options nested in levels, such as a category and then its subcategories: use [Cascader](/components/cascader)",
     ],
     notes: [
+      "This project's rules (rule 07) use `Select`, or `Combobox` for a long or searchable list, for every choice on the web, plain form fields and mobile screens included; [Native Select](/components/native-select) stays in the kit, but no screen uses it",
       "Pass `alignItemWithTrigger={false}` on `SelectContent` to open the list below the trigger rather than over it",
       "Give `Select` its `items` so `SelectValue` prints the chosen option's label, not its raw value",
       "`multiple` collects several values; show them as chips with `SelectChips` in the trigger",
@@ -24,7 +24,7 @@ export const SHOWCASE_COMPONENT_CONTENT: ShowcaseContent = {
       {
         question: "Select or native select?",
         answer:
-          "[Native Select](/components/native-select) for short, plain lists, especially on mobile; `Select` when options are rich or the list must match the app's look.",
+          "`Select`. The project's rules keep browser-native `<select>` menus out of the interface, so choices look, behave and animate like the rest of it. [Native Select](/components/native-select) exists in the kit, but screens do not use it.",
       },
       {
         question: "Select or Combobox?",
