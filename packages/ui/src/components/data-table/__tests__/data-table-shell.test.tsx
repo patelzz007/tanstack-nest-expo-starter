@@ -343,6 +343,11 @@ describe("DataTable with a read port", () => {
       />,
     );
     expect(slotOf("data-table-loading")).toHaveTextContent("Loading rows");
+    expect(slotOf("data-table-loading")).toHaveClass("sr-only");
+    // A page of one row loads as one row of bones, one bone per column, hidden from assistive technology.
+    const bones = document.querySelectorAll('[data-slot="data-table-loading-row"]');
+    expect(bones).toHaveLength(1);
+    expect(bones.item(0).querySelectorAll('[data-slot="skeleton"][aria-hidden="true"]')).toHaveLength(columns.length);
     await waitFor(() => expect(slotOf("data-table-announcer")).toHaveTextContent("Loading rows"));
     expect(screen.getByRole("table")).toHaveAttribute("aria-busy", "true");
     expect(port.calls).toHaveLength(1);

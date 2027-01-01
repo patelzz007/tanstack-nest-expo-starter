@@ -8,7 +8,6 @@
 // sorting, paging and windowing (audit D2). When there is nothing to show, one row says why.
 
 import { Button } from "@repo/ui/components/button";
-import { Spinner } from "@repo/ui/components/spinner";
 import { TableBody, TableCell, TableRow } from "@repo/ui/components/table";
 import {
   gridErrorMessage,
@@ -35,6 +34,7 @@ import {
   placementOf,
   sizeStyleOf,
 } from "./data-table-cells";
+import { DataTableLoadingRows } from "./data-table-loading-rows";
 import type { DataTableCellBlocks, DataTableColumnWindow, DataTableRowWindow } from "./data-table-windows";
 
 export type { DataTableColumnWindow, DataTableRowWindow } from "./data-table-windows";
@@ -228,15 +228,7 @@ function DataTableRow<TData extends RowData>(props: {
 function stateOf<TData extends RowData>(view: GridView<TData>, rowCount: number, emptyMessage: React.ReactNode): React.ReactNode {
   const { runtime, table } = view;
   const { data, labels, state } = runtime;
-  if (rowCount > 0) return null;
-  if (data.kind === "loading") {
-    return (
-      <span data-slot="data-table-loading" className="inline-flex items-center gap-2">
-        <Spinner aria-hidden="true" />
-        {labels.loading}
-      </span>
-    );
-  }
+  if (rowCount > 0 || data.kind === "loading") return null;
   if (data.kind === "error") {
     return (
       <span data-slot="data-table-error" className="inline-flex flex-col items-center gap-2">
@@ -289,7 +281,9 @@ export function DataTableBody<TData extends RowData>(props: DataTableBodyProps<T
   const message = stateOf(view, rowCount, emptyMessage);
   const first = headerRowCount + 1;
   const messageRow =
-    message === null ? null : (
+    rowCount === 0 && view.runtime.data.kind === "loading" ? (
+      <DataTableLoadingRows view={view} columnCount={columnCount} />
+    ) : message === null ? null : (
       <TableRow className="hover:bg-transparent">
         <TableCell colSpan={columnCount} className="h-32 text-center whitespace-normal text-muted-foreground">
           {message}
