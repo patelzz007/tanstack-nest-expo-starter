@@ -1,4 +1,4 @@
-import type { DataTableLabels, FileTypeLabels, TableEngineLabels } from "@repo/ui-kit-logic";
+import type { FileTypeLabels } from "@repo/ui-kit-logic";
 /**
  * The UI kit's copy contract: every user-facing string a kit component renders
  * or announces, grouped by component family. The kit itself contains no copy —
@@ -86,7 +86,6 @@ export interface UiKitLabels {
   readonly codeBlock: CodeBlockLabels;
   readonly colorPicker: ColorPickerLabels;
   readonly combobox: ComboboxLabels;
-  readonly dataTable: DataTableLabels;
   /** The data table cell renderers: placeholders, copy, and the accessible names of in-cell charts. */
   readonly dataTableCells: DataTableCellLabels;
   /** The data grid behind `DataTable` and `Spreadsheet`: its core copy and each feature's. */
@@ -122,8 +121,6 @@ export interface UiKitLabels {
   readonly kanban: KanbanLabels;
   readonly signaturePad: SignaturePadLabels;
   readonly sortable: SortableLabels;
-  /** The copy `DataTable` and `Spreadsheet` share: column menus, row affordances, the pager and the selection bar. */
-  readonly tableEngine: TableEngineLabels;
   readonly filters: FilterLabels;
   readonly filterOperators: FilterOperatorLabels;
   readonly questionnaire: QuestionnaireLabels;

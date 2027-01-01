@@ -10,7 +10,7 @@
 // branch) keeps them in a group under its own key, which the function replaces.
 
 import { formatMessage, MAX_PDF_VIEWER_FILE_BYTES, type MessageValues } from "@repo/ui-kit-logic";
-import { buildFilterLabels, buildTableEngineLabels } from "@repo/ui-kit-logic";
+import { buildFilterLabels } from "@repo/ui-kit-logic";
 import { z } from "zod";
 
 import type { ColorDescription } from "../color/color-name";
@@ -122,7 +122,6 @@ export function bindUiKitLabels(language: UiKitLanguage, m: UiKitMessages): UiKi
       removeOption: (label) => t(m.combobox.removeOption, { label }),
       selectedCount: (count) => t(m.combobox.selectedCount, { count }),
     },
-    dataTable: m.dataTable,
     dataTableCells: {
       ...m.dataTableCells,
       copy: (value) => t(m.dataTableCells.copy, { value }),
@@ -146,7 +145,6 @@ export function bindUiKitLabels(language: UiKitLanguage, m: UiKitMessages): UiKi
       dotMatrix: (count, low, high, last) => t(m.dataTableCells.dotMatrix, { count, low, high, last }),
     },
     dataGrid: bindDataGridLabels(m.dataGrid, t, m.dataTableCells.listSeparator),
-    tableEngine: buildTableEngineLabels(m.tableEngine, t),
     datePicker: m.datePicker,
     dateSelector: m.dateSelector,
     emojiPicker: {
