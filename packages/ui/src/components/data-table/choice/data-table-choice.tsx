@@ -42,6 +42,10 @@ export interface DataTableChoiceProps<TOption extends DataTableChoiceOption> {
   /** Classes for the trigger (its width, mostly). */
   readonly className?: string | undefined;
   readonly disabled?: boolean | undefined;
+  /** Opens the list at once, as a cell editor does when it opens. */
+  readonly defaultOpen?: boolean | undefined;
+  /** Told when the list opens or closes. */
+  readonly onOpenChange?: ((open: boolean) => void) | undefined;
 }
 
 /** A change handler that finds the picked option by its value and hands it to `onPick`; nothing for no option. */
@@ -69,6 +73,8 @@ export function DataTableChoice<TOption extends DataTableChoiceOption>(props: Da
       items={items}
       size={size}
       disabled={disabled}
+      defaultOpen={props.defaultOpen ?? false}
+      onOpenChange={(open: boolean): void => props.onOpenChange?.(open)}
       // The DataTable says its changes through its one polite region (ACCESSIBILITY.md); the Select's own would be a
       // second. The picked label still shows on the trigger, which is read as focus returns to it.
       announce={false}

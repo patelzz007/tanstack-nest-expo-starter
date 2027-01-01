@@ -60,6 +60,18 @@ describe("DataTableChoice", () => {
     expect(screen.getByRole("combobox", { name: "Rep" })).toBeDisabled();
   });
 
+  it("opens at once when asked, and says when its list opens and closes", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn<(open: boolean) => void>();
+    render(
+      <DataTableChoice aria-label="Rows" value="10" options={SIZES} onPick={vi.fn()} defaultOpen onOpenChange={onOpenChange} />,
+    );
+    expect(await screen.findByRole("listbox")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await waitFor((): void => expect(screen.queryByRole("listbox")).toBeNull());
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+  });
+
   it("ignores a change to no value, or to a value it does not offer", () => {
     const onPick = vi.fn<(option: SizeOption) => void>();
     const handle = choicePickHandler(SIZES, onPick);
