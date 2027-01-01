@@ -91,11 +91,14 @@ function samePage<TRow>(shown: GridPage<TRow> | undefined, page: GridPage<TRow>)
   );
 }
 
-/** The top level's read, counted: a new read of the same rows (a refresh) reads the open branches again. */
-function useTopRead<TRow>(rows: readonly TRow[]): number {
+/**
+ * The top level's read, counted: a new read of the same rows (a refresh) reads the open branches again. Only a tree's
+ * pages are counted (`null` otherwise): rows that form no tree may be a new empty list on every render.
+ */
+function useTopRead<TRow>(rows: readonly TRow[] | null): number {
   const [seen, setSeen] = React.useState({ rows, read: 0 });
-  if (seen.rows !== rows) setSeen({ rows, read: seen.read + 1 });
-  return seen.rows === rows ? seen.read : seen.read + 1;
+  if (rows !== null && seen.rows !== rows) setSeen({ rows, read: seen.read + 1 });
+  return rows === null || seen.rows === rows ? seen.read : seen.read + 1;
 }
 
 /**
@@ -113,7 +116,7 @@ export function useTreeSource<TRow>(
   const [answers, setAnswers] = React.useState<ReadonlyMap<string, ChildAnswer<TRow>>>(new Map());
   const [attempts, setAttempts] = React.useState<ReadonlyMap<string, number>>(new Map());
   const [shown, setShown] = React.useState<ReadonlyMap<string, GridPage<TRow>>>(new Map());
-  const read = useTopRead(top.rows);
+  const read = useTopRead(top.tree === null ? null : top.rows);
 
   // The open parents, walked down from the top level through the children already read.
   const nodes = new Map(top.tree === null ? [] : nodesOf(top.rows, top.tree, getRowId));
@@ -198,9 +201,9 @@ export function useTreeSource<TRow>(
     [...pages.keys()],
   ]);
   const [held, setHeld] = React.useState({ top: top.rows, signature, rows: top.rows });
+  if (top.tree === null) return { rows: top.rows, getSubRows: undefined, getRowCanExpand: undefined, tree: null };
   const current = held.top === top.rows && held.signature === signature ? held : { top: top.rows, signature, rows: [...top.rows] };
   if (current !== held) setHeld(current);
-  if (top.tree === null) return { rows: top.rows, getSubRows: undefined, getRowCanExpand: undefined, tree: null };
   return {
     rows: current.rows,
     getSubRows: (row: TRow): readonly TRow[] => pages.get(getRowId(row, 0))?.rows ?? [],

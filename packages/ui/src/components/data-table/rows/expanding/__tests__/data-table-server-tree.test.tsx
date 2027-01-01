@@ -2,7 +2,14 @@ import type { GridPage, GridTreeQuery } from "@repo/contracts";
 import { DataTable, type DataTableColumnDef, globalSearch } from "@repo/ui/components/data-table";
 import { expanding } from "@repo/ui/internal/data-grid/features/expanding/expanding";
 import { keyboardNavigation } from "@repo/ui/internal/data-grid/features/keyboard-navigation/keyboard-navigation";
-import { gridErr, gridOk, type GridLoadError, type GridQueryPort, type GridResult } from "@repo/ui-kit-logic";
+import {
+  gridErr,
+  gridOk,
+  type GridLoadError,
+  type GridQueryPort,
+  type GridQuerySnapshot,
+  type GridResult,
+} from "@repo/ui-kit-logic";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -221,5 +228,16 @@ describe("DataTable over a server tree", () => {
     expect(port.childCalls("approach")).toHaveLength(1);
     await port.childCalls("approach").at(0)?.answer();
     expect(rowIds()).toEqual(["approach", "design", "architecture", "pricing", "notes"]);
+  });
+
+  it("settles over a watched port still loading rows that form no tree, whose empty page is new each render", () => {
+    const loading: GridQuerySnapshot<Section> = { status: "loading", page: null, stale: false, refreshing: false, error: null, updatedAt: null };
+    const port: GridQueryPort<Section> = {
+      capabilities: { sorting: true, filtering: true, search: true, grouping: false, totals: true },
+      load: () => new Promise<Answer>(() => undefined),
+      watch: () => ({ current: () => loading, update: () => undefined, refresh: () => undefined, close: () => undefined }),
+    };
+    renderTree(port);
+    expect(rowIds().filter((id) => id !== null)).toEqual([]);
   });
 });
