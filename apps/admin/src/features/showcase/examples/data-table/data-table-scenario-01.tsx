@@ -93,7 +93,7 @@ const COLUMNS: readonly DataTableColumnDef<AdCampaignRow>[] = [
     id: "dailyConversions",
     accessorFn: (row: AdCampaignRow): number => row.conversions,
     header: "Conversions, 30 days",
-    size: 200,
+    size: 230,
     meta: { description: "Daily conversions over the last 30 days; sorts by the total" },
     cell: analyticsCell(
       cellRenderer<AdCampaignRow, "sparkline">("sparkline", {
@@ -119,7 +119,7 @@ const COLUMNS: readonly DataTableColumnDef<AdCampaignRow>[] = [
   },
   {
     accessorKey: "newBuyerShare",
-    header: "New buyers",
+    header: "New buyers, %",
     size: 160,
     cell: analyticsCell(
       cellRenderer<AdCampaignRow, "bar">("bar", { max: 100, format: { maximumFractionDigits: 1 }, tone: "success" }),
@@ -165,6 +165,30 @@ export function toggledStatus(status: AdCampaignRow["status"]): AdCampaignRow["s
   return status === "active" ? "paused" : "active";
 }
 
+/** Stretches a cell-sized chart across the sheet, keeping its shape. */
+const SHEET_CHART_CLASS = "flex w-full [&_svg]:h-auto [&_svg]:w-full";
+
+/** A titled panel in the side sheet, around one chart. */
+function SheetChart({
+  title,
+  caption,
+  children,
+}: {
+  readonly title: string;
+  readonly caption: string;
+  readonly children: React.ReactNode;
+}): React.JSX.Element {
+  return (
+    <section aria-label={title} className="flex flex-col gap-3 rounded-lg border p-4">
+      <div className="flex flex-col gap-0.5">
+        <h3 className="text-sm font-medium">{title}</h3>
+        <p className="text-xs text-muted-foreground">{caption}</p>
+      </div>
+      {children}
+    </section>
+  );
+}
+
 /** A campaign's three tabs: its conversions, its spend and its audiences. */
 function CampaignSheet({ campaign }: { readonly campaign: AdCampaignRow }): React.JSX.Element {
   return (
@@ -174,19 +198,22 @@ function CampaignSheet({ campaign }: { readonly campaign: AdCampaignRow }): Reac
         <TabsTrigger value="spend">Spend</TabsTrigger>
         <TabsTrigger value="audiences">Audiences</TabsTrigger>
       </TabsList>
-      <TabsContent value="conversions" className="flex flex-col gap-3">
-        <p className="text-sm text-muted-foreground">
-          {campaign.conversions.toLocaleString("en-MY")} conversions over {String(AD_CAMPAIGN_TREND_DAYS)} days.
-        </p>
-        <SparklineCell
-          row={campaign}
-          value={null}
-          density="spacious"
-          config={{ variant: "area", points: (row: AdCampaignRow): readonly number[] => row.dailyConversions }}
-        />
+      <TabsContent value="conversions">
+        <SheetChart
+          title={`${campaign.conversions.toLocaleString("en-MY")} conversions`}
+          caption={`Each day of the last ${String(AD_CAMPAIGN_TREND_DAYS)} days.`}
+        >
+          <SparklineCell
+            row={campaign}
+            value={null}
+            density="spacious"
+            className={SHEET_CHART_CLASS}
+            config={{ variant: "area", points: (row: AdCampaignRow): readonly number[] => row.dailyConversions }}
+          />
+        </SheetChart>
       </TabsContent>
-      <TabsContent value="spend" className="flex flex-col gap-3">
-        <dl className="grid grid-cols-2 gap-2 text-sm">
+      <TabsContent value="spend" className="flex flex-col gap-4">
+        <dl className="grid grid-cols-2 gap-2 rounded-lg border p-4 text-sm">
           <dt className="text-muted-foreground">Spend, 30 days</dt>
           <dd>
             <CurrencyCell row={campaign} value={campaign.spend} config={{ currency: SAMPLE_CURRENCY }} />
@@ -196,22 +223,27 @@ function CampaignSheet({ campaign }: { readonly campaign: AdCampaignRow }): Reac
             <CurrencyCell row={campaign} value={campaign.revenue} config={{ currency: SAMPLE_CURRENCY }} />
           </dd>
         </dl>
-        <SparklineCell
-          row={campaign}
-          value={null}
-          density="spacious"
-          config={{ variant: "bars", tone: "neutral", points: (row: AdCampaignRow): readonly number[] => row.dailySpend }}
-        />
+        <SheetChart title="Spend by day" caption={`Each day of the last ${String(AD_CAMPAIGN_TREND_DAYS)} days, in ringgit.`}>
+          <SparklineCell
+            row={campaign}
+            value={null}
+            density="spacious"
+            className={SHEET_CHART_CLASS}
+            config={{ variant: "bars", tone: "neutral", points: (row: AdCampaignRow): readonly number[] => row.dailySpend }}
+          />
+        </SheetChart>
       </TabsContent>
       <TabsContent value="audiences">
-        <ul className="flex flex-col gap-2 text-sm">
-          {campaign.audiences.map((audience): React.JSX.Element => (
-            <li key={audience.segment} className="grid grid-cols-[9rem_1fr] items-center gap-2">
-              <span>{audience.segment}</span>
-              <BarCell row={campaign} value={audience.share} config={{ max: 100, format: { maximumFractionDigits: 1 } }} />
-            </li>
-          ))}
-        </ul>
+        <SheetChart title="Conversions by audience" caption="Share of the campaign's conversions, in per cent.">
+          <ul className="flex flex-col gap-2 text-sm">
+            {campaign.audiences.map((audience): React.JSX.Element => (
+              <li key={audience.segment} className="grid grid-cols-[9rem_1fr] items-center gap-2">
+                <span>{audience.segment}</span>
+                <BarCell row={campaign} value={audience.share} config={{ max: 100, format: { maximumFractionDigits: 1 } }} />
+              </li>
+            ))}
+          </ul>
+        </SheetChart>
       </TabsContent>
     </Tabs>
   );

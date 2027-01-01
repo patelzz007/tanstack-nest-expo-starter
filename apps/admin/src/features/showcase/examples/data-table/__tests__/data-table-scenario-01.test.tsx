@@ -134,7 +134,7 @@ describe("DataTableScenario01Example", () => {
     if (top === undefined) throw new Error("no campaigns");
     await user.click(screen.getByRole("button", { name: `Open ${top.name}` }));
     const dialog = await screen.findByRole("dialog", { name: top.name });
-    expect(within(dialog).getByText(/conversions over 30 days/u)).toBeTruthy();
+    expect(within(dialog).getByRole("region", { name: /conversions$/u })).toBeTruthy();
     await user.click(within(dialog).getByRole("tab", { name: "Spend" }));
     expect(within(dialog).getByText("Spend, 30 days")).toBeTruthy();
     await user.click(within(dialog).getByRole("tab", { name: "Audiences" }));
