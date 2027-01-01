@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import type { GridRecordTarget } from "@repo/ui/components/data-table";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
@@ -31,6 +32,7 @@ import {
   tableNamed,
   useScenarioHarness,
 } from "./data-table-scenario-16-30-harness";
+import { addBuilderCondition, chooseView, saveViewAs } from "./data-table-wiring-test-kit";
 
 useScenarioHarness();
 
@@ -52,7 +54,13 @@ beforeEach((): void => {
 });
 afterEach((): void => {
   for (const spy of viewport) spy.mockRestore();
+  localStorage.clear();
 });
+
+/** The prospects of the opening list by id. */
+function prospectsById(): ReadonlyMap<string, ProspectRow> {
+  return new Map(prospectRows(OPENING).map((row): [string, ProspectRow] => [row.id, row]));
+}
 
 /** The seeded prospects, warmest first, as the list opens. */
 function warmestFirst(): readonly ProspectRow[] {
@@ -103,6 +111,38 @@ describe("scenario 23, Prospect Database", () => {
         .getByRole("link")
         .getAttribute("href"),
     ).toBe(`mailto:${wanted.email}`);
+  });
+
+  it("keeps the cold prospects from the filter builder, with a chip that takes the rule off", async () => {
+    const user = userEvent.setup();
+    renderScenario(<DataTableScenario23Example openingSize={OPENING} fullSize={FULL} />);
+    const table = tableNamed("Prospects");
+    await addBuilderCondition(user, { column: "intentScore", operator: "lte", value: "30" });
+    const byId = prospectsById();
+    await waitFor((): void => {
+      expect(rowIds(table).every((id) => (byId.get(id)?.intentScore ?? 100) <= 30)).toBe(true);
+    });
+    const cold = prospectRows(OPENING).filter((row) => row.intentScore <= 30);
+    expect(kpiTile("prospects").textContent).toContain(String(OPENING));
+    expect(rowIds(table).length).toBeLessThanOrEqual(cold.length);
+    await user.click(screen.getByRole("button", { name: "Remove filter: Intent is at most 30" }));
+    await waitFor((): void => expect(rowIds(table).at(0)).toBe(openingRow(0).id));
+  });
+
+  it("shows one saved list from its preset, and keeps that arrangement as a view to come back to", async () => {
+    const user = userEvent.setup();
+    renderScenario(<DataTableScenario23Example openingSize={OPENING} fullSize={FULL} />);
+    const table = tableNamed("Prospects");
+    const lists = screen.getByRole("group", { name: "Saved lists" });
+    const byId = prospectsById();
+    const onDormant = (): boolean => rowIds(table).every((id) => byId.get(id)?.lists.includes("Dormant") === true);
+    await user.click(within(lists).getByRole("button", { name: "Dormant" }));
+    await waitFor((): void => expect(onDormant()).toBe(true));
+    await saveViewAs(user, "Dormant, warmest first");
+    await user.click(within(lists).getByRole("button", { name: "Dormant" }));
+    await waitFor((): void => expect(rowIds(table).at(0)).toBe(openingRow(0).id));
+    await chooseView(user, "Dormant, warmest first");
+    await waitFor((): void => expect(onDormant()).toBe(true));
   });
 
   it("sorts by the number of employees, largest first, when its header is pressed", () => {

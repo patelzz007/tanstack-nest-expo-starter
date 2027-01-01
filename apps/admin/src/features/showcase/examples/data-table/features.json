@@ -842,7 +842,7 @@
   {
     "id": "c-data-table-scenario-23",
     "label": "Prospect Database",
-    "description": "Scenario 23. 10,000 or 50,000 prospects in one windowed list under intent cards, with search, sorting, a side sheet per prospect and a hand-over of the ticked ones to another rep. Best for long CRM lists. Uses crmPreset (search, sorting, selection, bulk actions, side sheet, virtualization).",
+    "description": "Scenario 23. 10,000 or 50,000 prospects in one windowed list under intent cards, with search, a filter builder with chips, the saved lists as presets, saved views, sorting, a side sheet per prospect and a hand-over of the ticked ones to another rep. Best for long CRM lists. Uses crmPreset (search, sorting, selection, bulk actions, side sheet, virtualization), filterBuilder, quickFilters and savedViews.",
     "file": "data-table-scenario-23",
     "export": "DataTableScenario23Example",
     "group": "Advanced scenarios"

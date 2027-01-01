@@ -511,7 +511,7 @@ so nothing new is needed.
   ms); estimatedValue → currency MYR, sum.
 - **KPIs (intent cards, over the rows given):** prospects (source: count of intentScore); high intent (score ≥ 70),
   warm (40–69), cold (< 40) _(ours: thresholds)_; pipeline value (source: sum of estimatedValue, MYR).
-- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-23.tsx`: `crmPreset` (globalSearch, sorting, rowSelection, `bulkActions()` hand-over through a command port, `sideSheet()`, `virtualization()`) + `columnPinning()`, intent cards as a key-figure band; opens on 10,000 rows with the full 50,000 a pick away, each made on first use. TODO(#51 wiring): `filterBuilder()`, `savedViews()`.
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-23.tsx`: `crmPreset` (globalSearch, sorting, rowSelection, `bulkActions()` hand-over through a command port, `sideSheet()`, `virtualization()`) + `columnPinning()` + `filtering()` with `filterBuilder()` (intent, state, industry, stage, employees, owner, lists, company) and `filterChips()`, the five `PROSPECT_LISTS` as `quickFilters()` presets, and `savedViews()` in `localStorage`; intent cards as a key-figure band; opens on 10,000 rows with the full 50,000 a pick away, each made on first use. Not yet: the saved lists as seeded saved views, as `savedViews()` takes none (TODO(#51 follow-up)).
 
 ### 24. Category Margin
 

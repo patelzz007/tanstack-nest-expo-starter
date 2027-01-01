@@ -100,3 +100,21 @@ export async function addBuilderCondition(user: UserEvent, condition: BuilderCon
   }
   await user.click(within(dialog).getByRole("button", { name: "Apply" }));
 }
+
+/** Saves the table's arrangement as a new view named `name`, from the Views menu. */
+export async function saveViewAs(user: UserEvent, name: string): Promise<void> {
+  await user.click(screen.getByRole("button", { name: /^View/u }));
+  const menu = await screen.findByRole("menu");
+  await user.click(await within(menu).findByRole("menuitem", { name: "Save as a new view…" }));
+  const dialog = await screen.findByRole("dialog", { name: "Save as a new view" });
+  await user.type(within(dialog).getByLabelText("Name"), name);
+  await user.click(within(dialog).getByRole("button", { name: "Save" }));
+  await screen.findByRole("button", { name: new RegExp(`^View: ${name}`, "u") });
+}
+
+/** Shows the saved view named `name`, from the Views menu. */
+export async function chooseView(user: UserEvent, name: string): Promise<void> {
+  await user.click(screen.getByRole("button", { name: /^View/u }));
+  const menu = await screen.findByRole("menu");
+  await user.click(await within(menu).findByRole("menuitemradio", { name: new RegExp(`^${name}`, "u") }));
+}

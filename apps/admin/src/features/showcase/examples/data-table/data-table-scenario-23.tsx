@@ -1,18 +1,27 @@
 // Advanced scenario 23, Prospect Database (#51, PRESETS.md): made-up prospects in one windowed list, 10,000 to start
 // and the dataset's full 50,000 a pick away, with intent cards over them, search, sorting, a side sheet per prospect,
-// and a hand-over of the ticked prospects to another rep. The rows are made once per size, on first use, never at
+// and a hand-over of the ticked prospects to another rep. The filter builder takes rules such as "intent at least 70,
+// in Selangor" over any column, each shown as a removable chip; the five saved lists (PROSPECT_LISTS) are one-press
+// presets; and Views keeps the person's own arrangements of the list by name, in this browser. The rows are made once per size, on first use, never at
 // import: the showcase imports every example, and the rows belong only to the page that shows them. The window mounts
 // only the rows in view, so it scrolls smoothly at either size.
 
+import type { GridFilterPreset } from "@repo/ui-kit-logic";
 import type { BadgeVariant } from "@repo/ui/components/badge";
 import {
   analyticsCell,
   columnPinning,
   crmPreset,
   DataTable,
+  filterBuilder,
+  filterChips,
+  filtering,
+  quickFilters,
+  savedViews,
   type BulkAction,
   type DataTableColumnDef,
   type DataTableFeature,
+  type FilterBuilderColumn,
   type GridBulkActionCommand,
   type GridCommandPort,
   type GridCommandResult,
@@ -26,6 +35,7 @@ import * as React from "react";
 
 import {
   HIGH_INTENT_SCORE,
+  PROSPECT_LISTS,
   PROSPECT_REPS,
   prospectDatabaseDataset,
   type ProspectRow,
@@ -67,6 +77,43 @@ const INDUSTRY_TONES: ReadonlyMap<string, BadgeVariant> = new Map<string, BadgeV
 export function industryTone(industry: string): BadgeVariant {
   return INDUSTRY_TONES.get(industry) ?? "secondary";
 }
+
+/** The stages a prospect moves through, as the stage column writes them. */
+const STAGES = [
+  { value: "new", label: "New" },
+  { value: "contacted", label: "Contacted" },
+  { value: "qualified", label: "Qualified" },
+  { value: "nurturing", label: "Nurturing" },
+  { value: "handed-over", label: "Handed over" },
+];
+
+/**
+ * The columns the filter builder offers. The lists column reads a prospect's lists as one text ("Q1 outreach, Dormant"),
+ * so a list is found by "contains"; the estimated value is left out, as it is kept in sen and the builder compares the
+ * number typed.
+ */
+export const PROSPECT_FILTER_COLUMNS: Readonly<Record<string, FilterBuilderColumn>> = {
+  intentScore: { kind: "number", label: "Intent" },
+  state: { kind: "text" },
+  industry: { kind: "enum", options: [...INDUSTRY_TONES.keys()].map((industry) => ({ value: industry, label: industry })) },
+  stage: { kind: "enum", options: STAGES },
+  employees: { kind: "number" },
+  owner: { kind: "text" },
+  lists: { kind: "text" },
+  company: { kind: "text" },
+};
+
+/** The saved lists as presets: pressing one shows the prospects on that list, pressing it again shows every one. */
+export const PROSPECT_LIST_PRESETS: readonly GridFilterPreset[] = PROSPECT_LISTS.map((list: string): GridFilterPreset => ({
+  id: `list:${list}`,
+  label: list,
+  filter: {
+    kind: "group",
+    combinator: "and",
+    children: [{ kind: "condition", field: "lists", operator: "contains", value: list }],
+  },
+  search: "",
+}));
 
 /** The tone of an intent score: high, warm or cold. */
 export function intentTone(row: ProspectRow): "success" | "warning" | "muted" {
@@ -298,10 +345,13 @@ export function prospectSheetFor(book: ProspectBook, id: string): React.ReactNod
   return prospect === undefined ? null : <ProspectSheet prospect={prospect} />;
 }
 
-/** The features of the list: the CRM preset, with the hand-over sent to `book` and a side sheet per prospect. */
+/**
+ * The features of the list: the CRM preset, with the hand-over sent to `book` and a side sheet per prospect; the
+ * filter builder, its chips and the saved lists as presets; and the person's saved views.
+ */
 function featuresOf(book: ProspectBook): readonly DataTableFeature[] {
-  // TODO(#51 wiring): filterBuilder() joins here, for rules such as "intent at least 70, in Selangor" over any column.
-  // TODO(#51 wiring): savedViews() joins here, with PROSPECT_LISTS as the saved lists.
+  // TODO(#51 follow-up): savedViews() starts empty for each person and takes no views to seed it with, so the five
+  // saved lists are presets of quickFilters() beside it rather than saved views.
   return [
     ...crmPreset({
       rowSelection: { rowLabel: (row): string => row.getValue<string>("company") },
@@ -310,6 +360,11 @@ function featuresOf(book: ProspectBook): readonly DataTableFeature[] {
       sideSheet: { render: (row): React.ReactNode => prospectSheetFor(book, row.id) },
     }),
     columnPinning(),
+    filtering(),
+    filterBuilder({ columns: PROSPECT_FILTER_COLUMNS }),
+    filterChips(),
+    quickFilters({ presets: PROSPECT_LIST_PRESETS, labels: { presets: "Saved lists" } }),
+    savedViews({ gridId: "showcase-data-table-scenario-23" }),
   ];
 }
 
