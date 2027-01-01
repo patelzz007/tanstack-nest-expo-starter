@@ -16,7 +16,7 @@ import {
 import { cellRenderer } from "@repo/ui/components/data-table-cells/data-table-cells";
 import type * as React from "react";
 
-import { useShowcaseDatasetRowsForAnalytics } from "@/features/showcase/application/showcase-dataset-source";
+import { useShowcaseDatasetAnalytics } from "@/features/showcase/application/showcase-dataset-source";
 
 import { EXTRA_CURRENCY, ExtraScenario, useExtraKpis } from "./data-table-extra-shared";
 
@@ -79,12 +79,18 @@ const FEATURES = pivotPreset({
 
 /** Extra scenario E4: revenue by segment, region and quarter against last year, with exact totals. */
 export function DataTableExtraE04Example(): React.JSX.Element {
-  // analytics: wired by the analytics track. The pivot and its totals run in the browser over every fact until then.
-  const facts = useShowcaseDatasetRowsForAnalytics(REVENUE_DATASET, RevenueFactSchema);
+  // The API groups, totals and pivots the rows (QUERY /showcase-datasets/:id/analytics); the table draws its answer.
+  const facts = useShowcaseDatasetAnalytics(REVENUE_DATASET, RevenueFactSchema);
   const kpis = useExtraKpis(REVENUE_DATASET);
   return (
     <ExtraScenario kpis={kpis} kpiLabel="Key figures of the year" comparisonLabel="on last year">
-      <DataTable data={facts} columns={COLUMNS} getRowId={(fact): string => fact.id} aria-label="Revenue" features={FEATURES} />
+      <DataTable
+        analyticsSource={facts}
+        columns={COLUMNS}
+        getRowId={(fact): string => fact.id}
+        aria-label="Revenue"
+        features={FEATURES}
+      />
     </ExtraScenario>
   );
 }

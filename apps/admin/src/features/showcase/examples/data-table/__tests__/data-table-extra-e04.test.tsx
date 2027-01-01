@@ -79,11 +79,13 @@ describe("E4 revenue analytics", () => {
     const before = rowHeads().length;
     act(() => fireEvent.click(screen.getByRole("button", { name: "Collapse Segment: Enterprise" })));
     const regions = new Set(FACTS.filter((fact) => fact.segment === "Enterprise").map((fact) => fact.region));
-    expect(rowHeads()).toHaveLength(before - regions.size);
+    // The API pivots again without the segment's regions.
+    await waitFor((): void => expect(rowHeads()).toHaveLength(before - regions.size));
 
     act(() => fireEvent.click(screen.getByRole("button", { name: "Table" })));
-    const table = screen.getByRole("table", { name: "Revenue" });
-    expect(table.querySelectorAll("tbody tr[data-row-id]")).toHaveLength(FACTS.length);
+    const table = await screen.findByRole("table", { name: "Revenue" });
+    // The API sends the facts 50 at a time.
+    await waitFor((): void => expect(table.querySelectorAll("tbody tr[data-row-id]")).toHaveLength(Math.min(FACTS.length, 50)));
   });
 
   it("sums every money column in sen", () => {
