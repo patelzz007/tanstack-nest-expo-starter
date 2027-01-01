@@ -273,7 +273,7 @@ describe("GridPageSchema", () => {
 });
 
 describe("GridTreeQuerySchema", () => {
-  const query = {
+  const topLevel = {
     sorting: [],
     filter: null,
     search: "",
@@ -282,14 +282,14 @@ describe("GridTreeQuerySchema", () => {
   };
 
   it("asks for the top level without a parent or with null, and for one parent's rows by its id", () => {
-    expect(GridTreeQuerySchema.parse(query)).toEqual(query);
-    expect(GridTreeQuerySchema.parse({ ...query, parentId: null }).parentId).toBeNull();
-    expect(GridTreeQuerySchema.parse({ ...query, parentId: "region-north" }).parentId).toBe("region-north");
+    expect(GridTreeQuerySchema.parse(topLevel)).toEqual(topLevel);
+    expect(GridTreeQuerySchema.parse({ ...topLevel, parentId: null }).parentId).toBeNull();
+    expect(GridTreeQuerySchema.parse({ ...topLevel, parentId: "region-north" }).parentId).toBe("region-north");
   });
 
   it("refuses an empty parent id and one longer than the bound", () => {
-    expect(GridTreeQuerySchema.safeParse({ ...query, parentId: "" }).success).toBe(false);
-    expect(GridTreeQuerySchema.safeParse({ ...query, parentId: "x".repeat(GRID_MAX_PARENT_ID_LENGTH + 1) }).success).toBe(false);
+    expect(GridTreeQuerySchema.safeParse({ ...topLevel, parentId: "" }).success).toBe(false);
+    expect(GridTreeQuerySchema.safeParse({ ...topLevel, parentId: "x".repeat(GRID_MAX_PARENT_ID_LENGTH + 1) }).success).toBe(false);
   });
 });
 
