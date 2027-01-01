@@ -31,13 +31,14 @@ import { cellRenderer, ChipsCell, HeatmapCell, type CellChip } from "@repo/ui/co
 import * as React from "react";
 
 import {
+  useShowcaseDatasetFigures,
   useShowcaseDatasetMeta,
-  useShowcaseDatasetRowsForAnalytics,
+  useShowcaseDatasetSource,
 } from "@/features/showcase/application/showcase-dataset-source";
 import { type ShowcaseKpi, showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
-import { kpisOverRows } from "./data-table-scenario-kit-16-30";
-import { scenarioKpiBand } from "./data-table-scenario-parts";
+import { EVERY_ROW, kpiFigures, kpisFromFigures } from "./data-table-scenario-kit-16-30";
+import { ScenarioKpiBand, serverKpiBand } from "./data-table-scenario-parts";
 
 /** The dataset the scenario reads: the 20 technicians, on the API. */
 export const TECHNICIAN_DATASET = "technician-capacity";
@@ -160,11 +161,13 @@ export function dailyLoad(technicians: readonly TechnicianCapacityRow[], day: st
   return technicians.reduce((sum, technician): number => sum + hoursOn(technician, day), 0);
 }
 
-/** One column per day of the month; it sorts by the day's hours. */
+/**
+ * One column per day of the month. A day does not sort: the API sorts by the dataset's fields, and a day's hours sit in
+ * the row's month of hours, which no query names.
+ */
 const DAY_COLUMNS: readonly DataTableColumnDef<TechnicianCapacityRow>[] = TECHNICIAN_CAPACITY_DAYS.map(
   (day): DataTableColumnDef<TechnicianCapacityRow> => ({
     id: `day-${day}`,
-    accessorFn: (technician: TechnicianCapacityRow): number => hoursOn(technician, day),
     header: ({ table }): React.JSX.Element => (
       <DayHeader
         day={day}
@@ -175,6 +178,7 @@ const DAY_COLUMNS: readonly DataTableColumnDef<TechnicianCapacityRow>[] = TECHNI
       />
     ),
     size: 112,
+    enableSorting: false,
     meta: {
       label: DAY_NAME.format(dateOf(day)),
       align: "end",
@@ -229,20 +233,23 @@ const COLUMNS: readonly DataTableColumnDef<TechnicianCapacityRow>[] = [
   },
 ];
 
-/** Name and utilisation pinned at the start, busiest first. */
+/** Name and utilisation pinned at the start, busiest first; every technician on the one page. */
 const INITIAL_STATE: Partial<GridState> = {
+  pagination: EVERY_ROW,
   columnPinning: { start: ["name", "utilisation"], end: [] },
   sorting: [{ id: "utilisation", desc: true }],
 };
 
+/** The key figures of the month, the booked hours and capacity worked out by the API over the current rows. */
+function CapacityKpiBand({ kpis }: { readonly kpis: readonly ShowcaseKpi[] }): React.JSX.Element {
+  const figures = useShowcaseDatasetFigures(TECHNICIAN_DATASET, kpiFigures(kpis));
+  return <ScenarioKpiBand label="Key figures of the month" kpis={kpisFromFigures(kpis, figures)} />;
+}
+
 /** The features, built once: the table reads its list on the first render. */
-function capacityFeatures(figures: readonly ShowcaseKpi[]): readonly DataTableFeature[] {
+function capacityFeatures(kpis: readonly ShowcaseKpi[]): readonly DataTableFeature[] {
   return [
-    scenarioKpiBand({
-      label: "Key figures of the month",
-      schema: TechnicianCapacityRowSchema,
-      kpis: (records: readonly TechnicianCapacityRow[]): readonly ShowcaseKpi[] => kpisOverRows(figures, records),
-    }),
+    serverKpiBand((): React.ReactNode => <CapacityKpiBand kpis={kpis} />),
     sorting(),
     ...matrixPreset(),
     columnVisibility(),
@@ -251,13 +258,12 @@ function capacityFeatures(figures: readonly ShowcaseKpi[]): readonly DataTableFe
 }
 
 /**
- * Scenario 10. Scroll the month sideways: the technician and utilisation stay pinned. Sort by any day to see who is
- * busiest then; each day's header shows the hours booked across the team.
+ * Scenario 10. Scroll the month sideways: the technician and utilisation stay pinned. Each day's header shows the
+ * hours booked across the team; sort by utilisation or booked hours to see who is busiest.
  */
 export function DataTableScenario10Example(): React.JSX.Element {
-  // analytics: wired by the analytics track. The totals and the key figures of the rows shown still run in the browser, over every row, until the
-  // analytics track gives this table a server port.
-  const rows = useShowcaseDatasetRowsForAnalytics(TECHNICIAN_DATASET, TechnicianCapacityRowSchema);
+  // The API sorts and pages the technicians; every one fits the page, so each day's load is of the whole team.
+  const source = useShowcaseDatasetSource(TECHNICIAN_DATASET, TechnicianCapacityRowSchema);
   const kpis = showcaseKpisOf(useShowcaseDatasetMeta(TECHNICIAN_DATASET).kpis);
   const [features] = React.useState((): readonly DataTableFeature[] => capacityFeatures(kpis));
   return (
@@ -267,7 +273,7 @@ export function DataTableScenario10Example(): React.JSX.Element {
         show Off or Holiday.
       </p>
       <DataTable
-        data={rows}
+        source={source}
         columns={COLUMNS}
         getRowId={(technician: TechnicianCapacityRow): string => technician.id}
         aria-label="Technician capacity, December 2026"

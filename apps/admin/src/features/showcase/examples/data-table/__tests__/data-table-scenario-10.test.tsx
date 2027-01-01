@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Scenario 10, Technician Capacity, used: the month opens busiest first with the band of key figures and each day's
-// load in its header, a day sorts by its hours, a day off shows its chip, and axe finds nothing serious.
+// load in its header, the API sorts by a column while a day does not sort, a day off shows its chip, and axe finds nothing serious.
 import { TECHNICIAN_CAPACITY_DAYS, type TechnicianCapacityRow, TechnicianCapacityRowSchema } from "@repo/contracts/showcase";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -77,18 +77,23 @@ describe("DataTableScenario10Example", () => {
     expect(await accessibilityViolations(document.body)).toEqual([]);
   });
 
-  it("sorts by a day's hours", async () => {
+  it("sorts by name on the API, while a day, which no query names, does not sort", async () => {
     const user = userEvent.setup();
-    await renderOver(storedApi(TECHNICIAN_DATASET), <DataTableScenario10Example />);
-    const header = screen.getByRole("columnheader", { name: /^Tue 1, load/u });
-    await user.click(within(header).getByRole("button", { name: /^Tue 1, load/u }));
+    const api = storedApi(TECHNICIAN_DATASET);
+    await renderOver(api, <DataTableScenario10Example />);
+    const day = screen.getByRole("columnheader", { name: /^Tue 1, load/u });
+    expect(within(day).queryByRole("button", { name: /^Tue 1, load/u })).toBeNull();
+    expect(day.getAttribute("aria-sort")).toBeNull();
+    const name = screen.getByRole("columnheader", { name: /^Technician/u });
+    await user.click(within(name).getByRole("button", { name: /^Technician/u }));
     await waitFor((): void => {
-      expect(header.getAttribute("aria-sort")).toBe("descending");
+      expect(api.asked.at(-1)?.query.sorting).toEqual([{ field: "name", direction: "asc", nulls: "last" }]);
     });
-    const most = Math.max(...TECHNICIANS.map((technician) => hoursOn(technician, FIRST_DAY)));
-    const [, firstBodyRow] = screen.getAllByRole("row");
-    const top = TECHNICIANS.filter((technician) => hoursOn(technician, FIRST_DAY) === most).map((technician) => technician.name);
-    expect(top.some((name) => firstBodyRow?.textContent.includes(name) === true)).toBe(true);
+    const first = TECHNICIANS.map((technician) => technician.name).toSorted((left, right) => left.localeCompare(right, "en"));
+    await waitFor((): void => {
+      const [, firstBodyRow] = screen.getAllByRole("row");
+      expect(firstBodyRow?.textContent).toContain(first.at(0) ?? "");
+    });
   });
 
   it("shows a working day's hours with its state, and a day off as a chip", () => {
