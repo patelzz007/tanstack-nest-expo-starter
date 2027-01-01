@@ -4,6 +4,9 @@ import {
   DeploymentRowSchema,
   DocumentSectionRowSchema,
   DueSectionRowSchema,
+  FileEntryRowSchema,
+  FileTypeFileRowSchema,
+  OrgUnitRowSchema,
   PlanFeatureRowSchema,
   SHOWCASE_EXAMPLES_CATALOGUE,
 } from "../showcase/index.js";
@@ -49,5 +52,46 @@ describe("the showcase examples' rows", () => {
         plans: { starter: "3", team: "20", business: "100", enterprise: "Unlimited" },
       }).plans.enterprise,
     ).toBe("Unlimited");
+  });
+
+  it("read a unit of the organisation with every unit under it, and refuse one of another kind", () => {
+    const team = {
+      id: "t-1",
+      name: "Platform",
+      kind: "Team",
+      headcount: 1,
+      children: [{ id: "p-1", name: "Aisha", kind: "Person", headcount: 1 }],
+    };
+    const department = { id: "d-1", name: "Engineering", kind: "Department", headcount: 1, children: [team] };
+
+    expect(OrgUnitRowSchema.parse(department)).toEqual(department);
+    expect(OrgUnitRowSchema.safeParse({ ...department, children: [{ ...team, kind: "Squad" }] }).success).toBe(false);
+  });
+
+  it("read an entry at the top of the drive, and a folder with no size", () => {
+    const entry = {
+      id: "readme",
+      name: "README.md",
+      kind: "document",
+      sizeBytes: 3120,
+      modifiedEpochMs: 1,
+      parentId: null,
+      folderRank: 1,
+    };
+    const folder = {
+      id: "1",
+      name: "Legal",
+      kind: "folder",
+      folderRank: 0,
+      type: "Folder",
+      items: 6,
+      size: null,
+      modifiedAtEpochMs: 1,
+      owner: "Marco",
+    };
+
+    expect(FileEntryRowSchema.parse(entry)).toEqual(entry);
+    expect(FileEntryRowSchema.safeParse({ ...entry, folderRank: 2 }).success).toBe(false);
+    expect(FileTypeFileRowSchema.parse(folder)).toEqual(folder);
   });
 });
