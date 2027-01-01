@@ -702,5 +702,13 @@
     "file": "data-table-free-23",
     "export": "DataTableFree23Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-free-24",
+    "label": "Footer Total With Row Menus",
+    "description": "Free example 24: member balances with a total under the table, the ticked rows' total beside it, and a row menu that sends a reminder or removes a member. Best for a summary line that follows selection and edits.",
+    "file": "data-table-free-24",
+    "export": "DataTableFree24Example",
+    "group": "Free examples"
   }
 ]
