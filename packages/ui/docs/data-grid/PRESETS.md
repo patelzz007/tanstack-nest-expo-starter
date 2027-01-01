@@ -341,6 +341,7 @@ so nothing new is needed.
 - **KPIs:** Spend (sum of `spend`), Average OTIF (average of `otif`), Below goal.
 - **Size:** 26 factories (the public count), max 200.
 - **Defined by us:** the OTIF goal and bands, the next-buy calls and their reasons, dealt in turn so every call appears; the countries.
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-11.tsx`, `DataTable` on the plain path (sort buttons and pinning rule out the analytics view): the example's KPI band (`scenarioKpiBand`, over every factory the search leaves), `globalSearch()`, `sorting()` (spend first), `columnVisibility()`, `columnPinning()` (rank and factory), `keyboardNavigation()`; OTIF against the goal is the bullet's `toneFor`. Renderers: rank (medals, movement), trend, text, badge, currency, bar (bullet on one shared 70–100 lane with the goal tick and four bands). Not yet: `quickFilters()` and `exporting()` (TODO(#51 wiring)).
 
 ### 12. Freight & Cargo Services
 

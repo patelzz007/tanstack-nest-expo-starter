@@ -942,5 +942,13 @@
     "file": "data-table-scenario-10",
     "export": "DataTableScenario10Example",
     "group": "Advanced scenarios"
+  },
+  {
+    "id": "c-data-table-scenario-11",
+    "label": "Factory Scorecard",
+    "description": "26 factories ranked by spend with medals and rank movement, OTIF bullets on one shared lane with the 95 % goal tick tinted against it, the next-buy call badge with its reason, pinned rank and factory, sorting, global search and a band of spend, average OTIF and factories below goal.",
+    "file": "data-table-scenario-11",
+    "export": "DataTableScenario11Example",
+    "group": "Advanced scenarios"
   }
 ]
