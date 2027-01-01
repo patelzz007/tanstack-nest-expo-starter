@@ -13,8 +13,13 @@ import {
   gridContract,
   type ShowcaseDatasetMeta,
   type ShowcaseRow,
+  type ShowcaseRowAdd,
+  ShowcaseRowAddSchema,
   type ShowcaseRowChange,
   ShowcaseRowChangeSchema,
+  type ShowcaseRowsChange,
+  type ShowcaseRowsChanged,
+  ShowcaseRowsChangeSchema,
   type ShowcaseRowVersion,
 } from "@repo/contracts";
 import { type AdminClient, AdminApiProvider, createAdminClient } from "@repo/query/admin";
@@ -44,6 +49,25 @@ export interface AskedChange {
   readonly change: ShowcaseRowChange;
 }
 
+/** One row to add, with the dataset it named. */
+export interface AskedAdd {
+  readonly datasetId: string;
+  readonly add: ShowcaseRowAdd;
+}
+
+/** One row to remove, with the dataset, the row and the version it named (`null` when none). */
+export interface AskedRemove {
+  readonly datasetId: string;
+  readonly rowId: string;
+  readonly version: number | null;
+}
+
+/** One change of all matching rows, with the dataset it named. */
+export interface AskedChangeMatching {
+  readonly datasetId: string;
+  readonly change: ShowcaseRowsChange;
+}
+
 /** Answers one query of a dataset: the page to send, or `null` for a dataset the test does not know (a 404). */
 export type ShowcaseAnswer = (asked: AskedQuery) => GridPage<ShowcaseRow> | null;
 
@@ -53,6 +77,12 @@ export interface ShowcaseAnswers {
   readonly meta?: (datasetId: string) => ShowcaseDatasetMeta | null;
   /** How a change ends: its new version, or the HTTP refusal to send (`"CONFLICT"`, `"VALIDATION_FAILED"`). */
   readonly change?: (asked: AskedChange) => ShowcaseRowVersion | "CONFLICT" | "VALIDATION_FAILED";
+  /** How an added row ends: its id and version, or a refusal. */
+  readonly add?: (asked: AskedAdd) => ShowcaseRowVersion | "VALIDATION_FAILED";
+  /** How a removal ends: removed, or a conflict. */
+  readonly remove?: (asked: AskedRemove) => "removed" | "CONFLICT";
+  /** How a change of all matching rows ends: how many changed, or a refusal. */
+  readonly changeMatching?: (asked: AskedChangeMatching) => ShowcaseRowsChanged | "VALIDATION_FAILED";
 }
 
 /** What a test that does not say answers: no rows, so an example renders its empty table. */
@@ -68,6 +98,7 @@ export interface ShowcaseCalls {
 const PAGE_PATH = /^\/showcase-datasets\/([a-z0-9-]+)$/u;
 const FACETS_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/facets$/u;
 const ROW_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/rows\/([^/]+)$/u;
+const ROWS_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/rows$/u;
 
 /** The answer to a call the fake was not told about. */
 const unknown = (call: ReceivedCall): Response => failure("NOT_FOUND", `No fake for ${call.method} ${call.path}`);
@@ -102,9 +133,37 @@ function fakeClient(answer: ShowcaseAnswer, answers: ShowcaseAnswers, calls: Sho
       if (ended === "VALIDATION_FAILED") return failure("VALIDATION_FAILED", "The change is not valid");
       return success(showcaseDatasets.changeRow, ended);
     }
-    return unknown(call);
+    return writeAnswer(call, answers);
   });
   return createAdminClient({ baseUrl: "https://api.test", fetch: api.fetch, onChangeFailed: (): void => undefined });
+}
+
+/** The answer to an added row, a removal or a change of all matching rows, when the test gives one; else a 404. */
+function writeAnswer(call: ReceivedCall, answers: ShowcaseAnswers): Response {
+  const [path = "", search = ""] = call.path.split("?");
+  const rows = ROWS_PATH.exec(path)?.at(1);
+  const [, datasetId, rowId] = ROW_PATH.exec(path) ?? [];
+  if (call.method === "POST" && rows !== undefined && answers.add !== undefined) {
+    const ended = answers.add({ datasetId: rows, add: ShowcaseRowAddSchema.parse(call.body) });
+    return ended === "VALIDATION_FAILED"
+      ? failure("VALIDATION_FAILED", "The row is not valid")
+      : success(showcaseDatasets.addRow, ended);
+  }
+  if (call.method === "PATCH" && rows !== undefined && answers.changeMatching !== undefined) {
+    const ended = answers.changeMatching({ datasetId: rows, change: ShowcaseRowsChangeSchema.parse(call.body) });
+    return ended === "VALIDATION_FAILED"
+      ? failure("VALIDATION_FAILED", "The change is not valid")
+      : success(showcaseDatasets.changeMatching, ended);
+  }
+  if (call.method === "DELETE" && datasetId !== undefined && rowId !== undefined && answers.remove !== undefined) {
+    const version = new URLSearchParams(search).get("version");
+    const removed = decodeURIComponent(rowId);
+    const ended = answers.remove({ datasetId, rowId: removed, version: version === null ? null : Number(version) });
+    return ended === "CONFLICT"
+      ? failure("CONFLICT", "This row changed since it was read")
+      : success(showcaseDatasets.removeRow, { rowId: removed });
+  }
+  return unknown(call);
 }
 
 /** The providers the app's root gives every example, over a fake API made once per mount. */

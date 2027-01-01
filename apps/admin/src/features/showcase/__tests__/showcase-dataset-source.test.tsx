@@ -6,6 +6,7 @@ import * as React from "react";
 import { describe, expect, it } from "vite-plus/test";
 
 import { fakeShowcaseApi, NO_ROWS } from "../../../../test/showcase/fake-showcase-api";
+import type { AskedAdd, AskedChangeMatching, AskedRemove } from "../../../../test/showcase/fake-showcase-api";
 import {
   useShowcaseDatasetFacets,
   useShowcaseDatasetMeta,
@@ -13,6 +14,7 @@ import {
   useShowcaseDatasetSource,
   useShowcaseRowCommands,
   type ShowcaseRowChangeInput,
+  type ShowcaseRowWrite,
 } from "../application/showcase-dataset-source";
 
 const META: ShowcaseDatasetMeta = {
@@ -32,6 +34,25 @@ const META: ShowcaseDatasetMeta = {
   kpis: [{ id: "open", value: 7 }],
   workbook: null,
 };
+
+interface TidyRisks {
+  readonly type: "tidy";
+  readonly commandId: string;
+  readonly version: number | null;
+}
+
+/** A tidy adds a risk, removes RSK-2 at the version seen, accepts every open risk and reassigns RSK-1. */
+const TIDY_ROUTE = (command: TidyRisks): readonly ShowcaseRowWrite[] => [
+  { kind: "add", datasetId: "risk-register", values: { title: "New risk", tags: [] }, draftId: "draft" },
+  { kind: "remove", datasetId: "risk-register", rowId: "RSK-2", version: command.version },
+  {
+    kind: "changeMatching",
+    datasetId: "risk-register",
+    match: { filter: null, search: "open" },
+    changes: { status: "accepted" },
+  },
+  { kind: "change", datasetId: "risk-register", rowId: "RSK-1", changes: { owner: "Aina" }, version: null },
+];
 
 interface CloseRisk {
   readonly type: "close";
@@ -86,12 +107,78 @@ describe("the showcase's datasets over the API", () => {
     });
   });
 
+  it("add, remove and change all matching rows through the API, alongside a change", async () => {
+    const added: AskedAdd[] = [];
+    const removed: AskedRemove[] = [];
+    const matched: AskedChangeMatching[] = [];
+    const fake = fakeShowcaseApi(NO_ROWS, {
+      change: ({ rowId }) => ({ rowId, version: 3 }),
+      add: (asked) => {
+        added.push(asked);
+        return { rowId: "RSK-61", version: 1 };
+      },
+      remove: (asked) => {
+        removed.push(asked);
+        return asked.version === 9 ? "CONFLICT" : "removed";
+      },
+      changeMatching: (asked) => {
+        matched.push(asked);
+        return { changed: 4 };
+      },
+    });
+    const { result } = renderHook(() => useShowcaseRowCommands(TIDY_ROUTE), { wrapper: fake.Providers });
+
+    expect(await result.current.execute({ type: "tidy", commandId: "t1", version: 2 }, {})).toEqual({
+      kind: "applied",
+      commandId: "t1",
+    });
+    expect(added).toEqual([{ datasetId: "risk-register", add: { values: { title: "New risk", tags: [] } } }]);
+    expect(removed).toEqual([{ datasetId: "risk-register", rowId: "RSK-2", version: 2 }]);
+    expect(matched).toEqual([
+      { datasetId: "risk-register", change: { match: { filter: null, search: "open" }, changes: { status: "accepted" } } },
+    ]);
+    expect(fake.changes.at(0)?.change).toEqual({ changes: { owner: "Aina" }, version: null });
+    expect(await result.current.execute({ type: "tidy", commandId: "t2", version: 9 }, {})).toMatchObject({
+      kind: "conflict",
+    });
+    expect(await result.current.execute({ type: "tidy", commandId: "t3", version: null }, {})).toEqual({
+      kind: "applied",
+      commandId: "t3",
+    });
+    expect(removed.at(-1)).toEqual({ datasetId: "risk-register", rowId: "RSK-2", version: null });
+  });
+
   it("read a grouped example's rows at once, until the analytics track wires it", async () => {
-    const member = { id: "MEM-1", name: "Aina", initials: "AI", email: "aina@example.com", company: "Orthavi", department: "Design", team: "Brand", role: "Researcher", country: "Malaysia", countryCode: "MY", flag: "🇲🇾", status: "active", presence: "away", balance: 1, transactions: 1, joinedAt: 1, lastActiveAt: 1, bio: "Bio." };
+    const member = {
+      id: "MEM-1",
+      name: "Aina",
+      initials: "AI",
+      email: "aina@example.com",
+      company: "Orthavi",
+      department: "Design",
+      team: "Brand",
+      role: "Researcher",
+      country: "Malaysia",
+      countryCode: "MY",
+      flag: "🇲🇾",
+      status: "active",
+      presence: "away",
+      balance: 1,
+      transactions: 1,
+      joinedAt: 1,
+      lastActiveAt: 1,
+      bio: "Bio.",
+    };
     const fake = fakeShowcaseApi(() => ({ rows: [member], total: 1, nextCursor: null }));
     /** Shows the names it read. */
     function Names(): React.JSX.Element {
-      return <p>{useShowcaseDatasetRowsForAnalytics("team-members", TeamMemberRowSchema).map(({ name }) => name).join()}</p>;
+      return (
+        <p>
+          {useShowcaseDatasetRowsForAnalytics("team-members", TeamMemberRowSchema)
+            .map(({ name }) => name)
+            .join()}
+        </p>
+      );
     }
     render(
       <React.Suspense fallback="waiting">

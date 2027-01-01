@@ -7,23 +7,36 @@
 
 import type { ShowcaseDatasetMeta } from "@repo/contracts";
 import {
+  type Api,
   createGridCommandAdapter,
   createGridFacetAdapter,
   createGridQueryAdapter,
   type GridCommandPort,
   type GridFacetPort,
+  type GridChange,
   type GridQueryPort,
+  type ShowcaseRowAddInput,
   type ShowcaseRowChangeInput,
   type ShowcaseRowParser,
+  type ShowcaseRowRemoveInput,
+  type ShowcaseRowsChangeMatchingInput,
   showcaseDatasetFacets,
   showcaseDatasetSource,
+  showcaseRowAdd,
   showcaseRowChange,
+  showcaseRowRemove,
+  showcaseRowsChangeMatching,
   useApiClient,
   type GridCommandBase,
   useApiSuspenseQuery,
 } from "@repo/query";
-/** One row's change, as a command route of `useShowcaseRowCommands` gives it. */
-export type { ShowcaseRowChangeInput } from "@repo/query";
+/** One row's change, a row to add or remove, and a change of all matching rows, as a command route gives them. */
+export type {
+  ShowcaseRowAddInput,
+  ShowcaseRowChangeInput,
+  ShowcaseRowRemoveInput,
+  ShowcaseRowsChangeMatchingInput,
+} from "@repo/query";
 
 import * as React from "react";
 
@@ -50,19 +63,47 @@ export function useShowcaseDatasetFacets(datasetId: string): GridFacetPort {
 }
 
 /**
- * The command port of one showcase dataset: `route` turns a grid command into the row changes it makes (or `null` when
- * the example cannot carry it out), and each is sent as `PATCH /showcase-datasets/:id/rows/:rowId`. The API keeps the
- * change until it restarts; a stale version is a conflict. `route` must be the same function on every render.
+ * One write a command route gives: a change of one row's fields (a `ShowcaseRowChangeInput`, with no `kind` or
+ * `kind: "change"`), a row to add (`"add"`), a row to remove (`"remove"`), or the same change of every row a filter and
+ * search match (`"changeMatching"`, the "all matching" of a bulk action).
+ */
+export type ShowcaseRowWrite =
+  | (ShowcaseRowChangeInput & { readonly kind?: "change" })
+  | (ShowcaseRowAddInput & { readonly kind: "add" })
+  | (ShowcaseRowRemoveInput & { readonly kind: "remove" })
+  | (ShowcaseRowsChangeMatchingInput & { readonly kind: "changeMatching" });
+
+/** The call of one write. */
+function writeOf(api: Api, write: ShowcaseRowWrite): GridChange {
+  switch (write.kind) {
+    case undefined:
+    case "change":
+      return showcaseRowChange(api, write);
+    case "add":
+      return showcaseRowAdd(api, write);
+    case "remove":
+      return showcaseRowRemove(api, write);
+    case "changeMatching":
+      return showcaseRowsChangeMatching(api, write);
+  }
+}
+
+/**
+ * The command port of one showcase dataset: `route` turns a grid command into the writes it makes (or `null` when the
+ * example cannot carry it out). A change is sent as `PATCH /showcase-datasets/:id/rows/:rowId`, an added row as
+ * `POST /showcase-datasets/:id/rows`, a removal as `DELETE /showcase-datasets/:id/rows/:rowId` and a change of all
+ * matching rows as `PATCH /showcase-datasets/:id/rows`. The API keeps them until it restarts; a stale version is a
+ * conflict. `route` must be the same function on every render.
  */
 export function useShowcaseRowCommands<TCommand extends GridCommandBase<string>>(
-  route: (command: TCommand) => readonly ShowcaseRowChangeInput[] | null,
+  route: (command: TCommand) => readonly ShowcaseRowWrite[] | null,
 ): GridCommandPort<TCommand> {
   const client = useApiClient();
   return React.useMemo(
     (): GridCommandPort<TCommand> =>
       createGridCommandAdapter<TCommand>(client, (api, command) => {
-        const changes = route(command);
-        return changes === null ? null : changes.map((input: ShowcaseRowChangeInput) => showcaseRowChange(api, input));
+        const writes = route(command);
+        return writes === null ? null : writes.map((write: ShowcaseRowWrite): GridChange => writeOf(api, write));
       }),
     [client, route],
   );
