@@ -53,11 +53,13 @@ describe("E12 subscription management", () => {
     const header = within(table).getByRole("rowheader", { name: /^Plan: Growth/u });
     expect(header.closest("tr")?.textContent).toContain(ringgit(mrrOf((row) => row.plan === "Growth")));
     expect(table.querySelector("tfoot")?.textContent).toContain(ringgit(mrrOf(() => true)));
-    expect(table.querySelectorAll("tbody tr[data-row-id]")).toHaveLength(0);
+    // Enterprise sorts first, so its plan starts open; Growth opens beside it.
+    const enterprise = SUBSCRIPTIONS.filter((row) => row.plan === "Enterprise").length;
+    expect(table.querySelectorAll("tbody tr[data-row-id]")).toHaveLength(enterprise);
 
     fireEvent.click(within(table).getByRole("button", { name: "Expand Plan: Growth" }));
     const growth = SUBSCRIPTIONS.filter((row) => row.plan === "Growth").length;
-    expect(table.querySelectorAll("tbody tr[data-row-id]")).toHaveLength(growth);
+    expect(table.querySelectorAll("tbody tr[data-row-id]")).toHaveLength(enterprise + growth);
 
     const figures = screen.getByRole("region", { name: "Key figures of every subscription" });
     expect(within(figures).getAllByRole("listitem")).toHaveLength(4);

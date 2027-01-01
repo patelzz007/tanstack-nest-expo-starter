@@ -22,6 +22,9 @@ import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
 
 const RISKS: readonly RiskRow[] = riskRegisterDataset.rows().toArray();
 
+/** The category that sorts first, whose group starts open. */
+const FIRST_CATEGORY = [...new Set(RISKS.map((row) => row.category))].toSorted((left, right) => left.localeCompare(right)).at(0);
+
 /** The first risk, which the interactions edit. */
 function firstRisk(): RiskRow {
   const risk = RISKS.at(0);
@@ -65,13 +68,15 @@ describe("E9 risk register", () => {
   it("groups the risks by category, opens one, and rates and closes a risk in place", async () => {
     render(<DataTableExtraE09Example />, { wrapper: UiKitTestProviders });
     const table = screen.getByRole("table", { name: "Risk register" });
-    const risk = firstRisk();
+    // The category that sorts first starts open, the others closed; a risk of a closed one opens with it.
+    const inFirst = RISKS.filter((row) => row.category === FIRST_CATEGORY).length;
+    expect(table.querySelectorAll("tbody tr[data-row-id]")).toHaveLength(inFirst);
+    const risk = RISKS.find((row) => row.category !== FIRST_CATEGORY) ?? firstRisk();
     expect(within(table).getByRole("rowheader", { name: new RegExp(`^Category: ${risk.category}`, "u") })).toBeTruthy();
-    expect(table.querySelectorAll("tbody tr[data-row-id]")).toHaveLength(0);
 
     fireEvent.click(within(table).getByRole("button", { name: `Expand Category: ${risk.category}` }));
     expect(table.querySelectorAll("tbody tr[data-row-id]")).toHaveLength(
-      RISKS.filter((row) => row.category === risk.category).length,
+      inFirst + RISKS.filter((row) => row.category === risk.category).length,
     );
 
     fireEvent.change(selectNamed(`Likelihood of ${risk.id}, ${risk.title}`), { target: { value: "5" } });

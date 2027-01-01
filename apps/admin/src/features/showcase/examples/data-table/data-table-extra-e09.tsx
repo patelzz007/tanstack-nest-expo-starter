@@ -18,7 +18,7 @@ import * as React from "react";
 
 import { riskBandOf, riskRegisterDataset, type RiskRow } from "@/features/showcase/sample-data/data-grid";
 
-import { ExtraScenario } from "./data-table-extra-shared";
+import { ExtraScenario, firstGroupOpen } from "./data-table-extra-shared";
 
 /** A risk's status. */
 export type RiskStatus = RiskRow["status"];
@@ -253,6 +253,8 @@ const FEATURES = [
 ];
 
 const RISKS: readonly RiskRow[] = riskRegisterDataset.rows().toArray();
+/** The category that sorts first starts open; the others are a click away. */
+const FIRST_CATEGORY_OPEN = firstGroupOpen(RISKS.map((risk): string => risk.category));
 
 /** Extra scenario E9: risks by category on a heat scale, rated and closed in place. */
 export function DataTableExtraE09Example(): React.JSX.Element {
@@ -269,7 +271,8 @@ export function DataTableExtraE09Example(): React.JSX.Element {
         getRowId={(risk): string => risk.id}
         aria-label="Risk register"
         features={FEATURES}
-        initialAnalyticsState={{ grouping: [{ column: "category" }] }}
+        initialAnalyticsState={{ grouping: [{ column: "category" }], groupExpansion: FIRST_CATEGORY_OPEN }}
+        maxHeight={560}
       />
     </ExtraScenario>
   );

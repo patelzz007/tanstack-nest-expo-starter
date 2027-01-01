@@ -696,7 +696,7 @@ Everything beyond spec §8.2's one-line capability is defined by us.
 - **KPIs:** Budget (sum of `budget`); Spent (sum of `spent`, target = budget, polarity lower); Hours logged (sum of `loggedHours`)
 - **Size:** default 72, max 500
 - **Defined by us:** all of it; progress follows the status (todo 0, done 100)
-- **Built as:** `data-table-extra-e05.tsx` in the admin showcase's Business scenarios: `grouping()` (project, closed at first) + `aggregation()` (money and hour sums, average progress) + `totals()`; status and owner edited in place through selects and a pure edit handler (DataTable has no `editing()`). No `reviewQueuePreset` exists
+- **Built as:** `data-table-extra-e05.tsx` in the admin showcase's Business scenarios: `grouping()` (project, the first one open, in a 560 px viewport) + `aggregation()` (money and hour sums, average progress) + `totals()`; status and owner edited in place through selects and a pure edit handler (DataTable has no `editing()`). No `reviewQueuePreset` exists
 
 ### E6. Resource planning
 

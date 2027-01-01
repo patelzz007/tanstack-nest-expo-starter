@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 // The business scenarios' shared parts: the key-figure strip (a change on the previous period, a share of a target,
 // money rounded to whole sen, a figure it cannot write), the scenario frame and the index of rows by id.
-import { PLATFORM_DISPLAY_REGION } from "@repo/ui-kit-logic";
+import { groupPathId, PLATFORM_DISPLAY_REGION } from "@repo/ui-kit-logic";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import {
   ExtraScenario,
+  firstGroupOpen,
   indexRows,
   KPI_NOT_AVAILABLE,
   kpiChangeOf,
@@ -94,5 +95,15 @@ describe("the index of rows", () => {
       { id: "b", name: "Second" },
     ];
     expect(indexRows(rows, (row) => row.id).get("b")?.name).toBe("Second");
+  });
+});
+
+describe("the first group open", () => {
+  it("opens only the group that sorts first, by its value's id, and none without values", () => {
+    expect(firstGroupOpen(["Scale", "Growth", "Enterprise", "Growth"])).toEqual({
+      default: "collapsed",
+      except: [groupPathId([{ kind: "value", value: "Enterprise" }])],
+    });
+    expect(firstGroupOpen([])).toEqual({ default: "collapsed", except: [] });
   });
 });

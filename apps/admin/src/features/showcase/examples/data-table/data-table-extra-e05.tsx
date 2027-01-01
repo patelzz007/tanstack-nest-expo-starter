@@ -9,7 +9,7 @@ import * as React from "react";
 
 import { projectManagementDataset, SAMPLE_CURRENCY, type ProjectTask } from "@/features/showcase/sample-data/data-grid";
 
-import { ExtraScenario } from "./data-table-extra-shared";
+import { ExtraScenario, firstGroupOpen } from "./data-table-extra-shared";
 
 /** A task's status. */
 export type ProjectTaskStatus = ProjectTask["status"];
@@ -164,6 +164,8 @@ const FEATURES = [
 ];
 
 const TASKS: readonly ProjectTask[] = projectManagementDataset.rows().toArray();
+/** The project that sorts first starts open; the others are a click away. */
+const FIRST_PROJECT_OPEN = firstGroupOpen(TASKS.map((task): string => task.project));
 
 /** Extra scenario E5: tasks by project, with exact subtotals and the status and owner edited in place. */
 export function DataTableExtraE05Example(): React.JSX.Element {
@@ -181,7 +183,7 @@ export function DataTableExtraE05Example(): React.JSX.Element {
         getRowId={(task): string => task.id}
         aria-label="Project tasks"
         features={FEATURES}
-        initialAnalyticsState={{ grouping: [{ column: "project" }] }}
+        initialAnalyticsState={{ grouping: [{ column: "project" }], groupExpansion: FIRST_PROJECT_OPEN }}
         maxHeight={560}
       />
     </ExtraScenario>

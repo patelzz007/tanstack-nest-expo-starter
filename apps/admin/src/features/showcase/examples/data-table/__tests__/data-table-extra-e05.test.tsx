@@ -26,6 +26,18 @@ function ringgit(minor: bigint): string {
   return result.kind === "formatted" ? result.text : "?";
 }
 
+/** The project that sorts first, whose group starts open. */
+const FIRST_PROJECT = [...new Set(TASKS.map((task) => task.project))].toSorted((left, right) => left.localeCompare(right)).at(0);
+
+/** The first task `keep` keeps. */
+function taskOf(keep: (task: ProjectTask) => boolean): ProjectTask {
+  const task = TASKS.find(keep);
+  if (task === undefined) {
+    throw new Error("no such task");
+  }
+  return task;
+}
+
 /** The first task, which the interactions edit. */
 function firstTask(): ProjectTask {
   const task = TASKS.at(0);
@@ -72,12 +84,15 @@ describe("E5 project management", () => {
       ringgit(TASKS.reduce((sum, task) => sum + BigInt(task.budget), 0n)),
     );
 
-    // The projects start closed; a project opens to its tasks and closes again.
-    const statusName = `Status of ${firstTask().title}, ${firstTask().id}`;
+    // The first project starts open, the others closed; a closed one opens to its tasks and closes again.
+    const opened = taskOf((task) => task.project === FIRST_PROJECT);
+    expect(within(table).getByRole("combobox", { name: `Status of ${opened.title}, ${opened.id}` })).toBeTruthy();
+    const closed = taskOf((task) => task.project !== FIRST_PROJECT);
+    const statusName = `Status of ${closed.title}, ${closed.id}`;
     expect(within(table).queryByRole("combobox", { name: statusName })).toBeNull();
-    fireEvent.click(within(table).getByRole("button", { name: `Expand Project: ${project}` }));
+    fireEvent.click(within(table).getByRole("button", { name: `Expand Project: ${closed.project}` }));
     expect(within(table).getByRole("combobox", { name: statusName })).toBeTruthy();
-    fireEvent.click(within(table).getByRole("button", { name: `Collapse Project: ${project}` }));
+    fireEvent.click(within(table).getByRole("button", { name: `Collapse Project: ${closed.project}` }));
     expect(within(table).queryByRole("combobox", { name: statusName })).toBeNull();
 
     expect(await accessibilityViolations(document.body)).toEqual([]);
@@ -86,8 +101,8 @@ describe("E5 project management", () => {
 
   it("changes a task's status and owner in place, and the progress follows the status", () => {
     render(<DataTableExtraE05Example />, { wrapper: UiKitTestProviders });
-    const task = firstTask();
-    fireEvent.click(screen.getByRole("button", { name: `Expand Project: ${task.project}` }));
+    // A task of the first project, which starts open.
+    const task = taskOf((candidate) => candidate.project === FIRST_PROJECT);
     const statusName = `Status of ${task.title}, ${task.id}`;
     fireEvent.change(selectNamed(statusName), { target: { value: "done" } });
     expect(selectNamed(statusName).value).toBe("done");

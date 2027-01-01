@@ -8,7 +8,7 @@ import * as React from "react";
 
 import { SAMPLE_CURRENCY, subscriptionManagementDataset, type SubscriptionRow } from "@/features/showcase/sample-data/data-grid";
 
-import { ExtraScenario } from "./data-table-extra-shared";
+import { ExtraScenario, firstGroupOpen } from "./data-table-extra-shared";
 
 /** A subscription's statuses, with their words and tones. */
 export const SUBSCRIPTION_STATUSES: readonly StatusCellOption[] = [
@@ -93,6 +93,8 @@ const FEATURES = [
 ];
 
 const SUBSCRIPTIONS: readonly SubscriptionRow[] = subscriptionManagementDataset.rows().toArray();
+/** The plan that sorts first starts open; the others are a click away. */
+const FIRST_PLAN_OPEN = firstGroupOpen(SUBSCRIPTIONS.map((subscription): string => subscription.plan));
 const KPIS = subscriptionManagementDataset.kpis(SUBSCRIPTIONS);
 
 /** Extra scenario E12: subscriptions by plan, with exact MRR and seat subtotals and the key billing figures. */
@@ -105,7 +107,8 @@ export function DataTableExtraE12Example(): React.JSX.Element {
         getRowId={(row): string => row.id}
         aria-label="Subscriptions"
         features={FEATURES}
-        initialAnalyticsState={{ grouping: [{ column: "plan" }] }}
+        initialAnalyticsState={{ grouping: [{ column: "plan" }], groupExpansion: FIRST_PLAN_OPEN }}
+        maxHeight={560}
       />
     </ExtraScenario>
   );

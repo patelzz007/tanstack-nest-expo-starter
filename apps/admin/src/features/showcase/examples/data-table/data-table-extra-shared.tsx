@@ -8,11 +8,13 @@ import {
   deriveKpiDisplay,
   formatCellValue,
   formatPercentageValue,
+  groupPathId,
   matchGridRows,
   PercentageFormatSpecSchema,
   type DisplayRegion,
   type FormatResult,
   type GridFieldCatalog,
+  type GroupExpansion,
   type GridRecordTarget,
 } from "@repo/ui-kit-logic";
 import { useViewerDisplayRegion } from "@repo/ui/components/data-table-cells/data-table-cells";
@@ -210,4 +212,13 @@ export function resolveBulkTarget<TRow>(
     return { ok: false, reason: "The matching rows changed since they were counted. Select them again." };
   }
   return { ok: true, ids };
+}
+
+/**
+ * Which groups start open: only the one whose value sorts first (groups are drawn in that order), so a grouped table
+ * opens on one group's rows, with the others a click away. No values, no group open.
+ */
+export function firstGroupOpen(values: readonly string[]): GroupExpansion {
+  const first = [...new Set(values)].toSorted((left, right) => left.localeCompare(right)).at(0);
+  return { default: "collapsed", except: first === undefined ? [] : [groupPathId([{ kind: "value", value: first }])] };
 }
