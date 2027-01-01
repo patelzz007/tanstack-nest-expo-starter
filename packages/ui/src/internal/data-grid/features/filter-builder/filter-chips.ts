@@ -46,9 +46,12 @@ export type FilterChip = FilterConditionChip | FilterSearchChip;
 const BooleanSchema = z.boolean();
 const NumberSchema = z.number();
 
-/** A value of a condition on `field`, as a chip shows it. */
+/**
+ * A value of a condition on `field`, as a chip shows it. Options are matched as text, so a number or boolean a select
+ * filter keeps (`2`, `false`) finds its option (`"2"`, `"false"`).
+ */
 function chipValue(value: string | number | boolean, field: FilterBuilderField | undefined): FilterChipValue {
-  const option = field?.options.find((candidate): boolean => candidate.value === value);
+  const option = field?.options.find((candidate): boolean => String(candidate.value) === String(value));
   if (option !== undefined) return { kind: "option", label: option.label };
   const flag = BooleanSchema.safeParse(value);
   if (flag.success) return { kind: "boolean", value: flag.data };

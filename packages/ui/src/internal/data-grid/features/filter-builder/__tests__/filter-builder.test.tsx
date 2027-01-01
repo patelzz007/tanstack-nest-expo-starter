@@ -238,7 +238,7 @@ describe("filterChips without the filter builder", () => {
       />,
     );
     expect(screen.getByRole("group", { name: "Filtres" })).toBeInTheDocument();
-    expect(chips()).toEqual(["Name contains “milk”", "Status is any of Done", "Due is on 1 Jan 2027", "Points is 3"]);
+    expect(chips()).toEqual(["Name contains “milk”", "Status is any of Done", "Due is on 1 Jan 2027", "Points is Three"]);
   });
 });
 

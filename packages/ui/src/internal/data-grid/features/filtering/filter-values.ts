@@ -90,3 +90,27 @@ export function daysOfDateRange(range: GridDateRangeFilter, timeZone: string): G
     to: range.to === null ? null : addLocalDays(localDateInTimeZone(range.to, timeZone), -1),
   };
 }
+
+const SelectScalarSchema = z.union([z.number(), z.boolean()]);
+
+/** The option a select filter's value picks, as the option's text: a list's first value, or a number or boolean. */
+export function selectedOptionOf(value: CellData): string | null {
+  const list = GridSetFilterSchema.safeParse(value);
+  if (list.success) return list.data.at(0) ?? null;
+  const scalar = SelectScalarSchema.safeParse(value);
+  return scalar.success ? String(scalar.data) : null;
+}
+
+/**
+ * The value a select filter keeps for the option picked: a list of one for a text column (the wire's "in"), the number
+ * or boolean for a column of those (the wire's "equals"). An option that is not a number on a number column is kept as
+ * text, so it still filters what it says.
+ */
+export function selectFilterValueOf(
+  picked: string,
+  valueType: "text" | "number" | "boolean",
+): readonly string[] | number | boolean {
+  if (valueType === "boolean") return picked === "true";
+  const number = Number(picked);
+  return valueType === "number" && picked.trim() !== "" && Number.isFinite(number) ? number : [picked];
+}

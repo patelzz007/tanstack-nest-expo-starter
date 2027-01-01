@@ -38,12 +38,24 @@ export interface GridFilterOption {
   readonly icon?: React.ReactNode;
 }
 
+/** What a select filter's column holds: text (the default), numbers or booleans. */
+export type GridSelectValueType = "text" | "number" | "boolean";
+
 /** The control a column's filter uses, and the value it keeps. */
 export type GridColumnFilterEditor =
   /** A text field: the column contains the text. The value is the text. */
   | { readonly kind: "text"; readonly label?: string }
-  /** One choice, or all: the column is that value. The value is a list of one. */
-  | { readonly kind: "select"; readonly label?: string; readonly options: readonly GridFilterOption[] }
+  /**
+   * One choice, or all: the column is that value. The value is a list of one for text (sent as "in"), or the number
+   * or boolean itself when `valueType` says the column holds one (sent as "equals", as a boolean or number field
+   * needs). The options' values are text either way: `"true"` and `"false"` for a boolean.
+   */
+  | {
+      readonly kind: "select";
+      readonly label?: string;
+      readonly options: readonly GridFilterOption[];
+      readonly valueType?: GridSelectValueType;
+    }
   /** Any number of choices: the column is one of them. The value is the list. */
   | { readonly kind: "multi-select"; readonly label?: string; readonly options: readonly GridFilterOption[] }
   /** A range of days, read in the viewer's time zone. The value is `{ from, to }` in epoch milliseconds, `to` excluded. */

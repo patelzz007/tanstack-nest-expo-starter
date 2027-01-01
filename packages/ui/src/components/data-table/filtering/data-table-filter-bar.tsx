@@ -16,6 +16,8 @@ import {
   GridDateRangeFilterSchema,
   GridSetFilterSchema,
   type GridDateRangeFilter,
+  selectedOptionOf,
+  selectFilterValueOf,
 } from "@repo/ui/internal/data-grid/features/filtering/filter-values";
 import type { GridColumnFilterEntry } from "@repo/ui/internal/data-grid/features/filtering/filtering";
 import type { FilteringLabels } from "@repo/ui/internal/data-grid/features/filtering/filtering-labels";
@@ -45,7 +47,7 @@ export interface DataTableFilterBarProps<TData extends RowData> {
 }
 
 /** A column filter's value as the state holds it. */
-type FilterValue = string | readonly string[] | GridDateRangeFilter;
+type FilterValue = string | readonly string[] | number | boolean | GridDateRangeFilter;
 
 /** A filter whose column exists, with its name in words. */
 interface ShownFilter {
@@ -185,12 +187,12 @@ export function DataTableFilterBar<TData extends RowData>(props: DataTableFilter
             <FilterSelect
               key={id}
               filter={{ kind: "select", column: id, label, options: editor.options }}
-              value={setValuesOf(value).at(0) ?? null}
+              value={selectedOptionOf(value)}
               counts={facets.get(id)?.counts ?? null}
               totalCount={facets.get(id)?.total ?? 0}
               labels={{ ...DEFAULT_DATA_TABLE_LABELS, filterAll: labels.all }}
               onFilterChange={(_column: string, next: DataTableFilterValue | null): void =>
-                setFilter(id, isText(next) ? [next] : null)
+                setFilter(id, isText(next) ? selectFilterValueOf(next, editor.valueType ?? "text") : null)
               }
             />
           );

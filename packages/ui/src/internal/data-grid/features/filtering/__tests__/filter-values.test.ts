@@ -4,6 +4,8 @@ import {
   dateRangeOfDays,
   daysOfDateRange,
   filterFn_gridDateRange,
+  selectedOptionOf,
+  selectFilterValueOf,
 } from "@repo/ui/internal/data-grid/features/filtering/filter-values";
 import { filtering } from "@repo/ui/internal/data-grid/features/filtering/filtering";
 import { hasTableFeature } from "@repo/ui/internal/data-grid/grid-columns";
@@ -121,5 +123,25 @@ describe("day ranges in the viewer's zone", () => {
       }),
       { numRuns: 80 },
     );
+  });
+});
+
+describe("select filter values", () => {
+  it("keeps text as a list of one, and a number or boolean as itself, falling back to text", () => {
+    expect(selectFilterValueOf("open", "text")).toEqual(["open"]);
+    expect(selectFilterValueOf("2", "text")).toEqual(["2"]);
+    expect(selectFilterValueOf("2", "number")).toBe(2);
+    expect(selectFilterValueOf(" ", "number")).toEqual([" "]);
+    expect(selectFilterValueOf("many", "number")).toEqual(["many"]);
+    expect(selectFilterValueOf("true", "boolean")).toBe(true);
+    expect(selectFilterValueOf("false", "boolean")).toBe(false);
+  });
+
+  it("reads the option a value picks, or none", () => {
+    expect(selectedOptionOf(["open"])).toBe("open");
+    expect(selectedOptionOf([])).toBeNull();
+    expect(selectedOptionOf(2)).toBe("2");
+    expect(selectedOptionOf(false)).toBe("false");
+    expect(selectedOptionOf({ from: 1, to: 2 })).toBeNull();
   });
 });

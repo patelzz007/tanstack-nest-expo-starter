@@ -39,6 +39,7 @@ export {
   type GridColumnFilterEditor,
   type GridColumnFilterEntry,
   type GridFilterOption,
+  type GridSelectValueType,
 } from "@repo/ui/internal/data-grid/features/filtering/filtering";
 export { DEFAULT_FILTERING_LABELS, type FilteringLabels } from "@repo/ui/internal/data-grid/features/filtering/filtering-labels";
 export {
