@@ -1,4 +1,5 @@
 import {
+  keptRange,
   keyAt,
   sizeAt,
   useViewportIsRtl,
@@ -33,6 +34,13 @@ describe("the window helpers", () => {
     rerender();
     expect(result.current).toBe(false);
     expect(renderHook(() => useViewportIsRtl({ current: null })).result.current).toBe(false);
+  });
+
+  it("widen the mounted run to reach a kept row on either side, and leave it alone with none kept", () => {
+    const range = { startIndex: 10, endIndex: 12, overscan: 1, count: 100 };
+    expect(keptRange(range, [])).toStrictEqual([9, 10, 11, 12, 13]);
+    expect(keptRange(range, [6])).toStrictEqual([6, 7, 8, 9, 10, 11, 12, 13]);
+    expect(keptRange(range, [15, 11])).toStrictEqual([9, 10, 11, 12, 13, 14, 15]);
   });
 
   it("measure nothing without a viewport or a header", () => {

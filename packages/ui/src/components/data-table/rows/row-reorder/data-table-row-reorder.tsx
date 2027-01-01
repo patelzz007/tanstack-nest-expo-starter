@@ -19,6 +19,7 @@ import {
   type DraggableAttributes,
   type DraggableSyntheticListeners,
   type DragEndEvent,
+  type DragStartEvent,
   KeyboardSensor,
   MouseSensor,
   TouchSensor,
@@ -54,10 +55,12 @@ export interface RowReorderState {
   /** Why the last move did not happen, until dismissed. */
   readonly message: string | null;
   readonly focus: RowReorderFocus | null;
+  /** The row being dragged, which a windowed body keeps mounted until it is dropped. */
+  readonly dragging: string | null;
 }
 
 /** The reorder state before anything moved. */
-export const INITIAL_ROW_REORDER_STATE: RowReorderState = { pendingRowId: null, message: null, focus: null };
+export const INITIAL_ROW_REORDER_STATE: RowReorderState = { pendingRowId: null, message: null, focus: null, dragging: null };
 
 /** What the feature hands its parts: its copy, its row names, its state, and the move itself. */
 export interface RowReorderController {
@@ -158,7 +161,7 @@ export function createRowReorderController(target: RowReorderTarget): RowReorder
         rowId: row.id,
         beforeRowId: before === undefined ? null : before.id,
       };
-      store.update((): RowReorderState => ({ pendingRowId: row.id, message: null, focus }));
+      store.update((previous: RowReorderState): RowReorderState => ({ ...previous, pendingRowId: row.id, message: null, focus }));
       const result = await execute(command);
       const message = messageOf(result, name, labels);
       store.update((previous: RowReorderState): RowReorderState => ({ ...previous, pendingRowId: null, message }));
@@ -219,8 +222,13 @@ export function DataTableReorderHost<TData extends RowData>(props: DataTableReor
     undefined,
   );
 
+  /** Names the dragged row (or none), so a windowed body keeps it mounted while it is held. */
+  const hold = (dragging: string | null): void =>
+    store.update((previous: RowReorderState): RowReorderState => ({ ...previous, dragging }));
+
   /** Moves the dropped row to the place of the row it was dropped over. */
   const onDragEnd = ({ active, over }: DragEndEvent): void => {
+    hold(null);
     const row = rows.find((each: Row<GridTableFeatures, TData>): boolean => each.id === String(active.id));
     const to = over === null ? -1 : ids.indexOf(String(over.id));
     if (row === undefined || to === -1 || row.id === ids.at(to)) return;
@@ -250,6 +258,8 @@ export function DataTableReorderHost<TData extends RowData>(props: DataTableReor
         sensors={sensors}
         accessibility={accessibility}
         measuring={DRAG_AND_DROP_PRESETS.measuring}
+        onDragStart={({ active }: DragStartEvent): void => hold(String(active.id))}
+        onDragCancel={(): void => hold(null)}
         onDragEnd={onDragEnd}
       >
         <SortableContext items={ids} strategy={verticalListSortingStrategy}>

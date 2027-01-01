@@ -59,7 +59,7 @@ import { belowRowsOf, DataTableBody } from "./table/data-table-body";
 import { pinnedEdgesOf } from "./table/data-table-cells";
 import { DataTableColGroup } from "./table/data-table-colgroup";
 import { DataTableHead } from "./table/data-table-head";
-import { scrollingRowsOf, useDataTableWindows } from "./virtual/use-data-table-windows";
+import { scrollingRowsOf, useDataTableWindows, useKeptRows } from "./virtual/use-data-table-windows";
 import { useHeadHeight } from "./virtual/use-head-height";
 import { attributeValue, useWindowFocus } from "./virtual/use-window-focus";
 
@@ -280,7 +280,8 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
   }, [queryKey, selection, rowSelection, data.total, update]);
 
   const viewportRef = React.useRef<HTMLDivElement | null>(null);
-  const windows = useDataTableWindows(table, state.density, viewportRef, config.virtualization);
+  const kept = useKeptRows(table, slots);
+  const windows = useDataTableWindows(table, state.density, viewportRef, config.virtualization, kept);
   const windowFocus = useWindowFocus(viewportRef);
   useHeadHeight(viewportRef);
   useResetScrollOnChange(viewportRef, queryKey);

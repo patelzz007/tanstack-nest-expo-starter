@@ -1,7 +1,7 @@
 // The parts a feature adds to the rendered table (ADR-0032: "slots"). Each slot is a generic function, so one feature
 // works for every row type: the renderer calls it with its own typed table. A feature with no slot renders nothing.
 
-import type { Header, Row, RowData } from "@tanstack/react-table";
+import type { Header, Row, RowData, Table } from "@tanstack/react-table";
 import type * as React from "react";
 
 import type { GridView } from "./grid-runtime";
@@ -67,6 +67,15 @@ export type GridHeaderLabelSlot = <TData extends RowData>(
   view: GridView<TData>,
 ) => React.ReactNode;
 
+/**
+ * Rows a windowed body must keep mounted wherever the viewport scrolls (ADR-0048), such as the row being dragged, and
+ * how to hear that they changed. Read per table, so every view of one table agrees.
+ */
+export interface GridKeepMountedSlot {
+  readonly rowIds: <TData extends RowData>(table: Table<GridTableFeatures, TData>) => readonly string[];
+  readonly subscribe: <TData extends RowData>(table: Table<GridTableFeatures, TData>, listener: () => void) => () => void;
+}
+
 /** Everything a feature may render. */
 export interface GridSlots {
   readonly toolbarStart?: GridViewSlot;
@@ -95,6 +104,7 @@ export interface GridSlots {
    * order the features are listed in, so what a swap shows in the table's place has the same contexts as the rows.
    */
   readonly wrapTable?: GridWrapSlot;
+  readonly keepMounted?: GridKeepMountedSlot;
   /**
    * Shows the table, or something in its place (the rows as cards on a narrow screen). Applied inside every
    * `wrapTable`, so the contexts the rows use reach it too.

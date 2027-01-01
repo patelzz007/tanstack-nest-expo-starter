@@ -14,10 +14,11 @@ import {
   gridVisibleCells,
   gridVisibleLeafColumns,
   hasTableFeature,
+  type GridSlots,
   type VirtualizationConfig,
 } from "@repo/ui/internal/data-grid";
 import type { Cell, Column, Header, HeaderGroup, Row, RowData, Table } from "@tanstack/react-table";
-import type { VirtualItem } from "@tanstack/react-virtual";
+import { defaultRangeExtractor, type Range, type VirtualItem } from "@tanstack/react-virtual";
 import * as React from "react";
 
 import type { DataTableColumnWindow, DataTableRowWindow, DataTableWindowHeader } from "../table/data-table-windows";
@@ -88,6 +89,46 @@ export function windowHeadersOf<TData extends RowData>(
   });
 }
 
+/**
+ * The indices a window mounts: the ones in view with their overscan, widened to reach each of `kept` (a dragged row),
+ * so the mounted rows stay one run and the spacers before and after it stay true.
+ */
+export function keptRange(range: Range, kept: readonly number[]): number[] {
+  const indices = defaultRangeExtractor(range);
+  if (kept.length === 0) return indices;
+  const start = Math.min(...indices, ...kept);
+  const end = Math.max(...indices, ...kept);
+  return Array.from({ length: end - start + 1 }, (_, offset: number): number => start + offset);
+}
+
+/** The ids of the rows the features ask a window to keep mounted. */
+function keptRowIdsOf<TData extends RowData>(
+  table: Table<GridTableFeatures, TData>,
+  slots: readonly GridSlots[],
+): readonly string[] {
+  return slots.flatMap((slot: GridSlots): readonly string[] => slot.keepMounted?.rowIds(table) ?? []);
+}
+
+/** The rows the features ask a window to keep mounted, rendering the table again whenever they change. */
+export function useKeptRows<TData extends RowData>(
+  table: Table<GridTableFeatures, TData>,
+  slots: readonly GridSlots[],
+): readonly string[] {
+  /** Listens to every feature that keeps rows. */
+  const subscribe = (listener: () => void): (() => void) => {
+    const stops = slots.flatMap((slot: GridSlots): readonly (() => void)[] =>
+      slot.keepMounted === undefined ? [] : [slot.keepMounted.subscribe(table, listener)],
+    );
+    return (): void => {
+      for (const stop of stops) stop();
+    };
+  };
+  /** The kept rows as one comparable value. */
+  const snapshot = (): string => JSON.stringify(keptRowIdsOf(table, slots));
+  React.useSyncExternalStore(subscribe, snapshot, snapshot);
+  return keptRowIdsOf(table, slots);
+}
+
 /** The two windows of a table, or `undefined` for an axis the table does not window. */
 export interface DataTableWindows<TData extends RowData> {
   readonly rowWindow: DataTableRowWindow<TData> | undefined;
@@ -130,6 +171,7 @@ export function useDataTableWindows<TData extends RowData>(
   density: GridDensity,
   viewport: React.RefObject<HTMLDivElement | null>,
   config: VirtualizationConfig | undefined,
+  kept: readonly string[],
 ): DataTableWindows<TData> {
   const rows = scrollingRowsOf(table);
   const columns = scrollingColumnsOf(table);
@@ -139,6 +181,13 @@ export function useDataTableWindows<TData extends RowData>(
   const width = config?.width ?? 0;
   const estimate = rowConfig?.estimateSize ?? ESTIMATE_BY_DENSITY[density];
   const getScrollElement = (): HTMLDivElement | null => viewport.current;
+  // Found once a render, not on every scroll; nothing to look for when no row is kept.
+  const keptIndices =
+    kept.length === 0
+      ? []
+      : rows.flatMap((row: Row<GridTableFeatures, TData>, index: number): readonly number[] =>
+          kept.includes(row.id) ? [index] : [],
+        );
   const isRtl = useViewportIsRtl(viewport);
 
   const rowInput: CoreVirtualizerInput<HTMLTableSectionElement> = {
@@ -148,6 +197,7 @@ export function useDataTableWindows<TData extends RowData>(
     estimateSize: (): number => estimate,
     overscan: rowConfig === null ? 0 : rowConfig.overscan,
     getItemKey: (index: number): string => keyAt(rows, index),
+    rangeExtractor: (range: Range): number[] => keptRange(range, keptIndices),
     initialRect: { width, height },
   };
   const rowVirtualizer = useCoreVirtualizer(rowInput);

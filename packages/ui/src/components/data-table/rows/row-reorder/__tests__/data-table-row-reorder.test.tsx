@@ -11,6 +11,7 @@ import { gridRowLabel } from "@repo/ui/components/data-table/rows/row-label";
 import { gridRowNamesOf } from "@repo/ui/components/data-table/rows/row-reorder/data-table-row-reorder";
 import { expanding } from "@repo/ui/internal/data-grid/features/expanding/expanding";
 import { rowReorder, type RowReorderOptions } from "@repo/ui/internal/data-grid/features/row-reorder/row-reorder";
+import { virtualization } from "@repo/ui/internal/data-grid/features/virtualization/virtualization";
 import { rowPinningFeature } from "@tanstack/react-table";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -182,6 +183,48 @@ describe("DataTable row reorder", () => {
     expect(onCommand).toHaveBeenLastCalledWith({ type: "row.move", commandId: "cmd", rowId: "a", beforeRowId: "c" });
     expect(titles()).toEqual(["b", "a", "c"]);
     expect(document.body.textContent).toContain("Alpha was dropped over Bravo.");
+  });
+
+  it("keeps the dragged row mounted in a window while it is held, wherever the viewport scrolls", async () => {
+    const many: readonly Task[] = Array.from({ length: 300 }, (_, index): Task => ({
+      id: `t${String(index)}`,
+      title: `Task ${String(index)}`,
+    }));
+    vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(400);
+    vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(800);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(ROW_HEIGHT);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 300, ROW_HEIGHT));
+    const { container } = render(
+      <DataTable
+        data={many}
+        columns={columns}
+        getRowId={idOf}
+        aria-label="Tasks"
+        features={[rowReorder({ onMove: vi.fn() }), virtualization()]}
+      />,
+    );
+    const viewport = container.querySelector<HTMLElement>('[data-slot="data-table-viewport"]');
+    /** Scrolls the viewport to `top` and lets the window follow. */
+    const scrollTo = (top: number): void => {
+      act((): void => {
+        if (viewport !== null) viewport.scrollTop = top;
+        if (viewport !== null) fireEvent.scroll(viewport);
+      });
+    };
+    /** Whether the row of `id` is mounted. */
+    const mounted = (id: string): boolean => container.querySelector(`tr[data-row-id="${id}"]`) !== null;
+    const handle = screen.getByRole("button", { name: "Move Task 0" });
+    handle.focus();
+    fireEvent.keyDown(handle, { code: "Space", key: " " });
+    await flushTasks();
+    scrollTo(ROW_HEIGHT * 200);
+    expect(mounted("t200")).toBe(true);
+    expect(mounted("t0")).toBe(true);
+    fireEvent.keyDown(document, { code: "Escape", key: "Escape" });
+    await flushTasks();
+    scrollTo(ROW_HEIGHT * 201);
+    expect(mounted("t200")).toBe(true);
+    expect(mounted("t0")).toBe(false);
   });
 
   it("does nothing for a drop in place, and cancels a keyboard drag with Escape", async () => {

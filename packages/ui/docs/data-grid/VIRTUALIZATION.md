@@ -88,6 +88,15 @@ last focused cell (its row and column ids); once that row is mounted again and f
 to the same cell, or its first control, without scrolling. If the person moved focus elsewhere meanwhile, it stays
 there.
 
+### Rows kept mounted
+
+A feature can name rows the window must keep mounted wherever the viewport scrolls, through its `keepMounted` slot:
+`rowIds(table)` says which, and `subscribe(table, listener)` says when that changes, so the table renders again. The
+window's `rangeExtractor` (`keptRange` in `virtual/use-data-table-windows.ts`) widens the mounted run to reach each
+kept row, so the mounted rows stay one run and the spacers before and after it stay true. `rowReorder()` keeps the
+row being dragged, from the pick-up to the drop or the cancel, so dnd-kit never loses the node it moves and a keyboard
+drag never loses focus. The run can grow long while a row is held far from the viewport; it shrinks back on the drop.
+
 `runtime.reveal(rowId)` scrolls a row into view by id: in a window it first scrolls the virtualiser to the row's
 index, so the row mounts, then scrolls the mounted row into view (`block: "nearest"`). It works on an unwindowed table
 too, and ignores an unknown id.
@@ -154,7 +163,6 @@ jsdom lays nothing out: every size is 0 and no scroll event follows a scroll. Mo
 - **Auto-size measures only the mounted rows**, and leaves a column the window has not mounted at its width.
 - **`mobileCards()` renders every row of the page as a card**, outside the window, and keeps the list in the document
   on wide screens too. Do not combine it with virtualisation on large data.
-- **`rowReorder()` does not keep a dragged row mounted** when the window moves; the pair is untested.
 - **A server table windows what it has loaded**: one page, or every page `infiniteScroll()` has appended.
 - **No benchmark exists yet.** ADR-0048's targets of 100,000 rows and 500 columns have not been measured.
 

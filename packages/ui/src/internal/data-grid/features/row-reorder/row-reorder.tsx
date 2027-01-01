@@ -81,6 +81,13 @@ export function rowReorder(options: RowReorderOptions = {}): GridFeature {
               {element}
             </DataTableSortableRow>
           ),
+          keepMounted: {
+            rowIds: (table) => {
+              const { dragging } = stores.of(table.store).get();
+              return dragging === null ? [] : [dragging];
+            },
+            subscribe: (table, listener) => stores.of(table.store).subscribe(listener),
+          },
           wrapTable: (children, view) => (
             <DataTableReorderHost view={view} controller={controller}>
               {children}
