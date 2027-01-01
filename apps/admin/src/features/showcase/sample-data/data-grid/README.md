@@ -1,9 +1,9 @@
 # Data grid sample data
 
 The seeded, generated data of the data grid showcase (issue #51, Phase 11): one dataset for each of the 30 ReUI
-Advanced scenarios and the 12 extra ones (spec §8 and §8.2). The demos build their examples from these; nothing here
-renders. Which features, renderers and columns each scenario uses is in
-[`PRESETS.md`](../../../../../../../packages/ui/docs/data-grid/PRESETS.md).
+Advanced scenarios and the 12 extra ones (spec §8 and §8.2), and two that the 34 free examples share (owner answer
+4). The demos build their examples from these; nothing here renders. Which features, renderers and columns each
+scenario uses is in [`PRESETS.md`](../../../../../../../packages/ui/docs/data-grid/PRESETS.md).
 
 ## The rules it keeps
 
@@ -39,6 +39,7 @@ scenarios and the rebuilt free examples).
 | `toolkit/sample-dataset.ts`  | The dataset definition: scenario, row schema, sizes, column hints, KPI tiles, workbook          |
 | `toolkit/sample-workbook.ts` | `SampleSheet`: sheets, A1 addresses from ids, cell inputs and checks for the formula engine     |
 | `scenarios/<id>.ts`          | One scenario's row schema (Zod), generator, column hints, KPIs and, for a spreadsheet, workbook |
+| `free/<id>.ts`               | The data the 34 free examples share (`F1` team members, `F2` the performance matrix)            |
 | `index.ts`                   | Every dataset, and `SAMPLE_SCENARIOS` in catalogue order                                        |
 | `__tests__/`                 | The checks every dataset passes (`dataset-checks.ts`) and one test per scenario                 |
 

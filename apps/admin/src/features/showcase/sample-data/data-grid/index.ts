@@ -88,6 +88,9 @@ export * from "./scenarios/risk-register";
 export * from "./scenarios/compliance-tracker";
 export * from "./scenarios/agent-monitoring";
 export * from "./scenarios/subscription-management";
+// The data the 34 free examples share (owner answer 4): not scenarios, so not in SAMPLE_SCENARIOS.
+export * from "./free/team-members";
+export * from "./free/performance-matrix";
 export type {
   SampleColumnHint,
   SampleDataset,

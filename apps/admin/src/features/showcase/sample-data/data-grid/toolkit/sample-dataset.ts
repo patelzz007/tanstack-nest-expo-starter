@@ -121,10 +121,13 @@ export type SamplePresetName =
 export interface SampleScenario {
   /** The kebab-case id, also the dataset's seed text. */
   readonly id: string;
-  /** `1`…`30` in the ReUI Advanced catalogue's order, `E1`…`E12` for the extra ones (spec §8.2). */
+  /**
+   * `1`…`30` in the ReUI Advanced catalogue's order, `E1`…`E12` for the extra ones (spec §8.2), and `F1`, `F2` for the
+   * data the free examples share (owner answer 4), which are not scenarios of the catalogue.
+   */
   readonly number: string;
   readonly title: string;
-  readonly catalogue: "advanced" | "extra";
+  readonly catalogue: "advanced" | "extra" | "free";
   readonly entry: "DataTable" | "Spreadsheet";
   readonly preset: SamplePresetName;
 }
