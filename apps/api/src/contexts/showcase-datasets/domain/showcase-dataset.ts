@@ -74,6 +74,8 @@ export interface DatasetDefinition {
   readonly id: string;
   /** The field no two rows share. */
   readonly rowId: string;
+  /** The text field that holds a row's parent id when the rows form a tree, or `null` (#51, D3). */
+  readonly parentField?: string | null;
   readonly fields: readonly DatasetField[];
   readonly rows: readonly DatasetRow[];
 }
@@ -134,6 +136,8 @@ function misfit(field: DatasetField, value: DatasetCellValue): string | null {
 export class ShowcaseDataset {
   public readonly id: string;
   public readonly rowId: string;
+  /** The field that holds a row's parent id when the rows form a tree, or `null`. */
+  public readonly parentField: string | null;
   public readonly fields: readonly DatasetField[];
   private readonly current: DatasetRow[];
   private readonly positions = new Map<string, number>();
@@ -144,13 +148,20 @@ export class ShowcaseDataset {
   /** Each removed row, where it stood and its version, so a removal can be undone. */
   private readonly removed = new Map<string, { readonly row: DatasetRow; readonly position: number; readonly version: number }>();
 
-  /** Fails with `DatasetDefinitionError` when two rows share an id or the id field is not an allow-listed field. */
-  public constructor({ id, rowId, fields, rows }: DatasetDefinition) {
+  /**
+   * Fails with `DatasetDefinitionError` when two rows share an id, the id field is not an allow-listed field, or the
+   * parent field is not an allow-listed text field other than the id.
+   */
+  public constructor({ id, rowId, parentField = null, fields, rows }: DatasetDefinition) {
     this.id = id;
     this.rowId = rowId;
+    this.parentField = parentField;
     this.fields = fields;
     for (const field of fields) this.byName.set(field.name, field);
     if (!this.byName.has(rowId)) throw new DatasetDefinitionError(`The id field ${rowId} is not a field of ${id}`);
+    if (parentField !== null && (parentField === rowId || this.byName.get(parentField)?.kind !== "text")) {
+      throw new DatasetDefinitionError(`The parent field ${parentField} is not a text field of ${id} other than its id`);
+    }
     this.current = [...rows];
     for (const [position, row] of rows.entries()) {
       const key = idOf(row, rowId);

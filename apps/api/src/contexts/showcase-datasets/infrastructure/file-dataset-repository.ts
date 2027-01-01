@@ -71,7 +71,13 @@ export class FileDatasetRepository implements ShowcaseDatasetRepository {
   private build({ file, variant }: DatasetEntry): StoredShowcaseDataset {
     const rows = file.generated ? this.generate(file.id, variant.size) : file.rows.slice(0, variant.size);
     return {
-      dataset: new ShowcaseDataset({ id: variant.id, rowId: file.rowId, fields: file.fields, rows }),
+      dataset: new ShowcaseDataset({
+        id: variant.id,
+        rowId: file.rowId,
+        parentField: file.parentField ?? null,
+        fields: file.fields,
+        rows,
+      }),
       presentation: { scenario: file.scenario, columns: file.columns, kpis: variant.kpis, workbook: file.workbook },
     };
   }

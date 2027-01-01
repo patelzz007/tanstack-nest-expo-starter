@@ -6,7 +6,7 @@ import type {
   GridFacets,
   GridMatch,
   GridPage,
-  GridQuery,
+  GridTreeQuery,
   ShowcaseDatasetMeta,
 } from "@repo/contracts";
 
@@ -45,8 +45,8 @@ export interface DatasetExportTable {
  */
 export const ShowcaseDatasetGrid = Symbol("ShowcaseDatasetGrid");
 export interface ShowcaseDatasetGrid {
-  /** One page of the rows the query asks for, with the total of all matches. */
-  page(dataset: ShowcaseDataset, query: GridQuery): GridPage<DatasetRow>;
+  /** One page of the rows the query asks for, with the total of all matches: of a tree, one level, each row with its node. */
+  page(dataset: ShowcaseDataset, query: GridTreeQuery): GridPage<DatasetRow>;
   /** How often each value of some columns occurs among the matching rows. */
   facets(dataset: ShowcaseDataset, request: GridFacetRequest): GridFacets;
   /** The matching rows grouped and aggregated, with a page of every open group's rows, or a pivot of them. */

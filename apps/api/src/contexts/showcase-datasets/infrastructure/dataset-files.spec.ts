@@ -71,6 +71,7 @@ const FINGERPRINTS: Readonly<Record<string, string>> = {
   "product-kpi-grid": "90be3d7d",
   "project-budget": "e56102e5",
   "project-management": "2616814c",
+  "proposal-outline": "b4f13ea4",
   "prospect-database": "29494989",
   "quote-lines": "27a98761",
   "regional-sales": "a925ebd6",

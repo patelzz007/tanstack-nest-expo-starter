@@ -1,6 +1,6 @@
 import { Inject } from "@nestjs/common";
 import { type IQueryHandler, Query, QueryHandler } from "@nestjs/cqrs";
-import type { GridPage, GridQuery } from "@repo/contracts";
+import type { GridPage, GridTreeQuery } from "@repo/contracts";
 
 import type { DatasetRow } from "../../domain/showcase-dataset.js";
 import { ShowcaseDatasetGrid, ShowcaseDatasetRepository } from "../ports/showcase-datasets.js";
@@ -10,7 +10,7 @@ import { findDataset } from "./find-dataset.js";
 export class ReadDatasetPageQuery extends Query<GridPage<DatasetRow>> {
   public constructor(
     public readonly datasetId: string,
-    public readonly query: GridQuery,
+    public readonly query: GridTreeQuery,
   ) {
     super();
   }

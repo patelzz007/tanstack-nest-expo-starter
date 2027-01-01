@@ -76,6 +76,16 @@ describe("ShowcaseDataset", () => {
     expect(() => new ShowcaseDataset({ id: "bad", rowId, fields: [field("id", "text")], rows })).toThrow(DatasetDefinitionError);
   });
 
+  it("takes a text field other than the id as a tree's parent field, and refuses any other", () => {
+    const fields = [field("id", "text"), field("parentId", "text"), field("pages", "number")];
+    const tree = new ShowcaseDataset({ id: "tree", rowId: "id", parentField: "parentId", fields, rows: [] });
+    expect(tree.parentField).toBe("parentId");
+    expect(new ShowcaseDataset({ id: "flat", rowId: "id", fields, rows: [] }).parentField).toBeNull();
+    for (const parentField of ["id", "pages", "missing"]) {
+      expect(() => new ShowcaseDataset({ id: "bad", rowId: "id", parentField, fields, rows: [] })).toThrow(DatasetDefinitionError);
+    }
+  });
+
   it("sets editable fields, keeps the others, and moves the version on", () => {
     const dataset = invoices();
     const outcome = dataset.change(

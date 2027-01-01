@@ -16,6 +16,7 @@ one no longer matches).
 | `id`          | The dataset's id, also the file's name                                                                             |
 | `scenario`    | The showcase scenario it serves: its catalogue number, title, public component and preset                          |
 | `rowId`       | The field no two rows share                                                                                        |
+| `parentField` | Of tree rows only: the text field that holds a row's parent id; a page then holds one level (the top, or `parentId`'s) |
 | `fingerprint` | A hash of the first 100 rows and the workbook (`dataset-files.spec.ts` checks it and pins every one)               |
 | `generated`   | `true` when a seeded generator makes the rows (`infrastructure/generated/`), which the file then leaves out        |
 | `fields`      | The allow-list: each field's kind, whether it may be empty, sorted, searched, counted and changed, and its choices |

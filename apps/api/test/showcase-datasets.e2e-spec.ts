@@ -38,6 +38,30 @@ describe("the showcase datasets (e2e)", () => {
     send(`${server.origin}/showcase-datasets/${path}`, method, body === undefined ? undefined : json(body));
 
   describe("QUERY /showcase-datasets/:id", () => {
+    it("reads a tree one level at a time, a search keeping the chapters above a nested match", async () => {
+      const top = parseOutput(showcaseDatasets.page, (await call("proposal-outline", "QUERY", gridQuery())).json);
+      expect(top.rows.map((row) => row["id"])).toEqual(["approach", "front", "pricing"]);
+      expect(top.tree?.map(({ childCount }) => childCount)).toEqual([2, 3, 0]);
+
+      const searched = parseOutput(showcaseDatasets.page, (await call("proposal-outline", "QUERY", gridQuery({ search: "API" }))).json);
+      expect(searched.rows.map((row) => row["id"])).toEqual(["approach"]);
+      expect(searched.tree).toEqual([{ childCount: 1, matched: false }]);
+
+      const nested = parseOutput(
+        showcaseDatasets.page,
+        (await call("proposal-outline", "QUERY", { ...gridQuery({ search: "API" }), parentId: "approach-architecture" })).json,
+      );
+      expect(nested.rows.map((row) => row["title"])).toEqual(["API documentation"]);
+      expect(nested.tree).toEqual([{ childCount: 0, matched: true }]);
+    });
+
+    it("refuses a parent asked of a dataset that is no tree", async () => {
+      const reply = await call("team-members", "QUERY", { ...gridQuery(), parentId: "someone" });
+
+      expect(reply.status).toBe(400);
+      expect(errorOf(reply).fieldErrors).toEqual({ "body.parentId": ["These rows form no tree"] });
+    });
+
     it("sorts, filters, searches and pages a dataset on the server, with the total of the matches", async () => {
       const reply = await call("invoice-manager", "QUERY", {
         ...gridQuery({ sorting: [{ field: "balanceMyr", direction: "desc", nulls: "last" }] }),

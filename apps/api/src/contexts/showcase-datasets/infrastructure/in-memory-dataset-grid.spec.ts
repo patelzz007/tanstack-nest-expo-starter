@@ -156,4 +156,23 @@ describe("InMemoryDatasetGrid", () => {
     expect(table.header).toEqual(["Customer"]);
     expect([...table.rows]).toEqual([["Borin Tech"], ["Cerith Tech"]]);
   });
+
+  it("reads a tree one level at a time, keeping the rows above a nested match", () => {
+    const outline = new ShowcaseDataset({
+      id: "outline",
+      rowId: "id",
+      parentField: "parentId",
+      fields: [field("id", "text"), field("parentId", "text", { nullable: true }), field("title", "text", { searchable: true })],
+      rows: [
+        { id: "a", parentId: null, title: "Approach" },
+        { id: "a-1", parentId: "a", title: "API documentation" },
+        { id: "b", parentId: null, title: "Budget" },
+      ],
+    });
+    const top = grid.page(outline, query({ search: "api" }));
+    expect(top.rows).toEqual([{ id: "a", parentId: null, title: "Approach" }]);
+    expect(top.tree).toEqual([{ childCount: 1, matched: false }]);
+    expect(grid.page(outline, { ...query({ search: "api" }), parentId: "a" }).tree).toEqual([{ childCount: 0, matched: true }]);
+    expect(() => grid.page(dataset, { ...query(), parentId: "INV-1" })).toThrow(GridRefusal);
+  });
 });

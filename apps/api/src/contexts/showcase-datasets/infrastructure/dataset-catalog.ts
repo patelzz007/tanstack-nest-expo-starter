@@ -7,11 +7,14 @@ import type { DatasetRow, ShowcaseDataset } from "../domain/showcase-dataset.js"
 
 const CATALOGS = new WeakMap<ShowcaseDataset, GridCatalog<DatasetRow>>();
 
-/** The grid catalog of a dataset, made once. The global search looks in its searchable text, choice and list fields. */
+/**
+ * The grid catalog of a dataset, made once: of tree rows too, when the dataset names its parent field. The global search
+ * looks in its searchable text, choice and list fields.
+ */
 export function datasetCatalog(dataset: ShowcaseDataset): GridCatalog<DatasetRow> {
   const held = CATALOGS.get(dataset);
   if (held !== undefined) return held;
-  const catalog = recordCatalog(dataset.fields, dataset.rowId);
+  const catalog = recordCatalog(dataset.fields, dataset.rowId, dataset.parentField);
   CATALOGS.set(dataset, catalog);
   return catalog;
 }

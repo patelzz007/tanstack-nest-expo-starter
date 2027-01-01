@@ -6,7 +6,7 @@ import type {
   GridFacets,
   GridMatch,
   GridPage,
-  GridQuery,
+  GridTreeQuery,
 } from "@repo/contracts";
 import { analyseRows, exportTable, GridRefusal, facetRows, pageRows, selectRows } from "@repo/grid-engine";
 
@@ -21,7 +21,7 @@ import { datasetCatalog } from "./dataset-catalog.js";
  */
 export class InMemoryDatasetGrid implements ShowcaseDatasetGrid {
   /** One page of the rows the query asks for. */
-  public page(dataset: ShowcaseDataset, query: GridQuery): GridPage<DatasetRow> {
+  public page(dataset: ShowcaseDataset, query: GridTreeQuery): GridPage<DatasetRow> {
     return pageRows(dataset.rows(), datasetCatalog(dataset), query);
   }
 
