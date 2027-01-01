@@ -18,6 +18,17 @@ export const VIEWPORT_CLASS =
   "relative w-full overflow-auto rounded-lg border bg-(--data-table-surface) outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden";
 
 /**
+ * The toolbar's two groups. The start controls (search, filters, views) keep a readable row of their own, up to
+ * 36rem, before the end controls (columns, density, export) share it; once they do not fit beside it, the end controls
+ * wrap below and stay at the end, instead of squeezing the filters into a column of one control per line.
+ */
+export const TOOLBAR_CLASS = "flex flex-wrap items-center gap-2";
+/** The toolbar's start group: a row of at least 36rem (or the whole width), growing into what is left. */
+export const TOOLBAR_START_CLASS = "flex min-w-[min(100%,36rem)] flex-1 flex-wrap items-center gap-2";
+/** The toolbar's end group: at the inline end, on the start group's row or wrapped below it. */
+export const TOOLBAR_END_CLASS = "ms-auto flex flex-wrap items-center gap-2";
+
+/**
  * A body row (a plain `tr`, not the kit's `TableRow`, whose open-toggle tint would light every expanded tree row): a
  * divider, a neutral hover and an accent wash when selected (both opaque, `styles/components.css`), a row whose menu
  * is open kept lit, and only colour transitions.

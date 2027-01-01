@@ -58,7 +58,7 @@ import { navigableRowKeys, useGridKeyboard } from "./keyboard/use-grid-keyboard"
 import { useRowMotion } from "./motion/use-row-motion";
 import { dataStateMessage, useDataStateAnnouncement } from "./table/data-state-announcement";
 import { belowRowsOf, DataTableBody } from "./table/data-table-body";
-import { pinnedEdgesOf, VIEWPORT_CLASS } from "./table/data-table-cells";
+import { pinnedEdgesOf, TOOLBAR_CLASS, TOOLBAR_END_CLASS, TOOLBAR_START_CLASS, VIEWPORT_CLASS } from "./table/data-table-cells";
 import { DataTableColGroup } from "./table/data-table-colgroup";
 import { DataTableHead } from "./table/data-table-head";
 import { scrollingRowsOf, useDataTableWindows, useKeptRows } from "./virtual/use-data-table-windows";
@@ -452,9 +452,13 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
   const content = (
     <>
       {toolbarStart.length + toolbarEnd.length === 0 ? null : (
-        <div data-slot="data-table-toolbar" className="flex flex-wrap items-center gap-2">
-          <div className="flex flex-1 flex-wrap items-center gap-2">{toolbarStart}</div>
-          <div className="flex flex-wrap items-center gap-2">{toolbarEnd}</div>
+        <div data-slot="data-table-toolbar" className={TOOLBAR_CLASS}>
+          <div data-slot="data-table-toolbar-start" className={TOOLBAR_START_CLASS}>
+            {toolbarStart}
+          </div>
+          <div data-slot="data-table-toolbar-end" className={TOOLBAR_END_CLASS}>
+            {toolbarEnd}
+          </div>
         </div>
       )}
       {data.kind === "error" && page.rows.length > 0 ? (

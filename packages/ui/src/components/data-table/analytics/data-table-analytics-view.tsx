@@ -40,7 +40,13 @@ import * as React from "react";
 import { columnName, DataTableGroupBy } from "../grouping/data-table-group-by";
 import { DataTablePivotView } from "../pivot/data-table-pivot-view";
 import { DataTableViewSwitch } from "../pivot/data-table-view-switch";
-import { HEAD_CELL_CLASS, VIEWPORT_CLASS } from "../table/data-table-cells";
+import {
+  HEAD_CELL_CLASS,
+  TOOLBAR_CLASS,
+  TOOLBAR_END_CLASS,
+  TOOLBAR_START_CLASS,
+  VIEWPORT_CLASS,
+} from "../table/data-table-cells";
 import { type AggregateCellsContext, alignClass, GroupToggle, RecordRow, SummaryRow } from "./analytics-rows";
 import { chartPanelModel } from "./chart-points";
 import { DataTableChartPanel } from "./data-table-chart-panel";
@@ -72,9 +78,13 @@ export interface DataTableFeatureToolbar {
 function FeatureToolbar({ toolbar }: { readonly toolbar: DataTableFeatureToolbar | undefined }): React.ReactNode {
   if (toolbar === undefined || toolbar.start.length + toolbar.end.length === 0) return null;
   return (
-    <div data-slot="data-table-toolbar" className="flex flex-wrap items-center gap-2">
-      <div className="flex flex-1 flex-wrap items-center gap-2">{toolbar.start}</div>
-      <div className="flex flex-wrap items-center gap-2">{toolbar.end}</div>
+    <div data-slot="data-table-toolbar" className={TOOLBAR_CLASS}>
+      <div data-slot="data-table-toolbar-start" className={TOOLBAR_START_CLASS}>
+        {toolbar.start}
+      </div>
+      <div data-slot="data-table-toolbar-end" className={TOOLBAR_END_CLASS}>
+        {toolbar.end}
+      </div>
     </div>
   );
 }

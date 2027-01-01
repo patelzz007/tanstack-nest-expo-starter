@@ -180,6 +180,11 @@ describe("DataTable slots", () => {
     for (const text of ["start", "end", "above", "footer", "overlay", "menu title", "details of 2"]) {
       expect(screen.getByText(text)).toBeInTheDocument();
     }
+    // The start controls keep a readable row of their own before the end controls share it; the end ones sit at the end.
+    expect(screen.getByText("start").parentElement).toHaveAttribute("data-slot", "data-table-toolbar-start");
+    expect(screen.getByText("start").parentElement).toHaveClass("min-w-[min(100%,36rem)]", "flex-1");
+    expect(screen.getByText("end").parentElement).toHaveAttribute("data-slot", "data-table-toolbar-end");
+    expect(screen.getByText("end").parentElement).toHaveClass("ms-auto");
     const header = screen.getByRole("columnheader", { name: /Title/u });
     expect(header).toHaveAttribute("aria-sort", "ascending");
     expect(header).toHaveClass("from-slot");
