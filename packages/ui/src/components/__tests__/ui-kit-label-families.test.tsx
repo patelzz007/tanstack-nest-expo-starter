@@ -140,7 +140,7 @@ describe("components read their label family", () => {
   it("leaves no family of the catalogue unread", (): void => {
     const sources = Object.values(SOURCES).join("\n");
     const unread = Object.keys(UI_KIT_LABELS_EN).filter(
-      (family): boolean => !new RegExp(`useUiKitLabels\\(\\s*"${family}"`).test(sources),
+      (family): boolean => !new RegExp(`useUiKitLabel(?:s|Family)\\(\\s*"${family}"`).test(sources),
     );
 
     expect(unread).toStrictEqual([]);
