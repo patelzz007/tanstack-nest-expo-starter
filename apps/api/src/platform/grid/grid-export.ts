@@ -5,19 +5,24 @@ import type { GridExportColumn, GridExportRequest } from "@repo/contracts";
 import { ApiException } from "../errors/api-exception.js";
 import type { CsvTable } from "../export/csv.js";
 import { instantText } from "../export/instant-text.js";
-import type { GridCatalog, GridFieldSpec, GridScalar } from "./grid-catalog.js";
+import type { GridCatalog, GridFieldSpec } from "./grid-catalog.js";
 import { GridIssues } from "./grid-predicate.js";
 import { selectRows } from "./in-memory-grid.js";
 
-/** A value as the text of a cell: an instant in the viewer's time zone, an empty value as nothing. */
-function cellText<TRow>(spec: GridFieldSpec<TRow>, value: GridScalar, timeZone: string): string {
+/**
+ * A row's field as the text of a cell: the field's own export text if it has one, an instant in the viewer's time zone,
+ * an empty value as nothing.
+ */
+function cellText<TRow>(spec: GridFieldSpec<TRow>, row: TRow, timeZone: string): string {
+  if (spec.exportText !== undefined) return spec.exportText(row);
+  const value = spec.read(row);
   if (value === null) return "";
   return spec.kind === "instant" ? instantText(Number(value), timeZone) : String(value);
 }
 
 /** The rows as text, made one at a time as they are read. */
 function* textRows<TRow>(rows: readonly TRow[], specs: readonly GridFieldSpec<TRow>[], timeZone: string): Generator<string[]> {
-  for (const row of rows) yield specs.map((spec: GridFieldSpec<TRow>): string => cellText(spec, spec.read(row), timeZone));
+  for (const row of rows) yield specs.map((spec: GridFieldSpec<TRow>): string => cellText(spec, row, timeZone));
 }
 
 /**

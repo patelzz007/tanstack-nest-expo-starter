@@ -260,7 +260,7 @@ describe("the export of the todos' grid (e2e)", () => {
     // The byte order mark first, which a reader of the text drops.
     expect([...bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
     expect(bytes.subarray(3).toString("utf8")).toBe(
-      `Title,Done,"Created, in KL"\r\n"'=HYPERLINK(""http://evil.test"",""Click"")",false,${kl.format(createdAt).replace(" ", "T")}.${String(createdAt % 1000).padStart(3, "0")}+08:00\r\n`,
+      `Title,Done,"Created, in KL"\r\n"'=HYPERLINK(""http://evil.test"",""Click"")",To do,${kl.format(createdAt).replace(" ", "T")}.${String(createdAt % 1000).padStart(3, "0")}+08:00\r\n`,
     );
   });
 

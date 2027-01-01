@@ -49,6 +49,24 @@ describe("the todos' grid in memory", () => {
     ]);
   });
 
+  it("writes a todo's status in the words the table shows, not true or false", () => {
+    const table = grid.exportTable({
+      sorting: [],
+      filter: null,
+      search: "",
+      columns: [
+        { field: "title", header: "Title" },
+        { field: "done", header: "Status" },
+      ],
+      timeZone: "UTC",
+    });
+    expect([...table.rows]).toEqual([
+      ["Todo 1", "To do"],
+      ["Todo 2", "To do"],
+      ["Todo 3", "Done"],
+    ]);
+  });
+
   it("reads the list as it is at the moment of each call", () => {
     todos.delete(idOf(3));
 

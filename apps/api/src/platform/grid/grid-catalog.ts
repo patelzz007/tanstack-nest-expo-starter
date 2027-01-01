@@ -18,6 +18,11 @@ export interface GridFieldSpec<TRow> {
   readonly sortable: boolean;
   /** Its value in a stored row. */
   readonly read: (row: TRow) => GridScalar;
+  /**
+   * Its text in an export, when that is not the value itself: the words the grid shows for a boolean, say. Filters,
+   * sorts and counts still use `read`.
+   */
+  readonly exportText?: (row: TRow) => string;
 }
 
 /** Everything a server lets a grid query use, by field name. */
