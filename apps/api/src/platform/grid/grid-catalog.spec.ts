@@ -35,7 +35,27 @@ describe("defineGridCatalog", () => {
 
   it("refuses a search field that is unknown or not text", () => {
     expect(() => defineGridCatalog([id, size], { search: ["missing"], id: "id" })).toThrow("has no field missing");
-    expect(() => defineGridCatalog([id, size], { search: ["size"], id: "id" })).toThrow("text fields only");
+    expect(() => defineGridCatalog([id, size], { search: ["size"], id: "id" })).toThrow("text and multi fields only");
+  });
+
+  it("reads a multi field as a list that neither sorts nor groups, and never groups by a date", () => {
+    const tags: GridFieldSpec<Thing> = { ...size, name: "tags", kind: "multi", sortable: false, readList: (): string[] => [] };
+    const catalog = defineGridCatalog([id, tags], { search: ["id", "tags"], id: "id" });
+    const due: GridFieldSpec<Thing> = { ...size, name: "due", kind: "date" };
+
+    expect(catalog.searchFields).toEqual([id, tags]);
+    expect(() => defineGridCatalog([id, { ...tags, readList: undefined }], { search: [], id: "id" })).toThrow(
+      "reads a list if and only if it is a multi field",
+    );
+    expect(() => defineGridCatalog([id, { ...size, readList: (): string[] => [] }], { search: [], id: "id" })).toThrow(
+      "reads a list if and only if it is a multi field",
+    );
+    expect(() => defineGridCatalog([id, { ...tags, sortable: true }], { search: [], id: "id" })).toThrow("does not sort");
+    expect(() => defineGridCatalog([id, { ...tags, groupable: true }], { search: [], id: "id" })).toThrow(
+      "holds multi values, which the analytics do not group by",
+    );
+    expect(() => defineGridCatalog([id, { ...due, groupable: true }], { search: [], id: "id" })).toThrow("holds date values");
+    expect(defineGridCatalog([id, due], { search: [], id: "id" }).fields.get("due")).toBe(due);
   });
 
   it("refuses a unique field that cannot be sorted or may be empty", () => {

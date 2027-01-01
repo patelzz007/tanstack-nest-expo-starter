@@ -38,6 +38,7 @@ export type GridTranslation<TValue> =
 const TextValueSchema = z.string();
 const NumberValueSchema = z.number();
 const BooleanValueSchema = z.boolean();
+const DateValueSchema = z.iso.date();
 
 /** Collects the problems of one request, by the path of the field they are about. */
 export class GridIssues {
@@ -78,9 +79,14 @@ export function allOf(children: readonly GridPredicate[]): GridPredicate {
 
 /** The text values a field of this kind takes, or `undefined` for a value of another kind. */
 function valueFor(kind: GridFieldKind, value: GridValue): GridValue | undefined {
-  const schema = { text: TextValueSchema, number: NumberValueSchema, instant: NumberValueSchema, boolean: BooleanValueSchema }[
-    kind
-  ];
+  const schema = {
+    text: TextValueSchema,
+    number: NumberValueSchema,
+    instant: NumberValueSchema,
+    boolean: BooleanValueSchema,
+    date: DateValueSchema,
+    multi: TextValueSchema,
+  }[kind];
   const parsed = schema.safeParse(value);
 
   return parsed.success ? parsed.data : undefined;
@@ -92,8 +98,12 @@ function negate<TRow>(spec: GridFieldSpec<TRow>, test: GridPredicate): GridPredi
   return spec.nullable ? { kind: "or", children: [negation, { kind: "null", field: spec.name }] } : negation;
 }
 
-/** The test for an empty value: a missing value, or empty text. Undefined for a field that is never empty. */
+/**
+ * The test for an empty value: a missing value, empty text, or a multi field's empty list (which any multi field may
+ * hold). Undefined for a field that is never empty.
+ */
 function emptiness<TRow>(spec: GridFieldSpec<TRow>): GridPredicate | undefined {
+  if (spec.kind === "multi") return { kind: "null", field: spec.name };
   const blank: GridPredicate = { kind: "compare", field: spec.name, op: "equals", value: "" };
   const missing: GridPredicate = { kind: "null", field: spec.name };
   if (spec.kind === "text") return spec.nullable ? { kind: "or", children: [missing, blank] } : blank;
@@ -101,7 +111,15 @@ function emptiness<TRow>(spec: GridFieldSpec<TRow>): GridPredicate | undefined {
   return spec.nullable ? missing : undefined;
 }
 
-const ORDERED_KINDS: ReadonlySet<GridFieldKind> = new Set<GridFieldKind>(["number", "instant"]);
+const ORDERED_KINDS: ReadonlySet<GridFieldKind> = new Set<GridFieldKind>(["number", "instant", "date"]);
+
+/** The operators of a multi field: whether its list holds one of some values, and whether it is empty. */
+const MULTI_OPERATORS: ReadonlySet<GridFilterCondition["operator"]> = new Set<GridFilterCondition["operator"]>([
+  "in",
+  "notIn",
+  "isEmpty",
+  "isNotEmpty",
+]);
 
 /** Translates one condition on a field of the catalog, or notes why it cannot be. */
 function translateCondition<TRow>(
@@ -122,6 +140,8 @@ function translateCondition<TRow>(
   };
   const field = spec.name;
 
+  // A multi field takes only the set operators and emptiness (`GRID_OPERATORS_BY_KIND`): `in` means it holds one of them.
+  if (spec.kind === "multi" && !MULTI_OPERATORS.has(condition.operator)) return refuse();
   switch (condition.operator) {
     case "eq":
       return { kind: "compare", field, op: "equals", value: checked(condition.value, "value") };

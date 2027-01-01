@@ -5,8 +5,12 @@
 /** A value a grid compares, sorts, counts or exports. */
 export type GridScalar = string | number | boolean | null;
 
-/** What a field holds, which decides the operators it takes: an instant is epoch milliseconds. */
-export type GridFieldKind = "text" | "number" | "instant" | "boolean";
+/**
+ * What a field holds, which decides the operators it takes (`GRID_OPERATORS_BY_KIND` of `@repo/contracts`): an instant
+ * is epoch milliseconds, a date the text of a calendar day (`YYYY-MM-DD`), and a multi field a list of texts, such as
+ * the tags of a row. A text field with a fixed set of values (an enum) is text.
+ */
+export type GridFieldKind = "text" | "number" | "instant" | "boolean" | "date" | "multi";
 
 /**
  * How a field is aggregated (#51, analytics): as a number, or as money in whole minor units of one ISO 4217 currency.
@@ -22,8 +26,13 @@ export interface GridFieldSpec<TRow> {
   readonly nullable: boolean;
   /** Whether a query may sort by it. */
   readonly sortable: boolean;
-  /** Its value in a stored row. */
+  /** Its value in a stored row. A multi field gives its values joined with ", ", as an export writes them. */
   readonly read: (row: TRow) => GridScalar;
+  /**
+   * The values of a multi field in a stored row; none for an empty list. Set for a multi field, and only for one: its
+   * filters and the search test each value, and its counts count each.
+   */
+  readonly readList?: (row: TRow) => readonly string[];
   /**
    * Its text in an export, when that is not the value itself: the words the grid shows for a boolean, say. Filters,
    * sorts and counts still use `read`.
@@ -43,6 +52,12 @@ export interface GridCatalog<TRow> {
   /** A sortable field that no two rows share. It ends every order, so that pages never repeat or skip a row. */
   readonly idField: GridFieldSpec<TRow>;
 }
+
+/**
+ * The kinds the analytics do not group by: a list has no one value to group by, and the groups order values as text or
+ * numbers only.
+ */
+const UNGROUPED_KINDS: ReadonlySet<GridFieldKind> = new Set<GridFieldKind>(["date", "multi"]);
 
 /** Names that would collide with a `where` object's own keys. */
 const RESERVED: ReadonlySet<string> = new Set(["AND", "OR", "NOT", "__proto__", "constructor", "prototype"]);
@@ -71,12 +86,19 @@ export function defineGridCatalog<TRow>(
     if (spec.measure?.kind === "money" && !/^[A-Z]{3}$/u.test(spec.measure.currency)) {
       throw new Error(`The grid field ${spec.name} names no ISO 4217 currency`);
     }
+    if ((spec.kind === "multi") !== (spec.readList !== undefined)) {
+      throw new Error(`The grid field ${spec.name} reads a list if and only if it is a multi field`);
+    }
+    if (spec.kind === "multi" && spec.sortable) throw new Error(`The grid field ${spec.name} holds a list, which does not sort`);
+    if (spec.groupable === true && UNGROUPED_KINDS.has(spec.kind)) {
+      throw new Error(`The grid field ${spec.name} holds ${spec.kind} values, which the analytics do not group by`);
+    }
     byName.set(spec.name, spec);
   }
 
   const searchFields = options.search.map((name: string): GridFieldSpec<TRow> => fieldNamed(byName, name));
-  if (searchFields.some((spec: GridFieldSpec<TRow>): boolean => spec.kind !== "text")) {
-    throw new Error("The global search looks in text fields only");
+  if (searchFields.some((spec: GridFieldSpec<TRow>): boolean => spec.kind !== "text" && spec.kind !== "multi")) {
+    throw new Error("The global search looks in text and multi fields only");
   }
   const idField = fieldNamed(byName, options.id);
   if (!idField.sortable || idField.nullable) throw new Error("The id field must be sortable and never empty");

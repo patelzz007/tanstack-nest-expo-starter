@@ -17,7 +17,7 @@ import { ApiException } from "../errors/api-exception.js";
 import type { GridCatalog, GridFieldSpec, GridScalar } from "./grid-catalog.js";
 import { gridCursor, queryFingerprint, readGridCursor } from "./grid-cursor.js";
 import { type GridOrder, type GridOrderKey, translateSorting } from "./grid-order.js";
-import { type GridPredicate, type GridTranslation, translateMatch } from "./grid-predicate.js";
+import { type GridPredicate, type GridTextOp, type GridTranslation, translateMatch } from "./grid-predicate.js";
 
 /** A test of a row, compiled once for a query. */
 export type RowTest<TRow> = (row: TRow) => boolean;
@@ -41,14 +41,28 @@ function specOf<TRow>(catalog: GridCatalog<TRow>, field: string): GridFieldSpec<
   return spec;
 }
 
+/** Orders two texts by their code units: a calendar day (`YYYY-MM-DD`) so sorts by date. */
+function compareCodeUnits(left: string, right: string): number {
+  if (left === right) return 0;
+  return left < right ? -1 : 1;
+}
+
 /** Orders two non-empty values of a field, the lowest first. */
 function compareValues<TRow>(spec: GridFieldSpec<TRow>, left: GridScalar, right: GridScalar): number {
+  if (spec.kind === "date") return compareCodeUnits(String(left), String(right));
   return spec.kind === "text" ? compareText(String(left), String(right)) : Math.sign(Number(left) - Number(right));
 }
 
-/** Orders two different texts by their code units, which never ties them. */
-function compareCodeUnits(left: string, right: string): number {
-  return left < right ? -1 : 1;
+/** The values of a multi field in a row; `null` for a field of another kind, which has one value. */
+function listOf<TRow>(spec: GridFieldSpec<TRow>): ((row: TRow) => readonly string[]) | null {
+  return spec.readList ?? null;
+}
+
+/** Whether a text passes a text test, without regard to capitals. */
+function textMatches(op: GridTextOp, text: string, wanted: string): boolean {
+  const folded = text.toLowerCase();
+  if (op === "contains") return folded.includes(wanted);
+  return op === "startsWith" ? folded.startsWith(wanted) : folded.endsWith(wanted);
 }
 
 /** The test of a predicate, compiled once, so that a row is tested without walking the predicate again. */
@@ -69,24 +83,32 @@ export function compilePredicate<TRow>(predicate: GridPredicate, catalog: GridCa
       return (row: TRow): boolean => !test(row);
     }
     case "null": {
-      const { read } = specOf(catalog, predicate.field);
-      return (row: TRow): boolean => read(row) === null;
+      const spec = specOf(catalog, predicate.field);
+      const list = listOf(spec);
+      // A multi field is empty when its list is.
+      if (list !== null) return (row: TRow): boolean => list(row).length === 0;
+      return (row: TRow): boolean => spec.read(row) === null;
     }
     case "in": {
-      const { read } = specOf(catalog, predicate.field);
+      const spec = specOf(catalog, predicate.field);
       const values = new Set<GridScalar>(predicate.values);
-      return (row: TRow): boolean => values.has(read(row));
+      const list = listOf(spec);
+      // A multi field is in the values when it holds at least one of them.
+      if (list !== null) return (row: TRow): boolean => list(row).some((value: string): boolean => values.has(value));
+      return (row: TRow): boolean => values.has(spec.read(row));
     }
     case "text": {
-      const { read } = specOf(catalog, predicate.field);
+      const spec = specOf(catalog, predicate.field);
       const { op } = predicate;
       const wanted = predicate.value.toLowerCase();
+      const list = listOf(spec);
+      // The search finds a multi field when one of its values has the text.
+      if (list !== null) {
+        return (row: TRow): boolean => list(row).some((value: string): boolean => textMatches(op, value, wanted));
+      }
       return (row: TRow): boolean => {
-        const value = read(row);
-        if (value === null) return false;
-        const text = String(value).toLowerCase();
-        if (op === "contains") return text.includes(wanted);
-        return op === "startsWith" ? text.startsWith(wanted) : text.endsWith(wanted);
+        const value = spec.read(row);
+        return value !== null && textMatches(op, String(value), wanted);
       };
     }
     case "compare": {
@@ -257,12 +279,25 @@ function byFrequency(left: GridFacetValue, right: GridFacetValue): number {
   return compareText(String(left.value), String(right.value));
 }
 
-/** The values of one field among the rows, with their counts. */
+/** The values a row counts for in a facet: a multi field's each value, or empty for an empty list; else its one value. */
+function countedValues<TRow>(spec: GridFieldSpec<TRow>): (row: TRow) => readonly GridScalar[] {
+  const list = listOf(spec);
+  if (list === null) return (row: TRow): readonly GridScalar[] => [spec.read(row)];
+  return (row: TRow): readonly GridScalar[] => {
+    const values = list(row);
+    return values.length === 0 ? [null] : [...new Set(values)];
+  };
+}
+
+/**
+ * The values of one field among the rows, with their counts. A multi field counts each of its values, as the client's
+ * facets did, so the counts of its values may add up to more than the rows.
+ */
 function facetOf<TRow>(rows: readonly TRow[], spec: GridFieldSpec<TRow>): GridFacet {
   const counts = new Map<GridScalar, number>();
+  const valuesOf = countedValues(spec);
   for (const row of rows) {
-    const value = spec.read(row);
-    counts.set(value, (counts.get(value) ?? 0) + 1);
+    for (const value of valuesOf(row)) counts.set(value, (counts.get(value) ?? 0) + 1);
   }
   const values = [...counts].map(([value, count]: [GridScalar, number]): GridFacetValue => ({ value, count }));
   values.sort(byFrequency);
