@@ -248,7 +248,7 @@ so nothing new is needed.
 - **KPIs:** SLOs (count of `objective`), Exhausted, At risk, Healthy.
 - **Size:** 18 SLOs (fixed, the public count), max 18.
 - **Defined by us:** the services and SLO names; each SLO's state is drawn first and its measurements are made to fit, so every tab has rows and the budget always agrees with the state.
-- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-04.tsx`, `DataTable` on the plain path: the example's KPI band (`scenarioKpiBand`, counts by state over every row the search and the state leave), `filtering()` with `filterBuilder()` (state, service, window) and `quickFilters()` presets Exhausted, At risk and Healthy, `globalSearch()`, `sorting()` (least budget first; the trend sorts by the level it measures), `columnVisibility()`, `columnPinning()`, `keyboardNavigation()`, `rowActions()` (mute or unmute, delete, with a one-step Undo) and `detailPanel()` (the 90-day trend as an area sparkline, the budget as a ring); above the table, an objective and window override that recomputes level, budget left and state in the consumer. Renderers: text, badge, avatar, percentage, sparkline (line, toned by state), progress (gauge), status, check. `editing()` of each SLO's own objective (90 to under 100 %) and window, with Undo edit and Redo edit. Not yet: one `history()` over edits, mutes and deletes (TODO(#51 engine)); the budget-left lollipop panel.
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-04.tsx`, `DataTable` on the plain path: the example's KPI band (`scenarioKpiBand`, counts by state over every row the search and the state leave), `filtering()` with `filterBuilder()` (state, service, window) and `quickFilters()` presets Exhausted, At risk and Healthy, `globalSearch()`, `sorting()` (least budget first; the trend sorts by the level it measures), `columnVisibility()`, `columnPinning()`, `keyboardNavigation()`, `rowActions()` (mute or unmute, delete, with a one-step Undo) and `detailPanel()` (the 90-day trend as an area sparkline, the budget as a ring); above the table, an objective and window override that the API applies as a what-if when it measures each row (`?objective=&window=`, #51 D4), so the page, the sorting and the state counts all follow it, and an edited objective or window is measured again by the API. Renderers: text, badge, avatar, percentage, sparkline (line, toned by state), progress (gauge), status, check. `editing()` of each SLO's own objective (90 to under 100 %) and window, with Undo edit and Redo edit. Not yet: one `history()` over edits, mutes and deletes (TODO(#51 engine)); the budget-left lollipop panel.
 
 ### 5. Wholesale Onboarding
 
@@ -386,7 +386,7 @@ so nothing new is needed.
 - **KPIs:** Overall score (weighted roll-up of the perspectives, target 75), KPIs off track (lower is better), KPIs (count). No source: they read only parent rows.
 - **Size:** 43 rows (4 perspectives, 9 objectives split 3/2/2/2, 30 KPIs split 4/3/3/4/3/3/4/3/3), max 43.
 - **Defined by us:** perspective, objective and KPI names; the splits; weights drawn as whole percents adding to 100 under each parent and across perspectives; score thresholds (≥75 on track, ≥55 at risk); scoring methods Linear/Threshold/Binary; the perspective rail is the depth-0 rows with `offTrackKpis`.
-- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-14.tsx`, `DataTable` on the plain path: `expanding()` over the perspective → objective → KPI tree (a treegrid with `keyboardNavigation()`), `columnPinning()`, `columnVisibility()`, `rowActions()` that rescore a KPI with Undo, `sideSheet()` listing a node's children and checking their weights total 100 %, and a KPI band over every node. The weighted roll-up comes from the dataset, since the analytics view draws no tree. Renderers: percentage (weight), progress (score against 75), status, bar (diverging monthly change), dot matrix (history). Not yet: `editing()` with `validation()` and `history()` for the weights, `conditionalFormatting()` on the plain path (TODO(#51 engine)); `exporting({ formats: ["xlsx"] })` of the open rows, each objective and KPI an outline level under its parent.
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-14.tsx`, `DataTable` on the plain path: `expanding()` over the perspective → objective → KPI tree (a treegrid with `keyboardNavigation()`), `columnPinning()`, `columnVisibility()`, `rowActions()` that rescore a KPI on the API with Undo, `sideSheet()` listing a node's children (read from the API) and checking their weights total 100 %, and a KPI band from the API's figures. The tree comes from the API one level at a time (#51 D3); the weighted roll-up comes from the dataset, since the analytics view draws no tree. Renderers: percentage (weight), progress (score against 75), status, bar (diverging monthly change), dot matrix (history). Not yet: `editing()` with `validation()` and `history()` for the weights, `conditionalFormatting()` on the plain path (TODO(#51 engine)); `exporting({ formats: ["xlsx"] })` of the open rows, each objective and KPI an outline level under its parent.
 
 ### 15. Retail P&L Outlook
 
@@ -491,7 +491,7 @@ so nothing new is needed.
 - **KPIs:** Booked hours (sum of `totalHours`), Double bookings (sum of `doubleBookings`, lower is better), Busiest day (max of the daily load, no source).
 - **Size:** 8 crews, max 8; 20 workdays from Monday 2026-11-30.
 - **Defined by us:** crew count, trades and sites; the 8-hour day (`JOB_DAY_HOURS`) and the double-booking rule (two jobs over 8 hours); delivery/inspection frequencies; the slide is a toolbar action over `lostDays`.
-- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-22.tsx`: `matrixPreset()` (`columnPinning()`, `virtualization({ columns: true })`, `keyboardNavigation()`), chips day cells, the daily load as a last row, key-figure band. Not built: moving jobs and lost days (`editing()` and `history()` do not exist on DataTable).
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-22.tsx`: `matrixPreset()` (`columnPinning()`, `virtualization({ columns: true })`, `keyboardNavigation()`), chips day cells, each day's load in its header (summed by the API from the flat `hours-<day>` fields, #51 D1), key-figure band from the API's figures. Not built: moving jobs and lost days (`editing()` and `history()` do not exist on DataTable).
 
 ### 23. Prospect Database
 
@@ -527,7 +527,7 @@ so nothing new is needed.
   strip (52 weeks, 0/1) _(ours: weekly)_; revenue → currency MYR, sum, repeat months; yearRevenue, yearProfit →
   currency, sum. Parents hold the sums of their children; a parent's rate is its own profit over revenue.
 - **KPIs:** revenue, gross profit (vs prior year), margin — from the roots so no level counts twice (no `source`).
-- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-24.tsx`: `expanding()` (tree from `parentId`), `columnGroups()` (collapsible months), `columnPinning()`, `sorting()`, key figures from the roots. The plain view, not `financialPreset`: the rows are a tree whose parents carry their own figures.
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-24.tsx`: `expanding()` (tree from `parentId`, one level a page from the API, #51 D3), `columnGroups()` (collapsible months), `columnPinning()`, `sorting()` of each level on the API (the month columns hold a stored map and do not sort), key figures from the roots. The plain view, not `financialPreset`: the rows are a tree whose parents carry their own figures.
 
 ### 25. Brand Scorecard
 
@@ -587,7 +587,7 @@ so nothing new is needed.
   medium)_; timeline → sparkline (bars) planned strip (12 months: 0 none, 1 open, 2 due, 3 expected) _(ours)_.
 - **KPIs:** outstanding (source: sum of balanceMyr); overdue (due before the as-of moment); high risk; invoices
   (source: count of expectedDaysLate).
-- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-27.tsx`: `grouping()`, `aggregation()`, `totals()`, `analytics()` key figures (MYR), `sorting()`; 60 of the seeded invoices; per-row `currencyFor`; row actions as `action` cells (the analytics view has no `rowActions`/`bulkActions` slot); `exporting({ formats: ["pdf", "xlsx"] })` of the invoices. Not yet: the file's next-step sections, subtotals and grand total, as the export reads the table's rows rather than the analytics view's groups (TODO(#51 follow-up)).
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-27.tsx`: `grouping()`, `aggregation()`, `totals()`, `analytics()` key figures (MYR), `sorting()`; 60 of the seeded invoices; per-row `currencyFor`; the API groups, sorts and totals the invoices (`analyticsSource`); row actions as `action` cells, a payment recorded as a row change on the API; key figures from the API's sums (overdue and high risk over their own filters); `exporting({ formats: ["pdf", "xlsx"] })` of the view as shown, the next-step rows included.
 
 ### 28. Family Budget
 
@@ -647,7 +647,7 @@ so nothing new is needed.
   missed month, capped at 10 % of the year's fees (`VENDOR_CREDIT_PER_POINT`, `VENDOR_CREDIT_CAP`) _(ours)_.
 - **KPIs:** service credits (source: sum of credit); cure notices; open claims (source: sum of claimsOpen); average
   attainment (source: average of latest).
-- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-30.tsx`: `scorecardPreset` (grouping, aggregation, totals, `conditionalFormatting()` row and cell rules, analytics key figures) + `sorting()`; claims and cure notices as `action` cells.
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-30.tsx`: `scorecardPreset` (grouping, aggregation, totals, `conditionalFormatting()` row and cell rules, analytics key figures) + `sorting()` over the API (`analyticsSource`); claims (a row change on the API) and cure notices as `action` cells; key figures from the API's sums, the cure notices counted by standing.
 
 ## The 12 extra scenarios (spec §8.2, all ours)
 
@@ -810,7 +810,7 @@ Everything beyond spec §8.2's one-line capability is defined by us.
 - **KPIs:** MRR (sum of `mrr`, exact); Annual run rate (MRR × 12, derived); Active (derived); Seats (sum of `seats`)
 - **Size:** default 150, max 3,000
 - **Defined by us:** all of it (plan prices RM 29/59/99/149 a seat; a cancelled subscription has MRR 0)
-- **Built as:** `data-table-extra-e12.tsx` in the admin showcase's Business scenarios: `grouping()` (plan) + `aggregation()` (MRR and seat sums) + `totals()` and the key figures above, + `filtering()` with `filterBuilder()` (plan, status, billing, seats, owner) and `exporting({ formats: ["csv", "xlsx"] })` of the subscriptions. No `crmPreset` exists. Not yet: MRR in the builder, as it has no money kind over sen, and the plan totals in the file, as the export reads the table's rows rather than the analytics view's groups (`TODO(#51 follow-up)`)
+- **Built as:** `data-table-extra-e12.tsx` in the admin showcase's Business scenarios: `grouping()` (plan) + `aggregation()` (MRR and seat sums) + `totals()` and the key figures above, + `filtering()` with `filterBuilder()` (plan, status, billing, seats, owner) and `exporting({ formats: ["csv", "xlsx"], serverExport })` (CSV of every matching subscription from the API, Excel of the view as shown). No `crmPreset` exists. Not yet: MRR in the builder, as it has no money kind over sen (`TODO(#51 follow-up)`)
 
 ## The 34 free examples (owner answer 4)
 
