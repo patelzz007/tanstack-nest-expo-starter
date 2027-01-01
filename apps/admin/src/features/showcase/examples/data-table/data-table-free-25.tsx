@@ -19,13 +19,12 @@ const FEATURES = [
   sorting(),
   aggregation({
     measures: [
-      // The API aggregates measure fields only, so the members are counted by their balances (every member has one).
+      { column: "status", kind: "category", aggregations: [{ aggregator: "count", label: "Members" }] },
       {
         column: "balance",
         kind: "money",
         currency: FREE_CURRENCY,
         aggregations: [
-          { aggregator: "count", label: "Members" },
           { aggregator: "average", label: "Average" },
           { aggregator: "min", label: "Lowest" },
           { aggregator: "max", label: "Highest" },

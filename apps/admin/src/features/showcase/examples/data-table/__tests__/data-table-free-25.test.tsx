@@ -43,7 +43,7 @@ describe("free example 25, footer aggregates", () => {
     const byName = STORED_MEMBERS.toSorted((left, right): number => left.name.localeCompare(right.name, "en"));
     // The API sends the first ${RECORD_PAGE} members; the footer totals every member.
     expect(rowIds(TABLE)).toEqual(byName.slice(0, RECORD_PAGE).map((member): string => member.id));
-    expect(footerAggregate("balance", "count")).toBe("60");
+    expect(footerAggregate("status", "count")).toBe("60");
     expect(footerAggregate("balance", "average")).toBe(expected("average"));
     expect(footerAggregate("balance", "min")).toBe(expected("min"));
     expect(footerAggregate("balance", "max")).toBe(expected("max"));
