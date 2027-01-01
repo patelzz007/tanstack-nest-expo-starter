@@ -566,5 +566,13 @@
     "file": "data-table-free-06",
     "export": "DataTableFree06Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-free-07",
+    "label": "Row Selection",
+    "description": "Free example 7: a checkbox on each row and one for the page, Shift-click for a range, and a count under the table; the ticks follow their members by id. Best for picking records before acting on them.",
+    "file": "data-table-free-07",
+    "export": "DataTableFree07Example",
+    "group": "Free examples"
   }
 ]
