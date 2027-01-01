@@ -1,12 +1,22 @@
 import {
   DataTable,
-  type DataTableColumns,
-  type DataTableDetail,
-  type DataTableLayout,
-} from "@repo/ui/components/legacy/data-table";
+  detailPanel,
+  pagination,
+  sorting,
+  type DataTableColumnDef,
+  type GridRowRender,
+  type GridState,
+} from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import { DOCUMENT_SECTIONS, getSectionId, SECTION_COLUMNS, SECTION_PAGING, type DocumentSection } from "./data-table-sample";
+import {
+  DOCUMENT_SECTIONS,
+  getSectionId,
+  SECTION_COLUMN_DEFS,
+  SECTION_FIRST_PAGE,
+  SECTION_PAGE_SIZES,
+  type DocumentSection,
+} from "./data-table-sample";
 
 /** One saved revision of a section. */
 interface Revision {
@@ -28,38 +38,55 @@ function revisionsOf(section: DocumentSection): readonly Revision[] {
   }));
 }
 
+/** A revision's stable id. */
 function getRevisionId(revision: Revision): string {
   return revision.id;
 }
 
-const REVISION_COLUMNS: DataTableColumns<Revision> = [
+const REVISION_COLUMNS: readonly DataTableColumnDef<Revision>[] = [
   { accessorKey: "version", header: "Version", size: 100 },
   { accessorKey: "change", header: "Change", size: 320 },
   { accessorKey: "author", header: "Author", size: 200 },
 ];
 
-const REVISION_LAYOUT: DataTableLayout = { density: "compact" };
+/** The inner table sorts on its own, and starts compact. */
+const REVISION_FEATURES = [sorting()];
+const REVISION_STATE: Partial<GridState> = { density: "compact" };
 
-/** The opened row holds a table of its own: the same component, given the child rows. */
-function renderRevisions(section: DocumentSection): React.JSX.Element {
+/** A section's revisions in a table of their own: the same component, given the child rows. */
+function Revisions({ section }: { readonly section: DocumentSection }): React.JSX.Element {
   return (
     <div className="p-3">
-      <DataTable data={revisionsOf(section)} columns={REVISION_COLUMNS} getRowId={getRevisionId} layout={REVISION_LAYOUT} />
+      <DataTable
+        data={revisionsOf(section)}
+        columns={REVISION_COLUMNS}
+        getRowId={getRevisionId}
+        aria-label={`Revisions of ${section.header}`}
+        features={REVISION_FEATURES}
+        initialState={REVISION_STATE}
+      />
     </div>
   );
 }
 
-const DETAIL: DataTableDetail<DocumentSection> = { render: renderRevisions };
+/** A row's panel. The render is called for any row type, so the section is found by the row's id. */
+const renderRevisions: GridRowRender = (row) =>
+  DOCUMENT_SECTIONS.filter((each): boolean => each.id === row.id).map((section): React.JSX.Element => (
+    <Revisions key={section.id} section={section} />
+  ));
+
+const FEATURES = [detailPanel({ render: renderRevisions }), pagination({ pageSizes: SECTION_PAGE_SIZES })];
 
 /** Open a section to see its revisions in a table of their own, with their own columns and sort. */
 export function DataTable23Example(): React.JSX.Element {
   return (
     <DataTable
       data={DOCUMENT_SECTIONS}
-      columns={SECTION_COLUMNS}
+      columns={SECTION_COLUMN_DEFS}
       getRowId={getSectionId}
-      detail={DETAIL}
-      paging={SECTION_PAGING}
+      aria-label="Proposal sections"
+      features={FEATURES}
+      initialState={SECTION_FIRST_PAGE}
     />
   );
 }

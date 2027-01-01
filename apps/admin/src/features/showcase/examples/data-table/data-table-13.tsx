@@ -1,35 +1,36 @@
-import { DataTable, type DataTableColumnControls, type DataTableLayout } from "@repo/ui/components/legacy/data-table";
+import { DataTable, density, type GridState } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import { DOCUMENT_SECTIONS, getSectionId, SECTION_COLUMNS } from "./data-table-sample";
+import { DOCUMENT_SECTIONS, getSectionId, SECTION_COLUMN_DEFS } from "./data-table-sample";
 
-/** The tallest the body grows before it scrolls, in pixels. */
-const MAX_BODY_HEIGHT = 320;
+/** The tallest the table grows before its body scrolls, in pixels. A bounded table keeps its header in view. */
+const MAX_HEIGHT = 320;
+
+/** `density()` adds the Density menu to the toolbar; the table starts compact. */
+const FEATURES = [density()];
+const INITIAL_STATE: Partial<GridState> = { density: "compact" };
 
 /**
- * Every look option at once: compact rows, a tint on every other row, lines between columns, columns sized to their
- * content, and a header that stays in view while the body scrolls (which needs `maxHeight`).
+ * The look is the page's to set through `className`, which lands on the `<table>`: a tint on every other row, lines
+ * between columns, and `w-auto` so each column is as wide as its content instead of the table filling its box.
  */
-const LAYOUT: DataTableLayout = {
-  density: "compact",
-  striped: true,
-  cellBorders: true,
-  width: "auto",
-  stickyHeader: true,
-  maxHeight: MAX_BODY_HEIGHT,
-};
+const LOOK = "w-auto [&_tbody>tr:nth-child(even)]:bg-muted/40 [&_td]:border-e [&_th]:border-e [&_tr>*:last-child]:border-e-0";
 
-/** The density menu in the toolbar lets the reader pick compact, comfortable or spacious rows; it starts from `layout.density`. */
-const COLUMN_CONTROLS: DataTableColumnControls = { density: true };
-
+/**
+ * Compact rows, stripes, column lines, content-sized columns, and a header that stays in view while the body scrolls
+ * (which `maxHeight` turns on). The Density menu switches between compact, default and spacious rows.
+ */
 export function DataTable13Example(): React.JSX.Element {
   return (
     <DataTable
       data={DOCUMENT_SECTIONS}
-      columns={SECTION_COLUMNS}
+      columns={SECTION_COLUMN_DEFS}
       getRowId={getSectionId}
-      layout={LAYOUT}
-      columnControls={COLUMN_CONTROLS}
+      aria-label="Proposal sections"
+      features={FEATURES}
+      initialState={INITIAL_STATE}
+      maxHeight={MAX_HEIGHT}
+      className={LOOK}
     />
   );
 }

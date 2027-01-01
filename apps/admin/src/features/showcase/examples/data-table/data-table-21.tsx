@@ -1,12 +1,15 @@
 import {
   DataTable,
-  type DataTableColumns,
-  type DataTableSearch,
-  type DataTableTree,
-} from "@repo/ui/components/legacy/data-table";
+  expanding,
+  globalSearch,
+  sorting,
+  type DataTableColumnDef,
+  type DataTableFeature,
+  type GridState,
+} from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import { NUMERIC_COLUMN_META } from "./data-table-sample";
+import { NUMERIC_META } from "./data-table-sample";
 
 /** One entry of the proposal's outline. A chapter holds the sections under it. */
 interface OutlineNode {
@@ -14,7 +17,7 @@ interface OutlineNode {
   readonly title: string;
   readonly pages: number;
   readonly owner: string;
-  readonly children?: OutlineNode[];
+  readonly children?: readonly OutlineNode[];
 }
 
 const OUTLINE: readonly OutlineNode[] = [
@@ -51,31 +54,53 @@ const OUTLINE: readonly OutlineNode[] = [
   { id: "pricing", title: "Financial projections", pages: 16, owner: "Maya Johnson" },
 ];
 
+/** A node's stable id. */
 function getNodeId(node: OutlineNode): string {
   return node.id;
 }
 
-function getChildren(node: OutlineNode): OutlineNode[] | undefined {
+/** A node's children, which the table draws under it. */
+function getChildren(node: OutlineNode): readonly OutlineNode[] | undefined {
   return node.children;
 }
 
-// The first column carries the toggle and the indent.
-const COLUMNS: DataTableColumns<OutlineNode> = [
+// `expanding()` puts the toggle and the indent on the first column.
+const COLUMNS: readonly DataTableColumnDef<OutlineNode>[] = [
   { accessorKey: "title", header: "Section", size: 340 },
-  { accessorKey: "pages", header: "Pages", size: 100, meta: NUMERIC_COLUMN_META },
+  { accessorKey: "pages", header: "Pages", size: 100, meta: NUMERIC_META },
   { accessorKey: "owner", header: "Owner", size: 200 },
 ];
 
-/** `getSubRows` reads a row's children; `defaultExpanded` opens every branch to start with. */
-const TREE: DataTableTree<OutlineNode> = { getSubRows: getChildren, defaultExpanded: true };
+/**
+ * The search looks at every level and keeps the chapters above a match, so the match stays in its place in the outline.
+ * It is TanStack's `filterFromLeafRows` option, set by a small feature of this example's own.
+ */
+const SEARCH_FROM_LEAVES: DataTableFeature = {
+  id: "searchFromLeaves",
+  requires: ["globalSearch"],
+  tableFeatures: {},
+  tableOptions: { filterFromLeafRows: true },
+};
 
-const SEARCH: DataTableSearch<OutlineNode> = { keys: ["title", "owner"] };
+const FEATURES = [globalSearch(), SEARCH_FROM_LEAVES, sorting(), expanding()];
+
+/** Every branch open to start with. */
+const INITIAL_STATE: Partial<GridState> = { expanded: true };
 
 /**
- * Rows that hold rows. Sorting orders each level on its own, so a child never leaves its parent. Search for "API":
- * the match keeps the chapters above it, and its branch is opened for you. Clear the search and the branches go back
- * to how you left them.
+ * Rows that hold rows. Sorting orders each level on its own, so a child never leaves its parent, and the toolbar's
+ * button opens or closes every branch at once. Search for "API": the match keeps the chapters above it.
  */
 export function DataTable21Example(): React.JSX.Element {
-  return <DataTable data={OUTLINE} columns={COLUMNS} getRowId={getNodeId} tree={TREE} search={SEARCH} />;
+  return (
+    <DataTable
+      data={OUTLINE}
+      columns={COLUMNS}
+      getRowId={getNodeId}
+      getSubRows={getChildren}
+      aria-label="Proposal outline"
+      features={FEATURES}
+      initialState={INITIAL_STATE}
+    />
+  );
 }

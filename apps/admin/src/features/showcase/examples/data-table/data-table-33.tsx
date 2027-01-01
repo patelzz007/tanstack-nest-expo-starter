@@ -1,22 +1,18 @@
-import { DataTable, type DataTableDetail } from "@repo/ui/components/legacy/data-table";
+import { DataTable, pagination, sideSheet } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
 import {
   DOCUMENT_SECTIONS,
   getSectionId,
-  SECTION_COLUMNS,
-  SECTION_PAGING,
+  SECTION_COLUMN_DEFS,
+  SECTION_FIRST_PAGE,
+  SECTION_PAGE_SIZES,
   SectionStatusBadge,
   type DocumentSection,
 } from "./data-table-sample";
 
-/** The panel's heading for a section. */
-export function sectionPanelTitle(section: DocumentSection): string {
-  return section.header;
-}
-
 /** Everything about one section, laid out for a narrow panel. */
-function renderSectionPanel(section: DocumentSection): React.JSX.Element {
+function SectionPanel({ section }: { readonly section: DocumentSection }): React.JSX.Element {
   const pagesToSpare = section.limit - section.target;
   return (
     <dl className="grid gap-4 text-sm">
@@ -45,26 +41,31 @@ function renderSectionPanel(section: DocumentSection): React.JSX.Element {
   );
 }
 
-/** The panel shows the type and the reviewer, so the table hides those columns while it is open to make room. */
-const DETAIL: DataTableDetail<DocumentSection> = {
-  mode: "panel",
-  render: renderSectionPanel,
-  title: sectionPanelTitle,
-  hideColumnsWhileOpen: ["type", "reviewer"],
-};
+const FEATURES = [
+  // The sheet's title is the row's name, the text of its first cell: the section's header. The render is called for
+  // any row type, so the section is found by the row's id.
+  sideSheet({
+    render: (row) =>
+      DOCUMENT_SECTIONS.filter((each): boolean => each.id === row.id).map((section): React.JSX.Element => (
+        <SectionPanel key={section.id} section={section} />
+      )),
+  }),
+  pagination({ pageSizes: SECTION_PAGE_SIZES }),
+];
 
 /**
- * Click a row (or press Enter on it) to open its details beside the table. In the panel, ↑ and ↓ move to the previous
- * and next row and Escape closes it. On a narrow screen the panel is a sheet; a search that hides the row closes it.
+ * The button at the end of a row opens its details in a side sheet, named by the section. Escape or the close button
+ * closes it, and focus goes back to the button that opened it.
  */
 export function DataTable33Example(): React.JSX.Element {
   return (
     <DataTable
       data={DOCUMENT_SECTIONS}
-      columns={SECTION_COLUMNS}
+      columns={SECTION_COLUMN_DEFS}
       getRowId={getSectionId}
-      detail={DETAIL}
-      paging={SECTION_PAGING}
+      aria-label="Proposal sections"
+      features={FEATURES}
+      initialState={SECTION_FIRST_PAGE}
     />
   );
 }

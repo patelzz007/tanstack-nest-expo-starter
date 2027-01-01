@@ -1,23 +1,33 @@
-import { DataTable, type DataTableColumnControls } from "@repo/ui/components/legacy/data-table";
+import { columnPinning, columnVisibility, DataTable, pagination } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import { DOCUMENT_SECTIONS, getSectionId, SECTION_COLUMNS, SECTION_PAGING } from "./data-table-sample";
-
-/** `visibility` adds the columns menu to the toolbar; `pinning` adds "pin to start / end" to every header menu. */
-const COLUMN_CONTROLS: DataTableColumnControls = { visibility: true, pinning: true };
+import {
+  DOCUMENT_SECTIONS,
+  getSectionId,
+  SECTION_COLUMN_DEFS,
+  SECTION_FIRST_PAGE,
+  SECTION_PAGE_SIZES,
+} from "./data-table-sample";
 
 /**
- * Hide columns from the columns menu, and pin one from its header menu so it stays in view while the rest scroll
+ * `columnVisibility()` adds the Columns menu to the toolbar and "Hide column" to each header menu; `columnPinning()`
+ * adds "Pin to start" and "Pin to end". At module scope: the table reads its feature list once.
+ */
+const FEATURES = [columnVisibility(), columnPinning(), pagination({ pageSizes: SECTION_PAGE_SIZES })];
+
+/**
+ * Hide columns from the Columns menu, and pin one from its header menu so it stays in view while the rest scroll
  * sideways. The Section column sets `enableHiding: false`, so it can never be hidden.
  */
 export function DataTable8Example(): React.JSX.Element {
   return (
     <DataTable
       data={DOCUMENT_SECTIONS}
-      columns={SECTION_COLUMNS}
+      columns={SECTION_COLUMN_DEFS}
       getRowId={getSectionId}
-      columnControls={COLUMN_CONTROLS}
-      paging={SECTION_PAGING}
+      aria-label="Proposal sections"
+      features={FEATURES}
+      initialState={SECTION_FIRST_PAGE}
     />
   );
 }

@@ -1,10 +1,17 @@
-import { DataTable, type DataTableDetail } from "@repo/ui/components/legacy/data-table";
+import { DataTable, detailPanel, pagination, type GridRowRender } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import { DOCUMENT_SECTIONS, getSectionId, SECTION_COLUMNS, SECTION_PAGING, type DocumentSection } from "./data-table-sample";
+import {
+  DOCUMENT_SECTIONS,
+  getSectionId,
+  SECTION_COLUMN_DEFS,
+  SECTION_FIRST_PAGE,
+  SECTION_PAGE_SIZES,
+  type DocumentSection,
+} from "./data-table-sample";
 
 /** The fields that do not earn a column: shown only for the row the reader opens. */
-function renderSectionDetail(section: DocumentSection): React.JSX.Element {
+function SectionDetail({ section }: { readonly section: DocumentSection }): React.JSX.Element {
   const remaining = section.limit - section.target;
   return (
     <dl className="grid gap-x-8 gap-y-2 p-4 text-sm sm:grid-cols-3">
@@ -26,17 +33,24 @@ function renderSectionDetail(section: DocumentSection): React.JSX.Element {
   );
 }
 
-const DETAIL: DataTableDetail<DocumentSection> = { render: renderSectionDetail };
+/** A row's panel. The render is called for any row type, so the section is found by the row's id. */
+const renderDetail: GridRowRender = (row) =>
+  DOCUMENT_SECTIONS.filter((each): boolean => each.id === row.id).map((section): React.JSX.Element => (
+    <SectionDetail key={section.id} section={section} />
+  ));
+
+const FEATURES = [detailPanel({ render: renderDetail }), pagination({ pageSizes: SECTION_PAGE_SIZES })];
 
 /** A toggle at the start of each row opens a full-width row under it. Any number of rows can be open at once. */
 export function DataTable22Example(): React.JSX.Element {
   return (
     <DataTable
       data={DOCUMENT_SECTIONS}
-      columns={SECTION_COLUMNS}
+      columns={SECTION_COLUMN_DEFS}
       getRowId={getSectionId}
-      detail={DETAIL}
-      paging={SECTION_PAGING}
+      aria-label="Proposal sections"
+      features={FEATURES}
+      initialState={SECTION_FIRST_PAGE}
     />
   );
 }

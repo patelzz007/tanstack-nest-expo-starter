@@ -1,19 +1,30 @@
-import { DataTable, type DataTableColumnControls } from "@repo/ui/components/legacy/data-table";
+import { columnOrdering, DataTable, pagination } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import { DOCUMENT_SECTIONS, getSectionId, SECTION_COLUMNS, SECTION_PAGING } from "./data-table-sample";
+import {
+  DOCUMENT_SECTIONS,
+  getSectionId,
+  SECTION_COLUMN_DEFS,
+  SECTION_FIRST_PAGE,
+  SECTION_PAGE_SIZES,
+} from "./data-table-sample";
 
-const COLUMN_CONTROLS: DataTableColumnControls = { reordering: true };
+/** `columnOrdering()` adds "Move left" and "Move right" to each header menu, and a Reorder panel to the toolbar. */
+const FEATURES = [columnOrdering(), pagination({ pageSizes: SECTION_PAGE_SIZES })];
 
-/** Open a header's menu and move the column one place towards the start or the end. */
+/**
+ * Open a header's menu and move the column one place towards the start or the end, or open Reorder and drag the
+ * columns by their handles (or move them with the arrow buttons).
+ */
 export function DataTable10Example(): React.JSX.Element {
   return (
     <DataTable
       data={DOCUMENT_SECTIONS}
-      columns={SECTION_COLUMNS}
+      columns={SECTION_COLUMN_DEFS}
       getRowId={getSectionId}
-      columnControls={COLUMN_CONTROLS}
-      paging={SECTION_PAGING}
+      aria-label="Proposal sections"
+      features={FEATURES}
+      initialState={SECTION_FIRST_PAGE}
     />
   );
 }

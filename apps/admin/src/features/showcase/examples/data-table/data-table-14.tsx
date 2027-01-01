@@ -1,60 +1,50 @@
-import { DataTable, type DataTableRowAction } from "@repo/ui/components/legacy/data-table";
+import { DataTable, mobileCards, pagination, rowActions, type RowAction } from "@repo/ui/components/data-table";
 import { toastMessage } from "@repo/ui/components/toast";
 import { Eye } from "lucide-react";
 import type * as React from "react";
 
-import { DataTableMobileCard } from "./data-table-mobile-card";
 import {
   DOCUMENT_SECTIONS,
   getSectionId,
-  SECTION_COLUMNS,
-  SECTION_PAGING,
-  SectionStatusBadge,
-  type DocumentSection,
+  SECTION_COLUMN_DEFS,
+  SECTION_FIRST_PAGE,
+  SECTION_PAGE_SIZES,
 } from "./data-table-sample";
 
-function viewSection(section: DocumentSection): void {
-  toastMessage.info({ title: `Viewing "${section.header}"` });
+/** Tells the reader which section they asked to view. The row is found by its id: an action works for any row type. */
+function viewSection(rowId: string): void {
+  for (const section of DOCUMENT_SECTIONS.filter((each): boolean => each.id === rowId)) {
+    toastMessage.info({ title: `Viewing "${section.header}"` });
+  }
 }
 
-const ROW_ACTIONS: readonly DataTableRowAction<DocumentSection>[] = [
-  { key: "view", label: "View", description: "Open the whole section", icon: <Eye aria-hidden="true" />, onSelect: viewSection },
-];
-
-/** One row as a card. It is given the row and the row actions, and decides which fields a phone shows. */
-function renderSectionCard(
-  section: DocumentSection,
-  rowActions: readonly DataTableRowAction<DocumentSection>[],
-): React.JSX.Element {
-  return (
-    <DataTableMobileCard
-      item={section}
-      title={section.header}
-      subtitle={section.type}
-      badge={<SectionStatusBadge status={section.status} />}
-      fields={[
-        { label: "Target", value: section.target },
-        { label: "Limit", value: section.limit },
-        { label: "Reviewer", value: section.reviewer },
-      ]}
-      actions={rowActions}
-    />
-  );
-}
+const VIEW: RowAction = {
+  id: "view",
+  label: "View",
+  icon: <Eye aria-hidden="true" />,
+  onSelect: (row): void => viewSection(row.id),
+};
 
 /**
- * When the table is narrower than 640px each row is drawn by `mobileCard`. It is the table's own width that counts,
- * not the window's, so the cards also appear in a narrow side panel. Narrow the window to see them.
+ * `mobileCards()` draws each row as a card below the `md` breakpoint: the first column is the card's title, the other
+ * columns are name and value pairs, and the row's actions menu sits at the card's end. From `md` up it is a table.
  */
+const FEATURES = [
+  mobileCards({ breakpoint: "md" }),
+  rowActions({ actions: [VIEW] }),
+  pagination({ pageSizes: SECTION_PAGE_SIZES }),
+];
+
+/** Narrow the window below 768px to see the rows as cards, each with its actions menu. */
 export function DataTable14Example(): React.JSX.Element {
   return (
     <DataTable
       data={DOCUMENT_SECTIONS}
-      columns={SECTION_COLUMNS}
+      columns={SECTION_COLUMN_DEFS}
       getRowId={getSectionId}
-      mobileCard={renderSectionCard}
-      rowActions={ROW_ACTIONS}
-      paging={SECTION_PAGING}
+      aria-label="Proposal sections"
+      features={FEATURES}
+      initialState={SECTION_FIRST_PAGE}
     />
   );
 }

@@ -1,23 +1,30 @@
-import { DataTable, type DataTableColumnControls } from "@repo/ui/components/legacy/data-table";
+import { columnSizing, DataTable, pagination } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import { DOCUMENT_SECTIONS, getSectionId, SECTION_COLUMNS, SECTION_PAGING } from "./data-table-sample";
+import {
+  DOCUMENT_SECTIONS,
+  getSectionId,
+  SECTION_COLUMN_DEFS,
+  SECTION_FIRST_PAGE,
+  SECTION_PAGE_SIZES,
+} from "./data-table-sample";
 
-const COLUMN_CONTROLS: DataTableColumnControls = { resizing: true };
+/** `columnSizing()` puts a resize handle on each header's edge and width items in its header menu. */
+const FEATURES = [columnSizing({ minWidth: 80 }), pagination({ pageSizes: SECTION_PAGE_SIZES })];
 
 /**
- * Drag a header's edge to resize its column, or focus the edge and use the arrow keys; the soft dividers in the header
- * mark each edge, and turn into a guide down the table while you drag. Each column starts at its `size`, and the
- * columns share any room left so the table spans its container.
+ * Drag a header's edge to resize its column, or focus the edge and use the arrow keys (Shift for a bigger step). The
+ * header menu auto-sizes a column, widens or narrows it, or puts it back. Each column starts at its `size`.
  */
 export function DataTable9Example(): React.JSX.Element {
   return (
     <DataTable
       data={DOCUMENT_SECTIONS}
-      columns={SECTION_COLUMNS}
+      columns={SECTION_COLUMN_DEFS}
       getRowId={getSectionId}
-      columnControls={COLUMN_CONTROLS}
-      paging={SECTION_PAGING}
+      aria-label="Proposal sections"
+      features={FEATURES}
+      initialState={SECTION_FIRST_PAGE}
     />
   );
 }
