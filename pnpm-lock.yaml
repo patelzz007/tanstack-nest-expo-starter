@@ -401,6 +401,9 @@ importers:
       '@repo/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      big.js:
+        specifier: ^7.0.1
+        version: 7.0.1
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -429,6 +432,9 @@ importers:
       '@swc/core':
         specifier: ^1.16.32
         version: 1.16.32(@swc/helpers@0.5.24)
+      '@types/big.js':
+        specifier: ^7.0.0
+        version: 7.0.0
       '@types/express':
         specifier: ^5.0.6
         version: 5.0.6
