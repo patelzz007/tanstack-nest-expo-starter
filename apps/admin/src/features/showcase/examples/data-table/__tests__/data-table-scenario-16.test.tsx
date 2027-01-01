@@ -1,0 +1,86 @@
+// @vitest-environment jsdom
+import { fireEvent, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vite-plus/test";
+
+import {
+  DataTableScenario16Example,
+  formatTone,
+  groupIdOf,
+  HOME_MARKET,
+  monthlySeries,
+  paceTone,
+  STORE_KPI_ROWS,
+} from "@/features/showcase/examples/data-table/data-table-scenario-16";
+
+import {
+  kpiLabels,
+  pageViolations,
+  renderScenario,
+  rowIds,
+  tableNamed,
+  useScenarioHarness,
+} from "./data-table-scenario-16-30-harness";
+
+useScenarioHarness();
+
+/** The markets' names, best-selling first, as the rail orders them. */
+function marketsBySales(): string[] {
+  const totals = new Map<string, number>();
+  for (const row of STORE_KPI_ROWS) totals.set(row.country, (totals.get(row.country) ?? 0) + row.sales);
+  return [...totals.entries()].toSorted(([, left], [, right]) => right - left).map(([country]) => country);
+}
+
+/** The stores of one market, best-selling first. */
+function storesOf(country: string): string[] {
+  return STORE_KPI_ROWS.filter((row) => row.country === country)
+    .toSorted((left, right) => right.sales - left.sales)
+    .map((row) => row.id);
+}
+
+/** The group rows' data-group-id values, in order. */
+function groupIds(table: HTMLElement): string[] {
+  return [...table.querySelectorAll('tr[data-slot="data-table-group-row"]')].map(
+    (row) => row.getAttribute("data-group-id") ?? "",
+  );
+}
+
+describe("scenario 16, Store KPI Board", () => {
+  it("draws one rail per seeded market, best-selling first, with only the home market's stores open", async () => {
+    renderScenario(<DataTableScenario16Example />);
+    const table = tableNamed("Store KPI board");
+    expect(groupIds(table)).toEqual(marketsBySales().map(groupIdOf));
+    expect(rowIds(table)).toEqual(storesOf(HOME_MARKET));
+    expect(kpiLabels("Key figures")).toEqual(["sales", "goalPace", "stores"]);
+    expect(screen.getByRole("columnheader", { name: "This month against the prior year" })).toBeDefined();
+    const total = table.querySelector('tr[data-slot="data-table-total-row"]');
+    expect(total?.textContent).toMatch(/Grand total/u);
+    expect(total?.textContent).toMatch(/RM/u);
+    expect(await pageViolations()).toEqual([]);
+  });
+
+  it("opens a market's rail to show its stores, and closes the home market's", () => {
+    renderScenario(<DataTableScenario16Example />);
+    const table = tableNamed("Store KPI board");
+    const [, second] = marketsBySales();
+    fireEvent.click(within(table).getByRole("button", { name: `Expand Country: ${second ?? ""}` }));
+    expect(rowIds(table)).toEqual([...storesOf(HOME_MARKET), ...storesOf(second ?? "")]);
+    fireEvent.click(within(table).getByRole("button", { name: `Collapse Country: ${HOME_MARKET}` }));
+    expect(rowIds(table)).toEqual(storesOf(second ?? ""));
+  });
+
+  it("opens every rail with Expand all", () => {
+    renderScenario(<DataTableScenario16Example />);
+    const table = tableNamed("Store KPI board");
+    fireEvent.click(screen.getByRole("button", { name: "Expand all" }));
+    expect(rowIds(table)).toHaveLength(STORE_KPI_ROWS.length);
+  });
+
+  it("reads the months in order, skips a month the record lacks, and tones formats and pace", () => {
+    expect(monthlySeries({ "2026-02": 2, "2026-01": -1 }, ["2026-01", "2026-02", "2026-03"])).toEqual([-1, 2]);
+    expect(formatTone("Mall")).toBe("blue");
+    expect(formatTone("Kiosk")).toBe("secondary");
+    expect(paceTone(70)).toBe("danger");
+    expect(paceTone(92)).toBe("warning");
+    expect(paceTone(100)).toBe("success");
+  });
+});
