@@ -34,11 +34,15 @@ import {
   DEFAULT_ROW_REORDER_LABELS,
   DEFAULT_ROW_SELECTION_LABELS,
   DEFAULT_ROW_STATUS_LABELS,
+  DEFAULT_SAVED_FILTERS_LABELS,
+  DEFAULT_SAVED_VIEWS_LABELS,
   DEFAULT_SIDE_SHEET_LABELS,
   DEFAULT_SORTING_LABELS,
   DEFAULT_TOTALS_LABELS,
   type GroupingLabels,
   type PivotLabels,
+  type SavedFiltersLabels,
+  type SavedViewsLabels,
 } from "@repo/ui/components/data-table";
 import type { SpreadsheetLabels } from "@repo/ui/components/spreadsheet";
 import { DEFAULT_SPREADSHEET_LABELS } from "@repo/ui/components/spreadsheet";
@@ -99,6 +103,29 @@ const OPERATORS: readonly FilterBuilderOperator[] = [
   "isEmpty",
   "isNotEmpty",
 ];
+const VIEW_WORDS = [
+  "triggerWithView",
+  "update",
+  "rename",
+  "duplicate",
+  "setDefault",
+  "clearDefault",
+  "delete",
+  "copyName",
+  "deleteTitle",
+  "applied",
+  "saved",
+  "deleted",
+] satisfies readonly (keyof SavedViewsLabels)[];
+const FILTER_WORDS = [
+  "rename",
+  "delete",
+  "deleteTitle",
+  "applied",
+  "saved",
+  "deleted",
+  "alreadySaved",
+] satisfies readonly (keyof SavedFiltersLabels)[];
 const PROBLEMS: readonly DraftProblem[] = ["missing-value", "invalid-number", "invalid-day", "invalid-range", "no-options"];
 
 /** Counts that exercise every plural branch and the thousands separator. */
@@ -161,6 +188,17 @@ describe("the data grid's English defaults are the English pack", () => {
     expect(chips.text("milk")).toBe(EN.filterChips.text("milk"));
     expect(chips.remove("Status is Open")).toBe(EN.filterChips.remove("Status is Open"));
     expect(DEFAULT_QUICK_FILTERS_LABELS).toStrictEqual(EN.quickFilters);
+  });
+
+  it("the saved views and the saved filters", () => {
+    const views = DEFAULT_SAVED_VIEWS_LABELS;
+    expect(stringsOf(views)).toStrictEqual(stringsOf(EN.savedViews));
+    expect(views.errors).toStrictEqual(EN.savedViews.errors);
+    for (const word of VIEW_WORDS) expect(views[word]("Finance")).toBe(EN.savedViews[word]("Finance"));
+    const filters = DEFAULT_SAVED_FILTERS_LABELS;
+    expect(stringsOf(filters)).toStrictEqual(stringsOf(EN.savedFilters));
+    expect(filters.errors).toStrictEqual(EN.savedFilters.errors);
+    for (const word of FILTER_WORDS) expect(filters[word]("Overdue")).toBe(EN.savedFilters[word]("Overdue"));
   });
 
   it("pages and infinite loading", () => {
@@ -484,6 +522,8 @@ describe("the data grid's words in every language", () => {
       pack.filterBuilder.operatorName("lt", "date"),
       pack.filterChips.remove("Status"),
       pack.quickFilters.full,
+      pack.savedViews.applied("Kewangan"),
+      pack.savedFilters.errors["store-failed"],
     ];
     const english = [
       EN.sorting.sorted("Nama", "asc", 2, 3),
@@ -496,6 +536,8 @@ describe("the data grid's words in every language", () => {
       EN.filterBuilder.operatorName("lt", "date"),
       EN.filterChips.remove("Status"),
       EN.quickFilters.full,
+      EN.savedViews.applied("Kewangan"),
+      EN.savedFilters.errors["store-failed"],
     ];
     said.forEach((text: string, index: number): void => {
       expect(text).not.toBe(english.at(index));

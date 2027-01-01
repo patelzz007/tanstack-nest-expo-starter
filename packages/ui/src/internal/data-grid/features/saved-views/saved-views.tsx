@@ -17,11 +17,20 @@ import { DataTableSavedViews } from "@repo/ui/components/data-table/saved-views/
 import type { ColumnFiltersState, RowData } from "@tanstack/react-table";
 import type * as React from "react";
 
-import type { GridFeature } from "../../grid-feature";
+import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 import type { GridRuntime, GridView } from "../../grid-runtime";
 import { filterTreeOf, withFilterTree } from "../filter-builder/filter-tree-slice";
 import { gridStateFromSnapshot, snapshotFromGridState } from "./saved-view-state";
-import type { SavedFiltersLabelsOverrides, SavedViewsLabelsOverrides } from "./saved-views-labels";
+import {
+  DEFAULT_SAVED_FILTERS_LABELS,
+  DEFAULT_SAVED_VIEWS_LABELS,
+  type SavedFiltersLabels,
+  type SavedFiltersLabelsOverrides,
+  savedFiltersLabelsOver,
+  type SavedViewsLabels,
+  type SavedViewsLabelsOverrides,
+  savedViewsLabelsOver,
+} from "./saved-views-labels";
 import { useSavedFiltersService, useSavedViewsService } from "./saved-views-services";
 import type { GridFilterAndSearch } from "./use-saved-filters";
 
@@ -50,6 +59,23 @@ export interface SavedFiltersOptions {
   readonly labels?: SavedFiltersLabelsOverrides;
 }
 
+/** The saved-view picker's words, in the language on screen. */
+export interface SavedViewsConfig {
+  readonly labels: SavedViewsLabels;
+}
+
+/** The saved-filter menu's words, in the language on screen. */
+export interface SavedFiltersConfig {
+  readonly labels: SavedFiltersLabels;
+}
+
+declare module "../../grid-types" {
+  interface GridFeatureConfig {
+    readonly savedViews?: SavedViewsConfig;
+    readonly savedFilters?: SavedFiltersConfig;
+  }
+}
+
 /**
  * Shows a view: every slice it keeps is written back, the filter builder's tree with the column filters. Grouping is not
  * a slice of this grid yet, so it is not restored.
@@ -67,13 +93,18 @@ function applyView(runtime: GridRuntime, view: SavedView): void {
 }
 
 /** The props of a saved-views or saved-filters control. */
-interface ControlProps<TData extends RowData, TOptions> {
+interface ControlProps<TData extends RowData, TOptions, TLabels> {
   readonly view: GridView<TData>;
   readonly options: TOptions;
+  readonly labels: TLabels;
 }
 
 /** The saved-view picker over the live grid. */
-function SavedViewsControl<TData extends RowData>({ view, options }: ControlProps<TData, SavedViewsOptions>): React.JSX.Element {
+function SavedViewsControl<TData extends RowData>({
+  view,
+  options,
+  labels,
+}: ControlProps<TData, SavedViewsOptions, SavedViewsLabels>): React.JSX.Element {
   const { runtime } = view;
   const { region } = useDataTableCellFormat();
   const made = useSavedViewsService({
@@ -91,7 +122,7 @@ function SavedViewsControl<TData extends RowData>({ view, options }: ControlProp
       onApply={(saved: SavedView): void => applyView(runtime, saved)}
       applyDefault={options.applyDefault ?? true}
       locale={region.locale}
-      {...(options.labels === undefined ? {} : { labels: options.labels })}
+      labels={labels}
     />
   );
 }
@@ -112,7 +143,8 @@ function applyFilter(runtime: GridRuntime, entry: SavedFilterEntry): void {
 function SavedFiltersControl<TData extends RowData>({
   view,
   options,
-}: ControlProps<TData, SavedFiltersOptions>): React.JSX.Element {
+  labels,
+}: ControlProps<TData, SavedFiltersOptions, SavedFiltersLabels>): React.JSX.Element {
   const { runtime } = view;
   const { region } = useDataTableCellFormat();
   const made = useSavedFiltersService({
@@ -127,31 +159,39 @@ function SavedFiltersControl<TData extends RowData>({
       current={currentOf(runtime)}
       onApply={(entry: SavedFilterEntry): void => applyFilter(runtime, entry)}
       locale={region.locale}
-      {...(options.labels === undefined ? {} : { labels: options.labels })}
+      labels={labels}
     />
   );
 }
 
 /** A picker of the person's saved views: save, rename, update, duplicate, delete and the view the table opens with. */
 export function savedViews(options: SavedViewsOptions): GridFeature {
-  return {
-    id: "savedViews",
-    requires: [],
-    tableFeatures: {},
-    slots: {
-      toolbarStart: (view) => <SavedViewsControl view={view} options={options} />,
-    },
-  };
+  return localisedGridFeature(
+    (pack): SavedViewsLabels => savedViewsLabelsOver(pack?.savedViews ?? DEFAULT_SAVED_VIEWS_LABELS, options.labels),
+    (labels: SavedViewsLabels): GridFeature => ({
+      id: "savedViews",
+      requires: [],
+      tableFeatures: {},
+      config: { savedViews: { labels } },
+      slots: {
+        toolbarStart: (view) => <SavedViewsControl view={view} options={options} labels={labels} />,
+      },
+    }),
+  );
 }
 
 /** A menu of the person's named filters (FIL-016): save the filter and search under a name, apply, rename, delete. */
 export function savedFilters(options: SavedFiltersOptions): GridFeature {
-  return {
-    id: "savedFilters",
-    requires: [],
-    tableFeatures: {},
-    slots: {
-      toolbarStart: (view) => <SavedFiltersControl view={view} options={options} />,
-    },
-  };
+  return localisedGridFeature(
+    (pack): SavedFiltersLabels => savedFiltersLabelsOver(pack?.savedFilters ?? DEFAULT_SAVED_FILTERS_LABELS, options.labels),
+    (labels: SavedFiltersLabels): GridFeature => ({
+      id: "savedFilters",
+      requires: [],
+      tableFeatures: {},
+      config: { savedFilters: { labels } },
+      slots: {
+        toolbarStart: (view) => <SavedFiltersControl view={view} options={options} labels={labels} />,
+      },
+    }),
+  );
 }

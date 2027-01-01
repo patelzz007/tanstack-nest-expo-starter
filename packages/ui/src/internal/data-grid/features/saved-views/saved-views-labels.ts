@@ -1,5 +1,6 @@
-// The copy of the saved-view picker and the saved-filter menu, in English. Each takes a `labels` option over it, as
-// every grid feature does until the kit's label catalogue gains the grid's families (i18n phase).
+// The copy of the saved-view picker and the saved-filter menu, in English by default. Under a language provider the
+// features take the pack's words (`dataGrid.savedViews`, `dataGrid.savedFilters`); a grid's `labels` option wins over
+// either, an error message at a time.
 
 import type { SavedFilterError, SavedViewError } from "@repo/ui-kit-logic";
 
@@ -168,20 +169,25 @@ export type SavedFiltersLabelsOverrides = Partial<Omit<SavedFiltersLabels, "erro
   readonly errors?: Partial<Readonly<Record<SavedFilterFailure, string>>>;
 };
 
+/** The picker's copy: `base` (English or a pack's), with the consumer's over it. */
+export function savedViewsLabelsOver(base: SavedViewsLabels, overrides: SavedViewsLabelsOverrides = {}): SavedViewsLabels {
+  return { ...base, ...overrides, errors: { ...base.errors, ...overrides.errors } };
+}
+
+/** The menu's copy: `base` (English or a pack's), with the consumer's over it. */
+export function savedFiltersLabelsOver(
+  base: SavedFiltersLabels,
+  overrides: SavedFiltersLabelsOverrides = {},
+): SavedFiltersLabels {
+  return { ...base, ...overrides, errors: { ...base.errors, ...overrides.errors } };
+}
+
 /** The picker's copy: the English defaults, with the consumer's over them. */
 export function resolveSavedViewsLabels(overrides: SavedViewsLabelsOverrides = {}): SavedViewsLabels {
-  return {
-    ...DEFAULT_SAVED_VIEWS_LABELS,
-    ...overrides,
-    errors: { ...DEFAULT_SAVED_VIEWS_LABELS.errors, ...overrides.errors },
-  };
+  return savedViewsLabelsOver(DEFAULT_SAVED_VIEWS_LABELS, overrides);
 }
 
 /** The menu's copy: the English defaults, with the consumer's over them. */
 export function resolveSavedFiltersLabels(overrides: SavedFiltersLabelsOverrides = {}): SavedFiltersLabels {
-  return {
-    ...DEFAULT_SAVED_FILTERS_LABELS,
-    ...overrides,
-    errors: { ...DEFAULT_SAVED_FILTERS_LABELS.errors, ...overrides.errors },
-  };
+  return savedFiltersLabelsOver(DEFAULT_SAVED_FILTERS_LABELS, overrides);
 }

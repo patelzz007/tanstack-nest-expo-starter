@@ -32,6 +32,8 @@ import {
   rowReorder,
   rowSelection,
   rowStatus,
+  savedFilters,
+  savedViews,
   sideSheet,
   sorting,
   totals,
@@ -82,7 +84,9 @@ const FEATURES: readonly (readonly [string, GridFeature])[] = [
   ["filterBuilder", filterBuilder({ columns: {} })],
   ["filterChips", filterChips()],
   ["quickFilters", quickFilters({})],
-  // TODO(#51 wiring): savedViews, exporting, importing join this list (ACCESSIBILITY.md, step 6).
+  ["savedViews", savedViews({ gridId: "orders" })],
+  ["savedFilters", savedFilters({ gridId: "orders" })],
+  // TODO(#51 wiring): exporting, importing join this list (ACCESSIBILITY.md, step 6).
 ];
 
 describe("every feature with words", () => {
@@ -105,6 +109,8 @@ describe("every feature with words", () => {
     expect(filterBuilder({ columns: {} }).localise?.(PACK).config?.filterBuilder?.labels).toStrictEqual(PACK.filterBuilder);
     expect(filterChips().localise?.(PACK).config?.filterChips?.labels).toStrictEqual(PACK.filterChips);
     expect(quickFilters({}).localise?.(PACK).config?.quickFilters?.labels).toStrictEqual(PACK.quickFilters);
+    expect(savedViews({ gridId: "orders" }).localise?.(PACK).config?.savedViews?.labels).toStrictEqual(PACK.savedViews);
+    expect(savedFilters({ gridId: "orders" }).localise?.(PACK).config?.savedFilters?.labels).toStrictEqual(PACK.savedFilters);
     const sum = aggregation({
       measures: [{ column: "amount", aggregations: ["sum"] }],
       labels: { aggregators: { sum: "Jumlah!" } },
@@ -120,6 +126,15 @@ describe("every feature with words", () => {
     const builder = filterBuilder({ columns: {}, labels: { apply: "Terap!" } }).localise?.(PACK).config?.filterBuilder?.labels;
     expect(builder?.apply).toBe("Terap!");
     expect(builder?.title).toBe(PACK.filterBuilder.title);
+    const views = savedViews({ gridId: "orders", labels: { errors: { "name-empty": "Namakan!" } } }).localise?.(PACK).config
+      ?.savedViews?.labels;
+    expect(views?.errors["name-empty"]).toBe("Namakan!");
+    expect(views?.errors["name-taken"]).toBe(PACK.savedViews.errors["name-taken"]);
+    expect(views?.heading).toBe(PACK.savedViews.heading);
+    const filters = savedFilters({ gridId: "orders", labels: { heading: "Tapisan saya" } }).localise?.(PACK).config?.savedFilters
+      ?.labels;
+    expect(filters?.heading).toBe("Tapisan saya");
+    expect(filters?.errors).toStrictEqual(PACK.savedFilters.errors);
     const status = rowStatus({ statusOf: () => "saved", labels: { status: { saved: "Disimpan!" } } }).localise?.(PACK);
     const column = status?.slots?.leadingColumns?.().at(0);
     expect(column?.meta?.label).toBe(PACK.rowStatus.column);

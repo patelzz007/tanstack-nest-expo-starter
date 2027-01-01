@@ -36,6 +36,7 @@ import type { RowPinningLabels } from "./features/row-pinning/row-pinning-labels
 import type { RowReorderLabels } from "./features/row-reorder/row-reorder-labels";
 import type { RowSelectionLabels } from "./features/row-selection/row-selection-labels";
 import type { RowStatusLabels } from "./features/row-status/row-status-labels";
+import type { SavedFiltersLabels, SavedViewsLabels } from "./features/saved-views/saved-views-labels";
 import type { SideSheetLabels } from "./features/side-sheet/side-sheet-labels";
 import type { SortingLabels } from "./features/sorting/sorting-labels";
 import type { SpreadsheetLabels } from "./features/spreadsheet/spreadsheet-labels";
@@ -52,6 +53,9 @@ export interface DataGridLabels {
   readonly filterBuilder: FilterBuilderLabels;
   readonly filterChips: FilterChipsLabels;
   readonly quickFilters: QuickFiltersLabels;
+  /** The saved-view picker and the saved-filter menu. */
+  readonly savedViews: SavedViewsLabels;
+  readonly savedFilters: SavedFiltersLabels;
   readonly globalSearch: GlobalSearchLabels;
   readonly pagination: PaginationLabels;
   readonly infiniteScroll: InfiniteScrollLabels;

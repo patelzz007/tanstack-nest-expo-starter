@@ -1,6 +1,7 @@
 // The DataTable in the language on screen (#51, plan 12.4): under a `UiKitLabelsProvider` the grid's core copy and
 // each feature's words come from the pack; the consumer's own `labels` still win; without a provider, English.
 
+import { createMemoryGridPreferencesStore } from "@repo/ui-kit-logic";
 import {
   aggregation,
   DataTable,
@@ -10,6 +11,8 @@ import {
   grouping,
   mobileCards,
   recordsPreset,
+  savedFilters,
+  savedViews,
   totals,
 } from "@repo/ui/components/data-table";
 import { UiKitLabelsProvider } from "@repo/ui/components/ui-kit-labels-provider";
@@ -240,5 +243,29 @@ describe("DataTable's filter builder and chips", () => {
     await user.click(screen.getByRole("button", { name: words.filterBuilder.trigger(0) }));
     expect(await screen.findByRole("dialog", { name: words.filterBuilder.title })).toBeInTheDocument();
     expect(screen.getByText(words.filterBuilder.empty)).toBeInTheDocument();
+  });
+});
+
+describe("DataTable's saved views and saved filters", () => {
+  it("speak the language on screen: each trigger, and the picker's heading and empty list", async () => {
+    const words = UI_KIT_LANGUAGE_PACKS.ms.dataGrid;
+    const store = createMemoryGridPreferencesStore();
+    const user = userEvent.setup();
+    render(
+      inLanguage(
+        UI_KIT_LANGUAGE_PACKS.ms,
+        <DataTable
+          data={orders}
+          columns={[{ accessorKey: "region", header: "Region" }]}
+          getRowId={(order: Order): string => order.id}
+          aria-label="Pesanan"
+          features={[savedViews({ gridId: "orders", store }), savedFilters({ gridId: "orders", store })]}
+        />,
+      ),
+    );
+    expect(await screen.findByRole("button", { name: words.savedFilters.trigger })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: words.savedViews.trigger }));
+    expect(await screen.findByText(words.savedViews.empty)).toBeInTheDocument();
+    expect(screen.getByText(words.savedViews.heading)).toBeInTheDocument();
   });
 });
