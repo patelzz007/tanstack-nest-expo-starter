@@ -710,5 +710,13 @@
     "file": "data-table-free-24",
     "export": "DataTableFree24Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-free-25",
+    "label": "Footer Aggregates",
+    "description": "Free example 25: a sticky grand-total row that counts the members and gives the average, lowest and highest balance, worked out exactly in sen. Best for several summaries of one column under a scrolling list.",
+    "file": "data-table-free-25",
+    "export": "DataTableFree25Example",
+    "group": "Free examples"
   }
 ]
