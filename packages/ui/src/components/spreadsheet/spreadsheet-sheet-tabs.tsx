@@ -98,7 +98,7 @@ export function SpreadsheetSheetTabs(props: SpreadsheetSheetTabsProps): React.JS
               onDoubleClick={() => editable && setRenaming({ sheetId: sheet.id, name: sheet.name })}
               onKeyDown={(event) => onTabKeyDown(event, index)}
               className={cn(
-                "h-8 rounded-md px-3 text-sm whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                "h-8 rounded-md px-3 text-sm whitespace-nowrap motion-safe:transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                 sheet.id === activeSheet ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:bg-muted",
               )}
             >

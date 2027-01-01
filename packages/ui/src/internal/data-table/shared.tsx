@@ -62,7 +62,7 @@ export const SELECTION_SURFACE_CLASS_NAME = "mb-4 rounded-lg border border-borde
 
 /** The toolbar buttons that open a menu (export, columns). */
 export const TOOLBAR_MENU_TRIGGER_CLASS_NAME =
-  "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-md border border-input bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted hover:text-foreground";
+  "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-md border border-input bg-background px-3 text-sm font-medium text-foreground motion-safe:transition-colors hover:bg-muted hover:text-foreground";
 
 /** A select filter's "no filter" choice. Never a real option value. */
 export const FILTER_ALL_VALUE = "all";

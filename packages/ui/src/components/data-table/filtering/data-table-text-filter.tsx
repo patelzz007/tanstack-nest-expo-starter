@@ -74,7 +74,7 @@ export function DataTableTextFilter(props: DataTableTextFilterProps): React.JSX.
           type="button"
           aria-label={labels.clearFilter(label)}
           onClick={clear}
-          className="absolute end-1 top-1/2 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="absolute end-1 top-1/2 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground motion-safe:transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <XIcon aria-hidden className="size-4" />
         </button>

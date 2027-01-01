@@ -60,7 +60,7 @@ export function DataTableSortButton<TData extends RowData>(props: DataTableSortB
       data-slot="data-table-sort-button"
       data-sorted={sorted === false ? undefined : sorted}
       className={cn(
-        "-mx-1 inline-flex min-w-0 items-center gap-1 rounded-sm px-1 py-0.5 text-start font-medium transition-colors",
+        "-mx-1 inline-flex min-w-0 items-center gap-1 rounded-sm px-1 py-0.5 text-start font-medium motion-safe:transition-colors",
         "outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
       )}
     >

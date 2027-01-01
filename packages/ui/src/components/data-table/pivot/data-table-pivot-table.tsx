@@ -128,7 +128,7 @@ function AxisToggle({
     >
       <ChevronRight
         aria-hidden="true"
-        className={cn("transition-transform duration-200", expanded ? "rotate-90" : "rtl:-scale-x-100")}
+        className={cn("motion-safe:transition-transform motion-safe:duration-200", expanded ? "rotate-90" : "rtl:-scale-x-100")}
       />
     </Button>
   );

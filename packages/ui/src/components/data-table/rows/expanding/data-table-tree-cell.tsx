@@ -90,7 +90,7 @@ export function DataTableTreeCell<TData extends RowData>(props: DataTableTreeCel
           onClick={(): void => row.toggleExpanded()}
           onKeyDown={onKeyDown}
           className={cn(
-            "inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors",
+            "inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground motion-safe:transition-colors",
             "outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
           )}
         >
