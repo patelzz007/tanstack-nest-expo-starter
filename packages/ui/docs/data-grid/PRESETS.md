@@ -321,7 +321,7 @@ so nothing new is needed.
 - **KPIs:** To book, Missed, Average coverage (average of `coverage`).
 - **Size:** 18 sites × 21 days (the public counts), max 200.
 - **Defined by us:** the visit states (completed, missed, booked, unbooked, none), the planner's "today" inside the window, coverage as done-or-booked ÷ due.
-- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-09.tsx`, `DataTable` on the plain path through `matrixPreset()`: `sorting()` with a custom comparator on coverage (riskiest first), `columnPinning()` (site and coverage at the start, the sheet at the end), `virtualization()` of rows and columns in a bounded height, `keyboardNavigation()`, `sideSheet()` with plan and history tabs; also `columnVisibility()`, `rowSelection()`, `bulkActions()` (Book all, with Undo) and the example's KPI band (`scenarioKpiBand`). Renderers: text, avatar, percentage, status (21 day columns), date. Not yet: `cellSelection()`, `editing()` and `history()` (TODO(#51 engine)); `exporting()` (TODO(#51 wiring)).
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-09.tsx`, `DataTable` on the plain path: `sorting()` with a custom comparator on coverage (riskiest first), then `matrixPreset()`'s `columnPinning()` (site and coverage at the start, the sheet at the end), `virtualization()` of rows and columns in a bounded height, `keyboardNavigation()`, `sideSheet()` with plan and history tabs; also `columnVisibility()`, `rowSelection()`, `bulkActions()` (Book all, with Undo) and the example's KPI band (`scenarioKpiBand`). Renderers: text, avatar, percentage, status (21 day columns), date. Not yet: `cellSelection()`, `editing()` and `history()` (TODO(#51 engine)); `exporting()` (TODO(#51 wiring)).
 
 ### 10. Technician Capacity
 
@@ -334,7 +334,7 @@ so nothing new is needed.
 - **KPIs:** Booked hours (sum of `bookedHours`), Capacity hours (sum of `capacityHours`), Utilisation.
 - **Size:** 20 technicians, max 200.
 - **Defined by us:** the month, weekends off, Christmas Day as a Malaysian public holiday, the skills and bases.
-- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-10.tsx`, `DataTable` on the plain path through `matrixPreset()`: `sorting()` (each day by its hours; utilisation first), `columnPinning()` (name and utilisation), `virtualization()` of rows and columns in a bounded height, `keyboardNavigation()`; also `columnVisibility()` and the example's KPI band (`scenarioKpiBand`). Day-state tints are renderer tones, and each day's load sits in its header, as `conditionalFormatting()` and `totals()` draw only in the analytics view. Renderers: text, badge, heatmap (hours, toned by state) or chips (Off, Holiday) per day, number, progress (goal 85 %). Not yet: `totals()` on the plain path (TODO(#51 engine)).
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-10.tsx`, `DataTable` on the plain path: `sorting()` (each day by its hours; utilisation first), then `matrixPreset()`'s `columnPinning()` (name and utilisation), `virtualization()` of rows and columns in a bounded height, `keyboardNavigation()`; also `columnVisibility()` and the example's KPI band (`scenarioKpiBand`). Day-state tints are renderer tones, and each day's load sits in its header, as `conditionalFormatting()` and `totals()` draw only in the analytics view. Renderers: text, badge, heatmap (hours, toned by state) or chips (Off, Holiday) per day, number, progress (goal 85 %). Not yet: `totals()` on the plain path (TODO(#51 engine)).
 
 ### 11. Factory Scorecard
 
@@ -360,7 +360,7 @@ so nothing new is needed.
 - **KPIs:** Headhaul TEU (sum of `totalHeadhaul`), Backhaul TEU (sum of `totalBackhaul`), Imbalance.
 - **Size:** 10 origin ports × 10 destinations (fixed), max 10.
 - **Defined by us:** the ten APAC ports, TEU volumes, rates and transit times; no lane from a port to itself.
-- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-12.tsx`, `DataTable` on the plain path: `matrixPreset()` (`sorting()`, `columnPinning()` with the origin at the start and the imbalance at the end, `virtualization()` of rows and columns, `keyboardNavigation()`), `sideSheet()` with a port's lanes, rates and transit, and the example's KPI band feature (`scenarioKpiBand`). Renderers: bar (`split`, headhaul over backhaul on one shared TEU scale) per destination, heatmap (row totals), percentage (imbalance). Not yet: `cellSelection()` and `detailPanel({ variant: "dialog" })` (TODO(#51 engine)); the side sheet stands in for the lane dialog.
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-12.tsx`, `DataTable` on the plain path: `sorting()`, `matrixPreset()` (`columnPinning()` with the origin at the start and the imbalance at the end, `virtualization()` of rows and columns, `keyboardNavigation()`), `sideSheet()` with a port's lanes, rates and transit, and the example's KPI band feature (`scenarioKpiBand`). Renderers: bar (`split`, headhaul over backhaul on one shared TEU scale) per destination, heatmap (row totals), percentage (imbalance). Not yet: `cellSelection()` and `detailPanel({ variant: "dialog" })` (TODO(#51 engine)); the side sheet stands in for the lane dialog.
 
 ### 13. HR Scorecard
 
