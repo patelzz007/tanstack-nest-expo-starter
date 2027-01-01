@@ -228,7 +228,8 @@ import { aggregation, DataTable, grouping, totals } from "@repo/ui/components/da
 - **Sorting.** A press on a grouping level's column orders that level's groups by key; a press on a measure's column
   orders every level's groups by that measure's first aggregation, and the records inside them by the column. Shift
   adds a sort, as in a plain table. The sort is the grid's one `sorting` slice, so it is in the address and in saved
-  views. A level's own order (from the "Group by" menu) applies when the sort names none of its columns.
+  views. A level with an order of its own (`sort` in its grouping state, or from the "Group by" menu) keeps it first:
+  the header then only breaks that level's ties, and still orders the records inside its groups.
 - **Selection.** With `rowSelection()`, each record, each group and the header have a checkbox. A group's tick selects
   every record it matches, loaded or not, open or closed. A group with some records ticked shows a dash. The selection
   is the domain's `AnalyticsSelection` (ui-kit-logic `analytics/analytics-selection.ts`): picked records and groups,
