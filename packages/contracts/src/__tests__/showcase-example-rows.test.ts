@@ -8,6 +8,7 @@ import {
   FileTypeFileRowSchema,
   OrgUnitRowSchema,
   PlanFeatureRowSchema,
+  ProposalSectionRowSchema,
   SHOWCASE_EXAMPLES_CATALOGUE,
 } from "../showcase/index.js";
 
@@ -26,6 +27,13 @@ describe("the showcase examples' rows", () => {
     expect(DocumentSectionRowSchema.parse(SECTION)).toEqual(SECTION);
     expect(DueSectionRowSchema.parse({ ...SECTION, dueOnEpochMs: 1_793_491_200_000 }).dueOnEpochMs).toBe(1_793_491_200_000);
     expect(SHOWCASE_EXAMPLES_CATALOGUE).toBe("example");
+  });
+
+  it("read an outline's chapter and a section under it, and refuse an empty parent id", () => {
+    const chapter = { id: "approach", parentId: null, title: "Technical approach", pages: 41, owner: "Jamik Tashpulatov" };
+    expect(ProposalSectionRowSchema.parse(chapter)).toEqual(chapter);
+    expect(ProposalSectionRowSchema.parse({ ...chapter, id: "design", parentId: "approach" }).parentId).toBe("approach");
+    expect(ProposalSectionRowSchema.safeParse({ ...chapter, parentId: "" }).success).toBe(false);
   });
 
   it("refuse a section of another status, or a page count below zero", () => {

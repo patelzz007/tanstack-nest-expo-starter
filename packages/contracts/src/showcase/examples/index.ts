@@ -17,6 +17,7 @@ export * from "./order-heatmap.js";
 export * from "./org-units.js";
 export * from "./pipeline-deals.js";
 export * from "./plan-features.js";
+export * from "./proposal-outline.js";
 export * from "./regional-sales.js";
 export * from "./section-revisions.js";
 export * from "./service-logs.js";
