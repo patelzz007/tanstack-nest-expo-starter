@@ -1,4 +1,5 @@
 import { Badge } from "@repo/ui/components/badge";
+import type { DataTableColumnDef, GridColumnFilterEditor, GridColumnMeta, GridState } from "@repo/ui/components/data-table";
 import type { DataTableColumns, DataTableFilter, DataTablePaging } from "@repo/ui/components/legacy/data-table";
 import type { CellData } from "@tanstack/react-table";
 import { CircleCheck, CircleDashed } from "lucide-react";
@@ -266,5 +267,57 @@ export const SECTION_COLUMNS: DataTableColumns<DocumentSection> = [
   },
   { accessorKey: "target", header: "Target", size: 100, meta: NUMERIC_COLUMN_META },
   { accessorKey: "limit", header: "Limit", size: 100, meta: NUMERIC_COLUMN_META },
+  { accessorKey: "reviewer", header: "Reviewer", size: 180 },
+];
+
+// The same sample on the new DataTable (#51): its columns, filters and pages as the features take them. The old
+// names above go once every example has moved.
+
+/** The page sizes the examples' pagers offer: five rows a page, so every example fits its frame. */
+export const SECTION_PAGE_SIZES: readonly number[] = [SECTION_PAGE_SIZE, 10, 20];
+
+/** Where every paged example starts: the first page of five rows. Pass it as `initialState`. */
+export const SECTION_FIRST_PAGE: Partial<GridState> = {
+  pagination: { kind: "offset", pageIndex: 0, pageSize: SECTION_PAGE_SIZE },
+};
+
+/** The status filter, a choice of one, for `filtering({ columns })`. */
+export const STATUS_FILTER_EDITOR: GridColumnFilterEditor = {
+  kind: "select",
+  label: "Status",
+  options: sectionStatusSchema.options.map((status) => ({ value: status, label: status })),
+};
+
+/** The section-type filter, any number of choices, for `filtering({ columns })`. */
+export const TYPE_FILTER_EDITOR: GridColumnFilterEditor = {
+  kind: "multi-select",
+  label: "Section type",
+  options: SECTION_TYPES.map((type) => ({ value: type, label: type })),
+};
+
+/** Figures sit at the end of their column, under a header that ends there too. */
+export const NUMERIC_META: GridColumnMeta = { align: "end" };
+
+/**
+ * The columns most examples show, on the new DataTable. A module constant: the engine rebuilds its columns whenever
+ * this array changes.
+ */
+export const SECTION_COLUMN_DEFS: readonly DataTableColumnDef<DocumentSection>[] = [
+  {
+    accessorKey: "header",
+    header: "Section",
+    size: 260,
+    enableHiding: false,
+    cell: ({ row }): React.JSX.Element => <span className="font-medium">{row.original.header}</span>,
+  },
+  { accessorKey: "type", header: "Type", size: 170 },
+  {
+    accessorKey: "status",
+    header: "Status",
+    size: 140,
+    cell: ({ row }): React.JSX.Element => <SectionStatusBadge status={row.original.status} />,
+  },
+  { accessorKey: "target", header: "Target", size: 100, meta: NUMERIC_META },
+  { accessorKey: "limit", header: "Limit", size: 100, meta: NUMERIC_META },
   { accessorKey: "reviewer", header: "Reviewer", size: 180 },
 ];
