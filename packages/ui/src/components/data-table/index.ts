@@ -10,6 +10,7 @@ export {
   type DataTableStateProps,
 } from "./data-table";
 export { minimalPreset, recordsPreset, type MinimalPresetOptions, type RecordsPresetOptions } from "./presets/data-table-presets";
+export { reviewQueuePreset, type ReviewQueuePresetOptions } from "./presets/review-queue-preset";
 export { DataTableDateText } from "./columns/data-table-date-text";
 export type { DataTableCardsBreakpoint } from "./cards/data-table-cards";
 export type {
