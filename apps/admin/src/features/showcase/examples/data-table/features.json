@@ -606,5 +606,13 @@
     "file": "data-table-free-11",
     "export": "DataTableFree11Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-free-12",
+    "label": "Move Columns",
+    "description": "Free example 12: Move left and Move right in each header's menu, and a Reorder panel that also puts the order back. Best for letting people arrange a few columns.",
+    "file": "data-table-free-12",
+    "export": "DataTableFree12Example",
+    "group": "Free examples"
   }
 ]
