@@ -750,5 +750,13 @@
     "file": "data-table-free-29",
     "export": "DataTableFree29Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-free-30",
+    "label": "Organisation Tree",
+    "description": "Free example 30: departments hold teams and teams hold members, opened with a toggle, the arrow keys or Expand all, three departments a page with their children. Best for records that nest.",
+    "file": "data-table-free-30",
+    "export": "DataTableFree30Example",
+    "group": "Free examples"
   }
 ]
