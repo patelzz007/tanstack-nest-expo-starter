@@ -5,16 +5,15 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { todo } from "../../../../../packages/query/test/fixtures";
-import { browserFetch } from "../../../../../packages/query/test/stub-api";
+import { browserFetch, DemoApi } from "../../../../../packages/query/test/stub-api";
 import { signInBrowser, signOutBrowser } from "../../../test/auth/session";
-import { FakeTodoGridApi } from "../../../test/todos/fake-todo-grid-api";
 import { titles } from "../../../test/todos/open-todos";
 import { FIRST_TODO_GRID_QUERY } from "../../features/todos/application/todo-grid-query";
 import { getRouter } from "../../router";
 
 vi.mock("@tanstack/react-query-devtools", () => ({ ReactQueryDevtools: () => null }));
 
-let api: FakeTodoGridApi;
+let api: DemoApi;
 
 /** The todos page at the address of a grid query. */
 function addressOf(query: Partial<GridQuery>): string {
@@ -38,11 +37,7 @@ const visit = (path: string): void => {
 };
 
 beforeEach(() => {
-  api = new FakeTodoGridApi([
-    todo(3, { title: "Buy milk" }),
-    todo(2, { title: "Buy oats", done: true }),
-    todo(1, { title: "Call Ann" }),
-  ]);
+  api = new DemoApi([todo(3, { title: "Buy milk" }), todo(2, { title: "Buy oats", done: true }), todo(1, { title: "Call Ann" })]);
   vi.stubEnv("SSR", false);
   vi.stubGlobal("fetch", browserFetch(api));
   vi.stubGlobal("scrollTo", () => {});
@@ -137,7 +132,7 @@ describe("the todos page", () => {
   });
 
   it("shows the page and the order in the address", async () => {
-    api = new FakeTodoGridApi(
+    api = new DemoApi(
       Array.from({ length: 12 }, (_, index) => todo(index + 1, { title: `Task ${String(index + 1).padStart(2, "0")}` })),
     );
     vi.stubGlobal("fetch", browserFetch(api));

@@ -2,8 +2,8 @@ import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { todo } from "../../../../../../../packages/query/test/fixtures";
+import { DemoApi } from "../../../../../../../packages/query/test/stub-api";
 import { createTodoClient } from "../../../../../test/todos/client";
-import { FakeTodoGridApi } from "../../../../../test/todos/fake-todo-grid-api";
 import { providersOf } from "../../../../../test/todos/providers";
 import { type TodoGridPorts, useReloadTodoGrid, useTodoGridPorts, useTodoGridRevision } from "../todo-grid";
 import { FIRST_TODO_GRID_QUERY } from "../todo-grid-query";
@@ -11,8 +11,8 @@ import { FIRST_TODO_GRID_QUERY } from "../todo-grid-query";
 const milk = todo(1, { title: "Buy milk" });
 
 /** The ports of the grid on a fake API. */
-function ports(revision = 0): { server: FakeTodoGridApi; result: { current: TodoGridPorts } } {
-  const server = new FakeTodoGridApi([milk]);
+function ports(revision = 0): { server: DemoApi; result: { current: TodoGridPorts } } {
+  const server = new DemoApi([milk]);
   const { result } = renderHook(() => useTodoGridPorts(revision), { wrapper: providersOf(createTodoClient(server).client) });
   return { server, result };
 }
@@ -50,7 +50,7 @@ describe("the grid's ports", () => {
   });
 
   it("make a new read port for each revision, and keep the others", () => {
-    const server = new FakeTodoGridApi([milk]);
+    const server = new DemoApi([milk]);
     const { result, rerender } = renderHook(({ revision }) => useTodoGridPorts(revision), {
       initialProps: { revision: 0 },
       wrapper: providersOf(createTodoClient(server).client),
@@ -74,7 +74,7 @@ describe("reloading", () => {
 
   it("moves the revision on once the cached pages are out of date", async () => {
     const { result } = renderHook(() => useTodoGridRevision(), {
-      wrapper: providersOf(createTodoClient(new FakeTodoGridApi([])).client),
+      wrapper: providersOf(createTodoClient(new DemoApi([])).client),
     });
 
     result.current.reload();

@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { failure, hold } from "../../../../../../packages/query/test/fake-api";
 import { todo } from "../../../../../../packages/query/test/fixtures";
-import { FakeTodoGridApi } from "../../../../test/todos/fake-todo-grid-api";
+import { DemoApi } from "../../../../../../packages/query/test/stub-api";
 import { choose, openPage, press, row, select, titles, type, visit } from "../../../../test/todos/open-todos";
 import { FIRST_TODO_GRID_QUERY } from "../application/todo-grid-query";
 
@@ -47,7 +47,7 @@ function bulkBar(): HTMLElement {
 }
 
 /** The last query the grid sent the API. */
-function lastQuery(server: FakeTodoGridApi): GridQuery | undefined {
+function lastQuery(server: DemoApi): GridQuery | undefined {
   return server.gridQueries.at(-1);
 }
 
@@ -60,7 +60,7 @@ afterEach(() => {
 
 describe("the table", () => {
   it("says that it is loading, and then shows the todos with what is known of them", async () => {
-    visit(new FakeTodoGridApi([milk, oats]));
+    visit(new DemoApi([milk, oats]));
     expect(screen.getByText("Loading todos…")).toBeDefined();
 
     await waitFor(() => expect(titles()).toEqual(["Buy milk", "Buy oats"]));
@@ -105,13 +105,13 @@ describe("the table", () => {
   });
 
   it("says so when there are no todos", async () => {
-    visit(new FakeTodoGridApi([]));
+    visit(new DemoApi([]));
 
     expect(await screen.findByText("Nothing to do yet. Add the first todo with the field above.")).toBeDefined();
   });
 
   it("tries again after the todos could not be loaded", async () => {
-    const server = new FakeTodoGridApi([milk]);
+    const server = new DemoApi([milk]);
     const { handler } = server;
     server.handler = (): Response => failure("FORBIDDEN", "Not for you");
     visit(server);

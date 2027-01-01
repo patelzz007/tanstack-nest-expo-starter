@@ -6,14 +6,14 @@ import { createMemoryGridUrlState, gridUrlParamNames, type GridUrlParams, type M
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { expect } from "vite-plus/test";
 
+import { DemoApi } from "../../../../packages/query/test/stub-api";
 import { TodosScreen } from "../../src/features/todos/todos-screen";
 import { createTodoClient } from "./client";
-import { FakeTodoGridApi } from "./fake-todo-grid-api";
 import { providersOf } from "./providers";
 
 /** The open page, with what the tests look at. */
 export interface OpenPage {
-  readonly server: FakeTodoGridApi;
+  readonly server: DemoApi;
   readonly client: ApiClient;
   readonly messages: string[];
   /** The address bar, as the grid keeps it. */
@@ -21,7 +21,7 @@ export interface OpenPage {
 }
 
 /** Opens the page on `server` at `params`, without waiting for an answer. */
-export function visit(server: FakeTodoGridApi, params: GridUrlParams = new Map()): OpenPage {
+export function visit(server: DemoApi, params: GridUrlParams = new Map()): OpenPage {
   const { client, messages } = createTodoClient(server);
   const address = createMemoryGridUrlState(gridUrlParamNames(), params);
   render(<TodosScreen address={address} />, { wrapper: providersOf(client) });
@@ -38,7 +38,7 @@ export function titles(): string[] {
 
 /** Opens the page and waits for the first todos and the live stream. */
 export async function openPage(todos: readonly Todo[], params: GridUrlParams = new Map()): Promise<OpenPage> {
-  const page = visit(new FakeTodoGridApi(todos), params);
+  const page = visit(new DemoApi(todos), params);
   await waitFor(() => expect(titles()).not.toEqual([]));
   await screen.findByText("Live");
   return page;

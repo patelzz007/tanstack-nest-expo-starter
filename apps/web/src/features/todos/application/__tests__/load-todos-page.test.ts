@@ -3,14 +3,14 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { failure, hold } from "../../../../../../../packages/query/test/fake-api";
 import { todo } from "../../../../../../../packages/query/test/fixtures";
+import { DemoApi } from "../../../../../../../packages/query/test/stub-api";
 import { createTodoClient } from "../../../../../test/todos/client";
-import { FakeTodoGridApi } from "../../../../../test/todos/fake-todo-grid-api";
 import { loadTodosPage } from "../load-todos-page";
 import { FIRST_TODO_GRID_QUERY } from "../todo-grid-query";
 
 /** A client on a fake API. */
-function start(): { api: FakeTodoGridApi; client: ApiClient } {
-  const api = new FakeTodoGridApi([todo(1, { title: "Buy milk" })]);
+function start(): { api: DemoApi; client: ApiClient } {
+  const api = new DemoApi([todo(1, { title: "Buy milk" })]);
   return { api, client: createTodoClient(api).client };
 }
 

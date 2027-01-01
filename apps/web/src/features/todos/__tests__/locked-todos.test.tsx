@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { todo } from "../../../../../../packages/query/test/fixtures";
-import type { FakeTodoGridApi } from "../../../../test/todos/fake-todo-grid-api";
+import type { DemoApi } from "../../../../../../packages/query/test/stub-api";
 import { choose, openPage, press, row, select, titles } from "../../../../test/todos/open-todos";
 
 const LOCKED_REASON = "This todo is locked. Only an administrator can change or delete it.";
@@ -28,7 +28,7 @@ function offers(menu: HTMLElement): string[] {
 }
 
 /** An administrator locks a todo while the page is open. */
-function lock(server: FakeTodoGridApi, target: Todo): void {
+function lock(server: DemoApi, target: Todo): void {
   act(() => server.announce({ type: "todo.updated.v1", todo: { ...target, locked: true } }));
 }
 

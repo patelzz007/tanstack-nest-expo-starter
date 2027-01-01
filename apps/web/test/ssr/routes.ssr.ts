@@ -7,7 +7,6 @@ import { hold } from "../../../../packages/query/test/fake-api";
 import { todo } from "../../../../packages/query/test/fixtures";
 import { StubApi } from "../../../../packages/query/test/stub-api";
 import { LOCAL_EMAIL, localSessionCookie } from "../auth/local-session";
-import { serveTodoGrid } from "../todos/fake-todo-grid-api";
 
 const server = await loadServer(new URL("../../dist/server/server.js", import.meta.url));
 const stub = await StubApi.start([
@@ -15,7 +14,6 @@ const stub = await StubApi.start([
   todo(2, { title: "Buy oats", done: true }),
   todo(1, { title: "Call Ann" }),
 ]);
-serveTodoGrid(stub.api);
 const siteUrl = process.env["VITE_SITE_URL"] ?? "http://localhost:3000";
 
 /** Only a browser is sent a page in parts. What looks like a crawler gets it in one piece, once it is complete. */

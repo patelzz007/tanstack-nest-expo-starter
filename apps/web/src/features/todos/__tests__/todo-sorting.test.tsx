@@ -5,8 +5,8 @@ import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { todo } from "../../../../../../packages/query/test/fixtures";
+import { DemoApi } from "../../../../../../packages/query/test/stub-api";
 import { createTodoClient } from "../../../../test/todos/client";
-import { FakeTodoGridApi } from "../../../../test/todos/fake-todo-grid-api";
 import { openPage, type OpenPage, titles } from "../../../../test/todos/open-todos";
 import { providersOf } from "../../../../test/todos/providers";
 import { loadTodosPage } from "../application/load-todos-page";
@@ -113,7 +113,7 @@ describe("the headings", () => {
 describe("the server", () => {
   // The grid reads its address once it is in the browser, so the server renders the headings of the first query.
   it("renders the table's headings before the todos arrive", async () => {
-    const { client } = createTodoClient(new FakeTodoGridApi(TODOS));
+    const { client } = createTodoClient(new DemoApi(TODOS));
     await loadTodosPage({ client, hasGridQuery: false, isOpening: true });
     const Providers = providersOf(client);
     const address = createMemoryGridUrlState(gridUrlParamNames(), new Map());
