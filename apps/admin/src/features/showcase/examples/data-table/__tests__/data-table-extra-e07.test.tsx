@@ -6,6 +6,7 @@
 import type { GridQuery } from "@repo/contracts";
 import { emptyGridQuery } from "@repo/ui-kit-logic";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
@@ -25,6 +26,7 @@ import { AUDIT_LOG_SIZE, auditLogDataset, type AuditEvent } from "@/features/sho
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
 import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { csvLines, exportFile, memoryExportSink } from "./data-table-wiring-test-kit";
 
 /** A log small enough to filter and sort quickly, and large enough for several pages. */
 const SMALL_LOG: readonly AuditEvent[] = auditEventsOf(600);
@@ -143,6 +145,44 @@ describe("E7 audit log", () => {
       expect(shownIds().at(0)).toBe(oldest?.id);
     }, ANSWERED);
     expect(errors).not.toHaveBeenCalled();
+  });
+});
+
+describe("E7's export", () => {
+  installJsdomUiShims();
+
+  beforeEach((): void => {
+    vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(480);
+    vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(1200);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(41);
+  });
+
+  afterEach((): void => {
+    vi.restoreAllMocks();
+  });
+
+  it("exports every successful event through the server, past the page loaded", async () => {
+    const user = userEvent.setup();
+    const sink = memoryExportSink();
+    render(<AuditLogTable events={SMALL_LOG} kpis={auditLogDataset.kpis(SMALL_LOG)} exportSink={sink} />, {
+      wrapper: UiKitTestProviders,
+    });
+    await firstPage();
+    act((): void => {
+      fireEvent.click(screen.getByRole("combobox", { name: /Result/u }));
+    });
+    pick("Success");
+    const succeeded = SMALL_LOG.filter((event) => event.result === "success");
+    expect(succeeded.length).toBeGreaterThan(AUDIT_PAGE_SIZE);
+    await waitFor((): void => {
+      expect(shownIds().every((id) => eventOf(SMALL_LOG, id)?.result === "success")).toBe(true);
+    }, ANSWERED);
+    const { file } = await exportFile(user, sink, "CSV", /^Every matching row/u);
+    expect(file?.name).toBe("Audit log.csv");
+    const [header, ...lines] = csvLines(file);
+    expect(header).toBe("When,Actor,Kind,Action,Entity,Record,Result,IP address");
+    expect(lines).toHaveLength(succeeded.length);
+    expect(lines.every((line) => line.includes(",success,"))).toBe(true);
   });
 });
 

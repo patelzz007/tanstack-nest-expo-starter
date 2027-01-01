@@ -750,7 +750,7 @@ Everything beyond spec §8.2's one-line capability is defined by us.
 - **KPIs:** Events (count of `at`, over the rows passed in); Failed or denied (derived)
 - **Size:** default = max = 100,000, made on demand; row `i` lies in its own slot counted back from the as-of moment, so the log is strictly newest first
 - **Defined by us:** all of it; actors are a fixed team of 24 from their own seed, or services; IPs only from RFC 5737's documentation ranges
-- **Built as:** `data-table-extra-e07.tsx` in the admin showcase's Business scenarios: a `source` port over the 100,000 events (matched once per query, cursor pages of 100) with `infiniteScroll()`, `virtualization()`, `filtering()` (day range, actor, result), `sorting()` and `columnPinning()`; the time cell writes milliseconds (no date pattern field has them). `exporting()` of every matching event is a `TODO(#51 wiring)` marker
+- **Built as:** `data-table-extra-e07.tsx` in the admin showcase's Business scenarios: a `source` port over the 100,000 events (matched once per query, cursor pages of 100) with `infiniteScroll()`, `virtualization()`, `filtering()` (day range, actor, result), `sorting()` and `columnPinning()`; the time cell writes milliseconds (no date pattern field has them); `exporting({ formats: ["csv", "json"], serverExport })`, where the pretend server (`localServerExport`) finds every matching event again with the grid's filter and sort and writes the file, so the export is not limited to the pages loaded
 
 ### E8. Approval queue
 
