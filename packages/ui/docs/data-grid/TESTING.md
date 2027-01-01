@@ -119,23 +119,26 @@ Mask what moves on its own (a live counter, a random value); fix the data rather
 
 ### The reference screens of spec §11.7
 
-`kinds` on each screen says which of these it stands for. The data grid's phases add the screens still missing.
+`kinds` on each screen says which of these it stands for. Every kind has a screen but `editing`.
 
-| Kind (`ReferenceKind`)  | Screens                                    |
-| ----------------------- | ------------------------------------------ |
-| `light-theme`           | `data-table-overview`                      |
-| `dark-theme`            | `data-table-overview`                      |
-| `compact-density`       | `data-table-layout`                        |
-| `default-density`       | `data-table-overview`, `data-table-layout` |
-| `spacious-density`      | `data-table-layout`                        |
-| `sticky-header`         | `data-table-layout`                        |
-| `grouped`               | not yet                                    |
-| `analytics`             | not yet                                    |
-| `spreadsheet-selection` | not yet                                    |
-| `editing`               | not yet                                    |
-| `empty-loading-error`   | not yet                                    |
-| `mobile`                | not yet                                    |
-| `pinned-columns`        | not yet                                    |
+| Kind (`ReferenceKind`)  | Screens                                    | What it shows                                                  |
+| ----------------------- | ------------------------------------------ | -------------------------------------------------------------- |
+| `light-theme`           | `data-table-overview`                      |                                                                |
+| `dark-theme`            | `data-table-overview`                      | Also taken dark: mobile cards, KPIs, the Spreadsheet           |
+| `compact-density`       | `data-table-layout`                        |                                                                |
+| `default-density`       | `data-table-overview`, `data-table-layout` |                                                                |
+| `spacious-density`      | `data-table-layout`                        |                                                                |
+| `sticky-header`         | `data-table-layout`                        |                                                                |
+| `pinned-columns`        | `data-table-pinning`                       | A column pinned at each side, at the narrow desktop            |
+| `mobile`                | `data-table-mobile-cards`                  | The cards at 390 px, light and dark                            |
+| `empty-loading-error`   | `data-table-states`                        | The first load's skeleton; empty and error need a click        |
+| `grouped`               | `data-table-grouping`                      | Grouped by type, with group and grand totals                   |
+| `analytics`             | `data-table-kpis`                          | KPIs with sparklines, light and dark                           |
+| `spreadsheet-selection` | `spreadsheet-overview`                     | The first cell selected as the sheet opens, light and dark     |
+| `editing`               | not yet                                    | A cell in its editor needs a click the suite does not make yet |
+
+The suite only opens an example and picks a density. A screen that needs another step (an editor, the empty and error
+states) needs a step added to `harness.ts` first.
 
 ## Accessibility in the browser
 
