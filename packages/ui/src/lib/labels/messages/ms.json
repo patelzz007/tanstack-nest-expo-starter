@@ -824,6 +824,10 @@
       },
       "hiddenGroups": "{groups, plural, other {# kumpulan}} ({rows, plural, other {# baris}}) disembunyikan oleh penapis kumpulan",
       "announceGrouping": "{count, plural, =0 {Baris tidak lagi dikumpulkan} other {Baris dikumpulkan mengikut {columns}}}",
+      "selectGroup": "Pilih setiap baris dalam {group}",
+      "selectEverything": "Pilih setiap baris yang sepadan",
+      "showMore": "Tunjukkan lagi ({shown, number} daripada {total, number} ditunjukkan)",
+      "selectionTooComplex": "Pilihan itu terlalu rumit untuk diproses sekali gus. Pilih lebih sedikit kumpulan, atau proses secara bergilir.",
       "thenSeparator": ", kemudian "
     },
     "totals": {

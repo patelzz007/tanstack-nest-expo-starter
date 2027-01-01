@@ -811,6 +811,10 @@
       },
       "hiddenGroups": "{groups, plural, other {# 个分组}}（{rows, plural, other {# 行}}）已被分组筛选隐藏",
       "announceGrouping": "{count, plural, =0 {行已不再分组} other {行已按{columns}分组}}",
+      "selectGroup": "选择{group}中的每一行",
+      "selectEverything": "选择所有匹配的行",
+      "showMore": "显示更多（已显示 {shown, number} / {total, number}）",
+      "selectionTooComplex": "该选择过于复杂，无法一次处理。请选择更少的分组，或分批处理。",
       "thenSeparator": "，然后按"
     },
     "totals": {

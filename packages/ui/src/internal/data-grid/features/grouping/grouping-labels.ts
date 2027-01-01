@@ -55,6 +55,14 @@ export interface GroupingLabels {
   readonly hiddenGroups: (groups: number, rows: number) => string;
   /** The announcement after the levels change. */
   readonly announceGrouping: (columns: readonly string[]) => string;
+  /** A group's checkbox, which selects every record the group matches, loaded or not. */
+  readonly selectGroup: (group: string) => string;
+  /** The header's checkbox in a grouped view: every matching record. */
+  readonly selectEverything: string;
+  /** The button under a page of a group's children: `shown` of `total` are shown. */
+  readonly showMore: (shown: number, total: number) => string;
+  /** Said when a selection is too complex to act on by query, so the tick is not kept. */
+  readonly selectionTooComplex: string;
 }
 
 /** "1 row", "3 rows". */
@@ -100,4 +108,8 @@ export const DEFAULT_GROUPING_LABELS: GroupingLabels = {
     `${groups === 1 ? "1 group" : `${formatRowCount(groups)} groups`} (${rows(count)}) hidden by the group filters`,
   announceGrouping: (columns: readonly string[]): string =>
     columns.length === 0 ? "Rows are no longer grouped" : `Rows grouped by ${columns.join(", then ")}`,
+  selectGroup: (group: string): string => `Select every row in ${group}`,
+  selectEverything: "Select every matching row",
+  showMore: (shown: number, total: number): string => `Show more (${formatRowCount(shown)} of ${formatRowCount(total)} shown)`,
+  selectionTooComplex: "That selection is too complex to act on at once. Pick fewer groups, or act on them in turns.",
 };

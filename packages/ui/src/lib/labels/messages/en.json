@@ -824,6 +824,10 @@
       },
       "hiddenGroups": "{groups, plural, one {# group} other {# groups}} ({rows, plural, one {# row} other {# rows}}) hidden by the group filters",
       "announceGrouping": "{count, plural, =0 {Rows are no longer grouped} other {Rows grouped by {columns}}}",
+      "selectGroup": "Select every row in {group}",
+      "selectEverything": "Select every matching row",
+      "showMore": "Show more ({shown, number} of {total, number} shown)",
+      "selectionTooComplex": "That selection is too complex to act on at once. Pick fewer groups, or act on them in turns.",
       "thenSeparator": ", then "
     },
     "totals": {

@@ -395,6 +395,8 @@ export function bindDataGridLabels(m: DataGridMessages, t: DataGridMessageFormat
       rowCount: (count) => t(m.grouping.rowCount, { count }),
       removeFilter: (filter) => t(m.grouping.removeFilter, { filter }),
       hiddenGroups: (groups, rows) => t(m.grouping.hiddenGroups, { groups, rows }),
+      selectGroup: (group) => t(m.grouping.selectGroup, { group }),
+      showMore: (shown, total) => t(m.grouping.showMore, { shown, total }),
       announceGrouping: (columns) =>
         t(m.grouping.announceGrouping, { count: columns.length, columns: columns.join(thenSeparator) }),
     },
