@@ -18,6 +18,7 @@ import type {
   GridQuery,
   ShowcaseDatasetMeta,
   ShowcaseRow,
+  ShowcaseSloWhatIf,
 } from "@repo/contracts";
 import { GRID_MAX_GROUP_PAGE_SIZE } from "@repo/contracts";
 import {
@@ -74,14 +75,26 @@ import * as React from "react";
 /**
  * The read port of one showcase dataset, made once per API client (a server render has its own). Its `peek` shows the
  * page the cache holds and its `preload` lets a server render wait for the first page, so the HTML carries the rows.
- * `rowSchema` must be the same object on every render, as a module's schema is.
+ * `rowSchema` must be the same object on every render, as a module's schema is. Of a dataset of SLOs, `whatIf` sets
+ * one objective or window for every SLO, and the API reads the rows under it (#51, D4); a new what-if is a new port.
  */
-export function useShowcaseDatasetSource<TRow>(datasetId: string, rowSchema: ShowcaseRowParser<TRow>): GridQueryPort<TRow> {
+export function useShowcaseDatasetSource<TRow>(
+  datasetId: string,
+  rowSchema: ShowcaseRowParser<TRow>,
+  whatIf?: ShowcaseSloWhatIf,
+): GridQueryPort<TRow> {
   const client = useApiClient();
-  return React.useMemo(
-    (): GridQueryPort<TRow> => createGridQueryAdapter(client, showcaseDatasetSource(datasetId, rowSchema)),
-    [client, datasetId, rowSchema],
-  );
+  const objective = whatIf?.objective;
+  const window = whatIf?.window;
+  return React.useMemo((): GridQueryPort<TRow> => {
+    const options = objective === undefined && window === undefined ? {} : { whatIf: sloWhatIf(objective, window) };
+    return createGridQueryAdapter(client, showcaseDatasetSource(datasetId, rowSchema, options));
+  }, [client, datasetId, rowSchema, objective, window]);
+}
+
+/** A what-if with only the parts that are set, as the address carries them. */
+function sloWhatIf(objective: number | undefined, window: ShowcaseSloWhatIf["window"]): ShowcaseSloWhatIf {
+  return { ...(objective === undefined ? {} : { objective }), ...(window === undefined ? {} : { window }) };
 }
 
 /** A file the API wrote of a dataset's matching rows, for the grid to save. */
@@ -318,6 +331,9 @@ function figureOf(value: AggregateValueWire): number | null {
 /** Every row of a dataset: no filter, no search. */
 const EVERY_ROW_MATCH: GridMatch = { filter: null, search: "" };
 
+/** No what-if: every SLO with its own objective and window. */
+const NO_WHAT_IF: ShowcaseSloWhatIf = {};
+
 /**
  * Figures of a dataset's rows that `match` keeps (every row unless given), worked out by the API over its current
  * rows (`QUERY /showcase-datasets/:id/analytics`, the grand total of a view with no groups), by `figureKey`. They
@@ -388,18 +404,22 @@ export interface ShowcaseGroupFigures {
  * The rows of a dataset that `match` keeps (every row unless given), grouped by the groupable `field` by the API, with
  * each group's row count and `figures`, by the group's value as text (an empty value is left out): the count of each
  * queue for the table's filter, say, or the largest change at each level of a tree. They follow every change of the
- * rows; the first render waits for them, and a new `match` keeps those shown until its own are in.
+ * rows; the first render waits for them, and a new `match` keeps those shown until its own are in. Of a dataset of
+ * SLOs, the rows are grouped under `whatIf` (#51, D4), as the table reads them.
  */
 export function useShowcaseDatasetGroupFigures(
   datasetId: string,
   field: string,
   figures: readonly ShowcaseDatasetFigure[],
   match: GridMatch = EVERY_ROW_MATCH,
+  whatIf: ShowcaseSloWhatIf = NO_WHAT_IF,
 ): ReadonlyMap<string, ShowcaseGroupFigures> {
   const shown = React.useDeferredValue(match);
+  const shownWhatIf = React.useDeferredValue(whatIf);
   const result = useApiSuspenseQuery((api) =>
     api.showcaseDatasets.analytics.queryOptions({
       params: { id: datasetId },
+      ...(shownWhatIf.objective === undefined && shownWhatIf.window === undefined ? {} : { query: shownWhatIf }),
       body: {
         kind: "groups",
         match: { filter: shown.filter, search: shown.search },

@@ -28,6 +28,8 @@ import {
   type ShowcaseRowVersion,
   type ShowcaseRowCopy,
   ShowcaseRowCopySchema,
+  type ShowcaseSloWhatIf,
+  ShowcaseSloWhatIfSchema,
   type ShowcaseVisitBooking,
   ShowcaseVisitBookingSchema,
   type ShowcaseVisitRelease,
@@ -47,6 +49,8 @@ const { showcaseDatasets } = gridContract;
 export interface AskedQuery {
   readonly datasetId: string;
   readonly query: GridTreeQuery;
+  /** The SLO what-if in the address, when there is one (#51, D4). */
+  readonly whatIf?: ShowcaseSloWhatIf;
 }
 
 /** One facet request, with the dataset it named. */
@@ -59,6 +63,8 @@ export interface AskedFacets {
 export interface AskedAnalytics {
   readonly datasetId: string;
   readonly request: GridAnalyticsRequest;
+  /** The SLO what-if in the address, when there is one (#51, D4). */
+  readonly whatIf?: ShowcaseSloWhatIf;
 }
 
 /** One row change, with the dataset and row it named. */
@@ -151,15 +157,21 @@ const RELEASE_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/visits\/release$/u;
 /** The answer to a call the fake was not told about. */
 const unknown = (call: ReceivedCall): Response => failure("NOT_FOUND", `No fake for ${call.method} ${call.path}`);
 
+/** The SLO what-if of an address's query string, as the API reads it, or nothing when it has none. */
+function whatIfOf(search: string): { readonly whatIf?: ShowcaseSloWhatIf } {
+  return search === "" ? {} : { whatIf: ShowcaseSloWhatIfSchema.parse(Object.fromEntries(new URLSearchParams(search))) };
+}
+
 /** A client over a fake API that answers with `answer` and `answers`, and records what it heard in `calls`. */
 function fakeClient(answer: ShowcaseAnswer, answers: ShowcaseAnswers, calls: ShowcaseCalls): AdminClient {
   const api = new FakeApi((call: ReceivedCall): Response => {
-    const page = PAGE_PATH.exec(call.path)?.at(1);
+    const [path = "", search = ""] = call.path.split("?");
+    const page = PAGE_PATH.exec(path)?.at(1);
     const facets = FACETS_PATH.exec(call.path)?.at(1);
-    const analytics = ANALYTICS_PATH.exec(call.path)?.at(1);
+    const analytics = ANALYTICS_PATH.exec(path)?.at(1);
     const row = ROW_PATH.exec(call.path);
     if (call.method === "QUERY" && page !== undefined) {
-      const asked = { datasetId: page, query: GridTreeQuerySchema.parse(call.body) };
+      const asked = { datasetId: page, query: GridTreeQuerySchema.parse(call.body), ...whatIfOf(search) };
       calls.asked.push(asked);
       const answered = answer(asked);
       return answered === null ? failure("NOT_FOUND", "This dataset does not exist") : success(showcaseDatasets.page, answered);
@@ -174,7 +186,7 @@ function fakeClient(answer: ShowcaseAnswer, answers: ShowcaseAnswers, calls: Sho
       return success(showcaseDatasets.facets, answers.facets(asked));
     }
     if (call.method === "QUERY" && analytics !== undefined && answers.analytics !== undefined) {
-      const asked = { datasetId: analytics, request: GridAnalyticsRequestSchema.parse(call.body) };
+      const asked = { datasetId: analytics, request: GridAnalyticsRequestSchema.parse(call.body), ...whatIfOf(search) };
       calls.analyses.push(asked);
       return success(showcaseDatasets.analytics, answers.analytics(asked));
     }

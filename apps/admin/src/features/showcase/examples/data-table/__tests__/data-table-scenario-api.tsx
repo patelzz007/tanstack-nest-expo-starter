@@ -17,6 +17,8 @@ import type {
   GridSort,
   ShowcaseDatasetMeta,
   ShowcaseRow,
+  ShowcaseRowChange,
+  ShowcaseSloWhatIf,
   ShowcaseVisit,
   ShowcaseVisitTarget,
 } from "@repo/contracts";
@@ -267,20 +269,20 @@ export function fixturesApi(datasets: ReadonlyMap<string, FixtureDataset>, answe
   );
   const none: readonly ShowcaseRow[] = [];
   const rowsOf = (id: string): readonly ShowcaseRow[] => held.get(id) ?? none;
-  /** The page a query asks for: of a tree, the level it names, as the API reads it. */
-  const pageAnswer = ({ datasetId, query }: AskedQuery): GridPage<ShowcaseRow> => {
+  /** The page a query asks for: of a tree, the level it names, and of SLOs under the what-if, as the API reads it. */
+  const pageAnswer = ({ datasetId, query, whatIf }: AskedQuery): GridPage<ShowcaseRow> => {
     const dataset = datasets.get(datasetId);
     const parentField = dataset?.parentField ?? null;
-    if (dataset === undefined || parentField === null) return pageOf(rowsOf(datasetId), query);
+    if (dataset === undefined || parentField === null) return pageOf(slosUnder(rowsOf(datasetId), whatIf), query);
     return treePageOf(dataset.meta, parentField, rowsOf(datasetId), query);
   };
   return fakeShowcaseApi(pageAnswer, {
     meta: (id: string) => datasets.get(id)?.meta ?? null,
     facets: ({ datasetId, request }: AskedFacets) => facetsOf(rowsOf(datasetId), request),
-    analytics: ({ datasetId, request }: AskedAnalytics) => {
+    analytics: ({ datasetId, request, whatIf }: AskedAnalytics) => {
       const meta = datasets.get(datasetId)?.meta;
       if (meta === undefined) throw new Error(`No fixture dataset ${datasetId}`);
-      return analyticsOf(meta, rowsOf(datasetId), request);
+      return analyticsOf(meta, slosUnder(rowsOf(datasetId), whatIf), request);
     },
     export: ({ datasetId, request }) => {
       const meta = datasets.get(datasetId)?.meta;
@@ -291,13 +293,50 @@ export function fixturesApi(datasets: ReadonlyMap<string, FixtureDataset>, answe
       const rows = held.get(datasetId) ?? [];
       const at = rows.findIndex((row) => row.id === rowId);
       const row = rows.at(at);
-      if (at >= 0 && row !== undefined) rows.splice(at, 1, { ...row, ...change.changes });
+      if (at >= 0 && row !== undefined) rows.splice(at, 1, sloAfterChange({ ...row, ...change.changes }, change.changes));
       return { rowId, version: (change.version ?? 1) + 1 };
     },
     ...rowAnswers(held),
     ...visitAnswers(held),
     ...answers,
   });
+}
+
+/** The days each SLO window covers. */
+const SLO_WINDOW_DAYS = new Map([
+  ["7d", 7],
+  ["28d", 28],
+  ["30d", 30],
+  ["90d", 90],
+]);
+
+/**
+ * An SLO measured again at an objective and over a window, as the API's SLO rule does (#51, D4): the level is the
+ * mean of the window's last daily levels, the budget left what its errors leave of the objective's budget, and the
+ * state follows from it. A row with no daily levels is no SLO, and is left.
+ */
+function measuredSlo(row: ShowcaseRow, objective: number, window: string): ShowcaseRow {
+  const days = z.array(z.number()).safeParse(row["dailyLevels"]);
+  if (!days.success) return row;
+  const levels = days.data.slice(-(SLO_WINDOW_DAYS.get(window) ?? days.data.length));
+  const level = Math.round((levels.reduce((sum, day) => sum + day, 0) / Math.max(1, levels.length)) * 1000) / 1000;
+  const spent = (100 - level) / (100 - objective);
+  const budgetLeft = Math.round(Math.min(100, Math.max(0, (1 - spent) * 100)) * 10) / 10;
+  const state = budgetLeft <= 0 ? "exhausted" : budgetLeft < 25 ? "at-risk" : "healthy";
+  return { ...row, objective, window, level, budgetLeft, state };
+}
+
+/** The rows under an SLO what-if, as the API reads them; as they are with none. */
+export function slosUnder(rows: readonly ShowcaseRow[], whatIf: ShowcaseSloWhatIf | undefined): readonly ShowcaseRow[] {
+  const { objective, window } = whatIf ?? {};
+  if (objective === undefined && window === undefined) return rows;
+  return rows.map((row) => measuredSlo(row, objective ?? Number(row["objective"]), window ?? String(row["window"])));
+}
+
+/** A changed row after the API's SLO rule: an SLO whose objective or window changed is measured again. */
+function sloAfterChange(row: ShowcaseRow, changes: ShowcaseRowChange["changes"]): ShowcaseRow {
+  if (!Object.hasOwn(changes, "objective") && !Object.hasOwn(changes, "window")) return row;
+  return measuredSlo(row, Number(row["objective"]), String(row["window"]));
 }
 
 /** The start of a visit plan's day fields. */
