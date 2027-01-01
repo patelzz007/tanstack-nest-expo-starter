@@ -20,10 +20,7 @@ import {
 import { cellRenderer, type StatusCellOption } from "@repo/ui/components/data-table-cells/data-table-cells";
 import * as React from "react";
 
-import {
-  useShowcaseDatasetMeta,
-  useShowcaseDatasetRowsForAnalytics,
-} from "@/features/showcase/application/showcase-dataset-source";
+import { useShowcaseDatasetMeta, useShowcaseDatasetAnalytics } from "@/features/showcase/application/showcase-dataset-source";
 import { tableKpiOf } from "@/features/showcase/examples/data-table/data-table-scenario-parts";
 import { showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
@@ -178,15 +175,14 @@ function hrFeatures(): readonly DataTableFeature[] {
  * track.
  */
 export function DataTableScenario13Example(): React.JSX.Element {
-  // analytics: wired by the analytics track. The group bands and the index rules still run in the browser, over every row, until the
-  // analytics track gives this table a server port.
-  const rows = useShowcaseDatasetRowsForAnalytics(HR_SCORECARD_DATASET, HrScorecardRowSchema);
+  // The API groups, totals and pivots the rows (QUERY /showcase-datasets/:id/analytics); the table draws its answer.
+  const rows = useShowcaseDatasetAnalytics(HR_SCORECARD_DATASET, HrScorecardRowSchema);
   const kpis = showcaseKpisOf(useShowcaseDatasetMeta(HR_SCORECARD_DATASET).kpis);
   const figures = React.useMemo((): DataTableKpi[] => kpis.map(tableKpiOf), [kpis]);
   const [features] = React.useState(hrFeatures);
   return (
     <DataTable
-      data={rows}
+      analyticsSource={rows}
       columns={COLUMNS}
       getRowId={(row: HrScorecardRow): string => row.id}
       aria-label="HR scorecard"

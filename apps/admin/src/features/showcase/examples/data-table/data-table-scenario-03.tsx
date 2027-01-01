@@ -25,8 +25,10 @@ import { cellRenderer } from "@repo/ui/components/data-table-cells/data-table-ce
 import * as React from "react";
 
 import {
+  type ShowcaseDatasetFigure,
+  useShowcaseDatasetAnalytics,
+  useShowcaseDatasetFigures,
   useShowcaseDatasetMeta,
-  useShowcaseDatasetRowsForAnalytics,
 } from "@/features/showcase/application/showcase-dataset-source";
 import { compactMoneyKpi, tableKpiOf } from "@/features/showcase/examples/data-table/data-table-scenario-parts";
 import { showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
@@ -34,9 +36,15 @@ import { showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation"
 /** The dataset the scenario reads: the campaigns, on the API. */
 export const CAMPAIGN_TARGET_DATASET = "campaign-target-review";
 
-/** The largest variance of `campaigns`, either way: the shared scale of every variance bar. */
-export function varianceScaleOf(campaigns: readonly CampaignTargetRow[]): number {
-  return Math.max(1, ...campaigns.map((campaign) => Math.abs(campaign.variancePercent)));
+/** The figures the variance bars are scaled by: the lowest and highest variance, which the API works out. */
+export const VARIANCE_FIGURES: readonly ShowcaseDatasetFigure[] = [
+  { field: "variancePercent", aggregation: "min" },
+  { field: "variancePercent", aggregation: "max" },
+];
+
+/** The largest variance among `figures`, either way (at least 1): the shared scale of every variance bar. */
+export function varianceScaleOf(figures: ReadonlyMap<string, number>): number {
+  return Math.max(1, Math.abs(figures.get("variancePercent:min") ?? 0), Math.abs(figures.get("variancePercent:max") ?? 0));
 }
 
 /** A signed percentage in percent units, "+12.5". */
@@ -174,16 +182,16 @@ const INITIAL_ANALYTICS: Partial<DataTableAnalyticsState> = { grouping: [{ colum
  * of the variance by channel.
  */
 export function DataTableScenario03Example(): React.JSX.Element {
-  // analytics: wired by the analytics track. The channel bands, their sums and the grand total still run in the browser, over every row, until the
-  // analytics track gives this table a server port.
-  const rows = useShowcaseDatasetRowsForAnalytics(CAMPAIGN_TARGET_DATASET, CampaignTargetRowSchema);
+  // The API groups, totals and pivots the rows (QUERY /showcase-datasets/:id/analytics); the table draws its answer.
+  const rows = useShowcaseDatasetAnalytics(CAMPAIGN_TARGET_DATASET, CampaignTargetRowSchema);
   const kpis = showcaseKpisOf(useShowcaseDatasetMeta(CAMPAIGN_TARGET_DATASET).kpis);
-  const columns = React.useMemo((): DataTableColumnDef<CampaignTargetRow>[] => reviewColumns(varianceScaleOf(rows)), [rows]);
+  const scale = useShowcaseDatasetFigures(CAMPAIGN_TARGET_DATASET, VARIANCE_FIGURES);
+  const columns = React.useMemo((): DataTableColumnDef<CampaignTargetRow>[] => reviewColumns(varianceScaleOf(scale)), [scale]);
   const figures = React.useMemo((): DataTableKpi[] => kpis.map(compactMoneyKpi).map(tableKpiOf), [kpis]);
   const [features] = React.useState(reviewFeatures);
   return (
     <DataTable
-      data={rows}
+      analyticsSource={rows}
       columns={columns}
       getRowId={(campaign: CampaignTargetRow): string => campaign.id}
       aria-label="Campaigns against target"

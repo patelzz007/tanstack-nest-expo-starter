@@ -16,7 +16,7 @@ import {
 } from "@/features/showcase/examples/data-table/data-table-scenario-16";
 
 import { kpiLabels, pageViolations, rowIds, tableNamed, useScenarioHarness } from "./data-table-scenario-16-30-harness";
-import { expectOpeningQuery, renderOver, settle, storedApi, storedRows } from "./data-table-scenario-api";
+import { expectOpeningAnalytics, renderOver, settle, storedApi, storedRows } from "./data-table-scenario-api";
 
 useScenarioHarness();
 
@@ -49,7 +49,7 @@ describe("scenario 16, Store KPI Board", () => {
     const user = userEvent.setup();
     const api = storedApi(STORE_KPI_DATASET);
     await renderOver(api, <DataTableScenario16Example />);
-    expectOpeningQuery(api, STORE_KPI_DATASET, [], 1000);
+    expectOpeningAnalytics(api, STORE_KPI_DATASET, ["country"]);
     const table = tableNamed("Store KPI board");
     const formats = screen.getByRole("group", { name: "Store format" });
     await user.click(within(formats).getByRole("button", { name: "Mall" }));
@@ -101,7 +101,7 @@ describe("scenario 16, Store KPI Board", () => {
   });
 
   it("reads the months in order, skips a month the record lacks, and tones formats and pace", () => {
-    expect(salesMaxRinggit([])).toBe(0);
+    expect(salesMaxRinggit(new Map())).toBe(0);
     expect(monthlySeries({ "2026-02": 2, "2026-01": -1 }, ["2026-01", "2026-02", "2026-03"])).toEqual([-1, 2]);
     expect(formatTone("Mall")).toBe("blue");
     expect(formatTone("Kiosk")).toBe("secondary");

@@ -282,12 +282,12 @@ export function lastQuery(asked: readonly AskedQuery[]): GridQuery | undefined {
   return asked.at(-1)?.query;
 }
 
-/** Renders an example over a fake API, then waits until the first page of rows is drawn. */
+/** Renders an example over a fake API, then waits until the first page of rows, or the first analytics answer, is drawn. */
 export async function renderOver(api: ShowcaseApiFake, element: React.ReactElement): Promise<RenderResult> {
   // The preview frame's Suspense boundary: an example that reads its dataset's description waits for it.
   const view = render(<Suspense fallback="Loading the dataset">{element}</Suspense>, { wrapper: api.Providers });
   await waitFor((): void => {
-    expect(api.asked.length).toBeGreaterThan(0);
+    expect(api.asked.length + api.analyses.length).toBeGreaterThan(0);
     expect(document.querySelector("tbody tr[data-row-id]")).not.toBeNull();
   });
   return view;
@@ -312,4 +312,18 @@ export function expectOpeningQuery(
     datasetId,
     query: { sorting, filter: null, search: "", pagination: { kind: "offset", pageIndex: 0, pageSize }, grouping: [] },
   });
+}
+
+/**
+ * Checks that a grouped scenario asked the API for its groups, not for pages of rows: its first analytics request,
+ * grouped level by level by `levels`, with no filter or search.
+ */
+export function expectOpeningAnalytics(api: ShowcaseApiFake, datasetId: string, levels: readonly string[]): void {
+  expect(api.asked).toEqual([]);
+  // A view with no groups asks for a dataset's figures only (useShowcaseDatasetFigures).
+  const first = api.analyses.find(({ request }): boolean => request.kind === "pivot" || request.levels.length > 0);
+  expect(first?.datasetId).toBe(datasetId);
+  expect(first?.request.match).toEqual({ filter: null, search: "" });
+  const grouped = first?.request.kind === "groups" ? first.request.levels.map(({ field }): string => field) : [];
+  expect(grouped).toEqual(levels);
 }

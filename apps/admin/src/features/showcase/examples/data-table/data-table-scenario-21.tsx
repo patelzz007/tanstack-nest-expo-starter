@@ -22,10 +22,7 @@ import {
 import { cellRenderer, type StripTile } from "@repo/ui/components/data-table-cells/data-table-cells";
 import type * as React from "react";
 
-import {
-  useShowcaseDatasetMeta,
-  useShowcaseDatasetRowsForAnalytics,
-} from "@/features/showcase/application/showcase-dataset-source";
+import { useShowcaseDatasetMeta, useShowcaseDatasetAnalytics } from "@/features/showcase/application/showcase-dataset-source";
 import { showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
 import { dataTableKpis } from "./data-table-scenario-kit-16-30";
@@ -215,13 +212,12 @@ const INITIAL_ANALYTICS: Partial<DataTableAnalyticsState> = { grouping: [{ colum
 
 /** The board under its key figures: the year-to-date actual, target, variance and attainment. */
 export function DataTableScenario21Example(): React.JSX.Element {
-  // analytics: wired by the analytics track. The regional sections, subtotals and rules still run in the browser, over every row, until the
-  // analytics track gives this table a server port.
-  const rows = useShowcaseDatasetRowsForAnalytics(SALES_TO_TARGET_DATASET, SalesToTargetRowSchema);
+  // The API groups, totals and pivots the rows (QUERY /showcase-datasets/:id/analytics); the table draws its answer.
+  const rows = useShowcaseDatasetAnalytics(SALES_TO_TARGET_DATASET, SalesToTargetRowSchema);
   const kpis = showcaseKpisOf(useShowcaseDatasetMeta(SALES_TO_TARGET_DATASET).kpis);
   return (
     <DataTable
-      data={rows}
+      analyticsSource={rows}
       columns={SALES_TO_TARGET_COLUMNS}
       getRowId={salesToTargetId}
       features={FEATURES}

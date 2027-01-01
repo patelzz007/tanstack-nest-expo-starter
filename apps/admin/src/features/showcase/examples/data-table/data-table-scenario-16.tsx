@@ -27,8 +27,10 @@ import { useMemo } from "react";
 import type * as React from "react";
 
 import {
+  type ShowcaseDatasetFigure,
+  useShowcaseDatasetAnalytics,
+  useShowcaseDatasetFigures,
   useShowcaseDatasetMeta,
-  useShowcaseDatasetRowsForAnalytics,
 } from "@/features/showcase/application/showcase-dataset-source";
 import { dataTableKpis } from "@/features/showcase/examples/data-table/data-table-scenario-kit-16-30";
 import { choicePresets } from "@/features/showcase/examples/data-table/data-table-scenario-parts";
@@ -79,9 +81,12 @@ export function monthlySeries(changes: Readonly<Record<string, number>>, months:
   });
 }
 
-/** The highest sales of `rows`, in ringgit: every sales bar is drawn on the same scale. */
-export function salesMaxRinggit(rows: readonly StoreKpiRow[]): number {
-  return Math.max(0, ...rows.map((row): number => row.sales)) / SEN_PER_RINGGIT;
+/** The figure the sales bars are scaled by: the highest sales of any store, which the API works out. */
+export const SALES_MAX: ShowcaseDatasetFigure = { field: "sales", aggregation: "max" };
+
+/** The highest sales among `figures`, in ringgit (none: 0): every sales bar is drawn on the same scale. */
+export function salesMaxRinggit(figures: ReadonlyMap<string, number>): number {
+  return Math.max(0, figures.get("sales:max") ?? 0) / SEN_PER_RINGGIT;
 }
 
 /** The sales bar: ringgit on one scale up to `max`, written compactly. */
@@ -259,16 +264,19 @@ const INITIAL_ANALYTICS: Partial<DataTableAnalyticsState> = {
   groupExpansion: { default: "collapsed", except: [groupIdOf(HOME_MARKET)] },
 };
 
+/** The figures the board asks the API for. */
+const SCALE_FIGURES: readonly ShowcaseDatasetFigure[] = [SALES_MAX];
+
 /** The board under its key figures: sales against the prior year, the average goal pace and the store count. */
 export function DataTableScenario16Example(): React.JSX.Element {
-  // analytics: wired by the analytics track. The rails, their subtotals and the scorecard's rules still run in the
-  // browser, over every store, until the analytics track gives the board a server port.
-  const rows = useShowcaseDatasetRowsForAnalytics(STORE_KPI_DATASET, StoreKpiRowSchema);
+  // The API groups, totals and pivots the rows (QUERY /showcase-datasets/:id/analytics); the table draws its answer.
+  const rows = useShowcaseDatasetAnalytics(STORE_KPI_DATASET, StoreKpiRowSchema);
   const kpis = showcaseKpisOf(useShowcaseDatasetMeta(STORE_KPI_DATASET).kpis);
-  const columns = useMemo((): DataTableColumnDef<StoreKpiRow>[] => storeKpiColumns(salesMaxRinggit(rows)), [rows]);
+  const figures = useShowcaseDatasetFigures(STORE_KPI_DATASET, SCALE_FIGURES);
+  const columns = useMemo((): DataTableColumnDef<StoreKpiRow>[] => storeKpiColumns(salesMaxRinggit(figures)), [figures]);
   return (
     <DataTable
-      data={rows}
+      analyticsSource={rows}
       columns={columns}
       getRowId={storeId}
       features={FEATURES}

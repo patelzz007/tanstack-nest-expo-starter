@@ -102,6 +102,14 @@ describe("DataTableScenario03Example", () => {
 
 describe("the variance scale", () => {
   it("is the widest variance either side of zero", () => {
-    expect(varianceScaleOf(CAMPAIGNS)).toBe(Math.max(...CAMPAIGNS.map((campaign) => Math.abs(campaign.variancePercent))));
+    expect(
+      varianceScaleOf(
+        new Map([
+          ["variancePercent:min", -30],
+          ["variancePercent:max", 12],
+        ]),
+      ),
+    ).toBe(30);
+    expect(varianceScaleOf(new Map([["variancePercent:max", 0.5]]))).toBe(1);
   });
 });

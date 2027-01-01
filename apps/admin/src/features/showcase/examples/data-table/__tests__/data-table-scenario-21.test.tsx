@@ -12,24 +12,28 @@ import {
 } from "@/features/showcase/examples/data-table/data-table-scenario-21";
 
 import { kpiLabels, pageViolations, rowIds, tableNamed, useScenarioHarness } from "./data-table-scenario-16-30-harness";
-import { expectOpeningQuery, renderOver, settle, storedApi, storedRows } from "./data-table-scenario-api";
+import { expectOpeningAnalytics, renderOver, settle, storedApi, storedRows } from "./data-table-scenario-api";
 
 useScenarioHarness();
 
 /** The territories the API stores. */
 const SALES_TO_TARGET_ROWS = storedRows(SALES_TO_TARGET_DATASET, SalesToTargetRowSchema);
 
-/** The regions in the rail's order (by name), each with its territories in the seeded order. */
+/** The regions in the rail's order (by name), each with its territories in the API's order: by id, which ends every order. */
 function territoriesByRegion(): string[] {
   const regions = [...new Set(SALES_TO_TARGET_ROWS.map((row) => row.region))].toSorted();
-  return regions.flatMap((region) => SALES_TO_TARGET_ROWS.filter((row) => row.region === region).map((row) => row.id));
+  return regions.flatMap((region) =>
+    SALES_TO_TARGET_ROWS.filter((row) => row.region === region)
+      .map((row) => row.id)
+      .toSorted(),
+  );
 }
 
 describe("scenario 21, Sales to Target", () => {
   it("draws every stored territory under its region's rail, with a subtotal row per region and the pinned grand total", async () => {
     const api = storedApi(SALES_TO_TARGET_DATASET);
     await renderOver(api, <DataTableScenario21Example />);
-    expectOpeningQuery(api, SALES_TO_TARGET_DATASET, [], 1000);
+    expectOpeningAnalytics(api, SALES_TO_TARGET_DATASET, ["region"]);
     const table = tableNamed("Sales to target");
     expect(rowIds(table)).toEqual(territoriesByRegion());
     const regions = new Set(SALES_TO_TARGET_ROWS.map((row) => row.region));
