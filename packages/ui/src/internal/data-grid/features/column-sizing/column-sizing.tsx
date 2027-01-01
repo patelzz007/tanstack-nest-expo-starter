@@ -2,8 +2,8 @@
 // sizing keeps the widths (`columnSizing`, a controlled slice like any other) and its column resizing says which
 // columns may resize (`enableResizing`); the renderer fixes each column at its width once sizing is registered. This
 // module adds the parts: a handle on each resizable header's inline end that drags with any pointer, works from the
-// keyboard as a focusable `separator`, and auto-sizes on a double-click or Enter; and the header-menu commands
-// auto-size, auto-size all, widen, narrow and reset.
+// keyboard as a focusable `separator`, and auto-sizes on a double-click or Enter; and the header-menu commands: fit
+// to content, set an exact width (a field beside the header), reset, and fit or reset every column.
 //
 // TanStack's own drag handler (`header.getResizeHandler()`) is not used: it listens to mouse and touch events only,
 // reads the direction from a table option fixed when the grid is built (before the document's direction is known on
@@ -20,6 +20,7 @@ import type { GridColumnDefaults } from "../../grid-types";
 import type { GridColumnBounds } from "./column-sizing-actions";
 import { DEFAULT_COLUMN_SIZING_LABELS, type ColumnSizingLabels } from "./column-sizing-labels";
 import type { GridResizeDirection, GridResizeSteps } from "./column-sizing-math";
+import { createGridWidthEditorStore, type GridWidthEditorStore } from "./column-width-editor";
 
 /** How the column-sizing feature behaves. */
 export interface ColumnSizingOptions {
@@ -31,7 +32,7 @@ export interface ColumnSizingOptions {
   readonly maxWidth?: number;
   /** How far an arrow key moves a focused handle; 10 pixels by default. */
   readonly step?: number;
-  /** How far Shift with an arrow key, or the menu's widen and narrow, move it; 50 pixels by default. */
+  /** How far Shift with an arrow key, or Shift with an arrow in the width field, moves it; 50 pixels by default. */
   readonly largeStep?: number;
   /**
    * The text direction the handles assume. By default each handle reads it from the nearest `dir` attribute when it is
@@ -46,6 +47,8 @@ export interface ColumnSizingConfig {
   readonly bounds: GridColumnBounds;
   readonly steps: GridResizeSteps;
   readonly labels: ColumnSizingLabels;
+  /** Which column's width field is open, per grid. */
+  readonly widthEditor: GridWidthEditorStore;
 }
 
 declare module "../../grid-types" {
@@ -96,6 +99,8 @@ export function columnSizing(options: ColumnSizingOptions = {}): GridFeature {
   const bounds: GridColumnBounds = { size: values.defaultWidth, minSize: values.minWidth, maxSize: values.maxWidth };
   const steps: GridResizeSteps = { step: values.step, largeStep: values.largeStep };
   const { direction } = options;
+  // One store for every language the feature is built for, so an open field survives a change of language.
+  const widthEditor = createGridWidthEditorStore();
   return localisedGridFeature(
     (pack): ColumnSizingLabels => ({ ...(pack?.columnSizing ?? DEFAULT_COLUMN_SIZING_LABELS), ...options.labels }),
     (labels: ColumnSizingLabels): GridFeature => ({
@@ -107,7 +112,7 @@ export function columnSizing(options: ColumnSizingOptions = {}): GridFeature {
         columnResizeMode: "onChange",
         ...(direction === undefined ? {} : { columnResizeDirection: direction }),
       },
-      config: { columnSizing: { bounds, steps, labels } },
+      config: { columnSizing: { bounds, steps, labels, widthEditor } },
       columnDefaults: <TData extends RowData>(): GridColumnDefaults<TData> => ({
         size: values.defaultWidth,
         minSize: values.minWidth,
@@ -130,12 +135,13 @@ export function columnSizing(options: ColumnSizingOptions = {}): GridFeature {
               labels={labels}
               bounds={bounds}
               steps={steps}
+              widthEditor={widthEditor}
               {...(direction === undefined ? {} : { direction })}
             />
           ) : null,
         headerMenuItems: (header, view) =>
           header.subHeaders.length === 0 && header.column.getCanResize() ? (
-            <DataTableColumnSizingItems header={header} view={view} labels={labels} bounds={bounds} steps={steps} />
+            <DataTableColumnSizingItems header={header} view={view} labels={labels} bounds={bounds} widthEditor={widthEditor} />
           ) : null,
       },
     }),

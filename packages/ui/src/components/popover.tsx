@@ -20,12 +20,16 @@ const PopoverTrigger = React.forwardRef<HTMLButtonElement, PopoverPrimitive.Trig
   return <PopoverPrimitive.Trigger ref={ref} data-slot="popover-trigger" {...props} />;
 });
 
-/** The panel: a portal, a positioner and the popup in one part, `w-72` by default. `side` and `align` place it. */
+/**
+ * The panel: a portal, a positioner and the popup in one part, `w-72` by default. `side` and `align` place it, next to
+ * the trigger, or next to `anchor` when given (a popover opened from elsewhere, such as a menu item).
+ */
 const PopoverContent = React.forwardRef<
   HTMLDivElement,
-  PopoverPrimitive.Popup.Props & Pick<PopoverPrimitive.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset">
+  PopoverPrimitive.Popup.Props &
+    Pick<PopoverPrimitive.Positioner.Props, "align" | "alignOffset" | "anchor" | "side" | "sideOffset">
 >(function PopoverContent(
-  { className, align = "center", alignOffset = 0, side = "bottom", sideOffset = POPOVER_SIDE_OFFSET, ...props },
+  { className, align = "center", alignOffset = 0, anchor, side = "bottom", sideOffset = POPOVER_SIDE_OFFSET, ...props },
   ref,
 ): React.JSX.Element {
   return (
@@ -33,6 +37,7 @@ const PopoverContent = React.forwardRef<
       <PopoverPrimitive.Positioner
         align={align}
         alignOffset={alignOffset}
+        anchor={anchor}
         side={side}
         sideOffset={sideOffset}
         className="isolate z-popover"

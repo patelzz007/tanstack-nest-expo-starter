@@ -9,6 +9,7 @@ import {
   autoSizeGridColumns,
   gridColumnBounds,
   gridResetWidth,
+  gridHeaderMenuButtonOf,
 } from "@repo/ui/internal/data-grid/features/column-sizing/column-sizing-actions";
 import { DEFAULT_COLUMN_SIZING_LABELS } from "@repo/ui/internal/data-grid/features/column-sizing/column-sizing-labels";
 import { renderHook } from "@testing-library/react";
@@ -81,9 +82,22 @@ describe("columnSizing", () => {
   it("has English copy for every message", () => {
     expect(DEFAULT_COLUMN_SIZING_LABELS.width(12)).toBe("12 pixels");
     expect(DEFAULT_COLUMN_SIZING_LABELS.resized("Name", 90)).toBe("Name is 90 pixels wide");
-    expect(DEFAULT_COLUMN_SIZING_LABELS.autoSizedAll(1)).toBe("1 column auto-sized");
-    expect(DEFAULT_COLUMN_SIZING_LABELS.autoSizedAll(2)).toBe("2 columns auto-sized");
+    expect(DEFAULT_COLUMN_SIZING_LABELS.autoSizedAll(1)).toBe("1 column fitted to their content");
+    expect(DEFAULT_COLUMN_SIZING_LABELS.autoSizedAll(2)).toBe("2 columns fitted to their content");
     expect(DEFAULT_COLUMN_SIZING_LABELS.wasReset("Name", 150)).toBe("Name is back to its default width, 150 pixels");
+  });
+
+  it("finds a handle's header menu button, or none", () => {
+    const header = document.createElement("div");
+    const handle = document.createElement("div");
+    const button = document.createElement("button");
+    button.dataset.slot = "data-table-header-menu";
+    header.append(handle);
+    expect(gridHeaderMenuButtonOf(handle)).toBeNull();
+    header.append(button);
+    expect(gridHeaderMenuButtonOf(handle)).toBe(button);
+    expect(gridHeaderMenuButtonOf(document.createElement("div"))).toBeNull();
+    expect(gridHeaderMenuButtonOf(null)).toBeNull();
   });
 
   it("finds the direction from the nearest dir attribute", () => {

@@ -4,6 +4,7 @@
 
 import type { Column, Header, RowData, Table } from "@tanstack/react-table";
 
+import { gridVisibleLeafColumns } from "../../grid-columns";
 import type { GridTableFeatures } from "../../grid-types";
 import { measureGridColumnWidths } from "./column-auto-size";
 import { clampGridColumnSize, type GridResizeDirection, type GridResizeLeaf, gridResizedWidths } from "./column-sizing-math";
@@ -118,4 +119,24 @@ export function gridTableElementOf<TData extends RowData>(
 /** The direction of the text around `element`: its nearest `dir` attribute, left to right when none says. */
 export function gridResizeDirectionOf(element: Element): GridResizeDirection {
   return element.closest("[dir]")?.getAttribute("dir") === "rtl" ? "rtl" : "ltr";
+}
+
+/** Fits every visible column of the grid to its content, and returns the widths it set (none when no table is found). */
+export function fitAllGridColumns<TData extends RowData>(
+  document: Document,
+  gridId: string,
+  table: Table<GridTableFeatures, TData>,
+  fallback: GridColumnBounds,
+): ReadonlyMap<string, number> {
+  return autoSizeGridColumns(gridTableElementOf(document, gridId, table), gridVisibleLeafColumns(table), fallback);
+}
+
+/** Puts every column back to its default width, forgetting the widths a person set. */
+export function resetAllGridColumnWidths<TData extends RowData>(table: Table<GridTableFeatures, TData>): void {
+  table.resetColumnSizing(true);
+}
+
+/** The menu button of the header a resize handle sits in, or `null` when there is none. */
+export function gridHeaderMenuButtonOf(handle: Element | null): HTMLElement | null {
+  return handle?.parentElement?.querySelector<HTMLElement>('[data-slot="data-table-header-menu"]') ?? null;
 }

@@ -292,6 +292,9 @@ describe("the data grid's English defaults are the English pack", () => {
     expect(sizing.resizeHandle("Amount")).toBe(EN.columnSizing.resizeHandle("Amount"));
     expect(sizing.width(160)).toBe(EN.columnSizing.width(160));
     expect(sizing.readout(160)).toBe(EN.columnSizing.readout(160));
+    expect(sizing.heading(160)).toBe(EN.columnSizing.heading(160));
+    expect(sizing.setWidthTitle("Amount")).toBe(EN.columnSizing.setWidthTitle("Amount"));
+    expect(sizing.setWidthHint(60, 1000)).toBe(EN.columnSizing.setWidthHint(60, 1000));
     expect(sizing.resized("Amount", 160)).toBe(EN.columnSizing.resized("Amount", 160));
     expect(sizing.wasReset("Amount", 160)).toBe(EN.columnSizing.wasReset("Amount", 160));
     for (const count of COUNTS) expect(sizing.autoSizedAll(count)).toBe(EN.columnSizing.autoSizedAll(count));

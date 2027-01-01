@@ -31,12 +31,15 @@ import {
   gridResizeSign,
   type GridResizeSteps,
 } from "@repo/ui/internal/data-grid/features/column-sizing/column-sizing-math";
+import type { GridWidthEditorStore } from "@repo/ui/internal/data-grid/features/column-sizing/column-width-editor";
 import { gridColumnLabel, hasTableFeature } from "@repo/ui/internal/data-grid/grid-columns";
 import type { GridView } from "@repo/ui/internal/data-grid/grid-runtime";
 import type { GridTableFeatures } from "@repo/ui/internal/data-grid/grid-types";
 import type { Header, RowData } from "@tanstack/react-table";
 import { cn } from "cn";
 import * as React from "react";
+
+import { DataTableSetWidthPopover } from "./data-table-set-width-popover";
 
 /** The props of `DataTableResizeHandle`. */
 export interface DataTableResizeHandleProps<TData extends RowData> {
@@ -47,6 +50,8 @@ export interface DataTableResizeHandleProps<TData extends RowData> {
   readonly steps: GridResizeSteps;
   /** The text direction to assume; read from the nearest `dir` attribute when omitted. */
   readonly direction?: GridResizeDirection;
+  /** Where the column menu's "Set width…" opens this column's width field. */
+  readonly widthEditor: GridWidthEditorStore;
 }
 
 /** The primary button of a mouse, the contact of a pen or a finger. */
@@ -87,8 +92,16 @@ function guideHeightOf(handle: HTMLElement): number {
 
 /** A column header's resize handle. */
 export function DataTableResizeHandle<TData extends RowData>(props: DataTableResizeHandleProps<TData>): React.JSX.Element {
-  const { header, view, labels, bounds, steps, direction } = props;
+  const { header, view, labels, bounds, steps, direction, widthEditor } = props;
   const { column } = header;
+  const gridId = view.runtime.id;
+  const handleRef = React.useRef<HTMLDivElement | null>(null);
+  // The width field opens beside this header when the column menu asks for it; never on the server.
+  const editing = React.useSyncExternalStore(
+    widthEditor.subscribe,
+    (): boolean => widthEditor.openColumn(gridId) === column.id,
+    (): boolean => false,
+  );
   // The guide's height while a drag lasts; `null` when no drag is under way.
   const [guide, setGuide] = React.useState<number | null>(null);
   const stopDrag = React.useRef<(() => void) | null>(null);
@@ -166,36 +179,53 @@ export function DataTableResizeHandle<TData extends RowData>(props: DataTableRes
   };
 
   return (
-    <div
-      role="separator"
-      tabIndex={0}
-      id={gridResizeHandleId(view.runtime.id, column.id)}
-      aria-orientation="vertical"
-      aria-label={labels.resizeHandle(gridColumnLabel(column))}
-      aria-valuenow={width}
-      aria-valuemin={min}
-      aria-valuemax={max}
-      aria-valuetext={labels.width(width)}
-      data-slot="data-table-resize-handle"
-      data-resizing={guide !== null || undefined}
-      onPointerDown={onPointerDown}
-      onKeyDown={onKeyDown}
-      onDoubleClick={(event: React.MouseEvent<HTMLDivElement>): void => autoSize(event.currentTarget)}
-      className={cn(HANDLE_CLASS, LINE_CLASS, edge, pinnedToEnd ? "after:start-0" : "after:end-0")}
-    >
-      {guide === null ? null : (
-        <>
-          <span
-            aria-hidden="true"
-            data-slot="data-table-resize-guide"
-            className={cn(GUIDE_CLASS, edge)}
-            style={{ height: guide }}
-          />
-          <span aria-hidden="true" data-slot="data-table-resize-readout" className={cn(READOUT_CLASS, edge)}>
-            {labels.readout(width)}
-          </span>
-        </>
-      )}
-    </div>
+    <>
+      <div
+        ref={handleRef}
+        role="separator"
+        tabIndex={0}
+        id={gridResizeHandleId(gridId, column.id)}
+        aria-orientation="vertical"
+        aria-label={labels.resizeHandle(gridColumnLabel(column))}
+        aria-valuenow={width}
+        aria-valuemin={min}
+        aria-valuemax={max}
+        aria-valuetext={labels.width(width)}
+        data-slot="data-table-resize-handle"
+        // The edge stays strong while its width field is open, so the reader sees which edge the field moves.
+        data-resizing={guide !== null || editing || undefined}
+        onPointerDown={onPointerDown}
+        onKeyDown={onKeyDown}
+        onDoubleClick={(event: React.MouseEvent<HTMLDivElement>): void => autoSize(event.currentTarget)}
+        className={cn(HANDLE_CLASS, LINE_CLASS, edge, pinnedToEnd ? "after:start-0" : "after:end-0")}
+      >
+        {guide === null ? null : (
+          <>
+            <span
+              aria-hidden="true"
+              data-slot="data-table-resize-guide"
+              className={cn(GUIDE_CLASS, edge)}
+              style={{ height: guide }}
+            />
+            <span aria-hidden="true" data-slot="data-table-resize-readout" className={cn(READOUT_CLASS, edge)}>
+              {labels.readout(width)}
+            </span>
+          </>
+        )}
+      </div>
+      {/* A sibling, not a child: the field's keys and clicks must not reach the handle through React's tree. */}
+      {editing ? (
+        <DataTableSetWidthPopover
+          column={column}
+          view={view}
+          labels={labels}
+          bounds={bounds}
+          steps={steps}
+          align={pinnedToEnd ? "start" : "end"}
+          anchor={handleRef}
+          onClose={(): void => widthEditor.close(gridId)}
+        />
+      ) : null}
+    </>
   );
 }

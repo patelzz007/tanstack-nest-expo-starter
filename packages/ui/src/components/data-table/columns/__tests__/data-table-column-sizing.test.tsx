@@ -1,7 +1,7 @@
 import { DataTable, type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table";
 import { columnSizing } from "@repo/ui/internal/data-grid/features/column-sizing/column-sizing";
 import { columnPinningFeature, columnVisibilityFeature, type ColumnSizingState } from "@tanstack/react-table";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -275,7 +275,7 @@ describe("DataTable column sizing", () => {
     expect(onColumnSizingChange).not.toHaveBeenCalled();
   });
 
-  it("auto-sizes, widens, narrows and resets from the header menu, announcing each", async () => {
+  it("fits, resets and resets every column from the header menu, under a heading with the width, announcing each", async () => {
     measureByText();
     const user = userEvent.setup();
     const { container } = renderPeople();
@@ -284,27 +284,118 @@ describe("DataTable column sizing", () => {
       return screen.findByRole("menu");
     };
     let menu = await open("Name");
+    expect(within(menu).getByText("Width: 150 px")).toBeInTheDocument();
     expect(within(menu).getByRole("menuitem", { name: "Reset width" })).toHaveAttribute("aria-disabled", "true");
-    await user.click(within(menu).getByRole("menuitem", { name: "Auto-size column" }));
+    expect(within(menu).getByRole("menuitem", { name: "Reset all widths" })).toHaveAttribute("aria-disabled", "true");
+    await user.click(within(menu).getByRole("menuitem", { name: "Fit to content" }));
     expect(handle("Name")).toHaveAttribute("aria-valuenow", "114");
     expect(announced(container)).toBe("Name is 114 pixels wide");
     menu = await open("Name");
-    await user.click(within(menu).getByRole("menuitem", { name: "Widen column" }));
-    expect(handle("Name")).toHaveAttribute("aria-valuenow", "164");
-    expect(announced(container)).toBe("Name is 164 pixels wide");
-    menu = await open("Name");
-    await user.click(within(menu).getByRole("menuitem", { name: "Narrow column" }));
-    expect(handle("Name")).toHaveAttribute("aria-valuenow", "114");
-    menu = await open("Name");
+    expect(within(menu).getByText("Width: 114 px")).toBeInTheDocument();
     await user.click(within(menu).getByRole("menuitem", { name: "Reset width" }));
     expect(handle("Name")).toHaveAttribute("aria-valuenow", "150");
     expect(announced(container)).toBe("Name is back to its default width, 150 pixels");
     menu = await open("City");
-    await user.click(within(menu).getByRole("menuitem", { name: "Auto-size all columns" }));
-    expect(announced(container)).toBe("3 columns auto-sized");
+    await user.click(within(menu).getByRole("menuitem", { name: "Fit all columns" }));
+    expect(announced(container)).toBe("3 columns fitted to their content");
     expect(handle("City")).toHaveAttribute("aria-valuenow", "60");
+    menu = await open("Age");
+    await user.click(within(menu).getByRole("menuitem", { name: "Reset all widths" }));
+    expect(handle("City")).toHaveAttribute("aria-valuenow", "100");
+    expect(handle("Name")).toHaveAttribute("aria-valuenow", "150");
+    expect(announced(container)).toBe("Every column is back to its default width");
     expect(screen.queryByRole("button", { name: "Options for Note" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Options for Place" })).toBeNull();
+  });
+
+  it("sets an exact width in a field beside the header, previewed as it changes and kept with Apply", async () => {
+    const user = userEvent.setup();
+    const onColumnSizingChange = vi.fn();
+    const { container } = renderPeople({ onColumnSizingChange });
+    await user.click(screen.getByRole("button", { name: "Options for Age" }));
+    await user.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: "Set width…" }));
+    const dialog = await screen.findByRole("dialog", { name: "Width of Age" });
+    expect(dialog).toHaveAccessibleDescription("Between 80 and 600 pixels");
+    expect(handle("Age")).toHaveAttribute("data-resizing", "true");
+    const field = within(dialog).getByRole("textbox", { name: "Width in pixels" });
+    await waitFor(() => expect(field).toHaveFocus());
+    expect(field).toHaveValue("300");
+    await user.keyboard("{ArrowUp}");
+    expect(handle("Age")).toHaveAttribute("aria-valuenow", "310");
+    await user.keyboard("{Shift>}{ArrowUp}{/Shift}");
+    expect(handle("Age")).toHaveAttribute("aria-valuenow", "360");
+    await user.click(within(dialog).getByRole("button", { name: "Decrease" }));
+    expect(handle("Age")).toHaveAttribute("aria-valuenow", "350");
+    await user.clear(field);
+    await user.type(field, "420");
+    expect(handle("Age")).toHaveAttribute("aria-valuenow", "420");
+    await user.click(within(dialog).getByRole("button", { name: "Apply" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(handle("Age")).toHaveAttribute("aria-valuenow", "420");
+    expect(announced(container)).toBe("Age is 420 pixels wide");
+    expect(onColumnSizingChange).toHaveBeenLastCalledWith({ age: 420 }, { slice: "columnSizing", source: "user" });
+    expect(screen.getByRole("button", { name: "Options for Age" })).toHaveFocus();
+    expect(handle("Age")).not.toHaveAttribute("data-resizing");
+  });
+
+  it("passes axe with the field open, keeps a typed width inside the column's bounds, and Enter keeps it", async () => {
+    const user = userEvent.setup();
+    renderPeople();
+    await user.click(screen.getByRole("button", { name: "Options for Age" }));
+    await user.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: "Set width…" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(await accessibilityViolations(document.body)).toEqual([]);
+    const field = within(dialog).getByRole("textbox", { name: "Width in pixels" });
+    await user.clear(field);
+    await user.type(field, "9000");
+    expect(handle("Age")).toHaveAttribute("aria-valuenow", "600");
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(handle("Age")).toHaveAttribute("aria-valuenow", "600");
+  });
+
+  it("opens an end-pinned column's field from its inline start, and keeps the width when its menu button is gone", async () => {
+    const user = userEvent.setup();
+    renderPeople({ features: [columnSizing(), pinning], initialState: { columnPinning: { start: [], end: ["name"] } } });
+    const button = screen.getByRole("button", { name: "Options for Name" });
+    await user.click(button);
+    await user.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: "Set width…" }));
+    const dialog = await screen.findByRole("dialog", { name: "Width of Name" });
+    await user.keyboard("{ArrowUp}");
+    button.removeAttribute("data-slot");
+    await user.click(within(dialog).getByRole("button", { name: "Apply" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(handle("Name")).toHaveAttribute("aria-valuenow", "160");
+  });
+
+  it("puts the column back as it was on Cancel, on Escape, and when the field is left empty", async () => {
+    const user = userEvent.setup();
+    const { container } = renderPeople({ initialState: { columnSizing: { name: 210 } } });
+    const openField = async (column: string): Promise<HTMLElement> => {
+      await user.click(screen.getByRole("button", { name: `Options for ${column}` }));
+      await user.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: "Set width…" }));
+      return within(await screen.findByRole("dialog")).getByRole("textbox", { name: "Width in pixels" });
+    };
+    let field = await openField("Name");
+    await user.clear(field);
+    await user.type(field, "400");
+    expect(handle("Name")).toHaveAttribute("aria-valuenow", "400");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(handle("Name")).toHaveAttribute("aria-valuenow", "210");
+    field = await openField("City");
+    await user.clear(field);
+    await user.type(field, "250");
+    expect(handle("City")).toHaveAttribute("aria-valuenow", "250");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(handle("City")).toHaveAttribute("aria-valuenow", "100");
+    field = await openField("City");
+    await user.clear(field);
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(handle("City")).toHaveAttribute("aria-valuenow", "100");
+    expect(announced(container)).toBe("");
   });
 
   it("does nothing from the menu when the table cannot be found", async () => {
@@ -312,9 +403,9 @@ describe("DataTable column sizing", () => {
     const { container } = renderPeople();
     await user.click(screen.getByRole("button", { name: "Options for Name" }));
     for (const element of container.querySelectorAll('[data-slot="data-table-resize-handle"]')) element.removeAttribute("id");
-    await user.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: "Auto-size column" }));
+    await user.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: "Fit to content" }));
     await user.click(screen.getByRole("button", { name: "Options for Name" }));
-    await user.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: "Auto-size all columns" }));
+    await user.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: "Fit all columns" }));
     expect(announced(container)).toBe("");
   });
 
