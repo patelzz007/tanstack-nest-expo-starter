@@ -302,6 +302,7 @@ so nothing new is needed.
 - **KPIs:** Revenue, 12 weeks (sum of `revenue`), Average margin (average of `margin`), Outside guardrails (with the default guardrails).
 - **Size:** 29 products (the public count), max 200.
 - **Defined by us:** the guardrail defaults, the categories, the ten markets (APAC), no external picture (the tile shows initials, so a demo never fetches).
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-08.tsx`, `DataTable` on the plain path (pages, pinning, a row menu and a sheet rule out the analytics view): three guardrail sliders (the kit's `Slider` in a `Popover`, consumer state) drive the renderers' `toneFor` and the example's KPI band; `sorting()`, `columnVisibility()`, `columnPinning()`, `keyboardNavigation()`, `pagination()` (10/25/50), `rowActions()` (keep, promote, reprice, delist, with Undo) and `sideSheet()`. Renderers: avatar, text, badge, status, currency, sparkline (line; area in the sheet; dot matrix for the ten markets), trend, bar (bullets against the margin and discount guardrails), chips (the breaches), strip (26 promotion weeks). Not yet: `quickFilters()` (TODO(#51 wiring)); `editing()` and `history()` (TODO(#51 engine)).
 
 ### 9. Service Visit Planner
 
