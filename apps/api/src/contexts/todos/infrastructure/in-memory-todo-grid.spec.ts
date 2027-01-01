@@ -26,6 +26,7 @@ const query = (parts: Partial<GridQuery>): GridQuery => ({
 describe("the todos' grid in memory", () => {
   const todos = new InMemoryTodos([todoOf(1, { locked: true }), todoOf(2, { locked: false }), todoOf(3, { done: true })]);
   const grid = new InMemoryTodoGrid(todos);
+  const titles = (parts: Partial<GridQuery>): string[] => grid.page(query(parts)).rows.map(({ title }) => title);
 
   it("counts a todo that was never locked as not locked", () => {
     const unlocked = query({
@@ -36,7 +37,7 @@ describe("the todos' grid in memory", () => {
       },
     });
 
-    expect(grid.page(unlocked).rows.map(({ id }) => id)).toEqual([idOf(2), idOf(3)]);
+    expect(grid.page(unlocked).rows.map(({ id }) => id)).toEqual([idOf(3), idOf(2)]);
     expect(grid.facets({ match: { filter: null, search: "" }, fields: ["locked"] }).facets).toEqual([
       {
         field: "locked",
@@ -61,9 +62,9 @@ describe("the todos' grid in memory", () => {
       timeZone: "UTC",
     });
     expect([...table.rows]).toEqual([
-      ["Todo 1", "To do"],
-      ["Todo 2", "To do"],
       ["Todo 3", "Done"],
+      ["Todo 2", "To do"],
+      ["Todo 1", "To do"],
     ]);
   });
 
@@ -100,6 +101,11 @@ describe("the todos' grid in memory", () => {
     ).toThrow("not valid");
   });
 
+  it("gives the newest todos first when a grid asks for no order, and the order it asks for otherwise", () => {
+    expect(titles({})).toEqual(["Todo 3", "Todo 2", "Todo 1"]);
+    expect(titles({ sorting: [{ field: "title", direction: "asc", nulls: "last" }] })).toEqual(["Todo 1", "Todo 2", "Todo 3"]);
+  });
+
   it("reads the list as it is at the moment of each call", () => {
     todos.delete(idOf(3));
 
@@ -112,7 +118,7 @@ describe("the todos' grid in memory", () => {
         columns: [{ field: "title", header: "Title" }],
         timeZone: "UTC",
       }).rows,
-    ]).toEqual([["Todo 1"], ["Todo 2"]]);
+    ]).toEqual([["Todo 2"], ["Todo 1"]]);
   });
 });
 

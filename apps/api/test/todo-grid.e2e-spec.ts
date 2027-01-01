@@ -47,9 +47,11 @@ describe("the todos' grid (e2e)", () => {
   /** Reads one page of the grid. */
   const readPage = async (query: GridQuery): Promise<GridPage<Todo>> => parseOutput(todoGrid.page, (await ask(query)).json);
 
-  it("QUERY reads every todo with the total, in the order of their IDs when no other is asked", async () => {
+  it("QUERY reads every todo with the total, the newest first when no other order is asked", async () => {
     const page = await readPage(gridQuery());
-    const ids = all.map(({ id }) => id).toSorted();
+    const ids = all
+      .toSorted((left, right): number => right.createdAt - left.createdAt || left.id.localeCompare(right.id, "en"))
+      .map(({ id }) => id);
 
     expect(page.total).toBe(30);
     expect(page.rows.map(({ id }) => id)).toEqual(ids);
