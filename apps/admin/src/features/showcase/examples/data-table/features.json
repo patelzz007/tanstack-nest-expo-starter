@@ -646,5 +646,13 @@
     "file": "data-table-free-16",
     "export": "DataTableFree16Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-free-17",
+    "label": "Sticky Header",
+    "description": "Free example 17: ten members a page in a box 24rem high, the rows scrolling under a header that stays in view. Best for long pages where the column names must not scroll away.",
+    "file": "data-table-free-17",
+    "export": "DataTableFree17Example",
+    "group": "Free examples"
   }
 ]
