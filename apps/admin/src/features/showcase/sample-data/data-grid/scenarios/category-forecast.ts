@@ -106,7 +106,7 @@ function kpis(rows: readonly CategoryForecastRow[]): SampleKpiInput[] {
 function workbookOf(random: SampleRandom): SampleWorkbook {
   const lines = linesOf(random, Number.MAX_SAFE_INTEGER);
   const lineIds = lines.map((line): string => line.id);
-  const history = new SampleSheet("last-year", "LastYear", lineIds, CATEGORY_FORECAST_MONTHS);
+  const history = new SampleSheet("last-year", "LastYear", lineIds, ["label", ...CATEGORY_FORECAST_MONTHS]);
   const sheet = new SampleSheet(
     "forecast",
     "Forecast",
@@ -122,6 +122,7 @@ function workbookOf(random: SampleRandom): SampleWorkbook {
       .text(line.id, "label", `${line.department} · ${line.category}`)
       .number(line.id, "growth", line.growth)
       .money(line.id, "plan", line.plan);
+    history.text(line.id, "label", `${line.department} · ${line.category}`);
     for (const month of CATEGORY_FORECAST_MONTHS) {
       history.money(line.id, month, line.lastYear[month]);
       const growth = sheet.address(line.id, "growth", "column");

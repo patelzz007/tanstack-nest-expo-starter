@@ -24,7 +24,10 @@ describe("scenario 19, Category Forecast", () => {
   });
 
   it("works the same forecast out in the workbook as in the rows, the workbook in ringgit", () => {
-    const engine = createFormulaEngine(categoryForecastDataset.workbook?.() ?? {});
+    const workbook = categoryForecastDataset.workbook?.();
+    // Both sheets name their lines in column A, so the history reads as well as the forecast.
+    expect(workbook?.sheets.map((sheet): string | undefined => sheet.columnIds.at(0))).toEqual(["label", "label"]);
+    const engine = createFormulaEngine(workbook ?? {});
     for (const row of categoryForecastDataset.rows().toArray()) {
       for (const month of CATEGORY_FORECAST_MONTHS) {
         const forecast = engine.valueOf({ sheetId: "forecast", rowId: row.id, columnId: month });
@@ -33,6 +36,6 @@ describe("scenario 19, Category Forecast", () => {
       const vsPlan = engine.valueOf({ sheetId: "forecast", rowId: row.id, columnId: "vsPlan" });
       expect(vsPlan.kind === "number" ? vsPlan.value : Number.NaN).toBeCloseTo(row.outlookVsPlan, 0);
     }
-    expect(fingerprintOf(categoryForecastDataset)).toMatchInlineSnapshot(`"c4a1f95e"`);
+    expect(fingerprintOf(categoryForecastDataset)).toMatchInlineSnapshot(`"63778b8b"`);
   });
 });
