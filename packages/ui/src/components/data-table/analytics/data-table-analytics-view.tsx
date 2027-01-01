@@ -433,6 +433,7 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
           density={density}
           toolbarStart={viewSwitch}
           caption={caption}
+          runtime={runtime}
         />
       </div>
     );

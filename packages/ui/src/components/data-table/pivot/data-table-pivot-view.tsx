@@ -8,13 +8,14 @@ import {
   type ColumnFormat,
   type GridWarnings,
   mapValue,
+  withPivotSort,
   type PivotConfig,
   type PivotMeasureColumn,
   type ServerPivotSource,
 } from "@repo/ui-kit-logic";
 import { Button } from "@repo/ui/components/button";
 import { Skeleton } from "@repo/ui/components/skeleton";
-import type { GridFeatureConfig, GridTableFeatures } from "@repo/ui/internal/data-grid";
+import type { GridFeatureConfig, GridRuntime, GridTableFeatures } from "@repo/ui/internal/data-grid";
 import { aggregatorLabel } from "@repo/ui/internal/data-grid/features/aggregation/aggregation-labels";
 import { DEFAULT_AGGREGATION_LABELS } from "@repo/ui/internal/data-grid/features/aggregation/aggregation-labels";
 import type { PivotingConfig } from "@repo/ui/internal/data-grid/features/pivoting/pivoting";
@@ -23,7 +24,7 @@ import type { ReactTable, RowData } from "@tanstack/react-table";
 import * as React from "react";
 
 import { DataTablePivotPanel } from "./data-table-pivot-panel";
-import { DataTablePivotTable } from "./data-table-pivot-table";
+import { DataTablePivotTable, type PivotTableSizing, type PivotTableSorting } from "./data-table-pivot-table";
 
 /** The props of {@link DataTablePivotView}. */
 export interface DataTablePivotViewProps<TData extends RowData> {
@@ -39,6 +40,8 @@ export interface DataTablePivotViewProps<TData extends RowData> {
   /** Controls drawn before the pivot settings, such as the view switch. */
   readonly toolbarStart?: React.ReactNode;
   readonly caption?: React.ReactNode;
+  /** The grid's runtime: the widths it keeps, and its one live region. */
+  readonly runtime: GridRuntime;
 }
 
 /** `ids` with `id` added, or taken out when it is there. */
@@ -68,6 +71,40 @@ export function DataTablePivotView<TData extends RowData>(props: DataTablePivotV
   const formats = new Map(
     pivot.values.map((value): [string, ColumnFormat | undefined] => [value.id, measureFormats.get(value.field)]),
   );
+
+  const { runtime } = props;
+  const { columnSizing: sizingConfig, sorting: sortingConfig } = config;
+  // The widths live in the grid's one columnSizing slice, so they persist and are saved in views as the table's do.
+  const sizing: PivotTableSizing | undefined =
+    sizingConfig === undefined
+      ? undefined
+      : {
+          widths: runtime.state.columnSizing,
+          bounds: sizingConfig.bounds,
+          steps: sizingConfig.steps,
+          labels: sizingConfig.labels,
+          onResize: (key: string, width: number | null): void =>
+            runtime.update(
+              "columnSizing",
+              (previous) =>
+                width === null
+                  ? Object.fromEntries(Object.entries(previous).filter(([id]) => id !== key))
+                  : { ...previous, [key]: width },
+              "user",
+            ),
+        };
+  const sorting: PivotTableSorting | undefined =
+    sortingConfig === undefined
+      ? undefined
+      : {
+          rows: pivot.rows,
+          columns: pivot.columns,
+          labels: sortingConfig.labels,
+          onSort: (axis, sort, said): void => {
+            onPivotChange({ ...pivot, [axis]: withPivotSort(pivot[axis], sort) });
+            runtime.announce(said);
+          },
+        };
 
   /** The body: what there is to show. */
   const body = (): React.JSX.Element => {
@@ -144,6 +181,8 @@ export function DataTablePivotView<TData extends RowData>(props: DataTablePivotV
                 locale={locale}
                 density={density}
                 caption={props.caption}
+                sizing={sizing}
+                sorting={sorting}
                 onToggleRow={(id) =>
                   onPivotChange({ ...pivot, collapsed: { ...pivot.collapsed, rows: toggled(pivot.collapsed.rows, id) } })
                 }

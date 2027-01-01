@@ -55,6 +55,37 @@ export function DataTableSortButton<TData extends RowData>(props: DataTableSortB
   };
 
   return (
+    <DataTableSortToggle
+      sorted={sorted}
+      labels={labels}
+      onClick={onClick}
+      priority={sorted !== false && sorting.length > 1 ? { place: priority, count: sorting.length } : null}
+    >
+      {children}
+    </DataTableSortToggle>
+  );
+}
+
+/** The props of {@link DataTableSortToggle}. */
+export interface DataTableSortToggleProps {
+  /** The direction it sorts in now, or `false` when it does not. */
+  readonly sorted: false | "asc" | "desc";
+  readonly labels: SortingLabels;
+  readonly onClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
+  /** Its place among several sorts, when there are several. */
+  readonly priority?: { readonly place: number; readonly count: number } | null;
+  readonly children: React.ReactNode;
+}
+
+/** A sorting header's button as a person sees it: the words, the arrow and the place; what a press does is the caller's. */
+export function DataTableSortToggle({
+  sorted,
+  labels,
+  onClick,
+  priority = null,
+  children,
+}: DataTableSortToggleProps): React.JSX.Element {
+  return (
     <button
       type="button"
       onClick={onClick}
@@ -79,18 +110,18 @@ export function DataTableSortButton<TData extends RowData>(props: DataTableSortB
           )}
         />
       )}
-      {sorted !== false && sorting.length > 1 ? (
+      {priority === null ? null : (
         <>
           <span
             aria-hidden
             data-slot="data-table-sort-priority"
             className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-muted px-1 text-xs leading-none text-muted-foreground tabular-nums"
           >
-            {priority}
+            {priority.place}
           </span>
-          <span className="sr-only">{`, ${labels.priority(priority, sorting.length)}`}</span>
+          <span className="sr-only">{`, ${labels.priority(priority.place, priority.count)}`}</span>
         </>
-      ) : null}
+      )}
     </button>
   );
 }

@@ -58,14 +58,14 @@ export interface DataTableResizeHandleProps<TData extends RowData> {
 const PRIMARY_BUTTON = 0;
 
 /** The handle: a 12-pixel strip down the header's edge, above the header's own parts. */
-const HANDLE_CLASS =
+export const HANDLE_CLASS =
   "absolute inset-y-0 z-[1] w-3 cursor-col-resize touch-none outline-none select-none focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50";
 
 /**
  * The handle's line, drawn on the column's edge. A fine pointer sees it only while over the header row (`thead:hover`
  * outranks the `pointer-fine` rule); touch always sees it. Hovered, focused or dragged, it is wider and strong.
  */
-const LINE_CLASS = cn(
+export const LINE_CLASS = cn(
   "after:pointer-events-none after:absolute after:inset-y-0 after:w-px after:bg-(--data-table-resize-line)",
   "pointer-fine:after:opacity-0 [thead:hover_&]:after:opacity-100",
   "motion-safe:after:transition-[opacity,background-color] motion-safe:after:duration-150",

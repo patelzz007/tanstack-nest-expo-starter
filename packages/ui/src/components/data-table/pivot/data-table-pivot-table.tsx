@@ -5,11 +5,25 @@
 // exactly. A table this shape cannot rely on `scope` alone, so every data cell names its row header, every column
 // header above it and its measure header through `headers`. Groups on either axis open and close with a toggle, and
 // columns past the limit are never dropped silently: a "more columns" column holds them, and a note says so.
+//
+// Sorting (#51, round 2), as a table's headers sort it: the corner orders the row groups by key; a row-totals measure
+// header orders them by that aggregate; the column-totals row header orders the column groups by the first measure.
+// Each says its order through `aria-sort`. Sizing, with the column-sizing feature: the corner and every measure header
+// have a resize handle, and one width holds for a measure in every column group (pivot-widths.ts in the domain).
 
 import {
   type ColumnFormat,
   type GroupKey,
   groupPathId,
+  nextPivotKeySort,
+  nextPivotValueSort,
+  PIVOT_ROWS_WIDTH_KEY,
+  pivotKeySortState,
+  pivotValueSortState,
+  pivotValueWidthKey,
+  type PivotDimension,
+  type PivotDimensionSort,
+  type PivotHeaderSortState,
   type PivotAxisNode,
   type PivotCell,
   type PivotMeasureColumn,
@@ -27,13 +41,55 @@ import {
   TableRow,
 } from "@repo/ui/components/table";
 import type { AggregationLabels } from "@repo/ui/internal/data-grid/features/aggregation/aggregation-labels";
+import type { GridColumnBounds } from "@repo/ui/internal/data-grid/features/column-sizing/column-sizing-actions";
+import type { ColumnSizingLabels } from "@repo/ui/internal/data-grid/features/column-sizing/column-sizing-labels";
+import type { GridResizeSteps } from "@repo/ui/internal/data-grid/features/column-sizing/column-sizing-math";
 import type { PivotLabels } from "@repo/ui/internal/data-grid/features/pivoting/pivot-labels";
+import type { SortingLabels } from "@repo/ui/internal/data-grid/features/sorting/sorting-labels";
 import { cn } from "@repo/ui/lib/utils";
 import { ChevronRight } from "lucide-react";
 import * as React from "react";
 
 import { AggregateValueText } from "../analytics/aggregate-values";
 import { DENSITY_CELL_CLASS } from "../analytics/analytics-rows";
+import { DataTableSortToggle } from "../sorting/data-table-sort-button";
+import { DataTablePivotResizeHandle } from "./data-table-pivot-resize-handle";
+
+/** The widths of a sized pivot, and how they change. */
+export interface PivotTableSizing {
+  /** The widths set so far, by key (`PIVOT_ROWS_WIDTH_KEY`, `pivotValueWidthKey`); a key left out has the default. */
+  readonly widths: Readonly<Record<string, number>>;
+  readonly bounds: GridColumnBounds;
+  readonly steps: GridResizeSteps;
+  readonly labels: ColumnSizingLabels;
+  /** Sets a width, or takes it back to the default with `null`. */
+  readonly onResize: (key: string, width: number | null) => void;
+}
+
+/** What the headers sort, and how a press changes it. */
+export interface PivotTableSorting {
+  readonly rows: readonly PivotDimension[];
+  readonly columns: readonly PivotDimension[];
+  readonly labels: SortingLabels;
+  /** Orders an axis by `sort`; `said` is what to announce. */
+  readonly onSort: (axis: "rows" | "columns", sort: PivotDimensionSort, said: string) => void;
+}
+
+/** What a press on the header `name` says: the new order, or that the header no longer orders the axis. */
+function sortMessage(labels: SortingLabels, name: string, sort: PivotDimensionSort, byValue: boolean): string {
+  if (sort.by === "first-seen" || (byValue && sort.by === "key")) return labels.cleared(name);
+  return labels.sorted(name, sort.direction, 1, 1);
+}
+
+/** A column's width: the one set, or the default. */
+function widthOf(set: PivotTableSizing, key: string): number {
+  return set.widths[key] ?? set.bounds.size;
+}
+
+/** The direction a header's toggle shows. */
+function toggleDirection(state: PivotHeaderSortState): false | "asc" | "desc" {
+  return state === "none" ? false : state === "ascending" ? "asc" : "desc";
+}
 
 /** The props of {@link DataTablePivotTable}. */
 export interface DataTablePivotTableProps {
@@ -51,6 +107,10 @@ export interface DataTablePivotTableProps {
   readonly onToggleRow: (id: string) => void;
   readonly onToggleColumn: (id: string) => void;
   readonly caption?: React.ReactNode;
+  /** With the column-sizing feature: the widths and their handles. */
+  readonly sizing?: PivotTableSizing | undefined;
+  /** With sorting: the headers that order the axes. */
+  readonly sorting?: PivotTableSorting | undefined;
 }
 
 /** One column slot: a column leaf, the columns past the limit, the row totals, or every record when nothing pivots. */
@@ -275,18 +335,86 @@ export function DataTablePivotTable(props: DataTablePivotTableProps): React.JSX.
   const headerRowCount = columnLevels + 1;
   const rowNames = result.config.rows.map((dimension) => fieldLabel(dimension.field));
   const columnNames = result.config.columns.map((dimension) => fieldLabel(dimension.field));
+  const { sizing, sorting } = props;
+  /** A header's resize handle, with the column-sizing feature. */
+  const handle = (key: string, name: string): React.ReactNode =>
+    sizing === undefined ? null : (
+      <DataTablePivotResizeHandle
+        name={name}
+        width={widthOf(sizing, key)}
+        bounds={sizing.bounds}
+        steps={sizing.steps}
+        labels={sizing.labels}
+        onResize={(width: number): void => sizing.onResize(key, width)}
+        onReset={(): void => sizing.onResize(key, null)}
+      />
+    );
+  const cornerName = rowNames.length === 0 ? labels.rows : rowNames.join(" / ");
+  const cornerSort = sorting === undefined || rowLevels === 0 ? null : pivotKeySortState(sorting.rows);
   const corner = (
-    <TableHead rowSpan={headerRowCount} scope="col" className={cn("h-auto align-bottom", cellClass)}>
-      {rowNames.length === 0 ? labels.rows : rowNames.join(" / ")}
+    <TableHead
+      rowSpan={headerRowCount}
+      scope="col"
+      aria-sort={cornerSort ?? undefined}
+      className={cn("h-auto align-bottom", sizing !== undefined && "relative", cellClass)}
+    >
+      {sorting === undefined || cornerSort === null ? (
+        cornerName
+      ) : (
+        <DataTableSortToggle
+          sorted={toggleDirection(cornerSort)}
+          labels={sorting.labels}
+          onClick={(): void => {
+            const next = nextPivotKeySort(sorting.rows);
+            sorting.onSort("rows", next, sortMessage(sorting.labels, cornerName, next, false));
+          }}
+        >
+          {cornerName}
+        </DataTableSortToggle>
+      )}
+      {handle(PIVOT_ROWS_WIDTH_KEY, cornerName)}
     </TableHead>
   );
+  /** Whether a slot's measure headers order the row groups: the row totals, or the one slot when nothing pivots. */
+  const sortsRows = (slot: Slot): boolean =>
+    sorting !== undefined && rowLevels > 0 && (slot.kind === "total" || slot.kind === "all");
+  const firstMeasure = measures.at(0);
+  const footerSort =
+    sorting === undefined || columnLevels === 0 || firstMeasure === undefined
+      ? null
+      : pivotValueSortState(sorting.columns, firstMeasure.value, firstMeasure.aggregator);
+  const sized =
+    sizing === undefined
+      ? undefined
+      : {
+          sizing,
+          columns: [
+            PIVOT_ROWS_WIDTH_KEY,
+            ...slots.flatMap(() => measures.map((measure) => pivotValueWidthKey(measure.value, measure.aggregator))),
+          ],
+        };
 
   return (
     <Table
       data-slot="data-table-pivot"
       aria-label={props.caption === undefined ? labels.caption(rowNames, columnNames) : undefined}
+      style={
+        sized === undefined
+          ? undefined
+          : {
+              width: sized.columns.reduce((sum: number, key: string): number => sum + widthOf(sized.sizing, key), 0),
+              tableLayout: "fixed",
+            }
+      }
     >
       {props.caption === undefined ? null : <TableCaption>{props.caption}</TableCaption>}
+      {sized === undefined ? null : (
+        <colgroup>
+          {sized.columns.map((key: string, index: number): React.JSX.Element => (
+            <col key={`${String(index)}-${key}`} data-width-key={key} style={{ width: widthOf(sized.sizing, key) }} />
+          ))}
+        </colgroup>
+      )}
       <TableHeader>
         {Array.from({ length: columnLevels }, (_, depth): React.JSX.Element => (
           <TableRow key={`depth-${String(depth)}`}>
@@ -344,17 +472,43 @@ export function DataTablePivotTable(props: DataTablePivotTableProps): React.JSX.
         ))}
         <TableRow>
           {columnLevels === 0 ? corner : null}
-          {slots.flatMap((_, slotIndex) =>
-            measures.map((measure, measureIndex): React.JSX.Element => (
-              <TableHead
-                key={`${String(slotIndex)}-${String(measureIndex)}`}
-                id={measureHeaderId(slotIndex, measureIndex)}
-                scope="col"
-                className={cn("h-auto text-end text-xs font-normal text-muted-foreground", cellClass)}
-              >
-                {measureLabel(measure)}
-              </TableHead>
-            )),
+          {slots.flatMap((slot, slotIndex) =>
+            measures.map((measure, measureIndex): React.JSX.Element => {
+              const name = measureLabel(measure);
+              const state =
+                sorting !== undefined && sortsRows(slot)
+                  ? pivotValueSortState(sorting.rows, measure.value, measure.aggregator)
+                  : null;
+              return (
+                <TableHead
+                  key={`${String(slotIndex)}-${String(measureIndex)}`}
+                  id={measureHeaderId(slotIndex, measureIndex)}
+                  scope="col"
+                  aria-sort={state ?? undefined}
+                  className={cn(
+                    "h-auto text-end text-xs font-normal text-muted-foreground",
+                    sizing !== undefined && "relative",
+                    cellClass,
+                  )}
+                >
+                  {sorting === undefined || state === null ? (
+                    name
+                  ) : (
+                    <DataTableSortToggle
+                      sorted={toggleDirection(state)}
+                      labels={sorting.labels}
+                      onClick={(): void => {
+                        const next = nextPivotValueSort(sorting.rows, measure.value, measure.aggregator);
+                        sorting.onSort("rows", next, sortMessage(sorting.labels, name, next, true));
+                      }}
+                    >
+                      {name}
+                    </DataTableSortToggle>
+                  )}
+                  {handle(pivotValueWidthKey(measure.value, measure.aggregator), name)}
+                </TableHead>
+              );
+            }),
           )}
         </TableRow>
       </TableHeader>
@@ -373,8 +527,26 @@ export function DataTablePivotTable(props: DataTablePivotTableProps): React.JSX.
       {rowLevels > 0 && totals.columns ? (
         <TableFooter>
           <TableRow data-slot="data-table-pivot-total-row">
-            <TableHead id={rowHeaderId("total")} scope="row" className={cn("h-auto font-medium", cellClass)}>
-              {labels.total}
+            <TableHead
+              id={rowHeaderId("total")}
+              scope="row"
+              aria-sort={footerSort ?? undefined}
+              className={cn("h-auto font-medium", cellClass)}
+            >
+              {sorting === undefined || footerSort === null || firstMeasure === undefined ? (
+                labels.total
+              ) : (
+                <DataTableSortToggle
+                  sorted={toggleDirection(footerSort)}
+                  labels={sorting.labels}
+                  onClick={(): void => {
+                    const next = nextPivotValueSort(sorting.columns, firstMeasure.value, firstMeasure.aggregator);
+                    sorting.onSort("columns", next, sortMessage(sorting.labels, labels.total, next, true));
+                  }}
+                >
+                  {labels.total}
+                </DataTableSortToggle>
+              )}
             </TableHead>
             {dataCells(null, [rowHeaderId("total")], totals.grand ? NOTHING_BLANK : GRAND_IN_FOOTER)}
           </TableRow>
