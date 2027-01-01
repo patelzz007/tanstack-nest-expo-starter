@@ -8,7 +8,13 @@
 // day columns, a bounded height, selection and a side sheet, none of which the analytics view draws. The day tints
 // come from the status renderer, and the band of key figures is the example's own `scenarioKpiBand`.
 
-import { SERVICE_VISIT_DAYS, SERVICE_VISIT_TODAY, type ServiceVisitRow, ServiceVisitRowSchema } from "@repo/contracts/showcase";
+import {
+  SERVICE_VISIT_DAYS,
+  SERVICE_VISIT_TODAY,
+  type ServiceVisitRow,
+  ServiceVisitRecordSchema,
+  ServiceVisitRowSchema,
+} from "@repo/contracts/showcase";
 import { Button } from "@repo/ui/components/button";
 import {
   analyticsCell,
@@ -273,7 +279,7 @@ function visitFeatures(
   return [
     scenarioKpiBand({
       label: "Key figures of the visit plan",
-      schema: ServiceVisitRowSchema,
+      schema: ServiceVisitRecordSchema,
       kpis: (records: readonly ServiceVisitRow[]): readonly ShowcaseKpi[] =>
         countedFigures(kpisOverRows(figures, records), records),
     }),
@@ -283,7 +289,7 @@ function visitFeatures(
       title: (row): string => row.getValue<string>("site"),
       rowLabel: (row): string => row.getValue<string>("site"),
       render: (row): React.ReactNode =>
-        withRecord(ServiceVisitRowSchema, row, (site: ServiceVisitRow): React.ReactNode => <SiteSheet site={site} />),
+        withRecord(ServiceVisitRecordSchema, row, (site: ServiceVisitRow): React.ReactNode => <SiteSheet site={site} />),
     }),
     columnVisibility(),
     rowSelection({ rowLabel: (row): string => row.getValue<string>("site") }),

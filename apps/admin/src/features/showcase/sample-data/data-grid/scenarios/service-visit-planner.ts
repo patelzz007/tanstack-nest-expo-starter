@@ -8,6 +8,7 @@ import {
   SERVICE_VISIT_SITE_COUNT,
   SERVICE_VISIT_TODAY,
   type ServiceVisitRow,
+  ServiceVisitRecordSchema,
   ServiceVisitRowSchema,
   ServiceVisitStateSchema,
 } from "@repo/contracts/showcase";
@@ -60,6 +61,8 @@ function generate(random: SampleRandom, size: number): ServiceVisitRow[] {
       visitsDue,
       visits,
       coverage: percentOf(covered, visitsDue),
+      unbooked: Object.values(visits).filter((visit): boolean => visit === "unbooked").length,
+      missed: Object.values(visits).filter((visit): boolean => visit === "missed").length,
       history: [3, 2, 1].map((monthsBack): ServiceVisitRow["history"][number] => ({
         date: addDays(FIRST_DAY, -30 * monthsBack + random.integer(0, 6)),
         outcome: random.chance(0.85) ? "completed" : "missed",
@@ -110,7 +113,7 @@ export const serviceVisitPlannerDataset = defineSampleDataset<ServiceVisitRow>({
     preset: "matrix",
   },
   mode: "eager",
-  rowSchema: ServiceVisitRowSchema,
+  rowSchema: ServiceVisitRecordSchema,
   rowId: (row): string => row.id,
   defaultSize: SERVICE_VISIT_SITE_COUNT,
   maxSize: 200,

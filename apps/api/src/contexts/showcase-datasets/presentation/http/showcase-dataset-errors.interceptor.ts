@@ -17,6 +17,8 @@ const FAILURE_CODES: Readonly<Record<ShowcaseDatasetFailure, ErrorCode>> = {
   "version-conflict": "CONFLICT",
   "change-rejected": "VALIDATION_FAILED",
   "row-rejected": "VALIDATION_FAILED",
+  "not-a-visit-plan": "VALIDATION_FAILED",
+  "count-conflict": "CONFLICT",
 };
 
 /** The API's error for a failure of a showcase dataset, with its message and, for a refused change or row, each field's issue. */

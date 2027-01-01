@@ -1,5 +1,6 @@
 import { TeamMemberRowSchema } from "@repo/contracts/showcase";
 
+import { withVisitFigures } from "../domain/service-visit-plan.js";
 // The stored datasets themselves: every file of data/ loads, every size of it is served, its allow-list makes a grid
 // catalog, and its first rows and workbook are still the ones the admin's seeded generators made. The fingerprints are
 // pinned, so a change of the data (and of every screenshot of the showcase) is seen in review.
@@ -85,7 +86,7 @@ const FINGERPRINTS: Readonly<Record<string, string>> = {
   "section-revisions": "f6784200",
   "service-logs": "c78fa1f8",
   "service-probes": "0b533055",
-  "service-visit-planner": "6443bc26",
+  "service-visit-planner": "48242913",
   "slo-reliability-index": "a71058d7",
   "staff-directory": "f0ac8ae9",
   "staff-rota": "bf709df8",
@@ -164,5 +165,13 @@ describe("the stored showcase datasets", () => {
         expect(stored === null ? null : datasetCatalog(stored.dataset).idField.name, variant.id).toBe(file.rowId);
       }
     }
+  });
+
+  it("hold visit plans whose coverage and counts are the visit plan's rule", async () => {
+    const plan = await repository.find("service-visit-planner");
+    const rows = plan?.dataset.rows() ?? [];
+
+    expect(rows).toHaveLength(18);
+    expect(rows.map(withVisitFigures)).toEqual(rows);
   });
 });

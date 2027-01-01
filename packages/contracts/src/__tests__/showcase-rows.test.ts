@@ -6,6 +6,9 @@ import {
   freightLaneField,
   FreightRecordSchema,
   FreightRowSchema,
+  SERVICE_VISIT_DAYS,
+  serviceVisitField,
+  ServiceVisitRowSchema,
   TechnicianCapacityRecordSchema,
   flatField,
   TeamMemberRowSchema,
@@ -109,5 +112,33 @@ describe("a freight origin with its lanes stored as flat fields", () => {
 
     expect(read.success).toBe(false);
     expect(read.error?.issues.map((issue) => issue.path)).toEqual([["MYPEN"]]);
+  });
+});
+
+describe("a serviced site with its visits stored as flat fields", () => {
+  it("reads each day's field back into the day's visit", () => {
+    const stored = {
+      id: "SITE-001",
+      site: "Kestora Supplies",
+      state: "Pahang",
+      town: "Kuantan",
+      technician: "Aina Rahman",
+      visitsDue: 1,
+      ...Object.fromEntries(SERVICE_VISIT_DAYS.map((day: string): [string, string] => [serviceVisitField(day), "none"])),
+      [serviceVisitField("2026-12-29")]: "unbooked",
+      coverage: 0,
+      unbooked: 1,
+      missed: 0,
+      history: [
+        { date: "2026-09-17", outcome: "missed" },
+        { date: "2026-10-15", outcome: "completed" },
+        { date: "2026-11-12", outcome: "completed" },
+      ],
+    };
+    const row = ServiceVisitRowSchema.parse(stored);
+
+    expect(row.visits["2026-12-29"]).toBe("unbooked");
+    expect(Object.keys(row.visits)).toEqual(SERVICE_VISIT_DAYS);
+    expect(ServiceVisitRowSchema.safeParse({ ...stored, [serviceVisitField("2026-12-29")]: "late" }).success).toBe(false);
   });
 });

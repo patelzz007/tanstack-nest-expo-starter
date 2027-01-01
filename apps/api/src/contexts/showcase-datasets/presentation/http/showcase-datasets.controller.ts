@@ -11,14 +11,18 @@ import {
   type ShowcaseRowRemoved,
   type ShowcaseRowsChanged,
   type ShowcaseRowVersion,
+  type ShowcaseVisitsBooked,
+  type ShowcaseVisitsReleased,
 } from "@repo/contracts";
 import { csvChunks } from "@repo/grid-engine";
 
 import { DownloadHandler, fileOf } from "../../../../platform/contract/download-handler.decorator.js";
 import { HttpHandler } from "../../../../platform/contract/http-handler.decorator.js";
 import { AddDatasetRowCommand } from "../../application/commands/add-dataset-row.js";
+import { BookVisitsCommand } from "../../application/commands/book-visits.js";
 import { ChangeDatasetRowCommand } from "../../application/commands/change-dataset-row.js";
 import { ChangeMatchingRowsCommand } from "../../application/commands/change-matching-rows.js";
+import { ReleaseVisitsCommand } from "../../application/commands/release-visits.js";
 import { RemoveDatasetRowCommand } from "../../application/commands/remove-dataset-row.js";
 import type { DatasetExportTable } from "../../application/ports/showcase-datasets.js";
 import { AnalyseDatasetQuery } from "../../application/queries/analyse-dataset.js";
@@ -99,5 +103,17 @@ export class ShowcaseDatasetsController {
   @HttpHandler(showcaseDatasets.changeMatching)
   public changeMatching({ params, body }: EndpointRequestInput<Datasets["changeMatching"]>): Promise<ShowcaseRowsChanged> {
     return this.commands.execute(new ChangeMatchingRowsCommand(params.id, body.match, new Map(Object.entries(body.changes))));
+  }
+
+  /** Books every visit still to book on the target's sites; the API works their coverage and counts out again. */
+  @HttpHandler(showcaseDatasets.bookVisits)
+  public bookVisits({ params, body }: EndpointRequestInput<Datasets["bookVisits"]>): Promise<ShowcaseVisitsBooked> {
+    return this.commands.execute(new BookVisitsCommand(params.id, body.target));
+  }
+
+  /** Puts booked visits back to book, a booking's Undo. */
+  @HttpHandler(showcaseDatasets.releaseVisits)
+  public releaseVisits({ params, body }: EndpointRequestInput<Datasets["releaseVisits"]>): Promise<ShowcaseVisitsReleased> {
+    return this.commands.execute(new ReleaseVisitsCommand(params.id, body.visits));
   }
 }

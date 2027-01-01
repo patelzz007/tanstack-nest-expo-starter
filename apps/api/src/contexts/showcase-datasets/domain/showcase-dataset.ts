@@ -203,6 +203,23 @@ export class ShowcaseDataset {
   }
 
   /**
+   * Rewrites a row by a domain rule, such as a booking of a site's visits: the rule, not an editor, decides what
+   * changes, so the editable marks do not apply; the id never changes. `rule` answers the new row, or `null` to leave
+   * it. Answers whether the row changed; a row it does not hold is left. A change moves the row to its next version.
+   */
+  public revise(rowId: string, rule: (row: DatasetRow) => DatasetRow | null): boolean {
+    const position = this.positions.get(rowId);
+    const row = position === undefined ? undefined : this.current.at(position);
+    if (position === undefined || row === undefined) return false;
+    const next = rule(row);
+    if (next === null) return false;
+    const id = Object.entries(row).filter(([name]: [string, DatasetJson]): boolean => name === this.rowId);
+    this.current.splice(position, 1, { ...next, ...Object.fromEntries(id) });
+    this.versions.set(rowId, this.versionOf(rowId) + 1);
+    return true;
+  }
+
+  /**
    * Adds a row at the end, with an id made here: the next number after the stored ids' own (`INV-0081` after
    * `INV-0080`), never one a row had before. Any field of the allow-list but the id may be given; a field left out is
    * empty (a list field an empty list), so a field that cannot be empty must be given. Nothing is added unless every

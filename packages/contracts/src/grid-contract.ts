@@ -27,6 +27,10 @@ import {
   ShowcaseRowsChangeSchema,
   ShowcaseRowSchema,
   ShowcaseRowVersionSchema,
+  ShowcaseVisitBookingSchema,
+  ShowcaseVisitReleaseSchema,
+  ShowcaseVisitsBookedSchema,
+  ShowcaseVisitsReleasedSchema,
 } from "./showcase-datasets.js";
 import { EpochMsSchema, TodoIdSchema, TodoSchema } from "./todos.js";
 
@@ -201,6 +205,25 @@ export const gridContract = {
       path: "/showcase-datasets/:id/rows",
       input: { params: ShowcaseDatasetParamsSchema, body: ShowcaseRowsChangeSchema },
       output: item(ShowcaseRowsChangedSchema),
+      queueable: false,
+    }),
+    /**
+     * Books every visit still to book on a target's sites, and works each site's coverage and counts out again (a
+     * dataset of visits only). Answers the visits it booked. Held in memory until the API restarts.
+     */
+    bookVisits: defineHttp({
+      method: "POST",
+      path: "/showcase-datasets/:id/visits/book",
+      input: { params: ShowcaseDatasetParamsSchema, body: ShowcaseVisitBookingSchema },
+      output: item(ShowcaseVisitsBookedSchema),
+      queueable: false,
+    }),
+    /** Puts booked visits back to book (a booking's Undo), and works the coverage and counts out again. */
+    releaseVisits: defineHttp({
+      method: "POST",
+      path: "/showcase-datasets/:id/visits/release",
+      input: { params: ShowcaseDatasetParamsSchema, body: ShowcaseVisitReleaseSchema },
+      output: item(ShowcaseVisitsReleasedSchema),
       queueable: false,
     }),
   },

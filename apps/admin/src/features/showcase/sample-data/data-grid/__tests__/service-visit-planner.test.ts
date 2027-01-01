@@ -29,6 +29,6 @@ describe("scenario 9, Service Visit Planner", () => {
     }
     const states = new Set(rows.flatMap((row): string[] => Object.values(row.visits)));
     expect([...states].toSorted()).toEqual(["booked", "completed", "missed", "none", "unbooked"]);
-    expect(fingerprintOf(serviceVisitPlannerDataset)).toMatchInlineSnapshot(`"6443bc26"`);
+    expect(fingerprintOf(serviceVisitPlannerDataset)).toMatchInlineSnapshot(`"05d8631d"`);
   });
 });

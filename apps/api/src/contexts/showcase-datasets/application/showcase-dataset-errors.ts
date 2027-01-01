@@ -4,7 +4,9 @@ export type ShowcaseDatasetFailure =
   | "row-not-found"
   | "version-conflict"
   | "change-rejected"
-  | "row-rejected";
+  | "row-rejected"
+  | "not-a-visit-plan"
+  | "count-conflict";
 
 /** A use case that cannot be carried out. Nothing changed when it is thrown. */
 export class ShowcaseDatasetUseCaseError extends Error {
@@ -50,5 +52,25 @@ export class DatasetChangeRejectedError extends ShowcaseDatasetUseCaseError {
 export class DatasetRowRejectedError extends ShowcaseDatasetUseCaseError {
   public constructor(public readonly issues: ReadonlyMap<string, string>) {
     super("row-rejected", "The row is not valid");
+  }
+}
+
+/** The dataset holds no visit plan, so it has no visits to book or release. */
+export class DatasetNotAVisitPlanError extends ShowcaseDatasetUseCaseError {
+  public constructor() {
+    super("not-a-visit-plan", "This dataset has no visits to book");
+  }
+}
+
+/** "All matching" now matches another number of rows than the person confirmed: nothing changed. */
+export class DatasetMatchCountConflictError extends ShowcaseDatasetUseCaseError {
+  public constructor(
+    public readonly expectedCount: number,
+    public readonly actualCount: number,
+  ) {
+    super(
+      "count-conflict",
+      `${String(expectedCount)} rows were confirmed, but ${String(actualCount)} match now. Check the rows and retry`,
+    );
   }
 }

@@ -34,10 +34,11 @@ the allow-list, so the API sorts and aggregates it like any other field (the own
 server). These files therefore differ from their generator's rows there, and their fingerprints were taken again; the
 row schemas of `@repo/contracts/showcase` read the fields back into the map the tables draw.
 
-| File                     | The generator's map                   | Its fields                                                                                                      |
-| ------------------------ | ------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `technician-capacity`    | `hours`, a day's booked hours, by day | `hours-2026-12-01` to `hours-2026-12-31`, numbers                                                               |
-| `freight-cargo-services` | `lanes`, a lane by destination        | `headhaul-`, `backhaul-`, `rate-` and `transitDays-` of each port (`headhaul-MYPEN`), empty for the port itself |
+| File                     | The generator's map                   | Its fields                                                                                                                                                 |
+| ------------------------ | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `technician-capacity`    | `hours`, a day's booked hours, by day | `hours-2026-12-01` to `hours-2026-12-31`, numbers                                                                                                          |
+| `freight-cargo-services` | `lanes`, a lane by destination        | `headhaul-`, `backhaul-`, `rate-` and `transitDays-` of each port (`headhaul-MYPEN`), empty for the port itself                                            |
+| `service-visit-planner`  | `visits`, a day's visit, by day       | `visit-2026-12-11` to `visit-2026-12-31`, choices; with `unbooked` and `missed`, the counts of those days, which a booking works out again with `coverage` |
 
 ## The mobile showcase's
 
@@ -61,12 +62,14 @@ repository port, identical to what the admin generated.
 The writes change the rows in the API's memory only, and never these files. A restart brings the files back, and
 every visitor of one running API sees the others' writes.
 
-| Endpoint                                    | What it does                                                                                                  |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `PATCH /showcase-datasets/:id/rows/:rowId`  | Sets editable fields of one row, at the version the editor saw (a stale version is a 409)                     |
-| `POST /showcase-datasets/:id/rows`          | Adds a row at the end. The API makes its id, the number after the stored ids' (`RSK-061` after `RSK-060`)     |
-| `DELETE /showcase-datasets/:id/rows/:rowId` | Removes a row, at `?version=` when given. Its id is never given to another row                                |
-| `PATCH /showcase-datasets/:id/rows`         | Sets editable fields on every row a filter and search match ("all matching"), and answers how many it changed |
+| Endpoint                                     | What it does                                                                                                                                                                                                                   |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PATCH /showcase-datasets/:id/rows/:rowId`   | Sets editable fields of one row, at the version the editor saw (a stale version is a 409)                                                                                                                                      |
+| `POST /showcase-datasets/:id/rows`           | Adds a row at the end. The API makes its id, the number after the stored ids' (`RSK-061` after `RSK-060`)                                                                                                                      |
+| `DELETE /showcase-datasets/:id/rows/:rowId`  | Removes a row, at `?version=` when given. Its id is never given to another row                                                                                                                                                 |
+| `PATCH /showcase-datasets/:id/rows`          | Sets editable fields on every row a filter and search match ("all matching"), and answers how many it changed                                                                                                                  |
+| `POST /showcase-datasets/:id/visits/book`    | A visit plan only: books every visit still to book on picked sites, or on every matching site at the count confirmed (else a 409), works their `coverage`, `unbooked` and `missed` out again, and answers the visits it booked |
+| `POST /showcase-datasets/:id/visits/release` | Puts named visits that are still booked back to book (a booking's Undo), and works the figures out again                                                                                                                       |
 
 An added row may give any listed field but the id; a field left out is empty (a list field an empty list), so a field
 that cannot be empty must be given. A change, one row or many, may only set fields marked `editable`.

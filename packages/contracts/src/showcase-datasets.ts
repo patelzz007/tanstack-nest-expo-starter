@@ -189,3 +189,48 @@ export type ShowcaseRowsChange = z.infer<typeof ShowcaseRowsChangeSchema>;
 /** How a change of the matching rows ended: how many rows it changed. */
 export const ShowcaseRowsChangedSchema = z.strictObject({ changed: z.number().int().min(0) });
 export type ShowcaseRowsChanged = z.infer<typeof ShowcaseRowsChangedSchema>;
+
+/** The most sites one booking names, or leaves out of "all matching". */
+export const SHOWCASE_MAX_BOOKED_SITES = 1000;
+/** The most visits one release names. */
+export const SHOWCASE_MAX_RELEASED_VISITS = 10_000;
+
+/**
+ * The sites a booking acts on: picked ones by id, or every site a grid's filter and search match but the excluded
+ * ones, with `count`, the number of sites the person confirmed. A count that no longer matches is a conflict.
+ */
+export const ShowcaseVisitTargetSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("rows"),
+    rowIds: z.array(z.string().min(1).max(MAX_ROW_ID_LENGTH)).max(SHOWCASE_MAX_BOOKED_SITES),
+  }),
+  z.strictObject({
+    kind: z.literal("all-matching"),
+    match: GridMatchSchema,
+    excludedRowIds: z.array(z.string().min(1).max(MAX_ROW_ID_LENGTH)).max(SHOWCASE_MAX_BOOKED_SITES),
+    count: z.int().min(0),
+  }),
+]);
+export type ShowcaseVisitTarget = z.infer<typeof ShowcaseVisitTargetSchema>;
+
+/** A booking: every visit still to book on the target's sites becomes booked. */
+export const ShowcaseVisitBookingSchema = z.strictObject({ target: ShowcaseVisitTargetSchema });
+export type ShowcaseVisitBooking = z.infer<typeof ShowcaseVisitBookingSchema>;
+
+/** One visit: its site and its day. */
+export const ShowcaseVisitSchema = z.strictObject({ rowId: z.string().min(1).max(MAX_ROW_ID_LENGTH), day: z.iso.date() });
+export type ShowcaseVisit = z.infer<typeof ShowcaseVisitSchema>;
+
+/** The visits a booking booked, for an Undo to release. */
+export const ShowcaseVisitsBookedSchema = z.strictObject({ visits: z.array(ShowcaseVisitSchema) });
+export type ShowcaseVisitsBooked = z.infer<typeof ShowcaseVisitsBookedSchema>;
+
+/** A release (a booking's Undo): each named visit that is still booked is to book again. */
+export const ShowcaseVisitReleaseSchema = z.strictObject({
+  visits: z.array(ShowcaseVisitSchema).max(SHOWCASE_MAX_RELEASED_VISITS),
+});
+export type ShowcaseVisitRelease = z.infer<typeof ShowcaseVisitReleaseSchema>;
+
+/** How a release ended: how many visits are to book again. */
+export const ShowcaseVisitsReleasedSchema = z.strictObject({ released: z.int().min(0) });
+export type ShowcaseVisitsReleased = z.infer<typeof ShowcaseVisitsReleasedSchema>;

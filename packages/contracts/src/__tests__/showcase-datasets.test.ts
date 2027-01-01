@@ -16,6 +16,8 @@ import {
   ShowcaseRowAddSchema,
   ShowcaseRowParamsSchema,
   ShowcaseRowsChangeSchema,
+  ShowcaseVisitBookingSchema,
+  ShowcaseVisitReleaseSchema,
 } from "../index.js";
 
 const { showcaseDatasets } = gridContract;
@@ -233,6 +235,34 @@ describe("adding, removing and changing all matching rows", () => {
     expect(encodeOutput(showcaseDatasets.changeMatching, { changed: 4 })).toEqual({
       success: true,
       data: { changed: 4 },
+      meta: {},
+    });
+  });
+
+  it("books the visits of picked sites or of every matching site, with the count confirmed", () => {
+    const picked = { target: { kind: "rows", rowIds: ["SITE-001"] } };
+    const matching = {
+      target: { kind: "all-matching", match: { filter: null, search: "Kuantan" }, excludedRowIds: [], count: 2 },
+    };
+    expect(ShowcaseVisitBookingSchema.parse(picked)).toEqual(picked);
+    expect(ShowcaseVisitBookingSchema.parse(matching)).toEqual(matching);
+    expect(
+      ShowcaseVisitBookingSchema.safeParse({ target: { kind: "all-matching", match: { filter: null, search: "" } } }).success,
+    ).toBe(false);
+    expect(encodeOutput(showcaseDatasets.bookVisits, { visits: [{ rowId: "SITE-001", day: "2026-12-29" }] })).toEqual({
+      success: true,
+      data: { visits: [{ rowId: "SITE-001", day: "2026-12-29" }] },
+      meta: {},
+    });
+  });
+
+  it("releases booked visits by site and day, and answers how many", () => {
+    const release = { visits: [{ rowId: "SITE-001", day: "2026-12-29" }] };
+    expect(ShowcaseVisitReleaseSchema.parse(release)).toEqual(release);
+    expect(ShowcaseVisitReleaseSchema.safeParse({ visits: [{ rowId: "SITE-001", day: "29 Dec" }] }).success).toBe(false);
+    expect(encodeOutput(showcaseDatasets.releaseVisits, { released: 1 })).toEqual({
+      success: true,
+      data: { released: 1 },
       meta: {},
     });
   });

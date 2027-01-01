@@ -490,4 +490,79 @@ describe("the showcase datasets (e2e)", () => {
       expect(errorOf(refused).fieldErrors).toEqual({ "body.changes.title": ["This field cannot be changed"] });
     });
   });
+
+  describe("POST /showcase-datasets/:id/visits/book and /release", () => {
+    /** A site of the visit plan, as the API serves it now. */
+    const site = async (id: string): Promise<Record<string, z.core.util.JSONType>> => {
+      const page = parseOutput(
+        showcaseDatasets.page,
+        (
+          await call("service-visit-planner", "QUERY", {
+            ...gridQuery(),
+            filter: {
+              kind: "group",
+              combinator: "and",
+              children: [{ kind: "condition", field: "id", operator: "eq", value: id }],
+            },
+          })
+        ).json,
+      );
+      return page.rows.at(0) ?? {};
+    };
+
+    it("books a site's visits to book and works its coverage and counts out again; the release puts them back", async () => {
+      const before = await site("SITE-001");
+      const booked = await call("service-visit-planner/visits/book", "POST", { target: { kind: "rows", rowIds: ["SITE-001"] } });
+
+      expect(booked.status).toBe(201);
+      expect(parseOutput(showcaseDatasets.bookVisits, booked.json)).toEqual({
+        visits: [{ rowId: "SITE-001", day: "2026-12-29" }],
+      });
+      expect(before).toMatchObject({ "visit-2026-12-29": "unbooked", coverage: 75, unbooked: 1 });
+      expect(await site("SITE-001")).toMatchObject({ "visit-2026-12-29": "booked", coverage: 100, unbooked: 0 });
+
+      const released = await call("service-visit-planner/visits/release", "POST", {
+        visits: [{ rowId: "SITE-001", day: "2026-12-29" }],
+      });
+
+      expect(parseOutput(showcaseDatasets.releaseVisits, released.json)).toEqual({ released: 1 });
+      expect(await site("SITE-001")).toEqual(before);
+    });
+
+    it("books every matching site only at the count confirmed, and refuses a dataset with no visit plan", async () => {
+      const match = { filter: null, search: "Kuantan" };
+      const matching = parseOutput(
+        showcaseDatasets.page,
+        (await call("service-visit-planner", "QUERY", gridQuery({ search: "Kuantan" }))).json,
+      );
+      const total = z.number().parse(matching.total);
+      const stale = await call("service-visit-planner/visits/book", "POST", {
+        target: { kind: "all-matching", match, excludedRowIds: [], count: total + 1 },
+      });
+
+      expect(stale.status).toBe(409);
+      expect(errorOf(stale).code).toBe("CONFLICT");
+
+      const booked = await call("service-visit-planner/visits/book", "POST", {
+        target: { kind: "all-matching", match, excludedRowIds: [], count: total },
+      });
+      const { visits } = parseOutput(showcaseDatasets.bookVisits, booked.json);
+
+      expect(new Set(visits.map((visit) => visit.rowId))).toEqual(
+        new Set(matching.rows.filter((row) => Number(row["unbooked"]) > 0).map((row) => row["id"])),
+      );
+      expect(
+        parseOutput(
+          showcaseDatasets.releaseVisits,
+          (await call("service-visit-planner/visits/release", "POST", { visits })).json,
+        ),
+      ).toEqual({
+        released: visits.length,
+      });
+
+      const refused = await call("risk-register/visits/book", "POST", { target: { kind: "rows", rowIds: ["RSK-001"] } });
+      expect(refused.status).toBe(400);
+      expect(errorOf(refused).code).toBe("VALIDATION_FAILED");
+    });
+  });
 });
