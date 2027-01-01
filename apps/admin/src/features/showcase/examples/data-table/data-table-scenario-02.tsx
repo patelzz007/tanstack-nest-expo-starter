@@ -217,15 +217,16 @@ function Figure({ label, children }: { readonly label: string; readonly children
   );
 }
 
+/** Each level's gain-or-loss scale, from the API's groups of the nodes by depth. */
+function useChangeScales(): ReadonlyMap<number, number> {
+  const levels = useShowcaseDatasetGroupFigures(REGIONAL_STORE_DATASET, "depth", CHANGE_RANGE);
+  return React.useMemo((): ReadonlyMap<number, number> => changeScalesOf(levels), [levels]);
+}
+
 /** A node's children's gains and losses, read from the API: the level under it. */
-function Breakdown({
-  node,
-  scales,
-}: {
-  readonly node: RegionalStoreRow;
-  readonly scales: ReadonlyMap<number, number>;
-}): React.JSX.Element {
+function Breakdown({ node }: { readonly node: RegionalStoreRow }): React.JSX.Element {
   const children = useShowcaseDatasetLevel(REGIONAL_STORE_DATASET, RegionalStoreRowSchema, node.id);
+  const scales = useChangeScales();
   if (children.length === 0) {
     return <p className="text-sm text-muted-foreground">{node.name} is a single store, with nothing below it.</p>;
   }
@@ -246,13 +247,7 @@ function Breakdown({
 }
 
 /** A node's three tabs: its plan, its profit, and its children's gains and losses. */
-function StoreSheet({
-  node,
-  scales,
-}: {
-  readonly node: RegionalStoreRow;
-  readonly scales: ReadonlyMap<number, number>;
-}): React.JSX.Element {
+function StoreSheet({ node }: { readonly node: RegionalStoreRow }): React.JSX.Element {
   const money = { currency: SHOWCASE_CURRENCY };
   return (
     <Tabs defaultValue="plan" className="gap-4">
@@ -298,7 +293,7 @@ function StoreSheet({
       </TabsContent>
       <TabsContent value="breakdown">
         <React.Suspense fallback={<p className="text-sm text-muted-foreground">Loading the breakdown…</p>}>
-          <Breakdown node={node} scales={scales} />
+          <Breakdown node={node} />
         </React.Suspense>
       </TabsContent>
     </Tabs>
@@ -308,8 +303,8 @@ function StoreSheet({
 /** A node's name, for its toggle, its sheet button and the sheet's title. */
 const nodeName: GridRowLabel = (row): string => row.getValue<string>("name");
 
-/** The features, built once: the table reads its list on the first render. `scales` holds each level's scale. */
-function storeFeatures(scales: { readonly current: ReadonlyMap<number, number> }): readonly DataTableFeature[] {
+/** The features, built once: the table reads its list on the first render. */
+function storeFeatures(): readonly DataTableFeature[] {
   return [
     expanding({ rowLabel: nodeName }),
     // TODO(#51 follow-up): quickFilters() — the region cards as quick filters, narrowing the tree to one region. Not
@@ -324,7 +319,7 @@ function storeFeatures(scales: { readonly current: ReadonlyMap<number, number> }
       rowLabel: nodeName,
       render: (row): React.ReactNode =>
         withRecord(RegionalStoreRowSchema, row, (node: RegionalStoreRow): React.ReactNode => (
-          <StoreSheet node={node} scales={scales.current} />
+          <StoreSheet node={node} />
         )),
     }),
   ];
@@ -343,16 +338,10 @@ export function DataTableScenario02Example(): React.JSX.Element {
   const kpis = showcaseKpisOf(useShowcaseDatasetMeta(REGIONAL_STORE_DATASET).kpis);
   const regionKpis = React.useMemo(() => kpis.map(compactMoneyKpi), [kpis]);
   const parents = parentDepthsOf(useShowcaseDatasetGroupFigures(REGIONAL_STORE_DATASET, "parentId", CHILD_DEPTH));
-  const levels = useShowcaseDatasetGroupFigures(REGIONAL_STORE_DATASET, "depth", CHANGE_RANGE);
-  const scales = React.useMemo((): ReadonlyMap<number, number> => changeScalesOf(levels), [levels]);
+  const scales = useChangeScales();
   const columns = React.useMemo((): DataTableColumnDef<RegionalStoreRow>[] => storeColumns(scales), [scales]);
   const [expanded, setExpanded] = React.useState((): GridState["expanded"] => expandedTo(parents, 1));
-  // The sheet reads the scales of the latest render; the features are built once.
-  const shownScales = React.useRef(scales);
-  React.useEffect((): void => {
-    shownScales.current = scales;
-  });
-  const [features] = React.useState((): readonly DataTableFeature[] => storeFeatures(shownScales));
+  const [features] = React.useState(storeFeatures);
   const level = levelOf(parents, expanded);
   const levelId = React.useId();
 
