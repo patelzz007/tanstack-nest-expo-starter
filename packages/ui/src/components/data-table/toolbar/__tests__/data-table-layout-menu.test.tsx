@@ -2,6 +2,7 @@ import { DataTable, type DataTableColumnDef, type DataTableFeature } from "@repo
 import { columnLayout } from "@repo/ui/internal/data-grid/features/column-layout/column-layout";
 import type { GridLayoutPreset } from "@repo/ui/internal/data-grid/features/column-layout/column-layout-state";
 import { columnOrdering } from "@repo/ui/internal/data-grid/features/column-ordering/column-ordering";
+import { columnSizing } from "@repo/ui/internal/data-grid/features/column-sizing/column-sizing";
 import { columnVisibility } from "@repo/ui/internal/data-grid/features/column-visibility/column-visibility";
 import { columnPinningFeature, columnSizingFeature, columnVisibilityFeature } from "@tanstack/react-table";
 import { render, screen, waitFor, within } from "@testing-library/react";
@@ -144,6 +145,51 @@ describe("DataTable Layout menu", () => {
         .getAllByRole("menuitem")
         .map((item) => item.textContent),
     ).toEqual(["Reset layout"]);
+  });
+
+  it("fits and resets every column's width when column sizing is on, announcing each", async () => {
+    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(function scrollWidth(this: HTMLElement): number {
+      return this.dataset.slot === "data-table-measure" ? (this.textContent?.length ?? 0) * 10 : 0;
+    });
+    const user = userEvent.setup();
+    const { container } = render(
+      <DataTable
+        data={people}
+        columns={columns}
+        getRowId={idOf}
+        aria-label="People"
+        features={[columnSizing(), columnLayout()]}
+      />,
+    );
+    const width = (name: string): string | null =>
+      screen.getByRole("separator", { name: `Resize ${name}` }).getAttribute("aria-valuenow");
+    let menu = await openLayout(user);
+    expect(within(menu).getByRole("menuitem", { name: "Reset all widths" })).toHaveAttribute("aria-disabled", "true");
+    await user.click(within(menu).getByRole("menuitem", { name: "Fit all columns" }));
+    expect(announced(container)).toBe("3 columns fitted to their content");
+    expect(width("Name")).not.toBe("150");
+    menu = await openLayout(user);
+    await user.click(within(menu).getByRole("menuitem", { name: "Reset all widths" }));
+    expect(announced(container)).toBe("Every column is back to its default width");
+    expect(width("Name")).toBe("150");
+    vi.restoreAllMocks();
+  });
+
+  it("fits nothing when the table cannot be found", async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <DataTable
+        data={people}
+        columns={columns}
+        getRowId={idOf}
+        aria-label="People"
+        features={[columnSizing(), columnLayout()]}
+      />,
+    );
+    for (const element of container.querySelectorAll('[data-slot="data-table-resize-handle"]')) element.removeAttribute("id");
+    const menu = await openLayout(user);
+    await user.click(within(menu).getByRole("menuitem", { name: "Fit all columns" }));
+    expect(announced(container)).toBe("");
   });
 
   it("passes axe with its menu open and renders on the server with the same markup", async () => {

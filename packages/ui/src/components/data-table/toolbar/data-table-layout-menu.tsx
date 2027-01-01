@@ -6,6 +6,8 @@
 // The toolbar's Layout menu (spec §5.4 "column layout presets", "reset layout"). The presets are a radio group, the one
 // the table shows now ticked; "Reset layout" puts the four layout slices back as they were when the table mounted,
 // and is disabled while nothing changed. Both change many columns at once, away from the menu, so each is announced.
+// With `columnSizing()` on, the menu also fits every column to its content and resets every width, the same commands
+// as each column menu's, where a reader looking for the table's layout finds them.
 
 import { Button } from "@repo/ui/components/button";
 import {
@@ -28,9 +30,14 @@ import {
   type GridLayoutPreset,
   hasLayout,
 } from "@repo/ui/internal/data-grid/features/column-layout/column-layout-state";
+import type { ColumnSizingConfig } from "@repo/ui/internal/data-grid/features/column-sizing/column-sizing";
+import {
+  fitAllGridColumns,
+  resetAllGridColumnWidths,
+} from "@repo/ui/internal/data-grid/features/column-sizing/column-sizing-actions";
 import type { GridRuntime, GridView } from "@repo/ui/internal/data-grid/grid-runtime";
 import type { RowData } from "@tanstack/react-table";
-import { LayoutTemplateIcon, RotateCcwIcon } from "lucide-react";
+import { LayoutTemplateIcon, ListRestartIcon, MoveHorizontalIcon, RotateCcwIcon } from "lucide-react";
 import * as React from "react";
 
 /** The props of `DataTableLayoutMenu`. */
@@ -64,6 +71,41 @@ function writeSlice(runtime: GridRuntime, layout: Partial<GridColumnLayout>, key
   }
 }
 
+/** The commands on every column's width: fit them all to their content, and reset them all. */
+function LayoutWidthItems<TData extends RowData>({
+  view,
+  sizing,
+}: {
+  readonly view: GridView<TData>;
+  readonly sizing: ColumnSizingConfig;
+}): React.JSX.Element {
+  const { table, runtime } = view;
+  const { labels, bounds } = sizing;
+  /** Fits every visible column and says how many. */
+  const fitAll = (event: React.MouseEvent<HTMLElement>): void => {
+    const widths = fitAllGridColumns(event.currentTarget.ownerDocument, runtime.id, table, bounds);
+    if (widths.size > 0) runtime.announce(labels.autoSizedAll(widths.size));
+  };
+  /** Forgets every width set and says so. */
+  const resetAll = (): void => {
+    resetAllGridColumnWidths(table);
+    runtime.announce(labels.allReset);
+  };
+  return (
+    <>
+      <DropdownMenuItem onClick={fitAll}>
+        <MoveHorizontalIcon aria-hidden />
+        {labels.autoSizeAll}
+      </DropdownMenuItem>
+      <DropdownMenuItem disabled={Object.keys(runtime.state.columnSizing).length === 0} onClick={resetAll}>
+        <ListRestartIcon aria-hidden />
+        {labels.resetAll}
+      </DropdownMenuItem>
+      <DropdownMenuSeparator />
+    </>
+  );
+}
+
 /** A toolbar menu of layout presets and a reset to the table's first layout. */
 export function DataTableLayoutMenu<TData extends RowData>({
   view,
@@ -76,6 +118,7 @@ export function DataTableLayoutMenu<TData extends RowData>({
   const current = columnLayoutOf(runtime.state);
   const active = presets.find((preset: GridLayoutPreset): boolean => hasLayout(current, preset.layout));
   const changed = !hasLayout(current, initial);
+  const sizing = runtime.config.columnSizing;
 
   /** Applies a preset and says so. */
   const apply = (preset: GridLayoutPreset): void => {
@@ -111,6 +154,7 @@ export function DataTableLayoutMenu<TData extends RowData>({
             <DropdownMenuSeparator />
           </>
         )}
+        {sizing === undefined ? null : <LayoutWidthItems view={view} sizing={sizing} />}
         <DropdownMenuItem disabled={!changed} onClick={reset}>
           <RotateCcwIcon aria-hidden />
           {labels.reset}
