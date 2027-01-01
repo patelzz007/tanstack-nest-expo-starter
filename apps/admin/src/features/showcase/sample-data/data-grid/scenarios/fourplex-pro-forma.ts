@@ -5,35 +5,15 @@
 // sen, as the currency renderer reads it; the workbook holds it in ringgit, as a spreadsheet does (major units, as in
 // Excel), and its growth formulas round to whole sen (two decimals).
 
+import { FOURPLEX_HORIZONS, FOURPLEX_YEARS, FourplexLineSchema, type FourplexLine } from "@repo/contracts/showcase";
 import type { FormulaNameDefinition } from "@repo/ui-kit-logic";
-import { z } from "zod";
 
 import { defineSampleDataset } from "../toolkit/sample-dataset";
 import type { SampleRandom } from "../toolkit/sample-random";
 import { moneyBetween, roundMoneyBetween, SAMPLE_CURRENCY } from "../toolkit/sample-values";
 import { SampleSheet, sampleWorkbook, type SampleWorkbook } from "../toolkit/sample-workbook";
 
-/** The year columns: `y1` … `y20`. */
-export const FOURPLEX_YEARS: readonly string[] = Array.from({ length: 20 }, (_, index): string => `y${String(index + 1)}`);
-/** The horizons the picker offers, in years. */
-export const FOURPLEX_HORIZONS: readonly number[] = [5, 10, 15, 20];
-
-/** What a line is: a heading of a folding section, a typed input, a worked-out line, a subtotal or the ROI footer. */
-const LineKindSchema = z.enum(["section", "input", "computed", "subtotal", "total"]);
-
-/** One line of the pro forma. `years` holds the typed inputs in sen (null where the cell is a formula). */
-export const FourplexLineSchema = z.object({
-  id: z.string(),
-  section: z.enum(["Income", "Expenses", "Returns"]),
-  label: z.string(),
-  kind: LineKindSchema,
-  format: z.enum(["currency", "percentage", "none"]),
-  editable: z.boolean(),
-  years: z.record(z.string(), z.int().nullable()),
-});
-
-/** One line. */
-export type FourplexLine = z.output<typeof FourplexLineSchema>;
+export { FOURPLEX_HORIZONS, FOURPLEX_YEARS, FourplexLineSchema, type FourplexLine };
 
 /** The lines, in sheet order: a definition without the inputs, which are drawn per seed. */
 interface LineDefinition {

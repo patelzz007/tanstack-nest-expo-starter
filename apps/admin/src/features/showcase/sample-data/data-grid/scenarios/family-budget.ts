@@ -5,7 +5,12 @@
 // (`=Jan!B3+Feb!B3+…`), and "NetWorth" is the calculator: opening balances moved by the year's savings and repayments.
 // The dataset's rows are the lines, with their typed inputs and a twelve-month cash-flow trend. Money is in sen.
 
-import { z } from "zod";
+import {
+  FAMILY_BUDGET_ACTUAL_MONTHS,
+  FAMILY_BUDGET_MONTHS,
+  FamilyBudgetLineSchema,
+  type FamilyBudgetLine,
+} from "@repo/contracts/showcase";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
 import type { SampleRandom } from "../toolkit/sample-random";
@@ -13,10 +18,7 @@ import { SAMPLE_MONTHS } from "../toolkit/sample-time";
 import { roundMoneyBetween, SAMPLE_CURRENCY, SEN_PER_RINGGIT, sumMinorUnits } from "../toolkit/sample-values";
 import { SampleSheet, sampleWorkbook, type SampleWorkbook } from "../toolkit/sample-workbook";
 
-/** The month columns of the rows, `2026-01` … `2026-12`. */
-export const FAMILY_BUDGET_MONTHS: readonly string[] = SAMPLE_MONTHS.map((month): string => month.id);
-/** How many months have typed actuals; the rest forecast the plan. */
-export const FAMILY_BUDGET_ACTUAL_MONTHS = 9;
+export { FAMILY_BUDGET_ACTUAL_MONTHS, FAMILY_BUDGET_MONTHS, FamilyBudgetLineSchema, type FamilyBudgetLine };
 
 /** A rail. */
 type Rail = "Income" | "Bills" | "Expenses" | "Savings" | "Debt";
@@ -73,20 +75,6 @@ const RAILS: readonly {
     ],
   },
 ];
-
-/** One line of the budget. `plan` and `actual` hold the typed inputs in sen (null where the cell is a formula). */
-export const FamilyBudgetLineSchema = z.object({
-  id: z.string(),
-  rail: z.enum(["Income", "Bills", "Expenses", "Savings", "Debt"]).nullable(),
-  label: z.string(),
-  kind: z.enum(["rail", "input", "subtotal", "total"]),
-  plan: z.record(z.string(), z.int().nullable()),
-  actual: z.record(z.string(), z.int().nullable()),
-  trend: z.array(z.int()).length(12),
-});
-
-/** One line. */
-export type FamilyBudgetLine = z.output<typeof FamilyBudgetLineSchema>;
 
 /** One input line's drawn plan and actuals, month by month, in sen. */
 interface DrawnLine {

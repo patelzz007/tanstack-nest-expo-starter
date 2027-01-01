@@ -4,39 +4,14 @@
 // mix and its gap to target, all as formulas. The rows are the first season's plan, with the order each store would
 // stage (units per category).
 
-import { z } from "zod";
+import { STOCK_MIX_CATEGORIES, STOCK_MIX_SEASONS, StockMixRowSchema, type StockMixRow } from "@repo/contracts/showcase";
 
 import { defineSampleDataset } from "../toolkit/sample-dataset";
 import { MALAYSIAN_STATES } from "../toolkit/sample-places";
 import type { SampleRandom } from "../toolkit/sample-random";
 import { SampleSheet, sampleWorkbook, type SampleWorkbook } from "../toolkit/sample-workbook";
 
-/** The category columns, in order. */
-export const STOCK_MIX_CATEGORIES: readonly string[] = ["apparel", "footwear", "homeware", "beauty", "electronics", "toys"];
-/** The seasons, one sheet each (sheet names a formula can write without quotes). */
-export const STOCK_MIX_SEASONS: readonly { readonly id: string; readonly name: string }[] = [
-  { id: "cny", name: "CNY" },
-  { id: "raya", name: "Raya" },
-  { id: "mid-year", name: "MidYear" },
-  { id: "year-end", name: "YearEnd" },
-];
-
-/** One store's plan for the first season. Shares are whole percentages that add up to 100. */
-export const StockMixRowSchema = z.object({
-  id: z.string(),
-  store: z.string(),
-  region: z.string(),
-  format: z.enum(["Mall", "High street", "Outlet"]),
-  capacity: z.int().positive(),
-  shares: z.record(z.string(), z.int().min(0).max(100)),
-  targetShares: z.record(z.string(), z.int().min(0).max(100)),
-  total: z.literal(100),
-  orderUnits: z.record(z.string(), z.int().min(0)),
-  orderStatus: z.enum(["draft", "staged", "submitted"]),
-});
-
-/** One store. */
-export type StockMixRow = z.output<typeof StockMixRowSchema>;
+export { STOCK_MIX_CATEGORIES, STOCK_MIX_SEASONS, StockMixRowSchema, type StockMixRow };
 
 /** One store as the plan holds it. */
 interface PlannedStore {

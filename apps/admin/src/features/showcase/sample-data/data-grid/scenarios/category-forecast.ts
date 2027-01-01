@@ -5,18 +5,19 @@
 // so every forecast month is a whole number of sen and the formulas' ROUND never meets a tie. The workbook holds
 // money in ringgit, as the Spreadsheet reads it, so its ROUND keeps two places.
 
-import { z } from "zod";
+import {
+  CATEGORY_FORECAST_MONTHS,
+  CATEGORY_GROWTH_RANGE,
+  CategoryForecastRowSchema,
+  type CategoryForecastRow,
+} from "@repo/contracts/showcase";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
 import type { SampleRandom } from "../toolkit/sample-random";
-import { SAMPLE_MONTHS } from "../toolkit/sample-time";
 import { percentOf, roundMoneyBetween, SAMPLE_CURRENCY, SEN_PER_RINGGIT, sumMinorUnits } from "../toolkit/sample-values";
 import { SampleSheet, sampleWorkbook, type SampleWorkbook } from "../toolkit/sample-workbook";
 
-/** The forecast months (`2026-01` …). */
-export const CATEGORY_FORECAST_MONTHS: readonly string[] = SAMPLE_MONTHS.map((month): string => month.id);
-/** The slider's range, in whole percent. */
-export const CATEGORY_GROWTH_RANGE = { min: -10, max: 15 };
+export { CATEGORY_FORECAST_MONTHS, CATEGORY_GROWTH_RANGE, CategoryForecastRowSchema, type CategoryForecastRow };
 
 /** The departments and their categories (ours: the public page names none). */
 const DEPARTMENTS: readonly { readonly name: string; readonly categories: readonly string[] }[] = [
@@ -27,22 +28,6 @@ const DEPARTMENTS: readonly { readonly name: string; readonly categories: readon
   { name: "Electronics", categories: ["Audio", "Small appliances", "Phone accessories"] },
   { name: "Outdoor", categories: ["Camping", "Gardening", "Cycling"] },
 ];
-
-/** One line: a department's category. Money is in sen. */
-export const CategoryForecastRowSchema = z.object({
-  id: z.string(),
-  department: z.string(),
-  category: z.string(),
-  growth: z.int().min(CATEGORY_GROWTH_RANGE.min).max(CATEGORY_GROWTH_RANGE.max),
-  lastYear: z.record(z.string(), z.int().min(0)),
-  forecast: z.record(z.string(), z.int().min(0)),
-  outlook: z.int().min(0),
-  plan: z.int().positive(),
-  outlookVsPlan: z.number().min(0),
-});
-
-/** One line. */
-export type CategoryForecastRow = z.output<typeof CategoryForecastRowSchema>;
 
 /** The lines, from the workbook's stream so the rows and the workbook agree. */
 function linesOf(random: SampleRandom, size: number): CategoryForecastRow[] {

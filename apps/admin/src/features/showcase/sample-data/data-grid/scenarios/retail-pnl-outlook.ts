@@ -5,46 +5,34 @@
 // renderer reads it; the workbook holds it in ringgit, as a spreadsheet does (major units, as in Excel). A rate is a
 // percentage.
 
-import { z } from "zod";
+import {
+  RETAIL_PNL_ACTUAL_MONTHS,
+  RETAIL_PNL_FORECAST_MONTHS,
+  RETAIL_PNL_MONTHS,
+  RETAIL_PNL_TOLERANCE_PERCENT,
+  RetailPnlLineSchema,
+  type RetailPnlLine,
+} from "@repo/contracts/showcase";
 
 import { defineSampleDataset } from "../toolkit/sample-dataset";
 import type { SampleRandom } from "../toolkit/sample-random";
-import { SAMPLE_MONTHS } from "../toolkit/sample-time";
 import { roundMoneyBetween, SAMPLE_CURRENCY, SEN_PER_RINGGIT } from "../toolkit/sample-values";
 import { SampleSheet, sampleWorkbook, type SampleWorkbook } from "../toolkit/sample-workbook";
 
-/** The month columns' ids (`2026-01` …). */
-export const RETAIL_PNL_MONTHS: readonly string[] = SAMPLE_MONTHS.map((month): string => month.id);
-/** January to September: actuals, read-only. */
-export const RETAIL_PNL_ACTUAL_MONTHS: readonly string[] = RETAIL_PNL_MONTHS.slice(0, 9);
-/** October to December: the forecast, editable on input lines. */
-export const RETAIL_PNL_FORECAST_MONTHS: readonly string[] = RETAIL_PNL_MONTHS.slice(9);
+export {
+  RETAIL_PNL_ACTUAL_MONTHS,
+  RETAIL_PNL_FORECAST_MONTHS,
+  RETAIL_PNL_MONTHS,
+  RETAIL_PNL_TOLERANCE_PERCENT,
+  RetailPnlLineSchema,
+  type RetailPnlLine,
+};
+
 /** The first and last month columns. */
 const [FIRST_MONTH] = RETAIL_PNL_MONTHS;
 const LAST_MONTH = RETAIL_PNL_MONTHS[RETAIL_PNL_MONTHS.length - 1];
-/** A variance past this share of the budget is flagged (ours: the public page gives no figure). */
-export const RETAIL_PNL_TOLERANCE_PERCENT = 5;
 /** The sheet's columns after the months. */
 const TOTAL_COLUMNS = ["fullYear", "budget", "variance"];
-
-/** What a line is. */
-const KindSchema = z.enum(["input", "subtotal", "computed", "rate"]);
-
-/** One line of the outlook. `months` and `budget` hold the typed inputs in sen (null where the cell is a formula). */
-export const RetailPnlLineSchema = z.object({
-  id: z.string(),
-  section: z.enum(["Revenue", "Cost of sales", "Gross margin", "Operating expenses", "Profit"]),
-  label: z.string(),
-  kind: KindSchema,
-  format: z.enum(["currency", "percentage"]),
-  editable: z.boolean(),
-  months: z.record(z.string(), z.int().nullable()),
-  budget: z.int().nullable(),
-  confidence: z.enum(["High", "Medium", "Low"]).nullable(),
-});
-
-/** One line. */
-export type RetailPnlLine = z.output<typeof RetailPnlLineSchema>;
 
 /** A line: its place, and for an input line the range of a month's amount, in ringgit. */
 interface LineDefinition {

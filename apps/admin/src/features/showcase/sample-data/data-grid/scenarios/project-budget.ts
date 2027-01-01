@@ -4,7 +4,7 @@
 // workstream, so its column adds up across both levels. The workbook works the same numbers out by formula: forecast,
 // remaining, burn and the at-risk flag per project, and a total row.
 
-import { z } from "zod";
+import { ProjectBudgetRowSchema, type ProjectBudgetRow } from "@repo/contracts/showcase";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
 import { sampleTeam } from "../toolkit/sample-names";
@@ -12,6 +12,8 @@ import type { SampleRandom } from "../toolkit/sample-random";
 import { addDays } from "../toolkit/sample-time";
 import { percentOf, roundMoneyBetween, SAMPLE_CURRENCY, SEN_PER_RINGGIT, sumMinorUnits } from "../toolkit/sample-values";
 import { SampleSheet, sampleWorkbook, type SampleWorkbook } from "../toolkit/sample-workbook";
+
+export { ProjectBudgetRowSchema, type ProjectBudgetRow };
 
 const PROJECTS: readonly string[] = [
   "Warehouse automation",
@@ -24,32 +26,6 @@ const PROJECTS: readonly string[] = [
   "Staff academy",
 ];
 const WORKSTREAMS: readonly string[] = ["Design", "Build", "Rollout"];
-
-/** One project (depth 0) or workstream (depth 1). Money is in sen; dates are local dates. */
-export const ProjectBudgetRowSchema = z.object({
-  id: z.string(),
-  parentId: z.string().nullable(),
-  depth: z.int().min(0).max(1),
-  name: z.string(),
-  owner: z.string(),
-  startDate: z.iso.date(),
-  endDate: z.iso.date(),
-  progress: z.int().min(0).max(100),
-  budget: z.int().min(0),
-  committed: z.int().min(0),
-  actual: z.int().min(0),
-  estimateToComplete: z.int().min(0),
-  forecast: z.int().min(0),
-  variance: z.int(),
-  contingency: z.int().min(0),
-  burnRate: z.number().min(0),
-  atRisk: z.boolean(),
-  status: z.enum(["on track", "watch", "at risk"]),
-  decision: z.enum(["cover", "adjust", "hold"]).nullable(),
-});
-
-/** One row. */
-export type ProjectBudgetRow = z.output<typeof ProjectBudgetRowSchema>;
 
 /** A workstream's drawn money and dates. */
 interface Workstream {
