@@ -35,7 +35,7 @@ import {
   type ShowcaseApiFake,
   type ShowcaseAnswers,
 } from "../../../../../../test/showcase/fake-showcase-api";
-import { analyticsOf, exportOf } from "../../../../../../test/showcase/stored-analytics";
+import { analyticsOf, exportOf, treePageOf } from "../../../../../../test/showcase/stored-analytics";
 
 // The tests run from the admin app's folder.
 const DATA_FOLDER = join(process.cwd(), "..", "api", "src", "contexts", "showcase-datasets", "data");
@@ -45,6 +45,7 @@ const StoredFileSchema = z.object({
   id: z.string(),
   scenario: ShowcaseScenarioSchema,
   rowId: z.string(),
+  parentField: z.string().optional(),
   fields: z.array(ShowcaseFieldSchema),
   columns: z.array(z.json()),
   workbook: z.json(),
@@ -56,6 +57,8 @@ const StoredFileSchema = z.object({
 export interface StoredDataset {
   readonly rows: readonly ShowcaseRow[];
   readonly meta: ShowcaseDatasetMeta;
+  /** Of tree rows, the field that holds a row's parent id, as the API reads one level a page; else `null`. */
+  readonly parentField: string | null;
 }
 
 const STORED = new Map<string, StoredDataset>();
@@ -72,6 +75,7 @@ export function storedDataset(variantId: string): StoredDataset {
   const dataset: StoredDataset = {
     rows: file.rows.slice(0, variant.size),
     meta: { id: variantId, rowId, total: variant.size, fields, scenario, columns, kpis: variant.kpis, workbook },
+    parentField: file.parentField ?? null,
   };
   STORED.set(variantId, dataset);
   return dataset;
@@ -235,11 +239,14 @@ export function storedApi(variantId: string, answers: ShowcaseAnswers = {}): Sho
 export interface FixtureDataset {
   readonly rows: readonly ShowcaseRow[];
   readonly meta: ShowcaseDatasetMeta;
+  /** Of tree rows, the field that holds a row's parent id: a page is then one level, as the API reads it. */
+  readonly parentField?: string | null;
 }
 
 /** The stored description of `variantId`, under the id `datasetId`, counting `rows`. */
 export function fixtureDataset(variantId: string, rows: readonly ShowcaseRow[], datasetId: string = variantId): FixtureDataset {
-  return { rows, meta: { ...storedDataset(variantId).meta, id: datasetId, total: rows.length } };
+  const { meta, parentField } = storedDataset(variantId);
+  return { rows, meta: { ...meta, id: datasetId, total: rows.length }, parentField };
 }
 
 /**
@@ -260,7 +267,14 @@ export function fixturesApi(datasets: ReadonlyMap<string, FixtureDataset>, answe
   );
   const none: readonly ShowcaseRow[] = [];
   const rowsOf = (id: string): readonly ShowcaseRow[] => held.get(id) ?? none;
-  return fakeShowcaseApi(({ datasetId, query }: AskedQuery) => pageOf(rowsOf(datasetId), query), {
+  /** The page a query asks for: of a tree, the level it names, as the API reads it. */
+  const pageAnswer = ({ datasetId, query }: AskedQuery): GridPage<ShowcaseRow> => {
+    const dataset = datasets.get(datasetId);
+    const parentField = dataset?.parentField ?? null;
+    if (dataset === undefined || parentField === null) return pageOf(rowsOf(datasetId), query);
+    return treePageOf(dataset.meta, parentField, rowsOf(datasetId), query);
+  };
+  return fakeShowcaseApi(pageAnswer, {
     meta: (id: string) => datasets.get(id)?.meta ?? null,
     facets: ({ datasetId, request }: AskedFacets) => facetsOf(rowsOf(datasetId), request),
     analytics: ({ datasetId, request }: AskedAnalytics) => {
