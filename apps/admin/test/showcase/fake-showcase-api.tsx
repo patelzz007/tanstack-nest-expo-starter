@@ -26,6 +26,8 @@ import {
   type ShowcaseRowsChanged,
   ShowcaseRowsChangeSchema,
   type ShowcaseRowVersion,
+  type ShowcaseRowCopy,
+  ShowcaseRowCopySchema,
   type ShowcaseVisitBooking,
   ShowcaseVisitBookingSchema,
   type ShowcaseVisitRelease,
@@ -104,6 +106,14 @@ export interface ShowcaseAnswers {
   readonly remove?: (asked: AskedRemove) => "removed" | "CONFLICT";
   /** How a change of all matching rows ends: how many changed, or a refusal. */
   readonly changeMatching?: (asked: AskedChangeMatching) => ShowcaseRowsChanged | "VALIDATION_FAILED";
+  /** How a copy of a row ends: the copy's id and version, or a 404 for a row the test does not hold. */
+  readonly copy?: (asked: {
+    readonly datasetId: string;
+    readonly rowId: string;
+    readonly changes: ShowcaseRowCopy["changes"];
+  }) => ShowcaseRowVersion | "NOT_FOUND";
+  /** How a restore of a removed row ends: its id and version, or a 404. */
+  readonly restore?: (asked: { readonly datasetId: string; readonly rowId: string }) => ShowcaseRowVersion | "NOT_FOUND";
   /** How a booking of a visit plan's visits ends: the visits booked, or a conflict of the count confirmed. */
   readonly bookVisits?: (asked: {
     readonly datasetId: string;
@@ -134,6 +144,7 @@ const ANALYTICS_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/analytics$/u;
 const ROW_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/rows\/([^/]+)$/u;
 const ROWS_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/rows$/u;
 const EXPORT_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/export$/u;
+const COPY_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/rows\/([^/]+)\/(copy|restore)$/u;
 const BOOK_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/visits\/book$/u;
 const RELEASE_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/visits\/release$/u;
 
@@ -216,6 +227,18 @@ function writeAnswer(call: ReceivedCall, answers: ShowcaseAnswers): Response {
 
 /** The answer to a booking of visits or their release, when the test gives one; else a 404. */
 function visitAnswer(call: ReceivedCall, answers: ShowcaseAnswers): Response {
+  const [, copied, copiedRow, verb] = COPY_PATH.exec(call.path) ?? [];
+  if (call.method === "POST" && copied !== undefined && copiedRow !== undefined) {
+    const rowId = decodeURIComponent(copiedRow);
+    const ended =
+      verb === "copy"
+        ? answers.copy?.({ datasetId: copied, rowId, changes: ShowcaseRowCopySchema.parse(call.body).changes })
+        : answers.restore?.({ datasetId: copied, rowId });
+    if (ended === undefined) return unknown(call);
+    return ended === "NOT_FOUND"
+      ? failure("NOT_FOUND", "This row does not exist")
+      : success(verb === "copy" ? showcaseDatasets.copyRow : showcaseDatasets.restoreRow, ended);
+  }
   const booked = BOOK_PATH.exec(call.path)?.at(1);
   const released = RELEASE_PATH.exec(call.path)?.at(1);
   if (call.method === "POST" && booked !== undefined && answers.bookVisits !== undefined) {

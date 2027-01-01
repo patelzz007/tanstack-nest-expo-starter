@@ -280,6 +280,7 @@ export function fixturesApi(datasets: ReadonlyMap<string, FixtureDataset>, answe
       if (at >= 0 && row !== undefined) rows.splice(at, 1, { ...row, ...change.changes });
       return { rowId, version: (change.version ?? 1) + 1 };
     },
+    ...rowAnswers(held),
     ...visitAnswers(held),
     ...answers,
   });
@@ -324,6 +325,37 @@ function bookedSites(rows: readonly ShowcaseRow[], target: ShowcaseVisitTarget):
     .map((row) => String(row["id"]))
     .filter((id) => !target.excludedRowIds.includes(id));
   return ids.length === target.count ? ids : null;
+}
+
+/** The answers of a removal, a copy and a restore, over the rows a fake holds: a copy is `<id>-copy-<n>`. */
+function rowAnswers(held: ReadonlyMap<string, ShowcaseRow[]>): ShowcaseAnswers {
+  const removed = new Map<string, { readonly row: ShowcaseRow; readonly at: number }>();
+  let copies = 0;
+  return {
+    remove: ({ datasetId, rowId }) => {
+      const rows = held.get(datasetId) ?? [];
+      const at = rows.findIndex((row) => String(row["id"]) === rowId);
+      const [row] = rows.splice(at, 1);
+      if (row !== undefined) removed.set(rowId, { row, at });
+      return "removed";
+    },
+    restore: ({ datasetId, rowId }) => {
+      const gone = removed.get(rowId);
+      if (gone === undefined) return "NOT_FOUND";
+      removed.delete(rowId);
+      held.get(datasetId)?.splice(gone.at, 0, gone.row);
+      return { rowId, version: 2 };
+    },
+    copy: ({ datasetId, rowId, changes }) => {
+      const rows = held.get(datasetId) ?? [];
+      const row = rows.find((candidate) => String(candidate["id"]) === rowId);
+      if (row === undefined) return "NOT_FOUND";
+      copies += 1;
+      const id = `${rowId}-copy-${String(copies)}`;
+      rows.push({ ...row, ...changes, id });
+      return { rowId: id, version: 1 };
+    },
+  };
 }
 
 /** The answers of a visit plan's booking and release, over the rows a fake holds. */

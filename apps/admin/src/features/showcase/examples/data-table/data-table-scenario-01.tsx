@@ -4,7 +4,12 @@
 // channel, status, ROAS, CTR and new-buyer share, each shown as a removable chip; the Export menu writes the
 // campaigns shown as CSV or Excel. A row's menu pauses, resumes, duplicates or deletes it (with Undo), and a side sheet
 // opens a campaign on three tabs.
+//
+// Everything runs on the API: it sorts, filters, searches and pages the campaigns and sums the band's figures over the
+// matches; pausing and resuming change the campaign's status, duplicating copies it (every stored field, daily figures
+// too) as a draft, deleting removes it, and Undo restores it where it stood.
 
+import type { GridMatch } from "@repo/contracts";
 import { AD_CAMPAIGN_TREND_DAYS, type AdCampaignRow, AdCampaignRowSchema, SHOWCASE_CURRENCY } from "@repo/contracts/showcase";
 import { Button } from "@repo/ui/components/button";
 import {
@@ -24,6 +29,8 @@ import {
   type DataTableColumnDef,
   type DataTableFeature,
   type FilterBuilderColumn,
+  type GridCommandBase,
+  type GridCommandPort,
   type GridRowActionCommand,
   type GridState,
   type RowAction,
@@ -39,13 +46,23 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/ta
 import * as React from "react";
 
 import {
+  type ShowcaseRowWrite,
+  useShowcaseDatasetFigures,
   useShowcaseDatasetMeta,
-  useShowcaseDatasetRowsForAnalytics,
+  useShowcaseDatasetSource,
+  useShowcaseRowCommands,
 } from "@/features/showcase/application/showcase-dataset-source";
 import { type ShowcaseKpi, showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
-import { kpisOverRows } from "./data-table-scenario-kit-16-30";
-import { exportingTo, localCommandPort, scenarioKpiBand, withRecord, type ExampleExportProps } from "./data-table-scenario-parts";
+import { kpiFigures, kpisFromFigures } from "./data-table-scenario-kit-16-30";
+import {
+  exportingTo,
+  recordOf,
+  ScenarioKpiBand,
+  serverKpiBand,
+  withRecord,
+  type ExampleExportProps,
+} from "./data-table-scenario-parts";
 
 /** The dataset the scenario reads: the 48 campaigns, on the API. */
 export const AD_CAMPAIGN_DATASET = "ad-campaign-performance";
@@ -178,16 +195,6 @@ const INITIAL_STATE: Partial<GridState> = {
   sorting: [{ id: "revenue", desc: true }],
 };
 
-/** A copy of `campaign` with a new id and name, as a draft. */
-export function duplicateCampaign(campaign: AdCampaignRow, serial: number): AdCampaignRow {
-  return { ...campaign, id: `${campaign.id}-copy-${String(serial)}`, name: `${campaign.name} (copy)`, status: "draft" };
-}
-
-/** The status a campaign moves to when it is paused or resumed. */
-export function toggledStatus(status: AdCampaignRow["status"]): AdCampaignRow["status"] {
-  return status === "active" ? "paused" : "active";
-}
-
 /** Stretches a cell-sized chart across the sheet, keeping its shape. */
 const SHEET_CHART_CLASS = "flex w-full [&_svg]:h-auto [&_svg]:w-full";
 
@@ -272,94 +279,118 @@ function CampaignSheet({ campaign }: { readonly campaign: AdCampaignRow }): Reac
   );
 }
 
-/** The campaigns, the last one deleted (so Undo can put it back where it stood) and how many copies were made. */
-export interface CampaignBoard {
-  readonly campaigns: readonly AdCampaignRow[];
-  readonly deleted: { readonly campaign: AdCampaignRow; readonly index: number } | null;
-  readonly copies: number;
+/** A duplicate of a campaign, made by the API with every stored field, as a draft named "(copy)". */
+export interface DuplicateCampaignCommand extends GridCommandBase<"duplicate-campaign"> {
+  readonly rowId: string;
+  readonly name: string;
 }
 
-/** What a row's menu, or Undo, does to the board. */
-export type CampaignChange =
-  | { readonly kind: "toggle"; readonly id: string }
-  | { readonly kind: "duplicate"; readonly id: string }
-  | { readonly kind: "delete"; readonly id: string }
-  | { readonly kind: "undo" };
+/** A campaign to delete, or a deleted one to put back (Undo). */
+export interface CampaignRowCommand extends GridCommandBase<"delete-campaign" | "restore-campaign"> {
+  readonly rowId: string;
+}
 
-/** The board after one change. */
-export function campaignBoardAfter(board: CampaignBoard, change: CampaignChange): CampaignBoard {
-  const { campaigns } = board;
-  switch (change.kind) {
-    case "toggle":
-      return {
-        ...board,
-        campaigns: campaigns.map((campaign): AdCampaignRow =>
-          campaign.id === change.id ? { ...campaign, status: toggledStatus(campaign.status) } : campaign,
-        ),
-      };
-    case "duplicate": {
-      const copies = board.copies + 1;
-      return {
-        ...board,
-        copies,
-        campaigns: campaigns.flatMap((campaign): AdCampaignRow[] =>
-          campaign.id === change.id ? [campaign, duplicateCampaign(campaign, copies)] : [campaign],
-        ),
-      };
-    }
-    case "delete": {
-      const index = campaigns.findIndex((campaign): boolean => campaign.id === change.id);
-      const campaign = campaigns.at(index);
-      if (index === -1 || campaign === undefined) return board;
-      return { ...board, deleted: { campaign, index }, campaigns: campaigns.filter((_, at): boolean => at !== index) };
-    }
-    case "undo": {
-      const { deleted } = board;
-      if (deleted === null) return board;
-      return {
-        ...board,
-        deleted: null,
-        campaigns: [...campaigns.slice(0, deleted.index), deleted.campaign, ...campaigns.slice(deleted.index)],
-      };
-    }
+/** What the campaigns' command port carries: the menu's pause and resume, a duplicate, a delete and its Undo. */
+export type CampaignCommand = GridRowActionCommand | DuplicateCampaignCommand | CampaignRowCommand;
+
+/** The writes of a command on the API, or `null` for a menu action it does not know. */
+export function campaignWrites(command: CampaignCommand): readonly ShowcaseRowWrite[] | null {
+  const datasetId = AD_CAMPAIGN_DATASET;
+  switch (command.type) {
+    case "row.action":
+      if (command.actionId === "pause" || command.actionId === "resume") {
+        const status = command.actionId === "pause" ? "paused" : "active";
+        return [{ datasetId, rowId: command.rowId, changes: { status }, version: null }];
+      }
+      return null;
+    case "duplicate-campaign":
+      return [{ kind: "copy", datasetId, rowId: command.rowId, changes: { name: `${command.name} (copy)`, status: "draft" } }];
+    case "delete-campaign":
+      return [{ kind: "remove", datasetId, rowId: command.rowId, version: null }];
+    case "restore-campaign":
+      return [{ kind: "restore", datasetId, rowId: command.rowId }];
   }
 }
 
-/** The board the example opens on. */
-export function firstBoard(campaigns: readonly AdCampaignRow[]): CampaignBoard {
-  return { campaigns, deleted: null, copies: 0 };
+/** A deleted campaign, for the Undo notice. */
+export interface DeletedCampaign {
+  readonly rowId: string;
+  readonly name: string;
 }
 
-/** The row actions: pause or resume (whichever applies), duplicate and delete. */
-const ACTIONS: readonly RowAction[] = [
-  { id: "pause", label: "Pause", visible: (row): boolean => row.getValue<string>("status") === "active" },
-  { id: "resume", label: "Resume", visible: (row): boolean => row.getValue<string>("status") !== "active" },
-  { id: "duplicate", label: "Duplicate as draft" },
-  { id: "delete", label: "Delete", destructive: true },
-];
+/**
+ * The row actions: pause or resume (whichever applies, to the port), and duplicate and delete, which send the
+ * campaign's own command with its name; a delete that went through is told to `onDeleted`, for the Undo notice.
+ */
+function campaignActions(
+  port: GridCommandPort<CampaignCommand>,
+  onDeleted: (deleted: DeletedCampaign) => void,
+): readonly RowAction[] {
+  return [
+    { id: "pause", label: "Pause", visible: (row): boolean => row.getValue<string>("status") === "active" },
+    { id: "resume", label: "Resume", visible: (row): boolean => row.getValue<string>("status") !== "active" },
+    {
+      id: "duplicate",
+      label: "Duplicate as draft",
+      onSelect: (row): void => {
+        withCampaign(row, (campaign: AdCampaignRow): void => {
+          void port.execute(
+            { type: "duplicate-campaign", commandId: crypto.randomUUID(), rowId: campaign.id, name: campaign.name },
+            {},
+          );
+        });
+      },
+    },
+    {
+      id: "delete",
+      label: "Delete",
+      destructive: true,
+      onSelect: (row): void => {
+        withCampaign(row, (campaign: AdCampaignRow): void => {
+          void deleteCampaign(port, campaign, onDeleted);
+        });
+      },
+    },
+  ];
+}
 
-/** The change a row action's command makes. */
-export function campaignChangeOf(command: GridRowActionCommand): CampaignChange {
-  if (command.actionId === "duplicate") return { kind: "duplicate", id: command.rowId };
-  if (command.actionId === "delete") return { kind: "delete", id: command.rowId };
-  return { kind: "toggle", id: command.rowId };
+/** Runs `act` on a grid row's campaign; a row that holds something else is left. */
+export function withCampaign<TOriginal>(row: { readonly original: TOriginal }, act: (campaign: AdCampaignRow) => void): void {
+  const campaign = recordOf(AdCampaignRowSchema, row);
+  if (campaign !== null) act(campaign);
+}
+
+/** Deletes a campaign on the API, and tells `onDeleted` once it is gone. */
+export async function deleteCampaign(
+  port: GridCommandPort<CampaignCommand>,
+  campaign: AdCampaignRow,
+  onDeleted: (deleted: DeletedCampaign) => void,
+): Promise<void> {
+  const result = await port.execute({ type: "delete-campaign", commandId: crypto.randomUUID(), rowId: campaign.id }, {});
+  if (result.kind === "applied") onDeleted({ rowId: campaign.id, name: campaign.name });
+}
+
+/** The band of key figures, worked out by the API over the campaigns the search and the filter leave. */
+function CampaignKpiBand({
+  kpis,
+  match,
+}: {
+  readonly kpis: readonly ShowcaseKpi[];
+  readonly match: GridMatch;
+}): React.JSX.Element {
+  const figures = useShowcaseDatasetFigures(AD_CAMPAIGN_DATASET, kpiFigures(kpis), match);
+  return <ScenarioKpiBand label="Key figures of the campaigns shown" kpis={kpisFromFigures(kpis, figures)} />;
 }
 
 /** The features, built once: the table reads its list on the first render. */
 function campaignFeatures(
-  dispatch: (change: CampaignChange) => void,
-  figures: readonly ShowcaseKpi[],
+  port: GridCommandPort<CampaignCommand>,
+  onDeleted: (deleted: DeletedCampaign) => void,
+  kpis: readonly ShowcaseKpi[],
   exportSink: ExampleExportProps["exportSink"],
 ): readonly DataTableFeature[] {
-  const port = localCommandPort<GridRowActionCommand>((command: GridRowActionCommand): void =>
-    dispatch(campaignChangeOf(command)),
-  );
   return [
-    scenarioKpiBand({
-      label: "Key figures of the campaigns shown",
-      schema: AdCampaignRowSchema,
-      kpis: (records: readonly AdCampaignRow[]): readonly ShowcaseKpi[] => kpisOverRows(figures, records),
-    }),
+    serverKpiBand((match: GridMatch): React.ReactNode => <CampaignKpiBand kpis={kpis} match={match} />),
     globalSearch(),
     filtering(),
     filterBuilder({ columns: CAMPAIGN_FILTER_COLUMNS }),
@@ -369,7 +400,7 @@ function campaignFeatures(
     columnPinning(),
     keyboardNavigation(),
     pagination({ pageSizes: [10, 25, 50] }),
-    rowActions({ actions: ACTIONS, port, rowLabel: (row): string => row.getValue<string>("name") }),
+    rowActions({ actions: campaignActions(port, onDeleted), port, rowLabel: (row): string => row.getValue<string>("name") }),
     sideSheet({
       title: (row): string => row.getValue<string>("name"),
       rowLabel: (row): string => row.getValue<string>("name"),
@@ -387,13 +418,16 @@ function campaignFeatures(
  * audiences in a side sheet. Export writes the page shown as CSV or Excel.
  */
 export function DataTableScenario01Example({ exportSink }: ExampleExportProps = {}): React.JSX.Element {
-  // analytics: wired by the analytics track. The row changes (the API has no duplicate or delete) and the key figures of the rows shown still run in the browser, over every row, until the
-  // analytics track gives this table a server port.
-  const rows = useShowcaseDatasetRowsForAnalytics(AD_CAMPAIGN_DATASET, AdCampaignRowSchema);
+  const source = useShowcaseDatasetSource(AD_CAMPAIGN_DATASET, AdCampaignRowSchema);
   const kpis = showcaseKpisOf(useShowcaseDatasetMeta(AD_CAMPAIGN_DATASET).kpis);
-  const [board, dispatch] = React.useReducer(campaignBoardAfter, rows, firstBoard);
-  const [features] = React.useState((): readonly DataTableFeature[] => campaignFeatures(dispatch, kpis, exportSink));
-  const { deleted } = board;
+  const port = useShowcaseRowCommands(campaignWrites);
+  const [deleted, setDeleted] = React.useState<DeletedCampaign | null>(null);
+  const [features] = React.useState((): readonly DataTableFeature[] => campaignFeatures(port, setDeleted, kpis, exportSink));
+  /** Puts a deleted campaign back where it stood, and drops the notice. */
+  const undo = (campaign: DeletedCampaign): void => {
+    setDeleted(null);
+    void port.execute({ type: "restore-campaign", commandId: crypto.randomUUID(), rowId: campaign.rowId }, {});
+  };
 
   return (
     <div className="flex w-full flex-col gap-3">
@@ -403,14 +437,14 @@ export function DataTableScenario01Example({ exportSink }: ExampleExportProps = 
           className="flex items-center justify-between gap-2 rounded-md border bg-muted/40 px-3 py-2 text-sm"
           data-slot="scenario-undo"
         >
-          <span>{deleted.campaign.name} deleted.</span>
-          <Button variant="link" size="sm" onClick={(): void => dispatch({ kind: "undo" })}>
+          <span>{deleted.name} deleted.</span>
+          <Button variant="link" size="sm" onClick={(): void => undo(deleted)}>
             Undo
           </Button>
         </div>
       )}
       <DataTable
-        data={board.campaigns}
+        source={source}
         columns={COLUMNS}
         getRowId={(campaign: AdCampaignRow): string => campaign.id}
         aria-label="Ad campaigns"

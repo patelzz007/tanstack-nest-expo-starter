@@ -4,19 +4,18 @@
 // page, a row's menu pauses, duplicates and deletes a campaign (with Undo), the side sheet opens its three tabs, and
 // axe finds nothing serious.
 import { type AdCampaignRow, AdCampaignRowSchema } from "@repo/contracts/showcase";
-import type { GridRowActionCommand } from "@repo/ui/components/data-table";
+import type { GridCommandPort, GridRowActionCommand } from "@repo/ui/components/data-table";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
   AD_CAMPAIGN_DATASET,
-  campaignBoardAfter,
-  campaignChangeOf,
+  type CampaignCommand,
+  campaignWrites,
   DataTableScenario01Example,
-  duplicateCampaign,
-  toggledStatus,
-  type CampaignBoard,
+  deleteCampaign,
+  withCampaign,
 } from "@/features/showcase/examples/data-table/data-table-scenario-01";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
@@ -180,34 +179,36 @@ describe("DataTableScenario01Example", () => {
 });
 
 describe("the campaign changes", () => {
-  it("toggle a status between active and paused", () => {
-    expect(toggledStatus("active")).toBe("paused");
-    expect(toggledStatus("paused")).toBe("active");
-    expect(toggledStatus("draft")).toBe("active");
-  });
-
-  it("duplicate, delete and undo a deletion in place, and ignore a change with nothing to act on", () => {
-    const campaign = firstCampaign();
-    const copy = duplicateCampaign(campaign, 3);
-    expect(copy).toMatchObject({ id: `${campaign.id}-copy-3`, name: `${campaign.name} (copy)`, status: "draft" });
-    const board: CampaignBoard = { campaigns: CAMPAIGNS, deleted: null, copies: 0 };
-    const withCopy = campaignBoardAfter(board, { kind: "duplicate", id: campaign.id });
-    expect(withCopy.campaigns.at(1)?.id).toBe(`${campaign.id}-copy-1`);
-    const without = campaignBoardAfter(board, { kind: "delete", id: campaign.id });
-    expect(without.campaigns).toHaveLength(CAMPAIGNS.length - 1);
-    expect(without.deleted).toEqual({ campaign, index: 0 });
-    const back = campaignBoardAfter(without, { kind: "undo" });
-    expect(back.campaigns.at(0)?.id).toBe(campaign.id);
-    expect(back.deleted).toBeNull();
-    expect(campaignBoardAfter(board, { kind: "undo" })).toBe(board);
-    expect(campaignBoardAfter(board, { kind: "delete", id: "none" })).toBe(board);
-  });
-
-  it("read a row action's command as a change", () => {
+  it("write a pause or resume as the status, a duplicate as a copy, a delete as a removal and its Undo as a restore", () => {
     /** A row action's command on row r1. */
     const command = (actionId: string): GridRowActionCommand => ({ type: "row.action", commandId: "c1", rowId: "r1", actionId });
-    expect(campaignChangeOf(command("pause"))).toEqual({ kind: "toggle", id: "r1" });
-    expect(campaignChangeOf(command("duplicate"))).toEqual({ kind: "duplicate", id: "r1" });
-    expect(campaignChangeOf(command("delete"))).toEqual({ kind: "delete", id: "r1" });
+    const datasetId = AD_CAMPAIGN_DATASET;
+    expect(campaignWrites(command("pause"))).toEqual([{ datasetId, rowId: "r1", changes: { status: "paused" }, version: null }]);
+    expect(campaignWrites(command("resume"))).toEqual([{ datasetId, rowId: "r1", changes: { status: "active" }, version: null }]);
+    expect(campaignWrites(command("archive"))).toBeNull();
+    expect(campaignWrites({ type: "duplicate-campaign", commandId: "c2", rowId: "r1", name: "Raya" })).toEqual([
+      { kind: "copy", datasetId, rowId: "r1", changes: { name: "Raya (copy)", status: "draft" } },
+    ]);
+    expect(campaignWrites({ type: "delete-campaign", commandId: "c3", rowId: "r1" })).toEqual([
+      { kind: "remove", datasetId, rowId: "r1", version: null },
+    ]);
+    expect(campaignWrites({ type: "restore-campaign", commandId: "c4", rowId: "r1" })).toEqual([
+      { kind: "restore", datasetId, rowId: "r1" },
+    ]);
+  });
+
+  it("act only on a row that holds a campaign, and tell of a delete only once it went through", async () => {
+    const act = vi.fn();
+    withCampaign({ original: { id: "not a campaign" } }, act);
+    expect(act).not.toHaveBeenCalled();
+    withCampaign({ original: firstCampaign() }, act);
+    expect(act).toHaveBeenCalledWith(firstCampaign());
+
+    const onDeleted = vi.fn();
+    const refusing: GridCommandPort<CampaignCommand> = {
+      execute: async (sent) => ({ kind: "rejected", commandId: sent.commandId, reason: "No", issues: [] }),
+    };
+    await deleteCampaign(refusing, firstCampaign(), onDeleted);
+    expect(onDeleted).not.toHaveBeenCalled();
   });
 });

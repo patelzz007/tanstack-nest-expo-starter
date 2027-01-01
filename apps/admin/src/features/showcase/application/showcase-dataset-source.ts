@@ -42,6 +42,10 @@ import {
   showcaseRowChange,
   showcaseRowRemove,
   showcaseRowsChangeMatching,
+  showcaseRowCopy,
+  type ShowcaseRowCopyInput,
+  showcaseRowRestore,
+  type ShowcaseRowRestoreInput,
   showcaseVisitsBook,
   type ShowcaseVisitsBookInput,
   showcaseVisitsRelease,
@@ -56,7 +60,9 @@ import {
 export type {
   ShowcaseRowAddInput,
   ShowcaseRowChangeInput,
+  ShowcaseRowCopyInput,
   ShowcaseRowRemoveInput,
+  ShowcaseRowRestoreInput,
   ShowcaseRowsChangeMatchingInput,
   ShowcaseVisitsBookInput,
   ShowcaseVisitsReleaseInput,
@@ -185,7 +191,8 @@ export function useShowcaseDatasetAnalytics<TRow>(
 
 /**
  * One write a command route gives: a change of one row's fields (a `ShowcaseRowChangeInput`, with no `kind` or
- * `kind: "change"`), a row to add (`"add"`), a row to remove (`"remove"`), or the same change of every row a filter and
+ * `kind: "change"`), a row to add (`"add"`), a row to remove (`"remove"`), a copy of a row with every stored field
+ * (`"copy"`), a removed row put back (`"restore"`), or the same change of every row a filter and
  * search match (`"changeMatching"`, the "all matching" of a bulk action); and on a visit plan, a booking of the visits
  * still to book (`"bookVisits"`) or the release of booked ones (`"releaseVisits"`), domain commands whose figures the
  * API works out again.
@@ -194,6 +201,8 @@ export type ShowcaseRowWrite =
   | (ShowcaseRowChangeInput & { readonly kind?: "change" })
   | (ShowcaseRowAddInput & { readonly kind: "add" })
   | (ShowcaseRowRemoveInput & { readonly kind: "remove" })
+  | (ShowcaseRowCopyInput & { readonly kind: "copy" })
+  | (ShowcaseRowRestoreInput & { readonly kind: "restore" })
   | (ShowcaseRowsChangeMatchingInput & { readonly kind: "changeMatching" })
   | (ShowcaseVisitsBookInput & { readonly kind: "bookVisits" })
   | (ShowcaseVisitsReleaseInput & { readonly kind: "releaseVisits" });
@@ -208,6 +217,10 @@ function writeOf(api: Api, write: ShowcaseRowWrite): GridChange {
       return showcaseRowAdd(api, write);
     case "remove":
       return showcaseRowRemove(api, write);
+    case "copy":
+      return showcaseRowCopy(api, write);
+    case "restore":
+      return showcaseRowRestore(api, write);
     case "changeMatching":
       return showcaseRowsChangeMatching(api, write);
     case "bookVisits":
