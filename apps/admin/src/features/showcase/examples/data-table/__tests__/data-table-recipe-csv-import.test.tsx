@@ -2,16 +2,20 @@
 // The CSV import recipe used: a column remapped from its header changes which lines will import, a short line reads
 // its missing cells as empty, new text puts every column back on its guessed field, and each line is marked as one
 // that will import or one that will be skipped.
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
 
 import {
   csvLines,
+  type Customer,
   DataTableRecipeCsvImport,
   guessTarget,
   importRowStatus,
+  readyCustomers,
   reviewRows,
   SAMPLE_CSV,
+  withNewCustomers,
 } from "@/features/showcase/examples/data-table/data-table-recipe-csv-import";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
@@ -101,6 +105,43 @@ describe("DataTableRecipeCsvImport", (): void => {
     expect(screen.getByText("0 of 0 lines will import.")).toBeTruthy();
   });
 
+  it("adds the lines that will import to the customers, once however often Import is pressed", () => {
+    render(<DataTableRecipeCsvImport />, { wrapper: UiKitTestProviders });
+    const customers = screen.getByRole("table", { name: "Customers" });
+    expect(screen.getByText("2 customers. Add the lines above, or import a CSV file.")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Import 2" }));
+    expect(within(customers).getByText("aisha@example.com")).toBeTruthy();
+    expect(within(customers).getByText("Ortega, Ben")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Import 2" }));
+    expect(screen.getByText("4 customers. Add the lines above, or import a CSV file.")).toBeTruthy();
+  });
+
+  it("imports a CSV file through the kit's dialog, refusing an email the customers have already", async () => {
+    const user = userEvent.setup();
+    render(<DataTableRecipeCsvImport />, { wrapper: UiKitTestProviders });
+
+    await user.click(screen.getByRole("button", { name: "Import" }));
+    const dialog = await screen.findByRole("dialog", { name: "Import records" });
+    const file = new File(
+      ["Name,E-mail,Plan\nZed Ali,zed@example.com,team\nFarah Again,farah@example.com,team\n"],
+      "customers.csv",
+      {
+        type: "text/csv",
+      },
+    );
+    await user.upload(within(dialog).getByLabelText("File to import"), file);
+    await user.click(await within(dialog).findByRole("button", { name: "Import 2 rows" }));
+
+    expect(await within(dialog).findByText("Imported 1 record.")).toBeTruthy();
+    expect(within(dialog).getByText("1 row was not imported.")).toBeTruthy();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const customers = screen.getByRole("table", { name: "Customers" });
+    await waitFor(() => expect(within(customers).getByText("zed@example.com")).toBeTruthy());
+    expect(within(customers).getAllByText("farah@example.com")).toHaveLength(1);
+  });
+
   it("splits lines, guesses fields and checks each line", () => {
     expect(csvLines('a,"b, c"\r\n\r\n , \r\nd,e')).toEqual([
       ["a", "b, c"],
@@ -118,5 +159,15 @@ describe("DataTableRecipeCsvImport", (): void => {
       "Name is missing",
       "Plan must be starter, team or business",
     ]);
+  });
+
+  it("turns the lines that will import into customers, each email once", () => {
+    const [, ...lines] = csvLines(RAGGED_CSV);
+    const ada: Customer = { name: "Ada Lovelace", email: "ada@example.com", plan: "team" };
+    // The short line has no email or plan, so it makes no customer.
+    expect(readyCustomers(lines, ["name", "email", "plan"])).toEqual([ada]);
+    const book = [ada];
+    expect(withNewCustomers(book, [ada])).toBe(book);
+    expect(withNewCustomers([], [ada, ada])).toEqual([ada]);
   });
 });

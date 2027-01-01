@@ -1,7 +1,24 @@
-import { itemAt, parseCsv } from "@repo/ui-kit-logic";
+import {
+  type CommitBatch,
+  type CommitOutcome,
+  type ImportCommitter,
+  type ImportField,
+  importKey,
+  itemAt,
+  parseCsv,
+  textImportParser,
+  type ValidRecord,
+} from "@repo/ui-kit-logic";
 import { Badge } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
-import { DataTable, rowStatus, type DataTableColumnDef, type GridRowStatus } from "@repo/ui/components/data-table";
+import {
+  DataTable,
+  importing,
+  rowStatus,
+  type DataTableColumnDef,
+  type DataTableFeature,
+  type GridRowStatus,
+} from "@repo/ui/components/data-table";
 import { Label } from "@repo/ui/components/label";
 import { NativeSelect, NativeSelectOption } from "@repo/ui/components/native-select";
 import { Textarea } from "@repo/ui/components/textarea";
@@ -53,6 +70,9 @@ const customerSchema = z.object({
   plan: z.enum(["starter", "team", "business"], "Plan must be starter, team or business"),
 });
 
+/** A customer, as the rules above accept one. */
+export type Customer = z.output<typeof customerSchema>;
+
 /** The first line of a CSV is its headings; the rest are checked against the mapping. */
 const FIRST_DATA_LINE = 2;
 
@@ -74,6 +94,29 @@ export function reviewRows(lines: readonly (readonly string[])[], mapping: reado
       problem: issue === undefined ? null : issue.message,
     };
   });
+}
+
+/** The customers the lines that will import make, in their order. */
+export function readyCustomers(lines: readonly (readonly string[])[], mapping: readonly ImportTarget[]): Customer[] {
+  return lines.flatMap((cells): Customer[] => {
+    const record = new Map<string, string>();
+    mapping.forEach((target, column) => {
+      if (target !== "ignore") record.set(target, (cells.at(column) ?? "").trim());
+    });
+    const checked = customerSchema.safeParse(Object.fromEntries(record));
+    return checked.success ? [checked.data] : [];
+  });
+}
+
+/** `customers` with each of `added` whose email is not there yet, so importing a line twice adds it once. */
+export function withNewCustomers(customers: readonly Customer[], added: readonly Customer[]): readonly Customer[] {
+  const emails = new Set(customers.map((customer) => customer.email));
+  const fresh = added.filter((customer) => {
+    if (emails.has(customer.email)) return false;
+    emails.add(customer.email);
+    return true;
+  });
+  return fresh.length === 0 ? customers : [...customers, ...fresh];
 }
 
 /** A line that will import is marked saved ("Will import"); one that will be skipped is struck through ("Skipped"). */
@@ -102,6 +145,92 @@ export const SAMPLE_CSV = [
   ",divya@example.com,team,No name given",
   "Elena Petrova,elena@example.com,enterprise,",
 ].join("\n");
+
+// ── Customers ──────────────────────────────────────────────────────────────
+
+/** The customers there already, so the table is not empty and a file can repeat one. */
+export const FIRST_CUSTOMERS: readonly Customer[] = [
+  { name: "Farah Aziz", email: "farah@example.com", plan: "business" },
+  { name: "Gopal Nair", email: "gopal@example.com", plan: "starter" },
+];
+
+/** What a column of an imported file can fill: each customer field, with the headings a file may give it. */
+const CUSTOMER_FIELDS: readonly ImportField[] = [
+  { id: "name", label: "Name", type: "text", required: true, aliases: ["customer", "full name"] },
+  { id: "email", label: "Email", type: "text", required: true, aliases: ["e-mail", "mail"] },
+  { id: "plan", label: "Plan", type: "text", required: true },
+];
+
+const CUSTOMER_COLUMNS: readonly DataTableColumnDef<Customer>[] = [
+  { accessorKey: "name", header: "Name", size: 200 },
+  { accessorKey: "email", header: "Email", size: 240 },
+  { accessorKey: "plan", header: "Plan", size: 120 },
+];
+
+/** A customer's stable id: the email, which the import keeps unique. */
+function getCustomerId(customer: Customer): string {
+  return customer.email;
+}
+
+/**
+ * The customers as the table last showed them, and the change that adds some. The recipe keeps the list here after
+ * each render; the import, built once, reads and calls them when it runs.
+ */
+export class CustomerBook {
+  #shown: readonly Customer[];
+  readonly #add: (added: readonly Customer[]) => void;
+
+  public constructor(first: readonly Customer[], add: (added: readonly Customer[]) => void) {
+    this.#shown = first;
+    this.#add = add;
+  }
+
+  /** Keeps the list of the render that just committed. */
+  public keep(shown: readonly Customer[]): void {
+    this.#shown = shown;
+  }
+
+  /** The customers as they are now. */
+  public current(): readonly Customer[] {
+    return this.#shown;
+  }
+
+  /** Adds customers, each email once. */
+  public add(added: readonly Customer[]): void {
+    this.#add(added);
+  }
+}
+
+/** Saves an imported batch into the book, all of it: the rows are in this browser, so nothing can refuse some. */
+function bookCommitter(book: CustomerBook): ImportCommitter<Customer> {
+  return {
+    supportsAtomic: true,
+    commit: (batch: CommitBatch<Customer>): Promise<CommitOutcome> => {
+      book.add(batch.records.map((valid: ValidRecord<Customer>): Customer => valid.record));
+      return Promise.resolve({ kind: "committed", rejected: [] });
+    },
+  };
+}
+
+/**
+ * The kit's Import dialog over the customers: pick a CSV file, map its columns (suggested from the headings), check
+ * every row against the customer rules, then save the valid ones, a repeated or existing email refused. CSV is read on
+ * the page, as a customer list is small; the kit reads XLSX and JSON in a Web Worker.
+ */
+function customerFeatures(book: CustomerBook): readonly DataTableFeature[] {
+  return [
+    importing<Customer>({
+      schema: customerSchema,
+      fields: CUSTOMER_FIELDS,
+      keyFields: ["email"],
+      existingKeys: () => new Set(book.current().map((customer) => importKey([customer.email]))),
+      onImport: bookCommitter(book),
+      mode: "partial",
+      formats: ["text"],
+      parsers: [textImportParser()],
+    }),
+  ];
+}
 
 // ── Component ──────────────────────────────────────────────────────────────
 
@@ -182,8 +311,9 @@ function importColumns(
 /**
  * Recipe: importing a CSV. Paste text, then map each column to a field with the select in its header (common
  * headings map themselves). Every line is checked: lines that will import are marked, lines that will be skipped
- * are struck through with the reason. Parsing is the kit's CSV engine; checking lives in the recipe; the table only
- * shows the result.
+ * are struck through with the reason, and Import adds the others to the customers. Parsing is the kit's CSV engine;
+ * checking lives in the recipe; the table only shows the result. The customers table below imports a file through the
+ * kit's own dialog instead.
  */
 export function DataTableRecipeCsvImport(): React.JSX.Element {
   const textId = React.useId();
@@ -203,11 +333,24 @@ export function DataTableRecipeCsvImport(): React.JSX.Element {
   );
   const rows = React.useMemo((): ImportRow[] => reviewRows(lines, mapping), [lines, mapping]);
   const readyCount = rows.filter((row) => row.problem === null).length;
+  const [customers, setCustomers] = React.useState<readonly Customer[]>(FIRST_CUSTOMERS);
+  const [book] = React.useState(
+    (): CustomerBook => new CustomerBook(FIRST_CUSTOMERS, (added) => setCustomers((current) => withNewCustomers(current, added))),
+  );
+  React.useLayoutEffect((): void => {
+    book.keep(customers);
+  });
+  // Built once: the table reads its features on its first render. They read the customers when an import runs.
+  const [features] = React.useState((): readonly DataTableFeature[] => customerFeatures(book));
 
   const handleTextChange = React.useCallback((event: React.ChangeEvent<HTMLTextAreaElement>): void => {
     setText(event.currentTarget.value);
     setMappingOverrides(new Map());
   }, []);
+
+  const handleImport = React.useCallback((): void => {
+    setCustomers((current) => withNewCustomers(current, readyCustomers(lines, mapping)));
+  }, [lines, mapping]);
 
   const handleMappingChange = React.useCallback((column: number, target: ImportTarget): void => {
     setMappingOverrides((current) => new Map(current).set(column, target));
@@ -228,8 +371,7 @@ export function DataTableRecipeCsvImport(): React.JSX.Element {
         title="Review import"
         description={`${String(readyCount)} of ${String(rows.length)} lines will import.`}
         actions={
-          // TODO(#51 wiring): importing() — the import dialog (preview, mapping, progress) plugs in here.
-          <Button size="sm" disabled={readyCount === 0}>
+          <Button size="sm" disabled={readyCount === 0} onClick={handleImport}>
             Import {readyCount}
           </Button>
         }
@@ -237,6 +379,18 @@ export function DataTableRecipeCsvImport(): React.JSX.Element {
         <MappingContext value={mapping}>
           <DataTable data={rows} columns={columns} getRowId={getImportRowId} aria-label="Lines to import" features={FEATURES} />
         </MappingContext>
+      </DataTableFrame>
+      <DataTableFrame
+        title="Customers"
+        description={`${String(customers.length)} customers. Add the lines above, or import a CSV file.`}
+      >
+        <DataTable
+          data={customers}
+          columns={CUSTOMER_COLUMNS}
+          getRowId={getCustomerId}
+          aria-label="Customers"
+          features={features}
+        />
       </DataTableFrame>
     </div>
   );
