@@ -1,8 +1,9 @@
 import { createFilterGroup, createFilterQuery, createFilterRule } from "@repo/ui/components/filters/filters-query";
 import type { FilterOption } from "@repo/ui/components/filters/filters-types";
 // @vitest-environment jsdom
-// The filters examples' own logic, one piece at a time: the predicates each example compiles its query into (every
-// operator of the catalog, groups, negation, an unfinished rule), and the value renderers' edge cases a seeded
+// The filters examples' own logic, one piece at a time: the predicate filters 10 counts its readouts with (every
+// operator of the catalog, groups, negation, an unfinished rule; the server filter both tables send is checked in
+// filters-grid-filter.test.ts), and the value renderers' edge cases a seeded
 // example never reaches (nothing picked, one pick, a pick no table knows).
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -15,13 +16,7 @@ import {
 } from "@/features/showcase/examples/filters/filters-1";
 import { BadgesOrStack } from "@/features/showcase/examples/filters/filters-3";
 import { Filters4Example, searchDirectory as searchPeople } from "@/features/showcase/examples/filters/filters-4";
-import {
-  matches as matchesStaff,
-  StackedDots,
-  StackedStars,
-  testRule,
-  toneOf,
-} from "@/features/showcase/examples/filters/filters-7";
+import { LeftOutNote, StackedDots, StackedStars, toneOf } from "@/features/showcase/examples/filters/filters-7";
 import {
   formatMoney,
   itemText,
@@ -46,89 +41,11 @@ afterEach((): void => {
 /** A seat count, stored as a number. */
 const SEATS = 600;
 
-const ADA = {
-  id: "ada",
-  name: "Ada Lovelace",
-  email: "ada@example.com",
-  role: "Engineer",
-  priority: "high",
-  status: "active",
-  availability: "remote",
-  location: "London",
-  flag: "gb",
-};
-
-function rule(
-  operator: string,
-  value?: string | number | readonly (string | number)[],
-  negated?: boolean,
-): ReturnType<typeof createFilterRule> {
-  return createFilterRule({ id: "r", path: ["role"], operator, value, negated });
-}
-
-describe("filters-7: a rule tested against one value", () => {
-  it.each([
-    ["contains", "gin", "Engineer", true],
-    ["not_contains", "gin", "Engineer", false],
-    ["starts_with", "eng", "Engineer", true],
-    ["ends_with", "eer", "Engineer", true],
-    ["is", "Engineer", "Engineer", true],
-    ["eq", "3", "3", true],
-    ["is_not", "Engineer", "Designer", true],
-    ["neq", "3", "3", false],
-    ["gt", "3", "4", true],
-    ["gte", "4", "4", true],
-    ["lt", "3", "4", false],
-    ["lte", "4", "4", true],
-    ["empty", undefined, "", true],
-    ["not_empty", undefined, "", false],
-    ["no_such_operator", "x", "y", true],
-  ])("%s %s against %s is %s", (operator: string, value: string | undefined, actual: string, expected: boolean): void => {
-    expect(testRule(actual, rule(operator, value))).toBe(expected);
-  });
-
-  it("reads a list for the any/none of and range operators", () => {
-    expect(testRule("Engineer", rule("is_any_of", ["Engineer", "Designer"]))).toBe(true);
-    expect(testRule("Engineer", rule("is_none_of", ["Engineer"]))).toBe(false);
-    expect(testRule("5", rule("between", [1, 10]))).toBe(true);
-    expect(testRule("50", rule("between", [1, 10]))).toBe(false);
-    expect(testRule("50", rule("not_between", [1, 10]))).toBe(true);
-    expect(testRule("5", rule("not_between", [1, 10]))).toBe(false);
-    // A list where one value is expected reads as nothing typed; a scalar where a list is expected, as no picks.
-    expect(testRule("Engineer", rule("contains", ["gin"]))).toBe(true);
-    expect(testRule("Engineer", rule("is_any_of", "Engineer"))).toBe(false);
-    expect(testRule("true", createFilterRule({ id: "b", path: ["role"], operator: "is", value: true }))).toBe(true);
-  });
-});
-
-describe("filters-7: the query against a staff row", () => {
-  it.each([
-    [["staff"], "ada@example.com"],
-    [["role"], "Engineer"],
-    [["priority"], "high"],
-    [["status"], "active"],
-    [["availability"], "remote"],
-    [["location"], "London"],
-  ])("searches %j for %s", (path: readonly string[], value: string): void => {
-    expect(matchesStaff(ADA, createFilterQuery([createFilterRule({ id: "r", path, operator: "contains", value })]))).toBe(true);
-  });
-
-  it("reads an unknown field as empty, inverts a negated rule and keeps an unfinished one out of the way", () => {
-    expect(matchesStaff(ADA, createFilterQuery([createFilterRule({ id: "r", path: ["salary"], operator: "empty" })]))).toBe(true);
-    expect(matchesStaff(ADA, createFilterQuery([rule("is", "Engineer", true)]))).toBe(false);
-    expect(matchesStaff(ADA, createFilterQuery([rule("is_any_of", [])]))).toBe(true);
-    expect(matchesStaff(ADA, createFilterQuery([rule("is")]))).toBe(true);
-  });
-
-  it("joins rules with and / or, nested groups included, and lets an empty group through", () => {
-    const designer = rule("is", "Designer");
-    const engineer = rule("is", "Engineer");
-    expect(matchesStaff(ADA, createFilterQuery([designer, engineer], "or"))).toBe(true);
-    expect(matchesStaff(ADA, createFilterQuery([designer, engineer], "and"))).toBe(false);
-    expect(matchesStaff(ADA, createFilterQuery([createFilterGroup({ id: "g", combinator: "or", rules: [engineer] })]))).toBe(
-      true,
-    );
-    expect(matchesStaff(ADA, createFilterQuery([createFilterGroup({ id: "g" })]))).toBe(true);
+describe("filters-7: the rules the server cannot run", () => {
+  it("says nothing when every chip applies, and names one or several left out", () => {
+    expect(render(<LeftOutNote count={0} />).container.childElementCount).toBe(0);
+    expect(render(<LeftOutNote count={1} />).container.textContent).toMatch(/^One negated rule .* leaves it out\.$/u);
+    expect(render(<LeftOutNote count={2} />).container.textContent).toMatch(/^2 negated rules .* leaves them out\.$/u);
   });
 });
 
@@ -158,9 +75,13 @@ describe("filters-10: the deal query", () => {
   const COHO = {
     id: "d-1",
     stage: "discovery",
+    stageRank: 0,
     owner: "grace",
+    ownerName: "Grace Hopper",
     amount: 72000,
-    account: { name: "Coho Vineyard", region: "emea", seats: 640 },
+    accountName: "Coho Vineyard",
+    accountRegion: "emea",
+    accountSeats: 640,
   };
 
   function dealRule(

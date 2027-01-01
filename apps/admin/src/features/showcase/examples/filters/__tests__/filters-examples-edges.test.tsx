@@ -14,6 +14,7 @@ import { Filters12Example } from "@/features/showcase/examples/filters/filters-1
 
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
 import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { renderWithRows } from "../../data-table/__tests__/data-table-examples-api";
 
 /** Longer than the saved view's name lookup (240 ms). */
 const NAME_LOOKUP_MS = 400;
@@ -60,8 +61,8 @@ describe("filters example edges", (): void => {
     expect(container.querySelector(".opacity-60")).not.toBeNull();
   });
 
-  it("sorts the team by its priority and status ladders, top rung first", (): void => {
-    render(<Filters7Example />, { wrapper: UiKitTestProviders });
+  it("sorts the team by its priority and status ladders, top rung first", async (): Promise<void> => {
+    await renderWithRows(<Filters7Example />);
 
     for (const column of ["Priority", "Status"]) {
       const header = screen

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // The two filters examples that put a filter bar over a DataTable: the table shows the rows the query keeps, every
-// column sorts from its header, the pipeline counts and totals what is kept, and both pass an axe scan.
-import { cleanup, render, screen, within } from "@testing-library/react";
+// column sorts from its header, the pipeline counts and totals what is kept, and both pass an axe scan. The rows are
+// the API's (#51): the query goes to it as a filter, and the tests answer from the rows it stores.
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
@@ -11,7 +12,7 @@ import { Filters10Example } from "@/features/showcase/examples/filters/filters-1
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { examplesApi, renderWithRows } from "../../data-table/__tests__/data-table-examples-api";
 
 installJsdomUiShims();
 
@@ -56,7 +57,7 @@ const EXAMPLES: readonly TableExample[] = [
 
 describe.each(EXAMPLES)("$name", ({ component: Example, columns }) => {
   it("shows five rows a page with no serious accessibility problem", async () => {
-    render(<Example />, { wrapper: UiKitTestProviders });
+    await renderWithRows(<Example />);
 
     expect(bodyRows().length).toBeLessThanOrEqual(5);
     expect(await accessibilityViolations(document.body)).toEqual([]);
@@ -64,7 +65,7 @@ describe.each(EXAMPLES)("$name", ({ component: Example, columns }) => {
 
   it("sorts by every column from its header", async () => {
     const user = userEvent.setup();
-    render(<Example />, { wrapper: UiKitTestProviders });
+    await renderWithRows(<Example />);
 
     for (const column of columns) {
       expect(await sortBy(user, column)).not.toBe("none");
@@ -73,19 +74,28 @@ describe.each(EXAMPLES)("$name", ({ component: Example, columns }) => {
 });
 
 describe("Filters7Example", () => {
-  it("keeps only the statuses the seeded chip names", () => {
-    render(<Filters7Example />, { wrapper: UiKitTestProviders });
+  it("asks the API for only the statuses the seeded chip names", async () => {
+    const api = examplesApi();
+    await renderWithRows(<Filters7Example />, api.Providers);
 
+    expect(api.asked.at(0)?.query.filter).toEqual({
+      kind: "group",
+      combinator: "and",
+      children: [{ kind: "condition", field: "status", operator: "in", values: ["active", "invited"] }],
+    });
     const statuses = bodyRows().map((row: HTMLElement): string => within(row).getAllByRole("cell").at(3)?.textContent ?? "");
     expect(statuses.every((status: string): boolean => status === "Active" || status === "Invited")).toBe(true);
   });
 });
 
 describe("Filters10Example", () => {
-  it("counts and totals the deals the seeded query keeps", () => {
-    render(<Filters10Example />, { wrapper: UiKitTestProviders });
+  it("counts and totals the deals the seeded query keeps, and the table shows the API's page of them", async () => {
+    await renderWithRows(<Filters10Example />);
 
-    expect(screen.getByRole("region", { name: "Pipeline" }).textContent).toMatch(/\d+ of 14 deals/u);
+    expect(screen.getByRole("region", { name: "Pipeline" }).textContent).toMatch(/7 of 14 deals/u);
+    await waitFor((): void => {
+      expect(bodyRows()).toHaveLength(5);
+    });
     expect(screen.getByText("Filtered total").parentElement?.textContent).toMatch(/seats\$/u);
   });
 });

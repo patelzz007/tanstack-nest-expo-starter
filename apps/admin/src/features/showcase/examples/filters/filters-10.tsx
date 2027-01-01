@@ -1,3 +1,4 @@
+import { type PipelineDealRow, PipelineDealRowSchema } from "@repo/contracts/showcase";
 import { Avatar, AvatarFallback, AvatarGroup } from "@repo/ui/components/avatar";
 import { Badge } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
@@ -28,7 +29,14 @@ import { BanknoteIcon, Building2Icon, SignpostIcon, UserIcon } from "lucide-reac
 import * as React from "react";
 import { z } from "zod";
 
+import {
+  useShowcaseDatasetRowsForAnalytics,
+  useShowcaseDatasetSource,
+} from "@/features/showcase/application/showcase-dataset-source";
+import { useScopedShowcaseSource } from "@/features/showcase/application/showcase-scoped-source";
 import { DataTableFrame } from "@/features/showcase/examples/data-table/data-table-frame";
+
+import { compileFilterQuery, type CompiledQuery, type FilterFieldMap } from "./filters-grid-filter";
 
 const textSchema = z.string();
 const textOrBlankSchema = z.string().catch("");
@@ -193,142 +201,27 @@ export function StackedOwners({ options }: StackedOwnersProps): React.JSX.Elemen
   );
 }
 
-interface Account {
-  readonly name: string;
-  readonly region: string;
-  readonly seats: number;
-}
+/**
+ * One deal: the API's `pipeline-deals` dataset. The account it is with is kept flat (`accountName`, `accountRegion`,
+ * `accountSeats`), so the API filters and sorts by it like any other field; `stageRank` is where the stage sits in the
+ * pipeline and `ownerName` the owner's name, so the Stage and Owner columns sort as they read.
+ *
+ * Fourteen deals, picked so that each of the seeded query's three top-level terms is the ONLY thing keeping some row
+ * out: delete the group and Fabrikam appears, flip its `or` to `and` and six of the seven survivors leave. Three of the
+ * survivors - Fourth Coffee, Northwind and Woodgrove - qualify on seat count alone: the rows a flat AND of the same
+ * three conditions could not return, which is the whole reason this example seeds a tree instead of a list.
+ */
+type Deal = PipelineDealRow;
 
-interface Deal {
-  readonly id: string;
-  readonly stage: string;
-  readonly owner: string;
-  readonly amount: number;
-  readonly account: Account;
-}
+/** The API's dataset of the deals. */
+const DEALS_DATASET = "pipeline-deals";
 
 /**
- * Fourteen deals, ordered by amount so the fixture reads in the same order the
- * default sort prints it.
- *
- * Picked so that each of the seeded query's three top-level terms is the ONLY
- * thing keeping some row out. Coho Vineyard and Adatum clear the parenthesis and
- * the region but sit in a stage nobody asked for; Relecloud and Tailspin Toys
- * clear everything except the region; and Fabrikam clears the stage and the
- * region and fails BOTH sides of the parenthesis. So the group is not
- * decoration: delete it and Fabrikam appears, flip its `or` to `and` and six of
- * the seven survivors leave, with Litware the only row that clears both sides.
- *
- * Three of the survivors - Fourth Coffee, Northwind and Woodgrove - qualify on
- * seat count alone, with an amount well under the threshold. They are the rows a
- * flat AND of the same three conditions could not return, which is the whole
- * reason this example seeds a tree instead of a list.
- *
- * The account names are all short on purpose. Every column here is sized to the
- * widest line it holds, and the five sizes add up to what a 560px docs frame
- * leaves inside the card, so one long account name is not a wrapped cell - it
- * is a horizontal scrollbar under the whole table.
+ * The deals the readouts count over (each term's reach, the count and the totals under the table).
+ * analytics: wired by the analytics track. They are the API's rows, read whole through the analytics shim, until the
+ * API's analytics query counts and totals a filter itself; the table's rows are the API's filtered page.
  */
-const DEALS: readonly Deal[] = [
-  {
-    id: "d-1",
-    stage: "discovery",
-    owner: "grace",
-    amount: 72000,
-    account: { name: "Coho Vineyard", region: "emea", seats: 640 },
-  },
-  {
-    id: "d-2",
-    stage: "discovery",
-    owner: "ada",
-    amount: 64000,
-    account: { name: "Adatum", region: "emea", seats: 780 },
-  },
-  {
-    id: "d-3",
-    stage: "evaluation",
-    owner: "barbara",
-    amount: 58000,
-    account: { name: "Relecloud", region: "apac", seats: 880 },
-  },
-  {
-    id: "d-4",
-    stage: "negotiation",
-    owner: "barbara",
-    amount: 52000,
-    account: { name: "Tailspin Toys", region: "amer", seats: 310 },
-  },
-  {
-    id: "d-5",
-    stage: "negotiation",
-    owner: "grace",
-    amount: 48000,
-    account: { name: "Contoso Group", region: "emea", seats: 140 },
-  },
-  {
-    id: "d-6",
-    stage: "negotiation",
-    owner: "ada",
-    amount: 44000,
-    account: { name: "Trey Research", region: "emea", seats: 350 },
-  },
-  {
-    id: "d-7",
-    stage: "closed-lost",
-    owner: "barbara",
-    amount: 37000,
-    account: { name: "Blue Yonder", region: "emea", seats: 410 },
-  },
-  {
-    id: "d-8",
-    stage: "closed-won",
-    owner: "alan",
-    amount: 31000,
-    account: { name: "Proseware", region: "apac", seats: 220 },
-  },
-  {
-    id: "d-9",
-    stage: "evaluation",
-    owner: "barbara",
-    amount: 26500,
-    account: { name: "Wingtip Toys", region: "emea", seats: 60 },
-  },
-  {
-    id: "d-10",
-    stage: "negotiation",
-    owner: "grace",
-    amount: 25000,
-    account: { name: "Litware", region: "emea", seats: 500 },
-  },
-  {
-    id: "d-11",
-    stage: "negotiation",
-    owner: "alan",
-    amount: 21000,
-    account: { name: "Fourth Coffee", region: "emea", seats: 940 },
-  },
-  {
-    id: "d-12",
-    stage: "evaluation",
-    owner: "ada",
-    amount: 18000,
-    account: { name: "Northwind", region: "emea", seats: 620 },
-  },
-  {
-    id: "d-13",
-    stage: "evaluation",
-    owner: "grace",
-    amount: 15500,
-    account: { name: "Woodgrove", region: "emea", seats: 1200 },
-  },
-  {
-    id: "d-14",
-    stage: "evaluation",
-    owner: "alan",
-    amount: 9000,
-    account: { name: "Fabrikam", region: "emea", seats: 90 },
-  },
-];
+const DealsContext = React.createContext<readonly Deal[]>([]);
 
 // Pinned locales, because the same number has to format identically on the
 // server and on the client or hydration reports a mismatch.
@@ -360,15 +253,25 @@ function read(deal: Deal, path: readonly string[]): DealValue | undefined {
     case "amount":
       return deal.amount;
     case "account.name":
-      return deal.account.name;
+      return deal.accountName;
     case "account.region":
-      return deal.account.region;
+      return deal.accountRegion;
     case "account.seats":
-      return deal.account.seats;
+      return deal.accountSeats;
     default:
       return undefined;
   }
 }
+
+/** The dataset fields each filter field reads, for the API's filter: the account's are kept flat. */
+export const DEAL_FIELDS: FilterFieldMap = new Map<string, readonly string[]>([
+  ["stage", ["stage"]],
+  ["owner", ["owner"]],
+  ["amount", ["amount"]],
+  ["account.name", ["accountName"]],
+  ["account.region", ["accountRegion"]],
+  ["account.seats", ["accountSeats"]],
+]);
 
 /** One stored item as text. A date or an unfilled bound has none. */
 export function itemText(item: FilterValueItem | undefined): string {
@@ -521,18 +424,23 @@ export function matches(deal: Deal, node: FilterNode): boolean {
  * one, which is why this belongs to an advanced-only example rather than to a
  * display helper shared with a chip row.
  */
-function reach(path: readonly string[], { operator, value }: FilterValueDisplayContext): number | null {
+export function reach(
+  deals: readonly Deal[],
+  path: readonly string[],
+  { operator, value }: FilterValueDisplayContext,
+): number | null {
   const test = TESTS.get(operator.value);
   if (test === undefined || isIncomplete(operator.value, value)) return null;
-  return DEALS.filter((deal: Deal): boolean => test(read(deal, path), value)).length;
+  return deals.filter((deal: Deal): boolean => test(read(deal, path), value)).length;
 }
 
 interface TermReachProps {
   readonly hits: number | null;
 }
 
-/** How many deals a rule keeps, when it can be counted. */
+/** How many deals a rule keeps, when it can be counted, of all the deals. */
 export function TermReach({ hits }: TermReachProps): React.JSX.Element | null {
+  const total = React.useContext(DealsContext).length;
   if (hits === null) return null;
   return (
     <span
@@ -541,7 +449,7 @@ export function TermReach({ hits }: TermReachProps): React.JSX.Element | null {
         hits === 0 ? "text-destructive" : "text-muted-foreground",
       )}
     >
-      {hits}/{DEALS.length}
+      {hits}/{total}
     </span>
   );
 }
@@ -672,24 +580,42 @@ function amountText(context: FilterValueDisplayContext): string {
   return formatMoney(context.value, context.labels.valueRange);
 }
 
-/** Amount's chip value. */
-function renderAmount(context: FilterValueDisplayContext): React.ReactNode {
+/** Amount's chip value, with how many deals the rule keeps. */
+function AmountValue({ context }: { readonly context: FilterValueDisplayContext }): React.JSX.Element {
+  const deals = React.useContext(DealsContext);
   return (
     <span className="flex min-w-0 items-center gap-1.5">
       <span className="truncate tabular-nums">{amountText(context)}</span>
-      <TermReach hits={reach(AMOUNT_PATH, context)} />
+      <TermReach hits={reach(deals, AMOUNT_PATH, context)} />
     </span>
   );
 }
 
+/** Account name's chip value, with how many deals the rule keeps. */
+function AccountNameValue({ context }: { readonly context: FilterValueDisplayContext }): React.JSX.Element {
+  const deals = React.useContext(DealsContext);
+  return <PatternValue value={context.value} operator={context.operator.value} hits={reach(deals, ACCOUNT_NAME_PATH, context)} />;
+}
+
+/** Region's chip value, with how many deals the rule keeps. */
+function RegionChipValue({ context }: { readonly context: FilterValueDisplayContext }): React.JSX.Element {
+  const deals = React.useContext(DealsContext);
+  return <RegionValue options={context.options} hits={reach(deals, ACCOUNT_REGION_PATH, context)} />;
+}
+
+/** Amount's chip value. */
+function renderAmount(context: FilterValueDisplayContext): React.ReactNode {
+  return <AmountValue context={context} />;
+}
+
 /** Account name's chip value. */
 function renderAccountName(context: FilterValueDisplayContext): React.ReactNode {
-  return <PatternValue value={context.value} operator={context.operator.value} hits={reach(ACCOUNT_NAME_PATH, context)} />;
+  return <AccountNameValue context={context} />;
 }
 
 /** Region's chip value. */
 function renderRegion(context: FilterValueDisplayContext): React.ReactNode {
-  return <RegionValue options={context.options} hits={reach(ACCOUNT_REGION_PATH, context)} />;
+  return <RegionChipValue context={context} />;
 }
 
 /**
@@ -811,17 +737,12 @@ const EMPTY_MESSAGE = "No deals match these filters";
 /** Figures sit at the end of their column, under a header that ends there too. */
 const FIGURES: GridColumnMeta = { align: "end" };
 
-/** Where a stage sits in the pipeline. The Stage column's sort key. */
-function rankIn(ladder: readonly Stage[], value: string): number {
-  return ladder.findIndex((entry: Stage): boolean => entry.value === value);
-}
-
 /** The Account cell: the name, and the region under it. */
 function AccountCell({ deal }: { readonly deal: Deal }): React.JSX.Element {
   return (
     <div className="min-w-0">
-      <div className="truncate font-medium text-foreground">{deal.account.name}</div>
-      <div className="truncate text-xs text-muted-foreground">{REGION_LABELS.get(deal.account.region)}</div>
+      <div className="truncate font-medium text-foreground">{deal.accountName}</div>
+      <div className="truncate text-xs text-muted-foreground">{REGION_LABELS.get(deal.accountRegion)}</div>
     </div>
   );
 }
@@ -848,36 +769,33 @@ function OwnerCell({ deal }: { readonly deal: Deal }): React.JSX.Element {
   );
 }
 
-// A string header becomes the table's own sortable column header once `sorting()` is on. A module constant: the
-// table rebuilds its columns whenever this array changes.
+// A string header becomes the table's own sortable column header once `sorting()` is on; the API sorts by each
+// column's field (the stage by its place in the pipeline, the owner by name). A module constant: the table rebuilds
+// its columns whenever this array changes.
 const COLUMNS: readonly DataTableColumnDef<Deal>[] = [
   {
-    id: "account",
-    accessorFn: (row: Deal): string => row.account.name,
+    accessorKey: "accountName",
     header: "Account",
     cell: ({ row }): React.JSX.Element => <AccountCell deal={row.original} />,
     size: COLUMN_WIDTH.account,
     enableHiding: false,
   },
   {
-    id: "stage",
-    accessorFn: (row: Deal): number => rankIn(STAGES, row.stage),
+    accessorKey: "stageRank",
     header: "Stage",
     cell: ({ row }): React.JSX.Element => <StageCell deal={row.original} />,
     size: COLUMN_WIDTH.stage,
   },
   {
-    id: "owner",
-    accessorFn: (row: Deal): string => ownerLabel(row.owner),
+    accessorKey: "ownerName",
     header: "Owner",
     cell: ({ row }): React.JSX.Element => <OwnerCell deal={row.original} />,
     size: COLUMN_WIDTH.owner,
   },
   {
-    id: "seats",
-    accessorFn: (row: Deal): number => row.account.seats,
+    accessorKey: "accountSeats",
     header: "Seats",
-    cell: ({ row }): React.JSX.Element => <span className="tabular-nums">{count.format(row.original.account.seats)}</span>,
+    cell: ({ row }): React.JSX.Element => <span className="tabular-nums">{count.format(row.original.accountSeats)}</span>,
     size: COLUMN_WIDTH.seats,
     meta: FIGURES,
   },
@@ -899,7 +817,7 @@ const NO_TOTALS: Totals = { seats: 0, amount: 0 };
 
 /** A running total with one more deal in it. */
 function addDeal(sum: Totals, deal: Deal): Totals {
-  return { seats: sum.seats + deal.account.seats, amount: sum.amount + deal.amount };
+  return { seats: sum.seats + deal.accountSeats, amount: sum.amount + deal.amount };
 }
 
 /** The row's id. */
@@ -910,13 +828,14 @@ function dealRowId(row: Deal): string {
 /** A pipeline report under a nested advanced filter, with the count and the totals of what the query keeps. */
 export function Filters10Example(): React.JSX.Element {
   const [query, setQuery] = React.useState<FilterQuery>(SEED);
+  // The query as the API's filter, joined to the table's own: the API filters, sorts, pages and counts the table.
+  const compiled = React.useMemo((): CompiledQuery => compileFilterQuery(query, DEAL_FIELDS), [query]);
+  const source = useScopedShowcaseSource(useShowcaseDatasetSource(DEALS_DATASET, PipelineDealRowSchema), compiled.filter);
 
-  // The FILTERED rows, so the table sorts, pages and counts what the query left standing.
-  // TODO(#51 follow-up): the table cannot test this nested query itself. filterBuilder() tests the grid's
-  // GridFilterGroup, kept in columnFilters, but the kit has no adapter from the Filters component's FilterQuery (its
-  // operators, negation and unfinished rules) to one; and filterBuilder() adds a builder of its own to the toolbar, a
-  // second control beside this one. Until such an adapter exists, the example filters the rows as the query says.
-  const rows = React.useMemo((): Deal[] => DEALS.filter((deal: Deal): boolean => matches(deal, query)), [query]);
+  // analytics: wired by the analytics track. The count and the totals of what the query keeps, over the API's rows
+  // read whole, until the API's analytics query totals a filter itself.
+  const deals = useShowcaseDatasetRowsForAnalytics(DEALS_DATASET, PipelineDealRowSchema);
+  const rows = React.useMemo((): Deal[] => deals.filter((deal: Deal): boolean => matches(deal, query)), [deals, query]);
   const totals = React.useMemo((): Totals => rows.reduce(addDeal, NO_TOTALS), [rows]);
 
   const resetQuery = React.useCallback((): void => {
@@ -924,64 +843,66 @@ export function Filters10Example(): React.JSX.Element {
   }, []);
 
   return (
-    <DataTableFrame
-      title="Pipeline"
-      // The count under the title is the one thing on screen that says the query is doing something while the
-      // panel is shut.
-      description={
-        <span className="tabular-nums">
-          {rows.length} of {DEALS.length} deals
-        </span>
-      }
-      actions={
-        <>
-          {/*
+    <DealsContext.Provider value={deals}>
+      <DataTableFrame
+        title="Pipeline"
+        // The count under the title is the one thing on screen that says the query is doing something while the
+        // panel is shut.
+        description={
+          <span className="tabular-nums">
+            {rows.length} of {deals.length} deals
+          </span>
+        }
+        actions={
+          <>
+            {/*
             POPOVER, not inline, and the grid is why. The whole seeded query is five rows of builder, about 260px,
             and spending that above a table would leave the table to be scrolled rather than read. Hung off a
             trigger it costs one 32px control, opens over the rows it is about, and the count badge the primitive
             draws on it says how many conditions are in force without opening anything.
           */}
-          <Filters
-            variant="advanced"
-            advancedMode="popover"
-            advancedAlign="end"
-            reorderable
-            fields={FIELDS}
-            operatorLabels={COMPACT_OPERATORS}
-            pathCollapse="start"
-            maxPathSegments={MAX_PATH_SEGMENTS}
-            className="[--filter-field-width:9rem] [--filter-operator-width:6.5rem] [--filter-value-width:10.5rem]"
-            query={query}
-            onQueryChange={setQuery}
-          />
-          {/*
+            <Filters
+              variant="advanced"
+              advancedMode="popover"
+              advancedAlign="end"
+              reorderable
+              fields={FIELDS}
+              operatorLabels={COMPACT_OPERATORS}
+              pathCollapse="start"
+              maxPathSegments={MAX_PATH_SEGMENTS}
+              className="[--filter-field-width:9rem] [--filter-operator-width:6.5rem] [--filter-value-width:10.5rem]"
+              query={query}
+              onQueryChange={setQuery}
+            />
+            {/*
             Restoring the view is the only button beside the trigger; emptying the query is the panel's own footer
             action. Identity, not deep equality, decides whether there is anything to restore: every edit publishes
             a new query object, so the seeded one is still the seeded one exactly while nothing has been changed.
           */}
-          <Button variant="ghost" disabled={query === SEED} onClick={resetQuery}>
-            Reset
-          </Button>
-        </>
-      }
-    >
-      <DataTable
-        data={rows}
-        columns={COLUMNS}
-        getRowId={dealRowId}
-        features={FEATURES}
-        initialState={INITIAL_STATE}
-        emptyMessage={EMPTY_MESSAGE}
-        aria-label="Deals"
-      />
-      {/* The old table's footer row. The totals of every deal the query keeps, not of the page shown. */}
-      <p className="flex justify-end gap-4 text-sm text-muted-foreground tabular-nums">
-        <span>Filtered total</span>
-        <span>
-          <span className="font-medium text-foreground">{count.format(totals.seats)}</span> seats
-        </span>
-        <span className="font-medium text-foreground">{money.format(totals.amount)}</span>
-      </p>
-    </DataTableFrame>
+            <Button variant="ghost" disabled={query === SEED} onClick={resetQuery}>
+              Reset
+            </Button>
+          </>
+        }
+      >
+        <DataTable
+          source={source}
+          columns={COLUMNS}
+          getRowId={dealRowId}
+          features={FEATURES}
+          initialState={INITIAL_STATE}
+          emptyMessage={EMPTY_MESSAGE}
+          aria-label="Deals"
+        />
+        {/* The old table's footer row. The totals of every deal the query keeps, not of the page shown. */}
+        <p className="flex justify-end gap-4 text-sm text-muted-foreground tabular-nums">
+          <span>Filtered total</span>
+          <span>
+            <span className="font-medium text-foreground">{count.format(totals.seats)}</span> seats
+          </span>
+          <span className="font-medium text-foreground">{money.format(totals.amount)}</span>
+        </p>
+      </DataTableFrame>
+    </DealsContext.Provider>
   );
 }

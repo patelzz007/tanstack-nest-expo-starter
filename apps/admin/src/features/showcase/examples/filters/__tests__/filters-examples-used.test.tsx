@@ -233,6 +233,18 @@ describe("every filters example, used", () => {
     vi.restoreAllMocks();
   });
 
+  /**
+   * Waits, on the fake clock, until an example that reads its rows from the API (filters 10 reads its readouts'
+   * deals, and suspends until they come) has drawn.
+   */
+  async function shown(container: HTMLElement): Promise<void> {
+    for (let turn = 0; turn < 20 && container.childElementCount === 0; turn += 1) {
+      await act(async (): Promise<void> => {
+        await vi.advanceTimersByTimeAsync(50);
+      });
+    }
+  }
+
   it("has examples to use", () => {
     expect(EXAMPLES.length).toBeGreaterThan(0);
   });
@@ -242,6 +254,7 @@ describe("every filters example, used", () => {
       "builds a query from every condition and value of the fields from slot %i",
       async (firstSlot: number): Promise<void> => {
         const { container } = render(<Example />, { wrapper: UiKitTestProviders });
+        await shown(container);
 
         for (let fieldSlot = firstSlot; fieldSlot < firstSlot + FIELDS_PER_TEST; fieldSlot += 1) {
           let conditionSlot = 0;
