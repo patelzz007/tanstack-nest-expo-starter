@@ -20,8 +20,8 @@ import { DOCUMENT_SECTIONS, type DocumentSection } from "@/features/showcase/exa
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
 import { catchDownloads } from "./data-table-downloads";
+import { ExamplesApiProviders, renderWithRows, STORED_SECTIONS, tableSettled } from "./data-table-examples-api";
 
 installJsdomUiShims();
 
@@ -85,7 +85,8 @@ const EXAMPLES: readonly NamedExample[] = [
 
 describe("every basics example", () => {
   it.each(EXAMPLES)("$name has no serious accessibility problem", async ({ component: Example }) => {
-    const { container } = render(<Example />, { wrapper: UiKitTestProviders });
+    const { container } = render(<Example />, { wrapper: ExamplesApiProviders });
+    await tableSettled();
 
     expect(await accessibilityViolations(container)).toEqual([]);
   });
@@ -94,7 +95,7 @@ describe("every basics example", () => {
 describe("DataTable2Example", () => {
   it("searches every column, after a pause in typing", async () => {
     const user = userEvent.setup();
-    render(<DataTable2Example />, { wrapper: UiKitTestProviders });
+    await renderWithRows(<DataTable2Example />);
     expect(rowIds()).toEqual(FIRST_PAGE_IDS);
 
     await user.type(screen.getByRole("searchbox", { name: "Search rows" }), "Raj");
@@ -104,7 +105,7 @@ describe("DataTable2Example", () => {
 
   it("narrows to one status, and to any of several types", async () => {
     const user = userEvent.setup();
-    render(<DataTable2Example />, { wrapper: UiKitTestProviders });
+    await renderWithRows(<DataTable2Example />);
 
     act(() => fireEvent.click(screen.getByRole("combobox", { name: /Status/u })));
     // Each option carries its count: "Done (4)".
@@ -112,14 +113,14 @@ describe("DataTable2Example", () => {
     await user.click(screen.getByRole("button", { name: "Section type" }));
     await user.click(screen.getByRole("button", { name: /^Legal/u }));
 
-    expect(rowIds()).toEqual([]);
+    await waitFor(() => expect(rowIds()).toEqual([]));
     await user.click(screen.getByRole("button", { name: /^Financial/u }));
-    expect(rowIds()).toEqual(["s-20"]);
+    await waitFor(() => expect(rowIds()).toEqual(["s-20"]));
   });
 
   it("counts each status among the rows the search and the type filter leave", async () => {
     const user = userEvent.setup();
-    render(<DataTable2Example />, { wrapper: UiKitTestProviders });
+    await renderWithRows(<DataTable2Example />);
     const statuses = async (): Promise<readonly string[]> => {
       act(() => fireEvent.click(screen.getByRole("combobox", { name: /Status/u })));
       const list = await screen.findByRole("listbox");
@@ -129,15 +130,15 @@ describe("DataTable2Example", () => {
       await user.keyboard("{Escape}");
       return names;
     };
-    const all = DOCUMENT_SECTIONS.length;
-    const done = DOCUMENT_SECTIONS.filter((section): boolean => section.status === "Done").length;
+    const all = STORED_SECTIONS.length;
+    const done = STORED_SECTIONS.filter((section): boolean => section.status === "Done").length;
     expect((await statuses()).slice(0, 2)).toEqual([`All (${String(all)})`, expect.stringMatching(/\(\d+\)$/u)]);
     expect(await statuses()).toContain(`Done (${String(done)})`);
 
     await user.click(screen.getByRole("button", { name: "Section type" }));
     await user.click(screen.getByRole("button", { name: /^Financial/u }));
     await user.keyboard("{Escape}");
-    const financial = DOCUMENT_SECTIONS.filter((section): boolean => section.type === "Financial");
+    const financial = STORED_SECTIONS.filter((section): boolean => section.type === "Financial");
     expect(await statuses()).toContain(`All (${String(financial.length)})`);
   });
 });
@@ -145,7 +146,7 @@ describe("DataTable2Example", () => {
 describe("DataTable3Example", () => {
   it("views, duplicates and deletes a row from its menu", async () => {
     const user = userEvent.setup();
-    render(<DataTable3Example />, { wrapper: UiKitTestProviders });
+    render(<DataTable3Example />, { wrapper: ExamplesApiProviders });
 
     await user.click(screen.getByRole("button", { name: "Actions for Cover page" }));
     await user.click(await screen.findByRole("menuitem", { name: "View" }));
@@ -161,7 +162,7 @@ describe("DataTable3Example", () => {
   it("sends Publish to the port, and shows a refusal with Try again", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: (ms: number): void => void vi.advanceTimersByTime(ms) });
-    render(<DataTable3Example />, { wrapper: UiKitTestProviders });
+    render(<DataTable3Example />, { wrapper: ExamplesApiProviders });
 
     await user.click(screen.getByRole("button", { name: "Actions for Cover page" }));
     await user.click(await screen.findByRole("menuitem", { name: "Publish" }));
@@ -198,7 +199,7 @@ describe("DataTable3Example", () => {
 describe("DataTable4Example", () => {
   it("marks the ticked rows done, then deletes them", async () => {
     const user = userEvent.setup();
-    render(<DataTable4Example />, { wrapper: UiKitTestProviders });
+    render(<DataTable4Example />, { wrapper: ExamplesApiProviders });
 
     await user.click(screen.getByRole("checkbox", { name: "Select row Cover page" }));
     const bar = screen.getByRole("group", { name: "Bulk actions" });
@@ -229,20 +230,20 @@ describe("DataTable4Example", () => {
 describe("DataTable5Example", () => {
   it("ticks rows and filters them, to choose what an export covers", async () => {
     const user = userEvent.setup();
-    render(<DataTable5Example />, { wrapper: UiKitTestProviders });
+    await renderWithRows(<DataTable5Example />);
     expect(screen.getByRole("region", { name: "Proposal sections" })).toBeTruthy();
 
     await user.click(screen.getByRole("checkbox", { name: "Select row Cover page" }));
     expect(screen.getByRole("checkbox", { name: "Select row Cover page" }).getAttribute("aria-checked")).toBe("true");
     act(() => fireEvent.click(screen.getByRole("combobox", { name: /Status/u })));
     pick("In Process");
-    expect(rowIds()).toEqual(["s-1", "s-5", "s-6", "s-7", "s-13"]);
+    await waitFor(() => expect(rowIds()).toEqual(["s-1", "s-5", "s-6", "s-7", "s-13"]));
   });
 
   it("downloads the ticked sections as proposal-sections.csv, after counting them in the dialog", async () => {
     const files = catchDownloads();
     const user = userEvent.setup();
-    render(<DataTable5Example />, { wrapper: UiKitTestProviders });
+    await renderWithRows(<DataTable5Example />);
     await user.click(screen.getByRole("checkbox", { name: "Select row Cover page" }));
     await user.click(screen.getByRole("checkbox", { name: "Select row Table of contents" }));
 
@@ -273,19 +274,19 @@ describe("DataTable5Example", () => {
 describe("DataTable12Example", () => {
   it("opens sorted by target, largest first, four to a page, and sorts by another header", async () => {
     const user = userEvent.setup();
-    render(<DataTable12Example />, { wrapper: UiKitTestProviders });
+    await renderWithRows(<DataTable12Example />);
     expect(rowIds()).toEqual(["s-17", "s-10", "s-2", "s-4"]);
 
     await user.click(screen.getByRole("button", { name: /Limit/u }));
-    expect(rowIds()).toEqual(["s-14", "s-13", "s-12", "s-11"]);
+    await waitFor(() => expect(rowIds()).toEqual(["s-14", "s-13", "s-12", "s-11"]));
   });
 
   it("pages to the next four", async () => {
     const user = userEvent.setup();
-    render(<DataTable12Example />, { wrapper: UiKitTestProviders });
+    await renderWithRows(<DataTable12Example />);
 
     await user.click(screen.getByRole("button", { name: /next/iu }));
-    expect(rowIds()).toEqual(["s-8", "s-15", "s-12", "s-6"]);
+    await waitFor(() => expect(rowIds()).toEqual(["s-8", "s-15", "s-12", "s-6"]));
   });
 });
 
@@ -294,7 +295,7 @@ describe("DataTable30Example", () => {
     // The calendar opens on the month of "now": mid-November 2026, among the sample's due days.
     vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 10, 15) });
     const user = userEvent.setup();
-    render(<DataTable30Example />, { wrapper: UiKitTestProviders });
+    await renderWithRows(<DataTable30Example />);
     expect(rowIds().at(0)).toBe("s-1");
     expect(screen.getByText("1 Nov 2026")).toBeTruthy();
 
@@ -306,31 +307,31 @@ describe("DataTable30Example", () => {
     };
     await user.click(day("2026-11-03"));
     await user.click(day("2026-11-07"));
-    expect(rowIds()).toEqual(["s-2", "s-3", "s-4"]);
+    await waitFor(() => expect(rowIds()).toEqual(["s-2", "s-3", "s-4"]));
   });
 });
 
 describe("the do and don't examples", () => {
   it("do 1 says what is missing and offers the next step", async () => {
     const user = userEvent.setup();
-    render(<DataTableDo1Example />, { wrapper: UiKitTestProviders });
+    render(<DataTableDo1Example />, { wrapper: ExamplesApiProviders });
 
-    expect(screen.getByText("No sections yet")).toBeTruthy();
+    expect(await screen.findByText("No sections yet")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Add section" }));
   });
 
-  it("don't 1 keeps the stock message", () => {
-    render(<DataTableDont1Example />, { wrapper: UiKitTestProviders });
+  it("don't 1 keeps the stock message", async () => {
+    render(<DataTableDont1Example />, { wrapper: ExamplesApiProviders });
 
-    expect(screen.getByText("No rows")).toBeTruthy();
+    expect(await screen.findByText("No rows")).toBeTruthy();
   });
 
-  it("do 2 shows two columns and don't 2 every field", () => {
-    const { unmount } = render(<DataTableDo2Example />, { wrapper: UiKitTestProviders });
+  it("do 2 shows two columns and don't 2 every field", async () => {
+    const { unmount } = await renderWithRows(<DataTableDo2Example />);
     expect(screen.getAllByRole("columnheader")).toHaveLength(2);
     unmount();
 
-    render(<DataTableDont2Example />, { wrapper: UiKitTestProviders });
+    await renderWithRows(<DataTableDont2Example />);
     expect(screen.getAllByRole("columnheader")).toHaveLength(6);
   });
 });

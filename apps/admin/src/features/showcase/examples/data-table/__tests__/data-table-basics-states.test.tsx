@@ -17,7 +17,7 @@ import { DOCUMENT_SECTIONS } from "@/features/showcase/examples/data-table/data-
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { ExamplesApiProviders, STORED_SECTIONS } from "./data-table-examples-api";
 
 installJsdomUiShims();
 
@@ -46,13 +46,13 @@ function errorMessage(): HTMLElement | null {
   return document.querySelector<HTMLElement>('tbody [data-slot="data-table-error"]');
 }
 
-const SIX_IDS = DOCUMENT_SECTIONS.slice(0, 6).map((section): string => section.id);
+const SIX_IDS = STORED_SECTIONS.slice(0, 6).map((section): string => section.id);
 const FIVE_IDS = SIX_IDS.slice(0, 5);
 
 describe("DataTable15Example", () => {
   it("starts loading, then shows the rows, an update in flight, the empty message and an error that recovers", async () => {
     const user = userEvent.setup();
-    const { container } = render(<DataTable15Example />, { wrapper: UiKitTestProviders });
+    const { container } = render(<DataTable15Example />, { wrapper: ExamplesApiProviders });
     expect(screen.getByText("Loading rows")).toBeTruthy();
     expect(await accessibilityViolations(container)).toEqual([]);
 
@@ -61,7 +61,7 @@ describe("DataTable15Example", () => {
 
     await user.click(screen.getByRole("button", { name: "Refreshing" }));
     await waitFor(() => expect(screen.getByText("Showing earlier results while the new ones load")).toBeTruthy());
-    expect(rowIds()).toEqual(FIVE_IDS);
+    await waitFor(() => expect(rowIds()).toEqual(FIVE_IDS));
 
     await user.click(screen.getByRole("button", { name: "Empty" }));
     await waitFor(() => expect(screen.getByText("No sections yet")).toBeTruthy());
@@ -78,11 +78,11 @@ describe("DataTable15Example", () => {
 
   it("shows the rows kept while refreshing, straight from the first load", async () => {
     const user = userEvent.setup();
-    render(<DataTable15Example />, { wrapper: UiKitTestProviders });
+    render(<DataTable15Example />, { wrapper: ExamplesApiProviders });
 
     await user.click(screen.getByRole("button", { name: "Refreshing" }));
     await waitFor(() => expect(screen.getByText("Showing earlier results while the new ones load")).toBeTruthy());
-    expect(rowIds()).toEqual(FIVE_IDS);
+    await waitFor(() => expect(rowIds()).toEqual(FIVE_IDS));
     await user.click(screen.getByRole("button", { name: "Refreshing" }));
     await user.click(screen.getByRole("button", { name: "First load" }));
   });
@@ -91,7 +91,7 @@ describe("DataTable15Example", () => {
 describe("DataTable7Example", () => {
   it("moves a row down with its button, and has no serious accessibility problem", async () => {
     const user = userEvent.setup();
-    const { container } = render(<DataTable7Example />, { wrapper: UiKitTestProviders });
+    const { container } = render(<DataTable7Example />, { wrapper: ExamplesApiProviders });
     expect(rowIds()).toEqual(SIX_IDS);
 
     await user.click(screen.getByRole("button", { name: "Move Cover page down" }));
@@ -136,7 +136,7 @@ describe("DataTable6Example", () => {
 
   it("edits a cell, refuses an empty title, and counts the edits, undo included", async () => {
     const user = userEvent.setup();
-    const { container } = render(<DataTable6Example />, { wrapper: UiKitTestProviders });
+    const { container } = render(<DataTable6Example />, { wrapper: ExamplesApiProviders });
     expect(screen.getByText("No unsaved edits.")).toBeTruthy();
 
     await user.click(cell(0, 2));

@@ -1,4 +1,4 @@
-import { utcEpochMs } from "@repo/ui-kit-logic";
+import { type LogEntryRow, LogEntryRowSchema, type LogLevel, LogLevelSchema } from "@repo/contracts/showcase";
 import type { BadgeVariant } from "@repo/ui/components/badge";
 import {
   analyticsCell,
@@ -10,8 +10,12 @@ import {
   sideSheet,
   sorting,
   type DataTableColumnDef,
+  type DataTableFeature,
+  type FacetingOptions,
   type GridColumnFilterEditor,
   type GridState,
+  type GridRowLabel,
+  type GridRowRender,
 } from "@repo/ui/components/data-table";
 import {
   cellRenderer,
@@ -19,69 +23,24 @@ import {
   type CellRendererSpec,
   type DateCellConfig,
 } from "@repo/ui/components/data-table-cells/data-table-cells";
-import type * as React from "react";
-import { z } from "zod";
+import * as React from "react";
+
+import { useShowcaseDatasetFacets, useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
 
 import { DataTableFrame } from "./data-table-frame";
 
-/** A log line's level: one source for the type and its values. */
-const logLevelSchema = z.enum(["error", "warn", "info", "debug"]);
-type LogLevel = z.output<typeof logLevelSchema>;
+const logLevelSchema = LogLevelSchema;
 
 const LEVEL_NAMES: Readonly<Record<LogLevel, string>> = { error: "Error", warn: "Warning", info: "Info", debug: "Debug" };
 
-/** One log line. */
-interface LogEntry {
-  readonly id: string;
-  readonly atEpochMs: number;
-  readonly level: LogLevel;
-  readonly service: string;
-  readonly message: string;
-  readonly requestId: string;
-  readonly durationMs: number;
-}
+/** One log line: the API's `service-logs` dataset, a week of lines from four services. */
+type LogEntry = LogEntryRow;
 
+/** The API's dataset of the log lines. Its search reads the message and the request id only. */
+const LOGS_DATASET = "service-logs";
+
+/** The services that write the lines, for the service filter. */
 const SERVICES: readonly string[] = ["api", "worker", "web", "payments"];
-const LEVELS: readonly LogLevel[] = ["info", "info", "debug", "warn", "info", "error"];
-const MESSAGES: readonly string[] = [
-  "GET /v1/orders 200",
-  "Job sync-inventory finished",
-  "Cache miss for tenant settings",
-  "Slow query on audit_log (812 ms)",
-  "POST /v1/checkout 201",
-  "Payment provider timed out",
-];
-
-const YEAR = 2026;
-const MONTH = 11;
-const FIRST_DAY = 12;
-const LOG_COUNT = 36;
-/** Sample spacing: a line every 4 hours 10 minutes, so the lines spread over about a week. */
-const MINUTES_BETWEEN_LINES = 250;
-const MS_PER_MINUTE = 60_000;
-const BASE_DURATION_MS = 12;
-const DURATION_STEP_MS = 37;
-const DURATION_SPREAD_MS = 400;
-const REQUEST_ID_RADIX = 16;
-const REQUEST_ID_SEED = 0xa3f1;
-const REQUEST_ID_STEP = 7919;
-
-const START_EPOCH_MS = utcEpochMs(YEAR, MONTH, FIRST_DAY);
-
-/** Picks the item at `index`, wrapping round the list. */
-export function cycle<TItem>(items: readonly TItem[], index: number, fallback: TItem): TItem {
-  return items.at(index % items.length) ?? fallback;
-}
-
-export const LOGS: readonly LogEntry[] = Array.from({ length: LOG_COUNT }, (_line, index): LogEntry => ({
-  id: `log-${String(index + 1)}`,
-  atEpochMs: START_EPOCH_MS + index * MINUTES_BETWEEN_LINES * MS_PER_MINUTE,
-  level: cycle(LEVELS, index, "info"),
-  service: cycle(SERVICES, index, "api"),
-  message: cycle(MESSAGES, index, ""),
-  requestId: `req_${(REQUEST_ID_SEED + index * REQUEST_ID_STEP).toString(REQUEST_ID_RADIX)}`,
-  durationMs: BASE_DURATION_MS + ((index * DURATION_STEP_MS) % DURATION_SPREAD_MS),
-}));
 
 /** Each level's badge: errors and warnings stand out, debug lines recede. */
 const LEVEL_BADGE: Readonly<Record<LogLevel, BadgeVariant>> = {
@@ -150,19 +109,13 @@ const FILTER_COLUMNS: Readonly<Record<string, GridColumnFilterEditor>> = {
   },
 };
 
-/** The lines by id, for the side sheet, which sees a row by its id. A `Map`, so no id reaches a prototype. */
-const LOG_BY_ID: ReadonlyMap<string, LogEntry> = new Map(LOGS.map((entry): [string, LogEntry] => [entry.id, entry]));
-
 /** The sheet's heading for a log line. */
 export function logPanelTitle(entry: LogEntry): string {
   return `${entry.service} · ${entry.level}`;
 }
 
-/** The sheet's heading for the line with this id, or the id for a line the recipe does not know. */
-export function logSheetTitle(rowId: string): string {
-  const entry = LOG_BY_ID.get(rowId);
-  return entry === undefined ? rowId : logPanelTitle(entry);
-}
+/** The sheet's heading for a drawn row: the side sheet is given any row type, so the row the API sent is read again, typed. */
+const logSheetTitle: GridRowLabel = (row): string => logPanelTitle(LogEntryRowSchema.parse(row.original));
 
 /** One line in full, for the side sheet. */
 function LogPanel({ entry }: { readonly entry: LogEntry }): React.JSX.Element {
@@ -193,28 +146,27 @@ function LogPanel({ entry }: { readonly entry: LogEntry }): React.JSX.Element {
 /** The time in the sheet, to the second. */
 const PANEL_TIME: DateCellConfig = { style: "timeWithSeconds" };
 
-/** The sheet's content for the line with this id; nothing for a line the recipe does not know. */
-export function logSheetContent(rowId: string): React.ReactNode {
-  const entry = LOG_BY_ID.get(rowId);
-  return entry === undefined ? null : <LogPanel entry={entry} />;
-}
+/** The sheet's content for a drawn row: the line in full. */
+const logSheetContent: GridRowRender = (row): React.JSX.Element => <LogPanel entry={LogEntryRowSchema.parse(row.original)} />;
 
 /**
- * Search, filters with each level's and service's live count of matching lines, sorting, pages and the side sheet. At
- * module scope: the table reads its feature list once.
+ * Search, filters with each level's and service's live count of matching lines (counted by `facets`, the API),
+ * sorting, pages and the side sheet. Made once per facet port: the table reads its feature list once.
  */
-const FEATURES = [
-  globalSearch(),
-  filtering({ columns: FILTER_COLUMNS }),
-  faceting({ columns: ["level", "service"] }),
-  sorting(),
-  pagination({ pageSizes: [10, 25, 50] }),
-  sideSheet({
-    render: (row): React.ReactNode => logSheetContent(row.id),
-    title: (row): string => logSheetTitle(row.id),
-    rowLabel: (row): string => logSheetTitle(row.id),
-  }),
-];
+function featuresWith(facets: FacetingOptions): readonly DataTableFeature[] {
+  return [
+    globalSearch(),
+    filtering({ columns: FILTER_COLUMNS }),
+    faceting(facets),
+    sorting(),
+    pagination({ pageSizes: [10, 25, 50] }),
+    sideSheet({
+      render: logSheetContent,
+      title: logSheetTitle,
+      rowLabel: logSheetTitle,
+    }),
+  ];
+}
 
 /** Compact rows, the newest line first, ten a page. */
 const INITIAL_STATE: Partial<GridState> = {
@@ -228,14 +180,21 @@ const INITIAL_STATE: Partial<GridState> = {
  * over the message and the request narrow the lines; each line opens in full in a side sheet.
  */
 export function DataTableRecipeLogs(): React.JSX.Element {
+  const source = useShowcaseDatasetSource(LOGS_DATASET, LogEntryRowSchema);
+  const facets = useShowcaseDatasetFacets(LOGS_DATASET);
+  // The counts come from the API, over every line the filters and the search match, not the page in view.
+  const features = React.useMemo(
+    (): readonly DataTableFeature[] => featuresWith({ columns: ["level", "service"], port: facets }),
+    [facets],
+  );
   return (
     <DataTableFrame title="Logs" description="A week of lines from four services, the newest first.">
       <DataTable
-        data={LOGS}
+        source={source}
         columns={COLUMNS}
         getRowId={getLogId}
         aria-label="Logs"
-        features={FEATURES}
+        features={features}
         initialState={INITIAL_STATE}
       />
     </DataTableFrame>

@@ -1,40 +1,20 @@
+import { type RegionalSaleRow, RegionalSaleRowSchema } from "@repo/contracts/showcase";
 import { PIVOT_CONFIG_VERSION, PivotConfigSchema, type PivotConfig, type PivotConfigInput } from "@repo/ui-kit-logic";
 import { DataTable, pivotPreset, type DataTableAnalyticsState, type DataTableColumnDef } from "@repo/ui/components/data-table";
 import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
 import * as React from "react";
 import { z } from "zod";
 
+import { useShowcaseDatasetRowsForAnalytics } from "@/features/showcase/application/showcase-dataset-source";
+
 import { DataTableFrame } from "./data-table-frame";
 import { NUMERIC_META } from "./data-table-sample";
 
-/** One order line: where it was sold, in which quarter, and for how much, in whole sen (minor units of MYR). */
-interface Sale {
-  readonly id: string;
-  readonly region: string;
-  readonly quarter: string;
-  readonly amount: number;
-}
+/** One order line: where it was sold, in which quarter, and for how much, in whole sen: the API's `regional-sales`. */
+type Sale = RegionalSaleRow;
 
-const REGIONS: readonly string[] = ["North", "South", "East", "West"];
-const QUARTERS: readonly string[] = ["Q1", "Q2", "Q3", "Q4"];
-/** Sample figures: three order lines per region and quarter, each a little bigger than the last, so every cell differs. */
-const LINES_PER_CELL = 3;
-const BASE_AMOUNT = 400;
-const REGION_STEP = 70;
-const QUARTER_STEP = 45;
-const LINE_STEP = 15;
-const SEN_PER_RINGGIT = 100;
-
-export const SALES: readonly Sale[] = REGIONS.flatMap((region, regionIndex) =>
-  QUARTERS.flatMap((quarter, quarterIndex) =>
-    Array.from({ length: LINES_PER_CELL }, (_line, line): Sale => ({
-      id: `${region}-${quarter}-${String(line)}`,
-      region,
-      quarter,
-      amount: (BASE_AMOUNT + regionIndex * REGION_STEP + quarterIndex * QUARTER_STEP + line * LINE_STEP) * SEN_PER_RINGGIT,
-    })),
-  ),
-);
+/** The API's dataset of 48 order lines: three per region and quarter. */
+const SALES_DATASET = "regional-sales";
 
 /** The order lines as the table reads them: the pivot's dimensions and its measure. */
 const SALE_COLUMNS: readonly DataTableColumnDef<Sale>[] = [
@@ -96,6 +76,9 @@ const count = new Intl.NumberFormat("en-MY");
  * recomputed from the order lines; the table's own "Pivot" settings change the rest.
  */
 export function DataTable31Example(): React.JSX.Element {
+  // analytics: wired by the analytics track. The pivot still runs in the browser over the rows the API sends, until the
+  // table reads it from QUERY /showcase-datasets/:id/analytics.
+  const sales = useShowcaseDatasetRowsForAnalytics(SALES_DATASET, RegionalSaleRowSchema);
   const [aggregator, setAggregator] = React.useState<Aggregator>("sum");
   const analyticsState = React.useMemo((): Partial<DataTableAnalyticsState> => ({ pivot: pivotFor(aggregator) }), [aggregator]);
 
@@ -109,7 +92,7 @@ export function DataTable31Example(): React.JSX.Element {
   return (
     <DataTableFrame
       title="Sales by region and quarter"
-      description={`${count.format(SALES.length)} order lines, pivoted`}
+      description={`${count.format(sales.length)} order lines, pivoted`}
       actions={
         <ToggleGroup variant="outline" size="sm" value={[aggregator]} onValueChange={handleAggregatorChange} aria-label="Figure">
           {aggregatorSchema.options.map((option) => (
@@ -121,7 +104,7 @@ export function DataTable31Example(): React.JSX.Element {
       }
     >
       <DataTable
-        data={SALES}
+        data={sales}
         columns={SALE_COLUMNS}
         getRowId={getSaleId}
         aria-label="Sales by region and quarter"

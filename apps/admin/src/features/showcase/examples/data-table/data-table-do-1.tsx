@@ -4,9 +4,7 @@ import { toastMessage } from "@repo/ui/components/toast";
 import { FileText } from "lucide-react";
 import type * as React from "react";
 
-import { getSectionId, SECTION_COLUMN_DEFS, type DocumentSection } from "./data-table-sample";
-
-const NO_SECTIONS: readonly DocumentSection[] = [];
+import { getSectionId, SECTION_COLUMN_DEFS, useSectionsSource, NO_SECTIONS_DATASET, EVERY_SECTION } from "./data-table-sample";
 
 /** Where a real page would open the new section's form. */
 function addSection(): void {
@@ -27,9 +25,11 @@ const EMPTY_MESSAGE = (
 
 /** An empty table that says what is missing and offers the next step, through `emptyMessage`. */
 export function DataTableDo1Example(): React.JSX.Element {
+  const source = useSectionsSource(NO_SECTIONS_DATASET);
   return (
     <DataTable
-      data={NO_SECTIONS}
+      source={source}
+      initialState={EVERY_SECTION}
       columns={SECTION_COLUMN_DEFS}
       getRowId={getSectionId}
       aria-label="Proposal sections"

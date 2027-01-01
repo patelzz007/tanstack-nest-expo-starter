@@ -5,7 +5,14 @@ import * as React from "react";
 import { z } from "zod";
 
 import { DataTableFrame } from "./data-table-frame";
-import { DOCUMENT_SECTIONS, getSectionId, SECTION_COLUMN_DEFS, type DocumentSection } from "./data-table-sample";
+import {
+  FIRST_FIVE_SECTIONS,
+  getSectionId,
+  NO_SECTIONS_DATASET,
+  SECTION_COLUMN_DEFS,
+  type DocumentSection,
+  useSectionsSource,
+} from "./data-table-sample";
 
 const viewSchema = z.enum(["loading", "refreshing", "empty", "error", "ready"]);
 type View = z.output<typeof viewSchema>;
@@ -18,9 +25,6 @@ const VIEW_LABELS: Readonly<Record<View, string>> = {
   ready: "Ready",
 };
 
-const SHOWN_SECTION_COUNT = 5;
-const SECTIONS: readonly DocumentSection[] = DOCUMENT_SECTIONS.slice(0, SHOWN_SECTION_COUNT);
-
 const CAPABILITIES: GridQueryPort<DocumentSection>["capabilities"] = {
   sorting: false,
   filtering: false,
@@ -28,14 +32,6 @@ const CAPABILITIES: GridQueryPort<DocumentSection>["capabilities"] = {
   grouping: false,
   totals: true,
 };
-
-/** A read port that answers at once with `rows`. */
-function answering(rows: readonly DocumentSection[]): GridQueryPort<DocumentSection> {
-  return {
-    capabilities: CAPABILITIES,
-    load: async () => ({ ok: true, value: { rows, total: rows.length, nextCursor: null } }),
-  };
-}
 
 /** A read port whose load is still on its way: it settles only when the table cancels it. */
 const WAITING: GridQueryPort<DocumentSection> = {
@@ -48,17 +44,16 @@ const WAITING: GridQueryPort<DocumentSection> = {
     }),
 };
 
-const READY = answering(SECTIONS);
-const EMPTY = answering([]);
-
 /**
- * A server that answers the first query at once and is still working on the next one: a reader sorted by target, and
- * the rows of the last answer stay on screen, marked as earlier results, until the new ones arrive.
+ * A server that answers the first query (from the API) and is still working on the next one: a reader sorted by
+ * target, and the rows of the last answer stay on screen, marked as earlier results, until the new ones arrive.
  */
-const REFRESHING: GridQueryPort<DocumentSection> = {
-  capabilities: CAPABILITIES,
-  load: (query, options) => (query.sorting.length === 0 ? READY.load(query, options) : WAITING.load(query, options)),
-};
+function refreshing(api: GridQueryPort<DocumentSection>): GridQueryPort<DocumentSection> {
+  return {
+    capabilities: CAPABILITIES,
+    load: (query, options) => (query.sorting.length === 0 ? api.load(query, options) : WAITING.load(query, options)),
+  };
+}
 
 /** The sort the Refreshing view asks for once its first answer is in. */
 const BY_TARGET: GridState["sorting"] = [{ id: "target", desc: true }];
@@ -66,17 +61,17 @@ const UNSORTED: GridState["sorting"] = [];
 
 /**
  * A read port that fails, as a server that is down does. "Try again" loads again: the second time the server is back,
- * so the rows arrive and `onRecover` moves the buttons to Ready.
+ * so the rows arrive from the API and `onRecover` moves the buttons to Ready.
  */
-function failingOnce(onRecover: () => void): GridQueryPort<DocumentSection> {
+function failingOnce(api: GridQueryPort<DocumentSection>, onRecover: () => void): GridQueryPort<DocumentSection> {
   let calls = 0;
   return {
     capabilities: CAPABILITIES,
-    load: async () => {
+    load: async (query, options) => {
       calls += 1;
       if (calls === 1) return { ok: false, error: { code: "unavailable", message: "The sections could not be loaded." } };
       onRecover();
-      return { ok: true, value: { rows: SECTIONS, total: SECTIONS.length, nextCursor: null } };
+      return api.load(query, options);
     },
   };
 }
@@ -143,20 +138,23 @@ export function DataTable15Example(): React.JSX.Element {
     return (): void => clearTimeout(timer);
   }, [view, refreshSorted]);
 
+  // The first five sections, and the same dataset with none, from the API.
+  const ready = useSectionsSource(FIRST_FIVE_SECTIONS);
+  const empty = useSectionsSource(NO_SECTIONS_DATASET);
   const source = React.useMemo((): GridQueryPort<DocumentSection> => {
     switch (view) {
       case "loading":
         return WAITING;
       case "refreshing":
-        return REFRESHING;
+        return refreshing(ready);
       case "empty":
-        return EMPTY;
+        return empty;
       case "error":
-        return failingOnce(showReady);
+        return failingOnce(ready, showReady);
       case "ready":
-        return READY;
+        return ready;
     }
-  }, [view, showReady]);
+  }, [view, showReady, ready, empty]);
 
   return (
     <DataTableFrame

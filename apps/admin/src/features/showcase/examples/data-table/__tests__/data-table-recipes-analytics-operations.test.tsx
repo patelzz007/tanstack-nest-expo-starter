@@ -1,7 +1,16 @@
 // @vitest-environment jsdom
 // The analytics recipes on the new DataTable, part two: anomaly investigation, the plan comparison, live status,
 // deployments and logs. Each draws its sample, does what its features turn on, passes an axe scan and logs nothing.
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+// Each reads its rows from the API's dataset (#51), so the tests answer from the rows the API stores, and a sort, a
+// filter, a search and a count are the API's.
+import {
+  DeploymentRowSchema,
+  LogEntryRowSchema,
+  ObservationRowSchema,
+  PlanFeatureRowSchema,
+  ServiceProbeRowSchema,
+} from "@repo/contracts/showcase";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
@@ -10,44 +19,38 @@ import {
   anomalyOf,
   DataTableRecipeAnomalyInvestigation,
   deviationOf,
-  FINANCE,
-  OPERATIONS,
   rangeBarName,
 } from "@/features/showcase/examples/data-table/data-table-recipe-anomaly-investigation";
 import {
   comparisonColumns,
   DataTableRecipeComparison,
-  FEATURE_ROWS,
   HIGHLIGHT_CLASS,
   RECOMMENDED_PLAN,
 } from "@/features/showcase/examples/data-table/data-table-recipe-comparison";
 import {
   DataTableRecipeDeployments,
-  DEPLOYMENTS,
-  deploymentName,
   formatDuration,
 } from "@/features/showcase/examples/data-table/data-table-recipe-deployments";
 import {
   DataTableRecipeLiveStatus,
-  healthFor,
-  INITIAL_PROBES,
-  nextProbes,
   PROBE_INTERVAL_MS,
 } from "@/features/showcase/examples/data-table/data-table-recipe-live-status";
-import {
-  cycle,
-  DataTableRecipeLogs,
-  LOGS,
-  logPanelTitle,
-  logSheetContent,
-  logSheetTitle,
-} from "@/features/showcase/examples/data-table/data-table-recipe-logs";
+import { DataTableRecipeLogs, logPanelTitle } from "@/features/showcase/examples/data-table/data-table-recipe-logs";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { lastQuery, storedRows } from "../../../../../../test/showcase/stored-showcase-data";
+import { examplesApi, renderWithRows } from "./data-table-examples-api";
 
 installJsdomUiShims();
+
+/** The rows the API stores for the recipes. */
+const OPERATIONS = storedRows("observations-operations", ObservationRowSchema);
+const FINANCE = storedRows("observations-finance", ObservationRowSchema);
+const FEATURE_ROWS = storedRows("plan-features", PlanFeatureRowSchema);
+const PROBES = storedRows("service-probes", ServiceProbeRowSchema);
+const DEPLOYMENTS = storedRows("deployments", DeploymentRowSchema);
+const LOGS = storedRows("service-logs", LogEntryRowSchema);
 
 let consoleError: MockInstance<typeof console.error>;
 
@@ -102,15 +105,15 @@ const RECIPES: readonly (readonly [string, () => React.JSX.Element])[] = [
 
 describe("the analytics recipes, part two", () => {
   it.each(RECIPES)("the %s recipe has no serious accessibility problem", async (_name, Recipe): Promise<void> => {
-    const { container } = render(<Recipe />, { wrapper: UiKitTestProviders });
+    const { container } = await renderWithRows(<Recipe />);
 
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 });
 
 describe("DataTableRecipeAnomalyInvestigation", () => {
-  it("names each band and dot in words, and pills the level", () => {
-    render(<DataTableRecipeAnomalyInvestigation />, { wrapper: UiKitTestProviders });
+  it("names each band and dot in words, and pills the level", async (): Promise<void> => {
+    await renderWithRows(<DataTableRecipeAnomalyInvestigation />);
 
     expect(screen.getByRole("img", { name: "Expected 180 to 260, observed 410" })).toBeTruthy();
     expect(cellOf("op-1", "deviation").textContent).toBe("Above range");
@@ -118,19 +121,25 @@ describe("DataTableRecipeAnomalyInvestigation", () => {
     expect(cellOf("op-2", "observed").textContent).toBe("7");
   });
 
-  it("sorts the furthest outliers first from the status header", () => {
-    render(<DataTableRecipeAnomalyInvestigation />, { wrapper: UiKitTestProviders });
+  it("sorts the furthest outliers first from the status header, on the API", async (): Promise<void> => {
+    const api = examplesApi();
+    await renderWithRows(<DataTableRecipeAnomalyInvestigation />, api.Providers);
 
     fireEvent.click(screen.getByRole("button", { name: /Status/u }));
 
-    expect(rowIds()).toEqual(["op-1", "op-3", "op-2", "op-4"]);
+    await waitFor((): void => {
+      expect(rowIds()).toEqual(["op-1", "op-3", "op-2", "op-4"]);
+    });
+    expect(lastQuery(api.asked)?.sorting).toEqual([{ field: "deviation", direction: "desc", nulls: "last" }]);
   });
 
-  it("switches to the finance data set from the heading, and ignores an empty pick", () => {
-    render(<DataTableRecipeAnomalyInvestigation />, { wrapper: UiKitTestProviders });
+  it("switches to the finance data set from the heading, and ignores an empty pick", async (): Promise<void> => {
+    await renderWithRows(<DataTableRecipeAnomalyInvestigation />);
 
     fireEvent.click(screen.getByRole("button", { name: "Finance" }));
-    expect(rowIds()).toEqual(FINANCE.map((row) => row.id));
+    await waitFor((): void => {
+      expect(rowIds()).toEqual(FINANCE.map((row) => row.id));
+    });
     // Pressing the chosen set again would leave nothing chosen: the set stays.
     fireEvent.click(screen.getByRole("button", { name: "Finance" }));
     expect(rowIds()).toEqual(FINANCE.map((row) => row.id));
@@ -145,13 +154,17 @@ describe("DataTableRecipeAnomalyInvestigation", () => {
     expect(deviationOf(errors)).toBe(0);
     expect(deviationOf(queue)).toBeCloseTo((40 - 18) / (120 - 40));
     expect(FINANCE.map(anomalyOf)).toEqual(["above", "normal", "normal", "below"]);
+    // The API sorts by the deviation it stores with each series: the same figure.
+    for (const observation of [...OPERATIONS, ...FINANCE]) {
+      expect(observation.deviation).toBeCloseTo(deviationOf(observation));
+    }
     expect(rangeBarName(queue)).toBe("Expected 40 to 120, observed 18");
   });
 });
 
 describe("DataTableRecipeComparison", () => {
-  it("ticks and crosses each plan's features in words, and names the recommended plan", () => {
-    const { container } = render(<DataTableRecipeComparison />, { wrapper: UiKitTestProviders });
+  it("ticks and crosses each plan's features in words, and names the recommended plan", async (): Promise<void> => {
+    const { container } = await renderWithRows(<DataTableRecipeComparison />);
 
     expect(within(cellOf("sso", "business")).getByText("Included")).toBeTruthy();
     expect(within(cellOf("sso", "starter")).getByText("Not included")).toBeTruthy();
@@ -162,8 +175,8 @@ describe("DataTableRecipeComparison", () => {
     ).toBeTruthy();
   });
 
-  it("drops and brings back a plan's column, and keeps at least one", () => {
-    render(<DataTableRecipeComparison />, { wrapper: UiKitTestProviders });
+  it("drops and brings back a plan's column, and keeps at least one", async (): Promise<void> => {
+    await renderWithRows(<DataTableRecipeComparison />);
 
     fireEvent.click(screen.getByRole("button", { name: "Starter" }));
     expect(screen.queryByRole("columnheader", { name: "Starter" })).toBeNull();
@@ -187,94 +200,96 @@ describe("DataTableRecipeComparison", () => {
 });
 
 describe("DataTableRecipeLiveStatus", () => {
-  it("replaces the rows every interval while live, and stops when paused", () => {
-    vi.useFakeTimers();
-    render(<DataTableRecipeLiveStatus />, { wrapper: UiKitTestProviders });
+  it("reads the probes again every interval while live, and stops when paused", async (): Promise<void> => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const api = examplesApi();
+    await renderWithRows(<DataTableRecipeLiveStatus />, api.Providers);
     expect(cellOf("api", "health").textContent).toBe("Operational");
-    expect(cellOf("api", "checks").textContent).toBe("0");
+    expect(cellOf("payments", "health").textContent).toBe("Degraded");
+    const before = api.asked.length;
 
-    act((): void => {
-      vi.advanceTimersByTime(PROBE_INTERVAL_MS);
+    await act(async (): Promise<void> => {
+      await vi.advanceTimersByTimeAsync(PROBE_INTERVAL_MS);
     });
-    expect(cellOf("api", "checks").textContent).toBe("1");
+    await waitFor((): void => {
+      expect(api.asked.length).toBeGreaterThan(before);
+    });
 
     fireEvent.click(screen.getByRole("switch", { name: "Live" }));
-    act((): void => {
-      vi.advanceTimersByTime(PROBE_INTERVAL_MS * 3);
+    const paused = api.asked.length;
+    await act(async (): Promise<void> => {
+      await vi.advanceTimersByTimeAsync(PROBE_INTERVAL_MS * 3);
     });
-    expect(cellOf("api", "checks").textContent).toBe("1");
+    expect(api.asked.length).toBe(paused);
+    expect(rowIds()).toEqual(PROBES.map((probe) => probe.id));
   });
 
-  it("sorts by a header as the numbers move", () => {
-    render(<DataTableRecipeLiveStatus />, { wrapper: UiKitTestProviders });
+  it("sorts by a header on the API", async (): Promise<void> => {
+    const api = examplesApi();
+    await renderWithRows(<DataTableRecipeLiveStatus />, api.Providers);
 
     fireEvent.click(screen.getByRole("button", { name: /Latency/u }));
 
-    expect(rowIds().at(0)).toBe("payments");
-  });
-
-  it("reads health from latency, and each tick gives a new, bounded latency and one more check", () => {
-    expect([healthFor(100), healthFor(300), healthFor(500)]).toEqual(["up", "degraded", "down"]);
-    const next = nextProbes(INITIAL_PROBES, 1);
-    expect(next).not.toBe(INITIAL_PROBES);
-    for (const probe of next) {
-      expect(probe.checks).toBe(1);
-      expect(probe.latencyMs).toBeGreaterThanOrEqual(30);
-      expect(probe.latencyMs).toBeLessThanOrEqual(520);
-      expect(probe.health).toBe(healthFor(probe.latencyMs));
-    }
-    expect(nextProbes(INITIAL_PROBES, 1)).toEqual(next);
+    await waitFor((): void => {
+      expect(rowIds().at(0)).toBe("payments");
+    });
+    expect(lastQuery(api.asked)?.sorting).toEqual([{ field: "latencyMs", direction: "desc", nulls: "last" }]);
   });
 });
 
 describe("DataTableRecipeDeployments", () => {
-  it("names its table's section apart from the showcase section it sits in, so the landmarks stay unique", () => {
-    render(
+  it("names its table's section apart from the showcase section it sits in, so the landmarks stay unique", async (): Promise<void> => {
+    await renderWithRows(
       <section aria-labelledby="deployments-title">
         <h2 id="deployments-title">Deployments</h2>
         <DataTableRecipeDeployments />
       </section>,
-      { wrapper: UiKitTestProviders },
     );
 
     expect(screen.getAllByRole("region", { name: "Deployments" })).toHaveLength(1);
     expect(screen.getByRole("region", { name: "Recent deployments" })).toBeTruthy();
   });
 
-  it("draws the newest deployment first, with its status, environment and duration", () => {
-    render(<DataTableRecipeDeployments />, { wrapper: UiKitTestProviders });
+  it("draws the newest deployment first, with its status, environment and duration", async (): Promise<void> => {
+    await renderWithRows(<DataTableRecipeDeployments />);
 
     expect(screen.getByRole("columnheader", { name: /Started/u }).getAttribute("aria-sort")).toBe("descending");
     const newestFirst = DEPLOYMENTS.toSorted((left, right) => right.startedAtEpochMs - left.startedAtEpochMs);
-    expect(rowIds()).toEqual(newestFirst.map((deployment) => deployment.id));
+    await waitFor((): void => {
+      expect(rowIds()).toEqual(newestFirst.map((deployment) => deployment.id));
+    });
     expect(cellOf("d-3", "state").textContent).toBe("Failed");
     expect(cellOf("d-1", "environment").textContent).toBe("Production");
   });
 
-  it("searches the commit and the branch, but not the other columns", async () => {
+  it("searches the commit and the branch on the API, but not the other columns", async (): Promise<void> => {
     const user = userEvent.setup();
-    render(<DataTableRecipeDeployments />, { wrapper: UiKitTestProviders });
+    const api = examplesApi();
+    await renderWithRows(<DataTableRecipeDeployments />, api.Providers);
 
     await user.type(screen.getByRole("searchbox"), "feat/");
     await waitFor(() => expect(rowIds().toSorted()).toEqual(["d-2", "d-5"]));
     await user.clear(screen.getByRole("searchbox"));
     await user.type(screen.getByRole("searchbox"), "production");
+    await waitFor(() => expect(lastQuery(api.asked)?.search).toBe("production"));
     await waitFor(() => expect(rowIds()).toEqual([]));
   });
 
-  it("narrows by a status picked in its filter", async () => {
+  it("narrows by a status picked in its filter", async (): Promise<void> => {
     const user = userEvent.setup();
-    render(<DataTableRecipeDeployments />, { wrapper: UiKitTestProviders });
+    await renderWithRows(<DataTableRecipeDeployments />);
 
     await user.click(screen.getByRole("button", { name: "Status" }));
     await user.click(screen.getByRole("button", { name: /^Ready/u }));
 
-    expect(rowIds().toSorted()).toEqual(["d-1", "d-4", "d-6"]);
+    await waitFor((): void => {
+      expect(rowIds().toSorted()).toEqual(["d-1", "d-4", "d-6"]);
+    });
   });
 
-  it("counts each status among the deployments the search leaves", async () => {
+  it("counts each status among the deployments the search leaves", async (): Promise<void> => {
     const user = userEvent.setup();
-    render(<DataTableRecipeDeployments />, { wrapper: UiKitTestProviders });
+    await renderWithRows(<DataTableRecipeDeployments />);
     const counted = (): Promise<readonly string[]> => filterOptions(user, "Status");
 
     expect(await counted()).toContain(
@@ -288,9 +303,9 @@ describe("DataTableRecipeDeployments", () => {
     expect(left).not.toContain("Ready (3)");
   });
 
-  it("offers the build logs, a redeploy and a roll back in each row's menu", async () => {
+  it("offers the build logs, a redeploy and a roll back in each row's menu", async (): Promise<void> => {
     const user = userEvent.setup();
-    render(<DataTableRecipeDeployments />, { wrapper: UiKitTestProviders });
+    await renderWithRows(<DataTableRecipeDeployments />);
 
     await user.click(screen.getByRole("button", { name: "Actions for Bump Prisma" }));
     const menu = await screen.findByRole("menu");
@@ -303,27 +318,27 @@ describe("DataTableRecipeDeployments", () => {
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   });
 
-  it("reads durations as minutes and seconds, a dash while running, and names a deployment by its commit", () => {
+  it("reads durations as minutes and seconds, and a dash while running", () => {
     expect(formatDuration(94)).toBe("1m 34s");
     expect(formatDuration(41)).toBe("41s");
     expect(formatDuration(undefined)).toBe("–");
-    expect(deploymentName("d-1")).toBe("Fix checkout total rounding");
-    expect(deploymentName("nope")).toBe("nope");
   });
 });
 
 describe("DataTableRecipeLogs", () => {
-  it("draws ten compact lines a page, the newest first", () => {
-    render(<DataTableRecipeLogs />, { wrapper: UiKitTestProviders });
+  it("draws ten compact lines a page, the newest first", async (): Promise<void> => {
+    const api = examplesApi();
+    await renderWithRows(<DataTableRecipeLogs />, api.Providers);
 
     expect(rowIds()).toHaveLength(10);
     expect(rowIds().at(0)).toBe(`log-${String(LOGS.length)}`);
+    expect(api.asked.at(0)?.query.sorting).toEqual([{ field: "atEpochMs", direction: "desc", nulls: "last" }]);
     expect(screen.getByRole("columnheader", { name: /Time/u }).getAttribute("aria-sort")).toBe("descending");
   });
 
-  it("opens a line in a side sheet with its time, message, request and duration", async () => {
+  it("opens a line in a side sheet with its time, message, request and duration", async (): Promise<void> => {
     const user = userEvent.setup();
-    render(<DataTableRecipeLogs />, { wrapper: UiKitTestProviders });
+    await renderWithRows(<DataTableRecipeLogs />);
     const newest = LOGS.at(-1);
     if (newest === undefined) throw new Error("the sample has lines");
 
@@ -335,20 +350,22 @@ describe("DataTableRecipeLogs", () => {
     expect(sheet.getByText(`${String(newest.durationMs)} ms`)).toBeTruthy();
   });
 
-  it("narrows by a level picked in its filter, and searches the message", async () => {
+  it("narrows by a level picked in its filter, and searches the message", async (): Promise<void> => {
     const user = userEvent.setup();
-    render(<DataTableRecipeLogs />, { wrapper: UiKitTestProviders });
+    await renderWithRows(<DataTableRecipeLogs />);
 
     await user.click(screen.getByRole("button", { name: "Level" }));
     await user.click(screen.getByRole("button", { name: /^Error/u }));
-    expect(rowIds()).toHaveLength(LOGS.filter((entry) => entry.level === "error").length);
+    await waitFor((): void => {
+      expect(rowIds()).toHaveLength(LOGS.filter((entry) => entry.level === "error").length);
+    });
     await user.type(screen.getByRole("searchbox"), "checkout");
     await waitFor(() => expect(rowIds()).toEqual([]));
   });
 
-  it("counts each level and service among every line, the other filter narrowing them", async () => {
+  it("counts each level and service among every line, the other filter narrowing them", async (): Promise<void> => {
     const user = userEvent.setup();
-    render(<DataTableRecipeLogs />, { wrapper: UiKitTestProviders });
+    await renderWithRows(<DataTableRecipeLogs />);
     const errors = LOGS.filter((entry) => entry.level === "error");
 
     expect(await filterOptions(user, "Level")).toContain(`Error (${String(errors.length)})`);
@@ -360,14 +377,9 @@ describe("DataTableRecipeLogs", () => {
     expect(await filterOptions(user, "Level")).toContain(`Error (${String(inService.length)})`);
   });
 
-  it("wraps round its sample lists, and names a line by its service and level", () => {
-    expect(cycle(["a", "b"], 3, "z")).toBe("b");
-    expect(cycle([], 3, "z")).toBe("z");
+  it("names a line by its service and level", () => {
     const [first] = LOGS;
     if (first === undefined) throw new Error("the sample has lines");
     expect(logPanelTitle(first)).toBe(`${first.service} · ${first.level}`);
-    expect(logSheetTitle(first.id)).toBe(logPanelTitle(first));
-    expect(logSheetTitle("nope")).toBe("nope");
-    expect(logSheetContent("nope")).toBeNull();
   });
 });

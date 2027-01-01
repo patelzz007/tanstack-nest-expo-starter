@@ -1,4 +1,6 @@
-import { itemAt, PLATFORM_DISPLAY_REGION, utcEpochMs } from "@repo/ui-kit-logic";
+import type { GridFilterGroup } from "@repo/contracts";
+import { type FileEntryRow, FileEntryRowSchema } from "@repo/contracts/showcase";
+import { itemAt, PLATFORM_DISPLAY_REGION } from "@repo/ui-kit-logic";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -13,59 +15,40 @@ import { formatEpochMs } from "@repo/ui/lib/format/date-time";
 import { File, FileImage, FileText, Folder } from "lucide-react";
 import * as React from "react";
 
+import { useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
+import { rankedFirst, useOrderedShowcaseSource } from "@/features/showcase/application/showcase-ordered-source";
+import { useScopedShowcaseSource } from "@/features/showcase/application/showcase-scoped-source";
+
 import { DataTableFrame } from "./data-table-frame";
-/** One entry of a folder. A folder holds entries; a file has a size. */
-interface FileEntry {
+
+/** One entry of a folder: the API's `file-entries` dataset, one row per folder or file, each naming the folder it is in. */
+type FileEntry = FileEntryRow;
+
+/** The API's dataset of the shared drive. */
+const FILES_DATASET = "file-entries";
+
+/** A folder on the open path: its id, to read what it holds, and its name, for the breadcrumb. */
+export interface OpenFolder {
   readonly id: string;
   readonly name: string;
-  readonly kind: "folder" | "document" | "image" | "other";
-  readonly sizeBytes: number;
-  readonly modifiedEpochMs: number;
-  readonly children?: readonly FileEntry[];
 }
 
-const YEAR = 2026;
-const MONTH = 11;
+/** The entries of the open folder: those whose `parentId` is its id, or, at the top of the drive, those with none. */
+export function folderScope(path: readonly OpenFolder[]): GridFilterGroup {
+  const open = path.at(-1);
+  return {
+    kind: "group",
+    combinator: "and",
+    children: [
+      open === undefined
+        ? { kind: "condition", field: "parentId", operator: "isEmpty" }
+        : { kind: "condition", field: "parentId", operator: "eq", value: open.id },
+    ],
+  };
+}
 
-export const FILE_TREE: readonly FileEntry[] = [
-  {
-    id: "contracts",
-    name: "Contracts",
-    kind: "folder",
-    sizeBytes: 0,
-    modifiedEpochMs: utcEpochMs(YEAR, MONTH, 14),
-    children: [
-      {
-        id: "contracts-acme",
-        name: "Acme master agreement.pdf",
-        kind: "document",
-        sizeBytes: 482_113,
-        modifiedEpochMs: utcEpochMs(YEAR, MONTH, 14),
-      },
-      { id: "contracts-2025", name: "2025", kind: "folder", sizeBytes: 0, modifiedEpochMs: utcEpochMs(YEAR, 1, 9), children: [] },
-    ],
-  },
-  {
-    id: "brand",
-    name: "Brand",
-    kind: "folder",
-    sizeBytes: 0,
-    modifiedEpochMs: utcEpochMs(YEAR, MONTH, 2),
-    children: [
-      { id: "brand-logo", name: "logo.svg", kind: "image", sizeBytes: 8_204, modifiedEpochMs: utcEpochMs(YEAR, MONTH, 2) },
-      {
-        id: "brand-guide",
-        name: "Brand guide.pdf",
-        kind: "document",
-        sizeBytes: 2_310_771,
-        modifiedEpochMs: utcEpochMs(YEAR, 10, 28),
-      },
-    ],
-  },
-  { id: "readme", name: "README.md", kind: "document", sizeBytes: 3_120, modifiedEpochMs: utcEpochMs(YEAR, MONTH, 17) },
-  { id: "photo", name: "Team offsite.jpg", kind: "image", sizeBytes: 4_812_002, modifiedEpochMs: utcEpochMs(YEAR, 9, 30) },
-  { id: "archive", name: "export-backup.zip", kind: "other", sizeBytes: 71_404_118, modifiedEpochMs: utcEpochMs(YEAR, 8, 1) },
-];
+/** Folders first, whichever way a column is sorted: the API sorts by the folder rank before the table's own sort. */
+const FOLDERS_FIRST = rankedFirst("folderRank");
 
 const BYTES_PER_UNIT = 1024;
 const SIZE_UNITS: readonly string[] = ["B", "KB", "MB", "GB"];
@@ -82,39 +65,6 @@ export function formatFileSize(entry: FileEntry): string {
     unit += 1;
   }
   return `${unit === 0 ? String(size) : size.toFixed(1)} ${itemAt(SIZE_UNITS, unit, "")}`;
-}
-
-/** Walks a path of folder ids down from the root, returning the entries of the last folder (the root's when the path is empty). */
-export function entriesAt(root: readonly FileEntry[], path: readonly string[]): readonly FileEntry[] {
-  return path.reduce<readonly FileEntry[]>((entries, id) => entries.find((entry) => entry.id === id)?.children ?? [], root);
-}
-
-/** The folders a path passes through, for the breadcrumb. */
-export function foldersOnPath(root: readonly FileEntry[], path: readonly string[]): readonly FileEntry[] {
-  const folders: FileEntry[] = [];
-  let entries = root;
-  for (const id of path) {
-    const folder = entries.find((entry) => entry.id === id);
-    if (folder === undefined) {
-      break;
-    }
-    folders.push(folder);
-    entries = folder.children ?? [];
-  }
-  return folders;
-}
-
-/**
- * Folders first, whichever way the column is sorted. TanStack flips a column's result for a descending sort, so the
- * folder rule is pre-flipped to cancel that out and stay on top.
- */
-export function compareFoldersFirst(left: FileEntry, right: FileEntry, descending: boolean): number {
-  const leftFolder = left.kind === "folder" ? 0 : 1;
-  const rightFolder = right.kind === "folder" ? 0 : 1;
-  if (leftFolder !== rightFolder) {
-    return descending ? rightFolder - leftFolder : leftFolder - rightFolder;
-  }
-  return left.name.localeCompare(right.name);
 }
 
 const KIND_ICON: Readonly<Record<FileEntry["kind"], typeof File>> = {
@@ -140,14 +90,25 @@ const EMPTY_FOLDER = (
 
 /** Sorting by a header; the list opens sorted by name. At module scope: the table reads its features once. */
 const FEATURES = [sorting()];
-const BY_NAME: Partial<GridState> = { sorting: [{ id: "name", desc: false }] };
+/** The most entries one folder shows: the table has no pager, so a folder is read whole, up to this many. */
+const FOLDER_LIMIT = 100;
+const BY_NAME: Partial<GridState> = {
+  sorting: [{ id: "name", desc: false }],
+  pagination: { kind: "offset", pageIndex: 0, pageSize: FOLDER_LIMIT },
+};
 
 /** An entry's name with its icon. A folder's name is a button that opens it. */
-function EntryName({ entry, onOpen }: { readonly entry: FileEntry; readonly onOpen: (id: string) => void }): React.JSX.Element {
+function EntryName({
+  entry,
+  onOpen,
+}: {
+  readonly entry: FileEntry;
+  readonly onOpen: (folder: OpenFolder) => void;
+}): React.JSX.Element {
   const Icon = KIND_ICON[entry.kind];
   const handleClick = React.useCallback((): void => {
-    onOpen(entry.id);
-  }, [entry.id, onOpen]);
+    onOpen({ id: entry.id, name: entry.name });
+  }, [entry.id, entry.name, onOpen]);
   if (entry.kind !== "folder") {
     return (
       <span className="flex items-center gap-2">
@@ -165,20 +126,12 @@ function EntryName({ entry, onOpen }: { readonly entry: FileEntry; readonly onOp
 }
 
 /** The columns; a folder's name opens it through `onOpen`. */
-function fileColumns(onOpen: (id: string) => void): readonly DataTableColumnDef<FileEntry>[] {
+function fileColumns(onOpen: (folder: OpenFolder) => void): readonly DataTableColumnDef<FileEntry>[] {
   return [
     {
       accessorKey: "name",
       header: "Name",
       size: 300,
-      // Folders first either way round: the column's own comparator, with the direction read off the column.
-      sortFn: (left, right): number => {
-        const sort = left
-          .getAllCells()
-          .find((cell) => cell.column.id === "name")
-          ?.column.getIsSorted();
-        return compareFoldersFirst(left.original, right.original, sort === "desc");
-      },
       cell: ({ row }): React.JSX.Element => <EntryName entry={row.original} onOpen={onOpen} />,
     },
     {
@@ -202,7 +155,7 @@ function FileCrumbs({
   folders,
   onClimb,
 }: {
-  readonly folders: readonly FileEntry[];
+  readonly folders: readonly OpenFolder[];
   readonly onClimb: (event: React.MouseEvent<HTMLButtonElement>) => void;
 }): React.JSX.Element {
   return (
@@ -248,14 +201,20 @@ function FileCrumbs({
 }
 
 /**
- * Recipe: a file browser. A folder's name opens it; the breadcrumb above the table walks back up. The name column
- * sorts folders first either way round, through its own `sortFn`.
+ * Recipe: a file browser. A folder's name opens it; the breadcrumb above the table walks back up. The API reads one
+ * folder at a time (the open folder is a scope joined to the table's query) and keeps the folders first whichever way a
+ * column sorts, so the browser neither filters nor sorts.
  */
 export function DataTableRecipeFileBrowser(): React.JSX.Element {
-  const [path, setPath] = React.useState<readonly string[]>([]);
+  const [path, setPath] = React.useState<readonly OpenFolder[]>([]);
+  const scope = React.useMemo((): GridFilterGroup => folderScope(path), [path]);
+  const source = useScopedShowcaseSource(
+    useOrderedShowcaseSource(useShowcaseDatasetSource(FILES_DATASET, FileEntryRowSchema), FOLDERS_FIRST),
+    scope,
+  );
 
-  const handleOpen = React.useCallback((id: string): void => {
-    setPath((current) => [...current, id]);
+  const handleOpen = React.useCallback((folder: OpenFolder): void => {
+    setPath((current) => [...current, folder]);
   }, []);
 
   // One delegated handler for every crumb: it reads how deep to go off the pressed link.
@@ -269,9 +228,9 @@ export function DataTableRecipeFileBrowser(): React.JSX.Element {
 
   return (
     <DataTableFrame title="Files" description="A shared drive: open a folder by its name, walk back up from the path.">
-      <FileCrumbs folders={foldersOnPath(FILE_TREE, path)} onClimb={handleClimb} />
+      <FileCrumbs folders={path} onClimb={handleClimb} />
       <DataTable
-        data={entriesAt(FILE_TREE, path)}
+        source={source}
         columns={columns}
         getRowId={getEntryId}
         aria-label="Files"

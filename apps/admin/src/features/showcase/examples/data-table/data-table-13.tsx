@@ -1,14 +1,14 @@
 import { DataTable, density, type GridState } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import { DOCUMENT_SECTIONS, getSectionId, SECTION_COLUMN_DEFS } from "./data-table-sample";
+import { getSectionId, SECTION_COLUMN_DEFS, useSectionsSource, EVERY_SECTION } from "./data-table-sample";
 
 /** The tallest the table grows before its body scrolls, in pixels. A bounded table keeps its header in view. */
 const MAX_HEIGHT = 320;
 
 /** `density()` adds the Density menu to the toolbar; the table starts compact. */
 const FEATURES = [density()];
-const INITIAL_STATE: Partial<GridState> = { density: "compact" };
+const INITIAL_STATE: Partial<GridState> = { ...EVERY_SECTION, density: "compact" };
 
 /**
  * The look is the page's to set through `className`, which lands on the `<table>`: a tint on every other row, lines
@@ -21,9 +21,10 @@ const LOOK = "w-auto [&_tbody>tr:nth-child(even)]:bg-muted/40 [&_td]:border-e [&
  * (which `maxHeight` turns on). The Density menu switches between compact, default and spacious rows.
  */
 export function DataTable13Example(): React.JSX.Element {
+  const source = useSectionsSource();
   return (
     <DataTable
-      data={DOCUMENT_SECTIONS}
+      source={source}
       columns={SECTION_COLUMN_DEFS}
       getRowId={getSectionId}
       aria-label="Proposal sections"

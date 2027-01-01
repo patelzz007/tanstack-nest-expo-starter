@@ -1,13 +1,14 @@
+import { DocumentSectionRowSchema } from "@repo/contracts/showcase";
 import { DataTable, detailPanel, pagination, type GridRowRender } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
 import {
-  DOCUMENT_SECTIONS,
   getSectionId,
   SECTION_COLUMN_DEFS,
   SECTION_FIRST_PAGE,
   SECTION_PAGE_SIZES,
   type DocumentSection,
+  useSectionsSource,
 } from "./data-table-sample";
 
 /** The fields that do not earn a column: shown only for the row the reader opens. */
@@ -33,19 +34,19 @@ function SectionDetail({ section }: { readonly section: DocumentSection }): Reac
   );
 }
 
-/** A row's panel. The render is called for any row type, so the section is found by the row's id. */
-const renderDetail: GridRowRender = (row) =>
-  DOCUMENT_SECTIONS.filter((each): boolean => each.id === row.id).map((section): React.JSX.Element => (
-    <SectionDetail key={section.id} section={section} />
-  ));
+/** A row's panel. The render is called for any row type, so the row the API sent (already read with its schema) is read with it again, typed. */
+const renderDetail: GridRowRender = (row): React.JSX.Element => (
+  <SectionDetail section={DocumentSectionRowSchema.parse(row.original)} />
+);
 
 const FEATURES = [detailPanel({ render: renderDetail }), pagination({ pageSizes: SECTION_PAGE_SIZES })];
 
 /** A toggle at the start of each row opens a full-width row under it. Any number of rows can be open at once. */
 export function DataTable22Example(): React.JSX.Element {
+  const source = useSectionsSource();
   return (
     <DataTable
-      data={DOCUMENT_SECTIONS}
+      source={source}
       columns={SECTION_COLUMN_DEFS}
       getRowId={getSectionId}
       aria-label="Proposal sections"

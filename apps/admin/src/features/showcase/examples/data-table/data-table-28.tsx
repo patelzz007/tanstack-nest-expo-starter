@@ -12,11 +12,11 @@ import type * as React from "react";
 
 import { DataTableFrame } from "./data-table-frame";
 import {
-  DOCUMENT_SECTIONS,
   getSectionId,
   SECTION_COLUMN_DEFS,
   SECTION_FIRST_PAGE,
   SECTION_PAGE_SIZES,
+  useSectionsSource,
 } from "./data-table-sample";
 
 /** The grid's id, unique to this table: the browser keeps its views under it. */
@@ -43,13 +43,14 @@ const FEATURES = [
  * applied, so a reload opens the table as that view has it.
  */
 export function DataTable28Example(): React.JSX.Element {
+  const source = useSectionsSource();
   return (
     <DataTableFrame
       title="Proposal sections"
       description="Hide, move, resize or pin a column, or sort one, then save it from the View menu. Mark a view as the one the table opens with, and reload the page."
     >
       <DataTable
-        data={DOCUMENT_SECTIONS}
+        source={source}
         columns={SECTION_COLUMN_DEFS}
         getRowId={getSectionId}
         aria-label="Proposal sections"

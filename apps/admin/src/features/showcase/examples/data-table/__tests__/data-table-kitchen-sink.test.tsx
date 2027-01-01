@@ -1,4 +1,4 @@
-import type { GridRecordTarget } from "@repo/ui-kit-logic";
+import { matchGridRows, type GridRecordTarget } from "@repo/ui-kit-logic";
 // @vitest-environment jsdom
 // The record-keeping examples on the new DataTable: a draft with row marks (26), domain wording (27), choices saved in
 // the browser (28) and every everyday feature at once (29). Each does its jobs as a reader would, passes an axe scan
@@ -7,7 +7,6 @@ import type { GridBulkActionCommand, GridRowDeleteCommand } from "@repo/ui/compo
 import { toastMessage } from "@repo/ui/components/toast";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
 
 import {
@@ -35,13 +34,14 @@ import {
   KITCHEN_SINK_GRID_ID,
   duplicateSection,
   targetIds,
+  SECTION_FIELDS,
 } from "@/features/showcase/examples/data-table/data-table-29";
 import { DOCUMENT_SECTIONS } from "@/features/showcase/examples/data-table/data-table-sample";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
 import { catchDownloads } from "./data-table-downloads";
+import { ExamplesApiProviders, renderWithRows } from "./data-table-examples-api";
 
 installJsdomUiShims();
 
@@ -95,7 +95,7 @@ function deleteOf(rowIds: readonly string[]): GridRowDeleteCommand {
 
 describe("DataTable26Example: a draft with row marks", () => {
   it("marks an edit unsaved, waits for a title before saving, and Discard puts the saved rows back", () => {
-    render(<DataTable26Example />, { wrapper: UiKitTestProviders });
+    render(<DataTable26Example />, { wrapper: ExamplesApiProviders });
     expect(screen.getByText("Everything is saved.")).toBeTruthy();
     const title = screen.getByRole("textbox", { name: "Title of Cover page" });
 
@@ -116,7 +116,7 @@ describe("DataTable26Example: a draft with row marks", () => {
   });
 
   it("adds a section filled in above the table, and refuses one without a title", async () => {
-    render(<DataTable26Example />, { wrapper: UiKitTestProviders });
+    render(<DataTable26Example />, { wrapper: ExamplesApiProviders });
 
     fireEvent.click(screen.getByRole("button", { name: "Add section" }));
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
@@ -139,7 +139,7 @@ describe("DataTable26Example: a draft with row marks", () => {
   });
 
   it("duplicates, deletes and restores from the row menu, and Save drops the deleted rows", async () => {
-    render(<DataTable26Example />, { wrapper: UiKitTestProviders });
+    render(<DataTable26Example />, { wrapper: ExamplesApiProviders });
 
     await pickFromRowMenu("Actions for Design", "Duplicate");
     await settle();
@@ -193,7 +193,7 @@ describe("DataTable26Example: a draft with row marks", () => {
   });
 
   it("has no serious accessibility problem", async () => {
-    const { container } = render(<DataTable26Example />, { wrapper: UiKitTestProviders });
+    const { container } = render(<DataTable26Example />, { wrapper: ExamplesApiProviders });
 
     expect(await accessibilityViolations(container)).toEqual([]);
   });
@@ -201,10 +201,10 @@ describe("DataTable26Example: a draft with row marks", () => {
 
 describe("DataTable27Example: its own wording", () => {
   it("words the search, the pager, the columns menu and the no-match state", async () => {
-    render(<DataTable27Example />, { wrapper: UiKitTestProviders });
+    await renderWithRows(<DataTable27Example />);
 
     expect(screen.getByPlaceholderText("Find a section or a reviewer")).toBeTruthy();
-    expect(screen.getByText("Sections 1 to 5 of 20")).toBeTruthy();
+    expect(await screen.findByText("Sections 1 to 5 of 20")).toBeTruthy();
     expect(screen.getByRole("button", { name: /Fields/u })).toBeTruthy();
 
     fireEvent.change(screen.getByRole("searchbox", { name: "Search sections" }), { target: { value: "zzz" } });
@@ -221,7 +221,7 @@ describe("DataTable27Example: its own wording", () => {
   it("downloads the page as proposal-sections.csv from its Download menu, in its own words", async () => {
     const files = catchDownloads();
     const user = userEvent.setup();
-    render(<DataTable27Example />, { wrapper: UiKitTestProviders });
+    await renderWithRows(<DataTable27Example />);
 
     await user.click(screen.getByRole("button", { name: "Download" }));
     await user.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: "CSV" }));
@@ -235,7 +235,7 @@ describe("DataTable27Example: its own wording", () => {
   });
 
   it("has no serious accessibility problem", async () => {
-    const { container } = render(<DataTable27Example />, { wrapper: UiKitTestProviders });
+    const { container } = await renderWithRows(<DataTable27Example />);
 
     expect(await accessibilityViolations(container)).toEqual([]);
   });
@@ -252,7 +252,7 @@ describe("DataTable28Example: named views kept in the browser", () => {
 
   it("saves a sort as a view, opens with it as the default, and keeps it under its own grid id", async () => {
     const user = userEvent.setup();
-    const first = render(<DataTable28Example />, { wrapper: UiKitTestProviders });
+    const first = await renderWithRows(<DataTable28Example />);
     fireEvent.click(within(screen.getByRole("columnheader", { name: /Section/u })).getByRole("button", { name: /^Section/u }));
     await fromViewMenu(user, "Save as a new view…");
     const dialog = await screen.findByRole("dialog");
@@ -264,34 +264,48 @@ describe("DataTable28Example: named views kept in the browser", () => {
     expect(keys.some((key): boolean => key.includes(SECTIONS_VIEWS_GRID_ID))).toBe(true);
     first.unmount();
 
-    render(<DataTable28Example />, { wrapper: UiKitTestProviders });
+    render(<DataTable28Example />, { wrapper: ExamplesApiProviders });
     await waitFor((): void => {
       expect(screen.getByRole("columnheader", { name: /Section/u }).getAttribute("aria-sort")).toBe("ascending");
     });
   });
 
-  it("renders the table as it starts on the server, where there are no views", () => {
-    const html = renderToString(
-      <UiKitTestProviders>
-        <DataTable28Example />
-      </UiKitTestProviders>,
-    );
-
-    expect(html).toContain("Proposal sections");
-    expect(html).not.toContain("ascending");
-  });
-
   it("has no serious accessibility problem", async () => {
-    const { container } = render(<DataTable28Example />, { wrapper: UiKitTestProviders });
+    const { container } = await renderWithRows(<DataTable28Example />);
 
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 });
 
 describe("DataTable29Example: everything at once", () => {
+  it('matches the local rows for "Select all matching" by a filter tree, a search and a sort', () => {
+    const matched = matchGridRows(
+      DOCUMENT_SECTIONS,
+      {
+        filter: {
+          kind: "group",
+          combinator: "and",
+          children: [
+            { kind: "condition", field: "status", operator: "in", values: ["Done"] },
+            { kind: "condition", field: "type", operator: "in", values: ["Narrative", "Technical content"] },
+            { kind: "condition", field: "target", operator: "gte", value: 0 },
+          ],
+        },
+        search: "sarah",
+        sorting: [{ field: "limit", direction: "desc", nulls: "last" }],
+      },
+      SECTION_FIELDS,
+    );
+
+    expect(matched.ok && matched.value.map((section) => section.header)).toEqual([
+      "Innovation and advantages",
+      "Overview of the solution",
+    ]);
+  });
+
   it("views, duplicates and deletes from a row menu, and adds a section on top", async () => {
     const info = vi.spyOn(toastMessage, "info").mockImplementation((): string => "toast");
-    render(<DataTable29Example />, { wrapper: UiKitTestProviders });
+    render(<DataTable29Example />, { wrapper: ExamplesApiProviders });
 
     await pickFromRowMenu("Actions for Design", "View");
     expect(info).toHaveBeenCalledWith({ title: 'Viewing "Design"', description: "Section type: Narrative" });
@@ -310,7 +324,7 @@ describe("DataTable29Example: everything at once", () => {
   });
 
   it("marks the ticked sections done from the bulk bar", async () => {
-    render(<DataTable29Example />, { wrapper: UiKitTestProviders });
+    render(<DataTable29Example />, { wrapper: ExamplesApiProviders });
 
     fireEvent.click(screen.getAllByRole("checkbox", { name: "Select row Cover page" }).at(0) ?? document.body);
     fireEvent.click(screen.getByRole("button", { name: "Mark done" }));
@@ -354,7 +368,7 @@ describe("DataTable29Example: everything at once", () => {
 
   it("saves the arrangement as a named view, kept under the example's own grid id", async () => {
     const user = userEvent.setup();
-    render(<DataTable29Example />, { wrapper: UiKitTestProviders });
+    render(<DataTable29Example />, { wrapper: ExamplesApiProviders });
     await user.click(screen.getByRole("button", { name: /^View/u }));
     await user.click(await within(await screen.findByRole("menu")).findByRole("menuitem", { name: "Save as a new view…" }));
     const dialog = await screen.findByRole("dialog");
@@ -368,7 +382,7 @@ describe("DataTable29Example: everything at once", () => {
   it("exports the ticked sections as proposal-sections.json", async () => {
     const files = catchDownloads();
     const user = userEvent.setup();
-    render(<DataTable29Example />, { wrapper: UiKitTestProviders });
+    render(<DataTable29Example />, { wrapper: ExamplesApiProviders });
     await user.click(within(tableNamed()).getByRole("checkbox", { name: "Select row Cover page" }));
 
     await user.click(screen.getByRole("button", { name: "Export" }));
@@ -386,7 +400,7 @@ describe("DataTable29Example: everything at once", () => {
   });
 
   it("has no serious accessibility problem", async () => {
-    const { container } = render(<DataTable29Example />, { wrapper: UiKitTestProviders });
+    const { container } = render(<DataTable29Example />, { wrapper: ExamplesApiProviders });
 
     expect(await accessibilityViolations(container)).toEqual([]);
   });

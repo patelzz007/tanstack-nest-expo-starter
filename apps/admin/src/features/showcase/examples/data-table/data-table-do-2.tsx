@@ -1,10 +1,14 @@
 import { DataTable, type DataTableColumnDef } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import { DOCUMENT_SECTIONS, getSectionId, SectionStatusBadge, type DocumentSection } from "./data-table-sample";
-
-const SHOWN_SECTION_COUNT = 3;
-const SECTIONS: readonly DocumentSection[] = DOCUMENT_SECTIONS.slice(0, SHOWN_SECTION_COUNT);
+import {
+  getSectionId,
+  SectionStatusBadge,
+  type DocumentSection,
+  useSectionsSource,
+  FIRST_THREE_SECTIONS,
+  EVERY_SECTION,
+} from "./data-table-sample";
 
 /** Only the two fields a reader compares down the list. */
 const COLUMNS: readonly DataTableColumnDef<DocumentSection>[] = [
@@ -19,9 +23,16 @@ const COLUMNS: readonly DataTableColumnDef<DocumentSection>[] = [
 
 /** A narrow table with the few columns that fit it. */
 export function DataTableDo2Example(): React.JSX.Element {
+  const source = useSectionsSource(FIRST_THREE_SECTIONS);
   return (
     <div className="w-full max-w-sm">
-      <DataTable data={SECTIONS} columns={COLUMNS} getRowId={getSectionId} aria-label="Proposal sections" />
+      <DataTable
+        source={source}
+        initialState={EVERY_SECTION}
+        columns={COLUMNS}
+        getRowId={getSectionId}
+        aria-label="Proposal sections"
+      />
     </div>
   );
 }

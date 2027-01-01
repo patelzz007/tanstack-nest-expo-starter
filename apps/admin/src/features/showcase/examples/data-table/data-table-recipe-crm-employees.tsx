@@ -1,3 +1,5 @@
+import type { ShowcaseDatasetMeta } from "@repo/contracts";
+import { type EmployeeRow, EmployeeRowSchema } from "@repo/contracts/showcase";
 import { Avatar, AvatarFallback } from "@repo/ui/components/avatar";
 import { Badge } from "@repo/ui/components/badge";
 import {
@@ -8,97 +10,26 @@ import {
   pagination,
   sorting,
   type DataTableColumnDef,
+  type DataTableFeature,
+  type FacetingOptions,
   type GridFilterOption,
   type GridState,
 } from "@repo/ui/components/data-table";
-import type * as React from "react";
+import * as React from "react";
+
+import {
+  useShowcaseDatasetFacets,
+  useShowcaseDatasetMeta,
+  useShowcaseDatasetSource,
+} from "@/features/showcase/application/showcase-dataset-source";
 
 import { DataTableFrame } from "./data-table-frame";
-/** One person in the directory. */
-interface Employee {
-  readonly id: string;
-  readonly name: string;
-  readonly email: string;
-  readonly title: string;
-  readonly department: string;
-  readonly location: string;
-  readonly status: "active" | "on-leave" | "offboarding";
-}
 
-export const EMPLOYEES: readonly Employee[] = [
-  {
-    id: "e-1",
-    name: "Aisha Rahman",
-    email: "aisha@example.com",
-    title: "Engineering manager",
-    department: "Engineering",
-    location: "Kuala Lumpur",
-    status: "active",
-  },
-  {
-    id: "e-2",
-    name: "Ben Ortega",
-    email: "ben@example.com",
-    title: "Account executive",
-    department: "Sales",
-    location: "Singapore",
-    status: "active",
-  },
-  {
-    id: "e-3",
-    name: "Chen Wei",
-    email: "chen@example.com",
-    title: "Product designer",
-    department: "Design",
-    location: "Penang",
-    status: "on-leave",
-  },
-  {
-    id: "e-4",
-    name: "Divya Nair",
-    email: "divya@example.com",
-    title: "Backend engineer",
-    department: "Engineering",
-    location: "Kuala Lumpur",
-    status: "active",
-  },
-  {
-    id: "e-5",
-    name: "Elena Petrova",
-    email: "elena@example.com",
-    title: "Support lead",
-    department: "Support",
-    location: "Singapore",
-    status: "offboarding",
-  },
-  {
-    id: "e-6",
-    name: "Farid Hassan",
-    email: "farid@example.com",
-    title: "Sales engineer",
-    department: "Sales",
-    location: "Penang",
-    status: "active",
-  },
-  {
-    id: "e-7",
-    name: "Grace Lim",
-    email: "grace@example.com",
-    title: "Frontend engineer",
-    department: "Engineering",
-    location: "Singapore",
-    status: "active",
-  },
-  {
-    id: "e-8",
-    name: "Hiro Tanaka",
-    email: "hiro@example.com",
-    title: "Support agent",
-    department: "Support",
-    location: "Kuala Lumpur",
-    status: "on-leave",
-  },
-];
+/** One person in the directory: the API's `crm-employees` dataset. */
+type Employee = EmployeeRow;
+
+/** The API's dataset of the people. */
+const EMPLOYEES_DATASET = "crm-employees";
 
 /** How many words of a name give its initials. */
 const INITIALS_WORDS = 2;
@@ -124,41 +55,36 @@ const STATUS_BADGE: Readonly<
   offboarding: { label: "Offboarding", variant: "destructive-light" },
 };
 
-/** One filter option per distinct value, in alphabetical order. */
+/** One filter option per value, in the order given. */
 export function optionsFrom(values: readonly string[]): GridFilterOption[] {
-  return [...new Set(values)].toSorted().map((value): GridFilterOption => ({ value, label: value }));
+  return values.map((value): GridFilterOption => ({ value, label: value }));
 }
 
-/** What the person column holds: the name and the email, so it sorts, searches and exports as one value. */
-export function personText(employee: Employee): string {
-  return `${employee.name} ${employee.email}`;
+/** The values the API says a field takes (its `options`), none for a field it does not list. */
+export function fieldOptions(meta: ShowcaseDatasetMeta, field: string): GridFilterOption[] {
+  return optionsFrom(meta.fields.find(({ name }) => name === field)?.options ?? []);
 }
 
 /**
- * A search over every column (the person column holds the name and the email), two multi-select filters whose options
- * count the people they would show (following the other filter and the search), sorting and five people a page. At
- * module scope: the table reads its feature list once.
+ * The API's search over every field (the name and the email among them), two multi-select filters whose options are
+ * the values the API lists for the field and count the people they would show (following the other filter and the
+ * search, counted by `facets`, the API), sorting and five people a page. Made once: the table reads its feature list
+ * once.
  */
-const FEATURES = [
-  globalSearch(),
-  faceting(),
-  filtering({
-    columns: {
-      department: {
-        kind: "multi-select",
-        label: "Department",
-        options: optionsFrom(EMPLOYEES.map((employee) => employee.department)),
+function featuresWith(meta: ShowcaseDatasetMeta, facets: FacetingOptions): readonly DataTableFeature[] {
+  return [
+    globalSearch(),
+    faceting(facets),
+    filtering({
+      columns: {
+        department: { kind: "multi-select", label: "Department", options: fieldOptions(meta, "department") },
+        location: { kind: "multi-select", label: "Location", options: fieldOptions(meta, "location") },
       },
-      location: {
-        kind: "multi-select",
-        label: "Location",
-        options: optionsFrom(EMPLOYEES.map((employee) => employee.location)),
-      },
-    },
-  }),
-  sorting(),
-  pagination({ pageSizes: [5, 10] }),
-];
+    }),
+    sorting(),
+    pagination({ pageSizes: [5, 10] }),
+  ];
+}
 
 const FIRST_PAGE: Partial<GridState> = { pagination: { kind: "offset", pageIndex: 0, pageSize: 5 } };
 
@@ -169,11 +95,10 @@ function getEmployeeId(employee: Employee): string {
 
 const COLUMNS: readonly DataTableColumnDef<Employee>[] = [
   {
-    id: "person",
+    // A stacked cell: name over email, beside the avatar. It sorts by the name; the API's search reads both.
+    accessorKey: "name",
     header: "Person",
     size: 260,
-    // A stacked cell: name over email, beside the avatar. The value holds both, so it sorts and searches as one.
-    accessorFn: personText,
     meta: { label: "Person" },
     cell: ({ row }): React.JSX.Element => (
       <div className="flex items-center gap-3">
@@ -217,14 +142,18 @@ const COLUMNS: readonly DataTableColumnDef<Employee>[] = [
  * reads every column, and the multi-select filters narrow by department and location.
  */
 export function DataTableRecipeCrmEmployees(): React.JSX.Element {
+  const source = useShowcaseDatasetSource(EMPLOYEES_DATASET, EmployeeRowSchema);
+  const facets = useShowcaseDatasetFacets(EMPLOYEES_DATASET);
+  const meta = useShowcaseDatasetMeta(EMPLOYEES_DATASET);
+  const features = React.useMemo((): readonly DataTableFeature[] => featuresWith(meta, { port: facets }), [meta, facets]);
   return (
     <DataTableFrame title="People" description="Everyone in the company, with their role, office and status.">
       <DataTable
-        data={EMPLOYEES}
+        source={source}
         columns={COLUMNS}
         getRowId={getEmployeeId}
         aria-label="People"
-        features={FEATURES}
+        features={features}
         initialState={FIRST_PAGE}
       />
     </DataTableFrame>

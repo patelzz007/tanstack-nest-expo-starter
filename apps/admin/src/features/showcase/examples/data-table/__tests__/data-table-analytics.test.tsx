@@ -1,16 +1,16 @@
 // @vitest-environment jsdom
 // The analytics examples on the new DataTable: footer totals, a pivot and grouping. Each draws its figures from the
-// rows, switches what it shows from its heading, passes an axe scan and logs nothing.
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+// rows the API sends (on the analytics shim until the analytics track wires them), switches what it shows from its heading, passes an axe scan and logs nothing.
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
 
 import { DataTable25Example } from "@/features/showcase/examples/data-table/data-table-25";
-import { DataTable31Example, pivotFor, SALES } from "@/features/showcase/examples/data-table/data-table-31";
+import { DataTable31Example, pivotFor } from "@/features/showcase/examples/data-table/data-table-31";
 import { DataTable32Example, groupingFor } from "@/features/showcase/examples/data-table/data-table-32";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { renderSuspended } from "./data-table-examples-api";
 
 installJsdomUiShims();
 
@@ -40,8 +40,8 @@ function rowText(name: string, header: string): string {
 }
 
 describe("DataTable25Example: footer totals", () => {
-  it("sums and averages the page budget under the rows", () => {
-    render(<DataTable25Example />, { wrapper: UiKitTestProviders });
+  it("sums and averages the page budget under the rows", async () => {
+    await renderSuspended(<DataTable25Example />, "Page budget");
 
     const footer = screen.getByRole("table", { name: "Page budget" }).querySelector("tfoot");
     expect(footer?.textContent).toContain("All sections");
@@ -50,7 +50,7 @@ describe("DataTable25Example: footer totals", () => {
   });
 
   it("has no serious accessibility problem", async () => {
-    const { container } = render(<DataTable25Example />, { wrapper: UiKitTestProviders });
+    const { container } = await renderSuspended(<DataTable25Example />, "Page budget");
 
     expect(await accessibilityViolations(container)).toEqual([]);
   });
@@ -59,16 +59,16 @@ describe("DataTable25Example: footer totals", () => {
 describe("DataTable31Example: a pivot", () => {
   const name = "Pivot of Region by Quarter";
 
-  it("pivots the order lines into regions by quarters, in ringgit, with every total", () => {
-    render(<DataTable31Example />, { wrapper: UiKitTestProviders });
+  it("pivots the order lines into regions by quarters, in ringgit, with every total", async () => {
+    await renderSuspended(<DataTable31Example />, "Pivot of Region by Quarter");
 
-    expect(screen.getByText(`${String(SALES.length)} order lines, pivoted`)).toBeTruthy();
+    expect(screen.getByText("48 order lines, pivoted")).toBeTruthy();
     expect(rowText(name, "East")).toBe("RM 1,665.00 | RM 1,800.00 | RM 1,935.00 | RM 2,070.00 | RM 7,470.00");
     expect(rowText(name, "Total")).toContain("RM 28,200.00");
   });
 
-  it("recomputes every cell for another figure, and keeps the figure when its button is pressed again", () => {
-    render(<DataTable31Example />, { wrapper: UiKitTestProviders });
+  it("recomputes every cell for another figure, and keeps the figure when its button is pressed again", async () => {
+    await renderSuspended(<DataTable31Example />, "Pivot of Region by Quarter");
 
     fireEvent.click(screen.getByRole("button", { name: "Orders" }));
     expect(rowText(name, "East")).toBe("3 | 3 | 3 | 3 | 12");
@@ -82,15 +82,15 @@ describe("DataTable31Example: a pivot", () => {
   });
 
   it("has no serious accessibility problem", async () => {
-    const { container } = render(<DataTable31Example />, { wrapper: UiKitTestProviders });
+    const { container } = await renderSuspended(<DataTable31Example />, "Pivot of Region by Quarter");
 
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 });
 
 describe("DataTable32Example: grouping", () => {
-  it("groups by type, then by reviewer, then not at all", () => {
-    render(<DataTable32Example />, { wrapper: UiKitTestProviders });
+  it("groups by type, then by reviewer, then not at all", async () => {
+    await renderSuspended(<DataTable32Example />, "Proposal sections");
     const table = (): HTMLElement => screen.getByRole("table", { name: "Proposal sections" });
 
     expect(table().textContent).toContain("Type: Narrative");
@@ -112,7 +112,7 @@ describe("DataTable32Example: grouping", () => {
   });
 
   it("has no serious accessibility problem", async () => {
-    const { container } = render(<DataTable32Example />, { wrapper: UiKitTestProviders });
+    const { container } = await renderSuspended(<DataTable32Example />, "Proposal sections");
 
     expect(await accessibilityViolations(container)).toEqual([]);
   });

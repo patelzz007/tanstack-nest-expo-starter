@@ -1,36 +1,32 @@
-import type { CellStyleToken, ConditionalRuleInput, RowPredicate } from "@repo/ui-kit-logic";
+import { type StockItemRow, StockItemRowSchema } from "@repo/contracts/showcase";
+import type { CellScalar, CellStyleToken, ConditionalRuleInput, RowPredicate } from "@repo/ui-kit-logic";
 import {
   analyticsCell,
   conditionalFormatting,
   DataTable,
   type ConditionRow,
   type DataTableColumnDef,
+  type GridState,
 } from "@repo/ui/components/data-table";
 import { cellRenderer, type CellRendererSpec } from "@repo/ui/components/data-table-cells/data-table-cells";
 import type * as React from "react";
 
+import { useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
+
 import { DataTableFrame } from "./data-table-frame";
 
-/** A product's stock position. */
-interface StockItem {
-  readonly sku: string;
-  readonly name: string;
-  readonly onHand: number;
-  readonly reorderPoint: number;
-  readonly daysOfCover: number;
-}
+/** A product's stock position: the API's `stock-levels` dataset. */
+type StockItem = StockItemRow;
 
-export const STOCK: readonly StockItem[] = [
-  { sku: "PAP-A4", name: "A4 paper, 500 sheets", onHand: 340, reorderPoint: 120, daysOfCover: 41 },
-  { sku: "INK-BLK", name: "Black ink cartridge", onHand: 18, reorderPoint: 25, daysOfCover: 6 },
-  { sku: "STP-26", name: "Staples 26/6", onHand: 0, reorderPoint: 40, daysOfCover: 0 },
-  { sku: "PEN-BLU", name: "Ballpoint pen, blue", onHand: 95, reorderPoint: 80, daysOfCover: 14 },
-  { sku: "ENV-C5", name: "C5 envelopes", onHand: 410, reorderPoint: 150, daysOfCover: 58 },
-  { sku: "TAP-CLR", name: "Clear tape", onHand: 31, reorderPoint: 30, daysOfCover: 9 },
-];
+/** The API's dataset of the six stock lines. */
+const STOCK_DATASET = "stock-levels";
+const STOCK_COUNT = 6;
 
-/** The stock lines by SKU, for the predicates, which see a row by its id. A `Map`, so no SKU reaches a prototype. */
-const STOCK_BY_SKU: ReadonlyMap<string, StockItem> = new Map(STOCK.map((item): [string, StockItem] => [item.sku, item]));
+/** The figures a rule reads, so a rule runs on a stored line and on the cells of a drawn row alike. */
+type StockFigures = Pick<StockItem, "onHand" | "reorderPoint" | "daysOfCover">;
+
+/** Reads a drawn row's figures from its cells. */
+const StockFiguresSchema = StockItemRowSchema.pick({ onHand: true, reorderPoint: true, daysOfCover: true });
 
 /** How a stock line looks: one rule list, first match wins. */
 export type StockLevel = "out" | "reorder" | "low" | "healthy";
@@ -38,7 +34,7 @@ export type StockLevel = "out" | "reorder" | "low" | "healthy";
 /** One warning rule: the level it gives, when it matches, and the style the on-hand figure takes. */
 export interface StockRule {
   readonly level: Exclude<StockLevel, "healthy">;
-  readonly matches: (item: StockItem) => boolean;
+  readonly matches: (item: StockFigures) => boolean;
   /** A style token (a tone, its surface, a weight), never a colour: the design system turns it into classes. */
   readonly style: CellStyleToken;
 }
@@ -54,7 +50,7 @@ export const STOCK_RULES: readonly StockRule[] = [
 ];
 
 /** The level of a stock line by the first rule it meets; a line no warning rule matches is healthy. */
-export function stockLevelOf(item: StockItem): StockLevel {
+export function stockLevelOf(item: StockFigures): StockLevel {
   return STOCK_RULES.find((rule) => rule.matches(item))?.level ?? "healthy";
 }
 
@@ -68,17 +64,22 @@ const RULES: readonly ConditionalRuleInput[] = STOCK_RULES.map((rule, index): Co
   stopIfTrue: true,
 }));
 
-/** Whether the stock line with this id meets `rule`. A line the recipe does not know meets none. */
-export function meetsStockRule(rule: StockRule, rowId: string): boolean {
-  const item = STOCK_BY_SKU.get(rowId);
-  return item !== undefined && rule.matches(item);
+/** Whether the drawn row whose cells `getValue` reads meets `rule`: the rule sees the row's own figures, nothing held aside. */
+export function meetsStockRule(rule: StockRule, getValue: (columnId: string) => CellScalar): boolean {
+  return rule.matches(
+    StockFiguresSchema.parse({
+      onHand: getValue("onHand"),
+      reorderPoint: getValue("reorderPoint"),
+      daysOfCover: getValue("daysOfCover"),
+    }),
+  );
 }
 
 /** Each rule's test, by the id its condition names. */
 const PREDICATES: ReadonlyMap<string, RowPredicate<ConditionRow>> = new Map(
   STOCK_RULES.map((rule): [string, RowPredicate<ConditionRow>] => [
     rule.level,
-    ({ rowId }): boolean => meetsStockRule(rule, rowId),
+    ({ getValue }): boolean => meetsStockRule(rule, getValue),
   ]),
 );
 
@@ -108,6 +109,9 @@ const COLUMNS: readonly DataTableColumnDef<StockItem>[] = [
   { id: "level", header: "Status", size: 140, accessorFn: stockLevelOf, cell: analyticsCell(LEVEL) },
 ];
 
+/** Every line in one read (the table has no pager). */
+const EVERY_LINE: Partial<GridState> = { pagination: { kind: "offset", pageIndex: 0, pageSize: STOCK_COUNT } };
+
 /** The rules. At module scope: the table reads its feature list once. */
 const FEATURES = [conditionalFormatting({ rules: RULES, predicates: PREDICATES })];
 
@@ -117,9 +121,17 @@ const FEATURES = [conditionalFormatting({ rules: RULES, predicates: PREDICATES }
  * shows the same level as a pill. Records are never changed: the styles are worked out as the cells draw.
  */
 export function DataTableRecipeConditionalFormatting(): React.JSX.Element {
+  const source = useShowcaseDatasetSource(STOCK_DATASET, StockItemRowSchema);
   return (
     <DataTableFrame title="Stock levels" description="Lines that need action stand out by their on-hand figure.">
-      <DataTable data={STOCK} columns={COLUMNS} getRowId={getSku} aria-label="Stock levels" features={FEATURES} />
+      <DataTable
+        source={source}
+        initialState={EVERY_LINE}
+        columns={COLUMNS}
+        getRowId={getSku}
+        aria-label="Stock levels"
+        features={FEATURES}
+      />
     </DataTableFrame>
   );
 }

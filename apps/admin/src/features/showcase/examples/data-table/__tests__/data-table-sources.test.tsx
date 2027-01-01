@@ -1,26 +1,24 @@
 // @vitest-environment jsdom
-// The data-source and scale examples on the new DataTable: virtual rows and columns, a server table over a read port,
-// and infinite loading from memory and from a pretend server. Each draws its data, does its one job, passes an axe
-// scan and logs nothing.
-import type { GridQuery } from "@repo/contracts";
-import { DataTable } from "@repo/ui/components/data-table";
+// The data-source and scale examples on the new DataTable, over the API (#51): virtual rows and columns, a server
+// table, and infinite loading. Each reads its dataset from `/showcase-datasets/:id`, sends the API its sort, search
+// and page, draws what comes back, passes an axe scan and logs nothing.
+import { StoreWeeklySalesRowSchema } from "@repo/contracts/showcase";
+import { DataTable, type GridState } from "@repo/ui/components/data-table";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
 
+import { useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
 import { DataTable16Example } from "@/features/showcase/examples/data-table/data-table-16";
-import {
-  DataTable17Example,
-  getStoreId,
-  STORE_SALES_COLUMNS,
-  STORES,
-} from "@/features/showcase/examples/data-table/data-table-17";
-import { answerSectionsQuery, DataTable18Example, SECTIONS_SOURCE } from "@/features/showcase/examples/data-table/data-table-18";
+import { DataTable17Example, getStoreId, STORE_SALES_COLUMNS } from "@/features/showcase/examples/data-table/data-table-17";
+import { DataTable18Example } from "@/features/showcase/examples/data-table/data-table-18";
 import { DataTable19Example } from "@/features/showcase/examples/data-table/data-table-19";
-import { DataTable20Example, fetchSectionBatch, SECTION_BATCHES } from "@/features/showcase/examples/data-table/data-table-20";
+import { DataTable20Example } from "@/features/showcase/examples/data-table/data-table-20";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { lastQuery } from "../../../../../../test/showcase/stored-showcase-data";
+import { ExamplesApiProviders, examplesApi, renderWithRows } from "./data-table-examples-api";
 
 installJsdomUiShims();
 
@@ -50,46 +48,67 @@ function firstCells(name: string): readonly string[] {
     .map((row): string => within(row).getAllByRole("cell").at(0)?.textContent ?? "");
 }
 
-/** A grid query for the first page of `pageSize` rows, with the parts given. */
-function queryOf(parts: Partial<GridQuery>, pageSize = 5): GridQuery {
-  return {
-    sorting: [],
-    filter: null,
-    search: "",
-    pagination: { kind: "offset", pageIndex: 0, pageSize },
-    grouping: [],
-    ...parts,
-  };
+/** Waits until the table named `name` counts `count` rows, its header row included (a virtual body draws none in jsdom). */
+async function rowCountIs(name: string, count: string): Promise<void> {
+  await waitFor((): void => {
+    expect(table(name).getAttribute("aria-rowcount")).toBe(count);
+  });
+}
+
+const FIRST_STORE: Partial<GridState> = { pagination: { kind: "offset", pageIndex: 0, pageSize: 1 } };
+
+/** The first store in the example's columns, in a table without a row window, so jsdom draws its cells. */
+function FirstStore(): React.JSX.Element {
+  const source = useShowcaseDatasetSource("store-weekly-sales", StoreWeeklySalesRowSchema);
+  return (
+    <DataTable
+      source={source}
+      columns={STORE_SALES_COLUMNS}
+      getRowId={getStoreId}
+      aria-label="Stores"
+      initialState={FIRST_STORE}
+    />
+  );
 }
 
 describe("DataTable16Example: virtual rows", () => {
-  it("counts all 5,000 rows and sorts them from a header", () => {
-    render(<DataTable16Example />, { wrapper: UiKitTestProviders });
+  it("counts all 5,000 rows, reads them a batch at a time, and has the API sort them from a header", async () => {
+    const api = examplesApi();
+    render(<DataTable16Example />, { wrapper: api.Providers });
+    await rowCountIs("Proposal sections", "5001");
 
-    expect(table("Proposal sections").getAttribute("aria-rowcount")).toBe("5001");
+    expect(api.asked.at(0)).toEqual({
+      datasetId: "section-copies",
+      query: { sorting: [], filter: null, search: "", pagination: { kind: "cursor", cursor: null, pageSize: 200 }, grouping: [] },
+    });
     const header = screen.getByRole("columnheader", { name: /Section/u });
     fireEvent.click(within(header).getByRole("button"));
     expect(header.getAttribute("aria-sort")).toBe("ascending");
+    await waitFor((): void => {
+      expect(lastQuery(api.asked)?.sorting).toEqual([{ field: "header", direction: "asc", nulls: "last" }]);
+    });
   });
 
   it("has no serious accessibility problem", async () => {
-    const { container } = render(<DataTable16Example />, { wrapper: UiKitTestProviders });
+    const { container } = render(<DataTable16Example />, { wrapper: ExamplesApiProviders });
+    await rowCountIs("Proposal sections", "5001");
 
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 });
 
 describe("DataTable17Example: virtual columns", () => {
-  it("counts the store and 52 weeks, and keeps the store pinned", () => {
-    render(<DataTable17Example />, { wrapper: UiKitTestProviders });
+  it("reads every store at once, and counts the store and 52 weeks", async () => {
+    const api = examplesApi();
+    render(<DataTable17Example />, { wrapper: api.Providers });
+    await rowCountIs("Weekly sales by store", "41");
 
+    expect(api.asked.at(0)?.query.pagination).toEqual({ kind: "offset", pageIndex: 0, pageSize: 40 });
     expect(table("Weekly sales by store").getAttribute("aria-colcount")).toBe("53");
   });
 
-  it("writes each week's sales as a number in the Malaysian style", () => {
-    render(<DataTable data={STORES.slice(0, 1)} columns={STORE_SALES_COLUMNS} getRowId={getStoreId} aria-label="Stores" />, {
-      wrapper: UiKitTestProviders,
-    });
+  it("writes each week's sales as a number in the Malaysian style", async () => {
+    await renderWithRows(<FirstStore />);
 
     const cells = within(table("Stores")).getAllByRole("cell");
     expect(cells.at(0)?.textContent).toBe("Store 1");
@@ -97,15 +116,17 @@ describe("DataTable17Example: virtual columns", () => {
   });
 
   it("has no serious accessibility problem", async () => {
-    const { container } = render(<DataTable17Example />, { wrapper: UiKitTestProviders });
+    const { container } = render(<DataTable17Example />, { wrapper: ExamplesApiProviders });
+    await rowCountIs("Weekly sales by store", "41");
 
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 });
 
-describe("DataTable18Example: a server source", () => {
-  it("loads the first page, then a sort (largest first), the next page and a search from the pretend server", async () => {
-    render(<DataTable18Example />, { wrapper: UiKitTestProviders });
+describe("DataTable18Example: a server table", () => {
+  it("asks the API for the first page, then a sort (largest first), the next page and a search", async () => {
+    const api = examplesApi();
+    render(<DataTable18Example />, { wrapper: api.Providers });
 
     await waitFor((): void => {
       expect(firstCells("Proposal sections")).toEqual([
@@ -121,6 +142,7 @@ describe("DataTable18Example: a server source", () => {
     await waitFor((): void => {
       expect(firstCells("Proposal sections").at(0)).toBe("Compliance documentation");
     });
+    expect(lastQuery(api.asked)?.sorting).toEqual([{ field: "target", direction: "desc", nulls: "last" }]);
 
     fireEvent.click(screen.getByRole("button", { name: /next/iu }));
     await waitFor((): void => {
@@ -138,51 +160,21 @@ describe("DataTable18Example: a server source", () => {
       },
       { timeout: 3000 },
     );
-  });
-
-  it("answers a filter tree, a search and a sort as a server would", () => {
-    const answer = answerSectionsQuery(
-      queryOf({
-        filter: {
-          kind: "group",
-          combinator: "and",
-          children: [
-            { kind: "condition", field: "status", operator: "in", values: ["Done"] },
-            { kind: "condition", field: "type", operator: "in", values: ["Narrative", "Technical content"] },
-          ],
-        },
-        search: "sarah",
-        sorting: [{ field: "limit", direction: "desc", nulls: "last" }],
-      }),
-    );
-
-    expect(answer.ok && answer.value.rows.map((section) => section.header)).toEqual([
-      "Innovation and advantages",
-      "Overview of the solution",
-    ]);
-    expect(answer.ok && answer.value.total).toBe(2);
-  });
-
-  it("stops waiting when the grid cancels the request", async () => {
-    const controller = new AbortController();
-    const load = SECTIONS_SOURCE.load(queryOf({}), { signal: controller.signal });
-    controller.abort();
-
-    const answer = await load;
-    expect(answer.ok && answer.value.rows.length).toBe(5);
+    expect(lastQuery(api.asked)?.search).toBe("Raj");
+    expect(api.asked.every(({ datasetId }): boolean => datasetId === "document-sections")).toBe(true);
   });
 
   it("has no serious accessibility problem once loaded", async () => {
-    const { container } = render(<DataTable18Example />, { wrapper: UiKitTestProviders });
-    await screen.findByText("Table of contents");
+    const { container } = await renderWithRows(<DataTable18Example />);
 
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 });
 
-describe("DataTable19Example: infinite rows from memory", () => {
-  it("shows six sections and six more on Load more", async () => {
-    render(<DataTable19Example />, { wrapper: UiKitTestProviders });
+describe("DataTable19Example: infinite rows", () => {
+  it("shows six sections and six more on Load more, each batch asked for by its cursor", async () => {
+    const api = examplesApi();
+    render(<DataTable19Example />, { wrapper: api.Providers });
     await waitFor((): void => {
       expect(firstCells("Proposal sections")).toHaveLength(6);
     });
@@ -192,59 +184,34 @@ describe("DataTable19Example: infinite rows from memory", () => {
     await waitFor((): void => {
       expect(firstCells("Proposal sections")).toHaveLength(12);
     });
+    expect(api.asked.map(({ query }) => query.pagination)).toContainEqual({ kind: "cursor", cursor: "6", pageSize: 6 });
   });
 
   it("has no serious accessibility problem", async () => {
-    const { container } = render(<DataTable19Example />, { wrapper: UiKitTestProviders });
-    await screen.findByText("Table of contents");
+    const { container } = await renderWithRows(<DataTable19Example />);
 
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 });
 
-describe("DataTable20Example: infinite rows from a server", () => {
+describe("DataTable20Example: infinite rows at the end", () => {
   it("fetches a batch, then the next on Load more, until every section is loaded", async () => {
-    render(<DataTable20Example />, { wrapper: UiKitTestProviders });
-    await waitFor(
-      (): void => {
-        expect(firstCells("Proposal sections")).toHaveLength(6);
-      },
-      { timeout: 3000 },
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Load more" }));
-
-    await waitFor(
-      (): void => {
-        expect(firstCells("Proposal sections")).toHaveLength(12);
-      },
-      { timeout: 3000 },
-    );
-  });
-
-  it("answers cursor pages, and the last one has no next cursor", async () => {
-    const last = await SECTION_BATCHES.load(queryOf({ pagination: { kind: "cursor", cursor: "18", pageSize: 6 } }), {
-      signal: undefined,
+    render(<DataTable20Example />, { wrapper: ExamplesApiProviders });
+    await waitFor((): void => {
+      expect(firstCells("Proposal sections")).toHaveLength(6);
     });
-    expect(last.ok && last.value.rows.length).toBe(2);
-    expect(last.ok && last.value.nextCursor).toBeNull();
-  });
 
-  it("reads a cursor it does not know, or an offset page, as the start", async () => {
-    const controller = new AbortController();
-    controller.abort();
-    const unknown = await SECTION_BATCHES.load(queryOf({ pagination: { kind: "cursor", cursor: "x", pageSize: 6 } }), {
-      signal: controller.signal,
-    });
-    const offset = await SECTION_BATCHES.load(queryOf({}), { signal: controller.signal });
-
-    expect(unknown.ok && unknown.value.nextCursor).toBe("6");
-    expect(offset.ok && offset.value.rows.at(0)?.header).toBe("Cover page");
-    expect(fetchSectionBatch(0)).toHaveLength(6);
+    for (const loaded of [12, 18, 20]) {
+      fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+      await waitFor((): void => {
+        expect(firstCells("Proposal sections")).toHaveLength(loaded);
+      });
+    }
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
   });
 
   it("drops a request still out when the example leaves the page", async () => {
-    const { unmount } = render(<DataTable20Example />, { wrapper: UiKitTestProviders });
+    const { unmount } = render(<DataTable20Example />, { wrapper: ExamplesApiProviders });
     unmount();
 
     await act(async (): Promise<void> => {
@@ -254,8 +221,7 @@ describe("DataTable20Example: infinite rows from a server", () => {
   });
 
   it("has no serious accessibility problem", async () => {
-    const { container } = render(<DataTable20Example />, { wrapper: UiKitTestProviders });
-    await screen.findByText("Table of contents", undefined, { timeout: 3000 });
+    const { container } = await renderWithRows(<DataTable20Example />);
 
     expect(await accessibilityViolations(container)).toEqual([]);
   });

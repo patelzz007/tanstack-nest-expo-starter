@@ -1,29 +1,20 @@
-import { analyticsCell, DataTable, sorting, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import { type LineShiftRow, LineShiftRowSchema } from "@repo/contracts/showcase";
+import { analyticsCell, DataTable, sorting, type DataTableColumnDef, type GridState } from "@repo/ui/components/data-table";
 import { cellRenderer, type CellRendererSpec } from "@repo/ui/components/data-table-cells/data-table-cells";
 import type * as React from "react";
+
+import { useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
 
 import { DataTableFrame } from "./data-table-frame";
 import { percentChange } from "./data-table-recipe-helpers";
 
-/** One production line's shift. */
-interface LineShift {
-  readonly line: string;
-  readonly product: string;
-  readonly target: number;
-  readonly produced: number;
-  readonly producedLastShift: number;
-  /** Share of units that passed inspection, 0..1. */
-  readonly yield: number;
-}
+/** One production line this shift (the API's `line-shifts`). */
+type LineShift = LineShiftRow;
 
-export const LINE_SHIFTS: readonly LineShift[] = [
-  { line: "Line 1", product: "Bottling", target: 1200, produced: 1134, producedLastShift: 1050, yield: 0.992 },
-  { line: "Line 2", product: "Labelling", target: 1200, produced: 820, producedLastShift: 990, yield: 0.951 },
-  { line: "Line 3", product: "Capping", target: 900, produced: 905, producedLastShift: 902, yield: 0.987 },
-  { line: "Line 4", product: "Packing", target: 600, produced: 310, producedLastShift: 420, yield: 0.918 },
-  // Commissioned this shift: no last shift to compare against.
-  { line: "Line 5", product: "Shrink-wrap", target: 400, produced: 180, producedLastShift: 0, yield: 0.902 },
-];
+/** The API's dataset of the recipe's 5 rows. */
+const LINES_DATASET = "line-shifts";
+/** How many rows it holds: all of them fit on one page, as the table has no pager. */
+const LINE_COUNT = 5;
 
 /** A share of target below this needs attention; at or above it the line is on track. */
 const ON_TRACK_SHARE = 0.9;
@@ -84,6 +75,8 @@ const COLUMNS: readonly DataTableColumnDef<LineShift>[] = [
     id: "trend",
     header: "vs last shift",
     size: 130,
+    // Worked out from two figures, not a stored field: the API cannot sort by it.
+    enableSorting: false,
     accessorFn: shiftChange,
     cell: analyticsCell(VERSUS_LAST_SHIFT),
     meta: { align: "end" },
@@ -94,15 +87,26 @@ const COLUMNS: readonly DataTableColumnDef<LineShift>[] = [
 /** Sorting by a header. At module scope: the table reads its feature list once. */
 const FEATURES = [sorting()];
 
+/** Every row in one read. */
+const EVERY_LINE: Partial<GridState> = { pagination: { kind: "offset", pageIndex: 0, pageSize: LINE_COUNT } };
+
 /**
  * Recipe: a production dashboard on the kit's renderers. A bar against each line's own target (amber below 90%), the
  * change since last shift with its direction, and yield flagged under 95%. Every rule lives in the recipe; the table
  * and its renderers only draw.
  */
 export function DataTableRecipeProductionDashboard(): React.JSX.Element {
+  const source = useShowcaseDatasetSource(LINES_DATASET, LineShiftRowSchema);
   return (
     <DataTableFrame title="This shift" description="Each line against its target, with the move since last shift.">
-      <DataTable data={LINE_SHIFTS} columns={COLUMNS} getRowId={getLine} aria-label="This shift" features={FEATURES} />
+      <DataTable
+        source={source}
+        initialState={EVERY_LINE}
+        columns={COLUMNS}
+        getRowId={getLine}
+        aria-label="This shift"
+        features={FEATURES}
+      />
     </DataTableFrame>
   );
 }

@@ -2,11 +2,11 @@ import { columnOrdering, DataTable, pagination } from "@repo/ui/components/data-
 import type * as React from "react";
 
 import {
-  DOCUMENT_SECTIONS,
   getSectionId,
   SECTION_COLUMN_DEFS,
   SECTION_FIRST_PAGE,
   SECTION_PAGE_SIZES,
+  useSectionsSource,
 } from "./data-table-sample";
 
 /** `columnOrdering()` adds "Move left" and "Move right" to each header menu, and a Reorder panel to the toolbar. */
@@ -17,9 +17,10 @@ const FEATURES = [columnOrdering(), pagination({ pageSizes: SECTION_PAGE_SIZES }
  * columns by their handles (or move them with the arrow buttons).
  */
 export function DataTable10Example(): React.JSX.Element {
+  const source = useSectionsSource();
   return (
     <DataTable
-      data={DOCUMENT_SECTIONS}
+      source={source}
       columns={SECTION_COLUMN_DEFS}
       getRowId={getSectionId}
       aria-label="Proposal sections"

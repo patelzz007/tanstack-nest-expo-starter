@@ -3,7 +3,14 @@
 // This file is the SMART layer. It owns the rows, the columns, the filters, the actions and every string. `DataTable`
 // stays dumb: it is told everything through its features and knows nothing about proposals.
 
-import { gridApplied, matchGridRows, type GridRecordTarget } from "@repo/ui-kit-logic";
+import {
+  consoleGridWarnings,
+  createGridFieldCatalog,
+  gridApplied,
+  matchGridRows,
+  type GridFieldCatalog,
+  type GridRecordTarget,
+} from "@repo/ui-kit-logic";
 import { Button } from "@repo/ui/components/button";
 import {
   DataTable,
@@ -21,7 +28,6 @@ import { toastMessage } from "@repo/ui/components/toast";
 import { CircleCheck, Copy, Eye, Plus, Trash2 } from "lucide-react";
 import * as React from "react";
 
-import { SECTION_FIELDS } from "./data-table-18";
 import { DataTableFrame } from "./data-table-frame";
 import {
   DOCUMENT_SECTIONS,
@@ -34,6 +40,21 @@ import {
   type DocumentSection,
 } from "./data-table-sample";
 
+/**
+ * The sections' fields, as a list endpoint's field policy says: what "Select all matching" matches the local rows by.
+ * The search reads the section's title and its reviewer only.
+ */
+export const SECTION_FIELDS: GridFieldCatalog<DocumentSection> = createGridFieldCatalog<DocumentSection>(
+  [
+    { id: "header", kind: "text", label: "Section", read: (section) => section.header },
+    { id: "type", kind: "enum", label: "Type", read: (section) => section.type, searchable: false },
+    { id: "status", kind: "enum", label: "Status", read: (section) => section.status, searchable: false },
+    { id: "target", kind: "number", label: "Target", read: (section) => section.target },
+    { id: "limit", kind: "number", label: "Limit", read: (section) => section.limit },
+    { id: "reviewer", kind: "text", label: "Reviewer", read: (section) => section.reviewer },
+  ],
+  consoleGridWarnings,
+);
 /** A change to the rows, as the actions make it. */
 type SectionsUpdate = (update: (current: readonly DocumentSection[]) => readonly DocumentSection[]) => void;
 

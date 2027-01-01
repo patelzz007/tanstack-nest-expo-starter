@@ -1,43 +1,50 @@
 // @vitest-environment jsdom
 // The analytics recipes on the new DataTable, part one: the heatmap, cohort retention, conditional formatting, the
 // production dashboard and the KPIs. Each draws its sample through the kit's cell renderers, does what its features
-// turn on, passes an axe scan and logs nothing.
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+// turn on, passes an axe scan and logs nothing. Each reads its rows from the API's dataset (#51), so the tests answer
+// from the rows the API stores, and a sort is the API's.
+import { CohortRowSchema, LineShiftRowSchema, StockItemRowSchema, WeeklyKpiRowSchema } from "@repo/contracts/showcase";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
 
 import {
-  COHORTS,
   DataTableRecipeCohortRetention,
   retentionShare,
 } from "@/features/showcase/examples/data-table/data-table-recipe-cohort-retention";
 import {
   DataTableRecipeConditionalFormatting,
   meetsStockRule,
-  STOCK,
   STOCK_RULES,
   stockLevelOf,
 } from "@/features/showcase/examples/data-table/data-table-recipe-conditional-formatting";
-import { DataTableRecipeHeatmap, HOURS } from "@/features/showcase/examples/data-table/data-table-recipe-heatmap";
+import { DataTableRecipeHeatmap } from "@/features/showcase/examples/data-table/data-table-recipe-heatmap";
 import {
   DataTableRecipeKpi,
-  KPIS,
+  formatKpi,
   lastTwo,
   moveTone,
   weeklyChange,
 } from "@/features/showcase/examples/data-table/data-table-recipe-kpi";
 import {
   DataTableRecipeProductionDashboard,
-  LINE_SHIFTS,
   progressShare,
   shiftChange,
 } from "@/features/showcase/examples/data-table/data-table-recipe-production-dashboard";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { lastQuery, storedRows } from "../../../../../../test/showcase/stored-showcase-data";
+import { examplesApi, renderWithRows } from "./data-table-examples-api";
 
 installJsdomUiShims();
+
+/** The rows the API stores for the recipes. */
+const COHORTS = storedRows("cohort-retention", CohortRowSchema);
+const STOCK = storedRows("stock-levels", StockItemRowSchema);
+const KPIS = storedRows("weekly-kpis", WeeklyKpiRowSchema);
+const LINE_SHIFTS = storedRows("line-shifts", LineShiftRowSchema);
+const HOURS = ["08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00"];
 
 let consoleError: MockInstance<typeof console.error>;
 
@@ -50,6 +57,12 @@ afterEach((): void => {
   expect(consoleError).not.toHaveBeenCalled();
   consoleError.mockRestore();
 });
+
+/** A drawn row's cells as a conditional-formatting predicate reads them. */
+function cells(item: Readonly<Record<string, number>>): (columnId: string) => number | undefined {
+  const byColumn = new Map(Object.entries(item));
+  return (columnId: string): number | undefined => byColumn.get(columnId);
+}
 
 /** The body row of the record `id`. */
 function rowOf(id: string): HTMLElement {
@@ -87,17 +100,19 @@ const RECIPES: readonly (readonly [string, () => React.JSX.Element])[] = [
 
 describe("the analytics recipes, part one", () => {
   it.each(RECIPES)("the %s recipe has no serious accessibility problem", async (_name, Recipe): Promise<void> => {
-    const { container } = render(<Recipe />, { wrapper: UiKitTestProviders });
+    const { container } = await renderWithRows(<Recipe />);
 
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 });
 
 describe("DataTableRecipeHeatmap", () => {
-  it("draws every hour and tints each day's figure on one scale for the whole grid", () => {
-    render(<DataTableRecipeHeatmap />, { wrapper: UiKitTestProviders });
+  it("draws every hour and tints each day's figure on one scale the API keeps for the whole grid", async (): Promise<void> => {
+    const api = examplesApi();
+    await renderWithRows(<DataTableRecipeHeatmap />, api.Providers);
 
-    expect(rowIds()).toEqual(HOURS.map((row): string => row.hour));
+    expect(rowIds()).toEqual(HOURS);
+    expect(api.asked.at(0)?.query.pagination).toEqual({ kind: "offset", pageIndex: 0, pageSize: 10 });
     const lunch = cellOf("12:00", "Mon").querySelector('[data-slot="cell-heatmap"]');
     const opening = cellOf("08:00", "Sun").querySelector('[data-slot="cell-heatmap"]');
     expect(lunch?.getAttribute("data-level")).toBe("veryHigh");
@@ -107,8 +122,8 @@ describe("DataTableRecipeHeatmap", () => {
 });
 
 describe("DataTableRecipeCohortRetention", () => {
-  it("draws each month's share on the heat scale, and a dash for a month not reached", () => {
-    render(<DataTableRecipeCohortRetention />, { wrapper: UiKitTestProviders });
+  it("draws each month's share on the heat scale, and a dash for a month not reached", async (): Promise<void> => {
+    await renderWithRows(<DataTableRecipeCohortRetention />);
 
     expect(cellOf("Jun", "month-1").textContent).toContain("62%");
     expect(within(cellOf("Nov", "month-2")).getByText("No value")).toBeTruthy();
@@ -126,8 +141,8 @@ describe("DataTableRecipeCohortRetention", () => {
 });
 
 describe("DataTableRecipeConditionalFormatting", () => {
-  it("styles each on-hand figure by the first rule it meets, and names the level in a pill", () => {
-    render(<DataTableRecipeConditionalFormatting />, { wrapper: UiKitTestProviders });
+  it("styles each on-hand figure by the first rule it meets, and names the level in a pill", async (): Promise<void> => {
+    await renderWithRows(<DataTableRecipeConditionalFormatting />);
 
     const onHand = 1;
     const level = 4;
@@ -144,14 +159,14 @@ describe("DataTableRecipeConditionalFormatting", () => {
     expect(STOCK_RULES.map((rule) => rule.level)).toEqual(["out", "reorder", "low"]);
     const [out] = STOCK_RULES;
     if (out === undefined) throw new Error("the recipe has rules");
-    expect(meetsStockRule(out, "STP-26")).toBe(true);
-    expect(meetsStockRule(out, "nope")).toBe(false);
+    expect(meetsStockRule(out, cells({ onHand: 0, reorderPoint: 40, daysOfCover: 0 }))).toBe(true);
+    expect(meetsStockRule(out, cells({ onHand: 18, reorderPoint: 25, daysOfCover: 6 }))).toBe(false);
   });
 });
 
 describe("DataTableRecipeProductionDashboard", () => {
-  it("draws output against each line's own target, the move since last shift and the yield", () => {
-    render(<DataTableRecipeProductionDashboard />, { wrapper: UiKitTestProviders });
+  it("draws output against each line's own target, the move since last shift and the yield", async (): Promise<void> => {
+    await renderWithRows(<DataTableRecipeProductionDashboard />);
 
     expect(screen.getByRole("img", { name: /1,134 of 1,200/u })).toBeTruthy();
     expect(cellOf("Line 2", "produced").innerHTML).toContain("warning");
@@ -162,13 +177,17 @@ describe("DataTableRecipeProductionDashboard", () => {
     expect(cellOf("Line 4", "yield").textContent).toBe("91.8%");
   });
 
-  it("sorts by a header", () => {
-    render(<DataTableRecipeProductionDashboard />, { wrapper: UiKitTestProviders });
+  it("sorts by a header on the API", async (): Promise<void> => {
+    const api = examplesApi();
+    await renderWithRows(<DataTableRecipeProductionDashboard />, api.Providers);
 
     fireEvent.click(screen.getByRole("button", { name: /Yield/u }));
 
     // A figure sorts the largest first.
-    expect(rowIds()).toEqual(["Line 1", "Line 3", "Line 2", "Line 4", "Line 5"]);
+    await waitFor((): void => {
+      expect(rowIds()).toEqual(["Line 1", "Line 3", "Line 2", "Line 4", "Line 5"]);
+    });
+    expect(lastQuery(api.asked)?.sorting).toEqual([{ field: "yield", direction: "desc", nulls: "last" }]);
   });
 
   it("works progress out capped at done, and the change from the last shift", () => {
@@ -181,8 +200,8 @@ describe("DataTableRecipeProductionDashboard", () => {
 });
 
 describe("DataTableRecipeKpi", () => {
-  it("draws this week, the change coloured by whether it is good news, and the last eight weeks", () => {
-    render(<DataTableRecipeKpi />, { wrapper: UiKitTestProviders });
+  it("draws this week, the change coloured by whether it is good news, and the last eight weeks", async (): Promise<void> => {
+    await renderWithRows(<DataTableRecipeKpi />);
 
     expect(cellOf("revenue", "current").textContent).toContain("53,400");
     // A rise in support tickets is bad news, so its change takes the danger tone.
@@ -203,5 +222,7 @@ describe("DataTableRecipeKpi", () => {
     expect(moveTone({ ...revenue, weeks: [5, 5] })).toBe("neutral");
     expect(lastTwo({ ...revenue, weeks: [] })).toEqual({ previous: 0, current: 0 });
     expect(weeklyChange({ ...revenue, weeks: [0, 3] })).toBeNull();
+    expect(formatKpi(revenue, 1)).toMatch(/^RM\s?1$/u);
+    expect([churn, tickets].map((kpi) => formatKpi(kpi, 0.5))).toEqual(["50%", "0.5"]);
   });
 });

@@ -1,36 +1,21 @@
+import { type CohortRow, CohortRowSchema } from "@repo/contracts/showcase";
 import { analyticsCell, DataTable, type DataTableColumnDef, type GridState } from "@repo/ui/components/data-table";
 import { cellRenderer, type CellRendererSpec } from "@repo/ui/components/data-table-cells/data-table-cells";
 import type * as React from "react";
 
+import { useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
+
 import { DataTableFrame } from "./data-table-frame";
 
-/** One signup month: how many signed up, and how many were still active each month after. */
-interface Cohort {
-  readonly month: string;
-  readonly signups: number;
-  /** Active members in month 1, 2, … after signing up. Shorter for recent cohorts: those months have not happened. */
-  readonly active: readonly number[];
-}
+/** One signup month: how many signed up, and how many were still active each month after (the API's `cohort-retention`). */
+type Cohort = CohortRow;
 
-const MONTHS: readonly string[] = ["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"];
+/** The API's dataset of the recipe's 6 rows. */
+const COHORTS_DATASET = "cohort-retention";
+/** How many rows it holds: all of them fit on one page, as the table has no pager. */
+const COHORT_COUNT = 6;
+/** The months after signing up that the grid has a column for. */
 const PERIODS = 6;
-const BASE_SIGNUPS = 400;
-const SIGNUP_GROWTH = 35;
-/** Sample retention: most leave in month one, then a slow decline, a little better for newer cohorts. */
-const FIRST_MONTH_KEPT = 0.62;
-const MONTHLY_KEPT = 0.88;
-const COHORT_IMPROVEMENT = 0.015;
-
-export const COHORTS: readonly Cohort[] = MONTHS.map((month, index) => {
-  const signups = BASE_SIGNUPS + index * SIGNUP_GROWTH;
-  const reached = PERIODS - index;
-  const kept = FIRST_MONTH_KEPT + index * COHORT_IMPROVEMENT;
-  return {
-    month,
-    signups,
-    active: Array.from({ length: reached }, (_period, period) => Math.round(signups * kept * MONTHLY_KEPT ** period)),
-  };
-});
 
 /** The share of a cohort still active in a period, from 0 to 1, or `null` for a period that has not happened yet. */
 export function retentionShare(cohort: Cohort, period: number): number | null {
@@ -69,17 +54,21 @@ const COLUMNS: readonly DataTableColumnDef<Cohort>[] = [
 ];
 
 /** Compact rows, so every cohort fits the frame. */
-const INITIAL_STATE: Partial<GridState> = { density: "compact" };
+const INITIAL_STATE: Partial<GridState> = {
+  pagination: { kind: "offset", pageIndex: 0, pageSize: COHORT_COUNT },
+  density: "compact",
+};
 
 /**
  * Recipe: cohort retention. Each row is a signup month; each column the share still active that many months later, on
  * the kit's heatmap renderer. The recipe works the shares out; months that have not happened yet show a dash.
  */
 export function DataTableRecipeCohortRetention(): React.JSX.Element {
+  const source = useShowcaseDatasetSource(COHORTS_DATASET, CohortRowSchema);
   return (
     <DataTableFrame title="Retention by signup month" description="The share of each cohort still active, month by month.">
       <DataTable
-        data={COHORTS}
+        source={source}
         columns={COLUMNS}
         getRowId={getCohortId}
         aria-label="Retention by signup month"

@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 // The workflow recipes on the new DataTable, used as a reader would: each draws its rows, does the one job its
-// features turn on, passes an axe scan and logs nothing. Their pure helpers are checked alongside.
+// features turn on, passes an axe scan and logs nothing. Their pure helpers are checked alongside. A recipe that reads
+// the API's dataset (#51) is answered from the rows the API stores, and its sort, filter, search and counts are the API's.
+import { EmployeeRowSchema, FileEntryRowSchema } from "@repo/contracts/showcase";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { RefreshCw } from "lucide-react";
+import { Suspense } from "react";
 import type * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
 
@@ -21,17 +24,13 @@ import {
 } from "@/features/showcase/examples/data-table/data-table-recipe-change-review";
 import {
   DataTableRecipeCrmEmployees,
-  EMPLOYEES,
+  fieldOptions,
   initialsOf,
   optionsFrom,
-  personText,
 } from "@/features/showcase/examples/data-table/data-table-recipe-crm-employees";
 import {
-  compareFoldersFirst,
   DataTableRecipeFileBrowser,
-  entriesAt,
-  FILE_TREE,
-  foldersOnPath,
+  folderScope,
   formatFileSize,
 } from "@/features/showcase/examples/data-table/data-table-recipe-file-browser";
 import {
@@ -50,9 +49,14 @@ import { DataTableRecipeTreeVariants } from "@/features/showcase/examples/data-t
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { lastQuery, storedDataset, storedRows } from "../../../../../../test/showcase/stored-showcase-data";
+import { ExamplesApiProviders, examplesApi, rowsArrived } from "./data-table-examples-api";
 
 installJsdomUiShims();
+
+/** The rows the API stores for the recipes. */
+const EMPLOYEES = storedRows("crm-employees", EmployeeRowSchema);
+const FILE_ENTRIES = storedRows("file-entries", FileEntryRowSchema);
 
 let consoleError: MockInstance<typeof console.error>;
 
@@ -66,9 +70,17 @@ afterEach((): void => {
   consoleError.mockRestore();
 });
 
-/** Renders a recipe with the app's providers. */
-function show(element: React.JSX.Element): HTMLElement {
-  return render(element, { wrapper: UiKitTestProviders }).container;
+/**
+ * Renders a recipe with the app's providers over the API of every stored dataset (or over `wrapper`, a fake that
+ * records what was asked), inside the preview frame's Suspense boundary, and waits for its first rows.
+ */
+async function show(
+  element: React.JSX.Element,
+  wrapper: (props: { readonly children: React.ReactNode }) => React.ReactElement = ExamplesApiProviders,
+): Promise<HTMLElement> {
+  const { container } = render(<Suspense fallback="Loading the dataset">{element}</Suspense>, { wrapper });
+  await rowsArrived();
+  return container;
 }
 
 /** The first cell's text of each body row of the named table, in the order shown. */
@@ -97,27 +109,33 @@ const RECIPES: readonly (readonly [string, () => React.JSX.Element])[] = [
 ];
 
 describe.each(RECIPES)("the %s recipe", (_name, Recipe) => {
-  it("has no serious accessibility problem", async () => {
-    const container = show(<Recipe />);
+  it("has no serious accessibility problem", async (): Promise<void> => {
+    const container = await show(<Recipe />);
 
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 });
 
 describe("DataTableRecipeCrmEmployees", () => {
-  it("stacks a name over its email and pages five people at a time", () => {
-    show(<DataTableRecipeCrmEmployees />);
+  it("stacks a name over its email and pages five people at a time", async (): Promise<void> => {
+    await show(<DataTableRecipeCrmEmployees />);
 
     expect(firstCells("People")).toHaveLength(5);
     expect(screen.getByText("aisha@example.com")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
-    expect(firstCells("People")).toHaveLength(EMPLOYEES.length - 5);
+    await waitFor((): void => {
+      expect(firstCells("People")).toHaveLength(EMPLOYEES.length - 5);
+    });
   });
 
-  it("searches every column", async () => {
-    show(<DataTableRecipeCrmEmployees />);
+  it("searches every column on the API", async (): Promise<void> => {
+    const api = examplesApi();
+    await show(<DataTableRecipeCrmEmployees />, api.Providers);
 
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "grace@" } });
+    await waitFor((): void => {
+      expect(lastQuery(api.asked)?.search).toBe("grace@");
+    });
 
     await waitFor((): void => {
       expect(firstCells("People")).toHaveLength(1);
@@ -125,8 +143,8 @@ describe("DataTableRecipeCrmEmployees", () => {
     expect(screen.getByText("Grace Lim")).toBeTruthy();
   });
 
-  it("filters by department", async () => {
-    show(<DataTableRecipeCrmEmployees />);
+  it("filters by department", async (): Promise<void> => {
+    await show(<DataTableRecipeCrmEmployees />);
 
     fireEvent.click(screen.getByRole("button", { name: "Department" }));
     fireEvent.click(await screen.findByRole("button", { name: /^Support/u }));
@@ -136,8 +154,8 @@ describe("DataTableRecipeCrmEmployees", () => {
     });
   });
 
-  it("counts the people of each department, following the search", async () => {
-    show(<DataTableRecipeCrmEmployees />);
+  it("counts the people of each department, following the search", async (): Promise<void> => {
+    await show(<DataTableRecipeCrmEmployees />);
     const departments = async (): Promise<readonly string[]> => {
       fireEvent.click(screen.getByRole("button", { name: "Department" }));
       const dialog = await screen.findByRole("dialog");
@@ -159,31 +177,37 @@ describe("DataTableRecipeCrmEmployees", () => {
     expect(await departments()).toContain(`${grace?.department ?? ""} (1)`);
   });
 
-  it("sorts by the person", () => {
-    show(<DataTableRecipeCrmEmployees />);
+  it("sorts by the person's name on the API", async (): Promise<void> => {
+    const api = examplesApi();
+    await show(<DataTableRecipeCrmEmployees />, api.Providers);
 
     fireEvent.click(screen.getByRole("button", { name: "Person, Sort" }));
     fireEvent.click(screen.getByRole("button", { name: /^Person/u }));
 
-    expect(firstCells("People").at(0)).toContain("Hiro Tanaka");
+    await waitFor((): void => {
+      expect(firstCells("People").at(0)).toContain("Hiro Tanaka");
+    });
+    expect(lastQuery(api.asked)?.sorting).toEqual([{ field: "name", direction: "desc", nulls: "last" }]);
   });
 
-  it("reads initials, filter options and the person's text", () => {
+  it("reads initials, and the filter options the API lists for a field", () => {
     expect(initialsOf("Aisha Rahman")).toBe("AR");
     expect(initialsOf("  chen  ")).toBe("C");
     expect(initialsOf("Mary Ann Smith")).toBe("MA");
-    expect(optionsFrom(["Sales", "Design", "Sales"])).toEqual([
-      { value: "Design", label: "Design" },
+    expect(optionsFrom(["Sales", "Design"])).toEqual([
       { value: "Sales", label: "Sales" },
+      { value: "Design", label: "Design" },
     ]);
-    const first = EMPLOYEES.at(0);
-    expect(first === undefined ? null : personText(first)).toBe("Aisha Rahman aisha@example.com");
+    const { meta } = storedDataset("crm-employees");
+    expect(fieldOptions(meta, "location").map(({ value }) => value)).toEqual(["Kuala Lumpur", "Penang", "Singapore"]);
+    expect(fieldOptions(meta, "name")).toEqual([]);
+    expect(fieldOptions(meta, "missing")).toEqual([]);
   });
 });
 
 describe("DataTableRecipePermissionsMatrix", () => {
-  it("grants a role a permission and keeps the owner locked on", () => {
-    show(<DataTableRecipePermissionsMatrix />);
+  it("grants a role a permission and keeps the owner locked on", async (): Promise<void> => {
+    await show(<DataTableRecipePermissionsMatrix />);
 
     const viewer = screen.getByRole("checkbox", { name: "Viewer can refund orders" });
     expect(viewer.getAttribute("aria-checked")).toBe("false");
@@ -201,8 +225,8 @@ describe("DataTableRecipePermissionsMatrix", () => {
 });
 
 describe("DataTableRecipeJobQueue", () => {
-  it("opens a job's log, retries a failed job, and moves the queue on every tick", async () => {
-    show(<DataTableRecipeJobQueue />);
+  it("opens a job's log, retries a failed job, and moves the queue on every tick", async (): Promise<void> => {
+    await show(<DataTableRecipeJobQueue />);
 
     // Only the failed job has a menu: Retry is offered on failed rows only.
     expect(screen.getAllByRole("button", { name: /^Actions for/u })).toHaveLength(1);
@@ -240,20 +264,23 @@ describe("DataTableRecipeJobQueue", () => {
 });
 
 describe("DataTableRecipeTreeVariants", () => {
-  it("opens every branch in the outline, and starts closed in the compact variant", () => {
-    show(<DataTableRecipeTreeVariants />);
+  it("opens every branch in the outline, and starts closed in the compact variant", async (): Promise<void> => {
+    await show(<DataTableRecipeTreeVariants />);
     expect(screen.getByText("Aisha Rahman")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Compact" }));
-    expect(screen.queryByText("Aisha Rahman")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Expand Engineering" }));
+    await waitFor((): void => {
+      expect(screen.queryByText("Aisha Rahman")).toBeNull();
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Expand Engineering" }));
     expect(screen.getByText("Platform")).toBeTruthy();
   });
 
-  it("ticks rows in the selectable variant and sends a bulk message", async () => {
-    show(<DataTableRecipeTreeVariants />);
+  it("ticks rows in the selectable variant and sends a bulk message", async (): Promise<void> => {
+    await show(<DataTableRecipeTreeVariants />);
 
     fireEvent.click(screen.getByRole("button", { name: "Selectable" }));
+    await screen.findByRole("checkbox", { name: "Select row Engineering" });
     // Ticking a department ticks its teams and their people too.
     fireEvent.click(screen.getByRole("checkbox", { name: "Select row Engineering" }));
     expect(screen.getByRole("checkbox", { name: "Select row Grace Lim" }).getAttribute("aria-checked")).toBe("true");
@@ -268,8 +295,8 @@ describe("DataTableRecipeTreeVariants", () => {
     });
   });
 
-  it("ignores a press that leaves no variant chosen", () => {
-    show(<DataTableRecipeTreeVariants />);
+  it("ignores a press that leaves no variant chosen", async (): Promise<void> => {
+    await show(<DataTableRecipeTreeVariants />);
 
     // Pressing the chosen variant again would leave none: the recipe keeps the one it has.
     fireEvent.click(screen.getByRole("button", { name: "Outline" }));
@@ -278,40 +305,39 @@ describe("DataTableRecipeTreeVariants", () => {
 });
 
 describe("DataTableRecipeFileBrowser", () => {
-  it("keeps folders first whichever way the names sort", () => {
-    show(<DataTableRecipeFileBrowser />);
+  it("keeps folders first whichever way the names sort, the API sorting by the folder rank first", async (): Promise<void> => {
+    const api = examplesApi();
+    await show(<DataTableRecipeFileBrowser />, api.Providers);
     expect(firstCells("Files").slice(0, 2)).toEqual(["Brand", "Contracts"]);
+    expect(api.asked.at(0)?.query.filter).toEqual(folderScope([]));
 
     fireEvent.click(screen.getByRole("button", { name: /^Name/u }));
 
-    expect(firstCells("Files").slice(0, 2)).toEqual(["Contracts", "Brand"]);
+    await waitFor((): void => {
+      expect(firstCells("Files").slice(0, 2)).toEqual(["Contracts", "Brand"]);
+    });
     expect(firstCells("Files").at(2)).toBe("Team offsite.jpg");
+    expect(lastQuery(api.asked)?.sorting).toEqual([
+      { field: "folderRank", direction: "asc", nulls: "last" },
+      { field: "name", direction: "desc", nulls: "last" },
+    ]);
   });
 
-  it("writes sizes, walks paths and orders folders first", () => {
-    const [contracts, brand] = FILE_TREE;
-    const readme = FILE_TREE.find((entry) => entry.id === "readme");
-    const photo = FILE_TREE.find((entry) => entry.id === "photo");
-    const archive = FILE_TREE.find((entry) => entry.id === "archive");
-    if (contracts === undefined || brand === undefined || readme === undefined || photo === undefined || archive === undefined) {
-      throw new Error("the tree has these entries");
-    }
-    expect(formatFileSize(contracts)).toBe("–");
-    expect(formatFileSize(readme)).toBe("3.0 KB");
-    expect(formatFileSize(archive)).toBe("68.1 MB");
-    expect(formatFileSize({ id: "x", name: "x", kind: "other", sizeBytes: 12, modifiedEpochMs: 0 })).toBe("12 B");
-    expect(entriesAt(FILE_TREE, ["nope"])).toEqual([]);
-    expect(foldersOnPath(FILE_TREE, ["contracts", "contracts-2025", "missing"]).map((folder) => folder.id)).toEqual([
-      "contracts",
-      "contracts-2025",
-    ]);
-    expect(foldersOnPath(FILE_TREE, ["contracts", "contracts-acme", "anything"]).map((folder) => folder.id)).toEqual([
-      "contracts",
-      "contracts-acme",
-    ]);
-    expect(compareFoldersFirst(brand, photo, false)).toBeLessThan(0);
-    expect(compareFoldersFirst(brand, photo, true)).toBeGreaterThan(0);
-    expect(compareFoldersFirst(readme, photo, false)).toBeLessThan(0);
+  it("writes sizes, and reads the open folder's entries, or the top of the drive's", () => {
+    const entry = (id: string): (typeof FILE_ENTRIES)[number] => {
+      const found = FILE_ENTRIES.find((candidate) => candidate.id === id);
+      if (found === undefined) throw new Error(`the drive has ${id}`);
+      return found;
+    };
+    expect(formatFileSize(entry("contracts"))).toBe("–");
+    expect(formatFileSize(entry("readme"))).toBe("3.0 KB");
+    expect(formatFileSize(entry("archive"))).toBe("68.1 MB");
+    expect(formatFileSize({ ...entry("readme"), sizeBytes: 12 })).toBe("12 B");
+    expect(folderScope([{ id: "contracts", name: "Contracts" }])).toEqual({
+      kind: "group",
+      combinator: "and",
+      children: [{ kind: "condition", field: "parentId", operator: "eq", value: "contracts" }],
+    });
   });
 });
 
@@ -328,8 +354,8 @@ describe("DataTableRecipeChangeReview", () => {
 });
 
 describe("DataTableRecipeAnimatedIcons", () => {
-  it("runs Sync, shows the billing provider's refusal, and succeeds on Try again", async () => {
-    show(<DataTableRecipeAnimatedIcons />);
+  it("runs Sync, shows the billing provider's refusal, and succeeds on Try again", async (): Promise<void> => {
+    await show(<DataTableRecipeAnimatedIcons />);
 
     await pickRowAction("Actions for Billing provider", "Sync");
     const refusal = await screen.findByText(/Sync for Billing provider was refused/u, undefined, {
@@ -346,8 +372,8 @@ describe("DataTableRecipeAnimatedIcons", () => {
     );
   });
 
-  it("syncs another integration first time, and sends a test event and disconnects at once", async () => {
-    show(<DataTableRecipeAnimatedIcons />);
+  it("syncs another integration first time, and sends a test event and disconnects at once", async (): Promise<void> => {
+    await show(<DataTableRecipeAnimatedIcons />);
 
     await pickRowAction("Actions for Code host", "Sync");
     expect(await screen.findByText("Sync: done for Code host", undefined, { timeout: SYNC_DURATION_MS * 3 })).toBeTruthy();
@@ -357,8 +383,8 @@ describe("DataTableRecipeAnimatedIcons", () => {
     expect(await screen.findByText("Disconnect: done for CRM")).toBeTruthy();
   });
 
-  it("binds each icon.s motion to its menu item, and plays it when the item is pointed at or focused", async () => {
-    show(<DataTableRecipeAnimatedIcons />);
+  it("binds each icon.s motion to its menu item, and plays it when the item is pointed at or focused", async (): Promise<void> => {
+    await show(<DataTableRecipeAnimatedIcons />);
 
     const listen = vi.spyOn(EventTarget.prototype, "addEventListener");
     fireEvent.click(screen.getByRole("button", { name: "Actions for Code host" }));
@@ -374,7 +400,7 @@ describe("DataTableRecipeAnimatedIcons", () => {
   it("stands still outside any control", () => {
     const listen = vi.spyOn(EventTarget.prototype, "addEventListener");
 
-    show(<AnimatedIcon icon={RefreshCw} motion={ICON_MOTIONS.sync} />);
+    render(<AnimatedIcon icon={RefreshCw} motion={ICON_MOTIONS.sync} />, { wrapper: ExamplesApiProviders });
 
     expect(listen.mock.calls.some(([type]) => type === "pointerenter")).toBe(false);
     listen.mockRestore();

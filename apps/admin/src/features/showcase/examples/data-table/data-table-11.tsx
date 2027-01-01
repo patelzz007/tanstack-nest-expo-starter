@@ -11,13 +11,13 @@ import {
 import type * as React from "react";
 
 import {
-  DOCUMENT_SECTIONS,
   getSectionId,
   NUMERIC_META,
   SECTION_FIRST_PAGE,
   SECTION_PAGE_SIZES,
   SectionStatusBadge,
   type DocumentSection,
+  useSectionsSource,
 } from "./data-table-sample";
 
 /** Every control a header can carry: it sorts, hides, pins, moves and resizes its column. */
@@ -50,9 +50,10 @@ const COLUMNS: readonly DataTableColumnDef<DocumentSection>[] = [
 
 /** Every header control at once, with one column that cannot sort (Status) and one that cannot resize (Reviewer). */
 export function DataTable11Example(): React.JSX.Element {
+  const source = useSectionsSource();
   return (
     <DataTable
-      data={DOCUMENT_SECTIONS}
+      source={source}
       columns={COLUMNS}
       getRowId={getSectionId}
       aria-label="Proposal sections"

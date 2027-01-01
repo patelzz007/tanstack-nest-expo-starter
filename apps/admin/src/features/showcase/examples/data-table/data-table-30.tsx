@@ -1,28 +1,26 @@
+import { type DueSectionRow, DueSectionRowSchema } from "@repo/contracts/showcase";
 import { DataTable, filtering, sorting, type DataTableColumnDef, type GridState } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import { DOCUMENT_SECTIONS, SectionStatusBadge, STATUS_FILTER_EDITOR, type DocumentSection } from "./data-table-sample";
+import { useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
 
-/** A section with the day it is due. The day is stored as the epoch milliseconds of its midnight in UTC. */
-interface DueSection extends DocumentSection {
-  readonly dueOnEpochMs: number;
-}
+import { SectionStatusBadge, STATUS_FILTER_EDITOR } from "./data-table-sample";
+
+/**
+ * A section with the day it is due, stored as the epoch milliseconds of its midnight in UTC: the API's
+ * `section-due-dates` dataset, one section every other day of November 2026, in the order of the sample.
+ */
+type DueSection = DueSectionRow;
+
+/** The API's dataset of the first twelve sections with their due days. */
+const DUE_SECTIONS_DATASET = "section-due-dates";
+/** How many sections it holds: all of them fit on one page, as the table has no pager. */
+const DUE_SECTION_COUNT = 12;
 
 /** A due section's stable id. */
 function getDueSectionId(section: DueSection): string {
   return section.id;
 }
-
-/** Sample due days: one section every other day of November 2026, in the order of the sample. */
-const FIRST_DUE_DAY_MS = Date.UTC(2026, 10, 1);
-const DAY_MS = 86_400_000;
-const DAYS_BETWEEN_SECTIONS = 2;
-const SHOWN_SECTION_COUNT = 12;
-
-const DUE_SECTIONS: readonly DueSection[] = DOCUMENT_SECTIONS.slice(0, SHOWN_SECTION_COUNT).map((section, index) => ({
-  ...section,
-  dueOnEpochMs: FIRST_DUE_DAY_MS + index * DAYS_BETWEEN_SECTIONS * DAY_MS,
-}));
 
 /**
  * A due DAY reads as the same day wherever the reader sits, so both its text and its filter use UTC. A moment in time
@@ -58,16 +56,20 @@ const FEATURES = [
 ];
 
 /** The table opens soonest first. */
-const INITIAL_STATE: Partial<GridState> = { sorting: [{ id: "dueOnEpochMs", desc: false }] };
+const INITIAL_STATE: Partial<GridState> = {
+  sorting: [{ id: "dueOnEpochMs", desc: false }],
+  pagination: { kind: "offset", pageIndex: 0, pageSize: DUE_SECTION_COUNT },
+};
 
 /**
  * A `date-range` filter picks a range of days from a calendar; both end days are included. Pick the first day, then
  * the last. It works together with the other filters, and "Clear dates" inside it removes only the range.
  */
 export function DataTable30Example(): React.JSX.Element {
+  const source = useShowcaseDatasetSource(DUE_SECTIONS_DATASET, DueSectionRowSchema);
   return (
     <DataTable
-      data={DUE_SECTIONS}
+      source={source}
       columns={COLUMNS}
       getRowId={getDueSectionId}
       aria-label="Sections by due date"

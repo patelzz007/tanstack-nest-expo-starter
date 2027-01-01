@@ -1,4 +1,5 @@
-import { analyticsCell, DataTable, sorting, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import { type ObservationRow, ObservationRowSchema } from "@repo/contracts/showcase";
+import { analyticsCell, DataTable, sorting, type DataTableColumnDef, type GridState } from "@repo/ui/components/data-table";
 import {
   cellRenderer,
   StatusCell,
@@ -10,32 +11,22 @@ import { cn } from "@repo/ui/lib/utils";
 import * as React from "react";
 import { z } from "zod";
 
+import { useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
+
 import { DataTableFrame } from "./data-table-frame";
 import { normalizeToScale } from "./data-table-recipe-helpers";
 
-/** One series: its expected band (from history) and what was observed. */
-interface Observation {
-  readonly id: string;
-  readonly series: string;
-  readonly expectedLow: number;
-  readonly expectedHigh: number;
-  readonly observed: number;
-}
+/**
+ * One series: its expected band (from history), what was observed, and how far outside the band that is (`deviation`,
+ * kept with the row so the API sorts by it). The API's `observations-operations` and `observations-finance`.
+ */
+type Observation = ObservationRow;
 
-// Two data sets for one recipe: the plan's "finance variant" is the same table over different rows, not a copy.
-export const OPERATIONS: readonly Observation[] = [
-  { id: "op-1", series: "API latency p95 (ms)", expectedLow: 180, expectedHigh: 260, observed: 410 },
-  { id: "op-2", series: "Checkout errors / hour", expectedLow: 2, expectedHigh: 9, observed: 7 },
-  { id: "op-3", series: "Queue depth", expectedLow: 40, expectedHigh: 120, observed: 18 },
-  { id: "op-4", series: "Sign-ups / hour", expectedLow: 30, expectedHigh: 55, observed: 49 },
-];
+/** How many series each data set holds: all of them fit on one page, as the table has no pager. */
+const SERIES_COUNT = 4;
 
-export const FINANCE: readonly Observation[] = [
-  { id: "fi-1", series: "Refunds (MYR)", expectedLow: 1200, expectedHigh: 2600, observed: 5100 },
-  { id: "fi-2", series: "Card declines (%)", expectedLow: 1.5, expectedHigh: 3.2, observed: 2.4 },
-  { id: "fi-3", series: "Payouts (MYR)", expectedLow: 40000, expectedHigh: 52000, observed: 51200 },
-  { id: "fi-4", series: "Chargebacks", expectedLow: 3, expectedHigh: 11, observed: 0 },
-];
+/** Every series in one read. */
+const EVERY_SERIES: Partial<GridState> = { pagination: { kind: "offset", pageIndex: 0, pageSize: SERIES_COUNT } };
 
 export type AnomalyLevel = "above" | "below" | "normal";
 
@@ -132,11 +123,10 @@ const COLUMNS: readonly DataTableColumnDef<Observation>[] = [
   },
   { accessorKey: "observed", header: "Observed", size: 110, cell: analyticsCell(OBSERVED), meta: { align: "end" } },
   {
-    id: "deviation",
+    accessorKey: "deviation",
     header: "Status",
     size: 140,
-    // Sorting by status puts the furthest outside its band first when descending.
-    accessorFn: deviationOf,
+    // Sorting by status puts the furthest outside its band first when descending: the API sorts by the stored deviation.
     sortDescFirst: true,
     cell: ({ row }): React.JSX.Element => <StatusCell row={row.original} value={anomalyOf(row.original)} config={LEVEL_CONFIG} />,
   },
@@ -147,10 +137,26 @@ const FEATURES = [sorting()];
 
 const dataSetSchema = z.enum(["operations", "finance"]);
 type DataSet = z.output<typeof dataSetSchema>;
-const DATA_SETS: Readonly<Record<DataSet, { readonly label: string; readonly rows: readonly Observation[] }>> = {
-  operations: { label: "Operations", rows: OPERATIONS },
-  finance: { label: "Finance", rows: FINANCE },
+/** Each data set's name and the API's dataset of its series. */
+const DATA_SETS: Readonly<Record<DataSet, { readonly label: string; readonly datasetId: string }>> = {
+  operations: { label: "Operations", datasetId: "observations-operations" },
+  finance: { label: "Finance", datasetId: "observations-finance" },
 };
+
+/** One data set's series, read from the API: its own table, so a switch starts it afresh. */
+function ObservationsTable({ dataSet }: { readonly dataSet: DataSet }): React.JSX.Element {
+  const source = useShowcaseDatasetSource(DATA_SETS[dataSet].datasetId, ObservationRowSchema);
+  return (
+    <DataTable
+      source={source}
+      columns={COLUMNS}
+      getRowId={getObservationId}
+      aria-label="Today against the usual range"
+      features={FEATURES}
+      initialState={EVERY_SERIES}
+    />
+  );
+}
 
 /**
  * Recipe: anomaly investigation. Each series shows its expected band from history as a shaded bar and today's value
@@ -179,13 +185,7 @@ export function DataTableRecipeAnomalyInvestigation(): React.JSX.Element {
         </ToggleGroup>
       }
     >
-      <DataTable
-        data={DATA_SETS[dataSet].rows}
-        columns={COLUMNS}
-        getRowId={getObservationId}
-        aria-label="Today against the usual range"
-        features={FEATURES}
-      />
+      <ObservationsTable key={dataSet} dataSet={dataSet} />
     </DataTableFrame>
   );
 }

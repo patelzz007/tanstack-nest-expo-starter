@@ -1,7 +1,7 @@
 import { DataTable, pagination, sorting, type GridState } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import { DOCUMENT_SECTIONS, getSectionId, SECTION_COLUMN_DEFS } from "./data-table-sample";
+import { getSectionId, SECTION_COLUMN_DEFS, useSectionsSource } from "./data-table-sample";
 
 const PAGE_SIZE = 4;
 
@@ -19,9 +19,10 @@ const INITIAL_STATE: Partial<GridState> = {
 
 /** The pager shows the range, the page buttons and the page size. A new sort returns to page one. */
 export function DataTable12Example(): React.JSX.Element {
+  const source = useSectionsSource();
   return (
     <DataTable
-      data={DOCUMENT_SECTIONS}
+      source={source}
       columns={SECTION_COLUMN_DEFS}
       getRowId={getSectionId}
       aria-label="Proposal sections by target"

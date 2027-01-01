@@ -3,12 +3,12 @@ import type * as React from "react";
 
 import { DataTableFrame } from "./data-table-frame";
 import {
-  DOCUMENT_SECTIONS,
   getSectionId,
   SECTION_COLUMN_DEFS,
   SECTION_FIRST_PAGE,
   SECTION_PAGE_SIZES,
   STATUS_FILTER_EDITOR,
+  useSectionsSource,
 } from "./data-table-sample";
 
 /**
@@ -29,13 +29,14 @@ const FEATURES = [
 
 /** The rows an export starts from: the ticked rows, or the page the filter leaves. */
 export function DataTable5Example(): React.JSX.Element {
+  const source = useSectionsSource();
   return (
     <DataTableFrame
       title="Proposal sections"
       description="Tick rows, or filter by status, then choose Export to take the sections away as CSV, XLSX or JSON."
     >
       <DataTable
-        data={DOCUMENT_SECTIONS}
+        source={source}
         columns={SECTION_COLUMN_DEFS}
         getRowId={getSectionId}
         aria-label="Proposal sections to export"

@@ -1,4 +1,4 @@
-import { utcEpochMs } from "@repo/ui-kit-logic";
+import { type DeploymentRow, DeploymentRowSchema } from "@repo/contracts/showcase";
 import type { BadgeVariant } from "@repo/ui/components/badge";
 import {
   analyticsCell,
@@ -9,6 +9,8 @@ import {
   rowActions,
   sorting,
   type DataTableColumnDef,
+  type DataTableFeature,
+  type FacetingOptions,
   type GridColumnFilterEditor,
   type GridRowLabel,
   type GridState,
@@ -16,89 +18,18 @@ import {
 } from "@repo/ui/components/data-table";
 import { cellRenderer, type CellRendererSpec } from "@repo/ui/components/data-table-cells/data-table-cells";
 import { RotateCw, ScrollText, Undo2 } from "lucide-react";
-import type * as React from "react";
+import * as React from "react";
+
+import { useShowcaseDatasetFacets, useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
 
 import { DataTableFrame } from "./data-table-frame";
 
-type DeploymentState = "ready" | "building" | "failed" | "queued";
+/** One deployment of one project: the API's `deployments` dataset. Its search reads the commit and the branch only. */
+type Deployment = DeploymentRow;
 
-/** One deployment of one project. */
-interface Deployment {
-  readonly id: string;
-  readonly project: string;
-  readonly environment: "production" | "preview";
-  readonly branch: string;
-  readonly commit: string;
-  readonly state: DeploymentState;
-  /** How long the build took, in seconds; absent while it has not finished. */
-  readonly durationSeconds?: number;
-  /** When it started, in epoch milliseconds. */
-  readonly startedAtEpochMs: number;
-}
-
-const YEAR = 2026;
-const MONTH = 11;
-
-export const DEPLOYMENTS: readonly Deployment[] = [
-  {
-    id: "d-1",
-    project: "web",
-    environment: "production",
-    branch: "main",
-    commit: "Fix checkout total rounding",
-    state: "ready",
-    durationSeconds: 94,
-    startedAtEpochMs: utcEpochMs(YEAR, MONTH, 18, 9, 12),
-  },
-  {
-    id: "d-2",
-    project: "admin",
-    environment: "preview",
-    branch: "feat/audit-filters",
-    commit: "Add actor filter to audit log",
-    state: "building",
-    startedAtEpochMs: utcEpochMs(YEAR, MONTH, 18, 9, 40),
-  },
-  {
-    id: "d-3",
-    project: "api",
-    environment: "production",
-    branch: "main",
-    commit: "Raise outbox batch size",
-    state: "failed",
-    durationSeconds: 41,
-    startedAtEpochMs: utcEpochMs(YEAR, MONTH, 18, 8, 55),
-  },
-  {
-    id: "d-4",
-    project: "web",
-    environment: "preview",
-    branch: "fix/nav-focus",
-    commit: "Keep focus on the open menu",
-    state: "ready",
-    durationSeconds: 88,
-    startedAtEpochMs: utcEpochMs(YEAR, MONTH, 18, 8, 20),
-  },
-  {
-    id: "d-5",
-    project: "merchant",
-    environment: "preview",
-    branch: "feat/payout-csv",
-    commit: "Export payouts as CSV",
-    state: "queued",
-    startedAtEpochMs: utcEpochMs(YEAR, MONTH, 18, 9, 44),
-  },
-  {
-    id: "d-6",
-    project: "api",
-    environment: "preview",
-    branch: "chore/deps",
-    commit: "Bump Prisma",
-    state: "ready",
-    durationSeconds: 120,
-    startedAtEpochMs: utcEpochMs(YEAR, MONTH, 17, 17, 3),
-  },
-];
+/** The API's dataset of the deployments. */
+const DEPLOYMENTS_DATASET = "deployments";
+const DEPLOYMENT_COUNT = 6;
 
 /** The state as a status pill with words, toned by what it means. */
 const STATE: CellRendererSpec<Deployment> = cellRenderer<Deployment, "status">("status", {
@@ -158,31 +89,20 @@ const FILTER_COLUMNS: Readonly<Record<string, GridColumnFilterEditor>> = {
   },
 };
 
-/** The deployments by id, for the row names of the menus. A `Map`, so no id reaches a prototype. */
-const DEPLOYMENT_BY_ID: ReadonlyMap<string, Deployment> = new Map(
-  DEPLOYMENTS.map((deployment): [string, Deployment] => [deployment.id, deployment]),
-);
-
 /** A deployment's id. */
 function getDeploymentId(deployment: Deployment): string {
   return deployment.id;
 }
 
-/** A deployment's name in words: its commit, or the id for a deployment the recipe does not know. */
-export function deploymentName(rowId: string): string {
-  return DEPLOYMENT_BY_ID.get(rowId)?.commit ?? rowId;
-}
-
-/** A row's name in its menu button ("Actions for Fix checkout total rounding"). */
-const deploymentLabel: GridRowLabel = (row): string => deploymentName(row.id);
+/** A row's name in its menu button ("Actions for Fix checkout total rounding"): its commit, read off the row the API sent. */
+const deploymentLabel: GridRowLabel = (row): string => DeploymentRowSchema.parse(row.original).commit;
 
 const COLUMNS: readonly DataTableColumnDef<Deployment>[] = [
   {
-    id: "deployment",
+    // The commit, with the branch stacked under it. The API's search reads both; the column sorts by the commit.
+    accessorKey: "commit",
     header: "Deployment",
     size: 300,
-    // The value holds the commit and the branch, so the search finds either; the cell stacks them.
-    accessorFn: (deployment: Deployment): string => `${deployment.commit} ${deployment.branch}`,
     cell: ({ row }): React.JSX.Element => (
       <div className="flex min-w-0 flex-col">
         <span className="truncate font-medium">{row.original.commit}</span>
@@ -223,33 +143,41 @@ const ROW_ACTIONS: readonly RowAction[] = [
 ];
 
 /**
- * Search, filters with each choice's live count of matching deployments, sorting and the row menu. At module scope:
- * the table reads its feature list once.
+ * Search, filters with each choice's live count of matching deployments (counted by `facets`, the API), sorting and
+ * the row menu. Made once per facet port: the table reads its feature list once.
  */
-const FEATURES = [
-  globalSearch(),
-  filtering({ columns: FILTER_COLUMNS }),
-  faceting(),
-  sorting(),
-  rowActions({ actions: ROW_ACTIONS, rowLabel: deploymentLabel }),
-];
+function featuresWith(facets: FacetingOptions): readonly DataTableFeature[] {
+  return [
+    globalSearch(),
+    filtering({ columns: FILTER_COLUMNS }),
+    faceting(facets),
+    sorting(),
+    rowActions({ actions: ROW_ACTIONS, rowLabel: deploymentLabel }),
+  ];
+}
 
-/** The newest deployment first. */
-const INITIAL_STATE: Partial<GridState> = { sorting: [{ id: "startedAtEpochMs", desc: true }] };
+/** The newest deployment first, and every deployment in one read (the table has no pager). */
+const INITIAL_STATE: Partial<GridState> = {
+  sorting: [{ id: "startedAtEpochMs", desc: true }],
+  pagination: { kind: "offset", pageIndex: 0, pageSize: DEPLOYMENT_COUNT },
+};
 
 /**
  * Recipe: a deployments list. Three multi-select filters (status, environment, project) narrow the
  * list together with a search over branch and commit; the newest deployment is first.
  */
 export function DataTableRecipeDeployments(): React.JSX.Element {
+  const source = useShowcaseDatasetSource(DEPLOYMENTS_DATASET, DeploymentRowSchema);
+  const facets = useShowcaseDatasetFacets(DEPLOYMENTS_DATASET);
+  const features = React.useMemo((): readonly DataTableFeature[] => featuresWith({ port: facets }), [facets]);
   return (
     <DataTableFrame title="Recent deployments" description="Every build of every project, the newest first.">
       <DataTable
-        data={DEPLOYMENTS}
+        source={source}
         columns={COLUMNS}
         getRowId={getDeploymentId}
         aria-label="Deployments"
-        features={FEATURES}
+        features={features}
         initialState={INITIAL_STATE}
       />
     </DataTableFrame>

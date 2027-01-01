@@ -1,16 +1,16 @@
 // @vitest-environment jsdom
 // The first example on the new DataTable, its frame and the sample's helpers: the table draws the sample, sorts from a
 // header, pages five rows at a time, passes an axe scan and logs nothing.
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
 
 import { DataTable1Example } from "@/features/showcase/examples/data-table/data-table-1";
 import { DataTableFrame } from "@/features/showcase/examples/data-table/data-table-frame";
-import { DOCUMENT_SECTIONS, parsePageCount } from "@/features/showcase/examples/data-table/data-table-sample";
+import { parsePageCount } from "@/features/showcase/examples/data-table/data-table-sample";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { renderWithRows, STORED_SECTIONS } from "./data-table-examples-api";
 
 installJsdomUiShims();
 
@@ -36,31 +36,31 @@ function firstCells(): readonly string[] {
 }
 
 describe("DataTable1Example", () => {
-  it("draws the first five sections under its heading", () => {
-    render(<DataTable1Example />, { wrapper: UiKitTestProviders });
+  it("draws the first five sections under its heading", async () => {
+    await renderWithRows(<DataTable1Example />);
 
     expect(screen.getByRole("region", { name: "Proposal sections" })).toBeTruthy();
-    expect(firstCells()).toEqual(DOCUMENT_SECTIONS.slice(0, 5).map((section): string => section.header));
+    expect(firstCells()).toEqual(STORED_SECTIONS.slice(0, 5).map((section): string => section.header));
   });
 
-  it("sorts by a header", () => {
-    render(<DataTable1Example />, { wrapper: UiKitTestProviders });
+  it("sorts by a header", async () => {
+    await renderWithRows(<DataTable1Example />);
 
     fireEvent.click(screen.getByRole("button", { name: /Section/u }));
 
-    expect(firstCells().at(0)).toBe("Algorithms and machine learning");
+    await waitFor(() => expect(firstCells().at(0)).toBe("Algorithms and machine learning"));
   });
 
-  it("pages to the next five", () => {
-    render(<DataTable1Example />, { wrapper: UiKitTestProviders });
+  it("pages to the next five", async () => {
+    await renderWithRows(<DataTable1Example />);
 
     fireEvent.click(screen.getByRole("button", { name: /next/iu }));
 
-    expect(firstCells().at(0)).toBe(DOCUMENT_SECTIONS.at(5)?.header);
+    await waitFor(() => expect(firstCells().at(0)).toBe(STORED_SECTIONS.at(5)?.header));
   });
 
   it("has no serious accessibility problem", async () => {
-    const { container } = render(<DataTable1Example />, { wrapper: UiKitTestProviders });
+    const { container } = await renderWithRows(<DataTable1Example />);
 
     expect(await accessibilityViolations(container)).toEqual([]);
   });

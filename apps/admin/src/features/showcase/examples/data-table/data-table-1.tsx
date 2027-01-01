@@ -3,11 +3,11 @@ import type * as React from "react";
 
 import { DataTableFrame } from "./data-table-frame";
 import {
-  DOCUMENT_SECTIONS,
   getSectionId,
   SECTION_COLUMN_DEFS,
   SECTION_FIRST_PAGE,
   SECTION_PAGE_SIZES,
+  useSectionsSource,
 } from "./data-table-sample";
 
 /** Sorting by a header and a pager. At module scope: the table reads its feature list once, on its first render. */
@@ -18,10 +18,11 @@ const FEATURES = [sorting(), pagination({ pageSizes: SECTION_PAGE_SIZES })];
  * and page through the sections five at a time.
  */
 export function DataTable1Example(): React.JSX.Element {
+  const source = useSectionsSource();
   return (
     <DataTableFrame title="Proposal sections" description="Every section of the proposal, with its page budget and reviewer.">
       <DataTable
-        data={DOCUMENT_SECTIONS}
+        source={source}
         columns={SECTION_COLUMN_DEFS}
         getRowId={getSectionId}
         aria-label="Proposal sections"

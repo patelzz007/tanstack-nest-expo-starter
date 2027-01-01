@@ -14,12 +14,12 @@ import type * as React from "react";
 
 import { DataTableFrame } from "./data-table-frame";
 import {
-  DOCUMENT_SECTIONS,
   getSectionId,
   SECTION_COLUMN_DEFS,
   SECTION_FIRST_PAGE,
   SECTION_PAGE_SIZES,
   STATUS_FILTER_EDITOR,
+  useSectionsSource,
 } from "./data-table-sample";
 
 /** A count of sections in words, one or many. */
@@ -76,10 +76,11 @@ const LABELS: Partial<GridLabels> = {
  * match" state.
  */
 export function DataTable27Example(): React.JSX.Element {
+  const source = useSectionsSource();
   return (
     <DataTableFrame title="Proposal sections" description="Domain wording for every control.">
       <DataTable
-        data={DOCUMENT_SECTIONS}
+        source={source}
         columns={SECTION_COLUMN_DEFS}
         getRowId={getSectionId}
         aria-label="Proposal sections"

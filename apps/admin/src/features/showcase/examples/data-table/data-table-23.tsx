@@ -1,3 +1,5 @@
+import type { GridFilterGroup } from "@repo/contracts";
+import { DocumentSectionRowSchema, type SectionRevisionRow, SectionRevisionRowSchema } from "@repo/contracts/showcase";
 import {
   DataTable,
   detailPanel,
@@ -7,10 +9,13 @@ import {
   type GridRowRender,
   type GridState,
 } from "@repo/ui/components/data-table";
-import type * as React from "react";
+import * as React from "react";
+
+import { useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
+import { useScopedShowcaseSource } from "@/features/showcase/application/showcase-scoped-source";
 
 import {
-  DOCUMENT_SECTIONS,
+  useSectionsSource,
   getSectionId,
   SECTION_COLUMN_DEFS,
   SECTION_FIRST_PAGE,
@@ -18,24 +23,19 @@ import {
   type DocumentSection,
 } from "./data-table-sample";
 
-/** One saved revision of a section. */
-interface Revision {
-  readonly id: string;
-  readonly version: string;
-  readonly author: string;
-  readonly change: string;
-}
+/** One saved revision of a section: the API's `section-revisions` dataset, three per section. */
+type Revision = SectionRevisionRow;
 
-const CHANGES: readonly string[] = ["First draft", "Reviewer comments addressed", "Shortened to fit the limit"];
+/** The API's dataset of every section's revisions. */
+const REVISIONS_DATASET = "section-revisions";
 
-/** Sample revisions: three per section, written by the section's reviewer. */
-function revisionsOf(section: DocumentSection): readonly Revision[] {
-  return CHANGES.map((change, index) => ({
-    id: `${section.id}-r${String(index + 1)}`,
-    version: `v${String(index + 1)}`,
-    author: section.reviewer,
-    change,
-  }));
+/** The revisions of one section: those whose `sectionId` is its id. */
+export function revisionsScope(sectionId: string): GridFilterGroup {
+  return {
+    kind: "group",
+    combinator: "and",
+    children: [{ kind: "condition", field: "sectionId", operator: "eq", value: sectionId }],
+  };
 }
 
 /** A revision's stable id. */
@@ -53,12 +53,14 @@ const REVISION_COLUMNS: readonly DataTableColumnDef<Revision>[] = [
 const REVISION_FEATURES = [sorting()];
 const REVISION_STATE: Partial<GridState> = { density: "compact" };
 
-/** A section's revisions in a table of their own: the same component, given the child rows. */
+/** A section's revisions in a table of their own: the same component, reading that section's rows from the API. */
 function Revisions({ section }: { readonly section: DocumentSection }): React.JSX.Element {
+  const scope = React.useMemo((): GridFilterGroup => revisionsScope(section.id), [section.id]);
+  const source = useScopedShowcaseSource(useShowcaseDatasetSource(REVISIONS_DATASET, SectionRevisionRowSchema), scope);
   return (
     <div className="p-3">
       <DataTable
-        data={revisionsOf(section)}
+        source={source}
         columns={REVISION_COLUMNS}
         getRowId={getRevisionId}
         aria-label={`Revisions of ${section.header}`}
@@ -69,19 +71,19 @@ function Revisions({ section }: { readonly section: DocumentSection }): React.JS
   );
 }
 
-/** A row's panel. The render is called for any row type, so the section is found by the row's id. */
-const renderRevisions: GridRowRender = (row) =>
-  DOCUMENT_SECTIONS.filter((each): boolean => each.id === row.id).map((section): React.JSX.Element => (
-    <Revisions key={section.id} section={section} />
-  ));
+/** A row's panel. The render is called for any row type, so the row the API sent (already read with its schema) is read with it again, typed. */
+const renderRevisions: GridRowRender = (row): React.JSX.Element => (
+  <Revisions section={DocumentSectionRowSchema.parse(row.original)} />
+);
 
 const FEATURES = [detailPanel({ render: renderRevisions }), pagination({ pageSizes: SECTION_PAGE_SIZES })];
 
-/** Open a section to see its revisions in a table of their own, with their own columns and sort. */
+/** Open a section to see its revisions in a table of their own, with their own columns and sort, both read from the API. */
 export function DataTable23Example(): React.JSX.Element {
+  const source = useSectionsSource();
   return (
     <DataTable
-      data={DOCUMENT_SECTIONS}
+      source={source}
       columns={SECTION_COLUMN_DEFS}
       getRowId={getSectionId}
       aria-label="Proposal sections"

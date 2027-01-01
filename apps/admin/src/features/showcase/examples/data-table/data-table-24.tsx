@@ -1,7 +1,7 @@
 import { DataTable, rowPinning, sorting } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import { DOCUMENT_SECTIONS, getSectionId, SECTION_COLUMN_DEFS } from "./data-table-sample";
+import { getSectionId, SECTION_COLUMN_DEFS, useSectionsSource, EVERY_SECTION } from "./data-table-sample";
 
 /** The tallest the table grows before its body scrolls; the header and the pinned rows stay in view. */
 const MAX_HEIGHT = 340;
@@ -13,9 +13,11 @@ const FEATURES = [sorting(), rowPinning()];
  * the sort. Pin a few sections, then sort a column: the pinned rows stay where they are.
  */
 export function DataTable24Example(): React.JSX.Element {
+  const source = useSectionsSource();
   return (
     <DataTable
-      data={DOCUMENT_SECTIONS}
+      source={source}
+      initialState={EVERY_SECTION}
       columns={SECTION_COLUMN_DEFS}
       getRowId={getSectionId}
       aria-label="Proposal sections"

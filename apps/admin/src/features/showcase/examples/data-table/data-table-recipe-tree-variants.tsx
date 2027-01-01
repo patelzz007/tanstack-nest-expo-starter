@@ -1,3 +1,4 @@
+import { type OrgUnitRow, OrgUnitRowSchema } from "@repo/contracts/showcase";
 import {
   bulkActions,
   DataTable,
@@ -15,36 +16,21 @@ import { MessageSquare } from "lucide-react";
 import * as React from "react";
 import { z } from "zod";
 
+import { useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
+
 import { DataTableFrame } from "./data-table-frame";
-/** One unit of the organisation: a department, a team in it, or a person in a team. */
-interface OrgUnit {
-  readonly id: string;
-  readonly name: string;
-  readonly kind: "Department" | "Team" | "Person";
-  readonly headcount: number;
-  readonly children?: OrgUnit[];
-}
+/**
+ * One unit of the organisation: a department, a team in it, or a person in a team. The API's `org-units` dataset holds
+ * the departments, each with its teams and their people under it.
+ */
+type OrgUnit = OrgUnitRow;
 
-function person(id: string, name: string): OrgUnit {
-  return { id, name, kind: "Person", headcount: 1 };
-}
+/** The API's dataset of the departments. */
+const UNITS_DATASET = "org-units";
+const DEPARTMENT_COUNT = 3;
 
-function team(id: string, name: string, people: OrgUnit[]): OrgUnit {
-  return { id, name, kind: "Team", headcount: people.length, children: people };
-}
-
-function department(id: string, name: string, teams: OrgUnit[]): OrgUnit {
-  return { id, name, kind: "Department", headcount: teams.reduce((sum, unit) => sum + unit.headcount, 0), children: teams };
-}
-
-export const ORGANISATION: readonly OrgUnit[] = [
-  department("eng", "Engineering", [
-    team("eng-platform", "Platform", [person("p-1", "Aisha Rahman"), person("p-2", "Divya Nair"), person("p-3", "Grace Lim")]),
-    team("eng-mobile", "Mobile", [person("p-4", "Hiro Tanaka"), person("p-5", "Leila Ahmadi")]),
-  ]),
-  department("sales", "Sales", [team("sales-apac", "APAC", [person("p-6", "Ben Ortega"), person("p-7", "Farid Hassan")])]),
-  department("support", "Support", [team("support-tier1", "Tier 1", [person("p-8", "Elena Petrova")])]),
-];
+/** Every department in one read (the table has no pager). */
+const EVERY_DEPARTMENT: GridState["pagination"] = { kind: "offset", pageIndex: 0, pageSize: DEPARTMENT_COUNT };
 
 /** A row's stable id. */
 function getUnitId(unit: OrgUnit): string {
@@ -52,7 +38,7 @@ function getUnitId(unit: OrgUnit): string {
 }
 
 /** A unit's children: the teams of a department, the people of a team. */
-function getUnitChildren(unit: OrgUnit): OrgUnit[] | undefined {
+function getUnitChildren(unit: OrgUnit): readonly OrgUnit[] | undefined {
   return unit.children;
 }
 
@@ -83,12 +69,12 @@ export const TREE_VARIANTS: Readonly<Record<TreeVariant, VariantSetup>> = {
   outline: {
     label: "Outline",
     features: [expanding()],
-    initialState: { expanded: true, density: "spacious" },
+    initialState: { expanded: true, density: "spacious", pagination: EVERY_DEPARTMENT },
   },
   compact: {
     label: "Compact",
     features: [expanding()],
-    initialState: { expanded: {}, density: "compact" },
+    initialState: { expanded: {}, density: "compact", pagination: EVERY_DEPARTMENT },
   },
   // Ticks on every row, and a bar with a bulk action once some are ticked.
   selectable: {
@@ -98,12 +84,12 @@ export const TREE_VARIANTS: Readonly<Record<TreeVariant, VariantSetup>> = {
       rowSelection({ rowLabel: (row): string => row.getValue<string>("name") }),
       bulkActions({ port: MESSAGE_PORT, actions: [{ id: "message", label: "Message", icon: <MessageSquare /> }] }),
     ],
-    initialState: { expanded: true, density: "default" },
+    initialState: { expanded: true, density: "default", pagination: EVERY_DEPARTMENT },
   },
 };
 
 /**
- * Recipe: three looks for one tree. Outline opens every branch with roomy rows, Compact starts closed with tight
+ * Recipe: three looks for one tree, read from the API (each department arrives with the units under it). Outline opens every branch with roomy rows, Compact starts closed with tight
  * rows, and Selectable adds checkboxes and a bulk action. Each variant is only a different feature list and starting
  * state; the `key` gives each its own table, so expansion starts fresh when switching.
  */
@@ -116,6 +102,7 @@ export function DataTableRecipeTreeVariants(): React.JSX.Element {
     }
   }, []);
 
+  const source = useShowcaseDatasetSource(UNITS_DATASET, OrgUnitRowSchema);
   const setup = TREE_VARIANTS[variant];
   return (
     <DataTableFrame
@@ -133,7 +120,7 @@ export function DataTableRecipeTreeVariants(): React.JSX.Element {
     >
       <DataTable
         key={variant}
-        data={ORGANISATION}
+        source={source}
         columns={COLUMNS}
         getRowId={getUnitId}
         getSubRows={getUnitChildren}

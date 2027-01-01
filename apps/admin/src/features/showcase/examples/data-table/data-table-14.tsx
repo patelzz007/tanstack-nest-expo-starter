@@ -4,11 +4,12 @@ import { Eye } from "lucide-react";
 import type * as React from "react";
 
 import {
-  DOCUMENT_SECTIONS,
   getSectionId,
   SECTION_COLUMN_DEFS,
   SECTION_FIRST_PAGE,
   SECTION_PAGE_SIZES,
+  useSectionsSource,
+  DOCUMENT_SECTIONS,
 } from "./data-table-sample";
 
 /** Tells the reader which section they asked to view. The row is found by its id: an action works for any row type. */
@@ -37,9 +38,10 @@ const FEATURES = [
 
 /** Narrow the window below 768px to see the rows as cards, each with its actions menu. */
 export function DataTable14Example(): React.JSX.Element {
+  const source = useSectionsSource();
   return (
     <DataTable
-      data={DOCUMENT_SECTIONS}
+      source={source}
       columns={SECTION_COLUMN_DEFS}
       getRowId={getSectionId}
       aria-label="Proposal sections"

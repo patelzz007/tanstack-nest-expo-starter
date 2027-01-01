@@ -2,7 +2,7 @@ import { toastMessage } from "@repo/ui/components/toast";
 // @vitest-environment jsdom
 // The column and layout examples on the new DataTable: each draws the sample, does the one job it shows when a reader
 // uses its control, passes an axe scan and logs nothing.
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within, type RenderResult } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
@@ -16,7 +16,7 @@ import { DataTable14Example } from "@/features/showcase/examples/data-table/data
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { renderWithRows } from "./data-table-examples-api";
 
 installJsdomUiShims();
 
@@ -32,9 +32,9 @@ afterEach((): void => {
   consoleError.mockRestore();
 });
 
-/** Renders an example with the providers the app gives it. */
-function show(Example: () => React.JSX.Element): ReturnType<typeof render> {
-  return render(<Example />, { wrapper: UiKitTestProviders });
+/** Renders an example over the API, and waits for the first page of sections it reads. */
+function show(Example: () => React.JSX.Element): Promise<RenderResult> {
+  return renderWithRows(<Example />);
 }
 
 /** The ids of the leaf headers, in display order. */
@@ -59,7 +59,7 @@ const EXAMPLES: readonly (readonly [string, () => React.JSX.Element])[] = [
 
 describe.each(EXAMPLES)("example %s", (_name, Example) => {
   it("draws the sample's sections and has no serious accessibility problem", async () => {
-    const { container } = show(Example);
+    const { container } = await show(Example);
 
     expect(screen.getAllByText("Cover page").length).toBeGreaterThan(0);
     expect(await accessibilityViolations(container)).toEqual([]);
@@ -69,7 +69,7 @@ describe.each(EXAMPLES)("example %s", (_name, Example) => {
 describe("DataTable8Example", () => {
   it("hides a column from the Columns menu, but never the Section column", async () => {
     const user = userEvent.setup();
-    show(DataTable8Example);
+    await show(DataTable8Example);
 
     await user.click(screen.getByRole("button", { name: "Columns" }));
     const menu = await screen.findByRole("menu");
@@ -81,7 +81,7 @@ describe("DataTable8Example", () => {
 
   it("pins a column to the start from its header menu", async () => {
     const user = userEvent.setup();
-    show(DataTable8Example);
+    await show(DataTable8Example);
 
     const menu = await openHeaderMenu(user, "Reviewer");
     await user.click(within(menu).getByRole("menuitem", { name: "Pin to start" }));
@@ -91,8 +91,8 @@ describe("DataTable8Example", () => {
 });
 
 describe("DataTable9Example", () => {
-  it("widens a column with the arrow keys on its resize handle", () => {
-    show(DataTable9Example);
+  it("widens a column with the arrow keys on its resize handle", async () => {
+    await show(DataTable9Example);
 
     const handle = screen.getByRole("separator", { name: "Resize Type" });
     const before = Number(handle.getAttribute("aria-valuenow"));
@@ -105,7 +105,7 @@ describe("DataTable9Example", () => {
 describe("DataTable10Example", () => {
   it("moves a column towards the end from its header menu", async () => {
     const user = userEvent.setup();
-    show(DataTable10Example);
+    await show(DataTable10Example);
 
     const menu = await openHeaderMenu(user, "Section");
     await user.click(within(menu).getByRole("menuitem", { name: "Move right" }));
@@ -115,8 +115,8 @@ describe("DataTable10Example", () => {
 });
 
 describe("DataTable11Example", () => {
-  it("sorts the columns that allow it, and not Status", () => {
-    show(DataTable11Example);
+  it("sorts the columns that allow it, and not Status", async () => {
+    await show(DataTable11Example);
 
     expect(screen.queryByRole("button", { name: /^Status/u })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^Target/u }));
@@ -126,8 +126,8 @@ describe("DataTable11Example", () => {
     expect(header?.getAttribute("aria-sort")).toBe("descending");
   });
 
-  it("resizes every column but Reviewer", () => {
-    show(DataTable11Example);
+  it("resizes every column but Reviewer", async () => {
+    await show(DataTable11Example);
 
     expect(screen.getByRole("separator", { name: "Resize Type" })).toBeTruthy();
     expect(screen.queryByRole("separator", { name: "Resize Reviewer" })).toBeNull();
@@ -137,7 +137,7 @@ describe("DataTable11Example", () => {
 describe("DataTable13Example", () => {
   it("starts compact and switches density from the menu", async () => {
     const user = userEvent.setup();
-    const { container } = show(DataTable13Example);
+    const { container } = await show(DataTable13Example);
 
     const root = (): Element | null => container.querySelector("[data-density]");
     expect(root()?.getAttribute("data-density")).toBe("compact");
@@ -147,8 +147,8 @@ describe("DataTable13Example", () => {
     await waitFor(() => expect(root()?.getAttribute("data-density")).toBe("spacious"));
   });
 
-  it("bounds the scroll box, so the header sticks", () => {
-    const { container } = show(DataTable13Example);
+  it("bounds the scroll box, so the header sticks", async () => {
+    const { container } = await show(DataTable13Example);
 
     const viewport = container.querySelector<HTMLElement>('[data-slot="data-table-viewport"]');
     expect(viewport?.style.maxHeight).toBe("320px");
@@ -160,7 +160,7 @@ describe("DataTable14Example", () => {
   it("draws the rows as cards too, and views a section from its actions", async () => {
     const info = vi.spyOn(toastMessage, "info").mockImplementation((): string => "");
     const user = userEvent.setup();
-    const { container } = show(DataTable14Example);
+    const { container } = await show(DataTable14Example);
 
     expect(container.querySelectorAll('[data-slot="data-table-card"]').length).toBe(5);
     const menuButton = screen.getAllByRole("button", { name: "Actions for s-1" }).at(0);

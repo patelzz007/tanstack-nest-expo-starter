@@ -1,8 +1,9 @@
+import { DocumentSectionRowSchema } from "@repo/contracts/showcase";
 import { DataTable, pagination, sideSheet } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
 import {
-  DOCUMENT_SECTIONS,
+  useSectionsSource,
   getSectionId,
   SECTION_COLUMN_DEFS,
   SECTION_FIRST_PAGE,
@@ -43,12 +44,10 @@ function SectionPanel({ section }: { readonly section: DocumentSection }): React
 
 const FEATURES = [
   // The sheet's title is the row's name, the text of its first cell: the section's header. The render is called for
-  // any row type, so the section is found by the row's id.
+  // any row type, so it reads the row with its schema.
   sideSheet({
-    render: (row) =>
-      DOCUMENT_SECTIONS.filter((each): boolean => each.id === row.id).map((section): React.JSX.Element => (
-        <SectionPanel key={section.id} section={section} />
-      )),
+    // The row the API sent (already read with its schema), read with it again: a feature sees the row untyped.
+    render: (row): React.JSX.Element => <SectionPanel section={DocumentSectionRowSchema.parse(row.original)} />,
   }),
   pagination({ pageSizes: SECTION_PAGE_SIZES }),
 ];
@@ -58,9 +57,10 @@ const FEATURES = [
  * closes it, and focus goes back to the button that opened it.
  */
 export function DataTable33Example(): React.JSX.Element {
+  const source = useSectionsSource();
   return (
     <DataTable
-      data={DOCUMENT_SECTIONS}
+      source={source}
       columns={SECTION_COLUMN_DEFS}
       getRowId={getSectionId}
       aria-label="Proposal sections"

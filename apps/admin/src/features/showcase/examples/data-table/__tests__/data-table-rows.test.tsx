@@ -1,20 +1,20 @@
 // @vitest-environment jsdom
 // The row-structure examples on the new DataTable: tree rows, a detail row, a sub-table, pinned rows and a side sheet.
 // Each draws its rows, does its job when a reader uses its control, passes an axe scan and logs nothing.
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within, type RenderResult } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
 
 import { DataTable21Example } from "@/features/showcase/examples/data-table/data-table-21";
 import { DataTable22Example } from "@/features/showcase/examples/data-table/data-table-22";
-import { DataTable23Example } from "@/features/showcase/examples/data-table/data-table-23";
+import { DataTable23Example, revisionsScope } from "@/features/showcase/examples/data-table/data-table-23";
 import { DataTable24Example } from "@/features/showcase/examples/data-table/data-table-24";
 import { DataTable33Example } from "@/features/showcase/examples/data-table/data-table-33";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { renderWithRows } from "./data-table-examples-api";
 
 installJsdomUiShims();
 
@@ -30,9 +30,9 @@ afterEach((): void => {
   consoleError.mockRestore();
 });
 
-/** Renders an example with the providers the app gives it. */
-function show(Example: () => React.JSX.Element): ReturnType<typeof render> {
-  return render(<Example />, { wrapper: UiKitTestProviders });
+/** Renders an example over the API, and waits for the first rows it reads. */
+function show(Example: () => React.JSX.Element): Promise<RenderResult> {
+  return renderWithRows(<Example />);
 }
 
 /** The ids of the body rows of the table named `name`, in display order. */
@@ -51,7 +51,7 @@ const EXAMPLES: readonly (readonly [string, () => React.JSX.Element])[] = [
 
 describe.each(EXAMPLES)("example %s", (_name, Example) => {
   it("has no serious accessibility problem", async () => {
-    const { container } = show(Example);
+    const { container } = await show(Example);
 
     expect(await accessibilityViolations(container)).toEqual([]);
   });
@@ -60,7 +60,7 @@ describe.each(EXAMPLES)("example %s", (_name, Example) => {
 describe("DataTable21Example", () => {
   it("opens every branch to start with, and closes them all from the toolbar", async () => {
     const user = userEvent.setup();
-    show(DataTable21Example);
+    await show(DataTable21Example);
 
     expect(rowIds("Proposal outline")).toContain("approach-architecture-api");
     await user.click(screen.getByRole("button", { name: "Collapse all" }));
@@ -70,7 +70,7 @@ describe("DataTable21Example", () => {
 
   it("opens one branch with its toggle", async () => {
     const user = userEvent.setup();
-    show(DataTable21Example);
+    await show(DataTable21Example);
 
     await user.click(screen.getByRole("button", { name: "Collapse all" }));
     await user.click(screen.getByRole("button", { name: "Expand Front matter" }));
@@ -79,7 +79,7 @@ describe("DataTable21Example", () => {
   });
 
   it("searches through every level, keeping the chapters above a match", async () => {
-    show(DataTable21Example);
+    await show(DataTable21Example);
 
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "API" } });
 
@@ -92,7 +92,7 @@ describe("DataTable21Example", () => {
 describe("DataTable22Example", () => {
   it("opens a section's detail row with the fields that earn no column", async () => {
     const user = userEvent.setup();
-    show(DataTable22Example);
+    await show(DataTable22Example);
 
     await user.click(screen.getByRole("button", { name: "Show details for Cover page" }));
 
@@ -103,7 +103,7 @@ describe("DataTable22Example", () => {
 
   it("says how many pages are to spare when a section is under its limit", async () => {
     const user = userEvent.setup();
-    show(DataTable22Example);
+    await show(DataTable22Example);
 
     await user.click(screen.getByRole("button", { name: "Show details for Executive summary" }));
 
@@ -115,33 +115,43 @@ describe("DataTable22Example", () => {
 describe("DataTable23Example", () => {
   it("opens a section's revisions in a table of their own", async () => {
     const user = userEvent.setup();
-    show(DataTable23Example);
+    await show(DataTable23Example);
 
     await user.click(screen.getByRole("button", { name: "Show details for Design" }));
 
     expect(await screen.findByRole("table", { name: "Revisions of Design" })).toBeTruthy();
-    expect(rowIds("Revisions of Design")).toEqual(["s-5-r1", "s-5-r2", "s-5-r3"]);
+    await waitFor((): void => {
+      expect(rowIds("Revisions of Design")).toEqual(["s-5-r1", "s-5-r2", "s-5-r3"]);
+    });
+  });
+
+  it("reads a section's revisions from the API, scoped to that section", () => {
+    expect(revisionsScope("s-5")).toEqual({
+      kind: "group",
+      combinator: "and",
+      children: [{ kind: "condition", field: "sectionId", operator: "eq", value: "s-5" }],
+    });
   });
 });
 
 describe("DataTable24Example", () => {
   it("pins a row to the top, where it stays through a sort", async () => {
     const user = userEvent.setup();
-    show(DataTable24Example);
+    await show(DataTable24Example);
 
     await user.click(screen.getByRole("button", { name: "Pin Financial projections" }));
     await user.click(await screen.findByRole("menuitem", { name: "Pin to top" }));
     await waitFor(() => expect(rowIds("Proposal sections").at(0)).toBe("s-20"));
     fireEvent.click(screen.getByRole("button", { name: /^Section/u }));
 
-    expect(rowIds("Proposal sections").slice(0, 2)).toEqual(["s-20", "s-10"]);
+    await waitFor(() => expect(rowIds("Proposal sections").slice(0, 2)).toEqual(["s-20", "s-10"]));
   });
 });
 
 describe("DataTable33Example", () => {
   it("opens a section in a side sheet titled with its header", async () => {
     const user = userEvent.setup();
-    show(DataTable33Example);
+    await show(DataTable33Example);
 
     await user.click(screen.getByRole("button", { name: "Open Cover page" }));
 
@@ -151,7 +161,7 @@ describe("DataTable33Example", () => {
 
   it("says the pages to spare for a section under its limit", async () => {
     const user = userEvent.setup();
-    show(DataTable33Example);
+    await show(DataTable33Example);
 
     await user.click(screen.getByRole("button", { name: "Open Design" }));
 

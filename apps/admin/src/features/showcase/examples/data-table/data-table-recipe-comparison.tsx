@@ -1,14 +1,17 @@
+import { type ComparisonPlan, ComparisonPlanSchema, type PlanFeatureRow, PlanFeatureRowSchema } from "@repo/contracts/showcase";
 import { Badge } from "@repo/ui/components/badge";
-import { DataTable, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import { DataTable, type DataTableColumnDef, type GridState } from "@repo/ui/components/data-table";
 import { CheckCell, type CheckCellConfig } from "@repo/ui/components/data-table-cells/data-table-cells";
 import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
 import * as React from "react";
 import { z } from "zod";
 
+import { useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
+
 import { DataTableFrame } from "./data-table-frame";
 
-const planSchema = z.enum(["starter", "team", "business", "enterprise"]);
-export type Plan = z.output<typeof planSchema>;
+const planSchema = ComparisonPlanSchema;
+export type Plan = ComparisonPlan;
 
 const PLAN_NAMES: Readonly<Record<Plan, string>> = {
   starter: "Starter",
@@ -32,25 +35,15 @@ export const HIGHLIGHT_CLASS: Readonly<Record<Plan, string>> = {
   enterprise: "[&_[data-column-id=enterprise]]:bg-primary/8",
 };
 
-/** One feature row: what each plan offers. `true`/`false` draw a tick or a cross; text is shown as it is. */
-interface FeatureRow {
-  readonly id: string;
-  readonly feature: string;
-  readonly plans: Readonly<Record<Plan, boolean | string>>;
-}
+/** One feature row: what each plan offers. `true`/`false` draw a tick or a cross; text is shown as it is. The API's `plan-features`. */
+type FeatureRow = PlanFeatureRow;
 
-export const FEATURE_ROWS: readonly FeatureRow[] = [
-  { id: "seats", feature: "Seats", plans: { starter: "3", team: "20", business: "100", enterprise: "Unlimited" } },
-  { id: "storage", feature: "Storage", plans: { starter: "5 GB", team: "100 GB", business: "1 TB", enterprise: "Custom" } },
-  { id: "sso", feature: "Single sign-on", plans: { starter: false, team: false, business: true, enterprise: true } },
-  { id: "audit", feature: "Audit log", plans: { starter: false, team: true, business: true, enterprise: true } },
-  { id: "api", feature: "API access", plans: { starter: true, team: true, business: true, enterprise: true } },
-  {
-    id: "support",
-    feature: "Support",
-    plans: { starter: "Email", team: "Email", business: "Priority", enterprise: "Dedicated manager" },
-  },
-];
+/** The API's dataset of the six features. */
+const FEATURES_DATASET = "plan-features";
+const FEATURE_COUNT = 6;
+
+/** Every feature in one read (the table has no pager). */
+const EVERY_FEATURE: Partial<GridState> = { pagination: { kind: "offset", pageIndex: 0, pageSize: FEATURE_COUNT } };
 
 const offeredSchema = z.boolean();
 
@@ -109,6 +102,7 @@ export function DataTableRecipeComparison(): React.JSX.Element {
     }
   }, []);
 
+  const source = useShowcaseDatasetSource(FEATURES_DATASET, PlanFeatureRowSchema);
   const columns = React.useMemo((): readonly DataTableColumnDef<FeatureRow>[] => comparisonColumns(plans), [plans]);
 
   return (
@@ -133,7 +127,8 @@ export function DataTableRecipeComparison(): React.JSX.Element {
       }
     >
       <DataTable
-        data={FEATURE_ROWS}
+        source={source}
+        initialState={EVERY_FEATURE}
         columns={columns}
         getRowId={getFeatureId}
         aria-label="Compare plans"

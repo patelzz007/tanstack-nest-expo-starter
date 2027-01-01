@@ -1,3 +1,4 @@
+import { type StoreWeeklySalesRow, StoreWeeklySalesRowSchema } from "@repo/contracts/showcase";
 import { itemAt } from "@repo/ui-kit-logic";
 import {
   columnPinning,
@@ -8,28 +9,18 @@ import {
 } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
+import { useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
+
 import { DataTableFrame } from "./data-table-frame";
 import { NUMERIC_META } from "./data-table-sample";
 
-/** One store's sales for a year, week by week. */
-interface StoreSales {
-  readonly id: string;
-  readonly store: string;
-  readonly weeks: readonly number[];
-}
+/** One store's sales for a year, week by week: the API's `store-weekly-sales` dataset, 40 stores by 52 weeks. */
+type StoreSales = StoreWeeklySalesRow;
 
-const WEEK_COUNT = 52;
+/** The API's dataset of the forty stores. */
+const STORES_DATASET = "store-weekly-sales";
 const STORE_COUNT = 40;
-/** Sample figures: a base that grows with the store and the week, so every cell differs and the data stays the same on every render. */
-const BASE_SALES = 1200;
-const STORE_STEP = 37;
-const WEEK_STEP = 11;
-
-export const STORES: readonly StoreSales[] = Array.from({ length: STORE_COUNT }, (_store, store) => ({
-  id: `store-${String(store + 1)}`,
-  store: `Store ${String(store + 1)}`,
-  weeks: Array.from({ length: WEEK_COUNT }, (_week, week) => BASE_SALES + store * STORE_STEP + week * WEEK_STEP),
-}));
+const WEEK_COUNT = 52;
 
 /** A store's stable id. */
 export function getStoreId(row: StoreSales): string {
@@ -56,15 +47,20 @@ const MAX_BODY_HEIGHT = 420;
 /** Rows and columns both windowed; the store column pinned, so it stays while the weeks scroll past. */
 const FEATURES = [columnPinning(), virtualization({ rows: true, columns: true })];
 
-/** Compact rows, and the store pinned to the start. */
-const INITIAL_STATE: Partial<GridState> = { density: "compact", columnPinning: { start: ["store"], end: [] } };
+/** Compact rows, the store pinned to the start, and every store in one read (the table has no pager). */
+const INITIAL_STATE: Partial<GridState> = {
+  density: "compact",
+  columnPinning: { start: ["store"], end: [] },
+  pagination: { kind: "offset", pageIndex: 0, pageSize: STORE_COUNT },
+};
 
 /** Rows and columns are both drawn only while in view: 53 columns by 40 rows, with a few dozen cells in the page. */
 export function DataTable17Example(): React.JSX.Element {
+  const source = useShowcaseDatasetSource(STORES_DATASET, StoreWeeklySalesRowSchema);
   return (
     <DataTableFrame title="Weekly sales by store" description="A year of weeks for 40 stores; only the cells in view are drawn.">
       <DataTable
-        data={STORES}
+        source={source}
         columns={STORE_SALES_COLUMNS}
         getRowId={getStoreId}
         aria-label="Weekly sales by store"

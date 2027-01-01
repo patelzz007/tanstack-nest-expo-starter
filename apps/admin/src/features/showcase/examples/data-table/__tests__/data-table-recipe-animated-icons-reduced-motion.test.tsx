@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 // The animated-icons recipe for a reader who asks for reduced motion. Its own file: Motion reads the preference once,
 // the first time any icon asks, so every render in this file sees the reduced-motion answer.
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
 
 import { DataTableRecipeAnimatedIcons } from "@/features/showcase/examples/data-table/data-table-recipe-animated-icons";
 
 import { installJsdomUiShims, installReducedMotion } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { renderWithRows } from "./data-table-examples-api";
 
 let consoleError: MockInstance<typeof console.error>;
 
@@ -27,7 +27,7 @@ describe("animated icons recipe with reduced motion", () => {
   installReducedMotion();
 
   it("keeps every icon still: no motion is bound to its menu item", async () => {
-    render(<DataTableRecipeAnimatedIcons />, { wrapper: UiKitTestProviders });
+    await renderWithRows(<DataTableRecipeAnimatedIcons />);
     // `addEventListener` lives on EventTarget: a spy on HTMLElement's prototype would see nothing. Spied only now, so
     // it sees the icons the row menu mounts and nothing the table bound before.
     const listen = vi.spyOn(EventTarget.prototype, "addEventListener");

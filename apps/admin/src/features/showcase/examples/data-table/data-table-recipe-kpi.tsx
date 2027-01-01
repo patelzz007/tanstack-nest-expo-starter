@@ -1,5 +1,6 @@
+import { type KpiUnit, type WeeklyKpiRow, WeeklyKpiRowSchema } from "@repo/contracts/showcase";
 import type { CellTone } from "@repo/ui-kit-logic";
-import { analyticsCell, DataTable, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import { analyticsCell, DataTable, type DataTableColumnDef, type GridState } from "@repo/ui/components/data-table";
 import {
   cellRenderer,
   TrendCell,
@@ -8,61 +9,32 @@ import {
 } from "@repo/ui/components/data-table-cells/data-table-cells";
 import type * as React from "react";
 
+import { useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
+
 import { DataTableFrame } from "./data-table-frame";
 import { percentChange, trendOf } from "./data-table-recipe-helpers";
 
-/** One metric, with its last eight weeks. */
-interface Kpi {
-  readonly id: string;
-  readonly name: string;
-  readonly weeks: readonly number[];
-  /** `up` when a rise is good news (revenue), `down` when a fall is (churn). */
-  readonly better: "up" | "down";
-  readonly format: (value: number) => string;
+/** One metric, with its last eight weeks and its unit: the API's `weekly-kpis` dataset. */
+type Kpi = WeeklyKpiRow;
+
+/** The API's dataset of the five metrics. */
+const KPIS_DATASET = "weekly-kpis";
+const KPI_COUNT = 5;
+
+/** Each unit's way of writing a figure. */
+const FORMATS: Readonly<Record<KpiUnit, Intl.NumberFormat>> = {
+  money: new Intl.NumberFormat("en-MY", { style: "currency", currency: "MYR", maximumFractionDigits: 0 }),
+  count: new Intl.NumberFormat("en-MY"),
+  share: new Intl.NumberFormat("en-MY", { style: "percent", maximumFractionDigits: 1 }),
+};
+
+/** A metric's figure, written in its unit. */
+export function formatKpi(kpi: Kpi, value: number): string {
+  return FORMATS[kpi.unit].format(value);
 }
 
-const money = new Intl.NumberFormat("en-MY", { style: "currency", currency: "MYR", maximumFractionDigits: 0 });
-const count = new Intl.NumberFormat("en-MY");
-const share = new Intl.NumberFormat("en-MY", { style: "percent", maximumFractionDigits: 1 });
-
-export const KPIS: readonly Kpi[] = [
-  {
-    id: "revenue",
-    name: "Weekly revenue",
-    weeks: [41200, 43800, 42100, 46500, 48900, 47300, 51200, 53400],
-    better: "up",
-    format: (value) => money.format(value),
-  },
-  {
-    id: "orders",
-    name: "Orders",
-    weeks: [812, 845, 830, 902, 918, 897, 951, 960],
-    better: "up",
-    format: (value) => count.format(value),
-  },
-  {
-    id: "churn",
-    name: "Churn",
-    weeks: [0.031, 0.029, 0.033, 0.028, 0.027, 0.03, 0.026, 0.024],
-    better: "down",
-    format: (value) => share.format(value),
-  },
-  {
-    id: "tickets",
-    name: "Support tickets",
-    weeks: [140, 152, 147, 161, 170, 188, 176, 194],
-    better: "down",
-    format: (value) => count.format(value),
-  },
-  // Launched last week: nothing the week before, so there is no change to show.
-  {
-    id: "trials",
-    name: "Trial sign-ups",
-    weeks: [0, 0, 0, 0, 0, 0, 0, 38],
-    better: "up",
-    format: (value) => count.format(value),
-  },
-];
+/** Every metric in one read (the table has no pager). */
+const EVERY_KPI: Partial<GridState> = { pagination: { kind: "offset", pageIndex: 0, pageSize: KPI_COUNT } };
 
 /** The last two weeks of a metric: what it is now, and what it was. */
 export function lastTwo(kpi: Kpi): { readonly previous: number; readonly current: number } {
@@ -116,7 +88,7 @@ const COLUMNS: readonly DataTableColumnDef<Kpi>[] = [
     header: "This week",
     size: 130,
     cell: ({ row }): React.JSX.Element => (
-      <span className="font-medium tabular-nums">{row.original.format(lastTwo(row.original).current)}</span>
+      <span className="font-medium tabular-nums">{formatKpi(row.original, lastTwo(row.original).current)}</span>
     ),
     meta: { align: "end" },
   },
@@ -139,9 +111,10 @@ const COLUMNS: readonly DataTableColumnDef<Kpi>[] = [
  * good news for that metric (a rise in tickets is bad), and an eight-week sparkline from the kit's renderer.
  */
 export function DataTableRecipeKpi(): React.JSX.Element {
+  const source = useShowcaseDatasetSource(KPIS_DATASET, WeeklyKpiRowSchema);
   return (
     <DataTableFrame title="Key figures" description="This week against last, and the last eight weeks.">
-      <DataTable data={KPIS} columns={COLUMNS} getRowId={getKpiId} aria-label="Key figures" />
+      <DataTable source={source} initialState={EVERY_KPI} columns={COLUMNS} getRowId={getKpiId} aria-label="Key figures" />
     </DataTableFrame>
   );
 }

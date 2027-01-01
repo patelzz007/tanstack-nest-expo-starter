@@ -1,8 +1,10 @@
+import { type IntegrationRow, IntegrationRowSchema } from "@repo/contracts/showcase";
 import { Badge } from "@repo/ui/components/badge";
 import {
   DataTable,
   rowActions,
   type DataTableColumnDef,
+  type GridState,
   type GridCommandPort,
   type GridCommandResult,
   type GridRowActionCommand,
@@ -10,6 +12,8 @@ import {
 import { RefreshCw, Send, Trash2, type LucideIcon } from "lucide-react";
 import { useAnimate, useReducedMotion, type DOMKeyframesDefinition } from "motion/react";
 import * as React from "react";
+
+import { useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
 
 import { DataTableFrame } from "./data-table-frame";
 // ── Animated icons ─────────────────────────────────────────────────────────
@@ -67,20 +71,13 @@ export function AnimatedIcon({ icon: Icon, motion }: AnimatedIconProps): React.J
 
 // ── Data ───────────────────────────────────────────────────────────────────
 
-/** One connected integration. */
-interface Integration {
-  readonly id: string;
-  readonly name: string;
-  readonly events: number;
-  readonly lastSync: string;
-}
+/** One connected integration: the API's `integrations` dataset. */
+type Integration = IntegrationRow;
 
-export const INTEGRATIONS: readonly Integration[] = [
-  { id: "chat", name: "Team chat", events: 1284, lastSync: "2 minutes ago" },
-  { id: "repo", name: "Code host", events: 342, lastSync: "1 hour ago" },
-  { id: "billing", name: "Billing provider", events: 97, lastSync: "Yesterday" },
-  { id: "crm", name: "CRM", events: 2210, lastSync: "5 minutes ago" },
-];
+/** The API's dataset of the recipe's 4 rows. */
+const INTEGRATIONS_DATASET = "integrations";
+/** How many rows it holds: all of them fit on one page, as the table has no pager. */
+const INTEGRATION_COUNT = 4;
 
 /** How long a pretend sync takes. */
 export const SYNC_DURATION_MS = 1200;
@@ -148,6 +145,9 @@ function getIntegrationId(integration: Integration): string {
   return integration.id;
 }
 
+/** Every row in one read. */
+const EVERY_INTEGRATION: Partial<GridState> = { pagination: { kind: "offset", pageIndex: 0, pageSize: INTEGRATION_COUNT } };
+
 /**
  * Recipe: row actions with animated icons. Each icon plays a short motion when its menu item is hovered or focused,
  * and stands still under reduced motion. Sync is a command the pretend server takes a moment over, so the table shows
@@ -155,10 +155,12 @@ function getIntegrationId(integration: Integration): string {
  * from the recipe; the table only places them.
  */
 export function DataTableRecipeAnimatedIcons(): React.JSX.Element {
+  const source = useShowcaseDatasetSource(INTEGRATIONS_DATASET, IntegrationRowSchema);
   return (
     <DataTableFrame title="Integrations" description="Open a row's menu: each action's icon moves as you point at it.">
       <DataTable
-        data={INTEGRATIONS}
+        source={source}
+        initialState={EVERY_INTEGRATION}
         columns={COLUMNS}
         getRowId={getIntegrationId}
         aria-label="Integrations"

@@ -1,30 +1,58 @@
+import {
+  DocumentSectionRowSchema,
+  type DocumentSectionRow,
+  type SectionStatus,
+  SectionStatusSchema,
+} from "@repo/contracts/showcase";
 import { Badge } from "@repo/ui/components/badge";
-import type { DataTableColumnDef, GridColumnFilterEditor, GridColumnMeta, GridState } from "@repo/ui/components/data-table";
+import type {
+  DataTableColumnDef,
+  GridColumnFilterEditor,
+  GridColumnMeta,
+  GridQueryPort,
+  GridState,
+} from "@repo/ui/components/data-table";
 import { CircleCheck, CircleDashed } from "lucide-react";
 import type * as React from "react";
-import { z } from "zod";
 
-// The sample the DataTable examples share: a proposal's document sections, schema first with the type derived from
-// it, so every example works on the same rows and differs only in the table feature it shows.
+import { useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
 
-const sectionStatusSchema = z.enum(["Done", "In Process"]);
-export type SectionStatus = z.output<typeof sectionStatusSchema>;
+// The sample the DataTable examples share: a proposal's document sections. The rows live in the API
+// (`/showcase-datasets/document-sections`, #51: sorting, filtering and search always run on the server), with their
+// schema in `@repo/contracts/showcase`, so every example reads the same rows and differs only in the table feature it
+// shows.
 
-const documentSectionSchema = z.object({
-  id: z.string().min(1),
-  header: z.string().min(1),
-  type: z.string().min(1),
-  status: sectionStatusSchema,
-  /** Pages planned. */
-  target: z.number().int().nonnegative(),
-  /** Pages allowed. */
-  limit: z.number().int().nonnegative(),
-  reviewer: z.string(),
-});
+/** A proposal section, as the API serves it. */
+export type DocumentSection = DocumentSectionRow;
+export type { SectionStatus };
 
-export type DocumentSection = z.output<typeof documentSectionSchema>;
+/** The API's dataset of the proposal's twenty sections. */
+export const SECTIONS_DATASET = "document-sections";
+/** The first three sections only: `document-sections-3`. */
+export const FIRST_THREE_SECTIONS = "document-sections-3";
+/** The first five sections only. */
+export const FIRST_FIVE_SECTIONS = "document-sections-5";
+/** The first eight sections only. (The API also serves the first 6 and 12, for the examples still to move.) */
+export const FIRST_EIGHT_SECTIONS = "document-sections-8";
+/** The same dataset with no rows, for the empty-table examples. */
+export const NO_SECTIONS_DATASET = "document-sections-0";
+/** How many sections the proposal has. */
+export const SECTION_COUNT = 20;
 
-export const DOCUMENT_SECTIONS: readonly DocumentSection[] = documentSectionSchema.array().parse([
+/**
+ * The read port of a sections dataset (the twenty by default): the table sends its sort, filter, search and page to
+ * the API and shows the page that comes back.
+ */
+export function useSectionsSource(datasetId: string = SECTIONS_DATASET): GridQueryPort<DocumentSection> {
+  return useShowcaseDatasetSource(datasetId, DocumentSectionRowSchema);
+}
+
+/**
+ * The twenty sections inline, for the examples that still change their rows in the browser (3, 4, 7, 26 and 29: they
+ * add, delete and move rows, which the API cannot do yet) and the Spreadsheet (6), until each reads the API too. Every
+ * other example reads `document-sections` from the API.
+ */
+export const DOCUMENT_SECTIONS: readonly DocumentSection[] = DocumentSectionRowSchema.array().parse([
   { id: "s-1", header: "Cover page", type: "Cover page", status: "In Process", target: 18, limit: 5, reviewer: "Eddie Lake" },
   {
     id: "s-2",
@@ -217,6 +245,11 @@ export function SectionStatusBadge({ status }: { readonly status: SectionStatus 
 /** The page sizes the examples' pagers offer: five rows a page, so every example fits its frame. */
 export const SECTION_PAGE_SIZES: readonly number[] = [SECTION_PAGE_SIZE, 10, 20];
 
+/** Every section on one page, for a table without a pager: the API sends the whole dataset at once. */
+export const EVERY_SECTION: Partial<GridState> = {
+  pagination: { kind: "offset", pageIndex: 0, pageSize: SECTION_COUNT },
+};
+
 /** Where every paged example starts: the first page of five rows. Pass it as `initialState`. */
 export const SECTION_FIRST_PAGE: Partial<GridState> = {
   pagination: { kind: "offset", pageIndex: 0, pageSize: SECTION_PAGE_SIZE },
@@ -226,7 +259,7 @@ export const SECTION_FIRST_PAGE: Partial<GridState> = {
 export const STATUS_FILTER_EDITOR: GridColumnFilterEditor = {
   kind: "select",
   label: "Status",
-  options: sectionStatusSchema.options.map((status) => ({ value: status, label: status })),
+  options: SectionStatusSchema.options.map((status) => ({ value: status, label: status })),
 };
 
 /** The section-type filter, any number of choices, for `filtering({ columns })`. */

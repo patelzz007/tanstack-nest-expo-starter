@@ -2,11 +2,11 @@ import { columnPinning, columnVisibility, DataTable, pagination } from "@repo/ui
 import type * as React from "react";
 
 import {
-  DOCUMENT_SECTIONS,
   getSectionId,
   SECTION_COLUMN_DEFS,
   SECTION_FIRST_PAGE,
   SECTION_PAGE_SIZES,
+  useSectionsSource,
 } from "./data-table-sample";
 
 /**
@@ -20,9 +20,10 @@ const FEATURES = [columnVisibility(), columnPinning(), pagination({ pageSizes: S
  * sideways. The Section column sets `enableHiding: false`, so it can never be hidden.
  */
 export function DataTable8Example(): React.JSX.Element {
+  const source = useSectionsSource();
   return (
     <DataTable
-      data={DOCUMENT_SECTIONS}
+      source={source}
       columns={SECTION_COLUMN_DEFS}
       getRowId={getSectionId}
       aria-label="Proposal sections"

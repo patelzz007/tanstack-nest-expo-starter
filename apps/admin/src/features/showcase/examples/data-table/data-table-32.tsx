@@ -1,3 +1,4 @@
+import { DocumentSectionRowSchema } from "@repo/contracts/showcase";
 import {
   aggregation,
   DataTable,
@@ -10,8 +11,10 @@ import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
 import * as React from "react";
 import { z } from "zod";
 
+import { useShowcaseDatasetRowsForAnalytics } from "@/features/showcase/application/showcase-dataset-source";
+
 import { DataTableFrame } from "./data-table-frame";
-import { DOCUMENT_SECTIONS, getSectionId, SECTION_COLUMN_DEFS } from "./data-table-sample";
+import { getSectionId, SECTION_COLUMN_DEFS, SECTIONS_DATASET } from "./data-table-sample";
 
 const groupBySchema = z.enum(["type", "reviewer", "none"]);
 type GroupBy = z.output<typeof groupBySchema>;
@@ -42,6 +45,9 @@ export function groupingFor(groupBy: GroupBy): readonly GroupingLevelState[] {
  * holds, and the page totals of its sections. Switch what the sections are grouped by in the heading.
  */
 export function DataTable32Example(): React.JSX.Element {
+  // analytics: wired by the analytics track. Its totals (grouping, pivot) still run in the browser over the rows the
+  // API sends, until the table reads them from QUERY /showcase-datasets/:id/analytics.
+  const sections = useShowcaseDatasetRowsForAnalytics(SECTIONS_DATASET, DocumentSectionRowSchema);
   const [groupBy, setGroupBy] = React.useState<GroupBy>("type");
   const analyticsState = React.useMemo((): Partial<DataTableAnalyticsState> => ({ grouping: groupingFor(groupBy) }), [groupBy]);
 
@@ -67,7 +73,7 @@ export function DataTable32Example(): React.JSX.Element {
       }
     >
       <DataTable
-        data={DOCUMENT_SECTIONS}
+        data={sections}
         columns={SECTION_COLUMN_DEFS}
         getRowId={getSectionId}
         aria-label="Proposal sections"
