@@ -770,7 +770,7 @@
   {
     "id": "c-data-table-free-32",
     "label": "Performance Matrix",
-    "description": "Free example 32: 1,000 people by 35 weekly scores as a compact heatmap, rows and columns virtualised, the person pinned at the start and the total at the end. Best for a large grid of figures that must stay fast in both directions.",
+    "description": "Free example 32: 1,000 people by 36 weekly scores as a compact heatmap, rows and columns virtualised, the person pinned at the start and the total at the end. Best for a large grid of figures that must stay fast in both directions.",
     "file": "data-table-free-32",
     "export": "DataTableFree32Example",
     "group": "Free examples"
