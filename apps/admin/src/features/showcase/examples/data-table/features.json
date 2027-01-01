@@ -542,5 +542,13 @@
     "file": "data-table-free-03",
     "export": "DataTableFree03Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-free-04",
+    "label": "Borderless Rows",
+    "description": "Free example 4: rows without divider lines, spaced apart with rounded ends on hover, and a presence dot on each avatar that a screen reader hears as a word. Best for light, card-like lists.",
+    "file": "data-table-free-04",
+    "export": "DataTableFree04Example",
+    "group": "Free examples"
   }
 ]
