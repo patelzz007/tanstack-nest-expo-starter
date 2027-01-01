@@ -534,5 +534,13 @@
     "file": "data-table-free-02",
     "export": "DataTableFree02Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-free-03",
+    "label": "Dense Layout",
+    "description": "Free example 3: the table opens in the compact density, with shorter rows and tighter padding, and the Density menu switches it back. Best for fitting more records into the same height.",
+    "file": "data-table-free-03",
+    "export": "DataTableFree03Example",
+    "group": "Free examples"
   }
 ]
