@@ -15,7 +15,11 @@ import type {
   ShowcaseCellValue,
   ShowcaseNewValue,
   ShowcaseRow,
+  ShowcaseVisit,
+  ShowcaseVisitsBooked,
+  ShowcaseVisitTarget,
 } from "@repo/contracts";
+import { MutationObserver, type QueryClient } from "@tanstack/react-query";
 
 import type { Api } from "../api.js";
 import type { GridAnalyticsCalls } from "./grid-analytics-adapter.js";
@@ -170,4 +174,43 @@ export function showcaseRowsChangeMatching(api: Api, input: ShowcaseRowsChangeMa
     { params: { id: datasetId }, body: { match, changes: { ...changes } } },
     null,
   );
+}
+
+/** A booking of a visit plan's visits, for a command route. */
+export interface ShowcaseVisitsBookInput {
+  readonly datasetId: string;
+  /** The sites: picked ones, or every matching one but the excluded, at the count the person confirmed. */
+  readonly target: ShowcaseVisitTarget;
+  /** Told the visits the API booked, once it has, so an Undo can release them. */
+  readonly onBooked: (booked: ShowcaseVisitsBooked) => void;
+}
+
+/**
+ * The booking of every visit still to book on a target's sites (`POST /showcase-datasets/:id/visits/book`), for
+ * `createGridCommandAdapter`'s route. The API works each site's coverage and counts out again; a count that no longer
+ * matches "all matching" is a conflict. It is about no one row, so a refusal names none.
+ */
+export function showcaseVisitsBook(api: Api, input: ShowcaseVisitsBookInput): GridChange {
+  const { datasetId, target, onBooked } = input;
+  const calls = api.showcaseDatasets.bookVisits;
+  return {
+    target: null,
+    send: async (queryClient: QueryClient, toast: boolean): Promise<null> => {
+      const observer = new MutationObserver(queryClient, calls.mutationOptions({ toast }));
+      onBooked(await observer.mutate({ params: { id: datasetId }, body: { target } }));
+      return null;
+    },
+  };
+}
+
+/** A release of booked visits (a booking's Undo), for a command route. */
+export interface ShowcaseVisitsReleaseInput {
+  readonly datasetId: string;
+  readonly visits: readonly ShowcaseVisit[];
+}
+
+/** The release of booked visits (`POST /showcase-datasets/:id/visits/release`), for a command route. */
+export function showcaseVisitsRelease(api: Api, input: ShowcaseVisitsReleaseInput): GridChange {
+  const { datasetId, visits } = input;
+  return gridChange(api.showcaseDatasets.releaseVisits, { params: { id: datasetId }, body: { visits: [...visits] } }, null);
 }

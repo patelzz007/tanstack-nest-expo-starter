@@ -7,6 +7,8 @@ import {
   ShowcaseRowAddSchema,
   ShowcaseRowChangeSchema,
   ShowcaseRowsChangeSchema,
+  ShowcaseVisitBookingSchema,
+  type ShowcaseVisitsBooked,
 } from "@repo/contracts";
 import { describe, expect, it } from "vite-plus/test";
 import { z } from "zod";
@@ -25,6 +27,8 @@ import {
   showcaseRowChange,
   showcaseRowRemove,
   showcaseRowsChangeMatching,
+  showcaseVisitsBook,
+  showcaseVisitsRelease,
 } from "../showcase-dataset-sources.js";
 
 const { showcaseDatasets } = gridContract;
@@ -307,5 +311,56 @@ describe("adding, removing and changing all matching rows", () => {
       kind: "conflict",
       conflicts: [{ rowId: "INV-2", columnId: null }],
     });
+  });
+});
+
+describe("booking a visit plan's visits and releasing them", () => {
+  interface Plan {
+    readonly type: "book" | "release";
+    readonly commandId: string;
+    readonly count: number;
+  }
+
+  /** A fake of the visit commands: a booking confirmed at 3 sites is stale; all else succeeds. */
+  function visitsApi(): FakeApi {
+    return new FakeApi((call: ReceivedCall) => {
+      if (call.path.endsWith("/visits/release")) return success(showcaseDatasets.releaseVisits, { released: 1 });
+      const { target } = ShowcaseVisitBookingSchema.parse(call.body);
+      if (target.kind === "all-matching" && target.count === 3)
+        return failure("CONFLICT", "3 rows were confirmed, but 2 match now");
+      return success(showcaseDatasets.bookVisits, { visits: [{ rowId: "SITE-001", day: "2026-12-29" }] });
+    });
+  }
+
+  it("posts the booking, tells what it booked, posts the release, and reports a stale count as a conflict", async () => {
+    const api = visitsApi();
+    const booked: ShowcaseVisitsBooked[] = [];
+    const port = createGridCommandAdapter<Plan>(createApiClient(clientConfig(api)), (calls, command) => [
+      command.type === "book"
+        ? showcaseVisitsBook(calls, {
+            datasetId: "service-visit-planner",
+            target: { kind: "all-matching", match: { filter: null, search: "" }, excludedRowIds: [], count: command.count },
+            onBooked: (answer): void => {
+              booked.push(answer);
+            },
+          })
+        : showcaseVisitsRelease(calls, {
+            datasetId: "service-visit-planner",
+            visits: [{ rowId: "SITE-001", day: "2026-12-29" }],
+          }),
+    ]);
+
+    expect(await port.execute({ type: "book", commandId: "b-1", count: 2 }, {})).toEqual({ kind: "applied", commandId: "b-1" });
+    expect(booked).toEqual([{ visits: [{ rowId: "SITE-001", day: "2026-12-29" }] }]);
+    expect(await port.execute({ type: "release", commandId: "r-1", count: 0 }, {})).toEqual({
+      kind: "applied",
+      commandId: "r-1",
+    });
+    expect(await port.execute({ type: "book", commandId: "b-2", count: 3 }, {})).toMatchObject({ kind: "conflict" });
+    expect(api.calls.map(({ method, path }) => `${method} ${path}`)).toEqual([
+      "POST /showcase-datasets/service-visit-planner/visits/book",
+      "POST /showcase-datasets/service-visit-planner/visits/release",
+      "POST /showcase-datasets/service-visit-planner/visits/book",
+    ]);
   });
 });
