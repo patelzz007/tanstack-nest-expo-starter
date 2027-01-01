@@ -1,7 +1,8 @@
 // ReUI Advanced scenario 4, SLO Reliability Index (PRESETS.md §4): 18 service-level objectives with a 90-day trend of
 // the measured level, the error budget left as a gauge, and a band of counts by state. Two controls above the table
 // set one objective or one window for every SLO and recompute the level, the budget and the state from the daily
-// levels. Exhausted, At risk and Healthy over the table show one state at a time. A row's menu mutes, unmutes or
+// levels. Each SLO's own objective and window also edit in their cells (Enter or a double-click), with the table's Undo
+// and Redo. Exhausted, At risk and Healthy over the table show one state at a time. A row's menu mutes, unmutes or
 // deletes an SLO, with Undo; a row's detail panel shows its trend in full.
 //
 // The plain path: the scenario is a list of records with row menus and detail panels, which only the plain table
@@ -17,7 +18,9 @@ import {
   columnPinning,
   columnVisibility,
   DataTable,
+  type DataTableCellEdit,
   detailPanel,
+  editing,
   filterBuilder,
   filtering,
   globalSearch,
@@ -33,6 +36,7 @@ import {
   type RowAction,
 } from "@repo/ui/components/data-table";
 import {
+  cellEditor,
   cellRenderer,
   PercentageCell,
   ProgressCell,
@@ -41,6 +45,7 @@ import {
 } from "@repo/ui/components/data-table-cells/data-table-cells";
 import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
 import * as React from "react";
+import { z } from "zod";
 
 import {
   useShowcaseDatasetMeta,
@@ -127,88 +132,109 @@ export function overridden(slo: SloRow, override: SloOverride): SloRow {
   return { ...slo, objective, window, level, budgetLeft, state: stateOf(budgetLeft) };
 }
 
-/** The columns. The trend sorts by the measured level. */
-const COLUMNS: readonly DataTableColumnDef<SloRow>[] = [
-  { accessorKey: "name", header: "SLO", size: 280 },
-  {
-    accessorKey: "service",
-    header: "Service",
-    size: 130,
-    cell: analyticsCell(cellRenderer<SloRow, "badge">("badge", { variant: "outline" })),
-  },
-  { accessorKey: "owner", header: "Owner", size: 190, cell: analyticsCell(cellRenderer<SloRow, "avatar">("avatar", {})) },
-  {
-    accessorKey: "objective",
-    header: "Objective",
-    size: 136,
-    meta: { align: "end", description: "The share of good events the SLO promises" },
-    cell: analyticsCell(
-      cellRenderer<SloRow, "percentage">("percentage", { format: { input: "percent", maximumFractionDigits: 2 } }),
-    ),
-  },
-  {
-    accessorKey: "window",
-    header: "Window",
-    size: 124,
-    meta: { description: "The rolling window the level is measured over" },
-    cell: analyticsCell(cellRenderer<SloRow, "badge">("badge", { variant: "secondary" })),
-  },
-  {
-    accessorKey: "level",
-    header: "Measured",
-    size: 140,
-    meta: { align: "end", description: "The share of good events over the window" },
-    cell: analyticsCell(
-      cellRenderer<SloRow, "percentage">("percentage", { format: { input: "percent", maximumFractionDigits: 3 } }),
-    ),
-  },
-  {
-    id: "dailyLevels",
-    accessorFn: (slo: SloRow): number => slo.level,
-    header: "90 days",
-    size: 180,
-    meta: { description: "The daily measured level over 90 days; sorts by the measured level" },
-    cell: analyticsCell(
-      cellRenderer<SloRow, "sparkline">("sparkline", {
-        variant: "line",
-        points: (slo: SloRow): readonly number[] => slo.dailyLevels,
-        toneFor: stateTone,
-        format: { maximumFractionDigits: 3 },
-      }),
-    ),
-  },
-  {
-    accessorKey: "budgetLeft",
-    header: "Budget left",
-    size: 150,
-    meta: { description: "The error budget the window has not spent, in percent" },
-    cell: analyticsCell(
-      cellRenderer<SloRow, "progress">("progress", {
-        variant: "gauge",
-        toneFor: stateTone,
-        format: { maximumFractionDigits: 1 },
-      }),
-    ),
-  },
-  {
-    accessorKey: "state",
-    header: "State",
-    size: 130,
-    cell: analyticsCell(cellRenderer<SloRow, "status">("status", { options: STATES })),
-  },
-  {
-    accessorKey: "muted",
-    header: "Alerts",
-    size: 130,
-    cell: analyticsCell(
-      cellRenderer<SloRow, "check">("check", {
-        goodAnswer: "no",
-        labels: { yes: "Muted", no: "On" },
-        showLabel: true,
-      }),
-    ),
-  },
-];
+/** The objective an SLO may be set to, in percent: at least 90, and short of 100 (a 100 % SLO has no budget). */
+const ObjectiveSchema = z.number().min(90).lt(100);
+
+/**
+ * The columns. The trend sorts by the measured level. The objective and the window edit in their cells, one SLO at a
+ * time, unless the control above the table sets them for every SLO (`locked`), when the cell shows the override.
+ */
+export function sloColumns(locked: {
+  readonly objective: boolean;
+  readonly window: boolean;
+}): readonly DataTableColumnDef<SloRow>[] {
+  return [
+    { accessorKey: "name", header: "SLO", size: 280 },
+    {
+      accessorKey: "service",
+      header: "Service",
+      size: 130,
+      cell: analyticsCell(cellRenderer<SloRow, "badge">("badge", { variant: "outline" })),
+    },
+    { accessorKey: "owner", header: "Owner", size: 190, cell: analyticsCell(cellRenderer<SloRow, "avatar">("avatar", {})) },
+    {
+      accessorKey: "objective",
+      header: "Objective",
+      size: 136,
+      meta: {
+        align: "end",
+        description: "The share of good events the SLO promises",
+        editor: cellEditor("percent", { input: "percent" }),
+        editable: !locked.objective,
+        validate: { schema: ObjectiveSchema },
+      },
+      cell: analyticsCell(
+        cellRenderer<SloRow, "percentage">("percentage", { format: { input: "percent", maximumFractionDigits: 2 } }),
+      ),
+    },
+    {
+      accessorKey: "window",
+      header: "Window",
+      size: 124,
+      meta: {
+        description: "The rolling window the level is measured over",
+        editor: cellEditor("select", { options: WINDOW_OPTIONS }),
+        editable: !locked.window,
+      },
+      cell: analyticsCell(cellRenderer<SloRow, "badge">("badge", { variant: "secondary" })),
+    },
+    {
+      accessorKey: "level",
+      header: "Measured",
+      size: 140,
+      meta: { align: "end", description: "The share of good events over the window" },
+      cell: analyticsCell(
+        cellRenderer<SloRow, "percentage">("percentage", { format: { input: "percent", maximumFractionDigits: 3 } }),
+      ),
+    },
+    {
+      id: "dailyLevels",
+      accessorFn: (slo: SloRow): number => slo.level,
+      header: "90 days",
+      size: 180,
+      meta: { description: "The daily measured level over 90 days; sorts by the measured level" },
+      cell: analyticsCell(
+        cellRenderer<SloRow, "sparkline">("sparkline", {
+          variant: "line",
+          points: (slo: SloRow): readonly number[] => slo.dailyLevels,
+          toneFor: stateTone,
+          format: { maximumFractionDigits: 3 },
+        }),
+      ),
+    },
+    {
+      accessorKey: "budgetLeft",
+      header: "Budget left",
+      size: 150,
+      meta: { description: "The error budget the window has not spent, in percent" },
+      cell: analyticsCell(
+        cellRenderer<SloRow, "progress">("progress", {
+          variant: "gauge",
+          toneFor: stateTone,
+          format: { maximumFractionDigits: 1 },
+        }),
+      ),
+    },
+    {
+      accessorKey: "state",
+      header: "State",
+      size: 130,
+      cell: analyticsCell(cellRenderer<SloRow, "status">("status", { options: STATES })),
+    },
+    {
+      accessorKey: "muted",
+      header: "Alerts",
+      size: 130,
+      cell: analyticsCell(
+        cellRenderer<SloRow, "check">("check", {
+          goodAnswer: "no",
+          labels: { yes: "Muted", no: "On" },
+          showLabel: true,
+        }),
+      ),
+    },
+  ];
+}
 
 /** What Undo puts back: a deleted SLO where it stood, or an SLO as it was before a mute. */
 export type SloUndo =
@@ -227,8 +253,17 @@ export type SloChange =
   | { readonly kind: "mute"; readonly id: string }
   | { readonly kind: "delete"; readonly id: string }
   | { readonly kind: "undo" }
+  | { readonly kind: "edit"; readonly edit: DataTableCellEdit }
   | { readonly kind: "objective"; readonly objective: number | null }
   | { readonly kind: "window"; readonly window: SloWindow | null };
+
+/** An SLO with its own objective or window edited, and its level, budget and state worked out again. */
+export function edited(slo: SloRow, edit: DataTableCellEdit): SloRow {
+  const objective = edit.columnId === "objective" ? ObjectiveSchema.safeParse(edit.value) : null;
+  if (objective !== null) return objective.success ? overridden(slo, { objective: objective.data, window: null }) : slo;
+  const window = edit.columnId === "window" ? windowOf(String(edit.value)) : null;
+  return window === null ? slo : overridden(slo, { objective: null, window });
+}
 
 /** The board with Undo's change reverted. */
 function undone(board: SloBoard, last: SloUndo): SloBoard {
@@ -260,6 +295,8 @@ export function sloBoardAfter(board: SloBoard, change: SloChange): SloBoard {
     }
     case "undo":
       return board.last === null ? board : undone(board, board.last);
+    case "edit":
+      return { ...board, slos: slos.map((slo): SloRow => (slo.id === change.edit.rowId ? edited(slo, change.edit) : slo)) };
     case "objective":
       return { ...board, override: { ...board.override, objective: change.objective } };
     case "window":
@@ -384,8 +421,14 @@ function sloFeatures(figures: readonly ShowcaseKpi[], dispatch: (change: SloChan
     columnVisibility(),
     columnPinning(),
     keyboardNavigation(),
-    // TODO(#51 engine): editing() — the objective and the window typed into their cells, one SLO at a time.
-    // TODO(#51 engine): history() — undo and redo over edits, mutes and deletes, in place of the one-step Undo notice.
+    // Each cell edit is the SLO's own. The toolbar's Undo edit and Redo edit step through edits, and the notice's Undo
+    // takes back the last mute or delete, so each button says which it is.
+    editing({
+      onCellEdit: (edit: DataTableCellEdit): void => dispatch({ kind: "edit", edit }),
+      rowLabel: sloName,
+      labels: { undo: "Undo edit", redo: "Redo edit" },
+    }),
+    // TODO(#51 engine): one history over edits, mutes and deletes, in place of the two Undos.
     rowActions({ actions: ACTIONS, port, rowLabel: sloName }),
     detailPanel({
       rowLabel: sloName,
@@ -479,6 +522,12 @@ export function DataTableScenario04Example(): React.JSX.Element {
   const [features] = React.useState((): readonly DataTableFeature[] => sloFeatures(kpis, dispatch));
   const { last, override } = board;
   const rows = board.slos.map((slo): SloRow => overridden(slo, override));
+  const lockObjective = override.objective !== null;
+  const lockWindow = override.window !== null;
+  const columns = React.useMemo(
+    (): readonly DataTableColumnDef<SloRow>[] => sloColumns({ objective: lockObjective, window: lockWindow }),
+    [lockObjective, lockWindow],
+  );
 
   return (
     <div className="flex w-full flex-col gap-3">
@@ -510,7 +559,7 @@ export function DataTableScenario04Example(): React.JSX.Element {
       )}
       <DataTable
         data={rows}
-        columns={COLUMNS}
+        columns={columns}
         getRowId={(slo: SloRow): string => slo.id}
         aria-label="Service-level objectives"
         features={features}

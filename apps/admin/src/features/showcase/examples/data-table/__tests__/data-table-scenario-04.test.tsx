@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import {
   SLO_DATASET,
   DataTableScenario04Example,
+  edited,
   objectiveOf,
   overridden,
   sloBoardAfter,
@@ -48,6 +49,20 @@ function figure(id: string): string {
   const card = document.querySelector(`[data-kpi-id="${id}"]`);
   if (card === null) throw new Error(`no KPI ${id}`);
   return card.textContent;
+}
+
+/** What the state column calls each state. */
+const STATE_LABELS = new Map([
+  ["exhausted", "Exhausted"],
+  ["at-risk", "At risk"],
+  ["healthy", "Healthy"],
+]);
+
+/** The table cell of an SLO's column. */
+function cellOf(id: string, column: string): HTMLElement {
+  const cell = document.querySelector<HTMLElement>(`tr[data-row-id="${id}"] > td[data-column-id="${column}"]`);
+  if (cell === null) throw new Error(`no cell ${id}/${column}`);
+  return cell;
 }
 
 /** The body rows drawn. */
@@ -137,6 +152,35 @@ describe("DataTableScenario04Example", () => {
     await waitFor((): void => {
       expect(rowOf(firstSlo().id)?.textContent).toContain(firstSlo().window);
     });
+  });
+
+  it("edits one SLO's own objective and window in their cells, refuses a 100 % objective, and locks them under the override", async () => {
+    const user = userEvent.setup();
+    await renderOver(storedApi(SLO_DATASET), <DataTableScenario04Example />);
+    const slo = leastBudget();
+    const objective = (): HTMLElement => cellOf(slo.id, "objective");
+    await user.dblClick(objective());
+    const input = within(objective()).getByRole("textbox");
+    await user.keyboard("{Control>}a{/Control}100{Enter}");
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    await user.keyboard("{Control>}a{/Control}95{Enter}");
+    const expected = overridden(slo, { objective: 95, window: null });
+    await waitFor((): void => {
+      expect(objective().textContent).toBe("95%");
+    });
+    expect(cellOf(slo.id, "state").textContent).toContain(STATE_LABELS.get(expected.state));
+    await user.dblClick(cellOf(slo.id, "window"));
+    await user.click(await screen.findByRole("option", { name: "90d" }));
+    await waitFor((): void => {
+      expect(cellOf(slo.id, "window").textContent).toContain("90d");
+    });
+    await user.click(screen.getByRole("button", { name: "Undo edit" }));
+    await waitFor((): void => {
+      expect(cellOf(slo.id, "window").textContent).toContain(slo.window);
+    });
+    await user.click(screen.getByRole("button", { name: "99.95%" }));
+    await user.dblClick(objective());
+    expect(within(objective()).queryByRole("textbox")).toBeNull();
   });
 
   it("sorts the trend by the measured level", async () => {
@@ -244,5 +288,17 @@ describe("the SLO rules", () => {
     const command = (actionId: string): GridRowActionCommand => ({ type: "row.action", commandId: "c1", rowId: "r1", actionId });
     expect(sloChangeOf(command("delete"))).toEqual({ kind: "delete", id: "r1" });
     expect(sloChangeOf(command("unmute"))).toEqual({ kind: "mute", id: "r1" });
+  });
+
+  it("edit an SLO's own objective or window, and keep it for a value that is neither", () => {
+    const slo = firstSlo();
+    /** An edit of the first SLO. */
+    const edit = (columnId: string, value: string | number): SloRow =>
+      edited(slo, { rowId: slo.id, columnId, value, previous: null, origin: "edit" });
+    expect(edit("objective", 99.5)).toEqual(overridden(slo, { objective: 99.5, window: null }));
+    expect(edit("window", "7d")).toEqual(overridden(slo, { objective: null, window: "7d" }));
+    expect(edit("objective", 100)).toBe(slo);
+    expect(edit("window", "1y")).toBe(slo);
+    expect(edit("name", "x")).toBe(slo);
   });
 });
