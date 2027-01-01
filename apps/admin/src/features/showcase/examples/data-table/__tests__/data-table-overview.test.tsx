@@ -46,9 +46,18 @@ describe("DataTable1Example", () => {
   it("sorts by a header", async () => {
     await renderWithRows(<DataTable1Example />);
 
-    fireEvent.click(screen.getByRole("button", { name: /Section/u }));
+    fireEvent.click(screen.getByRole("button", { name: /^Section/u }));
 
     await waitFor(() => expect(firstCells().at(0)).toBe("Algorithms and machine learning"));
+  });
+
+  it("resizes a column from the keyboard on its header's edge", async () => {
+    await renderWithRows(<DataTable1Example />);
+
+    const handle = screen.getByRole("separator", { name: "Resize Section" });
+    fireEvent.keyDown(handle, { key: "ArrowRight", shiftKey: true });
+
+    expect(handle.getAttribute("aria-valuenow")).toBe("310");
   });
 
   it("pages to the next five", async () => {

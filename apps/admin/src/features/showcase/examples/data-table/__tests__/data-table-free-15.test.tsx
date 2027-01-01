@@ -20,12 +20,11 @@ describe("free example 15, resizable columns", () => {
     await expectAccessible();
   });
 
-  it("narrows and resets a column from its header menu", async (): Promise<void> => {
+  it("narrows a column with Home on its handle and resets it from its header menu", async (): Promise<void> => {
     await renderServed(DataTableFree15Example, TABLE);
     const width = (): number => Number(screen.getByRole("separator", { name: "Resize Role" }).getAttribute("aria-valuenow"));
     const before = width();
-    fireEvent.click(screen.getByRole("button", { name: "Options for Role" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Narrow column" }));
+    fireEvent.keyDown(screen.getByRole("separator", { name: "Resize Role" }), { key: "Home" });
     expect(width()).toBeLessThan(before);
     fireEvent.click(screen.getByRole("button", { name: "Options for Role" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Reset width" }));

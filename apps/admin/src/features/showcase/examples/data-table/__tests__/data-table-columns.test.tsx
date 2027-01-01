@@ -91,14 +91,42 @@ describe("DataTable8Example", () => {
 });
 
 describe("DataTable9Example", () => {
-  it("widens a column with the arrow keys on its resize handle", async () => {
-    await show(DataTable9Example);
+  beforeEach((): void => window.localStorage.clear());
+
+  it("widens a column with the arrow keys on its resize handle, and keeps the width for the next visit", async () => {
+    const first = await show(DataTable9Example);
 
     const handle = screen.getByRole("separator", { name: "Resize Type" });
     const before = Number(handle.getAttribute("aria-valuenow"));
     fireEvent.keyDown(handle, { key: "ArrowRight" });
-
     expect(Number(handle.getAttribute("aria-valuenow"))).toBe(before + 10);
+    first.unmount();
+
+    await show(DataTable9Example);
+    await waitFor(() =>
+      expect(Number(screen.getByRole("separator", { name: "Resize Type" }).getAttribute("aria-valuenow"))).toBe(before + 10),
+    );
+  });
+
+  it("sets an exact width from the column menu and resets every width from the Layout menu", async () => {
+    const user = userEvent.setup();
+    await show(DataTable9Example);
+    const width = (): string | null => screen.getByRole("separator", { name: "Resize Status" }).getAttribute("aria-valuenow");
+
+    const menu = await openHeaderMenu(user, "Status");
+    expect(within(menu).getByText("Width: 140 px")).toBeTruthy();
+    await user.click(within(menu).getByRole("menuitem", { name: "Set width…" }));
+    const field = within(await screen.findByRole("dialog", { name: "Width of Status" })).getByRole("textbox", {
+      name: "Width in pixels",
+    });
+    await user.clear(field);
+    await user.type(field, "220{Enter}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(width()).toBe("220");
+
+    await user.click(screen.getByRole("button", { name: "Layout" }));
+    await user.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: "Reset all widths" }));
+    expect(width()).toBe("140");
   });
 });
 

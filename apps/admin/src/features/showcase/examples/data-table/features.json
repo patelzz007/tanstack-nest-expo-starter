@@ -2,9 +2,17 @@
   {
     "id": "c-data-table-1",
     "label": "Overview",
-    "description": "A table of proposal sections under a heading, with sortable columns and a pager. Best for the smallest working DataTable: data, columns, getRowId and two features.",
+    "description": "A table of proposal sections under a heading, with sortable columns, resizable columns and a pager. Best for the smallest working DataTable: data, columns, getRowId and three features.",
     "file": "data-table-1",
     "export": "DataTable1Example",
+    "group": "Basics"
+  },
+  {
+    "id": "c-data-table-9",
+    "label": "Resizable Columns",
+    "description": "Every way to resize a column: point at the header row to see each edge, drag one to watch a guide and the width, or Tab to an edge for the arrow keys, Home, End and Enter to fit. The column menu sets an exact width; the Layout menu fits or resets them all. Widths are kept in this browser.",
+    "file": "data-table-9",
+    "export": "DataTable9Example",
     "group": "Basics"
   },
   {
@@ -93,14 +101,6 @@
     "description": "A columns menu that hides columns and header menus that pin one to an edge. Best for wide tables where readers keep a key column in view.",
     "file": "data-table-8",
     "export": "DataTable8Example",
-    "group": "Columns and layout"
-  },
-  {
-    "id": "c-data-table-9",
-    "label": "Column Resizing",
-    "description": "A resize handle on every header edge that drags, or moves with the arrow keys, plus auto-size and reset in the column menu. Best for tables whose cell content varies a lot in length.",
-    "file": "data-table-9",
-    "export": "DataTable9Example",
     "group": "Columns and layout"
   },
   {

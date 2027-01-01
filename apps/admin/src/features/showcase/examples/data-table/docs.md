@@ -147,7 +147,7 @@ c-data-table-8
 c-data-table-9
 ```
 
-`columnSizing()` gives each header a resize handle: drag its edge, or focus it and use the arrow keys (Shift for a larger step). The column menu adds auto-size, widen, narrow and reset. Widths are part of the table's state (`columnSizing`), so a page can save and restore them.
+`columnSizing()` gives each header a resize handle. Point at the header row and every resizable edge shows a line; drag one and a guide and the width follow. Focus it and use the arrow keys (Shift for a larger step), Home and End, or Enter to fit the content. The column menu shows the width and adds Fit to content, Set width… (an exact width, previewed as you type), Reset width, Fit all columns and Reset all widths; with `columnLayout()` the Layout menu has the last two as well. Widths are part of the table's state (`columnSizing`), and the grid preferences keep them (`columns.widths`), as this example does.
 
 ### Reordering
 
@@ -384,7 +384,7 @@ c-data-table-scenario-27
 | `Space` on a row checkbox                       | Ticks the row.                                                          |
 | `Shift+F10` or the `ContextMenu` key on a row   | Opens the row's menu (`rowActions()`).                                  |
 | `Space`, then the arrow keys, on a row's grip   | Picks the row up and moves it. `Space` drops it, `Escape` puts it back. |
-| Arrow keys on a header's resize handle          | Resizes the column (`Shift` for a larger step).                         |
+| Arrow keys on a header's resize handle          | Resizes the column (`Shift` for a larger step); `Enter` fits it.        |
 | `ArrowRight` `ArrowLeft` on a tree row          | Opens and closes it (`expanding()`).                                    |
 | `Escape`                                        | Clears the search, closes a detail panel or side sheet.                 |
 | Arrow keys, `Home`, `End`, `PageUp`, `PageDown` | With `keyboardNavigation()`: move between cells, as in a spreadsheet.   |
