@@ -40,7 +40,12 @@ export interface GridLoadError {
 export interface GridQueryPort<TRow> {
   readonly capabilities: GridQueryCapabilities;
   load(query: GridQuery, options: GridCallOptions): Promise<GridResult<GridPage<TRow>, GridLoadError>>;
-  /** The page held for `query` now, or `null`; it never loads and never throws. */
+  /**
+   * The page of `query` when the port already holds it (a cache the server filled, say), or `null`. Optional. It is
+   * read while rendering, so it must answer at once, fetch nothing and never throw, and give the same row objects while
+   * the page is the same. A page it gives is shown without a load, on the server too, so a server-rendered table
+   * carries its rows. A table that appends pages (infinite scroll) never reads it.
+   */
   peek?(query: GridQuery): GridPage<TRow> | null;
   /** Follows `query` as its page changes; see `GridQueryWatch`. */
   watch?(query: GridQuery, listener: (snapshot: GridQuerySnapshot<TRow>) => void): GridQueryWatch<TRow>;

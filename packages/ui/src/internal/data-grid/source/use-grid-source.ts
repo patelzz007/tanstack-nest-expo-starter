@@ -4,7 +4,8 @@
 // Each new query cancels the one before it, and an answer to an older query is never shown over a newer one. With
 // `accumulate` (infinite loading), the page after the last one loaded is appended instead of replacing it, as long as
 // the rest of the query is the same. Whether a load is in flight is derived from what was asked and what came back,
-// so nothing is set while a load starts.
+// so nothing is set while a load starts. A page the port already holds (`peek`) is shown during render without a load,
+// so a server render carries it, and kept as the last answer, so a newer query shows it as stale while it loads.
 
 import type { GridPage, GridQuery } from "@repo/contracts";
 import type { GridQueryPort, GridQuerySnapshot, GridQueryWatch } from "@repo/ui-kit-logic";
@@ -91,6 +92,21 @@ function peekOf<TRow>(source: GridQueryPort<TRow> | undefined, query: GridQuery)
   return source?.peek?.(query) ?? null;
 }
 
+/** Whether two pages hold the same rows, one by one: a port may build a new array for the same rows. */
+function sameRows<TRow>(shown: readonly TRow[], held: readonly TRow[]): boolean {
+  return shown.length === held.length && shown.every((row: TRow, index: number): boolean => row === held.at(index));
+}
+
+/** Whether `loaded` already is `page` as the answer to `request`, so keeping it again changes nothing. */
+function sameAnswer<TRow>(loaded: Loaded<TRow>, request: string, page: GridPage<TRow>): boolean {
+  return (
+    loaded.request === request &&
+    sameRows(loaded.rows, page.rows) &&
+    loaded.total === page.total &&
+    loaded.nextCursor === page.nextCursor
+  );
+}
+
 /** A held page as the read side's result: ready and current. */
 function peekedResult<TRow>(page: GridPage<TRow>, retry: () => void): GridSourceResult<TRow> {
   return { rows: page.rows, status: "ready", error: null, total: page.total, nextCursor: page.nextCursor, stale: false, retry };
@@ -106,6 +122,14 @@ function useLoadedSource<TRow>(
   const [attempt, setAttempt] = React.useState(0);
   // A page the cache holds is shown as it is, unless accumulating (the pages after it append to what was loaded).
   const held = accumulate || attempt > 0 ? null : peekOf(source, query);
+  // It is also kept as the last answer (adjusted during render, as React does for state derived from props), so a
+  // newer query the port does not hold shows these rows, stale, while it loads. Rows are compared one by one, so a port
+  // that builds a new array for the same rows settles after one adjustment instead of rendering again and again.
+  const heldRequest = requestOf(attempt, query);
+  if (held !== null && !sameAnswer(loaded, heldRequest, held)) {
+    const { rows, total, nextCursor } = held;
+    setLoaded({ request: heldRequest, base: baseOf(query), rows, total, nextCursor, error: null });
+  }
 
   React.useEffect((): (() => void) | undefined => {
     if (source === undefined) return undefined;

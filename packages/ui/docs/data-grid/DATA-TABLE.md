@@ -222,6 +222,12 @@ export function peopleSource(api: PeopleApi): GridQueryPort<Person> {
 No ready-made adapter ships yet, so an app writes its port as above. Return a failure as a result, never by throwing:
 the grid does not catch a rejected `load`, and the table would stay "loading".
 
+A port that already holds a page can say so with the optional `peek(query)`: the page of that query, or `null`. The
+grid reads it while rendering and shows that page without calling `load`, on the server too, so a server-rendered
+table carries its rows instead of "Loading". `peek` must answer at once and fetch nothing; a table with
+`infiniteScroll()` never reads it, because its rows are several pages. The admin todos page uses it to show the page
+its route loader put in the cache (`apps/admin/src/features/todos/application/todo-grid-source.ts`).
+
 ### The query a server receives
 
 `GridQuery` is the wire contract in `@repo/contracts` (`packages/contracts/src/grid.ts`), validated by

@@ -301,3 +301,69 @@ describe("useGridSource with a port that watches", () => {
     expect(port.calls).toHaveLength(1);
   });
 });
+
+describe("useGridSource after a held page", () => {
+  it("keeps the held page on screen, stale, while a newer query loads, and shows the answer", async () => {
+    const port = manualPort();
+    const holding: GridQueryPort<string> = {
+      ...port,
+      peek: (query) =>
+        query.pagination.kind === "offset" && query.pagination.pageIndex === 0
+          ? { rows: ["a"], total: 2, nextCursor: null }
+          : null,
+    };
+    const { result, rerender } = renderHook((query: GridQuery) => useGridSource(holding, query, { accumulate: false }), {
+      initialProps: offset(0),
+    });
+    expect(result.current).toMatchObject({ rows: ["a"], status: "ready" });
+    rerender(offset(1));
+    expect(result.current).toMatchObject({ rows: ["a"], status: "refreshing", stale: true, total: 2 });
+    await port.calls.at(0)?.answer(gridOk({ rows: ["b"], total: 2, nextCursor: null }));
+    expect(result.current).toMatchObject({ rows: ["b"], status: "ready", stale: false });
+  });
+});
+
+describe("useGridSource keeping a held page", () => {
+  /** A port that holds one page, whose total and cursor the test changes. */
+  function pagePort(page: GridPage<string>): GridQueryPort<string> {
+    return {
+      capabilities: { sorting: true, filtering: true, search: true, grouping: false, totals: true },
+      peek: () => page,
+      load: () => new Promise<Answer>(() => undefined),
+    };
+  }
+  const rows = ["a"];
+
+  it("settles when a caller builds an equal query on every render", () => {
+    const port = pagePort({ rows, total: 1, nextCursor: null });
+    const { result } = renderHook(() => useGridSource(port, offset(0), { accumulate: false }));
+    expect(result.current.rows).toBe(rows);
+  });
+
+  it("keeps a held page again when its total or its cursor changed", () => {
+    const query = offset(0);
+    const { result, rerender } = renderHook((port: GridQueryPort<string>) => useGridSource(port, query, { accumulate: false }), {
+      initialProps: pagePort({ rows, total: 1, nextCursor: null }),
+    });
+    rerender(pagePort({ rows, total: 2, nextCursor: null }));
+    expect(result.current.total).toBe(2);
+    rerender(pagePort({ rows, total: 2, nextCursor: "next" }));
+    expect(result.current.nextCursor).toBe("next");
+  });
+});
+
+describe("useGridSource with a newer port that peeks", () => {
+  it("shows the newer port's held page at once", () => {
+    /** A port that holds `rows` for every query. */
+    const holding = (rows: readonly string[]): GridQueryPort<string> => ({
+      ...manualPort(),
+      peek: () => ({ rows: [...rows], total: rows.length, nextCursor: null }),
+    });
+    const { result, rerender } = renderHook(
+      (port: GridQueryPort<string>) => useGridSource(port, offset(0), { accumulate: false }),
+      { initialProps: holding(["a"]) },
+    );
+    rerender(holding(["b"]));
+    expect(result.current.rows).toEqual(["b"]);
+  });
+});
