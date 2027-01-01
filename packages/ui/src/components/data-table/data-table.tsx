@@ -329,17 +329,25 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
     revealRow: reveal,
     revealColumn: windows.scrollToColumn,
   });
+  const toolbarStart = renderViewSlots(slots, (slot) => slot.toolbarStart, view);
+  const toolbarEnd = renderViewSlots(slots, (slot) => slot.toolbarEnd, view);
   if (hasAnalyticsFeatures(config)) {
     // Grouping, aggregation, totals and the other analytics features draw their own body (ADR-0031, "As built
-    // (analytics track)"). The table's head, slots and selection do not reach it yet. It branches after every hook,
-    // so the hooks run in one order whichever body is drawn.
-    return <DataTableAnalyticsView<TData> {...props} table={table} config={config} warnings={warnings} />;
+    // (analytics track)"). The features' toolbar reaches it; the table's head, other slots and selection do not yet.
+    // It branches after every hook, so the hooks run in one order whichever body is drawn.
+    return (
+      <DataTableAnalyticsView<TData>
+        {...props}
+        table={table}
+        config={config}
+        warnings={warnings}
+        featureToolbar={{ start: toolbarStart, end: toolbarEnd }}
+      />
+    );
   }
   // A navigable grid of tree rows is a treegrid, whose rows carry their level and place among their siblings.
   const tree = keyboard.role === "grid" && grid.features.has("expanding");
 
-  const toolbarStart = renderViewSlots(slots, (slot) => slot.toolbarStart, view);
-  const toolbarEnd = renderViewSlots(slots, (slot) => slot.toolbarEnd, view);
   const above = renderViewSlots(slots, (slot) => slot.aboveTable, view);
   const footer = renderViewSlots(slots, (slot) => slot.footer, view);
   const overlay = renderViewSlots(slots, (slot) => slot.overlay, view);

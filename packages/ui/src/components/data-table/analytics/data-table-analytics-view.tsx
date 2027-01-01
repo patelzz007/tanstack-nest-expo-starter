@@ -66,6 +66,25 @@ export interface DataTableAnalyticsViewProps<TData extends RowData> extends Data
   readonly className?: string;
   /** Bounds the table's height: the rows scroll in a viewport under a sticky header and grand total. */
   readonly maxHeight?: number | string;
+  /** The toolbar controls of the table's features (search, filters, export), drawn above the view as DataTable draws them. */
+  readonly featureToolbar?: DataTableFeatureToolbar;
+}
+
+/** The nodes of the features' `toolbarStart` and `toolbarEnd` slots. */
+export interface DataTableFeatureToolbar {
+  readonly start: readonly React.ReactNode[];
+  readonly end: readonly React.ReactNode[];
+}
+
+/** The features' toolbar, or nothing when no feature has a control there. */
+function FeatureToolbar({ toolbar }: { readonly toolbar: DataTableFeatureToolbar | undefined }): React.ReactNode {
+  if (toolbar === undefined || toolbar.start.length + toolbar.end.length === 0) return null;
+  return (
+    <div data-slot="data-table-toolbar" className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-1 flex-wrap items-center gap-2">{toolbar.start}</div>
+      <div className="flex flex-wrap items-center gap-2">{toolbar.end}</div>
+    </div>
+  );
 }
 
 /** Whether any analytics feature is on, so DataTable renders this view. */
@@ -240,6 +259,7 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
   if (pivoting !== undefined && state.view === "pivot") {
     return (
       <div data-slot="data-table-analytics" className={cn("flex min-w-0 flex-col gap-2", className)}>
+        <FeatureToolbar toolbar={props.featureToolbar} />
         {kpiStrip}
         <DataTablePivotView
           table={table}
@@ -302,6 +322,7 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
 
   return (
     <div data-slot="data-table-analytics" className={cn("flex min-w-0 flex-col gap-2", className)}>
+      <FeatureToolbar toolbar={props.featureToolbar} />
       {kpiStrip}
       {config.grouping?.control === true || viewSwitch !== null ? (
         <div data-slot="data-table-analytics-toolbar" className="flex flex-wrap items-center gap-2">
