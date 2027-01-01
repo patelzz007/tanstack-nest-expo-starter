@@ -526,5 +526,13 @@
     "file": "data-table-free-01",
     "export": "DataTableFree01Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-free-02",
+    "label": "Cell Borders",
+    "description": "Free example 2: the directory with a line between every column as well as every row, set through the table's own className. Best for wide rows of figures that should read like a ledger.",
+    "file": "data-table-free-02",
+    "export": "DataTableFree02Example",
+    "group": "Free examples"
   }
 ]
