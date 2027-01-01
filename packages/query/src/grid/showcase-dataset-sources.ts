@@ -12,7 +12,6 @@ import type {
   GridMatch,
   GridPage,
   GridTreeQuery,
-  ShowcaseCellValue,
   ShowcaseNewValue,
   ShowcaseRow,
   ShowcaseSloWhatIf,
@@ -105,7 +104,7 @@ export interface ShowcaseRowChangeInput {
   readonly rowId: string;
   /** The column the change edits, when it edits one cell: a refusal without a field is shown on it. */
   readonly columnId?: string;
-  readonly changes: Readonly<Record<string, ShowcaseCellValue>>;
+  readonly changes: Readonly<Record<string, ShowcaseNewValue>>;
   /** The version the editor saw, or `null` to set the fields whatever it is (the last write wins). */
   readonly version: number | null;
 }
@@ -170,7 +169,7 @@ export function showcaseRowRemove(api: Api, input: ShowcaseRowRemoveInput): Grid
 export interface ShowcaseRowCopyInput {
   readonly datasetId: string;
   readonly rowId: string;
-  readonly changes: Readonly<Record<string, ShowcaseCellValue>>;
+  readonly changes: Readonly<Record<string, ShowcaseNewValue>>;
 }
 
 /**
@@ -226,7 +225,7 @@ export interface ShowcaseRowsChangeMatchingInput {
   readonly datasetId: string;
   /** The filter and search of the rows to change: the table's own, for "all matching". */
   readonly match: GridMatch;
-  readonly changes: Readonly<Record<string, ShowcaseCellValue>>;
+  readonly changes: Readonly<Record<string, ShowcaseNewValue>>;
 }
 
 /**
