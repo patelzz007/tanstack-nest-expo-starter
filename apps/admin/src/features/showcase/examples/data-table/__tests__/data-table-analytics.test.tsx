@@ -26,11 +26,11 @@ afterEach((): void => {
   consoleError.mockRestore();
 });
 
-/** The text of the row whose header cell reads `header`, cells joined by " | ". */
+/** The text of the row whose header cell starts with `header` (a sortable header adds its button's words), cells joined by " | ". */
 function rowText(name: string, header: string): string {
   const row = within(screen.getByRole("table", { name }))
     .getAllByRole("row")
-    .find((candidate): boolean => within(candidate).queryAllByRole("rowheader").at(0)?.textContent === header);
+    .find((candidate): boolean => within(candidate).queryAllByRole("rowheader").at(0)?.textContent?.startsWith(header) === true);
   return row === undefined
     ? ""
     : within(row)
@@ -75,6 +75,20 @@ describe("DataTable31Example: a pivot", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Orders" }));
     expect(screen.getByRole("button", { name: "Orders" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("orders the regions by their total from its header, and by name again for a figure that sort did not name", async () => {
+    await renderSuspended(<DataTable31Example />, name);
+    const regions = (): string[] =>
+      within(screen.getByRole("table", { name }))
+        .getAllByRole("rowheader")
+        .map((cell): string => cell.textContent ?? "")
+        .filter((text: string): boolean => ["East", "North", "South", "West"].includes(text));
+
+    fireEvent.click(within(screen.getByRole("table", { name })).getByRole("button", { name: /^Sales/u }));
+    expect(regions()).toEqual(["West", "East", "South", "North"]);
+    fireEvent.click(screen.getByRole("button", { name: "Largest" }));
+    expect(regions()).toEqual(["East", "North", "South", "West"]);
   });
 
   it("writes the configuration of each figure with its own value name", () => {

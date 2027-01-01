@@ -1,6 +1,14 @@
 import { type RegionalSaleRow, RegionalSaleRowSchema } from "@repo/contracts/showcase";
 import { PIVOT_CONFIG_VERSION, PivotConfigSchema, type PivotConfig, type PivotConfigInput } from "@repo/ui-kit-logic";
-import { DataTable, pivotPreset, type DataTableAnalyticsState, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import {
+  columnSizing,
+  DataTable,
+  pivotPreset,
+  sorting,
+  type DataTableAnalyticsState,
+  type DataTableColumnDef,
+  type DataTableFeature,
+} from "@repo/ui/components/data-table";
 import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
 import * as React from "react";
 import { z } from "zod";
@@ -60,13 +68,21 @@ export function pivotFor(aggregator: Aggregator): PivotConfig {
   return PivotConfigSchema.parse(pivotInputFor(aggregator));
 }
 
-/** The table opens in its pivot view; the amount is money in MYR, so every figure is exact and written as ringgit. */
-const FEATURES = pivotPreset({
-  aggregation: { measures: [{ column: "amount", kind: "money", currency: "MYR", aggregations: ["sum"] }] },
-  dimensions: ["region", "quarter"],
-  values: ["amount"],
-  initialConfig: pivotInputFor("sum"),
-});
+/**
+ * The table opens in its pivot view; the amount is money in MYR, so every figure is exact and written as ringgit. The
+ * headers sort: "Region" by name, a quarter's or the total's figure orders the regions by it, and the footer's "Total"
+ * orders the quarters by theirs. Each column's edge resizes it.
+ */
+const FEATURES: readonly DataTableFeature[] = [
+  ...pivotPreset({
+    aggregation: { measures: [{ column: "amount", kind: "money", currency: "MYR", aggregations: ["sum"] }] },
+    dimensions: ["region", "quarter"],
+    values: ["amount"],
+    initialConfig: pivotInputFor("sum"),
+  }),
+  sorting(),
+  columnSizing(),
+];
 
 const count = new Intl.NumberFormat("en-MY");
 
@@ -80,13 +96,21 @@ export function DataTable31Example(): React.JSX.Element {
   // table reads it from QUERY /showcase-datasets/:id/analytics.
   const sales = useShowcaseDatasetRowsForAnalytics(SALES_DATASET, RegionalSaleRowSchema);
   const [aggregator, setAggregator] = React.useState<Aggregator>("sum");
-  const analyticsState = React.useMemo((): Partial<DataTableAnalyticsState> => ({ pivot: pivotFor(aggregator) }), [aggregator]);
+  // The pivot is held here, so a header's sort and the pivot settings change it as well as the figure does.
+  const [pivot, setPivot] = React.useState<PivotConfig>(() => pivotFor("sum"));
+  const analyticsState = React.useMemo((): Partial<DataTableAnalyticsState> => ({ pivot }), [pivot]);
 
   const handleAggregatorChange = React.useCallback((values: string[]): void => {
     const next = aggregatorSchema.safeParse(values.at(0));
     if (next.success) {
       setAggregator(next.data);
+      // A new figure keeps the rows and the columns; a sort by the old figure no longer applies.
+      setPivot((current: PivotConfig): PivotConfig => ({ ...current, values: pivotFor(next.data).values }));
     }
+  }, []);
+
+  const handleAnalyticsStateChange = React.useCallback((next: DataTableAnalyticsState): void => {
+    setPivot(next.pivot);
   }, []);
 
   return (
@@ -110,6 +134,7 @@ export function DataTable31Example(): React.JSX.Element {
         aria-label="Sales by region and quarter"
         features={FEATURES}
         analyticsState={analyticsState}
+        onAnalyticsStateChange={handleAnalyticsStateChange}
       />
     </DataTableFrame>
   );
