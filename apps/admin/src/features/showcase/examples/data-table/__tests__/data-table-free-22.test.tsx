@@ -62,6 +62,17 @@ describe("free example 22, search, a status filter, ticks and a row menu", () =>
     });
   });
 
+  it("finds a member by e-mail, though the E-mail column starts hidden", async () => {
+    const user = userEvent.setup();
+    renderFree(DataTableFree22Example);
+    const target = memberOf(BY_NAME_DESC.at(9));
+    expect(screen.queryByRole("columnheader", { name: /E-mail/u })).toBeNull();
+    await user.type(screen.getByRole("searchbox", { name: "Search rows" }), target.email);
+    await waitFor((): void => {
+      expect(rowIds(TABLE)).toEqual([target.id]);
+    });
+  });
+
   it("narrows to the statuses ticked in the Status filter", async () => {
     const user = userEvent.setup();
     renderFree(DataTableFree22Example);

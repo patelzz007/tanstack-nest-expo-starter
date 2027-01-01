@@ -25,6 +25,7 @@ import { SAMPLE_AS_OF_MS, teamMembersDataset, type TeamMemberRow } from "@/featu
 
 import {
   countryColumn,
+  emailColumn,
   FREE_MEMBERS,
   getMemberId,
   joinedColumn,
@@ -49,18 +50,23 @@ export const STATUS_FILTER_OPTIONS: readonly GridFilterOption[] = MEMBER_STATUS_
   label: `${option.label} (${String(FREE_MEMBERS.filter((member): boolean => member.status === option.value).length)})`,
 }));
 
-/** The directory's columns: the member, where they are, what they do, when they joined and their status. */
+/**
+ * The directory's columns: the member, where they are, what they do, when they joined and their status. The E-mail
+ * column starts hidden (the member cell already shows the address) but is there so the search finds a member by e-mail.
+ */
 export const DIRECTORY_COLUMNS: readonly DataTableColumnDef<TeamMemberRow>[] = [
   memberColumn,
+  emailColumn,
   countryColumn,
   roleColumn,
   joinedColumn,
   statusColumn,
 ];
 
-/** The directory opens sorted by name from Z to A, five a page. */
+/** The directory opens sorted by name from Z to A, five a page, with the E-mail column hidden. */
 export const DIRECTORY_INITIAL_STATE: Partial<GridState> = {
   sorting: [{ id: "name", desc: true }],
+  columnVisibility: { email: false },
   pagination: { kind: "offset", pageIndex: 0, pageSize: 5 },
 };
 
