@@ -966,5 +966,13 @@
     "file": "data-table-scenario-03",
     "export": "DataTableScenario03Example",
     "group": "Advanced scenarios"
+  },
+  {
+    "id": "c-data-table-scenario-04",
+    "label": "SLO Reliability Index",
+    "description": "18 service-level objectives with 90-day trend lines, budget-left gauges and states, a band of counts by state, controls that set one objective or window for every SLO and recompute the budget, a row menu to mute or delete with Undo, and a detail panel per SLO.",
+    "file": "data-table-scenario-04",
+    "export": "DataTableScenario04Example",
+    "group": "Advanced scenarios"
   }
 ]
