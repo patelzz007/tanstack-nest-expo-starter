@@ -1,10 +1,9 @@
-import { Badge } from "@repo/ui/components/badge";
-import { DataTable, type DataTableColumns } from "@repo/ui/components/legacy/data-table";
-import { Progress, ProgressIndicator, ProgressTrack } from "@repo/ui/components/progress";
-import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
-import * as React from "react";
+import { analyticsCell, DataTable, sorting, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import { cellRenderer, type CellRendererSpec } from "@repo/ui/components/data-table-cells/data-table-cells";
+import type * as React from "react";
 
-import { percentChange, trendOf, type Trend } from "./data-table-recipe-helpers";
+import { DataTableFrame } from "./data-table-frame";
+import { percentChange } from "./data-table-recipe-helpers";
 
 /** One production line's shift. */
 interface LineShift {
@@ -30,89 +29,80 @@ export const LINE_SHIFTS: readonly LineShift[] = [
 const ON_TRACK_SHARE = 0.9;
 /** A yield below this is flagged. */
 const YIELD_FLOOR = 0.95;
-/** The progress bar runs from 0 to this. */
-const PROGRESS_MAX = 100;
-/** Shift-on-shift moves smaller than this many units count as flat. */
-const FLAT_TOLERANCE_UNITS = 10;
+/** Shift-on-shift moves no larger than this many percent read as steady. */
+const FLAT_TOLERANCE_PERCENT = 1;
 
 /** How far a line is towards its target, as 0..1 (capped at 1: overproduction still reads as done). */
 export function progressShare(shift: LineShift): number {
   return shift.target === 0 ? 0 : Math.min(1, shift.produced / shift.target);
 }
 
-const TREND_ICON: Readonly<Record<Trend, React.JSX.Element>> = {
-  up: <ArrowUpRight className="size-4 text-success-foreground" aria-hidden="true" />,
-  down: <ArrowDownRight className="size-4 text-destructive" aria-hidden="true" />,
-  flat: <ArrowRight className="size-4 text-muted-foreground" aria-hidden="true" />,
-};
+/** The change since last shift in percent, or `null` for a line with no last shift. */
+export function shiftChange(shift: LineShift): number | null {
+  return percentChange(shift.producedLastShift, shift.produced);
+}
 
-const percent = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 });
-const signedPercent = new Intl.NumberFormat("en-US", { signDisplay: "exceptZero", maximumFractionDigits: 0 });
+const yieldFormat = new Intl.NumberFormat("en-MY", { style: "percent", maximumFractionDigits: 1 });
 
+/** Units produced on a bar whose end is the line's own target, amber below 90% of it; named "1,134 of 1,200". */
+const AGAINST_TARGET: CellRendererSpec<LineShift> = cellRenderer<LineShift, "bar">("bar", {
+  max: 1,
+  maxFor: (shift: LineShift): number => shift.target,
+  toneFor: (shift: LineShift) => (progressShare(shift) < ON_TRACK_SHARE ? "warning" : "success"),
+  format: { maximumFractionDigits: 0 },
+});
+
+/** The change with an arrow and a sign; a line with no last shift shows a dash. */
+const VERSUS_LAST_SHIFT: CellRendererSpec<LineShift> = cellRenderer<LineShift, "trend">("trend", {
+  unit: "percent",
+  percentFormat: { maximumFractionDigits: 0 },
+  flatTolerance: FLAT_TOLERANCE_PERCENT,
+});
+
+/** Yield as a badge, red below the floor. */
+const YIELD: CellRendererSpec<LineShift> = cellRenderer<LineShift, "badge">("badge", {
+  variantFor: (shift: LineShift) => (shift.yield < YIELD_FLOOR ? "destructive-light" : "success-light"),
+  labelFor: (shift: LineShift): string => yieldFormat.format(shift.yield),
+});
+
+/** A shift's id: its line. */
 function getLine(shift: LineShift): string {
   return shift.line;
 }
 
-const COLUMNS: DataTableColumns<LineShift> = [
+const COLUMNS: readonly DataTableColumnDef<LineShift>[] = [
   { accessorKey: "line", header: "Line", size: 90 },
   { accessorKey: "product", header: "Product", size: 120 },
   {
-    id: "progress",
-    header: "Against target",
-    size: 220,
-    accessorFn: progressShare,
-    cell: ({ row }): React.JSX.Element => {
-      const share = progressShare(row.original);
-      return (
-        <div className="flex items-center gap-2">
-          <Progress
-            value={Math.round(share * PROGRESS_MAX)}
-            className="flex-1"
-            aria-label={`${row.original.line} against target`}
-          >
-            <ProgressTrack>
-              <ProgressIndicator className={share < ON_TRACK_SHARE ? "bg-warning" : undefined} />
-            </ProgressTrack>
-          </Progress>
-          <span className="w-24 text-end text-xs text-muted-foreground tabular-nums">
-            {row.original.produced} / {row.original.target}
-          </span>
-        </div>
-      );
-    },
+    accessorKey: "produced",
+    header: "Produced against target",
+    size: 240,
+    cell: analyticsCell(AGAINST_TARGET),
+    meta: { label: "Produced against target" },
   },
   {
     id: "trend",
     header: "vs last shift",
     size: 130,
-    accessorFn: (shift: LineShift): number => percentChange(shift.producedLastShift, shift.produced) ?? 0,
-    cell: ({ row }): React.JSX.Element => {
-      const { producedLastShift, produced } = row.original;
-      const change = percentChange(producedLastShift, produced);
-      return (
-        <span className="inline-flex items-center gap-1 tabular-nums">
-          {TREND_ICON[trendOf(producedLastShift, produced, FLAT_TOLERANCE_UNITS)]}
-          {change === null ? "–" : `${signedPercent.format(change)}%`}
-        </span>
-      );
-    },
+    accessorFn: shiftChange,
+    cell: analyticsCell(VERSUS_LAST_SHIFT),
+    meta: { align: "end" },
   },
-  {
-    accessorKey: "yield",
-    header: "Yield",
-    size: 110,
-    cell: ({ row }): React.JSX.Element => (
-      <Badge variant={row.original.yield < YIELD_FLOOR ? "destructive-light" : "success-light"} className="tabular-nums">
-        {percent.format(row.original.yield)}
-      </Badge>
-    ),
-  },
+  { accessorKey: "yield", header: "Yield", size: 110, cell: analyticsCell(YIELD) },
 ];
 
+/** Sorting by a header. At module scope: the table reads its feature list once. */
+const FEATURES = [sorting()];
+
 /**
- * Recipe: a production dashboard. A progress bar against each line's target (amber below 90%), the change since
- * last shift with its direction, and yield flagged under 95%. Every rule lives in the recipe; the table draws cells.
+ * Recipe: a production dashboard on the kit's renderers. A bar against each line's own target (amber below 90%), the
+ * change since last shift with its direction, and yield flagged under 95%. Every rule lives in the recipe; the table
+ * and its renderers only draw.
  */
 export function DataTableRecipeProductionDashboard(): React.JSX.Element {
-  return <DataTable data={LINE_SHIFTS} columns={COLUMNS} getRowId={getLine} />;
+  return (
+    <DataTableFrame title="This shift" description="Each line against its target, with the move since last shift.">
+      <DataTable data={LINE_SHIFTS} columns={COLUMNS} getRowId={getLine} aria-label="This shift" features={FEATURES} />
+    </DataTableFrame>
+  );
 }

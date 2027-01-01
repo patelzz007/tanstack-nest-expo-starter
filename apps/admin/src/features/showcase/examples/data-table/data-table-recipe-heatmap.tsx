@@ -1,9 +1,10 @@
 import { itemAt } from "@repo/ui-kit-logic";
-import { DataTable, type DataTableColumns, type DataTableLayout } from "@repo/ui/components/legacy/data-table";
-import { cn } from "@repo/ui/lib/utils";
-import * as React from "react";
+import { analyticsCell, DataTable, type DataTableColumnDef, type GridState } from "@repo/ui/components/data-table";
+import { cellRenderer, type CellRendererSpec } from "@repo/ui/components/data-table-cells/data-table-cells";
+import type * as React from "react";
 
-import { extentOf, heatClassFor, normalizeToScale } from "./data-table-recipe-helpers";
+import { DataTableFrame } from "./data-table-frame";
+import { extentOf } from "./data-table-recipe-helpers";
 
 /** Orders taken in one hour of each weekday. */
 interface HourRow {
@@ -30,44 +31,44 @@ export const HOURS: readonly HourRow[] = Array.from({ length: HOUR_COUNT }, (_ho
   };
 });
 
+/** A row's id: its hour. */
 function getHourId(row: HourRow): string {
   return row.hour;
 }
 
-/** One extent over the whole grid, so a colour means the same number in every column. */
+/** One extent over the whole grid, so a tint means the same number in every column. */
 const EXTENT = extentOf(HOURS.flatMap((row) => row.days));
 
-function HeatCell({ value }: { readonly value: number }): React.JSX.Element {
-  return (
-    <span
-      className={cn(
-        "-mx-3 -my-2 flex h-full items-center justify-center px-3 py-2 tabular-nums",
-        heatClassFor(normalizeToScale(value, EXTENT.min, EXTENT.max)),
-      )}
-    >
-      {value}
-    </span>
-  );
-}
+/** Every day's cell on the heat scale: the renderer picks one of five tints from where the value sits in the extent. */
+const HEAT: CellRendererSpec<HourRow> = cellRenderer<HourRow, "heatmap">("heatmap", {
+  min: EXTENT.min,
+  max: EXTENT.max,
+  format: { maximumFractionDigits: 0 },
+});
 
-const COLUMNS: DataTableColumns<HourRow> = [
+const COLUMNS: readonly DataTableColumnDef<HourRow>[] = [
   { accessorKey: "hour", header: "Hour", size: 90 },
-  ...DAYS.map((day, index): DataTableColumns<HourRow>[number] => ({
+  ...DAYS.map((day, index): DataTableColumnDef<HourRow> => ({
     id: day,
     header: day,
     size: 72,
     accessorFn: (row: HourRow): number => itemAt(row.days, index, 0),
-    cell: ({ getValue }): React.JSX.Element => <HeatCell value={Number(getValue())} />,
-    meta: { cellClassName: "text-center", headerClassName: "text-center [&>div]:justify-center" },
+    cell: analyticsCell(HEAT),
+    meta: { align: "end", label: day },
   })),
 ];
 
+/** Compact rows, so the whole week fits the frame. */
+const INITIAL_STATE: Partial<GridState> = { density: "compact" };
+
 /**
- * Recipe: a heatmap. The table draws plain cells; the recipe colours each one by where its number sits on one scale
- * for the whole grid (`normalizeToScale`), using token colours so it works in light and dark mode.
+ * Recipe: a heatmap. The recipe works out one extent for the whole grid; the kit's heatmap renderer tints each cell by
+ * where its number sits in it, in token tones that hold in light and dark mode, and names the level for screen readers.
  */
 export function DataTableRecipeHeatmap(): React.JSX.Element {
-  return <DataTable data={HOURS} columns={COLUMNS} getRowId={getHourId} layout={LAYOUT} />;
+  return (
+    <DataTableFrame title="Orders by hour" description="Each weekday's orders in each opening hour; darker is busier.">
+      <DataTable data={HOURS} columns={COLUMNS} getRowId={getHourId} aria-label="Orders by hour" initialState={INITIAL_STATE} />
+    </DataTableFrame>
+  );
 }
-
-const LAYOUT: DataTableLayout = { density: "compact", cellBorders: true };

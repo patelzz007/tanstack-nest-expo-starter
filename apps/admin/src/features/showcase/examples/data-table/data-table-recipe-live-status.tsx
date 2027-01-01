@@ -1,9 +1,10 @@
-import { Badge } from "@repo/ui/components/badge";
+import { analyticsCell, DataTable, sorting, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import { cellRenderer, type CellRendererSpec } from "@repo/ui/components/data-table-cells/data-table-cells";
 import { Label } from "@repo/ui/components/label";
-import { DataTable, type DataTableColumns, type DataTableHeading } from "@repo/ui/components/legacy/data-table";
 import { Switch } from "@repo/ui/components/switch";
-import { cn } from "@repo/ui/lib/utils";
 import * as React from "react";
+
+import { DataTableFrame } from "./data-table-frame";
 
 type Health = "up" | "degraded" | "down";
 
@@ -56,52 +57,43 @@ export function nextProbes(probes: readonly ServiceProbe[], tick: number): Servi
   });
 }
 
-const HEALTH_STYLE: Readonly<
-  Record<
-    Health,
-    { readonly label: string; readonly variant: "success-light" | "warning-light" | "destructive-light"; readonly dot: string }
-  >
-> = {
-  up: { label: "Operational", variant: "success-light", dot: "bg-success" },
-  degraded: { label: "Degraded", variant: "warning-light", dot: "bg-warning" },
-  down: { label: "Down", variant: "destructive-light", dot: "bg-destructive" },
-};
+/** The health as a status pill with words; the tone follows what it means. */
+const HEALTH: CellRendererSpec<ServiceProbe> = cellRenderer<ServiceProbe, "status">("status", {
+  options: [
+    { value: "up", label: "Operational", tone: "success" },
+    { value: "degraded", label: "Degraded", tone: "warning" },
+    { value: "down", label: "Down", tone: "danger" },
+  ],
+});
 
+const CHECKS: CellRendererSpec<ServiceProbe> = cellRenderer<ServiceProbe, "number">("number", {});
+
+/** A probe's id: its service. */
 function getProbeId(probe: ServiceProbe): string {
   return probe.id;
 }
 
-const COLUMNS: DataTableColumns<ServiceProbe> = [
+const COLUMNS: readonly DataTableColumnDef<ServiceProbe>[] = [
   { accessorKey: "name", header: "Service", size: 180 },
-  { accessorKey: "region", header: "Region", size: 150, meta: { cellClassName: "font-mono text-xs" } },
   {
-    accessorKey: "health",
-    header: "Status",
+    accessorKey: "region",
+    header: "Region",
     size: 150,
-    cell: ({ row }): React.JSX.Element => {
-      const style = HEALTH_STYLE[row.original.health];
-      return (
-        <Badge variant={style.variant}>
-          <span className={cn("size-1.5 rounded-full", style.dot)} aria-hidden="true" />
-          {style.label}
-        </Badge>
-      );
-    },
+    cell: ({ row }): React.JSX.Element => <span className="font-mono text-xs">{row.original.region}</span>,
   },
+  { accessorKey: "health", header: "Status", size: 150, cell: analyticsCell(HEALTH) },
   {
     accessorKey: "latencyMs",
     header: "Latency",
     size: 110,
-    cell: ({ row }): string => `${String(row.original.latencyMs)} ms`,
-    meta: { cellClassName: "text-end tabular-nums", headerClassName: "text-end [&>div]:justify-end" },
+    cell: ({ row }): React.JSX.Element => <span className="tabular-nums">{row.original.latencyMs} ms</span>,
+    meta: { align: "end" },
   },
-  {
-    accessorKey: "checks",
-    header: "Checks",
-    size: 90,
-    meta: { cellClassName: "text-end tabular-nums text-muted-foreground", headerClassName: "text-end [&>div]:justify-end" },
-  },
+  { accessorKey: "checks", header: "Checks", size: 90, cell: analyticsCell(CHECKS), meta: { align: "end" } },
 ];
+
+/** Sorting by a header, which keeps re-sorting as the numbers move. At module scope: the list is read once. */
+const FEATURES = [sorting()];
 
 /**
  * Recipe: live status. A timer replaces the rows every two seconds with new immutable objects; the table's memoised
@@ -128,19 +120,18 @@ export function DataTableRecipeLiveStatus(): React.JSX.Element {
     };
   }, [isLive]);
 
-  const heading = React.useMemo(
-    (): DataTableHeading => ({
-      title: "Service status",
-      description: "Probed every two seconds.",
-      actions: (
+  return (
+    <DataTableFrame
+      title="Service status"
+      description="Probed every two seconds."
+      actions={
         <div className="flex items-center gap-2">
           <Switch id={liveSwitchId} checked={isLive} onCheckedChange={setIsLive} />
           <Label htmlFor={liveSwitchId}>Live</Label>
         </div>
-      ),
-    }),
-    [isLive, liveSwitchId],
+      }
+    >
+      <DataTable data={probes} columns={COLUMNS} getRowId={getProbeId} aria-label="Service status" features={FEATURES} />
+    </DataTableFrame>
   );
-
-  return <DataTable data={probes} columns={COLUMNS} getRowId={getProbeId} heading={heading} />;
 }

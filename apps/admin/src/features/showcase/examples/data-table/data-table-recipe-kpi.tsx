@@ -1,9 +1,15 @@
-import { DataTable, type DataTableColumns } from "@repo/ui/components/legacy/data-table";
-import { cn } from "@repo/ui/lib/utils";
-import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
+import type { CellTone } from "@repo/ui-kit-logic";
+import { analyticsCell, DataTable, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import {
+  cellRenderer,
+  TrendCell,
+  type CellRendererSpec,
+  type TrendCellConfig,
+} from "@repo/ui/components/data-table-cells/data-table-cells";
 import type * as React from "react";
 
-import { percentChange, sparklinePoints, trendOf, type Trend } from "./data-table-recipe-helpers";
+import { DataTableFrame } from "./data-table-frame";
+import { percentChange, trendOf } from "./data-table-recipe-helpers";
 
 /** One metric, with its last eight weeks. */
 interface Kpi {
@@ -15,9 +21,9 @@ interface Kpi {
   readonly format: (value: number) => string;
 }
 
-const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
-const count = new Intl.NumberFormat("en-US");
-const share = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 });
+const money = new Intl.NumberFormat("en-MY", { style: "currency", currency: "MYR", maximumFractionDigits: 0 });
+const count = new Intl.NumberFormat("en-MY");
+const share = new Intl.NumberFormat("en-MY", { style: "percent", maximumFractionDigits: 1 });
 
 export const KPIS: readonly Kpi[] = [
   {
@@ -58,17 +64,17 @@ export const KPIS: readonly Kpi[] = [
   },
 ];
 
-const SPARK_WIDTH = 96;
-const SPARK_HEIGHT = 24;
-
 /** The last two weeks of a metric: what it is now, and what it was. */
 export function lastTwo(kpi: Kpi): { readonly previous: number; readonly current: number } {
   const [previous = 0, current = 0] = kpi.weeks.slice(-2);
   return { previous, current };
 }
 
+/** Whether a move is good news, bad news or neither. */
+export type MoveTone = "good" | "bad" | "neutral";
+
 /** Whether the latest move is good, bad or neither, for a metric that is better going `better`. */
-export function moveTone(kpi: Kpi): "good" | "bad" | "neutral" {
+export function moveTone(kpi: Kpi): MoveTone {
   const { previous, current } = lastTwo(kpi);
   const trend = trendOf(previous, current);
   if (trend === "flat") {
@@ -77,80 +83,65 @@ export function moveTone(kpi: Kpi): "good" | "bad" | "neutral" {
   return trend === kpi.better ? "good" : "bad";
 }
 
-const TONE_CLASS: Readonly<Record<"good" | "bad" | "neutral", string>> = {
-  good: "text-success-foreground",
-  bad: "text-destructive",
-  neutral: "text-muted-foreground",
-};
-const TREND_ICON: Readonly<Record<Trend, typeof ArrowUpRight>> = { up: ArrowUpRight, down: ArrowDownRight, flat: ArrowRight };
-
-function Sparkline({ kpi }: { readonly kpi: Kpi }): React.JSX.Element {
-  return (
-    <svg
-      width={SPARK_WIDTH}
-      height={SPARK_HEIGHT}
-      viewBox={`0 0 ${String(SPARK_WIDTH)} ${String(SPARK_HEIGHT)}`}
-      className={cn("overflow-visible", TONE_CLASS[moveTone(kpi)])}
-      aria-hidden="true"
-    >
-      <polyline
-        points={sparklinePoints(kpi.weeks, SPARK_WIDTH, SPARK_HEIGHT)}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1.5}
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
+/** The change since last week in percent, or `null` for a metric that had nothing the week before. */
+export function weeklyChange(kpi: Kpi): number | null {
+  const { previous, current } = lastTwo(kpi);
+  return percentChange(previous, current);
 }
 
+/** The sparkline's tone: the good or bad news of the latest move, so the line and the change agree. */
+const SPARK_TONE: Readonly<Record<MoveTone, CellTone>> = { good: "success", bad: "danger", neutral: "neutral" };
+
+/** Eight weeks as a line, named with its direction and both ends. */
+const LAST_EIGHT_WEEKS: CellRendererSpec<Kpi> = cellRenderer<Kpi, "sparkline">("sparkline", {
+  points: (kpi: Kpi): readonly number[] => kpi.weeks,
+  toneFor: (kpi: Kpi): CellTone => SPARK_TONE[moveTone(kpi)],
+});
+
+/** The change, coloured by whether a rise is good news for the metric: a rise in tickets is bad. */
+const CHANGE_CONFIG: Readonly<Record<Kpi["better"], TrendCellConfig>> = {
+  up: { unit: "percent", polarity: "higher" },
+  down: { unit: "percent", polarity: "lower" },
+};
+
+/** A metric's id. */
 function getKpiId(kpi: Kpi): string {
   return kpi.id;
 }
 
-const signedPercent = new Intl.NumberFormat("en-US", { signDisplay: "exceptZero", maximumFractionDigits: 1 });
-
-const COLUMNS: DataTableColumns<Kpi> = [
+const COLUMNS: readonly DataTableColumnDef<Kpi>[] = [
   { accessorKey: "name", header: "Metric", size: 180 },
   {
     id: "current",
     header: "This week",
     size: 130,
-    enableSorting: false,
-    cell: ({ row }): string => row.original.format(lastTwo(row.original).current),
-    meta: { cellClassName: "text-end font-medium tabular-nums", headerClassName: "text-end" },
+    cell: ({ row }): React.JSX.Element => (
+      <span className="font-medium tabular-nums">{row.original.format(lastTwo(row.original).current)}</span>
+    ),
+    meta: { align: "end" },
   },
   {
     id: "change",
     header: "Change",
     size: 110,
-    enableSorting: false,
-    cell: ({ row }): React.JSX.Element => {
-      const { previous, current } = lastTwo(row.original);
-      const change = percentChange(previous, current);
-      const Icon = TREND_ICON[trendOf(previous, current)];
-      return (
-        <span className={cn("inline-flex items-center gap-1 tabular-nums", TONE_CLASS[moveTone(row.original)])}>
-          <Icon className="size-4" aria-hidden="true" />
-          {change === null ? "–" : `${signedPercent.format(change)}%`}
-        </span>
-      );
-    },
+    accessorFn: weeklyChange,
+    // The polarity is the metric's own, so this cell picks the renderer's config by row.
+    cell: ({ row }): React.JSX.Element => (
+      <TrendCell row={row.original} value={weeklyChange(row.original)} config={CHANGE_CONFIG[row.original.better]} />
+    ),
+    meta: { align: "end" },
   },
-  {
-    id: "trend",
-    header: "Last 8 weeks",
-    size: 130,
-    enableSorting: false,
-    cell: ({ row }): React.JSX.Element => <Sparkline kpi={row.original} />,
-  },
+  { id: "trend", header: "Last 8 weeks", size: 130, accessorFn: getKpiId, cell: analyticsCell(LAST_EIGHT_WEEKS) },
 ];
 
 /**
  * Recipe: KPIs with sparklines. Each metric shows this week, the change since last week coloured by whether that is
- * good news for that metric (a rise in tickets is bad), and an eight-week sparkline drawn as plain SVG in the cell.
+ * good news for that metric (a rise in tickets is bad), and an eight-week sparkline from the kit's renderer.
  */
 export function DataTableRecipeKpi(): React.JSX.Element {
-  return <DataTable data={KPIS} columns={COLUMNS} getRowId={getKpiId} />;
+  return (
+    <DataTableFrame title="Key figures" description="This week against last, and the last eight weeks.">
+      <DataTable data={KPIS} columns={COLUMNS} getRowId={getKpiId} aria-label="Key figures" />
+    </DataTableFrame>
+  );
 }

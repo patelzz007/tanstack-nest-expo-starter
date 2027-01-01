@@ -1,14 +1,11 @@
-import {
-  DataTable,
-  type DataTableColumns,
-  type DataTableHeading,
-  type DataTableLayout,
-} from "@repo/ui/components/legacy/data-table";
+import { Badge } from "@repo/ui/components/badge";
+import { DataTable, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import { CheckCell, type CheckCellConfig } from "@repo/ui/components/data-table-cells/data-table-cells";
 import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
-import { cn } from "@repo/ui/lib/utils";
-import { Check, Minus } from "lucide-react";
 import * as React from "react";
 import { z } from "zod";
+
+import { DataTableFrame } from "./data-table-frame";
 
 const planSchema = z.enum(["starter", "team", "business", "enterprise"]);
 export type Plan = z.output<typeof planSchema>;
@@ -20,7 +17,22 @@ const PLAN_NAMES: Readonly<Record<Plan, string>> = {
   enterprise: "Enterprise",
 };
 
-/** One feature row: what each plan offers. `true`/`false` draw a tick or a dash; text is shown as it is. */
+/** The plan the page recommends. */
+export const RECOMMENDED_PLAN: Plan = "business";
+
+/**
+ * The classes that tint one plan's column from its header to its last cell. The table marks every header and cell with
+ * `data-column-id`, so the recipe reaches the column without styling each cell. One literal per plan, so the styles
+ * are generated for each.
+ */
+export const HIGHLIGHT_CLASS: Readonly<Record<Plan, string>> = {
+  starter: "[&_[data-column-id=starter]]:bg-primary/8",
+  team: "[&_[data-column-id=team]]:bg-primary/8",
+  business: "[&_[data-column-id=business]]:bg-primary/8",
+  enterprise: "[&_[data-column-id=enterprise]]:bg-primary/8",
+};
+
+/** One feature row: what each plan offers. `true`/`false` draw a tick or a cross; text is shown as it is. */
 interface FeatureRow {
   readonly id: string;
   readonly feature: string;
@@ -42,43 +54,50 @@ export const FEATURE_ROWS: readonly FeatureRow[] = [
 
 const offeredSchema = z.boolean();
 
-function OfferCell({ offer }: { readonly offer: boolean | string }): React.JSX.Element {
+/** A yes or no as the kit's check renderer: an icon and the word for screen readers, in the "included" wording. */
+const OFFER_CONFIG: CheckCellConfig = { labels: { yes: "Included", no: "Not included" } };
+
+/** What one plan offers for one feature: a tick or a cross for a yes or no, the text otherwise. */
+function OfferCell({ row, offer }: { readonly row: FeatureRow; readonly offer: boolean | string }): React.JSX.Element {
   const flag = offeredSchema.safeParse(offer);
-  if (!flag.success) {
-    return <span>{offer}</span>;
+  return flag.success ? <CheckCell row={row} value={flag.data} config={OFFER_CONFIG} /> : <span>{offer}</span>;
+}
+
+/** A plan's header; the recommended one says so in words, so the tint is not the only signal. */
+function PlanHeader({ plan }: { readonly plan: Plan }): React.JSX.Element {
+  if (plan !== RECOMMENDED_PLAN) {
+    return <span>{PLAN_NAMES[plan]}</span>;
   }
-  return flag.data ? (
-    <Check className="mx-auto size-4 text-success-foreground" aria-label="Included" />
-  ) : (
-    <Minus className="mx-auto size-4 text-muted-foreground" aria-label="Not included" />
+  return (
+    <span className="inline-flex items-center gap-1.5 text-primary">
+      {PLAN_NAMES[plan]}
+      <Badge variant="primary-light">Recommended</Badge>
+    </span>
   );
 }
 
-/** The columns for the plans being compared, the highlighted one tinted top to bottom. Built from the choice, so the column list is dynamic. */
-export function comparisonColumns(plans: readonly Plan[], highlighted: Plan): DataTableColumns<FeatureRow> {
+/** The columns for the plans being compared. Built from the choice, so the column list is dynamic. */
+export function comparisonColumns(plans: readonly Plan[]): readonly DataTableColumnDef<FeatureRow>[] {
   return [
-    { accessorKey: "feature", header: "Feature", size: 180, enableSorting: false },
-    ...plans.map((plan): DataTableColumns<FeatureRow>[number] => ({
+    { accessorKey: "feature", header: "Feature", size: 180 },
+    ...plans.map((plan): DataTableColumnDef<FeatureRow> => ({
       id: plan,
-      header: PLAN_NAMES[plan],
-      size: 130,
-      enableSorting: false,
-      cell: ({ row }): React.JSX.Element => <OfferCell offer={row.original.plans[plan]} />,
-      meta: {
-        cellClassName: cn("text-center", plan === highlighted && "bg-primary/8 font-medium"),
-        headerClassName: cn("text-center [&>div]:justify-center", plan === highlighted && "bg-primary/8 text-primary"),
-      },
+      header: (): React.JSX.Element => <PlanHeader plan={plan} />,
+      size: 150,
+      cell: ({ row }): React.JSX.Element => <OfferCell row={row.original} offer={row.original.plans[plan]} />,
+      meta: { label: PLAN_NAMES[plan], align: "center" },
     })),
   ];
 }
 
+/** A feature row's id. */
 function getFeatureId(row: FeatureRow): string {
   return row.id;
 }
 
 /**
- * Recipe: a comparison table. The plan columns are built from the reader's choice (dynamic columns), and the
- * recommended plan is highlighted down its whole column through `meta.cellClassName`.
+ * Recipe: a comparison table. The plan columns are built from the reader's choice (dynamic columns: a new column list
+ * rebuilds the table's columns), and the recommended plan is tinted down its whole column and named in its header.
  */
 export function DataTableRecipeComparison(): React.JSX.Element {
   const [plans, setPlans] = React.useState<readonly Plan[]>(planSchema.options);
@@ -90,12 +109,13 @@ export function DataTableRecipeComparison(): React.JSX.Element {
     }
   }, []);
 
-  const columns = React.useMemo((): DataTableColumns<FeatureRow> => comparisonColumns(plans, "business"), [plans]);
-  const heading = React.useMemo(
-    (): DataTableHeading => ({
-      title: "Compare plans",
-      description: "Business is the recommended plan.",
-      actions: (
+  const columns = React.useMemo((): readonly DataTableColumnDef<FeatureRow>[] => comparisonColumns(plans), [plans]);
+
+  return (
+    <DataTableFrame
+      title="Compare plans"
+      description="Business is the recommended plan."
+      actions={
         <ToggleGroup
           multiple
           variant="outline"
@@ -110,12 +130,15 @@ export function DataTableRecipeComparison(): React.JSX.Element {
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
-      ),
-    }),
-    [plans, handlePlansChange],
+      }
+    >
+      <DataTable
+        data={FEATURE_ROWS}
+        columns={columns}
+        getRowId={getFeatureId}
+        aria-label="Compare plans"
+        className={HIGHLIGHT_CLASS[RECOMMENDED_PLAN]}
+      />
+    </DataTableFrame>
   );
-
-  return <DataTable data={FEATURE_ROWS} columns={columns} getRowId={getFeatureId} heading={heading} layout={LAYOUT} />;
 }
-
-const LAYOUT: DataTableLayout = { cellBorders: true };

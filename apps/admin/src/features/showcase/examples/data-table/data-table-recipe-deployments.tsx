@@ -1,16 +1,23 @@
-import { PLATFORM_DISPLAY_REGION, utcEpochMs } from "@repo/ui-kit-logic";
-import { Badge } from "@repo/ui/components/badge";
+import { utcEpochMs } from "@repo/ui-kit-logic";
+import type { BadgeVariant } from "@repo/ui/components/badge";
 import {
+  analyticsCell,
   DataTable,
-  type DataTableColumns,
-  type DataTableFilter,
-  type DataTableRowAction,
-  type DataTableSearch,
-  type DataTableSortingOptions,
-} from "@repo/ui/components/legacy/data-table";
-import { formatEpochMs } from "@repo/ui/lib/format/date-time";
-import { CircleCheck, CircleDashed, CircleX, LoaderCircle, RotateCw, ScrollText, Undo2 } from "lucide-react";
+  filtering,
+  globalSearch,
+  rowActions,
+  sorting,
+  type DataTableColumnDef,
+  type GridColumnFilterEditor,
+  type GridRowLabel,
+  type GridState,
+  type RowAction,
+} from "@repo/ui/components/data-table";
+import { cellRenderer, type CellRendererSpec } from "@repo/ui/components/data-table-cells/data-table-cells";
+import { RotateCw, ScrollText, Undo2 } from "lucide-react";
 import type * as React from "react";
+
+import { DataTableFrame } from "./data-table-frame";
 
 type DeploymentState = "ready" | "building" | "failed" | "queued";
 
@@ -92,25 +99,24 @@ export const DEPLOYMENTS: readonly Deployment[] = [
   },
 ];
 
-const STATE_STYLE: Readonly<
-  Record<
-    DeploymentState,
-    {
-      readonly label: string;
-      readonly icon: React.JSX.Element;
-      readonly variant: "success-light" | "info-light" | "destructive-light" | "warning-light";
-    }
-  >
-> = {
-  ready: { label: "Ready", icon: <CircleCheck className="size-3.5" aria-hidden="true" />, variant: "success-light" },
-  building: {
-    label: "Building",
-    icon: <LoaderCircle className="size-3.5 motion-safe:animate-spin" aria-hidden="true" />,
-    variant: "info-light",
-  },
-  failed: { label: "Failed", icon: <CircleX className="size-3.5" aria-hidden="true" />, variant: "destructive-light" },
-  queued: { label: "Queued", icon: <CircleDashed className="size-3.5" aria-hidden="true" />, variant: "warning-light" },
-};
+/** The state as a status pill with words, toned by what it means. */
+const STATE: CellRendererSpec<Deployment> = cellRenderer<Deployment, "status">("status", {
+  options: [
+    { value: "ready", label: "Ready", tone: "success" },
+    { value: "building", label: "Building", tone: "info" },
+    { value: "failed", label: "Failed", tone: "danger" },
+    { value: "queued", label: "Queued", tone: "warning" },
+  ],
+});
+
+/** When a deployment started, in the viewer's own zone (the platform's while the page hydrates). */
+const STARTED: CellRendererSpec<Deployment> = cellRenderer<Deployment, "date">("date", { style: "dateTime" });
+
+/** The environment as a badge, production stronger than preview. */
+const ENVIRONMENT: CellRendererSpec<Deployment> = cellRenderer<Deployment, "badge">("badge", {
+  variantFor: (deployment: Deployment): BadgeVariant => (deployment.environment === "production" ? "primary-light" : "secondary"),
+  labelFor: (deployment: Deployment): string => (deployment.environment === "production" ? "Production" : "Preview"),
+});
 
 const SECONDS_PER_MINUTE = 60;
 
@@ -124,10 +130,10 @@ export function formatDuration(seconds: number | undefined): string {
   return minutes === 0 ? `${String(rest)}s` : `${String(minutes)}m ${String(rest)}s`;
 }
 
-const FILTERS: readonly DataTableFilter[] = [
-  {
+/** The three filters, in the toolbar's order. Each is any number of choices. */
+const FILTER_COLUMNS: Readonly<Record<string, GridColumnFilterEditor>> = {
+  state: {
     kind: "multi-select",
-    column: "state",
     label: "Status",
     options: [
       { value: "ready", label: "Ready" },
@@ -136,37 +142,45 @@ const FILTERS: readonly DataTableFilter[] = [
       { value: "queued", label: "Queued" },
     ],
   },
-  {
+  environment: {
     kind: "multi-select",
-    column: "environment",
     label: "Environment",
     options: [
       { value: "production", label: "Production" },
       { value: "preview", label: "Preview" },
     ],
   },
-  {
+  project: {
     kind: "multi-select",
-    column: "project",
     label: "Project",
     options: ["admin", "api", "merchant", "web"].map((project) => ({ value: project, label: project })),
   },
-];
+};
 
-/** The commit and the branch share the "Deployment" column; the search reads each from the row. */
-const SEARCH: DataTableSearch<Deployment> = { keys: ["commit", "branch"] };
-const SORTING: DataTableSortingOptions = { initial: [{ id: "startedAtEpochMs", desc: true }] };
+/** The deployments by id, for the row names of the menus. A `Map`, so no id reaches a prototype. */
+const DEPLOYMENT_BY_ID: ReadonlyMap<string, Deployment> = new Map(
+  DEPLOYMENTS.map((deployment): [string, Deployment] => [deployment.id, deployment]),
+);
 
+/** A deployment's id. */
 function getDeploymentId(deployment: Deployment): string {
   return deployment.id;
 }
 
-const COLUMNS: DataTableColumns<Deployment> = [
+/** A deployment's name in words: its commit, or the id for a deployment the recipe does not know. */
+export function deploymentName(rowId: string): string {
+  return DEPLOYMENT_BY_ID.get(rowId)?.commit ?? rowId;
+}
+
+/** A row's name in its menu button ("Actions for Fix checkout total rounding"). */
+const deploymentLabel: GridRowLabel = (row): string => deploymentName(row.id);
+
+const COLUMNS: readonly DataTableColumnDef<Deployment>[] = [
   {
     id: "deployment",
     header: "Deployment",
     size: 300,
-    // The value holds the commit and the branch, so it sorts and exports as one; the cell stacks them.
+    // The value holds the commit and the branch, so the search finds either; the cell stacks them.
     accessorFn: (deployment: Deployment): string => `${deployment.commit} ${deployment.branch}`,
     cell: ({ row }): React.JSX.Element => (
       <div className="flex min-w-0 flex-col">
@@ -175,82 +189,65 @@ const COLUMNS: DataTableColumns<Deployment> = [
       </div>
     ),
   },
-  { accessorKey: "project", header: "Project", size: 110 },
-  {
-    accessorKey: "environment",
-    header: "Environment",
-    size: 130,
-    cell: ({ row }): string => (row.original.environment === "production" ? "Production" : "Preview"),
-  },
-  {
-    accessorKey: "state",
-    header: "Status",
-    size: 130,
-    cell: ({ row }): React.JSX.Element => {
-      const style = STATE_STYLE[row.original.state];
-      return (
-        <Badge variant={style.variant}>
-          {style.icon}
-          {style.label}
-        </Badge>
-      );
-    },
-  },
+  // The search reads the deployment column only: the others are picked with the filters.
+  { accessorKey: "project", header: "Project", size: 110, enableGlobalFilter: false },
+  { accessorKey: "environment", header: "Environment", size: 130, enableGlobalFilter: false, cell: analyticsCell(ENVIRONMENT) },
+  { accessorKey: "state", header: "Status", size: 130, enableGlobalFilter: false, cell: analyticsCell(STATE) },
   {
     accessorKey: "durationSeconds",
     header: "Duration",
     size: 100,
-    cell: ({ row }): string => formatDuration(row.original.durationSeconds),
-    meta: { cellClassName: "text-end tabular-nums", headerClassName: "text-end [&>div]:justify-end" },
+    enableGlobalFilter: false,
+    cell: ({ row }): React.JSX.Element => <span className="tabular-nums">{formatDuration(row.original.durationSeconds)}</span>,
+    meta: { align: "end" },
   },
   {
     accessorKey: "startedAtEpochMs",
     header: "Started",
     size: 170,
-    cell: ({ row }): string => formatEpochMs(row.original.startedAtEpochMs, "dateTime", PLATFORM_DISPLAY_REGION),
+    enableGlobalFilter: false,
+    cell: analyticsCell(STARTED),
   },
 ];
 
-const NOOP = (): void => undefined;
+/** What each action does here: nothing, as a demo. A real page opens the logs or sends a command through a port. */
+function noop(): void {
+  return undefined;
+}
 
-const ROW_ACTIONS: readonly DataTableRowAction<Deployment>[] = [
-  {
-    key: "logs",
-    label: "View build logs",
-    description: "Every step of this build",
-    icon: <ScrollText aria-hidden="true" />,
-    onSelect: NOOP,
-  },
-  {
-    key: "redeploy",
-    label: "Redeploy",
-    description: "Build this commit again",
-    icon: <RotateCw aria-hidden="true" />,
-    onSelect: NOOP,
-  },
-  {
-    key: "rollback",
-    label: "Roll back to this",
-    description: "Make this the live deployment",
-    icon: <Undo2 aria-hidden="true" />,
-    onSelect: NOOP,
-  },
+const ROW_ACTIONS: readonly RowAction[] = [
+  { id: "logs", label: "View build logs", icon: <ScrollText aria-hidden="true" />, onSelect: noop },
+  { id: "redeploy", label: "Redeploy", icon: <RotateCw aria-hidden="true" />, onSelect: noop },
+  { id: "rollback", label: "Roll back to this", icon: <Undo2 aria-hidden="true" />, onSelect: noop },
 ];
+
+// TODO(#51 wiring): faceting(), for each filter choice's live count of matching deployments.
+/** Search, filters, sorting and the row menu. At module scope: the table reads its feature list once. */
+const FEATURES = [
+  globalSearch(),
+  filtering({ columns: FILTER_COLUMNS }),
+  sorting(),
+  rowActions({ actions: ROW_ACTIONS, rowLabel: deploymentLabel }),
+];
+
+/** The newest deployment first. */
+const INITIAL_STATE: Partial<GridState> = { sorting: [{ id: "startedAtEpochMs", desc: true }] };
 
 /**
- * Recipe: a deployments list. Three multi-select filters (status, environment, project) with live counts narrow the
+ * Recipe: a deployments list. Three multi-select filters (status, environment, project) narrow the
  * list together with a search over branch and commit; the newest deployment is first.
  */
 export function DataTableRecipeDeployments(): React.JSX.Element {
   return (
-    <DataTable
-      data={DEPLOYMENTS}
-      columns={COLUMNS}
-      getRowId={getDeploymentId}
-      search={SEARCH}
-      filters={FILTERS}
-      sorting={SORTING}
-      rowActions={ROW_ACTIONS}
-    />
+    <DataTableFrame title="Deployments" description="Every build of every project, the newest first.">
+      <DataTable
+        data={DEPLOYMENTS}
+        columns={COLUMNS}
+        getRowId={getDeploymentId}
+        aria-label="Deployments"
+        features={FEATURES}
+        initialState={INITIAL_STATE}
+      />
+    </DataTableFrame>
   );
 }

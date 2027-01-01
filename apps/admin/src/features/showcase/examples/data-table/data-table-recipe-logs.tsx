@@ -1,18 +1,27 @@
-import { PLATFORM_DISPLAY_REGION, utcEpochMs } from "@repo/ui-kit-logic";
-import { Badge } from "@repo/ui/components/badge";
+import { utcEpochMs } from "@repo/ui-kit-logic";
+import type { BadgeVariant } from "@repo/ui/components/badge";
 import {
+  analyticsCell,
   DataTable,
-  type DataTableColumns,
-  type DataTableDetail,
-  type DataTableFilter,
-  type DataTableLayout,
-  type DataTablePaging,
-  type DataTableSearch,
-  type DataTableSortingOptions,
-} from "@repo/ui/components/legacy/data-table";
-import { formatEpochMs } from "@repo/ui/lib/format/date-time";
+  filtering,
+  globalSearch,
+  pagination,
+  sideSheet,
+  sorting,
+  type DataTableColumnDef,
+  type GridColumnFilterEditor,
+  type GridState,
+} from "@repo/ui/components/data-table";
+import {
+  cellRenderer,
+  DateCell,
+  type CellRendererSpec,
+  type DateCellConfig,
+} from "@repo/ui/components/data-table-cells/data-table-cells";
 import type * as React from "react";
 import { z } from "zod";
+
+import { DataTableFrame } from "./data-table-frame";
 
 /** A log line's level: one source for the type and its values. */
 const logLevelSchema = z.enum(["error", "warn", "info", "debug"]);
@@ -73,76 +82,96 @@ export const LOGS: readonly LogEntry[] = Array.from({ length: LOG_COUNT }, (_lin
   durationMs: BASE_DURATION_MS + ((index * DURATION_STEP_MS) % DURATION_SPREAD_MS),
 }));
 
-const LEVEL_BADGE: Readonly<Record<LogLevel, "destructive-light" | "warning-light" | "info-light" | "invert-light">> = {
+/** Each level's badge: errors and warnings stand out, debug lines recede. */
+const LEVEL_BADGE: Readonly<Record<LogLevel, BadgeVariant>> = {
   error: "destructive-light",
   warn: "warning-light",
   info: "info-light",
-  debug: "invert-light",
+  debug: "secondary",
 };
 
-function LevelBadge({ level }: { readonly level: LogLevel }): React.JSX.Element {
-  return (
-    <Badge variant={LEVEL_BADGE[level]} className="font-mono uppercase">
-      {level}
-    </Badge>
-  );
+/** A level as a badge, in its own words. */
+const LEVEL: CellRendererSpec<LogEntry> = cellRenderer<LogEntry, "badge">("badge", {
+  variantFor: (entry: LogEntry): BadgeVariant => LEVEL_BADGE[entry.level],
+  labelFor: (entry: LogEntry): string => LEVEL_NAMES[entry.level],
+});
+
+/** When a line was written, in the viewer's own zone (the platform's while the page hydrates). */
+const TIME: CellRendererSpec<LogEntry> = cellRenderer<LogEntry, "date">("date", { style: "dateTime" });
+
+/** A value as code: the services, messages and request ids are what a reader copies into a search. */
+function Code({ children, muted = false }: { readonly children: string; readonly muted?: boolean }): React.JSX.Element {
+  return <span className={muted ? "font-mono text-xs text-muted-foreground" : "font-mono text-xs"}>{children}</span>;
 }
 
+/** A line's id. */
 function getLogId(entry: LogEntry): string {
   return entry.id;
 }
 
-const COLUMNS: DataTableColumns<LogEntry> = [
+const COLUMNS: readonly DataTableColumnDef<LogEntry>[] = [
+  { accessorKey: "atEpochMs", header: "Time", size: 170, enableGlobalFilter: false, cell: analyticsCell(TIME) },
+  { accessorKey: "level", header: "Level", size: 100, enableGlobalFilter: false, cell: analyticsCell(LEVEL) },
   {
-    accessorKey: "atEpochMs",
-    header: "Time",
-    size: 170,
-    cell: ({ row }): string => formatEpochMs(row.original.atEpochMs, "dateTime", PLATFORM_DISPLAY_REGION),
+    accessorKey: "service",
+    header: "Service",
+    size: 110,
+    enableGlobalFilter: false,
+    cell: ({ row }): React.JSX.Element => <Code>{row.original.service}</Code>,
+  },
+  // The search reads the message and the request id.
+  {
+    accessorKey: "message",
+    header: "Message",
+    size: 320,
+    cell: ({ row }): React.JSX.Element => <Code>{row.original.message}</Code>,
   },
   {
-    accessorKey: "level",
-    header: "Level",
-    size: 90,
-    cell: ({ row }): React.JSX.Element => <LevelBadge level={row.original.level} />,
+    accessorKey: "requestId",
+    header: "Request",
+    size: 130,
+    cell: ({ row }): React.JSX.Element => <Code muted>{row.original.requestId}</Code>,
   },
-  { accessorKey: "service", header: "Service", size: 110, meta: { cellClassName: "font-mono text-xs" } },
-  { accessorKey: "message", header: "Message", size: 320, meta: { cellClassName: "font-mono text-xs" } },
-  { accessorKey: "requestId", header: "Request", size: 130, meta: { cellClassName: "font-mono text-xs text-muted-foreground" } },
 ];
 
-// `zone` is left out: a log time is a timestamp, read on the reader's own calendar.
-const FILTERS: readonly DataTableFilter[] = [
-  { kind: "date-range", column: "atEpochMs", label: "Time" },
-  {
+/** The filters, in the toolbar's order: a span of days over the time (epoch ms, read in the viewer's zone), then levels and services. */
+const FILTER_COLUMNS: Readonly<Record<string, GridColumnFilterEditor>> = {
+  atEpochMs: { kind: "date-range", label: "Time" },
+  level: {
     kind: "multi-select",
-    column: "level",
     label: "Level",
     options: logLevelSchema.options.map((level) => ({ value: level, label: LEVEL_NAMES[level] })),
   },
-  {
+  service: {
     kind: "multi-select",
-    column: "service",
     label: "Service",
     options: SERVICES.map((service) => ({ value: service, label: service })),
   },
-];
+};
 
-const SEARCH: DataTableSearch<LogEntry> = { keys: ["message", "requestId"] };
-const SORTING: DataTableSortingOptions = { initial: [{ id: "atEpochMs", desc: true }] };
-const PAGING: DataTablePaging = { pageSize: 10 };
-const LAYOUT: DataTableLayout = { density: "compact" };
+/** The lines by id, for the side sheet, which sees a row by its id. A `Map`, so no id reaches a prototype. */
+const LOG_BY_ID: ReadonlyMap<string, LogEntry> = new Map(LOGS.map((entry): [string, LogEntry] => [entry.id, entry]));
 
-/** The panel's heading for a log line. */
+/** The sheet's heading for a log line. */
 export function logPanelTitle(entry: LogEntry): string {
   return `${entry.service} · ${entry.level}`;
 }
 
-function renderLogPanel(entry: LogEntry): React.JSX.Element {
+/** The sheet's heading for the line with this id, or the id for a line the recipe does not know. */
+export function logSheetTitle(rowId: string): string {
+  const entry = LOG_BY_ID.get(rowId);
+  return entry === undefined ? rowId : logPanelTitle(entry);
+}
+
+/** One line in full, for the side sheet. */
+function LogPanel({ entry }: { readonly entry: LogEntry }): React.JSX.Element {
   return (
     <dl className="grid gap-4 text-sm">
       <div className="grid gap-1">
         <dt className="text-muted-foreground">Time</dt>
-        <dd className="font-medium">{formatEpochMs(entry.atEpochMs, "preciseTime", PLATFORM_DISPLAY_REGION)}</dd>
+        <dd className="font-medium">
+          <DateCell row={entry} value={entry.atEpochMs} config={PANEL_TIME} />
+        </dd>
       </div>
       <div className="grid gap-1">
         <dt className="text-muted-foreground">Message</dt>
@@ -160,30 +189,51 @@ function renderLogPanel(entry: LogEntry): React.JSX.Element {
   );
 }
 
-/** The panel repeats the request id, so that column hides while it is open. */
-const DETAIL: DataTableDetail<LogEntry> = {
-  mode: "panel",
-  render: renderLogPanel,
-  title: logPanelTitle,
-  hideColumnsWhileOpen: ["requestId"],
+/** The time in the sheet, to the second. */
+const PANEL_TIME: DateCellConfig = { style: "timeWithSeconds" };
+
+/** The sheet's content for the line with this id; nothing for a line the recipe does not know. */
+export function logSheetContent(rowId: string): React.ReactNode {
+  const entry = LOG_BY_ID.get(rowId);
+  return entry === undefined ? null : <LogPanel entry={entry} />;
+}
+
+// TODO(#51 wiring): faceting(), for each level's and service's live count of matching lines.
+/** Search, filters, sorting, pages and the side sheet. At module scope: the table reads its feature list once. */
+const FEATURES = [
+  globalSearch(),
+  filtering({ columns: FILTER_COLUMNS }),
+  sorting(),
+  pagination({ pageSizes: [10, 25, 50] }),
+  sideSheet({
+    render: (row): React.ReactNode => logSheetContent(row.id),
+    title: (row): string => logSheetTitle(row.id),
+    rowLabel: (row): string => logSheetTitle(row.id),
+  }),
+];
+
+/** Compact rows, the newest line first, ten a page. */
+const INITIAL_STATE: Partial<GridState> = {
+  density: "compact",
+  sorting: [{ id: "atEpochMs", desc: true }],
+  pagination: { kind: "offset", pageIndex: 0, pageSize: 10 },
 };
 
 /**
- * Recipe: a log viewer. A time range (date-range filter), level and service (multi-select filters with live counts)
- * and a search over the message narrow the lines; clicking a line opens it in the side panel, and ↑/↓ step through.
+ * Recipe: a log viewer. A time range (a date-range filter), level and service (multi-select filters) and a search
+ * over the message and the request narrow the lines; each line opens in full in a side sheet.
  */
 export function DataTableRecipeLogs(): React.JSX.Element {
   return (
-    <DataTable
-      data={LOGS}
-      columns={COLUMNS}
-      getRowId={getLogId}
-      search={SEARCH}
-      filters={FILTERS}
-      sorting={SORTING}
-      paging={PAGING}
-      layout={LAYOUT}
-      detail={DETAIL}
-    />
+    <DataTableFrame title="Logs" description="A week of lines from four services, the newest first.">
+      <DataTable
+        data={LOGS}
+        columns={COLUMNS}
+        getRowId={getLogId}
+        aria-label="Logs"
+        features={FEATURES}
+        initialState={INITIAL_STATE}
+      />
+    </DataTableFrame>
   );
 }
