@@ -29,6 +29,7 @@ const StoredFileSchema = z.object({
   scenario: ShowcaseScenarioSchema,
   rowId: z.string(),
   parentField: z.string().optional(),
+  orderField: z.string().optional(),
   fields: z.array(ShowcaseFieldSchema),
   columns: z.array(z.json()),
   workbook: z.json(),
@@ -42,15 +43,24 @@ export interface StoredDataset {
   readonly meta: ShowcaseDatasetMeta;
   /** The field that holds a row's parent id when the rows form a tree, as the API reads one level a page; else `null`. */
   readonly parentField: string | null;
+  /** The number field that holds each row's place in a manual order, which only a move changes; else `null`. */
+  readonly orderField: string | null;
 }
 
 const STORED = new Map<string, StoredDataset>();
+
+/** The file that serves `variantId`: its own, or the one whose id it extends (`team-members` of `team-members-200`). */
+function fileOf(variantId: string): string {
+  let name = variantId;
+  while (!existsSync(join(DATA_FOLDER, `${name}.json`)) && name.includes("-")) name = name.slice(0, name.lastIndexOf("-"));
+  return name;
+}
 
 /** The dataset the API serves under `variantId` (`team-members` or `team-members-200`), from its stored file. */
 export function storedDataset(variantId: string): StoredDataset {
   const held = STORED.get(variantId);
   if (held !== undefined) return held;
-  const name = existsSync(join(DATA_FOLDER, `${variantId}.json`)) ? variantId : variantId.replace(/-\d+$/u, "");
+  const name = fileOf(variantId);
   const file = StoredFileSchema.parse(JSON.parse(readFileSync(join(DATA_FOLDER, `${name}.json`), "utf8")));
   const variant = file.variants.find(({ id }) => id === variantId);
   if (variant === undefined) throw new Error(`No stored variant ${variantId}`);
@@ -59,6 +69,7 @@ export function storedDataset(variantId: string): StoredDataset {
     rows: file.rows.slice(0, variant.size),
     meta: { id: variantId, rowId, total: variant.size, fields, scenario, columns, kpis: variant.kpis, workbook },
     parentField: file.parentField ?? null,
+    orderField: file.orderField ?? null,
   };
   STORED.set(variantId, dataset);
   return dataset;

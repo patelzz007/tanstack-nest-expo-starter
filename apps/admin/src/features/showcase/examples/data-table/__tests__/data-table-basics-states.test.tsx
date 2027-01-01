@@ -12,12 +12,13 @@ import {
   validateSectionCell,
   validateSectionTitle,
 } from "@/features/showcase/examples/data-table/data-table-6";
-import { DataTable7Example, moveSection, reorderSections } from "@/features/showcase/examples/data-table/data-table-7";
+import { DataTable7Example, moveWrites, ORDERED_SECTIONS_DATASET } from "@/features/showcase/examples/data-table/data-table-7";
 import { DataTable15Example } from "@/features/showcase/examples/data-table/data-table-15";
-import { DOCUMENT_SECTIONS } from "@/features/showcase/examples/data-table/data-table-sample";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
+import { liveExamplesApi } from "../../../../../../test/showcase/live-showcase-api";
+import { lastQuery } from "../../../../../../test/showcase/stored-showcase-data";
 import { ExamplesApiProviders, STORED_SECTIONS } from "./data-table-examples-api";
 
 installJsdomUiShims();
@@ -90,32 +91,34 @@ describe("DataTable15Example", () => {
 });
 
 describe("DataTable7Example", () => {
-  it("moves a row down with its button, and has no serious accessibility problem", async () => {
+  it("moves a row down with its button through the API, and has no serious accessibility problem", async () => {
     const user = userEvent.setup();
-    const { container } = render(<DataTable7Example />, { wrapper: ExamplesApiProviders });
-    expect(rowIds()).toEqual(SIX_IDS);
+    const api = liveExamplesApi();
+    const { container } = render(<DataTable7Example />, { wrapper: api.Providers });
+    await waitFor(() => expect(rowIds()).toEqual(SIX_IDS));
+    expect(lastQuery(api.asked)?.sorting).toEqual([{ field: "order", direction: "asc", nulls: "last" }]);
 
     await user.click(screen.getByRole("button", { name: "Move Cover page down" }));
 
-    expect(rowIds()).toEqual(["s-2", "s-1", "s-3", "s-4", "s-5", "s-6"]);
+    await waitFor(() => expect(rowIds()).toEqual(["s-2", "s-1", "s-3", "s-4", "s-5", "s-6"]));
+    expect(api.rows(ORDERED_SECTIONS_DATASET).map((row) => [row["id"], row["order"]])).toEqual([
+      ["s-1", 2],
+      ["s-2", 1],
+      ["s-3", 3],
+      ["s-4", 4],
+      ["s-5", 5],
+      ["s-6", 6],
+    ]);
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 
-  it("puts a row before another, or at the end", () => {
-    const sections = DOCUMENT_SECTIONS.slice(0, 3);
-    const ids = (moved: readonly { readonly id: string }[]): readonly string[] => moved.map((entry): string => entry.id);
-
-    expect(ids(moveSection(sections, { type: "row.move", commandId: "c", rowId: "s-3", beforeRowId: "s-1" }))).toEqual([
-      "s-3",
-      "s-1",
-      "s-2",
+  it("writes a move as the row to go before, or none to go last", () => {
+    expect(moveWrites({ type: "row.move", commandId: "c", rowId: "s-3", beforeRowId: "s-1" })).toEqual([
+      { kind: "move", datasetId: "section-order", rowId: "s-3", beforeRowId: "s-1", version: null },
     ]);
-    expect(ids(moveSection(sections, { type: "row.move", commandId: "c", rowId: "s-1", beforeRowId: null }))).toEqual([
-      "s-2",
-      "s-3",
-      "s-1",
+    expect(moveWrites({ type: "row.move", commandId: "c", rowId: "s-1", beforeRowId: null })).toEqual([
+      { kind: "move", datasetId: "section-order", rowId: "s-1", beforeRowId: null, version: null },
     ]);
-    expect(ids(reorderSections(sections, ["s-2", "gone"]))).toEqual(["s-2", "s-1", "s-3"]);
   });
 });
 
