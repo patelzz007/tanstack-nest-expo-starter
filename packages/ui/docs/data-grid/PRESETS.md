@@ -397,6 +397,7 @@ so nothing new is needed.
 - **KPIs:** Sales (sum of `sales`, previous = prior year), Goal pace (average of `goalPace`, target 100), Stores (count of `sales`).
 - **Size:** 94 (fixed), max 94; stores per market 20/12/11/10/9/8/8/6/6/4 over the first ten `APAC_MARKETS`.
 - **Defined by us:** the per-country split; formats Flagship/Mall/Street/Outlet/Express; store names (city + format + serial); every amount in MYR (answer 27); which 5 KPIs (sales, transactions, basket, conversion, margin) stand for "up to 7".
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-16.tsx`: `scorecardPreset` (grouping with a group-by control, aggregation, totals, analytics key figures) + `sorting()`. TODO(#51 wiring): `quickFilters()` for the formats.
 
 ### 17. Support Scorecard
 
@@ -409,6 +410,7 @@ so nothing new is needed.
 - **KPIs:** Tickets (sum of `tickets`), CSAT (average of `csat`, target 90), QA score (average of `qaScore`, target 85), SLA breaches (sum of `slaBreaches`, lower is better).
 - **Size:** 32 agents, max 200 (scalable).
 - **Defined by us:** agent count; teams; channel list Email/Chat/Phone/Social; targets 30 min first reply and 24 h resolution (`SUPPORT_*_TARGET_*`); the breach rule (either time over target); coaching suggestions.
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-17.tsx`: `sorting()`, `detailPanel()` (QA by channel), `columnPinning()`, `keyboardNavigation()`, key-figure band. SLA flags through badge and bar tones, not `conditionalFormatting()` (it draws the analytics view, which has no detail panel).
 
 ### 18. Supplier Quality Board
 
@@ -421,6 +423,7 @@ so nothing new is needed.
 - **KPIs:** Spend (sum of `spend`), Lots inspected (sum of `lotsInspected`), Accepted (share of all lots ≥ 70, no source).
 - **Size:** 28 suppliers, max 200.
 - **Defined by us:** supplier count; categories; the accept score 70 (`SUPPLIER_ACCEPT_SCORE`); 6–30 lots per supplier; defect ppm.
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-18.tsx`: `sorting()`, `filtering()` (category), `columnSizing()`, `columnPinning()`, `keyboardNavigation()`, key-figure band; renderer tones, not `conditionalFormatting()`. TODO(#51 wiring): `faceting()`.
 
 ### 19. Category Forecast
 
@@ -430,10 +433,11 @@ so nothing new is needed.
 - **Features:** `editing()` with a slider editor on `growth` _(ours)_, `grouping()` (department), `totals()`, `conditionalFormatting()` (month heatmap), `formulas()` via the workbook.
 - **Renderers:** text, badge, trend (growth), heatmap (forecast months, currency), currency, bar (value, planned: `bar:bullet`).
 - **Columns:** category → text (pinned left); department → badge; growth → trend (whole %, editable, `CATEGORY_GROWTH_RANGE` −10…15); forecast → heatmap repeated over `CATEGORY_FORECAST_MONTHS` (currency, sum); outlook → currency (sum); plan → currency (sum); outlookVsPlan → bar value (planned bullet, percentage). `lastYear` is on the row, without a column.
-- **Workbook:** sheet `last-year` "LastYear" (18 lines × 12 months, inputs in whole ringgit); sheet `forecast` "Forecast" (18 lines + total × label, growth, 12 months, outlook, plan, vsPlan). Month formula `=ROUND(LastYear!B2*(1+$B2/100),0)`; outlook SUM; total row SUMs; vsPlan `ROUND(outlook/plan*100,1)`. Checks: first line's outlook and December forecast, total outlook, total plan.
+- **Workbook:** sheet `last-year` "LastYear" (18 lines × label and 12 months; money in ringgit, as the Spreadsheet reads it); sheet `forecast` "Forecast" (18 lines + total × label, growth, 12 months, outlook, plan, vsPlan). Month formula `=ROUND(LastYear!B2*(1+$B2/100),2)`; outlook SUM; total row SUMs; vsPlan `ROUND(outlook/plan*100,1)`. Checks: first line's outlook and December forecast, total outlook, total plan.
 - **KPIs:** Outlook (sum of `outlook`, target = plan), Plan (sum of `plan`), Outlook vs plan (no source).
 - **Size:** 18 lines (6 departments × 3 categories), max 18.
 - **Defined by us:** department and category names; whole-percent growth and whole-ringgit history (so every forecast is exact); plan within ±10 % of outlook.
+- **Built as:** `apps/admin/src/features/showcase/examples/spreadsheet/spreadsheet-scenario-19.tsx`, on the **Spreadsheet** (the workbook scenarios are Spreadsheet examples): `spreadsheetPreset()` + `formatting({ rules })` (outlook vs plan) + `validation()` (growth a whole −10…15 %, no negative amount), key-figure band.
 
 ### 20. Scale-up Index
 
@@ -446,6 +450,7 @@ so nothing new is needed.
 - **KPIs:** Scale-ups (sum), Funding raised (sum).
 - **Size:** 12 states (sampled from the 16), max 12.
 - **Defined by us:** "provinces" are Malaysian states and territories; the score; the four check questions (accelerator, state venture fund, talent pass, innovation zone); the map rail as code + region (no map asset; no flag per state).
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-20.tsx`: `sorting()`, `columnPinning()` (rank, state), `keyboardNavigation()`, the offers as `check` columns under one header group, key-figure band.
 
 ### 21. Sales to Target
 
@@ -458,6 +463,7 @@ so nothing new is needed.
 - **KPIs (the grand total):** Actual YTD (sum of `ytdActual`), Target YTD (sum of `ytdTarget`), Variance (sum of `ytdVariance`), Attainment (no source).
 - **Size:** 16 territories (one per state), max 16.
 - **Defined by us:** territories = states under the five `MALAYSIAN_REGIONS`; reps; "month" is December 2026; variance shown as a signed currency rather than a trend.
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-21.tsx`: `financialPreset` (grouping, aggregation with target-weighted attainment, totals with subtotal rows and a sticky grand total, `conditionalFormatting()`, analytics key figures), nested header groups.
 
 ### 22. Job Schedule
 
@@ -470,6 +476,7 @@ so nothing new is needed.
 - **KPIs:** Booked hours (sum of `totalHours`), Double bookings (sum of `doubleBookings`, lower is better), Busiest day (max of the daily load, no source).
 - **Size:** 8 crews, max 8; 20 workdays from Monday 2026-11-30.
 - **Defined by us:** crew count, trades and sites; the 8-hour day (`JOB_DAY_HOURS`) and the double-booking rule (two jobs over 8 hours); delivery/inspection frequencies; the slide is a toolbar action over `lostDays`.
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-22.tsx`: `matrixPreset()` (`columnPinning()`, `virtualization({ columns: true })`, `keyboardNavigation()`), chips day cells, the daily load as a last row, key-figure band. Not built: moving jobs and lost days (`editing()` and `history()` do not exist on DataTable).
 
 ### 23. Prospect Database
 
@@ -489,6 +496,7 @@ so nothing new is needed.
   ms); estimatedValue → currency MYR, sum.
 - **KPIs (intent cards, over the rows given):** prospects (source: count of intentScore); high intent (score ≥ 70),
   warm (40–69), cold (< 40) _(ours: thresholds)_; pipeline value (source: sum of estimatedValue, MYR).
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-23.tsx`: `crmPreset` (globalSearch, sorting, rowSelection, `bulkActions()` hand-over through a command port, `sideSheet()`, `virtualization()`) + `columnPinning()`, intent cards as a key-figure band; opens on 10,000 rows with the full 50,000 a pick away, each made on first use. TODO(#51 wiring): `filterBuilder()`, `savedViews()`.
 
 ### 24. Category Margin
 
@@ -504,6 +512,7 @@ so nothing new is needed.
   strip (52 weeks, 0/1) _(ours: weekly)_; revenue → currency MYR, sum, repeat months; yearRevenue, yearProfit →
   currency, sum. Parents hold the sums of their children; a parent's rate is its own profit over revenue.
 - **KPIs:** revenue, gross profit (vs prior year), margin — from the roots so no level counts twice (no `source`).
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-24.tsx`: `expanding()` (tree from `parentId`), `columnGroups()` (collapsible months), `columnPinning()`, `sorting()`, key figures from the roots. The plain view, not `financialPreset`: the rows are a tree whose parents carry their own figures.
 
 ### 25. Brand Scorecard
 
@@ -520,6 +529,7 @@ so nothing new is needed.
   currency — revenue in whole sen; `polarity` higher/lower); monthly → sparkline (area) planned range-band, repeat
   brands (12 values); portfolioAverage → number; leader → badge.
 - **KPIs:** metrics (source: count of portfolioAverage); most metrics led by one brand _(ours)_.
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-25.tsx`: `sorting()`, `columnPinning()`, `keyboardNavigation()`; a per-row heatmap and a `sparkline:range-band` in each brand cell, key-figure band.
 
 ### 26. Project Budget
 
@@ -541,6 +551,7 @@ so nothing new is needed.
   estimateToComplete, contingency; formulas forecast `=actual+ETC`, remaining, burn `=ROUND(actual/budget*100,1)`,
   atRisk `=IF(forecast>budget+contingency,1,0)`, totals by SUM. Checks: total budget, total actual, total forecast,
   total contingency, projects at risk. _(ours: the whole workbook)_
+- **Built as:** `apps/admin/src/features/showcase/examples/spreadsheet/spreadsheet-scenario-26.tsx`, on the **Spreadsheet**: `spreadsheetPreset()` + `formatting({ rules })` (at-risk row) + `validation()` (decision cover/adjust/hold, no negative amount), the decision as a last column, key-figure band.
 
 ### 27. Invoice Manager
 
@@ -561,6 +572,7 @@ so nothing new is needed.
   medium)_; timeline → sparkline (bars) planned strip (12 months: 0 none, 1 open, 2 due, 3 expected) _(ours)_.
 - **KPIs:** outstanding (source: sum of balanceMyr); overdue (due before the as-of moment); high risk; invoices
   (source: count of expectedDaysLate).
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-27.tsx`: `grouping()`, `aggregation()`, `totals()`, `analytics()` key figures (MYR), `sorting()`; 60 of the seeded invoices; per-row `currencyFor`; row actions as `action` cells (the analytics view has no `rowActions`/`bulkActions` slot). TODO(#51 wiring): `exporting()`.
 
 ### 28. Family Budget
 
@@ -582,6 +594,7 @@ so nothing new is needed.
   _(ours)_): openings moved by the year's cash flow, savings and repayments (home loan by 40 % of the instalments
   _(ours)_), total assets, total liabilities, net worth. Checks: planned income for the year, cash flow for the year,
   assets and net worth at the year end.
+- **Built as:** `apps/admin/src/features/showcase/examples/spreadsheet/spreadsheet-scenario-28.tsx`, on the **Spreadsheet**: `spreadsheetPreset()` (14 sheets) + `formatting({ rules })` (negative cash flow) + `validation()` (no negative amount), key-figure band.
 
 ### 29. Inventory Manager
 
@@ -600,6 +613,7 @@ so nothing new is needed.
   sum.
 - **KPIs (over the rows given):** stock value (source: sum of stockValue); lines to reorder; PO draft (source: sum of
   poValue) against `INVENTORY_PO_BUDGET` RM 250,000 as target _(ours)_; count variance (source: sum).
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-29.tsx`: `inventoryPreset` (globalSearch, `filtering()` department and status, sorting, rowSelection, `virtualization()`) + `columnPinning()`, key-figure band; 10,000 rows made on first render. TODO(#51 wiring): `importing()`, `quickFilters()`, `savedViews()`.
 
 ### 30. Vendor SLA Scorecard
 
@@ -618,6 +632,7 @@ so nothing new is needed.
   missed month, capped at 10 % of the year's fees (`VENDOR_CREDIT_PER_POINT`, `VENDOR_CREDIT_CAP`) _(ours)_.
 - **KPIs:** service credits (source: sum of credit); cure notices; open claims (source: sum of claimsOpen); average
   attainment (source: average of latest).
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-30.tsx`: `scorecardPreset` (grouping, aggregation, totals, `conditionalFormatting()` row and cell rules, analytics key figures) + `sorting()`; claims and cure notices as `action` cells.
 
 ## The 12 extra scenarios (spec §8.2, all ours)
 
