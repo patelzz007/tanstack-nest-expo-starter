@@ -1,9 +1,10 @@
 // ReUI Advanced scenario 5, Wholesale Onboarding (PRESETS.md §5): 24 wholesale applications in a review queue, each
 // opening onto the doors (outlets) it would supply, with its decision, terms, four checks, the credit asked for and
 // the limit offered, a risk score and when it arrived. Tick applications to approve or hold them together; a row's
-// menu approves, holds or declines one; Undo reverts the last decision. A side sheet opens an application on four
-// tabs, and the queue tiles above count the applications the search and the queue leave. One preset per queue narrows
-// the queue to it, and the Export menu writes the queue shown as CSV.
+// menu approves, holds or declines one; Undo reverts the last decision. An application's decision and terms pick from
+// their cells and its credit limit is typed in, refused below zero or above the credit asked for. A side sheet opens
+// an application on four tabs, and the queue tiles above count the applications the search and the queue leave. One
+// preset per queue narrows the queue to it, and the Export menu writes the queue shown as CSV.
 //
 // The plain path, through `reviewQueuePreset`: a review queue is records with selection, bulk and row actions, tree
 // rows and a side sheet, which only the plain table has. Every application fits one page, so the table has no pages
@@ -16,12 +17,14 @@ import {
   WholesaleApplicationRowSchema,
   WholesaleQueueSchema,
 } from "@repo/contracts/showcase";
-import type { CellTone, GridRecordTarget } from "@repo/ui-kit-logic";
+import type { CellTone, GridEditRule, GridRecordTarget } from "@repo/ui-kit-logic";
 import type { BadgeVariant } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
 import {
   analyticsCell,
   DataTable,
+  type DataTableCellEdit,
+  editing,
   filterBuilder,
   quickFilters,
   reviewQueuePreset,
@@ -34,12 +37,14 @@ import {
   type RowAction,
 } from "@repo/ui/components/data-table";
 import {
+  cellEditor,
   cellRenderer,
   CheckCell,
   CurrencyCell,
   DateCell,
   ProgressCell,
   StatusCell,
+  type DataTableEditRow,
   type StatusCellOption,
 } from "@repo/ui/components/data-table-cells/data-table-cells";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
@@ -144,6 +149,24 @@ export function monthlyVolumeOf(line: OnboardingLine): number {
     : line.door.monthlyVolume;
 }
 
+/** The payment terms a cell offers. */
+const TERMS = WholesaleApplicationRowSchema.shape.terms.options.map((terms) => ({ value: terms, label: terms }));
+
+/** Money as the table writes it: sen, in ringgit. */
+const MONEY = new Intl.NumberFormat("en-MY", { style: "currency", currency: SHOWCASE_CURRENCY });
+
+/** The credit limit an application may be offered: nothing below zero, and no more than it asked for. */
+export function creditLimitRule(row: DataTableEditRow): GridEditRule {
+  const requested = z.number().catch(0).parse(row.value("requestedCredit"));
+  return {
+    schema: z.number().min(0),
+    validate: (value) =>
+      z.number().max(requested).safeParse(value).success
+        ? null
+        : `Offer no more than the ${MONEY.format(requested / 100)} asked for.`,
+  };
+}
+
 /** The columns. The applicant holds the tree's toggle; a door's line fills only its name and volume. */
 const COLUMNS: readonly DataTableColumnDef<OnboardingLine>[] = [
   {
@@ -178,6 +201,7 @@ const COLUMNS: readonly DataTableColumnDef<OnboardingLine>[] = [
     accessorFn: own((application): string => application.decision),
     header: "Decision",
     size: 130,
+    meta: { editor: cellEditor("select", { options: DECISIONS }), editable: isApplication },
     cell: analyticsCell(cellRenderer<OnboardingLine, "status">("status", { options: DECISIONS })),
   },
   {
@@ -185,7 +209,11 @@ const COLUMNS: readonly DataTableColumnDef<OnboardingLine>[] = [
     accessorFn: own((application): string => application.terms),
     header: "Terms",
     size: 100,
-    meta: { description: "Payment terms: cash on delivery, or days to pay" },
+    meta: {
+      description: "Payment terms: cash on delivery, or days to pay",
+      editor: cellEditor("select", { options: TERMS }),
+      editable: isApplication,
+    },
     cell: analyticsCell(cellRenderer<OnboardingLine, "badge">("badge", { variant: "secondary" })),
   },
   {
@@ -213,7 +241,13 @@ const COLUMNS: readonly DataTableColumnDef<OnboardingLine>[] = [
     accessorFn: own((application): number => application.creditLimit),
     header: "Credit limit",
     size: 140,
-    meta: { align: "end", description: "The credit offered" },
+    meta: {
+      align: "end",
+      description: "The credit offered",
+      editor: cellEditor("money", { currency: SHOWCASE_CURRENCY }),
+      editable: isApplication,
+      validateFor: creditLimitRule,
+    },
     cell: analyticsCell(cellRenderer<OnboardingLine, "currency">("currency", { currency: SHOWCASE_CURRENCY })),
   },
   {
@@ -279,11 +313,25 @@ export interface OnboardingBoard {
 /** What a row's menu, a bulk action or Undo does to the board. */
 export type OnboardingChange =
   | { readonly kind: "decide"; readonly ids: readonly string[]; readonly decision: Decision }
-  | { readonly kind: "undo" };
+  | { readonly kind: "undo" }
+  | { readonly kind: "edit"; readonly edit: DataTableCellEdit };
+
+/** The fields a cell edits, each read back through the application's schema. */
+const EditableFieldsSchema = WholesaleApplicationRowSchema.pick({ decision: true, terms: true, creditLimit: true }).partial();
+
+/** An application with the field an edit names set, when the edit is of it and the value fits the field. */
+export function editedApplication(application: WholesaleApplicationRow, edit: DataTableCellEdit): WholesaleApplicationRow {
+  if (edit.rowId !== application.id) return application;
+  const fields = EditableFieldsSchema.safeParse(Object.fromEntries([[edit.columnId, edit.value]]));
+  return fields.success ? { ...application, ...fields.data } : application;
+}
 
 /** The board after one change. A decision on no application changes nothing. */
 export function onboardingBoardAfter(board: OnboardingBoard, change: OnboardingChange): OnboardingBoard {
   const { applications, last } = board;
+  if (change.kind === "edit") {
+    return { ...board, applications: applications.map((application) => editedApplication(application, change.edit)) };
+  }
   if (change.kind === "undo") {
     if (last === null) return board;
     return {
@@ -516,8 +564,13 @@ function onboardingFeatures(
       },
     }),
     quickFilters({ presets: choicePresets("queue", QUEUES), labels: { presets: "Queue" } }),
-    // TODO(#51 engine): editing() — the decision and terms as menus in their cells, and the credit limit typed in.
-    // TODO(#51 engine): validation() — a credit limit above the request, or below zero, refused in its cell.
+    // The decision and terms pick from their cells and the credit limit is typed in, on an application's line only;
+    // the toolbar's Undo edit and Redo edit step through them, and the notice's Undo takes back a menu's decision.
+    editing({
+      onCellEdit: (edit: DataTableCellEdit): void => dispatch({ kind: "edit", edit }),
+      rowLabel: lineName,
+      labels: { undo: "Undo edit", redo: "Redo edit" },
+    }),
     exportingTo(exportSink, { title: "Wholesale applications", formats: ["csv"] }),
   ];
 }

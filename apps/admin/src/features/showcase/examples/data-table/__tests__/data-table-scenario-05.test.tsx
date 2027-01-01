@@ -10,10 +10,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import {
   WHOLESALE_DATASET,
   checkAnswer,
+  creditLimitRule,
   DataTableScenario05Example,
   decisionMessage,
   decisionOf,
   decisionWord,
+  editedApplication,
   lineOf,
   monthlyVolumeOf,
   onboardingBoardAfter,
@@ -47,6 +49,13 @@ function withDoors(): WholesaleApplicationRow {
   const application = UNIQUE.find((candidate) => candidate.doors.length > 1);
   if (application === undefined) throw new Error("no application with doors");
   return application;
+}
+
+/** The table cell of a line's column. */
+function cellOf(id: string, column: string): HTMLElement {
+  const cell = document.querySelector<HTMLElement>(`tr[data-row-id="${id}"] > td[data-column-id="${column}"]`);
+  if (cell === null) throw new Error(`no cell ${id}/${column}`);
+  return cell;
 }
 
 /** The body row of a line, or null when it is not drawn. */
@@ -177,6 +186,39 @@ describe("DataTableScenario05Example", () => {
     expect(rowOf(first.id)?.textContent).toContain(decisionLabel(first.decision));
   });
 
+  it("edits an application's decision, terms and credit limit in their cells, refusing a limit above the request", async () => {
+    const user = userEvent.setup();
+    await renderOver(storedApi(WHOLESALE_DATASET), <DataTableScenario05Example />);
+    const application = unique(0);
+    const limit = (): HTMLElement => cellOf(application.id, "creditLimit");
+    await user.dblClick(limit());
+    const tooMuch = (application.requestedCredit + 100) / 100;
+    await user.keyboard(`{Control>}a{/Control}${String(tooMuch)}{Enter}`);
+    const input = within(limit()).getByRole("textbox");
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(document.getElementById(input.getAttribute("aria-describedby") ?? "")?.textContent).toContain("asked for");
+    await user.keyboard("{Control>}a{/Control}1000{Enter}");
+    await waitFor((): void => {
+      expect(limit().textContent).toContain("1,000.00");
+    });
+    const decision = application.decision === "approved" ? "declined" : "approved";
+    await user.dblClick(cellOf(application.id, "decision"));
+    await user.click(await screen.findByRole("option", { name: decisionLabel(decision) }));
+    await waitFor((): void => {
+      expect(cellOf(application.id, "decision").textContent).toContain(decisionLabel(decision));
+    });
+    const terms = application.terms === "COD" ? "Net 60" : "COD";
+    await user.dblClick(cellOf(application.id, "terms"));
+    await user.click(await screen.findByRole("option", { name: terms }));
+    await waitFor((): void => {
+      expect(cellOf(application.id, "terms").textContent).toContain(terms);
+    });
+    await user.click(screen.getByRole("button", { name: "Undo edit" }));
+    await waitFor((): void => {
+      expect(cellOf(application.id, "terms").textContent).toContain(application.terms);
+    });
+  });
+
   it("declines one application from its menu", async () => {
     const user = userEvent.setup();
     await renderOver(storedApi(WHOLESALE_DATASET), <DataTableScenario05Example />);
@@ -273,5 +315,30 @@ describe("the queue's rules", () => {
     const held = onboardingBoardAfter(board, { kind: "decide", ids: everyone, decision: "hold" });
     expect(held.applications.filter((application) => application.decision === "hold")).toHaveLength(APPLICATIONS.length - 1);
     expect(decisionMessage({ decision: "hold", before: [] })).toBe("0 applications: on hold.");
+  });
+
+  it("edit an application's own fields, and keep it for another row, another field or a value that does not fit", () => {
+    const application = unique(0);
+    /** An edit of `columnId` on row `rowId`. */
+    const edit = (rowId: string, columnId: string, value: string | number) =>
+      editedApplication(application, { rowId, columnId, value, previous: null, origin: "edit" });
+    expect(edit(application.id, "terms", "Net 14").terms).toBe("Net 14");
+    expect(edit(application.id, "creditLimit", 500).creditLimit).toBe(500);
+    expect(edit("other", "terms", "Net 14")).toBe(application);
+    expect(edit(application.id, "terms", "Net 99")).toBe(application);
+    const board: OnboardingBoard = { applications: [application], last: null };
+    const edited = onboardingBoardAfter(board, {
+      kind: "edit",
+      edit: { rowId: application.id, columnId: "decision", value: "hold", previous: null, origin: "edit" },
+    });
+    expect(edited.applications.at(0)?.decision).toBe("hold");
+    expect(edited.last).toBeNull();
+  });
+
+  it("refuse a credit limit below zero or above the request", () => {
+    const rule = creditLimitRule({ id: "a", value: (columnId) => (columnId === "requestedCredit" ? 10_000_00 : null) });
+    expect(rule.schema?.safeParse(-1).success).toBe(false);
+    expect(rule.validate?.(10_000_00)).toBeNull();
+    expect(rule.validate?.(10_000_01)).toContain("RM");
   });
 });
