@@ -1,4 +1,11 @@
-import { type GridQuery, gridContract, parseOutput } from "@repo/contracts";
+import {
+  type GridAnalyticsGroupRow,
+  type GridAnalyticsResult,
+  type GridQuery,
+  gridContract,
+  parseOutput,
+  type ShowcaseRow,
+} from "@repo/contracts";
 import { z } from "zod";
 
 import { errorOf, send, startApp, type TestApp } from "./support/test-app.js";
@@ -321,6 +328,59 @@ describe("the showcase datasets (e2e)", () => {
 
       expect(result.kind === "pivot" ? result.total?.rowCount : null).toBe(120);
       expect(result.kind === "pivot" ? result.groups.reduce((sum, { rowCount }) => sum + rowCount, 0) : null).toBe(120);
+    });
+
+    it("leaves out the groups a group filter fails, counts them, and gives each group's share of the total", async () => {
+      const measures = [
+        {
+          id: "balanceMyr",
+          field: "balanceMyr",
+          aggregations: ["sum", "count", "percentOfTotal"],
+          scale: 4,
+          rounding: "half-even",
+        },
+      ];
+      /** The answer to a grouped view with these parts, and its top groups. */
+      const read = async (
+        parts: object,
+      ): Promise<{ result: GridAnalyticsResult<ShowcaseRow>; groups: readonly GridAnalyticsGroupRow<ShowcaseRow>[] }> => {
+        const result = parseOutput(
+          showcaseDatasets.analytics,
+          (await call("invoice-manager/analytics", "QUERY", byRisk(parts))).json,
+        );
+        return { result, groups: result.kind === "groups" && result.children.kind === "groups" ? result.children.groups : [] };
+      };
+      const all = await read({ measures });
+      const largest = Math.max(...all.groups.map(({ rowCount }) => rowCount));
+      const having = [{ depth: 0, measure: "balanceMyr", aggregator: "count", operator: "gte", value: String(largest) }];
+      const filtered = await read({ measures, having });
+      const shownRows = filtered.groups.reduce((sum, { rowCount }) => sum + rowCount, 0);
+
+      expect(filtered.groups.length).toBeGreaterThan(0);
+      expect(filtered.groups.length).toBeLessThan(all.groups.length);
+      expect(filtered.result).toMatchObject({
+        rowCount: 120,
+        childCount: filtered.groups.length,
+        hidden: { groups: all.groups.length - filtered.groups.length, rows: 120 - shownRows },
+      });
+      expect(all.result.kind === "groups" ? all.result.total?.aggregates.at(2)?.value : null).toEqual({
+        kind: "decimal",
+        value: "1",
+      });
+      expect(all.groups.every(({ aggregates }) => aggregates.at(2)?.value.kind === "decimal")).toBe(true);
+    });
+
+    it("refuses a group filter whose value is not decimal text, or names an aggregate it does not ask for", async () => {
+      const filter = { depth: 0, measure: "balanceMyr", aggregator: "sum", operator: "gt", value: "10" };
+      const object = await call(
+        "invoice-manager/analytics",
+        "QUERY",
+        byRisk({ having: [{ ...filter, value: { minor: "10" } }] }),
+      );
+      const count = await call("invoice-manager/analytics", "QUERY", byRisk({ having: [{ ...filter, aggregator: "count" }] }));
+
+      expect(object.status).toBe(400);
+      expect(count.status).toBe(400);
     });
 
     it("refuses a field the dataset cannot be grouped by, and an unknown dataset", async () => {
