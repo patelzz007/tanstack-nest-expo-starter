@@ -8,9 +8,14 @@ import {
   SpreadsheetScenario19Example,
   validateForecastCell,
 } from "@/features/showcase/examples/spreadsheet/spreadsheet-scenario-19";
+import { showcaseColumnHintsOf } from "@/features/showcase/utils/showcase-presentation";
 
-import { pageViolations, renderScenario, useScenarioHarness } from "../../data-table/__tests__/data-table-scenario-16-30-harness";
+import { pageViolations, useScenarioHarness } from "../../data-table/__tests__/data-table-scenario-16-30-harness";
+import { storedDataset } from "../../data-table/__tests__/data-table-scenario-api";
 import { sheetCell, shownAt, statusText, tabNames, useWideViewport } from "./spreadsheet-scenario-19-28-harness";
+import { renderScenario, storedWorkbook } from "./spreadsheet-scenario-helpers";
+
+const DATASET = "category-forecast";
 
 useScenarioHarness();
 useWideViewport();
@@ -22,7 +27,7 @@ function input(columnId: string, text: string): Parameters<typeof validateForeca
 
 describe("scenario 19, Category Forecast", () => {
   it("opens the Forecast sheet in ringgit beside last year's, under the key figures", async () => {
-    renderScenario(<SpreadsheetScenario19Example />);
+    await renderScenario(DATASET, <SpreadsheetScenario19Example />);
     expect(screen.getByRole("grid", { name: "Category forecast" })).toBeDefined();
     expect(tabNames()).toEqual(["Forecast", "LastYear"]);
     expect(shownAt("A1")).toMatch(/·/u);
@@ -34,7 +39,7 @@ describe("scenario 19, Category Forecast", () => {
 
   it("recalculates a line's months when its growth changes, and refuses a growth out of range", async () => {
     const user = userEvent.setup();
-    renderScenario(<SpreadsheetScenario19Example />);
+    await renderScenario(DATASET, <SpreadsheetScenario19Example />);
     const before = shownAt("C1");
     await user.click(sheetCell("B1"));
     await user.keyboard("15{Enter}");
@@ -45,7 +50,7 @@ describe("scenario 19, Category Forecast", () => {
   });
 
   it("keeps the workbook's order, so every formula reads the cell it was written for", () => {
-    const sheets = categoryForecastSheets();
+    const sheets = categoryForecastSheets(storedWorkbook(DATASET), showcaseColumnHintsOf(storedDataset(DATASET).meta.columns));
     expect(sheets.columns.map((column) => column.id).slice(0, 3)).toEqual(["label", "growth", "2026-01"]);
     expect(sheets.columns.at(2)?.formulas).toBe(true);
     expect(sheets.sheets.at(0)?.columns.at(0)?.label).toBe("Department · category");

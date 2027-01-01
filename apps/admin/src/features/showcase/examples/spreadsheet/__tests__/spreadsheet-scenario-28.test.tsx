@@ -8,22 +8,30 @@ import {
   SpreadsheetScenario28Example,
   validateBudgetAmount,
 } from "@/features/showcase/examples/spreadsheet/spreadsheet-scenario-28";
+import { showcaseColumnHintsOf } from "@/features/showcase/utils/showcase-presentation";
 
-import { pageViolations, renderScenario, useScenarioHarness } from "../../data-table/__tests__/data-table-scenario-16-30-harness";
+import { pageViolations, useScenarioHarness } from "../../data-table/__tests__/data-table-scenario-16-30-harness";
+import { storedDataset } from "../../data-table/__tests__/data-table-scenario-api";
 import { sheetCell, shownAt, statusText, tabNames, useWideViewport } from "./spreadsheet-scenario-19-28-harness";
+import { renderScenario, storedWorkbook } from "./spreadsheet-scenario-helpers";
+
+const DATASET = "family-budget";
 
 useScenarioHarness();
 useWideViewport();
 
 /** The row, counted from 1, of a line on a month's sheet. */
 function rowOf(lineId: string): string {
-  const index = familyBudgetSheets().records.findIndex((record): boolean => record.id === lineId);
+  const index = familyBudgetSheets(
+    storedWorkbook(DATASET),
+    showcaseColumnHintsOf(storedDataset(DATASET).meta.columns),
+  ).records.findIndex((record): boolean => record.id === lineId);
   return String(index + 1);
 }
 
 describe("scenario 28, Family Budget", () => {
   it("opens January among fourteen sheets, in ringgit, under the year's key figures", async () => {
-    renderScenario(<SpreadsheetScenario28Example />);
+    await renderScenario(DATASET, <SpreadsheetScenario28Example />);
     expect(screen.getByRole("grid", { name: "Family budget" })).toBeDefined();
     expect(tabNames()).toEqual([
       "Jan",
@@ -49,7 +57,7 @@ describe("scenario 28, Family Budget", () => {
 
   it("moves the year when a month's actual changes, refuses a negative amount, and shows the net worth", async () => {
     const user = userEvent.setup();
-    renderScenario(<SpreadsheetScenario28Example />);
+    await renderScenario(DATASET, <SpreadsheetScenario28Example />);
     const salary = rowOf("salary");
     await user.click(screen.getByRole("tab", { name: "Year" }));
     const before = shownAt(`C${salary}`);

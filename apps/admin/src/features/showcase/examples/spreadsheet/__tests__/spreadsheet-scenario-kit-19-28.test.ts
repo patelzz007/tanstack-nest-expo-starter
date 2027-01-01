@@ -1,7 +1,7 @@
+import type { ShowcaseWorkbook } from "@repo/contracts/showcase";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
-  datasetWorkbook,
   hintFormat,
   recordColumns,
   sheetInput,
@@ -9,10 +9,10 @@ import {
   workbookRecordId,
   workbookSheets,
 } from "@/features/showcase/examples/spreadsheet/spreadsheet-scenario-kit-19-28";
-import type { SampleColumnHint, SampleWorkbook } from "@/features/showcase/sample-data/data-grid";
+import type { ShowcaseColumnHint } from "@/features/showcase/utils/showcase-presentation";
 
 /** A two-sheet workbook: a number, a text, an empty input and a formula that reads the other sheet. */
-const WORKBOOK: SampleWorkbook = {
+const WORKBOOK: ShowcaseWorkbook = {
   sheets: [
     { id: "s1", name: "Plan", rowIds: ["r1", "r2"], columnIds: ["label", "amount"] },
     { id: "s2", name: "Rates", rowIds: ["x"], columnIds: ["rate"] },
@@ -69,11 +69,9 @@ describe("the workbook scenarios' sheet kit", () => {
     expect(sheetInput(sheetOf(sheets, "s1"), new Map()).columns.map((column) => column.label)).toEqual(["label", "amount"]);
   });
 
-  it("finds a sheet, a dataset's workbook and a hint's format, and fails loudly on a missing one", () => {
+  it("finds a sheet and a hint's format, and fails loudly on a missing one", () => {
     expect(() => sheetOf(workbookSheets(WORKBOOK), "nope")).toThrow('The workbook has no sheet "nope".');
-    expect(datasetWorkbook({ workbook: () => WORKBOOK })).toBe(WORKBOOK);
-    expect(() => datasetWorkbook({ workbook: null })).toThrow("The dataset has no workbook.");
-    const hints: SampleColumnHint[] = [
+    const hints: ShowcaseColumnHint[] = [
       { id: "amount", header: "Amount", renderer: "currency", format: { type: "text" }, editable: false },
     ];
     expect(hintFormat(hints, "amount")).toEqual({ type: "text" });

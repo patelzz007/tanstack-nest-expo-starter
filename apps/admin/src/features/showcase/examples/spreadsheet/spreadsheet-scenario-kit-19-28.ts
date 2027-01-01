@@ -1,12 +1,13 @@
-// What the workbook scenarios (19 Category Forecast, 26 Project Budget, 28 Family Budget) share: a sample dataset's
+// What the workbook scenarios (19 Category Forecast, 26 Project Budget, 28 Family Budget) share: a dataset's
 // workbook turned into the Spreadsheet's props. One sheet becomes the records' sheet (`data` and `columns`), the
 // others its `sheets`, each keeping the workbook's rows and columns in order, so every A1 reference a formula holds
 // still names the cell it was written for. Formulas name sheets by their tab name (`LastYear!B2`), so the records'
 // sheet takes its workbook sheet's name.
 
+import type { ShowcaseWorkbook } from "@repo/contracts/showcase";
 import { workbookColumn, type SpreadsheetColumn, type SpreadsheetSheetInput } from "@repo/ui/components/spreadsheet";
 
-import type { SampleColumnHint, SampleWorkbook } from "@/features/showcase/sample-data/data-grid";
+import type { ShowcaseColumnHint } from "@/features/showcase/utils/showcase-presentation";
 
 /** What one cell of a sheet holds: a number, text, or a formula's `=` text. */
 export type WorkbookCellValue = string | number | boolean | null;
@@ -56,11 +57,11 @@ export interface WorkbookColumnSpec extends ColumnSpecBase {
 
 /** A column of another sheet, whose format is a parsed one: a dataset column hint's ({@link hintFormat}). */
 export interface SheetColumnSpec extends ColumnSpecBase {
-  readonly format?: SampleColumnHint["format"];
+  readonly format?: ShowcaseColumnHint["format"];
 }
 
 /** The workbook's sheets, each with its rows' cells: numbers and text as they are, formulas as their `=` text. */
-export function workbookSheets(workbook: SampleWorkbook): WorkbookSheetView[] {
+export function workbookSheets(workbook: ShowcaseWorkbook): WorkbookSheetView[] {
   const cells = new Map<string, Map<string, Map<string, WorkbookCellValue>>>();
   const formulaColumns = new Map<string, Set<string>>();
   for (const { cell, input } of workbook.cells) {
@@ -91,7 +92,7 @@ export function workbookSheets(workbook: SampleWorkbook): WorkbookSheetView[] {
   }));
 }
 
-/** The sheet whose id is `id`; a sample without it is a bug, found at once. */
+/** The sheet whose id is `id`; a workbook without it is a bug, found at once. */
 export function sheetOf(sheets: readonly WorkbookSheetView[], id: string): WorkbookSheetView {
   const found = sheets.find((sheet): boolean => sheet.id === id);
   if (found === undefined) {
@@ -149,15 +150,7 @@ export function sheetInput(sheet: WorkbookSheetView, specs: ReadonlyMap<string, 
   };
 }
 
-/** A workbook scenario's workbook; a dataset without one is a bug, found at once. */
-export function datasetWorkbook(dataset: { readonly workbook: (() => SampleWorkbook) | null }): SampleWorkbook {
-  if (dataset.workbook === null) {
-    throw new Error("The dataset has no workbook.");
-  }
-  return dataset.workbook();
-}
-
 /** The format a dataset's column hint states, for a sheet column that shows the same amounts. */
-export function hintFormat(hints: readonly SampleColumnHint[], columnId: string): SampleColumnHint["format"] {
+export function hintFormat(hints: readonly ShowcaseColumnHint[], columnId: string): ShowcaseColumnHint["format"] {
   return hints.find((hint): boolean => hint.id === columnId)?.format;
 }

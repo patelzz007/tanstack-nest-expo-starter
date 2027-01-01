@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 // The workbook scenarios' shared parts: a workbook sheet as records and as an extra sheet, a document's records laid
 // over earlier ones, the preset with features swapped in, the input-cell validator, and the intro above a sheet.
+import type { ShowcaseWorkbook } from "@repo/contracts/showcase";
 import { createGridDocument, createGridRecordModel } from "@repo/ui-kit-logic";
 import { formatting, validation } from "@repo/ui/components/spreadsheet";
 import { cleanup, render, screen } from "@testing-library/react";
+import type * as React from "react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import {
@@ -15,17 +17,19 @@ import {
   presetWith,
   recordColumn,
   recordValueOf,
-  requireWorkbook,
+  parseWorkbook,
   ScenarioSheetIntro,
+  ScenarioWorkbookGate,
   sheetColumn,
   sheetRecords,
   splitFirst,
   textOf,
   workbookSheet,
 } from "@/features/showcase/examples/spreadsheet/spreadsheet-scenario-parts";
-import type { SampleWorkbook } from "@/features/showcase/sample-data/data-grid";
 
-const WORKBOOK: SampleWorkbook = {
+import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+
+const WORKBOOK: ShowcaseWorkbook = {
   sheets: [{ id: "s", name: "S", rowIds: ["a", "b"], columnIds: ["x", "y"] }],
   cells: [
     { cell: { sheetId: "s", rowId: "a", columnId: "x" }, input: { kind: "number", value: 2 } },
@@ -67,8 +71,9 @@ describe("workbook sheets as records", () => {
   });
 
   it("needs a workbook and a first item", () => {
-    expect(requireWorkbook(() => WORKBOOK)).toBe(WORKBOOK);
-    expect(() => requireWorkbook(null)).toThrow("The dataset has no workbook.");
+    const stored = { sheets: [{ id: "s", name: "S", rowIds: ["r"], columnIds: ["c"] }], cells: [], names: [], checks: [] };
+    expect(parseWorkbook(stored)).toEqual(stored);
+    expect(parseWorkbook(null)).toBeNull();
     expect(splitFirst([1, 2, 3])).toEqual({ first: 1, rest: [2, 3] });
     expect(() => splitFirst([])).toThrow("The list is empty.");
   });
@@ -164,5 +169,19 @@ describe("ScenarioSheetIntro", () => {
     expect(screen.getByText("Type a number.")).toBeTruthy();
     expect(screen.getByText("the blue cells.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Pick" })).toBeTruthy();
+  });
+});
+
+describe("ScenarioWorkbookGate", () => {
+  it("says there is nothing to edit when the dataset came back without a workbook", async () => {
+    render(
+      <ScenarioWorkbookGate datasetId="stock-mix" label="stock mix">
+        {(): React.JSX.Element => <p>The sheet</p>}
+      </ScenarioWorkbookGate>,
+      { wrapper: UiKitTestProviders },
+    );
+    expect(await screen.findByText("No workbook to show")).toBeTruthy();
+    expect(screen.getByText(/^The stock mix dataset came back without its workbook/u)).toBeTruthy();
+    expect(screen.queryByText("The sheet")).toBeNull();
   });
 });

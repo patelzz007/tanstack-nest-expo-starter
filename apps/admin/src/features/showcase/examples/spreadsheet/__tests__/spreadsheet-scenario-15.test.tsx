@@ -2,24 +2,35 @@
 // Scenario 15, Retail P&L Outlook, used: the stated full-year and variance checks hold in the rendered sheet, a
 // forecast pasted into October to December recalculates the full year and net revenue, undo puts it back, an actual
 // month and a bad confidence are refused, a variance past the tolerance is tinted, and axe finds nothing serious.
-import { cleanup, render, screen } from "@testing-library/react";
+import { RETAIL_PNL_FORECAST_MONTHS, RetailPnlLineSchema } from "@repo/contracts/showcase";
+import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
   checkOutlookInput,
+  inputLinesOf,
   isOutlookInput,
   SpreadsheetScenario15Example,
 } from "@/features/showcase/examples/spreadsheet/spreadsheet-scenario-15";
 import { numberOf, sheetRecords } from "@/features/showcase/examples/spreadsheet/spreadsheet-scenario-parts";
-import { RETAIL_PNL_FORECAST_MONTHS, retailPnlOutlookDataset } from "@/features/showcase/sample-data/data-grid";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
-import { cellAt, checksOf, sheetStatus, shownAt, useSheetViewport, workbookOf } from "./spreadsheet-scenario-helpers";
+import { storedRows } from "../../data-table/__tests__/data-table-scenario-api";
+import {
+  cellAt,
+  checksOf,
+  renderScenario,
+  sheetStatus,
+  shownAt,
+  storedWorkbook,
+  useSheetViewport,
+} from "./spreadsheet-scenario-helpers";
 
-const WORKBOOK = workbookOf(retailPnlOutlookDataset.workbook);
+const DATASET = "retail-pnl-outlook";
+const WORKBOOK = storedWorkbook(DATASET);
+const INPUT_LINES = inputLinesOf(storedRows(DATASET, RetailPnlLineSchema));
 const AMOUNT = new Intl.NumberFormat("en-MY", { maximumFractionDigits: 1 });
 
 /** A number the sheet shows, read back. */
@@ -50,7 +61,7 @@ describe("SpreadsheetScenario15Example", () => {
   useSheetViewport();
 
   it("shows every stated check, the pinned labels, the tinted forecast, and no serious accessibility issue", async () => {
-    const { container } = render(<SpreadsheetScenario15Example />, { wrapper: UiKitTestProviders });
+    const { container } = await renderScenario(DATASET, <SpreadsheetScenario15Example />);
     expect(screen.getByRole("grid", { name: "Retail P&L outlook" })).toBeTruthy();
     const checks = checksOf(WORKBOOK, "outlook");
     expect(checks.length).toBe(5);
@@ -70,7 +81,7 @@ describe("SpreadsheetScenario15Example", () => {
 
   it("recalculates on a pasted forecast, and undo puts it back", async () => {
     const user = userEvent.setup();
-    render(<SpreadsheetScenario15Example />, { wrapper: UiKitTestProviders });
+    await renderScenario(DATASET, <SpreadsheetScenario15Example />);
     const fullYear = amountAt("storeSales", "fullYear");
     const netRevenue = amountAt("netRevenue", "fullYear");
     await user.click(cellAt(WORKBOOK, "outlook", "storeSales", "2026-10"));
@@ -91,7 +102,7 @@ describe("SpreadsheetScenario15Example", () => {
 
   it("refuses an actual month and a confidence that is not a level", async () => {
     const user = userEvent.setup();
-    render(<SpreadsheetScenario15Example />, { wrapper: UiKitTestProviders });
+    await renderScenario(DATASET, <SpreadsheetScenario15Example />);
     await user.click(cellAt(WORKBOOK, "outlook", "storeSales", "2026-03"));
     await user.keyboard("5{Enter}");
     expect(sheetStatus()).toBe(
@@ -109,10 +120,10 @@ describe("SpreadsheetScenario15Example", () => {
 
 describe("the outlook rules", () => {
   it("takes the forecast months and the confidence of input lines only", () => {
-    expect(isOutlookInput({ rowId: "storeSales", columnId: "2026-11" })).toBe(true);
-    expect(isOutlookInput({ rowId: "storeSales", columnId: "confidence" })).toBe(true);
-    expect(isOutlookInput({ rowId: "storeSales", columnId: "2026-01" })).toBe(false);
-    expect(isOutlookInput({ rowId: "netRevenue", columnId: "2026-11" })).toBe(false);
+    expect(isOutlookInput(INPUT_LINES, { rowId: "storeSales", columnId: "2026-11" })).toBe(true);
+    expect(isOutlookInput(INPUT_LINES, { rowId: "storeSales", columnId: "confidence" })).toBe(true);
+    expect(isOutlookInput(INPUT_LINES, { rowId: "storeSales", columnId: "2026-01" })).toBe(false);
+    expect(isOutlookInput(INPUT_LINES, { rowId: "netRevenue", columnId: "2026-11" })).toBe(false);
   });
 
   it("takes amounts of 0 or more and the three confidence levels", () => {

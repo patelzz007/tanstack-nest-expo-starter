@@ -3,6 +3,7 @@
 // features configured, a validator that lets only the input cells take a value, and the line above a sheet that says
 // what to try and which cells are inputs.
 
+import { ShowcaseWorkbookSchema, type ShowcaseWorkbook } from "@repo/contracts/showcase";
 import {
   ColumnFormatSchema,
   gridCellValue,
@@ -12,6 +13,7 @@ import {
   type FormulaSheetDefinition,
   type WorkbookColumn,
 } from "@repo/ui-kit-logic";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@repo/ui/components/empty";
 import {
   spreadsheetPreset,
   type GridDocument,
@@ -22,10 +24,17 @@ import {
   type SpreadsheetValidationInput,
   type SpreadsheetValidationResult,
 } from "@repo/ui/components/spreadsheet";
-import type * as React from "react";
+import { Sheet } from "lucide-react";
+import * as React from "react";
 import { z } from "zod";
 
-import type { SampleWorkbook } from "@/features/showcase/sample-data/data-grid";
+import { useShowcaseDatasetMeta } from "@/features/showcase/application/showcase-dataset-source";
+import {
+  showcaseColumnHintsOf,
+  showcaseKpisOf,
+  type ShowcaseColumnHint,
+  type ShowcaseKpi,
+} from "@/features/showcase/utils/showcase-presentation";
 
 /** What one cell of a record holds: text (a formula as its `=` text), a number, a logical, or nothing. */
 export type SheetCellValue = string | number | boolean | null;
@@ -79,7 +88,7 @@ export function recordValueOf(input: FormulaCellInput): SheetCellValue {
 }
 
 /** The workbook's sheet of this id. Throws for one the workbook does not have: a bug in the example. */
-export function workbookSheet(workbook: SampleWorkbook, sheetId: string): FormulaSheetDefinition {
+export function workbookSheet(workbook: ShowcaseWorkbook, sheetId: string): FormulaSheetDefinition {
   const sheet = workbook.sheets.find((candidate): boolean => candidate.id === sheetId);
   if (sheet === undefined) {
     throw new Error(`The workbook has no sheet "${sheetId}".`);
@@ -87,16 +96,83 @@ export function workbookSheet(workbook: SampleWorkbook, sheetId: string): Formul
   return sheet;
 }
 
-/** A dataset's workbook. Throws for a dataset without one: a bug in the example. */
-export function requireWorkbook(workbook: (() => SampleWorkbook) | null): SampleWorkbook {
-  if (workbook === null) {
-    throw new Error("The dataset has no workbook.");
-  }
-  return workbook();
+/** The language the workbook scenarios write their numbers and dates in. */
+export const SHEET_LOCALE = "en-MY";
+
+/** A dataset's workbook, read from its description, or `null` when the description holds none. */
+export function parseWorkbook(workbook: z.core.util.JSONType): ShowcaseWorkbook | null {
+  const parsed = ShowcaseWorkbookSchema.safeParse(workbook);
+  return parsed.success ? parsed.data : null;
+}
+
+/** What a workbook scenario reads from its dataset's description: the workbook, the key figures and the column hints. */
+export interface ScenarioWorkbook {
+  /** `null` when the description came back without a workbook. */
+  readonly workbook: ShowcaseWorkbook | null;
+  readonly kpis: readonly ShowcaseKpi[];
+  readonly hints: readonly ShowcaseColumnHint[];
+  /** How many rows the dataset holds. */
+  readonly total: number;
+}
+
+/**
+ * A workbook scenario's dataset description, read once from `/showcase-datasets/:id`: the render waits for it, on the
+ * server too, so the HTML carries the sheet and its key figures.
+ */
+export function useScenarioWorkbook(datasetId: string): ScenarioWorkbook {
+  const meta = useShowcaseDatasetMeta(datasetId);
+  return React.useMemo(
+    (): ScenarioWorkbook => ({
+      workbook: parseWorkbook(meta.workbook),
+      kpis: showcaseKpisOf(meta.kpis),
+      hints: showcaseColumnHintsOf(meta.columns),
+      total: meta.total,
+    }),
+    [meta],
+  );
+}
+
+/** A scenario's description with its workbook. */
+export interface LoadedScenarioWorkbook extends ScenarioWorkbook {
+  readonly workbook: ShowcaseWorkbook;
+}
+
+/** What the gate of a workbook scenario takes. */
+export interface ScenarioWorkbookGateProps {
+  readonly datasetId: string;
+  /** What the dataset is called in a sentence: "stock mix". */
+  readonly label: string;
+  /** The scenario's sheet, drawn once the description holds its workbook. */
+  readonly children: (scenario: LoadedScenarioWorkbook) => React.JSX.Element;
+}
+
+/**
+ * Reads a workbook scenario's description and draws its sheet, or, when the description came back without a
+ * workbook, says so: there is nothing to edit, and reloading asks again.
+ */
+export function ScenarioWorkbookGate({ datasetId, label, children }: ScenarioWorkbookGateProps): React.JSX.Element {
+  const scenario = useScenarioWorkbook(datasetId);
+  const { workbook } = scenario;
+  return workbook === null ? <ScenarioNoWorkbook label={label} /> : children({ ...scenario, workbook });
+}
+
+/** The empty state of a scenario whose dataset holds no workbook. */
+export function ScenarioNoWorkbook({ label }: { readonly label: string }): React.JSX.Element {
+  return (
+    <Empty className="border">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Sheet aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle>No workbook to show</EmptyTitle>
+        <EmptyDescription>{`The ${label} dataset came back without its workbook, so there is nothing to edit yet. Reload the page to ask for it again.`}</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  );
 }
 
 /** The rows of one workbook sheet, in its order, with every cell's input. */
-export function sheetRecords(workbook: SampleWorkbook, sheetId: string): SheetRecord[] {
+export function sheetRecords(workbook: ShowcaseWorkbook, sheetId: string): SheetRecord[] {
   const sheet = workbookSheet(workbook, sheetId);
   const cells = new Map(sheet.rowIds.map((rowId): [string, Map<string, SheetCellValue>] => [rowId, new Map()]));
   for (const edit of workbook.cells) {

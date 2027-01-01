@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { ProjectBudgetRowSchema } from "@repo/contracts/showcase";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
@@ -8,19 +9,20 @@ import {
   SpreadsheetScenario26Example,
   validateBudgetCell,
 } from "@/features/showcase/examples/spreadsheet/spreadsheet-scenario-26";
-import { projectBudgetDataset } from "@/features/showcase/sample-data/data-grid";
 
-import { pageViolations, renderScenario, useScenarioHarness } from "../../data-table/__tests__/data-table-scenario-16-30-harness";
+import { pageViolations, useScenarioHarness } from "../../data-table/__tests__/data-table-scenario-16-30-harness";
+import { storedRows } from "../../data-table/__tests__/data-table-scenario-api";
 import { sheetCell, shownAt, statusText, useWideViewport } from "./spreadsheet-scenario-19-28-harness";
+import { renderScenario, storedWorkbook } from "./spreadsheet-scenario-helpers";
+
+const DATASET = "project-budget";
+const ROWS = storedRows(DATASET, ProjectBudgetRowSchema);
 
 useScenarioHarness();
 useWideViewport();
 
 /** The projects, in the sheet's order. */
-const PROJECTS = projectBudgetDataset
-  .rows()
-  .toArray()
-  .filter((row): boolean => row.depth === 0);
+const PROJECTS = ROWS.filter((row): boolean => row.depth === 0);
 
 /** A validation input for one cell. */
 function input(columnId: string, text: string, value: string | number | null): Parameters<typeof validateBudgetCell>[0] {
@@ -29,7 +31,7 @@ function input(columnId: string, text: string, value: string | number | null): P
 
 describe("scenario 26, Project Budget", () => {
   it("lists the eight projects in ringgit, flags each one at risk, and keeps their decisions", async () => {
-    renderScenario(<SpreadsheetScenario26Example />);
+    await renderScenario(DATASET, <SpreadsheetScenario26Example />);
     expect(screen.getByRole("grid", { name: "Project budget" })).toBeDefined();
     expect(shownAt("B1")).toMatch(/^RM /u);
     PROJECTS.forEach((project, index): void => {
@@ -45,7 +47,7 @@ describe("scenario 26, Project Budget", () => {
 
   it("flags a project at risk once its estimate to complete passes its budget and contingency", async () => {
     const user = userEvent.setup();
-    renderScenario(<SpreadsheetScenario26Example />);
+    await renderScenario(DATASET, <SpreadsheetScenario26Example />);
     const index = PROJECTS.findIndex((project): boolean => !project.atRisk);
     const row = String(index + 1);
     await user.click(sheetCell(`E${row}`));
@@ -57,7 +59,7 @@ describe("scenario 26, Project Budget", () => {
   });
 
   it("adds the decision after the workbook's columns, so no formula's reference moves", () => {
-    const sheet = projectBudgetSheet();
+    const sheet = projectBudgetSheet(storedWorkbook(DATASET), ROWS);
     expect(sheet.sheetName).toBe("Budget");
     expect(sheet.columns.map((column) => column.id)).toEqual([
       "name",

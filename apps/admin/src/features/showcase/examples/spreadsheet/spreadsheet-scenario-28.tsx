@@ -4,6 +4,7 @@
 // up across the months with sheet references (`=Jan!B3+Feb!B3+…`), and "NetWorth" moves the openings by the year's
 // cash flow, savings and repayments. Type an actual in any month and the year and the net worth follow.
 
+import { SHOWCASE_CURRENCY, type ShowcaseWorkbook } from "@repo/contracts/showcase";
 import {
   formatting,
   Spreadsheet,
@@ -19,7 +20,6 @@ import * as React from "react";
 
 import { ScenarioKpiBand } from "@/features/showcase/examples/data-table/data-table-scenario-kit-16-30";
 import {
-  datasetWorkbook,
   hintFormat,
   recordColumns,
   sheetInput,
@@ -32,16 +32,25 @@ import {
   type WorkbookRecord,
   type WorkbookSheetView,
 } from "@/features/showcase/examples/spreadsheet/spreadsheet-scenario-kit-19-28";
-import { familyBudgetDataset, SAMPLE_CURRENCY, SAMPLE_LOCALE } from "@/features/showcase/sample-data/data-grid";
+import {
+  ScenarioWorkbookGate,
+  SHEET_LOCALE,
+  type LoadedScenarioWorkbook,
+} from "@/features/showcase/examples/spreadsheet/spreadsheet-scenario-parts";
+import type { ShowcaseColumnHint } from "@/features/showcase/utils/showcase-presentation";
+
+/** The dataset the sheet reads: its workbook, key figures and column hints. */
+const FAMILY_BUDGET_DATASET = "family-budget";
 
 /** Amounts in ringgit, as the records' sheet takes a format. */
-const MONEY: WorkbookColumnSpec["format"] = { type: "currency", currency: SAMPLE_CURRENCY };
-/** The same format as the other sheets take it: the one the dataset states for its amounts. */
-const SHEET_MONEY = hintFormat(familyBudgetDataset.columns, "plan");
+const MONEY: WorkbookColumnSpec["format"] = { type: "currency", currency: SHOWCASE_CURRENCY };
+
+/** The format the other sheets show money in: the one the dataset states for its amounts. */
+type SheetMoney = SheetColumnSpec["format"];
 
 /** A money column, in ringgit. */
-function money(header: string, readOnly: boolean): SheetColumnSpec {
-  return { header, format: SHEET_MONEY, width: 140, type: "number", readOnly };
+function money(header: string, readOnly: boolean, format: SheetMoney): SheetColumnSpec {
+  return { header, format, width: 140, type: "number", readOnly };
 }
 
 /** A month's columns, in `format`: the plan and actual are typed; the variance is worked out. */
@@ -56,33 +65,34 @@ function monthSpecs<TFormat>(format: TFormat): Map<string, ColumnSpecBase & { re
 
 /** January's columns, the records' sheet. */
 const JANUARY_SPECS = monthSpecs(MONEY);
-/** The other months' columns. */
-const MONTH_SPECS = monthSpecs(SHEET_MONEY);
-
 /** The year's columns: every one added up from the months. */
-const YEAR_SPECS = new Map<string, SheetColumnSpec>([
-  ["label", { header: "Line", width: 220, readOnly: true }],
-  ["plan", money("Plan for the year", true)],
-  ["actual", money("Actual and forecast", true)],
-  ["variance", money("Variance", true)],
-]);
+function yearSpecs(format: SheetMoney): Map<string, SheetColumnSpec> {
+  return new Map<string, SheetColumnSpec>([
+    ["label", { header: "Line", width: 220, readOnly: true }],
+    ["plan", money("Plan for the year", true, format)],
+    ["actual", money("Actual and forecast", true, format)],
+    ["variance", money("Variance", true, format)],
+  ]);
+}
 
 /** The net-worth calculator's columns: openings are typed; closings are worked out. */
-const NET_WORTH_SPECS = new Map<string, SheetColumnSpec>([
-  ["label", { header: "Item", width: 220, readOnly: true }],
-  ["opening", money("At the start of the year", false)],
-  ["closing", money("At the end of the year", true)],
-]);
+function netWorthSpecs(format: SheetMoney): Map<string, SheetColumnSpec> {
+  return new Map<string, SheetColumnSpec>([
+    ["label", { header: "Item", width: 220, readOnly: true }],
+    ["opening", money("At the start of the year", false, format)],
+    ["closing", money("At the end of the year", true, format)],
+  ]);
+}
 
-/** The column specs of a sheet, by its id. */
-function specsOf(sheet: WorkbookSheetView): ReadonlyMap<string, SheetColumnSpec> {
+/** The column specs of a sheet other than January, by its id, with money in `format`. */
+function specsOf(sheet: WorkbookSheetView, format: SheetMoney): ReadonlyMap<string, SheetColumnSpec> {
   switch (sheet.id) {
     case "year":
-      return YEAR_SPECS;
+      return yearSpecs(format);
     case "net-worth":
-      return NET_WORTH_SPECS;
+      return netWorthSpecs(format);
     default:
-      return MONTH_SPECS;
+      return monthSpecs(format);
   }
 }
 
@@ -95,15 +105,16 @@ export interface FamilyBudgetSheets {
 }
 
 /** The household's workbook, as the Spreadsheet's props, its sheets in the workbook's order. */
-export function familyBudgetSheets(): FamilyBudgetSheets {
-  const all = workbookSheets(datasetWorkbook(familyBudgetDataset));
+export function familyBudgetSheets(workbook: ShowcaseWorkbook, hints: readonly ShowcaseColumnHint[]): FamilyBudgetSheets {
+  const format = hintFormat(hints, "plan");
+  const all = workbookSheets(workbook);
   const january = sheetOf(all, "m01");
   const others = all.filter((sheet): boolean => sheet.id !== january.id);
   return {
     records: january.records,
     columns: recordColumns(january, JANUARY_SPECS),
     sheetName: january.name,
-    sheets: others.map((sheet): SpreadsheetSheetInput => sheetInput(sheet, specsOf(sheet))),
+    sheets: others.map((sheet): SpreadsheetSheetInput => sheetInput(sheet, specsOf(sheet, format))),
   };
 }
 
@@ -116,7 +127,7 @@ export function validateBudgetAmount(input: SpreadsheetValidationInput): Spreads
 const FEATURES: readonly SpreadsheetFeature[] = [
   ...spreadsheetPreset().filter((feature): boolean => feature.id !== "formatting"),
   formatting({
-    currency: "MYR",
+    currency: SHOWCASE_CURRENCY,
     rules: [
       {
         id: "negative-cash-flow",
@@ -131,11 +142,21 @@ const FEATURES: readonly SpreadsheetFeature[] = [
 
 /**
  * The budget: the year's key figures, then the workbook, opened on January. The tabs under the grid reach every month,
- * the year and the net-worth calculator.
+ * the year and the net-worth calculator. The workbook and the key figures come from the dataset's description; the
+ * formulas name cells by position, so the sheets keep the workbook's row order.
  */
 export function SpreadsheetScenario28Example(): React.JSX.Element {
-  const [sheets] = React.useState(familyBudgetSheets);
-  const kpis = React.useMemo(() => familyBudgetDataset.kpis(familyBudgetDataset.rows().toArray()), []);
+  return (
+    <ScenarioWorkbookGate datasetId={FAMILY_BUDGET_DATASET} label="family budget">
+      {(scenario: LoadedScenarioWorkbook): React.JSX.Element => <Scenario28Sheet scenario={scenario} />}
+    </ScenarioWorkbookGate>
+  );
+}
+
+/** The scenario's sheet, over its dataset's workbook. */
+function Scenario28Sheet({ scenario }: { readonly scenario: LoadedScenarioWorkbook }): React.JSX.Element {
+  const { workbook, kpis, hints } = scenario;
+  const sheets = React.useMemo((): FamilyBudgetSheets => familyBudgetSheets(workbook, hints), [workbook, hints]);
   return (
     <div className="flex w-full min-w-0 flex-col gap-4">
       <ScenarioKpiBand kpis={kpis} label="Family budget key figures" previousLabel="vs target" />
@@ -150,7 +171,7 @@ export function SpreadsheetScenario28Example(): React.JSX.Element {
         sheetName={sheets.sheetName}
         sheets={sheets.sheets}
         features={FEATURES}
-        locale={SAMPLE_LOCALE}
+        locale={SHEET_LOCALE}
         height={520}
         aria-label="Family budget"
       />

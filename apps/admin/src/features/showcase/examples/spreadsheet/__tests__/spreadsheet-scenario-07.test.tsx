@@ -3,7 +3,8 @@
 // recalculates the subtotals and undo puts it back, a worked-out cell and a bad rate are refused, a rent typed on the
 // Assumptions tab reaches the Pro Forma through its named range, the horizon picker shows 5 to 20 years and keeps
 // what was typed, and axe finds nothing serious.
-import { cleanup, render, screen } from "@testing-library/react";
+import { FourplexLineSchema } from "@repo/contracts/showcase";
+import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -11,19 +12,29 @@ import {
   checkFourplexInput,
   DEFAULT_HORIZON,
   horizonOf,
+  inputLinesOf,
   isFourplexInput,
   proFormaColumns,
   SpreadsheetScenario07Example,
   unitOf,
 } from "@/features/showcase/examples/spreadsheet/spreadsheet-scenario-07";
-import { fourplexProFormaDataset } from "@/features/showcase/sample-data/data-grid";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
-import { cellAt, checksOf, sheetStatus, shownAt, useSheetViewport, workbookOf } from "./spreadsheet-scenario-helpers";
+import { storedRows } from "../../data-table/__tests__/data-table-scenario-api";
+import {
+  cellAt,
+  checksOf,
+  renderScenario,
+  sheetStatus,
+  shownAt,
+  storedWorkbook,
+  useSheetViewport,
+} from "./spreadsheet-scenario-helpers";
 
-const WORKBOOK = workbookOf(fourplexProFormaDataset.workbook);
+const DATASET = "fourplex-pro-forma";
+const WORKBOOK = storedWorkbook(DATASET);
+const INPUT_LINES = inputLinesOf(storedRows(DATASET, FourplexLineSchema));
 const AMOUNT = new Intl.NumberFormat("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** A number the Pro Forma shows, read back. */
@@ -53,7 +64,7 @@ describe("SpreadsheetScenario07Example", () => {
   useSheetViewport();
 
   it("shows year 1's stated checks, ten years, the pinned labels, and no serious accessibility issue", async () => {
-    const { container } = render(<SpreadsheetScenario07Example />, { wrapper: UiKitTestProviders });
+    const { container } = await renderScenario(DATASET, <SpreadsheetScenario07Example />);
     expect(screen.getByRole("grid", { name: "Fourplex pro forma" })).toBeTruthy();
     const checks = checksOf(WORKBOOK, "pro-forma");
     expect(checks.length).toBe(5);
@@ -67,7 +78,7 @@ describe("SpreadsheetScenario07Example", () => {
 
   it("recalculates on a year-1 expense, refuses a worked-out cell, and undoes", async () => {
     const user = userEvent.setup();
-    render(<SpreadsheetScenario07Example />, { wrapper: UiKitTestProviders });
+    await renderScenario(DATASET, <SpreadsheetScenario07Example />);
     const expenses = amountAt("totalExpenses", "y1");
     const insurance = amountAt("insurance", "y1");
     await user.click(cellAt(WORKBOOK, "pro-forma", "insurance", "y1"));
@@ -85,7 +96,7 @@ describe("SpreadsheetScenario07Example", () => {
 
   it("carries a rent typed on the Assumptions tab to the Pro Forma, refusing a rate above 1", async () => {
     const user = userEvent.setup();
-    render(<SpreadsheetScenario07Example />, { wrapper: UiKitTestProviders });
+    await renderScenario(DATASET, <SpreadsheetScenario07Example />);
     await user.click(screen.getByRole("tab", { name: "Assumptions" }));
     // What each assumption is measured in, in the third column the example adds.
     const rentGrowth = screen.getByRole("grid").querySelector(`[data-row-index="2"][data-column-index="2"]`);
@@ -103,7 +114,7 @@ describe("SpreadsheetScenario07Example", () => {
 
   it("shows the horizon picked and keeps what was typed on both sheets", async () => {
     const user = userEvent.setup();
-    render(<SpreadsheetScenario07Example />, { wrapper: UiKitTestProviders });
+    await renderScenario(DATASET, <SpreadsheetScenario07Example />);
     await user.click(screen.getByRole("tab", { name: "Assumptions" }));
     await user.click(cellAt(WORKBOOK, "assumptions", "rent", "value"));
     await user.keyboard("2000{Enter}");
@@ -125,11 +136,11 @@ describe("SpreadsheetScenario07Example", () => {
 
 describe("the fourplex rules", () => {
   it("takes the assumptions and year 1 of the input lines only", () => {
-    expect(isFourplexInput({ sheetId: "assumptions", rowId: "rent", columnId: "value" })).toBe(true);
-    expect(isFourplexInput({ sheetId: "assumptions", rowId: "rent", columnId: "label" })).toBe(false);
-    expect(isFourplexInput({ sheetId: "data", rowId: "insurance", columnId: "y1" })).toBe(true);
-    expect(isFourplexInput({ sheetId: "data", rowId: "grossRent", columnId: "y1" })).toBe(false);
-    expect(isFourplexInput({ sheetId: "Sheet2", rowId: "insurance", columnId: "y1" })).toBe(false);
+    expect(isFourplexInput(INPUT_LINES, { sheetId: "assumptions", rowId: "rent", columnId: "value" })).toBe(true);
+    expect(isFourplexInput(INPUT_LINES, { sheetId: "assumptions", rowId: "rent", columnId: "label" })).toBe(false);
+    expect(isFourplexInput(INPUT_LINES, { sheetId: "data", rowId: "insurance", columnId: "y1" })).toBe(true);
+    expect(isFourplexInput(INPUT_LINES, { sheetId: "data", rowId: "grossRent", columnId: "y1" })).toBe(false);
+    expect(isFourplexInput(INPUT_LINES, { sheetId: "Sheet2", rowId: "insurance", columnId: "y1" })).toBe(false);
   });
 
   it("takes numbers of 0 or more, ratios up to 1 and whole units", () => {

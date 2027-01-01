@@ -3,6 +3,7 @@
 // twelve forecast months (`=ROUND(LastYear!B2*(1+$B2/100),2)`), the outlook, the plan and outlook against plan;
 // "LastYear" holds last year's months. Change a growth and its line's months, outlook and the totals follow.
 
+import { CATEGORY_GROWTH_RANGE, SHOWCASE_CURRENCY, SHOWCASE_MONTHS, type ShowcaseWorkbook } from "@repo/contracts/showcase";
 import {
   formatting,
   Spreadsheet,
@@ -18,7 +19,6 @@ import * as React from "react";
 
 import { ScenarioKpiBand } from "@/features/showcase/examples/data-table/data-table-scenario-kit-16-30";
 import {
-  datasetWorkbook,
   hintFormat,
   recordColumns,
   sheetInput,
@@ -31,24 +31,24 @@ import {
   type WorkbookRecord,
 } from "@/features/showcase/examples/spreadsheet/spreadsheet-scenario-kit-19-28";
 import {
-  CATEGORY_GROWTH_RANGE,
-  categoryForecastDataset,
-  SAMPLE_CURRENCY,
-  SAMPLE_LOCALE,
-  SAMPLE_MONTHS,
-} from "@/features/showcase/sample-data/data-grid";
+  ScenarioWorkbookGate,
+  SHEET_LOCALE,
+  type LoadedScenarioWorkbook,
+} from "@/features/showcase/examples/spreadsheet/spreadsheet-scenario-parts";
+import type { ShowcaseColumnHint } from "@/features/showcase/utils/showcase-presentation";
+
+/** The dataset the sheet reads: its workbook, key figures and column hints. */
+const CATEGORY_FORECAST_DATASET = "category-forecast";
 
 /** Amounts in ringgit, as the records' sheet takes a format. */
-const MONEY: WorkbookColumnSpec["format"] = { type: "currency", currency: SAMPLE_CURRENCY };
-/** The same format as another sheet takes it: the one the dataset states for its amounts. */
-const SHEET_MONEY = hintFormat(categoryForecastDataset.columns, "plan");
+const MONEY: WorkbookColumnSpec["format"] = { type: "currency", currency: SHOWCASE_CURRENCY };
 
 /**
- * The month columns (`CATEGORY_FORECAST_MONTHS` are the sample months' ids), headed by the month's short name, in
+ * The month columns (`CATEGORY_FORECAST_MONTHS` are the showcase months' ids), headed by the month's short name, in
  * `format`.
  */
 function monthSpecs<TFormat>(format: TFormat, readOnly: boolean): [string, ColumnSpecBase & { readonly format: TFormat }][] {
-  return SAMPLE_MONTHS.map((month): [string, ColumnSpecBase & { readonly format: TFormat }] => [
+  return SHOWCASE_MONTHS.map((month): [string, ColumnSpecBase & { readonly format: TFormat }] => [
     month.id,
     { header: month.label, format, width: 128, type: "number", readOnly },
   ]);
@@ -64,11 +64,16 @@ const FORECAST_SPECS = new Map<string, WorkbookColumnSpec>([
   ["vsPlan", { header: "Vs plan", width: 96, readOnly: true, format: { type: "percentage", maximumFractionDigits: 1 } }],
 ]);
 
-/** How the LastYear sheet's columns show: the line, then every month an amount people may correct. */
-const LAST_YEAR_SPECS = new Map<string, SheetColumnSpec>([
-  ["label", { header: "Department · category", width: 240, readOnly: true }],
-  ...monthSpecs(SHEET_MONEY, false),
-]);
+/**
+ * How the LastYear sheet's columns show: the line, then every month an amount people may correct, in the format the
+ * dataset states for its amounts.
+ */
+function lastYearSpecs(hints: readonly ShowcaseColumnHint[]): Map<string, SheetColumnSpec> {
+  return new Map<string, SheetColumnSpec>([
+    ["label", { header: "Department · category", width: 240, readOnly: true }],
+    ...monthSpecs(hintFormat(hints, "plan"), false),
+  ]);
+}
 
 /** What the Spreadsheet is given: the Forecast sheet as records, LastYear as a second sheet. */
 export interface CategoryForecastSheets {
@@ -79,14 +84,14 @@ export interface CategoryForecastSheets {
 }
 
 /** The forecasting workbook, as the Spreadsheet's props. */
-export function categoryForecastSheets(): CategoryForecastSheets {
-  const sheets = workbookSheets(datasetWorkbook(categoryForecastDataset));
+export function categoryForecastSheets(workbook: ShowcaseWorkbook, hints: readonly ShowcaseColumnHint[]): CategoryForecastSheets {
+  const sheets = workbookSheets(workbook);
   const forecast = sheetOf(sheets, "forecast");
   return {
     records: forecast.records,
     columns: recordColumns(forecast, FORECAST_SPECS),
     sheetName: forecast.name,
-    sheets: [sheetInput(sheetOf(sheets, "last-year"), LAST_YEAR_SPECS)],
+    sheets: [sheetInput(sheetOf(sheets, "last-year"), lastYearSpecs(hints))],
   };
 }
 
@@ -105,7 +110,7 @@ export function validateForecastCell(input: SpreadsheetValidationInput): Spreads
 const FEATURES: readonly SpreadsheetFeature[] = [
   ...spreadsheetPreset().filter((feature): boolean => feature.id !== "formatting"),
   formatting({
-    currency: "MYR",
+    currency: SHOWCASE_CURRENCY,
     rules: [
       {
         id: "below-plan",
@@ -126,11 +131,21 @@ const FEATURES: readonly SpreadsheetFeature[] = [
 
 /**
  * The forecast: the key figures, then the Forecast sheet, whose growth column is the one input most people change.
- * The LastYear tab holds the history every month's formula reads.
+ * The LastYear tab holds the history every month's formula reads. The workbook and the key figures come from the
+ * dataset's description; the formulas name cells by position, so the sheet keeps the workbook's row order.
  */
 export function SpreadsheetScenario19Example(): React.JSX.Element {
-  const [sheets] = React.useState(categoryForecastSheets);
-  const kpis = React.useMemo(() => categoryForecastDataset.kpis(categoryForecastDataset.rows().toArray()), []);
+  return (
+    <ScenarioWorkbookGate datasetId={CATEGORY_FORECAST_DATASET} label="category forecast">
+      {(scenario: LoadedScenarioWorkbook): React.JSX.Element => <Scenario19Sheet scenario={scenario} />}
+    </ScenarioWorkbookGate>
+  );
+}
+
+/** The scenario's sheet, over its dataset's workbook. */
+function Scenario19Sheet({ scenario }: { readonly scenario: LoadedScenarioWorkbook }): React.JSX.Element {
+  const { workbook, kpis, hints } = scenario;
+  const sheets = React.useMemo((): CategoryForecastSheets => categoryForecastSheets(workbook, hints), [workbook, hints]);
   return (
     <div className="flex w-full min-w-0 flex-col gap-4">
       <ScenarioKpiBand kpis={kpis} label="Category forecast key figures" previousLabel="vs plan" />
@@ -145,7 +160,7 @@ export function SpreadsheetScenario19Example(): React.JSX.Element {
         sheetName={sheets.sheetName}
         sheets={sheets.sheets}
         features={FEATURES}
-        locale={SAMPLE_LOCALE}
+        locale={SHEET_LOCALE}
         height={480}
         aria-label="Category forecast"
       />

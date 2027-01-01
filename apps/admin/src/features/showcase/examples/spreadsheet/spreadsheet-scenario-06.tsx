@@ -11,6 +11,7 @@
 // TODO(#51 engine): row rules in validation — "the shares add up to 100" needs the whole change (a pasted row), not
 // one cell at a time, so it is flagged rather than refused.
 
+import { SHOWCASE_CURRENCY, STOCK_MIX_CATEGORIES, STOCK_MIX_SEASONS, type ShowcaseWorkbook } from "@repo/contracts/showcase";
 import type { ColumnFormatInput, ConditionalRuleInput, WorkbookColumn } from "@repo/ui-kit-logic";
 import { Badge } from "@repo/ui/components/badge";
 import {
@@ -19,20 +20,13 @@ import {
   SPREADSHEET_DATA_SHEET_ID,
   validation,
   type SpreadsheetColumn,
+  type SpreadsheetFeature,
   type SpreadsheetSheetInput,
   type SpreadsheetTransactionEvent,
   type SpreadsheetValidationInput,
   type SpreadsheetValidationResult,
 } from "@repo/ui/components/spreadsheet";
 import * as React from "react";
-
-import {
-  SAMPLE_CURRENCY,
-  SAMPLE_LOCALE,
-  STOCK_MIX_CATEGORIES,
-  STOCK_MIX_SEASONS,
-  stockMixDataset,
-} from "@/features/showcase/sample-data/data-grid";
 
 import {
   documentRecords,
@@ -42,14 +36,19 @@ import {
   presetWith,
   recordColumn,
   recordId,
-  requireWorkbook,
   ScenarioSheetIntro,
+  ScenarioWorkbookGate,
+  SHEET_LOCALE,
   sheetColumn,
   sheetRecords,
   splitFirst,
   textOf,
+  type LoadedScenarioWorkbook,
   type SheetRecord,
 } from "./spreadsheet-scenario-parts";
+
+/** The dataset the sheet reads: its workbook has a sheet per season. */
+const STOCK_MIX_DATASET = "stock-mix";
 
 /** The rows that are worked out, not typed. */
 const SUMMARY_ROWS: ReadonlySet<string> = new Set(["average", "gap"]);
@@ -62,7 +61,6 @@ const NAMED_OFF = 3;
 const SHARE_FORMAT: ColumnFormatInput = { type: "percentage", input: "percent", maximumFractionDigits: 2 };
 const UNITS_FORMAT: ColumnFormatInput = { type: "number", maximumFractionDigits: 0 };
 
-const WORKBOOK = requireWorkbook(stockMixDataset.workbook);
 const SEASONS = splitFirst(STOCK_MIX_SEASONS);
 
 /** A category's header: `apparel` is "Apparel". */
@@ -90,47 +88,41 @@ const SHEET_COLUMNS: readonly WorkbookColumn[] = [
   sheetColumn("total", { label: "Total", readOnly: true, formulas: true, format: SHARE_FORMAT }),
 ];
 
-/** The first season's sheet, as the records. */
-const RECORDS: readonly SheetRecord[] = sheetRecords(WORKBOOK, SEASONS.first.id);
-
-/** The other seasons, as sheets after it. */
-const EXTRA_SHEETS: readonly SpreadsheetSheetInput[] = SEASONS.rest.map((season): SpreadsheetSheetInput =>
-  extraSheet(season.id, season.name, sheetRecords(WORKBOOK, season.id), SHEET_COLUMNS),
-);
-
 /** The store column's text of a row of the first season. */
-export function labelOf(rowId: string): string {
-  return textOf(RECORDS.find((record): boolean => record.id === rowId)?.cells.get("store")) ?? rowId;
+export function labelOf(records: readonly SheetRecord[], rowId: string): string {
+  return textOf(records.find((record): boolean => record.id === rowId)?.cells.get("store")) ?? rowId;
 }
 
 /** The first season's rules: the target row in bold, the average and gap rows tinted, a Total off 100 % flagged. */
-const RULES: readonly ConditionalRuleInput[] = [
-  ...[...SUMMARY_ROWS].map((rowId): ConditionalRuleInput => ({
-    id: `summary-${rowId}`,
-    priority: 0,
-    scope: "row",
-    columnId: "store",
-    condition: { kind: "text", operator: "equals", value: labelOf(rowId) },
-    style: { tone: "info", surface: "soft" },
-    // The average and gap rows never add up to exactly 100: no rule after this one flags them.
-    stopIfTrue: true,
-  })),
-  {
-    id: "target",
-    priority: 1,
-    scope: "row",
-    columnId: "store",
-    condition: { kind: "text", operator: "equals", value: labelOf("target") },
-    style: { weight: "strong" },
-  },
-  {
-    id: "total-off-100",
-    priority: 2,
-    columnId: "total",
-    condition: { kind: "threshold", operator: "neq", value: WHOLE },
-    style: { tone: "danger", surface: "soft", weight: "strong" },
-  },
-];
+function rulesOf(records: readonly SheetRecord[]): ConditionalRuleInput[] {
+  return [
+    ...[...SUMMARY_ROWS].map((rowId): ConditionalRuleInput => ({
+      id: `summary-${rowId}`,
+      priority: 0,
+      scope: "row",
+      columnId: "store",
+      condition: { kind: "text", operator: "equals", value: labelOf(records, rowId) },
+      style: { tone: "info", surface: "soft" },
+      // The average and gap rows never add up to exactly 100: no rule after this one flags them.
+      stopIfTrue: true,
+    })),
+    {
+      id: "target",
+      priority: 1,
+      scope: "row",
+      columnId: "store",
+      condition: { kind: "text", operator: "equals", value: labelOf(records, "target") },
+      style: { weight: "strong" },
+    },
+    {
+      id: "total-off-100",
+      priority: 2,
+      columnId: "total",
+      condition: { kind: "threshold", operator: "neq", value: WHOLE },
+      style: { tone: "danger", surface: "soft", weight: "strong" },
+    },
+  ];
+}
 
 /** Whether a cell is a share people type: a category of the target or of a store. */
 export function isShareCell(cell: Pick<SpreadsheetValidationInput, "rowId" | "columnId">): boolean {
@@ -148,16 +140,19 @@ export function checkShare(cell: Pick<SpreadsheetValidationInput, "value">): Spr
     : { ok: false, message: "A share is a whole percentage from 0 to 100." };
 }
 
-const FEATURES = presetWith(
-  formatting({ currency: SAMPLE_CURRENCY, rules: RULES }),
-  validation({
-    validator: inputCellValidator({
-      isInput: isShareCell,
-      refusal: "Only the category shares of the target and the stores take a value; the rest is worked out.",
-      check: checkShare,
+/** The sheet's features, with the first season's rules. */
+function featuresOf(records: readonly SheetRecord[]): SpreadsheetFeature[] {
+  return presetWith(
+    formatting({ currency: SHOWCASE_CURRENCY, rules: rulesOf(records) }),
+    validation({
+      validator: inputCellValidator({
+        isInput: isShareCell,
+        refusal: "Only the category shares of the target and the stores take a value; the rest is worked out.",
+        check: checkShare,
+      }),
     }),
-  }),
-);
+  );
+}
 
 /** A row of a season whose shares do not add up to 100. */
 export interface OffMix {
@@ -180,14 +175,7 @@ export function offMixes(seasons: ReadonlyMap<string, readonly SheetRecord[]>): 
   );
 }
 
-/** Every season's rows as the workbook seeds them. */
-function seededSeasons(): ReadonlyMap<string, readonly SheetRecord[]> {
-  return new Map(
-    STOCK_MIX_SEASONS.map((season): [string, readonly SheetRecord[]] => [season.id, sheetRecords(WORKBOOK, season.id)]),
-  );
-}
-
-const PERCENT = new Intl.NumberFormat(SAMPLE_LOCALE, { maximumFractionDigits: 2 });
+const PERCENT = new Intl.NumberFormat(SHEET_LOCALE, { maximumFractionDigits: 2 });
 
 /** What the line under the sheet says about the rows off 100 %. */
 export function offMixMessage(off: readonly OffMix[]): string {
@@ -199,9 +187,54 @@ export function offMixMessage(off: readonly OffMix[]): string {
   return `Not 100%: ${named.join(", ")}${more}.`;
 }
 
-/** Scenario 6, Stock Mix: a sheet per season of each store's category shares against the target mix. */
+/** The sheet as the workbook seeds it: the first season's records, the other seasons' sheets, and the features. */
+export interface StockMixSheet {
+  readonly records: readonly SheetRecord[];
+  readonly extraSheets: readonly SpreadsheetSheetInput[];
+  readonly features: SpreadsheetFeature[];
+  /** Every season's rows, by season id. */
+  readonly seasons: ReadonlyMap<string, readonly SheetRecord[]>;
+}
+
+/** The Spreadsheet's props from the dataset's workbook. */
+export function stockMixSheet(workbook: ShowcaseWorkbook): StockMixSheet {
+  const seasons = new Map(
+    STOCK_MIX_SEASONS.map((season): [string, readonly SheetRecord[]] => [season.id, sheetRecords(workbook, season.id)]),
+  );
+  const records = sheetRecords(workbook, SEASONS.first.id);
+  return {
+    records,
+    extraSheets: SEASONS.rest.map((season): SpreadsheetSheetInput =>
+      extraSheet(season.id, season.name, sheetRecords(workbook, season.id), SHEET_COLUMNS),
+    ),
+    features: featuresOf(records),
+    seasons,
+  };
+}
+
+/**
+ * Scenario 6, Stock Mix: a sheet per season of each store's category shares against the target mix. The workbook
+ * comes from the dataset's description; the sheet keeps its workbook's row order, because its formulas name cells by
+ * position.
+ */
 export function SpreadsheetScenario06Example(): React.JSX.Element {
-  const [seasons, setSeasons] = React.useState(seededSeasons);
+  return (
+    <ScenarioWorkbookGate datasetId={STOCK_MIX_DATASET} label="stock mix">
+      {(scenario: LoadedScenarioWorkbook): React.JSX.Element => <Scenario06Sheet scenario={scenario} />}
+    </ScenarioWorkbookGate>
+  );
+}
+
+/** The scenario's sheet, over its dataset's workbook. */
+function Scenario06Sheet({ scenario }: { readonly scenario: LoadedScenarioWorkbook }): React.JSX.Element {
+  const { workbook } = scenario;
+  const sheet = React.useMemo((): StockMixSheet => stockMixSheet(workbook), [workbook]);
+  return <StockMixView sheet={sheet} />;
+}
+
+/** The sheet and the line under it, which names every store off 100 %. */
+function StockMixView({ sheet }: { readonly sheet: StockMixSheet }): React.JSX.Element {
+  const [seasons, setSeasons] = React.useState(sheet.seasons);
   const onTransaction = React.useCallback((event: SpreadsheetTransactionEvent): void => {
     const seasonId = event.sheetId === SPREADSHEET_DATA_SHEET_ID ? SEASONS.first.id : event.sheetId;
     setSeasons((current) => new Map(current).set(seasonId, documentRecords(event.document)));
@@ -215,14 +248,14 @@ export function SpreadsheetScenario06Example(): React.JSX.Element {
         inputs="the category shares of the target row and of every store, as whole percentages from 0 to 100. Capacity, the Totals and the average and gap rows are worked out."
       />
       <Spreadsheet<SheetRecord>
-        data={RECORDS}
+        data={sheet.records}
         columns={COLUMNS}
         getRowId={recordId}
-        features={FEATURES}
+        features={sheet.features}
         sheetName={SEASONS.first.name}
-        sheets={EXTRA_SHEETS}
+        sheets={sheet.extraSheets}
         onTransaction={onTransaction}
-        locale={SAMPLE_LOCALE}
+        locale={SHEET_LOCALE}
         height={400}
         aria-label="Stock mix by store"
       />

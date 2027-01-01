@@ -4,6 +4,13 @@
 // risk; it is last, so no formula's A1 reference moves.
 
 import {
+  PROJECT_BUDGET_DECISIONS,
+  ProjectBudgetRowSchema,
+  SHOWCASE_CURRENCY,
+  type ProjectBudgetRow,
+  type ShowcaseWorkbook,
+} from "@repo/contracts/showcase";
+import {
   formatting,
   Spreadsheet,
   spreadsheetPreset,
@@ -15,9 +22,9 @@ import {
 } from "@repo/ui/components/spreadsheet";
 import * as React from "react";
 
+import { useShowcaseSheetRows } from "@/features/showcase/application/showcase-sheet-rows";
 import { ScenarioKpiBand } from "@/features/showcase/examples/data-table/data-table-scenario-kit-16-30";
 import {
-  datasetWorkbook,
   recordColumns,
   sheetOf,
   workbookRecordId,
@@ -26,13 +33,20 @@ import {
   type WorkbookColumnSpec,
   type WorkbookRecord,
 } from "@/features/showcase/examples/spreadsheet/spreadsheet-scenario-kit-19-28";
-import { projectBudgetDataset, SAMPLE_CURRENCY, SAMPLE_LOCALE } from "@/features/showcase/sample-data/data-grid";
+import {
+  ScenarioWorkbookGate,
+  SHEET_LOCALE,
+  type LoadedScenarioWorkbook,
+} from "@/features/showcase/examples/spreadsheet/spreadsheet-scenario-parts";
+
+/** The dataset the sheet reads: its projects (with their saved decisions), workbook and key figures. */
+const PROJECT_BUDGET_DATASET = "project-budget";
 
 /** Amounts in ringgit. */
-const MONEY: WorkbookColumnSpec["format"] = { type: "currency", currency: SAMPLE_CURRENCY };
+const MONEY: WorkbookColumnSpec["format"] = { type: "currency", currency: SHOWCASE_CURRENCY };
 
 /** The decisions a project at risk may carry. */
-export const PROJECT_DECISIONS: readonly string[] = ["cover", "adjust", "hold"];
+export const PROJECT_DECISIONS: readonly string[] = PROJECT_BUDGET_DECISIONS;
 
 /** A money column: an amount, in ringgit, that people may type unless it is worked out. */
 function money(header: string, readOnly = false): WorkbookColumnSpec {
@@ -73,9 +87,9 @@ const DECISION_COLUMN: SpreadsheetColumn<WorkbookRecord> = {
 };
 
 /** Each project's saved decision, by project id. */
-function decisionsById(): ReadonlyMap<string, string> {
+function decisionsById(rows: readonly ProjectBudgetRow[]): ReadonlyMap<string, string> {
   const decisions = new Map<string, string>();
-  for (const row of projectBudgetDataset.rows().toArray()) {
+  for (const row of rows) {
     if (row.decision !== null) decisions.set(row.id, row.decision);
   }
   return decisions;
@@ -89,9 +103,9 @@ export interface ProjectBudgetSheet {
 }
 
 /** The budget workbook, as the Spreadsheet's props. */
-export function projectBudgetSheet(): ProjectBudgetSheet {
-  const budget = sheetOf(workbookSheets(datasetWorkbook(projectBudgetDataset)), "budget");
-  const decisions = decisionsById();
+export function projectBudgetSheet(workbook: ShowcaseWorkbook, rows: readonly ProjectBudgetRow[]): ProjectBudgetSheet {
+  const budget = sheetOf(workbookSheets(workbook), "budget");
+  const decisions = decisionsById(rows);
   return {
     records: budget.records.map((record): WorkbookRecord => ({
       id: record.id,
@@ -117,7 +131,7 @@ export function validateBudgetCell(input: SpreadsheetValidationInput): Spreadshe
 const FEATURES: readonly SpreadsheetFeature[] = [
   ...spreadsheetPreset().filter((feature): boolean => feature.id !== "formatting"),
   formatting({
-    currency: "MYR",
+    currency: SHOWCASE_CURRENCY,
     rules: [
       {
         id: "at-risk",
@@ -133,11 +147,23 @@ const FEATURES: readonly SpreadsheetFeature[] = [
 
 /**
  * The budget: the key figures, then the Budget sheet. Raise an estimate to complete past the budget and contingency,
- * and the project's forecast, remaining budget and risk flag follow, the row tinted as at risk.
+ * and the project's forecast, remaining budget and risk flag follow, the row tinted as at risk. The workbook, the
+ * key figures and the saved decisions come from the dataset, read once: the formulas name cells by position, so the
+ * sheet keeps the workbook's row order.
  */
 export function SpreadsheetScenario26Example(): React.JSX.Element {
-  const [sheet] = React.useState(projectBudgetSheet);
-  const kpis = React.useMemo(() => projectBudgetDataset.kpis(projectBudgetDataset.rows().toArray()), []);
+  return (
+    <ScenarioWorkbookGate datasetId={PROJECT_BUDGET_DATASET} label="project budget">
+      {(scenario: LoadedScenarioWorkbook): React.JSX.Element => <Scenario26Sheet scenario={scenario} />}
+    </ScenarioWorkbookGate>
+  );
+}
+
+/** The scenario's sheet, over its dataset's workbook. */
+function Scenario26Sheet({ scenario }: { readonly scenario: LoadedScenarioWorkbook }): React.JSX.Element {
+  const { workbook, kpis, total } = scenario;
+  const rows = useShowcaseSheetRows(PROJECT_BUDGET_DATASET, ProjectBudgetRowSchema, total);
+  const sheet = React.useMemo((): ProjectBudgetSheet => projectBudgetSheet(workbook, rows), [workbook, rows]);
   return (
     <div className="flex w-full min-w-0 flex-col gap-4">
       <ScenarioKpiBand kpis={kpis} label="Project budget key figures" />
@@ -151,7 +177,7 @@ export function SpreadsheetScenario26Example(): React.JSX.Element {
         getRowId={workbookRecordId}
         sheetName={sheet.sheetName}
         features={FEATURES}
-        locale={SAMPLE_LOCALE}
+        locale={SHEET_LOCALE}
         height={420}
         aria-label="Project budget"
       />
