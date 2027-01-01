@@ -334,6 +334,85 @@ A local table is always ready. A server table shows where its last load stands:
 The error message is the port's `message`, or `labels.error` when it gave none. "Try again" loads the same query again.
 The next page of an infinite scroll is not stale: it continues the same query.
 
+## Column sizing
+
+`columnSizing()` lets a reader resize columns. It is on in `recordsPreset()`, `crmPreset()`, `inventoryPreset()` and
+`reviewQueuePreset()`; give it `false` to leave it out. With it, the table takes a fixed layout and every column its
+width (its `size`, else `defaultWidth`), inside its `minSize` and `maxSize` (else `minWidth` and `maxWidth`).
+
+```tsx
+const features = [sorting(), columnSizing({ minWidth: 80 }), columnLayout(), pagination()];
+```
+
+| Option         | Default           | What it does                                                          |
+| -------------- | ----------------- | --------------------------------------------------------------------- |
+| `defaultWidth` | 150               | A column's width when neither its definition nor the reader sets one  |
+| `minWidth`     | 60                | The narrowest a column may be, unless its definition says (`minSize`) |
+| `maxWidth`     | 1000              | The widest a column may be, unless its definition says (`maxSize`)    |
+| `step`         | 10                | How far an arrow key moves an edge, in the handle or the width field  |
+| `largeStep`    | 50                | How far Shift with an arrow moves it                                  |
+| `direction`    | the nearest `dir` | The text direction the handles assume                                 |
+| `labels`       | English           | Its copy, over the language pack's                                    |
+
+A column that sets `enableResizing: false` keeps its width, with no handle and no width commands. The features' own
+icon columns (selection, row actions, the detail, sheet, pin, reorder, commands and status columns) do.
+
+### How a reader resizes
+
+| Where             | What                                                                                                                                                                                                                             |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The header's edge | A 12 px handle inside the column's edge, with the resize cursor. Drag it with a mouse, a pen or a finger                                                                                                                         |
+| While dragging    | A guide down the visible rows and the width beside the edge ("184 px"); the page keeps the resize cursor                                                                                                                         |
+| The keyboard      | Tab to the edge (a `separator` whose value is the width): arrows by `step`, Shift by `largeStep`, Home and End to the bounds, Enter to fit the content                                                                           |
+| A double-click    | Fits the column to its content                                                                                                                                                                                                   |
+| The column menu   | "Width: 184 px", then Fit to content, Set width…, Reset width; then Fit all columns and Reset all widths                                                                                                                         |
+| Set width…        | A field below the edge (the kit's `NumberField`): type, step or scrub a width, which the column shows at once; Apply or Enter keeps it, Cancel, Escape or a press outside put it back. Focus returns to the column menu's button |
+| The Layout menu   | With `columnLayout()`: Fit all columns and Reset all widths, above Reset layout                                                                                                                                                  |
+
+Every command from a menu is announced ("Name is 240 pixels wide", "3 columns fitted to their content", "Every column
+is back to its default width"). A drag and the keys are not: the handle's value says the width. Fit to content
+measures the rows on screen, so a windowed table fits what it shows.
+
+A group header's handle resizes its columns together, keeping their proportions; it has no menu. An end-pinned
+column's handle sits on its inline start, the edge that moves, and its arrows are mirrored; so are they right to
+left.
+
+### How the handle shows itself
+
+With a mouse or a pen, the line rests hidden, so a header row is not a row of dividers. While the pointer is over the
+header row, every resizable edge shows a thin line (`--data-table-resize-line`); on touch, where nothing hovers, the
+thin line always shows. Hovered, focused, dragged or with its width field open, the edge's line turns strong
+(`--data-table-resize-active`, the accent). The line is drawn on the column's edge, where a divider between columns
+would be, so the two line up. Under forced colours the line is `CanvasText`, and `Highlight` while dragged. Its
+colour and opacity change in 150 ms, behind `motion-safe:`; nothing else moves.
+
+### Keeping the widths
+
+Widths are the `columnSizing` slice: control it, save it or restore it like any other. The grid's preferences
+document keeps them as `columns.widths` (up to 10,000 px each), so a page wires them through
+`useDataTablePreferences`:
+
+```tsx
+const { preferences, update } = useDataTablePreferences({ scope: { gridId: "people" }, columnIds });
+
+<DataTable
+  {...props}
+  columnSizing={preferences.columns.widths}
+  onColumnSizingChange={(widths) => update((current) => ({ ...current, columns: { ...current.columns, widths } }))}
+/>;
+```
+
+A saved view (`savedViews()`) and a layout preset (`columnLayout()`) keep widths too, and Reset layout puts them back
+as the table started.
+
+### Where it does not reach yet
+
+The analytics view (`grouping()`, `aggregation()`, `totals()`, so `financialPreset()` and `scorecardPreset()`) draws
+its own header without the features' header parts, so it has no handles; `columnSizing()` there is registered but
+does nothing. `matrixPreset()` leaves it out: its repeated day or lane columns keep one rhythm, and the feature's
+`minWidth` would widen any narrower than 60 px. Spread it in with its own bounds when a matrix needs it:
+`[...matrixPreset(), columnSizing({ minWidth: 40 })]`.
+
 ## Density
 
 The `density` slice sets the row height of every table, with or without the `density()` feature; the feature only adds
@@ -370,6 +449,7 @@ beneath them.
 | Pinned columns      | The row's own surface, hover and selection; the inner edge casts `--shadow-key`, mirrored right to left   |
 | Numbers             | End-aligned columns use tabular figures, so digits line up                                                |
 | Column menu trigger | With a mouse, hidden until its header is hovered or focused; always shown on touch, and to the keyboard   |
+| Resize line         | On the column's edge; thin while the header row is hovered (always on touch), the accent when held        |
 | Group and pivot     | The grouped view sits in the same frame as the plain table; totals use the medium weight, never bold      |
 
 ### Motion
@@ -390,6 +470,7 @@ table out again, and nothing animates on scroll.
 | Tree, group, detail chevrons    | their toggles                              | 200 ms   | Tailwind's default                     | Open or closed                        |
 | Filter chip, bulk bar appear    | `motion/use-entrance.ts`                   | 150 ms   | `--ease-emphasized-enter`              | What the reader's action added        |
 | Column menu trigger             | `HEADER_MENU_TRIGGER_CLASS`                | 150 ms   | Tailwind's default                     | Opacity only                          |
+| Resize line                     | `DataTableResizeHandle`                    | 150 ms   | Tailwind's default                     | Opacity and colour only               |
 | Loading bones                   | the kit's `Skeleton` and `skeleton-region` | 2.2 s    | the kit's sweep                        | Loading, shaped like the rows         |
 | Refreshing line                 | `data-table-refresh-bar`                   | 1.4 s    | `--ease-overlay-emphasized`            | Unknown duration, no fake progress    |
 | Rows dim while refreshing       | the table's bodies                         | 150 ms   | Tailwind's default                     | The rows shown are being replaced     |
@@ -543,7 +624,7 @@ how features combine is in [FEATURE-COMPATIBILITY.md](FEATURE-COMPATIBILITY.md).
 - `pagination()`: offset or cursor pages, with the pager in the footer.
 - `infiniteScroll()`: append the next cursor page of a server table as the reader nears the end.
 - `columnVisibility()`: hide and show columns from a toolbar menu and each header menu.
-- `columnSizing()`: resize columns by pointer or keyboard, and auto-size them.
+- `columnSizing()`: resize columns by pointer, keyboard or an exact width, and fit them to their content.
 - `columnPinning()`: freeze columns at the start or the end.
 - `columnGroups()`: collapse and expand column groups.
 - `columnOrdering()`: reorder columns by drag, keyboard or buttons, each within its pinned block.

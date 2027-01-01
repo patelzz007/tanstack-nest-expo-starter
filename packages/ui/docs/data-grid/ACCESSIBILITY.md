@@ -76,6 +76,8 @@ The rules for words:
   [SPREADSHEET.md](SPREADSHEET.md) (Excel's keys). In both, the grid is one Tab stop.
   - DataTable: the arrows move between cells; Enter or F2 goes into a cell with several controls; Tab moves between
     those controls; Escape comes back out.
+- **Resizing without dragging** (WCAG 2.5.7). Every resize handle is a focusable `separator` whose value is the width,
+  moved by the arrows, Home and End; the column menu's Set width… takes an exact width with a single pointer.
 - **No keyboard traps outside modals.**
   - Tab from a DataTable cell leaves the grid.
   - In the Spreadsheet, Tab moves along the row. From the last cell Tab leaves the grid, and from the first Shift+Tab
@@ -85,6 +87,7 @@ The rules for words:
 - **Focus return.** When a menu, popover, dialog or side sheet closes, focus goes back to the control that opened it.
   - A dialog with no trigger (the paste preview) gives focus back to the grid.
   - A confirmation opened from a menu item gives focus back to the menu's button.
+  - The column width field ("Set width…", opened from the column menu) gives focus back to that menu's button.
   - When a view change remounts its own switch (table or pivot), the new switch takes focus (`focusOnMountRef`).
 - **Cards.** Each "Show more" press moves focus to the first new card, and the count shown is said.
 
@@ -98,6 +101,8 @@ Forced colours drop box shadows and backgrounds, and recolour the rest to system
   - `outline-none` alone draws nothing there, so the focus ring would vanish.
 - **Selected rows, cells and cards** get `forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]`. Pinned
   cells in a selected row get the same, through `group-data-[state=selected]/row`.
+- **Resize lines** are `forced-colors:bg-[CanvasText]`, and `Highlight` while dragged, as is the drag guide; the drag
+  readout gets a `CanvasText` border.
 - **Pinned edges** get `forced-colors:border-e` (or `border-s`) with `forced-colors:border-[CanvasText]`, because their
   shadow is gone.
 - **Cell tones and chart marks** (`cell-style.ts`, the bar, bullet, progress, sparkline and heatmap renderers):
