@@ -249,8 +249,8 @@
   },
   {
     "id": "c-data-table-28",
-    "label": "Saved Preferences",
-    "description": "Column, sort and page-size choices saved in the browser and brought back after a reload. Best for tables people return to every day.",
+    "label": "Saved Views",
+    "description": "Named views of the sort and the columns (shown, moved, resized, pinned), kept in the browser; the default view opens after a reload. Best for tables people return to every day.",
     "file": "data-table-28",
     "export": "DataTable28Example",
     "group": "Wording, memory and everything"
@@ -258,7 +258,7 @@
   {
     "id": "c-data-table-29",
     "label": "Kitchen Sink",
-    "description": "Search, filter, sort, select, bulk-act and use each row's menu in one table; rows turn into cards on phones. Best for seeing the features work together.",
+    "description": "Search, filter, sort, select, bulk-act, use each row's menu, save named views and export, in one table; rows turn into cards on phones. Best for seeing the features work together.",
     "file": "data-table-29",
     "export": "DataTable29Example",
     "group": "Wording, memory and everything"

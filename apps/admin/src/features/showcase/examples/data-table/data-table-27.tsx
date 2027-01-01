@@ -1,11 +1,13 @@
 import {
   columnVisibility,
   DataTable,
+  exporting,
   filtering,
   globalSearch,
   pagination,
   sorting,
   type DataTablePaginationLabels,
+  type ExportingLabels,
   type GridLabels,
 } from "@repo/ui/components/data-table";
 import type * as React from "react";
@@ -32,6 +34,14 @@ export const SECTION_PAGER_LABELS: Partial<DataTablePaginationLabels> = {
     `Sections ${String(from)} to ${String(to)} of ${total === null ? "many" : String(total)}`,
 };
 
+/** The export's words: a Download menu, its dialog and its button, about sections rather than rows. */
+export const SECTION_DOWNLOAD_LABELS: Partial<ExportingLabels> = {
+  menu: "Download",
+  title: (format): string => `Download the sections as ${format.toUpperCase()}`,
+  currentPage: (count: number): string => `This page (${sectionsCount(count)})`,
+  confirm: "Download",
+};
+
 /**
  * Only the words this table says differently. Each feature takes its own `labels`, and the table takes the core copy
  * (empty, no match, loading); everything left out keeps its English default. Copy that holds a number is a function,
@@ -52,6 +62,7 @@ const FEATURES = [
   sorting(),
   pagination({ pageSizes: SECTION_PAGE_SIZES, labels: SECTION_PAGER_LABELS }),
   columnVisibility({ labels: { trigger: "Fields", heading: "Show fields" } }),
+  exporting({ formats: ["csv", "xlsx"], title: "proposal-sections", labels: SECTION_DOWNLOAD_LABELS }),
 ];
 
 /** The table's own words: what it says with no rows, and with none matching. */
@@ -60,9 +71,11 @@ const LABELS: Partial<GridLabels> = {
   noResults: "No section matches. Try another word, or show every status.",
 };
 
-/** The same table with its own wording: the search box, the filter, the pager, the menus and the "no match" state. */
+/**
+ * The same table with its own wording: the search box, the filter, the pager, the menus, the download and the "no
+ * match" state.
+ */
 export function DataTable27Example(): React.JSX.Element {
-  // TODO(#51 wiring): exporting() — the old example renamed the export button "Download".
   return (
     <DataTableFrame title="Proposal sections" description="Domain wording for every control.">
       <DataTable

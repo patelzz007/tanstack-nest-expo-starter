@@ -7,7 +7,9 @@ import { gridApplied, matchGridRows, type GridRecordTarget } from "@repo/ui-kit-
 import { Button } from "@repo/ui/components/button";
 import {
   DataTable,
+  exporting,
   recordsPreset,
+  savedViews,
   type DataTableFeature,
   type GridBulkActionCommand,
   type GridCommandPort,
@@ -114,14 +116,19 @@ function bulkPortFor(update: SectionsUpdate): GridCommandPort<GridBulkActionComm
   };
 }
 
+/** The grid's id, unique to this table: the browser keeps its saved views under it. */
+export const KITCHEN_SINK_GRID_ID = "showcase-kitchen-sink";
+
 /**
  * The records preset: search, sorting, pages, the columns menu, column reordering and resizing, row selection,
- * density and the grid keys; with the two filters, a row menu and two bulk actions. The phone cards come first in the
- * list, so the features listed after them (the row menu, the ticks) wrap the cards too and work inside them.
+ * density and the grid keys; with the two filters, a row menu and two bulk actions; and a View picker and the Export
+ * menu (CSV, XLSX, JSON and PDF of this page or the ticked rows). The phone cards come first in the list, so the
+ * features listed after them (the row menu, the ticks) wrap the cards too and work inside them.
  */
 function featuresFor(update: SectionsUpdate): readonly DataTableFeature[] {
   return [
     mobileCards(),
+    savedViews({ gridId: KITCHEN_SINK_GRID_ID }),
     ...recordsPreset({
       mobileCards: false,
       filtering: { columns: { status: STATUS_FILTER_EDITOR, type: TYPE_FILTER_EDITOR } },
@@ -140,6 +147,9 @@ function featuresFor(update: SectionsUpdate): readonly DataTableFeature[] {
         ],
       },
     }),
+    // TODO(#51 follow-up): a local table's export offers this page and the ticked rows, not every matching row: that
+    // choice needs a `serverExport`, which answers with a file only.
+    exporting({ title: "proposal-sections" }),
   ];
 }
 
@@ -164,12 +174,10 @@ export function DataTable29Example(): React.JSX.Element {
     ]);
   }, []);
 
-  // TODO(#51 wiring): exporting() — the export menu (CSV, XLSX, JSON, PDF) of the ticked or every matching row.
-  // TODO(#51 wiring): savedViews() — the old example remembered the column choices under a key.
   return (
     <DataTableFrame
       title="Proposal sections"
-      description="Search, filter, sort, select and act on rows, in one table."
+      description="Search, filter, sort, select and act on rows, save the arrangement as a view, and export it, in one table."
       actions={
         <Button size="sm" onClick={handleAdd}>
           <Plus aria-hidden="true" />

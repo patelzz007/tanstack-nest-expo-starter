@@ -3,9 +3,10 @@ import type { GridRecordTarget } from "@repo/ui-kit-logic";
 // The record-keeping examples on the new DataTable: a draft with row marks (26), domain wording (27), choices saved in
 // the browser (28) and every everyday feature at once (29). Each does its jobs as a reader would, passes an axe scan
 // and logs nothing.
-import type { GridBulkActionCommand, GridRowDeleteCommand, GridState } from "@repo/ui/components/data-table";
+import type { GridBulkActionCommand, GridRowDeleteCommand } from "@repo/ui/components/data-table";
 import { toastMessage } from "@repo/ui/components/toast";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
 
@@ -21,17 +22,17 @@ import {
   saveDraft,
   toggleDeleted,
 } from "@/features/showcase/examples/data-table/data-table-26";
-import { DataTable27Example, SECTION_PAGER_LABELS, sectionsCount } from "@/features/showcase/examples/data-table/data-table-27";
 import {
-  choicesOf,
-  DataTable28Example,
-  initialStateOf,
-  PREFERENCES_KEY,
-  readChoices,
-} from "@/features/showcase/examples/data-table/data-table-28";
+  DataTable27Example,
+  SECTION_DOWNLOAD_LABELS,
+  SECTION_PAGER_LABELS,
+  sectionsCount,
+} from "@/features/showcase/examples/data-table/data-table-27";
+import { DataTable28Example, SECTIONS_VIEWS_GRID_ID } from "@/features/showcase/examples/data-table/data-table-28";
 import {
   applyBulkAction,
   DataTable29Example,
+  KITCHEN_SINK_GRID_ID,
   duplicateSection,
   targetIds,
 } from "@/features/showcase/examples/data-table/data-table-29";
@@ -40,6 +41,7 @@ import { DOCUMENT_SECTIONS } from "@/features/showcase/examples/data-table/data-
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
 import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { catchDownloads } from "./data-table-downloads";
 
 installJsdomUiShims();
 
@@ -79,22 +81,12 @@ async function settle(): Promise<void> {
   });
 }
 
-/** A table state with a choice in every slice the example keeps, on page 4. */
-const STATE: GridState = {
-  sorting: [{ id: "target", desc: true }],
-  columnFilters: [],
-  globalFilter: "",
-  pagination: { kind: "offset", pageIndex: 3, pageSize: 10 },
-  columnVisibility: { type: false },
-  columnOrder: ["reviewer"],
-  columnSizing: { header: 300 },
-  columnPinning: { start: ["header"], end: [] },
-  rowPinning: { top: [], bottom: [] },
-  expanded: {},
-  rowSelection: { kind: "explicit", queryKey: "", ids: new Set() },
-  density: "default",
-  collapsedColumnGroups: [],
-};
+/** The example's table (not its phone cards). */
+function tableNamed(): HTMLElement {
+  const table = document.querySelector<HTMLElement>(`table[aria-label="Proposal sections"]`);
+  if (table === null) throw new Error("no table");
+  return table;
+}
 
 /** A delete command on some rows. */
 function deleteOf(rowIds: readonly string[]): GridRowDeleteCommand {
@@ -223,6 +215,23 @@ describe("DataTable27Example: its own wording", () => {
     expect(sectionsCount(1)).toBe("1 section");
     expect(sectionsCount(3)).toBe("3 sections");
     expect(SECTION_PAGER_LABELS.range?.(1, 5, null)).toBe("Sections 1 to 5 of many");
+    expect(SECTION_DOWNLOAD_LABELS.title?.("xlsx")).toBe("Download the sections as XLSX");
+  });
+
+  it("downloads the page as proposal-sections.csv from its Download menu, in its own words", async () => {
+    const files = catchDownloads();
+    const user = userEvent.setup();
+    render(<DataTable27Example />, { wrapper: UiKitTestProviders });
+
+    await user.click(screen.getByRole("button", { name: "Download" }));
+    await user.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: "CSV" }));
+    const dialog = await screen.findByRole("dialog", { name: "Download the sections as CSV" });
+    expect(within(dialog).getByRole("radio", { name: "This page (5 sections)" })).toBeTruthy();
+    await user.click(within(dialog).getByRole("button", { name: "Download" }));
+
+    await waitFor(() => expect(files).toHaveLength(1));
+    expect(files.at(0)?.name).toBe("proposal-sections.csv");
+    expect((await files.at(0)?.text())?.split("\r\n")).toHaveLength(6);
   });
 
   it("has no serious accessibility problem", async () => {
@@ -232,12 +241,27 @@ describe("DataTable27Example: its own wording", () => {
   });
 });
 
-describe("DataTable28Example: choices saved in the browser", () => {
-  it("saves a sort, and starts from it when mounted again", async () => {
+describe("DataTable28Example: named views kept in the browser", () => {
+  /** Picks `item` from the View menu. */
+  async function fromViewMenu(user: ReturnType<typeof userEvent.setup>, item: string | RegExp): Promise<void> {
+    await user.click(screen.getByRole("button", { name: /^View/u }));
+    const menu = await screen.findByRole("menu");
+    await waitFor(() => expect(within(menu).queryByRole("menuitem", { name: item })).not.toBeNull());
+    await user.click(within(menu).getByRole("menuitem", { name: item }));
+  }
+
+  it("saves a sort as a view, opens with it as the default, and keeps it under its own grid id", async () => {
+    const user = userEvent.setup();
     const first = render(<DataTable28Example />, { wrapper: UiKitTestProviders });
     fireEvent.click(within(screen.getByRole("columnheader", { name: /Section/u })).getByRole("button", { name: /^Section/u }));
-    const saved = readChoices(window.localStorage);
-    expect(saved?.sorting).toEqual([{ id: "header", desc: false }]);
+    await fromViewMenu(user, "Save as a new view…");
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText("Name"), "By title");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("button", { name: /^View: By title/u })).toBeTruthy();
+    await fromViewMenu(user, /open the table with/iu);
+    const keys = Object.keys(window.localStorage);
+    expect(keys.some((key): boolean => key.includes(SECTIONS_VIEWS_GRID_ID))).toBe(true);
     first.unmount();
 
     render(<DataTable28Example />, { wrapper: UiKitTestProviders });
@@ -246,12 +270,7 @@ describe("DataTable28Example: choices saved in the browser", () => {
     });
   });
 
-  it("shows the defaults on the server, where there is no storage", () => {
-    window.localStorage.setItem(
-      PREFERENCES_KEY,
-      JSON.stringify({ ...choicesOf(STATE), sorting: [{ id: "header", desc: true }] }),
-    );
-
+  it("renders the table as it starts on the server, where there are no views", () => {
     const html = renderToString(
       <UiKitTestProviders>
         <DataTable28Example />
@@ -259,23 +278,7 @@ describe("DataTable28Example: choices saved in the browser", () => {
     );
 
     expect(html).toContain("Proposal sections");
-    expect(html).not.toContain("descending");
-  });
-
-  it("reads nothing from a missing, broken or older entry", () => {
-    expect(readChoices(window.localStorage)).toBeNull();
-    window.localStorage.setItem(PREFERENCES_KEY, "{not json");
-    expect(readChoices(window.localStorage)).toBeNull();
-    window.localStorage.setItem(PREFERENCES_KEY, JSON.stringify({ sorting: "header" }));
-    expect(readChoices(window.localStorage)).toBeNull();
-  });
-
-  it("turns the state into choices and back, on the first page", () => {
-    expect(initialStateOf(choicesOf(STATE))).toMatchObject({
-      sorting: [{ id: "target", desc: true }],
-      columnVisibility: { type: false },
-      pagination: { kind: "offset", pageIndex: 0, pageSize: 10 },
-    });
+    expect(html).not.toContain("ascending");
   });
 
   it("has no serious accessibility problem", async () => {
@@ -347,6 +350,39 @@ describe("DataTable29Example: everything at once", () => {
     };
     expect(targetIds(DOCUMENT_SECTIONS, unknownField).size).toBe(0);
     expect(duplicateSection(DOCUMENT_SECTIONS, "missing")).toBe(DOCUMENT_SECTIONS);
+  });
+
+  it("saves the arrangement as a named view, kept under the example's own grid id", async () => {
+    const user = userEvent.setup();
+    render(<DataTable29Example />, { wrapper: UiKitTestProviders });
+    await user.click(screen.getByRole("button", { name: /^View/u }));
+    await user.click(await within(await screen.findByRole("menu")).findByRole("menuitem", { name: "Save as a new view…" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText("Name"), "Mine");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByRole("button", { name: /^View: Mine/u })).toBeTruthy();
+    expect(Object.keys(window.localStorage).some((key): boolean => key.includes(KITCHEN_SINK_GRID_ID))).toBe(true);
+  });
+
+  it("exports the ticked sections as proposal-sections.json", async () => {
+    const files = catchDownloads();
+    const user = userEvent.setup();
+    render(<DataTable29Example />, { wrapper: UiKitTestProviders });
+    await user.click(within(tableNamed()).getByRole("checkbox", { name: "Select row Cover page" }));
+
+    await user.click(screen.getByRole("button", { name: "Export" }));
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).getAllByRole("menuitem")).toHaveLength(4);
+    await user.click(within(menu).getByRole("menuitem", { name: "JSON" }));
+    const dialog = await screen.findByRole("dialog", { name: "Export as JSON" });
+    await user.click(within(dialog).getByRole("radio", { name: "Selected rows (1 row)" }));
+    await user.click(within(dialog).getByRole("button", { name: "Export" }));
+
+    await waitFor(() => expect(files).toHaveLength(1));
+    expect(files.at(0)?.name).toBe("proposal-sections.json");
+    expect(await files.at(0)?.text()).toContain("Cover page");
+    expect(await files.at(0)?.text()).not.toContain("Table of contents");
   });
 
   it("has no serious accessibility problem", async () => {
