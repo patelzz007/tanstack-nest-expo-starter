@@ -598,5 +598,13 @@
     "file": "data-table-free-10",
     "export": "DataTableFree10Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-free-11",
+    "label": "Header Sort Menu",
+    "description": "Free example 11: a menu on each header that sorts its column ascending or descending, or clears the sort, from a small feature written in the app. Best for adding a header control without a new prop.",
+    "file": "data-table-free-11",
+    "export": "DataTableFree11Example",
+    "group": "Free examples"
   }
 ]
