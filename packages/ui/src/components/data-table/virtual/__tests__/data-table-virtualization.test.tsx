@@ -1,4 +1,10 @@
-import { DataTable, sorting, type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table";
+import {
+  DataTable,
+  keyboardNavigation,
+  sorting,
+  type DataTableColumnDef,
+  type DataTableFeature,
+} from "@repo/ui/components/data-table";
 import { virtualization } from "@repo/ui/internal/data-grid";
 import { columnPinningFeature, columnSizingFeature, columnVisibilityFeature, rowPinningFeature } from "@tanstack/react-table";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -232,6 +238,36 @@ describe("DataTable virtualisation", () => {
       fireEvent.scroll(viewportOf(container));
     });
     expect(screen.getByRole("columnheader", { name: "C20" })).toHaveAttribute("aria-colindex", "21");
+  });
+
+  it("reads a right-to-left page before the first move, so the first reveal scrolls towards the end", async () => {
+    const wide: readonly DataTableColumnDef<Line>[] = Array.from({ length: 30 }, (_, index): DataTableColumnDef<Line> => ({
+      id: `c${String(index)}`,
+      header: `C${String(index)}`,
+      accessorFn: (line: Line) => line.n,
+      size: 100,
+    }));
+    const lefts: number[] = [];
+    vi.spyOn(Element.prototype, "scrollTo").mockImplementation(function recordScroll(options?: ScrollToOptions | number): void {
+      const left = new Map(Object.entries(Number.isFinite(options) ? {} : (options ?? {}))).get("left");
+      if (Number.isFinite(left)) lefts.push(Number(left));
+    });
+    const user = userEvent.setup();
+    render(
+      <div dir="rtl">
+        <DataTable
+          data={lines.slice(0, 5)}
+          columns={wide}
+          getRowId={idOf}
+          aria-label="Wide"
+          features={[keyboardNavigation(), virtualization({ columns: true, width: 150, height: 40 })]}
+        />
+      </div>,
+    );
+    await user.tab();
+    await user.keyboard("{End}");
+    expect(lefts.length).toBeGreaterThan(0);
+    expect(lefts.every((left) => left <= 0)).toBe(true);
   });
 
   it("says why there are no rows in a windowed body, and reaches the last row with no space after it", () => {

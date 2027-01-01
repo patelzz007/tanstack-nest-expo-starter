@@ -103,6 +103,27 @@ function isRtlOf(element: HTMLElement | null): boolean {
   return element?.closest("[dir]")?.getAttribute("dir") === "rtl";
 }
 
+/** Tells `listener` of every change to a `dir` attribute in the document. */
+function subscribeToDirection(listener: () => void): () => void {
+  const observer = new MutationObserver(listener);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["dir"], subtree: true });
+  return (): void => observer.disconnect();
+}
+
+/** A server render has no viewport: it counts from the start, as the first client render does. */
+function serverIsRtl(): boolean {
+  return false;
+}
+
+/**
+ * Whether `viewport`'s text runs right to left. The viewport is not mounted on the first render; as an external store,
+ * the direction is checked again once it is, and the table renders again if it differs, so the column window never
+ * counts from the wrong side even when nothing else renders the table. It also follows a page that changes `dir`.
+ */
+export function useViewportIsRtl(viewport: React.RefObject<HTMLElement | null>): boolean {
+  return React.useSyncExternalStore(subscribeToDirection, (): boolean => isRtlOf(viewport.current), serverIsRtl);
+}
+
 /** The windows of the table in `viewport`, as `config` asks (none without the virtualisation feature). */
 export function useDataTableWindows<TData extends RowData>(
   table: Table<GridTableFeatures, TData>,
@@ -118,6 +139,7 @@ export function useDataTableWindows<TData extends RowData>(
   const width = config?.width ?? 0;
   const estimate = rowConfig?.estimateSize ?? ESTIMATE_BY_DENSITY[density];
   const getScrollElement = (): HTMLDivElement | null => viewport.current;
+  const isRtl = useViewportIsRtl(viewport);
 
   const rowInput: CoreVirtualizerInput<HTMLTableSectionElement> = {
     count: rows.length,
@@ -134,7 +156,7 @@ export function useDataTableWindows<TData extends RowData>(
     count: columns.length,
     enabled: columnConfig !== null,
     horizontal: true,
-    isRtl: isRtlOf(viewport.current),
+    isRtl,
     getScrollElement,
     // Only a column window estimates, and the virtualisation feature registers column sizing for it.
     estimateSize: (index: number): number => sizeAt(columns, index),
