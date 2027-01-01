@@ -45,15 +45,22 @@ export function DataTableFree26Example(): React.JSX.Element {
       </CardHeader>
       {/* TODO(#51 wiring): exporting() adds the original's Export button to this header. */}
       <CardContent className="px-0">
-        <DataTable
-          data={FREE_MEMBERS}
-          columns={COLUMNS}
-          getRowId={getMemberId}
-          aria-label="Column aggregates"
-          features={FEATURES}
-          initialState={INITIAL_STATE}
-          maxHeight={400}
-        />
+        {/* The analytics view does not bound its own height yet (it ignores maxHeight), so this box scrolls it, and the sticky footer is made opaque. */}
+        <div
+          role="region"
+          aria-label="Column aggregates, scrollable"
+          tabIndex={0}
+          className="max-h-[400px] overflow-auto [&_[data-slot=table-container]]:overflow-visible [&_tfoot]:bg-muted"
+        >
+          <DataTable
+            data={FREE_MEMBERS}
+            columns={COLUMNS}
+            getRowId={getMemberId}
+            aria-label="Column aggregates"
+            features={FEATURES}
+            initialState={INITIAL_STATE}
+          />
+        </div>
       </CardContent>
     </Card>
   );
