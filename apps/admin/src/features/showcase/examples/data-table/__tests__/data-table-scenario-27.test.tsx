@@ -1,0 +1,127 @@
+// @vitest-environment jsdom
+import { toastMessage } from "@repo/ui/components/toast";
+import { act, fireEvent, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+
+import {
+  DataTableScenario27Example,
+  groupIdOf,
+  INVOICE_ROWS,
+  OPEN_STEP,
+  paid,
+  stepTone,
+  timelineTile,
+} from "@/features/showcase/examples/data-table/data-table-scenario-27";
+
+import {
+  kpiLabels,
+  kpiTile,
+  pageViolations,
+  renderScenario,
+  rowIds,
+  tableNamed,
+  useScenarioHarness,
+} from "./data-table-scenario-16-30-harness";
+
+useScenarioHarness();
+
+afterEach((): void => {
+  vi.restoreAllMocks();
+});
+
+/** The invoices of one next step, the largest ringgit balance first. */
+function invoicesOf(step: string): string[] {
+  return INVOICE_ROWS.filter((row) => row.nextStep === step)
+    .toSorted((left, right) => right.balanceMyr - left.balanceMyr)
+    .map((row) => row.id);
+}
+
+/** The next steps, the one expected to be paid latest first. */
+function stepsByLateness(): string[] {
+  const days = new Map<string, number[]>();
+  for (const row of INVOICE_ROWS) days.set(row.nextStep, [...(days.get(row.nextStep) ?? []), row.expectedDaysLate]);
+  const average = (values: readonly number[]): number => values.reduce((sum, value) => sum + value, 0) / values.length;
+  return [...days.entries()].toSorted(([, left], [, right]) => average(right) - average(left)).map(([step]) => step);
+}
+
+/** The row of an invoice. */
+function invoiceRow(table: HTMLElement, id: string): HTMLElement {
+  const found = table.querySelector<HTMLElement>(`tr[data-row-id="${id}"]`);
+  if (found === null) throw new Error(`No invoice ${id}`);
+  return found;
+}
+
+describe("scenario 27, Invoice Manager", () => {
+  it("sections the seeded invoices by next step, the most overdue first, with only the escalations open", async () => {
+    renderScenario(<DataTableScenario27Example />);
+    const table = tableNamed("Invoice manager");
+    const groups = [...table.querySelectorAll('tr[data-slot="data-table-group-row"]')].map((row) =>
+      row.getAttribute("data-group-id"),
+    );
+    expect(groups).toEqual(stepsByLateness().map(groupIdOf));
+    expect(rowIds(table)).toEqual(invoicesOf(OPEN_STEP));
+    expect(kpiLabels("Key figures")).toEqual(["outstanding", "overdue", "highRisk", "invoices"]);
+    expect(await pageViolations()).toEqual([]);
+  });
+
+  it("writes an amount in the invoice's own currency and the total in ringgit", () => {
+    renderScenario(<DataTableScenario27Example />);
+    const table = tableNamed("Invoice manager");
+    fireEvent.click(screen.getByRole("button", { name: "Expand all" }));
+    const foreign = INVOICE_ROWS.find((row) => row.currency === "JPY");
+    expect(invoiceRow(table, foreign?.id ?? "").textContent).toMatch(/¥|JP¥|JPY/u);
+    expect(table.querySelector('tr[data-slot="data-table-total-row"]')?.textContent).toMatch(/RM/u);
+  });
+
+  it("sends a reminder once: the status line and a toast say so, and the action goes", () => {
+    const success = vi.spyOn(toastMessage, "success");
+    renderScenario(<DataTableScenario27Example />);
+    const table = tableNamed("Invoice manager");
+    const [id] = invoicesOf(OPEN_STEP);
+    const row = invoiceRow(table, id ?? "");
+    fireEvent.click(within(row).getByRole("button", { name: "Send reminder" }));
+    const invoice = INVOICE_ROWS.find((item) => item.id === id);
+    expect(screen.getByText(`Reminder sent to ${invoice?.customer ?? ""} for ${id ?? ""}.`)).toBeDefined();
+    expect(success).toHaveBeenCalledOnce();
+    expect(within(invoiceRow(table, id ?? "")).queryByRole("button", { name: "Send reminder" })).toBeNull();
+  });
+
+  it("records a payment once the reminder has gone: the invoice leaves the escalations and the outstanding figure drops", () => {
+    vi.spyOn(toastMessage, "success");
+    renderScenario(<DataTableScenario27Example />);
+    const table = tableNamed("Invoice manager");
+    const [id] = invoicesOf(OPEN_STEP);
+    const before = kpiTile("outstanding").textContent;
+    fireEvent.click(within(invoiceRow(table, id ?? "")).getByRole("button", { name: "Send reminder" }));
+    fireEvent.click(within(invoiceRow(table, id ?? "")).getByRole("button", { name: "Record payment" }));
+    expect(rowIds(table)).not.toContain(id);
+    expect(kpiTile("outstanding").textContent).not.toBe(before);
+    expect(screen.getByText(`Payment recorded for ${id ?? ""}; it now waits on the bank.`)).toBeDefined();
+  });
+
+  it("records a payment from the row's menu, where it waits beside the reminder", async () => {
+    vi.spyOn(toastMessage, "success");
+    renderScenario(<DataTableScenario27Example />);
+    const table = tableNamed("Invoice manager");
+    const [id] = invoicesOf(OPEN_STEP);
+    await act(async () => {
+      fireEvent.click(within(invoiceRow(table, id ?? "")).getByRole("button", { name: "More actions" }));
+    });
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("menuitem", { name: "Record payment" }));
+    });
+    expect(rowIds(table)).not.toContain(id);
+  });
+
+  it("clears a paid invoice, tones the steps and tiles the timeline", () => {
+    const [first] = INVOICE_ROWS;
+    if (first === undefined) throw new Error("No invoices");
+    expect(paid(first)).toEqual({ ...first, balance: 0, balanceMyr: 0, risk: "low", nextStep: "Awaiting payment" });
+    expect(stepTone("Escalate")).toBe("red");
+    expect(stepTone("Write off")).toBe("secondary");
+    expect(timelineTile(0)).toEqual({ label: "Not open", tone: "muted", fill: "outline" });
+    expect(timelineTile(1).label).toBe("Open");
+    expect(timelineTile(2).label).toBe("Falls due");
+    expect(timelineTile(3).label).toBe("Expected payment");
+  });
+});
