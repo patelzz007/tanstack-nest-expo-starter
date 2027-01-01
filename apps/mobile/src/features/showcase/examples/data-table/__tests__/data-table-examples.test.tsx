@@ -1,14 +1,15 @@
 import type { GridQuery } from "@repo/contracts";
-import { emptyGridQuery, gridOk, type GridQueryPort } from "@repo/ui-kit-logic";
+import { emptyGridQuery, gridErr, gridOk, type GridQueryPort } from "@repo/ui-kit-logic";
 import { act, fireEvent, screen } from "@testing-library/react-native";
 
 import type { ShowcaseApiRecord } from "../../../../../../test/fake-showcase-api";
 import { fakeDeviceBoundaries, renderShowcaseExample, settle } from "../../../../../../test/showcase-example";
-import { DataTable11Example, demoSource } from "../data-table-11";
 import { DataTable4Example, selectedCount } from "../data-table-4";
 import { DataTable6Example } from "../data-table-6";
 import { DataTable7Example, reorderMessage } from "../data-table-7";
 import { DataTable9Example } from "../data-table-9";
+import { DataTable11Example, demoSource } from "../data-table-11";
+import { byPlace, DataTableDont1Example } from "../data-table-dont-1";
 import type { DocumentSection } from "../data-table-sample";
 
 const SECTION: DocumentSection = {
@@ -94,6 +95,30 @@ describe("the data table examples' helpers", () => {
   });
 });
 
+describe("byPlace", () => {
+  it("gives each row its place on its page, and passes a failure on", async () => {
+    const ok: GridQueryPort<DocumentSection> = {
+      capabilities: { sorting: true, filtering: true, search: true, grouping: false, totals: true },
+      load: async () => gridOk({ rows: [SECTION, OTHER], total: 2, nextCursor: null }),
+    };
+    const failing: GridQueryPort<DocumentSection> = {
+      ...ok,
+      load: async () => gridErr({ code: "unavailable", message: "Down" }),
+    };
+    expect(await byPlace(ok).load(QUERY, {})).toEqual(
+      gridOk({
+        rows: [
+          { ...SECTION, place: 0 },
+          { ...OTHER, place: 1 },
+        ],
+        total: 2,
+        nextCursor: null,
+      }),
+    );
+    expect(await byPlace(failing).load(QUERY, {})).toEqual(gridErr({ code: "unavailable", message: "Down" }));
+  });
+});
+
 describe("the data table examples, over the API", () => {
   it("asks the API for each page and each sort (9)", async () => {
     const api = recorder();
@@ -108,6 +133,14 @@ describe("the data table examples, over the API", () => {
     expect(api.record().asked.at(-1)?.query.sorting).toEqual([{ field: "target", direction: "asc", nulls: "last" }]);
   });
 
+  it("tracks the rows by their place on the page (don't 1)", async () => {
+    await renderShowcaseExample(<DataTableDont1Example />);
+    await settle();
+    expect(screen.getByText("Table of contents")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Select Cover page" }));
+    expect(screen.getByRole("checkbox", { name: "Select Cover page" })).toBeChecked();
+  });
+
   it("marks the ticked rows done on the server (4)", async () => {
     const api = recorder();
     await renderShowcaseExample(<DataTable4Example />, "example", { record: api.take });
@@ -115,7 +148,9 @@ describe("the data table examples, over the API", () => {
     await fireEvent.press(screen.getByRole("checkbox", { name: "Select Cover page" }));
     await fireEvent.press(screen.getByRole("button", { name: "Mark as done" }));
     await settle();
-    expect(api.record().changes).toEqual([{ path: "mobile-sections/1", body: expect.objectContaining({ changes: { status: "Done" } }) }]);
+    expect(api.record().changes).toEqual([
+      { path: "mobile-sections/1", body: expect.objectContaining({ changes: { status: "Done" } }) },
+    ]);
     expect(screen.getByText("Marked 1 as done")).toBeOnTheScreen();
   });
 
@@ -129,7 +164,10 @@ describe("the data table examples, over the API", () => {
     await fireEvent(input, "submitEditing");
     await settle();
     expect(api.record().changes.at(0)).toEqual(
-      expect.objectContaining({ path: "mobile-sections/1", body: expect.objectContaining({ changes: { header: "Front cover" } }) }),
+      expect.objectContaining({
+        path: "mobile-sections/1",
+        body: expect.objectContaining({ changes: { header: "Front cover" } }),
+      }),
     );
   });
 
