@@ -7,6 +7,7 @@ import {
   OrderedSectionRowSchema,
   PricingChangeRowSchema,
   PurchaseOrderLineRowSchema,
+  ImportCustomerRowSchema,
   RolePermissionRowSchema,
   FileEntryRowSchema,
   FileTypeFileRowSchema,
@@ -61,6 +62,12 @@ describe("the showcase examples' rows", () => {
     };
     expect(PricingChangeRowSchema.parse(change)).toEqual(change);
     expect(PricingChangeRowSchema.safeParse({ ...change, decision: "merged" }).success).toBe(false);
+  });
+
+  it("read a customer, and refuse one on another plan", () => {
+    const customer = { id: "C-001", name: "Farah Aziz", email: "farah@example.com", plan: "business" };
+    expect(ImportCustomerRowSchema.parse(customer)).toEqual(customer);
+    expect(ImportCustomerRowSchema.safeParse({ ...customer, plan: "enterprise" }).success).toBe(false);
   });
 
   it("read a purchase order line, and refuse one of another supplier or of no units", () => {

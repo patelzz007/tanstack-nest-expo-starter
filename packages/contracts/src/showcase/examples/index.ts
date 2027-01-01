@@ -10,6 +10,7 @@ export * from "./deployments.js";
 export * from "./document-sections.js";
 export * from "./file-entries.js";
 export * from "./file-type-files.js";
+export * from "./import-customers.js";
 export * from "./integrations.js";
 export * from "./line-shifts.js";
 export * from "./observations.js";
