@@ -386,3 +386,102 @@ export {
   type AnalyticsPresetOptions,
   type PivotPresetOptions,
 } from "@repo/ui/components/data-table/analytics/presets";
+export {
+  filterBuilder,
+  filterChips,
+  type FilterBuilderColumn,
+  type FilterBuilderConfig,
+  type FilterBuilderOptions,
+  type FilterChipsOptions,
+} from "@repo/ui/internal/data-grid/features/filter-builder/filter-builder";
+export {
+  DEFAULT_FILTER_BUILDER_LABELS,
+  type FilterBuilderLabels,
+} from "@repo/ui/internal/data-grid/features/filter-builder/filter-builder-labels";
+export {
+  DEFAULT_FILTER_CHIPS_LABELS,
+  type FilterChipsLabels,
+} from "@repo/ui/internal/data-grid/features/filter-builder/filter-chips-labels";
+export {
+  filterTreeOf,
+  GRID_FILTER_TREE_ID,
+  withFilterTree,
+} from "@repo/ui/internal/data-grid/features/filter-builder/filter-tree-slice";
+export {
+  DataTableFilterBuilder,
+  type DataTableFilterBuilderProps,
+} from "@repo/ui/components/data-table/filter-builder/data-table-filter-builder";
+export {
+  DataTableFilterChips,
+  type DataTableFilterChipsProps,
+} from "@repo/ui/components/data-table/filter-builder/data-table-filter-chips";
+export { quickFilters, type QuickFiltersOptions } from "@repo/ui/internal/data-grid/features/quick-filters/quick-filters-feature";
+export {
+  DEFAULT_QUICK_FILTERS_LABELS,
+  type QuickFiltersLabels,
+} from "@repo/ui/internal/data-grid/features/quick-filters/quick-filters-labels";
+export {
+  DataTableQuickFilters,
+  type DataTableQuickFiltersProps,
+} from "@repo/ui/components/data-table/quick-filters/data-table-quick-filters";
+export { faceting, type FacetingOptions } from "@repo/ui/internal/data-grid/features/faceting/faceting";
+export {
+  type GridFacetCounts,
+  type GridFacetCountsByColumn,
+  useGridFacetCounts,
+} from "@repo/ui/internal/data-grid/features/faceting/faceting-context";
+export { urlState, type UrlStateOptions } from "@repo/ui/internal/data-grid/features/url-state/url-state";
+export {
+  DEFAULT_EXPORT_FORMATS,
+  exporting,
+  type ExportingConfig,
+  type ExportingOptions,
+} from "@repo/ui/internal/data-grid/features/exporting/exporting";
+export { DEFAULT_EXPORTING_LABELS, type ExportingLabels } from "@repo/ui/internal/data-grid/features/exporting/exporting-labels";
+export type { DataTableExportSource, DataTableServerExport } from "@repo/ui/internal/data-grid/features/exporting/export-plan";
+export type { ExportColumnHint } from "@repo/ui/internal/data-grid/features/exporting/export-columns";
+export {
+  DataTableExportMenu,
+  type DataTableExportMenuProps,
+} from "@repo/ui/components/data-table/exporting/data-table-export-menu";
+export {
+  DataTableExportDialog,
+  type DataTableExportDialogProps,
+} from "@repo/ui/components/data-table/exporting/data-table-export-dialog";
+export { importing } from "@repo/ui/internal/data-grid/features/importing/importing";
+export {
+  DEFAULT_IMPORT_FORMATS,
+  type ImportingConfig,
+  type ImportingOptions,
+} from "@repo/ui/internal/data-grid/features/importing/importing-options";
+export { DEFAULT_IMPORTING_LABELS, type ImportingLabels } from "@repo/ui/internal/data-grid/features/importing/importing-labels";
+export {
+  DataTableImportDialog,
+  type DataTableImportDialogProps,
+} from "@repo/ui/components/data-table/importing/data-table-import-dialog";
+export {
+  savedFilters,
+  savedViews,
+  type SavedFiltersOptions,
+  type SavedViewsOptions,
+} from "@repo/ui/internal/data-grid/features/saved-views/saved-views";
+export {
+  DEFAULT_SAVED_FILTERS_LABELS,
+  DEFAULT_SAVED_VIEWS_LABELS,
+  type SavedFiltersLabels,
+  type SavedViewsLabels,
+} from "@repo/ui/internal/data-grid/features/saved-views/saved-views-labels";
+export {
+  useDataTablePreferences,
+  useSavedFiltersService,
+  useSavedViewsService,
+  type UseDataTablePreferencesOptions,
+} from "@repo/ui/internal/data-grid/features/saved-views/saved-views-services";
+export {
+  DataTableSavedViews,
+  type DataTableSavedViewsProps,
+} from "@repo/ui/components/data-table/saved-views/data-table-saved-views";
+export {
+  DataTableSavedFilters,
+  type DataTableSavedFiltersProps,
+} from "@repo/ui/components/data-table/saved-views/data-table-saved-filters";
