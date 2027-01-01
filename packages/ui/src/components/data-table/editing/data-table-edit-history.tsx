@@ -101,14 +101,14 @@ export function DataTableEditHistory<TData extends RowData>({
         label={editing.labels.undo}
         detail={stepOf(last?.cell, editing.labels.undoStep)}
         shortcut={mac ? { aria: "Meta+Z", shown: "⌘Z" } : { aria: "Control+Z", shown: "Ctrl+Z" }}
-        icon={<Undo2Icon aria-hidden="true" />}
+        icon={<Undo2Icon aria-hidden="true" className="rtl:-scale-x-100" />}
         onClick={(): void => undoCellEdit(editing, voice)}
       />
       <HistoryButton
         label={editing.labels.redo}
         detail={stepOf(next?.cell, editing.labels.redoStep)}
         shortcut={mac ? { aria: "Meta+Shift+Z", shown: "⇧⌘Z" } : { aria: "Control+Y Control+Shift+Z", shown: "Ctrl+Y" }}
-        icon={<Redo2Icon aria-hidden="true" />}
+        icon={<Redo2Icon aria-hidden="true" className="rtl:-scale-x-100" />}
         onClick={(): void => redoCellEdit(editing, voice)}
       />
     </div>
