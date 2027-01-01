@@ -1,7 +1,7 @@
 // Extra scenario E2, Order management: orders with their line items (the expanded rows), a status for the quick-filter
 // tabs, and the fulfilment steps for a timeline strip. A step has an instant once it is done, in order.
 
-import { z } from "zod";
+import { ORDER_FULFILMENT_STEPS, type OrderRow, OrderRowSchema, type OrderStatus } from "@repo/contracts/showcase";
 
 import { defineSampleDataset, type SampleKpiInput } from "../toolkit/sample-dataset";
 import { companyName } from "../toolkit/sample-names";
@@ -11,7 +11,6 @@ import { HOUR_MS, instantBetween, SAMPLE_AS_OF_MS, SAMPLE_WINDOW_START_MS } from
 import { moneyBetween, recordId, roundMoneyBetween, SAMPLE_CURRENCY, sampleSku, sumMinorUnits } from "../toolkit/sample-values";
 
 /** The fulfilment steps, in order. */
-export const ORDER_FULFILMENT_STEPS: readonly string[] = ["Placed", "Paid", "Packed", "Shipped", "Delivered"];
 
 const PRODUCTS: NonEmptyList<string> = [
   "Pandan Kettle",
@@ -23,9 +22,8 @@ const PRODUCTS: NonEmptyList<string> = [
   "Songket Cushion",
 ];
 
-/** An order's status. */
-const OrderStatusSchema = z.enum(["placed", "paid", "packed", "shipped", "delivered", "cancelled"]);
-type OrderStatus = z.output<typeof OrderStatusSchema>;
+// The row's schemas are the API's (`@repo/contracts/showcase`), which serves these rows at /showcase-datasets/order-management.
+export { ORDER_FULFILMENT_STEPS, OrderRowSchema, type OrderRow };
 
 /** How many fulfilment steps an order of each status has done. */
 const STEPS_DONE: Readonly<Record<OrderStatus, number>> = {
@@ -36,36 +34,6 @@ const STEPS_DONE: Readonly<Record<OrderStatus, number>> = {
   delivered: 5,
   cancelled: 1,
 };
-
-const LineItemSchema = z.object({
-  sku: z.string(),
-  product: z.string(),
-  quantity: z.int().min(1),
-  unitPrice: z.int().min(0),
-  lineTotal: z.int().min(0),
-});
-
-const StepSchema = z.object({ step: z.string(), at: z.int().nullable() });
-
-/** One order. Money is in sen; `total` is the line items plus shipping. */
-export const OrderRowSchema = z.object({
-  id: z.string(),
-  customer: z.string(),
-  destination: z.string(),
-  channel: z.enum(["Web", "Marketplace", "Phone", "Store"]),
-  status: OrderStatusSchema,
-  placedAt: z.int(),
-  itemCount: z.int().min(1),
-  subtotal: z.int().min(0),
-  shipping: z.int().min(0),
-  total: z.int().min(0),
-  lineItems: z.array(LineItemSchema).min(1),
-  stepsDone: z.int().min(1).max(ORDER_FULFILMENT_STEPS.length),
-  fulfilment: z.array(StepSchema).length(ORDER_FULFILMENT_STEPS.length),
-});
-
-/** One order. */
-export type OrderRow = z.output<typeof OrderRowSchema>;
 
 /** An order's line items. */
 function lineItemsOf(random: SampleRandom): OrderRow["lineItems"] {

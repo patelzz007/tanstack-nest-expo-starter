@@ -1,7 +1,7 @@
 // Extra scenario E3, Product catalogue: products with their variants as sub-rows (`parentId`, `depth`), editable price
 // and stock, and a status. A product's stock is the sum of its variants'; a product without variants keeps none.
 
-import { z } from "zod";
+import { type CatalogueRow, CatalogueRowSchema } from "@repo/contracts/showcase";
 
 import { defineSampleDataset } from "../toolkit/sample-dataset";
 import type { NonEmptyList, SampleRandom } from "../toolkit/sample-random";
@@ -20,24 +20,8 @@ const NOUNS: NonEmptyList<string> = ["Kettle", "Tote", "Lamp", "Mug", "Cushion",
 const COLOURS: NonEmptyList<string> = ["Teal", "Sand", "Charcoal", "Ivory", "Jade", "Rust"];
 const SIZES: NonEmptyList<string> = ["S", "M", "L", "XL"];
 
-/** One product (depth 0) or one of its variants (depth 1). Prices are in sen. */
-export const CatalogueRowSchema = z.object({
-  id: z.string(),
-  parentId: z.string().nullable(),
-  depth: z.int().min(0).max(1),
-  sku: z.string(),
-  name: z.string(),
-  category: z.string(),
-  colour: z.string().nullable(),
-  size: z.string().nullable(),
-  price: z.int().min(0),
-  stock: z.int().min(0),
-  status: z.enum(["active", "draft", "archived"]),
-  updatedAt: z.int(),
-});
-
-/** One catalogue row. */
-export type CatalogueRow = z.output<typeof CatalogueRowSchema>;
+// The row's schema is the API's (`@repo/contracts/showcase`), which serves these rows at /showcase-datasets/product-catalogue.
+export { CatalogueRowSchema, type CatalogueRow };
 
 /** One product and up to `room - 1` variants, within `room` rows. */
 function productOf(random: SampleRandom, serial: number, room: number): CatalogueRow[] {

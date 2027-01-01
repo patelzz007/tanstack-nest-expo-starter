@@ -2,7 +2,7 @@
 // total, for the free example that windows rows and columns at once (owner answer 4). Lazy: a row is made from its own
 // seed when it is read, so a window of the matrix never makes the rows before it.
 
-import { z } from "zod";
+import { type PerformanceMatrixRow, PerformanceMatrixRowSchema } from "@repo/contracts/showcase";
 
 import { defineSampleDataset } from "../toolkit/sample-dataset";
 import { samplePerson } from "../toolkit/sample-names";
@@ -18,18 +18,8 @@ export const PERFORMANCE_MATRIX_WEEKS: readonly string[] = Array.from({ length: 
 /** The teams the people are in. */
 const TEAMS: NonEmptyList<string> = ["Platform", "Mobile", "Data", "Design", "Sales", "Support"];
 
-/** One person's weeks. Each score is a whole number from 0 to 100; the total is their sum. */
-export const PerformanceMatrixRowSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  initials: z.string().length(2),
-  team: z.string(),
-  scores: z.record(z.string(), z.int().min(0).max(100)),
-  total: z.int().min(0),
-});
-
-/** One person's weeks. */
-export type PerformanceMatrixRow = z.output<typeof PerformanceMatrixRowSchema>;
+// The row's schema is the API's (`@repo/contracts/showcase`), which serves these rows at /showcase-datasets/performance-matrix.
+export { PerformanceMatrixRowSchema, type PerformanceMatrixRow };
 
 /** The person at `index`, from their own stream: a steady level with some noise from week to week. */
 function rowAt(random: SampleRandom, index: number): PerformanceMatrixRow {

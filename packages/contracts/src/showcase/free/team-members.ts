@@ -34,3 +34,18 @@ export const TeamMemberRowSchema = z.object({
   bio: z.string().min(1),
 });
 export type TeamMemberRow = z.output<typeof TeamMemberRowSchema>;
+
+/** A department of the directory and its teams. */
+export interface TeamMemberDepartment {
+  readonly name: string;
+  readonly teams: readonly string[];
+}
+
+/** The directory's departments and their teams, in the order an organisation tree lists them. */
+export const TEAM_MEMBER_DEPARTMENTS: readonly TeamMemberDepartment[] = [
+  { name: "Engineering", teams: ["Platform", "Mobile", "Data"] },
+  { name: "Design", teams: ["Product design", "Brand"] },
+  { name: "Sales", teams: ["Enterprise", "Partnerships"] },
+  { name: "Operations", teams: ["Finance", "People"] },
+  { name: "Support", teams: ["Customer care"] },
+];
