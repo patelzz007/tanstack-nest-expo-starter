@@ -376,6 +376,7 @@ so nothing new is needed.
 - **KPIs:** Overall score (weighted roll-up of the perspectives, target 75), KPIs off track (lower is better), KPIs (count). No source: they read only parent rows.
 - **Size:** 43 rows (4 perspectives, 9 objectives split 3/2/2/2, 30 KPIs split 4/3/3/4/3/3/4/3/3), max 43.
 - **Defined by us:** perspective, objective and KPI names; the splits; weights drawn as whole percents adding to 100 under each parent and across perspectives; score thresholds (≥75 on track, ≥55 at risk); scoring methods Linear/Threshold/Binary; the perspective rail is the depth-0 rows with `offTrackKpis`.
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-14.tsx`, `DataTable` on the plain path: `expanding()` over the perspective → objective → KPI tree (a treegrid with `keyboardNavigation()`), `columnPinning()`, `columnVisibility()`, `rowActions()` that rescore a KPI with Undo, `sideSheet()` listing a node's children and checking their weights total 100 %, and a KPI band over every node. The weighted roll-up comes from the dataset, since the analytics view draws no tree. Renderers: percentage (weight), progress (score against 75), status, bar (diverging monthly change), dot matrix (history). Not yet: `editing()` with `validation()` and `history()` for the weights, `conditionalFormatting()` on the plain path (TODO(#51 engine)); `exporting({ formats: ["xlsx"] })` (TODO(#51 wiring)).
 
 ### 15. Retail P&L Outlook
 
