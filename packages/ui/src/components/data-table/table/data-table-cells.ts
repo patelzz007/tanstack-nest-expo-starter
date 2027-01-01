@@ -2,9 +2,9 @@
 // offset and the edge shadow of the last pinned column on each side. Pure functions of TanStack's column API, so the
 // header and the body place a column the same way.
 
-import { type GridDensity, type GridTableFeatures, hasTableFeature } from "@repo/ui/internal/data-grid";
+import { type GridDensity, type GridTableFeatures, gridVisibleLeafColumns, hasTableFeature } from "@repo/ui/internal/data-grid";
 import { cn } from "@repo/ui/lib/utils";
-import type { Column, Header, RowData, Table } from "@tanstack/react-table";
+import type { Cell, Column, Header, RowData, Table } from "@tanstack/react-table";
 import type * as React from "react";
 
 // End-aligned columns hold numbers, money and dates, so their figures line up digit under digit (rule 35 §5.6).
@@ -141,6 +141,132 @@ export function placementOf<TData extends RowData>(
     className: edges.end === column.id ? `${background} ${END_EDGE}` : background,
     pinned: "end",
   };
+}
+
+/**
+ * Where a `hasBorder` table draws its column dividers: which column's line the frame or an end-pinned block already
+ * draws, and the pinned edges, whose shadow carries a line of its own. `null` when the table has no column dividers.
+ */
+export interface GridColumnBorders {
+  /** The last column before the end-pinned block, or the last column: the block's edge or the frame is its line. */
+  readonly last: string | null;
+  readonly edges: GridPinnedEdges | null;
+}
+
+/** The dividers of a `hasBorder` table; `edges` is `null` when the grid has no column pinning. */
+export function columnBordersOf<TData extends RowData>(
+  table: Table<GridTableFeatures, TData>,
+  edges: GridPinnedEdges | null,
+): GridColumnBorders {
+  const leading =
+    edges === null
+      ? gridVisibleLeafColumns(table)
+      : [...table.getStartVisibleLeafColumns(), ...table.getCenterVisibleLeafColumns()];
+  return { last: leading.at(-1)?.id ?? null, edges };
+}
+
+/** The side of a cell its divider is on: the inline end, the inline start (an end-pinned column's), or none. */
+export type GridColumnBorderSide = "start" | "end";
+
+/**
+ * The side of `header`'s divider, or `null` for none. A column divides at its inline end; an end-pinned column at its
+ * inline start, where its resize handle is, so the last column of the table draws no line over the frame. A pinned
+ * block's edge draws none, because its shadow already carries one, and the column before the end block draws none,
+ * because the block's first column does. A group header takes its leaves' outer sides, so its line spans them.
+ */
+export function columnBorderSideOf<TData extends RowData>(
+  header: Header<GridTableFeatures, TData>,
+  borders: GridColumnBorders | null,
+): GridColumnBorderSide | null {
+  if (borders === null) return null;
+  const { edges } = borders;
+  const { id } = header.column;
+  if (edges !== null && (id === edges.start || id === edges.end)) return null;
+  const leaves = header
+    .getLeafHeaders()
+    .filter((leaf: Header<GridTableFeatures, TData>): boolean => leaf.subHeaders.length === 0);
+  if (edges !== null && leaves.at(0)?.column.getIsPinned() === "end") return "start";
+  return leaves.at(-1)?.column.id === borders.last ? null : "end";
+}
+
+/** The side of a body cell's divider, or `null` for none: its column's, as {@link columnBorderSideOf} places it. */
+export function cellBorderSideOf<TData extends RowData>(
+  cell: Cell<GridTableFeatures, TData>,
+  borders: GridColumnBorders | null,
+): GridColumnBorderSide | null {
+  if (borders === null) return null;
+  const { edges } = borders;
+  const { id } = cell.column;
+  if (edges !== null && (id === edges.start || id === edges.end)) return null;
+  if (edges !== null && cell.column.getIsPinned() === "end") return "start";
+  return id === borders.last ? null : "end";
+}
+
+/**
+ * A column divider: an inset line in `--data-table-column-border`, so it moves with a sticky cell (a collapsed table's
+ * borders stay behind), mirrored right to left.
+ */
+const COLUMN_LINE_CLASS = {
+  end: "shadow-[inset_-1px_0_0_var(--data-table-column-border)] rtl:shadow-[inset_1px_0_0_var(--data-table-column-border)]",
+  start: "shadow-[inset_1px_0_0_var(--data-table-column-border)] rtl:shadow-[inset_-1px_0_0_var(--data-table-column-border)]",
+} satisfies Record<GridColumnBorderSide, string>;
+
+/** Forced colours drop shadows, so a cell that scrolls with the table divides with a `CanvasText` border instead. */
+const FORCED_BORDER_CLASS = {
+  end: "forced-colors:border-e forced-colors:border-[CanvasText]",
+  start: "forced-colors:border-s forced-colors:border-[CanvasText]",
+} satisfies Record<GridColumnBorderSide, string>;
+
+/**
+ * A positioned cell (a header, whose head may stick, or a pinned cell) divides under forced colours with a line of its
+ * own in `CanvasText`, a system colour the browser keeps, so the line moves with it as a border would not. It sits over
+ * the resize handle, whose own line forced colours turn to the canvas.
+ */
+const FORCED_LINE_CLASS = {
+  end: "forced-colors:before:pointer-events-none forced-colors:before:absolute forced-colors:before:z-[2] forced-colors:before:inset-y-0 forced-colors:before:end-0 forced-colors:before:w-px forced-colors:before:bg-[CanvasText]",
+  start:
+    "forced-colors:before:pointer-events-none forced-colors:before:absolute forced-colors:before:z-[2] forced-colors:before:inset-y-0 forced-colors:before:start-0 forced-colors:before:w-px forced-colors:before:bg-[CanvasText]",
+} satisfies Record<GridColumnBorderSide, string>;
+
+/**
+ * A header's resize handle moved so its line lies on the divider: the handle's line is at its middle, so half the
+ * handle, less the divider's pixel, past the cell's end (before an end-pinned cell's start), mirrored right to left.
+ * The handle's own line then reads as the divider lit while it is hovered, focused or dragged.
+ */
+const HANDLE_ON_BORDER_CLASS = {
+  end: "**:data-[slot=data-table-resize-handle]:translate-x-[calc(50%_-_1px)] rtl:**:data-[slot=data-table-resize-handle]:-translate-x-[calc(50%_-_1px)]",
+  start: "**:data-[slot=data-table-resize-handle]:-translate-x-1/2 rtl:**:data-[slot=data-table-resize-handle]:translate-x-1/2",
+} satisfies Record<GridColumnBorderSide, string>;
+
+/**
+ * The forced-colours line of a pinned edge in a bordered table. The edge's own border (`START_EDGE`, `END_EDGE`)
+ * stays where its column would be when the table scrolls, so it gives way to a line that moves with the cell.
+ */
+export function pinnedEdgeBorderClassOf(columnId: string, borders: GridColumnBorders | null): string {
+  if (columnId === borders?.edges?.start) return `forced-colors:border-e-0 ${FORCED_LINE_CLASS.end}`;
+  return columnId === borders?.edges?.end ? `forced-colors:border-s-0 ${FORCED_LINE_CLASS.start}` : "";
+}
+
+/** The divider class of a body cell on `side`, `pinned` when it sticks; none for `null`. */
+export function columnBorderClassOf(side: GridColumnBorderSide | null, pinned: boolean): string {
+  if (side === null) return "";
+  return `${COLUMN_LINE_CLASS[side]} ${pinned ? FORCED_LINE_CLASS[side] : FORCED_BORDER_CLASS[side]}`;
+}
+
+/**
+ * The divider class of `header`'s cell, with its resize handle laid on its line: the divider's, or the line a pinned
+ * edge's shadow draws (at the start block's end, the end block's start). None without dividers.
+ */
+export function headBorderClassOf<TData extends RowData>(
+  header: Header<GridTableFeatures, TData>,
+  borders: GridColumnBorders | null,
+): string {
+  const side = columnBorderSideOf(header, borders);
+  if (side !== null) return `${COLUMN_LINE_CLASS[side]} ${FORCED_LINE_CLASS[side]} ${HANDLE_ON_BORDER_CLASS[side]}`;
+  const { id } = header.column;
+  const edge = pinnedEdgeBorderClassOf(id, borders);
+  if (id === borders?.edges?.start) return `${edge} ${HANDLE_ON_BORDER_CLASS.end}`;
+  return id === borders?.edges?.end ? `${edge} ${HANDLE_ON_BORDER_CLASS.start}` : "";
 }
 
 /**

@@ -151,6 +151,11 @@ export interface DataTableProps<TData extends RowData> extends DataTableStatePro
   readonly labels?: Partial<GridLabels>;
   /** The height of the scrolling box; the header stays at its top. Without it the table grows with its rows. */
   readonly maxHeight?: number | string;
+  /**
+   * A divider between every column, in the header and the body (the grouped and pivot views too); off by default.
+   * The row dividers and the frame stay either way, and the phone cards have none.
+   */
+  readonly hasBorder?: boolean;
   readonly className?: string;
 }
 
@@ -487,6 +492,7 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
           columnIndex={columnIndex}
           sticky={boundedHeight !== undefined}
           columnWindow={columnWindow}
+          hasBorder={props.hasBorder === true}
         />
         <DataTableBody
           view={view}
@@ -499,6 +505,7 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
           rowWindow={rowWindow}
           tree={tree}
           columnWindow={columnWindow}
+          hasBorder={props.hasBorder === true}
         />
       </table>
     </div>

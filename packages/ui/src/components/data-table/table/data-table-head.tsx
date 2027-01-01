@@ -21,9 +21,13 @@ import * as React from "react";
 import {
   alignClassOf,
   CELL_FOCUS_CLASS,
+  columnBordersOf,
+  columnBorderSideOf,
   densityHeadClassOf,
+  type GridColumnBorders,
   type GridPinnedEdges,
   HEAD_CELL_CLASS,
+  headBorderClassOf,
   headerSizeStyleOf,
   placementOf,
 } from "./data-table-cells";
@@ -41,6 +45,8 @@ export interface DataTableHeadProps<TData extends RowData> {
   readonly sticky: boolean;
   /** The virtualiser's column window: only its headers are mounted, between spacers. Every header when omitted. */
   readonly columnWindow?: DataTableColumnWindow<TData> | undefined;
+  /** Whether every column divides from the next (DataTable's `hasBorder`). */
+  readonly hasBorder?: boolean;
 }
 
 const JUSTIFY_CLASS = { start: "justify-start", center: "justify-center", end: "justify-end" } satisfies Record<string, string>;
@@ -67,8 +73,10 @@ function DataTableHeadCell<TData extends RowData>({
   edges,
   columnIndex,
   colSpan,
+  borders,
 }: {
   readonly header: Header<GridTableFeatures, TData>;
+  readonly borders: GridColumnBorders | null;
   /** The header's span: all its columns, or only those a column window mounts. */
   readonly colSpan: number;
   readonly view: GridView<TData>;
@@ -91,6 +99,7 @@ function DataTableHeadCell<TData extends RowData>({
         label,
       );
   const description = column.columnDef.meta?.description;
+  const border = columnBorderSideOf(header, borders);
   return (
     <TableHead
       colSpan={colSpan}
@@ -99,6 +108,7 @@ function DataTableHeadCell<TData extends RowData>({
       aria-sort={attributes.ariaSort}
       data-column-id={column.id}
       data-pinned={placement.pinned ?? undefined}
+      data-column-border={border ?? undefined}
       // A header cut by the column window takes its width from the table's columns, not from its full span.
       style={{ ...(colSpan === header.colSpan ? headerSizeStyleOf(header) : {}), ...placement.style }}
       className={cn(
@@ -108,6 +118,7 @@ function DataTableHeadCell<TData extends RowData>({
         alignClassOf(column.columnDef.meta?.align),
         densityHeadClassOf(view.runtime.state.density),
         placement.className,
+        headBorderClassOf(header, borders),
         attributes.className,
       )}
     >
@@ -156,6 +167,7 @@ function headerCellsOf<TData extends RowData>(
 /** The table's header rows. */
 export function DataTableHead<TData extends RowData>(props: DataTableHeadProps<TData>): React.JSX.Element {
   const { view, slots, edges, columnIndex, sticky, columnWindow } = props;
+  const borders = props.hasBorder === true ? columnBordersOf(view.table, edges) : null;
   /** Renders one block's header cells. */
   const cells = (headers: readonly DataTableWindowHeader<TData>[]): readonly React.JSX.Element[] =>
     headers.map(({ header, colSpan }: DataTableWindowHeader<TData>): React.JSX.Element => (
@@ -167,6 +179,7 @@ export function DataTableHead<TData extends RowData>(props: DataTableHeadProps<T
         edges={edges}
         columnIndex={columnIndex}
         colSpan={colSpan}
+        borders={borders}
       />
     ));
   return (

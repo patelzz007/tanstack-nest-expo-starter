@@ -29,8 +29,13 @@ import {
   alignClassOf,
   BODY_ROW_CLASS,
   CELL_FOCUS_CLASS,
+  cellBorderSideOf,
+  columnBorderClassOf,
+  columnBordersOf,
   densityCellClassOf,
+  type GridColumnBorders,
   type GridPinnedEdges,
+  pinnedEdgeBorderClassOf,
   placementOf,
   sizeStyleOf,
 } from "./data-table-cells";
@@ -54,6 +59,8 @@ export interface DataTableBodyProps<TData extends RowData> {
   readonly emptyMessage: React.ReactNode;
   readonly rowWindow?: DataTableRowWindow<TData> | undefined;
   readonly columnWindow?: DataTableColumnWindow<TData> | undefined;
+  /** Whether every column divides from the next (DataTable's `hasBorder`). */
+  readonly hasBorder?: boolean;
 }
 
 /** Every feature's attributes for a row, merged. */
@@ -90,6 +97,7 @@ interface RowContext<TData extends RowData> {
   readonly stickyRows: boolean;
   readonly tree: boolean;
   readonly below: DataTableBelowRows;
+  readonly borders: GridColumnBorders | null;
 }
 
 /** The rows the features draw below rows (open detail panels): how many come before each row, by id, and how many in all. */
@@ -153,18 +161,22 @@ function DataTableRow<TData extends RowData>(props: {
   const cellsOf = (cells: readonly Cell<GridTableFeatures, TData>[]): readonly React.JSX.Element[] =>
     cells.map((cell: Cell<GridTableFeatures, TData>): React.JSX.Element => {
       const placement = placementOf(cell.column, edges, false);
+      const border = cellBorderSideOf(cell, context.borders);
       return (
         <TableCell
           key={cell.id}
           aria-colindex={columnIndex.get(cell.column.id)}
           data-column-id={cell.column.id}
           data-pinned={placement.pinned ?? undefined}
+          data-column-border={border ?? undefined}
           style={{ ...sizeStyleOf(cell.column), ...placement.style }}
           className={cn(
             CELL_FOCUS_CLASS,
             alignClassOf(cell.column.columnDef.meta?.align),
             densityCellClassOf(runtime.state.density),
             placement.className,
+            columnBorderClassOf(border, placement.pinned !== null),
+            pinnedEdgeBorderClassOf(cell.column.id, context.borders),
           )}
         >
           {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -276,6 +288,7 @@ export function DataTableBody<TData extends RowData>(props: DataTableBodyProps<T
     stickyRows: rowWindow === undefined,
     tree: props.tree ?? false,
     below: belowRowsOf([...top, ...center, ...bottom], view, slots),
+    borders: props.hasBorder === true ? columnBordersOf(table, edges) : null,
   };
   const rowCount = top.length + center.length + bottom.length;
   const message = stateOf(view, rowCount, emptyMessage);

@@ -117,6 +117,8 @@
  * are the row-status tints a saved or refused row starts from (components/data-table/motion/row-motion.ts), fading to its own surface.
  * The resize line (components/data-table/columns/data-table-resize-handle.tsx) is thin and quiet while the header is
  * hovered, strong (the accent) while its edge is hovered, focused or dragged, and its drag guide takes the strong one.
+ * The column divider of a `hasBorder` table is the border a little quieter, so the rows still lead the eye; it is the
+ * one colour here that need not be opaque, as it is a line drawn over a cell's own surface.
  */
 :root {
   --data-table-surface: var(--card);
@@ -128,6 +130,7 @@
   --data-table-flash-error: color-mix(in oklab, var(--destructive) 16%, var(--card));
   --data-table-resize-line: color-mix(in oklab, var(--muted-foreground) 45%, var(--data-table-head));
   --data-table-resize-active: var(--primary);
+  --data-table-column-border: color-mix(in oklab, var(--border) 80%, transparent);
 }
 
 /* The indeterminate line a refreshing DataTable shows along its top edge; still under reduced motion. */
