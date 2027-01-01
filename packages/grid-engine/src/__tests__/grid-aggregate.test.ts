@@ -8,11 +8,13 @@ import {
   groupCondition,
   groupKeyOf,
   type GridAggregationPlan,
+  type GridPercentBases,
   type GridMeasurePlan,
   type GridSortableGroup,
   partitionRows,
   planLevels,
   planMeasures,
+  sumsOf,
   refuseUnlessValid,
   sortGroups,
   wireAggregates,
@@ -28,6 +30,9 @@ function field(name: string): GridFieldSpec<Sale> {
   return spec;
 }
 
+/** No base for a percentage of total: it divides by its own sum. */
+const NO_BASES: GridPercentBases = { grand: new Map(), parent: new Map() };
+
 /** The measure of a field, with these aggregations. */
 function measure(name: string, aggregations: readonly GridAggregationPlan[] = [sum]): GridMeasurePlan<Sale> {
   const plan = planMeasures([{ id: name, field: name, aggregations }], SALES, "body.measures");
@@ -39,12 +44,15 @@ function measure(name: string, aggregations: readonly GridAggregationPlan[] = [s
 
 /** One aggregation of a field over some rows, as its wire value. */
 function value(rows: readonly Sale[], name: string, aggregation: Partial<GridAggregationPlan> = {}): object {
-  return aggregateOf(rows, measure(name), { ...sum, ...aggregation }).value;
+  return aggregateOf(rows, measure(name), { ...sum, ...aggregation }, NO_BASES).value;
 }
 
 /** The groups of a field over the sample, each with its measures. */
 function groupsBy(name: string, measures: readonly GridMeasurePlan<Sale>[] = []): GridSortableGroup<Sale>[] {
-  return partitionRows(SALE_ROWS, field(name)).map((bucket) => ({ bucket, aggregates: aggregatesOf(bucket.rows, measures) }));
+  return partitionRows(SALE_ROWS, field(name)).map((bucket) => ({
+    bucket,
+    aggregates: aggregatesOf(bucket.rows, measures, NO_BASES),
+  }));
 }
 
 /** The keys of some groups in their order. */
@@ -165,7 +173,7 @@ describe("aggregates", () => {
     const count: GridAggregationPlan = { ...sum, aggregator: "count" };
     const distinct: GridAggregationPlan = { ...sum, aggregator: "distinctCount" };
     const counts = (name: string, rows: readonly Sale[] = SALE_ROWS): object[] =>
-      aggregatesOf(rows, [measure(name, [count, distinct])]).map((entry) => entry.value);
+      aggregatesOf(rows, [measure(name, [count, distinct])], NO_BASES).map((entry) => entry.value);
 
     expect(counts("status")).toEqual([
       { kind: "count", value: 7 },
@@ -209,7 +217,7 @@ describe("aggregates", () => {
     const visitCounts = (name: string): object[] => {
       const plan = planMeasures([{ id: name, field: name, aggregations: [count, distinct] }], visits, "body.measures");
       if (!plan.ok) throw new Error(`No measure ${name}`);
-      return aggregatesOf(rows, plan.value).map((entry) => entry.value);
+      return aggregatesOf(rows, plan.value, NO_BASES).map((entry) => entry.value);
     };
     expect(visitCounts("day")).toEqual([
       { kind: "count", value: 2 },
@@ -222,9 +230,20 @@ describe("aggregates", () => {
     ]);
   });
 
+  it("gives a percentage of total with no base as the rows' share of their own sum", () => {
+    expect(value(SALE_ROWS, "amount", { aggregator: "percentOfTotal" })).toEqual({ kind: "decimal", value: "1" });
+  });
+
+  it("sums the number measures only, as the bases of a percentage", () => {
+    const counted = measure("status", [{ ...sum, aggregator: "count" }]);
+    expect([...sumsOf(SALE_ROWS, [counted, measure("amount")])].map(([id, total]) => [id, total.toWire()])).toEqual([
+      ["amount", "7566"],
+    ]);
+  });
+
   it("answers a sum of a field with no numbers, in a plan made by hand, with an error value", () => {
     const byHand: GridMeasurePlan<Sale> = { id: "status", spec: field("status"), kind: null, aggregations: [sum] };
-    expect(aggregatesOf(SALE_ROWS, [byHand]).map((entry) => entry.value)).toEqual([
+    expect(aggregatesOf(SALE_ROWS, [byHand], NO_BASES).map((entry) => entry.value)).toEqual([
       { kind: "error", code: "aggregator-failed", message: "status holds no numbers, so it can only be counted" },
     ]);
   });
@@ -244,10 +263,11 @@ describe("aggregates", () => {
   });
 
   it("gives every aggregation of every measure, and their wire entries", () => {
-    const aggregates = aggregatesOf(SALE_ROWS.slice(0, 1), [
-      measure("amount"),
-      measure("score", [{ ...sum, aggregator: "max" }]),
-    ]);
+    const aggregates = aggregatesOf(
+      SALE_ROWS.slice(0, 1),
+      [measure("amount"), measure("score", [{ ...sum, aggregator: "max" }])],
+      NO_BASES,
+    );
     expect(wireAggregates(aggregates)).toEqual([
       { measure: "amount", aggregator: "sum", value: { kind: "money", currency: "MYR", minor: "1000" } },
       { measure: "score", aggregator: "max", value: { kind: "decimal", value: "0.1" } },
@@ -329,7 +349,7 @@ describe("the order of a level's groups", () => {
     const rows = [...SALE_ROWS, { ...NORTH_WON, id: "w", region: "West", score: null }];
     const groups = partitionRows(rows, field("region")).map((bucket) => ({
       bucket,
-      aggregates: aggregatesOf(bucket.rows, measures),
+      aggregates: aggregatesOf(bucket.rows, measures, NO_BASES),
     }));
     expect(keys(sortGroups(groups, byMax("first"), field("region")))).toEqual(["West", "∅", "South", "East", "North"]);
     expect(keys(sortGroups(groups, byMax("last"), field("region")))).toEqual(["∅", "South", "East", "North", "West"]);

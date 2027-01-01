@@ -29,6 +29,16 @@ export class GridExactDecimal {
     return Number.isFinite(value) ? new GridExactDecimal(new ExactBig(value)) : null;
   }
 
+  /** The decimal of canonical wire text (`DecimalWireSchema`), which a schema has checked. */
+  public static ofWire(text: string): GridExactDecimal {
+    return new GridExactDecimal(new ExactBig(text));
+  }
+
+  /** This times ten to the power `places`: `1500.5` shifted by 2 is `150050`, major units to minor. */
+  public shifted(places: number): GridExactDecimal {
+    return new GridExactDecimal(this.value.times(new ExactBig(`1e${String(places)}`)));
+  }
+
   /** The sum. */
   public plus(other: GridExactDecimal): GridExactDecimal {
     return new GridExactDecimal(this.value.plus(other.value));
@@ -49,17 +59,28 @@ export class GridExactDecimal {
    * then the remainder decides: the exact answer is never rounded twice.
    */
   public dividedBy(count: number, scale: number, mode: GridRoundingMode): GridExactDecimal {
-    const divisor = new ExactBig(count);
-    const scaled = this.value.times(new ExactBig(`1e${String(scale)}`));
-    const truncated = scaled.div(divisor);
-    const remainder = scaled.minus(truncated.times(divisor)).abs();
-    const step = scaled.lt(ZERO) ? -1 : 1;
-    const half = remainder.times(TWO).cmp(divisor);
+    return this.divide(new ExactBig(count), scale, mode);
+  }
+
+  /**
+   * This as a share of `base` (a quarter is `0.25`), rounded once to `scale` places with `mode`; `null` when `base` is
+   * zero.
+   */
+  public ratioTo(base: GridExactDecimal, scale: number, mode: GridRoundingMode): GridExactDecimal | null {
+    return base.value.eq(ZERO) ? null : this.divide(base.value, scale, mode);
+  }
+
+  /** This divided by a non-zero `divisor`, rounded once: the quotient of the magnitudes is truncated, then signed. */
+  private divide(divisor: BigJs.Big, scale: number, mode: GridRoundingMode): GridExactDecimal {
+    const by = divisor.abs();
+    const scaled = this.value.abs().times(new ExactBig(`1e${String(scale)}`));
+    const truncated = scaled.div(by);
+    const remainder = scaled.minus(truncated.times(by));
+    const half = remainder.times(TWO).cmp(by);
     const odd = !truncated.mod(2).eq(ZERO);
     const away = !remainder.eq(ZERO) && awayFromZero(mode, half, odd);
-    const rounded = away ? truncated.plus(step) : truncated;
-
-    return new GridExactDecimal(rounded.times(new ExactBig(`1e-${String(scale)}`)));
+    const magnitude = (away ? truncated.plus(1) : truncated).times(new ExactBig(`1e-${String(scale)}`));
+    return new GridExactDecimal(this.value.lt(ZERO) !== divisor.lt(ZERO) ? magnitude.neg() : magnitude);
   }
 
   /** Canonical text: no exponent, no trailing zeros, no negative zero (`"-12.5"`, `"0"`), as the wire carries it. */

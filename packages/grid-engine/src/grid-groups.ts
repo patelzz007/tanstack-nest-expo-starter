@@ -7,6 +7,10 @@
 // would pass the bound stops short, with a cursor where it stopped, so the grid offers the rest as "Show more" instead
 // of the server doing unbounded work. A cursor is an offset into its group's children, bound to the request's
 // fingerprint and the group's path, so it is never read with another request or group.
+//
+// Group filters (`having`) leave out the groups whose aggregates fail them, and the answer counts what they hid over
+// the whole tree. A hidden group still counts in its parent's rows and aggregates, and in the grand total. A
+// percentage of total divides a group's sum by the grand total's or its parent's.
 import { createHash } from "node:crypto";
 
 import {
@@ -20,8 +24,10 @@ import {
   type GridAnalyticsMeasure,
   type GridFilterCondition,
   type GridGroupCursor,
+  type GridGroupFilter,
   type GridGroupKey,
   type GridGroupSort,
+  type GridHiddenGroups,
 } from "@repo/contracts";
 import { z } from "zod";
 
@@ -38,10 +44,12 @@ import {
   planMeasures,
   refuseUnlessValid,
   sortGroups,
+  sumsOf,
   wireAggregates,
 } from "./grid-aggregate.js";
 import type { GridCatalog, GridFieldSpec } from "./grid-catalog.js";
 import { readCursorAt } from "./grid-cursor.js";
+import { GridExactDecimal } from "./grid-decimal.js";
 import { translateSorting } from "./grid-order.js";
 import { translateMatch } from "./grid-predicate.js";
 import { GridRefusal } from "./grid-refusal.js";
@@ -71,6 +79,10 @@ interface PlannedLevel<TRow> {
 interface TreeContext<TRow> {
   readonly levels: readonly PlannedLevel<TRow>[];
   readonly measures: readonly GridMeasurePlan<TRow>[];
+  /** The group filters, by the depth of the level they filter. */
+  readonly having: ReadonlyMap<number, readonly GridGroupFilter[]>;
+  /** The sums over every matching row, which a percentage of the grand total divides by. */
+  readonly grand: ReadonlyMap<string, GridExactDecimal>;
   readonly pageSizes: readonly number[];
   /** A group's own page size, by the text of its path. */
   readonly groupPageSizes: ReadonlyMap<string, number>;
@@ -110,13 +122,118 @@ function sortsByAggregate(sorts: readonly GridGroupSort[]): boolean {
   return sorts.some((sort: GridGroupSort): boolean => sort.by === "aggregate");
 }
 
-/** A page of the children of the group at `path`, whose rows are `rows`. */
+/** The group filters of the level at `depth`. */
+function filtersAt<TRow>(context: TreeContext<TRow>, depth: number): readonly GridGroupFilter[] {
+  return context.having.get(depth) ?? [];
+}
+
+/** How many decimal places a major unit of `currency` has: 2 for MYR, 0 for JPY. */
+function minorDigitsOf(currency: string): number {
+  const { maximumFractionDigits = 2 } = new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions();
+  return maximumFractionDigits;
+}
+
+/**
+ * Whether a group's aggregates pass a group filter. Its aggregate is compared with the filter's value, money in major
+ * units; an aggregate that is no number fails.
+ */
+function passesFilter(aggregates: readonly GridComputedAggregate[], filter: GridGroupFilter): boolean {
+  const aggregate = aggregates.find(
+    (entry: GridComputedAggregate): boolean => entry.measure === filter.measure && entry.aggregator === filter.aggregator,
+  );
+  const order = aggregate?.order ?? null;
+  if (aggregate === undefined || order === null) return false;
+  const value = GridExactDecimal.ofWire(filter.value);
+  const bound = aggregate.value.kind === "money" ? value.shifted(minorDigitsOf(aggregate.value.currency)) : value;
+  const comparison = order.compare(bound);
+  switch (filter.operator) {
+    case "eq":
+      return comparison === 0;
+    case "ne":
+      return comparison !== 0;
+    case "gt":
+      return comparison > 0;
+    case "gte":
+      return comparison >= 0;
+    case "lt":
+      return comparison < 0;
+    case "lte":
+      return comparison <= 0;
+  }
+}
+
+/** The groups of one level, split by the level's group filters into those shown and those hidden. */
+interface LevelGroups<TRow> {
+  readonly shown: readonly GridSortableGroup<TRow>[];
+  readonly hidden: readonly GridSortableGroup<TRow>[];
+}
+
+/**
+ * The groups of `level`, `depth` deep, over `rows`, whose parent's sums are `parentSums`. Each carries its aggregates
+ * when `eager` or when the level has group filters, which read them; otherwise none are computed yet.
+ */
+function levelGroups<TRow>(
+  context: TreeContext<TRow>,
+  level: PlannedLevel<TRow>,
+  rows: readonly TRow[],
+  depth: number,
+  parentSums: ReadonlyMap<string, GridExactDecimal>,
+  eager: boolean,
+): LevelGroups<TRow> {
+  const filters = filtersAt(context, depth);
+  const bases = { grand: context.grand, parent: parentSums };
+  const groups = partitionRows(rows, level.spec).map((bucket): GridSortableGroup<TRow> => ({
+    bucket,
+    aggregates: eager || filters.length > 0 ? aggregatesOf(bucket.rows, context.measures, bases) : [],
+  }));
+  const shown: GridSortableGroup<TRow>[] = [];
+  const hidden: GridSortableGroup<TRow>[] = [];
+  for (const group of groups) {
+    (filters.every((filter: GridGroupFilter): boolean => passesFilter(group.aggregates, filter)) ? shown : hidden).push(group);
+  }
+  return { shown, hidden };
+}
+
+/** How many children the group whose rows are `rows` shows, `depth` being its children's: groups shown, or records. */
+function shownChildCount<TRow>(context: TreeContext<TRow>, rows: readonly TRow[], depth: number): number {
+  const level = context.levels.at(depth);
+  if (level === undefined) return rows.length;
+  const sums = filtersAt(context, depth).length > 0 ? sumsOf(rows, context.measures) : context.grand;
+  return levelGroups(context, level, rows, depth, sums, false).shown.length;
+}
+
+/**
+ * The groups the group filters hide, `depth` deep and below, among `rows`, and their records, over the whole tree, open
+ * or not. A group inside a hidden group is not counted again.
+ */
+function hiddenBelow<TRow>(
+  context: TreeContext<TRow>,
+  rows: readonly TRow[],
+  depth: number,
+  parentSums: ReadonlyMap<string, GridExactDecimal>,
+): GridHiddenGroups {
+  const level = context.levels.at(depth);
+  const deeper = [...context.having.keys()].some((filtered: number): boolean => filtered >= depth);
+  if (level === undefined || !deeper) return { groups: 0, rows: 0 };
+  const { shown, hidden } = levelGroups(context, level, rows, depth, parentSums, false);
+  const own: GridHiddenGroups = {
+    groups: hidden.length,
+    rows: hidden.reduce((sum: number, { bucket }: GridSortableGroup<TRow>): number => sum + bucket.rows.length, 0),
+  };
+  return shown.reduce((total: GridHiddenGroups, { bucket }: GridSortableGroup<TRow>): GridHiddenGroups => {
+    const inner = hiddenBelow(context, bucket.rows, depth + 1, sumsOf(bucket.rows, context.measures));
+    return { groups: total.groups + inner.groups, rows: total.rows + inner.rows };
+  }, own);
+}
+
+/** A page of the children of the group at `path`, whose rows are `rows` and whose sums are `sums`. */
 function childrenOf<TRow>(
   context: TreeContext<TRow>,
   rows: readonly TRow[],
   depth: number,
   path: readonly GridGroupKey[],
   conditions: readonly GridFilterCondition[],
+  sums: ReadonlyMap<string, GridExactDecimal>,
 ): GridAnalyticsChildren<TRow> {
   const start = context.startOf(path);
   const level = context.levels.at(depth);
@@ -125,26 +242,24 @@ function childrenOf<TRow>(
     return { kind: "rows", rows: rows.slice(start, end), nextCursor: next === null ? null : context.cursorAt(path, next) };
   }
 
-  const eager = sortsByAggregate(level.sort);
-  const groups = partitionRows(rows, level.spec).map((bucket): GridSortableGroup<TRow> => ({
-    bucket,
-    aggregates: eager ? aggregatesOf(bucket.rows, context.measures) : [],
-  }));
-  const sorted = sortGroups(groups, level.sort, level.spec);
+  const eager = sortsByAggregate(level.sort) || filtersAt(context, depth).length > 0;
+  const bases = { grand: context.grand, parent: sums };
+  const sorted = sortGroups(levelGroups(context, level, rows, depth, sums, eager).shown, level.sort, level.spec);
   const { end, next } = pageSlice(context, depth, path, start, sorted.length);
   const page = sorted.slice(start, end).map(({ bucket, aggregates }: GridSortableGroup<TRow>): GridAnalyticsGroupRow<TRow> => {
-    const own: readonly GridComputedAggregate[] = eager ? aggregates : aggregatesOf(bucket.rows, context.measures);
+    const own: readonly GridComputedAggregate[] = eager ? aggregates : aggregatesOf(bucket.rows, context.measures, bases);
     const groupPath = [...path, bucket.key];
     const groupConditions = [...conditions, groupCondition(level.spec, bucket.value)];
-    const below = context.levels.at(depth + 1);
     return {
       key: bucket.key,
       path: groupPath,
       conditions: groupConditions,
       rowCount: bucket.rows.length,
-      childCount: below === undefined ? bucket.rows.length : partitionRows(bucket.rows, below.spec).length,
+      childCount: shownChildCount(context, bucket.rows, depth + 1),
       aggregates: wireAggregates(own),
-      children: context.isOpen(groupPath) ? childrenOf(context, bucket.rows, depth + 1, groupPath, groupConditions) : null,
+      children: context.isOpen(groupPath)
+        ? childrenOf(context, bucket.rows, depth + 1, groupPath, groupConditions, sumsOf(bucket.rows, context.measures))
+        : null,
     };
   });
   return { kind: "groups", groups: page, nextCursor: next === null ? null : context.cursorAt(path, next) };
@@ -152,9 +267,9 @@ function childrenOf<TRow>(
 
 /** The fingerprint of what a cursor belongs to: everything but the expansion, the page sizes and the cursors. */
 function fingerprintOf(request: GridAnalyticsGroupsRequest): string {
-  const { match, levels, measures, rowSorting } = request;
+  const { match, levels, measures, rowSorting, having } = request;
   return createHash("sha256")
-    .update(JSON.stringify([match, levels, measures, rowSorting]))
+    .update(JSON.stringify([match, levels, measures, rowSorting, having ?? []]))
     .digest("base64url")
     .slice(0, FINGERPRINT_LENGTH);
 }
@@ -176,6 +291,7 @@ export function analyseGroups<TRow>(
       aggregator,
       scale: measure.scale,
       rounding: measure.rounding,
+      percentOf: measure.percentOf,
     })),
   }));
   const match = translateMatch(request.match, catalog, "body.match");
@@ -216,9 +332,16 @@ export function analyseGroups<TRow>(
   const except = new Set(request.expansion.except.map(pathText));
   const openByDefault = request.expansion.default === "expanded";
 
+  const having = request.having ?? [];
+  const filtersByDepth = new Map<number, GridGroupFilter[]>();
+  for (const filter of having) filtersByDepth.set(filter.depth, [...(filtersByDepth.get(filter.depth) ?? []), filter]);
+  const grand = sumsOf(matching, measures);
+
   const context: TreeContext<TRow> = {
     levels: specs,
     measures,
+    having: filtersByDepth,
+    grand,
     pageSizes: request.pageSizes,
     groupPageSizes: new Map(
       request.groupPageSizes.map(({ path, pageSize }): readonly [string, number] => [pathText(path), pageSize]),
@@ -229,14 +352,15 @@ export function analyseGroups<TRow>(
       encodeCursor({ query: fingerprint, path: pathText(path), offset }),
     budget: GRID_MAX_ANALYTICS_NODES,
   };
-  const top = specs.at(0)?.spec;
+  const bases = { grand, parent: grand };
 
   return {
     kind: "groups",
     rowCount: matching.length,
-    childCount: top === undefined ? matching.length : partitionRows(matching, top).length,
-    total: request.grandTotal ? { aggregates: wireAggregates(aggregatesOf(matching, measures)) } : null,
+    childCount: shownChildCount(context, matching, 0),
+    total: request.grandTotal ? { aggregates: wireAggregates(aggregatesOf(matching, measures, bases)) } : null,
     idField: catalog.idField.name,
-    children: childrenOf(context, matching, 0, [], []),
+    ...(having.length === 0 ? {} : { hidden: hiddenBelow(context, matching, 0, grand) }),
+    children: childrenOf(context, matching, 0, [], [], grand),
   };
 }

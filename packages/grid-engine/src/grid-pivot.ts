@@ -24,9 +24,11 @@ import {
   planMeasures,
   refuseUnlessValid,
   sortGroups,
+  sumsOf,
   wireAggregates,
 } from "./grid-aggregate.js";
 import type { GridCatalog } from "./grid-catalog.js";
+import type { GridExactDecimal } from "./grid-decimal.js";
 import { translateMatch } from "./grid-predicate.js";
 import { compilePredicate, orRefuse } from "./in-memory-grid.js";
 
@@ -69,10 +71,11 @@ export function analysePivot<TRow>(
     request.measures.map((measure: GridPivotMeasure) => ({
       id: measure.id,
       field: measure.field,
-      aggregations: measure.aggregations.map(({ aggregator, scale, rounding }) => ({
+      aggregations: measure.aggregations.map(({ aggregator, scale, rounding, percentOf }) => ({
         aggregator,
         scale: scale ?? DEFAULT_SCALE,
         rounding: rounding ?? DEFAULT_ROUNDING,
+        percentOf,
       })),
     })),
     catalog,
@@ -85,17 +88,27 @@ export function analysePivot<TRow>(
   const matching = rows.filter(compilePredicate(orRefuse(match), catalog));
   const split = rowLevels.length;
 
-  /** The groups below a parent's rows, depth-first, each with its own aggregates. */
-  const nodesOf = (parent: readonly TRow[], depth: number, path: readonly GridGroupKey[]): PivotNode[] => {
+  const grand = sumsOf(matching, measures);
+
+  /**
+   * The groups below a parent's rows, depth-first, each with its own aggregates. A percentage of the parent's total
+   * divides by `parentSums`, the sums of the group one level up, rows then columns (the grand total's at the top).
+   */
+  const nodesOf = (
+    parent: readonly TRow[],
+    depth: number,
+    path: readonly GridGroupKey[],
+    parentSums: ReadonlyMap<string, GridExactDecimal>,
+  ): PivotNode[] => {
     const level: GridLevelPlan<TRow, PivotLevel> | undefined = levels.at(depth);
     if (level === undefined) return [];
     const groups = partitionRows(parent, level.spec).map((bucket) => ({
       bucket,
-      aggregates: aggregatesOf(bucket.rows, measures),
+      aggregates: aggregatesOf(bucket.rows, measures, { grand, parent: parentSums }),
     }));
     return sortGroups(groups, level.level.sort, level.spec).flatMap(({ bucket, aggregates }): PivotNode[] => {
       const own = [...path, bucket.key];
-      const below = nodesOf(bucket.rows, depth + 1, own);
+      const below = nodesOf(bucket.rows, depth + 1, own, sumsOf(bucket.rows, measures));
       const deepest = depth === levels.length - 1;
       const node: PivotNode = {
         rowCount: bucket.rows.length,
@@ -110,7 +123,7 @@ export function analysePivot<TRow>(
     });
   };
 
-  const all = nodesOf(matching, 0, []);
+  const all = nodesOf(matching, 0, [], grand);
   const columns = new Set<string>();
   const kept: PivotNode[] = [];
   const dropped: PivotNode[] = [];
@@ -124,7 +137,7 @@ export function analysePivot<TRow>(
     kind: "pivot",
     groups: kept.map(({ group }: PivotNode): GridPivotGroup => group),
     total: request.totals.grand
-      ? { rowCount: matching.length, aggregates: wireAggregates(aggregatesOf(matching, measures)) }
+      ? { rowCount: matching.length, aggregates: wireAggregates(aggregatesOf(matching, measures, { grand, parent: grand })) }
       : null,
     truncated:
       dropped.length === 0

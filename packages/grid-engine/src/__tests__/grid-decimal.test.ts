@@ -59,3 +59,23 @@ describe("the exact decimal", () => {
     expect(quotient(0.135, 1, 2, "half-even")).toBe("0.14");
   });
 });
+
+describe("a share and a shift", () => {
+  it("divides by a decimal base, rounding the magnitude once and then signing it", () => {
+    expect(decimal(1).ratioTo(decimal(3), 4, "half-even")?.toWire()).toBe("0.3333");
+    expect(decimal(-1).ratioTo(decimal(8), 2, "half-up")?.toWire()).toBe("-0.13");
+    expect(decimal(1).ratioTo(decimal(-8), 2, "toward-zero")?.toWire()).toBe("-0.12");
+    expect(decimal(-3).ratioTo(decimal(-4), 1, "away-from-zero")?.toWire()).toBe("0.8");
+    expect(decimal(0).ratioTo(decimal(-4), 2, "half-even")?.toWire()).toBe("0");
+  });
+
+  it("has no share of a zero base", () => {
+    expect(decimal(5).ratioTo(GridExactDecimal.zero, 2, "half-even")).toBeNull();
+  });
+
+  it("reads wire text exactly and shifts it by powers of ten", () => {
+    expect(GridExactDecimal.ofWire("1500.5").shifted(2).toWire()).toBe("150050");
+    expect(GridExactDecimal.ofWire("0.1").plus(GridExactDecimal.ofWire("0.2")).toWire()).toBe("0.3");
+    expect(GridExactDecimal.ofWire("12").shifted(0).toWire()).toBe("12");
+  });
+});

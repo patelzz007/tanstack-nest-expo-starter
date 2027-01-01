@@ -131,3 +131,26 @@ describe("a pivot", () => {
     });
   });
 });
+
+describe("a pivot's percentage of total", () => {
+  it("divides by the grand total, or by the group one level up", () => {
+    const result = analysePivot(
+      SALE_ROWS,
+      SALES,
+      pivotRequest({
+        measures: [
+          { id: "share", field: "amount", aggregations: [{ aggregator: "percentOfTotal", scale: 4 }] },
+          { id: "ofParent", field: "amount", aggregations: [{ aggregator: "percentOfTotal", scale: 4, percentOf: "parent" }] },
+        ],
+      }),
+    );
+    const shares = result.groups.map((group: GridPivotGroup): string[] =>
+      group.aggregates.map((entry): string => (entry.value.kind === "decimal" ? entry.value.value : entry.value.kind)),
+    );
+    const north = result.groups.findIndex(({ path, columnPath }) => text(path) === "North" && columnPath.length === 0);
+    expect(shares.at(north)).toEqual(["0.4626", "0.4626"]);
+    expect(shares.at(north + 1)).toEqual(["0.1322", "0.2857"]);
+    const total = result.total?.aggregates.map((entry): string => (entry.value.kind === "decimal" ? entry.value.value : ""));
+    expect(total).toEqual(["1", "1"]);
+  });
+});

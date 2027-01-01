@@ -4,6 +4,7 @@ import type {
   GridAnalyticsGroupsRequest,
   GridAnalyticsGroupsResult,
   GridGroupKey,
+  GridGroupSort,
 } from "@repo/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -223,5 +224,133 @@ describe("what the catalog does not allow", () => {
       "body.levels.0.field": ["No column amount can be grouped by"],
       "body.measures.0.aggregations": ["The column status holds no numbers, so it can only be counted"],
     });
+  });
+});
+
+/** The text of one aggregate of a group, by aggregator: a decimal's or money's text, or its kind. */
+function aggregateText(group: { readonly aggregates: GridAnalyticsGroupRow<Sale>["aggregates"] }, aggregator: string): string {
+  const value = group.aggregates.find((entry) => entry.aggregator === aggregator)?.value;
+  if (value?.kind === "decimal") return value.value;
+  if (value?.kind === "money") return value.minor;
+  return String(value?.kind);
+}
+
+const SHARE: GridAnalyticsGroupsRequest["measures"] = [
+  { id: "amount", field: "amount", aggregations: ["sum", "percentOfTotal"], scale: 4, rounding: "half-even" },
+];
+
+describe("a grouped view's percentage of total", () => {
+  it("divides each group's sum by the grand total, and the grand total by itself", () => {
+    const result = analyse({ measures: SHARE });
+    expect(groupsOf(result.children).map((group) => aggregateText(group, "percentOfTotal"))).toEqual([
+      "0.0066",
+      "0.4626",
+      "0.5288",
+      "0.002",
+    ]);
+    expect(result.total === null ? null : aggregateText(result.total, "percentOfTotal")).toBe("1");
+  });
+
+  it("divides by the parent group's sum, the grand total's at the top, and orders groups by it", () => {
+    const measures: GridAnalyticsGroupsRequest["measures"] = [
+      {
+        id: "amount",
+        field: "amount",
+        aggregations: ["sum", "percentOfTotal"],
+        scale: 4,
+        rounding: "half-even",
+        percentOf: "parent",
+      },
+    ];
+    const sort: GridGroupSort[] = [
+      { by: "aggregate", measure: "amount", aggregator: "percentOfTotal", direction: "desc", nulls: "last" },
+    ];
+    const result = analyse({
+      measures,
+      levels: [
+        { field: "region", sort: [] },
+        { field: "status", sort },
+      ],
+    });
+    const [, northGroup] = groupsOf(result.children);
+    expect(northGroup === undefined ? null : aggregateText(northGroup, "percentOfTotal")).toBe("0.4626");
+    const children = northGroup?.children ?? null;
+    expect(keysOf(children)).toEqual(["lost", "won"]);
+    expect(groupsOf(children).map((group) => aggregateText(group, "percentOfTotal"))).toEqual(["0.7143", "0.2857"]);
+  });
+
+  it("says a division by zero when the base sums to zero, and empty when no row holds a number", () => {
+    const zero = analyse({ measures: SHARE }, [{ ...NORTH_WON, amount: 0 }]);
+    expect(aggregateText(groupsOf(zero.children).at(0) ?? { aggregates: [] }, "percentOfTotal")).toBe("division-by-zero");
+    const scores: GridAnalyticsGroupsRequest["measures"] = [
+      { id: "score", field: "score", aggregations: ["percentOfTotal"], scale: 2, rounding: "half-even" },
+    ];
+    const empty = analyse({ measures: scores }, [{ ...NORTH_WON, score: null }]);
+    expect(aggregateText(groupsOf(empty.children).at(0) ?? { aggregates: [] }, "percentOfTotal")).toBe("empty");
+  });
+});
+
+describe("a grouped view's group filters", () => {
+  it("leaves out the groups that fail, money in major units, and counts them and their rows", () => {
+    const result = analyse({ having: [{ depth: 0, measure: "amount", aggregator: "sum", operator: "gte", value: "35" }] });
+    expect(keysOf(result.children)).toEqual(["North", "South"]);
+    expect(result).toMatchObject({ rowCount: 7, childCount: 2, hidden: { groups: 2, rows: 3 } });
+    expect(result.total === null ? null : aggregateText(result.total, "sum")).toBe("7566");
+  });
+
+  it("compares with every operator", () => {
+    const northRows = SALE_ROWS.filter((sale: Sale): boolean => sale.region === "North");
+    const shown = (operator: "eq" | "ne" | "gt" | "gte" | "lt" | "lte", value: string): number =>
+      analyse({ having: [{ depth: 0, measure: "amount", aggregator: "sum", operator, value }] }, northRows).childCount;
+    expect([shown("eq", "35"), shown("ne", "35"), shown("gt", "34.99"), shown("gt", "35")]).toEqual([1, 0, 1, 0]);
+    expect([shown("gte", "35.01"), shown("lt", "35.01"), shown("lt", "35"), shown("lte", "35")]).toEqual([0, 1, 0, 1]);
+  });
+
+  it("compares a number measure as it is, and fails an aggregate that is no number", () => {
+    const scores: GridAnalyticsGroupsRequest["measures"] = [
+      { id: "score", field: "score", aggregations: ["sum"], scale: 2, rounding: "half-even" },
+    ];
+    const over = analyse({
+      measures: scores,
+      having: [{ depth: 0, measure: "score", aggregator: "sum", operator: "gt", value: "5" }],
+    });
+    expect(keysOf(over.children)).toEqual(["∅"]);
+    const empty = analyse(
+      { measures: scores, having: [{ depth: 0, measure: "score", aggregator: "sum", operator: "lt", value: "100" }] },
+      [{ ...NORTH_WON, score: null }],
+    );
+    expect(empty).toMatchObject({ childCount: 0, hidden: { groups: 1, rows: 1 } });
+  });
+
+  it("filters a deeper level: the parent keeps its rows and aggregates, shows fewer children, and closed groups count", () => {
+    const measures: GridAnalyticsGroupsRequest["measures"] = [
+      { id: "amount", field: "amount", aggregations: ["sum", "count"], scale: 2, rounding: "half-even" },
+    ];
+    const levels: GridAnalyticsGroupsRequest["levels"] = [
+      { field: "region", sort: [] },
+      { field: "status", sort: [] },
+    ];
+    const having: GridAnalyticsGroupsRequest["having"] = [
+      { depth: 1, measure: "amount", aggregator: "count", operator: "gte", value: "2" },
+    ];
+    const open = analyse({ measures, levels, having });
+    const [, northGroup] = groupsOf(open.children);
+    expect(northGroup).toMatchObject({ rowCount: 2, childCount: 0, children: { kind: "groups", groups: [] } });
+    expect(northGroup === undefined ? null : aggregateText(northGroup, "sum")).toBe("3500");
+    expect(open.hidden).toEqual({ groups: 5, rows: 5 });
+    const closed = analyse({ measures, levels, having, expansion: { default: "collapsed", except: [] } });
+    expect(closed.hidden).toEqual({ groups: 5, rows: 5 });
+    const both = analyse({
+      measures,
+      levels,
+      having: [...(having ?? []), { depth: 0, measure: "amount", aggregator: "sum", operator: "gte", value: "40" }],
+    });
+    expect(keysOf(both.children)).toEqual(["South"]);
+    expect(both.hidden).toEqual({ groups: 5, rows: 7 });
+  });
+
+  it("says nothing of hidden groups without group filters", () => {
+    expect(Object.hasOwn(analyse(), "hidden")).toBe(false);
+    expect(analyse({ having: [] }).hidden).toBeUndefined();
   });
 });

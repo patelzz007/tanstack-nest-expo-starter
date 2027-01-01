@@ -23,16 +23,29 @@ import { GridRefusal } from "./grid-refusal.js";
 const { compare: compareText } = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 
 /** The aggregators that need numbers, so a `measure`; every field can be counted. */
-const NUMERIC_AGGREGATORS: ReadonlySet<string> = new Set(["sum", "average", "min", "max"]);
+const NUMERIC_AGGREGATORS: ReadonlySet<string> = new Set(["sum", "average", "min", "max", "percentOfTotal"]);
 
 /** The longest text of one group key the wire carries. */
 const MAX_KEY_LENGTH = 1000;
 
-/** One aggregation of a measure: the aggregator, and the places and mode an average rounds to. */
+/**
+ * One aggregation of a measure: the aggregator, the places and mode an average or a percentage rounds to, and what a
+ * percentage of total divides by (the grand total when left out).
+ */
 export interface GridAggregationPlan {
   readonly aggregator: string;
   readonly scale: number;
   readonly rounding: GridRoundingMode;
+  readonly percentOf?: "grand" | "parent";
+}
+
+/**
+ * The sums a percentage of total divides by, by measure id: the grand total's, and the parent group's (the grand
+ * total's for a top-level group).
+ */
+export interface GridPercentBases {
+  readonly grand: ReadonlyMap<string, GridExactDecimal>;
+  readonly parent: ReadonlyMap<string, GridExactDecimal>;
 }
 
 /** A measure of a request, checked against the catalog. */
@@ -217,11 +230,15 @@ function computed(
   return { measure, aggregator, value, order };
 }
 
-/** One aggregation of a measure over some rows. */
+/**
+ * One aggregation of a measure over some rows. A percentage of total divides the rows' sum by its base in `bases`, or
+ * by the rows' own sum when it has none.
+ */
 export function aggregateOf<TRow>(
   rows: readonly TRow[],
   measure: GridMeasurePlan<TRow>,
   aggregation: GridAggregationPlan,
+  bases: GridPercentBases,
 ): GridComputedAggregate {
   const { aggregator } = aggregation;
   const done = (value: AggregateValueWire, order: GridExactDecimal | null): GridComputedAggregate =>
@@ -249,6 +266,12 @@ export function aggregateOf<TRow>(
   const first = values.at(0);
   if (first === undefined) return done({ kind: "empty" }, null);
 
+  if (aggregator === "percentOfTotal") {
+    const own = sumOf(values);
+    const base = (aggregation.percentOf === "parent" ? bases.parent : bases.grand).get(measure.id) ?? own;
+    const ratio = own.ratioTo(base, aggregation.scale, aggregation.rounding);
+    return ratio === null ? done({ kind: "division-by-zero" }, null) : done({ kind: "decimal", value: ratio.toWire() }, ratio);
+  }
   const result =
     aggregator === "sum"
       ? sumOf(values)
@@ -258,11 +281,24 @@ export function aggregateOf<TRow>(
   return done(numeric(kind, result), result);
 }
 
-/** Every aggregation of every measure over some rows, in the request's order. */
-export function aggregatesOf<TRow>(rows: readonly TRow[], measures: readonly GridMeasurePlan<TRow>[]): GridComputedAggregate[] {
+/** Every aggregation of every measure over some rows, in the request's order, a percentage of total over `bases`. */
+export function aggregatesOf<TRow>(
+  rows: readonly TRow[],
+  measures: readonly GridMeasurePlan<TRow>[],
+  bases: GridPercentBases,
+): GridComputedAggregate[] {
   return measures.flatMap((measure: GridMeasurePlan<TRow>): GridComputedAggregate[] =>
     measure.aggregations.map((aggregation: GridAggregationPlan): GridComputedAggregate =>
-      aggregateOf(rows, measure, aggregation),
+      aggregateOf(rows, measure, aggregation, bases),
+    ),
+  );
+}
+
+/** The sum of every number measure over some rows, by measure id: the base of a percentage of total. */
+export function sumsOf<TRow>(rows: readonly TRow[], measures: readonly GridMeasurePlan<TRow>[]): Map<string, GridExactDecimal> {
+  return new Map(
+    measures.flatMap((measure: GridMeasurePlan<TRow>): [string, GridExactDecimal][] =>
+      measure.kind === null ? [] : [[measure.id, sumOf(valuesOf(rows, measure))]],
     ),
   );
 }
