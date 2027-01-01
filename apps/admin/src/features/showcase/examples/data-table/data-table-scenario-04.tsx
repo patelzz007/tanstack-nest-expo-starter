@@ -1,24 +1,25 @@
 // ReUI Advanced scenario 4, SLO Reliability Index (PRESETS.md §4): 18 service-level objectives with a 90-day trend of
 // the measured level, the error budget left as a gauge, and a band of counts by state. Two controls above the table
-// set one objective or one window for every SLO and recompute the level, the budget and the state from the daily
-// levels. Each SLO's own objective and window also edit in their cells (Enter or a double-click), with the table's Undo
-// and Redo. Exhausted, At risk and Healthy over the table show one state at a time. A row's menu mutes, unmutes or
-// deletes an SLO, with Undo; a row's detail panel shows its trend in full.
+// set one objective or one window for every SLO: the API measures every SLO again under that what-if (#51, D4), so
+// the level, the budget, the state, the sort and the band follow, and nothing is stored. Each SLO's own objective and
+// window also edit in their cells (Enter or a double-click), with the table's Undo and Redo; the API measures the SLO
+// again on the change. Exhausted, At risk and Healthy over the table show one state at a time. A row's menu mutes,
+// unmutes or deletes an SLO on the API, with Undo; a row's detail panel shows its trend in full.
 //
 // The plain path: the scenario is a list of records with row menus and detail panels, which only the plain table
-// has; nothing is grouped or totalled, and the band counts the rows the search and the state leave. The states are
-// quick-filter presets over the filter builder's tree, which `quickFilters()` needs; the builder also offers the
-// service and the window.
+// has; the API sorts, filters, searches and counts, and the band is its count of each state among the rows the search
+// and the filters leave. The states are quick-filter presets over the filter builder's tree, which `quickFilters()`
+// needs; the builder also offers the service and the window.
 
+import type { GridMatch, GridSort, ShowcaseSloWhatIf } from "@repo/contracts";
 import { SLO_TREND_DAYS, type SloRow, SloRowSchema, SloStateSchema } from "@repo/contracts/showcase";
-import type { CellTone } from "@repo/ui-kit-logic";
+import type { CellTone, GridCellEditCommand } from "@repo/ui-kit-logic";
 import { Button } from "@repo/ui/components/button";
 import {
   analyticsCell,
   columnPinning,
   columnVisibility,
   DataTable,
-  type DataTableCellEdit,
   detailPanel,
   editing,
   filterBuilder,
@@ -30,6 +31,8 @@ import {
   sorting,
   type DataTableColumnDef,
   type DataTableFeature,
+  type GridCommandBase,
+  type GridCommandPort,
   type GridRowActionCommand,
   type GridRowLabel,
   type GridState,
@@ -48,19 +51,21 @@ import * as React from "react";
 import { z } from "zod";
 
 import {
+  type ShowcaseDatasetFigure,
+  type ShowcaseGroupFigures,
+  type ShowcaseRowWrite,
+  useShowcaseDatasetGroupFigures,
   useShowcaseDatasetMeta,
-  useShowcaseDatasetRowsForAnalytics,
+  useShowcaseDatasetSource,
+  useShowcaseRowCommands,
 } from "@/features/showcase/application/showcase-dataset-source";
+import { useOrderedShowcaseSource } from "@/features/showcase/application/showcase-ordered-source";
 import { type ShowcaseKpi, showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
-import { kpisOverRows } from "./data-table-scenario-kit-16-30";
-import { choicePresets, localCommandPort, scenarioKpiBand, withRecord } from "./data-table-scenario-parts";
+import { choicePresets, recordOf, ScenarioKpiBand, serverKpiBand, withRecord } from "./data-table-scenario-parts";
 
 /** The dataset the scenario reads: the 18 SLOs, on the API. */
 export const SLO_DATASET = "slo-reliability-index";
-
-/** An SLO's state. */
-type SloState = SloRow["state"];
 
 /** An SLO's window. */
 type SloWindow = SloRow["window"];
@@ -75,9 +80,6 @@ const STATES: readonly StatusCellOption[] = [
 /** The states as the filter builder and the state presets offer them. */
 const STATE_OPTIONS = STATES.map(({ value, label }) => ({ value, label }));
 
-/** The budget left below which an SLO is at risk, in percent of its budget. */
-const AT_RISK_BELOW = 25;
-
 /** The tone of an SLO's trend and gauge: its state's. */
 export function stateTone(slo: SloRow): CellTone {
   switch (slo.state) {
@@ -90,46 +92,10 @@ export function stateTone(slo: SloRow): CellTone {
   }
 }
 
-/** The days a window covers. */
-export function windowDays(window: SloWindow): number {
-  switch (window) {
-    case "7d":
-      return 7;
-    case "28d":
-      return 28;
-    case "30d":
-      return 30;
-    case "90d":
-      return SLO_TREND_DAYS;
-  }
-}
-
 /** The objective and the window set for every SLO, or `null` to keep each SLO's own. */
 export interface SloOverride {
   readonly objective: number | null;
   readonly window: SloWindow | null;
-}
-
-/** The state an SLO is in with `budgetLeft` percent of its budget left. */
-export function stateOf(budgetLeft: number): SloState {
-  if (budgetLeft <= 0) return "exhausted";
-  return budgetLeft < AT_RISK_BELOW ? "at-risk" : "healthy";
-}
-
-/**
- * An SLO under the override: the level is the mean of the window's last daily levels, and the budget left is what the
- * level's errors leave of the objective's budget, from 0 to 100 %. With no override the SLO is as measured.
- */
-export function overridden(slo: SloRow, override: SloOverride): SloRow {
-  if (override.objective === null && override.window === null) return slo;
-  const objective = override.objective ?? slo.objective;
-  const window = override.window ?? slo.window;
-  const days = slo.dailyLevels.slice(-windowDays(window));
-  const level = Math.round((days.reduce((sum, day) => sum + day, 0) / Math.max(1, days.length)) * 1000) / 1000;
-  const budget = 100 - objective;
-  const spent = budget <= 0 ? 1 : (100 - level) / budget;
-  const budgetLeft = Math.round(Math.min(100, Math.max(0, (1 - spent) * 100)) * 10) / 10;
-  return { ...slo, objective, window, level, budgetLeft, state: stateOf(budgetLeft) };
 }
 
 /** The objective an SLO may be set to, in percent: at least 90, and short of 100 (a 100 % SLO has no budget). */
@@ -236,96 +202,138 @@ export function sloColumns(locked: {
   ];
 }
 
-/** What Undo puts back: a deleted SLO where it stood, or an SLO as it was before a mute. */
+/** The override as the API takes it: the parts set, each left out when "As set". */
+export function whatIfOf(override: SloOverride): ShowcaseSloWhatIf {
+  const { objective, window } = override;
+  return { ...(objective === null ? {} : { objective }), ...(window === null ? {} : { window }) };
+}
+
+/**
+ * The sort the API runs: the 90-day trend sorts by the measured level behind it, so a sort by it is a sort by the
+ * level (once, when the level is sorted as well).
+ */
+export function levelSorting(sorts: readonly GridSort[]): readonly GridSort[] {
+  const named = sorts.map((sort: GridSort): GridSort => (sort.field === "dailyLevels" ? { ...sort, field: "level" } : sort));
+  return named.filter((sort: GridSort, at: number): boolean => named.findIndex(({ field }) => field === sort.field) === at);
+}
+
+/** An SLO's alerts muted or unmuted, by the menu or Undo. */
+export interface MuteSloCommand extends GridCommandBase<"mute-slo"> {
+  readonly rowId: string;
+  readonly muted: boolean;
+}
+
+/** An SLO to delete, or a deleted one to put back (Undo). */
+export interface SloRowCommand extends GridCommandBase<"delete-slo" | "restore-slo"> {
+  readonly rowId: string;
+}
+
+/**
+ * What the SLOs' command port carries: an objective or window edited in its cell, a mute, a delete and its Undo. The
+ * menu's actions send their own commands, so a plain row action carries nothing.
+ */
+export type SloCommand = GridCellEditCommand | GridRowActionCommand | MuteSloCommand | SloRowCommand;
+
+/**
+ * The writes of a command on the API, or `null` for a plain row action, an edit of another cell, or a value that is no
+ * objective or window.
+ * A change of an SLO's objective or window is measured again by the API, which works out its level, budget and state.
+ */
+export function sloWrites(command: SloCommand): readonly ShowcaseRowWrite[] | null {
+  const datasetId = SLO_DATASET;
+  const { rowId } = command;
+  switch (command.type) {
+    case "cell.edit": {
+      const objective = command.columnId === "objective" ? ObjectiveSchema.safeParse(command.value) : null;
+      if (objective !== null) {
+        return objective.success
+          ? [{ datasetId, rowId, columnId: "objective", changes: { objective: objective.data }, version: null }]
+          : null;
+      }
+      const window = command.columnId === "window" ? windowOf(String(command.value)) : null;
+      return window === null ? null : [{ datasetId, rowId, columnId: "window", changes: { window }, version: null }];
+    }
+    case "mute-slo":
+      return [{ datasetId, rowId, changes: { muted: command.muted }, version: null }];
+    case "delete-slo":
+      return [{ kind: "remove", datasetId, rowId, version: null }];
+    case "restore-slo":
+      return [{ kind: "restore", datasetId, rowId }];
+    case "row.action":
+      return null;
+  }
+}
+
+/** What Undo takes back: a delete, or a mute or unmute, of the SLO named. */
 export type SloUndo =
-  | { readonly kind: "delete"; readonly slo: SloRow; readonly index: number }
-  | { readonly kind: "mute"; readonly slo: SloRow };
-
-/** The SLOs, the last change Undo reverts, and the override. */
-export interface SloBoard {
-  readonly slos: readonly SloRow[];
-  readonly last: SloUndo | null;
-  readonly override: SloOverride;
-}
-
-/** What a row's menu, Undo or the override controls do to the board. */
-export type SloChange =
-  | { readonly kind: "mute"; readonly id: string }
-  | { readonly kind: "delete"; readonly id: string }
-  | { readonly kind: "undo" }
-  | { readonly kind: "edit"; readonly edit: DataTableCellEdit }
-  | { readonly kind: "objective"; readonly objective: number | null }
-  | { readonly kind: "window"; readonly window: SloWindow | null };
-
-/** An SLO with its own objective or window edited, and its level, budget and state worked out again. */
-export function edited(slo: SloRow, edit: DataTableCellEdit): SloRow {
-  const objective = edit.columnId === "objective" ? ObjectiveSchema.safeParse(edit.value) : null;
-  if (objective !== null) return objective.success ? overridden(slo, { objective: objective.data, window: null }) : slo;
-  const window = edit.columnId === "window" ? windowOf(String(edit.value)) : null;
-  return window === null ? slo : overridden(slo, { objective: null, window });
-}
-
-/** The board with Undo's change reverted. */
-function undone(board: SloBoard, last: SloUndo): SloBoard {
-  const { slos } = board;
-  if (last.kind === "delete") {
-    return { ...board, last: null, slos: [...slos.slice(0, last.index), last.slo, ...slos.slice(last.index)] };
-  }
-  return { ...board, last: null, slos: slos.map((slo): SloRow => (slo.id === last.slo.id ? last.slo : slo)) };
-}
-
-/** The board after one change. */
-export function sloBoardAfter(board: SloBoard, change: SloChange): SloBoard {
-  const { slos } = board;
-  switch (change.kind) {
-    case "mute": {
-      const before = slos.find((slo): boolean => slo.id === change.id);
-      if (before === undefined) return board;
-      return {
-        ...board,
-        last: { kind: "mute", slo: before },
-        slos: slos.map((slo): SloRow => (slo.id === change.id ? { ...slo, muted: !slo.muted } : slo)),
-      };
-    }
-    case "delete": {
-      const index = slos.findIndex((slo): boolean => slo.id === change.id);
-      const slo = slos.at(index);
-      if (index === -1 || slo === undefined) return board;
-      return { ...board, last: { kind: "delete", slo, index }, slos: slos.filter((_, at): boolean => at !== index) };
-    }
-    case "undo":
-      return board.last === null ? board : undone(board, board.last);
-    case "edit":
-      return { ...board, slos: slos.map((slo): SloRow => (slo.id === change.edit.rowId ? edited(slo, change.edit) : slo)) };
-    case "objective":
-      return { ...board, override: { ...board.override, objective: change.objective } };
-    case "window":
-      return { ...board, override: { ...board.override, window: change.window } };
-  }
-}
-
-/** The change a row action's command makes. */
-export function sloChangeOf(command: GridRowActionCommand): SloChange {
-  return command.actionId === "delete" ? { kind: "delete", id: command.rowId } : { kind: "mute", id: command.rowId };
-}
+  | { readonly kind: "delete"; readonly rowId: string; readonly name: string }
+  | { readonly kind: "mute"; readonly rowId: string; readonly name: string; readonly muted: boolean };
 
 /** What the notice above the table says of the last change. */
 export function undoMessage(last: SloUndo): string {
-  if (last.kind === "delete") return `${last.slo.name} deleted.`;
-  return last.slo.muted ? `${last.slo.name} unmuted.` : `${last.slo.name} muted.`;
+  if (last.kind === "delete") return `${last.name} deleted.`;
+  return last.muted ? `${last.name} muted.` : `${last.name} unmuted.`;
 }
 
-/** The board the example opens on: every SLO as measured. */
-export function firstBoard(rows: readonly SloRow[]): SloBoard {
-  return { slos: rows, last: null, override: { objective: null, window: null } };
+/** The command that takes a change back: a deleted SLO restored, or its alerts set back as they were. */
+export function undoCommand(last: SloUndo): SloCommand {
+  const commandId = crypto.randomUUID();
+  if (last.kind === "delete") return { type: "restore-slo", commandId, rowId: last.rowId };
+  return { type: "mute-slo", commandId, rowId: last.rowId, muted: !last.muted };
 }
 
-/** The row actions: mute or unmute (whichever applies), and delete. */
-const ACTIONS: readonly RowAction[] = [
-  { id: "mute", label: "Mute alerts", visible: (row): boolean => !row.getValue<boolean>("muted") },
-  { id: "unmute", label: "Unmute alerts", visible: (row): boolean => row.getValue<boolean>("muted") },
-  { id: "delete", label: "Delete", destructive: true },
-];
+/** Runs `act` on a grid row's SLO; a row that holds something else is left. */
+export function withSlo<TOriginal>(row: { readonly original: TOriginal }, act: (slo: SloRow) => void): void {
+  const slo = recordOf(SloRowSchema, row);
+  if (slo !== null) act(slo);
+}
+
+/** Sends a command about an SLO, and tells `onDone` what Undo takes back once the API applied it. */
+export async function changeSlo(
+  port: GridCommandPort<SloCommand>,
+  command: MuteSloCommand | SloRowCommand,
+  undo: SloUndo,
+  onDone: (undo: SloUndo) => void,
+): Promise<void> {
+  const result = await port.execute(command, {});
+  if (result.kind === "applied") onDone(undo);
+}
+
+/** The row actions: mute or unmute (whichever applies), and delete, each on the API with Undo. */
+function sloActions(port: GridCommandPort<SloCommand>, onDone: (undo: SloUndo) => void): readonly RowAction[] {
+  /** Mutes or unmutes a row's SLO. */
+  const mute = <TOriginal,>(row: { readonly original: TOriginal }, muted: boolean): void => {
+    withSlo(row, (slo: SloRow): void => {
+      const command: MuteSloCommand = { type: "mute-slo", commandId: crypto.randomUUID(), rowId: slo.id, muted };
+      void changeSlo(port, command, { kind: "mute", rowId: slo.id, name: slo.name, muted }, onDone);
+    });
+  };
+  return [
+    {
+      id: "mute",
+      label: "Mute alerts",
+      visible: (row): boolean => !row.getValue<boolean>("muted"),
+      onSelect: (row): void => mute(row, true),
+    },
+    {
+      id: "unmute",
+      label: "Unmute alerts",
+      visible: (row): boolean => row.getValue<boolean>("muted"),
+      onSelect: (row): void => mute(row, false),
+    },
+    {
+      id: "delete",
+      label: "Delete",
+      destructive: true,
+      onSelect: (row): void => {
+        withSlo(row, (slo: SloRow): void => {
+          const command: SloRowCommand = { type: "delete-slo", commandId: crypto.randomUUID(), rowId: slo.id };
+          void changeSlo(port, command, { kind: "delete", rowId: slo.id, name: slo.name }, onDone);
+        });
+      },
+    },
+  ];
+}
 
 /** An SLO's name, for its menu, its detail toggle and its panel. */
 const sloName: GridRowLabel = (row): string => row.getValue<string>("name");
@@ -385,28 +393,40 @@ function SloDetail({ slo }: { readonly slo: SloRow }): React.JSX.Element {
   );
 }
 
-/** The features, built once: the table reads its list on the first render. */
+/** The what-if the band counts under: the table's, set above it. */
+const SloWhatIfContext = React.createContext<ShowcaseSloWhatIf>({});
+
+/** No figure beyond each group's count. */
+const NO_FIGURES: readonly ShowcaseDatasetFigure[] = [];
+
 /**
- * The figures with each state's tile (`exhausted`, `at-risk`, `healthy`) counting the SLOs of `records` in that state,
- * so the band follows the search, the filters and an override.
+ * The figures with each state's tile (`exhausted`, `at-risk`, `healthy`) counting the SLOs in that state, and a count
+ * of every SLO (`slos`) the total, from the API's groups by state over the rows shown.
  */
-export function stateFigures(figures: readonly ShowcaseKpi[], records: readonly SloRow[]): ShowcaseKpi[] {
+export function stateFigures(figures: readonly ShowcaseKpi[], groups: ReadonlyMap<string, ShowcaseGroupFigures>): ShowcaseKpi[] {
+  const total = [...groups.values()].reduce((sum: number, group: ShowcaseGroupFigures): number => sum + group.rowCount, 0);
   return figures.map((kpi: ShowcaseKpi): ShowcaseKpi => {
     const state = SloStateSchema.safeParse(kpi.id);
-    if (!state.success) return kpi;
-    const current = records.filter((slo: SloRow): boolean => slo.state === state.data).length;
-    return { ...kpi, value: { ...kpi.value, current } };
+    const current = state.success ? (groups.get(state.data)?.rowCount ?? 0) : kpi.source?.aggregation === "count" ? total : null;
+    return current === null ? kpi : { ...kpi, value: { ...kpi.value, current } };
   });
 }
 
-function sloFeatures(figures: readonly ShowcaseKpi[], dispatch: (change: SloChange) => void): readonly DataTableFeature[] {
-  const port = localCommandPort<GridRowActionCommand>((command: GridRowActionCommand): void => dispatch(sloChangeOf(command)));
+/** The band of counts by state, worked out by the API over the SLOs the search and the filters leave, under the what-if. */
+function SloStateBand({ kpis, match }: { readonly kpis: readonly ShowcaseKpi[]; readonly match: GridMatch }): React.JSX.Element {
+  const whatIf = React.useContext(SloWhatIfContext);
+  const groups = useShowcaseDatasetGroupFigures(SLO_DATASET, "state", NO_FIGURES, match, whatIf);
+  return <ScenarioKpiBand label="SLOs by state" kpis={stateFigures(kpis, groups)} />;
+}
+
+/** The features, built once: the table reads its list on the first render. */
+function sloFeatures(
+  figures: readonly ShowcaseKpi[],
+  port: GridCommandPort<SloCommand>,
+  onDone: (undo: SloUndo) => void,
+): readonly DataTableFeature[] {
   return [
-    scenarioKpiBand({
-      label: "SLOs by state",
-      schema: SloRowSchema,
-      kpis: (records: readonly SloRow[]): readonly ShowcaseKpi[] => stateFigures(kpisOverRows(figures, records), records),
-    }),
+    serverKpiBand((match: GridMatch): React.ReactNode => <SloStateBand kpis={figures} match={match} />),
     filtering(),
     filterBuilder({
       columns: {
@@ -421,15 +441,11 @@ function sloFeatures(figures: readonly ShowcaseKpi[], dispatch: (change: SloChan
     columnVisibility(),
     columnPinning(),
     keyboardNavigation(),
-    // Each cell edit is the SLO's own. The toolbar's Undo edit and Redo edit step through edits, and the notice's Undo
-    // takes back the last mute or delete, so each button says which it is.
-    editing({
-      onCellEdit: (edit: DataTableCellEdit): void => dispatch({ kind: "edit", edit }),
-      rowLabel: sloName,
-      labels: { undo: "Undo edit", redo: "Redo edit" },
-    }),
+    // Each cell edit is the SLO's own, saved on the API, which measures it again. The toolbar's Undo edit and Redo
+    // edit step through edits, and the notice's Undo takes back the last mute or delete, so each button says which.
+    editing({ port, rowLabel: sloName, labels: { undo: "Undo edit", redo: "Redo edit" } }),
     // TODO(#51 engine): one history over edits, mutes and deletes, in place of the two Undos.
-    rowActions({ actions: ACTIONS, port, rowLabel: sloName }),
+    rowActions({ actions: sloActions(port, onDone), port, rowLabel: sloName }),
     detailPanel({
       rowLabel: sloName,
       render: (row): React.ReactNode => withRecord(SloRowSchema, row, (slo: SloRow): React.ReactNode => <SloDetail slo={slo} />),
@@ -437,10 +453,14 @@ function sloFeatures(figures: readonly ShowcaseKpi[], dispatch: (change: SloChan
   ];
 }
 
-/** The SLO name pinned at the start, and the least budget left first. */
+/**
+ * The SLO name pinned at the start, and the least budget left first. The table has no pager, so one page holds every
+ * SLO (a grid's page is 10 rows unless it says).
+ */
 const INITIAL_STATE: Partial<GridState> = {
   columnPinning: { start: ["name"], end: [] },
   sorting: [{ id: "budgetLeft", desc: false }],
+  pagination: { kind: "offset", pageIndex: 0, pageSize: 100 },
 };
 
 /** What "As set" is, in a control's value. */
@@ -508,26 +528,33 @@ const OBJECTIVE_OPTIONS = OBJECTIVES.map((objective) => ({
 /** The window control's options. */
 const WINDOW_OPTIONS = WINDOWS.map((window) => ({ value: window, label: window }));
 
+/** No override: every SLO as set. */
+const AS_MEASURED: SloOverride = { objective: null, window: null };
+
 /**
- * Scenario 4. The band counts the SLOs the search leaves, by state. Set one objective or one window for every SLO
- * and the level, budget and state are worked out again from the daily levels. Each row's menu mutes, unmutes or
- * deletes an SLO, with Undo; its toggle opens the 90-day trend in full.
+ * Scenario 4. The band counts the SLOs the search leaves, by state. Set one objective or one window for every SLO and
+ * the API measures each one again from its daily levels: the level, budget and state, the sort and the band follow.
+ * Each row's menu mutes, unmutes or deletes an SLO, with Undo; its toggle opens the 90-day trend in full.
  */
 export function DataTableScenario04Example(): React.JSX.Element {
-  // analytics: wired by the analytics track. The overrides (the API has no undo) and the key figures of the rows shown still run in the browser, over every row, until the
-  // analytics track gives this table a server port.
-  const stored = useShowcaseDatasetRowsForAnalytics(SLO_DATASET, SloRowSchema);
+  const [override, setOverride] = React.useState<SloOverride>(AS_MEASURED);
+  const whatIf = whatIfOf(override);
+  const source = useOrderedShowcaseSource(useShowcaseDatasetSource(SLO_DATASET, SloRowSchema, whatIf), levelSorting);
   const kpis = showcaseKpisOf(useShowcaseDatasetMeta(SLO_DATASET).kpis);
-  const [board, dispatch] = React.useReducer(sloBoardAfter, stored, firstBoard);
-  const [features] = React.useState((): readonly DataTableFeature[] => sloFeatures(kpis, dispatch));
-  const { last, override } = board;
-  const rows = board.slos.map((slo): SloRow => overridden(slo, override));
+  const port = useShowcaseRowCommands(sloWrites);
+  const [last, setLast] = React.useState<SloUndo | null>(null);
+  const [features] = React.useState((): readonly DataTableFeature[] => sloFeatures(kpis, port, setLast));
   const lockObjective = override.objective !== null;
   const lockWindow = override.window !== null;
   const columns = React.useMemo(
     (): readonly DataTableColumnDef<SloRow>[] => sloColumns({ objective: lockObjective, window: lockWindow }),
     [lockObjective, lockWindow],
   );
+  /** Takes the last change back, and drops the notice. */
+  const undo = (change: SloUndo): void => {
+    setLast(null);
+    void port.execute(undoCommand(change), {});
+  };
 
   return (
     <div className="flex w-full flex-col gap-3">
@@ -536,13 +563,13 @@ export function DataTableScenario04Example(): React.JSX.Element {
           label="Objective for every SLO"
           value={override.objective === null ? AS_SET : String(override.objective)}
           options={OBJECTIVE_OPTIONS}
-          onChange={(pressed: string): void => dispatch({ kind: "objective", objective: objectiveOf(pressed) })}
+          onChange={(pressed: string): void => setOverride({ ...override, objective: objectiveOf(pressed) })}
         />
         <OverrideControl
           label="Window for every SLO"
           value={override.window ?? AS_SET}
           options={WINDOW_OPTIONS}
-          onChange={(pressed: string): void => dispatch({ kind: "window", window: windowOf(pressed) })}
+          onChange={(pressed: string): void => setOverride({ ...override, window: windowOf(pressed) })}
         />
       </div>
       {last === null ? null : (
@@ -552,19 +579,21 @@ export function DataTableScenario04Example(): React.JSX.Element {
           data-slot="scenario-undo"
         >
           <span>{undoMessage(last)}</span>
-          <Button variant="link" size="sm" onClick={(): void => dispatch({ kind: "undo" })}>
+          <Button variant="link" size="sm" onClick={(): void => undo(last)}>
             Undo
           </Button>
         </div>
       )}
-      <DataTable
-        data={rows}
-        columns={columns}
-        getRowId={(slo: SloRow): string => slo.id}
-        aria-label="Service-level objectives"
-        features={features}
-        initialState={INITIAL_STATE}
-      />
+      <SloWhatIfContext.Provider value={whatIf}>
+        <DataTable
+          source={source}
+          columns={columns}
+          getRowId={(slo: SloRow): string => slo.id}
+          aria-label="Service-level objectives"
+          features={features}
+          initialState={INITIAL_STATE}
+        />
+      </SloWhatIfContext.Provider>
     </div>
   );
 }

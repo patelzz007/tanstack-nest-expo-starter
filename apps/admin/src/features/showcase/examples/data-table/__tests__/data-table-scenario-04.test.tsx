@@ -1,32 +1,38 @@
+import type { GridSort } from "@repo/contracts";
 // @vitest-environment jsdom
 // Scenario 4, SLO Reliability Index, used: the band of counts by state follows the search, the objective and window
-// override recompute every SLO, the least budget sorts first, a row's menu mutes and deletes an SLO (with Undo), the
-// detail panel opens the trend, and axe finds nothing serious.
+// override reads every SLO measured again by the API, the least budget sorts first, a cell edit of an objective or a
+// window is saved and measured again, a row's menu mutes and deletes an SLO (with Undo), the detail panel opens the
+// trend, and axe finds nothing serious.
 import { type SloRow, SloRowSchema } from "@repo/contracts/showcase";
-import type { GridRowActionCommand } from "@repo/ui/components/data-table";
+import type { GridCellEditCommand } from "@repo/ui-kit-logic";
+import type { GridCommandPort, GridRowActionCommand } from "@repo/ui/components/data-table";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
-  SLO_DATASET,
+  changeSlo,
   DataTableScenario04Example,
-  edited,
+  levelSorting,
   objectiveOf,
-  overridden,
-  sloBoardAfter,
-  sloChangeOf,
-  stateOf,
+  SLO_DATASET,
+  type SloCommand,
+  type SloUndo,
+  sloWrites,
+  stateFigures,
   stateTone,
+  undoCommand,
   undoMessage,
-  windowDays,
+  whatIfOf,
   windowOf,
-  type SloBoard,
+  withSlo,
 } from "@/features/showcase/examples/data-table/data-table-scenario-04";
+import { showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { renderOver, storedApi, storedRows } from "./data-table-scenario-api";
+import { renderOver, slosUnder, storedApi, storedDataset, storedRows } from "./data-table-scenario-api";
 
 const SLOS = storedRows(SLO_DATASET, SloRowSchema);
 
@@ -140,7 +146,7 @@ describe("DataTableScenario04Example", () => {
     await renderOver(storedApi(SLO_DATASET), <DataTableScenario04Example />);
     await user.click(screen.getByRole("button", { name: "99.95%" }));
     await user.click(screen.getByRole("button", { name: "7d" }));
-    const expected = SLOS.map((slo) => overridden(slo, { objective: 99.95, window: "7d" }));
+    const expected = slosUnder(SLOS, { objective: 99.95, window: "7d" }).map((row) => SloRowSchema.parse(row));
     await waitFor((): void => {
       expect(figure("exhausted")).toContain(String(expected.filter((slo) => slo.state === "exhausted").length));
     });
@@ -164,11 +170,13 @@ describe("DataTableScenario04Example", () => {
     await user.keyboard("{Control>}a{/Control}100{Enter}");
     expect(input.getAttribute("aria-invalid")).toBe("true");
     await user.keyboard("{Control>}a{/Control}95{Enter}");
-    const expected = overridden(slo, { objective: 95, window: null });
+    const [expected] = slosUnder([slo], { objective: 95 }).map((row) => SloRowSchema.parse(row));
     await waitFor((): void => {
       expect(objective().textContent).toBe("95%");
     });
-    expect(cellOf(slo.id, "state").textContent).toContain(STATE_LABELS.get(expected.state));
+    await waitFor((): void => {
+      expect(cellOf(slo.id, "state").textContent).toContain(STATE_LABELS.get(expected?.state ?? ""));
+    });
     await user.dblClick(cellOf(slo.id, "window"));
     await user.click(await screen.findByRole("option", { name: "90d" }));
     await waitFor((): void => {
@@ -246,59 +254,102 @@ describe("DataTableScenario04Example", () => {
 });
 
 describe("the SLO rules", () => {
-  it("name a state by the budget left, and a tone by the state", () => {
-    expect(stateOf(0)).toBe("exhausted");
-    expect(stateOf(10)).toBe("at-risk");
-    expect(stateOf(60)).toBe("healthy");
+  it("name a tone by the state, and read the controls' pressed values", () => {
     const slo = firstSlo();
     expect(stateTone({ ...slo, state: "exhausted" })).toBe("danger");
     expect(stateTone({ ...slo, state: "at-risk" })).toBe("warning");
     expect(stateTone({ ...slo, state: "healthy" })).toBe("success");
-    expect([windowDays("7d"), windowDays("28d"), windowDays("30d"), windowDays("90d")]).toEqual([7, 28, 30, 90]);
-  });
-
-  it("recompute an SLO under the override, and leave it alone without one", () => {
-    const slo = firstSlo();
-    expect(overridden(slo, { objective: null, window: null })).toBe(slo);
-    const week = slo.dailyLevels.slice(-7);
-    const level = overridden(slo, { objective: null, window: "7d" }).level;
-    expect(level).toBeCloseTo(week.reduce((sum, day) => sum + day, 0) / 7, 3);
-    expect(overridden({ ...slo, dailyLevels: slo.dailyLevels.map(() => 100) }, { objective: 99, window: null })).toMatchObject({
-      level: 100,
-      budgetLeft: 100,
-      state: "healthy",
-    });
-    expect(overridden(slo, { objective: 100, window: null })).toMatchObject({ budgetLeft: 0, state: "exhausted" });
     expect(objectiveOf("99.9")).toBe(99.9);
     expect(objectiveOf("as-set")).toBeNull();
     expect(windowOf("28d")).toBe("28d");
     expect(windowOf("as-set")).toBeNull();
   });
 
-  it("change the board, and ignore a change with nothing to act on", () => {
-    const board: SloBoard = { slos: SLOS, last: null, override: { objective: null, window: null } };
-    expect(sloBoardAfter(board, { kind: "mute", id: "none" })).toBe(board);
-    expect(sloBoardAfter(board, { kind: "delete", id: "none" })).toBe(board);
-    expect(sloBoardAfter(board, { kind: "undo" })).toBe(board);
-    const slo = firstSlo();
-    const muted = sloBoardAfter(board, { kind: "mute", id: slo.id });
-    expect(undoMessage({ kind: "mute", slo: { ...slo, muted: false } })).toBe(`${slo.name} muted.`);
-    expect(sloBoardAfter(muted, { kind: "undo" }).slos.at(0)).toEqual(slo);
-    /** A row action's command on row r1. */
-    const command = (actionId: string): GridRowActionCommand => ({ type: "row.action", commandId: "c1", rowId: "r1", actionId });
-    expect(sloChangeOf(command("delete"))).toEqual({ kind: "delete", id: "r1" });
-    expect(sloChangeOf(command("unmute"))).toEqual({ kind: "mute", id: "r1" });
+  it("send the override as the API's what-if, and sort the trend by the level", () => {
+    expect(whatIfOf({ objective: null, window: null })).toEqual({});
+    expect(whatIfOf({ objective: 99.9, window: "7d" })).toEqual({ objective: 99.9, window: "7d" });
+    const trend: GridSort = { field: "dailyLevels", direction: "desc", nulls: "last" };
+    expect(levelSorting([trend, { ...trend, field: "level" }])).toEqual([{ ...trend, field: "level" }]);
+    expect(levelSorting([{ ...trend, field: "name" }])).toEqual([{ ...trend, field: "name" }]);
   });
 
-  it("edit an SLO's own objective or window, and keep it for a value that is neither", () => {
-    const slo = firstSlo();
-    /** An edit of the first SLO. */
-    const edit = (columnId: string, value: string | number): SloRow =>
-      edited(slo, { rowId: slo.id, columnId, value, previous: null, origin: "edit" });
-    expect(edit("objective", 99.5)).toEqual(overridden(slo, { objective: 99.5, window: null }));
-    expect(edit("window", "7d")).toEqual(overridden(slo, { objective: null, window: "7d" }));
-    expect(edit("objective", 100)).toBe(slo);
-    expect(edit("window", "1y")).toBe(slo);
-    expect(edit("name", "x")).toBe(slo);
+  it("count the SLOs by state from the API's groups, the total over every state", () => {
+    const kpis = showcaseKpisOf(storedDataset(SLO_DATASET).meta.kpis);
+    const groups = new Map([
+      ["exhausted", { rowCount: 2, figures: new Map() }],
+      ["healthy", { rowCount: 5, figures: new Map() }],
+    ]);
+    const counted = new Map(stateFigures(kpis, groups).map((kpi) => [kpi.id, kpi.value.current]));
+    expect(counted).toEqual(
+      new Map([
+        ["slos", 7],
+        ["exhausted", 2],
+        ["at-risk", 0],
+        ["healthy", 5],
+      ]),
+    );
+    const [first] = kpis;
+    if (first === undefined) throw new Error("no KPIs");
+    const other = { id: "other", label: "Other", format: first.format, value: first.value };
+    expect(stateFigures([other], groups)).toEqual([other]);
+  });
+
+  it("write an objective, a window, a mute, a delete and its Undo, and nothing for another cell or value", () => {
+    /** An edit of row r1. */
+    const edit = (columnId: string, value: string | number): GridCellEditCommand => ({
+      type: "cell.edit",
+      commandId: "c1",
+      rowId: "r1",
+      columnId,
+      value,
+      previous: null,
+      origin: "edit",
+    });
+    const row = { datasetId: SLO_DATASET, rowId: "r1" };
+    expect(sloWrites(edit("objective", 99.5))).toEqual([
+      { ...row, columnId: "objective", changes: { objective: 99.5 }, version: null },
+    ]);
+    expect(sloWrites(edit("window", "7d"))).toEqual([{ ...row, columnId: "window", changes: { window: "7d" }, version: null }]);
+    expect([sloWrites(edit("objective", 100)), sloWrites(edit("window", "1y")), sloWrites(edit("name", "x"))]).toEqual([
+      null,
+      null,
+      null,
+    ]);
+    expect(sloWrites({ type: "mute-slo", commandId: "c1", rowId: "r1", muted: true })).toEqual([
+      { ...row, changes: { muted: true }, version: null },
+    ]);
+    expect(sloWrites({ type: "delete-slo", commandId: "c1", rowId: "r1" })).toEqual([{ kind: "remove", ...row, version: null }]);
+    expect(sloWrites({ type: "restore-slo", commandId: "c1", rowId: "r1" })).toEqual([{ kind: "restore", ...row }]);
+    const action: GridRowActionCommand = { type: "row.action", commandId: "c1", rowId: "r1", actionId: "mute" };
+    expect(sloWrites(action)).toBeNull();
+  });
+
+  it("word the notice and take the change back", () => {
+    const deleted: SloUndo = { kind: "delete", rowId: "r1", name: "Login" };
+    const muted: SloUndo & { readonly kind: "mute" } = { kind: "mute", rowId: "r1", name: "Login", muted: true };
+    expect([undoMessage(deleted), undoMessage(muted), undoMessage({ ...muted, muted: false })]).toEqual([
+      "Login deleted.",
+      "Login muted.",
+      "Login unmuted.",
+    ]);
+    expect(undoCommand(deleted)).toMatchObject({ type: "restore-slo", rowId: "r1" });
+    expect(undoCommand(muted)).toMatchObject({ type: "mute-slo", rowId: "r1", muted: false });
+  });
+
+  it("leave a row that holds no SLO, and offer no Undo for a change the API refused", async () => {
+    const act = vi.fn();
+    withSlo({ original: { id: "x" } }, act);
+    expect(act).not.toHaveBeenCalled();
+    const refused: GridCommandPort<SloCommand> = {
+      execute: async (command) => ({ kind: "rejected", commandId: command.commandId, reason: "No", issues: [] }),
+    };
+    const onDone = vi.fn();
+    await changeSlo(
+      refused,
+      { type: "delete-slo", commandId: "c1", rowId: "r1" },
+      { kind: "delete", rowId: "r1", name: "x" },
+      onDone,
+    );
+    expect(onDone).not.toHaveBeenCalled();
   });
 });
