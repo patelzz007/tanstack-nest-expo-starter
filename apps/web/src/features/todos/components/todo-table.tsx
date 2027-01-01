@@ -94,6 +94,8 @@ export function TodoTable({ address, revision, onOpen }: TodoTableProps): JSX.El
           [TODO_STATUS.field]: {
             kind: "select",
             label: "Status",
+            // The API's `done` is a boolean: the select holds one, and sends "done eq true/false".
+            valueType: "boolean",
             options: [
               { value: TODO_STATUS.toDo, label: "To do" },
               { value: TODO_STATUS.done, label: "Done" },

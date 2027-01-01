@@ -25,7 +25,7 @@ function statusIs(done: boolean): Map<string, string> {
     filter: {
       kind: "group",
       combinator: "and",
-      children: [{ kind: "condition", field: "done", operator: "in", values: [String(done)] }],
+      children: [{ kind: "condition", field: "done", operator: "eq", value: done }],
     },
   });
 }

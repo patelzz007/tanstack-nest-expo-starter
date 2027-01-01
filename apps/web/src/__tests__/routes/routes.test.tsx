@@ -26,7 +26,7 @@ function statusIs(done: boolean): GridFilterGroup {
   return {
     kind: "group",
     combinator: "and",
-    children: [{ kind: "condition", field: "done", operator: "in", values: [String(done)] }],
+    children: [{ kind: "condition", field: "done", operator: "eq", value: done }],
   };
 }
 
