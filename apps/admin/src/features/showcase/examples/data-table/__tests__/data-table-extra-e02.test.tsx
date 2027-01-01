@@ -3,7 +3,7 @@
 // fulfilment strip, an order moved on and another cancelled from the row menu, every matching order marked packed after
 // the count is confirmed, the status filter, and an axe scan with no console error; then the handlers on their own.
 import type { GridBulkActionCommand, GridRecordTarget, GridRowActionCommand } from "@repo/ui-kit-logic";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -25,6 +25,7 @@ import { orderManagementDataset, SAMPLE_AS_OF_MS, type OrderRow } from "@/featur
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
 import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { exportFile, memoryExportSink } from "./data-table-wiring-test-kit";
 
 const ORDERS: readonly OrderRow[] = orderManagementDataset.rows().toArray();
 
@@ -150,6 +151,32 @@ describe("E2's handlers", () => {
   const shipped = firstWith("shipped");
   const delivered = firstWith("delivered");
   const cancelled = firstWith("cancelled");
+
+  it("narrows to the orders to pack from its status preset, then back to every order with All", async () => {
+    const user = userEvent.setup();
+    render(<DataTableExtraE02Example />, { wrapper: UiKitTestProviders });
+    const tabs = screen.getByRole("group", { name: "Order status" });
+    const orderIds = (): string[] =>
+      [...grid().querySelectorAll('tbody tr[aria-level="1"]')].map((row) => row.getAttribute("data-row-id") ?? "");
+    const paid = new Set(ORDERS.filter((order) => order.status === "paid").map((order) => order.id));
+    await user.click(within(tabs).getByRole("button", { name: "To pack" }));
+    await waitFor((): void => {
+      expect(orderIds().length).toBe(Math.min(10, paid.size));
+      expect(orderIds().every((id) => paid.has(id))).toBe(true);
+    });
+    await user.click(within(tabs).getByRole("button", { name: "All" }));
+    await waitFor((): void => expect(orderIds()).toEqual(ORDERS.slice(0, 10).map((order) => order.id)));
+  });
+
+  it("writes the orders shown as a PDF packing list", async () => {
+    const user = userEvent.setup();
+    const sink = memoryExportSink();
+    render(<DataTableExtraE02Example exportSink={sink} />, { wrapper: UiKitTestProviders });
+    const { file, message } = await exportFile(user, sink, "PDF");
+    expect(file?.name).toBe("Packing list.pdf");
+    expect(file?.mediaType).toBe("application/pdf");
+    expect(message).toBe("Saved Packing list.pdf with 10 rows.");
+  });
 
   it("moves an order forward only, filling each newly done step as of the sample day", () => {
     const packed = moveOrderTo(placed, "packed");

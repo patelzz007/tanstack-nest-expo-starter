@@ -1,6 +1,8 @@
 // Extra scenario E2, Order management (PRESETS.md): orders that open to their line items, each with a strip of its
 // five fulfilment steps (done, to come, or cancelled, each with its own fill). A row's menu moves an order to its next
-// step or cancels it; ticked orders, or every one the filters match, are marked packed or shipped in one go.
+// step or cancels it; ticked orders, or every one the filters match, are marked packed or shipped in one go. Status
+// presets (All, To pack, To ship, Delivered, Cancelled) narrow the orders in one press, and "Export as PDF" writes the
+// orders shown as a packing list.
 
 import {
   consoleGridWarnings,
@@ -11,13 +13,16 @@ import {
   type GridCommandPort,
   type GridCommandResult,
   type GridFieldCatalog,
+  type GridFilterPreset,
   type GridRowActionCommand,
 } from "@repo/ui-kit-logic";
 import {
   analyticsCell,
   DataTable,
   expanding,
+  filterBuilder,
   mobileCards,
+  quickFilters,
   recordsPreset,
   type DataTableColumnDef,
   type DataTableFeature,
@@ -45,6 +50,7 @@ import {
   type ScenarioStore,
   ExtraScenario,
 } from "./data-table-extra-shared";
+import { choicePresets, exportingTo, type ExampleExportProps } from "./data-table-scenario-parts";
 
 /** An order's status. */
 export type OrderStatus = OrderRow["status"];
@@ -279,8 +285,25 @@ function isOrderRow(row: { readonly depth: number }): boolean {
   return row.depth === 0;
 }
 
-/** The table's features: the records preset with the order actions, and the line items under each order. */
-function featuresFor(store: ScenarioStore<readonly OrderRow[]>): readonly DataTableFeature[] {
+/** The status presets, as tabs: every order, then the orders at one step of their fulfilment. */
+export const ORDER_PRESETS: readonly GridFilterPreset[] = [
+  { id: "all", label: "All", filter: null, search: "" },
+  ...choicePresets("status", [
+    { value: "paid", label: "To pack" },
+    { value: "packed", label: "To ship" },
+    { value: "delivered", label: "Delivered" },
+    { value: "cancelled", label: "Cancelled" },
+  ]),
+];
+
+/**
+ * The table's features: the records preset with the order actions, the line items under each order, the status
+ * presets over the filter builder, and the packing list, saved to `exportSink` when one is given.
+ */
+function featuresFor(
+  store: ScenarioStore<readonly OrderRow[]>,
+  exportSink: ExampleExportProps["exportSink"],
+): readonly DataTableFeature[] {
   const rowPort: GridCommandPort<GridRowActionCommand> = {
     execute: (command): Promise<GridCommandResult> => {
       const outcome = executeOrderAction(store.get(), command);
@@ -296,8 +319,6 @@ function featuresFor(store: ScenarioStore<readonly OrderRow[]>): readonly DataTa
     },
   };
   return [
-    // TODO(#51 wiring): quickFilters() (with filterBuilder()) — status tabs (All, To pack, To ship, Delivered, Cancelled) over the Status filter.
-    // TODO(#51 wiring): exporting({ formats: ["pdf"] }) — the orders on screen as a packing list.
     // The cards come first so the row menu's provider wraps them too; the preset's own cards sit outside it.
     mobileCards(),
     ...recordsPreset({
@@ -321,15 +342,20 @@ function featuresFor(store: ScenarioStore<readonly OrderRow[]>): readonly DataTa
       },
     }),
     expanding(),
+    filterBuilder({ columns: { status: { kind: "enum", options: ORDER_STATUSES }, name: { kind: "text", label: "Customer" } } }),
+    quickFilters({ presets: ORDER_PRESETS, labels: { presets: "Order status" } }),
+    // TODO(#51 follow-up): with an order open to its line items, the export fails: exporting() finds row ids among the
+    // core model's top-level rows only (`getCoreRowModel().rows`, not `flatRows`), so each open line reads "undefined".
+    exportingTo(exportSink, { title: "Packing list", formats: ["pdf"] }),
   ];
 }
 
 /** Extra scenario E2: orders with their line items and fulfilment, moved on one at a time or in bulk. */
-export function DataTableExtraE02Example(): React.JSX.Element {
+export function DataTableExtraE02Example({ exportSink }: ExampleExportProps = {}): React.JSX.Element {
   const [store] = React.useState((): ScenarioStore<readonly OrderRow[]> =>
     createScenarioStore<readonly OrderRow[]>(orderManagementDataset.rows().toArray()),
   );
-  const [features] = React.useState((): readonly DataTableFeature[] => featuresFor(store));
+  const [features] = React.useState((): readonly DataTableFeature[] => featuresFor(store, exportSink));
   const orders = useScenarioStore(store);
   const rows = React.useMemo((): readonly OrderTableRow[] => orderTableRows(orders), [orders]);
   return (

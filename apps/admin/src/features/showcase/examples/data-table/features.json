@@ -434,7 +434,7 @@
   {
     "id": "c-data-table-extra-e02",
     "label": "Order Management",
-    "description": "Orders open to their line items as sub-rows, and each shows a strip of its five fulfilment steps, done, to come or cancelled. A row menu moves an order to its next step or cancels it, orders are marked packed or shipped in bulk, and a status filter narrows them. Best for order desks and fulfilment queues.",
+    "description": "Orders open to their line items as sub-rows, and each shows a strip of its five fulfilment steps, done, to come or cancelled. A row menu moves an order to its next step or cancels it, orders are marked packed or shipped in bulk, a status filter and status presets narrow them, and Export writes a PDF packing list. Best for order desks and fulfilment queues.",
     "file": "data-table-extra-e02",
     "export": "DataTableExtraE02Example",
     "group": "Business scenarios"

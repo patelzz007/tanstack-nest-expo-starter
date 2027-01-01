@@ -690,7 +690,7 @@ Everything beyond spec §8.2's one-line capability is defined by us.
 - **KPIs:** Orders (count of `total`); Order value (sum of `total`, exact); Average order (average of `total`)
 - **Size:** default 80, max 1,000
 - **Defined by us:** all of it; `lineTotal = quantity × unitPrice`, `total = subtotal + shipping`
-- **Built as:** `data-table-extra-e02.tsx` in the admin showcase's Business scenarios: `mobileCards()` first, then `recordsPreset()` with a status select, `rowSelection()` on orders only, `bulkActions()` (mark packed, shipped) and `rowActions()` (next step, cancel), plus `expanding()` over an order and line-item union (`getSubRows`); fulfilment as strip tiles. `quickFilters()` (with `filterBuilder()`) and `exporting({ formats: ["pdf"] })` are `TODO(#51 wiring)` markers
+- **Built as:** `data-table-extra-e02.tsx` in the admin showcase's Business scenarios: `mobileCards()` first, then `recordsPreset()` with a status select, `rowSelection()` on orders only, `bulkActions()` (mark packed, shipped) and `rowActions()` (next step, cancel), plus `expanding()` over an order and line-item union (`getSubRows`); fulfilment as strip tiles; `filterBuilder()` (status, customer) with `quickFilters()` status presets (All, To pack, To ship, Delivered, Cancelled); `exporting({ formats: ["pdf"] })` of the orders shown as a packing list, which fails while an order is open, as the export does not find sub-rows' ids (`TODO(#51 follow-up)`)
 
 ### E3. Product catalogue
 
