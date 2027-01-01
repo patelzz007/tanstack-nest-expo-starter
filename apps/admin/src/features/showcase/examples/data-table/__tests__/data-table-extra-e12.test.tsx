@@ -22,6 +22,9 @@ import { addBuilderCondition, csvLines, exportFile, type MemoryExportSink, memor
 
 const SUBSCRIPTIONS: readonly SubscriptionRow[] = storedRows(SUBSCRIPTIONS_DATASET, SubscriptionRowSchema);
 
+/** How many records of a group the table asks the API for at first. */
+const GROUP_PAGE = 50;
+
 /** Renders E12 over the stored subscriptions. */
 async function renderE12(exportSink: MemoryExportSink = memoryExportSink()): Promise<void> {
   const api = servedDataset(SUBSCRIPTIONS_DATASET);
@@ -62,8 +65,9 @@ describe("E12 subscription management", () => {
     expect(table.querySelectorAll("tbody tr[data-row-id]")).toHaveLength(enterprise);
 
     act(() => fireEvent.click(within(table).getByRole("button", { name: "Expand Plan: Growth" })));
-    const growth = SUBSCRIPTIONS.filter((row) => row.plan === "Growth").length;
-    expect(table.querySelectorAll("tbody tr[data-row-id]")).toHaveLength(enterprise + growth);
+    // The API sends a group's records a page at a time: the first ${GROUP_PAGE} of Growth's, then "Show more".
+    const growth = Math.min(SUBSCRIPTIONS.filter((row) => row.plan === "Growth").length, GROUP_PAGE);
+    await waitFor((): void => expect(table.querySelectorAll("tbody tr[data-row-id]")).toHaveLength(enterprise + growth));
 
     const figures = screen.getByRole("region", { name: "Key figures of every subscription" });
     expect(within(figures).getAllByRole("listitem")).toHaveLength(4);
@@ -82,15 +86,27 @@ describe("E12 subscription management", () => {
     expect(table.querySelector("tfoot")?.textContent).toContain(ringgit(mrrOf((row) => row.plan === "Growth")));
   });
 
-  it("exports the subscriptions as CSV, one line each, without the plan totals", async () => {
+  it("exports every matching subscription through the API as CSV, one line each, without the plan totals", async () => {
     const user = userEvent.setup();
     const sink = memoryExportSink();
     await renderE12(sink);
-    const { file } = await exportFile(user, sink, "CSV");
+    const { file } = await exportFile(user, sink, "CSV", /^Every matching row/u);
     expect(file?.name).toBe("Subscriptions.csv");
     const [header, ...lines] = csvLines(file);
     expect(header).toContain("Customer");
     expect(lines).toHaveLength(SUBSCRIPTIONS.length);
+  });
+
+  it("exports the plans as shown to Excel, with their totals and the grand total from the API", async () => {
+    const user = userEvent.setup();
+    const sink = memoryExportSink();
+    await renderE12(sink);
+    const { file, message } = await exportFile(user, sink, "Excel (XLSX)");
+    expect(file?.name).toBe("Subscriptions.xlsx");
+    // A header row per plan, the open plan's subscriptions under it; the grand total is not counted as a row.
+    const plans = new Set(SUBSCRIPTIONS.map((row) => row.plan)).size;
+    const enterprise = SUBSCRIPTIONS.filter((row) => row.plan === "Enterprise").length;
+    expect(message).toBe(`Saved Subscriptions.xlsx with ${String(plans + enterprise)} rows.`);
   });
 });
 

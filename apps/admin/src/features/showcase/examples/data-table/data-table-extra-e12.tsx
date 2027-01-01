@@ -2,7 +2,8 @@
 // summed exactly, the grand total under the table, and the key figures (MRR, the annual run rate, active subscriptions
 // and seats) above it. Renewals and the MRR change on last month read at a glance. The filter builder narrows the
 // subscriptions by plan, status, billing, seats and owner, and the plans and the grand total follow; "Export" writes
-// the subscriptions as CSV or an Excel workbook.
+// the plans as shown (their totals and the grand total, from the API) as CSV or an Excel workbook, and the API writes
+// every matching subscription as CSV.
 
 import { type SubscriptionRow, SubscriptionRowSchema } from "@repo/contracts/showcase";
 import {
@@ -19,7 +20,12 @@ import {
 import { cellRenderer, type StatusCellOption } from "@repo/ui/components/data-table-cells/data-table-cells";
 import * as React from "react";
 
-import { useShowcaseDatasetRowsForAnalytics } from "@/features/showcase/application/showcase-dataset-source";
+import {
+  type ShowcaseDatasetExport,
+  useShowcaseDatasetAnalytics,
+  useShowcaseDatasetExport,
+  useShowcaseDatasetValues,
+} from "@/features/showcase/application/showcase-dataset-source";
 
 import { EXTRA_CURRENCY, ExtraScenario, firstGroupOpen, useExtraKpis } from "./data-table-extra-shared";
 
@@ -96,14 +102,31 @@ const COLUMNS: readonly DataTableColumnDef<SubscriptionRow>[] = [
   { accessorKey: "renewsOn", header: "Renews", cell: localDate },
 ];
 
+/** The headings of the columns in the API's file, by field, as the table names them. */
+const EXPORT_HEADERS: ReadonlyMap<string, string> = new Map([
+  ["customer", "Customer"],
+  ["plan", "Plan"],
+  ["billing", "Billing"],
+  ["status", "Status"],
+  ["seats", "Seats"],
+  ["mrr", "MRR"],
+  ["mrrChange", "MRR change"],
+  ["owner", "Owner"],
+  ["startedOn", "Customer since"],
+  ["renewsOn", "Renews"],
+]);
+
 /** The plans, from the smallest to the largest. */
 const PLANS = ["Starter", "Growth", "Scale", "Enterprise"].map((plan) => ({ value: plan, label: plan }));
 
 /**
  * The plans as sections with their exact MRR and seats, the grand total, the filter builder over the subscriptions,
- * and the Export menu, saving to `exportSink` when one is given.
+ * and the Export menu (every matching subscription through the API's CSV), saving to `exportSink` when one is given.
  */
-function subscriptionFeatures(exportSink: ExampleExportProps["exportSink"]): readonly DataTableFeature[] {
+function subscriptionFeatures(
+  exportSink: ExampleExportProps["exportSink"],
+  serverExport: ShowcaseDatasetExport,
+): readonly DataTableFeature[] {
   return [
     grouping({ columns: ["plan", "billing", "status", "owner"], defaultExpanded: false }),
     aggregation({
@@ -131,9 +154,7 @@ function subscriptionFeatures(exportSink: ExampleExportProps["exportSink"]): rea
         owner: { kind: "text" },
       },
     }),
-    // TODO(#51 follow-up): exporting() reads the table's rows, not the analytics view's sections, so the file lists
-    // the subscriptions without the plan totals or the grand total.
-    exportingTo(exportSink, { title: "Subscriptions", formats: ["csv", "xlsx"] }),
+    exportingTo(exportSink, { title: "Subscriptions", formats: ["csv", "xlsx"], serverExport, serverFormats: ["csv"] }),
   ];
 }
 
@@ -142,17 +163,17 @@ function subscriptionFeatures(exportSink: ExampleExportProps["exportSink"]): rea
  * builder and an Export menu above them.
  */
 export function DataTableExtraE12Example({ exportSink }: ExampleExportProps = {}): React.JSX.Element {
-  // analytics: wired by the analytics track. The grouping, its subtotals and the export run in the browser over every
-  // subscription until then.
-  const subscriptions = useShowcaseDatasetRowsForAnalytics(SUBSCRIPTIONS_DATASET, SubscriptionRowSchema);
+  // The API groups and totals the subscriptions (QUERY /showcase-datasets/:id/analytics); the table draws its answer.
+  const subscriptions = useShowcaseDatasetAnalytics(SUBSCRIPTIONS_DATASET, SubscriptionRowSchema);
+  const serverExport = useShowcaseDatasetExport(SUBSCRIPTIONS_DATASET, EXPORT_HEADERS);
   const kpis = useExtraKpis(SUBSCRIPTIONS_DATASET);
-  const [features] = React.useState((): readonly DataTableFeature[] => subscriptionFeatures(exportSink));
+  const [features] = React.useState((): readonly DataTableFeature[] => subscriptionFeatures(exportSink, serverExport));
   /** The plan that sorts first starts open; the others are a click away. */
-  const firstPlanOpen = firstGroupOpen(subscriptions.map((subscription): string => subscription.plan));
+  const firstPlanOpen = firstGroupOpen(useShowcaseDatasetValues(SUBSCRIPTIONS_DATASET, "plan"));
   return (
     <ExtraScenario kpis={kpis} kpiLabel="Key figures of every subscription">
       <DataTable
-        data={subscriptions}
+        analyticsSource={subscriptions}
         columns={COLUMNS}
         getRowId={(row): string => row.id}
         aria-label="Subscriptions"
