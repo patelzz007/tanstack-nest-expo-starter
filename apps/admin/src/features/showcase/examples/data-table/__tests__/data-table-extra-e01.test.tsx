@@ -23,6 +23,7 @@ import {
 import { customerManagementDataset, type CustomerRow } from "@/features/showcase/sample-data/data-grid";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
+import { choose } from "../../../../../../../../packages/ui/test/choose";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
 import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
 import {
@@ -129,7 +130,7 @@ describe("E1 customer management", () => {
       throw new Error("no customers");
     }
     const other = managersOf(CUSTOMERS).find((manager) => manager !== customer.accountManager) ?? "?";
-    fireEvent.change(screen.getByRole("combobox", { name: "Manager to assign" }), { target: { value: other } });
+    await choose(user, screen.getByRole("combobox", { name: "Manager to assign" }), other);
     await user.click(within(rowOf(customer.id)).getByRole("checkbox"));
     await user.click(within(screen.getByRole("group", { name: "Bulk actions" })).getByRole("button", { name: "Assign manager" }));
     expect(rowOf(customer.id).textContent).toContain(other);
@@ -169,7 +170,7 @@ describe("E1's handlers", () => {
     const user = userEvent.setup();
     const sink = memoryExportSink();
     render(<DataTableExtraE01Example exportSink={sink} />, { wrapper: UiKitTestProviders });
-    await addBuilderCondition(user, { column: "orders", operator: "gte", value: "20" });
+    await addBuilderCondition(user, { column: "Orders", operator: "is at least", value: "20" });
     const regulars = CUSTOMERS.filter((customer) => customer.orders >= 20);
     expect(regulars.length).toBeGreaterThan(10);
     await waitFor((): void => expect(bodyRows()).toHaveLength(10));

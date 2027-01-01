@@ -22,6 +22,7 @@ import {
 } from "@/features/showcase/examples/data-table/data-table-scenario-23";
 import { PROSPECT_REPS, type ProspectRow } from "@/features/showcase/sample-data/data-grid";
 
+import { choose } from "../../../../../../../../packages/ui/test/choose";
 import {
   bodyCell,
   kpiLabels,
@@ -92,9 +93,10 @@ describe("scenario 23, Prospect Database", () => {
     expect(await pageViolations()).toEqual([]);
   });
 
-  it("switches to the full list, still a window of it", () => {
+  it("switches to the full list, still a window of it", async () => {
+    const user = userEvent.setup();
     renderScenario(<DataTableScenario23Example openingSize={OPENING} fullSize={FULL} />);
-    fireEvent.change(screen.getByLabelText("Prospects in the list"), { target: { value: String(FULL) } });
+    await choose(user, screen.getByLabelText("Prospects in the list"), FULL.toLocaleString("en-MY"));
     expect(kpiTile("prospects").textContent).toContain("600");
     expect(prospectRows(FULL)).toHaveLength(FULL);
     expect(rowIds(tableNamed("Prospects")).length).toBeLessThan(60);
@@ -117,7 +119,7 @@ describe("scenario 23, Prospect Database", () => {
     const user = userEvent.setup();
     renderScenario(<DataTableScenario23Example openingSize={OPENING} fullSize={FULL} />);
     const table = tableNamed("Prospects");
-    await addBuilderCondition(user, { column: "intentScore", operator: "lte", value: "30" });
+    await addBuilderCondition(user, { column: "Intent", operator: "is at most", value: "30" });
     const byId = prospectsById();
     await waitFor((): void => {
       expect(rowIds(table).every((id) => (byId.get(id)?.intentScore ?? 100) <= 30)).toBe(true);
@@ -155,6 +157,7 @@ describe("scenario 23, Prospect Database", () => {
   });
 
   it("hands the ticked prospects over to the rep picked, and says to pick one first", async () => {
+    const user = userEvent.setup();
     renderScenario(<DataTableScenario23Example openingSize={OPENING} fullSize={FULL} />);
     const table = tableNamed("Prospects");
     const [first, second] = [openingRow(0), openingRow(1)];
@@ -164,7 +167,9 @@ describe("scenario 23, Prospect Database", () => {
     fireEvent.click(within(bar).getByRole("button", { name: "Hand over" }));
     expect((await within(bar).findByRole("alert")).textContent).toContain(NO_REP_PICKED);
     const rep = PROSPECT_REPS.find((each) => each.fullName !== first.owner && each.fullName !== second.owner)?.fullName ?? "";
-    fireEvent.change(screen.getByLabelText("Hand ticked prospects over to"), { target: { value: rep } });
+    const handOver = screen.getByLabelText("Hand ticked prospects over to");
+    expect(handOver.textContent).toContain("Pick a rep");
+    await choose(user, handOver, rep);
     fireEvent.click(within(bar).getByRole("button", { name: "Try again" }));
     await waitFor((): void => expect(bodyCell(table, first.id, "owner").textContent).toContain(rep));
     expect(bodyCell(table, second.id, "owner").textContent).toContain(rep);

@@ -13,12 +13,14 @@ import {
   columnPinning,
   crmPreset,
   DataTable,
+  DataTableChoice,
   filterBuilder,
   filterChips,
   filtering,
   quickFilters,
   savedViews,
   type BulkAction,
+  type DataTableChoiceOption,
   type DataTableColumnDef,
   type DataTableFeature,
   type FilterBuilderColumn,
@@ -29,7 +31,6 @@ import {
   type GridState,
 } from "@repo/ui/components/data-table";
 import { cellRenderer, type CellChip } from "@repo/ui/components/data-table-cells/data-table-cells";
-import { NativeSelect, NativeSelectOption } from "@repo/ui/components/native-select";
 import { formatMinorUnits } from "@repo/ui/lib/format/money";
 import * as React from "react";
 
@@ -368,11 +369,23 @@ function featuresOf(book: ProspectBook): readonly DataTableFeature[] {
   ];
 }
 
+/** The reps a hand-over can go to, as choices. */
+const REP_OPTIONS: readonly DataTableChoiceOption[] = PROSPECT_REPS.map((rep): DataTableChoiceOption => ({
+  value: rep.fullName,
+  label: rep.fullName,
+}));
+
+/** A list size, as a choice. */
+interface SizeOption extends DataTableChoiceOption {
+  readonly size: number;
+}
+
 /**
  * The list of `size` prospects under their intent cards; tick some, pick a rep and hand them over. Its rows, hand-over
  * book and features are its own, made again when the size changes.
  */
 function ProspectList({ size }: { readonly size: number }): React.JSX.Element {
+  const [rep, setRep] = React.useState<string | null>(null);
   const [rows, setRows] = React.useState<readonly ProspectRow[]>((): readonly ProspectRow[] => prospectRows(size));
   const [book] = React.useState((): ProspectBook => new ProspectBook(prospectRows(size), setRows));
   const [features] = React.useState((): readonly DataTableFeature[] => featuresOf(book));
@@ -385,19 +398,17 @@ function ProspectList({ size }: { readonly size: number }): React.JSX.Element {
         <label htmlFor="prospect-hand-over" className="text-muted-foreground">
           Hand ticked prospects over to
         </label>
-        <NativeSelect
+        <DataTableChoice
           id="prospect-hand-over"
-          size="sm"
-          defaultValue=""
-          onChange={(event: React.ChangeEvent<HTMLSelectElement>): void => book.pick(event.target.value)}
-        >
-          <NativeSelectOption value="">Pick a rep</NativeSelectOption>
-          {PROSPECT_REPS.map((rep): React.JSX.Element => (
-            <NativeSelectOption key={rep.fullName} value={rep.fullName}>
-              {rep.fullName}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
+          className="min-w-44"
+          value={rep}
+          placeholder="Pick a rep"
+          options={REP_OPTIONS}
+          onPick={(option: DataTableChoiceOption): void => {
+            setRep(option.value);
+            book.pick(option.value);
+          }}
+        />
       </div>
       <DataTable
         data={rows}
@@ -430,18 +441,17 @@ export function DataTableScenario23Example({
         <label htmlFor="prospect-size" className="text-muted-foreground">
           Prospects in the list
         </label>
-        <NativeSelect
+        <DataTableChoice<SizeOption>
           id="prospect-size"
-          size="sm"
+          className="min-w-28 tabular-nums"
           value={String(size)}
-          onChange={(event: React.ChangeEvent<HTMLSelectElement>): void => setSize(Number(event.target.value))}
-        >
-          {[openingSize, fullSize].map((option): React.JSX.Element => (
-            <NativeSelectOption key={option} value={String(option)}>
-              {option.toLocaleString("en-MY")}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
+          options={[openingSize, fullSize].map((option: number): SizeOption => ({
+            value: String(option),
+            label: option.toLocaleString("en-MY"),
+            size: option,
+          }))}
+          onPick={(option: SizeOption): void => setSize(option.size)}
+        />
       </div>
       <ProspectList key={size} size={size} />
     </div>

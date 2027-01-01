@@ -8,12 +8,13 @@ import {
   analyticsCell,
   conditionalFormatting,
   DataTable,
+  DataTableChoice,
   grouping,
   totals,
+  type DataTableChoiceOption,
   type DataTableColumnDef,
 } from "@repo/ui/components/data-table";
 import { cellRenderer, type StatusCellOption } from "@repo/ui/components/data-table-cells/data-table-cells";
-import { NativeSelect, NativeSelectOption } from "@repo/ui/components/native-select";
 import * as React from "react";
 
 import { riskBandOf, riskRegisterDataset, type RiskRow } from "@/features/showcase/sample-data/data-grid";
@@ -25,6 +26,18 @@ export type RiskStatus = RiskRow["status"];
 
 /** The ratings a likelihood or an impact takes: 1 (rare, minor) to 5 (almost certain, severe). */
 export const RISK_RATINGS: readonly number[] = [1, 2, 3, 4, 5];
+
+/** A rating, as a choice. */
+interface RatingOption extends DataTableChoiceOption {
+  readonly rating: number;
+}
+
+/** The ratings, as choices. */
+const RATING_OPTIONS: readonly RatingOption[] = RISK_RATINGS.map((rating: number): RatingOption => ({
+  value: String(rating),
+  label: String(rating),
+  rating,
+}));
 
 /** The statuses, with their words and tones. */
 export const RISK_STATUSES: readonly (StatusCellOption & { readonly value: RiskStatus })[] = [
@@ -123,24 +136,15 @@ function RatingSelect({
   readonly onRating: (rating: number) => void;
 }): React.JSX.Element {
   return (
-    <NativeSelect
-      size="sm"
-      className="w-16"
+    <DataTableChoice<RatingOption>
+      className="w-16 tabular-nums"
       aria-label={`${label} of ${risk.id}, ${risk.title}`}
       value={String(value)}
-      onChange={(event): void => {
-        const rating = riskRatingOf(event.target.value);
-        if (rating !== null) {
-          onRating(rating);
-        }
+      options={RATING_OPTIONS}
+      onPick={(option: RatingOption): void => {
+        onRating(option.rating);
       }}
-    >
-      {RISK_RATINGS.map((rating): React.JSX.Element => (
-        <NativeSelectOption key={rating} value={String(rating)}>
-          {rating}
-        </NativeSelectOption>
-      ))}
-    </NativeSelect>
+    />
   );
 }
 
@@ -212,24 +216,15 @@ function columnsFor(edit: (change: RiskEdit) => void): readonly DataTableColumnD
       accessorKey: "status",
       header: "Status",
       cell: ({ row }): React.JSX.Element => (
-        <NativeSelect
-          size="sm"
+        <DataTableChoice
           className="min-w-32"
           aria-label={`Status of ${row.original.id}, ${row.original.title}`}
           value={row.original.status}
-          onChange={(event): void => {
-            const status = riskStatusOf(event.target.value);
-            if (status !== null) {
-              edit({ type: "risk.set-status", riskId: row.original.id, status });
-            }
+          options={RISK_STATUSES}
+          onPick={(status): void => {
+            edit({ type: "risk.set-status", riskId: row.original.id, status: status.value });
           }}
-        >
-          {RISK_STATUSES.map((status): React.JSX.Element => (
-            <NativeSelectOption key={status.value} value={status.value}>
-              {status.label}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
+        />
       ),
     },
     {

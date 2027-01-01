@@ -19,6 +19,7 @@ import {
 } from "@/features/showcase/examples/data-table/data-table-recipe-csv-import";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
+import { choose } from "../../../../../../../../packages/ui/test/choose";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
 import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
 
@@ -39,9 +40,9 @@ afterEach((): void => {
   consoleError.mockRestore();
 });
 
-/** The header selects that map each column to a field. */
-function mappingSelects(): HTMLSelectElement[] {
-  return screen.getAllByRole("combobox").filter((element): element is HTMLSelectElement => element instanceof HTMLSelectElement);
+/** The header choices that map each column to a field. */
+function mappingSelects(): HTMLElement[] {
+  return screen.getAllByRole("combobox", { name: /^Field for column /u });
 }
 
 /** Puts new text in the CSV box. */
@@ -73,20 +74,19 @@ describe("DataTableRecipeCsvImport", (): void => {
     expect(aisha?.getAttribute("data-status")).toBe("saved");
   });
 
-  it("remaps a column, reads a short line's missing cells as empty, and re-guesses for new text", (): void => {
+  it("remaps a column, reads a short line's missing cells as empty, and re-guesses for new text", async (): Promise<void> => {
+    const user = userEvent.setup();
     render(<DataTableRecipeCsvImport />, { wrapper: UiKitTestProviders });
 
     paste(RAGGED_CSV);
     const [nameColumn, emailColumn] = mappingSelects();
-    expect(nameColumn?.value).toBe("name");
-    expect(emailColumn?.value).toBe("email");
+    expect(nameColumn?.textContent).toContain("Name");
+    expect(emailColumn?.textContent).toContain("Email");
     expect(screen.getByText("1 of 2 lines will import.")).toBeTruthy();
 
     // The email column skipped: no line has an email any more.
-    act((): void => {
-      fireEvent.change(emailColumn ?? document.body, { target: { value: "ignore" } });
-    });
-    expect(mappingSelects().at(1)?.value).toBe("ignore");
+    await choose(user, emailColumn ?? document.body, "Skip column");
+    expect(mappingSelects().at(1)?.textContent).toContain("Skip column");
     // The same select, not a remounted one, so it keeps focus through the change.
     expect(mappingSelects().at(1)).toBe(emailColumn);
     expect(screen.getByText("0 of 2 lines will import.")).toBeTruthy();
@@ -94,7 +94,7 @@ describe("DataTableRecipeCsvImport", (): void => {
 
     // New text drops the override: the column is guessed again.
     paste(`${RAGGED_CSV}\n`);
-    expect(mappingSelects().at(1)?.value).toBe("email");
+    expect(mappingSelects().at(1)?.textContent).toContain("Email");
   });
 
   it("shows nothing to import for empty text", () => {

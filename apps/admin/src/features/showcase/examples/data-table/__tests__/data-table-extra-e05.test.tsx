@@ -3,6 +3,7 @@
 // grand total, a status and an owner changed in place, and an axe scan with no console error.
 import { CurrencyFormatSpecSchema, formatCurrencyValue } from "@repo/ui-kit-logic";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
@@ -15,6 +16,7 @@ import {
 import { projectManagementDataset, type ProjectTask } from "@/features/showcase/sample-data/data-grid";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
+import { choose } from "../../../../../../../../packages/ui/test/choose";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
 import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
 
@@ -47,13 +49,9 @@ function firstTask(): ProjectTask {
   return task;
 }
 
-/** The select named `name`. */
-function selectNamed(name: string): HTMLSelectElement {
-  const found = screen.getByRole("combobox", { name });
-  if (!(found instanceof HTMLSelectElement)) {
-    throw new Error(`${name} is not a select`);
-  }
-  return found;
+/** The choice (the kit's Select trigger) named `name`. */
+function choiceNamed(name: string): HTMLElement {
+  return screen.getByRole("combobox", { name });
 }
 
 afterEach((): void => {
@@ -99,23 +97,20 @@ describe("E5 project management", () => {
     expect(errors).not.toHaveBeenCalled();
   });
 
-  it("changes a task's status and owner in place, and the progress follows the status", () => {
+  it("changes a task's status and owner in place, and the progress follows the status", async () => {
+    const user = userEvent.setup();
     render(<DataTableExtraE05Example />, { wrapper: UiKitTestProviders });
     // A task of the first project, which starts open.
     const task = taskOf((candidate) => candidate.project === FIRST_PROJECT);
     const statusName = `Status of ${task.title}, ${task.id}`;
-    fireEvent.change(selectNamed(statusName), { target: { value: "done" } });
-    expect(selectNamed(statusName).value).toBe("done");
+    await choose(user, choiceNamed(statusName), "Done");
+    expect(choiceNamed(statusName).textContent).toContain("Done");
     expect(document.querySelector(`tr[data-row-id="${task.id}"]`)?.textContent).toContain("100");
-
-    // A value that is not a status changes nothing.
-    fireEvent.change(selectNamed(statusName), { target: { value: "lost" } });
-    expect(selectNamed(statusName).value).toBe("done");
 
     const ownerName = `Owner of ${task.title}, ${task.id}`;
     const other = ownersOf(TASKS).find((owner) => owner !== task.owner) ?? task.owner;
-    fireEvent.change(selectNamed(ownerName), { target: { value: other } });
-    expect(selectNamed(ownerName).value).toBe(other);
+    await choose(user, choiceNamed(ownerName), other);
+    expect(choiceNamed(ownerName).textContent).toContain(other);
     expect(errors).not.toHaveBeenCalled();
   });
 });

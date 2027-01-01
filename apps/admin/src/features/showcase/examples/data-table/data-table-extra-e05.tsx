@@ -2,9 +2,17 @@
 // summed exactly, a grand total pinned under the table, and each task's status and owner changed in place. A change is
 // a typed edit applied by a pure handler; the key figures above the table follow it.
 
-import { aggregation, analyticsCell, DataTable, grouping, totals, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import {
+  aggregation,
+  analyticsCell,
+  DataTable,
+  DataTableChoice,
+  grouping,
+  totals,
+  type DataTableChoiceOption,
+  type DataTableColumnDef,
+} from "@repo/ui/components/data-table";
 import { cellRenderer } from "@repo/ui/components/data-table-cells/data-table-cells";
-import { NativeSelect, NativeSelectOption } from "@repo/ui/components/native-select";
 import * as React from "react";
 
 import { projectManagementDataset, SAMPLE_CURRENCY, type ProjectTask } from "@/features/showcase/sample-data/data-grid";
@@ -70,6 +78,7 @@ function columnsFor(
   edit: (change: ProjectTaskEdit) => void,
   owners: readonly string[],
 ): readonly DataTableColumnDef<ProjectTask>[] {
+  const ownerOptions = owners.map((owner: string): DataTableChoiceOption => ({ value: owner, label: owner }));
   return [
     { accessorKey: "title", header: "Task" },
     { accessorKey: "project", header: "Project" },
@@ -77,45 +86,30 @@ function columnsFor(
       accessorKey: "owner",
       header: "Owner",
       cell: ({ row }): React.JSX.Element => (
-        <NativeSelect
-          size="sm"
+        <DataTableChoice
           className="min-w-36"
           aria-label={`Owner of ${row.original.title}, ${row.original.id}`}
           value={row.original.owner}
-          onChange={(event): void => {
-            edit({ type: "task.set-owner", taskId: row.original.id, owner: event.target.value });
+          options={ownerOptions}
+          onPick={(owner: DataTableChoiceOption): void => {
+            edit({ type: "task.set-owner", taskId: row.original.id, owner: owner.value });
           }}
-        >
-          {owners.map((owner): React.JSX.Element => (
-            <NativeSelectOption key={owner} value={owner}>
-              {owner}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
+        />
       ),
     },
     {
       accessorKey: "status",
       header: "Status",
       cell: ({ row }): React.JSX.Element => (
-        <NativeSelect
-          size="sm"
+        <DataTableChoice
           className="min-w-32"
           aria-label={`Status of ${row.original.title}, ${row.original.id}`}
           value={row.original.status}
-          onChange={(event): void => {
-            const status = projectTaskStatusOf(event.target.value);
-            if (status !== null) {
-              edit({ type: "task.set-status", taskId: row.original.id, status });
-            }
+          options={PROJECT_TASK_STATUSES}
+          onPick={(status): void => {
+            edit({ type: "task.set-status", taskId: row.original.id, status: status.value });
           }}
-        >
-          {PROJECT_TASK_STATUSES.map((status): React.JSX.Element => (
-            <NativeSelectOption key={status.value} value={status.value}>
-              {status.label}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
+        />
       ),
     },
     {

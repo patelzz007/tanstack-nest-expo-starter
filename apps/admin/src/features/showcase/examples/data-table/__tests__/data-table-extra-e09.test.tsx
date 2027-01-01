@@ -3,6 +3,7 @@
 // category opened, high scores marked by the conditional formatting, a likelihood, an impact and a status changed in
 // place, and an axe scan with no console error.
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
@@ -17,6 +18,7 @@ import {
 import { riskRegisterDataset, type RiskRow } from "@/features/showcase/sample-data/data-grid";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
+import { choose } from "../../../../../../../../packages/ui/test/choose";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
 import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
 
@@ -34,13 +36,9 @@ function firstRisk(): RiskRow {
   return risk;
 }
 
-/** The select named `name`. */
-function selectNamed(name: string): HTMLSelectElement {
-  const found = screen.getByRole("combobox", { name });
-  if (!(found instanceof HTMLSelectElement)) {
-    throw new Error(`${name} is not a select`);
-  }
-  return found;
+/** The choice (the kit's Select trigger) named `name`. */
+function choiceNamed(name: string): HTMLElement {
+  return screen.getByRole("combobox", { name });
 }
 
 /** The text of a risk's first cell drawn by the renderer `slot` (`cell-heatmap` is its score, `cell-status` its band). */
@@ -66,6 +64,7 @@ describe("E9 risk register", () => {
   });
 
   it("groups the risks by category, opens one, and rates and closes a risk in place", async () => {
+    const user = userEvent.setup();
     render(<DataTableExtraE09Example />, { wrapper: UiKitTestProviders });
     const table = screen.getByRole("table", { name: "Risk register" });
     // The category that sorts first starts open, the others closed; a risk of a closed one opens with it.
@@ -79,22 +78,16 @@ describe("E9 risk register", () => {
       inFirst + RISKS.filter((row) => row.category === risk.category).length,
     );
 
-    fireEvent.change(selectNamed(`Likelihood of ${risk.id}, ${risk.title}`), { target: { value: "5" } });
-    fireEvent.change(selectNamed(`Impact of ${risk.id}, ${risk.title}`), { target: { value: "4" } });
+    await choose(user, choiceNamed(`Likelihood of ${risk.id}, ${risk.title}`), "5");
+    await choose(user, choiceNamed(`Impact of ${risk.id}, ${risk.title}`), "4");
     expect(cellText(risk.id, "cell-heatmap")).toContain("20");
     expect(cellText(risk.id, "cell-status")).toContain("High");
     // The conditional formatting marks a high score: strong text in its cell.
     const scoreCell = document.querySelector(`tr[data-row-id="${risk.id}"] [data-slot="cell-heatmap"]`)?.closest("td");
     expect(scoreCell?.className).toContain("font-semibold");
 
-    // Only the ratings 1 to 5 apply.
-    fireEvent.change(selectNamed(`Impact of ${risk.id}, ${risk.title}`), { target: { value: "9" } });
-    expect(cellText(risk.id, "cell-heatmap")).toContain("20");
-
-    fireEvent.change(selectNamed(`Status of ${risk.id}, ${risk.title}`), { target: { value: "closed" } });
-    expect(selectNamed(`Status of ${risk.id}, ${risk.title}`).value).toBe("closed");
-    fireEvent.change(selectNamed(`Status of ${risk.id}, ${risk.title}`), { target: { value: "lost" } });
-    expect(selectNamed(`Status of ${risk.id}, ${risk.title}`).value).toBe("closed");
+    await choose(user, choiceNamed(`Status of ${risk.id}, ${risk.title}`), "Closed");
+    expect(choiceNamed(`Status of ${risk.id}, ${risk.title}`).textContent).toContain("Closed");
 
     const figures = screen.getByRole("region", { name: "Key figures of the register" });
     const high = RISKS.filter((row) => (row.id === risk.id ? true : row.band === "high")).length;

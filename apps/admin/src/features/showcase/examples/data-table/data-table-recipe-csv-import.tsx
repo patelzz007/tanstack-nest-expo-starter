@@ -13,14 +13,15 @@ import { Badge } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
 import {
   DataTable,
+  DataTableChoice,
   importing,
   rowStatus,
+  type DataTableChoiceOption,
   type DataTableColumnDef,
   type DataTableFeature,
   type GridRowStatus,
 } from "@repo/ui/components/data-table";
 import { Label } from "@repo/ui/components/label";
-import { NativeSelect, NativeSelectOption } from "@repo/ui/components/native-select";
 import { Textarea } from "@repo/ui/components/textarea";
 import * as React from "react";
 import { z } from "zod";
@@ -243,26 +244,36 @@ interface MappingSelectProps {
   readonly onChange: (column: number, target: ImportTarget) => void;
 }
 
-/** The select in a column's header that says which field the column fills. */
+/** A field a column can fill, as a choice. */
+interface TargetOption extends DataTableChoiceOption {
+  readonly target: ImportTarget;
+}
+
+/** The fields a column can fill, as choices. */
+const TARGET_OPTIONS: readonly TargetOption[] = targetSchema.options.map((target: ImportTarget): TargetOption => ({
+  value: target,
+  label: TARGET_LABELS[target],
+  target,
+}));
+
+/** The choice in a column's header that says which field the column fills. */
 function MappingSelect({ column, heading, onChange }: MappingSelectProps): React.JSX.Element {
   const target = itemAt(React.use(MappingContext), column, "ignore");
-  const handleChange = React.useCallback(
-    (event: React.ChangeEvent<HTMLSelectElement>): void => {
-      // The select lists the targets, so its value is always one of them.
-      onChange(column, targetSchema.parse(event.currentTarget.value));
+  const handlePick = React.useCallback(
+    (option: TargetOption): void => {
+      onChange(column, option.target);
     },
     [column, onChange],
   );
   return (
     <div className="grid gap-1 py-1">
       <span className="text-xs text-muted-foreground">{heading}</span>
-      <NativeSelect size="sm" value={target} onChange={handleChange} aria-label={`Field for column ${heading}`}>
-        {targetSchema.options.map((option) => (
-          <NativeSelectOption key={option} value={option}>
-            {TARGET_LABELS[option]}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
+      <DataTableChoice<TargetOption>
+        value={target}
+        options={TARGET_OPTIONS}
+        onPick={handlePick}
+        aria-label={`Field for column ${heading}`}
+      />
     </div>
   );
 }

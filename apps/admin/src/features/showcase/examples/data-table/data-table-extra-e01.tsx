@@ -20,11 +20,13 @@ import {
 import {
   analyticsCell,
   DataTable,
+  DataTableChoice,
   detailPanel,
   filterBuilder,
   quickFilters,
   recordsPreset,
   savedViews,
+  type DataTableChoiceOption,
   type DataTableColumnDef,
   type DataTableFeature,
 } from "@repo/ui/components/data-table";
@@ -37,7 +39,6 @@ import {
   type StatusCellOption,
 } from "@repo/ui/components/data-table-cells/data-table-cells";
 import { Label } from "@repo/ui/components/label";
-import { NativeSelect, NativeSelectOption } from "@repo/ui/components/native-select";
 import { ArrowDownIcon, ArrowUpIcon, UserRoundCheckIcon } from "lucide-react";
 import * as React from "react";
 
@@ -346,7 +347,10 @@ function featuresFor(
 }
 
 const CUSTOMERS: readonly CustomerRow[] = customerManagementDataset.rows().toArray();
-const MANAGERS: readonly string[] = managersOf(CUSTOMERS);
+const MANAGERS: readonly DataTableChoiceOption[] = managersOf(CUSTOMERS).map((manager: string): DataTableChoiceOption => ({
+  value: manager,
+  label: manager,
+}));
 
 /**
  * Extra scenario E1: customers filtered by segment, tier and status, moved between tiers and managers in bulk, with
@@ -366,20 +370,15 @@ export function DataTableExtraE01Example({ exportSink }: ExampleExportProps = {}
       actions={
         <div className="flex items-center gap-2">
           <Label htmlFor={assigneeId}>Manager to assign</Label>
-          <NativeSelect
+          <DataTableChoice
             id={assigneeId}
-            size="sm"
+            className="min-w-40"
             value={state.assignee}
-            onChange={(event): void => {
-              store.set({ ...store.get(), assignee: event.target.value });
+            options={MANAGERS}
+            onPick={(manager: DataTableChoiceOption): void => {
+              store.set({ ...store.get(), assignee: manager.value });
             }}
-          >
-            {MANAGERS.map((manager): React.JSX.Element => (
-              <NativeSelectOption key={manager} value={manager}>
-                {manager}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+          />
         </div>
       }
     >
