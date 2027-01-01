@@ -18,8 +18,13 @@ import {
 import {
   ShowcaseDatasetMetaSchema,
   ShowcaseDatasetParamsSchema,
+  ShowcaseRowAddSchema,
   ShowcaseRowChangeSchema,
   ShowcaseRowParamsSchema,
+  ShowcaseRowRemovedSchema,
+  ShowcaseRowRemoveQuerySchema,
+  ShowcaseRowsChangedSchema,
+  ShowcaseRowsChangeSchema,
   ShowcaseRowSchema,
   ShowcaseRowVersionSchema,
 } from "./showcase-datasets.js";
@@ -172,6 +177,30 @@ export const gridContract = {
       path: "/showcase-datasets/:id/rows/:rowId",
       input: { params: ShowcaseRowParamsSchema, body: ShowcaseRowChangeSchema },
       output: item(ShowcaseRowVersionSchema),
+      queueable: false,
+    }),
+    /** Adds a row, with an id the API makes. Held in the API's memory until it restarts. */
+    addRow: defineHttp({
+      method: "POST",
+      path: "/showcase-datasets/:id/rows",
+      input: { params: ShowcaseDatasetParamsSchema, body: ShowcaseRowAddSchema },
+      output: item(ShowcaseRowVersionSchema),
+      queueable: false,
+    }),
+    /** Removes one row, if it is still at the version the remover saw. Held in memory until the API restarts. */
+    removeRow: defineHttp({
+      method: "DELETE",
+      path: "/showcase-datasets/:id/rows/:rowId",
+      input: { params: ShowcaseRowParamsSchema, query: ShowcaseRowRemoveQuerySchema },
+      output: item(ShowcaseRowRemovedSchema),
+      queueable: false,
+    }),
+    /** Sets the same fields on every row a filter and search match. Held in memory until the API restarts. */
+    changeMatching: defineHttp({
+      method: "PATCH",
+      path: "/showcase-datasets/:id/rows",
+      input: { params: ShowcaseDatasetParamsSchema, body: ShowcaseRowsChangeSchema },
+      output: item(ShowcaseRowsChangedSchema),
       queueable: false,
     }),
   },

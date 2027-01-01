@@ -5,7 +5,7 @@
 // so they travel as JSON too and the client parses them with the kit's schemas.
 import { z } from "zod";
 
-import { GridFieldSchema } from "./grid.js";
+import { GridFieldSchema, GridMatchSchema } from "./grid.js";
 
 /** The longest id of a dataset. */
 const MAX_DATASET_ID_LENGTH = 64;
@@ -15,6 +15,8 @@ const MAX_ROW_ID_LENGTH = 128;
 export const SHOWCASE_MAX_CHANGED_FIELDS = 32;
 /** The longest text a change may set. */
 export const SHOWCASE_MAX_TEXT_LENGTH = 1000;
+/** The most fields an added row may give. */
+export const SHOWCASE_MAX_FIELDS_OF_ROW = 128;
 
 /** A dataset's id: lower-case words joined by hyphens, such as `invoice-manager`. */
 export const ShowcaseDatasetIdSchema = z
@@ -137,3 +139,53 @@ export const ShowcaseRowVersionSchema = z.strictObject({
   version: z.number().int().min(1),
 });
 export type ShowcaseRowVersion = z.infer<typeof ShowcaseRowVersionSchema>;
+
+/** The most texts a list field of an added row may hold. */
+export const SHOWCASE_MAX_LIST_ITEMS = 64;
+
+/** A value an added row may hold: one value, or the texts of a list field. */
+export const ShowcaseNewValueSchema = z.union([
+  ShowcaseCellValueSchema,
+  z.array(z.string().max(SHOWCASE_MAX_TEXT_LENGTH)).max(SHOWCASE_MAX_LIST_ITEMS),
+]);
+export type ShowcaseNewValue = z.infer<typeof ShowcaseNewValueSchema>;
+
+/**
+ * A row to add: the values of its fields. The server makes its id; a field left out is empty (a list field an empty
+ * list), and a field that cannot be empty must be given.
+ */
+export const ShowcaseRowAddSchema = z.strictObject({
+  values: z
+    .record(GridFieldSchema, ShowcaseNewValueSchema)
+    .refine((values: Record<string, ShowcaseNewValue>): boolean => Object.keys(values).length <= SHOWCASE_MAX_FIELDS_OF_ROW, {
+      error: `Give at most ${String(SHOWCASE_MAX_FIELDS_OF_ROW)} fields`,
+    }),
+});
+export type ShowcaseRowAdd = z.infer<typeof ShowcaseRowAddSchema>;
+
+/**
+ * The version the remover saw, in the address: `?version=3`. A version that is no longer the row's is a conflict;
+ * without one the row goes whatever its version.
+ */
+export const ShowcaseRowRemoveQuerySchema = z.strictObject({
+  version: z.coerce.number<number>().int().min(1).optional(),
+});
+export type ShowcaseRowRemoveQuery = z.infer<typeof ShowcaseRowRemoveQuerySchema>;
+
+/** How a removal ended: the id of the row that went. */
+export const ShowcaseRowRemovedSchema = z.strictObject({ rowId: z.string().min(1).max(MAX_ROW_ID_LENGTH) });
+export type ShowcaseRowRemoved = z.infer<typeof ShowcaseRowRemovedSchema>;
+
+/**
+ * A change of every row a grid's filter and search match ("all matching", not only the page): the same fields set on
+ * each. Nothing changes unless every field is accepted.
+ */
+export const ShowcaseRowsChangeSchema = z.strictObject({
+  match: GridMatchSchema,
+  changes: ShowcaseRowChangeSchema.shape.changes,
+});
+export type ShowcaseRowsChange = z.infer<typeof ShowcaseRowsChangeSchema>;
+
+/** How a change of the matching rows ended: how many rows it changed. */
+export const ShowcaseRowsChangedSchema = z.strictObject({ changed: z.number().int().min(0) });
+export type ShowcaseRowsChanged = z.infer<typeof ShowcaseRowsChangedSchema>;

@@ -6,12 +6,16 @@ import {
   parseInput,
   parseOutput,
   SHOWCASE_MAX_CHANGED_FIELDS,
+  SHOWCASE_MAX_FIELDS_OF_ROW,
+  SHOWCASE_MAX_LIST_ITEMS,
   SHOWCASE_MAX_TEXT_LENGTH,
   ShowcaseDatasetIdSchema,
   type ShowcaseDatasetMeta,
   ShowcaseDatasetMetaSchema,
   ShowcaseRowChangeSchema,
+  ShowcaseRowAddSchema,
   ShowcaseRowParamsSchema,
+  ShowcaseRowsChangeSchema,
 } from "../index.js";
 
 const { showcaseDatasets } = gridContract;
@@ -160,6 +164,75 @@ describe("ShowcaseRowChangeSchema", () => {
     expect(encodeOutput(showcaseDatasets.changeRow, { rowId: "INV-1", version: 2 })).toEqual({
       success: true,
       data: { rowId: "INV-1", version: 2 },
+      meta: {},
+    });
+  });
+});
+
+describe("adding, removing and changing all matching rows", () => {
+  it("adds a row of values and lists, and answers its id and version", () => {
+    const add = { values: { customer: "Aina", amount: 12, tags: ["vip", "new"], note: null } };
+    expect(parseInput(showcaseDatasets.addRow, { params: { id: "invoice-manager" }, body: add })).toEqual({
+      params: { id: "invoice-manager" },
+      body: add,
+    });
+    expect(ShowcaseRowAddSchema.parse({ values: {} })).toEqual({ values: {} });
+    expect(encodeOutput(showcaseDatasets.addRow, { rowId: "INV-81", version: 1 })).toEqual({
+      success: true,
+      data: { rowId: "INV-81", version: 1 },
+      meta: {},
+    });
+  });
+
+  it.each([
+    ["an object value", { values: { money: { amount: 1 } } }],
+    ["a list too long", { values: { tags: Array.from({ length: SHOWCASE_MAX_LIST_ITEMS + 1 }, () => "x") } }],
+    ["a list of numbers", { values: { tags: [1] } }],
+    [
+      "too many fields",
+      { values: Object.fromEntries(Array.from({ length: SHOWCASE_MAX_FIELDS_OF_ROW + 1 }, (_, n) => [`f${String(n)}`, 1])) },
+    ],
+    ["another key", { values: {}, id: "INV-1" }],
+  ])("refuses an added row with %s", (_name, add) => {
+    expect(ShowcaseRowAddSchema.safeParse(add).success).toBe(false);
+  });
+
+  it("removes a row, with the version in the address or none, and answers its id", () => {
+    expect(
+      parseInput(showcaseDatasets.removeRow, { params: { id: "invoice-manager", rowId: "INV-1" }, query: { version: "3" } }),
+    ).toEqual({ params: { id: "invoice-manager", rowId: "INV-1" }, query: { version: 3 } });
+    expect(parseInput(showcaseDatasets.removeRow, { params: { id: "invoice-manager", rowId: "INV-1" }, query: {} })).toEqual({
+      params: { id: "invoice-manager", rowId: "INV-1" },
+      query: {},
+    });
+    expect(() =>
+      parseInput(showcaseDatasets.removeRow, { params: { id: "invoice-manager", rowId: "INV-1" }, query: { version: "0" } }),
+    ).toThrow();
+    expect(encodeOutput(showcaseDatasets.removeRow, { rowId: "INV-1" })).toEqual({
+      success: true,
+      data: { rowId: "INV-1" },
+      meta: {},
+    });
+  });
+
+  it("changes every row a filter and search match, and answers how many", () => {
+    const change = {
+      match: {
+        filter: {
+          kind: "group",
+          combinator: "and",
+          children: [{ kind: "condition", field: "status", operator: "eq", value: "Draft" }],
+        },
+        search: "",
+      },
+      changes: { status: "Sent" },
+    };
+    expect(ShowcaseRowsChangeSchema.parse(change)).toEqual(change);
+    expect(ShowcaseRowsChangeSchema.safeParse({ ...change, changes: {} }).success).toBe(false);
+    expect(ShowcaseRowsChangeSchema.safeParse({ ...change, version: 1 }).success).toBe(false);
+    expect(encodeOutput(showcaseDatasets.changeMatching, { changed: 4 })).toEqual({
+      success: true,
+      data: { changed: 4 },
       meta: {},
     });
   });
