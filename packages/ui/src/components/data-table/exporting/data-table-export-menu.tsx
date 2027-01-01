@@ -32,6 +32,8 @@ export interface DataTableExportMenuProps<TRow> {
   readonly readSource: () => DataTableExportSource<TRow>;
   /** The consumer's server export; without it, "every matching row" is not offered (answer 38). */
   readonly serverExport?: DataTableServerExport;
+  /** The formats the server export writes; every format by default. Another format offers no "every matching row". */
+  readonly serverFormats?: readonly ExportFormat[];
   readonly labels: ExportingLabels;
   /** Says a message through the grid's polite live region. */
   readonly announce: (message: string) => void;
@@ -94,7 +96,9 @@ export function DataTableExportMenu<TRow>(props: DataTableExportMenuProps<TRow>)
           key={opening.number}
           format={opening.format}
           source={opening.source}
-          serverExport={serverExport}
+          serverExport={
+            props.serverFormats === undefined || props.serverFormats.includes(opening.format) ? serverExport : undefined
+          }
           loaders={loaders}
           sink={props.sink}
           labels={labels}

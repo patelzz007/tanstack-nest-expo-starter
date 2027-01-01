@@ -8,9 +8,11 @@ import type {
   ColumnScope,
   ExportColumnDefinition,
   ExportCommandInput,
+  ExportContent,
   ExportFile,
   ExportFormat,
   GridRowSelection,
+  ExportTotalsInput,
   PivotExportMatrix,
   ServerExportRequest,
 } from "@repo/ui-kit-logic";
@@ -47,6 +49,13 @@ export interface DataTableExportSource<TRow> {
    * exported as an outline. Every row sits at the top when left out.
    */
   readonly depthOf?: (row: TRow) => number;
+  /**
+   * What "this page" writes when the grid draws more than its rows, such as a grouped view's group headers, their
+   * aggregates and the records of the open groups. The page's rows, flat or as an outline, when left out.
+   */
+  readonly content?: ExportContent<TRow>;
+  /** The grand-total row under "this page", when the grid shows one. */
+  readonly totals?: ExportTotalsInput;
 }
 
 /**

@@ -372,7 +372,12 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
     announce: announcer.announce,
     reveal,
   };
-  const view: GridView<TData> = { table, runtime };
+  // The grouped view on screen, which an export writes with its groups and totals; none while nothing is answered.
+  const shownAnswer = analyticsLoad.answer;
+  const view: GridView<TData> =
+    analyticsRequest?.kind === "groups" && shownAnswer?.kind === "groups"
+      ? { table, runtime, analytics: { request: analyticsRequest, answer: shownAnswer } }
+      : { table, runtime };
 
   const visible = gridVisibleLeafColumns(table);
   const columnIndex = new Map(

@@ -5,8 +5,9 @@
 // the grid. Only the table's columns are exported, and the engine has already removed the ones `meta.access` hides, so
 // a column a person may not see never leaves (spec do 23).
 
-import type { ExportFormat, FileSink } from "@repo/ui-kit-logic";
+import type { ExportColumnDefinition, ExportFormat, FileSink, GroupKey } from "@repo/ui-kit-logic";
 import { useDataTableCellFormat } from "@repo/ui/components/data-table-cells/shared/cell-format-context";
+import { keyText } from "@repo/ui/components/data-table/analytics/group-names";
 import { DataTableExportMenu } from "@repo/ui/components/data-table/exporting/data-table-export-menu";
 import type { Row, RowData } from "@tanstack/react-table";
 import type * as React from "react";
@@ -14,6 +15,9 @@ import type * as React from "react";
 import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 import type { GridView } from "../../grid-runtime";
 import type { GridTableFeatures } from "../../grid-types";
+import { DEFAULT_GROUPING_LABELS } from "../grouping/grouping-labels";
+import { DEFAULT_TOTALS_LABELS } from "../totals/totals";
+import { analyticsExportOf, type AnalyticsExportNames } from "./analytics-export";
 import { type ExportColumnHint, exportColumnsOf } from "./export-columns";
 import { type DataTableExportSource, type DataTableServerExport, exportRowDepths, exportRowIds } from "./export-plan";
 import type { ExportWriterLoaders } from "./export-writers";
@@ -28,6 +32,8 @@ export interface ExportingOptions {
   readonly formats?: readonly ExportFormat[];
   /** The consumer's server export, answering with a file; without it "every matching row" is not offered. */
   readonly serverExport?: DataTableServerExport;
+  /** The formats the server export writes (an API may write CSV only); every format by default. */
+  readonly serverFormats?: readonly ExportFormat[];
   /** A column's value type, text or width in the file, by column id. */
   readonly columns?: Readonly<Record<string, ExportColumnHint>>;
   /** The file's title and the start of its name; the grid's id by default. */
@@ -63,6 +69,23 @@ function originals<TData extends RowData>(rows: readonly Row<GridTableFeatures, 
   return rows.map((row: Row<GridTableFeatures, TData>): TData => row.original);
 }
 
+/** How a grouped view's groups and grand total are named in a file: as the grid names them, by the columns' names. */
+function analyticsNamesOf<TData extends RowData>(
+  view: GridView<TData>,
+  columns: readonly ExportColumnDefinition<TData>[],
+): AnalyticsExportNames {
+  const { config } = view.runtime;
+  const labels = config.grouping?.labels ?? DEFAULT_GROUPING_LABELS;
+  return {
+    group: (columnId: string, key: GroupKey): string =>
+      labels.groupName(
+        columns.find((column: ExportColumnDefinition<TData>): boolean => column.id === columnId)?.header ?? columnId,
+        keyText(key, labels),
+      ),
+    grandTotal: (config.totals?.labels ?? DEFAULT_TOTALS_LABELS).grandTotal,
+  };
+}
+
 /** The export menu over the live grid, written in the viewer's locale and zone. */
 function ExportControl<TData extends RowData>({ view, options, config }: ExportControlProps<TData>): React.JSX.Element | null {
   const { region } = useDataTableCellFormat();
@@ -74,14 +97,18 @@ function ExportControl<TData extends RowData>({ view, options, config }: ExportC
     const loaded = table.getCoreRowModel().flatRows;
     const shown = table.getRowModel().rows;
     const page = originals(shown);
+    const columns = exportColumnsOf(table, {
+      ...(options.columns === undefined ? {} : { hints: options.columns }),
+      sample: page,
+      locale: region.locale,
+      timeZone: region.timeZone,
+    });
+    // A server's grouped view writes what it draws: its groups, their aggregates and the grand total, from the answer.
+    const grouped = view.analytics === undefined ? {} : analyticsExportOf(view.analytics, analyticsNamesOf(view, columns));
     return {
+      ...grouped,
       title: options.title ?? runtime.id,
-      columns: exportColumnsOf(table, {
-        ...(options.columns === undefined ? {} : { hints: options.columns }),
-        sample: page,
-        locale: region.locale,
-        timeZone: region.timeZone,
-      }),
+      columns,
       rowId: exportRowIds(loaded),
       depthOf: exportRowDepths(shown),
       currentPage: page,
@@ -100,6 +127,7 @@ function ExportControl<TData extends RowData>({ view, options, config }: ExportC
       labels={config.labels}
       announce={view.runtime.announce}
       {...(options.serverExport === undefined ? {} : { serverExport: options.serverExport })}
+      {...(options.serverFormats === undefined ? {} : { serverFormats: options.serverFormats })}
       {...(options.loaders === undefined ? {} : { loaders: options.loaders })}
       {...(options.sink === undefined ? {} : { sink: options.sink })}
     />

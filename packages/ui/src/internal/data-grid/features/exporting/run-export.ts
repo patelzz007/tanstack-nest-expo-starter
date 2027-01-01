@@ -23,9 +23,13 @@ function messageOf<TThrown>(error: TThrown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** The page as the export writes it: an outline when the grid says how deep each row sits, flat rows otherwise. */
+/**
+ * The page as the export writes it: what the grid says it draws (a grouped view's groups), an outline when it says how
+ * deep each row sits, flat rows otherwise.
+ */
 function pageContent<TRow>(source: DataTableExportSource<TRow>): ExportContent<TRow> {
   const { depthOf } = source;
+  if (source.content !== undefined) return source.content;
   return depthOf === undefined
     ? { kind: "rows", rows: source.currentPage }
     : { kind: "outline", rows: source.currentPage.map((row: TRow) => ({ row, depth: depthOf(row) })) };
@@ -50,6 +54,8 @@ export async function runDataTableExport<TRow>(run: DataTableExportRun<TRow>): P
     currentPage: pageContent(source),
     loadedRows: source.loadedRows,
     ...(source.pivot === undefined ? {} : { pivot: source.pivot }),
+    // The grand total belongs to what the grid shows, so it goes under "this page" only.
+    ...(source.totals === undefined || command.rows.kind !== "current-page" ? {} : { totals: source.totals }),
     query: source.query,
     ...(serverExport === undefined ? {} : { serverExport }),
     writers,

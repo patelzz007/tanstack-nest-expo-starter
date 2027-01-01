@@ -5,7 +5,7 @@
 // polite announcer. It travels in a React context, so a cell, a header or a toolbar part reads it without the table's
 // row type, which TanStack keeps invariant. The parts that need the typed table get it from a slot's `view`.
 
-import type { GridQuery } from "@repo/contracts";
+import type { GridAnalyticsGroupsRequest, GridAnalyticsGroupsResult, GridQuery } from "@repo/contracts";
 import type { GridEventBus, GridCoreEvent, GridIntrospection, GridWarnings } from "@repo/ui-kit-logic";
 import type { ReactTable, RowData } from "@tanstack/react-table";
 import * as React from "react";
@@ -86,10 +86,18 @@ export interface GridRuntime {
   reveal(rowId: string): void;
 }
 
+/** The grouped view a server answered, as the grid shows it: the request (its levels, outermost first) and the answer. */
+export interface GridAnalyticsShown<TData> {
+  readonly request: GridAnalyticsGroupsRequest;
+  readonly answer: GridAnalyticsGroupsResult<TData>;
+}
+
 /** A slot's view of the grid: the typed table and the shared runtime. */
 export interface GridView<TData extends RowData> {
   readonly table: ReactTable<GridTableFeatures, TData>;
   readonly runtime: GridRuntime;
+  /** The grouped view on screen, when the grid shows a server's analytics (an export writes its groups and totals). */
+  readonly analytics?: GridAnalyticsShown<TData>;
 }
 
 const GridRuntimeContext = React.createContext<GridRuntime | null>(null);

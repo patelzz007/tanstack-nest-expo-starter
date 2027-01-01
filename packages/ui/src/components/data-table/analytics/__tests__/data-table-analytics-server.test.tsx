@@ -21,6 +21,7 @@ import {
   bulkActions,
   columnSizing,
   DataTable,
+  exporting,
   grouping,
   rowSelection,
   sorting,
@@ -35,6 +36,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
 import { renderOnServerThenHydrate } from "../../../../../test/server-render";
+import { memorySink, textOf } from "../../../../internal/data-grid/features/exporting/__tests__/export-fixtures";
+import type { DataTableServerExport } from "../../../../internal/data-grid/features/exporting/export-plan";
 import { analyticsBulkView } from "../use-analytics-selection";
 import { bodyLines, SALE_COLUMNS, SALES, saleId, type Sale } from "./analytics-fixtures";
 
@@ -601,5 +604,86 @@ describe("the analytics view over a server", () => {
     await waitFor(() =>
       expect(lastGroups(requests).rowSorting).toEqual([{ field: "product", direction: "desc", nulls: "last" }]),
     );
+  });
+});
+
+/** The rows of a JSON export, as short text: a group row is `name@depth`, a record `#id@depth`; then the totals. */
+function exportedLines(text: string): string[] {
+  const parsed: {
+    readonly rows: readonly { readonly kind: string; readonly id?: string; readonly label?: string; readonly depth: number }[];
+    readonly totals: { readonly label: string } | null;
+  } = JSON.parse(text);
+  const rows = parsed.rows.map(
+    (row): string => `${row.kind === "data" ? `#${row.id ?? ""}` : (row.label ?? "")}@${String(row.depth)}`,
+  );
+  return parsed.totals === null ? rows : [...rows, parsed.totals.label];
+}
+
+describe("the export of an analytics view over a server", () => {
+  it("writes this page as the view draws it: the groups from the answer, the open one's records, then the grand total", async () => {
+    const user = userEvent.setup();
+    const sink = memorySink();
+    const { port } = serverPort();
+    renderServer(port, [exporting({ formats: ["json"], sink })]);
+    await groupedTable();
+    await user.click(screen.getByRole("button", { name: "Export as JSON" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).queryByRole("radio", { name: /^Every matching row/u })).toBeNull();
+    await user.click(within(dialog).getByRole("button", { name: "Export" }));
+    await waitFor(() => expect(sink.files).toHaveLength(1));
+    expect(exportedLines(textOf(sink.files.at(0)))).toEqual([
+      "Region: North@0",
+      "#1@1",
+      "#3@1",
+      "#6@1",
+      "Region: South@0",
+      "Region: (No value)@0",
+      "Grand total",
+    ]);
+  });
+
+  it("asks the server export for every matching row in the formats it writes, and offers only this page in the others", async () => {
+    const user = userEvent.setup();
+    const sink = memorySink();
+    const file = { name: "Sales.csv", mediaType: "text/csv", bytes: new TextEncoder().encode("Region\r\nNorth") };
+    const serverExport = vi.fn<DataTableServerExport>(() => Promise.resolve({ kind: "file", file }));
+    const { port } = serverPort();
+    renderServer(port, [exporting({ formats: ["csv", "json"], sink, serverExport, serverFormats: ["csv"] })]);
+    await groupedTable();
+    await user.click(screen.getByRole("button", { name: "Export" }));
+    await user.click(await screen.findByRole("menuitem", { name: "JSON" }));
+    const json = await screen.findByRole("dialog");
+    expect(within(json).queryByRole("radio", { name: /^Every matching row/u })).toBeNull();
+    await user.click(within(json).getByRole("button", { name: "Cancel" }));
+    await user.click(screen.getByRole("button", { name: "Export" }));
+    await user.click(await screen.findByRole("menuitem", { name: "CSV" }));
+    const csv = await screen.findByRole("dialog");
+    await user.click(within(csv).getByRole("radio", { name: "Every matching row (6 rows)" }));
+    await user.click(within(csv).getByRole("button", { name: "Export" }));
+    await waitFor(() => expect(sink.files).toHaveLength(1));
+    expect(serverExport).toHaveBeenCalledOnce();
+    expect(textOf(sink.files.at(0))).toBe("Region\r\nNorth");
+  });
+
+  it("writes no grand total when the server sent none, and names a group of a level it does not know by its key", async () => {
+    const user = userEvent.setup();
+    const sink = memorySink();
+    const answer: GridAnalyticsGroupsResult<Sale> = { ...answerOf(), total: null };
+    const { port, requests } = serverPort(() => ({ ok: true, value: answer }));
+    // Without the grouping and totals features, a group is named by its key and the default copy names the total.
+    renderServer(port, [], {
+      features: [REVENUE, exporting({ formats: ["json"], sink })],
+      initialAnalyticsState: { grouping: [] },
+    });
+    await waitFor(() => expect(requests.length).toBeGreaterThan(0));
+    await act(async (): Promise<void> => {
+      await Promise.resolve();
+    });
+    await user.click(screen.getByRole("button", { name: "Export as JSON" }));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Export" }));
+    await waitFor(() => expect(sink.files).toHaveLength(1));
+    const lines = exportedLines(textOf(sink.files.at(0)));
+    expect(lines.at(0)).toBe(": North@0");
+    expect(lines).not.toContain("Grand total");
   });
 });
