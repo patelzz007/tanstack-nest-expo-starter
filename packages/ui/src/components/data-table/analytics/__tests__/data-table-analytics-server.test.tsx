@@ -395,8 +395,19 @@ describe("the analytics view over a server", () => {
         children: { kind: "groups", groups: [], nextCursor: null },
       },
     }));
-    renderServer(port);
-    expect(await screen.findByText("No rows")).toBeInTheDocument();
+    const { container } = renderServer(port);
+    expect(await screen.findByRole("cell", { name: "No rows" })).toBeInTheDocument();
+    await waitFor(() => expect(announcer(container)).toHaveTextContent("No rows"));
+  });
+
+  it("says nothing of no rows while its groups are closed and none of their records is loaded", async () => {
+    const closed = answerOf({ children: null });
+    const { port } = serverPort(() => ({ ok: true, value: closed }));
+    const { container } = renderServer(port, [], {
+      initialAnalyticsState: { grouping: [{ column: "region" }], groupExpansion: { default: "collapsed", except: [] } },
+    });
+    await groupedTable();
+    await waitFor(() => expect(announcer(container)).toBeEmptyDOMElement());
   });
 
   it("renders the groups a port already holds on the server, and hydrates without a mismatch", () => {

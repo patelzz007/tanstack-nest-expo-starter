@@ -383,7 +383,9 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
   const total = data.total;
   const busy = data.kind === "loading" || data.kind === "refreshing";
   const tableRef = React.useRef<HTMLTableElement | null>(null);
-  useDataStateAnnouncement(dataStateMessage(data, shownRows.length, labels, state), announcer);
+  // A grouped view over a server loads only its open groups' records: it is empty when the answer counts no row.
+  const announcedRows = analyticsSource === undefined ? shownRows.length : (analyticsTotal ?? 0);
+  useDataStateAnnouncement(dataStateMessage(data, announcedRows, labels, state), announcer);
   const keyboard = useGridKeyboard({
     config: config.keyboardNavigation,
     table: tableRef,
