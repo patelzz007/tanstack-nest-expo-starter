@@ -23,14 +23,16 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import * as React from "react";
 
 import {
+  figureKey,
+  type ShowcaseDatasetFigure,
+  useShowcaseDatasetFigures,
   useShowcaseDatasetMeta,
-  useShowcaseDatasetRowsForAnalytics,
+  useShowcaseDatasetSource,
 } from "@/features/showcase/application/showcase-dataset-source";
-import { type ShowcaseKpi, showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
+import { type ShowcaseColumnHint, showcaseColumnHintsOf, showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
-import { kpisOverRows } from "./data-table-scenario-kit-16-30";
-import { SHOWCASE_LOCALE } from "./data-table-scenario-kit-16-30";
-import { scenarioKpiBand, withRecord } from "./data-table-scenario-parts";
+import { EVERY_ROW, kpiFigures, kpisFromFigures, SHOWCASE_LOCALE } from "./data-table-scenario-kit-16-30";
+import { ScenarioKpiBand, withRecord } from "./data-table-scenario-parts";
 
 /** The dataset the scenario reads: the ten origin ports, on the API. */
 export const FREIGHT_DATASET = "freight-cargo-services";
@@ -54,23 +56,31 @@ export function laneTeu(row: FreightRow, destination: string, direction: "headha
   return lane === null ? null : lane[direction];
 }
 
-/** The busiest single direction of any lane of `origins`, rounded up to the next 500 TEU: the shared scale of every lane cell. */
-export function laneScaleOf(origins: readonly FreightRow[]): number {
-  return (
-    Math.ceil(
-      Math.max(
-        1,
-        ...origins.flatMap((row): number[] =>
-          Object.values(row.lanes).flatMap((lane): number[] => (lane === null ? [] : [lane.headhaul, lane.backhaul])),
-        ),
-      ) / 500,
-    ) * 500
-  );
+/**
+ * The shared scale of every lane cell, from the dataset's column hints: the busiest single direction of any lane,
+ * rounded up to 500 TEU. The lanes sit in one field of each row, which the API cannot aggregate, so the dataset says.
+ */
+export function laneScaleFrom(hints: readonly ShowcaseColumnHint[]): number {
+  const scale = hints.find((hint: ShowcaseColumnHint): boolean => hint.id === "lanes")?.max;
+  if (scale === undefined) throw new Error("The freight dataset gives no scale for its lanes.");
+  return scale;
 }
 
-/** The largest row total of `origins` either way: the top of the totals' tint. */
-export function totalScaleOf(origins: readonly FreightRow[]): number {
-  return Math.max(1, ...origins.flatMap((row): number[] => [row.totalHeadhaul, row.totalBackhaul]));
+/** The figures the totals' tint reads: the largest row total each way. */
+export const TOTAL_SCALE_FIGURES: readonly ShowcaseDatasetFigure[] = [
+  { field: "totalHeadhaul", aggregation: "max" },
+  { field: "totalBackhaul", aggregation: "max" },
+];
+
+/** The largest row total either way, of the figures the API worked out: the top of the totals' tint, at least 1. */
+export function totalScaleOf(figures: ReadonlyMap<string, number>): number {
+  return Math.max(
+    1,
+    ...TOTAL_SCALE_FIGURES.flatMap((figure: ShowcaseDatasetFigure): number[] => {
+      const value = figures.get(figureKey(figure));
+      return value === undefined ? [] : [value];
+    }),
+  );
 }
 
 /** A port, as the destination columns name it. */
@@ -79,13 +89,17 @@ interface FreightPort {
   readonly name: string;
 }
 
-/** A destination's column: the lane's headhaul and backhaul split in one cell. */
+/**
+ * A destination's column: the lane's headhaul and backhaul split in one cell. It does not sort: the API sorts by the
+ * dataset's fields, and a lane sits in the row's map of lanes, which no query names.
+ */
 function destinationColumn(port: FreightPort, laneScale: number): DataTableColumnDef<FreightRow> {
   return {
     id: port.id,
     accessorFn: (row: FreightRow): number | null => laneTeu(row, port.id, "headhaul"),
     header: port.name,
     size: 210,
+    enableSorting: false,
     meta: { description: `TEU to ${port.name}, headhaul then backhaul` },
     cell: analyticsCell(
       cellRenderer<FreightRow, "bar">("bar", {
@@ -101,10 +115,8 @@ function destinationColumn(port: FreightPort, laneScale: number): DataTableColum
   };
 }
 
-/** The columns over `origins`: the origin, a lane per destination, the totals each way and the imbalance. */
-export function freightColumns(origins: readonly FreightRow[]): DataTableColumnDef<FreightRow>[] {
-  const laneScale = laneScaleOf(origins);
-  const totalScale = totalScaleOf(origins);
+/** The columns on their scales: the origin, a lane per destination, the totals each way and the imbalance. */
+export function freightColumns(laneScale: number, totalScale: number): DataTableColumnDef<FreightRow>[] {
   return [
     {
       accessorKey: "origin",
@@ -159,6 +171,7 @@ export function freightColumns(origins: readonly FreightRow[]): DataTableColumnD
  * first. The open buttons are pinned because the column window mounts only the scrolling columns in view.
  */
 const INITIAL_STATE: Partial<GridState> = {
+  pagination: EVERY_ROW,
   columnPinning: { start: ["origin"], end: ["imbalance", SIDE_SHEET_COLUMN_ID] },
   sorting: [{ id: "totalHeadhaul", desc: true }],
 };
@@ -215,48 +228,49 @@ function LaneSheet({ origin }: { readonly origin: FreightRow }): React.JSX.Eleme
   );
 }
 
-/** The features, built once: the table reads its list on the first render. */
-function freightFeatures(figures: readonly ShowcaseKpi[]): readonly DataTableFeature[] {
-  return [
-    scenarioKpiBand({
-      label: "Key figures of the lane matrix",
-      schema: FreightRowSchema,
-      kpis: (records: readonly FreightRow[]): readonly ShowcaseKpi[] => kpisOverRows(figures, records),
-    }),
-    // TODO(#51 engine): cellSelection({ mode: "single" }) — a focused lane cell lights up its origin row and destination
-    // header (the focus path), and opens that one lane.
-    sorting(),
-    ...matrixPreset(),
-    // TODO(#51 engine): detailPanel({ variant: "dialog" }) — the lane dialog; the origin's side sheet stands in for it.
-    sideSheet({
-      title: (row): string => `Lanes from ${row.getValue<string>("origin")}`,
-      rowLabel: (row): string => row.getValue<string>("origin"),
-      render: (row): React.ReactNode =>
-        withRecord(FreightRowSchema, row, (origin: FreightRow): React.ReactNode => <LaneSheet origin={origin} />),
-    }),
-  ];
-}
+/** The features. */
+const FEATURES: readonly DataTableFeature[] = [
+  // TODO(#51 engine): cellSelection({ mode: "single" }) — a focused lane cell lights up its origin row and destination
+  // header (the focus path), and opens that one lane.
+  sorting(),
+  ...matrixPreset(),
+  // TODO(#51 engine): detailPanel({ variant: "dialog" }) — the lane dialog; the origin's side sheet stands in for it.
+  sideSheet({
+    title: (row): string => `Lanes from ${row.getValue<string>("origin")}`,
+    rowLabel: (row): string => row.getValue<string>("origin"),
+    render: (row): React.ReactNode =>
+      withRecord(FreightRowSchema, row, (origin: FreightRow): React.ReactNode => <LaneSheet origin={origin} />),
+  }),
+];
 
 /**
  * Scenario 12. Read a lane cell as two bars on one scale: the headhaul to that destination above, the backhaul below.
- * Sort by any destination or total; the origin stays pinned while the lanes scroll. "Open" at a row's end lists the
+ * Sort by the origin or a total; the origin stays pinned while the lanes scroll. "Open" at a row's end lists the
  * port's lanes with their rates and transit times.
  */
 export function DataTableScenario12Example(): React.JSX.Element {
-  // analytics: wired by the analytics track. The the key figures of the rows shown still run in the browser, over every row, until the
-  // analytics track gives this table a server port.
-  const rows = useShowcaseDatasetRowsForAnalytics(FREIGHT_DATASET, FreightRowSchema);
-  const kpis = showcaseKpisOf(useShowcaseDatasetMeta(FREIGHT_DATASET).kpis);
-  const columns = React.useMemo((): DataTableColumnDef<FreightRow>[] => freightColumns(rows), [rows]);
-  const [features] = React.useState((): readonly DataTableFeature[] => freightFeatures(kpis));
+  // The API sorts and pages the origins and works out the key figures and the totals' scale over the current rows.
+  const source = useShowcaseDatasetSource(FREIGHT_DATASET, FreightRowSchema);
+  const meta = useShowcaseDatasetMeta(FREIGHT_DATASET);
+  const kpis = showcaseKpisOf(meta.kpis);
+  const figures = useShowcaseDatasetFigures(FREIGHT_DATASET, [...kpiFigures(kpis), ...TOTAL_SCALE_FIGURES]);
+  const laneScale = laneScaleFrom(showcaseColumnHintsOf(meta.columns));
+  const totalScale = totalScaleOf(figures);
+  const columns = React.useMemo(
+    (): DataTableColumnDef<FreightRow>[] => freightColumns(laneScale, totalScale),
+    [laneScale, totalScale],
+  );
   return (
-    <DataTable
-      data={rows}
-      columns={columns}
-      getRowId={(row: FreightRow): string => row.id}
-      aria-label="Container lanes, origin by destination"
-      features={features}
-      initialState={INITIAL_STATE}
-    />
+    <div className="flex w-full flex-col gap-3">
+      <ScenarioKpiBand label="Key figures of the lane matrix" kpis={kpisFromFigures(kpis, figures)} />
+      <DataTable
+        source={source}
+        columns={columns}
+        getRowId={(row: FreightRow): string => row.id}
+        aria-label="Container lanes, origin by destination"
+        features={FEATURES}
+        initialState={INITIAL_STATE}
+      />
+    </div>
   );
 }

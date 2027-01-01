@@ -3,21 +3,23 @@
 // figures of the whole matrix, the busiest origin first, a sort by the origin's name, and the side sheet
 // that lists a port's lanes; axe finds nothing serious.
 import { FREIGHT_PORTS, type FreightRow, FreightRowSchema } from "@repo/contracts/showcase";
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
   FREIGHT_DATASET,
   DataTableScenario12Example,
-  laneScaleOf,
+  laneScaleFrom,
   laneOf,
   laneTeu,
+  totalScaleOf,
 } from "@/features/showcase/examples/data-table/data-table-scenario-12";
+import { showcaseColumnHintsOf } from "@/features/showcase/utils/showcase-presentation";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { renderOver, storedApi, storedRows } from "./data-table-scenario-api";
+import { renderOver, storedApi, storedDataset, storedRows } from "./data-table-scenario-api";
 
 const ORIGINS = storedRows(FREIGHT_DATASET, FreightRowSchema);
 
@@ -84,7 +86,10 @@ describe("DataTableScenario12Example", () => {
     expect(shownOrigins()).toEqual(busiest);
 
     await user.click(screen.getByRole("button", { name: /^Origin/ }));
-    expect(shownOrigins()).toEqual(ORIGINS.map((row): string => row.origin).toSorted((a, b): number => a.localeCompare(b)));
+    // The API sorts them.
+    await waitFor((): void => {
+      expect(shownOrigins()).toEqual(ORIGINS.map((row): string => row.origin).toSorted((a, b): number => a.localeCompare(b)));
+    });
   });
 
   it("opens an origin's lanes with their rates and transit times in the side sheet", async () => {
@@ -121,7 +126,21 @@ describe("DataTableScenario12Example", () => {
         Object.values(row.lanes).flatMap((lane): number[] => (lane === null ? [] : [lane.headhaul, lane.backhaul])),
       ),
     );
-    expect(laneScaleOf(ORIGINS)).toBeGreaterThanOrEqual(busiest);
-    expect(laneScaleOf(ORIGINS) % 500).toBe(0);
+    // The dataset's scale is the busiest direction rounded up to 500 TEU.
+    const scale = laneScaleFrom(showcaseColumnHintsOf(storedDataset(FREIGHT_DATASET).meta.columns));
+    expect(scale).toBe(Math.ceil(busiest / 500) * 500);
+    expect(() => laneScaleFrom([])).toThrow("no scale for its lanes");
+  });
+
+  it("tints the totals up to the largest either way, and on a scale of 1 without figures", () => {
+    expect(
+      totalScaleOf(
+        new Map([
+          ["totalHeadhaul:max", 900],
+          ["totalBackhaul:max", 1200],
+        ]),
+      ),
+    ).toBe(1200);
+    expect(totalScaleOf(new Map())).toBe(1);
   });
 });
