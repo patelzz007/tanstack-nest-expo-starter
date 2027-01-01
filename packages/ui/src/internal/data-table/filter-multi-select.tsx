@@ -162,7 +162,7 @@ export const FilterMultiSelect = React.memo(function FilterMultiSelect({
           </Button>
         }
       />
-      <PopoverContent className="w-56 gap-0 p-0" align="start">
+      <PopoverContent className="w-56 gap-0 p-0" align="start" aria-label={filter.label}>
         <div className="p-2">
           <Input
             placeholder={filter.label}

@@ -31,6 +31,12 @@ function openList(): void {
 }
 
 describe("FilterMultiSelect", () => {
+  it("names its open list after the filter, so the dialog has an accessible name", async (): Promise<void> => {
+    render(<FilterMultiSelect filter={FILTER} value={[]} counts={null} onFilterChange={(): void => undefined} labels={LABELS} />);
+    openList();
+    expect(await screen.findByRole("dialog", { name: "Status" })).toBeInTheDocument();
+  });
+
   it("counts more than two chosen options on a full-width trigger, and clears them", (): void => {
     const onFilterChange = vi.fn<DataTableFilterChangeHandler>();
     render(
