@@ -29,6 +29,11 @@ describe("the page the port holds", () => {
     expect(heldTodoPage(state({ data: pageOf([milk]) }))).toEqual({ rows: [milk], total: null, nextCursor: null });
   });
 
+  it("answers the page it holds when the grid loads it anyway, as on 'Try again'", async () => {
+    const source = todoGridSource(state());
+    expect(await source.load(QUERY, {})).toEqual({ ok: true, value: { rows: [milk], total: 21, nextCursor: null } });
+  });
+
   it("is the same page, with the same rows, each time it is asked", () => {
     const source = todoGridSource(state());
 

@@ -52,8 +52,9 @@ function waitUntilAborted(signal: AbortSignal | undefined): Promise<GridResult<G
 }
 
 /**
- * The port over one `useTodoPage` result. `peek` holds its page (see `heldTodoPage`). `load` only runs when it holds
- * none: after a failure it answers the failure once, and on the grid's "Try again" reads the page again; otherwise the
+ * The port over one `useTodoPage` result. `peek` holds its page (see `heldTodoPage`). The grid reads a held page
+ * without loading, except on "Try again", which loads even a held page; `load` then answers that page at once. When it
+ * holds none: after a failure it answers the failure once, and on the grid's "Try again" reads the page again; otherwise the
  * page is on its way, so it waits, and the grid keeps the rows it showed. Either way the next answer is a new port.
  */
 export function todoGridSource(page: TodoPageState): GridQueryPort<Todo> {
@@ -65,6 +66,7 @@ export function todoGridSource(page: TodoPageState): GridQueryPort<Todo> {
     capabilities: CAPABILITIES,
     peek: (): GridPage<Todo> | null => held,
     load: async (_query, { signal }: GridCallOptions): Promise<GridResult<GridPage<Todo>, GridLoadError>> => {
+      if (held !== null) return { ok: true, value: held };
       if (error !== null && !hasReported) {
         // React runs an effect twice in development, cancelling the first at once; only a load that lives says why.
         await Promise.resolve();
