@@ -824,7 +824,10 @@ export function Filters7Example(): React.JSX.Element {
   const [query, setQuery] = React.useState<FilterQuery>(INITIAL_QUERY);
 
   // The FILTERED rows, not the full set, so the table sorts, pages and counts what the query left standing.
-  // TODO(#51 wiring): filterBuilder() — the table's own filter feature will take this query and test it per row.
+  // TODO(#51 follow-up): the table cannot test this query itself. filterBuilder() tests the grid's GridFilterGroup,
+  // kept in columnFilters, but the kit has no adapter from the Filters component's FilterQuery (its operators,
+  // negation and unfinished rules) to one; and filterBuilder() adds a builder of its own to the toolbar, a second
+  // control beside this one. Until such an adapter exists, the example filters the rows as the query says.
   const rows = React.useMemo((): Staff[] => STAFF.filter((row: Staff): boolean => matches(row, query)), [query]);
 
   return (
