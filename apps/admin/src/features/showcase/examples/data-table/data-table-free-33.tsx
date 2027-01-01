@@ -22,9 +22,9 @@ import {
   DataTableCellFormatProvider,
   type StatusCellOption,
 } from "@repo/ui/components/data-table-cells/data-table-cells";
-import { Skeleton } from "@repo/ui/components/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
 import { UiKitLanguageProvider } from "@repo/ui/components/ui-kit-labels-provider";
+import { loadUiKitLanguagePack } from "@repo/ui/lib/labels/language-packs";
 import * as React from "react";
 import { z } from "zod";
 
@@ -377,17 +377,6 @@ const TABLES: Readonly<Record<OrderLanguage, OrderTable>> = {
 /** Five orders a page. A new language starts again on the first page; the order and the ticks stay. */
 const INITIAL_STATE: Partial<GridState> = { pagination: { kind: "offset", pageIndex: 0, pageSize: 5 } };
 
-/** The table while a language pack downloads: the shape of the rows, so the card does not jump. */
-function LoadingRows(): React.JSX.Element {
-  return (
-    <div className="flex flex-col gap-2" aria-hidden="true">
-      <Skeleton className="h-8 w-full" />
-      <Skeleton className="h-8 w-full" />
-      <Skeleton className="h-8 w-full" />
-    </div>
-  );
-}
-
 /**
  * Free example 33: orders with ticks, sorting, pinning and pages, in English, Malay or Simplified Chinese. The toggle
  * swaps every built-in word of the table (the pager, the sort and selection announcements, the header menu), the
@@ -404,7 +393,8 @@ export function DataTableFree33Example(): React.JSX.Element {
   const handleLanguageChange = React.useCallback((values: string[]): void => {
     const next = OrderLanguageSchema.safeParse(values.at(0));
     if (next.success) {
-      setLanguage(next.data);
+      // The pack is fetched before the switch, so the table never suspends: it changes language once the words are in.
+      void loadUiKitLanguagePack(next.data).then((): void => setLanguage(next.data));
     }
   }, []);
 
@@ -430,26 +420,24 @@ export function DataTableFree33Example(): React.JSX.Element {
         </CardAction>
       </CardHeader>
       <CardContent>
-        <React.Suspense fallback={<LoadingRows />}>
-          <UiKitLanguageProvider language={language}>
-            <DataTableCellFormatProvider locale={copy.locale}>
-              <DataTable
-                key={language}
-                data={ORDERS}
-                columns={table.columns}
-                getRowId={getOrderId}
-                aria-label={copy.table}
-                labels={copy.grid}
-                features={table.features}
-                sorting={sortingState}
-                onSortingChange={setSorting}
-                rowSelection={selection}
-                onRowSelectionChange={setSelection}
-                initialState={INITIAL_STATE}
-              />
-            </DataTableCellFormatProvider>
-          </UiKitLanguageProvider>
-        </React.Suspense>
+        <UiKitLanguageProvider language={language}>
+          <DataTableCellFormatProvider locale={copy.locale}>
+            <DataTable
+              key={language}
+              data={ORDERS}
+              columns={table.columns}
+              getRowId={getOrderId}
+              aria-label={copy.table}
+              labels={copy.grid}
+              features={table.features}
+              sorting={sortingState}
+              onSortingChange={setSorting}
+              rowSelection={selection}
+              onRowSelectionChange={setSelection}
+              initialState={INITIAL_STATE}
+            />
+          </DataTableCellFormatProvider>
+        </UiKitLanguageProvider>
       </CardContent>
     </Card>
   );
