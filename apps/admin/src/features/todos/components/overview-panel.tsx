@@ -10,6 +10,7 @@ import { LatestActivity } from "./activity-panel";
 import { AddedPerDay } from "./added-per-day";
 import { LoadError } from "./load-error";
 import { ResetTodos } from "./reset-todos";
+import { TodosByStatus } from "./todos-by-status";
 
 const STATS_GRID = "grid grid-cols-2 gap-3 lg:grid-cols-4";
 const PERCENT = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 0 });
@@ -52,7 +53,10 @@ interface OverviewPanelProps {
   readonly onShowActivity: () => void;
 }
 
-/** How the todos are doing: the numbers, when they were added, what happened last, and a way to start over. */
+/**
+ * How the todos are doing: the numbers, when they were added, what happened last, the todos by status, and a way to
+ * start over.
+ */
 export function OverviewPanel({ overview, onShowActivity }: OverviewPanelProps): JSX.Element {
   const { data, error, isFetching, refetch } = overview;
 
@@ -72,6 +76,7 @@ export function OverviewPanel({ overview, onShowActivity }: OverviewPanelProps):
         {data === undefined ? null : <AddedPerDay days={data.addedPerDay} />}
         <LatestActivity onShowAll={onShowActivity} />
       </div>
+      <TodosByStatus />
       <ResetTodos />
     </div>
   );
