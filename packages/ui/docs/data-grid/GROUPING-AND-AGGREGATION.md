@@ -46,8 +46,8 @@ flowchart LR
   - `CurrencyMinorUnitLookup` gives a currency's exponent. The grid's adapter is
     `iso4217CurrencyMinorUnitLookup` (`data-grid/adapters/`), over the formatting module's ISO 4217 table; any object
     with `minorUnitExponent(code)` will do.
-  - `GridAggregateSource<TQuery>` is server aggregation. `createLocalAggregateSource` is the in-memory adapter. An
-    HTTP adapter belongs in `@repo/query` and is not built yet.
+  - `GridAggregateSource<TQuery>` is server aggregation. The pivot tests answer through an in-memory double
+    (`pivot/__tests__/local-aggregate-source.ts`); the HTTP adapters are in `@repo/query`.
 
 ## Responsibilities
 
@@ -160,23 +160,8 @@ for (const group of result.groups) {
 To aggregate a flat list, use `aggregateRows(rows, measure, requests)`. To aggregate any set of rows, classify once and
 sample by index: `computeAggregate(sampleMeasure(classified, indexes), request)`.
 
-A custom aggregator registers by id:
-
-```ts
-import { createAggregatorRegistry, type GridAggregator } from "@repo/ui-kit-logic";
-
-const range: GridAggregator = {
-  id: "range",
-  accepts: "numeric",
-  aggregate: (sample) => {
-    const sorted = sample.values.toSorted((left, right) => left.compare(right));
-    const low = sorted.at(0);
-    const high = sorted.at(-1);
-    return low === undefined || high === undefined ? { kind: "empty" } : { kind: "decimal", value: high.minus(low) };
-  },
-};
-const registry = createAggregatorRegistry([range]); // pass as `registry` to groupRows or computeAggregate
-```
+DataTable offers no custom aggregators: a server computes every aggregate, and it runs named aggregations only, never
+code sent from the browser (#51, D5).
 
 ## In DataTable
 
@@ -196,7 +181,7 @@ conditional formatting, as one feature list.
 import { aggregation, DataTable, grouping, totals } from "@repo/ui/components/data-table";
 
 <DataTable
-  data={sales}
+  analyticsSource={salesAnalytics}
   columns={columns}
   getRowId={(sale) => sale.id}
   aria-label="Sales"
@@ -303,12 +288,15 @@ import { aggregation, DataTable, grouping, totals } from "@repo/ui/components/da
 ## Known limitations
 
 - **Group by is a menu, not drag and drop.** Levels are added, moved and removed from the "Group by" menu.
-- **Group filters apply to rows in memory only.** With `analyticsSource`, the "Group by" menu's group filters are not
-  sent to the server, and the grid warns once.
-- **Aggregators on a server:** `sum`, `average`, `min`, `max`, `count` and `distinctCount`. Any other is left out of
-  the request, with a warning, and a level cannot be ordered by it.
-- **Selecting groups of rows in memory** names each group by the value of its first record (`eq`), or `isEmpty` for
-  the empty group. It assumes the records are named by an `id` field. A server names its own field (`idField`).
+- **The grouped view needs a server.** It groups nothing in the browser: without `analyticsSource` it lists the
+  table's own rows as they came, ungrouped, and warns once of a grouping.
+- **Group filters run on the server.** The "Group by" menu's filters travel as the request's `having` (money in major
+  units, a percentage as a fraction); the server leaves the failing groups out and counts them, over the whole tree.
+  A filter whose value is not a number, or whose aggregate the request lacks, is left out with a warning.
+- **Aggregators on a server:** `sum`, `average`, `min`, `max`, `count`, `distinctCount` and `percentOfTotal` (of the
+  grand total, or with `percentOf: "parent"` of the parent group). Any other is left out of the request, with a
+  warning, and a level cannot be ordered by it.
+- **Selecting groups** names each group by the conditions the server sends, and records by the server's `idField`.
 - **Show more stops at 500** children per group, the contract's page bound. Past that, narrow the filter.
 - **Measure kinds:** decimal, money and category only. Dates are grouped through a key function, such as
   `(row) => monthOf(row.at)`, not aggregated.
