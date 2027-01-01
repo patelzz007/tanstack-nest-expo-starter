@@ -34,6 +34,8 @@ import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
 
 const REQUESTS: readonly ApprovalRequest[] = approvalQueueDataset.rows().toArray();
 const PENDING: readonly ApprovalRequest[] = REQUESTS.filter((request) => request.status === "pending");
+/** The requests waiting for a decision, as the key figure counts them: pending or escalated. */
+const WAITING = REQUESTS.filter((request) => request.status === "pending" || request.status === "escalated").length;
 
 /** The first request with `status` on the first page of ten. */
 function firstOnPageWith(status: ApprovalRequest["status"]): ApprovalRequest {
@@ -97,7 +99,7 @@ describe("E8 approval queue", () => {
   it("approves every pending request the filter matches after the count is confirmed, and undoes it", async () => {
     const user = userEvent.setup();
     render(<DataTableExtraE08Example />, { wrapper: UiKitTestProviders });
-    expect(kpiText("pending")).toContain(String(PENDING.length));
+    expect(kpiText("pending")).toContain(String(WAITING));
     const undo = screen.getByRole("button", { name: "Nothing to undo" });
     expect(undo.hasAttribute("disabled")).toBe(true);
 
@@ -111,10 +113,10 @@ describe("E8 approval queue", () => {
     const dialog = await screen.findByRole("alertdialog", { name: `Approve ${String(PENDING.length)} rows?` });
     await user.click(within(dialog).getByRole("button", { name: "Approve" }));
 
-    expect(kpiText("pending")).not.toContain(String(PENDING.length));
+    expect(kpiText("pending")).toContain(String(WAITING - PENDING.length));
     expect(screen.queryByRole("group", { name: "Bulk actions" })).toBeNull();
     await user.click(screen.getByRole("button", { name: `Undo approving ${String(PENDING.length)} requests` }));
-    expect(kpiText("pending")).toContain(String(PENDING.length));
+    expect(kpiText("pending")).toContain(String(WAITING));
     expect(screen.getByRole("button", { name: "Nothing to undo" })).toBeTruthy();
 
     expect(await accessibilityViolations(document.body)).toEqual([]);

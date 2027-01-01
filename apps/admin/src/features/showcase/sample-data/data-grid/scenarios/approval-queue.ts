@@ -72,7 +72,12 @@ function generate(random: SampleRandom, size: number): ApprovalRequest[] {
   });
 }
 
-/** The KPI strip: requests waiting, and the money they ask for. */
+/** Whether a request still waits for a decision: pending, or escalated to a higher approver. */
+function awaitsDecision(row: ApprovalRequest): boolean {
+  return row.status === "pending" || row.status === "escalated";
+}
+
+/** The KPI strip: requests waiting (pending or escalated), and the money they ask for. */
 function kpis(rows: readonly ApprovalRequest[]): SampleKpiInput[] {
   const amounts = rows.flatMap((row): number[] => (row.amount === null ? [] : [row.amount]));
   return [
@@ -80,7 +85,7 @@ function kpis(rows: readonly ApprovalRequest[]): SampleKpiInput[] {
       id: "pending",
       label: "Awaiting a decision",
       format: { type: "number" },
-      value: { current: rows.filter((row): boolean => row.status === "pending").length, polarity: "lower" },
+      value: { current: rows.filter(awaitsDecision).length, polarity: "lower" },
     },
     {
       id: "requests",
