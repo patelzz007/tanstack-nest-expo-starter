@@ -1,11 +1,10 @@
-import { matchGridRows, type GridRecordTarget } from "@repo/ui-kit-logic";
 // @vitest-environment jsdom
 // The record-keeping examples on the new DataTable: a draft with row marks (26), domain wording (27), choices saved in
 // the browser (28) and every everyday feature at once (29). Each does its jobs as a reader would, passes an axe scan
 // and logs nothing.
-import type { GridBulkActionCommand, GridRowDeleteCommand } from "@repo/ui/components/data-table";
+import type { GridBulkActionCommand, GridQueryPort, GridRowDeleteCommand } from "@repo/ui/components/data-table";
 import { toastMessage } from "@repo/ui/components/toast";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
 
@@ -13,12 +12,14 @@ import {
   addSection,
   applyRowCommand,
   DataTable26Example,
-  duplicateSection as duplicateDraftSection,
+  DRAFTS_DATASET,
+  draftedPage,
+  draftPorts,
+  draftWrites,
   editSection,
   hasUntitled,
   markOf,
   SAVED_DRAFT,
-  saveDraft,
   toggleDeleted,
 } from "@/features/showcase/examples/data-table/data-table-26";
 import {
@@ -29,19 +30,19 @@ import {
 } from "@/features/showcase/examples/data-table/data-table-27";
 import { DataTable28Example, SECTIONS_VIEWS_GRID_ID } from "@/features/showcase/examples/data-table/data-table-28";
 import {
-  applyBulkAction,
   DataTable29Example,
+  KITCHEN_SINK_DATASET,
   KITCHEN_SINK_GRID_ID,
-  duplicateSection,
-  targetIds,
-  SECTION_FIELDS,
 } from "@/features/showcase/examples/data-table/data-table-29";
-import { DOCUMENT_SECTIONS } from "@/features/showcase/examples/data-table/data-table-sample";
+import { useRowChanges } from "@/features/showcase/examples/data-table/data-table-extra-shared";
+import { type DocumentSection, useSectionsSource } from "@/features/showcase/examples/data-table/data-table-sample";
+import { sectionBulkPort } from "@/features/showcase/examples/data-table/data-table-section-writes";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
+import { liveExamplesApi } from "../../../../../../test/showcase/live-showcase-api";
 import { catchDownloads } from "./data-table-downloads";
-import { ExamplesApiProviders, renderWithRows } from "./data-table-examples-api";
+import { ExamplesApiProviders, renderWithRows, STORED_SECTIONS, tableSettled } from "./data-table-examples-api";
 
 installJsdomUiShims();
 
@@ -94,8 +95,9 @@ function deleteOf(rowIds: readonly string[]): GridRowDeleteCommand {
 }
 
 describe("DataTable26Example: a draft with row marks", () => {
-  it("marks an edit unsaved, waits for a title before saving, and Discard puts the saved rows back", () => {
-    render(<DataTable26Example />, { wrapper: ExamplesApiProviders });
+  it("marks an edit unsaved, waits for a title before saving, and Discard puts the saved rows back", async () => {
+    render(<DataTable26Example />, { wrapper: liveExamplesApi().Providers });
+    await tableSettled();
     expect(screen.getByText("Everything is saved.")).toBeTruthy();
     const title = screen.getByRole("textbox", { name: "Title of Cover page" });
 
@@ -112,11 +114,12 @@ describe("DataTable26Example: a draft with row marks", () => {
 
     fireEvent.click(screen.getAllByRole("button", { name: "Discard" }).at(0) ?? document.body);
     expect(screen.getByText("Everything is saved.")).toBeTruthy();
-    expect(screen.getByDisplayValue("Cover page")).toBeTruthy();
+    await waitFor(() => expect(screen.getByDisplayValue("Cover page")).toBeTruthy());
   });
 
   it("adds a section filled in above the table, and refuses one without a title", async () => {
-    render(<DataTable26Example />, { wrapper: ExamplesApiProviders });
+    render(<DataTable26Example />, { wrapper: liveExamplesApi().Providers });
+    await tableSettled();
 
     fireEvent.click(screen.getByRole("button", { name: "Add section" }));
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
@@ -128,56 +131,108 @@ describe("DataTable26Example: a draft with row marks", () => {
     });
     fireEvent.change(screen.getByRole("textbox", { name: "Reviewer of the new section" }), { target: { value: "Ada" } });
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
-    await settle();
+    await waitFor(() => expect(bodyRows("Proposal sections")).toHaveLength(6));
 
-    expect(bodyRows("Proposal sections")).toHaveLength(6);
     expect(screen.getByRole("textbox", { name: "Title of Appendix" })).toBeTruthy();
     expect(screen.getByText("1 unsaved change")).toBeTruthy();
 
     fireEvent.change(screen.getByRole("textbox", { name: "Title of Appendix" }), { target: { value: "" } });
-    expect(screen.getByRole("textbox", { name: "Title of an untitled section" })).toBeTruthy();
+    expect(await screen.findByRole("textbox", { name: "Title of an untitled section" })).toBeTruthy();
   });
 
-  it("duplicates, deletes and restores from the row menu, and Save drops the deleted rows", async () => {
-    render(<DataTable26Example />, { wrapper: ExamplesApiProviders });
+  it("duplicates, deletes and restores from the row menu, and Save sends the draft to the API", async () => {
+    const api = liveExamplesApi();
+    render(<DataTable26Example />, { wrapper: api.Providers });
+    await tableSettled();
 
     await pickFromRowMenu("Actions for Design", "Duplicate");
-    await settle();
-    expect(screen.getByRole("textbox", { name: "Title of Design (copy)" })).toBeTruthy();
+    expect(await screen.findByRole("textbox", { name: "Title of Design (copy)" })).toBeTruthy();
 
     await pickFromRowMenu("Actions for Cover page", "Delete");
-    await settle();
-    expect(screen.getByRole("textbox", { name: "Title of Cover page" }).hasAttribute("disabled")).toBe(true);
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Title of Cover page" }).hasAttribute("disabled")).toBe(true));
     expect(screen.getByText("Marked for deletion")).toBeTruthy();
 
     await pickFromRowMenu("Actions for Cover page", "Restore");
-    await settle();
-    expect(screen.getByRole("textbox", { name: "Title of Cover page" }).hasAttribute("disabled")).toBe(false);
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: "Title of Cover page" }).hasAttribute("disabled")).toBe(false),
+    );
 
+    fireEvent.change(screen.getByRole("textbox", { name: "Reviewer of Design" }), { target: { value: "Ada" } });
     await pickFromRowMenu("Actions for Cover page", "Delete");
     await settle();
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(screen.getByText("Everything is saved.")).toBeTruthy();
-    expect(screen.queryByRole("textbox", { name: "Title of Cover page" })).toBeNull();
+    await waitFor(() => expect(screen.getByText("Everything is saved.")).toBeTruthy());
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: "Title of Cover page" })).toBeNull());
     expect(bodyRows("Proposal sections")).toHaveLength(5);
+    const stored = api.rows(DRAFTS_DATASET);
+    expect(stored.map((row) => row["header"])).toEqual([
+      "Table of contents",
+      "Executive summary",
+      "Technical approach",
+      "Design",
+      "Design (copy)",
+    ]);
+    expect(stored.find((row) => row["header"] === "Design")?.["reviewer"]).toBe("Ada");
+  });
+
+  it.each([
+    ["a conflict", { remove: (): "CONFLICT" => "CONFLICT" }],
+    ["a refusal", { add: (): "VALIDATION_FAILED" => "VALIDATION_FAILED" }],
+  ])("says why a save met %s, and keeps the draft", async (_name, answers) => {
+    const api = liveExamplesApi(answers);
+    render(<DataTable26Example />, { wrapper: api.Providers });
+    await tableSettled();
+
+    await pickFromRowMenu("Actions for Cover page", "Delete");
+    await pickFromRowMenu("Actions for Design", "Duplicate");
+    await screen.findByRole("textbox", { name: "Title of Design (copy)" });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText(/^Not saved: /u)).toBeTruthy();
+    expect(screen.getByText("Marked for deletion")).toBeTruthy();
   });
 
   it("keeps the rules of the draft", () => {
     const added = addSection(SAVED_DRAFT);
-    expect(added.sections.at(-1)?.id).toBe("new-1");
+    expect(added.added.at(-1)?.id).toBe("new-1");
     expect(added.marks.get("new-1")).toBe("new");
-    expect(toggleDeleted(added, "new-1").sections).toHaveLength(SAVED_DRAFT.sections.length);
+    expect(toggleDeleted(added, "new-1").added).toHaveLength(0);
 
     const edited = editSection(added, { rowId: "new-1", columnId: "header", value: "Appendix" });
     expect(edited.marks.get("new-1")).toBe("new");
     expect(hasUntitled(added)).toBe(true);
     expect(hasUntitled(edited)).toBe(false);
-    expect(duplicateDraftSection(SAVED_DRAFT, "missing")).toBe(SAVED_DRAFT);
+    expect(applyRowCommand(SAVED_DRAFT, { ...deleteOf(["missing"]), type: "row.duplicate" })).toBe(SAVED_DRAFT);
 
-    const deleted = applyRowCommand(SAVED_DRAFT, deleteOf(["s-1"]));
+    const copied = applyRowCommand(added, { ...deleteOf(["new-1"]), type: "row.duplicate" });
+    expect(copied.added.map((section) => section.id)).toEqual(["new-1", "new-2"]);
+    expect(editSection(copied, { rowId: "new-2", columnId: "header", value: "X" }).added.map(({ header }) => header)).toEqual([
+      "",
+      "X",
+    ]);
+    const typed = editSection(editSection(SAVED_DRAFT, { rowId: "s-1", columnId: "header", value: "Cover letter" }), {
+      rowId: "s-1",
+      columnId: "reviewer",
+      value: "Ada",
+    });
+    const deleted = applyRowCommand(typed, deleteOf(["s-1"]));
     expect(applyRowCommand(deleted, deleteOf(["s-1"]))).toBe(deleted);
-    expect(saveDraft(deleted).sections.map((section) => section.id)).not.toContain("s-1");
+    expect(draftWrites(deleted)).toEqual([{ kind: "remove", datasetId: DRAFTS_DATASET, rowId: "s-1", version: null }]);
+    const restored = toggleDeleted(deleted, "s-1");
+    expect(restored.marks.get("s-1")).toBe("dirty");
+    expect(draftWrites(restored)).toEqual([
+      { datasetId: DRAFTS_DATASET, rowId: "s-1", changes: { header: "Cover letter", reviewer: "Ada" }, version: null },
+    ]);
+    expect(toggleDeleted(applyRowCommand(SAVED_DRAFT, deleteOf(["s-2"])), "s-2").marks.size).toBe(0);
+    expect(draftWrites(edited)).toEqual([
+      {
+        kind: "add",
+        datasetId: DRAFTS_DATASET,
+        values: { header: "Appendix", type: "Narrative", status: "In Process", target: 0, limit: 0, reviewer: "" },
+        draftId: "new-1",
+      },
+    ]);
     expect(
       applyRowCommand(SAVED_DRAFT, {
         type: "row.restore",
@@ -187,6 +242,31 @@ describe("DataTable26Example: a draft with row marks", () => {
     ).toBe(SAVED_DRAFT);
   });
 
+  it("shows the API's rows with the draft on them, then the added sections, counted", () => {
+    const page = { rows: STORED_SECTIONS.slice(0, 1), total: 5, nextCursor: null };
+    const draft = addSection(editSection(SAVED_DRAFT, { rowId: "s-1", columnId: "header", value: "Cover letter" }));
+
+    expect(draftedPage(page, draft).rows.map(({ id, header, name, mark }) => [id, header, name, mark])).toEqual([
+      ["s-1", "Cover letter", "Cover page", "dirty"],
+      ["new-1", "", "", "new"],
+    ]);
+    expect(draftedPage(page, draft).total).toBe(6);
+    expect(draftedPage({ ...page, total: null }, draft).total).toBeNull();
+  });
+
+  it("refuses a duplicate of a section the API cannot read", async () => {
+    const down: GridQueryPort<DocumentSection> = {
+      capabilities: { sorting: true, filtering: true, search: true, grouping: false, totals: true },
+      load: () => Promise.resolve({ ok: false, error: { code: "unavailable", message: "down" } }),
+    };
+    const ports = draftPorts((): void => undefined, down);
+
+    expect(await ports.rows.execute({ ...deleteOf(["s-1"]), type: "row.duplicate" }, {})).toMatchObject({
+      kind: "rejected",
+      reason: "down",
+    });
+  });
+
   it("reads a row's mark from its data, and no mark from anything else", () => {
     expect(markOf({ mark: "dirty" })).toBe("dirty");
     expect(markOf("not a row")).toBeNull();
@@ -194,6 +274,7 @@ describe("DataTable26Example: a draft with row marks", () => {
 
   it("has no serious accessibility problem", async () => {
     const { container } = render(<DataTable26Example />, { wrapper: ExamplesApiProviders });
+    await tableSettled();
 
     expect(await accessibilityViolations(container)).toEqual([]);
   });
@@ -278,97 +359,66 @@ describe("DataTable28Example: named views kept in the browser", () => {
 });
 
 describe("DataTable29Example: everything at once", () => {
-  it('matches the local rows for "Select all matching" by a filter tree, a search and a sort', () => {
-    const matched = matchGridRows(
-      DOCUMENT_SECTIONS,
-      {
-        filter: {
-          kind: "group",
-          combinator: "and",
-          children: [
-            { kind: "condition", field: "status", operator: "in", values: ["Done"] },
-            { kind: "condition", field: "type", operator: "in", values: ["Narrative", "Technical content"] },
-            { kind: "condition", field: "target", operator: "gte", value: 0 },
-          ],
-        },
-        search: "sarah",
-        sorting: [{ field: "limit", direction: "desc", nulls: "last" }],
-      },
-      SECTION_FIELDS,
-    );
-
-    expect(matched.ok && matched.value.map((section) => section.header)).toEqual([
-      "Innovation and advantages",
-      "Overview of the solution",
-    ]);
-  });
-
-  it("views, duplicates and deletes from a row menu, and adds a section on top", async () => {
+  it("views a row, duplicates and deletes it through the API, and adds a section at the end", async () => {
     const info = vi.spyOn(toastMessage, "info").mockImplementation((): string => "toast");
-    render(<DataTable29Example />, { wrapper: ExamplesApiProviders });
+    const api = liveExamplesApi();
+    render(<DataTable29Example />, { wrapper: api.Providers });
+    await tableSettled();
 
     await pickFromRowMenu("Actions for Design", "View");
     expect(info).toHaveBeenCalledWith({ title: 'Viewing "Design"', description: "Section type: Narrative" });
     info.mockRestore();
 
     await pickFromRowMenu("Actions for Cover page", "Duplicate");
-    await screen.findAllByRole("button", { name: "Actions for Cover page (copy)" });
+    await waitFor(() => expect(api.rows(KITCHEN_SINK_DATASET).at(-1)).toMatchObject({ id: "s-21", header: "Cover page (copy)" }));
 
-    await pickFromRowMenu("Actions for Cover page (copy)", "Delete");
+    await pickFromRowMenu("Actions for Cover page", "Delete");
     await waitFor((): void => {
-      expect(screen.queryByRole("button", { name: "Actions for Cover page (copy)" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Actions for Cover page" })).toBeNull();
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Add section" }));
-    expect(screen.getAllByRole("button", { name: "Actions for Untitled section" }).length).toBeGreaterThan(0);
+    await waitFor(() => expect(api.rows(KITCHEN_SINK_DATASET).at(-1)).toMatchObject({ id: "s-22", header: "Untitled section" }));
+    expect(api.rows(KITCHEN_SINK_DATASET).map((row) => row["id"])).not.toContain("s-1");
   });
 
-  it("marks the ticked sections done from the bulk bar", async () => {
-    render(<DataTable29Example />, { wrapper: ExamplesApiProviders });
+  it("marks the ticked sections done from the bulk bar, through the API", async () => {
+    const api = liveExamplesApi();
+    render(<DataTable29Example />, { wrapper: api.Providers });
+    await tableSettled();
 
     fireEvent.click(screen.getAllByRole("checkbox", { name: "Select row Cover page" }).at(0) ?? document.body);
     fireEvent.click(screen.getByRole("button", { name: "Mark done" }));
-    await settle();
-
-    const cover = bodyRows("Proposal sections").at(0);
-    expect(cover === undefined ? "" : within(cover).getAllByRole("cell").at(3)?.textContent).toBe("Done");
+    await waitFor(() => {
+      const cover = bodyRows("Proposal sections").at(0);
+      expect(cover === undefined ? "" : within(cover).getAllByRole("cell").at(3)?.textContent).toBe("Done");
+    });
+    expect(api.rows(KITCHEN_SINK_DATASET).at(0)?.["status"]).toBe("Done");
   });
 
-  it("applies a bulk action to the ticked rows or to every matching row", () => {
-    const done: GridBulkActionCommand = {
+  it("deletes every matching section but the unticked ones, as the API finds them", async () => {
+    const api = liveExamplesApi();
+    const { result } = renderHook(
+      () => sectionBulkPort(KITCHEN_SINK_DATASET, useSectionsSource(KITCHEN_SINK_DATASET), useRowChanges()),
+      { wrapper: api.Providers },
+    );
+    const bulk = result.current;
+    const command: GridBulkActionCommand = {
       type: "row.bulk-action",
       commandId: "c-1",
-      actionId: "mark-done",
-      target: {
-        kind: "all-matching",
-        queryKey: "q",
-        filter: null,
-        search: "Eddie",
-        excludedRowIds: ["s-2"],
-        count: 2,
-      },
+      actionId: "delete",
+      target: { kind: "all-matching", queryKey: "q", filter: null, search: "Eddie", excludedRowIds: ["s-2"], count: 2 },
     };
-    expect(applyBulkAction(DOCUMENT_SECTIONS, done).filter((section) => section.status === "Done")).toHaveLength(
-      DOCUMENT_SECTIONS.filter((section) => section.status === "Done").length + 1,
-    );
-    expect(
-      applyBulkAction(DOCUMENT_SECTIONS, { ...done, actionId: "delete", target: { kind: "rows", rowIds: ["s-1"] } }),
-    ).toHaveLength(DOCUMENT_SECTIONS.length - 1);
-    const unknownField: GridRecordTarget = {
-      kind: "all-matching",
-      queryKey: "q",
-      filter: { kind: "group", combinator: "and", children: [{ kind: "condition", field: "nope", operator: "eq", value: 1 }] },
-      search: "",
-      excludedRowIds: [],
-      count: null,
-    };
-    expect(targetIds(DOCUMENT_SECTIONS, unknownField).size).toBe(0);
-    expect(duplicateSection(DOCUMENT_SECTIONS, "missing")).toBe(DOCUMENT_SECTIONS);
+
+    expect(await bulk.execute(command, {})).toEqual({ kind: "applied", commandId: "c-1" });
+    expect(api.rows(KITCHEN_SINK_DATASET).map((row) => row["id"])).not.toContain("s-1");
+    expect(api.rows(KITCHEN_SINK_DATASET)).toHaveLength(18);
   });
 
   it("saves the arrangement as a named view, kept under the example's own grid id", async () => {
     const user = userEvent.setup();
     render(<DataTable29Example />, { wrapper: ExamplesApiProviders });
+    await tableSettled();
     await user.click(screen.getByRole("button", { name: /^View/u }));
     await user.click(await within(await screen.findByRole("menu")).findByRole("menuitem", { name: "Save as a new view…" }));
     const dialog = await screen.findByRole("dialog");
@@ -383,6 +433,7 @@ describe("DataTable29Example: everything at once", () => {
     const files = catchDownloads();
     const user = userEvent.setup();
     render(<DataTable29Example />, { wrapper: ExamplesApiProviders });
+    await tableSettled();
     await user.click(within(tableNamed()).getByRole("checkbox", { name: "Select row Cover page" }));
 
     await user.click(screen.getByRole("button", { name: "Export" }));
@@ -401,6 +452,7 @@ describe("DataTable29Example: everything at once", () => {
 
   it("has no serious accessibility problem", async () => {
     const { container } = render(<DataTable29Example />, { wrapper: ExamplesApiProviders });
+    await tableSettled();
 
     expect(await accessibilityViolations(container)).toEqual([]);
   });

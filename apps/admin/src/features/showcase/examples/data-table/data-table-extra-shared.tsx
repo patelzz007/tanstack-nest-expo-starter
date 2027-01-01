@@ -525,17 +525,19 @@ export function servedRowActionPort<TRow>(options: ServedRowActionOptions<TRow>)
 }
 
 /**
- * `source` with each row turned into what the table shows (an order with its lines as sub-rows, say). The query goes
- * to the API as it is, so the table's columns must use the dataset's field names. A page is turned once, so `peek`
- * gives the same rows while the page is the same.
+ * `source` with each page turned into what the table shows (the rows with a draft's edits on them, say). The query
+ * goes to the API as it is. A page is turned once, so `peek` gives the same page while the API's page is the same.
  */
-export function mappedSource<TFrom, TTo>(source: GridQueryPort<TFrom>, map: (row: TFrom) => TTo): GridQueryPort<TTo> {
+export function turnedSource<TFrom, TTo>(
+  source: GridQueryPort<TFrom>,
+  turnPage: (page: GridPage<TFrom>) => GridPage<TTo>,
+): GridQueryPort<TTo> {
   const turned = new WeakMap<GridPage<TFrom>, GridPage<TTo>>();
-  /** The page with its rows turned, the same object each time for the same page. */
+  /** The page turned, the same object each time for the same page. */
   const turn = (page: GridPage<TFrom>): GridPage<TTo> => {
     const held = turned.get(page);
     if (held !== undefined) return held;
-    const next: GridPage<TTo> = { ...page, rows: page.rows.map(map) };
+    const next = turnPage(page);
     turned.set(page, next);
     return next;
   };
@@ -556,4 +558,13 @@ export function mappedSource<TFrom, TTo>(source: GridQueryPort<TFrom>, map: (row
         }),
     ...(preload === undefined ? {} : { preload }),
   };
+}
+
+/**
+ * `source` with each row turned into what the table shows (an order with its lines as sub-rows, say). The query goes
+ * to the API as it is, so the table's columns must use the dataset's field names. A page is turned once, so `peek`
+ * gives the same rows while the page is the same.
+ */
+export function mappedSource<TFrom, TTo>(source: GridQueryPort<TFrom>, map: (row: TFrom) => TTo): GridQueryPort<TTo> {
+  return turnedSource(source, (page: GridPage<TFrom>): GridPage<TTo> => ({ ...page, rows: page.rows.map(map) }));
 }
