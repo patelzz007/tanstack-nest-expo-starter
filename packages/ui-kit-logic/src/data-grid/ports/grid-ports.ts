@@ -47,6 +47,12 @@ export interface GridQueryPort<TRow> {
    * carries its rows. A table that appends pages (infinite scroll) never reads it.
    */
   peek?(query: GridQuery): GridPage<TRow> | null;
+  /**
+   * Starts reading the page of `query` into what `peek` gives, for a server render to wait for, so the first HTML
+   * carries the rows. Optional. Answers the same promise while that read is on its way, and `null` when there is
+   * nothing to wait for: `peek` already holds the page, or the last read of it failed (the browser tries again).
+   */
+  preload?(query: GridQuery): PromiseLike<void> | null;
   /** Follows `query` as its page changes; see `GridQueryWatch`. */
   watch?(query: GridQuery, listener: (snapshot: GridQuerySnapshot<TRow>) => void): GridQueryWatch<TRow>;
 }
