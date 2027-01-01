@@ -271,6 +271,10 @@ export function useGrid<TData extends RowData>(options: UseGridOptions<TData>): 
   const loadedIds = loadedRowIdsOf(data, getRowId, getSubRows);
 
   const table = useTable<GridTableFeatures, TData>({
+    // Rows are kept by id (`getRowId`), so an open detail panel or sub-row group belongs to its row's id: new rows
+    // with the same ids (an edit) keep it open, and a row that is gone simply no longer shows it. TanStack's default
+    // would close every one whenever the data array changes.
+    autoResetExpanded: false,
     ...setup.tableOptions,
     features: setup.tableFeatures,
     data,

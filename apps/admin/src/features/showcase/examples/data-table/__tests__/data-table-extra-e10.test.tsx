@@ -103,9 +103,7 @@ describe("E10 compliance tracker", () => {
     await user.click(within(menu).getByRole("menuitem", { name: "Mark reviewed" }));
     expect(announced()).toContain(`Mark reviewed: done for ${control.id}`);
 
-    // The rows changed, so the grid closed the panels; the row opens again to its evidence.
-    expect(screen.queryByRole("region", { name: `Details for ${control.id}` })).toBeNull();
-    await user.click(within(rowOf(control.id)).getByRole("button", { name: `Show details for ${control.id}` }));
+    // The rows changed but kept their ids, so the open panel stays open and shows the request just sent.
     const panel = screen.getByRole("region", { name: `Details for ${control.id}` });
     expect(panel.textContent).toContain(evidenceText(control));
     expect(panel.textContent).toContain("Sent to the owner");

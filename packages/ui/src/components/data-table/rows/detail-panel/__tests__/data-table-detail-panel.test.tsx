@@ -1,6 +1,6 @@
 import { DataTable, type DataTableColumnDef } from "@repo/ui/components/data-table";
 import { detailPanel } from "@repo/ui/internal/data-grid/features/detail-panel/detail-panel";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -60,6 +60,29 @@ describe("DataTable detail panel", () => {
     await user.click(toggle);
     expect(screen.queryByRole("region")).toBeNull();
     expect(toggle).toHaveFocus();
+  });
+
+  it("stays open when the rows change but keep their ids, such as after an edit", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <DataTable data={orders} columns={columns} getRowId={idOf} aria-label="Orders" features={[panel]} />,
+    );
+    await user.click(screen.getByRole("button", { name: "Show details for Chen" }));
+    expect(screen.getByRole("region", { name: "Details for Chen" })).toHaveTextContent("Total 30");
+
+    // A new array with a changed order: the same ids, so the open panel stays open and shows the new value.
+    const edited = orders.map((order) => (order.id === "o1" ? { ...order, total: 45 } : order));
+    rerender(<DataTable data={edited} columns={columns} getRowId={idOf} aria-label="Orders" features={[panel]} />);
+    // The table resets some state a moment after its rows change; let that moment pass.
+    await act(async (): Promise<void> => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.getByRole("region", { name: "Details for Chen" })).toHaveTextContent("Total 45");
+    expect(screen.getByRole("button", { name: "Show details for Chen" })).toHaveAttribute("aria-expanded", "true");
+
+    // A row that is gone takes its panel with it.
+    rerender(<DataTable data={edited.slice(1)} columns={columns} getRowId={idOf} aria-label="Orders" features={[panel]} />);
+    expect(screen.queryByRole("region")).toBeNull();
   });
 
   it("closes with Escape or its close button, putting focus back on the toggle", async () => {
