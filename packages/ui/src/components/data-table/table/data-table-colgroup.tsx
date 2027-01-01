@@ -8,7 +8,7 @@
 
 import type { GridTableFeatures, GridView } from "@repo/ui/internal/data-grid";
 import { gridVisibleLeafColumns, hasTableFeature } from "@repo/ui/internal/data-grid";
-import type { Column, Header, RowData } from "@tanstack/react-table";
+import type { Column, Header, RowData, Table } from "@tanstack/react-table";
 import type * as React from "react";
 
 import type { DataTableColumnWindow, DataTableWindowHeader } from "./data-table-windows";
@@ -17,6 +17,17 @@ import type { DataTableColumnWindow, DataTableWindowHeader } from "./data-table-
 export interface DataTableColGroupProps<TData extends RowData> {
   readonly view: GridView<TData>;
   readonly columnWindow: DataTableColumnWindow<TData> | undefined;
+}
+
+/**
+ * The visible leaf columns in the order the header and the cells show them: with column pinning, the start-pinned
+ * block, then the scrolling columns, then the end-pinned block, so each `<col>` gives its own column's width.
+ */
+function displayedLeafColumns<TData extends RowData>(
+  table: Table<GridTableFeatures, TData>,
+): readonly Column<GridTableFeatures, TData>[] {
+  if (!hasTableFeature(table, "columnPinningFeature")) return gridVisibleLeafColumns(table);
+  return [...table.getStartVisibleLeafColumns(), ...table.getCenterVisibleLeafColumns(), ...table.getEndVisibleLeafColumns()];
 }
 
 /** One `<col>` per mounted column, with the spacers' widths; nothing when the browser sizes the columns. */
@@ -30,7 +41,7 @@ export function DataTableColGroup<TData extends RowData>({
   const colOf = (column: Column<GridTableFeatures, TData>): React.JSX.Element => (
     <col key={column.id} data-column-id={column.id} style={{ width: column.getSize() }} />
   );
-  if (columnWindow === undefined) return <colgroup>{gridVisibleLeafColumns(table).map(colOf)}</colgroup>;
+  if (columnWindow === undefined) return <colgroup>{displayedLeafColumns(table).map(colOf)}</colgroup>;
   const leaves = columnWindow.headers(table.getHeaderGroups().length - 1);
   /** The columns of one block of leaf headers. */
   const colsOf = (headers: readonly DataTableWindowHeader<TData>[]): readonly React.JSX.Element[] =>

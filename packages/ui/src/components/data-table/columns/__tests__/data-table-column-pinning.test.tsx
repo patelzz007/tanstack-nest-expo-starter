@@ -89,6 +89,14 @@ function itemsOf(menu: HTMLElement): readonly string[] {
 }
 
 describe("DataTable column pinning", () => {
+  it("sizes each column by its own width when pinning moves it, so the header, the cells and the widths line up", () => {
+    const { container } = renderPeople({ initialState: { columnPinning: { start: ["age"], end: ["name"] } } });
+    expect(order()).toEqual(["age", "city", "note", "name"]);
+    const cols = [...container.querySelectorAll<HTMLElement>("colgroup > col")];
+    expect(cols.map((col) => col.dataset.columnId)).toEqual(["age", "city", "note", "name"]);
+    expect(cols.map((col) => col.style.width)).toEqual(["80px", "100px", "150px", "120px"]);
+  });
+
   it("pins a column to the start from its menu: first, sticky, with the edge shadow, announced", async () => {
     const user = userEvent.setup();
     const onColumnPinningChange = vi.fn();
