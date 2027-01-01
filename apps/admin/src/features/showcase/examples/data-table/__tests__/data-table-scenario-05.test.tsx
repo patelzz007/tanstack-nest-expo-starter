@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 // Scenario 5, Wholesale Onboarding, used: the queue tiles follow the search, an application opens onto its doors,
 // two ticked applications are approved together (with Undo), a row's menu declines one, the side sheet opens an
-// application and a door on four tabs, and axe finds nothing serious.
-import { type WholesaleApplicationRow, WholesaleApplicationRowSchema } from "@repo/contracts/showcase";
+// application and a door on four tabs, and axe finds nothing serious. The doors are child rows on the API (#51, D3).
+import { type WholesaleLineRow, WholesaleLineRowSchema } from "@repo/contracts/showcase";
+import { gridApplied, gridRejected, type GridBulkActionCommand, type GridCommandPort } from "@repo/ui-kit-logic";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -12,41 +13,63 @@ import {
   checkAnswer,
   creditLimitRule,
   DataTableScenario05Example,
+  bulkDecisionPort,
+  decideApplications,
+  decideRow,
   decisionMessage,
   decisionOf,
+  decisionOfLine,
   decisionWord,
-  editedApplication,
-  lineOf,
-  monthlyVolumeOf,
-  onboardingBoardAfter,
+  onboardingWrites,
+  queueTiles,
   queueVariant,
   riskTone,
   targetIds,
-  type OnboardingBoard,
+  undoDecision,
+  type OnboardingCommand,
 } from "@/features/showcase/examples/data-table/data-table-scenario-05";
+import { showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { renderOver, storedApi, storedRows } from "./data-table-scenario-api";
+import { renderOver, storedApi, storedDataset, storedRows } from "./data-table-scenario-api";
 import { csvLines, exportFile, memoryExportSink } from "./data-table-wiring-test-kit";
 
-const APPLICATIONS = storedRows(WHOLESALE_DATASET, WholesaleApplicationRowSchema);
+const LINES = storedRows(WHOLESALE_DATASET, WholesaleLineRowSchema);
+const APPLICATIONS = LINES.filter((line) => line.parentId === null);
 
-/** The applications whose company no other application shares, newest first, so a name finds one row. */
-const UNIQUE: readonly WholesaleApplicationRow[] = APPLICATIONS.filter(
-  (application) => APPLICATIONS.filter((other) => other.company === application.company).length === 1,
-).toSorted((left, right) => right.submittedAt - left.submittedAt);
+/** The doors an application would supply: its child rows. */
+function doorsOf(application: WholesaleLineRow): readonly WholesaleLineRow[] {
+  return LINES.filter((line) => line.parentId === application.id);
+}
+
+/** The first door of an application. */
+function firstDoor(application: WholesaleLineRow): WholesaleLineRow {
+  const [door] = doorsOf(application);
+  if (door === undefined) throw new Error(`no door of ${application.id}`);
+  return door;
+}
+
+/** When a line arrived; a door's line has no time. */
+function arrival(line: WholesaleLineRow): number {
+  return line.submittedAt ?? 0;
+}
+
+/** The applications whose company no other line shares, newest first, so a name finds one row. */
+const UNIQUE: readonly WholesaleLineRow[] = APPLICATIONS.filter(
+  (application) => LINES.filter((other) => other.company === application.company).length === 1,
+).toSorted((left, right) => arrival(right) - arrival(left));
 
 /** The nth uniquely named application, newest first. */
-function unique(at: number): WholesaleApplicationRow {
+function unique(at: number): WholesaleLineRow {
   const application = UNIQUE.at(at);
   if (application === undefined) throw new Error(`no application ${String(at)}`);
   return application;
 }
 
 /** The first uniquely named application with several doors. */
-function withDoors(): WholesaleApplicationRow {
-  const application = UNIQUE.find((candidate) => candidate.doors.length > 1);
+function withDoors(): WholesaleLineRow {
+  const application = UNIQUE.find((candidate) => doorsOf(candidate).length > 1);
   if (application === undefined) throw new Error("no application with doors");
   return application;
 }
@@ -71,8 +94,8 @@ function figure(id: string): string {
 }
 
 /** A decision as its status cell writes it. */
-function decisionLabel(decision: WholesaleApplicationRow["decision"]): string {
-  switch (decision) {
+function decisionLabel(line: WholesaleLineRow): string {
+  switch (decisionOfLine(line)) {
     case "pending":
       return "Pending";
     case "approved":
@@ -109,7 +132,7 @@ describe("DataTableScenario05Example", () => {
     expect(screen.getByRole("treegrid", { name: "Wholesale applications" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Applications by queue" })).toBeTruthy();
     for (const queue of ["New", "Credit check", "Awaiting documents", "Ready"]) expect(figure(queue)).toContain("6");
-    const newest = APPLICATIONS.toSorted((left, right) => right.submittedAt - left.submittedAt).at(0);
+    const newest = APPLICATIONS.toSorted((left, right) => arrival(right) - arrival(left)).at(0);
     const [firstBodyRow] = screen.getAllByRole("row").filter((row) => row.getAttribute("data-row-id") !== null);
     expect(firstBodyRow?.getAttribute("data-row-id")).toBe(newest?.id);
     expect(await accessibilityViolations(document.body)).toEqual([]);
@@ -121,11 +144,29 @@ describe("DataTableScenario05Example", () => {
     const application = unique(0);
     await user.type(screen.getByRole("searchbox", { name: "Search rows" }), application.company);
     await waitFor((): void => {
-      expect(figure(application.queue)).toContain("1");
+      expect(figure(application.queue ?? "")).toContain("1");
     });
   });
 
-  it("narrows the queue to one from its preset, the doors staying under their applications", async () => {
+  it("finds a door by its name on the API, under its application kept for context", async () => {
+    const user = userEvent.setup();
+    await renderOver(storedApi(WHOLESALE_DATASET), <DataTableScenario05Example />);
+    const application = withDoors();
+    const door = firstDoor(application);
+    const named = LINES.filter((line) => line.company === door.company);
+    await user.type(screen.getByRole("searchbox", { name: "Search rows" }), door.company);
+    await waitFor((): void => {
+      expect(rowOf(UNIQUE.find((other) => other.id !== application.id)?.id ?? "")).toBeNull();
+    });
+    expect(rowOf(application.id)).not.toBeNull();
+    await user.click(inGrid().getByRole("button", { name: `Expand ${application.company}` }));
+    await waitFor((): void => {
+      expect(rowOf(door.id)).not.toBeNull();
+    });
+    expect(named.length).toBeGreaterThan(0);
+  });
+
+  it("narrows the queue to one from its preset, and counts its applications on the API", async () => {
     const user = userEvent.setup();
     await renderOver(storedApi(WHOLESALE_DATASET), <DataTableScenario05Example />);
     await user.click(within(screen.getByRole("group", { name: "Queue" })).getByRole("button", { name: "Ready" }));
@@ -147,9 +188,9 @@ describe("DataTableScenario05Example", () => {
     expect(csvLines(file)).toHaveLength(APPLICATIONS.length + 1);
     const application = withDoors();
     await user.click(inGrid().getByRole("button", { name: `Expand ${application.company}` }));
-    await waitFor((): void => expect(rowOf(application.doors.at(0)?.id ?? "")).not.toBeNull());
+    await waitFor((): void => expect(rowOf(firstDoor(application).id)).not.toBeNull());
     const opened = await exportFile(user, sink, "CSV");
-    const rows = APPLICATIONS.length + application.doors.length;
+    const rows = APPLICATIONS.length + doorsOf(application).length;
     expect(opened.message).toBe(`Saved Wholesale applications.csv with ${String(rows)} rows.`);
     expect(csvLines(opened.file)).toHaveLength(rows + 1);
   });
@@ -158,13 +199,13 @@ describe("DataTableScenario05Example", () => {
     const user = userEvent.setup();
     await renderOver(storedApi(WHOLESALE_DATASET), <DataTableScenario05Example />);
     const application = withDoors();
-    const door = application.doors.at(0);
-    expect(rowOf(door?.id ?? "")).toBeNull();
+    const door = firstDoor(application);
+    expect(rowOf(door.id)).toBeNull();
     await user.click(inGrid().getByRole("button", { name: `Expand ${application.company}` }));
     await waitFor((): void => {
-      expect(rowOf(door?.id ?? "")).not.toBeNull();
+      expect(rowOf(door.id)).not.toBeNull();
     });
-    expect(rowOf(door?.id ?? "")?.textContent).toContain(door?.name ?? "");
+    expect(rowOf(door.id)?.textContent).toContain(door.company);
   });
 
   it("approves two ticked applications together, and puts their decisions back with Undo", async () => {
@@ -177,13 +218,16 @@ describe("DataTableScenario05Example", () => {
     const bar = await screen.findByRole("group", { name: "Bulk actions" });
     await user.click(within(bar).getByRole("button", { name: "Approve" }));
     expect(await screen.findByText("2 applications: approved.")).toBeTruthy();
-    expect(rowOf(first.id)?.textContent).toContain("Approved");
-    expect(rowOf(second.id)?.textContent).toContain("Approved");
+    await waitFor((): void => {
+      expect(cellOf(first.id, "decision").textContent).toContain("Approved");
+      expect(cellOf(second.id, "decision").textContent).toContain("Approved");
+    });
     await user.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor((): void => {
       expect(screen.queryByText("2 applications: approved.")).toBeNull();
+      expect(cellOf(first.id, "decision").textContent).toContain(decisionLabel(first));
+      expect(cellOf(second.id, "decision").textContent).toContain(decisionLabel(second));
     });
-    expect(rowOf(first.id)?.textContent).toContain(decisionLabel(first.decision));
   });
 
   it("edits an application's decision, terms and credit limit in their cells, refusing a limit above the request", async () => {
@@ -192,7 +236,7 @@ describe("DataTableScenario05Example", () => {
     const application = unique(0);
     const limit = (): HTMLElement => cellOf(application.id, "creditLimit");
     await user.dblClick(limit());
-    const tooMuch = (application.requestedCredit + 100) / 100;
+    const tooMuch = ((application.requestedCredit ?? 0) + 100) / 100;
     await user.keyboard(`{Control>}a{/Control}${String(tooMuch)}{Enter}`);
     const input = within(limit()).getByRole("textbox");
     expect(input.getAttribute("aria-invalid")).toBe("true");
@@ -203,9 +247,10 @@ describe("DataTableScenario05Example", () => {
     });
     const decision = application.decision === "approved" ? "declined" : "approved";
     await user.dblClick(cellOf(application.id, "decision"));
-    await user.click(await screen.findByRole("option", { name: decisionLabel(decision) }));
+    const label = decisionLabel({ ...application, decision });
+    await user.click(await screen.findByRole("option", { name: label }));
     await waitFor((): void => {
-      expect(cellOf(application.id, "decision").textContent).toContain(decisionLabel(decision));
+      expect(cellOf(application.id, "decision").textContent).toContain(label);
     });
     const terms = application.terms === "COD" ? "Net 60" : "COD";
     await user.dblClick(cellOf(application.id, "terms"));
@@ -215,7 +260,7 @@ describe("DataTableScenario05Example", () => {
     });
     await user.click(screen.getByRole("button", { name: "Undo edit" }));
     await waitFor((): void => {
-      expect(cellOf(application.id, "terms").textContent).toContain(application.terms);
+      expect(cellOf(application.id, "terms").textContent).toContain(application.terms ?? "");
     });
   });
 
@@ -226,7 +271,9 @@ describe("DataTableScenario05Example", () => {
     await user.click(inGrid().getByRole("button", { name: `Actions for ${application.company}` }));
     await user.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: "Decline" }));
     expect(await screen.findByText(`${application.company}: declined.`)).toBeTruthy();
-    expect(rowOf(application.id)?.textContent).toContain("Declined");
+    await waitFor((): void => {
+      expect(cellOf(application.id, "decision").textContent).toContain("Declined");
+    });
   });
 
   it("opens an application in the side sheet on its four tabs", async () => {
@@ -235,10 +282,10 @@ describe("DataTableScenario05Example", () => {
     const application = withDoors();
     await user.click(inGrid().getByRole("button", { name: `Open ${application.company}` }));
     const dialog = await screen.findByRole("dialog", { name: application.company });
-    expect(within(dialog).getByText(application.contact)).toBeTruthy();
+    expect(await within(dialog).findByText(application.contact ?? "")).toBeTruthy();
     await user.click(within(dialog).getByRole("tab", { name: "Doors" }));
-    const doors = within(dialog).getByRole("list", { name: `Doors ${application.company} would supply` });
-    expect(within(doors).getAllByRole("listitem")).toHaveLength(application.doors.length);
+    const doors = await within(dialog).findByRole("list", { name: `Doors ${application.company} would supply` });
+    expect(within(doors).getAllByRole("listitem")).toHaveLength(doorsOf(application).length);
     await user.click(within(dialog).getByRole("tab", { name: "Checks" }));
     expect(within(dialog).getByText("Halal certificate")).toBeTruthy();
     await user.click(within(dialog).getByRole("tab", { name: "History" }));
@@ -250,10 +297,10 @@ describe("DataTableScenario05Example", () => {
     const user = userEvent.setup();
     await renderOver(storedApi(WHOLESALE_DATASET), <DataTableScenario05Example />);
     const application = withDoors();
-    const door = application.doors.at(0);
+    const door = firstDoor(application);
     await user.click(inGrid().getByRole("button", { name: `Expand ${application.company}` }));
     const row = await waitFor((): Element => {
-      const found = rowOf(door?.id ?? "");
+      const found = rowOf(door.id);
       if (found === null) throw new Error("no door row");
       return found;
     });
@@ -263,48 +310,80 @@ describe("DataTableScenario05Example", () => {
         .queryByRole("checkbox", { name: /^Select row/u })
         ?.hasAttribute("disabled") ?? true,
     ).toBe(true);
-    await user.click(within(row).getByRole("button", { name: `Open ${door?.name ?? ""}` }));
-    const dialog = await screen.findByRole("dialog", { name: door?.name ?? "" });
+    await user.click(within(row).getByRole("button", { name: `Open ${door.company}` }));
+    const dialog = await screen.findByRole("dialog", { name: door.company });
     expect(
-      within(dialog).getByText(
-        `${door?.name ?? ""}, in ${door?.state ?? ""}, is one of the doors ${application.company} would supply.`,
+      await within(dialog).findByText(
+        `${door.company}, in ${door.state ?? ""}, is one of the doors ${application.company} would supply.`,
       ),
     ).toBeTruthy();
   });
 });
 
 describe("the queue's rules", () => {
-  it("read a check, a decision, a queue, a risk and a volume", () => {
+  /** A port that answers every command with `answer`, and keeps what it was sent. */
+  function portAnswering(answer: "applied" | "rejected"): GridCommandPort<OnboardingCommand> & { sent: OnboardingCommand[] } {
+    const sent: OnboardingCommand[] = [];
+    return {
+      sent,
+      execute: (command: OnboardingCommand) => {
+        sent.push(command);
+        return Promise.resolve(answer === "applied" ? gridApplied(command.commandId) : gridRejected(command.commandId, "no"));
+      },
+    };
+  }
+
+  it("read a check, a decision, a queue, a risk, on an application's line and a door's", () => {
     const application = unique(0);
-    expect(checkAnswer(application, "halal")).toBe(application.checks.halal);
-    expect(checkAnswer(application, "registration")).toBe(application.checks.registration);
-    expect(checkAnswer(application, "bankReference")).toBe(application.checks.bankReference);
-    expect(checkAnswer(application, "tradeReference")).toBe(application.checks.tradeReference);
+    const door = firstDoor(application);
+    expect(checkAnswer(application, "halal")).toBe(application.checks?.halal);
+    expect(checkAnswer(application, "registration")).toBe(application.checks?.registration);
+    expect(checkAnswer(application, "bankReference")).toBe(application.checks?.bankReference);
+    expect(checkAnswer(application, "tradeReference")).toBe(application.checks?.tradeReference);
     expect(checkAnswer(application, "other")).toBeNull();
+    expect(checkAnswer(door, "halal")).toBeNull();
     expect([decisionOf("approve"), decisionOf("hold"), decisionOf("decline")]).toEqual(["approved", "hold", "declined"]);
     expect(decisionWord("pending")).toBe("back to pending");
     expect(decisionWord("hold")).toBe("on hold");
-    const line = lineOf(application);
-    expect(
-      (["New", "Credit check", "Awaiting documents", "Ready"] satisfies readonly WholesaleApplicationRow["queue"][]).map(
-        (queue) => queueVariant({ ...line, application: { ...application, queue } }),
-      ),
-    ).toEqual(["info-light", "warning-light", "focus-light", "success-light"]);
+    expect(decisionOfLine(door)).toBe("pending");
+    const queues = ["New", "Credit check", "Awaiting documents", "Ready", null] satisfies readonly WholesaleLineRow["queue"][];
+    expect(queues.map((queue) => queueVariant({ ...application, queue }))).toEqual([
+      "info-light",
+      "warning-light",
+      "focus-light",
+      "success-light",
+      "outline",
+    ]);
     expect([
       riskTone({ ...application, riskScore: 80 }),
       riskTone({ ...application, riskScore: 50 }),
       riskTone({ ...application, riskScore: 10 }),
-    ]).toEqual(["danger", "warning", "success"]);
-    const volume = application.doors.reduce((sum, door) => sum + door.monthlyVolume, 0);
-    expect(monthlyVolumeOf(line)).toBe(volume);
-    const [doorLine] = line.doors;
-    expect(doorLine === undefined ? null : monthlyVolumeOf(doorLine)).toBe(application.doors.at(0)?.monthlyVolume);
+      riskTone(door),
+    ]).toEqual(["danger", "warning", "success", "success"]);
   });
 
-  it("decide on the applications a target names, and ignore a change with nothing to act on", () => {
-    const board: OnboardingBoard = { applications: APPLICATIONS, last: null };
-    expect(onboardingBoardAfter(board, { kind: "undo" })).toBe(board);
-    expect(onboardingBoardAfter(board, { kind: "decide", ids: ["none"], decision: "approved" })).toBe(board);
+  it("write a decision of each application named, and a cell's field when it fits", () => {
+    /** An edit of `columnId` on APP-1 to `value`. */
+    const edit = (columnId: string, value: string): OnboardingCommand => ({
+      type: "cell.edit",
+      commandId: "c",
+      rowId: "APP-1",
+      columnId,
+      value,
+      previous: null,
+      origin: "edit",
+    });
+    expect(
+      onboardingWrites({ type: "decide-applications", commandId: "c", decisions: [{ id: "APP-1", decision: "hold" }] }),
+    ).toEqual([{ datasetId: WHOLESALE_DATASET, rowId: "APP-1", changes: { decision: "hold" }, version: null }]);
+    expect(onboardingWrites(edit("terms", "Net 14"))).toEqual([
+      { datasetId: WHOLESALE_DATASET, rowId: "APP-1", columnId: "terms", changes: { terms: "Net 14" }, version: null },
+    ]);
+    expect(onboardingWrites(edit("terms", "Net 99"))).toBeNull();
+    expect(onboardingWrites(edit("company", "Other"))).toBeNull();
+  });
+
+  it("decide on the applications a target names, keep them for Undo, and ignore a decision on none", async () => {
     const [first] = APPLICATIONS;
     const everyone = targetIds(
       { kind: "all-matching", queryKey: "q", excludedRowIds: [first?.id ?? ""], count: null, filter: null, search: "" },
@@ -312,27 +391,47 @@ describe("the queue's rules", () => {
     );
     expect(everyone).toHaveLength(APPLICATIONS.length - 1);
     expect(targetIds({ kind: "rows", rowIds: ["a"] }, APPLICATIONS)).toEqual(["a"]);
-    const held = onboardingBoardAfter(board, { kind: "decide", ids: everyone, decision: "hold" });
-    expect(held.applications.filter((application) => application.decision === "hold")).toHaveLength(APPLICATIONS.length - 1);
+    const port = portAnswering("applied");
+    const decided = vi.fn();
+    expect((await decideApplications(port, APPLICATIONS, ["none"], "approved", decided)).kind).toBe("applied");
+    expect(port.sent).toEqual([]);
+    await decideApplications(port, APPLICATIONS, everyone, "hold", decided);
+    expect(decided).toHaveBeenCalledWith({ decision: "hold", before: APPLICATIONS.slice(1) });
+    await undoDecision(port, { decision: "hold", before: APPLICATIONS.slice(1, 2) });
+    const undone = port.sent.at(1);
+    expect(undone?.type === "decide-applications" ? undone.decisions : null).toEqual(
+      APPLICATIONS.slice(1, 2).map((line) => ({ id: line.id, decision: decisionOfLine(line) })),
+    );
+    decideRow(port, { original: {} }, "hold", decided);
+    expect(port.sent).toHaveLength(2);
+    decideRow(port, { original: APPLICATIONS.at(0) }, "hold", decided);
+    expect(port.sent).toHaveLength(3);
+    const failing = bulkDecisionPort(
+      { load: () => Promise.resolve({ ok: false, error: { code: "unavailable", message: "down" } }) },
+      port,
+      decided,
+    );
+    const command = {
+      type: "row.bulk-action",
+      commandId: "b",
+      actionId: "approve",
+      target: { kind: "rows", rowIds: ["x"] },
+    } satisfies GridBulkActionCommand;
+    expect((await failing.execute(command, {})).kind).toBe("rejected");
+    const refused = vi.fn();
+    expect((await decideApplications(portAnswering("rejected"), APPLICATIONS, everyone, "hold", refused)).kind).toBe("rejected");
+    expect(refused).not.toHaveBeenCalled();
     expect(decisionMessage({ decision: "hold", before: [] })).toBe("0 applications: on hold.");
+    expect(decisionMessage({ decision: "approved", before: APPLICATIONS.slice(0, 1) })).toBe(
+      `${first?.company ?? ""}: approved.`,
+    );
   });
 
-  it("edit an application's own fields, and keep it for another row, another field or a value that does not fit", () => {
-    const application = unique(0);
-    /** An edit of `columnId` on row `rowId`. */
-    const edit = (rowId: string, columnId: string, value: string | number) =>
-      editedApplication(application, { rowId, columnId, value, previous: null, origin: "edit" });
-    expect(edit(application.id, "terms", "Net 14").terms).toBe("Net 14");
-    expect(edit(application.id, "creditLimit", 500).creditLimit).toBe(500);
-    expect(edit("other", "terms", "Net 14")).toBe(application);
-    expect(edit(application.id, "terms", "Net 99")).toBe(application);
-    const board: OnboardingBoard = { applications: [application], last: null };
-    const edited = onboardingBoardAfter(board, {
-      kind: "edit",
-      edit: { rowId: application.id, columnId: "decision", value: "hold", previous: null, origin: "edit" },
-    });
-    expect(edited.applications.at(0)?.decision).toBe("hold");
-    expect(edited.last).toBeNull();
+  it("count each queue's tile from the API's groups, a queue with none at zero, and keep the other tiles", () => {
+    const kpis = showcaseKpisOf(storedDataset(WHOLESALE_DATASET).meta.kpis);
+    const requested = kpis.find((kpi) => kpi.id === "requested")?.value.current;
+    const tiles = queueTiles(kpis, new Map([["New", { rowCount: 2, figures: new Map() }]]), new Map());
+    expect(tiles.map((tile) => tile.value.current)).toEqual([2, 0, 0, 0, requested]);
   });
 
   it("refuse a credit limit below zero or above the request", () => {

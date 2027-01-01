@@ -9,21 +9,37 @@
 // The plain path, through `reviewQueuePreset`: a review queue is records with selection, bulk and row actions, tree
 // rows and a side sheet, which only the plain table has. Every application fits one page, so the table has no pages
 // and a bulk action names its rows one by one. The queue presets are quick filters over the filter builder's tree,
-// which `quickFilters()` needs; the tree tests each application's own line and keeps its doors under it.
+// which `quickFilters()` needs.
+//
+// Everything runs on the API (#51, D3): the doors are child rows of their application, read when it opens; a search
+// or a filter keeps a line that matches or holds a match below it, so a door found by its name shows under its
+// application. Decisions and edits are changes of the rows on the API, Undo writing the earlier decisions back, and
+// the queue tiles are the API's count of each queue's applications over the table's search and filter.
 
+import type { GridMatch, GridTreeQuery } from "@repo/contracts";
 import {
   SHOWCASE_CURRENCY,
-  type WholesaleApplicationRow,
   WholesaleApplicationRowSchema,
+  type WholesaleLineRow,
+  WholesaleLineRowSchema,
   WholesaleQueueSchema,
 } from "@repo/contracts/showcase";
-import type { CellTone, GridEditRule, GridRecordTarget } from "@repo/ui-kit-logic";
+import type {
+  CellTone,
+  GridCellEditCommand,
+  GridCommandBase,
+  GridCommandPort,
+  GridCommandResult,
+  GridEditRule,
+  GridQueryPort,
+  GridRecordTarget,
+} from "@repo/ui-kit-logic";
+import { gridRejected } from "@repo/ui-kit-logic";
 import type { BadgeVariant } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
 import {
   analyticsCell,
   DataTable,
-  type DataTableCellEdit,
   editing,
   filterBuilder,
   quickFilters,
@@ -31,7 +47,6 @@ import {
   type DataTableColumnDef,
   type DataTableFeature,
   type GridBulkActionCommand,
-  type GridRowActionCommand,
   type GridRowLabel,
   type GridState,
   type RowAction,
@@ -52,26 +67,34 @@ import * as React from "react";
 import { z } from "zod";
 
 import {
+  type ShowcaseDatasetFigure,
+  type ShowcaseGroupFigures,
+  type ShowcaseRowWrite,
+  useShowcaseDatasetFigures,
+  useShowcaseDatasetGroupFigures,
+  useShowcaseDatasetLevel,
   useShowcaseDatasetMeta,
-  useShowcaseDatasetRowsForAnalytics,
+  useShowcaseDatasetSource,
+  useShowcaseRowCommands,
 } from "@/features/showcase/application/showcase-dataset-source";
 import { type ShowcaseKpi, showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
-import { kpisOverRows } from "./data-table-scenario-kit-16-30";
+import { kpiFigures, kpisFromFigures } from "./data-table-scenario-kit-16-30";
 import {
   choicePresets,
   exportingTo,
-  localCommandPort,
-  scenarioKpiBand,
+  recordOf,
+  ScenarioKpiBand,
+  serverKpiBand,
   withRecord,
   type ExampleExportProps,
 } from "./data-table-scenario-parts";
 
-/** The dataset the scenario reads: the 24 applications, on the API. */
+/** The dataset the scenario reads: the 24 applications and their doors, on the API. */
 export const WHOLESALE_DATASET = "wholesale-onboarding";
 
 /** An application's decision. */
-type Decision = WholesaleApplicationRow["decision"];
+type Decision = z.output<typeof WholesaleApplicationRowSchema.shape.decision>;
 
 /** The four checks, in the table's order, with their column headers. */
 const CHECKS = [
@@ -80,36 +103,6 @@ const CHECKS = [
   { id: "tradeReference", header: "Trade", label: "Trade reference" },
   { id: "halal", header: "Halal", label: "Halal certificate" },
 ];
-
-/** One line of the queue, read back through its schema: an application, or one door it would supply (`door`). */
-export const OnboardingLineSchema = z.object({
-  id: z.string(),
-  application: WholesaleApplicationRowSchema,
-  door: WholesaleApplicationRowSchema.shape.doors.element.nullable(),
-});
-
-/** One line of the queue, as its schema reads it. */
-export type OnboardingRecord = z.output<typeof OnboardingLineSchema>;
-
-/** One line of the queue, with its doors as sub-rows. */
-export interface OnboardingLine extends OnboardingRecord {
-  readonly doors: readonly OnboardingLine[];
-}
-
-/** An application's line, its doors below it. */
-export function lineOf(application: WholesaleApplicationRow): OnboardingLine {
-  return {
-    id: application.id,
-    application,
-    door: null,
-    doors: application.doors.map((door): OnboardingLine => ({ id: door.id, application, door, doors: [] })),
-  };
-}
-
-/** A field of an application, on its own line only: a door's line leaves it empty. */
-function own<TValue>(read: (application: WholesaleApplicationRow) => TValue): (line: OnboardingLine) => TValue | null {
-  return (line: OnboardingLine): TValue | null => (line.door === null ? read(line.application) : null);
-}
 
 /** The decisions and their tones. */
 const DECISIONS: readonly StatusCellOption[] = [
@@ -120,8 +113,8 @@ const DECISIONS: readonly StatusCellOption[] = [
 ];
 
 /** Each queue's badge. */
-export function queueVariant(line: OnboardingLine): BadgeVariant {
-  switch (line.application.queue) {
+export function queueVariant(line: WholesaleLineRow): BadgeVariant {
+  switch (line.queue) {
     case "New":
       return "info-light";
     case "Credit check":
@@ -130,6 +123,8 @@ export function queueVariant(line: OnboardingLine): BadgeVariant {
       return "focus-light";
     case "Ready":
       return "success-light";
+    case null:
+      return "outline";
   }
 }
 
@@ -137,16 +132,10 @@ export function queueVariant(line: OnboardingLine): BadgeVariant {
 const QUEUES = ["New", "Credit check", "Awaiting documents", "Ready"].map((queue) => ({ value: queue, label: queue }));
 
 /** The tone of a risk score: low, moderate or high. */
-export function riskTone(application: WholesaleApplicationRow): CellTone {
-  if (application.riskScore >= 70) return "danger";
-  return application.riskScore >= 40 ? "warning" : "success";
-}
-
-/** A line's monthly volume: its door's, or the sum of the application's doors. */
-export function monthlyVolumeOf(line: OnboardingLine): number {
-  return line.door === null
-    ? line.application.doors.reduce((sum, door): number => sum + door.monthlyVolume, 0)
-    : line.door.monthlyVolume;
+export function riskTone(line: WholesaleLineRow): CellTone {
+  const score = line.riskScore ?? 0;
+  if (score >= 70) return "danger";
+  return score >= 40 ? "warning" : "success";
 }
 
 /** The payment terms a cell offers. */
@@ -168,45 +157,45 @@ export function creditLimitRule(row: DataTableEditRow): GridEditRule {
 }
 
 /** The columns. The applicant holds the tree's toggle; a door's line fills only its name and volume. */
-const COLUMNS: readonly DataTableColumnDef<OnboardingLine>[] = [
+const COLUMNS: readonly DataTableColumnDef<WholesaleLineRow>[] = [
   {
     id: "company",
-    accessorFn: (line: OnboardingLine): string => line.door?.name ?? line.application.company,
+    accessorFn: (line: WholesaleLineRow): string => line.company,
     header: "Applicant",
     size: 250,
   },
   {
     id: "contact",
-    accessorFn: own((application): string => application.contact),
+    accessorFn: (line: WholesaleLineRow): string | null => line.contact,
     header: "Contact",
     size: 190,
-    cell: analyticsCell(cellRenderer<OnboardingLine, "avatar">("avatar", {})),
+    cell: analyticsCell(cellRenderer<WholesaleLineRow, "avatar">("avatar", {})),
   },
   {
     id: "channel",
-    accessorFn: own((application): string => application.channel),
+    accessorFn: (line: WholesaleLineRow): string | null => line.channel,
     header: "Channel",
     size: 140,
-    cell: analyticsCell(cellRenderer<OnboardingLine, "badge">("badge", { variant: "outline" })),
+    cell: analyticsCell(cellRenderer<WholesaleLineRow, "badge">("badge", { variant: "outline" })),
   },
   {
     id: "queue",
-    accessorFn: own((application): string => application.queue),
+    accessorFn: (line: WholesaleLineRow): string | null => line.queue,
     header: "Queue",
     size: 170,
-    cell: analyticsCell(cellRenderer<OnboardingLine, "badge">("badge", { variantFor: queueVariant })),
+    cell: analyticsCell(cellRenderer<WholesaleLineRow, "badge">("badge", { variantFor: queueVariant })),
   },
   {
     id: "decision",
-    accessorFn: own((application): string => application.decision),
+    accessorFn: (line: WholesaleLineRow): string | null => line.decision,
     header: "Decision",
     size: 130,
     meta: { editor: cellEditor("select", { options: DECISIONS }), editable: isApplication },
-    cell: analyticsCell(cellRenderer<OnboardingLine, "status">("status", { options: DECISIONS })),
+    cell: analyticsCell(cellRenderer<WholesaleLineRow, "status">("status", { options: DECISIONS })),
   },
   {
     id: "terms",
-    accessorFn: own((application): string => application.terms),
+    accessorFn: (line: WholesaleLineRow): string | null => line.terms,
     header: "Terms",
     size: 100,
     meta: {
@@ -214,31 +203,31 @@ const COLUMNS: readonly DataTableColumnDef<OnboardingLine>[] = [
       editor: cellEditor("select", { options: TERMS }),
       editable: isApplication,
     },
-    cell: analyticsCell(cellRenderer<OnboardingLine, "badge">("badge", { variant: "secondary" })),
+    cell: analyticsCell(cellRenderer<WholesaleLineRow, "badge">("badge", { variant: "secondary" })),
   },
   {
     id: "checks",
     header: "Checks",
-    columns: CHECKS.map((check): DataTableColumnDef<OnboardingLine> => ({
+    columns: CHECKS.map((check): DataTableColumnDef<WholesaleLineRow> => ({
       id: check.id,
-      accessorFn: own((application): string | null => checkAnswer(application, check.id)),
+      accessorFn: (line: WholesaleLineRow): string | null => checkAnswer(line, check.id),
       header: check.header,
       size: 100,
       meta: { description: check.label },
-      cell: analyticsCell(cellRenderer<OnboardingLine, "check">("check", {})),
+      cell: analyticsCell(cellRenderer<WholesaleLineRow, "check">("check", {})),
     })),
   },
   {
     id: "requestedCredit",
-    accessorFn: own((application): number => application.requestedCredit),
+    accessorFn: (line: WholesaleLineRow): number | null => line.requestedCredit,
     header: "Requested",
     size: 140,
     meta: { align: "end", description: "The credit the applicant asked for" },
-    cell: analyticsCell(cellRenderer<OnboardingLine, "currency">("currency", { currency: SHOWCASE_CURRENCY })),
+    cell: analyticsCell(cellRenderer<WholesaleLineRow, "currency">("currency", { currency: SHOWCASE_CURRENCY })),
   },
   {
     id: "creditLimit",
-    accessorFn: own((application): number => application.creditLimit),
+    accessorFn: (line: WholesaleLineRow): number | null => line.creditLimit,
     header: "Credit limit",
     size: 140,
     meta: {
@@ -248,42 +237,43 @@ const COLUMNS: readonly DataTableColumnDef<OnboardingLine>[] = [
       editable: isApplication,
       validateFor: creditLimitRule,
     },
-    cell: analyticsCell(cellRenderer<OnboardingLine, "currency">("currency", { currency: SHOWCASE_CURRENCY })),
+    cell: analyticsCell(cellRenderer<WholesaleLineRow, "currency">("currency", { currency: SHOWCASE_CURRENCY })),
   },
   {
     id: "monthlyVolume",
-    accessorFn: monthlyVolumeOf,
+    accessorFn: (line: WholesaleLineRow): number => line.monthlyVolume,
     header: "Monthly volume",
     size: 150,
     meta: { align: "end", description: "What the doors would order a month; an application's is its doors' sum" },
-    cell: analyticsCell(cellRenderer<OnboardingLine, "currency">("currency", { currency: SHOWCASE_CURRENCY })),
+    cell: analyticsCell(cellRenderer<WholesaleLineRow, "currency">("currency", { currency: SHOWCASE_CURRENCY })),
   },
   {
     id: "riskScore",
-    accessorFn: own((application): number => application.riskScore),
+    accessorFn: (line: WholesaleLineRow): number | null => line.riskScore,
     header: "Risk",
     size: 150,
     meta: { description: "The risk score, 0 to 100; higher is riskier" },
     cell: analyticsCell(
-      cellRenderer<OnboardingLine, "progress">("progress", {
+      cellRenderer<WholesaleLineRow, "progress">("progress", {
         variant: "bar",
-        toneFor: (line: OnboardingLine): CellTone => riskTone(line.application),
+        toneFor: riskTone,
         format: { maximumFractionDigits: 0 },
       }),
     ),
   },
   {
     id: "submittedAt",
-    accessorFn: own((application): number => application.submittedAt),
+    accessorFn: (line: WholesaleLineRow): number | null => line.submittedAt,
     header: "Submitted",
     size: 180,
-    cell: analyticsCell(cellRenderer<OnboardingLine, "date">("date", { style: "dateTime" })),
+    cell: analyticsCell(cellRenderer<WholesaleLineRow, "date">("date", { style: "dateTime" })),
   },
 ];
 
 /** An application's answer to one check, by the check's id. */
-export function checkAnswer(application: WholesaleApplicationRow, id: string): string | null {
-  const { checks } = application;
+export function checkAnswer(line: WholesaleLineRow, id: string): string | null {
+  const { checks } = line;
+  if (checks === null) return null;
   switch (id) {
     case "registration":
       return checks.registration;
@@ -298,59 +288,72 @@ export function checkAnswer(application: WholesaleApplicationRow, id: string): s
   }
 }
 
+/** An application's decision: a door's line has none, and reads as pending. */
+export function decisionOfLine(line: WholesaleLineRow): Decision {
+  return line.decision ?? "pending";
+}
+
 /** The last decision, and the applications as they were before it, which Undo puts back. */
 export interface DecisionUndo {
   readonly decision: Decision;
-  readonly before: readonly WholesaleApplicationRow[];
+  readonly before: readonly WholesaleLineRow[];
 }
 
-/** The applications, and the last decision. */
-export interface OnboardingBoard {
-  readonly applications: readonly WholesaleApplicationRow[];
-  readonly last: DecisionUndo | null;
+/** A decision of each application named, set by a row's menu, a bulk action or Undo. */
+export interface DecideApplicationsCommand extends GridCommandBase<"decide-applications"> {
+  readonly decisions: readonly { readonly id: string; readonly decision: Decision }[];
 }
 
-/** What a row's menu, a bulk action or Undo does to the board. */
-export type OnboardingChange =
-  | { readonly kind: "decide"; readonly ids: readonly string[]; readonly decision: Decision }
-  | { readonly kind: "undo" }
-  | { readonly kind: "edit"; readonly edit: DataTableCellEdit };
+/** What the queue's command port carries: an edit of a cell, or decisions. */
+export type OnboardingCommand = GridCellEditCommand | DecideApplicationsCommand;
 
 /** The fields a cell edits, each read back through the application's schema. */
 const EditableFieldsSchema = WholesaleApplicationRowSchema.pick({ decision: true, terms: true, creditLimit: true }).partial();
 
-/** An application with the field an edit names set, when the edit is of it and the value fits the field. */
-export function editedApplication(application: WholesaleApplicationRow, edit: DataTableCellEdit): WholesaleApplicationRow {
-  if (edit.rowId !== application.id) return application;
-  const fields = EditableFieldsSchema.safeParse(Object.fromEntries([[edit.columnId, edit.value]]));
-  return fields.success ? { ...application, ...fields.data } : application;
+/**
+ * The changes of the rows a command makes on the API: a decision of each application named, or the field a cell
+ * edit sets; `null` for an edit of any other cell or of a value that does not fit its field.
+ */
+export function onboardingWrites(command: OnboardingCommand): readonly ShowcaseRowWrite[] | null {
+  const datasetId = WHOLESALE_DATASET;
+  if (command.type === "decide-applications") {
+    return command.decisions.map(({ id, decision }): ShowcaseRowWrite => ({
+      datasetId,
+      rowId: id,
+      changes: { decision },
+      version: null,
+    }));
+  }
+  const fields = EditableFieldsSchema.safeParse(Object.fromEntries([[command.columnId, command.value]]));
+  if (!fields.success || Object.keys(fields.data).length === 0) return null;
+  return [{ datasetId, rowId: command.rowId, columnId: command.columnId, changes: fields.data, version: null }];
 }
 
-/** The board after one change. A decision on no application changes nothing. */
-export function onboardingBoardAfter(board: OnboardingBoard, change: OnboardingChange): OnboardingBoard {
-  const { applications, last } = board;
-  if (change.kind === "edit") {
-    return { ...board, applications: applications.map((application) => editedApplication(application, change.edit)) };
-  }
-  if (change.kind === "undo") {
-    if (last === null) return board;
-    return {
-      last: null,
-      applications: applications.map(
-        (application): WholesaleApplicationRow =>
-          last.before.find((before): boolean => before.id === application.id) ?? application,
-      ),
-    };
-  }
-  const ids = new Set(change.ids);
-  const before = applications.filter((application): boolean => ids.has(application.id));
-  if (before.length === 0) return board;
-  return {
-    last: { decision: change.decision, before },
-    applications: applications.map((application): WholesaleApplicationRow =>
-      ids.has(application.id) ? { ...application, decision: change.decision } : application,
-    ),
-  };
+/**
+ * Sets `decision` on the applications `ids` names among `applications` on the API, and tells `onDecided` what they
+ * were before once it is set. Naming none changes nothing.
+ */
+export async function decideApplications(
+  port: GridCommandPort<OnboardingCommand>,
+  applications: readonly WholesaleLineRow[],
+  ids: readonly string[],
+  decision: Decision,
+  onDecided: (last: DecisionUndo) => void,
+): Promise<GridCommandResult> {
+  const named = new Set(ids);
+  const before = applications.filter((application): boolean => named.has(application.id));
+  const commandId = crypto.randomUUID();
+  if (before.length === 0) return { kind: "applied", commandId };
+  const decisions = before.map(({ id }) => ({ id, decision }));
+  const result = await port.execute({ type: "decide-applications", commandId, decisions }, {});
+  if (result.kind === "applied") onDecided({ decision, before });
+  return result;
+}
+
+/** Writes the decisions the applications had before `last` back on the API. */
+export async function undoDecision(port: GridCommandPort<OnboardingCommand>, last: DecisionUndo): Promise<GridCommandResult> {
+  const decisions = last.before.map((line) => ({ id: line.id, decision: decisionOfLine(line) }));
+  return port.execute({ type: "decide-applications", commandId: crypto.randomUUID(), decisions }, {});
 }
 
 /** The decision an action names; anything else holds. */
@@ -363,7 +366,7 @@ export function decisionOf(actionId: string): Decision {
  * The applications a bulk target names. Every application is on the one page, so the table names them one by one;
  * "every matching row" would be every application but the ones left out.
  */
-export function targetIds(target: GridRecordTarget, applications: readonly WholesaleApplicationRow[]): readonly string[] {
+export function targetIds(target: GridRecordTarget, applications: readonly WholesaleLineRow[]): readonly string[] {
   if (target.kind === "rows") return target.rowIds;
   const excluded = new Set(target.excludedRowIds);
   return applications.flatMap((application): string[] => (excluded.has(application.id) ? [] : [application.id]));
@@ -390,11 +393,6 @@ export function decisionWord(decision: Decision): string {
   }
 }
 
-/** The first state: the stored applications, with nothing to undo. */
-export function firstBoard(rows: readonly WholesaleApplicationRow[]): OnboardingBoard {
-  return { applications: rows, last: null };
-}
-
 /** Whether a row is an application's own line, not a door's. */
 function isApplication(row: { readonly depth: number }): boolean {
   return row.depth === 0;
@@ -405,33 +403,67 @@ function decisionAt(row: { readonly getValue: <TValue>(columnId: string) => TVal
   return row.getValue<string | null>("decision");
 }
 
-/** The row actions, on an application's line only: approve, hold or decline, whichever it is not already. */
-const ACTIONS: readonly RowAction[] = [
-  { id: "approve", label: "Approve", visible: (row): boolean => isApplication(row) && decisionAt(row) !== "approved" },
-  { id: "hold", label: "Put on hold", visible: (row): boolean => isApplication(row) && decisionAt(row) !== "hold" },
-  {
-    id: "decline",
-    label: "Decline",
-    destructive: true,
-    visible: (row): boolean => isApplication(row) && decisionAt(row) !== "declined",
-  },
+/** The row actions' ids and labels: approve, hold or decline. */
+const ACTION_LABELS = [
+  { id: "approve", label: "Approve" },
+  { id: "hold", label: "Put on hold" },
+  { id: "decline", label: "Decline" },
 ];
+
+/**
+ * The row actions, on an application's line only: approve, hold or decline, whichever it is not already, each set on
+ * the API with the application's earlier decision kept for Undo.
+ */
+function onboardingActions(
+  port: GridCommandPort<OnboardingCommand>,
+  onDecided: (last: DecisionUndo) => void,
+): readonly RowAction[] {
+  return ACTION_LABELS.map(({ id, label }): RowAction => ({
+    id,
+    label,
+    destructive: id === "decline",
+    visible: (row): boolean => isApplication(row) && decisionAt(row) !== decisionOf(id),
+    onSelect: (row): void => decideRow(port, row, decisionOf(id), onDecided),
+  }));
+}
+
+/** Sets `decision` on the application a grid row holds, on the API; a row that holds no line is left. */
+export function decideRow<TOriginal>(
+  port: GridCommandPort<OnboardingCommand>,
+  row: { readonly original: TOriginal },
+  decision: Decision,
+  onDecided: (last: DecisionUndo) => void,
+): void {
+  const line = recordOf(WholesaleLineRowSchema, row);
+  if (line !== null) void decideApplications(port, [line], [line.id], decision, onDecided);
+}
 
 /** A line's name: the applicant, or the door. */
 const lineName: GridRowLabel = (row): string => row.getValue<string>("company");
 
+/** The queue tiles' groups need no figure: their row counts are the tiles. */
+const NO_FIGURES: readonly ShowcaseDatasetFigure[] = [];
+
 /**
- * The queue tiles and the credit asked for, over the applications' own lines: each queue's tile counts the
- * applications in it, and the credit tile rolls up as the API's figure says.
+ * The queue tiles and the credit asked for: each queue's tile counts the applications in it (`queues`, the API's
+ * groups of the lines by queue; a door's line has none), and the credit tile rolls up as the API's figure says.
  */
-export function queueTiles(figures: readonly ShowcaseKpi[], lines: readonly OnboardingRecord[]): readonly ShowcaseKpi[] {
-  const applications = lines.flatMap((line) => (line.door === null ? [line.application] : []));
-  return kpisOverRows(figures, applications).map((kpi: ShowcaseKpi): ShowcaseKpi => {
-    const queue = WholesaleQueueSchema.safeParse(kpi.id);
-    if (!queue.success) return kpi;
-    const current = applications.filter((application): boolean => application.queue === queue.data).length;
-    return { ...kpi, value: { ...kpi.value, current } };
+export function queueTiles(
+  kpis: readonly ShowcaseKpi[],
+  queues: ReadonlyMap<string, ShowcaseGroupFigures>,
+  figures: ReadonlyMap<string, number>,
+): readonly ShowcaseKpi[] {
+  return kpisFromFigures(kpis, figures).map((kpi: ShowcaseKpi): ShowcaseKpi => {
+    if (!WholesaleQueueSchema.safeParse(kpi.id).success) return kpi;
+    return { ...kpi, value: { ...kpi.value, current: queues.get(kpi.id)?.rowCount ?? 0 } };
   });
+}
+
+/** The queue tiles over the applications the table's search and filter leave, counted by the API. */
+function QueueBand({ kpis, match }: { readonly kpis: readonly ShowcaseKpi[]; readonly match: GridMatch }): React.JSX.Element {
+  const queues = useShowcaseDatasetGroupFigures(WHOLESALE_DATASET, "queue", NO_FIGURES, match);
+  const figures = useShowcaseDatasetFigures(WHOLESALE_DATASET, kpiFigures(kpis), match);
+  return <ScenarioKpiBand label="Applications by queue" kpis={queueTiles(kpis, queues, figures)} />;
 }
 
 /** A label and its value, in a sheet's list. */
@@ -444,17 +476,43 @@ function Figure({ label, children }: { readonly label: string; readonly children
   );
 }
 
+/** The doors an application would supply, read from the API: the level under it. */
+function Doors({ application }: { readonly application: WholesaleLineRow }): React.JSX.Element {
+  const doors = useShowcaseDatasetLevel(WHOLESALE_DATASET, WholesaleLineRowSchema, application.id);
+  return (
+    <ul className="flex flex-col gap-2 text-sm" aria-label={`Doors ${application.company} would supply`}>
+      {doors.map((outlet): React.JSX.Element => (
+        <li key={outlet.id} className="flex items-center justify-between gap-2">
+          <span>
+            {outlet.company} <span className="text-muted-foreground">· {outlet.state}</span>
+          </span>
+          <CurrencyCell row={outlet} value={outlet.monthlyVolume} config={{ currency: SHOWCASE_CURRENCY }} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A line's sheet: an application's own, or a door's, which opens its application under a note of the door. */
+function LineSheet({ line }: { readonly line: WholesaleLineRow }): React.JSX.Element {
+  const applications = useShowcaseDatasetLevel(WHOLESALE_DATASET, WholesaleLineRowSchema, null);
+  const application = applications.find(({ id }): boolean => id === line.parentId);
+  if (application === undefined) return <ApplicationSheet application={line} />;
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-muted-foreground">
+        {line.company}, in {line.state}, is one of the doors {application.company} would supply.
+      </p>
+      <ApplicationSheet application={application} />
+    </div>
+  );
+}
+
 /** An application's four tabs: the application, its doors, its checks and its history. */
-function ApplicationSheet({ line }: { readonly line: OnboardingRecord }): React.JSX.Element {
-  const { application, door } = line;
+function ApplicationSheet({ application }: { readonly application: WholesaleLineRow }): React.JSX.Element {
   const money = { currency: SHOWCASE_CURRENCY };
   return (
     <div className="flex flex-col gap-4">
-      {door === null ? null : (
-        <p className="text-sm text-muted-foreground">
-          {door.name}, in {door.state}, is one of the doors {application.company} would supply.
-        </p>
-      )}
       <Tabs defaultValue="application" className="gap-4">
         <TabsList>
           <TabsTrigger value="application">Application</TabsTrigger>
@@ -467,7 +525,7 @@ function ApplicationSheet({ line }: { readonly line: OnboardingRecord }): React.
             <Figure label="Contact">{application.contact}</Figure>
             <Figure label="Channel">{application.channel}</Figure>
             <Figure label="Decision">
-              <StatusCell row={application} value={application.decision} config={{ options: DECISIONS }} />
+              <StatusCell row={application} value={decisionOfLine(application)} config={{ options: DECISIONS }} />
             </Figure>
             <Figure label="Terms">{application.terms}</Figure>
             <Figure label="Requested">
@@ -482,16 +540,9 @@ function ApplicationSheet({ line }: { readonly line: OnboardingRecord }): React.
           </dl>
         </TabsContent>
         <TabsContent value="doors">
-          <ul className="flex flex-col gap-2 text-sm" aria-label={`Doors ${application.company} would supply`}>
-            {application.doors.map((outlet): React.JSX.Element => (
-              <li key={outlet.id} className="flex items-center justify-between gap-2">
-                <span>
-                  {outlet.name} <span className="text-muted-foreground">· {outlet.state}</span>
-                </span>
-                <CurrencyCell row={outlet} value={outlet.monthlyVolume} config={money} />
-              </li>
-            ))}
-          </ul>
+          <React.Suspense fallback={<p className="text-sm text-muted-foreground">Loading the doors…</p>}>
+            <Doors application={application} />
+          </React.Suspense>
         </TabsContent>
         <TabsContent value="checks">
           <dl className="grid grid-cols-2 gap-2 text-sm">
@@ -517,25 +568,52 @@ function ApplicationSheet({ line }: { readonly line: OnboardingRecord }): React.
   );
 }
 
+/** Every application: the queue's top level, on one page. */
+const APPLICATIONS_QUERY: GridTreeQuery = {
+  sorting: [],
+  filter: null,
+  search: "",
+  pagination: { kind: "offset", pageIndex: 0, pageSize: 100 },
+  grouping: [],
+  parentId: null,
+};
+
+/**
+ * The bulk actions' port: it reads the applications from the API as they are now, to keep their decisions for Undo,
+ * then sets the action's decision on those the target names. A failed read refuses the action.
+ */
+export function bulkDecisionPort(
+  source: Pick<GridQueryPort<WholesaleLineRow>, "load">,
+  port: GridCommandPort<OnboardingCommand>,
+  onDecided: (last: DecisionUndo) => void,
+): GridCommandPort<GridBulkActionCommand> {
+  return {
+    execute: async (command: GridBulkActionCommand): Promise<GridCommandResult> => {
+      const read = await source.load(APPLICATIONS_QUERY, {});
+      if (!read.ok) return gridRejected(command.commandId, "The applications could not be read. Try again.");
+      const applications = read.value.rows;
+      const ids = targetIds(command.target, applications);
+      return decideApplications(port, applications, ids, decisionOf(command.actionId), onDecided);
+    },
+  };
+}
+
+/** What the features act through: the table's rows, the API's port, and where a decision is told. */
+interface OnboardingWiring {
+  readonly source: Pick<GridQueryPort<WholesaleLineRow>, "load">;
+  readonly port: GridCommandPort<OnboardingCommand>;
+  readonly onDecided: (last: DecisionUndo) => void;
+}
+
 /** The features, built once: the table reads its list on the first render. */
 function onboardingFeatures(
-  applications: readonly WholesaleApplicationRow[],
-  figures: readonly ShowcaseKpi[],
-  dispatch: (change: OnboardingChange) => void,
+  kpis: readonly ShowcaseKpi[],
+  { source, port, onDecided }: OnboardingWiring,
   exportSink: ExampleExportProps["exportSink"],
 ): readonly DataTableFeature[] {
-  const rowPort = localCommandPort<GridRowActionCommand>((command: GridRowActionCommand): void =>
-    dispatch({ kind: "decide", ids: [command.rowId], decision: decisionOf(command.actionId) }),
-  );
-  const bulkPort = localCommandPort<GridBulkActionCommand>((command: GridBulkActionCommand): void =>
-    dispatch({ kind: "decide", ids: targetIds(command.target, applications), decision: decisionOf(command.actionId) }),
-  );
+  const bulkPort = bulkDecisionPort(source, port, onDecided);
   return [
-    scenarioKpiBand({
-      label: "Applications by queue",
-      schema: OnboardingLineSchema,
-      kpis: (lines: readonly OnboardingRecord[]): readonly ShowcaseKpi[] => queueTiles(figures, lines),
-    }),
+    serverKpiBand((match: GridMatch): React.ReactNode => <QueueBand kpis={kpis} match={match} />),
     ...reviewQueuePreset({
       filtering: {},
       pagination: false,
@@ -548,12 +626,16 @@ function onboardingFeatures(
           { id: "hold", label: "Put on hold" },
         ],
       },
-      rowActions: { actions: ACTIONS, port: rowPort, rowLabel: lineName },
+      rowActions: { actions: onboardingActions(port, onDecided), rowLabel: lineName },
       sideSheet: {
         title: lineName,
         rowLabel: lineName,
         render: (row): React.ReactNode =>
-          withRecord(OnboardingLineSchema, row, (line): React.ReactNode => <ApplicationSheet line={line} />),
+          withRecord(WholesaleLineRowSchema, row, (line): React.ReactNode => (
+            <React.Suspense fallback={<p className="text-sm text-muted-foreground">Loading the application…</p>}>
+              <LineSheet line={line} />
+            </React.Suspense>
+          )),
       },
     }),
     filterBuilder({
@@ -564,10 +646,11 @@ function onboardingFeatures(
       },
     }),
     quickFilters({ presets: choicePresets("queue", QUEUES), labels: { presets: "Queue" } }),
-    // The decision and terms pick from their cells and the credit limit is typed in, on an application's line only;
-    // the toolbar's Undo edit and Redo edit step through them, and the notice's Undo takes back a menu's decision.
+    // The decision and terms pick from their cells and the credit limit is typed in, on an application's line only,
+    // each a change of the row on the API; the toolbar's Undo edit and Redo edit step through them, and the notice's
+    // Undo takes back a menu's or a bulk action's decision.
     editing({
-      onCellEdit: (edit: DataTableCellEdit): void => dispatch({ kind: "edit", edit }),
+      port,
       rowLabel: lineName,
       labels: { undo: "Undo edit", redo: "Redo edit" },
     }),
@@ -575,10 +658,11 @@ function onboardingFeatures(
   ];
 }
 
-/** The applicant pinned at the start, and the newest application first. */
+/** The applicant pinned at the start, the newest application first, and every application on the one page. */
 const INITIAL_STATE: Partial<GridState> = {
   columnPinning: { start: ["company"], end: [] },
   sorting: [{ id: "submittedAt", desc: true }],
+  pagination: { kind: "offset", pageIndex: 0, pageSize: 100 },
 };
 
 /**
@@ -588,14 +672,18 @@ const INITIAL_STATE: Partial<GridState> = {
  * sheet; Export writes the queue shown as CSV.
  */
 export function DataTableScenario05Example({ exportSink }: ExampleExportProps = {}): React.JSX.Element {
-  // analytics: wired by the analytics track. The the queue tiles, the door lines and decisions (kept in the browser) still run in the browser, over every row, until the
-  // analytics track gives this table a server port.
-  const stored = useShowcaseDatasetRowsForAnalytics(WHOLESALE_DATASET, WholesaleApplicationRowSchema);
+  const source = useShowcaseDatasetSource(WHOLESALE_DATASET, WholesaleLineRowSchema);
   const kpis = showcaseKpisOf(useShowcaseDatasetMeta(WHOLESALE_DATASET).kpis);
-  const [board, dispatch] = React.useReducer(onboardingBoardAfter, stored, firstBoard);
-  const [features] = React.useState((): readonly DataTableFeature[] => onboardingFeatures(stored, kpis, dispatch, exportSink));
-  const lines = board.applications.map(lineOf);
-  const { last } = board;
+  const [last, setLast] = React.useState<DecisionUndo | null>(null);
+  const port = useShowcaseRowCommands(onboardingWrites);
+  const [features] = React.useState((): readonly DataTableFeature[] =>
+    onboardingFeatures(kpis, { source, port, onDecided: setLast }, exportSink),
+  );
+  /** Writes the applications' earlier decisions back on the API, and drops the notice. */
+  const undo = (undone: DecisionUndo): void => {
+    setLast(null);
+    void undoDecision(port, undone);
+  };
 
   return (
     <div className="flex w-full flex-col gap-3">
@@ -606,16 +694,15 @@ export function DataTableScenario05Example({ exportSink }: ExampleExportProps = 
           data-slot="scenario-undo"
         >
           <span>{decisionMessage(last)}</span>
-          <Button variant="link" size="sm" onClick={(): void => dispatch({ kind: "undo" })}>
+          <Button variant="link" size="sm" onClick={(): void => undo(last)}>
             Undo
           </Button>
         </div>
       )}
       <DataTable
-        data={lines}
+        source={source}
         columns={COLUMNS}
-        getRowId={(line: OnboardingLine): string => line.id}
-        getSubRows={(line: OnboardingLine): readonly OnboardingLine[] => line.doors}
+        getRowId={(line: WholesaleLineRow): string => line.id}
         aria-label="Wholesale applications"
         features={features}
         initialState={INITIAL_STATE}
