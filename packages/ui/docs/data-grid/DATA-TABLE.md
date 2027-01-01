@@ -323,8 +323,8 @@ A local table is always ready. A server table shows where its last load stands:
 
 | State      | When                                                   | What shows                                                                                                                |
 | ---------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| Loading    | Before the first answer                                | A spinner and `labels.loading` in the body, as `role="status"`; the table is `aria-busy`                                  |
-| Refreshing | A new query is in flight; the old rows stay            | `labels.refreshing` above the table, as `role="status"`; the table is `aria-busy`                                         |
+| Loading    | Before the first answer                                | Up to five rows of bones shaped like the columns, and `labels.loading` for assistive technology; the table is `aria-busy` |
+| Refreshing | A new query is in flight; the old rows stay            | A line along the table's top and dimmed rows; `labels.refreshing` for assistive technology; the table is `aria-busy`      |
 | Stale      | Refreshing, and the rows shown belong to another query | `labels.stale` instead of `labels.refreshing`                                                                             |
 | Error      | The last load failed                                   | With no rows, the message and "Try again" in the body. With rows, the same above them, and they stay. Both `role="alert"` |
 | Empty      | No rows                                                | `emptyMessage`, or `labels.noResults` when a search or a filter narrowed the rows                                         |
@@ -344,6 +344,76 @@ the toolbar menu.
 | `spacious` | `px-3 py-3.5`     | `h-12`     | 53 px                |
 
 The root element carries `data-density`, for styles.
+
+## Visual design and motion
+
+The DataTable follows the kit's design rules: `rules/06-product-design-and-discovery/38-design-rules.md` (strict
+profile), `47-visual-design-system-and-art-direction.md` (surfaces, density), `48-interaction-motion-and-microinteractions.md`
+(motion), `51-ux-first-interface-design-and-usability.md`, and `rules/02-platforms-and-technical-stack/07-ui-system.md`
+(tokens, skeletons). `35-anti-slop-design-audit.md` was the audit.
+
+### Surfaces
+
+Every colour is a semantic token, or a mix of two (`styles/components.css`, `--data-table-*`), so each theme gets the
+table without a role of its own. All of them are opaque, because pinned cells and the sticky header hide what scrolls
+beneath them.
+
+| Part                | Look                                                                                                      |
+| ------------------- | --------------------------------------------------------------------------------------------------------- |
+| Viewport            | The card surface, one border, `rounded-lg` (a surface, like a card); no shadow                            |
+| Header              | A quiet tint of the surface, muted words in the medium weight, a divider that stays under a sticky header |
+| Sorted header       | Its words in the full text colour, and the arrow                                                          |
+| Row                 | A divider; a neutral tint on hover (rule 07: hover stays neutral); no zebra stripes                       |
+| Selected row        | A light wash of the accent, so selection never reads as hover; `Highlight` under forced colours           |
+| Pinned columns      | The row's own surface, hover and selection; the inner edge casts `--shadow-key`, mirrored right to left   |
+| Numbers             | End-aligned columns use tabular figures, so digits line up                                                |
+| Column menu trigger | With a mouse, hidden until its header is hovered or focused; always shown on touch, and to the keyboard   |
+| Group and pivot     | The grouped view sits in the same frame as the plain table; totals use the medium weight, never bold      |
+
+### Motion
+
+Motion only follows what the reader did; it never delays it. The rows are in their new place, and take input, at once:
+an animation only shows where they came from. Nothing runs on the first render, so a server-rendered table hydrates
+still. Rows animate only `transform` and `opacity` (a status flash, the cells' background), so no animation lays the
+table out again, and nothing animates on scroll.
+
+| Motion                          | Where                                      | Duration | Easing                                 | Purpose                               |
+| ------------------------------- | ------------------------------------------ | -------- | -------------------------------------- | ------------------------------------- |
+| Row enters (filter, page, tree) | `motion/use-row-motion.ts`, Web Animations | 180 ms   | `--ease-emphasized-enter` (decelerate) | Which rows are new                    |
+| Row moves (sort, expand, panel) | same, FLIP on `transform`                  | 220 ms   | `--ease-emphasized-enter`              | Where each row went (continuity)      |
+| Row leaves (filter, collapse)   | same, a still copy fades where it was      | 140 ms   | `--ease-emphasized-exit` (accelerate)  | What went                             |
+| Status flash (saved, refused)   | same, the row's cells                      | 280 ms   | `--ease-emphasized-enter`              | Which row the save or refusal was for |
+| Hover, selection                | `BODY_ROW_CLASS`, pinned cells             | 150 ms   | Tailwind's default                     | Colour only                           |
+| Sort arrow turns                | `DataTableSortButton`                      | 200 ms   | `--ease-emphasized-enter`              | Ascending to descending               |
+| Tree, group, detail chevrons    | their toggles                              | 200 ms   | Tailwind's default                     | Open or closed                        |
+| Filter chip, bulk bar appear    | `motion/use-entrance.ts`                   | 150 ms   | `--ease-emphasized-enter`              | What the reader's action added        |
+| Column menu trigger             | `HEADER_MENU_TRIGGER_CLASS`                | 150 ms   | Tailwind's default                     | Opacity only                          |
+| Loading bones                   | the kit's `Skeleton` and `skeleton-region` | 2.2 s    | the kit's sweep                        | Loading, shaped like the rows         |
+| Refreshing line                 | `data-table-refresh-bar`                   | 1.4 s    | `--ease-overlay-emphasized`            | Unknown duration, no fake progress    |
+| Rows dim while refreshing       | the table's bodies                         | 150 ms   | Tailwind's default                     | The rows shown are being replaced     |
+
+Every one-off animation is under 300 ms and none bounces (rules 38 and 48); the two loops are progress feedback and
+end with the load. The menus, dialogs and the side sheet animate through the kit's Base UI parts.
+
+The row motion (`planRowMotion` in `motion/row-motion.ts`, a pure plan, tested on its own) holds still:
+
+- on the first render, and on a render that changed no row (an announcement);
+- under `prefers-reduced-motion`, and where the browser has no Web Animations API;
+- in a windowed body (virtualised rows or columns), where rows mount as the reader scrolls;
+- for 150 ms after a scroll;
+- for rows the reader cannot see, and for a move longer than the visible band;
+- when one change would animate more than 80 rows (`ROW_MOTION_LIMIT`): they simply appear;
+- for ghosts of more than 12 leaving rows (`ROW_GHOST_LIMIT`): they go at once while the rest close the gap;
+- in a body of more than 500 rows (`ROW_MEASURE_LIMIT`), which is never measured;
+- for moves while `rowReorder()` is on, because dnd-kit moves those rows itself.
+
+A whole page replaced (paging, a new search with no row in common) fades in with nothing left behind. A change that
+comes while rows still move stops that motion first. There is no stagger.
+
+Under reduced motion every one of these is off: the classes sit behind `motion-safe:`, the Web Animations are never
+started, the bones are still and the refreshing line is a still line. `__tests__/data-table-motion.test.ts` checks
+the source for an unguarded utility, for any Web Animation outside the row motion, and for the CSS animations' reduced
+rule.
 
 ## Accessibility
 
@@ -397,7 +467,8 @@ plain table the rows carry `data-level`, `data-posinset` and `data-setsize` and 
 - **Right to left.** Pinned columns stick to their logical side (`inset-inline-start`, `inset-inline-end`) and cast
   their shadow the right way. The arrow keys, the column window, the resize handles and the column-move commands read
   the nearest `dir` attribute, so a right-to-left page needs no option.
-- **Reduced motion.** Smooth scrolling, the toggles' rotation and the spinners run under `motion-safe:` only.
+- **Reduced motion.** Smooth scrolling, the toggles' rotation, the sort arrow, the entrances and the spinners run under
+  `motion-safe:` only, and the row motion never starts (see [Visual design and motion](#visual-design-and-motion)).
 
 ## Server rendering and hydration
 

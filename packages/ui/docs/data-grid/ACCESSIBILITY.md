@@ -108,7 +108,12 @@ Forced colours drop box shadows and backgrounds, and recolour the rest to system
 ### Reduced motion
 
 Every transition in a grid folder is behind `motion-safe:`: `motion-safe:transition-colors`, and
-`motion-safe:transition-transform` for the group chevrons. Smooth scrolling is used only without reduced motion.
+`motion-safe:transition-transform` for the group chevrons and the sort arrow. Smooth scrolling is used only without
+reduced motion. The row motion (rows fading in and out, gliding after a sort, a status flash) uses the Web Animations
+API, in `components/data-table/motion/use-row-motion.ts` only; it checks `prefers-reduced-motion` before every change
+and starts nothing under it. The loading bones stop sweeping, and the refreshing line stands still. What the motion
+shows is always said or shown another way too: the count of matching rows, the sort, the row status icon and its words.
+See DATA-TABLE.md, "Visual design and motion".
 
 ### Right to left
 
@@ -278,7 +283,7 @@ use the same words and the same plural forms.
 | Focus return                       | `rows/side-sheet/__tests__/data-table-row-sheet.test.tsx`, `actions/__tests__/data-table-row-actions.test.tsx`, `actions/__tests__/data-table-bulk-bar.test.tsx`, `toolbar/__tests__/data-table-*-menu.test.tsx`, `rows/draft-rows/__tests__/data-table-row-commands.test.tsx`, `spreadsheet-keyboard-flow.test.tsx` (paste preview), `keyboard-only-analytics.test.tsx` (panel, view switch) |
 | Announcements said once            | `__tests__/data-table-shell.test.tsx` (the rows' state), `table/__tests__/data-state-announcement.test.tsx`, `toolbar/__tests__/data-table-search.test.tsx` (same count), the keyboard-only tests (every change of the region recorded)                                                                                                                                                       |
 | Forced colours                     | `__tests__/data-table-forced-colors.test.tsx`, `spreadsheet/__tests__/spreadsheet-forced-colors.test.tsx` (class presence)                                                                                                                                                                                                                                                                    |
-| Reduced motion                     | `__tests__/data-table-motion.test.ts` (a source scan of the grid folders)                                                                                                                                                                                                                                                                                                                     |
+| Reduced motion                     | `__tests__/data-table-motion.test.ts` (a source scan of the grid folders, the Web Animations and the CSS animations), `motion/__tests__/use-row-motion.test.tsx` (nothing starts under reduced motion), `motion/__tests__/use-entrance.test.tsx`                                                                                                                                              |
 | Right to left                      | `__tests__/integration/right-to-left.test.tsx`, in the test-only locale `test/rtl-locale.tsx` (`dir="rtl"`, `lang="ar-x-test"`); `virtual/__tests__/data-table-virtualization.test.tsx` (the column window); `hooks/__tests__/use-is-rtl.test.tsx`                                                                                                                                            |
 | Words                              | `lib/labels/__tests__/data-grid-labels.test.ts` (parity with English, every family), `internal/data-grid/__tests__/grid-feature-languages.test.tsx` (every feature rebuilds for a pack)                                                                                                                                                                                                       |
 | axe                                | Each test above ends with `accessibilityViolations(container)`; every preset has a scan: `presets/__tests__/data-table-presets.test.tsx` (records, minimal), `analytics/__tests__/data-table-analytics-presets.test.tsx` (analytics, pivot), `spreadsheet/__tests__/spreadsheet-ssr-a11y.test.tsx` (the Spreadsheet)                                                                          |
