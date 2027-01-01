@@ -228,6 +228,9 @@ describe("adding", () => {
     };
     type("New todo", "Water the plants");
     press("Add");
+    // The form sends once its check has run: wait until it has, and emptied the field, before typing the next one.
+    await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>("New todo").value).toBe(""));
+    expect(titles()).toEqual(["Water the plants", "Buy milk"]);
     type("New todo", "Next one");
     gate.resolve(undefined);
 
