@@ -456,6 +456,14 @@
     "group": "Business scenarios"
   },
   {
+    "id": "c-data-table-extra-e11",
+    "label": "Agent Monitoring",
+    "description": "Agent runs come from a server, so the table shows its own loading, refreshing and stale states. Each run shows its state, duration, two hours of activity bars and whether its heartbeat has gone quiet. Filter by state, sort on the server, and refresh. Best for job and agent dashboards.",
+    "file": "data-table-extra-e11",
+    "export": "DataTableExtraE11Example",
+    "group": "Business scenarios"
+  },
+  {
     "id": "c-data-table-extra-e12",
     "label": "Subscription Management",
     "description": "Subscriptions grouped by plan, each plan's monthly recurring revenue and seats summed exactly, a grand total under the table, and the MRR, annual run rate, active subscriptions and seats above it. Plan, billing, status, MRR change, owner and renewal dates read at a glance. Best for reviewing recurring revenue.",
