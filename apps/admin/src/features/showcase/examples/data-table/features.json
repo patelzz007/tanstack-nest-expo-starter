@@ -718,5 +718,13 @@
     "file": "data-table-free-25",
     "export": "DataTableFree25Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-free-26",
+    "label": "Column Aggregates",
+    "description": "Free example 26: a card whose footer gives each numeric column's average and its range across every member, largest balance first. Best for reading the spread of the figures at a glance.",
+    "file": "data-table-free-26",
+    "export": "DataTableFree26Example",
+    "group": "Free examples"
   }
 ]

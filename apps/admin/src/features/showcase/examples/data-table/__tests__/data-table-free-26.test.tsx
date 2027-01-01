@@ -1,0 +1,37 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from "vite-plus/test";
+
+import { DataTableFree26Example } from "../data-table-free-26";
+import { FREE_MEMBERS } from "../data-table-free-members";
+import { expectAccessible, renderFree, rowIds, watchFreeExamples } from "./data-table-free-harness";
+
+const TABLE = "Column aggregates";
+
+/** The text of the footer's aggregate `aggregator` in the column `columnId`. */
+function footerAggregate(columnId: string, aggregator: string): string {
+  const value = document.querySelector(
+    `tfoot [data-column-id="${columnId}"] [data-slot="aggregate-value"][data-aggregator="${aggregator}"]`,
+  );
+  return value?.lastElementChild?.textContent ?? "";
+}
+
+describe("free example 26, column aggregates", () => {
+  watchFreeExamples();
+
+  it("opens largest balance first, with each numeric column's average and range in the footer", async () => {
+    renderFree(DataTableFree26Example);
+    const byBalance = FREE_MEMBERS.toSorted((left, right): number => right.balance - left.balance);
+    expect(rowIds(TABLE)).toEqual(byBalance.map((member): string => member.id));
+    const transactions = FREE_MEMBERS.map((member): number => member.transactions);
+    expect(footerAggregate("transactions", "min")).toBe(Math.min(...transactions).toLocaleString("en-MY"));
+    expect(footerAggregate("transactions", "max")).toBe(Math.max(...transactions).toLocaleString("en-MY"));
+    const average = transactions.reduce((sum, count): number => sum + count, 0) / transactions.length;
+    expect(footerAggregate("transactions", "average")).toBe(Math.round(average).toLocaleString("en-MY"));
+    const lowest = byBalance.at(-1);
+    expect(footerAggregate("balance", "min")).toBe(
+      lowest === undefined ? "" : `RM ${(lowest.balance / 100).toLocaleString("en-MY", { minimumFractionDigits: 2 })}`,
+    );
+    expect(document.querySelector("tfoot")?.textContent).toContain("All members");
+    await expectAccessible();
+  });
+});
