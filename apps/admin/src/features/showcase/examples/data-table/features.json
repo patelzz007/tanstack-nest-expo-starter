@@ -438,5 +438,13 @@
     "file": "data-table-extra-e05",
     "export": "DataTableExtraE05Example",
     "group": "Business scenarios"
+  },
+  {
+    "id": "c-data-table-extra-e06",
+    "label": "Resource Planning",
+    "description": "People down the side and a heat cell per week across, the person pinned at the start and their totals at the end, and a week over capacity tinted. Each person opens to their weeks as whole-hour fields from 0 to 80, and the totals and key figures follow every edit. Best for balancing a team's workload.",
+    "file": "data-table-extra-e06",
+    "export": "DataTableExtraE06Example",
+    "group": "Business scenarios"
   }
 ]
