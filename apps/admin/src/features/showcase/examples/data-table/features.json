@@ -664,6 +664,14 @@
     "group": "Free examples"
   },
   {
+    "id": "c-data-table-free-19",
+    "label": "Card With Header Action",
+    "description": "Free example 19: the table in a card whose header holds the title, a member count and an Add member button, newest members first so the one just added is in view. Best for a list that is one section of a page.",
+    "file": "data-table-free-19",
+    "export": "DataTableFree19Example",
+    "group": "Free examples"
+  },
+  {
     "id": "c-data-table-free-20",
     "label": "Columns Menu",
     "description": "Free example 20: a Columns menu in the toolbar that ticks columns on and off, with Show all, and two columns hidden at the start. Best for wide records where each reader wants a different few columns.",
