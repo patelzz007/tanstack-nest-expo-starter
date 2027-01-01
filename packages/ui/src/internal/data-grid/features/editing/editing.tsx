@@ -8,6 +8,7 @@
 
 import type { GridCellEditCommand, GridCommandPort, GridEditRule } from "@repo/ui-kit-logic";
 import type { CellEditorSpec } from "@repo/ui/components/data-table-cells/editors/cell-editor-behaviour";
+import type { DataTableEditRow } from "@repo/ui/components/data-table-cells/editors/cell-editor-types";
 import { DataTableEditHistory } from "@repo/ui/components/data-table/editing/data-table-edit-history";
 import { DataTableEditSurface } from "@repo/ui/components/data-table/editing/data-table-edit-surface";
 import { DataTableEditableCell } from "@repo/ui/components/data-table/editing/data-table-editable-cell";
@@ -35,6 +36,11 @@ declare module "../../grid-types" {
     readonly editable?: boolean | GridRowPredicate;
     /** How an edited value is checked before it is sent: a zod schema, a function, or both (the schema first). */
     readonly validate?: GridEditRule;
+    /**
+     * The rule for one row's cell, when it depends on the rest of the row (a limit no more than what was asked for);
+     * it takes the place of `validate`.
+     */
+    readonly validateFor?: (row: DataTableEditRow) => GridEditRule;
   }
 }
 

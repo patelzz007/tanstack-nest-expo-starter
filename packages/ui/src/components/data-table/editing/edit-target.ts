@@ -70,7 +70,7 @@ export function editTargetOf<TData extends RowData>(
   const cell = { rowId: row.id, columnId: column.id };
   const shown = gridCellShownValue(state.writes, cell, toGridEditValue(row.getValue<CellData>(column.id)));
   const behaviour = cellEditorBehaviour(spec, { ...viewer, row: editRowOf(row), initial: shown });
-  const rule = meta?.validate ?? {};
+  const rule = meta?.validateFor?.(editRowOf(row)) ?? meta?.validate ?? {};
   const check = gridEditCheckOf(behaviour.read, (value: GridEditValue) => validateGridEditValue(value, rule));
   return { cell, row, column, spec, shown, behaviour, check, align: meta?.align ?? "start" };
 }

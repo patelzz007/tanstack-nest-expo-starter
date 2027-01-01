@@ -55,7 +55,16 @@ const columns: readonly DataTableColumnDef<Part>[] = [
       { accessorKey: "code", header: "Code", meta: { editor: cellEditor("text", {}), readOnly: true } },
     ],
   },
-  { accessorKey: "qty", header: "Qty", meta: { editor: cellEditor("number", { integer: true }), editable: true } },
+  {
+    accessorKey: "qty",
+    header: "Qty",
+    meta: {
+      editor: cellEditor("number", { integer: true }),
+      editable: true,
+      // A nut comes in tens; anything else in any number.
+      validateFor: (row) => ({ schema: row.value("name") === "Nut" ? z.number().multipleOf(10) : z.number() }),
+    },
+  },
 ];
 
 /** Numbered command ids. */
@@ -233,6 +242,16 @@ describe("cell editing's toolbar, reasons and columns", () => {
     rerender(<DataTable data={caughtUp} columns={columns} getRowId={(part) => part.id} aria-label="Parts" features={features} />);
     rerender(<DataTable data={PARTS} columns={columns} getRowId={(part) => part.id} aria-label="Parts" features={features} />);
     expect(cellOf("1", "qty")).toHaveTextContent("4");
+  });
+
+  it("checks a cell by a rule its row decides", async () => {
+    const user = userEvent.setup();
+    render(<Parts />);
+    await user.dblClick(cellOf("2", "qty"));
+    await user.keyboard("{Control>}a{/Control}15{Enter}");
+    expect(screen.getByRole("textbox")).toHaveAttribute("aria-invalid", "true");
+    await user.keyboard("{Control>}a{/Control}20{Enter}");
+    expect(cellOf("2", "qty")).toHaveTextContent("20");
   });
 
   it("leaves keys inside an editor, on a plain cell and while another edit is open to the grid", async () => {
