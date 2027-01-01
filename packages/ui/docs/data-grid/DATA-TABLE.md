@@ -49,6 +49,7 @@ The other props:
 | `getSubRows`              | A row's children, for tree rows (with `expanding()`).                                                                                                      |
 | `emptyMessage`            | What the body says when there are no rows; `labels.empty` ("No rows") by default.                                                                          |
 | `maxHeight`               | Bounds the scroll box, and the header then sticks to its top (in the analytics view the grand total sticks to its bottom too). Without it the table grows. |
+| `hasBorder`               | A line between every column, in the header and the body, and in the grouped and pivot views; `false` by default. See [Column borders](#column-borders).    |
 | `labels`                  | The core copy, for another language (see [Labels](#labels-for-other-languages)).                                                                           |
 | `warnings`                | Where configuration warnings go; the console by default, in every environment, once per warning.                                                           |
 | `selectionModel`          | The selection-scope rules; the default follows Phase 0 answer 56.                                                                                          |
@@ -451,6 +452,43 @@ beneath them.
 | Column menu trigger | With a mouse, hidden until its header is hovered or focused; always shown on touch, and to the keyboard   |
 | Resize line         | On the column's edge; thin while the header row is hovered (always on touch), the accent when held        |
 | Group and pivot     | The grouped view sits in the same frame as the plain table; totals use the medium weight, never bold      |
+| Column dividers     | Only with `hasBorder`: a line in `--data-table-column-border`, the border a little quieter than a row's   |
+
+### Column borders
+
+`hasBorder` draws a line between every column, for a wide table read across a row (a ledger, a matrix of figures). It
+is off by default, and it changes nothing else: the row dividers and the frame stay, and the phone cards of
+`mobileCards()` have none.
+
+```tsx
+<DataTable data={members} columns={columns} getRowId={(member) => member.id} aria-label="Members" hasBorder />
+```
+
+- **The colour** is `--data-table-column-border` (`styles/components.css`), the semantic `--border` mixed a fifth of the
+  way to transparent, so the rows still lead the eye and every theme, light or dark, gets it with no role of its own.
+- **The line** is an inset shadow on the cell (`COLUMN_LINE_CLASS` in `table/data-table-cells.ts`), not a border, so it
+  moves with a pinned cell or a sticky header; a collapsed table's borders stay where the column would be.
+- **Where it goes.** A column divides at its inline end, and an end-pinned column at its inline start (where its resize
+  handle is). The last column draws none, because the frame is its line; a pinned block's edge draws none, because
+  its shadow carries one; and the column before the end block draws none, because the block's first column does. So
+  no two lines ever meet. A group header's line is its leaves' outer edge, so it spans them. The tick and row-action
+  columns follow the same rules. Each cell says where its line is in `data-column-border` (`end` or `start`).
+- **The resize handle** is laid on the line: its own line, at its middle, sits on the divider, so hovering, focusing or
+  dragging it lights the divider itself. The column before the end block, and the last column, keep the handle inside
+  the cell, so nothing spills past the frame.
+- **Right to left** mirrors every line (`rtl:` and logical `border-e` / `border-s`, `start-0` / `end-0`).
+- **Forced colours** drop shadows. A cell that scrolls with the table divides with a `CanvasText` border; a header and
+  a pinned cell, which stick, draw a `CanvasText` line of their own (`before:`), so it moves with them, and so does a
+  pinned edge's, in place of its border.
+- **Density** changes only the padding, so every density draws the same lines.
+- **The grouped view** sets the lines once on its `table` (`TABLE_COLUMN_BORDER_CLASS`: every cell but the last of its
+  row); **the pivot** divides every column after the row headers' at its start (`PIVOT_COLUMN_BORDER_CLASS`), so a
+  column group's line spans its measures and a row-spanning corner needs none.
+
+`hasBorder` is a prop, not a feature or a slice. It is the developer's choice of look for a table, like `maxHeight`,
+not a reader's setting like density, so it is not in the saved preferences, the saved views or the URL. The presets
+return feature lists and take no display props, so a preset table takes it beside them:
+`<DataTable features={recordsPreset()} hasBorder />`.
 
 ### Motion
 

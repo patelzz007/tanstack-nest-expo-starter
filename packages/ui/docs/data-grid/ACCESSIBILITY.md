@@ -105,6 +105,9 @@ Forced colours drop box shadows and backgrounds, and recolour the rest to system
   readout gets a `CanvasText` border.
 - **Pinned edges** get `forced-colors:border-e` (or `border-s`) with `forced-colors:border-[CanvasText]`, because their
   shadow is gone.
+- **Column dividers** (`hasBorder`) are shadows too. A cell that scrolls with the table gets a `CanvasText` border; a
+  header, a pinned cell and a pinned edge, which stick, get a `CanvasText` line of their own (`forced-colors:before:`),
+  which moves with them as a collapsed table's border would not.
 - **Cell tones and chart marks** (`cell-style.ts`, the bar, bullet, progress, sparkline and heatmap renderers):
   - soft tones get a `CanvasText` outline;
   - solid tones and marks get `forced-colors:bg-[CanvasText]`;
