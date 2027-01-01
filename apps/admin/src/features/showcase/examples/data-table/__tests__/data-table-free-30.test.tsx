@@ -1,49 +1,62 @@
 // @vitest-environment jsdom
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
-import { DataTableFree30Example, organisationTree } from "../data-table-free-30";
+import { DataTableFree30Example, groupIdOf } from "../data-table-free-30";
 import { STORED_MEMBERS } from "./data-table-free-fixtures";
-import { expectAccessible, renderServed, rowIds, watchFreeExamples } from "./data-table-free-harness";
+import { expectAccessible, renderServed, rowIds, tableNamed, watchFreeExamples } from "./data-table-free-harness";
 
 const TABLE = "Organisation";
-/** The organisation of the 60 members the API stores. */
-const ORGANISATION = organisationTree(STORED_MEMBERS);
+
+/** The ids of the group rows the table draws, in order. */
+function groupIds(): string[] {
+  return [...tableNamed(TABLE).querySelectorAll('tr[data-slot="data-table-group-row"]')].map(
+    (row): string => row.getAttribute("data-group-id") ?? "",
+  );
+}
+
+/** The departments of the stored members, by name. */
+const DEPARTMENTS = [...new Set(STORED_MEMBERS.map((member): string => member.department))].toSorted();
 
 describe("free example 30, tree of departments, teams and members", () => {
   watchFreeExamples();
 
-  it("builds departments of teams of members, leaving out the empty ones", async () => {
-    const members = ORGANISATION.flatMap((department) => department.children.flatMap((team) => team.children));
-    expect(members).toHaveLength(STORED_MEMBERS.length);
-    expect(ORGANISATION.every((department): boolean => department.kind === "department")).toBe(true);
-    const one = STORED_MEMBERS.slice(0, 1);
-    const tree = organisationTree(one);
-    expect(tree).toHaveLength(1);
-    expect(tree.at(0)?.detail).toBe("1 member");
-    expect(tree.at(0)?.children.at(0)?.children.at(0)?.id).toBe(one.at(0)?.id);
-    expect(organisationTree([])).toEqual([]);
+  it("names a group by its keys", () => {
+    expect(groupIdOf(["Engineering", "Platform"])).toBe('["vEngineering","vPlatform"]');
   });
 
-  it("opens with Engineering and its Platform team expanded, three departments a page", async () => {
-    const { asked } = await renderServed(DataTableFree30Example, TABLE);
-    expect(asked.at(0)?.datasetId).toBe("team-members");
-    const engineering = ORGANISATION.at(0);
-    const platform = engineering?.children.find((team): boolean => team.name === "Platform");
-    const ids = rowIds(TABLE);
-    expect(ids.at(0)).toBe("department-Engineering");
-    expect(ids).toContain(platform?.id);
-    for (const member of platform?.children ?? []) expect(ids).toContain(member.id);
-    expect(ids.filter((id): boolean => id.startsWith("department-"))).toHaveLength(3);
-    expect(screen.getByRole("button", { name: "Expand Engineering" }).getAttribute("aria-expanded")).toBe("true");
+  it("asks the API for departments of teams, with Engineering and its Platform team open", async () => {
+    const { analyses } = await renderServed(DataTableFree30Example, TABLE);
+    const grouped = analyses.find(({ request }): boolean => request.kind === "groups" && request.levels.length > 0);
+    expect(grouped?.datasetId).toBe("team-members");
+    expect(grouped?.request.kind === "groups" ? grouped.request.levels.map(({ field }): string => field) : []).toEqual([
+      "department",
+      "team",
+    ]);
+    await waitFor((): void => {
+      expect(groupIds()).toContain(groupIdOf(["Engineering", "Platform"]));
+    });
+    const departments = groupIds().filter((id): boolean => JSON.parse(id).length === 1);
+    expect(departments).toEqual(DEPARTMENTS.map((name): string => groupIdOf([name])));
+    const platform = STORED_MEMBERS.filter((member): boolean => member.department === "Engineering" && member.team === "Platform")
+      .toSorted((left, right): number => left.name.localeCompare(right.name, "en"))
+      .map((member): string => member.id);
+    expect(rowIds(TABLE)).toEqual(platform);
     await expectAccessible();
   });
 
-  it("opens a closed department with its toggle", async () => {
+  it("opens a closed department with its toggle, showing its teams", async () => {
     await renderServed(DataTableFree30Example, TABLE);
-    const second = ORGANISATION.at(1);
-    if (second === undefined) throw new Error("one department only");
-    fireEvent.click(screen.getByRole("button", { name: `Expand ${second.name}` }));
-    for (const team of second.children) expect(rowIds(TABLE)).toContain(team.id);
+    const second = DEPARTMENTS.find((name): boolean => name !== "Engineering") ?? "";
+    const teams = [
+      ...new Set(STORED_MEMBERS.filter((member): boolean => member.department === second).map((member) => member.team)),
+    ];
+    await waitFor((): void => {
+      expect(groupIds()).toContain(groupIdOf([second]));
+    });
+    fireEvent.click(screen.getByRole("button", { name: `Expand Department: ${second}` }));
+    await waitFor((): void => {
+      for (const team of teams) expect(groupIds()).toContain(groupIdOf([second, team]));
+    });
   });
 });
