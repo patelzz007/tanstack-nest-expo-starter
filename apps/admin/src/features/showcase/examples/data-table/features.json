@@ -694,5 +694,13 @@
     "file": "data-table-free-22",
     "export": "DataTableFree22Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-free-23",
+    "label": "Compact Directory",
+    "description": "Free example 23: example 22's directory in compact rows inside a frame, with fixed column widths. Best for fitting more members on a busy screen without losing search, filters, ticks or the row menu.",
+    "file": "data-table-free-23",
+    "export": "DataTableFree23Example",
+    "group": "Free examples"
   }
 ]
