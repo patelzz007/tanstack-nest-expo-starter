@@ -13,6 +13,7 @@ import {
   recordOf,
   ScenarioKpiBand,
   scenarioKpiBand,
+  tableKpiOf,
   withRecord,
 } from "@/features/showcase/examples/data-table/data-table-scenario-parts";
 import type { SampleKpi } from "@/features/showcase/sample-data/data-grid";
@@ -99,6 +100,15 @@ describe("scenarioKpiBand", () => {
     );
     expect(card("total")).toBe("total2");
     expect(screen.getByRole("table", { name: "Items" })).toBeTruthy();
+  });
+});
+
+describe("tableKpiOf", () => {
+  it("passes a number, currency or percentage format on to the strip, and leaves any other out", () => {
+    const money = { ...kpi("spend", { current: 12 }), format: ColumnFormatSchema.parse({ type: "currency", currency: "MYR" }) };
+    expect(tableKpiOf(money)).toEqual({ id: "spend", label: "spend", value: money.value, format: money.format });
+    const text = { ...money, format: ColumnFormatSchema.parse({ type: "text" }) };
+    expect(tableKpiOf(text)).toEqual({ id: "spend", label: "spend", value: money.value });
   });
 });
 

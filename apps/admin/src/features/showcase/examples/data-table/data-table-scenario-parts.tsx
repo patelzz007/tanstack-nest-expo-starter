@@ -14,7 +14,7 @@ import {
   type GridCommandResult,
   type KpiDisplay,
 } from "@repo/ui-kit-logic";
-import type { DataTableFeature } from "@repo/ui/components/data-table";
+import type { DataTableFeature, DataTableKpi } from "@repo/ui/components/data-table";
 import { useDataTableCellFormat } from "@repo/ui/components/data-table-cells/data-table-cells";
 import { KpiStatCard, type KpiChange } from "@repo/ui/components/kpi-stat-card";
 import type * as React from "react";
@@ -106,7 +106,8 @@ export interface ScenarioKpiBandOptions<TRecord> {
 /**
  * A small feature of the example's own (FEATURE-REGISTRY.md, "Write your own feature"): the key figures of every row
  * that passes the table's search and filters, on every page, above the toolbar. It stands in for the planned
- * `summaryBand()`, which is not built yet.
+ * `summaryBand()`, which is not built yet. In a tree it sees the rows that are open, as the table's rows before
+ * paging are: a tree whose figures must count closed rows too draws `ScenarioKpiBand` over its own records instead.
  */
 export function scenarioKpiBand<TRecord>(options: ScenarioKpiBandOptions<TRecord>): DataTableFeature {
   const { label, schema, kpis } = options;
@@ -138,6 +139,18 @@ export function scenarioKpiBand<TRecord>(options: ScenarioKpiBandOptions<TRecord
 export function recordOf<TRecord, TOriginal>(schema: z.ZodType<TRecord>, row: { readonly original: TOriginal }): TRecord | null {
   const parsed = schema.safeParse(row.original);
   return parsed.success ? parsed.data : null;
+}
+
+/**
+ * A dataset KPI as the table's strip takes it. The strip writes a number, a currency or a percentage; any other format
+ * (a compiled pattern has no written form to pass on) falls back to the strip's plain number.
+ */
+export function tableKpiOf(kpi: SampleKpi): DataTableKpi {
+  const { id, label, value, format } = kpi;
+  if (format.type === "number" || format.type === "currency" || format.type === "percentage") {
+    return { id, label, value, format };
+  }
+  return { id, label, value };
 }
 
 /** What `render` draws for a grid row's record, or nothing when the row holds something else. */

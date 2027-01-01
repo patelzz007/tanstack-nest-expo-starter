@@ -19,22 +19,11 @@ import {
 import { cellRenderer, type StatusCellOption } from "@repo/ui/components/data-table-cells/data-table-cells";
 import * as React from "react";
 
-import { hrScorecardDataset, type HrScorecardRow, type SampleKpi } from "@/features/showcase/sample-data/data-grid";
+import { tableKpiOf } from "@/features/showcase/examples/data-table/data-table-scenario-parts";
+import { hrScorecardDataset, type HrScorecardRow } from "@/features/showcase/sample-data/data-grid";
 
 /** The KPIs, the same every time. */
 const KPIS: readonly HrScorecardRow[] = hrScorecardDataset.rows().toArray();
-
-/**
- * A dataset KPI as the table's strip takes it. The strip writes a number, a currency or a percentage; any other format
- * (a compiled pattern has no written form to pass on) falls back to the strip's plain number.
- */
-export function tableKpiOf(kpi: SampleKpi): DataTableKpi {
-  const { id, label, value, format } = kpi;
-  if (format.type === "number" || format.type === "currency" || format.type === "percentage") {
-    return { id, label, value, format };
-  }
-  return { id, label, value };
-}
 
 /** The key figures: how many KPIs, their average index against 100, and how many are on track. */
 const KEY_FIGURES: readonly DataTableKpi[] = hrScorecardDataset.kpis(KPIS).map(tableKpiOf);

@@ -2,7 +2,6 @@
 // Scenario 13, HR Scorecard, used: the KPIs grouped by their six groups with the average index on each group row, the
 // strip of key figures, the off-track rows set in bold, a group that closes and opens, and the helpers; axe finds
 // nothing serious.
-import { ColumnFormatSchema } from "@repo/ui-kit-logic";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -11,7 +10,6 @@ import {
   DataTableScenario13Example,
   latestOf,
   measuredAs,
-  tableKpiOf,
   trendIsGood,
 } from "@/features/showcase/examples/data-table/data-table-scenario-13";
 import { HR_SCORECARD_GROUPS, hrScorecardDataset, type HrScorecardRow } from "@/features/showcase/sample-data/data-grid";
@@ -104,12 +102,5 @@ describe("DataTableScenario13Example", () => {
 
     expect(latestOf([])).toBe(0);
     expect(latestOf([1, 2, 3])).toBe(3);
-
-    const figures = hrScorecardDataset.kpis(KPIS);
-    const count = figures.at(0);
-    if (count === undefined) throw new Error("no key figures");
-    expect(tableKpiOf(count)).toEqual({ id: count.id, label: count.label, value: count.value, format: count.format });
-    const text = { ...count, format: ColumnFormatSchema.parse({ type: "text" }) };
-    expect(tableKpiOf(text)).toEqual({ id: count.id, label: count.label, value: count.value });
   });
 });
