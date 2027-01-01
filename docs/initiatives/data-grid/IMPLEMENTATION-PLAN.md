@@ -48,22 +48,22 @@ The decisions are in [ADR-0030](../../decisions/ADR-0030-data-grid-engine.md) to
 
 ## Status
 
-| Phase | Name                                        | Status                                |
-| ----- | ------------------------------------------- | ------------------------------------- |
-| 0     | Discovery and audit                         | Done (gate approved 2027-01-01)       |
-| 1     | Core engine and public contracts            | Done (ci:local exit 0)                |
-| 2     | Basic capabilities, first `DataTable`       | 2.1 to 2.3 done; 2.4 harness; 2.5 web |
-| 3     | Advanced filtering and query infrastructure | 3.1 to 3.6 done                       |
-| 4     | Advanced column and row management          | 4.1 to 4.6 done                       |
-| 5     | Grouping, aggregation and pivoting          | 5.1 and 5.2 done                      |
-| 6     | Spreadsheet selection and interaction       | 6.1 to 6.5 done                       |
-| 7     | Spreadsheet editing and transactions        | 7.1 to 7.6 done                       |
-| 8     | Formula engine                              | 8.1 done (formulas)                   |
-| 9     | Analytics and visual rendering              | 9.1, 9.2 done; 9.3 partly             |
-| 10    | Import and export                           | 10.1 to 10.3 and 10.5 done            |
-| 11    | Presets and showcase scenarios              | Done                                  |
-| 12    | Cross-platform and accessibility            | 12.1, 12.3, 12.4 done; 12.2 partly    |
-| 13    | Hardening, migration and removal            | 13.2, 13.3 done; 13.5 consumers done  |
+| Phase | Name                                        | Status                                                      |
+| ----- | ------------------------------------------- | ----------------------------------------------------------- |
+| 0     | Discovery and audit                         | Done (gate approved 2027-01-01)                             |
+| 1     | Core engine and public contracts            | Done (ci:local exit 0)                                      |
+| 2     | Basic capabilities, first `DataTable`       | 2.1 to 2.3 done; 2.4 harness; 2.5 web                       |
+| 3     | Advanced filtering and query infrastructure | 3.1 to 3.6 done                                             |
+| 4     | Advanced column and row management          | 4.1 to 4.6 done                                             |
+| 5     | Grouping, aggregation and pivoting          | 5.1 and 5.2 done                                            |
+| 6     | Spreadsheet selection and interaction       | 6.1 to 6.5 done                                             |
+| 7     | Spreadsheet editing and transactions        | 7.1 to 7.6 done                                             |
+| 8     | Formula engine                              | 8.1 done (formulas)                                         |
+| 9     | Analytics and visual rendering              | 9.1, 9.2 done; 9.3 partly                                   |
+| 10    | Import and export                           | 10.1 to 10.3 and 10.5 done                                  |
+| 11    | Presets and showcase scenarios              | Done                                                        |
+| 12    | Cross-platform and accessibility            | 12.1, 12.3, 12.4 done; 12.2 partly                          |
+| 13    | Hardening, migration and removal            | 13.2, 13.3, 13.6, 13.7 done; 13.5 consumers done; 13.4 open |
 
 ## Phase 0: discovery and audit (done)
 
@@ -406,14 +406,22 @@ Exit criterion: every gate passes and no consumer is left on old code.
   `PERFORMANCE.md` (answer 46). **13.3** Bundle budgets that warn (answer 47). **13.4** Security review.
   **13.2 and 13.3 done** (bench track; [ADR-0053](../../decisions/ADR-0053-data-grid-performance-measurement.md)):
   `pnpm bench`, `pnpm bench:million` and `pnpm budgets`, none of which `pnpm ci:local` runs. At integration the
-  formula engine's quadratic step was fixed and the virtualised mounts were added.
+  formula engine's quadratic step was fixed and the virtualised mounts were added. The DataTable probe's one leak, the
+  analytics view imported by every table, was fixed in `73882a3b`: the component alone went from 223.3 kB to 162.5 kB
+  gzip. The probe still counts the whole entry (281.4 kB against 30 kB), and the cell renderers are 4.5 kB over theirs;
+  both budgets are the owner's call (PERFORMANCE.md). **13.4** is open.
 - **13.5** Migrate every remaining consumer; regenerate both showcases.
   **Consumers done** (migrate track): the admin todos and every showcase example on the new `DataTable` or
   `Spreadsheet`, with MIGRATION.md's first draft. The regeneration waits until the last joins.
 - **13.6** Delete `components/legacy/`, `internal/{table-engine,data-table,spreadsheet}/`, `lib/table/`, the superseded
   `ui-kit-logic` table and spreadsheet files, and the upstream data-grid mirror: its files, manifest entries and
   examples (Phase 0 answer 5, ADR-0050). **Verify:** a grep for every old export finds nothing; `pnpm ci:local` exits 0.
+  **Done** (integration): the mirror in `6d7b641e`; the old code in `6067a97e` and the label families in `50a5ea91`, after
+  `246d9996` moved the one class the saved views took from it. A grep of the code for every name only the deleted files
+  exported finds nothing. The showcase regeneration and `pnpm ci:local` wait for the last joins.
 - **13.7** Documentation complete (spec §14), `MIGRATION.md`, the project profile and READMEs.
+  **Done** (integration, `5c8b7278`): MIGRATION.md final, with the old Spreadsheet's props and what was removed; the
+  data-grid README's guide table; the project profile. `SECURITY.md` waits for 13.4.
 
 ## Changes after the plan
 

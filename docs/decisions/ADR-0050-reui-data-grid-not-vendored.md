@@ -1,6 +1,6 @@
 # ADR-0050: The ReUI data-grid is no longer vendored or synced
 
-- **Status:** Accepted (2027-01-01, at the Phase 0 gate); built in Phase 13
+- **Status:** Accepted (2027-01-01, at the Phase 0 gate); built in Phase 13 (see "As built")
 - **Decided by:** Owner (answer 17: stop syncing it and remove the copy; Phase 0 answer 5: remove only the data-grid
   files, their manifest entries and their examples, and keep the tool and the rest of the mirror; answer 21: no ReUI Pro
   source). Agent: doing it in Phase 13; the owner did not choose that separately.
@@ -36,6 +36,17 @@ is updated in the same commit.
 
 The data grid is our code from then on, and `pnpm upstream:update` no longer touches it. ReUI's public docs stay a
 reference for its feature surface; no Pro source is used.
+
+## As built (integration, 2027-01-01)
+
+- **The mirror:** `6d7b641e` removed `packages/ui/upstream/components/data-grid/`, its manifest entries and the 34
+  `c-data-grid-*` examples. It also updated `upstream-review.md`. `packages/upstream-sync` and the rest of the mirror
+  stay.
+- **The rest of plan 13.6:** the same phase deleted our own copies of the old code, once no consumer imported them:
+  - `6067a97e` removed `components/legacy/` (the ReUI grid, the old `DataTable` and `Spreadsheet`), the table engine,
+    `lib/table/` and `ui-kit-logic`'s `table/` and `spreadsheet/`;
+  - `50a5ea91` removed the label pack's `dataTable` and `tableEngine` families.
+- **ADR-0031's "move to `components/legacy/`"** was the step in between. That folder no longer exists.
 
 ## Consequences
 

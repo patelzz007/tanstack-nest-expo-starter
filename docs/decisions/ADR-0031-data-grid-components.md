@@ -153,6 +153,13 @@ once it no longer holds. A refresh stays quiet: the table is `aria-busy` and the
 `role="alert"` beside its control. A search or filter that matches nothing is left to the search and the filters, which
 already say the count.
 
+## As built (integration, 2027-01-01): the old components deleted
+
+Plan 13.6 ended the time in `components/legacy/`. `6067a97e` deleted the old `DataTable`, `Spreadsheet` and ReUI grid,
+the table engine, `lib/table/` and `ui-kit-logic`'s `table/` and `spreadsheet/`. `50a5ea91` removed the `dataTable`
+and `tableEngine` label families. `73882a3b` made the analytics view come with the analytics features' configuration,
+so a records `DataTable` no longer carries it ([PERFORMANCE.md](../../packages/ui/docs/data-grid/PERFORMANCE.md)).
+
 ## Consequences
 
 - **Good:** one table component and one spreadsheet; the names say what they are for.
