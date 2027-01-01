@@ -53,21 +53,21 @@ export async function openExport(user: UserEvent, format: string): Promise<HTMLE
 /**
  * Exports `format` with the rows picked (the page when left out) and waits until the sink holds one more file, then
  * answers the words the table announces, or the dialog shows when the export had to change something ("Saved
- * campaigns.csv with 10 rows.").
+ * campaigns.csv with 10 rows."); `null` where nothing says it, as in the analytics view, which has no announcer.
  */
 export async function exportFile(
   user: UserEvent,
   sink: MemoryExportSink,
   format: string,
   rows?: RegExp,
-): Promise<{ readonly file: ExportFile | undefined; readonly message: string }> {
+): Promise<{ readonly file: ExportFile | undefined; readonly message: string | null }> {
   const before = sink.files.length;
   const dialog = await openExport(user, format);
   if (rows !== undefined) await user.click(within(dialog).getByRole("radio", { name: rows }));
   await user.click(within(dialog).getByRole("button", { name: "Export" }));
   await waitFor((): void => expect(sink.files).toHaveLength(before + 1), { timeout: 8000 });
-  const saved = await screen.findByText(/^Saved /u);
-  return { file: sink.files.at(before), message: saved.textContent };
+  const saved = screen.queryByText(/^Saved /u);
+  return { file: sink.files.at(before), message: saved === null ? null : saved.textContent };
 }
 
 /** One condition as a person sets it in the filter builder. */

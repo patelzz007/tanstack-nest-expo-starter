@@ -587,7 +587,7 @@ so nothing new is needed.
   medium)_; timeline → sparkline (bars) planned strip (12 months: 0 none, 1 open, 2 due, 3 expected) _(ours)_.
 - **KPIs:** outstanding (source: sum of balanceMyr); overdue (due before the as-of moment); high risk; invoices
   (source: count of expectedDaysLate).
-- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-27.tsx`: `grouping()`, `aggregation()`, `totals()`, `analytics()` key figures (MYR), `sorting()`; 60 of the seeded invoices; per-row `currencyFor`; row actions as `action` cells (the analytics view has no `rowActions`/`bulkActions` slot). TODO(#51 wiring): `exporting()`.
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-27.tsx`: `grouping()`, `aggregation()`, `totals()`, `analytics()` key figures (MYR), `sorting()`; 60 of the seeded invoices; per-row `currencyFor`; row actions as `action` cells (the analytics view has no `rowActions`/`bulkActions` slot); `exporting({ formats: ["pdf", "xlsx"] })` of the invoices. Not yet: the file's next-step sections, subtotals and grand total, as the export reads the table's rows rather than the analytics view's groups (TODO(#51 follow-up)).
 
 ### 28. Family Budget
 

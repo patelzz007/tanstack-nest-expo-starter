@@ -866,7 +866,7 @@
   {
     "id": "c-data-table-scenario-27",
     "label": "Invoice Manager",
-    "description": "Scenario 27. 60 receivables by next step, each in its own currency (MYR, SGD, USD, JPY, BHD), with ringgit subtotals, totals and key figures, a timeline and a risk status; actions send a reminder or record a payment. Best for chasing receivables. Uses grouping, aggregation, totals, analytics, sorting.",
+    "description": "Scenario 27. 60 receivables by next step, each in its own currency (MYR, SGD, USD, JPY, BHD), with ringgit subtotals, totals and key figures, a timeline and a risk status; actions send a reminder or record a payment, and Export writes the invoices as PDF or Excel. Best for chasing receivables. Uses grouping, aggregation, totals, analytics, sorting, exporting.",
     "file": "data-table-scenario-27",
     "export": "DataTableScenario27Example",
     "group": "Advanced scenarios"

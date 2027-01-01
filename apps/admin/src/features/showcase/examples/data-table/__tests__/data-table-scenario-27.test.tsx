@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { toastMessage } from "@repo/ui/components/toast";
 import { act, fireEvent, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
@@ -22,6 +23,7 @@ import {
   tableNamed,
   useScenarioHarness,
 } from "./data-table-scenario-16-30-harness";
+import { exportFile, memoryExportSink, openExport } from "./data-table-wiring-test-kit";
 
 useScenarioHarness();
 
@@ -123,5 +125,19 @@ describe("scenario 27, Invoice Manager", () => {
     expect(timelineTile(1).label).toBe("Open");
     expect(timelineTile(2).label).toBe("Falls due");
     expect(timelineTile(3).label).toBe("Expected payment");
+  });
+
+  it("exports the invoices as an Excel workbook, and offers a PDF too", async () => {
+    const user = userEvent.setup();
+    const sink = memoryExportSink();
+    renderScenario(<DataTableScenario27Example exportSink={sink} />);
+    const pdf = await openExport(user, "PDF");
+    await user.click(within(pdf).getByRole("button", { name: "Cancel" }));
+    const { file, message } = await exportFile(user, sink, "Excel (XLSX)");
+    expect(file?.name).toBe("Invoices.xlsx");
+    expect(file?.mediaType).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    expect(file?.bytes.byteLength).toBeGreaterThan(0);
+    // The analytics view draws no announcer yet, so nothing says the file was saved.
+    expect(message).toBeNull();
   });
 });

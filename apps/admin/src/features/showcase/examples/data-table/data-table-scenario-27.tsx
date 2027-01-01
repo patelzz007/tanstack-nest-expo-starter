@@ -2,7 +2,8 @@
 // overdue step first, each with a twelve-month timeline, the day it is expected to be paid and how risky that is. An
 // invoice's amount and balance are written in its own currency (MYR, SGD, USD, JPY with no minor unit, BHD with
 // three); every subtotal, the grand total and the key figures are in ringgit, from the seeded `balanceMyr`. Sending a
-// reminder or recording a payment changes the example's own rows, so the totals and key figures follow.
+// reminder or recording a payment changes the example's own rows, so the totals and key figures follow. The Export menu
+// writes the invoices as a PDF or an Excel workbook.
 
 import type { BadgeVariant } from "@repo/ui/components/badge";
 import {
@@ -30,6 +31,7 @@ import * as React from "react";
 import { invoiceManagerDataset, SAMPLE_CURRENCY, type InvoiceRow } from "@/features/showcase/sample-data/data-grid";
 
 import { dataTableKpis } from "./data-table-scenario-kit-16-30";
+import { exportingTo, type ExampleExportProps } from "./data-table-scenario-parts";
 
 /** Sixty of the dataset's invoices, the same every time: every currency and step, and a page that stays quick. */
 export const INVOICE_ROWS: readonly InvoiceRow[] = invoiceManagerDataset.rows({ size: 60 }).toArray();
@@ -198,21 +200,25 @@ export function invoiceColumns(handlers: InvoiceHandlers): DataTableColumnDef<In
 
 /**
  * The next steps as sections, the most overdue first, each with its ringgit subtotal in its header row and the grand
- * total under the ledger; the key figures above.
+ * total under the ledger; the key figures above; and the Export menu, saving to `exportSink` when one is given.
  */
-const FEATURES: readonly DataTableFeature[] = [
-  sorting(),
-  grouping({ columns: ["nextStep", "currency", "risk"] }),
-  aggregation({
-    measures: [
-      { column: "balanceMyr", kind: "money", currency: SAMPLE_CURRENCY, aggregations: ["sum"] },
-      { column: "expectedDaysLate", aggregations: ["average"], format: { type: "number", maximumFractionDigits: 0 } },
-    ],
-  }),
-  totals(),
-  analytics({ chart: false }),
-  // TODO(#51 wiring): exporting({ formats: ["pdf", "xlsx"] }) joins the list here, for the ledger as shown.
-];
+function invoiceFeatures(exportSink: ExampleExportProps["exportSink"]): readonly DataTableFeature[] {
+  return [
+    sorting(),
+    grouping({ columns: ["nextStep", "currency", "risk"] }),
+    aggregation({
+      measures: [
+        { column: "balanceMyr", kind: "money", currency: SAMPLE_CURRENCY, aggregations: ["sum"] },
+        { column: "expectedDaysLate", aggregations: ["average"], format: { type: "number", maximumFractionDigits: 0 } },
+      ],
+    }),
+    totals(),
+    analytics({ chart: false }),
+    // TODO(#51 follow-up): exporting() reads the table's rows, not the analytics view's sections, so the file lists
+    // the invoices without the next-step sections, their ringgit subtotals or the grand total.
+    exportingTo(exportSink, { title: "Invoices", formats: ["pdf", "xlsx"] }),
+  ];
+}
 
 /** Inside a step, the largest ringgit balance first. */
 const INITIAL_STATE: Partial<GridState> = { sorting: [{ id: "balanceMyr", desc: true }] };
@@ -228,8 +234,9 @@ const INITIAL_ANALYTICS: Partial<DataTableAnalyticsState> = {
   groupExpansion: { default: "collapsed", except: [groupIdOf(OPEN_STEP)] },
 };
 
-/** The ledger under its key figures, in ringgit; its actions send reminders and record payments. */
-export function DataTableScenario27Example(): React.JSX.Element {
+/** The ledger under its key figures, in ringgit; its actions send reminders and record payments; Export writes it. */
+export function DataTableScenario27Example({ exportSink }: ExampleExportProps = {}): React.JSX.Element {
+  const [features] = React.useState((): readonly DataTableFeature[] => invoiceFeatures(exportSink));
   const [rows, setRows] = React.useState<readonly InvoiceRow[]>(INVOICE_ROWS);
   const [reminded, setReminded] = React.useState<ReadonlySet<string>>(new Set());
   const [lastAction, setLastAction] = React.useState("");
@@ -260,7 +267,7 @@ export function DataTableScenario27Example(): React.JSX.Element {
         data={rows}
         columns={columns}
         getRowId={invoiceManagerDataset.rowId}
-        features={FEATURES}
+        features={features}
         initialState={INITIAL_STATE}
         initialAnalyticsState={INITIAL_ANALYTICS}
         kpis={dataTableKpis(invoiceManagerDataset.kpis(rows))}
