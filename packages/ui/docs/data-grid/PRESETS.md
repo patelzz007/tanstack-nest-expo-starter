@@ -765,7 +765,7 @@ Everything beyond spec §8.2's one-line capability is defined by us.
 - **Features:** `virtualization()`, `sorting()`, `filtering()`, refresh from the data source with a stale indicator
 - **Renderers:** text, status, number (duration), sparkline (bars), date; planned **check** (stale)
 - **Columns:** agent (pinned), task → text; state → status; durationMs → number, average; activity → sparkline bars (24 points); steps → number, sum; startedAt → date, dateTime; lastHeartbeatAt → date, relativeTime; stale → badge, planned check
-- **KPIs:** Running, Stale, Failed (derived); Mean duration (average of `durationMs`)
+- **KPIs:** Running, Stale, Failed (derived); Mean duration (the average of `durationMs`, in minutes to a tenth)
 - **Size:** default 200, max 5,000
 - **Defined by us:** all of it; stale = running with no heartbeat for 5 minutes
 - **Built as:** `data-table-extra-e11.tsx` in the admin showcase's Business scenarios: a `source` port (a pretend server, answers after 400 ms) replaced on Refresh, so the table's loading, refreshing and stale states show, with `filtering()` (state), server `sorting()`, `columnPinning()` and `virtualization()`. It is a records table, not `analyticsPreset`, because a source and the analytics view do not combine

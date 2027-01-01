@@ -27,4 +27,14 @@ describe("extra scenario E11, Agent monitoring", () => {
     expect(rows.some((run): boolean => run.state === "running" && !run.stale)).toBe(true);
     expect(fingerprintOf(agentMonitoringDataset)).toMatchInlineSnapshot(`"c9ba3c5f"`);
   });
+
+  it("gives the mean duration in minutes, to a tenth, so it reads at a glance", () => {
+    const rows = agentMonitoringDataset.rows().toArray();
+    const duration = agentMonitoringDataset.kpis(rows).find((kpi) => kpi.id === "duration");
+    const meanMs = rows.reduce((sum, row): number => sum + row.durationMs, 0) / rows.length;
+    expect(duration?.label).toBe("Mean duration (min)");
+    expect(duration?.value.current).toBeCloseTo(meanMs / 60_000, 10);
+    expect(duration?.format).toMatchObject({ type: "number", maximumFractionDigits: 1 });
+    expect(agentMonitoringDataset.kpis([]).find((kpi) => kpi.id === "duration")?.value.current).toBe(0);
+  });
 });

@@ -105,13 +105,13 @@ function kpis(rows: readonly AgentRun[]): SampleKpiInput[] {
     { id: "failed", label: "Failed", format: { type: "number" }, value: { current: count("failed"), polarity: "lower" } },
     {
       id: "duration",
-      label: "Mean duration (ms)",
-      format: { type: "number", maximumFractionDigits: 0 },
+      // In minutes to a tenth (62.6, not 3,757,900 ms). It is no longer the column's own average, so it names no source.
+      label: "Mean duration (min)",
+      format: { type: "number", maximumFractionDigits: 1 },
       value: {
-        current: rows.length === 0 ? 0 : rows.reduce((sum, row): number => sum + row.durationMs, 0) / rows.length,
+        current: rows.length === 0 ? 0 : rows.reduce((sum, row): number => sum + row.durationMs, 0) / rows.length / MINUTE_MS,
         polarity: "lower",
       },
-      source: { columnId: "durationMs", aggregation: "average" },
     },
   ];
 }
