@@ -243,6 +243,18 @@ todo refreshes the grid, and a bulk change refreshes the todos.
 - `faceting()` takes a `GridFacetPort` and keeps the latest answer. The server total for a select's "All" is the facets'
   sum plus `otherCount`.
 
+## As built (migrate track, reconciled at integration, 2027-01-01)
+
+The wiring and migrate tracks both added `peek`, with different rules. One version is kept (`59ad1971`):
+
+- The structure is the wiring track's: `useLoadedSource` and `useWatchedSource`. A retry (`attempt > 0`) loads even a
+  page the port holds, so Try again always asks again.
+- The migrate track adds that a held page is kept as the last answer. It is set during render when it differs
+  (`sameAnswer`, comparing rows one by one with `sameRows`). A newer query then shows the held page as stale instead
+  of an empty body.
+- The admin todos port (`apps/admin/src/features/todos/utils/todo-grid-source.ts`) answers its held page from
+  `load`, so a retry of a held page is answered (`76a990b2`).
+
 ## Consequences
 
 - **Good:** a screen wires a grid in a few lines, and the same grid runs on memory adapters in tests.

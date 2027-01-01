@@ -61,9 +61,9 @@ The decisions are in [ADR-0030](../../decisions/ADR-0030-data-grid-engine.md) to
 | 8     | Formula engine                              | 8.1 done (formulas)                   |
 | 9     | Analytics and visual rendering              | 9.1, 9.2 done; 9.3 partly             |
 | 10    | Import and export                           | 10.1 to 10.3 and 10.5 done            |
-| 11    | Presets and showcase scenarios              | 11.2 done; 11.3 extras done           |
-| 12    | Cross-platform and accessibility            | 12.1 done; 12.2 partly                |
-| 13    | Hardening, migration and removal            | 13.2 and 13.3 done (bench)            |
+| 11    | Presets and showcase scenarios              | Done                                  |
+| 12    | Cross-platform and accessibility            | 12.1, 12.3, 12.4 done; 12.2 partly    |
+| 13    | Hardening, migration and removal            | 13.2, 13.3 done; 13.5 consumers done  |
 
 ## Phase 0: discovery and audit (done)
 
@@ -361,13 +361,21 @@ Exit criterion: round-trip and security tests pass.
 Exit criterion: all 30 reference scenarios run on the shared ecosystem without engine changes.
 
 - **11.1** Generic presets in `packages/ui` ([PRESETS.md](../../../packages/ui/docs/data-grid/PRESETS.md)).
+  **Done** (demo-b and demo-a tracks): `scorecardPreset`, `financialPreset`, `matrixPreset`, `crmPreset`,
+  `inventoryPreset` and `reviewQueuePreset`, beside `minimalPreset` and `recordsPreset`. Each takes its features'
+  options and leaves out the parts PRESETS.md names that are not built, rather than faking them.
 - **11.2** Seeded sample-data generators, showcase only (answer 25), `en-MY` and MYR (answer 27).
   **Done** (demodata track, `50472eae` to `49eca065` on its branch): a seeded toolkit and the data of all 42 scenarios
   in `apps/admin/src/features/showcase/sample-data/data-grid/`, which no app page imports. PRESETS.md holds the 42
   scenario specifications.
 - **11.3** The 30 ReUI-inspired scenarios and the 12 extras as admin showcase examples, each with an axe scan.
-  **The 12 extras done** (demo-c track): E1 to E12 as business scenarios, three of them as cards in the mobile showcase.
+  **Done.** The 12 extras (demo-c track): E1 to E12 as business scenarios, three of them as cards in the mobile
+  showcase. Scenarios 16 to 30 (demo-b track) and 1 to 15 (demo-a track), on `DataTable`, or on `Spreadsheet` for the
+  six workbooks (6, 7, 15, 19, 26, 28).
 - **11.4** The 34 free ReUI-style examples rebuilt on the new `DataTable` and shown in the showcase (Phase 0 answer 4).
+  **Done** (free track): `data-table-free-01` to `-34`, 31 on `Spreadsheet`. The 34 ReUI originals and the upstream
+  mirror's data-grid are deleted (answer 5). At integration, 22 gained `faceting()`, 24 and 26 `exporting()`, and 28 and
+  34 the kit's array port.
 
 ## Phase 12: cross-platform and accessibility
 
@@ -382,7 +390,13 @@ Exit criterion: no browser-only dependency leaks into shared or native entry poi
   exclusions: `selectAllPages` stays a boolean), empty values last, an AsyncStorage `GridPreferencesStore`, a React
   Native `GridTimeZoneSource`, and the examples `data-table-15` and `data-grid-35`. See NATIVE-COMPATIBILITY.md.
 - **12.3** Keyboard-only, focus, announcements, high contrast, reduced motion, RTL with a test-only locale (answer 54).
+  **Done** (a11y track): keyboard-only tasks for DataTable and Spreadsheet, focus return, one polite region for the
+  row states, forced-colours outlines and fills, reduced motion, RTL from the first render; ACCESSIBILITY.md. ADR-0031
+  and ADR-0048 record its decisions.
 - **12.4** Every label in the four packs; localised errors.
+  **Done** (a11y track, then integration): every grid family in en, ms, zh-Hans and ta through `localisedGridFeature`.
+  At integration the wiring features were bound too: filter builder, chips, quick filters, saved views and filters,
+  export, import and its error report.
 
 ## Phase 13: hardening, migration and removal
 
@@ -394,6 +408,8 @@ Exit criterion: every gate passes and no consumer is left on old code.
   `pnpm bench`, `pnpm bench:million` and `pnpm budgets`, none of which `pnpm ci:local` runs. At integration the
   formula engine's quadratic step was fixed and the virtualised mounts were added.
 - **13.5** Migrate every remaining consumer; regenerate both showcases.
+  **Consumers done** (migrate track): the admin todos and every showcase example on the new `DataTable` or
+  `Spreadsheet`, with MIGRATION.md's first draft. The regeneration waits until the last joins.
 - **13.6** Delete `components/legacy/`, `internal/{table-engine,data-table,spreadsheet}/`, `lib/table/`, the superseded
   `ui-kit-logic` table and spreadsheet files, and the upstream data-grid mirror: its files, manifest entries and
   examples (Phase 0 answer 5, ADR-0050). **Verify:** a grep for every old export finds nothing; `pnpm ci:local` exits 0.
@@ -488,3 +504,26 @@ format. Each one was reconciled with Phase 1's definitions, which win:
   - Its ADR draft is [ADR-0053](../../decisions/ADR-0053-data-grid-performance-measurement.md).
   - The formula engine's quadratic grouping of dirty cells was fixed. A test pinned the behaviour first.
   - PERFORMANCE.md records the new formula numbers and the virtualised `DataTable` mounts in jsdom.
+- **Free, demo-b, migrate, a11y and demo-a tracks, as integrated (2027-01-01).**
+  - Each track's "regenerate the showcase" commits were dropped. The showcases are regenerated once, after the last
+    join.
+  - **Free:**
+    - the analytics view draws the features' toolbar;
+    - a sticky grand total is opaque;
+    - 25 and 26 are back on the kit's `maxHeight`.
+  - **Demo-b:** its presets are the ones kept. Its heatmap steps gave way to the migrate track's, which keep 4.5:1 in
+    all four themes, where demo-b's 35% step did not in nord or graphite.
+  - **Migrate:**
+    - its `peek` was reconciled with the wiring track's (ADR-0034, "As built (migrate track)");
+    - its ResizeObserver guard was dropped for the wiring track's identical one;
+    - the admin todos' delete asks its question once (`confirm: "all-matching"`).
+  - **A11y:**
+    - its filter-editor fix applies through the migrate track's new controls;
+    - its forced-colours fills went onto the migrate track's heatmap steps;
+    - its batched cards use the wiring track's `swapTable`;
+    - two focus rings added meanwhile by other tracks gained `focus-visible:outline-hidden`.
+  - **Demo-a:**
+    - only `reviewQueuePreset` is new;
+    - its scenarios 9, 10, 12 and 13 use demo-b's matrix and scorecard presets, with sorting and the side sheet beside
+      them;
+    - `recordsPreset` keeps `mobileCards` first, although the order no longer matters.
