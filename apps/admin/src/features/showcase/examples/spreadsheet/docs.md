@@ -104,7 +104,9 @@ c-spreadsheet-5
 
 ## Workbook scenarios
 
-The ReUI Advanced scenarios that are workbooks (19 Category Forecast, 26 Project Budget, 28 Family Budget; `packages/ui/docs/data-grid/PRESETS.md`) run on the Spreadsheet with `spreadsheetPreset()`, formatting rules and validation. Each turns its seeded workbook into the records' sheet and its other sheets in the workbook's own row and column order, so every A1 reference a formula holds names the cell it was written for. Money is in ringgit, as the Spreadsheet's currency format reads it.
+The ReUI Advanced scenarios that are workbooks (6 Stock Mix, 7 Fourplex Pro Forma, 15 Retail P&L Outlook, 19 Category Forecast, 26 Project Budget, 28 Family Budget; `packages/ui/docs/data-grid/PRESETS.md`) run on the Spreadsheet with `spreadsheetPreset()`, formatting rules and validation. Each turns its seeded workbook into the records' sheet and its other sheets in the workbook's own row and column order, so every A1 reference a formula holds names the cell it was written for. Money is in ringgit, as the Spreadsheet's currency format reads it.
+
+Stock Mix has four season sheets with shares validated from 0 to 100; Fourplex Pro Forma works a pro forma out from an Assumptions sheet through named ranges, with a horizon picker; Retail P&L Outlook takes a forecast typed or pasted into October to December. A short line above each of these three says what to try and which cells take a value.
 
 ```showcase-example
 c-spreadsheet-scenario-28

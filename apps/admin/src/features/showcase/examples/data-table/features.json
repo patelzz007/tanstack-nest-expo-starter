@@ -896,27 +896,35 @@
     "group": "Advanced scenarios"
   },
   {
-    "id": "c-data-table-scenario-12",
-    "label": "Freight & Cargo Services",
-    "description": "An origin × destination matrix of container lanes between ten ports. Each cell splits headhaul and backhaul on one shared scale; row totals are tinted by volume. Uses matrixPreset (sorting, pinned origin, row and column windows, grid keys), a key-figure band and a side sheet of a port's lanes with rates.",
-    "file": "data-table-scenario-12",
-    "export": "DataTableScenario12Example",
+    "id": "c-data-table-scenario-02",
+    "label": "Regional Store P&L",
+    "description": "A store P&L as a geography tree, Malaysia to region, state and store: revenue against plan with attainment bars, profit against last year, gain or loss bars split around zero, a card per region, a control that opens the tree to one level, and a side sheet with three tabs.",
+    "file": "data-table-scenario-02",
+    "export": "DataTableScenario02Example",
     "group": "Advanced scenarios"
   },
   {
-    "id": "c-data-table-scenario-13",
-    "label": "HR Scorecard",
-    "description": "24 people KPIs grouped into six groups, each with actual, target, a tinted index, status and a 12-month trend. Uses scorecardPreset: grouping with collapsible groups, the average and lowest index on each group row, a conditional rule that sets off-track rows in bold, and the key-figure strip.",
-    "file": "data-table-scenario-13",
-    "export": "DataTableScenario13Example",
+    "id": "c-data-table-scenario-03",
+    "label": "Campaign Target Review",
+    "description": "Campaigns against target in channel bands, each with its sums and attainment, and a grand total: variance bars split around zero, attainment tinted when well short or well ahead, key figures above, grouping by market or owner, and a chart of the variance by channel.",
+    "file": "data-table-scenario-03",
+    "export": "DataTableScenario03Example",
     "group": "Advanced scenarios"
   },
   {
-    "id": "c-data-table-scenario-14",
-    "label": "Strategy Scorecard",
-    "description": "A balanced scorecard as a three-level tree of perspectives, objectives and KPIs: weight, score against target, status, monthly change and a dot-matrix history. Uses expanding, pinning, grid keys, a row menu that rescores a KPI with Undo, a side sheet that checks weights total 100 % and a key-figure band.",
-    "file": "data-table-scenario-14",
-    "export": "DataTableScenario14Example",
+    "id": "c-data-table-scenario-04",
+    "label": "SLO Reliability Index",
+    "description": "18 service-level objectives with 90-day trend lines, budget-left gauges and states, a band of counts by state, controls that set one objective or window for every SLO and recompute the budget, a row menu to mute or delete with Undo, and a detail panel per SLO.",
+    "file": "data-table-scenario-04",
+    "export": "DataTableScenario04Example",
+    "group": "Advanced scenarios"
+  },
+  {
+    "id": "c-data-table-scenario-05",
+    "label": "Wholesale Onboarding",
+    "description": "24 wholesale applications in a review queue, each opening onto the doors it would supply: decisions, terms, four checks, credit asked and offered, risk bars, queue tiles, bulk approve or hold with Undo, a row menu to decide one, and a side sheet with four tabs.",
+    "file": "data-table-scenario-05",
+    "export": "DataTableScenario05Example",
     "group": "Advanced scenarios"
   },
   {
@@ -952,35 +960,27 @@
     "group": "Advanced scenarios"
   },
   {
-    "id": "c-data-table-scenario-02",
-    "label": "Regional Store P&L",
-    "description": "A store P&L as a geography tree, Malaysia to region, state and store: revenue against plan with attainment bars, profit against last year, gain or loss bars split around zero, a card per region, a control that opens the tree to one level, and a side sheet with three tabs.",
-    "file": "data-table-scenario-02",
-    "export": "DataTableScenario02Example",
+    "id": "c-data-table-scenario-12",
+    "label": "Freight & Cargo Services",
+    "description": "An origin × destination matrix of container lanes between ten ports. Each cell splits headhaul and backhaul on one shared scale; row totals are tinted by volume. Uses matrixPreset (sorting, pinned origin, row and column windows, grid keys), a key-figure band and a side sheet of a port's lanes with rates.",
+    "file": "data-table-scenario-12",
+    "export": "DataTableScenario12Example",
     "group": "Advanced scenarios"
   },
   {
-    "id": "c-data-table-scenario-03",
-    "label": "Campaign Target Review",
-    "description": "Campaigns against target in channel bands, each with its sums and attainment, and a grand total: variance bars split around zero, attainment tinted when well short or well ahead, key figures above, grouping by market or owner, and a chart of the variance by channel.",
-    "file": "data-table-scenario-03",
-    "export": "DataTableScenario03Example",
+    "id": "c-data-table-scenario-13",
+    "label": "HR Scorecard",
+    "description": "24 people KPIs grouped into six groups, each with actual, target, a tinted index, status and a 12-month trend. Uses scorecardPreset: grouping with collapsible groups, the average and lowest index on each group row, a conditional rule that sets off-track rows in bold, and the key-figure strip.",
+    "file": "data-table-scenario-13",
+    "export": "DataTableScenario13Example",
     "group": "Advanced scenarios"
   },
   {
-    "id": "c-data-table-scenario-04",
-    "label": "SLO Reliability Index",
-    "description": "18 service-level objectives with 90-day trend lines, budget-left gauges and states, a band of counts by state, controls that set one objective or window for every SLO and recompute the budget, a row menu to mute or delete with Undo, and a detail panel per SLO.",
-    "file": "data-table-scenario-04",
-    "export": "DataTableScenario04Example",
-    "group": "Advanced scenarios"
-  },
-  {
-    "id": "c-data-table-scenario-05",
-    "label": "Wholesale Onboarding",
-    "description": "24 wholesale applications in a review queue, each opening onto the doors it would supply: decisions, terms, four checks, credit asked and offered, risk bars, queue tiles, bulk approve or hold with Undo, a row menu to decide one, and a side sheet with four tabs.",
-    "file": "data-table-scenario-05",
-    "export": "DataTableScenario05Example",
+    "id": "c-data-table-scenario-14",
+    "label": "Strategy Scorecard",
+    "description": "A balanced scorecard as a three-level tree of perspectives, objectives and KPIs: weight, score against target, status, monthly change and a dot-matrix history. Uses expanding, pinning, grid keys, a row menu that rescores a KPI with Undo, a side sheet that checks weights total 100 % and a key-figure band.",
+    "file": "data-table-scenario-14",
+    "export": "DataTableScenario14Example",
     "group": "Advanced scenarios"
   }
 ]

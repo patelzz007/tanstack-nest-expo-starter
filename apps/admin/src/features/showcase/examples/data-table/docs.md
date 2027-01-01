@@ -316,6 +316,15 @@ The 34 free ReUI-style data-grid examples, rebuilt one for one on the new `DataT
 c-data-table-free-01
 ```
 
+## Advanced scenarios 1 to 15
+
+The ReUI Advanced scenarios 1 to 15 are rebuilt (`packages/ui/docs/data-grid/PRESETS.md`, each with a "Built as" line) on the new `DataTable`, one file each (`data-table-scenario-NN.tsx`), from the seeded datasets. Each picks one path: the plain table, for pages, pinning, row menus, sheets and trees; or the analytics view, for group rows, subtotals, a grand total and tints. Scenarios 6, 7 and 15 are workbooks and live on the Spreadsheet page.
+
+| Path      | Scenarios                                                                                                                                                                                                               |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Plain     | Ad Campaign Performance, Regional Store P&L, SLO Reliability Index, Wholesale Onboarding, Product KPI Grid, Service Visit Planner, Technician Capacity, Factory Scorecard, Freight & Cargo Services, Strategy Scorecard |
+| Analytics | Campaign Target Review, HR Scorecard                                                                                                                                                                                    |
+
 ## Advanced scenarios 16 to 30
 
 The ReUI Advanced scenarios 16 to 30 (`packages/ui/docs/data-grid/PRESETS.md`), each one file (`data-table-scenario-*.tsx`) over its seeded dataset, in `en-MY` and MYR. The ones that read as sections with subtotals use the analytics view (a scenario preset with grouping); the ones that need sorting buttons, pinning, windowed rows or panels use the plain view, with their key figures in a band above the table. The three workbook scenarios (19, 26, 28) are on the Spreadsheet page.
