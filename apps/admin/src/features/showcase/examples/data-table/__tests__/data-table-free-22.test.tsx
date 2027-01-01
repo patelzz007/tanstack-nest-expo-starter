@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { toastMessage } from "@repo/ui/components/toast";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi, type Mock } from "vite-plus/test";
 
 import type { TeamMemberRow } from "@/features/showcase/sample-data/data-grid";
@@ -24,19 +24,29 @@ function memberOf(id: string | undefined): TeamMemberRow {
   return found;
 }
 
-/** Puts a clipboard on the navigator whose write resolves, or rejects when `fails`. */
 /** The counts `faceting()` writes beside the Status filter's options, read from its open list. */
-async function statusCounts(): Promise<readonly number[]> {
-  fireEvent.click(screen.getByRole("button", { name: "Status" }));
+async function statusCounts(user: UserEvent): Promise<readonly number[]> {
+  await user.click(screen.getByRole("button", { name: "Status" }));
   const dialog = await screen.findByRole("dialog");
+  // The popover takes focus once it has opened, and only from then does Escape close it: a key pressed sooner, as a
+  // busy machine can make it, is lost and the list stays open.
+  await waitFor((): void => {
+    expect(dialog.contains(document.activeElement)).toBe(true);
+  });
   const counts = [...dialog.querySelectorAll('[data-slot="data-table-filter-option"]')].map((option): number =>
     Number(/(\d+)$/u.exec(option.textContent)?.at(1) ?? "0"),
   );
-  await userEvent.keyboard("{Escape}");
+  await user.keyboard("{Escape}");
   await waitFor((): void => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
   return counts;
+}
+
+/** Puts `text` in the search box in one input, as a paste does: the search runs once, not once a letter. */
+async function search(user: UserEvent, text: string): Promise<void> {
+  await user.click(screen.getByRole("searchbox", { name: "Search rows" }));
+  await user.paste(text);
 }
 
 /** The sum of `counts`. */
@@ -44,6 +54,7 @@ function sumOf(counts: readonly number[]): number {
   return counts.reduce((sum, count): number => sum + count, 0);
 }
 
+/** Puts a clipboard on the navigator whose write resolves, or rejects when `fails`. */
 function stubClipboard(fails: boolean): Mock<() => Promise<void>> {
   const writeText = vi.fn((): Promise<void> => (fails ? Promise.reject(new Error("denied")) : Promise.resolve()));
   Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
@@ -58,6 +69,7 @@ describe("free example 22, search, a status filter, ticks and a row menu", () =>
   watchFreeExamples();
 
   it("opens with its toolbar, a checkbox and a menu per row, and counts per status", async () => {
+    const user = userEvent.setup();
     renderFree(DataTableFree22Example);
     expect(rowIds(TABLE)).toEqual(BY_NAME_DESC.slice(0, 5));
     expect(screen.getByRole("searchbox", { name: "Search rows" })).toBeDefined();
@@ -66,7 +78,7 @@ describe("free example 22, search, a status filter, ticks and a row menu", () =>
     const first = memberOf(BY_NAME_DESC.at(0));
     expect(screen.getByRole("checkbox", { name: `Select row ${first.name}` })).toBeDefined();
     expect(screen.getByRole("button", { name: `Actions for ${first.name}` })).toBeDefined();
-    expect(sumOf(await statusCounts())).toBe(60);
+    expect(sumOf(await statusCounts(user))).toBe(60);
     await expectAccessible();
   });
 
@@ -74,11 +86,11 @@ describe("free example 22, search, a status filter, ticks and a row menu", () =>
     const user = userEvent.setup();
     renderFree(DataTableFree22Example);
     const target = memberOf(BY_NAME_DESC.at(3));
-    await user.type(screen.getByRole("searchbox", { name: "Search rows" }), target.email);
+    await search(user, target.email);
     await waitFor((): void => {
       expect(rowIds(TABLE)).toEqual([target.id]);
     });
-    const counts = await statusCounts();
+    const counts = await statusCounts(user);
     expect(sumOf(counts)).toBe(1);
     expect(counts.at(STATUS_FILTER_OPTIONS.findIndex((option): boolean => option.value === target.status))).toBe(1);
   });
@@ -87,7 +99,7 @@ describe("free example 22, search, a status filter, ticks and a row menu", () =>
     const user = userEvent.setup();
     renderFree(DataTableFree22Example);
     const target = memberOf(BY_NAME_DESC.at(7));
-    await user.type(screen.getByRole("searchbox", { name: "Search rows" }), target.name);
+    await search(user, target.name);
     await waitFor((): void => {
       expect(rowIds(TABLE)).toEqual([target.id]);
     });
@@ -98,7 +110,7 @@ describe("free example 22, search, a status filter, ticks and a row menu", () =>
     renderFree(DataTableFree22Example);
     const target = memberOf(BY_NAME_DESC.at(9));
     expect(screen.queryByRole("columnheader", { name: /E-mail/u })).toBeNull();
-    await user.type(screen.getByRole("searchbox", { name: "Search rows" }), target.email);
+    await search(user, target.email);
     await waitFor((): void => {
       expect(rowIds(TABLE)).toEqual([target.id]);
     });
