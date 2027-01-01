@@ -65,7 +65,8 @@ describe("the headings", () => {
 
   it.each([
     { name: "Title", field: "title", ascending: ["Apple", "Banana", "Cherry"], descending: ["Cherry", "Banana", "Apple"] },
-    { name: "Status", field: "done", ascending: ["Banana", "Apple", "Cherry"], descending: ["Cherry", "Banana", "Apple"] },
+    // Two todos of one status go by ID, as the API breaks a tie.
+    { name: "Status", field: "done", ascending: ["Apple", "Banana", "Cherry"], descending: ["Cherry", "Apple", "Banana"] },
     { name: "Added", field: "createdAt", ascending: ["Apple", "Cherry", "Banana"], descending: FETCHED },
     {
       name: "Last changed",

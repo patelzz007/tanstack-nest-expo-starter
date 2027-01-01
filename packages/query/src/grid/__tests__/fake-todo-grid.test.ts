@@ -159,7 +159,7 @@ describe("the fake todos API's grid fields", () => {
 });
 
 describe("the fake todos API's bulk changes on a match it cannot read", () => {
-  it("reports a conflict, as the rows it counted are not the ones it finds", async () => {
+  it("refuses it as the API does: the match names a field the grid does not have", async () => {
     const { commands } = setUp();
     const unread = bulk({
       kind: "all-matching",
@@ -170,6 +170,6 @@ describe("the fake todos API's bulk changes on a match it cannot read", () => {
       excluded: [],
       expectedCount: 1,
     });
-    expect(await commands.execute(unread, {})).toMatchObject({ kind: "conflict" });
+    expect(await commands.execute(unread, {})).toMatchObject({ kind: "rejected" });
   });
 });
