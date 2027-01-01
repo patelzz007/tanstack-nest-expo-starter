@@ -930,7 +930,7 @@
   {
     "id": "c-data-table-scenario-08",
     "label": "Product KPI Grid",
-    "description": "29 products against three guardrail sliders in a popover: margin and discount bullets, the 12-week trend and a Guardrails chip column turn red outside them, and the band counts them. Promotion strip, market dot-matrix, decision menu with Undo, 10/25/50 pages, pinning and a side sheet.",
+    "description": "29 products against three guardrail sliders in a popover: margin and discount bullets, the 12-week trend and a Guardrails chip column turn red outside them, and the band counts them. Status segments, promotion strip, market dot-matrix, decision menu with Undo, 10/25/50 pages, pinning and a side sheet.",
     "file": "data-table-scenario-08",
     "export": "DataTableScenario08Example",
     "group": "Advanced scenarios"

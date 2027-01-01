@@ -1,13 +1,14 @@
 // ReUI Advanced scenario 8, Product KPI Grid (PRESETS.md §8): 29 products with a picture tile, revenue, margin and
 // discount measured against three guardrails the viewer sets with sliders, a 12-week revenue trend with its change,
 // a 26-week promotion calendar, a status segment, presence in ten markets and a decision menu with Undo. Ten, 25 or
-// 50 products a page; a side sheet opens one product.
+// 50 products a page; a side sheet opens one product. The status segments above the grid show one status at a time.
 //
 // The plain path, not `scorecardPreset()`: the scenario pages, pins the product, opens a side sheet and decides through
 // a row menu, none of which the analytics view draws. Its conditional formatting is the renderers' per-row tones,
 // driven by the guardrails (consumer state), so the columns are rebuilt when a slider moves. The band of key figures
 // is drawn by the example rather than by `scenarioKpiBand`: its "Outside guardrails" tile follows the sliders, which a
-// feature list read once cannot see. It rolls up every product, since nothing here filters them.
+// feature list read once cannot see. It rolls up every product, whichever status segment is pressed. The segments are
+// quick-filter presets over the filter builder's tree, which `quickFilters()` needs.
 
 import type { CellTone } from "@repo/ui-kit-logic";
 import type { BadgeVariant } from "@repo/ui/components/badge";
@@ -17,8 +18,11 @@ import {
   columnPinning,
   columnVisibility,
   DataTable,
+  filterBuilder,
+  filtering,
   keyboardNavigation,
   pagination,
+  quickFilters,
   rowActions,
   sideSheet,
   sorting,
@@ -59,7 +63,7 @@ import {
   type SampleKpi,
 } from "@/features/showcase/sample-data/data-grid";
 
-import { localCommandPort, ScenarioKpiBand, withRecord } from "./data-table-scenario-parts";
+import { choicePresets, localCommandPort, ScenarioKpiBand, withRecord } from "./data-table-scenario-parts";
 
 /** The products, the same every time. */
 const PRODUCTS: readonly ProductKpiRow[] = productKpiGridDataset.rows().toArray();
@@ -81,6 +85,9 @@ const STATUSES: readonly StatusCellOption[] = [
   { value: "fix", label: "Fix", tone: "warning" },
   { value: "exit", label: "Exit", tone: "danger" },
 ];
+
+/** The statuses as the filter builder and the status segments offer them. */
+const STATUS_OPTIONS = STATUSES.map(({ value, label }) => ({ value, label }));
 
 /** Money in whole ringgit, for the revenue slider. */
 const RINGGIT = new Intl.NumberFormat("en-MY", { style: "currency", currency: SAMPLE_CURRENCY, maximumFractionDigits: 0 });
@@ -529,7 +536,9 @@ function productFeatures(dispatch: (change: ProductChange) => void): readonly Da
     dispatch(productChangeOf(command)),
   );
   return [
-    // TODO(#51 wiring): quickFilters() — the status segments (Scale, Maintain, Fix, Exit) above the grid.
+    filtering(),
+    filterBuilder({ columns: { status: { kind: "enum", options: STATUS_OPTIONS }, category: { kind: "text" } } }),
+    quickFilters({ presets: choicePresets("status", STATUS_OPTIONS), labels: { presets: "Status segment" } }),
     sorting(),
     columnVisibility(),
     columnPinning(),
@@ -549,8 +558,8 @@ function productFeatures(dispatch: (change: ProductChange) => void): readonly Da
 
 /**
  * Scenario 8. Move the guardrails to see which products fall outside: the bullets, the trend and the Guardrails chips
- * turn red, and the band counts them. Each row's menu sets a decision, with Undo; the button at the end of a row
- * opens the product.
+ * turn red, and the band counts them. Scale, Maintain, Fix and Exit show one status at a time. Each row's menu sets a
+ * decision, with Undo; the button at the end of a row opens the product.
  */
 export function DataTableScenario08Example(): React.JSX.Element {
   const [board, dispatch] = React.useReducer(productBoardAfter, FIRST_BOARD);

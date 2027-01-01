@@ -82,6 +82,22 @@ describe("DataTableScenario08Example", () => {
     expect(await accessibilityViolations(document.body)).toEqual([]);
   });
 
+  it("shows one status segment at a time, the band still rolling up every product", async () => {
+    const user = userEvent.setup();
+    render(<DataTableScenario08Example />, { wrapper: UiKitTestProviders });
+    const segments = screen.getByRole("group", { name: "Status segment" });
+    const fixing = PRODUCTS.filter((product) => product.status === "fix");
+    await user.click(within(segments).getByRole("button", { name: "Fix" }));
+    await waitFor((): void => {
+      expect(screen.getAllByRole("row")).toHaveLength(Math.min(10, fixing.length) + 1);
+    });
+    expect(figure("breaches")).toContain(String(OUTSIDE));
+    await user.click(within(segments).getByRole("button", { name: "Fix" }));
+    await waitFor((): void => {
+      expect(screen.getAllByRole("row")).toHaveLength(11);
+    });
+  });
+
   it("counts every product outside a raised margin guardrail, then resets", async () => {
     const user = userEvent.setup();
     render(<DataTableScenario08Example />, { wrapper: UiKitTestProviders });
