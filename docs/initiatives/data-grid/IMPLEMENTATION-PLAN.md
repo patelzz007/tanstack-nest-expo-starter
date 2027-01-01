@@ -79,7 +79,7 @@ capability has a disposition (migration plan §1). The owner approved the gate w
 
 Exit criterion: a minimal `DataTable` can be created with no optional feature, is tested, and renders on the server.
 
-- **1.1 Wire contracts** (`packages/contracts/src/grid.ts`, ADR-0034). **Done** in `7da18450`.
+- **1.1 Wire contracts** (`packages/contracts/src/grid.ts`, ADR-0034). **Done** in `d03daef0`.
   - 1.1.1 `GridSortSchema`: column id, explicit direction (`asc`, `desc`) and explicit null order (`first`, `last`).
   - 1.1.2 The filter expression: `GridFilterConditionSchema` (field, typed operator family and value; epoch ms for
     instants, `YYYY-MM-DD` for date-only values) and `GridFilterGroupSchema` (`and`/`or`, nested), **bounded** at
@@ -89,7 +89,7 @@ Exit criterion: a minimal `DataTable` can be created with no optional feature, i
     each bounded), and `GridPageSchema(row)` (`rows`, `total` or `null`, `nextCursor`).
   - **Verify:** contract tests for every operator family, each bound and each rejection; the types infer without casts.
 - **1.2 Domain core** (`packages/ui-kit-logic/src/data-grid/`, ADR-0034, ADR-0039)
-  - 1.2.1 to 1.2.4, and the `GridWarning` values of 1.2.5: **done** in `d9c8047c`. The command base type is
+  - 1.2.1 to 1.2.4, and the `GridWarning` values of 1.2.5: **done** in `338d95bf`. The command base type is
     `GridCommandBase<TType>` (`type`, `commandId`); the ids a command touches belong to each concrete command.
   - 1.2.1 `@repo/ui-kit-logic` depends on `@repo/contracts` (both run on all three runtimes). `GridResult<T, E>`:
     errors are values.
@@ -109,7 +109,7 @@ Exit criterion: a minimal `DataTable` can be created with no optional feature, i
   - 1.2.8 State ownership: `pickGridSlice` precedence (slice prop, then `state`, then the grid's store) and the change
     event (`slice`, `source`).
   - **Verify:** unit tests at 100%; a listener count proves cleanup.
-- **1.3 Ports and edge adapters** (`ui-kit-logic/src/data-grid/ports/`, `…/adapters/`). **Done** in `d9c8047c`.
+- **1.3 Ports and edge adapters** (`ui-kit-logic/src/data-grid/ports/`, `…/adapters/`). **Done** in `338d95bf`.
   - 1.3.1 Read side `GridQueryPort<TRow>`; write side `GridCommandPort`; `GridPreferencesStore` (implemented by the
     preferences track); `GridClipboard` (sheet track, Phase 6); `GridClock`; `GridTimeZoneSource` (format track,
     Phase 9); `GridWarnings`.
@@ -118,12 +118,12 @@ Exit criterion: a minimal `DataTable` can be created with no optional feature, i
     their features).
   - **Verify:** each adapter tested against its port; no DOM global used.
 - **1.4 Guardrails** (`vite.config.ts`, `packages/quality-gates/src/__tests__/lint-boundaries.test.ts`). **Done** in
-  `1ef940b9`; the domain set also refuses TanStack's React adapters, both kits and `@repo/query`.
+  `b6dcc75d`; the domain set also refuses TanStack's React adapters, both kits and `@repo/query`.
   - 1.4.1 `UI_HAS_NO_DATA_ACCESS`: `packages/ui/src/**` refuses `@repo/query`, TanStack Query, TanStack Router and
     TanStack Start.
   - 1.4.2 `DOMAIN_IS_FRAMEWORK_FREE`: `packages/ui-kit-logic/src/data-grid/**` refuses React, React DOM and React Native.
   - **Verify:** a lint sample for each set fails as expected; `pnpm lint` clean.
-- **1.5 The legacy move** (ADR-0031). **Done** in `e4603bae`.
+- **1.5 The legacy move** (ADR-0031). **Done** in `f41dc4ca`.
   - 1.5.1 Move `components/data-table.tsx`, `components/spreadsheet.tsx` and `components/data-grid/` (with their tests)
     to `packages/ui/src/components/legacy/`. Update every consumer in the same commit: the kit's internals and
     examples, the web and admin todos, the admin showcase (catalog modules, docs, generated files) and the lint
@@ -131,7 +131,7 @@ Exit criterion: a minimal `DataTable` can be created with no optional feature, i
   - **Verify:** no test changes except import paths; the showcase generator's check is current; the affected suites
     pass.
 - **1.6 Engine core** (`packages/ui/src/internal/data-grid/`, ADR-0030, ADR-0032, ADR-0033). **Done**: the domain
-  half (1.2.5 to 1.2.8) in `a4438d5b`, the engine in `07ac7c4b`.
+  half (1.2.5 to 1.2.8) in `c68657d5`, the engine in `1918b178`.
   - 1.6.1 `GridTableFeatures` (TanStack's `TableFeatures` with our `columnMeta`), `GridFeature` (the logic descriptor
     plus the TanStack features it registers and an optional `setup`), and the composition of the TanStack `features`
     object from the active features only.
@@ -141,7 +141,7 @@ Exit criterion: a minimal `DataTable` can be created with no optional feature, i
     cleaned up on unmount, introspection and events on the handle. A new feature list remounts the table.
   - **Verify:** a grid with `features={[]}` registers no optional TanStack feature; a feature with a missing dependency
     warns and is off; setup and cleanup counted; duplicate ids throw.
-- **1.7 Minimal `DataTable`** (`packages/ui/src/components/data-table/`). **Done** in `26eb8025`. The state pairs
+- **1.7 Minimal `DataTable`** (`packages/ui/src/components/data-table/`). **Done** in `ff7926cd`. The state pairs
   reach `DataTable` with its first stateful feature in Phase 2: with no optional feature there is no slice to control,
   and `useGridState` is built and tested.
   - 1.7.1 `DataTable` with `data`, `columns`, `getRowId`, `features` (default none), the state pairs, `warnings` and an
