@@ -748,6 +748,45 @@
         "deleted": "已删除"
       }
     },
+    "editing": {
+      "editor": "{row}的{column}",
+      "edit": "编辑{column}",
+      "editing": "正在编辑{row}的{column}。按 Enter 保存，按 Escape 取消。",
+      "cancelled": "已取消编辑",
+      "saving": "正在保存",
+      "saved": "{row}的{column}已保存",
+      "rejected": "{row}的{column}未保存：{reason}",
+      "conflict": "{row}的{column}未保存：其他人已更改。现显示最新的值。",
+      "unavailable": "{row}的{column}未保存：更改未能送达。请重试。",
+      "undone": "已撤销：{row}的{column}",
+      "redone": "已重做：{row}的{column}",
+      "nothingToUndo": "没有可撤销的操作",
+      "nothingToRedo": "没有可重做的操作",
+      "undo": "撤销",
+      "redo": "重做",
+      "undoStep": "撤销对{row}的{column}的编辑",
+      "redoStep": "重做对{row}的{column}的编辑",
+      "save": "保存",
+      "cancel": "取消",
+      "empty": "无",
+      "problem": {
+        "required": "请输入一个值。",
+        "notANumber": "请输入数字。",
+        "tooPrecise": "{places, plural, =0 {请输入整数金额。} other {最多使用 # 位小数。}}",
+        "tooSmall": "请输入 {minimum, number} 或以上。",
+        "tooSmallExclusive": "请输入大于 {minimum, number} 的值。",
+        "tooBig": "请输入 {maximum, number} 或以下。",
+        "tooBigExclusive": "请输入小于 {maximum, number} 的值。",
+        "tooShort": "{minimum, plural, other {至少使用 # 个字符。}}",
+        "tooLong": "{maximum, plural, other {最多使用 # 个字符。}}",
+        "tooFew": "{minimum, plural, =1 {请至少选择一项。} other {请至少选择 # 项。}}",
+        "tooMany": "{maximum, plural, =1 {只能选择一项。} other {最多选择 # 项。}}",
+        "notWhole": "请输入整数。",
+        "invalidOption": "请选择其中一个选项。",
+        "invalidFormat": "格式不正确。",
+        "invalid": "无法保存此值。"
+      }
+    },
     "aggregation": {
       "aggregators": {
         "sum": "求和",

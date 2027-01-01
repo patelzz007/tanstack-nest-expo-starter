@@ -270,6 +270,12 @@ export {
   DEFAULT_ROW_COMMANDS_LABELS,
   type RowCommandsLabels,
 } from "@repo/ui/internal/data-grid/features/draft-rows/row-commands-labels";
+export { editing, type DataTableCellEdit, type EditingOptions } from "@repo/ui/internal/data-grid/features/editing/editing";
+export {
+  DEFAULT_EDITING_LABELS,
+  type EditingLabels,
+  type EditingProblemLabels,
+} from "@repo/ui/internal/data-grid/features/editing/editing-labels";
 export {
   ROW_STATUS_COLUMN_ID,
   rowStatus,

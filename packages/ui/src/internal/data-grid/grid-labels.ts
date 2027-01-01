@@ -22,6 +22,7 @@ import type { DensityLabels } from "./features/density/density-labels";
 import type { DetailPanelLabels } from "./features/detail-panel/detail-panel-labels";
 import type { DraftRowsLabels } from "./features/draft-rows/draft-rows-labels";
 import type { RowCommandsLabels } from "./features/draft-rows/row-commands-labels";
+import type { EditingLabels } from "./features/editing/editing-labels";
 import type { ExpandingLabels } from "./features/expanding/expanding-labels";
 import type { ExportingLabels } from "./features/exporting/exporting-labels";
 import type { FilterBuilderLabels } from "./features/filter-builder/filter-builder-labels";
@@ -87,6 +88,8 @@ export interface DataGridLabels {
   readonly draftRows: DraftRowsLabels;
   readonly rowCommands: RowCommandsLabels;
   readonly rowStatus: RowStatusLabels;
+  /** Cell editing: the editors' names, what is said as edits open, save and fail, and the validation problems. */
+  readonly editing: EditingLabels;
   readonly aggregation: AggregationLabels;
   readonly grouping: GroupingLabels;
   readonly totals: TotalsLabels;

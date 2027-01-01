@@ -10,6 +10,7 @@
 import { GRID_FILTER_MAX_CHILDREN, GRID_FILTER_MAX_CONDITIONS, GRID_FILTER_MAX_DEPTH } from "@repo/contracts";
 import type { MessageValues } from "@repo/ui-kit-logic";
 
+import type { EditingLabels } from "../../internal/data-grid/features/editing/editing-labels";
 import type { ExportingLabels } from "../../internal/data-grid/features/exporting/exporting-labels";
 import type { FilterBuilderLabels } from "../../internal/data-grid/features/filter-builder/filter-builder-labels";
 import type { FilterChipsLabels } from "../../internal/data-grid/features/filter-builder/filter-chips-labels";
@@ -152,6 +153,37 @@ function bindImportingLabels(m: DataGridMessages["importing"], t: DataGridMessag
     errorRow: (row, field, message) =>
       field === null ? t(errorRow.withoutField, { row, message }) : t(errorRow.withField, { row, field, message }),
     moreErrors: (count) => t(m.moreErrors, { count }),
+  };
+}
+
+/** Cell editing's labels, from its catalogue block. */
+function bindEditingLabels(m: DataGridMessages["editing"], t: DataGridMessageFormatter): EditingLabels {
+  const p = m.problem;
+  return {
+    ...m,
+    editor: (column, row) => t(m.editor, { column, row }),
+    edit: (column) => t(m.edit, { column }),
+    editing: (column, row) => t(m.editing, { column, row }),
+    saved: (column, row) => t(m.saved, { column, row }),
+    rejected: (column, row, reason) => t(m.rejected, { column, row, reason }),
+    conflict: (column, row) => t(m.conflict, { column, row }),
+    unavailable: (column, row) => t(m.unavailable, { column, row }),
+    undone: (column, row) => t(m.undone, { column, row }),
+    redone: (column, row) => t(m.redone, { column, row }),
+    undoStep: (column, row) => t(m.undoStep, { column, row }),
+    redoStep: (column, row) => t(m.redoStep, { column, row }),
+    problem: {
+      ...p,
+      tooPrecise: (places) => t(p.tooPrecise, { places }),
+      tooSmall: (minimum) => t(p.tooSmall, { minimum }),
+      tooSmallExclusive: (minimum) => t(p.tooSmallExclusive, { minimum }),
+      tooBig: (maximum) => t(p.tooBig, { maximum }),
+      tooBigExclusive: (maximum) => t(p.tooBigExclusive, { maximum }),
+      tooShort: (minimum) => t(p.tooShort, { minimum }),
+      tooLong: (maximum) => t(p.tooLong, { maximum }),
+      tooFew: (minimum) => t(p.tooFew, { minimum }),
+      tooMany: (maximum) => t(p.tooMany, { maximum }),
+    },
   };
 }
 
@@ -376,6 +408,7 @@ export function bindDataGridLabels(m: DataGridMessages, t: DataGridMessageFormat
       rejected: (reason) => t(m.rowCommands.rejected, { reason }),
     },
     rowStatus: m.rowStatus,
+    editing: bindEditingLabels(m.editing, t),
     aggregation: {
       ...m.aggregation,
       aggregateOf: (aggregator, column) => t(m.aggregation.aggregateOf, { aggregator, column }),

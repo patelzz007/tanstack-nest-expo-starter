@@ -761,6 +761,45 @@
         "deleted": "Deleted"
       }
     },
+    "editing": {
+      "editor": "{column} of {row}",
+      "edit": "Edit {column}",
+      "editing": "Editing {column} of {row}. Enter saves, Escape cancels.",
+      "cancelled": "Edit cancelled",
+      "saving": "Saving",
+      "saved": "{column} of {row} saved",
+      "rejected": "{column} of {row} not saved: {reason}",
+      "conflict": "{column} of {row} not saved: someone else changed it. The latest value is shown.",
+      "unavailable": "{column} of {row} not saved: the change did not go through. Try again.",
+      "undone": "Undone: {column} of {row}",
+      "redone": "Redone: {column} of {row}",
+      "nothingToUndo": "Nothing to undo",
+      "nothingToRedo": "Nothing to redo",
+      "undo": "Undo",
+      "redo": "Redo",
+      "undoStep": "Undo the edit to {column} of {row}",
+      "redoStep": "Redo the edit to {column} of {row}",
+      "save": "Save",
+      "cancel": "Cancel",
+      "empty": "None",
+      "problem": {
+        "required": "Enter a value.",
+        "notANumber": "Enter a number.",
+        "tooPrecise": "{places, plural, =0 {Enter a whole amount.} one {Use at most # decimal place.} other {Use at most # decimal places.}}",
+        "tooSmall": "Enter {minimum, number} or more.",
+        "tooSmallExclusive": "Enter more than {minimum, number}.",
+        "tooBig": "Enter {maximum, number} or less.",
+        "tooBigExclusive": "Enter less than {maximum, number}.",
+        "tooShort": "{minimum, plural, one {Use at least # character.} other {Use at least # characters.}}",
+        "tooLong": "{maximum, plural, one {Use at most # character.} other {Use at most # characters.}}",
+        "tooFew": "{minimum, plural, one {Pick at least one.} other {Pick at least #.}}",
+        "tooMany": "{maximum, plural, one {Pick only one.} other {Pick at most #.}}",
+        "notWhole": "Enter a whole number.",
+        "invalidOption": "Pick one of the options.",
+        "invalidFormat": "This is not in the right form.",
+        "invalid": "This value cannot be saved."
+      }
+    },
     "aggregation": {
       "aggregators": {
         "sum": "Sum",

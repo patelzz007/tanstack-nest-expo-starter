@@ -24,6 +24,7 @@ import {
   DEFAULT_DENSITY_LABELS,
   DEFAULT_DETAIL_PANEL_LABELS,
   DEFAULT_DRAFT_ROWS_LABELS,
+  DEFAULT_EDITING_LABELS,
   DEFAULT_EXPANDING_LABELS,
   DEFAULT_EXPORTING_LABELS,
   DEFAULT_FILTER_BUILDER_LABELS,
@@ -48,6 +49,8 @@ import {
   DEFAULT_SIDE_SHEET_LABELS,
   DEFAULT_SORTING_LABELS,
   DEFAULT_TOTALS_LABELS,
+  type EditingLabels,
+  type EditingProblemLabels,
   type GroupingLabels,
   type PivotLabels,
   type SavedFiltersLabels,
@@ -137,6 +140,27 @@ const FILTER_WORDS = [
   "deleted",
   "alreadySaved",
 ] satisfies readonly (keyof SavedFiltersLabels)[];
+const EDIT_WORDS = [
+  "editing",
+  "saved",
+  "conflict",
+  "unavailable",
+  "undone",
+  "redone",
+  "undoStep",
+  "redoStep",
+] satisfies readonly (keyof EditingLabels)[];
+const EDIT_PROBLEMS = [
+  "tooPrecise",
+  "tooSmall",
+  "tooSmallExclusive",
+  "tooBig",
+  "tooBigExclusive",
+  "tooShort",
+  "tooLong",
+  "tooFew",
+  "tooMany",
+] satisfies readonly (keyof EditingProblemLabels)[];
 const PROBLEMS: readonly DraftProblem[] = ["missing-value", "invalid-number", "invalid-day", "invalid-range", "no-options"];
 
 /** Counts that exercise every plural branch and the thousands separator. */
@@ -411,6 +435,20 @@ describe("the data grid's English defaults are the English pack", () => {
     expect(commands.rejected("locked")).toBe(EN.rowCommands.rejected("locked"));
     expect(DEFAULT_ROW_STATUS_LABELS).toStrictEqual(EN.rowStatus);
   });
+
+  it("cell editing and its validation problems", () => {
+    const own = DEFAULT_EDITING_LABELS;
+    const pack = EN.editing;
+    expect(stringsOf(own)).toStrictEqual(stringsOf(pack));
+    expect(stringsOf(own.problem)).toStrictEqual(stringsOf(pack.problem));
+    expect(own.editor("Qty", "PO-1")).toBe(pack.editor("Qty", "PO-1"));
+    expect(own.edit("Qty")).toBe(pack.edit("Qty"));
+    expect(own.rejected("Qty", "PO-1", "locked")).toBe(pack.rejected("Qty", "PO-1", "locked"));
+    for (const say of EDIT_WORDS) expect(own[say]("Qty", "PO-1")).toBe(pack[say]("Qty", "PO-1"));
+    for (const count of COUNTS) {
+      for (const say of EDIT_PROBLEMS) expect(own.problem[say](count)).toBe(pack.problem[say](count));
+    }
+  });
 });
 
 describe("the analytics features' English defaults are the English pack", () => {
@@ -629,6 +667,8 @@ describe("the data grid's words in every language", () => {
       pack.exporting.done("pesanan.csv", 3),
       pack.importing.progress({ phase: "validating", done: 3, total: 10 }),
       pack.importReport.title,
+      pack.editing.saved("Qty", "PO-1"),
+      pack.editing.problem.tooPrecise(2),
     ];
     const english = [
       EN.sorting.sorted("Nama", "asc", 2, 3),
@@ -646,6 +686,8 @@ describe("the data grid's words in every language", () => {
       EN.exporting.done("pesanan.csv", 3),
       EN.importing.progress({ phase: "validating", done: 3, total: 10 }),
       EN.importReport.title,
+      EN.editing.saved("Qty", "PO-1"),
+      EN.editing.problem.tooPrecise(2),
     ];
     said.forEach((text: string, index: number): void => {
       expect(text).not.toBe(english.at(index));

@@ -21,6 +21,8 @@ import { cn } from "@repo/ui/lib/utils";
 import { type Cell, flexRender, type Row, type RowData } from "@tanstack/react-table";
 import * as React from "react";
 
+import { DataTableCardSurface } from "./card-surface";
+
 /** The widths at which the table replaces the cards, as the theme names them. */
 export type DataTableCardsBreakpoint = "sm" | "md" | "lg" | "xl";
 
@@ -109,25 +111,27 @@ function DataTableCard<TData extends RowData>({
       data-state={selected ? "selected" : undefined}
       className="rounded-lg border bg-(--data-table-surface) p-3 text-sm text-card-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-hidden data-[state=selected]:bg-(--data-table-row-selected) motion-safe:transition-colors motion-safe:duration-150 forced-colors:data-[state=selected]:bg-[Highlight] forced-colors:data-[state=selected]:text-[HighlightText]"
     >
-      <div className="flex items-start gap-2">
-        <CardControls cells={parts.before} />
-        <div className="min-w-0 flex-1 font-medium break-words" data-slot="data-table-card-title">
-          {parts.title === undefined ? null : contentOf(parts.title)}
+      <DataTableCardSurface>
+        <div className="flex items-start gap-2">
+          <CardControls cells={parts.before} />
+          <div className="min-w-0 flex-1 font-medium break-words" data-slot="data-table-card-title">
+            {parts.title === undefined ? null : contentOf(parts.title)}
+          </div>
+          <CardControls cells={parts.after} />
         </div>
-        <CardControls cells={parts.after} />
-      </div>
-      {parts.fields.length === 0 ? null : (
-        <dl className="mt-2 grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-3 gap-y-1">
-          {parts.fields.map((cell: Cell<GridTableFeatures, TData>): React.JSX.Element => (
-            <React.Fragment key={cell.id}>
-              <dt className="text-muted-foreground">{gridColumnLabel(cell.column)}</dt>
-              <dd className="min-w-0 break-words" data-column-id={cell.column.id}>
-                {contentOf(cell)}
-              </dd>
-            </React.Fragment>
-          ))}
-        </dl>
-      )}
+        {parts.fields.length === 0 ? null : (
+          <dl className="mt-2 grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-3 gap-y-1">
+            {parts.fields.map((cell: Cell<GridTableFeatures, TData>): React.JSX.Element => (
+              <React.Fragment key={cell.id}>
+                <dt className="text-muted-foreground">{gridColumnLabel(cell.column)}</dt>
+                <dd className="min-w-0 break-words" data-column-id={cell.column.id}>
+                  {contentOf(cell)}
+                </dd>
+              </React.Fragment>
+            ))}
+          </dl>
+        )}
+      </DataTableCardSurface>
     </li>
   );
 }

@@ -761,6 +761,45 @@
         "deleted": "Dipadam"
       }
     },
+    "editing": {
+      "editor": "{column} bagi {row}",
+      "edit": "Sunting {column}",
+      "editing": "Menyunting {column} bagi {row}. Enter menyimpan, Escape membatalkan.",
+      "cancelled": "Suntingan dibatalkan",
+      "saving": "Menyimpan",
+      "saved": "{column} bagi {row} disimpan",
+      "rejected": "{column} bagi {row} tidak disimpan: {reason}",
+      "conflict": "{column} bagi {row} tidak disimpan: orang lain telah mengubahnya. Nilai terkini ditunjukkan.",
+      "unavailable": "{column} bagi {row} tidak disimpan: perubahan tidak sampai. Cuba lagi.",
+      "undone": "Dibuat asal: {column} bagi {row}",
+      "redone": "Dibuat semula: {column} bagi {row}",
+      "nothingToUndo": "Tiada apa untuk dibuat asal",
+      "nothingToRedo": "Tiada apa untuk dibuat semula",
+      "undo": "Buat asal",
+      "redo": "Buat semula",
+      "undoStep": "Buat asal suntingan pada {column} bagi {row}",
+      "redoStep": "Buat semula suntingan pada {column} bagi {row}",
+      "save": "Simpan",
+      "cancel": "Batal",
+      "empty": "Tiada",
+      "problem": {
+        "required": "Masukkan nilai.",
+        "notANumber": "Masukkan nombor.",
+        "tooPrecise": "{places, plural, =0 {Masukkan amaun bulat.} other {Gunakan paling banyak # tempat perpuluhan.}}",
+        "tooSmall": "Masukkan {minimum, number} atau lebih.",
+        "tooSmallExclusive": "Masukkan lebih daripada {minimum, number}.",
+        "tooBig": "Masukkan {maximum, number} atau kurang.",
+        "tooBigExclusive": "Masukkan kurang daripada {maximum, number}.",
+        "tooShort": "{minimum, plural, other {Gunakan sekurang-kurangnya # aksara.}}",
+        "tooLong": "{maximum, plural, other {Gunakan paling banyak # aksara.}}",
+        "tooFew": "{minimum, plural, =1 {Pilih sekurang-kurangnya satu.} other {Pilih sekurang-kurangnya #.}}",
+        "tooMany": "{maximum, plural, =1 {Pilih satu sahaja.} other {Pilih paling banyak #.}}",
+        "notWhole": "Masukkan nombor bulat.",
+        "invalidOption": "Pilih salah satu pilihan.",
+        "invalidFormat": "Ini bukan dalam bentuk yang betul.",
+        "invalid": "Nilai ini tidak boleh disimpan."
+      }
+    },
     "aggregation": {
       "aggregators": {
         "sum": "Jumlah",

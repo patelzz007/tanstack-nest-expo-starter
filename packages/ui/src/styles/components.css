@@ -133,6 +133,14 @@
   --data-table-column-border: color-mix(in oklab, var(--border) 80%, transparent);
 }
 
+/*
+ * A DataTable cell being edited holds its editor over its whole box (components/data-table/editing), so the editor
+ * is the cell's size and nothing around it moves. A pinned cell is already sticky, which holds it the same way.
+ */
+td:not([data-pinned]):has([data-slot="data-table-editable-cell"][data-editing]) {
+  position: relative;
+}
+
 /* The indeterminate line a refreshing DataTable shows along its top edge; still under reduced motion. */
 @keyframes data-table-refresh {
   from {
