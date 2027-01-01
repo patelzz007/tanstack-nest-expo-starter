@@ -76,6 +76,9 @@ The rules for words:
   [SPREADSHEET.md](SPREADSHEET.md) (Excel's keys). In both, the grid is one Tab stop.
   - DataTable: the arrows move between cells; Enter or F2 goes into a cell with several controls; Tab moves between
     those controls; Escape comes back out.
+  - DataTable with `editing()`: Enter, F2 or a typed character opens an editable cell's editor. In the editor, Enter
+    commits and moves down, Tab commits and moves along the row, and Escape cancels; focus always comes back to the
+    cell. Cmd+Z or Ctrl+Z undoes, and Cmd+Shift+Z or Ctrl+Y redoes ([EDITING.md](EDITING.md)).
 - **Resizing without dragging** (WCAG 2.5.7). Every resize handle is a focusable `separator` whose value is the width,
   moved by the arrows, Home and End; the column menu's Set width… takes an exact width with a single pointer.
 - **No keyboard traps outside modals.**

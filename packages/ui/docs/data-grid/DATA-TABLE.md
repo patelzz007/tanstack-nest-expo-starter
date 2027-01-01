@@ -287,15 +287,16 @@ The write side is `GridCommandPort<TCommand>`: a command in, how it ended out. U
 **rejected** (with a reason, and issues per row or cell) or in **conflict** (someone else changed the rows). It never
 returns rows: after an applied command the grid reads its rows again through the read port.
 
-| Command type      | Type                         | Sent by         | Carries                            |
-| ----------------- | ---------------------------- | --------------- | ---------------------------------- |
-| `row.create`      | `GridRowCreateCommand<TRow>` | `draftRows()`   | `draftId`, `row`, `afterRowId`     |
-| `row.duplicate`   | `GridRowDuplicateCommand`    | `rowCommands()` | `target`                           |
-| `row.delete`      | `GridRowDeleteCommand`       | `rowCommands()` | `target`, `mode: "soft" \| "hard"` |
-| `row.restore`     | `GridRowRestoreCommand`      | `rowCommands()` | `target`                           |
-| `row.move`        | `GridRowMoveCommand`         | `rowReorder()`  | `rowId`, `beforeRowId`             |
-| `row.action`      | `GridRowActionCommand`       | `rowActions()`  | `actionId`, `rowId`                |
-| `row.bulk-action` | `GridBulkActionCommand`      | `bulkActions()` | `actionId`, `target`               |
+| Command type      | Type                         | Sent by         | Carries                                            |
+| ----------------- | ---------------------------- | --------------- | -------------------------------------------------- |
+| `row.create`      | `GridRowCreateCommand<TRow>` | `draftRows()`   | `draftId`, `row`, `afterRowId`                     |
+| `row.duplicate`   | `GridRowDuplicateCommand`    | `rowCommands()` | `target`                                           |
+| `row.delete`      | `GridRowDeleteCommand`       | `rowCommands()` | `target`, `mode: "soft" \| "hard"`                 |
+| `row.restore`     | `GridRowRestoreCommand`      | `rowCommands()` | `target`                                           |
+| `row.move`        | `GridRowMoveCommand`         | `rowReorder()`  | `rowId`, `beforeRowId`                             |
+| `row.action`      | `GridRowActionCommand`       | `rowActions()`  | `actionId`, `rowId`                                |
+| `row.bulk-action` | `GridBulkActionCommand`      | `bulkActions()` | `actionId`, `target`                               |
+| `cell.edit`       | `GridCellEditCommand`        | `editing()`     | `rowId`, `columnId`, `value`, `previous`, `origin` |
 
 Every command has a `type` and a `commandId`, a random UUID by default (each feature takes its own `newCommandId` function; the default is `newGridCommandId`, which the spreadsheet's transactions use too). A
 `target` is a `GridRecordTarget`: picked ids (`{ kind: "rows", rowIds }`), or every row the query matches
@@ -678,6 +679,8 @@ how features combine is in [FEATURE-COMPATIBILITY.md](FEATURE-COMPATIBILITY.md).
 - `draftRows()`: start new rows, fill them in and save them as create commands.
 - `rowCommands()`: duplicate, delete (softly with Undo, or for good) and restore rows.
 - `rowStatus()`: a status indicator at each row's start.
+- `editing()`: edit cells in place, checked, shown at once and sent as `cell.edit` commands, with Undo and Redo
+  ([EDITING.md](EDITING.md)).
 - `density()`: a toolbar menu for compact, default or spacious rows.
 - `mobileCards()`: the rows as cards below a breakpoint.
 - `keyboardNavigation()`: the WAI-ARIA grid keys.
