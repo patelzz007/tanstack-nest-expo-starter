@@ -44,3 +44,29 @@ export const WholesaleApplicationRowSchema = z.object({
   history: z.array(WholesaleHistorySchema).min(1),
 });
 export type WholesaleApplicationRow = z.output<typeof WholesaleApplicationRowSchema>;
+
+/**
+ * One line of the review queue (#51, D3), as the dataset serves it: an application (`parentId` null), or one door it
+ * would supply, a child row of its application (`parentId` its id). A door's line names the door in `company`, holds
+ * its `state` and `monthlyVolume`, and leaves the application's own fields empty; an application's `monthlyVolume` is
+ * the sum of its doors'.
+ */
+export const WholesaleLineRowSchema = z.object({
+  id: z.string(),
+  parentId: z.string().min(1).nullable(),
+  company: z.string(),
+  contact: z.string().nullable(),
+  channel: WholesaleApplicationRowSchema.shape.channel.nullable(),
+  queue: WholesaleQueueSchema.nullable(),
+  decision: WholesaleApplicationRowSchema.shape.decision.nullable(),
+  terms: WholesaleApplicationRowSchema.shape.terms.nullable(),
+  requestedCredit: z.int().min(0).nullable(),
+  creditLimit: z.int().min(0).nullable(),
+  riskScore: z.int().min(0).max(100).nullable(),
+  checks: WholesaleApplicationRowSchema.shape.checks.nullable(),
+  submittedAt: z.int().nullable(),
+  state: z.string().nullable(),
+  monthlyVolume: z.int().min(0),
+  history: z.array(WholesaleHistorySchema),
+});
+export type WholesaleLineRow = z.output<typeof WholesaleLineRowSchema>;
