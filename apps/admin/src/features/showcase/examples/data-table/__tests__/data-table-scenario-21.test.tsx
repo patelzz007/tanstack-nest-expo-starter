@@ -38,7 +38,8 @@ describe("scenario 21, Sales to Target", () => {
     expect(total?.textContent).toMatch(/Grand total/u);
     expect(total?.closest("tfoot")?.className).toMatch(/sticky/u);
     for (const span of ["December", "Oct–Dec", "Year to date"]) {
-      expect(screen.getByRole("columnheader", { name: span })).toBeDefined();
+      // A resizable column group's name ends with its resize handle's.
+      expect(screen.getByRole("columnheader", { name: (name: string): boolean => name.startsWith(span) })).toBeDefined();
     }
     expect(kpiLabels("Key figures")).toEqual(["ytdActual", "ytdTarget", "ytdVariance", "ytdAttainment"]);
     expect(await pageViolations()).toEqual([]);

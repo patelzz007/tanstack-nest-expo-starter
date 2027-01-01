@@ -76,10 +76,12 @@ export async function renderWithRows(
   return view;
 }
 
-/** Renders an example that waits for its rows (the analytics shim), and waits for the table named `name`. */
+/** Renders an example that waits for its rows (the analytics shim), and waits for the table (or grouped treegrid) named `name`. */
 export async function renderSuspended(element: React.ReactElement, name: string): Promise<RenderResult> {
   const view = render(<Suspense fallback="Loading the dataset">{element}</Suspense>, { wrapper: ExamplesApiProviders });
-  await screen.findByRole("table", { name });
+  await waitFor((): void => {
+    expect(screen.queryByRole("treegrid", { name }) ?? screen.queryByRole("table", { name })).not.toBeNull();
+  });
   return view;
 }
 

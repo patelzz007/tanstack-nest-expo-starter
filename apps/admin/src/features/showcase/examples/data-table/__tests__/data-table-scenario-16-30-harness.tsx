@@ -31,9 +31,9 @@ export async function pageViolations(): Promise<readonly AccessibilityViolation[
   return accessibilityViolations(document.body);
 }
 
-/** The table, or grid, named `name`. */
+/** The table, grid or treegrid (a grouped table) named `name`. */
 export function tableNamed(name: string): HTMLElement {
-  return screen.queryByRole("grid", { name }) ?? screen.getByRole("table", { name });
+  return screen.queryByRole("grid", { name }) ?? screen.queryByRole("treegrid", { name }) ?? screen.getByRole("table", { name });
 }
 
 /** The body rows' ids, in the order they are drawn. */

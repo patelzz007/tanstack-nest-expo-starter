@@ -70,7 +70,7 @@ describe("E5 project management", () => {
 
   it("groups the tasks by project, with each project's exact budget and the grand total", async () => {
     await renderE5();
-    const table = screen.getByRole("table", { name: TABLE });
+    const table = screen.getByRole("treegrid", { name: TABLE });
     const project = firstTask().project;
     const header = within(table).getByRole("rowheader", { name: new RegExp(`^Project: ${project}`, "u") });
     const budget = TASKS.filter((task) => task.project === project).reduce((sum, task) => sum + BigInt(task.budget), 0n);

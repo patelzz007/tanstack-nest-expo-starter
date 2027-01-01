@@ -164,7 +164,7 @@ describe("scenario 27, Invoice Manager", () => {
     expect(file?.name).toBe("Invoices.xlsx");
     expect(file?.mediaType).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     expect(file?.bytes.byteLength).toBeGreaterThan(0);
-    // The analytics view draws no announcer yet, so nothing says the file was saved.
-    expect(message).toBeNull();
+    // The analytics view has the table's one live region, so it says the file was saved.
+    expect(message).toBe("Saved Invoices.xlsx with 60 rows.");
   });
 });

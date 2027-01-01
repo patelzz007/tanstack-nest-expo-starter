@@ -52,7 +52,7 @@ describe("DataTableScenario13Example", () => {
 
   it("groups the KPIs by their six groups under the key figures, with no serious accessibility issue", async () => {
     await renderOver(storedApi(HR_SCORECARD_DATASET), <DataTableScenario13Example />);
-    expect(screen.getByRole("table", { name: "HR scorecard" })).toBeTruthy();
+    expect(screen.getByRole("treegrid", { name: "HR scorecard" })).toBeTruthy();
     const strip = screen.getByRole("region", { name: "Key figures of the HR scorecard" });
     expect(within(strip).getByText("Average index")).toBeTruthy();
     expect(within(strip).getByText("On track")).toBeTruthy();

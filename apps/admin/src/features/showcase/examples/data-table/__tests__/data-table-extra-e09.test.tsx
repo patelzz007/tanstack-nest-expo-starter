@@ -59,7 +59,7 @@ describe("E9 risk register", () => {
     const user = userEvent.setup();
     const api = servedDataset(RISKS_DATASET);
     const { changes } = await renderServed(DataTableExtraE09Example, "Risk register", api.answer, api.answers);
-    const table = screen.getByRole("table", { name: "Risk register" });
+    const table = screen.getByRole("treegrid", { name: "Risk register" });
     // The category that sorts first starts open, the others closed; a risk of a closed one opens with it.
     const inFirst = RISKS.filter((row) => row.category === FIRST_CATEGORY).length;
     expect(table.querySelectorAll("tbody tr[data-row-id]")).toHaveLength(inFirst);

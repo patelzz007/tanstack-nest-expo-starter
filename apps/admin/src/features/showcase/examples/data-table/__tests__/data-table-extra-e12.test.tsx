@@ -53,7 +53,7 @@ describe("E12 subscription management", () => {
 
   it("groups the subscriptions by plan, with each plan's exact MRR and the grand total", async () => {
     await renderE12();
-    const table = screen.getByRole("table", { name: "Subscriptions" });
+    const table = screen.getByRole("treegrid", { name: "Subscriptions" });
     const header = within(table).getByRole("rowheader", { name: /^Plan: Growth/u });
     expect(header.closest("tr")?.textContent).toContain(ringgit(mrrOf((row) => row.plan === "Growth")));
     expect(table.querySelector("tfoot")?.textContent).toContain(ringgit(mrrOf(() => true)));
@@ -75,7 +75,7 @@ describe("E12 subscription management", () => {
   it("keeps only the Growth plan from the filter builder, its total the grand total", async () => {
     const user = userEvent.setup();
     await renderE12();
-    const table = screen.getByRole("table", { name: "Subscriptions" });
+    const table = screen.getByRole("treegrid", { name: "Subscriptions" });
     await addBuilderCondition(user, { column: "Plan", operator: "is any of", ticks: ["Growth"] });
     await waitFor((): void => expect(within(table).queryByRole("rowheader", { name: /^Plan: Enterprise/u })).toBeNull());
     expect(within(table).getByRole("rowheader", { name: /^Plan: Growth/u })).toBeTruthy();

@@ -91,7 +91,8 @@ describe("DataTable31Example: a pivot", () => {
 describe("DataTable32Example: grouping", () => {
   it("groups by type, then by reviewer, then not at all", async () => {
     await renderSuspended(<DataTable32Example />, "Proposal sections");
-    const table = (): HTMLElement => screen.getByRole("table", { name: "Proposal sections" });
+    const table = (): HTMLElement =>
+      screen.queryByRole("treegrid", { name: "Proposal sections" }) ?? screen.getByRole("table", { name: "Proposal sections" });
 
     expect(table().textContent).toContain("Type: Narrative");
     expect(table().textContent).toContain("Sum of Target: 185");

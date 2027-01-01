@@ -48,7 +48,7 @@ describe("DataTableScenario03Example", () => {
 
   it("draws the key figures, a band per channel and the grand total, with no serious accessibility issue", async () => {
     await renderOver(storedApi(CAMPAIGN_TARGET_DATASET), <DataTableScenario03Example />);
-    expect(screen.getByRole("table", { name: "Campaigns against target" })).toBeTruthy();
+    expect(screen.getByRole("treegrid", { name: "Campaigns against target" })).toBeTruthy();
     const figures = screen.getByRole("region", { name: "Key figures" });
     for (const label of ["Actual", "Target", "Variance", "Attainment"]) expect(within(figures).getByText(label)).toBeTruthy();
     for (const channel of ["Search", "Social", "Retail media", "Display", "Out of home"]) {
