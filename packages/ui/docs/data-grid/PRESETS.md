@@ -786,7 +786,7 @@ Everything beyond spec §8.2's one-line capability is defined by us.
 - **KPIs:** Overdue (derived); Evidence collected (average of `evidenceProgress`, target 100)
 - **Size:** default 80, max 800
 - **Defined by us:** all of it; overdue = deadline before the as-of day and evidence incomplete
-- **Built as:** `data-table-extra-e10.tsx` in the admin showcase's Business scenarios: `mobileCards()` first, then `recordsPreset()` sorted by deadline, with framework and status selects, `rowActions()` (request evidence, mark reviewed) and `detailPanel()` (evidence); check, link and progress cells. `quickFilters()` (with `filterBuilder()`, an Overdue tile) is a `TODO(#51 wiring)` marker
+- **Built as:** `data-table-extra-e10.tsx` in the admin showcase's Business scenarios: `mobileCards()` first, then `recordsPreset()` sorted by deadline, with framework and status selects, `rowActions()` (request evidence, mark reviewed) and `detailPanel()` (evidence); check, link and progress cells; `filterBuilder()` (overdue, framework, status, owner) and `quickFilters()` with an "Overdue (n)" quick filter, its count fixed as deadlines do not move here
 
 ### E11. Agent monitoring
 

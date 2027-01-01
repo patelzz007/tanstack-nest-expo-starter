@@ -3,7 +3,7 @@
 // flagged, the evidence link and bar, evidence requested and a control marked reviewed from the row menu, a control's
 // evidence opened, and an axe scan with no console error; then the tracker's handlers on their own.
 import type { GridRowActionCommand } from "@repo/ui-kit-logic";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -15,6 +15,7 @@ import {
   evidenceTone,
   executeComplianceAction,
   type ComplianceState,
+  overdueQuickFilter,
 } from "@/features/showcase/examples/data-table/data-table-extra-e10";
 import { complianceTrackerDataset, SAMPLE_AS_OF_MS, type ComplianceControl } from "@/features/showcase/sample-data/data-grid";
 
@@ -116,6 +117,26 @@ describe("E10's handlers", () => {
   const open = CONTROLS.find((control) => control.status !== "complete" && !control.overdue) ?? CONTROLS.at(0);
   const complete = CONTROLS.find((control) => control.status === "complete");
   const overdue = CONTROLS.find((control) => control.overdue);
+
+  it("narrows to the overdue controls from the Overdue quick filter, its count in its name, and back", async () => {
+    const user = userEvent.setup();
+    render(<DataTableExtraE10Example />, { wrapper: UiKitTestProviders });
+    const overdue = CONTROLS.filter((control) => control.overdue);
+    const quick = screen.getByRole("group", { name: "Quick filters" });
+    const button = within(quick).getByRole("button", { name: `Overdue (${String(overdue.length)})` });
+    const grid = screen.getByRole("grid", { name: "Compliance controls" });
+    const shownIds = (): string[] =>
+      [...grid.querySelectorAll("tbody tr[data-row-id]")].map((row) => row.getAttribute("data-row-id") ?? "");
+    await user.click(button);
+    const ids = new Set(overdue.map((control) => control.id));
+    await waitFor((): void => {
+      expect(shownIds().length).toBe(Math.min(10, overdue.length));
+      expect(shownIds().every((id) => ids.has(id))).toBe(true);
+    });
+    await user.click(button);
+    await waitFor((): void => expect(shownIds()).toEqual(BY_DEADLINE.slice(0, 10).map((control) => control.id)));
+    expect(overdueQuickFilter([]).label).toBe("Overdue (0)");
+  });
 
   it("requests evidence only for an unfinished control not yet asked", () => {
     if (open === undefined || complete === undefined) {

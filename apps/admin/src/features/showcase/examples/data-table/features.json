@@ -498,7 +498,7 @@
   {
     "id": "c-data-table-extra-e10",
     "label": "Compliance Tracker",
-    "description": "Controls sorted by nearest deadline, each with an evidence bar, a link to its evidence folder and an Overdue flag once the deadline passes unfinished. A row menu asks the owner for the missing evidence or marks the control reviewed, and each row opens to its evidence. Best for audit and certification tracking.",
+    "description": "Controls sorted by nearest deadline, each with an evidence bar, a link to its evidence folder and an Overdue flag once the deadline passes unfinished. A row menu asks the owner for the missing evidence or marks the control reviewed, each row opens to its evidence, and Overdue (n) narrows the list in one press. Best for audit and certification tracking.",
     "file": "data-table-extra-e10",
     "export": "DataTableExtraE10Example",
     "group": "Business scenarios"

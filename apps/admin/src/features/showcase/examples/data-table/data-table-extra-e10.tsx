@@ -1,20 +1,24 @@
 // Extra scenario E10, Compliance tracker (PRESETS.md): controls in deadline order, the nearest first, each with the
 // share of its evidence collected, a link to the evidence folder and an "Overdue" flag once its deadline has passed
 // unfinished. A row's menu asks the owner for the missing evidence or marks the control reviewed today, and each row
-// opens to its evidence.
+// opens to its evidence. "Overdue (n)" narrows the list to the overdue controls in one press, and the filter builder
+// takes rules over the framework, status, owner and the overdue flag.
 
 import {
   gridApplied,
   gridRejected,
   type GridCommandPort,
   type GridCommandResult,
+  type GridQuickFilter,
   type GridRowActionCommand,
 } from "@repo/ui-kit-logic";
 import {
   analyticsCell,
   DataTable,
   detailPanel,
+  filterBuilder,
   mobileCards,
+  quickFilters,
   recordsPreset,
   type DataTableColumnDef,
   type DataTableFeature,
@@ -190,7 +194,31 @@ export function compliancePanel(state: ComplianceState, control: ComplianceContr
   return control === undefined ? null : <ComplianceEvidence control={control} requested={state.requested.has(control.id)} />;
 }
 
-/** The table's features: the records preset with the two row actions, and a panel per control. */
+/** The frameworks the controls answer to. */
+const FRAMEWORKS: readonly { readonly value: string; readonly label: string }[] = [
+  "ISO 27001",
+  "PDPA 2010",
+  "SOC 2",
+  "PCI DSS",
+].map((value): { value: string; label: string } => ({ value, label: value }));
+
+/**
+ * The "Overdue" quick filter, its count in its name. A control's deadline and status never change here, so the count
+ * is the same for as long as the tracker is open.
+ */
+export function overdueQuickFilter(controls: readonly ComplianceControl[]): GridQuickFilter {
+  const count = controls.filter((control): boolean => control.overdue).length;
+  return {
+    id: "overdue",
+    label: `Overdue (${String(count)})`,
+    node: { kind: "condition", field: "overdue", operator: "eq", value: true },
+  };
+}
+
+/**
+ * The table's features: the records preset with the two row actions, a panel per control, and the filter builder
+ * with the overdue quick filter.
+ */
 function featuresFor(store: ScenarioStore<ComplianceState>): readonly DataTableFeature[] {
   const controlOf = rowLookup((control: ComplianceControl): string => control.id);
   const port: GridCommandPort<GridRowActionCommand> = {
@@ -201,7 +229,6 @@ function featuresFor(store: ScenarioStore<ComplianceState>): readonly DataTableF
     },
   };
   return [
-    // TODO(#51 wiring): quickFilters() (with filterBuilder()) — an "Overdue" tile with its count, narrowing to the overdue controls.
     // The cards come first so the row menu's provider wraps them too; the preset's own cards sit outside it.
     mobileCards(),
     ...recordsPreset({
@@ -212,10 +239,7 @@ function featuresFor(store: ScenarioStore<ComplianceState>): readonly DataTableF
           framework: {
             kind: "select",
             label: "Framework",
-            options: ["ISO 27001", "PDPA 2010", "SOC 2", "PCI DSS"].map((value): { value: string; label: string } => ({
-              value,
-              label: value,
-            })),
+            options: FRAMEWORKS,
           },
           status: { kind: "select", label: "Status", options: COMPLIANCE_STATUSES },
         },
@@ -238,6 +262,15 @@ function featuresFor(store: ScenarioStore<ComplianceState>): readonly DataTableF
         ],
       },
     }),
+    filterBuilder({
+      columns: {
+        overdue: { kind: "boolean", label: "Overdue" },
+        framework: { kind: "enum", options: FRAMEWORKS },
+        status: { kind: "enum", options: COMPLIANCE_STATUSES },
+        owner: { kind: "text" },
+      },
+    }),
+    quickFilters({ quickFilters: [overdueQuickFilter(store.get().controls)] }),
     detailPanel({
       render: (row): React.ReactNode => {
         const state = store.get();
