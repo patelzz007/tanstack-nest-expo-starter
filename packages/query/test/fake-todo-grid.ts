@@ -1,9 +1,15 @@
 // The grid's endpoints of the fake todos API (#51, `gridContract.todoGrid`): a page of a grid query, its counts, the
 // CSV export and the bulk changes. They run a query with the query domain, as the API does, so the client cannot
 // tell. A bulk change is all or none, as the API's is: a selection that no longer names the todos it counted is a
-// conflict, one holding a locked todo is refused, and each todo changed is announced on the live stream.
+// conflict, one holding a locked todo is refused, and each todo changed is announced on the live stream. The analytics
+// endpoint groups by one boolean field (done or locked), as far as the admin's overview asks; the API's own executor
+// (apps/api/src/platform/grid) is the one that groups in full.
 
 import {
+  type GridAnalyticsGroupRow,
+  type GridAnalyticsGroupsResult,
+  type GridGroupKey,
+  GridAnalyticsRequestSchema,
   GridExportRequestSchema,
   GridFacetRequestSchema,
   gridContract,
@@ -53,6 +59,50 @@ function catalogOf(): GridFieldCatalog<Todo> {
   );
 }
 
+/** The boolean fields the fake groups by. */
+const FLAGS: ReadonlyMap<string, (todo: Todo) => boolean> = new Map([
+  ["done", (todo: Todo): boolean => todo.done],
+  ["locked", (todo: Todo): boolean => todo.locked ?? false],
+]);
+
+/**
+ * A grouped view of the todos by one boolean field: a group per value that occurs, false first, each with its count
+ * and, when open, its todos. `null` for any other request.
+ */
+function groupByFlag(stored: readonly Todo[], body: JsonValue | undefined): GridAnalyticsGroupsResult<Todo> | null {
+  const request = GridAnalyticsRequestSchema.parse(body);
+  const field = request.kind === "groups" && request.levels.length === 1 ? request.levels.at(0)?.field : undefined;
+  const flag = field === undefined ? undefined : FLAGS.get(field);
+  if (request.kind !== "groups" || field === undefined || flag === undefined) return null;
+  const { expansion } = request;
+  const groups = [false, true].flatMap((value: boolean): GridAnalyticsGroupRow<Todo>[] => {
+    const rows = stored.filter((todo: Todo): boolean => flag(todo) === value);
+    if (rows.length === 0) return [];
+    const key: GridGroupKey = { kind: "value", value: String(value) };
+    const listed = expansion.except.some((path) => JSON.stringify(path) === JSON.stringify([key]));
+    const open = (expansion.default === "expanded") !== listed;
+    return [
+      {
+        key,
+        path: [key],
+        conditions: [{ kind: "condition", field, operator: "eq", value }],
+        rowCount: rows.length,
+        childCount: rows.length,
+        aggregates: [],
+        children: open ? { kind: "rows", rows, nextCursor: null } : null,
+      },
+    ];
+  });
+  return {
+    kind: "groups",
+    rowCount: stored.length,
+    childCount: groups.length,
+    total: null,
+    idField: "id",
+    children: { kind: "groups", groups, nextCursor: null },
+  };
+}
+
 /** The grid's endpoints over the todos of a fake API. */
 export class TodoGridEndpoints {
   /** Every grid query the API was asked, in order. */
@@ -62,7 +112,8 @@ export class TodoGridEndpoints {
 
   /** Whether a call is one of the grid's. */
   public static serves(call: ReceivedCall): boolean {
-    return new URL(call.path, "https://api.test").pathname.startsWith(TODO_GRID_PATH);
+    const { pathname } = new URL(call.path, "https://api.test");
+    return pathname.startsWith(TODO_GRID_PATH) || pathname === todoGrid.analytics.path;
   }
 
   /** Answers a call of the grid's endpoints. */
@@ -79,6 +130,12 @@ export class TodoGridEndpoints {
     if (pathname === todoGrid.facets.path) {
       const request = GridFacetRequestSchema.parse(body);
       return success(todoGrid.facets, computeGridFacets(stored, request, catalog, createMemoryGridWarnings()));
+    }
+    if (pathname === todoGrid.analytics.path) {
+      const answer = groupByFlag(stored, body);
+      return answer === null
+        ? failure("VALIDATION_FAILED", "The fake groups by done or locked only")
+        : success(todoGrid.analytics, answer);
     }
     if (pathname === todoGrid.export.path) {
       const { columns } = GridExportRequestSchema.parse(body);
