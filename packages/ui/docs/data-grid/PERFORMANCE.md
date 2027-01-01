@@ -322,7 +322,9 @@ None of these is fixed in this change: each belongs to another phase or track, a
    (228 ms) miss the 16 ms target well before 100,000 rows. Search folds every searchable field's text on every query,
    and sort reads each cell through `readGridCell` on every comparison. Proposals: fold the search text once per data
    version; sort on precomputed keys (decorate, sort, undecorate); and above about 10,000 local rows, run the query in
-   a worker or switch to the server-side data source, which the million scenario shows is fast.
+   a worker or switch to the server-side data source, which the million scenario shows is fast. **Settled by
+   ADR-0054:** every table now queries on the server, whatever its size, so the client query is no longer on a table's
+   path; the numbers above stay as a record until the client engine is removed.
 2. **Formula engine: a quadratic step in recalculation. Fixed at integration** (`e80cb955`). `FormulaEngine.recalculate`
    built its per-sheet list of dirty cells by copying the list on every cell. It now appends in place: the 10,000-cell
    chain went from 71 to 25 ms, the full calculation from 146 to 92 ms and the reorder from 78 to 31 ms.

@@ -114,6 +114,20 @@ takes `features` (`spreadsheetPreset()` by default) and sends every applied chan
 | `labels` (`TableEngineLabels`)               | `labels` (`SpreadsheetLabels`), and the language pack's `dataGrid` family.                                                                                |
 | `ref` (`SpreadsheetApi`)                     | No imperative handle: control `selection` and `activeSheet`, or the whole `state`.                                                                        |
 
+## From local rows to a source (ADR-0054)
+
+Sorting, filtering and searching always run on the server. A table (and a Spreadsheet) that took `data` takes a
+`source` instead: a `GridQueryPort` over the app's own endpoint (`createGridQueryAdapter` in `@repo/query`), with a
+`GridFacetPort` for counts and a `GridCommandPort` for writes. In the showcase, the rows moved from
+`apps/admin/src/features/showcase/sample-data` to `apps/api/src/contexts/showcase-datasets/data`, and each example
+reads them through `apps/admin/src/features/showcase/application`. A test gives the table a fake API behind `fetch`
+and checks the query it sends (TESTING.md).
+
+`data` stays only for the grouped, pivot and totals examples until the analytics port reaches them; then it goes, with
+TanStack's client row models and the client engine of `@repo/ui-kit-logic` (`runGridQuery`, `matchGridRows`,
+`paginateGridRows`, `computeGridFacets`, `createArrayGridQueryPort`, `createArrayGridFacetPort`). `withoutGridField`
+and `compileGridPredicate` stay while the filter builder and the facet adapter use them.
+
 ## What was removed
 
 Plan 13.6 deleted the old code once nothing imported it:

@@ -203,15 +203,17 @@ const [sorting, setSorting] = React.useState<GridState["sorting"]>([{ id: "name"
 />;
 ```
 
-## Local rows and a server source
+## Rows come from a server source
 
-Rows come from one of two places.
+Sorting, filtering and searching always run on the server, whatever the row count
+([ADR-0054](../../../../docs/decisions/ADR-0054-data-grid-queries-on-the-server.md)).
 
-- **`data`**: the consumer's array. The grid sorts, filters and pages it itself.
 - **`source`**: a `GridQueryPort`, the read side under CQRS
   ([ADR-0034](../../../../docs/decisions/ADR-0034-data-grid-ports.md)). The grid sends a `GridQuery` and shows the page
-  that comes back; TanStack's sorting, filtering and pagination are switched to manual. With a `source`, `data` is
-  ignored.
+  that comes back; TanStack's sorting, filtering and pagination are switched to manual. Pass one to every table.
+- **`data`** is on its way out: only the grouped, pivot and totals examples still pass it, until the analytics port
+  reaches them. Do not add a new table that takes `data`; a consumer with a local array writes a port (the tests'
+  fakes do).
 
 ```tsx
 import type { GridPage, GridQuery } from "@repo/contracts";
@@ -517,7 +519,8 @@ language forms its own plurals. Give only what differs.
   list once, and control the state you must keep.
 - **Do not build a new `source` on every render.** The read side loads again whenever the port object changes, so a
   port made during render loads for ever. Build it at module scope or in `useMemo`.
-- **Do not pass both `data` and `source`.** `source` wins and `data` is ignored.
+- **Do not give a table `data`.** Pass a `source`: the server sorts, filters and searches (ADR-0054). With both, `source`
+  wins and `data` is ignored.
 - **Do not use `detailPanel()` and `expanding()` together.** They share the `expanded` slice, so opening a tree row
   would open its panel too.
 - **Do not give a local table cursor pages or `infiniteScroll()`.** Local rows page by offset: the pager replaces a

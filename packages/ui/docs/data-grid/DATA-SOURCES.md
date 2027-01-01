@@ -280,7 +280,9 @@ An adapter is tested against its port's behaviour, not its library: a fake API (
 
 ## In the DataTable
 
-A server table is a `DataTable` with a `source` port in place of `data`. The table's own read pipeline
+Every table is a server table (ADR-0054): a `DataTable` with a `source` port. The showcase's examples get theirs
+from `apps/admin/src/features/showcase/application` (`useShowcaseDatasetSource`, `useShowcaseDatasetFacets`,
+`useShowcaseRowCommands`, `useScopedShowcaseSource`), over `/showcase-datasets/:id` of the API. The table's own read pipeline
 (`useGridSource`) turns its state into a `GridQuery` (`gridQueryOf`), asks the port, cancels the load before on every
 change (an older answer never replaces a newer one), keeps the previous rows marked stale while the next page loads,
 shows loading, refreshing and error states with Retry, and says "of many" when the server does not count. Every
