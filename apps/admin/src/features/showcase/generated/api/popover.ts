@@ -17,7 +17,8 @@ export const API_ENTRIES: readonly ApiEntry[] = [
     name: "PopoverContent",
     kind: "component",
     module: "@repo/ui/components/popover",
-    description: "The panel: a portal, a positioner and the popup in one part, `w-72` by default. `side` and `align` place it.",
+    description:
+      "The panel: a portal, a positioner and the popup in one part, `w-72` by default. `side` and `align` place it, next to the trigger, or next to `anchor` when given (a popover opened from elsewhere, such as a menu item).",
     props: [],
     inherits: ["Base UI popover props", "HTML attributes"],
     signature: null,

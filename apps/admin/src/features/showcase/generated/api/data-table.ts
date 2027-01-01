@@ -25,6 +25,14 @@ export const API_ENTRIES: readonly ApiEntry[] = [
         required: false,
       },
       {
+        name: "analyticsSource",
+        type: "GridAnalyticsPort<TData>",
+        defaultValue: null,
+        description:
+          "With the analytics features, the port through which a server groups, counts, aggregates and pivots the records (the grid sends a `GridAnalyticsRequest`). It takes the place of `data` and `source`: the rows are the records of the groups its answer opens.",
+        required: false,
+      },
+      {
         name: "columns",
         type: "readonly DataTableColumnDef<TData>[]",
         defaultValue: null,
@@ -42,7 +50,8 @@ export const API_ENTRIES: readonly ApiEntry[] = [
         name: "getSubRows",
         type: "((row: TData) => readonly TData[] | undefined)",
         defaultValue: null,
-        description: "A row's children, for tree rows.",
+        description:
+          "A row's children, for tree rows in `data`. A `source` whose pages are of tree rows brings their children itself: an open parent's are read through it, by the parent's id.",
         required: false,
       },
       {
@@ -100,6 +109,14 @@ export const API_ENTRIES: readonly ApiEntry[] = [
         type: "string | number",
         defaultValue: null,
         description: "The height of the scrolling box; the header stays at its top. Without it the table grows with its rows.",
+        required: false,
+      },
+      {
+        name: "hasBorder",
+        type: "boolean",
+        defaultValue: null,
+        description:
+          "A divider between every column, in the header and the body (the grouped and pivot views too); off by default. The row dividers and the frame stay either way, and the phone cards have none.",
         required: false,
       },
       {
