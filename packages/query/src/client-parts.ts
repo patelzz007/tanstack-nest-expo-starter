@@ -126,8 +126,11 @@ export interface ClientMode {
   readonly linkedResources?: readonly string[];
 }
 
-/** The mode of a browser tab or a server render. A tab has nowhere to keep a change that waits. */
-export const BROWSER_MODE: ClientMode = { queuesChanges: false, streamsAllowed: online };
+/**
+ * The mode of a browser tab or a server render. A tab has nowhere to keep a change that waits. The todos and the todos
+ * grid show the same records, so a change to one todo refreshes the grid's pages, and a bulk change the todos.
+ */
+export const BROWSER_MODE: ClientMode = { queuesChanges: false, streamsAllowed: online, linkedResources: ["todos", "todoGrid"] };
 
 /** Turns the input of a change into the update to show, or nothing when the input is wrong and will be refused. */
 type PrepareUpdate = <TInput>(input: TInput, madeAt: number) => CacheEdit | undefined;
