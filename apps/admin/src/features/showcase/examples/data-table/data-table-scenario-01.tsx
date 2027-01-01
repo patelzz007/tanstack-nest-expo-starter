@@ -1,0 +1,354 @@
+// ReUI Advanced scenario 1, Ad Campaign Performance (PRESETS.md §1): a campaign grid with 30-day conversion
+// sparklines, ROAS bullets against each campaign's target, new-buyer share bars and a band of key figures that rolls
+// up the campaigns the search leaves. A row's menu pauses, resumes, duplicates or deletes it (with Undo), and a side
+// sheet opens a campaign on three tabs.
+
+import { Button } from "@repo/ui/components/button";
+import {
+  analyticsCell,
+  columnPinning,
+  columnVisibility,
+  DataTable,
+  globalSearch,
+  keyboardNavigation,
+  pagination,
+  rowActions,
+  sideSheet,
+  sorting,
+  type DataTableColumnDef,
+  type DataTableFeature,
+  type GridRowActionCommand,
+  type GridState,
+  type RowAction,
+} from "@repo/ui/components/data-table";
+import {
+  BarCell,
+  cellRenderer,
+  CurrencyCell,
+  SparklineCell,
+  type StatusCellOption,
+} from "@repo/ui/components/data-table-cells/data-table-cells";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
+import * as React from "react";
+
+import {
+  AD_CAMPAIGN_TREND_DAYS,
+  adCampaignPerformanceDataset,
+  AdCampaignRowSchema,
+  SAMPLE_CURRENCY,
+  type AdCampaignRow,
+} from "@/features/showcase/sample-data/data-grid";
+
+import { localCommandPort, scenarioKpiBand, withRecord } from "./data-table-scenario-parts";
+
+/** The campaigns, the same every time. */
+const CAMPAIGNS: readonly AdCampaignRow[] = adCampaignPerformanceDataset.rows().toArray();
+
+/** The campaign statuses and their tones. */
+const STATUSES: readonly StatusCellOption[] = [
+  { value: "active", label: "Active", tone: "success" },
+  { value: "paused", label: "Paused", tone: "warning" },
+  { value: "ended", label: "Ended", tone: "muted" },
+  { value: "draft", label: "Draft", tone: "neutral" },
+];
+
+/** The ROAS bands a bullet is drawn over: below 2 loses money after costs, 4 and up is strong. */
+const ROAS_BANDS = [
+  { upTo: 2, label: "Weak" },
+  { upTo: 4, label: "Fair" },
+  { upTo: 7, label: "Strong" },
+];
+
+/** The columns. A chart column sorts by the number its chart stands for. */
+const COLUMNS: readonly DataTableColumnDef<AdCampaignRow>[] = [
+  { accessorKey: "name", header: "Campaign", size: 240 },
+  {
+    accessorKey: "channel",
+    header: "Channel",
+    size: 130,
+    cell: analyticsCell(cellRenderer<AdCampaignRow, "badge">("badge", { variant: "outline" })),
+  },
+  {
+    accessorKey: "status",
+    header: "Status",
+    size: 120,
+    cell: analyticsCell(cellRenderer<AdCampaignRow, "status">("status", { options: STATUSES })),
+  },
+  { accessorKey: "owner", header: "Owner", size: 190, cell: analyticsCell(cellRenderer<AdCampaignRow, "avatar">("avatar", {})) },
+  {
+    accessorKey: "spend",
+    header: "Spend",
+    size: 140,
+    meta: { align: "end" },
+    cell: analyticsCell(cellRenderer<AdCampaignRow, "currency">("currency", { currency: SAMPLE_CURRENCY })),
+  },
+  {
+    accessorKey: "revenue",
+    header: "Revenue",
+    size: 140,
+    meta: { align: "end" },
+    cell: analyticsCell(cellRenderer<AdCampaignRow, "currency">("currency", { currency: SAMPLE_CURRENCY })),
+  },
+  {
+    id: "dailyConversions",
+    accessorFn: (row: AdCampaignRow): number => row.conversions,
+    header: "Conversions, 30 days",
+    size: 200,
+    meta: { description: "Daily conversions over the last 30 days; sorts by the total" },
+    cell: analyticsCell(
+      cellRenderer<AdCampaignRow, "sparkline">("sparkline", {
+        variant: "line",
+        points: (row: AdCampaignRow): readonly number[] => row.dailyConversions,
+      }),
+    ),
+  },
+  {
+    accessorKey: "roas",
+    header: "ROAS",
+    size: 190,
+    meta: { description: "Revenue per ringgit spent, against the campaign's target" },
+    cell: analyticsCell(
+      cellRenderer<AdCampaignRow, "bar">("bar", {
+        variant: "bullet",
+        max: 7,
+        targetFor: (row: AdCampaignRow): number => row.roasTarget,
+        bands: ROAS_BANDS,
+        format: { maximumFractionDigits: 2, minimumFractionDigits: 2 },
+      }),
+    ),
+  },
+  {
+    accessorKey: "newBuyerShare",
+    header: "New buyers",
+    size: 160,
+    cell: analyticsCell(
+      cellRenderer<AdCampaignRow, "bar">("bar", { max: 100, format: { maximumFractionDigits: 1 }, tone: "success" }),
+    ),
+  },
+  {
+    accessorKey: "ctr",
+    header: "CTR",
+    size: 100,
+    meta: { align: "end" },
+    cell: analyticsCell(
+      cellRenderer<AdCampaignRow, "percentage">("percentage", { format: { input: "percent", maximumFractionDigits: 2 } }),
+    ),
+  },
+  {
+    accessorKey: "costPerAcquisition",
+    header: "CPA",
+    size: 120,
+    meta: { align: "end", description: "Cost per acquisition" },
+    cell: analyticsCell(cellRenderer<AdCampaignRow, "currency">("currency", { currency: SAMPLE_CURRENCY })),
+  },
+  {
+    accessorKey: "startDate",
+    header: "Started",
+    size: 130,
+    cell: analyticsCell(cellRenderer<AdCampaignRow, "date">("date", { dateOnly: true })),
+  },
+];
+
+/** The campaign name pinned at the start, and the first page of 10, sorted by revenue, highest first. */
+const INITIAL_STATE: Partial<GridState> = {
+  columnPinning: { start: ["name"], end: [] },
+  sorting: [{ id: "revenue", desc: true }],
+};
+
+/** A copy of `campaign` with a new id and name, as a draft. */
+export function duplicateCampaign(campaign: AdCampaignRow, serial: number): AdCampaignRow {
+  return { ...campaign, id: `${campaign.id}-copy-${String(serial)}`, name: `${campaign.name} (copy)`, status: "draft" };
+}
+
+/** The status a campaign moves to when it is paused or resumed. */
+export function toggledStatus(status: AdCampaignRow["status"]): AdCampaignRow["status"] {
+  return status === "active" ? "paused" : "active";
+}
+
+/** A campaign's three tabs: its conversions, its spend and its audiences. */
+function CampaignSheet({ campaign }: { readonly campaign: AdCampaignRow }): React.JSX.Element {
+  return (
+    <Tabs defaultValue="conversions" className="gap-4">
+      <TabsList>
+        <TabsTrigger value="conversions">Conversions</TabsTrigger>
+        <TabsTrigger value="spend">Spend</TabsTrigger>
+        <TabsTrigger value="audiences">Audiences</TabsTrigger>
+      </TabsList>
+      <TabsContent value="conversions" className="flex flex-col gap-3">
+        <p className="text-sm text-muted-foreground">
+          {campaign.conversions.toLocaleString("en-MY")} conversions over {String(AD_CAMPAIGN_TREND_DAYS)} days.
+        </p>
+        <SparklineCell
+          row={campaign}
+          value={null}
+          density="spacious"
+          config={{ variant: "area", points: (row: AdCampaignRow): readonly number[] => row.dailyConversions }}
+        />
+      </TabsContent>
+      <TabsContent value="spend" className="flex flex-col gap-3">
+        <dl className="grid grid-cols-2 gap-2 text-sm">
+          <dt className="text-muted-foreground">Spend, 30 days</dt>
+          <dd>
+            <CurrencyCell row={campaign} value={campaign.spend} config={{ currency: SAMPLE_CURRENCY }} />
+          </dd>
+          <dt className="text-muted-foreground">Revenue</dt>
+          <dd>
+            <CurrencyCell row={campaign} value={campaign.revenue} config={{ currency: SAMPLE_CURRENCY }} />
+          </dd>
+        </dl>
+        <SparklineCell
+          row={campaign}
+          value={null}
+          density="spacious"
+          config={{ variant: "bars", tone: "neutral", points: (row: AdCampaignRow): readonly number[] => row.dailySpend }}
+        />
+      </TabsContent>
+      <TabsContent value="audiences">
+        <ul className="flex flex-col gap-2 text-sm">
+          {campaign.audiences.map((audience): React.JSX.Element => (
+            <li key={audience.segment} className="grid grid-cols-[9rem_1fr] items-center gap-2">
+              <span>{audience.segment}</span>
+              <BarCell row={campaign} value={audience.share} config={{ max: 100, format: { maximumFractionDigits: 1 } }} />
+            </li>
+          ))}
+        </ul>
+      </TabsContent>
+    </Tabs>
+  );
+}
+
+/** The campaigns, the last one deleted (so Undo can put it back where it stood) and how many copies were made. */
+export interface CampaignBoard {
+  readonly campaigns: readonly AdCampaignRow[];
+  readonly deleted: { readonly campaign: AdCampaignRow; readonly index: number } | null;
+  readonly copies: number;
+}
+
+/** What a row's menu, or Undo, does to the board. */
+export type CampaignChange =
+  | { readonly kind: "toggle"; readonly id: string }
+  | { readonly kind: "duplicate"; readonly id: string }
+  | { readonly kind: "delete"; readonly id: string }
+  | { readonly kind: "undo" };
+
+/** The board after one change. */
+export function campaignBoardAfter(board: CampaignBoard, change: CampaignChange): CampaignBoard {
+  const { campaigns } = board;
+  switch (change.kind) {
+    case "toggle":
+      return {
+        ...board,
+        campaigns: campaigns.map((campaign): AdCampaignRow =>
+          campaign.id === change.id ? { ...campaign, status: toggledStatus(campaign.status) } : campaign,
+        ),
+      };
+    case "duplicate": {
+      const copies = board.copies + 1;
+      return {
+        ...board,
+        copies,
+        campaigns: campaigns.flatMap((campaign): AdCampaignRow[] =>
+          campaign.id === change.id ? [campaign, duplicateCampaign(campaign, copies)] : [campaign],
+        ),
+      };
+    }
+    case "delete": {
+      const index = campaigns.findIndex((campaign): boolean => campaign.id === change.id);
+      const campaign = campaigns.at(index);
+      if (index === -1 || campaign === undefined) return board;
+      return { ...board, deleted: { campaign, index }, campaigns: campaigns.filter((_, at): boolean => at !== index) };
+    }
+    case "undo": {
+      const { deleted } = board;
+      if (deleted === null) return board;
+      return {
+        ...board,
+        deleted: null,
+        campaigns: [...campaigns.slice(0, deleted.index), deleted.campaign, ...campaigns.slice(deleted.index)],
+      };
+    }
+  }
+}
+
+/** The board the example opens on. */
+const FIRST_BOARD: CampaignBoard = { campaigns: CAMPAIGNS, deleted: null, copies: 0 };
+
+/** The row actions: pause or resume (whichever applies), duplicate and delete. */
+const ACTIONS: readonly RowAction[] = [
+  { id: "pause", label: "Pause", visible: (row): boolean => row.getValue<string>("status") === "active" },
+  { id: "resume", label: "Resume", visible: (row): boolean => row.getValue<string>("status") !== "active" },
+  { id: "duplicate", label: "Duplicate as draft" },
+  { id: "delete", label: "Delete", destructive: true },
+];
+
+/** The change a row action's command makes. */
+export function campaignChangeOf(command: GridRowActionCommand): CampaignChange {
+  if (command.actionId === "duplicate") return { kind: "duplicate", id: command.rowId };
+  if (command.actionId === "delete") return { kind: "delete", id: command.rowId };
+  return { kind: "toggle", id: command.rowId };
+}
+
+/** The features, built once: the table reads its list on the first render. */
+function campaignFeatures(dispatch: (change: CampaignChange) => void): readonly DataTableFeature[] {
+  const port = localCommandPort<GridRowActionCommand>((command: GridRowActionCommand): void =>
+    dispatch(campaignChangeOf(command)),
+  );
+  return [
+    scenarioKpiBand({
+      label: "Key figures of the campaigns shown",
+      schema: AdCampaignRowSchema,
+      kpis: adCampaignPerformanceDataset.kpis,
+    }),
+    globalSearch(),
+    // TODO(#51 wiring): filterBuilder() — nested AND/OR conditions on channel, status, ROAS and spend.
+    sorting(),
+    columnVisibility(),
+    columnPinning(),
+    keyboardNavigation(),
+    pagination({ pageSizes: [10, 25, 50] }),
+    rowActions({ actions: ACTIONS, port, rowLabel: (row): string => row.getValue<string>("name") }),
+    sideSheet({
+      title: (row): string => row.getValue<string>("name"),
+      rowLabel: (row): string => row.getValue<string>("name"),
+      render: (row): React.ReactNode =>
+        withRecord(AdCampaignRowSchema, row, (campaign: AdCampaignRow): React.ReactNode => <CampaignSheet campaign={campaign} />),
+    }),
+    // TODO(#51 wiring): exporting({ formats: ["csv", "xlsx"] }) — the campaigns shown, as the table formats them.
+  ];
+}
+
+/**
+ * Scenario 1. The band of key figures follows the search. Sort any chart column by the number behind it. Each row's
+ * menu pauses or resumes a campaign, duplicates it as a draft or deletes it, with Undo; the button at the end of a
+ * row opens its conversions, spend and audiences in a side sheet.
+ */
+export function DataTableScenario01Example(): React.JSX.Element {
+  const [board, dispatch] = React.useReducer(campaignBoardAfter, FIRST_BOARD);
+  const [features] = React.useState((): readonly DataTableFeature[] => campaignFeatures(dispatch));
+  const { deleted } = board;
+
+  return (
+    <div className="flex w-full flex-col gap-3">
+      {deleted === null ? null : (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-2 rounded-md border bg-muted/40 px-3 py-2 text-sm"
+          data-slot="scenario-undo"
+        >
+          <span>{deleted.campaign.name} deleted.</span>
+          <Button variant="link" size="sm" onClick={(): void => dispatch({ kind: "undo" })}>
+            Undo
+          </Button>
+        </div>
+      )}
+      <DataTable
+        data={board.campaigns}
+        columns={COLUMNS}
+        getRowId={(campaign: AdCampaignRow): string => campaign.id}
+        aria-label="Ad campaigns"
+        features={features}
+        initialState={INITIAL_STATE}
+      />
+    </div>
+  );
+}

@@ -1,0 +1,166 @@
+// The parts the ReUI Advanced scenario examples share (#51, plan 11.3): the band of key figures above a table, a
+// lookup from a grid row back to its record, and a command port that applies commands to the example's own state.
+// Each scenario computes its figures with its dataset's `kpis(rows)`; the band only writes them, through the
+// formatting domain, in the viewer's locale.
+
+import {
+  deriveKpiDisplay,
+  formatCellValue,
+  formatPercentageValue,
+  PercentageFormatSpecSchema,
+  type FormatResult,
+  type GridCommandBase,
+  type GridCommandPort,
+  type GridCommandResult,
+  type KpiDisplay,
+} from "@repo/ui-kit-logic";
+import type { DataTableFeature } from "@repo/ui/components/data-table";
+import { useDataTableCellFormat } from "@repo/ui/components/data-table-cells/data-table-cells";
+import { KpiStatCard, type KpiChange } from "@repo/ui/components/kpi-stat-card";
+import type * as React from "react";
+import type { z } from "zod";
+
+import type { SampleKpi } from "@/features/showcase/sample-data/data-grid";
+
+/** What a figure that cannot be written reads. */
+const NOT_AVAILABLE = "Not available";
+
+/** A signed change in percent, such as "+12.5%". */
+const CHANGE_FORMAT = PercentageFormatSpecSchema.parse({ input: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" });
+
+/** The text of a format result, or "Not available" for a value it cannot write. */
+function textOf(result: FormatResult): string {
+  return result.kind === "formatted" ? result.text : NOT_AVAILABLE;
+}
+
+/** The props of {@link ScenarioKpiBand}. */
+export interface ScenarioKpiBandProps {
+  /** The figures, as the scenario's dataset computed them for the rows shown. */
+  readonly kpis: readonly SampleKpi[];
+  /** The band's accessible name, such as "Key figures of the campaigns shown". */
+  readonly label: string;
+}
+
+/** The comparison line of one figure: the change on the previous period, else the target, else nothing. */
+function changeOf(kpi: SampleKpi, display: KpiDisplay, write: (value: number) => string, locale: string): KpiChange | undefined {
+  if (display.percentChange.kind === "value") {
+    return {
+      status: "change",
+      direction: display.direction,
+      sentiment: display.sentiment,
+      label: textOf(formatPercentageValue(display.percentChange.percent, CHANGE_FORMAT, locale)),
+    };
+  }
+  if (display.target === null) {
+    return undefined;
+  }
+  const achieved = kpi.value.polarity === "lower" ? display.current <= display.target : display.current >= display.target;
+  return {
+    status: "change",
+    direction: achieved ? "up" : "down",
+    sentiment: achieved ? "positive" : "negative",
+    label: `Target ${write(display.target)}`,
+  };
+}
+
+/**
+ * The key figures of the rows a scenario shows, as a labelled list of the kit's KPI cards. A figure with a previous
+ * value shows its change; one with a target says whether it meets it, in words and an icon, never colour alone.
+ */
+export function ScenarioKpiBand({ kpis, label }: ScenarioKpiBandProps): React.JSX.Element {
+  const { region } = useDataTableCellFormat();
+  return (
+    <section aria-label={label} data-slot="scenario-kpi-band">
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {kpis.map((kpi: SampleKpi): React.JSX.Element => {
+          const display = deriveKpiDisplay(kpi.value);
+          const write = (value: number): string => textOf(formatCellValue(value, kpi.format, { ...region, nowMs: null }));
+          const change = changeOf(kpi, display, write, region.locale);
+          return (
+            <li key={kpi.id}>
+              <KpiStatCard
+                label={kpi.label}
+                value={write(display.current)}
+                change={change}
+                comparisonLabel={display.percentChange.kind === "value" ? "vs previous period" : undefined}
+                data-kpi-id={kpi.id}
+              />
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/** The options of {@link scenarioKpiBand}. */
+export interface ScenarioKpiBandOptions<TRecord> {
+  /** The band's accessible name. */
+  readonly label: string;
+  /** The record's schema: a grid row's record is read back through it, never cast. */
+  readonly schema: z.ZodType<TRecord>;
+  /** The figures of the records the table shows. */
+  readonly kpis: (records: readonly TRecord[]) => readonly SampleKpi[];
+}
+
+/**
+ * A small feature of the example's own (FEATURE-REGISTRY.md, "Write your own feature"): the key figures of every row
+ * that passes the table's search and filters, on every page, above the toolbar. It stands in for the planned
+ * `summaryBand()`, which is not built yet.
+ */
+export function scenarioKpiBand<TRecord>(options: ScenarioKpiBandOptions<TRecord>): DataTableFeature {
+  const { label, schema, kpis } = options;
+  return {
+    id: "scenarioKpiBand",
+    requires: [],
+    tableFeatures: {},
+    slots: {
+      wrapRoot: (children, view): React.ReactNode => {
+        const records = view.table.getPrePaginatedRowModel().rows.flatMap((row): TRecord[] => {
+          const record = recordOf(schema, row);
+          return record === null ? [] : [record];
+        });
+        return (
+          <>
+            <ScenarioKpiBand label={label} kpis={kpis(records)} />
+            {children}
+          </>
+        );
+      },
+    },
+  };
+}
+
+/**
+ * A grid row's record, read back through its schema. A feature's callbacks get TanStack's row for any row type, so
+ * the record is parsed, never cast; `null` when the row holds something else.
+ */
+export function recordOf<TRecord, TOriginal>(schema: z.ZodType<TRecord>, row: { readonly original: TOriginal }): TRecord | null {
+  const parsed = schema.safeParse(row.original);
+  return parsed.success ? parsed.data : null;
+}
+
+/** What `render` draws for a grid row's record, or nothing when the row holds something else. */
+export function withRecord<TRecord, TOriginal>(
+  schema: z.ZodType<TRecord>,
+  row: { readonly original: TOriginal },
+  render: (record: TRecord) => React.ReactNode,
+): React.ReactNode {
+  const record = recordOf(schema, row);
+  return record === null ? null : render(record);
+}
+
+/**
+ * A command port that hands each command to `apply` and reports it applied. The showcase has no server: the example
+ * keeps its rows in state, and `apply` changes them.
+ */
+export function localCommandPort<TCommand extends GridCommandBase<string>>(
+  apply: (command: TCommand) => void,
+): GridCommandPort<TCommand> {
+  return {
+    execute: (command: TCommand): Promise<GridCommandResult> => {
+      apply(command);
+      return Promise.resolve({ kind: "applied", commandId: command.commandId });
+    },
+  };
+}

@@ -1,0 +1,124 @@
+// @vitest-environment jsdom
+// The parts the scenario examples share: the band writes each figure with its change, its target (met or missed,
+// for either polarity) or nothing; the band feature rolls up only the rows its schema reads; a record is read back
+// through its schema; the local command port applies what it is sent.
+import { ColumnFormatSchema } from "@repo/ui-kit-logic";
+import { DataTable, type DataTableColumnDef, type GridRowActionCommand } from "@repo/ui/components/data-table";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { z } from "zod";
+
+import {
+  localCommandPort,
+  recordOf,
+  ScenarioKpiBand,
+  scenarioKpiBand,
+  withRecord,
+} from "@/features/showcase/examples/data-table/data-table-scenario-parts";
+import type { SampleKpi } from "@/features/showcase/sample-data/data-grid";
+
+import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
+import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+
+afterEach((): void => {
+  cleanup();
+});
+
+/** A KPI of the band, with every default filled. */
+function kpi(id: string, value: Partial<SampleKpi["value"]> & { readonly current: number }): SampleKpi {
+  return {
+    id,
+    label: id,
+    format: ColumnFormatSchema.parse({ type: "number" }),
+    value: { previous: null, target: null, forecast: null, history: [], polarity: "higher", flatTolerance: 0, ...value },
+  };
+}
+
+/** The text of a KPI card. */
+function card(id: string): string {
+  return document.querySelector(`[data-kpi-id="${id}"]`)?.textContent ?? "";
+}
+
+describe("ScenarioKpiBand", () => {
+  it("writes the change on the previous period, a target met or missed, or only the figure", () => {
+    render(
+      <ScenarioKpiBand
+        label="Figures"
+        kpis={[
+          kpi("grew", { current: 120, previous: 100 }),
+          kpi("met", { current: 5, target: 4 }),
+          kpi("missed", { current: 3, target: 4 }),
+          kpi("lowMet", { current: 2, target: 4, polarity: "lower" }),
+          kpi("lowMissed", { current: 6, target: 4, polarity: "lower" }),
+          kpi("plain", { current: 7 }),
+          { ...kpi("bad", { current: 1.5 }), format: ColumnFormatSchema.parse({ type: "currency", currency: "MYR" }) },
+        ]}
+      />,
+      { wrapper: UiKitTestProviders },
+    );
+    expect(screen.getByRole("region", { name: "Figures" })).toBeTruthy();
+    expect(card("grew")).toContain("+20%");
+    expect(card("grew")).toContain("vs previous period");
+    expect(card("met")).toContain("Target 4");
+    expect(card("met")).toContain("Up");
+    expect(card("missed")).toContain("Down");
+    expect(card("lowMet")).toContain("Up");
+    expect(card("lowMissed")).toContain("Down");
+    expect(card("plain")).toBe("plain7");
+    expect(card("bad")).toContain("Not available");
+  });
+});
+
+interface Item {
+  readonly id: string;
+  readonly amount: number;
+}
+
+const ItemSchema = z.object({ id: z.string(), amount: z.number() });
+const COLUMNS: readonly DataTableColumnDef<Item>[] = [{ accessorKey: "amount", header: "Amount" }];
+
+describe("scenarioKpiBand", () => {
+  installJsdomUiShims();
+
+  it("rolls up the rows its schema reads, above the table", () => {
+    const sum = vi.fn((items: readonly Item[]): readonly SampleKpi[] => [
+      kpi("total", { current: items.reduce((total, item) => total + item.amount, 0) }),
+    ]);
+    render(
+      <DataTable
+        data={[
+          { id: "a", amount: 2 },
+          { id: "b", amount: 3 },
+        ]}
+        columns={COLUMNS}
+        getRowId={(item: Item): string => item.id}
+        aria-label="Items"
+        features={[scenarioKpiBand({ label: "Totals", schema: ItemSchema.extend({ amount: z.literal(2) }), kpis: sum })]}
+      />,
+      { wrapper: UiKitTestProviders },
+    );
+    expect(card("total")).toBe("total2");
+    expect(screen.getByRole("table", { name: "Items" })).toBeTruthy();
+  });
+});
+
+describe("recordOf and withRecord", () => {
+  it("read a row's record through its schema, or nothing", () => {
+    expect(recordOf(ItemSchema, { original: { id: "a", amount: 1 } })).toEqual({ id: "a", amount: 1 });
+    expect(recordOf(ItemSchema, { original: "other" })).toBeNull();
+    expect(withRecord(ItemSchema, { original: { id: "a", amount: 1 } }, (item: Item): string => item.id)).toBe("a");
+    expect(withRecord(ItemSchema, { original: 4 }, (item: Item): string => item.id)).toBeNull();
+  });
+});
+
+describe("localCommandPort", () => {
+  it("applies each command and reports it applied", async () => {
+    const apply = vi.fn();
+    const command: GridRowActionCommand = { type: "row.action", commandId: "c1", rowId: "r1", actionId: "go" };
+    await expect(localCommandPort<GridRowActionCommand>(apply).execute(command, {})).resolves.toEqual({
+      kind: "applied",
+      commandId: "c1",
+    });
+    expect(apply).toHaveBeenCalledWith(command);
+  });
+});

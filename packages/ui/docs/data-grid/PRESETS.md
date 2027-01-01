@@ -209,6 +209,7 @@ so nothing new is needed.
   `conversions`), Blended ROAS (revenue ÷ spend, target 3).
 - **Defined by us:** the channels, statuses, the four audiences of the third tab (`audiences`, shares adding up to
   100 %), the `dailySpend` series of the second tab, CTR and CPA columns, the ROAS targets (2, 2.5, 3, 4).
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-01.tsx`, `DataTable` on the plain path: the example's own KPI band feature (`scenarioKpiBand`, over every row the search leaves), `globalSearch()`, `sorting()` (chart columns by their numbers), `columnVisibility()`, `columnPinning()`, `keyboardNavigation()`, `pagination()`, `rowActions()` (pause or resume, duplicate as draft, delete with an Undo notice) and `sideSheet()` with three tabs. Renderers: text, badge, status, avatar, currency, sparkline (line; area and bars in the sheet), bar (bullet against `roasTarget` with bands; value), percentage, date. Not yet: `filterBuilder()` and `exporting()` (TODO(#51 wiring)); create, edit and `history()`.
 
 ### 2. Regional Store P&L
 
