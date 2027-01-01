@@ -63,6 +63,8 @@ function networkDelay(signal: AbortSignal | undefined): Promise<void> {
 /**
  * The read port over the pretend server. The grid sends a `GridQuery` (page, sort, filter tree and search) and shows
  * the page that comes back. A failure is returned as a result, never thrown. At module scope: a new port reloads.
+ * An app makes this port from its endpoint with `@repo/query`'s `createGridQueryAdapter` (the web todos page does),
+ * which adds the cache, cancellation and retry; the showcase has no API, so a function answers in its place.
  */
 export const SECTIONS_SOURCE: GridQueryPort<DocumentSection> = {
   capabilities: { sorting: true, filtering: true, search: true, grouping: false, totals: true },
@@ -86,7 +88,6 @@ const FEATURES = [
  * a newer one. Here a function answers in place of the server.
  */
 export function DataTable18Example(): React.JSX.Element {
-  // TODO(#51 wiring): dataSource() — a port over the app's API from @repo/query replaces this hand-written one.
   return (
     <DataTableFrame title="Proposal sections" description="Each page is asked for from a pretend server.">
       <DataTable

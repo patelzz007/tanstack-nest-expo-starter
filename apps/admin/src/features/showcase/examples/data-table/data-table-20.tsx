@@ -34,7 +34,8 @@ function networkDelay(signal: AbortSignal | undefined): Promise<void> {
 
 /**
  * A cursor endpoint over the network: each answer holds a batch and the cursor of the next, or `null` on the last.
- * The table shows "Loading more…" while a request is out and does not ask again until it settles.
+ * The table shows "Loading more…" while a request is out and does not ask again until it settles. An app makes this
+ * port from its endpoint with `@repo/query`'s `createGridQueryAdapter`; the showcase has no API, so it pretends.
  */
 export const SECTION_BATCHES: GridQueryPort<DocumentSection> = {
   capabilities: { sorting: false, filtering: false, search: false, grouping: false, totals: true },
@@ -58,7 +59,6 @@ const INITIAL_STATE: Partial<GridState> = { pagination: { kind: "cursor", cursor
 
 /** The rows arrive from a server a batch at a time, with a loading line at the end while a request is out. */
 export function DataTable20Example(): React.JSX.Element {
-  // TODO(#51 wiring): dataSource() — a cursor port over the app's API from @repo/query replaces this pretend one.
   return (
     <DataTableFrame title="Proposal sections" description="Fetched a batch at a time from a pretend server.">
       <DataTable
