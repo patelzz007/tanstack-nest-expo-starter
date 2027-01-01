@@ -1,9 +1,10 @@
 // The parts the 12 business scenarios (PRESETS.md E1 to E12, spec §8.2) share: the strip of key figures above a table,
 // the frame a scenario sits in, and an index of rows by id. Each scenario computes its own figures (the dataset's
 // `kpis`); the strip only writes them, through the formatting domain in the viewer's locale, with the kit's KPI card.
-// The scenarios with commands (E1, E2, E8, E10) also share a store their command ports read the latest rows from, a
-// cached row lookup for slot callbacks, and the rows a bulk target names. The scenarios that export every matching row
-// (E1, E7) share a pretend server's export, which finds those rows again and writes the file itself.
+// The scenarios with commands (E1, E2, E8, E10) and the catalogue's import (E3) also share a store their command ports
+// and committers read the latest rows from, a cached row lookup for slot callbacks, and the rows a bulk target names.
+// The scenarios that export every matching row (E1, E7) share a pretend server's export, which finds those rows again
+// and writes the file itself.
 
 import type { GridQuery } from "@repo/contracts";
 import {

@@ -442,7 +442,7 @@
   {
     "id": "c-data-table-extra-e03",
     "label": "Product Catalogue",
-    "description": "Products open to their colour and size variants, the name and SKU pinned. Price and stock change in a side sheet that checks them first: whole sen, a variant never below its product's price, whole stock of zero or more. A product's stock is the sum of its variants'. Best for catalogues and other parent-child records.",
+    "description": "Products open to their colour and size variants, the name and SKU pinned. Price and stock change in a side sheet that checks them first: whole sen, a variant never below its product's price, whole stock of zero or more. A product's stock is the sum of its variants'. Import brings in a supplier's price and stock sheet, checked line by line with the same rules. Best for catalogues and other parent-child records.",
     "file": "data-table-extra-e03",
     "export": "DataTableExtraE03Example",
     "group": "Business scenarios"

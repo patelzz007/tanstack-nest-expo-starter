@@ -1,18 +1,31 @@
 // Extra scenario E3, Product catalogue (PRESETS.md): products with their variants as sub-rows that open and close, the
 // name and SKU pinned at the start, and each row's price and stock edited in a side sheet. The form checks what it is
 // given (a price in ringgit to the sen, never below the product's own price for a variant, a whole stock of zero or
-// more) and saves typed edits through a pure handler; a product's stock is always the sum of its variants'.
+// more) and saves typed edits through a pure handler; a product's stock is always the sum of its variants'. "Import"
+// brings in a supplier's price and stock sheet (CSV or Excel: a SKU with its price in ringgit, its stock, or both);
+// each line is checked with the form's own rules, in order, and a line that breaks one is listed with its reason.
 
-import { CurrencyFormatSpecSchema, formatCurrencyValue, formatResultText } from "@repo/ui-kit-logic";
+import {
+  CurrencyFormatSpecSchema,
+  formatCurrencyValue,
+  formatResultText,
+  type CommitBatch,
+  type CommitOutcome,
+  type ImportCommitter,
+  type ImportField,
+  type ImportRecordParser,
+} from "@repo/ui-kit-logic";
 import { Button } from "@repo/ui/components/button";
 import {
   analyticsCell,
   columnPinning,
   DataTable,
   expanding,
+  importing,
   sideSheet,
   sorting,
   type DataTableColumnDef,
+  type DataTableFeature,
   type GridRowLabel,
 } from "@repo/ui/components/data-table";
 import { cellRenderer } from "@repo/ui/components/data-table-cells/data-table-cells";
@@ -26,6 +39,7 @@ import {
   NumberFieldScrubArea,
 } from "@repo/ui/components/number-field";
 import * as React from "react";
+import { z } from "zod";
 
 import {
   productCatalogueDataset,
@@ -34,7 +48,7 @@ import {
   type CatalogueRow,
 } from "@/features/showcase/sample-data/data-grid";
 
-import { ExtraScenario, indexRows } from "./data-table-extra-shared";
+import { createScenarioStore, ExtraScenario, indexRows, useScenarioStore, type ScenarioStore } from "./data-table-extra-shared";
 
 /** A catalogue row with its variants: a product's are its sub-rows, a variant's are none. */
 export interface CatalogueEntry extends CatalogueRow {
@@ -167,6 +181,84 @@ export function catalogueEditsOf(
     errors: {
       ...(Number.isFinite(price) ? {} : { price: String(price) }),
       ...(stockProblem === null ? {} : { stock: stockProblem }),
+    },
+  };
+}
+
+/** One line of a supplier's sheet: a SKU, and its price in ringgit, its stock, or both (`null` where the sheet is blank). */
+export const SupplierLineSchema = z.object({
+  sku: z.string().min(1),
+  price: z.number().nullable(),
+  stock: z.number().nullable(),
+});
+
+/** A line of a supplier's sheet, once read. */
+export type SupplierLine = z.output<typeof SupplierLineSchema>;
+
+/** What a column of a supplier's sheet can fill. */
+const SUPPLIER_FIELDS: readonly ImportField[] = [
+  { id: "sku", label: "SKU", type: "text", required: true },
+  { id: "price", label: "Price (RM)", type: "number", aliases: ["price", "rm", "unit price"] },
+  { id: "stock", label: "Stock", type: "number", aliases: ["qty", "quantity", "on hand"] },
+];
+
+/** A line the catalogue refused, with its row in the sheet and why. */
+export interface RefusedLine {
+  readonly sourceRow: number;
+  readonly message: string;
+}
+
+/**
+ * The catalogue after a supplier's lines, each checked in order with the form's rules (`catalogueEditsOf`) against
+ * the catalogue as the lines before it left it, and applied when sound. A blank price or stock keeps the row's own; a
+ * line for a SKU the catalogue does not have, or that breaks a rule, changes nothing and is refused with the reason.
+ */
+export function catalogueAfterImport(
+  rows: readonly CatalogueRow[],
+  lines: readonly { readonly sourceRow: number; readonly record: SupplierLine }[],
+  at: number,
+): { readonly rows: readonly CatalogueRow[]; readonly refused: readonly RefusedLine[] } {
+  let current = rows;
+  const refused: RefusedLine[] = [];
+  for (const { sourceRow, record } of lines) {
+    const row = current.find((each) => each.sku === record.sku);
+    if (row === undefined) {
+      refused.push({ sourceRow, message: `No product or variant has the SKU ${record.sku}.` });
+      continue;
+    }
+    const result = catalogueEditsOf(
+      current,
+      row.id,
+      { price: record.price ?? row.price / 100, stock: record.stock ?? row.stock },
+      at,
+    );
+    if (result.ok) {
+      current = result.edits.reduce(applyCatalogueEdit, current);
+    } else {
+      refused.push({
+        sourceRow,
+        message: [result.errors.price, result.errors.stock].filter((text) => text !== undefined).join(" "),
+      });
+    }
+  }
+  return { rows: current, refused };
+}
+
+/**
+ * The supplier sheet's committer: it checks and applies the lines to the catalogue `latest` gives, hands the new rows
+ * to `apply`, and answers the refused lines, so the import lists them with their reasons.
+ */
+export function supplierSheetCommitter(
+  latest: () => readonly CatalogueRow[],
+  apply: (rows: readonly CatalogueRow[]) => void,
+  now: () => number,
+): ImportCommitter<SupplierLine> {
+  return {
+    supportsAtomic: false,
+    commit: (batch: CommitBatch<SupplierLine>): Promise<CommitOutcome> => {
+      const outcome = catalogueAfterImport(latest(), batch.records, now());
+      apply(outcome.rows);
+      return Promise.resolve({ kind: "committed", rejected: outcome.refused });
     },
   };
 }
@@ -343,17 +435,33 @@ const COLUMNS: readonly DataTableColumnDef<CatalogueEntry>[] = [
 /** A row's name and SKU, so two products with one name are told apart. */
 const rowLabel: GridRowLabel = (row) => `${String(row.getValue("name"))}, ${String(row.getValue("sku"))}`;
 
-const FEATURES = [
-  sorting(),
-  expanding({ rowLabel }),
-  columnPinning(),
-  sideSheet({
-    rowLabel,
-    render: (row, close): React.ReactNode => <CatalogueSheetForm key={row.id} rowId={row.id} close={close} />,
-  }),
-  // TODO(#51 wiring): importing({ formats: ["csv", "xlsx"] }) — bring in a supplier's price and stock sheet, checked
-  // row by row with the same rules as the form (catalogueEditsOf) before anything is applied.
-];
+/**
+ * Sorting, the variants under their products, the name and SKU pinned, the side sheet's form, and the supplier sheet's
+ * import through `sheet` (`parsers` read the file on the page where given, in a Web Worker otherwise).
+ */
+function catalogueFeatures(
+  sheet: ImportCommitter<SupplierLine>,
+  parsers: readonly ImportRecordParser[] | undefined,
+): readonly DataTableFeature[] {
+  return [
+    sorting(),
+    expanding({ rowLabel }),
+    columnPinning(),
+    sideSheet({
+      rowLabel,
+      render: (row, close): React.ReactNode => <CatalogueSheetForm key={row.id} rowId={row.id} close={close} />,
+    }),
+    importing({
+      schema: SupplierLineSchema,
+      fields: SUPPLIER_FIELDS,
+      keyFields: ["sku"],
+      formats: ["text", "xlsx"],
+      mode: "partial",
+      onImport: sheet,
+      ...(parsers === undefined ? {} : { parsers }),
+    }),
+  ];
+}
 
 /** A product's variants, as its sub-rows. */
 function variantsOf(entry: CatalogueEntry): readonly CatalogueEntry[] | undefined {
@@ -366,21 +474,41 @@ const CATALOGUE: readonly CatalogueRow[] = productCatalogueDataset.rows().toArra
 export interface ProductCatalogueTableProps {
   /** The rows to start from: products, each followed by its variants. */
   readonly initialRows: readonly CatalogueRow[];
+  /** In a test, the parsers that read a supplier's sheet on the page. */
+  readonly importParsers?: readonly ImportRecordParser[];
 }
 
 /** The catalogue over `initialRows`: variants as sub-rows, price and stock edited in a side sheet. */
-export function ProductCatalogueTable({ initialRows }: ProductCatalogueTableProps): React.JSX.Element {
-  const [rows, setRows] = React.useState<readonly CatalogueRow[]>(initialRows);
-  const save = React.useCallback((edits: readonly CatalogueEdit[]): void => {
-    setRows((current) => edits.reduce(applyCatalogueEdit, current));
-  }, []);
+export function ProductCatalogueTable({ initialRows, importParsers }: ProductCatalogueTableProps): React.JSX.Element {
+  // The committer runs after the file is checked, long after a render, so it reads the catalogue from the store.
+  const [store] = React.useState((): ScenarioStore<readonly CatalogueRow[]> => createScenarioStore(initialRows));
+  const rows = useScenarioStore(store);
+  const [features] = React.useState((): readonly DataTableFeature[] =>
+    catalogueFeatures(
+      supplierSheetCommitter(
+        (): readonly CatalogueRow[] => store.get(),
+        (next: readonly CatalogueRow[]): void => {
+          store.set(next);
+        },
+        (): number => Date.now(),
+      ),
+      importParsers,
+    ),
+  );
+  const save = React.useCallback(
+    (edits: readonly CatalogueEdit[]): void => {
+      store.set(edits.reduce(applyCatalogueEdit, store.get()));
+    },
+    [store],
+  );
   const editing = React.useMemo((): CatalogueEditing => ({ rows, save }), [rows, save]);
   const tree = React.useMemo(() => catalogueTreeOf(rows), [rows]);
   return (
     <ExtraScenario
       actions={
         <p className="text-sm text-muted-foreground">
-          Open a row to change its price or stock. A product&apos;s stock is the sum of its variants&apos;.
+          Open a row to change its price or stock, or import a supplier&apos;s sheet. A product&apos;s stock is the sum of its
+          variants&apos;.
         </p>
       }
     >
@@ -391,7 +519,7 @@ export function ProductCatalogueTable({ initialRows }: ProductCatalogueTableProp
           getRowId={(entry): string => entry.id}
           getSubRows={variantsOf}
           aria-label="Product catalogue"
-          features={FEATURES}
+          features={features}
           maxHeight={560}
           initialState={{ columnPinning: { start: ["name", "sku"], end: [] } }}
         />

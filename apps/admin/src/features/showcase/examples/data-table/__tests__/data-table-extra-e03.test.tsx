@@ -3,11 +3,14 @@
 // sheet changes its product's stock too; the form shows why a price or a stock cannot be saved; a product with
 // variants has no stock field; Cancel changes nothing. The pure parts: the tree builder, the edit handler and the
 // draft checks, rule by rule.
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { textImportParser } from "@repo/ui-kit-logic";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
   applyCatalogueEdit,
+  catalogueAfterImport,
   catalogueEditsOf,
   catalogueTreeOf,
   CatalogueSheetForm,
@@ -15,6 +18,7 @@ import {
   ownsStock,
   ProductCatalogueTable,
   ringgitText,
+  supplierSheetCommitter,
 } from "@/features/showcase/examples/data-table/data-table-extra-e03";
 import { productCatalogueDataset, type CatalogueRow } from "@/features/showcase/sample-data/data-grid";
 
@@ -125,6 +129,19 @@ describe("E3 product catalogue", () => {
     expect(errors).not.toHaveBeenCalled();
   });
 
+  it("imports a supplier's sheet: a sound line is applied, and a line that breaks a rule is listed with why", async () => {
+    const user = userEvent.setup();
+    render(<ProductCatalogueTable initialRows={SMALL} importParsers={[textImportParser()]} />, { wrapper: UiKitTestProviders });
+    await user.click(screen.getByRole("button", { name: "Import" }));
+    const dialog = await screen.findByRole("dialog", { name: "Import records" });
+    const sheet = "SKU,Price,Stock\nSKU-P1-2,,9\nSKU-P1-1,15.00,\n";
+    await user.upload(within(dialog).getByLabelText("File to import"), new File([sheet], "supplier.csv", { type: "text/csv" }));
+    await user.click(await within(dialog).findByRole("button", { name: /^Import 2 rows/u }));
+    expect(await within(dialog).findByText(/A variant costs at least its product/u)).toBeTruthy();
+    await user.keyboard("{Escape}");
+    await waitFor((): void => expect(cellText("P1", "stock")).toBe("19"));
+  });
+
   it("says why a price or a stock cannot be saved, and keeps the sheet open", () => {
     render(<ProductCatalogueTable initialRows={SMALL} />, { wrapper: UiKitTestProviders });
     const sheet = openSheet("Teak Tray, SKU-P2");
@@ -178,6 +195,42 @@ describe("E3's catalogue tree", () => {
 });
 
 describe("E3's edit handler", () => {
+  it("checks a supplier's lines in order with the form's rules, keeping a blank price or stock", () => {
+    const { rows, refused } = catalogueAfterImport(
+      SMALL,
+      [
+        { sourceRow: 2, record: { sku: "SKU-P2", price: 31.5, stock: null } },
+        { sourceRow: 3, record: { sku: "SKU-P1-1", price: null, stock: -1 } },
+        { sourceRow: 4, record: { sku: "NOPE", price: 1, stock: 1 } },
+        { sourceRow: 5, record: { sku: "SKU-P1-2", price: null, stock: 0 } },
+      ],
+      AT,
+    );
+    expect(rows.find((row) => row.id === "P2")).toMatchObject({ price: 3150, stock: 7, updatedAt: AT });
+    expect(rows.find((row) => row.id === "P1")?.stock).toBe(10);
+    expect(refused).toEqual([
+      { sourceRow: 3, message: "Stock cannot be below 0." },
+      { sourceRow: 4, message: "No product or variant has the SKU NOPE." },
+    ]);
+  });
+
+  it("commits a supplier's sheet to the catalogue as it is then, and answers the refused lines", async () => {
+    const applied: (readonly CatalogueRow[])[] = [];
+    const committer = supplierSheetCommitter(
+      () => SMALL,
+      (rows) => {
+        applied.push(rows);
+      },
+      () => AT,
+    );
+    const outcome = await committer.commit({
+      mode: "partial",
+      records: [{ sourceRow: 2, record: { sku: "X", price: 1, stock: null } }],
+    });
+    expect(outcome).toEqual({ kind: "committed", rejected: [{ sourceRow: 2, message: "No product or variant has the SKU X." }] });
+    expect(applied).toEqual([SMALL]);
+  });
+
   it("sets a price, marking the row updated", () => {
     const next = applyCatalogueEdit(SMALL, { type: "catalogue.set-price", id: "P2", price: 3100, at: AT });
     expect(next.find((row) => row.id === "P2")).toMatchObject({ price: 3100, updatedAt: AT });

@@ -702,7 +702,7 @@ Everything beyond spec §8.2's one-line capability is defined by us.
 - **KPIs:** none
 - **Size:** default 90, max 1,500 (exactly `size` rows: the last product's variants are cut short if needed)
 - **Defined by us:** all of it; a product's stock is the sum of its variants'; a variant's price is at least its product's
-- **Built as:** `data-table-extra-e03.tsx` in the admin showcase's Business scenarios: local rows with `getSubRows` (a tree built from `parentId`), `expanding()`, `columnPinning()` (name, SKU), `sorting()` and `sideSheet()` holding checked price and stock fields, applied by a pure edit handler that sums each product's stock again. DataTable has no `editing()` or `validation()` feature, so the sheet's form does both. `importing()` is a `TODO(#51 wiring)` marker
+- **Built as:** `data-table-extra-e03.tsx` in the admin showcase's Business scenarios: local rows with `getSubRows` (a tree built from `parentId`), `expanding()`, `columnPinning()` (name, SKU), `sorting()` and `sideSheet()` holding checked price and stock fields, applied by a pure edit handler that sums each product's stock again. DataTable has no `editing()` or `validation()` feature, so the sheet's form does both. `importing({ formats: ["text", "xlsx"], mode: "partial" })` brings in a supplier's sheet (SKU, price in ringgit, stock); a local committer checks each line in order with the form's own rules (`catalogueEditsOf`), applies the sound ones and lists the others with their reasons
 
 ### E4. Revenue analytics
 
