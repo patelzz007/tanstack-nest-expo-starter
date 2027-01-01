@@ -41,7 +41,7 @@ const KB = 1000;
 export const BUNDLE_BUDGETS: readonly BundleBudget[] = [
   { component: "DataTable", chunk: "probe-data-table", part: "static", gzipBytes: 30 * KB },
   { component: "Cell renderers", chunk: "probe-cell-renderers", part: "static", gzipBytes: 170 * KB },
-  { component: "Spreadsheet (legacy)", chunk: "probe-spreadsheet", part: "static", gzipBytes: 300 * KB },
+  { component: "Spreadsheet", chunk: "probe-spreadsheet", part: "static", gzipBytes: 240 * KB },
   { component: "XLSX adapter", chunk: "probe-xlsx", part: "static", gzipBytes: 35 * KB },
   { component: "ExcelJS (lazy)", chunk: "probe-xlsx", part: "lazy", gzipBytes: 280 * KB },
   { component: "PDF renderer", chunk: "probe-pdf", part: "static", gzipBytes: 3 * KB },

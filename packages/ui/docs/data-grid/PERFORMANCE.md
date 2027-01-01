@@ -248,7 +248,7 @@ code loads with its own `import()`; "worker" is the worker it starts.
 | ----------------------- | --------------: | -----: | ------------------------------------------------------ |
 | DataTable               |         22.9 kB |  30 kB | lazily, with its route                                 |
 | Cell renderers (all)    |        142.9 kB | 170 kB | lazily, with its route                                 |
-| Spreadsheet (legacy)    |        269.2 kB | 300 kB | lazily, with its route                                 |
+| Spreadsheet             |        212.8 kB | 240 kB | lazily, with its route                                 |
 | XLSX adapter            |         29.5 kB |  35 kB | lazily                                                 |
 | ExcelJS                 |        253.5 kB | 280 kB | lazily, on the first XLSX export or import             |
 | PDF renderer            |          1.5 kB |   3 kB | lazily                                                 |
@@ -266,7 +266,8 @@ Lazy loading, confirmed by the same command:
 
 What makes the cell renderers and the Spreadsheet heavy is shared code, not the components themselves: the renderers'
 chunk pulls in a shared chunk of Base UI, date-fns, Floating UI and ICU message formatting (81 kB gzip on its own);
-the legacy Spreadsheet carries TanStack Table, react-day-picker, dnd-kit and TanStack Virtual.
+the Spreadsheet carries the grid engine and its features. The Spreadsheet row was measured again when the probe moved
+from the legacy Spreadsheet (269.2 kB, budget 300 kB) to the new one (plan 13.5).
 
 ## Misses and proposals
 
