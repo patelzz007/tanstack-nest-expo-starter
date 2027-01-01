@@ -1,0 +1,140 @@
+// What a grouped view asks a server for (#51, round 2), from the grid's state: the match (filter and search), the
+// levels with the order of their groups, the measures, the order of the records, the grand total, which groups are
+// open, and how many children each group shows.
+//
+// The order comes from the grid's one `sorting` slice, the one the plain table sorts by, so it is in the address and
+// in saved views the same way. At each level an entry on the level's own field orders its groups by key, and an entry
+// on a measure's column orders them by that measure's first aggregate; other entries order the records only. A level
+// that no entry reaches keeps its own order. The records of every group are in the whole sorting's order.
+
+import {
+  GRID_MAX_ANALYTICS_LEVELS,
+  GRID_MAX_EXPANDED_GROUPS,
+  GRID_MAX_GROUP_CURSORS,
+  GRID_MAX_GROUP_PAGE_SIZE,
+  GRID_MAX_GROUP_SORTS,
+  type GridAnalyticsGroupsRequest,
+  type GridAnalyticsMeasure,
+  type GridGroupPageSize,
+  type GridGroupSort,
+  type GridMatch,
+  type GridSort,
+} from "@repo/contracts";
+import { z } from "zod";
+
+import type { GroupExpansion } from "../grouping/group-expansion";
+import { EMPTY_GROUP_KEY, NULL_GROUP_KEY, type GroupKey } from "../grouping/group-key";
+
+/** One level of the view: its field and the order of its groups when no sorting entry reaches it. */
+export interface AnalyticsLevelInput {
+  readonly field: string;
+  readonly sort: readonly GridGroupSort[];
+}
+
+/** Everything the request is made of. */
+export interface AnalyticsRequestInput {
+  readonly match: GridMatch;
+  readonly levels: readonly AnalyticsLevelInput[];
+  readonly measures: readonly GridAnalyticsMeasure[];
+  /** The grid's sorting, in order. */
+  readonly sorting: readonly GridSort[];
+  readonly grandTotal: boolean;
+  /** Which groups are open, by id. */
+  readonly expansion: GroupExpansion;
+  /** How many children a group shows at first. */
+  readonly pageSize: number;
+  /** How many children a group shows after "show more", by the group's id; the top level's is `[]`. */
+  readonly shown: ReadonlyMap<string, number>;
+}
+
+const TokensSchema = z.array(z.string()).max(GRID_MAX_ANALYTICS_LEVELS);
+
+/** The key of one token of a group id: `n` (null), `e` (empty) or `v` followed by the value. */
+function keyOfToken(token: string): GroupKey | null {
+  if (token === "n") return NULL_GROUP_KEY;
+  if (token === "e") return EMPTY_GROUP_KEY;
+  return token.startsWith("v") ? { kind: "value", value: token.slice(1) } : null;
+}
+
+/** The path of a group id (`groupPathId`'s inverse), or `null` when the text is not one. */
+export function groupPathOfId(id: string): GroupKey[] | null {
+  let parsed: z.ZodSafeParseResult<string[]>;
+  try {
+    parsed = TokensSchema.safeParse(JSON.parse(id));
+  } catch {
+    return null;
+  }
+  if (!parsed.success) return null;
+  const keys = parsed.data.map(keyOfToken);
+  return keys.every((key: GroupKey | null): key is GroupKey => key !== null) ? keys : null;
+}
+
+/** The order of one level's groups: the sorting entries that reach it, or its own order. */
+export function levelGroupSorts(
+  level: AnalyticsLevelInput,
+  sorting: readonly GridSort[],
+  measures: readonly GridAnalyticsMeasure[],
+): GridGroupSort[] {
+  const reached = sorting.flatMap((sort: GridSort): GridGroupSort[] => {
+    if (sort.field === level.field) return [{ by: "key", direction: sort.direction, nulls: sort.nulls }];
+    const measure = measures.find((candidate: GridAnalyticsMeasure): boolean => candidate.field === sort.field);
+    const aggregator = measure?.aggregations.at(0);
+    return measure === undefined || aggregator === undefined
+      ? []
+      : [{ by: "aggregate", measure: measure.id, aggregator, direction: sort.direction, nulls: sort.nulls }];
+  });
+  return (reached.length === 0 ? [...level.sort] : reached).slice(0, GRID_MAX_GROUP_SORTS);
+}
+
+/** The paths of the open-or-closed exceptions, the newest ones when there are more than a request carries. */
+function expansionPaths(ids: readonly string[]): GroupKey[][] {
+  return ids
+    .flatMap((id: string): GroupKey[][] => {
+      const path = groupPathOfId(id);
+      return path === null || path.length === 0 ? [] : [path];
+    })
+    .slice(-GRID_MAX_EXPANDED_GROUPS);
+}
+
+/** Each group's own page size after "show more", the newest ones when there are more than a request carries. */
+function groupPageSizes(shown: ReadonlyMap<string, number>): GridGroupPageSize[] {
+  return [...shown]
+    .flatMap(([id, size]: readonly [string, number]): GridGroupPageSize[] => {
+      const path = groupPathOfId(id);
+      return path === null ? [] : [{ path, pageSize: Math.max(1, Math.min(Math.trunc(size), GRID_MAX_GROUP_PAGE_SIZE)) }];
+    })
+    .slice(-GRID_MAX_GROUP_CURSORS);
+}
+
+/** The request of a grouped view. */
+export function analyticsGroupsRequest(input: AnalyticsRequestInput): GridAnalyticsGroupsRequest {
+  const levels = input.levels.slice(0, GRID_MAX_ANALYTICS_LEVELS);
+  return {
+    kind: "groups",
+    match: input.match,
+    levels: levels.map((level: AnalyticsLevelInput) => ({
+      field: level.field,
+      sort: levelGroupSorts(level, input.sorting, input.measures),
+    })),
+    measures: [...input.measures],
+    rowSorting: [...input.sorting],
+    grandTotal: input.grandTotal,
+    expansion: { default: input.expansion.default, except: expansionPaths(input.expansion.except) },
+    pageSizes: [Math.max(1, Math.min(Math.trunc(input.pageSize), GRID_MAX_GROUP_PAGE_SIZE))],
+    groupPageSizes: groupPageSizes(input.shown),
+    cursors: [],
+  };
+}
+
+/** The page sizes after "show more" on the group `id`, which shows `shown` children now: one page more. */
+export function showMoreOf(
+  shown: ReadonlyMap<string, number>,
+  id: string,
+  current: number,
+  pageSize: number,
+): ReadonlyMap<string, number> {
+  const next = new Map(shown);
+  next.delete(id);
+  next.set(id, Math.min(current + pageSize, GRID_MAX_GROUP_PAGE_SIZE));
+  return next;
+}

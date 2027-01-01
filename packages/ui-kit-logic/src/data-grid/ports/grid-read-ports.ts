@@ -1,9 +1,17 @@
 // More ports of the read side (#51, ADR draft "the grid's data-source contract"), beside `GridQueryPort`: facets from a
-// server, a read the grid watches (stale data, background refresh), and the address bar. Adapters: the array ports in
+// server, a read the grid watches (stale data, background refresh), the analytics a server computes, and the address
+// bar. Adapters: the array ports in
 // this package, `createGridQueryAdapter` in `@repo/query`, and each app's router adapter. Nothing here knows React,
 // the DOM, a router or TanStack Query.
 
-import type { GridFacetRequest, GridFacets, GridPage, GridQuery } from "@repo/contracts";
+import type {
+  GridAnalyticsRequest,
+  GridAnalyticsResult,
+  GridFacetRequest,
+  GridFacets,
+  GridPage,
+  GridQuery,
+} from "@repo/contracts";
 
 import type { GridResult } from "../types/grid-result";
 import type { GridCallOptions, GridLoadError, GridQueryPort } from "./grid-ports";
@@ -15,6 +23,18 @@ import type { GridCallOptions, GridLoadError, GridQueryPort } from "./grid-ports
  */
 export interface GridFacetPort {
   facets(request: GridFacetRequest, options: GridCallOptions): Promise<GridResult<GridFacets, GridLoadError>>;
+}
+
+/**
+ * The analytics of a grid, computed where the rows are (#51, round 2): a grouped view (its groups with their counts and
+ * aggregates, and a page of the children of each open group) or a pivot, in the wire's shape. The server sorts,
+ * filters, searches, groups and aggregates; the grid draws the answer. `peek` is as `GridQueryPort.peek`: the answer
+ * of `request` when the port already holds it (a cache the server render filled), read while rendering, so it must
+ * answer at once, fetch nothing and never throw.
+ */
+export interface GridAnalyticsPort<TRow> {
+  analyse(request: GridAnalyticsRequest, options: GridCallOptions): Promise<GridResult<GridAnalyticsResult<TRow>, GridLoadError>>;
+  peek?(request: GridAnalyticsRequest): GridAnalyticsResult<TRow> | null;
 }
 
 /**
