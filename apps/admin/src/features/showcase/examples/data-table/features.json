@@ -450,7 +450,7 @@
   {
     "id": "c-data-table-extra-e04",
     "label": "Revenue Analytics",
-    "description": "A year of revenue facts pivoted, segments and their channels down and quarters across, this year's revenue beside last year's in every cell, with row, column and grand totals summed exactly in ringgit. Month, region and channel move between the axes in the settings. Best for comparing revenue with the year before.",
+    "description": "A year of revenue facts pivoted, segments and their regions down and quarters across, this year's revenue beside last year's in every cell, with row, column and grand totals summed exactly in ringgit. Month, region and channel move between the axes in the settings. Best for comparing revenue with the year before.",
     "file": "data-table-extra-e04",
     "export": "DataTableExtraE04Example",
     "group": "Business scenarios"

@@ -684,7 +684,7 @@ Everything beyond spec §8.2's one-line capability is defined by us.
 - **KPIs:** Revenue (sum of `revenue`, with `previous` = last year); Last year (sum of `priorYearRevenue`); Forecast (sum of `forecast`); Growth on last year (derived, no source)
 - **Size:** 360 facts (12 months × 3 segments × 5 regions × 2 channels), default = max = 360
 - **Defined by us:** all of it. PRESETS.md's draft listed sparkline and heatmap; a fact table has no per-row series, so the sparkline belongs to the pivot's output, and growth uses trend (a heatmap over the pivot's cells is a demo choice)
-- **Built as:** `data-table-extra-e04.tsx` in the admin showcase's Business scenarios: `pivotPreset()` with money measures (revenue, last year, forecast), segments and channels down, quarters across; the facts' own table shows growth as a trend; the key figures compare with last year. No `financialPreset` exists. Region stays off the axes until the pivot escapes header ids with spaces. `exporting()` is a `TODO(#51 wiring)` marker
+- **Built as:** `data-table-extra-e04.tsx` in the admin showcase's Business scenarios: `pivotPreset()` with money measures (revenue, last year, forecast), segments and regions down, quarters across (channel and month in the settings); the facts' own table shows growth as a trend; the key figures compare with last year. No `financialPreset` exists. `exporting()` is a `TODO(#51 wiring)` marker
 
 ### E5. Project management
 

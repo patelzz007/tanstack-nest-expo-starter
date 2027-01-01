@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Extra scenario E4, Revenue analytics: rendered from its seeded facts as a pivot of segments and channels by quarter,
+// Extra scenario E4, Revenue analytics: rendered from its seeded facts as a pivot of segments and regions by quarter,
 // with exact totals, a segment collapsed to its subtotal, the facts shown in the table view, the key figures against
 // last year, and an axe scan with no console error.
 import { CurrencyFormatSpecSchema, formatCurrencyValue } from "@repo/ui-kit-logic";
@@ -57,8 +57,10 @@ describe("E4 revenue analytics", () => {
     vi.restoreAllMocks();
   });
 
-  it("pivots segments and channels by quarter, with the year's exact revenue as the grand total", async () => {
+  it("pivots segments and regions by quarter, with the year's exact revenue as the grand total", async () => {
     render(<DataTableExtraE04Example />, { wrapper: UiKitTestProviders });
+    // Regions have spaces in their names ("East Coast"); each is a row header the cells name.
+    expect(rowHeads()).toContain("East Coast");
     expect(pivotTable().querySelector("tfoot")?.textContent).toContain(ringgit(revenueOf(() => true)));
     const q1Enterprise = revenueOf((fact) => fact.segment === "Enterprise" && fact.quarter === "Q1");
     expect(pivotTable().textContent).toContain(ringgit(q1Enterprise));
@@ -75,7 +77,8 @@ describe("E4 revenue analytics", () => {
     render(<DataTableExtraE04Example />, { wrapper: UiKitTestProviders });
     const before = rowHeads().length;
     fireEvent.click(screen.getByRole("button", { name: "Collapse Segment: Enterprise" }));
-    expect(rowHeads()).toHaveLength(before - 2);
+    const regions = new Set(FACTS.filter((fact) => fact.segment === "Enterprise").map((fact) => fact.region));
+    expect(rowHeads()).toHaveLength(before - regions.size);
 
     fireEvent.click(screen.getByRole("button", { name: "Table" }));
     const table = screen.getByRole("table", { name: "Revenue" });

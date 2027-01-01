@@ -1,4 +1,4 @@
-// Extra scenario E4, Revenue analytics (PRESETS.md): a year of revenue facts pivoted, segments and their channels down,
+// Extra scenario E4, Revenue analytics (PRESETS.md): a year of revenue facts pivoted, segments and their regions down,
 // quarters across, this year's revenue beside last year's in every cell, with row, column and grand totals summed
 // exactly. The pivot settings move month, region and channel onto either axis; "Table" shows the facts themselves,
 // with the growth on last year. The key figures compare the year with the one before.
@@ -23,14 +23,10 @@ export const REVENUE_MEASURES: readonly MeasureOptions[] = ["revenue", "priorYea
   (column): MeasureOptions => ({ column, kind: "money", currency: SAMPLE_CURRENCY, aggregations: ["sum"] }),
 );
 
-/**
- * The pivot it opens with: segments and their channels down, quarters across, this year beside last year. Region is
- * offered in the settings but not opened on an axis: its keys have spaces ("East Coast"), which the pivot's header ids
- * do not yet escape, so a cell's `headers` would name ids that do not exist.
- */
+/** The pivot it opens with: segments and their regions down, quarters across, this year beside last year. */
 export const REVENUE_PIVOT: PivotConfigInput = {
   version: 1,
-  rows: [{ field: "segment" }, { field: "channel" }],
+  rows: [{ field: "segment" }, { field: "region" }],
   columns: [{ field: "quarter" }],
   values: [
     { id: "revenue", field: "revenue", aggregations: ["sum"] },
@@ -77,7 +73,7 @@ const FEATURES = pivotPreset({
 const FACTS: readonly RevenueFact[] = revenueAnalyticsDataset.rows().toArray();
 const KPIS = revenueAnalyticsDataset.kpis(FACTS);
 
-/** Extra scenario E4: revenue by segment, channel and quarter against last year, with exact totals. */
+/** Extra scenario E4: revenue by segment, region and quarter against last year, with exact totals. */
 export function DataTableExtraE04Example(): React.JSX.Element {
   return (
     <ExtraScenario kpis={KPIS} kpiLabel="Key figures of the year" comparisonLabel="on last year">
