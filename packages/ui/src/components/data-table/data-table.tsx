@@ -386,6 +386,7 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
       tabIndex={scrollStop}
       onFocusCapture={windowFocus.onFocusCapture}
     >
+      {data.kind === "refreshing" ? <DataTableRefreshLine /> : null}
       <table
         ref={tableRef}
         data-slot="data-table"
@@ -394,10 +395,15 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
         onFocus={keyboard.onFocus}
         aria-label={ariaLabel}
         aria-busy={busy || undefined}
+        data-refreshing={data.kind === "refreshing" || undefined}
         aria-rowcount={total === null ? -1 : headerRowCount + total + belowRowsOf(shownRows, view, slots).count}
         aria-colcount={visible.length}
         style={sized ? { width: table.getTotalSize(), tableLayout: "fixed" } : undefined}
-        className={cn(sized ? "min-w-full" : "w-full", "caption-bottom text-sm", className)}
+        className={cn(
+          sized ? "min-w-full" : "w-full",
+          "caption-bottom text-sm data-refreshing:[&>tbody]:opacity-70 motion-safe:[&>tbody]:transition-opacity motion-safe:[&>tbody]:duration-150",
+          className,
+        )}
       >
         {caption === undefined ? null : <caption className="mt-4 text-sm text-muted-foreground">{caption}</caption>}
         <DataTableColGroup view={view} columnWindow={columnWindow} />
@@ -454,7 +460,9 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
         </div>
       ) : null}
       {data.kind === "refreshing" ? (
-        <p data-slot="data-table-refreshing" className="text-xs text-muted-foreground">
+        // Said, not shown: the line along the table's top and the dimmed rows show it, and a note that came and went
+        // above the table would push it down and back on every refresh.
+        <p data-slot="data-table-refreshing" className="sr-only">
           {data.stale ? labels.stale : labels.refreshing}
         </p>
       ) : null}
@@ -478,6 +486,21 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
         </div>
       </div>
     </GridRuntimeProvider>
+  );
+}
+
+/**
+ * The indeterminate line a refreshing table shows along its top edge (rule 48: unknown duration, no fake progress). It
+ * sticks to the top of the scrolling box and takes no height, so nothing moves when it comes and goes; reduced motion
+ * leaves a still line (`data-table-refresh-bar`, styles/components.css).
+ */
+function DataTableRefreshLine(): React.JSX.Element {
+  return (
+    <div aria-hidden="true" data-slot="data-table-refresh-line" className="pointer-events-none sticky top-0 z-[4] h-0">
+      <div className="absolute inset-x-0 top-0 h-0.5 overflow-hidden rtl:-scale-x-100">
+        <div className="data-table-refresh-bar h-full w-2/5 bg-primary" />
+      </div>
+    </div>
   );
 }
 

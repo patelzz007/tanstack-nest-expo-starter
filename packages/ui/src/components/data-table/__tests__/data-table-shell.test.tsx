@@ -379,9 +379,15 @@ describe("DataTable with a read port", () => {
     expect(screen.getByRole("table")).toHaveAttribute("aria-rowcount", "-1");
     act(() => screen.getByRole("button", { name: "narrow" }).click());
     expect(slotOf("data-table-refreshing")).toHaveTextContent("Showing earlier results while the new ones load");
+    // Said, not shown; a line along the top and the dimmed rows show it, and nothing above the table moves.
+    expect(slotOf("data-table-refreshing")).toHaveClass("sr-only");
+    expect(slotOf("data-table-refresh-line")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByRole("table")).toHaveAttribute("data-refreshing", "true");
     expect(slotOf("data-table-announcer")).toHaveTextContent("");
     await port.calls.at(1)?.answer(gridOk({ rows: [], total: 0, nextCursor: null }));
     expect(screen.getByRole("cell", { name: "No rows match" })).toBeInTheDocument();
+    expect(document.querySelector('[data-slot="data-table-refresh-line"]')).toBeNull();
+    expect(screen.getByRole("table")).not.toHaveAttribute("data-refreshing");
   });
 
   it("shows a failed first load with a retry, and a failed refresh above the rows it keeps", async () => {

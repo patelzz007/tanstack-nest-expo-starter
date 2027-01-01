@@ -126,6 +126,28 @@
   --data-table-flash-error: color-mix(in oklab, var(--destructive) 16%, var(--card));
 }
 
+/* The indeterminate line a refreshing DataTable shows along its top edge; still under reduced motion. */
+@keyframes data-table-refresh {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+.data-table-refresh-bar {
+  animation: data-table-refresh 1.4s var(--ease-overlay-emphasized) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .data-table-refresh-bar {
+    width: 100%;
+    opacity: 0.6;
+    animation: none;
+  }
+}
+
 /*
  * Code blocks on a dark highlighting theme (One Dark Pro, the default) carry the `.dark` tokens and
  * One Dark Pro's own editor chrome in every app theme: the editor background, the tab-bar header and
