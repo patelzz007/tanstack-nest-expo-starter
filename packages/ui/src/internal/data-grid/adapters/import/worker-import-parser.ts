@@ -155,7 +155,14 @@ export function workerImportParser(
       if (context.signal?.aborted === true) {
         return { ok: false, error: IMPORT_CANCELLED };
       }
-      const worker = createWorker();
+      // A page whose policy refuses workers (`worker-src`), or an environment without them, throws here: the import
+      // reports that as its outcome rather than rejecting.
+      let worker: ImportWorkerPort;
+      try {
+        worker = createWorker();
+      } catch (thrown) {
+        return workerFailed(`The import worker could not start (${messageOf(thrown)}).`);
+      }
       const cleanup = new AbortController();
       try {
         return await parseInWorker(worker, kind, source, context, cleanup.signal);

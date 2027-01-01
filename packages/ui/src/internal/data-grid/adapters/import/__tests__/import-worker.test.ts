@@ -308,6 +308,22 @@ describe("the page side, against a misbehaving worker", () => {
       error: { code: "worker-failed", message: "The import worker stopped with an error (out of memory)." },
     });
   });
+
+  it("reports a worker that cannot start, as where a page's policy or environment has no workers", async () => {
+    const noWorker = (): ImportWorkerPort => {
+      throw new ReferenceError("Worker is not defined");
+    };
+    const refused = (): ImportWorkerPort => {
+      throw "blocked by worker-src";
+    };
+    expect(await workerImportParser("json", noWorker).parse(textSource("[]"), CONTEXT)).toEqual({
+      ok: false,
+      error: { code: "worker-failed", message: "The import worker could not start (Worker is not defined)." },
+    });
+    expect(await workerImportParser("xlsx", refused).parse(textSource("x"), CONTEXT)).toMatchObject({
+      error: { code: "worker-failed", message: "The import worker could not start (blocked by worker-src)." },
+    });
+  });
 });
 
 describe("installImportWorker", () => {
