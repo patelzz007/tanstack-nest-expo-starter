@@ -21,7 +21,6 @@ const GRID_SOURCES: readonly string[] = [
   "components/spreadsheet",
   "components/data-table-cells",
   "internal/data-grid",
-  "internal/data-table",
   "components/button.tsx",
   "components/toggle.tsx",
 ];

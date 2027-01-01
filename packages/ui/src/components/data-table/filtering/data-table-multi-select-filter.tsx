@@ -1,7 +1,7 @@
 "use client";
 
 // A column filter that picks ANY NUMBER of options from a searchable list (spec §5.3). Controlled: the grid holds the
-// value. Moved from the old DataTable's toolbar filter (`internal/data-table/filter-multi-select.tsx`) with its look
+// value. Moved from the old DataTable's toolbar filter (removed in plan 13.6) with its look
 // kept: the trigger names up to two choices and counts beyond that, and each option is a pressed toggle.
 
 import { Badge } from "@repo/ui/components/badge";

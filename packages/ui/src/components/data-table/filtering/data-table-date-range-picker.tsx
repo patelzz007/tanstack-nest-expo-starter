@@ -1,8 +1,8 @@
 "use client";
 
 // A range of days picked from a calendar in a popover (spec §5.3 FIL-005). Controlled: the caller holds the days, as
-// `yyyy-MM-dd` local dates, either end open. Moved from the old DataTable's toolbar filter
-// (`internal/data-table/filter-date-range.tsx`); which instants a day covers is decided by the caller, in the viewer's
+// `yyyy-MM-dd` local dates, either end open. Moved from the old DataTable's toolbar filter,
+// since removed (plan 13.6); which instants a day covers is decided by the caller, in the viewer's
 // time zone.
 
 import { Button } from "@repo/ui/components/button";

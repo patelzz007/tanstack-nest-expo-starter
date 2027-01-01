@@ -1,7 +1,7 @@
 "use client";
 
 // A column filter that picks ONE option, or "All" (spec §5.3). Controlled: the grid holds the value. Moved from the old
-// DataTable's toolbar filter (`internal/data-table/filter-select.tsx`) with its look and accessible name kept.
+// DataTable's toolbar filter (removed in plan 13.6) with its look and accessible name kept.
 
 import { Select, SelectContent, SelectItem, type SelectOption, SelectTrigger, SelectValue } from "@repo/ui/components/select";
 import type { GridFilterOption } from "@repo/ui/internal/data-grid/features/filtering/filtering";

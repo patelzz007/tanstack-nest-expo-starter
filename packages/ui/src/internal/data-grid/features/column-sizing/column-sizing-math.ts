@@ -65,7 +65,7 @@ export function gridResizedWidths(leaves: readonly GridResizeLeaf[], delta: numb
 /**
  * The sign that turns a pointer's or an arrow key's horizontal movement into growth. The handle sits on the column's
  * inline end, so in right-to-left text moving left grows it; an end-pinned column's handle sits on its inline start,
- * which mirrors it once more (as in the table engine's `isMirroredResize`).
+ * which mirrors it once more.
  */
 export function gridResizeSign(direction: GridResizeDirection, pinnedToEnd: boolean): 1 | -1 {
   return (direction === "rtl") === pinnedToEnd ? 1 : -1;

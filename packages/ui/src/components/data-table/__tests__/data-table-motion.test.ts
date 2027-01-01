@@ -16,7 +16,6 @@ const GRID_FOLDERS: readonly string[] = [
   "components/spreadsheet",
   "components/data-table-cells",
   "internal/data-grid",
-  "internal/data-table",
 ];
 
 /** A utility that animates: a transition, an animation, a duration or smooth scrolling. */
