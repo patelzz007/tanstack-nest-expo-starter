@@ -13,6 +13,7 @@ import { todo, uuid } from "../../../../../../packages/query/test/fixtures";
 import { createTodoClient } from "../../../../test/todos/client";
 import { FakeAdminApi } from "../../../../test/todos/fake-admin-api";
 import { providersOf } from "../../../../test/todos/providers";
+import { stubResizeObserver } from "../../../../test/todos/resize-observer";
 import { describeActivity } from "../components/activity-entry";
 import { TimeAgo } from "../components/time-ago";
 import type { TodosSearch } from "../models/todos-search";
@@ -99,15 +100,19 @@ afterEach(() => {
   cleanup();
   localStorage.clear();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("the tabs", () => {
+  // The todos tab has the DataTable, which needs a ResizeObserver. The overview's chart draws at its first size without one.
+  stubResizeObserver();
+
   it("open what the address names, and keep the search for when the admin comes back", async () => {
     const { addresses } = visit({ text: "milk" }, [milk]);
     expect(screen.getByRole("tab", { name: "Overview" }).getAttribute("aria-selected")).toBe("true");
 
     fireEvent.click(screen.getByRole("tab", { name: "Todos" }));
-    expect(await screen.findByRole("button", { name: "Buy milk, show details" })).toBeDefined();
+    expect(await screen.findByRole("row", { name: /Buy milk/ })).toBeDefined();
     fireEvent.click(screen.getByRole("tab", { name: "Overview" }));
 
     expect(addresses.map(({ tab, text }) => ({ tab, text }))).toEqual([
@@ -392,6 +397,8 @@ describe("the trash", () => {
 });
 
 describe("the export", () => {
+  stubResizeObserver();
+
   /** Keeps the files that the page offers for download. */
   function catchFiles(): Blob[] {
     const files: Blob[] = [];
@@ -408,7 +415,7 @@ describe("the export", () => {
     const files = catchFiles();
     const locked = todo(4, { title: "Buy, then eat", locked: true });
     visit({ tab: "todos", text: "buy", sort: "title", order: "asc" }, [oats, milk, call, locked, todo(5, { title: "Buy =1" })]);
-    await screen.findByRole("button", { name: "Buy milk, show details" });
+    await screen.findByRole("row", { name: /Buy milk/ });
 
     press("Export 4 as CSV");
 
@@ -421,6 +428,8 @@ describe("the export", () => {
       `Buy oats,Done,No,1970-01-02T00:00:00.005Z,1970-01-01T00:00:00.002Z,${uuid(2)}`,
       `"Buy, then eat",To do,Yes,1970-01-01T00:00:00.004Z,1970-01-01T00:00:00.004Z,${uuid(4)}`,
     ]);
+    // The address of the file is let go once the browser has had time to take it.
+    await waitFor(() => expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:file"), { timeout: 2000 });
   });
 
   it("is not offered when nothing matches", async () => {
@@ -437,7 +446,7 @@ describe("the export", () => {
     catchFiles();
     const showError = vi.spyOn(toastMessage, "error");
     const { server, messages } = visit({ tab: "todos" }, [milk]);
-    await screen.findByRole("button", { name: "Buy milk, show details" });
+    await screen.findByRole("row", { name: /Buy milk/ });
     if (refusal === undefined) {
       vi.spyOn(URL, "createObjectURL").mockImplementation(() => {
         throw new Error("No space");

@@ -8,10 +8,11 @@ import { FakeTodoApi } from "../../../../../../packages/query/test/fake-todo-api
 import { todo } from "../../../../../../packages/query/test/fixtures";
 import { createTodoClient } from "../../../../test/todos/client";
 import { providersOf } from "../../../../test/todos/providers";
+import { stubResizeObserver } from "../../../../test/todos/resize-observer";
 import { loadTodosPage } from "../application/load-todos-page";
 import { ListPanel } from "../components/list-panel";
 import { toOrder, toPageRequest, type TodosSearch, withoutDefaults, toPageLoad } from "../models/todos-search";
-import { toTableQuery, withTableChange } from "../utils/table-query";
+import { withGridChange } from "../utils/table-query";
 
 /** The newest first, which is neither the order of the titles nor that of the last changes. */
 const TODOS = [
@@ -53,8 +54,9 @@ async function open(first: TodosSearch = {}): Promise<{ server: FakeTodoApi; add
   return { server, addresses };
 }
 
+/** The heading of a column. Its sort button says "Sort" after the name, to a screen reader. */
 function heading(name: string): HTMLElement {
-  return screen.getByRole("columnheader", { name });
+  return screen.getByRole("columnheader", { name: new RegExp(`^${name}(, Sort)?$`, "u") });
 }
 
 /** The columns that say they are sorted, and how. */
@@ -72,6 +74,7 @@ function press(name: string): void {
 }
 
 afterEach(cleanup);
+stubResizeObserver();
 
 describe("the headings", () => {
   it("show no column as sorted while the todos are as they were fetched", async () => {
@@ -190,8 +193,8 @@ describe("the order in the address", () => {
   });
 
   it("is dropped when the table sorts by something the API cannot", () => {
-    const query = { ...toTableQuery({}, 0, ""), sorting: [{ id: "colour", desc: false }] };
+    const change = withGridChange({}, { slice: "sorting", value: [{ id: "colour", desc: false }] });
 
-    expect(toAddress(withTableChange({}, query, { kind: "sorting" }))).toEqual({ order: "asc" });
+    expect(toAddress(change)).toEqual({ order: "asc" });
   });
 });

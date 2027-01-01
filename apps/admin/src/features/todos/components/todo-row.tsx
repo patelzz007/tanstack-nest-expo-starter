@@ -1,10 +1,8 @@
 import type { Todo } from "@repo/contracts";
 import { Button } from "@repo/ui/components/button";
 import { StatusBadge } from "@repo/ui/components/status-badge";
-import { CircleCheck, CircleDashed, Lock, LockOpen, Pencil, Trash2 } from "lucide-react";
+import { CircleCheck, CircleDashed, Lock } from "lucide-react";
 import type { JSX } from "react";
-
-import { TodoMoment } from "./todo-moment";
 
 /** What a row can open. */
 export type TodoAction = "view" | "edit" | "remove";
@@ -66,96 +64,5 @@ export function TodoTitle({ todo, onOpen }: OpenableTodoProps): JSX.Element {
         <span className="sr-only">, show details</span>
       </span>
     </Button>
-  );
-}
-
-/** What pressing the button does to a todo, short enough to share a row with the other buttons on a phone. */
-function markLabel({ done }: Todo): string {
-  return done ? "Mark not done" : "Mark as done";
-}
-
-/** A moment of a todo with its name, on a card. */
-function CardMoment({ name, epochMs }: { readonly name: string; readonly epochMs: number }): JSX.Element {
-  return (
-    <div className="flex flex-wrap justify-between gap-x-3">
-      <dt className="text-muted-foreground">{name}</dt>
-      <dd>
-        <TodoMoment epochMs={epochMs} />
-      </dd>
-    </div>
-  );
-}
-
-interface TodoCardProps extends OpenableTodoProps {
-  readonly onMark: MarkTodo;
-  readonly onLock: LockTodo;
-}
-
-/**
- * What can be done with a todo: anything while it is not locked, and otherwise only to unlock it. One button locks and
- * unlocks, so that it keeps the focus when it is pressed.
- */
-function CardActions({ todo, onOpen, onMark, onLock }: TodoCardProps): JSX.Element {
-  const { title, locked = false } = todo;
-
-  return (
-    <div className="mt-3 flex flex-wrap items-center gap-x-1 gap-y-2 border-t pt-3">
-      {locked ? null : (
-        <Button
-          variant="outline"
-          className="px-2.5"
-          aria-label={`${markLabel(todo)}: ${title}`}
-          onClick={(): void => onMark(todo, !todo.done)}
-        >
-          {markLabel(todo)}
-        </Button>
-      )}
-      <div className={locked ? "flex" : "ms-auto flex gap-1"}>
-        <Button
-          variant="outline"
-          size={locked ? "default" : "icon"}
-          aria-label={`${locked ? "Unlock" : "Lock"} ${title}`}
-          onClick={(): void => onLock(todo, !locked)}
-        >
-          {locked ? <LockOpen aria-hidden="true" /> : <Lock aria-hidden="true" />}
-          {locked ? "Unlock" : null}
-        </Button>
-        {locked ? null : (
-          <>
-            <Button variant="outline" size="icon" aria-label={`Edit ${title}`} onClick={(): void => onOpen("edit", todo)}>
-              <Pencil aria-hidden="true" />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              className="text-destructive"
-              aria-label={`Delete ${title}`}
-              onClick={(): void => onOpen("remove", todo)}
-            >
-              <Trash2 aria-hidden="true" />
-            </Button>
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/** One todo as a card, where a table does not fit. A locked one can only be unlocked. */
-export function TodoCard({ todo, onOpen, onMark, onLock }: TodoCardProps): JSX.Element {
-  return (
-    <div className="rounded-lg border bg-card p-3">
-      <div className="flex items-start justify-between gap-3">
-        <TodoTitle todo={todo} onOpen={onOpen} />
-        <span className="mt-0.5 shrink-0">
-          <TodoMarks todo={todo} />
-        </span>
-      </div>
-      <dl className="mt-2 grid gap-1 text-sm">
-        <CardMoment name="Added" epochMs={todo.createdAt} />
-        <CardMoment name="Changed" epochMs={todo.updatedAt} />
-      </dl>
-      <CardActions todo={todo} onOpen={onOpen} onMark={onMark} onLock={onLock} />
-    </div>
   );
 }

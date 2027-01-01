@@ -226,7 +226,7 @@ A port that already holds a page can say so with the optional `peek(query)`: the
 grid reads it while rendering and shows that page without calling `load`, on the server too, so a server-rendered
 table carries its rows instead of "Loading". `peek` must answer at once and fetch nothing; a table with
 `infiniteScroll()` never reads it, because its rows are several pages. The admin todos page uses it to show the page
-its route loader put in the cache (`apps/admin/src/features/todos/application/todo-grid-source.ts`).
+its route loader put in the cache (`apps/admin/src/features/todos/utils/todo-grid-source.ts`).
 
 ### The query a server receives
 
