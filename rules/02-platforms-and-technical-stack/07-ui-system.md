@@ -94,6 +94,7 @@ The following rules are the default visual language for projects using this rule
 - No icons used as decoration where a clear text label is better.
 - No repeated KPI-card layouts or generic dashboard templates without a demonstrated task need.
 - No native browser or platform date and time pickers. See [Date and time pickers](#date-and-time-pickers).
+- No native browser `<select>` menus (or a styled wrapper around one) for choosing among options. Use the design system's accessible select, or a combobox when the list is long or searchable, so choices look, behave and animate like the rest of the interface.
 
 ### Always
 

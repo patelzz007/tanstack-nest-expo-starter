@@ -110,6 +110,8 @@ How rule 60's names map to this repository. Where they differ, the names here wi
   The data grid's domain is `packages/ui-kit-logic/src/data-grid/` (DDD, CQRS and ports;
   [ADR-0034](../docs/decisions/ADR-0034-data-grid-ports.md)). Its two web components are `DataTable` and `Spreadsheet`
   ([ADR-0031](../docs/decisions/ADR-0031-data-grid-components.md)); the old ones were removed in #51
+- Choices on the web (rule 07): `@repo/ui`'s `Select`, or its `Combobox` for long or searchable lists. `NativeSelect`
+  stays in the kit as a component, but no kit component, example or app screen uses it, nor a bare `<select>`
 - Guardrails: the rule 60 §20 checks run in `pnpm check` (so in `pnpm ci:local`) and in CI's `checks` job, which the
   required `verify` job needs. `pnpm lint` refuses the forbidden imports (packages importing apps, Prisma or the API in
   a frontend, Node-only modules in client code, web and native kits crossing) and import cycles, through the
