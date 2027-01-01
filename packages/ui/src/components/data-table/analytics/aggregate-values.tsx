@@ -9,9 +9,9 @@ import {
   findAggregate,
   formatAggregateValue,
   type AggregateDisplay,
-  type AggregateEntry,
   type AggregateValue,
   type ColumnFormat,
+  type ServerAggregateEntry,
 } from "@repo/ui-kit-logic";
 import { TONE_TEXT_CLASS } from "@repo/ui/components/data-table-cells/shared/cell-style";
 import type { AggregationLabels } from "@repo/ui/internal/data-grid/features/aggregation/aggregation-labels";
@@ -23,7 +23,7 @@ import * as React from "react";
 export interface AggregateValuesProps {
   readonly measure: AppliedMeasure;
   /** The group's or the total's aggregates. */
-  readonly entries: readonly AggregateEntry[];
+  readonly entries: readonly ServerAggregateEntry[];
   readonly labels: AggregationLabels;
   readonly locale: string;
 }

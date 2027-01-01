@@ -7,14 +7,15 @@
 // visible row from the last one changed (TanStack's range selection), and Space toggles it from the keyboard. The
 // header's checkbox ticks the whole page, shows a dash when only some of it is ticked, and unticking it while every
 // matching row is selected clears the selection. In single mode a tick replaces the selected row, and the header only
-// names the column.
+// names the column. A view that selects its own way (the grouped view, whose groups select by query) puts its own
+// checkbox in the header through `DataTableSelectAllContext`.
 
 import { Checkbox } from "@repo/ui/components/checkbox";
 import type { RowSelectionConfig } from "@repo/ui/internal/data-grid/features/row-selection/row-selection-config";
 import { useGridRuntime } from "@repo/ui/internal/data-grid/grid-runtime";
 import type { GridTableFeatures } from "@repo/ui/internal/data-grid/grid-types";
 import type { Row, RowData, Table } from "@tanstack/react-table";
-import type * as React from "react";
+import * as React from "react";
 
 import { useSelectionAnnouncer } from "./data-table-selection-announcer";
 
@@ -70,8 +71,19 @@ export interface DataTableSelectPageCheckboxProps<TData extends RowData> {
   readonly config: RowSelectionConfig;
 }
 
+/** What the header's checkbox is replaced with, inside a view that selects its own way; nothing elsewhere. */
+export const DataTableSelectAllContext = React.createContext<React.ReactNode>(null);
+
+/** The header's checkbox: the page's, or the one the view around it gives. */
+export function DataTableSelectPageCheckbox<TData extends RowData>(
+  props: DataTableSelectPageCheckboxProps<TData>,
+): React.JSX.Element {
+  const replaced = React.use(DataTableSelectAllContext);
+  return replaced === null ? <SelectPageCheckbox {...props} /> : <>{replaced}</>;
+}
+
 /** Ticks or unticks every selectable row of the page; a dash when some are ticked. */
-export function DataTableSelectPageCheckbox<TData extends RowData>({
+function SelectPageCheckbox<TData extends RowData>({
   table,
   config,
 }: DataTableSelectPageCheckboxProps<TData>): React.JSX.Element {

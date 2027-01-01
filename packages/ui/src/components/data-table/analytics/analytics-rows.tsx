@@ -1,11 +1,12 @@
 "use client";
 
-// The rows of an analytics DataTable: a record's row, a group's header row, a subtotal row and the grand-total row.
-// The first cell of a group, subtotal or total row is its row header (`th scope="row"`), so every number in the row is
-// read with the row's name. Group rows carry `aria-level` and `aria-expanded`, and their toggle is a button that says
-// what it does. Indentation uses logical insets, so the hierarchy reads the right way in right-to-left text too.
+// The rows of an analytics DataTable: a record's row, a group's header row, a subtotal row, the grand-total row, and
+// the row that shows more of a group. The first data cell of a group, subtotal or total row is its row header
+// (`th scope="row"`), so every number in the row is read with the row's name. The table is a treegrid: each row says
+// its level, and a group's row says whether it is open. A row of a table with selection starts with its checkbox cell.
+// Indentation uses logical insets, so the hierarchy reads the right way in right-to-left text too.
 
-import type { AggregateEntry } from "@repo/ui-kit-logic";
+import type { ServerAggregateEntry } from "@repo/ui-kit-logic";
 import { Button } from "@repo/ui/components/button";
 import { TableCell, TableHead, TableRow } from "@repo/ui/components/table";
 import type { GridTableFeatures } from "@repo/ui/internal/data-grid";
@@ -43,18 +44,21 @@ function indent(depth: number): React.CSSProperties | undefined {
 
 /** What every aggregate cell of a row needs. */
 export interface AggregateCellsContext<TData extends RowData> {
+  /** The data columns, in the order the header shows them; a selection column is not among them. */
   readonly columns: readonly Column<GridTableFeatures, TData>[];
   readonly measures: ReadonlyMap<string, AppliedMeasure>;
   readonly labels: AggregationLabels;
   readonly locale: string;
   readonly density: "compact" | "default" | "spacious";
+  /** Whether each row starts with a selection cell. */
+  readonly select: boolean;
 }
 
 /** The aggregates of one column, or nothing when it is not a measure. */
 function aggregatesOf<TData extends RowData>(
   context: AggregateCellsContext<TData>,
   column: Column<GridTableFeatures, TData>,
-  entries: readonly AggregateEntry[] | null,
+  entries: readonly ServerAggregateEntry[] | null,
 ): React.ReactNode {
   const measure = context.measures.get(column.id);
   return measure === undefined || entries === null ? null : (
@@ -68,7 +72,7 @@ function AggregateCells<TData extends RowData>({
   entries,
 }: {
   readonly context: AggregateCellsContext<TData>;
-  readonly entries: readonly AggregateEntry[] | null;
+  readonly entries: readonly ServerAggregateEntry[] | null;
 }): React.JSX.Element {
   return (
     <>
@@ -85,6 +89,19 @@ function AggregateCells<TData extends RowData>({
   );
 }
 
+/** The selection cell that starts a row of a table with selection, or nothing. */
+function LeadingCell({
+  select,
+  density,
+  children,
+}: {
+  readonly select: boolean;
+  readonly density: "compact" | "default" | "spacious";
+  readonly children: React.ReactNode;
+}): React.JSX.Element | null {
+  return select ? <TableCell className={cn("w-10", DENSITY_CELL_CLASS[density])}>{children}</TableCell> : null;
+}
+
 /** The props of {@link SummaryRow}. */
 export interface SummaryRowProps<TData extends RowData> {
   readonly context: AggregateCellsContext<TData>;
@@ -93,15 +110,15 @@ export interface SummaryRowProps<TData extends RowData> {
   /** The row header's content. */
   readonly header: React.ReactNode;
   /** The aggregates the row shows, or `null` for none. */
-  readonly entries: readonly AggregateEntry[] | null;
+  readonly entries: readonly ServerAggregateEntry[] | null;
   readonly depth: number;
   readonly className?: string | undefined;
-  /**
-   * A group's row: its level (1 for the outermost) and its id. `aria-level` and `aria-expanded` on a table row are
-   * valid only in a treegrid, whose arrow-key navigation is not this table's, so the level is `data-level` and the
-   * open state is on the group's toggle.
-   */
-  readonly group?: { readonly level: number; readonly id: string } | undefined;
+  /** The treegrid level of the row (1 for the outermost); none for the grand total. */
+  readonly level?: number | undefined;
+  /** A group's row: its id and whether it is open. */
+  readonly group?: { readonly id: string; readonly expanded: boolean | undefined } | undefined;
+  /** The selection cell's content, such as the group's checkbox. */
+  readonly leading?: React.ReactNode;
 }
 
 /**
@@ -115,13 +132,26 @@ export function SummaryRow<TData extends RowData>({
   entries,
   depth,
   className,
+  level,
   group,
+  leading,
 }: SummaryRowProps<TData>): React.JSX.Element {
   const firstAggregates = context.columns
     .slice(0, 1)
     .map((column) => <React.Fragment key={column.id}>{aggregatesOf(context, column, entries)}</React.Fragment>);
   return (
-    <TableRow data-slot={slot} data-group-id={group?.id} data-level={group?.level} className={cn("font-medium", className)}>
+    <TableRow
+      data-slot={slot}
+      data-group-id={group?.id}
+      data-row-id={group === undefined || slot !== "data-table-group-row" ? undefined : `group:${group.id}`}
+      data-level={level}
+      aria-level={level}
+      aria-expanded={group?.expanded}
+      className={cn("font-medium", className)}
+    >
+      <LeadingCell select={context.select} density={context.density}>
+        {leading}
+      </LeadingCell>
       <TableHead scope="row" style={indent(depth)} className={cn("h-auto font-medium", DENSITY_CELL_CLASS[context.density])}>
         <span className="flex items-center justify-between gap-3">
           <span className="flex min-w-0 items-center gap-1.5">{header}</span>
@@ -141,8 +171,21 @@ export interface GroupToggleProps {
   readonly onToggle: () => void;
 }
 
-/** A group's expand-and-collapse button: a chevron that points along the reading direction, and down when open. */
+/**
+ * A group's expand-and-collapse button: a chevron that points along the reading direction, and down when open. As in
+ * a tree, the right arrow opens a closed group and the left arrow closes an open one (mirrored in right-to-left text).
+ */
 export function GroupToggle({ expanded, label, onToggle }: GroupToggleProps): React.JSX.Element {
+  /** Opens or closes the group from the arrow keys. */
+  const onKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>): void => {
+    const rtl = event.currentTarget.closest("[dir]")?.getAttribute("dir") === "rtl";
+    const opens = event.key === (rtl ? "ArrowLeft" : "ArrowRight");
+    const closes = event.key === (rtl ? "ArrowRight" : "ArrowLeft");
+    if ((opens && !expanded) || (closes && expanded)) {
+      event.preventDefault();
+      onToggle();
+    }
+  };
   return (
     <Button
       variant="ghost"
@@ -151,6 +194,7 @@ export function GroupToggle({ expanded, label, onToggle }: GroupToggleProps): Re
       aria-label={label}
       data-slot="data-table-group-toggle"
       onClick={onToggle}
+      onKeyDown={onKeyDown}
     >
       <ChevronRight
         aria-hidden="true"
@@ -163,27 +207,54 @@ export function GroupToggle({ expanded, label, onToggle }: GroupToggleProps): Re
 /** The props of {@link RecordRow}. */
 export interface RecordRowProps<TData extends RowData> {
   readonly row: GridRow<TData>;
+  /** The data columns, in the header's order. */
+  readonly columns: readonly Column<GridTableFeatures, TData>[];
   readonly depth: number;
+  /** The treegrid level of the row; none outside a treegrid. */
+  readonly level?: number | undefined;
   readonly density: "compact" | "default" | "spacious";
   /** Classes for the whole row, such as a conditional format's tone. */
   readonly rowClassName?: string | undefined;
   /** Classes for one cell, such as a conditional format's tone. */
   readonly cellClassName?: ((columnId: string) => string | undefined) | undefined;
+  /** Whether the row starts with a selection cell, and its content. */
+  readonly select: boolean;
+  readonly leading?: React.ReactNode;
+  readonly selected?: boolean | undefined;
 }
 
 /** A record's row, its cells rendered by their columns, the first one indented under its group. */
 export function RecordRow<TData extends RowData>({
   row,
+  columns,
   depth,
+  level,
   density,
   rowClassName,
   cellClassName,
+  select,
+  leading,
+  selected,
 }: RecordRowProps<TData>): React.JSX.Element {
+  // The row's cells in the header's order: every shown column has one.
+  const all = row.getAllCells();
+  const cells = columns.flatMap((column: Column<GridTableFeatures, TData>): Cell<GridTableFeatures, TData>[] =>
+    all.filter((cell: Cell<GridTableFeatures, TData>): boolean => cell.column.id === column.id),
+  );
   return (
-    <TableRow data-row-id={row.id} className={rowClassName}>
-      {row.getAllCells().map((cell: Cell<GridTableFeatures, TData>, index: number): React.JSX.Element => (
+    <TableRow
+      data-row-id={row.id}
+      aria-level={level}
+      aria-selected={selected}
+      data-state={selected === true ? "selected" : undefined}
+      className={rowClassName}
+    >
+      <LeadingCell select={select} density={density}>
+        {leading}
+      </LeadingCell>
+      {cells.map((cell: Cell<GridTableFeatures, TData>, index: number): React.JSX.Element => (
         <TableCell
-          key={cell.id}
+          key={cell.column.id}
           style={index === 0 ? indent(depth) : undefined}
           className={cn(
             alignClass(cell.column.columnDef.meta?.align),
@@ -194,6 +265,29 @@ export function RecordRow<TData extends RowData>({
           {flexRender(cell.column.columnDef.cell, cell.getContext())}
         </TableCell>
       ))}
+    </TableRow>
+  );
+}
+
+/** The props of {@link MoreRow}. */
+export interface MoreRowProps {
+  readonly colSpan: number;
+  readonly depth: number;
+  readonly level?: number | undefined;
+  readonly label: string;
+  readonly density: "compact" | "default" | "spacious";
+  readonly onShowMore: () => void;
+}
+
+/** Where a page of a group's children ends before they do: a button that shows the next page. */
+export function MoreRow({ colSpan, depth, level, label, density, onShowMore }: MoreRowProps): React.JSX.Element {
+  return (
+    <TableRow data-slot="data-table-more-row" aria-level={level} className="hover:bg-transparent">
+      <TableCell colSpan={colSpan} style={indent(depth)} className={DENSITY_CELL_CLASS[density]}>
+        <Button variant="ghost" size="xs" onClick={onShowMore}>
+          {label}
+        </Button>
+      </TableCell>
     </TableRow>
   );
 }

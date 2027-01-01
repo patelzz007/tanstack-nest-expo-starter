@@ -76,7 +76,9 @@ describe("the scenario presets", () => {
     );
     expect(screen.getByRole("region", { name: "Key figures" })).toHaveTextContent("RM 42.00");
     expect(screen.queryByRole("button", { name: "Show chart" })).toBeNull();
-    expect(within(screen.getByRole("table", { name: "Stores" })).getByRole("rowheader", { name: /^Grand total/u })).toBeDefined();
+    expect(
+      within(screen.getByRole("treegrid", { name: "Stores" })).getByRole("rowheader", { name: /^Grand total/u }),
+    ).toBeDefined();
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 
@@ -108,7 +110,7 @@ describe("the scenario presets", () => {
         initialAnalyticsState={{ grouping: [{ column: "region" }] }}
       />,
     );
-    const table = screen.getByRole("table", { name: "Stores" });
+    const table = screen.getByRole("treegrid", { name: "Stores" });
     expect(table.querySelectorAll("[data-slot=data-table-subtotal-row]")).toHaveLength(2);
     expect(table.querySelector("[data-slot=data-table-total-row]")).toHaveTextContent("RM 42.00");
     expect(await accessibilityViolations(container)).toEqual([]);

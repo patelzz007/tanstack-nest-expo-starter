@@ -10,16 +10,20 @@
 // State (ADR-0033): every slice can be controlled on its own (`sorting` with `onSortingChange`, …) or all at once
 // (`state` with `onStateChange`); what nobody controls starts from `initialState` and lives in the grid's one store.
 // Rows come from `data` (the grid sorts, filters and pages them) or from `source`, a `GridQueryPort` (the server does,
-// and the grid only shows the page it gets back).
+// and the grid only shows the page it gets back). With the analytics features, `analyticsSource`, a
+// `GridAnalyticsPort`, groups, counts and pivots on the server, and the rows are the records its answer holds.
 
-import type { GridQuery } from "@repo/contracts";
+import type { GridAnalyticsRequest, GridQuery } from "@repo/contracts";
 import {
+  analyticsPivotSource,
   consoleGridWarnings,
+  type GridAnalyticsPort,
   gridQueryKey,
   type GridQueryPort,
   type GridRowSelection,
   type GridStateChange,
   type GridWarnings,
+  type ServerPivotSource,
 } from "@repo/ui-kit-logic";
 import { Button } from "@repo/ui/components/button";
 import { useUiKitLabelFamily } from "@repo/ui/components/ui-kit-labels-provider";
@@ -47,8 +51,10 @@ import {
 } from "@repo/ui/internal/data-grid";
 import type { DataTableAnalyticsProps } from "@repo/ui/internal/data-grid/features/analytics/analytics-state";
 import type { GridAnalyticsView } from "@repo/ui/internal/data-grid/features/analytics/analytics-view-config";
+import { useAnalyticsData } from "@repo/ui/internal/data-grid/features/analytics/use-analytics-data";
 import { onceGridWarnings } from "@repo/ui/internal/data-grid/once-warnings";
 import { gridQueryOf } from "@repo/ui/internal/data-grid/source/grid-query-of";
+import { analyticsAnswerRows, useAnalyticsSource } from "@repo/ui/internal/data-grid/source/use-analytics-source";
 import { useGridSource } from "@repo/ui/internal/data-grid/source/use-grid-source";
 import { cn } from "@repo/ui/lib/utils";
 import type { Column, Row, RowData } from "@tanstack/react-table";
@@ -116,6 +122,12 @@ export interface DataTableProps<TData extends RowData> extends DataTableStatePro
   readonly data?: readonly TData[];
   /** A read port, when a server sorts, filters and pages the rows (the grid sends a `GridQuery`). */
   readonly source?: GridQueryPort<TData>;
+  /**
+   * With the analytics features, the port through which a server groups, counts, aggregates and pivots the records
+   * (the grid sends a `GridAnalyticsRequest`). It takes the place of `data` and `source`: the rows are the records
+   * of the groups its answer opens.
+   */
+  readonly analyticsSource?: GridAnalyticsPort<TData>;
   readonly columns: readonly DataTableColumnDef<TData>[];
   /** The row's stable id. Two rows with one id throw, because selection and edits are keyed by it. */
   readonly getRowId: (row: TData, index: number) => string;
@@ -223,10 +235,20 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
     // The stand-in of the first render is replaced before it commits: only the resolved query is waited for on the server.
     settled: query !== null,
   });
-  const server = source === undefined ? null : { rowCount: page.total };
+  // The analytics request is made, like the query, from the state of the render before, and adjusted during render.
+  const { analyticsSource } = props;
+  const [analyticsRequest, setAnalyticsRequest] = React.useState<GridAnalyticsRequest | null>(null);
+  const analyticsLoad = useAnalyticsSource<TData>(analyticsSource, analyticsRequest);
+  const analyticsRows = React.useMemo(
+    (): readonly TData[] => (analyticsLoad.answer === null ? noRows : analyticsAnswerRows(analyticsLoad.answer)),
+    [analyticsLoad.answer, noRows],
+  );
+  const analyticsTotal = analyticsLoad.answer?.kind === "groups" ? analyticsLoad.answer.rowCount : null;
+  const server =
+    analyticsSource !== undefined ? { rowCount: analyticsTotal } : source === undefined ? null : { rowCount: page.total };
 
   const grid = useGrid<TData>({
-    data: source === undefined ? (props.data ?? noRows) : page.rows,
+    data: analyticsSource !== undefined ? analyticsRows : source === undefined ? (props.data ?? noRows) : page.rows,
     columns,
     getRowId,
     ...(getSubRows === undefined ? {} : { getSubRows }),
@@ -250,33 +272,57 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
   // first render adjusts it before committing, so the first load already carries the resolved state.
   if (query === null || JSON.stringify(query) !== JSON.stringify(nextQuery)) setQuery(nextQuery);
 
+  // The analytics features' state and the request of a server's grouped view (none without them).
+  const analytics = useAnalyticsData<TData>({
+    config,
+    props,
+    query: nextQuery,
+    columnIds: table.getAllLeafColumns().map((column: Column<GridTableFeatures, TData>): string => column.id),
+    warnings,
+  });
+  const nextRequest = analytics.request;
+  if (JSON.stringify(analyticsRequest) !== JSON.stringify(nextRequest)) setAnalyticsRequest(nextRequest);
+  // The pivot over the analytics port, with the query's match bound: a new one only when the match changes.
+  const [analyticsPivot, setAnalyticsPivot] = React.useState<{ readonly key: string; readonly source: ServerPivotSource } | null>(
+    null,
+  );
+  if (analyticsSource !== undefined && analyticsPivot?.key !== queryKey) {
+    setAnalyticsPivot({
+      key: queryKey,
+      source: analyticsPivotSource(analyticsSource, { filter: nextQuery.filter, search: nextQuery.search }),
+    });
+  }
+
   const data: GridDataStatus =
-    source === undefined
+    analyticsSource !== undefined
       ? {
-          kind: "local",
-          error: null,
-          total: table.getPrePaginatedRowModel().rows.length,
-          stale: false,
-          server: false,
-          nextCursor: null,
-          retry: (): void => undefined,
-        }
-      : {
-          kind:
-            page.status === "error"
-              ? "error"
-              : page.status === "refreshing"
-                ? "refreshing"
-                : page.status === "ready"
-                  ? "ready"
-                  : "loading",
-          error: page.error,
-          total: page.total,
-          stale: page.stale,
+          kind: dataKindOf(analyticsLoad.status),
+          error: analyticsLoad.error,
+          total: analyticsTotal,
+          stale: analyticsLoad.stale,
           server: true,
-          nextCursor: page.nextCursor,
-          retry: page.retry,
-        };
+          nextCursor: null,
+          retry: analyticsLoad.retry,
+        }
+      : source === undefined
+        ? {
+            kind: "local",
+            error: null,
+            total: table.getPrePaginatedRowModel().rows.length,
+            stale: false,
+            server: false,
+            nextCursor: null,
+            retry: (): void => undefined,
+          }
+        : {
+            kind: dataKindOf(page.status),
+            error: page.error,
+            total: page.total,
+            stale: page.stale,
+            server: true,
+            nextCursor: page.nextCursor,
+            retry: page.retry,
+          };
 
   // A new filter or search resets the selection (answer 56); a fresh total updates "everything matching".
   const lastKey = React.useRef(queryKey);
@@ -362,17 +408,31 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
   const AnalyticsView: GridAnalyticsView | undefined = config.analyticsView;
   if (AnalyticsView !== undefined) {
     // Grouping, aggregation, totals and the other analytics features draw their own body (ADR-0031, "As built
-    // (analytics track)"), which they bring in their configuration: a table without them never loads it. The
-    // features' toolbar reaches it; the table's head, other slots and selection do not yet. It branches after every
-    // hook, so the hooks run in one order whichever body is drawn.
+    // (analytics track)"), which they bring in their configuration: a table without them never loads it. It draws the
+    // table's own head (sorting, sizing, the column menu), is inside the grid's runtime, and speaks through its one
+    // live region. It branches after every hook, so the hooks run in one order whichever body is drawn.
     return (
-      <AnalyticsView<TData>
-        {...props}
-        table={table}
-        config={config}
-        warnings={warnings}
-        featureToolbar={{ start: toolbarStart, end: toolbarEnd }}
-      />
+      <GridRuntimeProvider runtime={runtime}>
+        <div data-slot="data-table-root" data-density={state.density} className="flex w-full flex-col gap-3">
+          <AnalyticsView<TData>
+            {...props}
+            {...(analyticsPivot === null ? {} : { pivotSource: props.pivotSource ?? analyticsPivot.source })}
+            table={table}
+            view={view}
+            slots={slots}
+            edges={edges}
+            columnIndex={columnIndex}
+            config={config}
+            warnings={warnings}
+            analytics={analytics}
+            load={analyticsLoad}
+            featureToolbar={{ start: toolbarStart, end: toolbarEnd }}
+          />
+          <div aria-live="polite" aria-atomic="true" className="sr-only" data-slot="data-table-announcer">
+            {announcer.message}
+          </div>
+        </div>
+      </GridRuntimeProvider>
     );
   }
   // A navigable grid of tree rows is a treegrid, whose rows carry their level and place among their siblings.
@@ -517,6 +577,12 @@ function DataTableRefreshLine(): React.JSX.Element {
       </div>
     </div>
   );
+}
+
+/** The data status of a read side's status. */
+function dataKindOf(status: "idle" | "loading" | "refreshing" | "ready" | "error"): GridDataStatus["kind"] {
+  if (status === "error" || status === "refreshing" || status === "ready") return status;
+  return "loading";
 }
 
 /** The query a server table sends before its first render resolves the state. */

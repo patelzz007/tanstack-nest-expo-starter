@@ -29,7 +29,7 @@ function renderSales(
   render(
     <DataTable data={SALES} columns={columns} getRowId={saleId} aria-label="Sales" features={features} warnings={warnings} />,
   );
-  return screen.getByRole("table", { name: "Sales" });
+  return screen.queryByRole("treegrid", { name: "Sales" }) ?? screen.getByRole("table", { name: "Sales" });
 }
 
 /** The cell of `columnIndex` in the record `id`. */
@@ -174,7 +174,7 @@ describe("conditionalFormatting()", () => {
         initialAnalyticsState={{ grouping: [{ column: "region" }] }}
       />,
     );
-    const cell = cellOf(screen.getByRole("table"), "3", 2);
+    const cell = cellOf(screen.queryByRole("treegrid") ?? screen.getByRole("table"), "3", 2);
     expect(cell).toHaveTextContent("RM 20.20");
     expect(cell).toHaveClass("bg-success-soft", "font-semibold");
   });

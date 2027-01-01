@@ -26,7 +26,7 @@ function renderSales(features: readonly DataTableFeature[]): HTMLElement {
       initialAnalyticsState={{ grouping: [{ column: "region" }] }}
     />,
   );
-  return screen.getByRole("table", { name: "Sales" });
+  return screen.queryByRole("treegrid", { name: "Sales" }) ?? screen.getByRole("table", { name: "Sales" });
 }
 
 describe("totals()", () => {
@@ -55,7 +55,7 @@ describe("totals()", () => {
         maxHeight={240}
       />,
     );
-    const table = screen.getByRole("table", { name: "Sales" });
+    const table = screen.queryByRole("treegrid", { name: "Sales" }) ?? screen.getByRole("table", { name: "Sales" });
     const viewport = table.closest<HTMLElement>("[data-slot=data-table-viewport]");
     expect(viewport).not.toBeNull();
     expect(viewport?.style.maxHeight).toBe("240px");

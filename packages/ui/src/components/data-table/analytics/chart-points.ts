@@ -7,16 +7,12 @@ import {
   formatAggregateValue,
   minorUnitsToDecimalString,
   type AggregateValue,
-  type GroupNode,
+  type GroupKey,
+  type ServerAggregateEntry,
 } from "@repo/ui-kit-logic";
 import type { AggregationLabels } from "@repo/ui/internal/data-grid/features/aggregation/aggregation-labels";
 import type { AnalyticsChartOptions, AnalyticsLabels } from "@repo/ui/internal/data-grid/features/analytics-panels/analytics";
-import type {
-  AppliedGroupLevel,
-  AppliedMeasure,
-  GridRow,
-} from "@repo/ui/internal/data-grid/features/analytics/use-grouped-model";
-import type { RowData } from "@tanstack/react-table";
+import type { AppliedGroupLevel, AppliedMeasure } from "@repo/ui/internal/data-grid/features/analytics/use-grouped-model";
 
 import type { GroupChartPoint } from "./group-chart";
 
@@ -36,12 +32,19 @@ export function plottedValue(value: AggregateValue): number | null {
   }
 }
 
+/** A group the chart plots: its id, its key and its aggregates, from a server or from rows in memory. */
+export interface ChartGroup {
+  readonly id: string;
+  readonly key: GroupKey;
+  readonly aggregates: readonly ServerAggregateEntry[];
+}
+
 /** One bar per group: its name, the plotted height and the exact text of `aggregator` of `measure`. */
-export function chartPoints<TData extends RowData>(
-  groups: readonly GroupNode<GridRow<TData>>[],
+export function chartPoints<TGroup extends ChartGroup>(
+  groups: readonly TGroup[],
   measure: AppliedMeasure,
   aggregator: string,
-  nameOf: (node: GroupNode<GridRow<TData>>) => string,
+  nameOf: (node: TGroup) => string,
   labels: AggregationLabels,
   locale: string,
 ): GroupChartPoint[] {
@@ -71,19 +74,19 @@ export interface ChartPanelModel {
 }
 
 /** What {@link chartPanelModel} reads. */
-export interface ChartPanelInput<TData extends RowData> {
+export interface ChartPanelInput<TGroup extends ChartGroup> {
   readonly chart: AnalyticsChartOptions;
   readonly measures: readonly AppliedMeasure[];
   readonly levels: readonly AppliedGroupLevel[];
-  readonly groups: readonly GroupNode<GridRow<TData>>[];
-  readonly nameOf: (node: GroupNode<GridRow<TData>>) => string;
+  readonly groups: readonly TGroup[];
+  readonly nameOf: (node: TGroup) => string;
   readonly labels: AnalyticsLabels;
   readonly aggregationLabels: AggregationLabels;
   readonly locale: string;
 }
 
 /** The chart of the chosen measure (the first, by default) over the top-level groups, or why there is none. */
-export function chartPanelModel<TData extends RowData>(input: ChartPanelInput<TData>): ChartPanelModel {
+export function chartPanelModel<TGroup extends ChartGroup>(input: ChartPanelInput<TGroup>): ChartPanelModel {
   const { chart, labels } = input;
   const measure = input.measures.find((item) => chart.column === undefined || item.columnId === chart.column);
   const aggregation = measure?.aggregations.find(

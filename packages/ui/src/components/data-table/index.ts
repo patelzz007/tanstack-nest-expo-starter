@@ -310,6 +310,7 @@ export {
 // Ports, commands and results (ADR-0034): a consumer implements the ports; the grid sends the commands.
 export type {
   GridAllMatchingTarget,
+  GridAnalyticsPort,
   GridBulkActionCommand,
   GridCallOptions,
   GridClipboard,

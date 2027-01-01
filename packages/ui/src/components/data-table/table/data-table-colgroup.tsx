@@ -23,7 +23,7 @@ export interface DataTableColGroupProps<TData extends RowData> {
  * The visible leaf columns in the order the header and the cells show them: with column pinning, the start-pinned
  * block, then the scrolling columns, then the end-pinned block, so each `<col>` gives its own column's width.
  */
-function displayedLeafColumns<TData extends RowData>(
+export function displayedLeafColumns<TData extends RowData>(
   table: Table<GridTableFeatures, TData>,
 ): readonly Column<GridTableFeatures, TData>[] {
   if (!hasTableFeature(table, "columnPinningFeature")) return gridVisibleLeafColumns(table);

@@ -9,7 +9,7 @@ import {
   type DataTableProps,
 } from "@repo/ui/components/data-table";
 import { DataTableCellFormatProvider, type DataTableCellDensity } from "@repo/ui/components/data-table-cells/data-table-cells";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
@@ -40,7 +40,12 @@ function renderSales(
       {...props}
     />,
   );
-  return screen.getByRole("table", { name: "Sales" });
+  return screen.queryByRole("treegrid", { name: "Sales" }) ?? screen.getByRole("table", { name: "Sales" });
+}
+
+/** The grid's one live region. */
+function announcer(): HTMLElement {
+  return screen.getByText((_, element) => element?.getAttribute("data-slot") === "data-table-announcer");
 }
 
 /** The initial state grouped by `columns`. */
@@ -139,9 +144,9 @@ describe("grouping()", () => {
     expect(screen.getByText("The rows are not grouped.")).toBeInTheDocument();
     expect(screen.getByLabelText("Add a level")).toHaveTextContent("Choose…");
     await choose(user, screen.getByLabelText("Add a level"), "Product");
-    expect(screen.getByRole("status")).toHaveTextContent("Rows grouped by Product");
+    expect(announcer()).toHaveTextContent("Rows grouped by Product");
     await choose(user, screen.getByLabelText("Add a level"), "Region");
-    expect(screen.getByRole("status")).toHaveTextContent("Rows grouped by Product, then Region");
+    expect(announcer()).toHaveTextContent("Rows grouped by Product, then Region");
     expect(bodyLines(table).at(0)).toBe("▾ Product: A4 rows");
     fireEvent.click(screen.getByRole("button", { name: "Move Region up a level" }));
     expect(bodyLines(table).at(0)).toBe("▾ Region: North3 rows");
@@ -151,7 +156,7 @@ describe("grouping()", () => {
     expect(bodyLines(table).at(0)).toBe("▾ Product: A4 rows");
     fireEvent.click(screen.getByRole("button", { name: "Stop grouping by Product" }));
     fireEvent.click(screen.getByRole("button", { name: "Stop grouping by Region" }));
-    expect(screen.getByRole("status")).toHaveTextContent("Rows are no longer grouped");
+    await waitFor(() => expect(announcer()).toHaveTextContent("Rows are no longer grouped"));
     expect(bodyLines(table)).toHaveLength(6);
   });
 

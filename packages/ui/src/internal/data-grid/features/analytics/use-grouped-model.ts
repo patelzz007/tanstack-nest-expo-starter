@@ -74,6 +74,8 @@ export interface GroupedModelInput<TData extends RowData> {
   /** Whether an open group ends with a subtotal line. */
   readonly subtotalRows: boolean;
   readonly warnings: GridWarnings;
+  /** Whether a server groups the rows, so none are grouped here: the levels and measures are still resolved. */
+  readonly onServer?: boolean;
 }
 
 /** A column's name: its `meta.label`, its header when that is text, or its id. */
@@ -167,8 +169,10 @@ function applicableLevels<TData extends RowData>(
 /** The group tree and the lines of a grouped DataTable, memoised so unrelated changes never recompute aggregates. */
 export function useGroupedModel<TData extends RowData>(input: GroupedModelInput<TData>): GroupedModel<TData> {
   const { table, config, state, subtotalRows, warnings } = input;
-  // Before any page: groups, subtotals and the grand total cover every row the filters keep, not one page of them.
-  const rows = table.getPrePaginatedRowModel().rows;
+  // Before any page: groups, subtotals and the grand total cover every row the filters keep, not one page of them. A
+  // server groups its own records, so the rows it sent are not grouped a second time here.
+  const [noRows] = React.useState<readonly GridRow<TData>[]>([]);
+  const rows = input.onServer === true ? noRows : table.getPrePaginatedRowModel().rows;
   const allowed = config.grouping?.columns ?? null;
   const groupingOn = config.grouping !== undefined;
 

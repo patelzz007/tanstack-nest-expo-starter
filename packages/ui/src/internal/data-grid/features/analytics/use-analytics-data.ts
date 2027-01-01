@@ -1,0 +1,190 @@
+"use client";
+
+// The analytics view's state and what it asks a server for (#51, round 2). DataTable calls this hook before it draws
+// either body, since the rows of a server's grouped view are the records its answer holds. It is small and draws
+// nothing; the view itself stays in the analytics features' configuration, out of a plain table's bundle. It holds
+// the analytics slices (grouping, expansion, group filters, view, pivot) and "show more", and with an analytics source
+// makes the request of the grouped view from them and the grid's own query: its filter, its search and its sorting.
+// DataTable loads the request before it builds the table, so the table's rows are the records the server sent.
+
+import {
+  GRID_ANALYTICS_AGGREGATORS,
+  type GridAnalyticsMeasure,
+  type GridAnalyticsRequest,
+  type GridGroupSort,
+  type GridQuery,
+} from "@repo/contracts";
+import {
+  analyticsGroupsRequest,
+  gridWarning,
+  showMoreOf,
+  type AnalyticsLevelInput,
+  type GridAnalyticsPort,
+  type GridWarnings,
+} from "@repo/ui-kit-logic";
+import type { RowData } from "@tanstack/react-table";
+import * as React from "react";
+
+import type { GridFeatureConfig } from "../../grid-feature";
+import type { AnalyticsAggregation, AnalyticsMeasure } from "../aggregation/aggregation";
+import {
+  useAnalyticsState,
+  type AnalyticsStateHandle,
+  type DataTableAnalyticsProps,
+  type GroupingLevelState,
+} from "./analytics-state";
+
+/** How many children a group shows before "show more". */
+export const GROUP_PAGE_SIZE = 50;
+
+/** What the analytics view's data hook is given. */
+export interface AnalyticsDataInput<TData extends RowData> {
+  readonly config: Partial<GridFeatureConfig>;
+  readonly props: DataTableAnalyticsProps & { readonly analyticsSource?: GridAnalyticsPort<TData> | undefined };
+  /** The grid's query: its filter and search match the records, its sorting orders them and the groups. */
+  readonly query: GridQuery;
+  /** The ids of the table's columns, so a level or measure that names none is left out. */
+  readonly columnIds: readonly string[];
+  readonly warnings: GridWarnings;
+}
+
+/** The analytics view's state, and what a server is asked. */
+export interface AnalyticsData {
+  readonly handle: AnalyticsStateHandle;
+  /** The grouped view's request, with the analytics view, a source and the table view; `null` otherwise. */
+  readonly request: GridAnalyticsRequest | null;
+  /** The fields of the levels the request groups by. */
+  readonly fields: readonly string[];
+  readonly pageSize: number;
+  /** Shows one page more of the group `id`, which shows `shown` children now. */
+  readonly showMore: (id: string, shown: number) => void;
+}
+
+/** A measure as the server is asked for it, or `null` when the server computes none of its aggregations. */
+function wireMeasure(measure: AnalyticsMeasure, warnings: GridWarnings): GridAnalyticsMeasure | null {
+  const ids = [
+    ...new Set(measure.aggregations.map((aggregation: AnalyticsAggregation): string => aggregation.request.aggregator)),
+  ];
+  const aggregations = ids.flatMap((id: string): GridAnalyticsMeasure["aggregations"] => {
+    const known = GRID_ANALYTICS_AGGREGATORS.find((candidate: string): boolean => candidate === id);
+    if (known !== undefined) return [known];
+    warnings.warn(
+      gridWarning(
+        "invalid-option",
+        "aggregation",
+        `The server does not compute "${id}" of "${measure.columnId}"; it is left out.`,
+      ),
+    );
+    return [];
+  });
+  if (aggregations.length === 0) return null;
+  const scaled = measure.aggregations.find(
+    (aggregation: AnalyticsAggregation): boolean => aggregation.request.scale !== undefined,
+  );
+  const rounded = measure.aggregations.find(
+    (aggregation: AnalyticsAggregation): boolean => aggregation.request.rounding !== undefined,
+  );
+  const rounding: GridAnalyticsMeasure["rounding"] = rounded?.request.rounding ?? "half-even";
+  return {
+    id: measure.columnId,
+    field: measure.columnId,
+    aggregations,
+    scale: scaled?.request.scale ?? 2,
+    rounding,
+  };
+}
+
+/** A level's own order on the wire: by key, or by one of its measures' aggregates when the request has that measure. */
+function levelSort(level: GroupingLevelState, measures: readonly GridAnalyticsMeasure[]): GridGroupSort[] {
+  const { sort } = level;
+  if (sort === undefined) return [];
+  if (sort.by === "key") return [{ by: "key", direction: sort.direction, nulls: "last" }];
+  const measure = measures.find((candidate: GridAnalyticsMeasure): boolean => candidate.id === sort.column);
+  const aggregator = measure?.aggregations.find((id: string): boolean => id === sort.aggregator);
+  return measure === undefined || aggregator === undefined
+    ? []
+    : [{ by: "aggregate", measure: measure.id, aggregator, direction: sort.direction, nulls: "last" }];
+}
+
+/** The levels the server is asked to group by: known columns the grouping feature allows, each once. */
+function levelsOf(
+  grouping: readonly GroupingLevelState[],
+  config: Partial<GridFeatureConfig>,
+  columnIds: readonly string[],
+): GroupingLevelState[] {
+  if (config.grouping === undefined) return [];
+  const allowed = config.grouping.columns;
+  const seen = new Set<string>();
+  return grouping.filter((level: GroupingLevelState): boolean => {
+    const known = columnIds.includes(level.column) && (allowed === null || allowed.includes(level.column));
+    if (!known || seen.has(level.column)) return false;
+    seen.add(level.column);
+    return true;
+  });
+}
+
+/** The analytics view's state, and the request of its grouped view when a server computes it. */
+export function useAnalyticsData<TData extends RowData>(input: AnalyticsDataInput<TData>): AnalyticsData {
+  const { config, props, query, columnIds, warnings } = input;
+  const handle = useAnalyticsState(config, props);
+  const [shown, setShown] = React.useState<ReadonlyMap<string, number>>(new Map());
+  const { state } = handle;
+  const levels = levelsOf(state.grouping, config, columnIds);
+  const fields = levels.map((level: GroupingLevelState): string => level.column);
+
+  // Once per source: the measures and their warnings come from the configuration, which does not change.
+  const [measures] = React.useState((): GridAnalyticsMeasure[] =>
+    props.analyticsSource === undefined
+      ? []
+      : (config.aggregation?.measures ?? []).flatMap((measure: AnalyticsMeasure): GridAnalyticsMeasure[] => {
+          const wire = wireMeasure(measure, warnings);
+          return wire === null ? [] : [wire];
+        }),
+  );
+  const [warnedFilters, setWarnedFilters] = React.useState(false);
+  if (props.analyticsSource !== undefined && state.groupFilters.length > 0 && !warnedFilters) {
+    setWarnedFilters(true);
+    warnings.warn(
+      gridWarning(
+        "invalid-option",
+        "grouping",
+        "Group filters apply to rows in memory only; a server's groups are not filtered.",
+      ),
+    );
+  }
+
+  const tableView = config.pivoting === undefined || state.view === "table";
+  const request =
+    props.analyticsSource === undefined || config.analyticsView === undefined || !tableView
+      ? null
+      : analyticsGroupsRequest({
+          match: { filter: query.filter, search: query.search },
+          levels: levels.map((level: GroupingLevelState): AnalyticsLevelInput => ({
+            field: level.column,
+            sort: levelSort(level, measures),
+          })),
+          measures,
+          sorting: query.sorting,
+          grandTotal: config.totals?.grandTotal ?? false,
+          expansion: state.groupExpansion,
+          pageSize: GROUP_PAGE_SIZE,
+          shown,
+        });
+
+  // A new grouping, filter or search starts every group at its first page again.
+  const resetKey = JSON.stringify([fields, query.filter, query.search]);
+  const [lastReset, setLastReset] = React.useState(resetKey);
+  if (lastReset !== resetKey) {
+    setLastReset(resetKey);
+    setShown(new Map());
+  }
+
+  return {
+    handle,
+    request,
+    fields,
+    pageSize: GROUP_PAGE_SIZE,
+    showMore: (id: string, current: number): void =>
+      setShown((previous: ReadonlyMap<string, number>) => showMoreOf(previous, id, current, GROUP_PAGE_SIZE)),
+  };
+}

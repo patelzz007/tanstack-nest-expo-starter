@@ -34,8 +34,8 @@ describe("analytics from the keyboard alone", () => {
         initialAnalyticsState={{ grouping: [{ column: "region" }] }}
       />,
     );
-    const region = container.querySelector<HTMLElement>('[data-slot="data-table-analytics-status"]');
-    if (region === null) throw new Error("no analytics status");
+    const region = container.querySelector<HTMLElement>('[data-slot="data-table-announcer"]');
+    if (region === null) throw new Error("no live region");
     expect(region).toHaveAttribute("aria-live", "polite");
     const said: string[] = [];
     const observer = new MutationObserver((): void => {

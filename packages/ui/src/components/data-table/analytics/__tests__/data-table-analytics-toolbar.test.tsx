@@ -45,7 +45,7 @@ describe("the analytics view's feature toolbar", () => {
   it("filters the analytics rows through the search in that toolbar", async () => {
     const user = userEvent.setup();
     renderSales([globalSearch({ debounceMs: 0 }), REVENUE, totals()]);
-    const table = screen.getByRole("table", { name: "Sales" });
+    const table = screen.queryByRole("treegrid", { name: "Sales" }) ?? screen.getByRole("table", { name: "Sales" });
     const before = within(table).getAllByRole("row").length;
     await user.type(screen.getByRole("searchbox", { name: "Search rows" }), "South");
     expect(within(table).getAllByRole("row").length).toBeLessThan(before);
