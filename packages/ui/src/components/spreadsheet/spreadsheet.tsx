@@ -25,6 +25,7 @@ import {
   type SpreadsheetWorkbook,
   type SpreadsheetSheetInput,
 } from "@repo/ui-kit-logic";
+import { useIsRtl } from "@repo/ui/hooks/use-is-rtl";
 import { cn } from "@repo/ui/lib/utils";
 import type { RowData } from "@tanstack/react-table";
 import * as React from "react";
@@ -102,6 +103,7 @@ export interface SpreadsheetProps<TRow extends RowData> {
   /** An IANA zone for instants; left out, each viewer's own zone. */
   readonly timeZone?: string | undefined;
   readonly density?: SpreadsheetDensity | undefined;
+  /** The text direction; left out, the page's (the nearest `dir` attribute), so the arrows and tabs follow it. */
   readonly dir?: "ltr" | "rtl" | undefined;
   /** The grid's height in pixels. 420 by default. */
   readonly height?: number | undefined;
@@ -139,7 +141,7 @@ export function Spreadsheet<TRow extends RowData>(props: SpreadsheetProps<TRow>)
     locale = "en-US",
     timeZone,
     density = "default",
-    dir = "ltr",
+    dir,
     height = 420,
     warnings = consoleGridWarnings,
     platform = webGridPlatform,
@@ -221,6 +223,9 @@ export function Spreadsheet<TRow extends RowData>(props: SpreadsheetProps<TRow>)
   const [counts] = React.useState(() => spreadsheetPinnedCounts(ordered));
   const pinned = React.useCallback((sheetId: string) => (sheetId === SPREADSHEET_DATA_SHEET_ID ? counts : NO_PINS), [counts]);
   const [clipboard] = React.useState(() => capabilities.clipboard?.clipboard ?? createWebGridClipboard());
+  const root = React.useRef<HTMLDivElement | null>(null);
+  const pageRtl = useIsRtl(root);
+  const direction = dir ?? (pageRtl ? "rtl" : "ltr");
   const controller = useSpreadsheetController({
     workbook,
     capabilities,
@@ -231,7 +236,7 @@ export function Spreadsheet<TRow extends RowData>(props: SpreadsheetProps<TRow>)
     clipboard,
     commandPort,
     onTransaction,
-    direction: dir,
+    direction,
     pinned,
   });
   const { sheet, layout, selection } = controller;
@@ -245,7 +250,7 @@ export function Spreadsheet<TRow extends RowData>(props: SpreadsheetProps<TRow>)
   const platformName = platform.platform();
 
   return (
-    <div dir={dir} data-density={density} className={cn("flex flex-col gap-2", className)}>
+    <div ref={root} dir={dir} data-density={density} className={cn("flex flex-col gap-2", className)}>
       <SpreadsheetToolbar
         controller={controller}
         capabilities={capabilities}
@@ -285,7 +290,7 @@ export function Spreadsheet<TRow extends RowData>(props: SpreadsheetProps<TRow>)
           controller={controller}
           labels={labels}
           editable={capabilities.sheets}
-          direction={dir}
+          direction={direction}
         />
       ) : null}
       <SpreadsheetStatusBar labels={labels} message={controller.message} summary={summary} locale={locale} />

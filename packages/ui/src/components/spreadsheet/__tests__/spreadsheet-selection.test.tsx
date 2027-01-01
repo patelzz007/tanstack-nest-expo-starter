@@ -149,6 +149,20 @@ describe("selecting with the keyboard", () => {
     expect(activeAddress()).toBe("A1");
   });
 
+  it("follows a right-to-left page when it is given no direction", async () => {
+    document.documentElement.dir = "rtl";
+    try {
+      const { user } = renderSheet();
+      grid().focus();
+      await user.keyboard("{ArrowLeft}");
+      expect(activeAddress()).toBe("B1");
+      await user.keyboard("{ArrowRight}");
+      expect(activeAddress()).toBe("A1");
+    } finally {
+      document.documentElement.removeAttribute("dir");
+    }
+  });
+
   it("keeps one cell without range selection: Shift moves, headers and Ctrl+A do nothing", async () => {
     const { rangeSelection, editing } = await import("@repo/ui/components/spreadsheet");
     const { user, container } = renderSheet({ features: [rangeSelection(), editing()].slice(1) });

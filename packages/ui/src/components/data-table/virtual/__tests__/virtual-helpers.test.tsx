@@ -2,7 +2,6 @@ import {
   keptRange,
   keyAt,
   sizeAt,
-  useViewportIsRtl,
   windowHeadersOf,
   windowRowsOf,
 } from "@repo/ui/components/data-table/virtual/use-data-table-windows";
@@ -21,19 +20,6 @@ describe("the window helpers", () => {
   it("drop window items past the rows, and headers of a missing group", () => {
     expect(windowRowsOf([{ index: 5, key: "x", start: 0, end: 1, size: 1, lane: 0 }], [])).toEqual([]);
     expect(windowHeadersOf(undefined, null)).toEqual([]);
-  });
-
-  it("read the viewport's direction before the first paint, and again when it changes", () => {
-    const page = document.createElement("div");
-    page.dir = "rtl";
-    const viewport = document.createElement("div");
-    page.append(viewport);
-    const { result, rerender } = renderHook(() => useViewportIsRtl({ current: viewport }));
-    expect(result.current).toBe(true);
-    page.dir = "ltr";
-    rerender();
-    expect(result.current).toBe(false);
-    expect(renderHook(() => useViewportIsRtl({ current: null })).result.current).toBe(false);
   });
 
   it("widen the mounted run to reach a kept row on either side, and leave it alone with none kept", () => {
