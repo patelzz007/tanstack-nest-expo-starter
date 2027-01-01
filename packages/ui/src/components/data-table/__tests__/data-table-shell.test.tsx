@@ -7,7 +7,7 @@ import {
   type GridQueryPort,
   type GridResult,
 } from "@repo/ui-kit-logic";
-import { DataTable, type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table";
+import { DataTable, keyboardNavigation, type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table";
 import {
   columnFilteringFeature,
   createFilteredRowModel,
@@ -247,6 +247,28 @@ describe("DataTable layout and copy", () => {
     expect(container.querySelector('[data-slot="data-table-viewport"]')).toHaveStyle({ maxHeight: "200px" });
     expect(container.querySelector('[data-slot="data-table-header"]')).toHaveClass("sticky");
     expect(screen.getAllByRole("row").map((row) => row.getAttribute("aria-rowindex"))).toEqual(["1", "2", "3", "4"]);
+  });
+
+  it("makes a bounded scroll box a tab stop, so the keyboard can scroll a table with no control in it", async () => {
+    const { container, rerender } = render(
+      <DataTable data={todos} columns={columns} getRowId={idOf} aria-label="Todos" maxHeight={200} />,
+    );
+    const viewport = container.querySelector('[data-slot="data-table-viewport"]');
+    expect(viewport).toHaveAttribute("tabindex", "0");
+    expect(await accessibilityViolations(container)).toEqual([]);
+    rerender(<DataTable data={todos} columns={columns} getRowId={idOf} aria-label="Todos" />);
+    expect(container.querySelector('[data-slot="data-table-viewport"]')).not.toHaveAttribute("tabindex");
+    rerender(
+      <DataTable
+        data={todos}
+        columns={columns}
+        getRowId={idOf}
+        aria-label="Todos"
+        maxHeight={200}
+        features={[keyboardNavigation()]}
+      />,
+    );
+    expect(container.querySelector('[data-slot="data-table-viewport"]')).not.toHaveAttribute("tabindex");
   });
 
   it("says 'no rows match' when the search hides every row, and takes other copy", () => {

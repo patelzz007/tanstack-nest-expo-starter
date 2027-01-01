@@ -353,14 +353,18 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
   const overlay = renderViewSlots(slots, (slot) => slot.overlay, view);
   const virtual = config.virtualization;
   const boundedHeight = maxHeight ?? virtual?.height;
+  // A box that scrolls must be reachable by keyboard (WCAG 2.1.1, axe's scrollable-region-focusable), in case the table
+  // holds no control to tab into. A keyboard grid already takes the focus itself.
+  const scrollStop = boundedHeight !== undefined && keyboard.role !== "grid" ? 0 : undefined;
   const { rowWindow, columnWindow } = windows;
 
   const tableNode = (
     <div
       ref={viewportRef}
       data-slot="data-table-viewport"
-      className="relative w-full overflow-auto rounded-md border motion-safe:scroll-smooth"
+      className="relative w-full overflow-auto rounded-md border outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:scroll-smooth"
       style={boundedHeight === undefined ? undefined : { maxHeight: boundedHeight }}
+      tabIndex={scrollStop}
       onFocusCapture={windowFocus.onFocusCapture}
     >
       <table
