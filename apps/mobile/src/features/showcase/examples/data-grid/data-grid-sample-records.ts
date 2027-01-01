@@ -14,8 +14,8 @@ import type { NonEmpty } from "../example-support";
 
 export const EMPLOYEE_STATUSES: NonEmpty<EmployeeStatus> = ["Active", "Inactive", "Pending", "Blocked"];
 
-const EmployeeStatusSchema = z.enum(["Active", "Inactive", "Pending", "Blocked"]);
-export type EmployeeStatus = z.output<typeof EmployeeStatusSchema>;
+const MobileEmployeeStatusSchema = z.enum(["Active", "Inactive", "Pending", "Blocked"]);
+export type EmployeeStatus = z.output<typeof MobileEmployeeStatusSchema>;
 
 /** An employee as the API sends one (`mobile-employees`, 48 of them; `mobile-employees-12`, the first 12). */
 export const EMPLOYEE_ROWS = z.object({
@@ -23,7 +23,7 @@ export const EMPLOYEE_ROWS = z.object({
   name: z.string(),
   email: z.string(),
   role: z.string(),
-  status: EmployeeStatusSchema,
+  status: MobileEmployeeStatusSchema,
   balance: z.number(),
   transactions: z.number(),
 });
@@ -76,15 +76,15 @@ const OrderItemSchema = z.object({
 });
 export type OrderItem = z.output<typeof OrderItemSchema>;
 
-const OrderStatusSchema = z.enum(["Paid", "Shipped", "Pending", "Refunded"]);
-export type OrderStatus = z.output<typeof OrderStatusSchema>;
+const MobileOrderStatusSchema = z.enum(["Paid", "Shipped", "Pending", "Refunded"]);
+export type OrderStatus = z.output<typeof MobileOrderStatusSchema>;
 
 /** An order as the API sends one (`mobile-orders`): its line items ride along, its total is the server's. */
 export const ORDER_ROWS = z.object({
   id: z.string(),
   number: z.string(),
   customer: z.string(),
-  status: OrderStatusSchema,
+  status: MobileOrderStatusSchema,
   items: z.array(OrderItemSchema),
   total: z.number(),
 });
