@@ -115,6 +115,8 @@
  * hover stays neutral (rule 07); a selected row takes a light wash of the accent, so selection never reads as hover.
  * Every one is opaque, because pinned cells and the sticky header must hide what scrolls beneath them. The flashes
  * are the row-status tints a saved or refused row starts from (components/data-table/motion/row-motion.ts), fading to its own surface.
+ * The resize line (components/data-table/columns/data-table-resize-handle.tsx) is thin and quiet while the header is
+ * hovered, strong (the accent) while its edge is hovered, focused or dragged, and its drag guide takes the strong one.
  */
 :root {
   --data-table-surface: var(--card);
@@ -124,6 +126,8 @@
   --data-table-row-selected-hover: color-mix(in oklab, var(--primary) 11%, var(--card));
   --data-table-flash-saved: color-mix(in oklab, var(--success) 18%, var(--card));
   --data-table-flash-error: color-mix(in oklab, var(--destructive) 16%, var(--card));
+  --data-table-resize-line: color-mix(in oklab, var(--muted-foreground) 45%, var(--data-table-head));
+  --data-table-resize-active: var(--primary);
 }
 
 /* The indeterminate line a refreshing DataTable shows along its top edge; still under reduced motion. */

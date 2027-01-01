@@ -7,6 +7,12 @@
 // start, the edge that moves) and is a focusable `separator` whose value is the width. A pointer drags it, mouse, pen
 // or touch; the arrow keys move it by a step, Shift by a larger one, Home and End go to the narrowest and widest; Enter
 // or a double-click fits the column to its content. Its direction is read where it is, so a right-to-left page works.
+//
+// How it shows itself (rule 51: a control must look like one). The hit area is 12 pixels inside the column's edge,
+// and its line is drawn on the edge itself, so it lines up with a divider between the columns. With a fine pointer the
+// line rests hidden and every resizable edge shows a thin line while the pointer is over the header row; on touch,
+// where nothing hovers, the thin line always shows. Hovered, focused or dragged, the line turns strong. While a drag
+// lasts, a guide runs down the visible rows and a readout beside the edge says the width.
 
 import {
   autoSizeGridColumns,
@@ -46,11 +52,45 @@ export interface DataTableResizeHandleProps<TData extends RowData> {
 /** The primary button of a mouse, the contact of a pen or a finger. */
 const PRIMARY_BUTTON = 0;
 
+/** The handle: a 12-pixel strip down the header's edge, above the header's own parts. */
+const HANDLE_CLASS =
+  "absolute inset-y-0 z-[1] w-3 cursor-col-resize touch-none outline-none select-none focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50";
+
+/**
+ * The handle's line, drawn on the column's edge. A fine pointer sees it only while over the header row (`thead:hover`
+ * outranks the `pointer-fine` rule); touch always sees it. Hovered, focused or dragged, it is wider and strong.
+ */
+const LINE_CLASS = cn(
+  "after:pointer-events-none after:absolute after:inset-y-0 after:w-px after:bg-(--data-table-resize-line)",
+  "pointer-fine:after:opacity-0 [thead:hover_&]:after:opacity-100",
+  "motion-safe:after:transition-[opacity,background-color] motion-safe:after:duration-150",
+  "hover:after:w-0.5 hover:after:bg-(--data-table-resize-active) hover:after:opacity-100",
+  "focus-visible:after:w-0.5 focus-visible:after:bg-(--data-table-resize-active) focus-visible:after:opacity-100",
+  "data-resizing:after:w-0.5 data-resizing:after:bg-(--data-table-resize-active) data-resizing:after:opacity-100",
+  "forced-colors:after:bg-[CanvasText] forced-colors:data-resizing:after:bg-[Highlight]",
+);
+
+/** The guide that runs down the visible rows while a drag lasts. */
+const GUIDE_CLASS = "pointer-events-none absolute top-0 w-0.5 bg-(--data-table-resize-active) forced-colors:bg-[Highlight]";
+
+/** The width readout beside the edge while a drag lasts, inside the column, so the last column's stays in view. */
+const READOUT_CLASS =
+  "pointer-events-none absolute top-full mt-1 rounded-md bg-foreground px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-background tabular-nums shadow-sm forced-colors:border forced-colors:border-[CanvasText]";
+
+/** How far the guide reaches: from the handle's top to the bottom of the table's visible area. */
+function guideHeightOf(handle: HTMLElement): number {
+  const viewport = handle.closest<HTMLElement>('[data-slot="data-table-viewport"]');
+  if (viewport === null) return 0;
+  const bottom = viewport.getBoundingClientRect().top + viewport.clientHeight;
+  return Math.max(0, Math.round(bottom - handle.getBoundingClientRect().top));
+}
+
 /** A column header's resize handle. */
 export function DataTableResizeHandle<TData extends RowData>(props: DataTableResizeHandleProps<TData>): React.JSX.Element {
   const { header, view, labels, bounds, steps, direction } = props;
   const { column } = header;
-  const [dragging, setDragging] = React.useState(false);
+  // The guide's height while a drag lasts; `null` when no drag is under way.
+  const [guide, setGuide] = React.useState<number | null>(null);
   const stopDrag = React.useRef<(() => void) | null>(null);
   // A handle unmounted mid-drag (its column hidden, the grid gone) takes its document listeners with it.
   React.useEffect((): (() => void) => (): void => stopDrag.current?.(), []);
@@ -62,13 +102,18 @@ export function DataTableResizeHandle<TData extends RowData>(props: DataTableRes
   // A column can be pinned only when the table registered pinning; without it the method does not exist.
   const pinnedToEnd = hasTableFeature(column.table, "columnPinningFeature") && column.getIsPinned() === "end";
   const signAt = (element: Element): 1 | -1 => gridResizeSign(direction ?? gridResizeDirectionOf(element), pinnedToEnd);
+  // The edge that moves: the inline end, or an end-pinned column's inline start.
+  const edge = pinnedToEnd ? "start-0" : "end-0";
 
   /** Fits the header's columns to their content. */
   const autoSize = (element: Element): void => {
     autoSizeGridColumns(element.closest("table"), column.getLeafColumns(), bounds);
   };
 
-  /** Starts a drag: the widths follow the pointer until it is released, cancelled or the window loses focus. */
+  /**
+   * Starts a drag: the widths follow the pointer until it is released, cancelled or the window loses focus. The page
+   * keeps the resize cursor meanwhile, so it does not flicker as the pointer outruns the strip.
+   */
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>): void => {
     if (event.button !== PRIMARY_BUTTON) return;
     event.preventDefault();
@@ -79,6 +124,8 @@ export function DataTableResizeHandle<TData extends RowData>(props: DataTableRes
     const sign = signAt(event.currentTarget);
     const { ownerDocument } = event.currentTarget;
     const ownerWindow = ownerDocument.defaultView;
+    const { body } = ownerDocument;
+    const cursor = body.style.cursor;
     const onMove = (move: PointerEvent): void =>
       setGridColumnWidths(column.table, gridResizedWidths(startLeaves, (move.clientX - startX) * sign));
     const stop = (): void => {
@@ -86,15 +133,17 @@ export function DataTableResizeHandle<TData extends RowData>(props: DataTableRes
       ownerDocument.removeEventListener("pointerup", stop);
       ownerDocument.removeEventListener("pointercancel", stop);
       ownerWindow?.removeEventListener("blur", stop);
+      body.style.cursor = cursor;
       stopDrag.current = null;
-      setDragging(false);
+      setGuide(null);
     };
     ownerDocument.addEventListener("pointermove", onMove);
     ownerDocument.addEventListener("pointerup", stop);
     ownerDocument.addEventListener("pointercancel", stop);
     ownerWindow?.addEventListener("blur", stop);
+    body.style.cursor = "col-resize";
     stopDrag.current = stop;
-    setDragging(true);
+    setGuide(guideHeightOf(event.currentTarget));
   };
 
   /** Moves the edge with the arrows, goes to the bounds with Home and End, and auto-sizes with Enter. */
@@ -128,19 +177,25 @@ export function DataTableResizeHandle<TData extends RowData>(props: DataTableRes
       aria-valuemax={max}
       aria-valuetext={labels.width(width)}
       data-slot="data-table-resize-handle"
-      data-resizing={dragging || undefined}
+      data-resizing={guide !== null || undefined}
       onPointerDown={onPointerDown}
       onKeyDown={onKeyDown}
       onDoubleClick={(event: React.MouseEvent<HTMLDivElement>): void => autoSize(event.currentTarget)}
-      className={cn(
-        "absolute inset-y-0 z-[1] w-2 cursor-col-resize touch-none outline-none select-none focus-visible:outline-hidden",
-        pinnedToEnd ? "start-0" : "end-0",
-        // The line: thin at rest, the primary colour and full height while hovered, focused or dragged.
-        "after:absolute after:inset-y-2 after:start-1/2 after:w-px after:bg-border motion-safe:after:transition-colors",
-        "hover:after:inset-y-0 hover:after:bg-primary focus-visible:after:inset-y-0 focus-visible:after:w-0.5",
-        "focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:after:bg-primary",
-        dragging ? "after:inset-y-0 after:w-0.5 after:bg-primary" : "",
+      className={cn(HANDLE_CLASS, LINE_CLASS, edge, pinnedToEnd ? "after:start-0" : "after:end-0")}
+    >
+      {guide === null ? null : (
+        <>
+          <span
+            aria-hidden="true"
+            data-slot="data-table-resize-guide"
+            className={cn(GUIDE_CLASS, edge)}
+            style={{ height: guide }}
+          />
+          <span aria-hidden="true" data-slot="data-table-resize-readout" className={cn(READOUT_CLASS, edge)}>
+            {labels.readout(width)}
+          </span>
+        </>
       )}
-    />
+    </div>
   );
 }

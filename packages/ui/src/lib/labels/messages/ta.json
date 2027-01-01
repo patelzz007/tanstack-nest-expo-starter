@@ -527,6 +527,7 @@
     "columnSizing": {
       "resizeHandle": "{column} நெடுவரிசையின் அளவை மாற்று",
       "width": "{pixels} பிக்சல்கள்",
+      "readout": "{pixels} px",
       "autoSize": "நெடுவரிசை அளவைத் தானாக அமை",
       "autoSizeAll": "அனைத்து நெடுவரிசைகளின் அளவையும் தானாக அமை",
       "widen": "நெடுவரிசையை அகலமாக்கு",

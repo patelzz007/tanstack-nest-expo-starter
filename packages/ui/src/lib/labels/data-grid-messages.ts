@@ -244,6 +244,7 @@ export function bindDataGridLabels(m: DataGridMessages, t: DataGridMessageFormat
       ...m.columnSizing,
       resizeHandle: (column) => t(m.columnSizing.resizeHandle, { column }),
       width: (pixels) => t(m.columnSizing.width, { pixels }),
+      readout: (pixels) => t(m.columnSizing.readout, { pixels }),
       resized: (column, pixels) => t(m.columnSizing.resized, { column, pixels }),
       autoSizedAll: (count) => t(m.columnSizing.autoSizedAll, { count }),
       wasReset: (column, pixels) => t(m.columnSizing.wasReset, { column, pixels }),

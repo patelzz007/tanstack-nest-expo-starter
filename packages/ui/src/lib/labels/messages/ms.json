@@ -540,6 +540,7 @@
     "columnSizing": {
       "resizeHandle": "Ubah saiz {column}",
       "width": "{pixels} piksel",
+      "readout": "{pixels} px",
       "autoSize": "Laraskan saiz lajur secara automatik",
       "autoSizeAll": "Laraskan saiz semua lajur secara automatik",
       "widen": "Lebarkan lajur",

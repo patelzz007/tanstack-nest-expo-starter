@@ -527,6 +527,7 @@
     "columnSizing": {
       "resizeHandle": "调整“{column}”列宽度",
       "width": "{pixels} 像素",
+      "readout": "{pixels} 像素",
       "autoSize": "自动调整列宽",
       "autoSizeAll": "自动调整所有列宽",
       "widen": "加宽列",

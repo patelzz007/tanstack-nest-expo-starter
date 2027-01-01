@@ -125,6 +125,52 @@ describe("DataTable column sizing", () => {
     expect(handle("Name")).toHaveAttribute("aria-valuenow", "60");
   });
 
+  it("shows a guide down the visible rows and the width beside the edge while a drag lasts, with the resize cursor", () => {
+    const { container } = renderPeople();
+    const viewport = container.querySelector<HTMLElement>('[data-slot="data-table-viewport"]');
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(function clientHeight(this: HTMLElement): number {
+      return this === viewport ? 300 : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function rect(this: HTMLElement): DOMRect {
+      return new DOMRect(0, this === viewport ? 40 : 60, 0, 0);
+    });
+    const name = handle("Name");
+    expect(name.querySelector('[data-slot="data-table-resize-readout"]')).toBeNull();
+    fireEvent.pointerDown(name, { button: 0, clientX: 100 });
+    expect(document.body.style.cursor).toBe("col-resize");
+    // The viewport's visible bottom (40 + 300) less the handle's top (60).
+    expect(name.querySelector('[data-slot="data-table-resize-guide"]')).toHaveStyle({ height: "280px" });
+    fireEvent.pointerMove(document, { clientX: 134 });
+    const readout = name.querySelector('[data-slot="data-table-resize-readout"]');
+    expect(readout).toHaveTextContent("184 px");
+    expect(readout).toHaveAttribute("aria-hidden", "true");
+    expect(readout).toHaveClass("end-0");
+    fireEvent.pointerUp(document);
+    expect(document.body.style.cursor).toBe("");
+    expect(name.querySelector('[data-slot="data-table-resize-guide"]')).toBeNull();
+  });
+
+  it("reaches no further than the handle when it is outside a viewport", () => {
+    const { container } = renderPeople();
+    container.querySelector('[data-slot="data-table-viewport"]')?.removeAttribute("data-slot");
+    fireEvent.pointerDown(handle("Name"), { button: 0, clientX: 100 });
+    expect(handle("Name").querySelector('[data-slot="data-table-resize-guide"]')).toHaveStyle({ height: "0px" });
+    fireEvent.pointerUp(document);
+  });
+
+  it("draws its line on the column's edge, shown on header hover with a fine pointer and always on touch", () => {
+    renderPeople({ features: [columnSizing(), pinning], initialState: { columnPinning: { start: [], end: ["name"] } } });
+    expect(handle("City")).toHaveClass(
+      "w-3",
+      "end-0",
+      "after:end-0",
+      "pointer-fine:after:opacity-0",
+      "[thead:hover_&]:after:opacity-100",
+    );
+    expect(handle("Name")).toHaveClass("start-0", "after:start-0");
+    expect(handle("City").className).toContain("forced-colors:after:bg-[CanvasText]");
+  });
+
   it("scales a group's columns together and stops at the first column's bound", async () => {
     const user = userEvent.setup();
     renderPeople();

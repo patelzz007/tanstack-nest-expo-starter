@@ -8,6 +8,8 @@ export interface ColumnSizingLabels {
   readonly resizeHandle: (column: string) => string;
   /** What a screen reader hears for the handle's value. */
   readonly width: (pixels: number) => string;
+  /** The short width beside the edge while a drag lasts, such as "184 px". */
+  readonly readout: (pixels: number) => string;
   readonly autoSize: string;
   readonly autoSizeAll: string;
   readonly widen: string;
@@ -25,6 +27,7 @@ export interface ColumnSizingLabels {
 export const DEFAULT_COLUMN_SIZING_LABELS: ColumnSizingLabels = {
   resizeHandle: (column: string): string => `Resize ${column}`,
   width: (pixels: number): string => `${String(pixels)} pixels`,
+  readout: (pixels: number): string => `${String(pixels)} px`,
   autoSize: "Auto-size column",
   autoSizeAll: "Auto-size all columns",
   widen: "Widen column",

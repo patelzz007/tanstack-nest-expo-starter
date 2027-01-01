@@ -540,6 +540,7 @@
     "columnSizing": {
       "resizeHandle": "Resize {column}",
       "width": "{pixels} pixels",
+      "readout": "{pixels} px",
       "autoSize": "Auto-size column",
       "autoSizeAll": "Auto-size all columns",
       "widen": "Widen column",
