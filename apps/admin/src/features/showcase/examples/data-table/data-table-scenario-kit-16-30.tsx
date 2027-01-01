@@ -9,7 +9,6 @@ import { KpiStatCard, type KpiChange, type KpiChangeDirection, type KpiChangeSen
 import { formatMinorUnits, formatMinorUnitsCompact } from "@repo/ui/lib/format/money";
 import { formatCount, formatPercent, formatPercentChange } from "@repo/ui/lib/format/number";
 import type * as React from "react";
-import { z } from "zod";
 
 import { figureKey, type ShowcaseDatasetFigure } from "@/features/showcase/application/showcase-dataset-source";
 import type { ShowcaseKpi } from "@/features/showcase/utils/showcase-presentation";
@@ -140,47 +139,6 @@ export const SCENARIO_PAGE_SIZE = 100;
  * did when it held its rows itself, and the API still sorts, filters and searches them.
  */
 export const EVERY_ROW: GridState["pagination"] = { kind: "offset", pageIndex: 0, pageSize: SCENARIO_PAGE_SIZE };
-
-const RowFieldsSchema = z.record(z.string(), z.json());
-const FiniteSchema = z.number().finite();
-
-/** The numbers of one field across rows; a cell that is not a number is left out. */
-function numbersOf(rows: readonly object[], columnId: string): number[] {
-  return rows.flatMap((row: object): number[] => {
-    const value = FiniteSchema.safeParse(RowFieldsSchema.parse(row)[columnId]);
-    return value.success ? [value.data] : [];
-  });
-}
-
-/** One roll-up of some numbers. */
-function rollUp(values: readonly number[], aggregation: NonNullable<ShowcaseKpi["source"]>["aggregation"]): number {
-  const total = values.reduce((sum: number, value: number): number => sum + value, 0);
-  switch (aggregation) {
-    case "sum":
-      return total;
-    case "count":
-      return values.length;
-    case "average":
-      return values.length === 0 ? 0 : total / values.length;
-    case "min":
-      return values.length === 0 ? 0 : Math.min(...values);
-    case "max":
-      return values.length === 0 ? 0 : Math.max(...values);
-  }
-}
-
-/**
- * analytics: wired by the analytics track. The key figures of a scenario that holds every row (the analytics shim),
- * with each figure that rolls up a column worked out again over those rows, so an action taken here (a claim opened,
- * an invoice paid) shows in them at once. A figure with no column keeps the API's value.
- */
-export function kpisOverRows(kpis: readonly ShowcaseKpi[], rows: readonly object[]): ShowcaseKpi[] {
-  return kpis.map((kpi: ShowcaseKpi): ShowcaseKpi => {
-    if (kpi.source === undefined) return kpi;
-    const current = rollUp(numbersOf(rows, kpi.source.columnId), kpi.source.aggregation);
-    return { ...kpi, value: { ...kpi.value, current } };
-  });
-}
 
 /** The figures the API works out for the key figures that roll up a column, for `useShowcaseDatasetFigures`. */
 export function kpiFigures(kpis: readonly ShowcaseKpi[]): ShowcaseDatasetFigure[] {
