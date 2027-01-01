@@ -874,7 +874,7 @@
   {
     "id": "c-data-table-scenario-29",
     "label": "Inventory Manager",
-    "description": "Scenario 29. 10,000 stock lines in one windowed list: movements and count, value at cost, stock flow, status and a reorder check, under key figures against the PO budget. Best for large stock lists. Uses inventoryPreset (search, sorting, department and status filters, virtualization) and columnPinning.",
+    "description": "Scenario 29. 10,000 stock lines in one windowed list: movements and count, value at cost, stock flow, status and a reorder check, under key figures against the PO budget. Best for large stock lists. Import recounts the lines a month-end count sheet names, Needs reorder is a one-press filter, and Views keeps an arrangement. Uses inventoryPreset (search, sorting, department and status filters, virtualization), columnPinning, filterBuilder, quickFilters, savedViews and importing.",
     "file": "data-table-scenario-29",
     "export": "DataTableScenario29Example",
     "group": "Advanced scenarios"

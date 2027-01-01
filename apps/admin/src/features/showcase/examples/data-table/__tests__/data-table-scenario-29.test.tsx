@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
+import { textImportParser, type CommitOutcome } from "@repo/ui-kit-logic";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
@@ -7,6 +9,10 @@ import {
   departmentTone,
   INVENTORY_SIZE,
   inventoryRows,
+  linesAfterCounts,
+  recounted,
+  stockCountCommitter,
+  type StockCount,
 } from "@/features/showcase/examples/data-table/data-table-scenario-29";
 import type { InventoryRow } from "@/features/showcase/sample-data/data-grid";
 
@@ -20,6 +26,7 @@ import {
   tableNamed,
   useScenarioHarness,
 } from "./data-table-scenario-16-30-harness";
+import { chooseView, saveViewAs } from "./data-table-wiring-test-kit";
 
 useScenarioHarness();
 
@@ -38,6 +45,7 @@ beforeEach((): void => {
 });
 afterEach((): void => {
   for (const spy of viewport) spy.mockRestore();
+  localStorage.clear();
 });
 
 /** The seeded line at `index`. */
@@ -111,5 +119,64 @@ describe("scenario 29, Inventory Manager", () => {
   it("gives each department its own badge tone, and an unknown one a plain badge", () => {
     expect(departmentTone("Pantry")).toBe("green");
     expect(departmentTone("Garden")).toBe("secondary");
+  });
+
+  it("shows only the lines to reorder in one press, and keeps that as a view to come back to", async () => {
+    const user = userEvent.setup();
+    renderScenario(<DataTableScenario29Example size={LINES} />);
+    const table = tableNamed("Stock lines");
+    const quick = screen.getByRole("group", { name: "Quick filters" });
+    await user.click(within(quick).getByRole("button", { name: /^Needs reorder/u }));
+    await waitFor((): void => expect(mountedLines(table).every((row) => row.needsReorder)).toBe(true));
+    await saveViewAs(user, "To reorder");
+    await user.click(within(quick).getByRole("button", { name: /^Needs reorder/u }));
+    await waitFor((): void => expect(mountedLines(table).some((row) => !row.needsReorder)).toBe(true));
+    await chooseView(user, "To reorder");
+    await waitFor((): void => expect(mountedLines(table).every((row) => row.needsReorder)).toBe(true));
+  });
+
+  it("recounts a line from the month-end count sheet, and lists a SKU no line has", async () => {
+    const user = userEvent.setup();
+    renderScenario(<DataTableScenario29Example size={LINES} importParsers={[textImportParser()]} />);
+    const table = tableNamed("Stock lines");
+    const line = lineAt(0);
+    await user.click(screen.getByRole("button", { name: "Import" }));
+    const dialog = await screen.findByRole("dialog", { name: "Import records" });
+    const sheet = `SKU,Counted\n${line.sku},0\nNO-SUCH-SKU,4\n`;
+    await user.upload(within(dialog).getByLabelText("File to import"), new File([sheet], "counts.csv", { type: "text/csv" }));
+    await user.click(await within(dialog).findByRole("button", { name: /^Import 2 rows/u }));
+    expect(await within(dialog).findByText(/No stock line has the SKU NO-SUCH-SKU\./u)).toBeTruthy();
+    await user.keyboard("{Escape}");
+    await waitFor((): void => expect(bodyCell(table, line.id, "status").textContent).toContain("Out of stock"));
+  });
+
+  it("recounts a line by the dataset's rules, and leaves the lines a sheet does not name", async () => {
+    const line = { ...lineAt(0), reorderPoint: 10, reorderQuantity: 24, unitCost: 500, closing: 30 };
+    expect(recounted(line, 30)).toMatchObject({
+      countVariance: 0,
+      stockValue: 15_000,
+      needsReorder: false,
+      poValue: 0,
+      status: "in stock",
+    });
+    expect(recounted(line, 8)).toMatchObject({ countVariance: -22, needsReorder: true, poValue: 12_000, status: "low" });
+    expect(recounted(line, 0)).toMatchObject({ needsReorder: true, status: "out of stock" });
+    const [first, second] = [lineAt(0), lineAt(1)];
+    const after = linesAfterCounts([first, second], [{ sku: first.sku, monthEndCount: 0 }]);
+    expect(after.at(0)?.monthEndCount).toBe(0);
+    expect(after.at(1)).toBe(second);
+    const applied: StockCount[][] = [];
+    const committer = stockCountCommitter(new Set([first.sku]), (counts): void => {
+      applied.push([...counts]);
+    });
+    const outcome: CommitOutcome = await committer.commit({
+      mode: "partial",
+      records: [
+        { sourceRow: 2, record: { sku: first.sku, monthEndCount: 3 } },
+        { sourceRow: 3, record: { sku: "X", monthEndCount: 1 } },
+      ],
+    });
+    expect(applied).toEqual([[{ sku: first.sku, monthEndCount: 3 }]]);
+    expect(outcome).toEqual({ kind: "committed", rejected: [{ sourceRow: 3, message: "No stock line has the SKU X." }] });
   });
 });

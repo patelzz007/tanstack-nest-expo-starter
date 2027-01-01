@@ -2,24 +2,40 @@
 // month (opening, receipts, sales, adjustments, book closing, the month-end count and its variance), its value at cost,
 // twelve months of stock flow, its status and whether it needs reordering, with the purchase order that would draft.
 // Department and status filters, search and sorting are the grid's; the key figures sum every line. The rows are made
-// once, on first use, never at import, and the window mounts only the lines in view.
+// once, on first use, never at import, and the window mounts only the lines in view. "Import" takes the month-end
+// count sheet (CSV or Excel: a SKU and its count per line) and recounts each line it names, so its variance, value,
+// status and reorder follow; "Needs reorder" is a one-press filter over the filter builder; and Views keeps the
+// person's own arrangements of the list by name, in this browser.
 //
 // Left out, and why: department rails (`grouping`) and `totals` draw the analytics view, which the row window does not
 // reach yet; typed receipts and counts need `editing()` and `validation()`, which the DataTable does not have (the
 // Spreadsheet does).
 
+import type {
+  CommitBatch,
+  CommitOutcome,
+  GridQuickFilter,
+  ImportCommitter,
+  ImportField,
+  ImportRecordParser,
+} from "@repo/ui-kit-logic";
 import type { BadgeVariant } from "@repo/ui/components/badge";
 import {
   analyticsCell,
   columnPinning,
   DataTable,
+  filterBuilder,
+  importing,
   inventoryPreset,
+  quickFilters,
+  savedViews,
   type DataTableColumnDef,
   type DataTableFeature,
   type GridFilterOption,
 } from "@repo/ui/components/data-table";
 import { cellRenderer } from "@repo/ui/components/data-table-cells/data-table-cells";
 import * as React from "react";
+import { z } from "zod";
 
 import { inventoryManagerDataset, type InventoryRow } from "@/features/showcase/sample-data/data-grid";
 
@@ -66,6 +82,74 @@ const STATUSES: readonly GridFilterOption[] = [
   { value: "low", label: "Low" },
   { value: "out of stock", label: "Out of stock" },
 ];
+
+/** One line of the month-end count sheet: the SKU counted and how many units were found. */
+export const StockCountSchema = z.object({ sku: z.string().min(1), monthEndCount: z.int().min(0) });
+
+/** A line of the count sheet, once checked. */
+export type StockCount = z.output<typeof StockCountSchema>;
+
+/** What a column of the count sheet can fill: the SKU, and the count ("Counted" or "Qty" in most sheets). */
+const COUNT_FIELDS: readonly ImportField[] = [
+  { id: "sku", label: "SKU", type: "text", required: true },
+  { id: "monthEndCount", label: "Month-end count", type: "number", required: true, aliases: ["counted", "count", "qty"] },
+];
+
+/**
+ * A line recounted at `count` units: its variance against the book closing, its value at cost, whether it needs
+ * reordering and the PO that would draft, and its status, by the dataset's own rules.
+ */
+export function recounted(row: InventoryRow, count: number): InventoryRow {
+  const needsReorder = count <= row.reorderPoint;
+  let status: InventoryRow["status"] = needsReorder ? "low" : "in stock";
+  if (count === 0) status = "out of stock";
+  return {
+    ...row,
+    monthEndCount: count,
+    countVariance: count - row.closing,
+    stockValue: count * row.unitCost,
+    needsReorder,
+    poValue: needsReorder ? row.reorderQuantity * row.unitCost : 0,
+    status,
+  };
+}
+
+/** The lines after `counts`: each line whose SKU is counted takes its count, and the rest stay as they are. */
+export function linesAfterCounts(rows: readonly InventoryRow[], counts: readonly StockCount[]): readonly InventoryRow[] {
+  const bySku = new Map(counts.map((count: StockCount): [string, number] => [count.sku, count.monthEndCount]));
+  return rows.map((row: InventoryRow): InventoryRow => {
+    const count = bySku.get(row.sku);
+    return count === undefined ? row : recounted(row, count);
+  });
+}
+
+/**
+ * The count sheet's committer: a count for a SKU none of `known` is refused with its row number, and the rest are
+ * applied to the example's own lines through `apply`. A recount never changes a SKU, so `known` is read once.
+ */
+export function stockCountCommitter(
+  known: ReadonlySet<string>,
+  apply: (counts: readonly StockCount[]) => void,
+): ImportCommitter<StockCount> {
+  return {
+    supportsAtomic: true,
+    commit: (batch: CommitBatch<StockCount>): Promise<CommitOutcome> => {
+      const kept = batch.records.filter((entry): boolean => known.has(entry.record.sku));
+      const rejected = batch.records
+        .filter((entry): boolean => !known.has(entry.record.sku))
+        .map((entry) => ({ sourceRow: entry.sourceRow, message: `No stock line has the SKU ${entry.record.sku}.` }));
+      apply(kept.map((entry): StockCount => entry.record));
+      return Promise.resolve({ kind: "committed", rejected });
+    },
+  };
+}
+
+/** The lines that need reordering, as a one-press filter. */
+const NEEDS_REORDER: GridQuickFilter = {
+  id: "needs-reorder",
+  label: "Needs reorder",
+  node: { kind: "condition", field: "needsReorder", operator: "eq", value: true },
+};
 
 /** A count of units, right-aligned. */
 function units(
@@ -183,28 +267,75 @@ const COLUMNS: readonly DataTableColumnDef<InventoryRow>[] = [
   },
 ];
 
-// TODO(#51 wiring): importing({ formats: ["csv", "xlsx"] }) joins here, for the month-end counts.
-// TODO(#51 wiring): quickFilters(), with the filterBuilder() it needs, joins here, with the reorder view (needsReorder) as a one-press filter.
-// TODO(#51 wiring): savedViews() joins here, with the reorder view saved as a view.
-/** The inventory preset with department and status filters, and the SKU pinned while the rest scroll. */
-const FEATURES: readonly DataTableFeature[] = [
-  ...inventoryPreset({
-    filtering: {
-      columns: {
-        department: { kind: "select", label: "Department", options: DEPARTMENTS },
-        status: { kind: "select", label: "Status", options: STATUSES },
+/**
+ * The inventory preset with department and status filters, and the SKU pinned while the rest scroll; the filter
+ * builder with "Needs reorder" as a quick filter; the person's saved views; and the count sheet's import, saved
+ * through `counts` (`parsers` read the file on the page where given, in a Web Worker otherwise).
+ */
+function inventoryFeatures(
+  counts: ImportCommitter<StockCount>,
+  parsers: readonly ImportRecordParser[] | undefined,
+): readonly DataTableFeature[] {
+  // TODO(#51 follow-up): savedViews() starts empty for each person and takes no views to seed it with, so the reorder
+  // view is the "Needs reorder" quick filter, which anyone can save as a view of their own.
+  return [
+    ...inventoryPreset({
+      filtering: {
+        columns: {
+          department: { kind: "select", label: "Department", options: DEPARTMENTS },
+          status: { kind: "select", label: "Status", options: STATUSES },
+        },
       },
-    },
-  }),
-  columnPinning(),
-];
+    }),
+    columnPinning(),
+    filterBuilder({
+      columns: {
+        needsReorder: { kind: "boolean", label: "Needs reorder" },
+        department: { kind: "enum", options: DEPARTMENTS },
+        status: { kind: "enum", options: STATUSES },
+        monthEndCount: { kind: "number", label: "Month-end count" },
+        countVariance: { kind: "number", label: "Variance" },
+        supplier: { kind: "text" },
+      },
+    }),
+    quickFilters({ quickFilters: [NEEDS_REORDER] }),
+    savedViews({ gridId: "showcase-data-table-scenario-29" }),
+    importing({
+      schema: StockCountSchema,
+      fields: COUNT_FIELDS,
+      keyFields: ["sku"],
+      formats: ["text", "xlsx"],
+      mode: "partial",
+      onImport: counts,
+      ...(parsers === undefined ? {} : { parsers }),
+    }),
+  ];
+}
+
+/** The props of the example: how many lines it makes, and, in a test, the parsers that read a count sheet. */
+export interface DataTableScenario29Props {
+  readonly size?: number;
+  readonly importParsers?: readonly ImportRecordParser[];
+}
 
 /**
  * `size` stock lines (the page shows 10,000) under the key figures: stock value, lines to reorder, the PO draft against
- * its budget. A test takes a few hundred lines; the window keeps any size smooth.
+ * its budget. A test takes a few hundred lines; the window keeps any size smooth. "Import" recounts the lines a count
+ * sheet names; "Needs reorder" shows only the lines to reorder; Views keeps an arrangement by name.
  */
-export function DataTableScenario29Example({ size = INVENTORY_SIZE }: { readonly size?: number }): React.JSX.Element {
-  const [rows] = React.useState((): readonly InventoryRow[] => inventoryRows(size));
+export function DataTableScenario29Example({
+  size = INVENTORY_SIZE,
+  importParsers,
+}: DataTableScenario29Props): React.JSX.Element {
+  const [rows, setRows] = React.useState((): readonly InventoryRow[] => inventoryRows(size));
+  const [features] = React.useState((): readonly DataTableFeature[] =>
+    inventoryFeatures(
+      stockCountCommitter(new Set(rows.map((row: InventoryRow): string => row.sku)), (counts: readonly StockCount[]): void => {
+        setRows((current: readonly InventoryRow[]): readonly InventoryRow[] => linesAfterCounts(current, counts));
+      }),
+      importParsers,
+    ),
+  );
   const kpis = React.useMemo(() => inventoryManagerDataset.kpis(rows), [rows]);
   return (
     <div className="flex w-full min-w-0 flex-col gap-4">
@@ -213,7 +344,7 @@ export function DataTableScenario29Example({ size = INVENTORY_SIZE }: { readonly
         data={rows}
         columns={COLUMNS}
         getRowId={inventoryManagerDataset.rowId}
-        features={FEATURES}
+        features={features}
         initialState={{ columnPinning: { start: ["sku"], end: [] } }}
         aria-label="Stock lines"
       />
