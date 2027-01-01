@@ -228,6 +228,19 @@ describe("DataTableRecipeLiveStatus", () => {
 });
 
 describe("DataTableRecipeDeployments", () => {
+  it("names its table's section apart from the showcase section it sits in, so the landmarks stay unique", () => {
+    render(
+      <section aria-labelledby="deployments-title">
+        <h2 id="deployments-title">Deployments</h2>
+        <DataTableRecipeDeployments />
+      </section>,
+      { wrapper: UiKitTestProviders },
+    );
+
+    expect(screen.getAllByRole("region", { name: "Deployments" })).toHaveLength(1);
+    expect(screen.getByRole("region", { name: "Recent deployments" })).toBeTruthy();
+  });
+
   it("draws the newest deployment first, with its status, environment and duration", () => {
     render(<DataTableRecipeDeployments />, { wrapper: UiKitTestProviders });
 

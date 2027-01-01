@@ -243,7 +243,7 @@ const INITIAL_STATE: Partial<GridState> = { sorting: [{ id: "startedAtEpochMs", 
  */
 export function DataTableRecipeDeployments(): React.JSX.Element {
   return (
-    <DataTableFrame title="Deployments" description="Every build of every project, the newest first.">
+    <DataTableFrame title="Recent deployments" description="Every build of every project, the newest first.">
       <DataTable
         data={DEPLOYMENTS}
         columns={COLUMNS}
