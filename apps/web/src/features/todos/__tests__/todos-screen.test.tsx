@@ -561,3 +561,26 @@ describe("before the API answers", () => {
     await waitFor(() => expect(server.stored.map(({ title }) => title)).toEqual(["Water the plants", "Buy milk"]));
   });
 });
+
+describe("the layout", () => {
+  /** The density the table shows its rows in. */
+  const densityShown = (): string | null =>
+    document.querySelector("[data-slot=data-table-root]")?.getAttribute("data-density") ?? null;
+
+  it("remembers which columns were hidden, and the density", async () => {
+    await openPage([milk]);
+    press("Columns");
+    fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Added" }));
+    await waitFor(() => expect(screen.queryByRole("columnheader", { name: /^Added/u })).toBeNull());
+    press("Density");
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: "Compact" }));
+    await waitFor(() => expect(densityShown()).toBe("compact"));
+    cleanup();
+
+    await openPage([milk]);
+
+    await waitFor(() => expect(screen.queryByRole("columnheader", { name: /^Added/u })).toBeNull());
+    expect(screen.getByRole("columnheader", { name: /^Last changed/u })).toBeDefined();
+    expect(densityShown()).toBe("compact");
+  });
+});

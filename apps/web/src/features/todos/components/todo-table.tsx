@@ -11,6 +11,7 @@ import {
   DataTable,
   type DataTableColumnDef,
   type DataTableFeature,
+  type DataTableStateProps,
   density,
   exporting,
   faceting,
@@ -22,6 +23,7 @@ import {
   rowSelection,
   sorting,
   urlState,
+  useDataTablePreferences,
 } from "@repo/ui/components/data-table";
 import { CircleCheck, CircleDashed, Trash2 } from "lucide-react";
 import { type JSX, useMemo } from "react";
@@ -71,6 +73,27 @@ function createColumns(onOpen: OpenTodo): readonly DataTableColumnDef<Todo>[] {
   ];
 }
 
+/** The ids of the table's own columns, whose visibility is remembered. */
+const TODO_COLUMN_IDS: readonly string[] = ["title", "done", "createdAt", "updatedAt"];
+
+/**
+ * The columns shown and the density, as the person last chose them, kept in this browser under the grid's id. They are
+ * read after mount, so the server and the first client render agree, and applied in one update.
+ */
+function useRememberedLayout(): Pick<
+  DataTableStateProps,
+  "columnVisibility" | "onColumnVisibilityChange" | "density" | "onDensityChange"
+> {
+  const { preferences, update } = useDataTablePreferences({ scope: { gridId: "todos" }, columnIds: TODO_COLUMN_IDS });
+  return {
+    columnVisibility: preferences.columns.visibility,
+    onColumnVisibilityChange: (visibility): void =>
+      update((current) => ({ ...current, columns: { ...current.columns, visibility } })),
+    density: preferences.density ?? "default",
+    onDensityChange: (chosen): void => update((current) => ({ ...current, density: chosen })),
+  };
+}
+
 interface TodoTableProps {
   /** The address bar, where the grid keeps its query. */
   readonly address: GridUrlState;
@@ -83,6 +106,7 @@ export function TodoTable({ address, onOpen }: TodoTableProps): JSX.Element {
   const { source, facets, commands, serverExport } = useTodoGridPorts();
   const { run: update } = useUpdateTodo();
   const columns = useMemo((): readonly DataTableColumnDef<Todo>[] => createColumns(onOpen), [onOpen]);
+  const layout = useRememberedLayout();
   const features = useMemo(
     (): readonly DataTableFeature[] => [
       // Before the row actions: a feature wraps what the ones before it wrapped, and the cards need the actions inside.
@@ -136,6 +160,7 @@ export function TodoTable({ address, onOpen }: TodoTableProps): JSX.Element {
       features={features}
       labels={LABELS}
       initialState={{ pagination: FIRST_TODO_GRID_PAGE }}
+      {...layout}
     />
   );
 }
