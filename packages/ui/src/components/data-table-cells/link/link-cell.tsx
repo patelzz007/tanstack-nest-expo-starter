@@ -69,7 +69,7 @@ export function LinkCell<TRow>({
       rel={href.kind === "external" ? "noopener noreferrer" : undefined}
       target={newTab ? "_blank" : undefined}
       className={cn(
-        "inline-flex max-w-full items-center gap-1 text-primary underline-offset-4 hover:underline focus-visible:rounded-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        "inline-flex max-w-full items-center gap-1 text-primary underline-offset-4 hover:underline focus-visible:rounded-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
         textClass,
         className,
       )}

@@ -122,7 +122,7 @@ function DataTableDraft<TRow>({
       tabIndex={-1}
       data-slot="data-table-draft"
       data-status="draft"
-      className="flex flex-col gap-2 rounded-md border border-dashed bg-muted/30 p-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="flex flex-col gap-2 rounded-md border border-dashed bg-muted/30 p-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-hidden"
     >
       <p className="text-xs font-medium text-muted-foreground">{name}</p>
       <div className="min-w-0">

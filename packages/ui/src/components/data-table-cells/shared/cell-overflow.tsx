@@ -39,7 +39,7 @@ export function CellOverflow({ hidden, locale, density }: CellOverflowProps): Re
         data-slot="cell-overflow"
         aria-label={labels.moreItems(hidden.length, list)}
         className={cn(
-          "inline-flex shrink-0 items-center rounded-sm bg-muted px-1 font-medium text-muted-foreground tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "inline-flex shrink-0 items-center rounded-sm bg-muted px-1 font-medium text-muted-foreground tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
           CELL_TEXT_CLASS[density],
         )}
       >

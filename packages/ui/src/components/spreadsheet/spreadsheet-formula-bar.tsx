@@ -31,7 +31,7 @@ export interface SpreadsheetFormulaBarProps {
 }
 
 const FIELD =
-  "h-8 rounded-md border border-input bg-background px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+  "h-8 rounded-md border border-input bg-background px-2 text-sm outline-none focus-visible:outline-hidden focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
 /** The Spreadsheet's formula bar. */
 export function SpreadsheetFormulaBar(props: SpreadsheetFormulaBarProps): React.JSX.Element {

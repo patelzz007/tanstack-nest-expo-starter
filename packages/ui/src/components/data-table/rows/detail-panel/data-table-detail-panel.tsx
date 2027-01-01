@@ -104,7 +104,7 @@ export function DataTableDetailPanel<TData extends RowData>(props: DataTableDeta
         event.preventDefault();
         close(event.currentTarget);
       }}
-      className="flex items-start gap-2 bg-muted/30 p-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+      className="flex items-start gap-2 bg-muted/30 p-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-hidden focus-visible:ring-inset"
     >
       <div className="min-w-0 flex-1">{children}</div>
       <Button

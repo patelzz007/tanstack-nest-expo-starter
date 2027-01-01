@@ -112,7 +112,7 @@ export const DetailPanel = memoGeneric(function DetailPanel<TData extends RowDat
         aria-label={title}
         // Focusable, so ↑, ↓ and Escape work as soon as the panel is clicked into.
         tabIndex={-1}
-        className="flex w-80 shrink-0 flex-col rounded-lg border bg-card outline-none focus-visible:ring-2 focus-visible:ring-ring/50 lg:w-96"
+        className="flex w-80 shrink-0 flex-col rounded-lg border bg-card outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-hidden lg:w-96"
       >
         <div className="flex items-center justify-between gap-2 border-b px-4 py-2">
           <h3 className="min-w-0 truncate text-sm font-medium">{title}</h3>

@@ -133,7 +133,7 @@ export function DataTableResizeHandle<TData extends RowData>(props: DataTableRes
       onKeyDown={onKeyDown}
       onDoubleClick={(event: React.MouseEvent<HTMLDivElement>): void => autoSize(event.currentTarget)}
       className={cn(
-        "absolute inset-y-0 z-[1] w-2 cursor-col-resize touch-none outline-none select-none",
+        "absolute inset-y-0 z-[1] w-2 cursor-col-resize touch-none outline-none select-none focus-visible:outline-hidden",
         pinnedToEnd ? "start-0" : "end-0",
         // The line: thin at rest, the primary colour and full height while hovered, focused or dragged.
         "after:absolute after:inset-y-2 after:start-1/2 after:w-px after:bg-border motion-safe:after:transition-colors",

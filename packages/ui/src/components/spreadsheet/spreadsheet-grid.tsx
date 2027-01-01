@@ -427,7 +427,7 @@ export function SpreadsheetGrid(props: SpreadsheetGridProps): React.JSX.Element 
       onPointerCancel={endDrag}
       onDoubleClick={onDoubleClick}
       style={{ height, scrollPaddingTop: rowHeight, scrollPaddingInlineStart: ROW_HEADER_WIDTH }}
-      className="relative overflow-auto rounded-md border border-border bg-background text-sm outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 motion-safe:scroll-smooth"
+      className="relative overflow-auto rounded-md border border-border bg-background text-sm outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-hidden motion-safe:scroll-smooth"
     >
       <div role="rowgroup" className="sticky top-0 z-20" style={{ width: totalWidth }}>
         <div role="row" aria-rowindex={1} className="grid bg-muted" style={{ gridTemplateColumns: template, height: rowHeight }}>

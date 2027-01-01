@@ -63,7 +63,7 @@ export const MobileCardView = memoGeneric(function MobileCardView<TData extends 
           tabIndex={0}
           onClick={handleClick}
           onKeyDown={handleKeyDown}
-          className="min-w-0 flex-1 cursor-pointer rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="min-w-0 flex-1 cursor-pointer rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-hidden"
         >
           {card}
         </div>

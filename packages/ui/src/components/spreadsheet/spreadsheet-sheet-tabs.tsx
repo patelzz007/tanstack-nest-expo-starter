@@ -84,7 +84,7 @@ export function SpreadsheetSheetTabs(props: SpreadsheetSheetTabsProps): React.JS
               onChange={(event) => setRenaming({ sheetId: sheet.id, name: event.target.value })}
               onKeyDown={(event) => onRenameKeyDown(event, sheet.id)}
               onBlur={() => setRenaming(null)}
-              className="h-8 w-32 rounded-md border border-input bg-background px-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="h-8 w-32 rounded-md border border-input bg-background px-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-hidden"
             />
           ) : (
             <button
@@ -98,7 +98,7 @@ export function SpreadsheetSheetTabs(props: SpreadsheetSheetTabsProps): React.JS
               onDoubleClick={() => editable && setRenaming({ sheetId: sheet.id, name: sheet.name })}
               onKeyDown={(event) => onTabKeyDown(event, index)}
               className={cn(
-                "h-8 rounded-md px-3 text-sm whitespace-nowrap motion-safe:transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                "h-8 rounded-md px-3 text-sm whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-hidden motion-safe:transition-colors",
                 sheet.id === activeSheet ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:bg-muted",
               )}
             >

@@ -61,7 +61,7 @@ export function DataTableSortButton<TData extends RowData>(props: DataTableSortB
       data-sorted={sorted === false ? undefined : sorted}
       className={cn(
         "-mx-1 inline-flex min-w-0 items-center gap-1 rounded-sm px-1 py-0.5 text-start font-medium motion-safe:transition-colors",
-        "outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
+        "outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-hidden",
       )}
     >
       <span className="truncate">{children}</span>
