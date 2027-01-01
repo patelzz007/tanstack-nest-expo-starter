@@ -15,6 +15,8 @@ export function useHeadHeight(viewport: React.RefObject<HTMLDivElement | null>):
     /** Writes the header's current height. */
     const write = (): void => root.style.setProperty("--data-table-head-height", `${String(head.offsetHeight)}px`);
     write();
+    // Where there is no ResizeObserver (a test's DOM, an old browser), the height is written once.
+    if (globalThis.ResizeObserver === undefined) return undefined;
     const observer = new ResizeObserver(write);
     observer.observe(head);
     return (): void => observer.disconnect();
