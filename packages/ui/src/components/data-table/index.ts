@@ -12,6 +12,12 @@ export {
 export { minimalPreset, recordsPreset, type MinimalPresetOptions, type RecordsPresetOptions } from "./presets/data-table-presets";
 export { reviewQueuePreset, type ReviewQueuePresetOptions } from "./presets/review-queue-preset";
 export { DataTableDateText } from "./columns/data-table-date-text";
+export {
+  choicePickHandler,
+  DataTableChoice,
+  type DataTableChoiceOption,
+  type DataTableChoiceProps,
+} from "./choice/data-table-choice";
 export type { DataTableCardsBreakpoint } from "./cards/data-table-cards";
 export type {
   GridColumnMeta,
