@@ -786,7 +786,7 @@
   {
     "id": "c-data-table-free-34",
     "label": "Server-side Directory",
-    "description": "Free example 34: 487 members served a page at a time by a hand-written query port with a pause, so search, the status filter, sorting and pages are worked out by the server and the table shows its loading and updating states. Best for lists too big to load at once.",
+    "description": "Free example 34: 487 members served a page at a time by the API (/showcase-datasets/team-members-487), so search, the status filter, sorting and pages are worked out by the server and the table shows its loading and updating states. Best for lists too big to load at once.",
     "file": "data-table-free-34",
     "export": "DataTableFree34Example",
     "group": "Free examples"
