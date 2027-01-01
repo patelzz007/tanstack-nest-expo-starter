@@ -1,32 +1,38 @@
-import { DataTable, type DataTableFilter, type DataTableSearch } from "@repo/ui/components/legacy/data-table";
+import { DataTable, filtering, globalSearch, pagination, sorting } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
 import {
   DOCUMENT_SECTIONS,
   getSectionId,
-  SECTION_COLUMNS,
-  SECTION_PAGING,
-  STATUS_FILTER,
-  TYPE_FILTER,
-  type DocumentSection,
+  SECTION_COLUMN_DEFS,
+  SECTION_FIRST_PAGE,
+  SECTION_PAGE_SIZES,
+  STATUS_FILTER_EDITOR,
+  TYPE_FILTER_EDITOR,
 } from "./data-table-sample";
 
-/** The search box matches these row fields, by key: any field of the row, shown as a column or not. */
-const SEARCH: DataTableSearch<DocumentSection> = { keys: ["header", "reviewer"] };
+/**
+ * A search box over every column, a `select` filter that picks one status and a `multi-select` filter that picks any
+ * number of section types. The toolbar shows them in the order of the features, and of the `columns` record.
+ */
+const FEATURES = [
+  globalSearch(),
+  // TODO(#51 wiring): faceting() — each filter option's row count.
+  filtering({ columns: { status: STATUS_FILTER_EDITOR, type: TYPE_FILTER_EDITOR } }),
+  sorting(),
+  pagination({ pageSizes: SECTION_PAGE_SIZES }),
+];
 
-/** A `select` filter picks one option; a `multi-select` filter picks any number from a searchable list. */
-const FILTERS: readonly DataTableFilter[] = [STATUS_FILTER, TYPE_FILTER];
-
-/** Search and filters work together, each option shows how many rows it has, and the toolbar counts the matches. */
+/** Search and filters work together: a row shows when it matches the search and every filter. */
 export function DataTable2Example(): React.JSX.Element {
   return (
     <DataTable
       data={DOCUMENT_SECTIONS}
-      columns={SECTION_COLUMNS}
+      columns={SECTION_COLUMN_DEFS}
       getRowId={getSectionId}
-      search={SEARCH}
-      filters={FILTERS}
-      paging={SECTION_PAGING}
+      aria-label="Proposal sections"
+      features={FEATURES}
+      initialState={SECTION_FIRST_PAGE}
     />
   );
 }
