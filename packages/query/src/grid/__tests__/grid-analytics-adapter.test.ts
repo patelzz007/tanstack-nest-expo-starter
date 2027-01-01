@@ -71,6 +71,26 @@ describe("createGridAnalyticsAdapter", () => {
     expect(port.peek(request)).toEqual(answer);
   });
 
+  it("tells its listeners when an answer it gave is invalidated, and only then", async () => {
+    const { api } = analyticsApi();
+    const client = createApiClient(clientConfig(api));
+    const port = createGridAnalyticsAdapter(client, (calls) => calls.todoGrid.analytics);
+    let told = 0;
+    const stop = port.subscribe((): void => {
+      told += 1;
+    });
+    await client.queryClient.invalidateQueries({ queryKey: ["todoGrid"] });
+    expect(told).toBe(0);
+    await port.analyse(request, {});
+    await client.queryClient.invalidateQueries({ queryKey: ["todos"] });
+    expect(told).toBe(0);
+    await client.queryClient.invalidateQueries({ queryKey: ["todoGrid"], refetchType: "none" });
+    expect(told).toBe(1);
+    stop();
+    await client.queryClient.invalidateQueries({ queryKey: ["todoGrid"], refetchType: "none" });
+    expect(told).toBe(1);
+  });
+
   it("fails as the read port does", async () => {
     const refused = new FakeApi(() => failure("VALIDATION_FAILED", "No column title can be grouped by"));
     const port = createGridAnalyticsAdapter(createApiClient(clientConfig(refused)), (calls) => calls.todoGrid.analytics, {

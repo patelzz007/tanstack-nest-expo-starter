@@ -88,6 +88,12 @@ export function useAnalyticsSource<TRow>(
     return (): void => controller.abort();
   }, [source, request, attempt]);
 
+  // An answer the port says went out of date (a write changed the rows) is asked for again, the old one shown meanwhile.
+  React.useEffect(
+    (): (() => void) | undefined => source?.subscribe?.((): void => setAttempt((count: number): number => count + 1)),
+    [source],
+  );
+
   const retry = (): void => setAttempt((count: number): number => count + 1);
   if (held !== null) return { answer: held, status: "ready", error: null, stale: false, retry };
   const answered = loaded.request === keyOf(attempt, request);

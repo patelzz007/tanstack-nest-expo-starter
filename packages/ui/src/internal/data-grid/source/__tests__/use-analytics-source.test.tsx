@@ -97,4 +97,28 @@ describe("useAnalyticsSource", () => {
     await held.settle(1, new Error("offline"));
     await waitFor(() => expect(result.current).toMatchObject({ status: "error", error: "", answer: ANSWER }));
   });
+
+  it("asks again when the port says its answer went out of date, and stops listening when unmounted", async () => {
+    const listeners = new Set<() => void>();
+    let calls = 0;
+    const port: GridAnalyticsPort<Item> = {
+      analyse: (): Promise<Answer> => {
+        calls += 1;
+        return Promise.resolve({ ok: true, value: ANSWER });
+      },
+      subscribe: (notify: () => void): (() => void) => {
+        listeners.add(notify);
+        return (): void => void listeners.delete(notify);
+      },
+    };
+    const asked = request("status");
+    const { result, unmount } = renderHook(() => useAnalyticsSource(port, asked));
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    act(() => {
+      for (const notify of listeners) notify();
+    });
+    await waitFor(() => expect(calls).toBe(2));
+    unmount();
+    expect(listeners.size).toBe(0);
+  });
 });

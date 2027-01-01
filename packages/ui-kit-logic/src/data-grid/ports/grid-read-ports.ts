@@ -30,11 +30,13 @@ export interface GridFacetPort {
  * aggregates, and a page of the children of each open group) or a pivot, in the wire's shape. The server sorts,
  * filters, searches, groups and aggregates; the grid draws the answer. `peek` is as `GridQueryPort.peek`: the answer
  * of `request` when the port already holds it (a cache the server render filled), read while rendering, so it must
- * answer at once, fetch nothing and never throw.
+ * answer at once, fetch nothing and never throw. `subscribe` calls `notify` when an answer the port gave went out of date
+ * (a write changed the rows), so the grid asks again; it returns the unsubscribe.
  */
 export interface GridAnalyticsPort<TRow> {
   analyse(request: GridAnalyticsRequest, options: GridCallOptions): Promise<GridResult<GridAnalyticsResult<TRow>, GridLoadError>>;
   peek?(request: GridAnalyticsRequest): GridAnalyticsResult<TRow> | null;
+  subscribe?(notify: () => void): () => void;
 }
 
 /**
