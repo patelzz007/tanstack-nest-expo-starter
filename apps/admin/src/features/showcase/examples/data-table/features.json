@@ -670,5 +670,13 @@
     "file": "data-table-free-20",
     "export": "DataTableFree20Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-free-21",
+    "label": "Loading State",
+    "description": "Free example 21: the table while a slow server works, with a spinner, Loading rows and the table marked busy, and a button that shows the rows or goes back to loading. Best for checking what readers see before the first answer.",
+    "file": "data-table-free-21",
+    "export": "DataTableFree21Example",
+    "group": "Free examples"
   }
 ]
