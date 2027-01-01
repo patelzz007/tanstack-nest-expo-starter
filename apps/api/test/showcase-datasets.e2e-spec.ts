@@ -70,6 +70,85 @@ describe("the showcase datasets (e2e)", () => {
       expect(found.rows.map((row) => row["name"])).toContain(name);
     });
 
+    it("filters a list field by any of its values, and searches inside the lists", async () => {
+      const condition = { kind: "condition", field: "projects", operator: "in", values: ["Payroll", "Supplier portal"] };
+      const filtered = parseOutput(
+        showcaseDatasets.page,
+        (
+          await call("resource-planning", "QUERY", {
+            ...gridQuery({ pagination: { kind: "offset", pageIndex: 0, pageSize: 50 } }),
+            filter: { kind: "group", combinator: "and", children: [condition] },
+          })
+        ).json,
+      );
+      const found = parseOutput(
+        showcaseDatasets.page,
+        (
+          await call(
+            "resource-planning",
+            "QUERY",
+            gridQuery({ search: "PORTAL", pagination: { kind: "offset", pageIndex: 0, pageSize: 50 } }),
+          )
+        ).json,
+      );
+      const projectsOf = (row: Record<string, z.core.util.JSONType>): string[] => z.array(z.string()).parse(row["projects"]);
+
+      expect(filtered.total).toBe(23);
+      expect(
+        filtered.rows.every((row) => projectsOf(row).some((project) => project === "Payroll" || project === "Supplier portal")),
+      ).toBe(true);
+      expect(found.total).toBe(11);
+      expect(found.rows.every((row) => projectsOf(row).includes("Supplier portal"))).toBe(true);
+    });
+
+    it("filters a date field by calendar day and sorts it by date", async () => {
+      const reply = await call("risk-register", "QUERY", {
+        ...gridQuery({
+          sorting: [{ field: "reviewDue", direction: "desc", nulls: "last" }],
+          pagination: { kind: "offset", pageIndex: 0, pageSize: 50 },
+        }),
+        filter: {
+          kind: "group",
+          combinator: "and",
+          children: [{ kind: "condition", field: "reviewDue", operator: "between", from: "2027-01-01", to: "2027-01-31" }],
+        },
+      });
+      const page = parseOutput(showcaseDatasets.page, reply.json);
+      const days = page.rows.map((row) => z.iso.date().parse(row["reviewDue"]));
+      const refused = await call("risk-register", "QUERY", {
+        ...gridQuery(),
+        filter: {
+          kind: "group",
+          combinator: "and",
+          children: [{ kind: "condition", field: "reviewDue", operator: "lt", value: "17 January" }],
+        },
+      });
+
+      expect(page.total).toBe(13);
+      expect(days.every((day) => day >= "2027-01-01" && day <= "2027-01-31")).toBe(true);
+      expect(days).toEqual(days.toSorted().toReversed());
+      expect(refused.status).toBe(400);
+      expect(errorOf(refused).fieldErrors).toEqual({
+        "body.filter.children.0.value": ["The column reviewDue holds date values"],
+      });
+    });
+
+    it("searches a choice field, such as a status", async () => {
+      const found = parseOutput(
+        showcaseDatasets.page,
+        (
+          await call(
+            "risk-register",
+            "QUERY",
+            gridQuery({ search: "Mitigat", pagination: { kind: "offset", pageIndex: 0, pageSize: 50 } }),
+          )
+        ).json,
+      );
+
+      expect(found.total).toBe(17);
+      expect(found.rows.every((row) => row["status"] === "mitigating")).toBe(true);
+    });
+
     it("serves each size of a dataset under its own id", async () => {
       const whole = parseOutput(showcaseDatasets.page, (await call("team-members", "QUERY", gridQuery())).json);
       const larger = parseOutput(showcaseDatasets.page, (await call("team-members-200", "QUERY", gridQuery())).json);
@@ -139,6 +218,20 @@ describe("the showcase datasets (e2e)", () => {
 
       expect(facets.at(0)?.field).toBe("risk");
       expect(counted).toBe(120);
+    });
+
+    it("counts each value of a list field once per row", async () => {
+      const reply = await call("resource-planning/facets", "QUERY", {
+        match: { filter: null, search: "" },
+        fields: ["projects"],
+      });
+      const { facets } = parseOutput(showcaseDatasets.facets, reply.json);
+
+      expect(facets.at(0)?.values.slice(0, 2)).toEqual([
+        { value: "Payroll", count: 15 },
+        { value: "Loyalty app", count: 13 },
+      ]);
+      expect(facets.at(0)?.values.reduce((sum, { count }) => sum + count, 0)).toBe(77);
     });
 
     it("refuses a field that cannot be counted", async () => {
