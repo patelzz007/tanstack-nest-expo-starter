@@ -654,5 +654,13 @@
     "file": "data-table-free-17",
     "export": "DataTableFree17Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-free-18",
+    "label": "Every Column Control",
+    "description": "Free example 18: each header's menu sorts, hides, pins, moves and auto-sizes its column, each edge resizes it, and the toolbar shows columns again and reorders them. Best for power users who shape the table themselves.",
+    "file": "data-table-free-18",
+    "export": "DataTableFree18Example",
+    "group": "Free examples"
   }
 ]
