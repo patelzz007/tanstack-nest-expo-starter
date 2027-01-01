@@ -8,10 +8,12 @@ import type {
   GridAnalyticsRequest,
   GridAnalyticsResult,
   GridExportRequest,
+  GridPage,
+  GridTreeQuery,
   ShowcaseDatasetMeta,
   ShowcaseRow,
 } from "@repo/contracts";
-import { analyseRows, csvChunks, exportTable, recordCatalog } from "@repo/grid-engine";
+import { analyseRows, csvChunks, exportTable, pageRows, recordCatalog } from "@repo/grid-engine";
 
 /** The API's answer to an analytics request over `rows`, read with the fields and row id of `meta`. */
 export function analyticsOf(
@@ -20,6 +22,19 @@ export function analyticsOf(
   request: GridAnalyticsRequest,
 ): GridAnalyticsResult<ShowcaseRow> {
   return analyseRows(rows, recordCatalog(meta.fields, meta.rowId), request);
+}
+
+/**
+ * The API's page of tree rows (#51, D3): the level a query asks for, the top or the one under its `parentId`, as the
+ * engine reads it over `rows` with the fields and row id of `meta` and the tree's `parentField`.
+ */
+export function treePageOf(
+  meta: ShowcaseDatasetMeta,
+  parentField: string,
+  rows: readonly ShowcaseRow[],
+  query: GridTreeQuery,
+): GridPage<ShowcaseRow> {
+  return pageRows(rows, recordCatalog(meta.fields, meta.rowId, parentField), query);
 }
 
 /** The API's CSV file of the rows of `rows` an export request matches, read with the fields and row id of `meta`. */

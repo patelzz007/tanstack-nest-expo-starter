@@ -20,7 +20,7 @@ import {
   type ShowcaseApiFake,
   ShowcaseApiProvider,
 } from "../../../../../../test/showcase/fake-showcase-api";
-import { analyticsOf, exportOf } from "../../../../../../test/showcase/stored-analytics";
+import { analyticsOf, exportOf, treePageOf } from "../../../../../../test/showcase/stored-analytics";
 import {
   facetsOf,
   pageOf,
@@ -43,9 +43,11 @@ const STORED_ANSWERS: ShowcaseAnswers = {
   },
 };
 
-/** The page a query of any stored dataset is answered with. */
+/** The page a query of any stored dataset is answered with: of a tree, the level it asks for, as the API reads it. */
 function answerStored({ datasetId, query }: AskedQuery): GridPage<ShowcaseRow> {
-  return pageOf(storedDataset(datasetId).rows, query, searchedFields(datasetId));
+  const { meta, rows, parentField } = storedDataset(datasetId);
+  if (parentField !== null) return treePageOf(meta, parentField, rows, query);
+  return pageOf(rows, query, searchedFields(datasetId));
 }
 
 /** An API over every dataset it stores; `answers` replaces any of its answers. What the tables asked is recorded. */

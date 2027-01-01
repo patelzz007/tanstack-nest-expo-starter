@@ -13,8 +13,8 @@ import {
   GridFacetRequestSchema,
   type GridFacets,
   type GridPage,
-  type GridQuery,
-  GridQuerySchema,
+  type GridTreeQuery,
+  GridTreeQuerySchema,
   gridContract,
   type ShowcaseDatasetMeta,
   type ShowcaseRow,
@@ -46,7 +46,7 @@ const { showcaseDatasets } = gridContract;
 /** One grid query a table sent, with the dataset it named. */
 export interface AskedQuery {
   readonly datasetId: string;
-  readonly query: GridQuery;
+  readonly query: GridTreeQuery;
 }
 
 /** One facet request, with the dataset it named. */
@@ -159,7 +159,7 @@ function fakeClient(answer: ShowcaseAnswer, answers: ShowcaseAnswers, calls: Sho
     const analytics = ANALYTICS_PATH.exec(call.path)?.at(1);
     const row = ROW_PATH.exec(call.path);
     if (call.method === "QUERY" && page !== undefined) {
-      const asked = { datasetId: page, query: GridQuerySchema.parse(call.body) };
+      const asked = { datasetId: page, query: GridTreeQuerySchema.parse(call.body) };
       calls.asked.push(asked);
       const answered = answer(asked);
       return answered === null ? failure("NOT_FOUND", "This dataset does not exist") : success(showcaseDatasets.page, answered);

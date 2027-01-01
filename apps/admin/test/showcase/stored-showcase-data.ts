@@ -28,6 +28,7 @@ const StoredFileSchema = z.object({
   id: z.string(),
   scenario: ShowcaseScenarioSchema,
   rowId: z.string(),
+  parentField: z.string().optional(),
   fields: z.array(ShowcaseFieldSchema),
   columns: z.array(z.json()),
   workbook: z.json(),
@@ -39,6 +40,8 @@ const StoredFileSchema = z.object({
 export interface StoredDataset {
   readonly rows: readonly ShowcaseRow[];
   readonly meta: ShowcaseDatasetMeta;
+  /** The field that holds a row's parent id when the rows form a tree, as the API reads one level a page; else `null`. */
+  readonly parentField: string | null;
 }
 
 const STORED = new Map<string, StoredDataset>();
@@ -55,6 +58,7 @@ export function storedDataset(variantId: string): StoredDataset {
   const dataset: StoredDataset = {
     rows: file.rows.slice(0, variant.size),
     meta: { id: variantId, rowId, total: variant.size, fields, scenario, columns, kpis: variant.kpis, workbook },
+    parentField: file.parentField ?? null,
   };
   STORED.set(variantId, dataset);
   return dataset;
