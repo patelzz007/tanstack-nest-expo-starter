@@ -265,6 +265,8 @@ export default defineConfig({
       "packages/database/src/prisma/contract.*",
       "packages/tokens/generated/**",
       "apps/mobile/assets/launch-colors.json",
+      // Written by the showcase datasets' generator, one row per line (apps/api/src/contexts/showcase-datasets/data/README.md).
+      "apps/api/src/contexts/showcase-datasets/data/*.json",
       "**/uniwind-types.d.ts",
       "packages/ui/upstream/**",
       "rules/**",

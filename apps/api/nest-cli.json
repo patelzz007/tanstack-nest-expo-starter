@@ -5,7 +5,7 @@
   "compilerOptions": {
     "builder": "swc",
     "deleteOutDir": true,
-    "assets": ["contexts/**/*.seed.json"],
+    "assets": ["contexts/**/*.seed.json", "contexts/showcase-datasets/data/*.json"],
     "watchAssets": true
   }
 }
