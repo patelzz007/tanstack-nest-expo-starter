@@ -42,13 +42,14 @@ import {
 } from "@/features/showcase/examples/data-table/data-table-recipe-job-queue";
 import {
   DataTableRecipePermissionsMatrix,
-  PERMISSIONS,
-  togglePermission,
+  grantCommand,
+  PERMISSIONS_DATASET,
 } from "@/features/showcase/examples/data-table/data-table-recipe-permissions-matrix";
 import { DataTableRecipeTreeVariants } from "@/features/showcase/examples/data-table/data-table-recipe-tree-variants";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
+import { liveExamplesApi } from "../../../../../../test/showcase/live-showcase-api";
 import { lastQuery, storedDataset, storedRows } from "../../../../../../test/showcase/stored-showcase-data";
 import { ExamplesApiProviders, examplesApi, rowsArrived } from "./data-table-examples-api";
 
@@ -206,21 +207,24 @@ describe("DataTableRecipeCrmEmployees", () => {
 });
 
 describe("DataTableRecipePermissionsMatrix", () => {
-  it("grants a role a permission and keeps the owner locked on", async (): Promise<void> => {
-    await show(<DataTableRecipePermissionsMatrix />);
+  it("grants a role a permission on the API, reads it back, and keeps the owner locked on", async (): Promise<void> => {
+    const api = liveExamplesApi();
+    await show(<DataTableRecipePermissionsMatrix />, api.Providers);
 
     const viewer = screen.getByRole("checkbox", { name: "Viewer can refund orders" });
     expect(viewer.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(viewer);
-    expect(screen.getByRole("checkbox", { name: "Viewer can refund orders" }).getAttribute("aria-checked")).toBe("true");
+    await waitFor((): void => {
+      expect(screen.getByRole("checkbox", { name: "Viewer can refund orders" }).getAttribute("aria-checked")).toBe("true");
+    });
+    expect(api.rows(PERMISSIONS_DATASET).find((row) => row["id"] === "orders.refund")?.["viewer"]).toBe(true);
     expect(screen.getByRole("checkbox", { name: "Owner can manage billing" }).hasAttribute("disabled")).toBe(true);
   });
 
-  it("withdraws a role and leaves the other permissions as they were", () => {
-    const withdrawn = togglePermission(PERMISSIONS, "orders.read", "viewer", false);
-
-    expect(withdrawn.at(0)?.granted.has("viewer")).toBe(false);
-    expect(withdrawn.at(1)).toBe(PERMISSIONS.at(1));
+  it("withdraws a role as a change of that role's field alone", () => {
+    expect(grantCommand("orders.read", "viewer", false).changes).toEqual([
+      { datasetId: PERMISSIONS_DATASET, rowId: "orders.read", columnId: "viewer", changes: { viewer: false }, version: null },
+    ]);
   });
 });
 

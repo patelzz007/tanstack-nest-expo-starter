@@ -1,55 +1,38 @@
+import {
+  type PermissionRole,
+  PermissionRoleSchema,
+  type RolePermissionRow,
+  RolePermissionRowSchema,
+} from "@repo/contracts/showcase";
 import { Checkbox } from "@repo/ui/components/checkbox";
 import { DataTable, type DataTableColumnDef } from "@repo/ui/components/data-table";
 import * as React from "react";
-import { z } from "zod";
 
+import { useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
+
+import { type RowChangesCommand, useRowChanges } from "./data-table-extra-shared";
 import { DataTableFrame } from "./data-table-frame";
-const roleSchema = z.enum(["viewer", "editor", "admin", "owner"]);
-type Role = z.output<typeof roleSchema>;
-const ROLES: readonly Role[] = roleSchema.options;
+
+type Role = PermissionRole;
+const ROLES: readonly Role[] = PermissionRoleSchema.options;
 
 const ROLE_NAMES: Readonly<Record<Role, string>> = { viewer: "Viewer", editor: "Editor", admin: "Admin", owner: "Owner" };
 
-/** One permission, and which roles hold it. */
-interface PermissionRow {
-  readonly id: string;
-  readonly area: string;
-  readonly permission: string;
-  readonly granted: ReadonlySet<Role>;
-}
+/** One permission, and whether each role holds it: one field a role, as the API keeps it. */
+type PermissionRow = RolePermissionRow;
 
-export const PERMISSIONS: readonly PermissionRow[] = [
-  {
-    id: "orders.read",
-    area: "Orders",
-    permission: "View orders",
-    granted: new Set<Role>(["viewer", "editor", "admin", "owner"]),
-  },
-  { id: "orders.refund", area: "Orders", permission: "Refund orders", granted: new Set<Role>(["admin", "owner"]) },
-  { id: "products.edit", area: "Products", permission: "Edit products", granted: new Set<Role>(["editor", "admin", "owner"]) },
-  { id: "users.invite", area: "Users", permission: "Invite users", granted: new Set<Role>(["admin", "owner"]) },
-  { id: "billing.manage", area: "Billing", permission: "Manage billing", granted: new Set<Role>(["owner"]) },
-];
+/** The API's permissions, which only this recipe changes. */
+export const PERMISSIONS_DATASET = "role-permissions";
 
-/** The rows with one role granted or withdrawn on one permission. A pure step, so it is testable. */
-export function togglePermission(
-  rows: readonly PermissionRow[],
-  permissionId: string,
-  role: Role,
-  granted: boolean,
-): PermissionRow[] {
-  return rows.map((row): PermissionRow => {
-    if (row.id !== permissionId) {
-      return row;
-    }
-    const next = new Set(row.granted);
-    if (granted) {
-      next.add(role);
-    } else {
-      next.delete(role);
-    }
-    return { ...row, granted: next };
-  });
+/** The command that grants a role one permission, or withdraws it: a change of that role's field on the API. */
+export function grantCommand(permissionId: string, role: Role, granted: boolean): RowChangesCommand {
+  return {
+    type: "showcase.change-rows",
+    commandId: crypto.randomUUID(),
+    changes: [
+      { datasetId: PERMISSIONS_DATASET, rowId: permissionId, columnId: role, changes: { [role]: granted }, version: null },
+    ],
+  };
 }
 
 /** The owner holds every permission; their column is shown but cannot be changed, so nobody locks the owner out. */
@@ -72,7 +55,7 @@ function GrantCell({ row, role, onToggle }: GrantCellProps): React.JSX.Element {
   return (
     <div className="flex justify-center">
       <Checkbox
-        checked={row.granted.has(role)}
+        checked={row[role]}
         disabled={role === LOCKED_ROLE}
         onCheckedChange={handleChange}
         aria-label={`${ROLE_NAMES[role]} can ${row.permission.toLowerCase()}`}
@@ -106,14 +89,19 @@ function permissionColumns(onToggle: GrantCellProps["onToggle"]): readonly DataT
 
 /**
  * Recipe: a permissions matrix. Each row is a permission and each column a role, with a checkbox where they meet.
- * The checkboxes are controlled by the recipe; the owner column is locked on. The table itself knows nothing of roles.
+ * A tick is a change of the role's field on the API, and the table reads the grants back; the owner column is locked
+ * on, and the API refuses a change of it too. The table itself knows nothing of roles.
  */
 export function DataTableRecipePermissionsMatrix(): React.JSX.Element {
-  const [rows, setRows] = React.useState<readonly PermissionRow[]>(PERMISSIONS);
+  const source = useShowcaseDatasetSource(PERMISSIONS_DATASET, RolePermissionRowSchema);
+  const changes = useRowChanges();
 
-  const handleToggle = React.useCallback((permissionId: string, role: Role, granted: boolean): void => {
-    setRows((current) => togglePermission(current, permissionId, role, granted));
-  }, []);
+  const handleToggle = React.useCallback(
+    (permissionId: string, role: Role, granted: boolean): void => {
+      void changes.execute(grantCommand(permissionId, role, granted), {});
+    },
+    [changes],
+  );
 
   // Built once: the engine rebuilds its columns whenever this array changes.
   const columns = React.useMemo(
@@ -123,7 +111,7 @@ export function DataTableRecipePermissionsMatrix(): React.JSX.Element {
 
   return (
     <DataTableFrame title="Permissions" description="Who can do what. The owner always holds every permission.">
-      <DataTable data={rows} columns={columns} getRowId={getPermissionId} aria-label="Permissions" className={GRID_LINES} />
+      <DataTable source={source} columns={columns} getRowId={getPermissionId} aria-label="Permissions" className={GRID_LINES} />
     </DataTableFrame>
   );
 }
