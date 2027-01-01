@@ -2,7 +2,7 @@ import { type TeamMemberRow, TeamMemberRowSchema } from "@repo/contracts/showcas
 import { aggregation, DataTable, sorting, totals, type DataTableColumnDef, type GridState } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import { useShowcaseDatasetRowsForAnalytics } from "@/features/showcase/application/showcase-dataset-source";
+import { useShowcaseDatasetAnalytics } from "@/features/showcase/application/showcase-dataset-source";
 
 import {
   balanceColumn,
@@ -19,12 +19,13 @@ const FEATURES = [
   sorting(),
   aggregation({
     measures: [
-      { column: "status", kind: "category", aggregations: [{ aggregator: "count", label: "Members" }] },
+      // The API aggregates measure fields only, so the members are counted by their balances (every member has one).
       {
         column: "balance",
         kind: "money",
         currency: FREE_CURRENCY,
         aggregations: [
+          { aggregator: "count", label: "Members" },
           { aggregator: "average", label: "Average" },
           { aggregator: "min", label: "Lowest" },
           { aggregator: "max", label: "Highest" },
@@ -41,12 +42,11 @@ const INITIAL_STATE: Partial<GridState> = { sorting: [{ id: "name", desc: false 
  * scroll, counts the members and gives the average, lowest and highest balance, each worked out exactly in sen.
  */
 export function DataTableFree25Example(): React.JSX.Element {
-  // analytics: wired by the analytics track. The footer's aggregates run over every row, so the rows come whole until
-  // the grid asks the API for its totals (QUERY /showcase-datasets/:id/analytics).
-  const members = useShowcaseDatasetRowsForAnalytics(FREE_MEMBERS, TeamMemberRowSchema);
+  // The API groups, totals and pivots the rows (QUERY /showcase-datasets/:id/analytics); the table draws its answer.
+  const members = useShowcaseDatasetAnalytics(FREE_MEMBERS, TeamMemberRowSchema);
   return (
     <DataTable
-      data={members}
+      analyticsSource={members}
       columns={COLUMNS}
       getRowId={getMemberId}
       aria-label="Member balances with footer aggregates"

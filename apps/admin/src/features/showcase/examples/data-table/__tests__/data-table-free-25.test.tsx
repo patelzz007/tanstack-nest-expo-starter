@@ -7,6 +7,8 @@ import { STORED_MEMBERS } from "./data-table-free-fixtures";
 import { expectAccessible, renderServed, rowIds, watchFreeExamples } from "./data-table-free-harness";
 
 const TABLE = "Member balances with footer aggregates";
+/** How many records the table asks the API for at first. */
+const RECORD_PAGE = 50;
 const BALANCE: GridMeasure<number> = { id: "balance", kind: "money", unit: { code: "MYR", exponent: 2 }, read: (sen) => sen };
 const MYR = ColumnFormatSchema.parse({ type: "currency", currency: "MYR" });
 
@@ -36,11 +38,12 @@ describe("free example 25, footer aggregates", () => {
   watchFreeExamples();
 
   it("lists every member by name, with a grand-total row of the count and the balance's average, lowest and highest", async () => {
-    const { asked } = await renderServed(DataTableFree25Example, TABLE);
-    expect(asked.at(0)?.datasetId).toBe("team-members");
+    const { analyses } = await renderServed(DataTableFree25Example, TABLE);
+    expect(analyses.at(0)?.datasetId).toBe("team-members");
     const byName = STORED_MEMBERS.toSorted((left, right): number => left.name.localeCompare(right.name, "en"));
-    expect(rowIds(TABLE)).toEqual(byName.map((member): string => member.id));
-    expect(footerAggregate("status", "count")).toBe("60");
+    // The API sends the first ${RECORD_PAGE} members; the footer totals every member.
+    expect(rowIds(TABLE)).toEqual(byName.slice(0, RECORD_PAGE).map((member): string => member.id));
+    expect(footerAggregate("balance", "count")).toBe("60");
     expect(footerAggregate("balance", "average")).toBe(expected("average"));
     expect(footerAggregate("balance", "min")).toBe(expected("min"));
     expect(footerAggregate("balance", "max")).toBe(expected("max"));

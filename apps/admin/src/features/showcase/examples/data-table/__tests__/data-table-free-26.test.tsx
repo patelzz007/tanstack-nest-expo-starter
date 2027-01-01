@@ -22,8 +22,8 @@ describe("free example 26, column aggregates", () => {
 
   it("offers an Export menu of CSV and Excel, which opens the chosen format's dialog", async () => {
     const user = userEvent.setup();
-    const { asked } = await renderServed(DataTableFree26Example, TABLE);
-    expect(asked.at(0)?.datasetId).toBe("team-members");
+    const { analyses } = await renderServed(DataTableFree26Example, TABLE);
+    expect(analyses.at(0)?.datasetId).toBe("team-members");
     await user.click(screen.getByRole("button", { name: "Export" }));
     const menu = await screen.findByRole("menu");
     expect(
@@ -38,7 +38,8 @@ describe("free example 26, column aggregates", () => {
   it("opens largest balance first, with each numeric column's average and range in the footer", async () => {
     await renderServed(DataTableFree26Example, TABLE);
     const byBalance = STORED_MEMBERS.toSorted((left, right): number => right.balance - left.balance);
-    expect(rowIds(TABLE)).toEqual(byBalance.map((member): string => member.id));
+    // The API sends the first 50 members; the footer aggregates every member.
+    expect(rowIds(TABLE)).toEqual(byBalance.slice(0, 50).map((member): string => member.id));
     const transactions = STORED_MEMBERS.map((member): number => member.transactions);
     expect(footerAggregate("transactions", "min")).toBe(Math.min(...transactions).toLocaleString("en-MY"));
     expect(footerAggregate("transactions", "max")).toBe(Math.max(...transactions).toLocaleString("en-MY"));
