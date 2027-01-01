@@ -27,7 +27,7 @@ import {
   type SavedViewsLabelsOverrides,
 } from "@repo/ui/internal/data-grid/features/saved-views/saved-views-labels";
 import { useSavedViews } from "@repo/ui/internal/data-grid/features/saved-views/use-saved-views";
-import { TOOLBAR_MENU_TRIGGER_CLASS_NAME } from "@repo/ui/internal/data-table/shared";
+import { SAVED_MENU_TRIGGER_CLASS_NAME } from "./saved-menu-trigger";
 import { Bookmark } from "lucide-react";
 import * as React from "react";
 
@@ -111,7 +111,7 @@ export function DataTableSavedViews(props: DataTableSavedViewsProps): React.JSX.
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <Button variant="outline" className={TOOLBAR_MENU_TRIGGER_CLASS_NAME}>
+            <Button variant="outline" className={SAVED_MENU_TRIGGER_CLASS_NAME}>
               <Bookmark className="size-4" aria-hidden="true" />
               <span>{active === null ? labels.trigger : labels.triggerWithView(active.name)}</span>
               {state.changed ? (

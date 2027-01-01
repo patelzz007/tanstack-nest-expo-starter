@@ -27,7 +27,7 @@ import {
   type SavedFiltersLabelsOverrides,
 } from "@repo/ui/internal/data-grid/features/saved-views/saved-views-labels";
 import { type GridFilterAndSearch, useSavedFilters } from "@repo/ui/internal/data-grid/features/saved-views/use-saved-filters";
-import { TOOLBAR_MENU_TRIGGER_CLASS_NAME } from "@repo/ui/internal/data-table/shared";
+import { SAVED_MENU_TRIGGER_CLASS_NAME } from "./saved-menu-trigger";
 import { ListFilter } from "lucide-react";
 import * as React from "react";
 
@@ -119,7 +119,7 @@ export function DataTableSavedFilters(props: DataTableSavedFiltersProps): React.
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <Button variant="outline" className={TOOLBAR_MENU_TRIGGER_CLASS_NAME}>
+            <Button variant="outline" className={SAVED_MENU_TRIGGER_CLASS_NAME}>
               <ListFilter className="size-4" aria-hidden="true" />
               <span>{labels.trigger}</span>
               {active === null ? null : <Badge variant="primary-light">{active.name}</Badge>}
