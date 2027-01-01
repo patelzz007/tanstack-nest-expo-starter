@@ -4,6 +4,8 @@ import {
   compareTodosBy,
   DEFAULT_TODO_ORDER,
   DEFAULT_TODO_SORT,
+  type GridPage,
+  type GridQuery,
   type Page,
   type Todo,
   type TodoChange,
@@ -49,8 +51,30 @@ function withChanged(output: Page<Todo>, id: string, change: (todo: Todo) => Tod
   return { ...output, data: output.data.map((todo): Todo => (todo.id === id ? change(todo) : todo)) };
 }
 
+/**
+ * Puts a new todo on the grid's first page when the grid shows every todo in the API's own order (and the search, if
+ * any, finds it); any other page, order or filter is left to the next fetch, which follows the change.
+ */
+function withNewOnGrid(output: GridPage<Todo>, todo: Todo, query: GridQuery): GridPage<Todo> {
+  const { pagination, sorting, filter, search } = query;
+  const first = pagination.kind === "offset" ? pagination.pageIndex === 0 : pagination.cursor === null;
+  const found = todo.title.toLowerCase().includes(search.trim().toLowerCase());
+  if (!first || sorting.length > 0 || filter !== null || !found) return output;
+  if (output.rows.some(({ id }): boolean => id === todo.id)) return output;
+  const rows = [...output.rows, todo].toSorted(compareTodosBy(DEFAULT_TODO_SORT, DEFAULT_TODO_ORDER));
+  return { ...output, rows: rows.slice(0, pagination.pageSize), total: output.total === null ? null : output.total + 1 };
+}
+
+/** Takes one todo off a page of the grid. */
+function withoutOnGrid(output: GridPage<Todo>, id: string): GridPage<Todo> {
+  const rows = output.rows.filter((todo): boolean => todo.id !== id);
+  const total = output.total === null ? null : output.total + rows.length - output.rows.length;
+  return { ...output, rows, total };
+}
+
 /** Adds a todo to every cached page it belongs on, and makes its detail available. */
 function addTodo(cache: CacheEditor, api: Api, todo: Todo): void {
+  cache.edit(api.todoGrid.page, (output, { input }): GridPage<Todo> => withNewOnGrid(output, todo, input.body));
   cache.edit(api.todos.list, (output, { input }): Page<Todo> => withNew(output, todo, input.query));
   cache.edit(api.todos.search, (output, { input }): Page<Todo> =>
     matches(todo, input.body) ? withNew(output, todo, input.query) : output,
@@ -60,6 +84,11 @@ function addTodo(cache: CacheEditor, api: Api, todo: Todo): void {
 
 /** Changes a todo wherever it is cached. A search it no longer matches loses it. */
 function changeTodo(cache: CacheEditor, api: Api, id: string, change: (todo: Todo) => Todo): void {
+  // On the grid it keeps its place, also when it no longer matches: the next fetch, which follows the change, moves it.
+  cache.edit(api.todoGrid.page, (output): GridPage<Todo> => ({
+    ...output,
+    rows: output.rows.map((todo): Todo => (todo.id === id ? change(todo) : todo)),
+  }));
   cache.edit(api.todos.list, (output): Page<Todo> => withChanged(output, id, change));
   cache.edit(api.todos.search, (output, { input }): Page<Todo> => {
     const changed = withChanged(output, id, change);
@@ -71,6 +100,7 @@ function changeTodo(cache: CacheEditor, api: Api, id: string, change: (todo: Tod
 
 /** Takes a todo off every cached page. Its detail stays, so that a dialog that shows it does not go blank. */
 function removeTodo(cache: CacheEditor, api: Api, id: string): void {
+  cache.edit(api.todoGrid.page, (output): GridPage<Todo> => withoutOnGrid(output, id));
   cache.edit(api.todos.list, (output): Page<Todo> => without(output, id));
   cache.edit(api.todos.search, (output): Page<Todo> => without(output, id));
 }

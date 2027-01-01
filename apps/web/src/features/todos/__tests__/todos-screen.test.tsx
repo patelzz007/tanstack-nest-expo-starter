@@ -241,12 +241,12 @@ describe("changing", () => {
     fireEvent.click(within(menu).getByRole("menuitem", { name: /^Mark as done/u }));
 
     await waitFor(() => expect(within(row("Buy milk")).getByText("Done")).toBeDefined());
-    expect(server.stored).toMatchObject([{ title: "Buy milk", done: true }, {}]);
+    await waitFor(() => expect(server.stored).toMatchObject([{ title: "Buy milk", done: true }, {}]));
     expect(server.log).toContain(`PATCH /todos/${milk.id}`);
 
     await choose("Buy milk", /^Mark as not done/u);
     await waitFor(() => expect(within(row("Buy milk")).getByText("To do")).toBeDefined());
-    expect(server.stored).toMatchObject([{ title: "Buy milk", done: false }, {}]);
+    await waitFor(() => expect(server.stored).toMatchObject([{ title: "Buy milk", done: false }, {}]));
   });
 
   it("marks the selected todos as done with one command", async () => {
@@ -355,7 +355,7 @@ describe("deleting", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 
     await waitFor(() => expect(titles()).toEqual(["Buy oats"]));
-    expect(server.stored).toEqual([oats]);
+    await waitFor(() => expect(server.stored).toEqual([oats]));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Todos" })));
   });
 
@@ -505,5 +505,59 @@ describe("the focus", () => {
 
     await waitFor(() => expect(titles()).toEqual(["Call Ann"]));
     await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+  });
+});
+
+describe("before the API answers", () => {
+  /** Holds every change until `release`, then answers it as the fake API does, or refuses it. */
+  function holdChanges(server: DemoApi): { release: (refuse?: boolean) => void } {
+    const gate = hold<boolean>();
+    const { handler } = server;
+    server.handler = async (received): Promise<Response> => {
+      if (received.method === "GET") return handler(received);
+      return (await gate.promise) ? failure("CONFLICT") : handler(received);
+    };
+    return { release: (refuse = false): void => gate.resolve(refuse) };
+  }
+
+  it("shows a mark at once, and keeps it when the API agrees", async () => {
+    const { server } = await openPage([milk, oats]);
+    const { release } = holdChanges(server);
+    await choose("Buy milk", /^Mark as done/u);
+
+    await waitFor(() => expect(within(row("Buy milk")).getByText("Done")).toBeDefined());
+    expect(server.stored).toMatchObject([{ title: "Buy milk", done: false }, {}]);
+    release();
+    await waitFor(() => expect(server.stored).toMatchObject([{ title: "Buy milk", done: true }, {}]));
+    expect(within(row("Buy milk")).getByText("Done")).toBeDefined();
+  });
+
+  it("takes a mark back when the API refuses it", async () => {
+    const { server, messages } = await openPage([milk, oats]);
+    const { release } = holdChanges(server);
+    await choose("Buy milk", /^Mark as done/u);
+    await waitFor(() => expect(within(row("Buy milk")).getByText("Done")).toBeDefined());
+
+    release(true);
+
+    await waitFor(() => expect(within(row("Buy milk")).getByText("To do")).toBeDefined());
+    expect(messages).toHaveLength(1);
+  });
+
+  it("shows a new todo at the top of the first page, and a deleted one gone, at once", async () => {
+    const { server } = await openPage([milk, oats]);
+    const { release } = holdChanges(server);
+    type("New todo", "Water the plants");
+    press("Add");
+
+    await waitFor(() => expect(titles()).toEqual(["Water the plants", "Buy milk", "Buy oats"]));
+    expect(server.stored).toHaveLength(2);
+    await choose("Buy oats", /^Delete/u);
+    press("Delete", await screen.findByRole("alertdialog"));
+    await waitFor(() => expect(titles()).toEqual(["Water the plants", "Buy milk"]));
+    expect(server.stored).toHaveLength(2);
+
+    release();
+    await waitFor(() => expect(server.stored.map(({ title }) => title)).toEqual(["Water the plants", "Buy milk"]));
   });
 });
