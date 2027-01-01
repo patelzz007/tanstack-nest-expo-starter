@@ -30,7 +30,7 @@ describe("the showcase examples' rows", () => {
   });
 
   it("read an outline's chapter and a section under it, and refuse an empty parent id", () => {
-    const chapter = { id: "approach", parentId: null, title: "Technical approach", pages: 41, owner: "Jamik Tashpulatov" };
+    const chapter = { id: "approach", parentId: null, title: "Technical approach", pages: 41, owner: "Jamik Tashpulatov", position: 5 };
     expect(ProposalSectionRowSchema.parse(chapter)).toEqual(chapter);
     expect(ProposalSectionRowSchema.parse({ ...chapter, id: "design", parentId: "approach" }).parentId).toBe("approach");
     expect(ProposalSectionRowSchema.safeParse({ ...chapter, parentId: "" }).success).toBe(false);

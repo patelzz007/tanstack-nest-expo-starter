@@ -10,5 +10,7 @@ export const ProposalSectionRowSchema = z.object({
   title: z.string().min(1),
   pages: z.int().nonnegative(),
   owner: z.string().min(1),
+  /** Its place in the outline, which the outline keeps when no other sort is asked for. */
+  position: z.int().min(1),
 });
 export type ProposalSectionRow = z.output<typeof ProposalSectionRowSchema>;
