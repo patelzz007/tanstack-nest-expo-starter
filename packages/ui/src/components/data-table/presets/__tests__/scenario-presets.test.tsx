@@ -139,9 +139,10 @@ describe("the scenario presets", () => {
     const records = ["globalSearch", "sorting", "columnVisibility", "columnOrdering", "columnSizing", "rowSelection", "density"];
     expect(idsOf(crmPreset())).toEqual([...records, "keyboardNavigation", "virtualization"]);
     expect(idsOf(inventoryPreset({ virtualization: false, keyboardNavigation: false }))).toEqual(records);
+    // The records preset lists the cards first, inside the row menus and the selection (06d1e94a).
     expect(idsOf(inventoryPreset({ mobileCards: {} }))).toEqual([
-      ...records,
       "mobileCards",
+      ...records,
       "keyboardNavigation",
       "virtualization",
     ]);
