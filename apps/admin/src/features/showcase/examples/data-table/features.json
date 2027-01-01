@@ -424,6 +424,14 @@
     "group": "Recipes: workflows"
   },
   {
+    "id": "c-data-table-extra-e02",
+    "label": "Order Management",
+    "description": "Orders open to their line items as sub-rows, and each shows a strip of its five fulfilment steps, done, to come or cancelled. A row menu moves an order to its next step or cancels it, orders are marked packed or shipped in bulk, and a status filter narrows them. Best for order desks and fulfilment queues.",
+    "file": "data-table-extra-e02",
+    "export": "DataTableExtraE02Example",
+    "group": "Business scenarios"
+  },
+  {
     "id": "c-data-table-extra-e03",
     "label": "Product Catalogue",
     "description": "Products open to their colour and size variants, the name and SKU pinned. Price and stock change in a side sheet that checks them first: whole sen, a variant never below its product's price, whole stock of zero or more. A product's stock is the sum of its variants'. Best for catalogues and other parent-child records.",
