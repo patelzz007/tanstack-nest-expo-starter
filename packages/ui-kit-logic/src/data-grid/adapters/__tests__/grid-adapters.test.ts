@@ -49,12 +49,45 @@ describe("time-zone sources", () => {
     expect(createRuntimeGridTimeZoneSource().current()).toBe("Asia/Kuala_Lumpur");
   });
 
-  it("a fixed source answers its zone, and neither source calls a listener back", () => {
+  it("the runtime source keeps one formatter across reads, and builds the next only on refresh", () => {
+    const real = new Intl.DateTimeFormat().resolvedOptions();
+    const options = vi
+      .spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions")
+      .mockReturnValue({ ...real, timeZone: "Asia/Tokyo" });
+    const runtime = createRuntimeGridTimeZoneSource();
+    runtime.current();
+    runtime.current();
+    runtime.current();
+    expect(new Set(options.mock.contexts).size).toBe(1);
+    runtime.refresh();
+    runtime.current();
+    expect(new Set(options.mock.contexts).size).toBe(2);
+  });
+
+  it("the runtime source tells its listeners when a refresh finds the zone moved, and only then", () => {
+    const real = new Intl.DateTimeFormat().resolvedOptions();
+    const options = vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions");
+    const runtime = createRuntimeGridTimeZoneSource();
+    const heard: string[] = [];
+    const stop = runtime.subscribe((timeZone: string): void => void heard.push(timeZone));
+
+    options.mockReturnValue({ ...real, timeZone: "Asia/Kuala_Lumpur" });
+    expect(runtime.refresh()).toBe("Asia/Kuala_Lumpur");
+    expect(runtime.refresh()).toBe("Asia/Kuala_Lumpur");
+    options.mockReturnValue({ ...real, timeZone: "America/New_York" });
+    expect(runtime.refresh()).toBe("America/New_York");
+    stop();
+    options.mockReturnValue({ ...real, timeZone: "Europe/London" });
+    runtime.refresh();
+
+    expect(heard).toEqual(["America/New_York"]);
+  });
+
+  it("a fixed source answers its zone and never calls a listener back", () => {
     const listener = vi.fn();
     const fixed = createFixedGridTimeZoneSource("America/New_York");
     expect(fixed.current()).toBe("America/New_York");
     fixed.subscribe(listener)();
-    createRuntimeGridTimeZoneSource().subscribe(listener)();
     expect(listener).not.toHaveBeenCalled();
   });
 });

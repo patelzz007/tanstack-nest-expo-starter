@@ -1,15 +1,16 @@
-import { createFixedGridTimeZoneSource, type GridTimeZoneSource } from "@repo/ui-kit-logic";
+import { createFixedGridTimeZoneSource, type RuntimeGridTimeZoneSource } from "@repo/ui-kit-logic";
 import { act, renderHook } from "@testing-library/react-native";
 import { AppState, type AppStateStatus } from "react-native";
 
 import { createNativeGridTimeZoneSource, nativeGridTimeZoneSource, useGridTimeZone } from "../grid-time-zone";
 
 /** A runtime zone that a test moves, as a phone's does when its owner lands in another zone. */
-function movableZone(initial: string): GridTimeZoneSource & { move(timeZone: string): void } {
+function movableZone(initial: string): RuntimeGridTimeZoneSource & { move(timeZone: string): void } {
   let zone = initial;
   return {
     ...createFixedGridTimeZoneSource(initial),
     current: (): string => zone,
+    refresh: (): string => zone,
     move: (next: string): void => void (zone = next),
   };
 }

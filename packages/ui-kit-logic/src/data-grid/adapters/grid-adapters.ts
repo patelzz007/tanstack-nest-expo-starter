@@ -44,19 +44,57 @@ function unsubscribeNothing(): void {
   return undefined;
 }
 
+/** The runtime's own zone source, which can be told to read the zone again. */
+export interface RuntimeGridTimeZoneSource extends GridTimeZoneSource {
+  /**
+   * Reads the runtime's zone afresh, tells the listeners when it has moved since the last read, and returns it. A phone
+   * calls it when the app comes back to the foreground, because its owner may have landed in another zone.
+   */
+  refresh(): string;
+}
+
 /**
  * The runtime's own zone, from `Intl`: the viewer's zone on a phone, and in a browser once the page has hydrated (a web
  * adapter reads it after mount, never on the server, where it would be the server's zone). `fallbackTimeZone` is used
- * when the runtime names none. Nothing reports a change of zone while a page or an app runs, so `subscribe` never calls
- * back.
+ * when the runtime names none.
+ *
+ * Each cell reads the zone on every render, and building an `Intl.DateTimeFormat` costs far more than asking one for
+ * its options, so one formatter is built on the first read and kept until `refresh` builds the next. Its
+ * `resolvedOptions` is still asked on every read, so a test that stubs `Intl.DateTimeFormat.prototype.resolvedOptions`
+ * changes what the source answers. Nothing reports a change of zone while a browser page runs, so `subscribe` calls
+ * back only when `refresh` finds the zone moved.
  */
-export function createRuntimeGridTimeZoneSource(fallbackTimeZone: string = PLATFORM_DISPLAY_REGION.timeZone): GridTimeZoneSource {
+export function createRuntimeGridTimeZoneSource(
+  fallbackTimeZone: string = PLATFORM_DISPLAY_REGION.timeZone,
+): RuntimeGridTimeZoneSource {
+  let format: Intl.DateTimeFormat | null = null;
+  let last: string | null = null;
+  const listeners = new Set<(timeZone: string) => void>();
+  const read = (from: Intl.DateTimeFormat): string => {
+    const zone = from.resolvedOptions().timeZone;
+    last = zone === "" ? fallbackTimeZone : zone;
+    return last;
+  };
   return {
     current: (): string => {
-      const zone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
-      return zone === "" ? fallbackTimeZone : zone;
+      format ??= new Intl.DateTimeFormat();
+      return read(format);
     },
-    subscribe: (): (() => void) => unsubscribeNothing,
+    refresh: (): string => {
+      const before = last;
+      format = new Intl.DateTimeFormat();
+      const next = read(format);
+      if (before !== null && next !== before) {
+        for (const listener of listeners) listener(next);
+      }
+      return next;
+    },
+    subscribe: (listener: (timeZone: string) => void): (() => void) => {
+      listeners.add(listener);
+      return (): void => {
+        listeners.delete(listener);
+      };
+    },
   };
 }
 

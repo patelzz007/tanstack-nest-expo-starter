@@ -2,24 +2,26 @@
 // milliseconds, written on the wall clock of the viewer's own zone. A phone knows its zone from the start, so there is
 // no server render to agree with; it can change while the app is away (its owner lands in another country), so the zone
 // is read again each time the app comes back to the foreground, and a grid that subscribed is told when it moved.
-import { createRuntimeGridTimeZoneSource, type GridTimeZoneSource } from "@repo/ui-kit-logic";
+import { createRuntimeGridTimeZoneSource, type GridTimeZoneSource, type RuntimeGridTimeZoneSource } from "@repo/ui-kit-logic";
 import * as React from "react";
 import { AppState, type AppStateStatus } from "react-native";
 
 /**
  * A zone source over `runtime` (by default the runtime's own zone, from `Intl`, which Hermes reads from the phone's
- * settings) that tells its listeners when the zone has moved, checked each time the app becomes active.
+ * settings) that tells its listeners when the zone has moved. The runtime keeps its formatter between reads, so the
+ * zone is read afresh (`refresh`) only when the app becomes active.
  */
 export function createNativeGridTimeZoneSource(
-  runtime: GridTimeZoneSource = createRuntimeGridTimeZoneSource(),
+  runtime: RuntimeGridTimeZoneSource = createRuntimeGridTimeZoneSource(),
 ): GridTimeZoneSource {
   return {
     current: (): string => runtime.current(),
     subscribe: (listener: (timeZone: string) => void): (() => void) => {
       let last = runtime.current();
       const subscription = AppState.addEventListener("change", (status: AppStateStatus): void => {
-        const next = runtime.current();
-        if (status === "active" && next !== last) {
+        if (status !== "active") return;
+        const next = runtime.refresh();
+        if (next !== last) {
           last = next;
           listener(next);
         }
