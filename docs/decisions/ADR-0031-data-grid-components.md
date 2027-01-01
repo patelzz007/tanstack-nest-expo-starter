@@ -130,6 +130,29 @@ built from. The ReUI copy gives only the behaviours they lack, which are rebuilt
 - **Analytics.** Its view does not yet run inside the table's head, slots, selection and virtualiser. That join is
   left for the demo wave.
 
+## As built (a11y track, 2027-01-01)
+
+The accessibility pass (plan 12.3) made three decisions about the components.
+
+**Detail rows are rows.** An open detail panel is a `<tr>` in the grid. It had no `aria-rowindex`, so every index after
+it was off by one. Marking it `role="none"` fails axe (`aria-required-children`). So the panel's row now has its own
+index, the rows after it shift by the panels open above them, and `aria-rowcount` adds the panels shown. A panel open on
+another page is not counted.
+
+**The page's direction is an external store.** Reading `dir` in a layout effect that sets state looped ("Maximum update
+depth") and broke the lint rules. Reading it during render missed the first render, when the ref is still `null`.
+`useIsRtl(ref)` is a `useSyncExternalStore` over a `MutationObserver` on `dir` attributes. React checks the snapshot
+again after commit, so the first mount reads the right direction. Every grid part that needs the direction uses this
+one hook, and the direction never comes from a language pack.
+
+**The DataTable's row states go through its one polite region.** The loading, refreshing and error messages had
+`status` and `alert` roles of their own beside the table's polite region. A load could be read twice, and an error
+interrupted. The visible messages now carry no live role; `data-slot` names them. `dataStateMessage` with
+`useDataStateAnnouncement` says a first load, a failed load and an empty load once each, and takes the message back
+once it no longer holds. A refresh stays quiet: the table is `aria-busy` and the note shows. A failed command keeps its
+`role="alert"` beside its control. A search or filter that matches nothing is left to the search and the filters, which
+already say the count.
+
 ## Consequences
 
 - **Good:** one table component and one spreadsheet; the names say what they are for.

@@ -54,6 +54,15 @@ The lint exception for `data-grid-table-virtual.tsx` goes in Phase 13, with the 
 - The cascader keeps its own copy of the virtualiser driver, because it pins the highlighted row. Merging the two is
   left for Phase 13.
 
+## As built (a11y track, 2027-01-01)
+
+**The `keepMounted` slot.** Under row windowing, a row that scrolls out is unmounted. During a drag, the dragged row
+(dnd-kit's active node) and its focus went with it. A feature may now declare
+`keepMounted: { rowIds(table), subscribe(table, listener) }` in its slots. The body reads it with
+`useSyncExternalStore` and adds those rows to the virtual range (`keptRange` over `defaultRangeExtractor`).
+`rowReorder` is the first feature to use it. During a long drag, the kept run can grow to every row between the dragged
+row and the window. A feature must clear its set when its interaction ends.
+
 ## Consequences
 
 - **Good:** features combine, and the lint exception goes.
