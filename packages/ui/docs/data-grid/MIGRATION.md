@@ -140,4 +140,29 @@ Plan 13.6 deleted the old code once nothing imported it:
 - the ReUI data grid in the upstream mirror, with its manifest entries and examples
   ([ADR-0050](../../../../docs/decisions/ADR-0050-reui-data-grid-not-vendored.md)).
 
-The native kit's own `internal/data-table` in `packages/ui-native` is a different module and stays.
+The native kit's own `internal/data-table` in `packages/ui-native` is a different module and stays, rebuilt on a server
+source (next section).
+
+## The native DataTable (`@repo/ui-native`)
+
+Since #51 round 2 the native `DataTable` reads its rows from the server (ADR-00XX, placeholder number): the owner's
+rule that sorting, filtering, search and paging run on the server holds on the phone too. It has no local engine.
+
+| Old prop                                                              | Now                                                                                                                         |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `data`                                                                | `source: GridQueryPort<TData>` (`@repo/ui-kit-logic`); an app builds it in its application layer over `@repo/query`         |
+| `pagination` (`client` or `server` with `totalCount`, `onPageChange`) | `getRowId` (required), `pageSize`, `pageSizeOptions`, and `paging: "pages" \| "infinite"` (cursor pages, a "Load more")     |
+| `searchKeys`                                                          | `searchable`: the server searches its searchable fields; `searchDebounceMs` still waits for typing to settle                |
+| `sorting`, `onManualSortingChange`                                    | `initialSorting`; each sort is a query (empty values last); `sortCycle` unchanged                                           |
+| `manualColumnFilters`, `onManualColumnFilterChange`                   | `filters` (each `key` a server field, equality), `facets` for the counts, and `filter` for a caller's own `GridFilterGroup` |
+| `isLoading`, `isRefetching`, `error`, `onRetry`                       | From the source: loading, refreshing (rows dimmed), empty and error (with a retry) are the table's own states               |
+| `checkbox.selectAllPages` in the bulk context, a boolean              | `selection`/`onSelectionChange`: a `SelectionScope` (ids, or every matching row with exclusions), reset per query           |
+| `onCellEdit` as the only write                                        | `commands: GridCommandPort<GridTransactionCommand>` (one `set-cells` a commit); `onCellEdit` still tells the caller         |
+| Exports of the rows held                                              | `serverExport` for every matching row (a file, or the rows to write); ticked rows export locally                            |
+| —                                                                     | `onQueryChange`: the query the table sends, for a caller that acts on every matching row                                    |
+
+A bulk action on "every matching row" asks for the count first and receives the rows on screen; to reach the rest, read
+them by the query from `onQueryChange`, less the exclusions in `onSelectionChange`. A row reorder is reported through
+`onRowReorder` and not kept: the order is the server's. The low-level native `DataGrid` keeps its caller-owned TanStack
+table; `useDataGridSource` (`@repo/ui-native/lib/data-grid-source`) gives that table its page, to pass with the manual
+flags on. The mobile showcase's examples are the worked migrations.

@@ -20,7 +20,10 @@ boundary"; answer 19 "shared logic only"; answer 26 "show whatever the native si
 | `@repo/ui-native` `DataTable`, `DataGrid`, `DataTableCard`                             | No      | No            | Yes     |
 | `apps/mobile/src/runtime/grid-preferences-store.ts` (AsyncStorage)                     | No      | No            | Yes     |
 
-The native components keep their own props (answer 19). What changed inside them is listed under Responsibilities.
+The native components keep their own look and controls (answer 19). Since #51 round 2 they read their rows from the
+server as the web grid does (ADR-00XX, placeholder number): the native `DataTable` takes a `source: GridQueryPort`,
+and a low-level `DataGrid` gets its page from `useDataGridSource`. What changed inside them is listed under
+Responsibilities.
 
 ## Architecture
 
@@ -49,16 +52,25 @@ selection holds, and the preferences document with its migrations.
 
 | Native behaviour                                  | Shared rule it uses                                                                       |
 | ------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Whether a row is selected, and how many are       | `SelectionScope`, `isRowInSelectionScope`, `selectionScopeCount`                          |
+| Whether a row is selected, and how many are       | `SelectionScope`, `isRowInSelectionScope`, `selectionScopeCount`, `planBulkAction`        |
+| Which page, sort, filter and search to ask for    | `GridQuery` (`dataTableQueryOf`), read through `GridQueryPort` (`useGridSource`)          |
+| A cell edit, a bulk change                        | `GridCommandPort` with a `gridTransactionCommand` (`set-cells`)                           |
 | Where empty values sort                           | The contract's stated null order: last, in either direction (`GridSort.nulls`)            |
 | The viewer's zone for dates                       | `GridTimeZoneSource`, with `createNativeGridTimeZoneSource` and `useGridTimeZone`         |
 | Money, numbers, percentages and dates in examples | `formatCurrencyValue`, `formatNumberValue`, `formatPercentageValue`, `formatInstantValue` |
 
-The native `DataTable` keeps the public `selectAllPages` boolean, so its scope is "every matching row" or "these ids";
-a deselection ends every-matching-row, as it did, so the scope never excludes a row. Its `storage` prop is still the
-synchronous `DataTableStorageAdapter`; the async `GridPreferencesStore` is for the shared preferences use cases.
+The native `DataTable` sorts, filters, searches and pages nothing itself: each is a `GridQuery` to its `source`, whose
+page it shows (numbered pages, or `paging="infinite"` over cursors). Its selection is the shared `SelectionScope`
+(`selection`/`onSelectionChange`; the `selectAllPages` boolean is gone): "every matching row" is the query with its
+exclusions, reset when the filters or the search change, and a bulk action on more than the page asks for the count
+first. Facet counts come from an optional `facets` port, edits go to an optional `commands` port, and an export of
+every matching row goes through `serverExport` (the consumer's API; the showcase's writes CSV on the server). Its
+`storage` prop is still the synchronous `DataTableStorageAdapter`; the async `GridPreferencesStore` is for the shared
+preferences use cases.
 
-**The app** (`apps/mobile`) owns the phone's adapters: `phoneGridPreferencesStore` keeps each grid's preferences in
+**The app** (`apps/mobile`) owns its showcase's application layer (`features/showcase/application/`, the only
+showcase code that knows `@repo/query`: the read, facet, command and export calls of the `/showcase-datasets` API, whose
+`mobile-*` datasets hold the rows the phone once kept inline) and the phone's adapters: `phoneGridPreferencesStore` keeps each grid's preferences in
 AsyncStorage (already a dependency: `phone-adapters.ts` keeps the query cache in it) under the `repo.data-grid.preferences:` prefix. SecureStore is
 not used: preferences are not secret, and the keychain caps a value near 2 KB on some phones.
 
@@ -151,8 +163,9 @@ From Hermes's own sources (`lib/Platform/Intl/PlatformIntlApple.mm`, `java/com/f
   (Phase 10). The native `DataTable` keeps its own exports: CSV, JSON, Excel-compatible `.xls` and, for "PDF", a
   print-ready HTML document, until someone asks for a native PDF (answers 6 and 19).
 - **The web `DataTable`'s views and renderers**: the native grid keeps its own TanStack feature bundle
-  (`dataGridFeatures`) and its own cells. Grouping, aggregation and pivot results can be computed with the shared
-  functions, as the shared-domain tests do, but no native view lays them out.
+  (`dataGridFeatures`) and its own cells. No native view lays out grouping, aggregation or pivot results; one that does
+  reads them from the server's analytics endpoint, as the web does.
+- **Local sorting, filtering and search.** No native table sorts, filters or searches rows on the phone (ADR-00XX).
 
 ## What the native table needs to read the API
 
@@ -186,7 +199,10 @@ No new dependency. The phone uses `@repo/ui-kit-logic` (with `zod`, `date-fns`, 
 The mobile showcase (`apps/mobile/src/features/showcase/examples/`):
 
 - `data-table/data-table-15.tsx`, "Shared Formatting": a native `DataTable` of orders in MYR from sen, discounts, order
-  times on the phone's clock, and an unpriced order that sorts last in either direction.
+  times on the phone's clock, and an unpriced order the server sorts last in either direction.
+- `data-table/data-table-2.tsx` (search and facet-counted filters), `-4` (every matching row, confirmed), `-6` (edits
+  through the command port), `-11` (loading, empty and error from the source) and `-13` (a list that grows by cursor):
+  the native `DataTable` over the `mobile-*` showcase datasets.
 - `data-grid/data-grid-35.tsx`, "Shared Formatting": a native `DataGrid` of product lines with revenue, margin, update
   times and a footer total.
 - The data grid examples' sample people and records write their dollar amounts with `formatCurrencyValue`.
@@ -202,10 +218,11 @@ The mobile showcase (`apps/mobile/src/features/showcase/examples/`):
 
 - Not verified on a device by this phase: the Hermes notes come from Hermes's sources and a simulated runtime under
   Jest. A device check of a currency cell, a negative in parentheses and a date in two zones is still worth doing.
-- The native `DataTable`'s selection never excludes rows from "every matching row" and does not reset when the search
-  changes, because its public `selectAllPages` is a boolean the parent may control.
-- The native tables sort and filter locally with TanStack's comparators and filters; only the null order is the
-  shared rule. A shared local query evaluator (Phase 3) can replace them when it lands.
+- A native bulk action on "every matching row" receives only the rows on screen; a caller that acts on all of them
+  takes the query from `onQueryChange` and the exclusions from `onSelectionChange` (the showcase's
+  `useShowcaseBulkTarget` reads the rows back from the API).
+- A row reorder on the native `DataTable` is reported, not kept: the order is the server's, so an app sends the move
+  (a position field the server sorts by).
 - The native `DataTable`'s `storage` prop stays synchronous; the AsyncStorage store serves the shared preferences use
   cases, not that prop.
 

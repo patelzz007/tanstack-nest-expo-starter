@@ -35,6 +35,26 @@ tooltip, trace, tree, tree-branch.
 Code blocks draw One Dark Pro on its own dark surface in every theme, light included, in the code face (`font-code`,
 JetBrains Mono in the mobile app).
 
+## Tables read from a server
+
+The `DataTable` and the low-level `DataGrid` never sort, filter, search or page rows on the phone (#51, ADR-00XX
+placeholder): the server does, and the table shows the page it answers.
+
+```tsx
+// In the app's application layer, over @repo/query (an app never imports TanStack Query):
+const source = useShowcaseDatasetSource("mobile-sections", SECTION_ROWS); // GridQueryPort<DocumentSection>
+
+<DataTable source={source} getRowId={sectionId} columns={SECTION_COLUMNS} searchable pageSize={5} />;
+```
+
+- `source` is a `GridQueryPort`; `facets`, `commands` and `serverExport` are optional ports for filter counts, cell
+  edits and every-matching-row exports. `filter` adds the caller's own filter; `onQueryChange` tells it the query.
+- Loading, refreshing, empty and error are the table's states, announced to screen readers; a failed edit or export is
+  announced and offers a retry.
+- For the `DataGrid`, `useDataGridSource(source, { sorting, pagination, globalFilter, filter, cursor })` gives the rows
+  and the total; pass them to `useTable` with `manualSorting`, `manualFiltering` and `manualPagination` on.
+- What changed from the old props: [MIGRATION.md](../ui/docs/data-grid/MIGRATION.md#the-native-datatable-repoui-native).
+
 ## Sign-in pieces
 
 Written here for the mobile sign-in screens rather than ported. Like the rest of the kit they hold no auth logic and no
