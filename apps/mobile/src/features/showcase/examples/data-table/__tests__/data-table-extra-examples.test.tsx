@@ -208,3 +208,30 @@ describe("the mobile business scenarios, used", () => {
     expect(screen.getAllByLabelText(`Last reviewed: ${extraInstantText(EXTRA_AS_OF_MS, zone)}`).length).toBeGreaterThan(0);
   });
 });
+
+describe("the mobile business scenarios, when the server refuses the change", () => {
+  it("says the customer keeps its tier", async () => {
+    await renderShowcaseExample(<DataTableExtraE01Example />, "example", { refuseChanges: true });
+    await settle();
+    const customer = firstOf(CUSTOMERS);
+    await fireEvent.press(firstOf(screen.getAllByRole("button", { name: "Move to Gold" })));
+    await settle();
+    expect(screen.getByText(`${customer.name} stays ${customer.tier}`)).toBeOnTheScreen();
+  });
+
+  it("says the decision was not saved", async () => {
+    await renderShowcaseExample(<DataTableExtraE08Example />, "example", { refuseChanges: true });
+    await settle();
+    await fireEvent.press(firstOf(screen.getAllByRole("button", { name: "Approve" })));
+    await settle();
+    expect(screen.getByText("The decision was not saved")).toBeOnTheScreen();
+  });
+
+  it("says the review was not recorded", async () => {
+    await renderShowcaseExample(<DataTableExtraE10Example />, "example", { refuseChanges: true });
+    await settle();
+    await fireEvent.press(firstOf(screen.getAllByRole("button", { name: "Mark reviewed" })));
+    await settle();
+    expect(screen.getByText("The review was not recorded")).toBeOnTheScreen();
+  });
+});

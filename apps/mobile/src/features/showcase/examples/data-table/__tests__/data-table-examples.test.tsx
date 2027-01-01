@@ -6,7 +6,7 @@ import type { ShowcaseApiRecord } from "../../../../../../test/fake-showcase-api
 import { fakeDeviceBoundaries, renderShowcaseExample, settle } from "../../../../../../test/showcase-example";
 import { DataTable4Example, selectedCount } from "../data-table-4";
 import { DataTable6Example } from "../data-table-6";
-import { DataTable7Example, reorderMessage } from "../data-table-7";
+import { DataTable7Example, reorderMessage, sayReorder } from "../data-table-7";
 import { DataTable9Example } from "../data-table-9";
 import { DataTable11Example, demoSource } from "../data-table-11";
 import { byPlace, DataTableDont1Example } from "../data-table-dont-1";
@@ -61,6 +61,14 @@ describe("the data table examples' helpers", () => {
     expect(reorderMessage([SECTION, OTHER], 1, 0)).toBe("“Table of contents” before “Cover page”");
     expect(reorderMessage([SECTION, OTHER], 1, 1)).toBeNull();
     expect(reorderMessage([SECTION], 0, 4)).toBeNull();
+  });
+
+  it("says a move, and nothing for a move to the same place", () => {
+    const say = jest.fn();
+    sayReorder(say, [SECTION, OTHER], 0, 0);
+    expect(say).not.toHaveBeenCalled();
+    sayReorder(say, [SECTION, OTHER], 0, 1);
+    expect(say).toHaveBeenCalledWith("Moved “Cover page” after “Table of contents”");
   });
 
   it("counts the ticked rows, or every matching row", () => {
@@ -152,6 +160,15 @@ describe("the data table examples, over the API", () => {
       { path: "mobile-sections/1", body: expect.objectContaining({ changes: { status: "Done" } }) },
     ]);
     expect(screen.getByText("Marked 1 as done")).toBeOnTheScreen();
+  });
+
+  it("says the server refused the ticked rows (4)", async () => {
+    await renderShowcaseExample(<DataTable4Example />, "example", { refuseChanges: true });
+    await settle();
+    await fireEvent.press(screen.getByRole("checkbox", { name: "Select Cover page" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Mark as done" }));
+    await settle();
+    expect(screen.getByText("Could not mark 1")).toBeOnTheScreen();
   });
 
   it("sends an edit to the server (6)", async () => {

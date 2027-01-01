@@ -23,6 +23,8 @@ const PHONE_METRICS: Metrics = {
 export interface ShowcaseApiOptions {
   readonly answer?: ShowcaseAnswer | undefined;
   readonly record?: ((record: ShowcaseApiRecord) => void) | undefined;
+  /** Every row change is refused by the server. */
+  readonly refuseChanges?: boolean | undefined;
 }
 
 /**
@@ -36,7 +38,7 @@ export async function renderShowcaseExample(
 ): Promise<void> {
   await render(
     <SafeAreaProvider initialMetrics={PHONE_METRICS}>
-      <ShowcaseApiProvider answer={api.answer} record={api.record}>
+      <ShowcaseApiProvider answer={api.answer} record={api.record} refuseChanges={api.refuseChanges}>
         <ToastProvider>
           <View testID={testID}>{example}</View>
           {/* The app's toast host, so a toast an example shows can be read and its buttons pressed. */}

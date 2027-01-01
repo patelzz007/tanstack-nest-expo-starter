@@ -109,8 +109,16 @@ function applyChange(
   );
 }
 
+/** How the fake answers: each page query, and whether it refuses every row change. */
+export interface ShowcaseApiBehaviour {
+  readonly answer: ShowcaseAnswer;
+  /** Every PATCH is refused, as the API refuses a field that cannot be changed. */
+  readonly refuseChanges: boolean;
+}
+
 /** Answers one call of the showcase's endpoints. */
-function handle(call: ReceivedCall, answer: ShowcaseAnswer, record: ShowcaseApiRecord, live: LiveRows): Response {
+function handle(call: ReceivedCall, behaviour: ShowcaseApiBehaviour, record: ShowcaseApiRecord, live: LiveRows): Response {
+  const { answer } = behaviour;
   const page = PAGE_PATH.exec(call.path)?.at(1);
   if (call.method === "QUERY" && page !== undefined) {
     const query = GridQuerySchema.parse(call.body);
@@ -133,17 +141,24 @@ function handle(call: ReceivedCall, answer: ShowcaseAnswer, record: ShowcaseApiR
   if (call.method === "PATCH" && datasetId !== undefined && rowId !== undefined) {
     const id = decodeURIComponent(rowId);
     record.changes.push({ path: `${datasetId}/${id}`, body: call.body });
+    if (behaviour.refuseChanges) {
+      return failure("VALIDATION_FAILED", "Some fields are not valid", { "changes.status": ["This field cannot be changed"] });
+    }
     applyChange(live, datasetId, id, ShowcaseRowChangeSchema.parse(call.body).changes);
     return success(gridContract.showcaseDatasets.changeRow, { rowId: id, version: 2 });
   }
   return failure("NOT_FOUND", `No fake for ${call.method} ${call.path}`);
 }
 
-/** A client over a fake showcase API that answers each page query with `answer`. */
-export function fakeShowcaseClient(answer: ShowcaseAnswer = STORED_ROWS): { client: ApiClient; record: ShowcaseApiRecord } {
+/** A client over a fake showcase API that answers each page query with `answer`, and refuses changes if told to. */
+export function fakeShowcaseClient(
+  answer: ShowcaseAnswer = STORED_ROWS,
+  refuseChanges = false,
+): { client: ApiClient; record: ShowcaseApiRecord } {
   const record: ShowcaseApiRecord = { asked: [], changes: [], exports: [] };
   const live: LiveRows = new Map(STORED);
-  const api = new FakeApi((call: ReceivedCall): Response => handle(call, answer, record, live));
+  const behaviour: ShowcaseApiBehaviour = { answer, refuseChanges };
+  const api = new FakeApi((call: ReceivedCall): Response => handle(call, behaviour, record, live));
   const client = createApiClient({ baseUrl: "https://api.test", fetch: api.fetch, onChangeFailed: (): void => undefined });
   return { client, record };
 }
@@ -152,11 +167,12 @@ export function fakeShowcaseClient(answer: ShowcaseAnswer = STORED_ROWS): { clie
 export function ShowcaseApiProvider(props: {
   readonly answer?: ShowcaseAnswer | undefined;
   readonly record?: ((record: ShowcaseApiRecord) => void) | undefined;
+  readonly refuseChanges?: boolean | undefined;
   readonly children: React.ReactNode;
 }): React.ReactElement {
-  const { answer, record, children } = props;
+  const { answer, record, refuseChanges, children } = props;
   const [client] = React.useState((): ApiClient => {
-    const made = fakeShowcaseClient(answer);
+    const made = fakeShowcaseClient(answer, refuseChanges);
     record?.(made.record);
     return made.client;
   });

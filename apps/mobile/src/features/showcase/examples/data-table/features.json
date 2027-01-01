@@ -9,7 +9,7 @@
   {
     "id": "c-data-table-2",
     "label": "Search & Filters",
-    "description": "A search across two columns with a debounce, and select filters for status and type. Best for narrowing a long list from the toolbar without a server.",
+    "description": "A search across two columns with a debounce, and select filters for status and type. The API searches and filters; each status shows its count from the server. Best for narrowing a long list from the toolbar.",
     "file": "data-table-2",
     "export": "DataTable2Example"
   },
@@ -79,14 +79,14 @@
   {
     "id": "c-data-table-12",
     "label": "Virtualised Rows",
-    "description": "Two thousand rows in one scrolling body where only the rows in view are drawn. Best for large local datasets that should not be paged.",
+    "description": "Two thousand rows read from the API in one scrolling body where only the rows in view are drawn. Best for long lists that should not be paged.",
     "file": "data-table-12",
     "export": "DataTable12Example"
   },
   {
     "id": "c-data-table-13",
     "label": "Server Mode",
-    "description": "Paging, sorting and filtering owned by the parent, which fetches each screen from a pretend server. Best for a table backed by an API that screens on the server.",
+    "description": "One list that grows: each Load more, or the end of the scroll, asks the API for the next twenty rows, and a sort, filter or search starts again from the top. Best for feeds and long lists read from the start.",
     "file": "data-table-13",
     "export": "DataTable13Example"
   },

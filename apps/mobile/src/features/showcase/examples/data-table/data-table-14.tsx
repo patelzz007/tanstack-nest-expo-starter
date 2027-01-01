@@ -33,7 +33,7 @@ import { View } from "react-native";
 import { useToast } from "../../../../providers/toast";
 import { lookupOr } from "../example-support";
 import { changeShowcaseRows, useShowcaseBulkTarget } from "../showcase-table-source";
-import { reorderMessage } from "./data-table-7";
+import { sayReorder } from "./data-table-7";
 import {
   type DocumentSection,
   SECTION_COLUMNS,
@@ -198,10 +198,14 @@ export function DataTable14Example(): React.JSX.Element {
   // The order is the server's: an app would send the move; the demo says what it would send.
   const handleRowReorder = React.useCallback(
     (fromIndex: number, toIndex: number, visibleRows: DocumentSection[]): void => {
-      const message = reorderMessage(visibleRows, fromIndex, toIndex);
-      if (message !== null) {
-        toast.info("A demo: the server keeps its order.", { title: `Moved ${message}` });
-      }
+      sayReorder(
+        (title: string): void => {
+          toast.info("A demo: the server keeps its order.", { title });
+        },
+        visibleRows,
+        fromIndex,
+        toIndex,
+      );
     },
     [toast],
   );
