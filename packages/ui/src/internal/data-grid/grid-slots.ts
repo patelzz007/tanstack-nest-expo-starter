@@ -90,7 +90,16 @@ export interface GridSlots {
   readonly rowAttributes?: GridRowAttributesSlot;
   readonly afterRow?: GridRowSlot;
   readonly wrapRow?: GridRowWrapSlot;
+  /**
+   * Wraps the table, such as in a React context its rows share. Every `wrapTable` encloses every `swapTable`, whatever
+   * order the features are listed in, so what a swap shows in the table's place has the same contexts as the rows.
+   */
   readonly wrapTable?: GridWrapSlot;
+  /**
+   * Shows the table, or something in its place (the rows as cards on a narrow screen). Applied inside every
+   * `wrapTable`, so the contexts the rows use reach it too.
+   */
+  readonly swapTable?: GridWrapSlot;
   /**
    * Wraps everything the grid renders (toolbar, the parts above, the table, the footer and the overlay), such as in
    * a React context one feature shares between its toolbar, its cells and its dialog.

@@ -393,9 +393,14 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
       </table>
     </div>
   );
+  // Swaps first, then wrappers, so every wrapper's context reaches what a swap shows, in any feature order.
+  const swapped = slots.reduce<React.ReactNode>(
+    (node: React.ReactNode, slot: GridSlots): React.ReactNode => slot.swapTable?.(node, view) ?? node,
+    tableNode,
+  );
   const wrapped = slots.reduce<React.ReactNode>(
     (node: React.ReactNode, slot: GridSlots): React.ReactNode => slot.wrapTable?.(node, view) ?? node,
-    tableNode,
+    swapped,
   );
 
   const content = (

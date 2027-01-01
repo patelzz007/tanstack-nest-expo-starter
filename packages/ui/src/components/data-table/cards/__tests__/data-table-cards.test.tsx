@@ -1,6 +1,7 @@
 import { DataTable, type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table";
 import { mobileCards } from "@repo/ui/internal/data-grid/features/mobile-cards/mobile-cards";
 import { pagination } from "@repo/ui/internal/data-grid/features/pagination/pagination";
+import { rowActions } from "@repo/ui/internal/data-grid/features/row-actions/row-actions";
 import { rowSelectionFeature } from "@tanstack/react-table";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -125,5 +126,24 @@ describe("DataTable mobile cards", () => {
     expect(hydrated.recoverable).toEqual([]);
     expect(hydrated.consoleErrors).toBe(0);
     hydrated.unmount();
+  });
+});
+
+describe("DataTable mobile cards with row actions, in either order", () => {
+  it.each([
+    ["after", (cards: DataTableFeature, actions: DataTableFeature) => [actions, cards]],
+    ["before", (cards: DataTableFeature, actions: DataTableFeature) => [cards, actions]],
+  ])("shows each card's actions menu with mobileCards listed %s rowActions", (_order, listed) => {
+    const features = listed(mobileCards(), rowActions({ actions: [{ id: "edit", label: "Edit", onSelect: () => undefined }] }));
+    render(
+      <DataTable
+        data={tasks}
+        columns={[{ accessorKey: "title", header: "Title" }]}
+        getRowId={idOf}
+        aria-label="Tasks"
+        features={features}
+      />,
+    );
+    expect(within(cardList()).getAllByRole("button", { name: /^Actions for/u })).toHaveLength(2);
   });
 });

@@ -1,7 +1,7 @@
 // The mobile-cards feature (plan 2.3, spec §5.12): below a breakpoint the rows show as a list of cards, the first data
 // column as each card's title and the others as name and value pairs; from the breakpoint up the table shows. The
 // switch is CSS only, never `matchMedia` while rendering, so a server render matches the first client render. It wraps
-// the rendered table (`wrapTable`) and registers no TanStack part.
+// the rendered table (`swapTable`, inside every other feature's `wrapTable`) and registers no TanStack part.
 
 import { type DataTableCardsBreakpoint, DataTableCardsSwitch } from "@repo/ui/components/data-table/cards/data-table-cards";
 
@@ -33,7 +33,7 @@ export function mobileCards(options: MobileCardsOptions = {}): GridFeature {
     tableFeatures: {},
     config: { mobileCards: { breakpoint } },
     slots: {
-      wrapTable: (children, view) => (
+      swapTable: (children, view) => (
         <DataTableCardsSwitch view={view} breakpoint={breakpoint}>
           {children}
         </DataTableCardsSwitch>
