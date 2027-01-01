@@ -1,46 +1,19 @@
-import {
-  bulkActions,
-  DataTable,
-  pagination,
-  rowSelection,
-  type BulkAction,
-  type GridBulkActionCommand,
-} from "@repo/ui/components/data-table";
+import { bulkActions, DataTable, pagination, rowSelection, type BulkAction } from "@repo/ui/components/data-table";
 import { CircleCheck, Trash2 } from "lucide-react";
 import * as React from "react";
 
-import type { ShowcaseRowWrite } from "@/features/showcase/application/showcase-dataset-source";
-
-import { type PlannedChanges, servedBulkPort, type UniformChange, useRowChanges } from "./data-table-extra-shared";
+import { useRowChanges } from "./data-table-extra-shared";
 import {
   getSectionId,
   SECTION_COLUMN_DEFS,
   SECTION_FIRST_PAGE,
   SECTION_PAGE_SIZES,
-  type DocumentSection,
   useSectionsSource,
 } from "./data-table-sample";
+import { sectionBulkPort } from "./data-table-section-writes";
 
 /** The API's twenty sections, its own copy for this example: its bulk changes change no other example's rows. */
 export const BULK_DATASET = "document-sections-bulk";
-
-/** Mark done is the same change of every row it reaches, so the API finds and changes them itself. */
-export function uniformChange(command: GridBulkActionCommand): UniformChange | null {
-  return command.actionId === "mark-done" ? { where: null, changes: { status: "Done" } } : null;
-}
-
-/** Delete removes each row the action reaches, as the API holds them now. */
-export function deletions(sections: readonly DocumentSection[]): PlannedChanges {
-  return {
-    ok: true,
-    changes: sections.map((section): ShowcaseRowWrite => ({
-      kind: "remove",
-      datasetId: BULK_DATASET,
-      rowId: section.id,
-      version: null,
-    })),
-  };
-}
 
 const ACTIONS: readonly BulkAction[] = [
   { id: "mark-done", label: "Mark done", icon: <CircleCheck aria-hidden="true" /> },
@@ -58,14 +31,7 @@ export function DataTable4Example(): React.JSX.Element {
   const changes = useRowChanges();
 
   const features = React.useMemo(() => {
-    const port = servedBulkPort({
-      datasetId: BULK_DATASET,
-      source,
-      changes,
-      idOf: getSectionId,
-      uniform: uniformChange,
-      plan: deletions,
-    });
+    const port = sectionBulkPort(BULK_DATASET, source, changes);
     return [
       rowSelection({ rowLabel: (row): string => row.getValue<string>("header") }),
       bulkActions({ port, actions: ACTIONS }),

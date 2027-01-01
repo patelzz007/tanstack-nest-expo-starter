@@ -13,13 +13,7 @@ import { toastMessage } from "@repo/ui/components/toast";
 import { Copy, Eye, Send, Trash2 } from "lucide-react";
 import * as React from "react";
 
-import {
-  type PlannedChanges,
-  type RowChangesCommand,
-  servedRowActionPort,
-  servedTargetRows,
-  useRowChanges,
-} from "./data-table-extra-shared";
+import { type RowChangesCommand, servedRowActionPort, servedTargetRows, useRowChanges } from "./data-table-extra-shared";
 import {
   getSectionId,
   SECTION_COLUMN_DEFS,
@@ -28,6 +22,7 @@ import {
   type DocumentSection,
   useSectionsSource,
 } from "./data-table-sample";
+import { sectionActionWrites } from "./data-table-section-writes";
 
 /** The API's twenty sections, its own copy for this example: its copies and removals change no other example's rows. */
 export const ACTIONS_DATASET = "document-sections-actions";
@@ -61,30 +56,21 @@ export function publishSection(
 }
 
 /**
- * The write a Duplicate or Delete makes to a section as the API holds it now: a copy with "(copy)" after its title (the
- * API adds it last, under the next id), or its removal. A section already gone is refused.
- */
-export function sectionWrites(section: DocumentSection | undefined, command: GridRowActionCommand): PlannedChanges {
-  if (section === undefined) return { ok: false, reason: "The section was deleted" };
-  if (command.actionId === "duplicate") {
-    return {
-      ok: true,
-      changes: [{ kind: "copy", datasetId: ACTIONS_DATASET, rowId: section.id, changes: { header: `${section.header} (copy)` } }],
-    };
-  }
-  return { ok: true, changes: [{ kind: "remove", datasetId: ACTIONS_DATASET, rowId: section.id, version: null }] };
-}
-
-/**
  * The port of the row menu: each action reads its section from the API again, so it acts on what the API holds.
- * Publish answers after `delay`; Duplicate and Delete are sent to the API as a copy and a removal.
+ * Publish answers after `delay`; Duplicate and Delete are sent to the API as a copy (last, with "(copy)" after the
+ * title) and a removal.
  */
 export function sectionActionsPort(
   source: GridQueryPort<DocumentSection>,
   changes: GridCommandPort<RowChangesCommand>,
   delay: number = PUBLISH_LATENCY_MS,
 ): GridCommandPort<GridRowActionCommand> {
-  const writes = servedRowActionPort({ source, changes, idOf: getSectionId, plan: sectionWrites });
+  const writes = servedRowActionPort({
+    source,
+    changes,
+    idOf: getSectionId,
+    plan: (section, command) => sectionActionWrites(ACTIONS_DATASET, section, command),
+  });
   return {
     execute: async (command, call): Promise<GridCommandResult> => {
       if (command.actionId !== "publish") return writes.execute(command, call);

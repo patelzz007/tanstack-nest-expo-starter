@@ -1,4 +1,4 @@
-import type { GridBulkActionCommand, GridCommandPort, GridRowActionCommand } from "@repo/ui-kit-logic";
+import type { GridCommandPort, GridRowActionCommand } from "@repo/ui-kit-logic";
 import type { GridQueryPort } from "@repo/ui/components/data-table";
 // @vitest-environment jsdom
 // The Basics and Acting-on-rows examples on the new DataTable: each draws the sample, answers one interaction per
@@ -14,9 +14,8 @@ import {
   DataTable3Example,
   publishSection,
   sectionActionsPort,
-  sectionWrites,
 } from "@/features/showcase/examples/data-table/data-table-3";
-import { BULK_DATASET, DataTable4Example, deletions, uniformChange } from "@/features/showcase/examples/data-table/data-table-4";
+import { BULK_DATASET, DataTable4Example } from "@/features/showcase/examples/data-table/data-table-4";
 import { DataTable5Example } from "@/features/showcase/examples/data-table/data-table-5";
 import { DataTable12Example } from "@/features/showcase/examples/data-table/data-table-12";
 import { DataTable30Example } from "@/features/showcase/examples/data-table/data-table-30";
@@ -187,7 +186,7 @@ describe("DataTable3Example", () => {
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
   });
 
-  it("publishes a finished section, refuses one that was deleted, and writes a copy or a removal", async () => {
+  it("publishes a finished section, and refuses one that was deleted or that the API cannot read", async () => {
     expect(await publishSection(sectionById("s-2"), "c-1", 1)).toEqual({ kind: "applied", commandId: "c-1" });
     expect(await publishSection(undefined, "c-2")).toEqual({
       kind: "rejected",
@@ -195,22 +194,13 @@ describe("DataTable3Example", () => {
       reason: "The section was deleted",
       issues: [],
     });
-    const command: GridRowActionCommand = { type: "row.action", commandId: "c-3", actionId: "duplicate", rowId: "s-2" };
-    expect(sectionWrites(sectionById("s-2"), command)).toEqual({
-      ok: true,
-      changes: [{ kind: "copy", datasetId: ACTIONS_DATASET, rowId: "s-2", changes: { header: "Table of contents (copy)" } }],
-    });
-    expect(sectionWrites(sectionById("s-2"), { ...command, actionId: "delete" })).toEqual({
-      ok: true,
-      changes: [{ kind: "remove", datasetId: ACTIONS_DATASET, rowId: "s-2", version: null }],
-    });
-    expect(sectionWrites(undefined, command)).toEqual({ ok: false, reason: "The section was deleted" });
+    const command: GridRowActionCommand = { type: "row.action", commandId: "c-3", actionId: "publish", rowId: "s-2" };
     const down: GridQueryPort<DocumentSection> = {
       capabilities: { sorting: true, filtering: true, search: true, grouping: false, totals: true },
       load: () => Promise.resolve({ ok: false, error: { code: "unavailable", message: "down" } }),
     };
     const unused: GridCommandPort<RowChangesCommand> = { execute: () => Promise.resolve({ kind: "applied", commandId: "x" }) };
-    expect(await sectionActionsPort(down, unused).execute({ ...command, actionId: "publish" }, {})).toMatchObject({
+    expect(await sectionActionsPort(down, unused).execute(command, {})).toMatchObject({
       kind: "rejected",
       reason: "down",
     });
@@ -239,21 +229,6 @@ describe("DataTable4Example", () => {
     await waitFor(() => expect(rowIds()).not.toContain("s-5"));
     expect(api.rows(BULK_DATASET).find((row) => row["id"] === "s-1")?.["status"]).toBe("Done");
     expect(api.rows(BULK_DATASET)).toHaveLength(19);
-  });
-
-  it("marks rows done as one change of the rows the API matches, and deletes each row it reaches", () => {
-    const command: GridBulkActionCommand = {
-      type: "row.bulk-action",
-      commandId: "b-1",
-      actionId: "mark-done",
-      target: { kind: "rows", rowIds: ["s-1"] },
-    };
-    expect(uniformChange(command)).toEqual({ where: null, changes: { status: "Done" } });
-    expect(uniformChange({ ...command, actionId: "delete" })).toBeNull();
-    expect(deletions([sectionById("s-2")])).toEqual({
-      ok: true,
-      changes: [{ kind: "remove", datasetId: BULK_DATASET, rowId: "s-2", version: null }],
-    });
   });
 });
 
