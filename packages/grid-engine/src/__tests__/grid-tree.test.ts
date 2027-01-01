@@ -129,7 +129,7 @@ describe("pageRows over tree rows", () => {
     ];
     const level = treeLevel(cycle, TREE, (row: GridRecord): boolean => row.title === "Second", "b");
     expect(ids(level.rows)).toEqual(["a"]);
-    expect(level.nodeOf(cycle[0] ?? {})).toEqual({ childCount: 1, matched: false });
+    expect(level.nodeOf(cycle.at(0) ?? {})).toEqual({ childCount: 1, matched: false });
   });
 });
 
