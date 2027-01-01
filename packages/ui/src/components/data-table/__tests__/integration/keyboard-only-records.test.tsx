@@ -118,9 +118,10 @@ describe("a records table from the keyboard alone", () => {
     const density = screen.getByRole("button", { name: "Density" });
     await tabTo(user, density);
     await user.keyboard("{Enter}");
+    // A menu opened from the keyboard moves focus to its first item, Compact, once it has opened. An arrow key pressed
+    // before then would land on whatever had focus, so the test waits for that focus rather than pressing keys.
     const compact = within(await screen.findByRole("menu")).getByRole("menuitemradio", { name: "Compact" });
-    for (let press = 0; press < 4 && document.activeElement !== compact; press += 1) await user.keyboard("{ArrowDown}");
-    expect(compact).toHaveFocus();
+    await waitFor(() => expect(compact).toHaveFocus());
     await user.keyboard("{Enter}");
     await waitFor(() => expect(region).toHaveTextContent("Row density set to Compact"));
     await waitFor(() => expect(density).toHaveFocus());
