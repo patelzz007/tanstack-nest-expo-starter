@@ -1,4 +1,5 @@
 import {
+  GridAnalyticsRequestSchema,
   GridFacetRequestSchema,
   type GridQuery,
   gridContract,
@@ -12,10 +13,12 @@ import { z } from "zod";
 
 import { clientConfig, FakeApi, failure, type ReceivedCall, success } from "../../../test/fake-api.js";
 import { createApiClient } from "../../api-client.js";
+import { createGridAnalyticsAdapter } from "../grid-analytics-adapter.js";
 import { createGridCommandAdapter } from "../grid-command-adapter.js";
 import { createGridFacetAdapter } from "../grid-facet-adapter.js";
 import { createGridQueryAdapter } from "../grid-query-adapter.js";
 import {
+  showcaseDatasetAnalytics,
   showcaseDatasetFacets,
   showcaseDatasetSource,
   showcaseRowAdd,
@@ -43,6 +46,16 @@ function datasetsApi(rows: readonly ShowcaseRow[] = [{ id: "INV-2", amount: 200,
       const request = GridFacetRequestSchema.parse(call.body);
       return success(showcaseDatasets.facets, {
         facets: request.fields.map((field) => ({ field, values: [{ value: "high", count: 2 }], otherCount: 0 })),
+      });
+    }
+    if (call.path.endsWith("/analytics")) {
+      return success(showcaseDatasets.analytics, {
+        kind: "groups",
+        rowCount: 1,
+        childCount: 1,
+        total: null,
+        idField: "id",
+        children: { kind: "rows", rows: [...rows], nextCursor: null },
       });
     }
     if (call.method === "PATCH") {
@@ -122,6 +135,29 @@ describe("showcaseDatasetFacets", () => {
       value: { facets: [{ field: "risk", values: [{ value: "high", count: 2 }], otherCount: 0 }] },
     });
     expect(api.calls.at(0)?.path).toBe("/showcase-datasets/invoice-manager/facets");
+  });
+});
+
+describe("showcaseDatasetAnalytics", () => {
+  it("groups the dataset named on the server, with the request in the body", async () => {
+    const api = datasetsApi();
+    const port = createGridAnalyticsAdapter(createApiClient(clientConfig(api)), showcaseDatasetAnalytics("invoice-manager"));
+    const request = GridAnalyticsRequestSchema.parse({
+      kind: "groups",
+      match: { filter: null, search: "" },
+      levels: [],
+      measures: [],
+      rowSorting: [],
+      grandTotal: false,
+      expansion: { default: "collapsed", except: [] },
+      pageSizes: [50],
+      groupPageSizes: [],
+      cursors: [],
+    });
+    const result = await port.analyse(request, {});
+
+    expect(result).toMatchObject({ ok: true, value: { kind: "groups", children: { rows: [{ id: "INV-2", amount: 200 }] } } });
+    expect(api.calls.at(0)).toMatchObject({ method: "QUERY", path: "/showcase-datasets/invoice-manager/analytics" });
   });
 });
 

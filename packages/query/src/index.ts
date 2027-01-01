@@ -37,6 +37,7 @@ export {
   type GridReadQuery,
 } from "./grid/grid-query-adapter.js";
 export {
+  showcaseDatasetAnalytics,
   showcaseDatasetFacets,
   showcaseDatasetSource,
   type ShowcaseDatasetSourceOptions,

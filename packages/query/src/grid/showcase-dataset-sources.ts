@@ -5,6 +5,8 @@
 // per answer, so a port's `peek` gives the same row objects while the page is the same, as the grid needs.
 
 import type {
+  GridAnalyticsRequest,
+  GridAnalyticsResult,
   GridFacetRequest,
   GridFacets,
   GridMatch,
@@ -16,6 +18,7 @@ import type {
 } from "@repo/contracts";
 
 import type { Api } from "../api.js";
+import type { GridAnalyticsCalls } from "./grid-analytics-adapter.js";
 import { type GridChange, gridChange } from "./grid-command-adapter.js";
 import type { GridFacetCalls } from "./grid-facet-adapter.js";
 import { type GridQuerySource, SERVER_GRID_CAPABILITIES } from "./grid-query-adapter.js";
@@ -64,6 +67,20 @@ export function showcaseDatasetFacets(datasetId: string): (api: Api) => GridFace
   return (api: Api): GridFacetCalls => ({
     queryOptions: (input: { body: GridFacetRequest }, read: GridReadOptions): GridReadQuery<GridFacets> =>
       api.showcaseDatasets.facets.queryOptions({ params: { id: datasetId }, body: input.body }, read),
+  });
+}
+
+/**
+ * The analytics endpoint of one dataset: `createGridAnalyticsAdapter(client, showcaseDatasetAnalytics("sales-lines"))`.
+ * The API groups, counts, aggregates and pivots the dataset's rows; the open groups' records come as plain JSON rows.
+ */
+export function showcaseDatasetAnalytics(datasetId: string): (api: Api) => GridAnalyticsCalls<ShowcaseRow> {
+  return (api: Api): GridAnalyticsCalls<ShowcaseRow> => ({
+    queryOptions: (
+      input: { body: GridAnalyticsRequest },
+      read: GridReadOptions,
+    ): GridReadQuery<GridAnalyticsResult<ShowcaseRow>> =>
+      api.showcaseDatasets.analytics.queryOptions({ params: { id: datasetId }, body: input.body }, read),
   });
 }
 
