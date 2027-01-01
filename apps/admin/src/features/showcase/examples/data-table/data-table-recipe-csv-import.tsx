@@ -1,3 +1,4 @@
+import { ImportCustomerRowSchema } from "@repo/contracts/showcase";
 import {
   type CommitBatch,
   type CommitOutcome,
@@ -7,6 +8,7 @@ import {
   itemAt,
   parseCsv,
   textImportParser,
+  type GridCommandResult,
   type ValidRecord,
 } from "@repo/ui-kit-logic";
 import { Badge } from "@repo/ui/components/badge";
@@ -26,6 +28,13 @@ import { Textarea } from "@repo/ui/components/textarea";
 import * as React from "react";
 import { z } from "zod";
 
+import {
+  type ShowcaseRowWrite,
+  useShowcaseDatasetSource,
+  useShowcaseDatasetValues,
+} from "@/features/showcase/application/showcase-dataset-source";
+
+import { useRowChanges } from "./data-table-extra-shared";
 import { DataTableFrame } from "./data-table-frame";
 
 // ── Parsing ────────────────────────────────────────────────────────────────
@@ -109,15 +118,27 @@ export function readyCustomers(lines: readonly (readonly string[])[], mapping: r
   });
 }
 
-/** `customers` with each of `added` whose email is not there yet, so importing a line twice adds it once. */
-export function withNewCustomers(customers: readonly Customer[], added: readonly Customer[]): readonly Customer[] {
-  const emails = new Set(customers.map((customer) => customer.email));
-  const fresh = added.filter((customer) => {
-    if (emails.has(customer.email)) return false;
-    emails.add(customer.email);
+/** Each of `added` whose email is not among `emails` yet, each email once, so importing a line twice adds it once. */
+export function newCustomers(emails: ReadonlySet<string>, added: readonly Customer[]): readonly Customer[] {
+  const seen = new Set(emails);
+  return added.filter((customer): boolean => {
+    if (seen.has(customer.email)) return false;
+    seen.add(customer.email);
     return true;
   });
-  return fresh.length === 0 ? customers : [...customers, ...fresh];
+}
+
+/** The API's customers, which only this recipe adds to. */
+export const CUSTOMERS_DATASET = "import-customers";
+
+/** The rows that add `customers` on the API, each under an id the API makes. */
+export function customerWrites(customers: readonly Customer[]): readonly ShowcaseRowWrite[] {
+  return customers.map(({ name, email, plan }): ShowcaseRowWrite => ({
+    kind: "add",
+    datasetId: CUSTOMERS_DATASET,
+    values: { name, email, plan },
+    draftId: email,
+  }));
 }
 
 /** A line that will import is marked saved ("Will import"); one that will be skipped is struck through ("Skipped"). */
@@ -149,12 +170,6 @@ export const SAMPLE_CSV = [
 
 // ── Customers ──────────────────────────────────────────────────────────────
 
-/** The customers there already, so the table is not empty and a file can repeat one. */
-export const FIRST_CUSTOMERS: readonly Customer[] = [
-  { name: "Farah Aziz", email: "farah@example.com", plan: "business" },
-  { name: "Gopal Nair", email: "gopal@example.com", plan: "starter" },
-];
-
 /** What a column of an imported file can fill: each customer field, with the headings a file may give it. */
 const CUSTOMER_FIELDS: readonly ImportField[] = [
   { id: "name", label: "Name", type: "text", required: true, aliases: ["customer", "full name"] },
@@ -162,53 +177,67 @@ const CUSTOMER_FIELDS: readonly ImportField[] = [
   { id: "plan", label: "Plan", type: "text", required: true },
 ];
 
-const CUSTOMER_COLUMNS: readonly DataTableColumnDef<Customer>[] = [
+/** A customer as the API keeps it, under its own id. */
+type StoredCustomer = z.output<typeof ImportCustomerRowSchema>;
+
+const CUSTOMER_COLUMNS: readonly DataTableColumnDef<StoredCustomer>[] = [
   { accessorKey: "name", header: "Name", size: 200 },
   { accessorKey: "email", header: "Email", size: 240 },
   { accessorKey: "plan", header: "Plan", size: 120 },
 ];
 
-/** A customer's stable id: the email, which the import keeps unique. */
-function getCustomerId(customer: Customer): string {
-  return customer.email;
+/** A customer's id, which the API made. */
+function getCustomerId(customer: StoredCustomer): string {
+  return customer.id;
 }
 
 /**
- * The customers as the table last showed them, and the change that adds some. The recipe keeps the list here after
- * each render; the import, built once, reads and calls them when it runs.
+ * The emails the API holds as the recipe last read them, and the write that adds customers. The recipe keeps the
+ * emails here after each render; the import, built once, reads them and adds through it when it runs.
  */
 export class CustomerBook {
-  #shown: readonly Customer[];
-  readonly #add: (added: readonly Customer[]) => void;
+  #emails: ReadonlySet<string>;
+  readonly #add: (added: readonly Customer[]) => Promise<GridCommandResult>;
 
-  public constructor(first: readonly Customer[], add: (added: readonly Customer[]) => void) {
-    this.#shown = first;
+  public constructor(add: (added: readonly Customer[]) => Promise<GridCommandResult>) {
+    this.#emails = new Set();
     this.#add = add;
   }
 
-  /** Keeps the list of the render that just committed. */
-  public keep(shown: readonly Customer[]): void {
-    this.#shown = shown;
+  /** Keeps the emails of the render that just committed. */
+  public keep(emails: readonly string[]): void {
+    this.#emails = new Set(emails);
   }
 
-  /** The customers as they are now. */
-  public current(): readonly Customer[] {
-    return this.#shown;
+  /** The emails the customers have now. */
+  public emails(): ReadonlySet<string> {
+    return this.#emails;
   }
 
-  /** Adds customers, each email once. */
-  public add(added: readonly Customer[]): void {
-    this.#add(added);
+  /** Adds those of `added` whose email is new, each once, on the API. */
+  public add(added: readonly Customer[]): Promise<GridCommandResult> {
+    return this.#add(newCustomers(this.#emails, added));
   }
 }
 
-/** Saves an imported batch into the book, all of it: the rows are in this browser, so nothing can refuse some. */
+/** How a save of a batch ended, as the import dialog reads it. */
+export function commitOutcomeOf(result: GridCommandResult): CommitOutcome {
+  switch (result.kind) {
+    case "applied":
+      return { kind: "committed", rejected: [] };
+    case "rejected":
+      return { kind: "failed", message: result.reason, retryable: true };
+    case "conflict":
+      return { kind: "failed", message: "The customers changed meanwhile", retryable: true };
+  }
+}
+
+/** Saves an imported batch on the API, all of it in one command; a refusal fails the batch, to be tried again. */
 function bookCommitter(book: CustomerBook): ImportCommitter<Customer> {
   return {
     supportsAtomic: true,
-    commit: (batch: CommitBatch<Customer>): Promise<CommitOutcome> => {
-      book.add(batch.records.map((valid: ValidRecord<Customer>): Customer => valid.record));
-      return Promise.resolve({ kind: "committed", rejected: [] });
+    commit: async (batch: CommitBatch<Customer>): Promise<CommitOutcome> => {
+      return commitOutcomeOf(await book.add(batch.records.map((valid: ValidRecord<Customer>): Customer => valid.record)));
     },
   };
 }
@@ -224,7 +253,7 @@ function customerFeatures(book: CustomerBook): readonly DataTableFeature[] {
       schema: customerSchema,
       fields: CUSTOMER_FIELDS,
       keyFields: ["email"],
-      existingKeys: () => new Set(book.current().map((customer) => importKey([customer.email]))),
+      existingKeys: () => new Set([...book.emails()].map((email) => importKey([email]))),
       onImport: bookCommitter(book),
       mode: "partial",
       formats: ["text"],
@@ -322,7 +351,8 @@ function importColumns(
 /**
  * Recipe: importing a CSV. Paste text, then map each column to a field with the select in its header (common
  * headings map themselves). Every line is checked: lines that will import are marked, lines that will be skipped
- * are struck through with the reason, and Import adds the others to the customers. Parsing is the kit's CSV engine;
+ * are struck through with the reason, and Import adds the others to the customers on the API (each email once; the
+ * lines pasted are checked in the browser, as they are not stored until then). Parsing is the kit's CSV engine;
  * checking lives in the recipe; the table only shows the result. The customers table below imports a file through the
  * kit's own dialog instead.
  */
@@ -344,15 +374,21 @@ export function DataTableRecipeCsvImport(): React.JSX.Element {
   );
   const rows = React.useMemo((): ImportRow[] => reviewRows(lines, mapping), [lines, mapping]);
   const readyCount = rows.filter((row) => row.problem === null).length;
-  const [customers, setCustomers] = React.useState<readonly Customer[]>(FIRST_CUSTOMERS);
-  const [book] = React.useState(
-    (): CustomerBook => new CustomerBook(FIRST_CUSTOMERS, (added) => setCustomers((current) => withNewCustomers(current, added))),
+  const customers = useShowcaseDatasetSource(CUSTOMERS_DATASET, ImportCustomerRowSchema);
+  const emails = useShowcaseDatasetValues(CUSTOMERS_DATASET, "email");
+  const changes = useRowChanges();
+  const book = React.useMemo(
+    (): CustomerBook =>
+      new CustomerBook((added: readonly Customer[]): Promise<GridCommandResult> =>
+        changes.execute({ type: "showcase.change-rows", commandId: crypto.randomUUID(), changes: customerWrites(added) }, {}),
+      ),
+    [changes],
   );
   React.useLayoutEffect((): void => {
-    book.keep(customers);
+    book.keep(emails);
   });
-  // Built once: the table reads its features on its first render. They read the customers when an import runs.
-  const [features] = React.useState((): readonly DataTableFeature[] => customerFeatures(book));
+  // The table reads its features on its first render. They read the emails when an import runs.
+  const features = React.useMemo((): readonly DataTableFeature[] => customerFeatures(book), [book]);
 
   const handleTextChange = React.useCallback((event: React.ChangeEvent<HTMLTextAreaElement>): void => {
     setText(event.currentTarget.value);
@@ -360,8 +396,8 @@ export function DataTableRecipeCsvImport(): React.JSX.Element {
   }, []);
 
   const handleImport = React.useCallback((): void => {
-    setCustomers((current) => withNewCustomers(current, readyCustomers(lines, mapping)));
-  }, [lines, mapping]);
+    void book.add(readyCustomers(lines, mapping));
+  }, [book, lines, mapping]);
 
   const handleMappingChange = React.useCallback((column: number, target: ImportTarget): void => {
     setMappingOverrides((current) => new Map(current).set(column, target));
@@ -393,10 +429,10 @@ export function DataTableRecipeCsvImport(): React.JSX.Element {
       </DataTableFrame>
       <DataTableFrame
         title="Customers"
-        description={`${String(customers.length)} customers. Add the lines above, or import a CSV file.`}
+        description={`${String(emails.length)} customers. Add the lines above, or import a CSV file.`}
       >
         <DataTable
-          data={customers}
+          source={customers}
           columns={CUSTOMER_COLUMNS}
           getRowId={getCustomerId}
           aria-label="Customers"
