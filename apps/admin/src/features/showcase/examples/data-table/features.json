@@ -590,5 +590,13 @@
     "file": "data-table-free-09",
     "export": "DataTableFree09Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-free-10",
+    "label": "Header Icons",
+    "description": "Free example 10: an icon before each header's title, with sorting on every column but the e-mail, and Shift to sort by a second column. Best for headers that read at a glance.",
+    "file": "data-table-free-10",
+    "export": "DataTableFree10Example",
+    "group": "Free examples"
   }
 ]
