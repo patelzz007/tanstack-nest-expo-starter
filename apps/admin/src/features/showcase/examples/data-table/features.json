@@ -774,5 +774,13 @@
     "file": "data-table-free-32",
     "export": "DataTableFree32Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-free-33",
+    "label": "Localised Orders",
+    "description": "Free example 33: orders with ticks, sorting, pinning and pages, where a language switch (English, Malay, Simplified Chinese) swaps every built-in word, the headers, the statuses and the locale money and dates are written in. Best for tables read in more than one language.",
+    "file": "data-table-free-33",
+    "export": "DataTableFree33Example",
+    "group": "Free examples"
   }
 ]
