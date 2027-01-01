@@ -25,6 +25,7 @@ import { wholesaleOnboardingDataset, type WholesaleApplicationRow } from "@/feat
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
 import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { csvLines, exportFile, memoryExportSink } from "./data-table-wiring-test-kit";
 
 const APPLICATIONS: readonly WholesaleApplicationRow[] = wholesaleOnboardingDataset.rows().toArray();
 
@@ -112,6 +113,28 @@ describe("DataTableScenario05Example", () => {
     await waitFor((): void => {
       expect(figure(application.queue)).toContain("1");
     });
+  });
+
+  it("narrows the queue to one from its preset, the doors staying under their applications", async () => {
+    const user = userEvent.setup();
+    render(<DataTableScenario05Example />, { wrapper: UiKitTestProviders });
+    await user.click(within(screen.getByRole("group", { name: "Queue" })).getByRole("button", { name: "Ready" }));
+    const ready = APPLICATIONS.filter((application) => application.queue === "Ready");
+    await waitFor((): void => {
+      expect(screen.getAllByRole("row").filter((row) => row.getAttribute("data-row-id") !== null)).toHaveLength(ready.length);
+    });
+    expect(figure("Ready")).toContain(String(ready.length));
+    expect(figure("New")).toContain("0");
+  });
+
+  it("exports the queue shown as CSV, one line per application", async () => {
+    const user = userEvent.setup();
+    const sink = memoryExportSink();
+    render(<DataTableScenario05Example exportSink={sink} />, { wrapper: UiKitTestProviders });
+    const { file, message } = await exportFile(user, sink, "CSV");
+    expect(file?.name).toBe("Wholesale applications.csv");
+    expect(message).toBe(`Saved Wholesale applications.csv with ${String(APPLICATIONS.length)} rows.`);
+    expect(csvLines(file)).toHaveLength(APPLICATIONS.length + 1);
   });
 
   it("opens an application onto the doors it would supply", async () => {

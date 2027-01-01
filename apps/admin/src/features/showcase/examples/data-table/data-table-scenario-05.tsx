@@ -2,11 +2,13 @@
 // opening onto the doors (outlets) it would supply, with its decision, terms, four checks, the credit asked for and
 // the limit offered, a risk score and when it arrived. Tick applications to approve or hold them together; a row's
 // menu approves, holds or declines one; Undo reverts the last decision. A side sheet opens an application on four
-// tabs, and the queue tiles above count the applications the search leaves.
+// tabs, and the queue tiles above count the applications the search and the queue leave. One preset per queue narrows
+// the queue to it, and the Export menu writes the queue shown as CSV.
 //
 // The plain path, through `reviewQueuePreset`: a review queue is records with selection, bulk and row actions, tree
 // rows and a side sheet, which only the plain table has. Every application fits one page, so the table has no pages
-// and a bulk action names its rows one by one.
+// and a bulk action names its rows one by one. The queue presets are quick filters over the filter builder's tree,
+// which `quickFilters()` needs; the tree tests each application's own line and keeps its doors under it.
 
 import type { CellTone, GridRecordTarget } from "@repo/ui-kit-logic";
 import type { BadgeVariant } from "@repo/ui/components/badge";
@@ -14,6 +16,8 @@ import { Button } from "@repo/ui/components/button";
 import {
   analyticsCell,
   DataTable,
+  filterBuilder,
+  quickFilters,
   reviewQueuePreset,
   type DataTableColumnDef,
   type DataTableFeature,
@@ -44,7 +48,14 @@ import {
   type WholesaleApplicationRow,
 } from "@/features/showcase/sample-data/data-grid";
 
-import { localCommandPort, scenarioKpiBand, withRecord } from "./data-table-scenario-parts";
+import {
+  choicePresets,
+  exportingTo,
+  localCommandPort,
+  scenarioKpiBand,
+  withRecord,
+  type ExampleExportProps,
+} from "./data-table-scenario-parts";
 
 /** The applications, the same every time. */
 const APPLICATIONS: readonly WholesaleApplicationRow[] = wholesaleOnboardingDataset.rows().toArray();
@@ -111,6 +122,9 @@ export function queueVariant(line: OnboardingLine): BadgeVariant {
       return "success-light";
   }
 }
+
+/** The queues, in the order an application moves through them, as the filter builder and the queue presets offer. */
+const QUEUES = ["New", "Credit check", "Awaiting documents", "Ready"].map((queue) => ({ value: queue, label: queue }));
 
 /** The tone of a risk score: low, moderate or high. */
 export function riskTone(application: WholesaleApplicationRow): CellTone {
@@ -440,7 +454,10 @@ function ApplicationSheet({ line }: { readonly line: OnboardingRecord }): React.
 }
 
 /** The features, built once: the table reads its list on the first render. */
-function onboardingFeatures(dispatch: (change: OnboardingChange) => void): readonly DataTableFeature[] {
+function onboardingFeatures(
+  dispatch: (change: OnboardingChange) => void,
+  exportSink: ExampleExportProps["exportSink"],
+): readonly DataTableFeature[] {
   const rowPort = localCommandPort<GridRowActionCommand>((command: GridRowActionCommand): void =>
     dispatch({ kind: "decide", ids: [command.rowId], decision: decisionOf(command.actionId) }),
   );
@@ -449,8 +466,8 @@ function onboardingFeatures(dispatch: (change: OnboardingChange) => void): reado
   );
   return [
     scenarioKpiBand({ label: "Applications by queue", schema: OnboardingLineSchema, kpis: queueTiles }),
-    // TODO(#51 wiring): quickFilters() — the queue tiles as quick filters, narrowing the queue to one.
     ...reviewQueuePreset({
+      filtering: {},
       pagination: false,
       expanding: { rowLabel: lineName },
       rowSelection: { enableRow: isApplication, rowLabel: lineName },
@@ -469,9 +486,17 @@ function onboardingFeatures(dispatch: (change: OnboardingChange) => void): reado
           withRecord(OnboardingLineSchema, row, (line): React.ReactNode => <ApplicationSheet line={line} />),
       },
     }),
+    filterBuilder({
+      columns: {
+        queue: { kind: "enum", options: QUEUES },
+        decision: { kind: "enum", options: DECISIONS.map(({ value, label }) => ({ value, label })) },
+        channel: { kind: "text" },
+      },
+    }),
+    quickFilters({ presets: choicePresets("queue", QUEUES), labels: { presets: "Queue" } }),
     // TODO(#51 engine): editing() — the decision and terms as menus in their cells, and the credit limit typed in.
     // TODO(#51 engine): validation() — a credit limit above the request, or below zero, refused in its cell.
-    // TODO(#51 wiring): exporting({ formats: ["csv"] }) — the queue shown, as the table formats it.
+    exportingTo(exportSink, { title: "Wholesale applications", formats: ["csv"] }),
   ];
 }
 
@@ -482,13 +507,14 @@ const INITIAL_STATE: Partial<GridState> = {
 };
 
 /**
- * Scenario 5. The queue tiles count the applications the search leaves. Open an application for its doors; tick
- * several to approve or hold them together, or use a row's menu; Undo reverts the last decision. The button at the
- * end of a row opens the application, its doors, checks and history in a side sheet.
+ * Scenario 5. The queue tiles count the applications the search leaves; a queue's preset shows only its applications.
+ * Open an application for its doors; tick several to approve or hold them together, or use a row's menu; Undo reverts
+ * the last decision. The button at the end of a row opens the application, its doors, checks and history in a side
+ * sheet; Export writes the queue shown as CSV.
  */
-export function DataTableScenario05Example(): React.JSX.Element {
+export function DataTableScenario05Example({ exportSink }: ExampleExportProps = {}): React.JSX.Element {
   const [board, dispatch] = React.useReducer(onboardingBoardAfter, FIRST_BOARD);
-  const [features] = React.useState((): readonly DataTableFeature[] => onboardingFeatures(dispatch));
+  const [features] = React.useState((): readonly DataTableFeature[] => onboardingFeatures(dispatch, exportSink));
   const lines = board.applications.map(lineOf);
   const { last } = board;
 
