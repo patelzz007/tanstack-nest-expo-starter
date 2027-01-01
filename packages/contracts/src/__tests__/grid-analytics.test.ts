@@ -1,0 +1,212 @@
+import { describe, expect, it } from "vite-plus/test";
+import { z } from "zod";
+
+import {
+  countGridAnalyticsNodes,
+  GRID_MAX_ANALYTICS_LEVELS,
+  GRID_MAX_ANALYTICS_NODES,
+  GRID_MAX_EXPANDED_GROUPS,
+  GRID_MAX_GROUP_PAGE_SIZE,
+  GRID_MAX_GROUP_SORTS,
+  GRID_MAX_PIVOT_GROUPS,
+  type GridAnalyticsChildren,
+  type GridAnalyticsGroupRow,
+  type GridAnalyticsGroupsRequest,
+  GridAnalyticsGroupsRequestSchema,
+  type GridAnalyticsGroupsResult,
+  GridAnalyticsGroupsResultSchema,
+  type GridAnalyticsPivotRequest,
+  GridAnalyticsPivotRequestSchema,
+  type GridAnalyticsPivotResult,
+  GridAnalyticsRequestSchema,
+  GridAnalyticsResultSchema,
+  type GridGroupKey,
+  item,
+} from "../index.js";
+
+const RowSchema = z.strictObject({ id: z.string() });
+type Row = z.infer<typeof RowSchema>;
+
+const north: GridGroupKey = { kind: "value", value: "North" };
+
+const request: GridAnalyticsGroupsRequest = {
+  kind: "groups",
+  match: { filter: null, search: "" },
+  levels: [
+    {
+      field: "region",
+      sort: [{ by: "aggregate", measure: "revenue", aggregator: "sum", direction: "desc", nulls: "last" }],
+    },
+    {
+      field: "status",
+      sort: [
+        { by: "rowCount", direction: "desc" },
+        { by: "key", direction: "asc", nulls: "first" },
+      ],
+    },
+  ],
+  measures: [{ id: "revenue", field: "amount", aggregations: ["sum", "average"], scale: 2, rounding: "half-even" }],
+  rowSorting: [{ field: "amount", direction: "desc", nulls: "last" }],
+  grandTotal: true,
+  expansion: { default: "collapsed", except: [[north]] },
+  pageSizes: [50, 50, 100],
+  cursors: [{ path: [north], cursor: "abc" }],
+};
+
+const pivot: GridAnalyticsPivotRequest = {
+  kind: "pivot",
+  match: { filter: null, search: "" },
+  groupBy: [{ field: "region", sort: { by: "aggregate", measure: "revenue", aggregator: "sum", direction: "desc" } }],
+  pivotBy: [{ field: "quarter" }],
+  measures: [{ id: "revenue", field: "amount", aggregations: [{ aggregator: "sum" }] }],
+  totals: { subtotals: true, grand: true },
+  maxGroups: 1000,
+};
+
+/** A group row at `depth` with `children`. */
+function groupRow(depth: number, children: GridAnalyticsChildren<Row> | null): GridAnalyticsGroupRow<Row> {
+  return {
+    key: north,
+    path: Array.from({ length: depth + 1 }, (): GridGroupKey => north),
+    conditions: [{ kind: "condition", field: "region", operator: "eq", value: "North" }],
+    rowCount: 2,
+    childCount: 1,
+    aggregates: [{ measure: "revenue", aggregator: "sum", value: { kind: "money", currency: "MYR", minor: "1250" } }],
+    children,
+  };
+}
+
+/** A grouped answer whose top level holds `children`. */
+function answer(children: GridAnalyticsChildren<Row>): GridAnalyticsGroupsResult<Row> {
+  return { kind: "groups", rowCount: 2, childCount: 1, total: { aggregates: [] }, idField: "id", children };
+}
+
+/** A chain of open groups `levels` deep, with one record at the bottom. */
+function chain(levels: number): GridAnalyticsChildren<Row> {
+  let children: GridAnalyticsChildren<Row> = { kind: "rows", rows: [{ id: "a" }], nextCursor: null };
+  for (let depth = levels - 1; depth >= 0; depth -= 1) {
+    children = { kind: "groups", groups: [groupRow(depth, children)], nextCursor: null };
+  }
+  return children;
+}
+
+describe("a grouped view's request", () => {
+  it("reads a request with levels, sorts, measures, expansion, pages and cursors", () => {
+    expect(GridAnalyticsGroupsRequestSchema.parse(request)).toEqual(request);
+    expect(GridAnalyticsRequestSchema.parse(request)).toEqual(request);
+  });
+
+  it("refuses a field grouped twice, two measures with one id, and a sort by a measure it lacks", () => {
+    const [level] = request.levels;
+    expect(GridAnalyticsGroupsRequestSchema.safeParse({ ...request, levels: [level, level] }).success).toBe(false);
+    const [measure] = request.measures;
+    expect(GridAnalyticsGroupsRequestSchema.safeParse({ ...request, measures: [measure, measure] }).success).toBe(false);
+    expect(GridAnalyticsGroupsRequestSchema.safeParse({ ...request, measures: [] }).success).toBe(false);
+  });
+
+  it("refuses two cursors for one group, and an aggregation asked for twice", () => {
+    const cursor = { path: [north], cursor: "abc" };
+    expect(GridAnalyticsGroupsRequestSchema.safeParse({ ...request, cursors: [cursor, cursor] }).success).toBe(false);
+    const measure = { id: "revenue", field: "amount", aggregations: ["sum", "sum"], scale: 2, rounding: "half-even" };
+    expect(GridAnalyticsGroupsRequestSchema.safeParse({ ...request, measures: [measure] }).success).toBe(false);
+  });
+
+  it("bounds the levels, the sort keys, the expansion and the page sizes", () => {
+    const levels = Array.from({ length: GRID_MAX_ANALYTICS_LEVELS + 1 }, (_, index: number) => ({
+      field: `f${String(index)}`,
+      sort: [],
+    }));
+    expect(GridAnalyticsGroupsRequestSchema.safeParse({ ...request, levels, measures: [] }).success).toBe(false);
+    const sorts = Array.from({ length: GRID_MAX_GROUP_SORTS + 1 }, () => ({ by: "rowCount", direction: "asc" }));
+    expect(GridAnalyticsGroupsRequestSchema.safeParse({ ...request, levels: [{ field: "a", sort: sorts }] }).success).toBe(false);
+    const except = Array.from({ length: GRID_MAX_EXPANDED_GROUPS + 1 }, () => [north]);
+    expect(GridAnalyticsGroupsRequestSchema.safeParse({ ...request, expansion: { default: "expanded", except } }).success).toBe(
+      false,
+    );
+    expect(GridAnalyticsGroupsRequestSchema.safeParse({ ...request, pageSizes: [] }).success).toBe(false);
+    expect(GridAnalyticsGroupsRequestSchema.safeParse({ ...request, pageSizes: [GRID_MAX_GROUP_PAGE_SIZE + 1] }).success).toBe(
+      false,
+    );
+  });
+
+  it("refuses an aggregation the server does not compute, and an expanded group with an empty path", () => {
+    const measure = { id: "revenue", field: "amount", aggregations: ["median"], scale: 2, rounding: "half-even" };
+    expect(GridAnalyticsGroupsRequestSchema.safeParse({ ...request, measures: [measure] }).success).toBe(false);
+    const expansion = { default: "collapsed", except: [[]] };
+    expect(GridAnalyticsGroupsRequestSchema.safeParse({ ...request, expansion }).success).toBe(false);
+  });
+
+  it("takes a cursor for the top level, whose path is empty", () => {
+    const cursors = [{ path: [], cursor: "x" }];
+    expect(GridAnalyticsGroupsRequestSchema.parse({ ...request, cursors }).cursors).toEqual(cursors);
+  });
+});
+
+describe("a pivot's request", () => {
+  it("reads a pivot with every part stated", () => {
+    expect(GridAnalyticsPivotRequestSchema.parse(pivot)).toEqual(pivot);
+    expect(GridAnalyticsRequestSchema.parse(pivot)).toEqual(pivot);
+  });
+
+  it("refuses a field in two dimensions, two measures with one id, and too many groups", () => {
+    expect(GridAnalyticsPivotRequestSchema.safeParse({ ...pivot, pivotBy: [{ field: "region" }] }).success).toBe(false);
+    const [measure] = pivot.measures;
+    expect(GridAnalyticsPivotRequestSchema.safeParse({ ...pivot, measures: [measure, measure] }).success).toBe(false);
+    expect(GridAnalyticsPivotRequestSchema.safeParse({ ...pivot, maxGroups: GRID_MAX_PIVOT_GROUPS + 1 }).success).toBe(false);
+  });
+});
+
+describe("a grouped view's answer", () => {
+  const schema = GridAnalyticsGroupsResultSchema(RowSchema);
+
+  it("reads a tree of open groups down to their records, and encodes it as an item", () => {
+    const tree = answer(chain(2));
+    expect(schema.parse(tree)).toEqual(tree);
+    const output = item(schema);
+    expect(output.schema.parse(z.encode(output.schema, tree))).toEqual(tree);
+  });
+
+  it("reads closed groups and records with no level", () => {
+    const closed = answer({ kind: "groups", groups: [groupRow(0, null)], nextCursor: "next" });
+    expect(schema.parse(closed)).toEqual(closed);
+    const flat = answer({ kind: "rows", rows: [{ id: "a" }], nextCursor: null });
+    expect(GridAnalyticsResultSchema(RowSchema).parse(flat)).toEqual(flat);
+  });
+
+  it("refuses a group whose path is not as deep as its place, and groups below the deepest level", () => {
+    const shallow = answer({ kind: "groups", groups: [groupRow(1, null)], nextCursor: null });
+    expect(schema.safeParse(shallow).success).toBe(false);
+    expect(schema.safeParse(answer(chain(GRID_MAX_ANALYTICS_LEVELS))).success).toBe(true);
+    expect(schema.safeParse(answer(chain(GRID_MAX_ANALYTICS_LEVELS + 1))).success).toBe(false);
+  });
+
+  it("refuses an answer with more nodes than the bound, and floats in aggregates", () => {
+    const rows = Array.from({ length: GRID_MAX_GROUP_PAGE_SIZE }, (): Row => ({ id: "a" }));
+    const full = (): GridAnalyticsGroupRow<Row> => groupRow(0, { kind: "rows", rows, nextCursor: null });
+    const groups = Array.from({ length: Math.ceil(GRID_MAX_ANALYTICS_NODES / GRID_MAX_GROUP_PAGE_SIZE) }, full);
+    expect(schema.safeParse(answer({ kind: "groups", groups, nextCursor: null })).success).toBe(false);
+    const float = {
+      ...groupRow(0, null),
+      aggregates: [{ measure: "a", aggregator: "sum", value: { kind: "decimal", value: 1.5 } }],
+    };
+    expect(schema.safeParse(answer({ kind: "groups", groups: [float], nextCursor: null })).success).toBe(false);
+  });
+
+  it("counts the group rows and records of a page at every depth", () => {
+    expect(countGridAnalyticsNodes<Row>(null)).toBe(0);
+    expect(countGridAnalyticsNodes(chain(2))).toBe(3);
+  });
+});
+
+describe("a pivot's answer", () => {
+  it("reads groups by row and column path, the total and the truncation", () => {
+    const result: GridAnalyticsPivotResult = {
+      kind: "pivot",
+      groups: [{ path: [north], columnPath: [{ kind: "null" }], rowCount: 1, aggregates: [] }],
+      total: { rowCount: 1, aggregates: [] },
+      truncated: { hiddenGroups: 2, hiddenRows: 5 },
+    };
+    expect(GridAnalyticsResultSchema(RowSchema).parse(result)).toEqual(result);
+    expect(GridAnalyticsResultSchema(RowSchema).safeParse({ ...result, truncated: undefined }).success).toBe(false);
+  });
+});
