@@ -8,7 +8,7 @@
 //
 // Only types come from `@repo/ui-kit-logic`, so the built package needs nothing of it at run time.
 
-import type { GridPage, GridQuery } from "@repo/contracts";
+import type { GridPage, GridQuery, GridTreeQuery } from "@repo/contracts";
 import type {
   GridCallOptions,
   GridLiveQueryPort,
@@ -31,9 +31,9 @@ export type { GridReadOptions, GridReadQuery } from "./grid-read.js";
 export interface GridQuerySource<TOutput, TRow> {
   /**
    * The read of one grid query: `(api, query, options) => api.deals.search.queryOptions(toInput(query), options)`. Pass
-   * `options` on, so the adapter's retry policy applies.
+   * `options` on, so the adapter's retry policy applies. Over tree rows the query names the level (`parentId`).
    */
-  readonly read: (api: Api, query: GridQuery, options: GridReadOptions) => GridReadQuery<TOutput>;
+  readonly read: (api: Api, query: GridTreeQuery, options: GridReadOptions) => GridReadQuery<TOutput>;
   /** The page in an answer. `total` is `null` when the endpoint does not count, and `nextCursor` `null` on the last page. */
   readonly page: (output: TOutput) => GridPage<TRow>;
   /** What the endpoint does itself; the grid does the rest on the rows it has. */
@@ -46,8 +46,8 @@ export interface GridQuerySource<TOutput, TRow> {
   readonly refreshEveryMs?: number;
 }
 
-/** The query of the page after the one `page` answers, or `null` when there is none. */
-function nextQuery<TRow>(query: GridQuery, page: GridPage<TRow>): GridQuery | null {
+/** The query of the page after the one `page` answers, of the same level, or `null` when there is none. */
+function nextQuery<TRow>(query: GridTreeQuery, page: GridPage<TRow>): GridTreeQuery | null {
   const { pagination } = query;
   if (pagination.kind === "cursor") {
     return page.nextCursor === null ? null : { ...query, pagination: { ...pagination, cursor: page.nextCursor } };
@@ -66,15 +66,15 @@ export function createGridQueryAdapter<TOutput, TRow>(
   client: Pick<ApiClient, "api" | "queryClient">,
   source: GridQuerySource<TOutput, TRow>,
 ): GridLiveQueryPort<TRow> & {
-  peek(query: GridQuery): GridPage<TRow> | null;
+  peek(query: GridTreeQuery): GridPage<TRow> | null;
   preload(query: GridQuery): Promise<void> | null;
 } {
   const { api, queryClient } = client;
   const read: GridReadOptions = { retry: source.retry ?? DEFAULT_GRID_RETRY };
-  const optionsOf = (query: GridQuery): GridReadQuery<TOutput> => source.read(api, query, read);
+  const optionsOf = (query: GridTreeQuery): GridReadQuery<TOutput> => source.read(api, query, read);
 
   /** Fetches the page after this one into the cache, so moving to it shows it at once. */
-  const prefetchAfter = (query: GridQuery, page: GridPage<TRow>): void => {
+  const prefetchAfter = (query: GridTreeQuery, page: GridPage<TRow>): void => {
     const next = source.prefetchNext === false ? null : nextQuery(query, page);
     if (next !== null) void queryClient.prefetchQuery(optionsOf(next));
   };
@@ -86,7 +86,7 @@ export function createGridQueryAdapter<TOutput, TRow>(
     ...(source.refreshEveryMs === undefined ? {} : { refetchInterval: source.refreshEveryMs }),
   });
 
-  const load = async (query: GridQuery, call: GridCallOptions): Promise<GridResult<GridPage<TRow>, GridLoadError>> => {
+  const load = async (query: GridTreeQuery, call: GridCallOptions): Promise<GridResult<GridPage<TRow>, GridLoadError>> => {
     const output = await readThroughCache(queryClient, optionsOf(query), call.signal);
     if (!output.ok) return output;
     const page = source.page(output.value);
@@ -133,7 +133,7 @@ export function createGridQueryAdapter<TOutput, TRow>(
   };
 
   /** The page the cache holds for `query`, read without loading, so a server render and hydration show rows. */
-  const peek = (query: GridQuery): GridPage<TRow> | null => {
+  const peek = (query: GridTreeQuery): GridPage<TRow> | null => {
     const held = queryClient.getQueryData<TOutput>(optionsOf(query).queryKey);
     return held === undefined ? null : source.page(held);
   };

@@ -2,6 +2,7 @@ import {
   GridAnalyticsRequestSchema,
   GridFacetRequestSchema,
   type GridQuery,
+  GridTreeQuerySchema,
   gridContract,
   type ShowcaseRow,
   ShowcaseRowAddSchema,
@@ -71,6 +72,9 @@ function datasetsApi(rows: readonly ShowcaseRow[] = [{ id: "INV-2", amount: 200,
       if (changes["amount"] === -2) return failure("CONFLICT", "This row changed since it was read");
       return success(showcaseDatasets.changeRow, { rowId: "INV-2", version: 2 });
     }
+    if (GridTreeQuerySchema.safeParse(call.body).data?.parentId === "INV-1") {
+      return success(showcaseDatasets.page, { rows: [...rows], total: 1, nextCursor: null, tree: [{ childCount: 0, matched: false }] });
+    }
     return success(showcaseDatasets.page, { rows: [...rows], total: 1, nextCursor: null });
   });
 }
@@ -87,6 +91,21 @@ describe("showcaseDatasetSource", () => {
     expect(result).toEqual({ ok: true, value: { rows: [{ id: "INV-2", amount: 200 }], total: 1, nextCursor: null } });
     expect(port.capabilities).toMatchObject({ sorting: true, filtering: true, search: true });
     expect(api.calls.at(0)).toMatchObject({ method: "QUERY", path: "/showcase-datasets/invoice-manager", body: QUERY });
+  });
+
+  it("asks for one level of tree rows by its parent, and keeps each row's node", async () => {
+    const api = datasetsApi();
+    const port = createGridQueryAdapter(
+      createApiClient(clientConfig(api)),
+      showcaseDatasetSource("regional-store-pnl", InvoiceSchema),
+    );
+    const result = await port.load({ ...QUERY, parentId: "INV-1" }, {});
+
+    expect(result).toEqual({
+      ok: true,
+      value: { rows: [{ id: "INV-2", amount: 200 }], total: 1, nextCursor: null, tree: [{ childCount: 0, matched: false }] },
+    });
+    expect(api.calls.at(0)).toMatchObject({ body: { ...QUERY, parentId: "INV-1" } });
   });
 
   it("gives the same rows for the same answer, so a peek never renders again", async () => {

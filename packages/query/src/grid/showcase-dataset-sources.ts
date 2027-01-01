@@ -11,7 +11,7 @@ import type {
   GridFacets,
   GridMatch,
   GridPage,
-  GridQuery,
+  GridTreeQuery,
   ShowcaseCellValue,
   ShowcaseNewValue,
   ShowcaseRow,
@@ -43,7 +43,8 @@ export type ShowcaseDatasetSourceOptions<TRow> = Partial<
 
 /**
  * The source of a grid over one showcase dataset: `createGridQueryAdapter(client, showcaseDatasetSource("invoice-manager",
- * InvoiceRowSchema))`. The API sorts, filters, searches, pages and counts; the grid only shows the page.
+ * InvoiceRowSchema))`. The API sorts, filters, searches, pages and counts; the grid only shows the page. Over a dataset
+ * of tree rows the query's `parentId` goes with it, so the API answers that level, and each page keeps its rows' nodes.
  */
 export function showcaseDatasetSource<TRow>(
   datasetId: string,
@@ -54,7 +55,7 @@ export function showcaseDatasetSource<TRow>(
   return {
     ...options,
     capabilities: SERVER_GRID_CAPABILITIES,
-    read: (api: Api, query: GridQuery, read: GridReadOptions): GridReadQuery<GridPage<ShowcaseRow>> =>
+    read: (api: Api, query: GridTreeQuery, read: GridReadOptions): GridReadQuery<GridPage<ShowcaseRow>> =>
       api.showcaseDatasets.page.queryOptions({ params: { id: datasetId }, body: query }, read),
     page: (output: GridPage<ShowcaseRow>): GridPage<TRow> => {
       const held = parsed.get(output);
