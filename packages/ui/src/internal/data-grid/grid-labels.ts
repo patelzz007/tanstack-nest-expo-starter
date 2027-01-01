@@ -34,6 +34,7 @@ import type { RowSelectionLabels } from "./features/row-selection/row-selection-
 import type { RowStatusLabels } from "./features/row-status/row-status-labels";
 import type { SideSheetLabels } from "./features/side-sheet/side-sheet-labels";
 import type { SortingLabels } from "./features/sorting/sorting-labels";
+import type { SpreadsheetLabels } from "./features/spreadsheet/spreadsheet-labels";
 import type { TotalsLabels } from "./features/totals/totals";
 import type { GridLabels } from "./grid-runtime";
 
@@ -69,4 +70,6 @@ export interface DataGridLabels {
   readonly totals: TotalsLabels;
   readonly pivot: PivotLabels;
   readonly analytics: AnalyticsLabels;
+  /** The Spreadsheet: its toolbar, tabs, status bar, announcements, validation refusals and formula errors. */
+  readonly spreadsheet: SpreadsheetLabels;
 }

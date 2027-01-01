@@ -1,7 +1,14 @@
 import { createMemoryGridWarnings, CurrencyFormatSpecSchema, formatCurrencyValue } from "@repo/ui-kit-logic";
 // Integration (spec §11.5): grouping, aggregation and totals together over a large grouped dataset. The expected
 // totals are computed here independently, with BigInt over the minor units, and compared with what the table shows.
-import { aggregation, DataTable, formatRowCount, grouping, totals, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import {
+  aggregation,
+  DataTable,
+  formatRowCount,
+  grouping,
+  totals,
+  type DataTableColumnDef,
+} from "@repo/ui/components/data-table";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 

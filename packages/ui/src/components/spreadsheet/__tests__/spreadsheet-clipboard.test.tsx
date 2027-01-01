@@ -99,7 +99,7 @@ describe("paste", () => {
     await user.paste("Total\tx\ty\tz\nmore");
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText("1 cell already hold it.")).toBeInTheDocument();
-    expect(within(dialog).getByText(/1 rows and 1 columns fall past the edge/u)).toBeInTheDocument();
+    expect(within(dialog).getByText(/1 row and 1 column fall past the edge/u)).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(shown("C4")).toBe("T");
@@ -139,7 +139,7 @@ describe("paste", () => {
     await user.click(cell("A1"));
     const row = Array.from({ length: 400 }, () => "x").join("\t");
     await user.paste(Array.from({ length: 300 }, () => row).join("\n"));
-    expect(status()).toBe("That paste is larger than 100000 cells.");
+    expect(status()).toBe("That paste is larger than 100,000 cells.");
   });
 
   it("does nothing without editing", async () => {

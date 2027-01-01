@@ -59,6 +59,7 @@ import { useGrid, type GridColumnDef } from "../../internal/data-grid/use-grid";
 import { useGridState } from "../../internal/data-grid/use-grid-state";
 import { useViewerDisplayRegion } from "../data-table-cells/shared/cell-format-context";
 import { resolvedStyleClass } from "../data-table-cells/shared/cell-style";
+import { useUiKitLabelFamily } from "../ui-kit-labels-provider";
 import { SpreadsheetFormulaBar } from "./spreadsheet-formula-bar";
 import { SpreadsheetGrid, type SpreadsheetDensity } from "./spreadsheet-grid";
 import { SpreadsheetIssues } from "./spreadsheet-issues";
@@ -145,7 +146,8 @@ export function Spreadsheet<TRow extends RowData>(props: SpreadsheetProps<TRow>)
     ids = webGridIdGenerator,
     className,
   } = props;
-  const labels = resolveSpreadsheetLabels(props.labels);
+  const pack = useUiKitLabelFamily("dataGrid");
+  const labels = resolveSpreadsheetLabels(props.labels, pack?.spreadsheet ?? null);
   const gridId = React.useId();
   const [ordered] = React.useState(() => orderSpreadsheetColumns(columns));
   const [gridColumns] = React.useState((): GridColumnDef<TRow>[] =>
@@ -156,7 +158,7 @@ export function Spreadsheet<TRow extends RowData>(props: SpreadsheetProps<TRow>)
       meta: { label: column.header },
     })),
   );
-  const grid = useGrid({ data, columns: gridColumns, getRowId, features, warnings });
+  const grid = useGrid({ data, columns: gridColumns, getRowId, features, warnings, labels: pack });
   const rows = grid.table.getCoreRowModel().rows;
   const snapshots = React.useMemo(() => rows.map((row) => toRowSnapshot(row.id, row.original, ordered)), [rows, ordered]);
 

@@ -10,6 +10,7 @@
 import type { MessageValues } from "@repo/ui-kit-logic";
 
 import type { GridRowPinPosition } from "../../internal/data-grid/features/row-pinning/row-pinning-labels";
+import type { SpreadsheetLabels } from "../../internal/data-grid/features/spreadsheet/spreadsheet-labels";
 import type { DataGridLabels } from "../../internal/data-grid/grid-labels";
 import type ENGLISH_MESSAGES from "./messages/en.json";
 
@@ -22,6 +23,37 @@ export type DataGridMessageFormatter = (message: string, values?: MessageValues)
 /** A row's pin place as a `select` keyword: `top`, `bottom` or `none`. */
 function pinKeyword(pinned: GridRowPinPosition): string {
   return pinned === false ? "none" : pinned;
+}
+
+/** The Spreadsheet's words, its validation refusals and its formula errors among them. */
+function bindSpreadsheetLabels(m: DataGridMessages["spreadsheet"], t: DataGridMessageFormatter): SpreadsheetLabels {
+  const { refusal, errorReasons, ...words } = m;
+  return {
+    ...words,
+    sheetActions: (name) => t(m.sheetActions, { name }),
+    cellEditor: (address) => t(m.cellEditor, { address }),
+    issueRejected: (reason) => t(m.issueRejected, { reason }),
+    issueConflict: (count) => t(m.issueConflict, { count }),
+    pasteChanges: (count) => t(m.pasteChanges, { count }),
+    pasteFailures: (count) => t(m.pasteFailures, { count }),
+    pasteUnchanged: (count) => t(m.pasteUnchanged, { count }),
+    pasteClipped: (rows, columns) => t(m.pasteClipped, { rows, columns }),
+    pasted: (count) => t(m.pasted, { count }),
+    cleared: (count) => t(m.cleared, { count }),
+    filled: (count) => t(m.filled, { count }),
+    edited: (address) => t(m.edited, { address }),
+    pasteTooLarge: (limit) => t(m.pasteTooLarge, { limit }),
+    pasteWithKeys: (shortcut) => t(m.pasteWithKeys, { shortcut }),
+    copyWithKeys: (shortcut) => t(m.copyWithKeys, { shortcut }),
+    unknownReference: (text) => t(m.unknownReference, { text }),
+    nameDefined: (name) => t(m.nameDefined, { name }),
+    sheetAdded: (name) => t(m.sheetAdded, { name }),
+    sheetRemoved: (name) => t(m.sheetRemoved, { name }),
+    sheetRenamed: (name) => t(m.sheetRenamed, { name }),
+    multiEditRefused: (messages) => t(m.multiEditRefused, { count: messages.length, first: messages.at(0) ?? "" }),
+    refusal: (code, column) => t(refusal[code], { column: column.label }),
+    errorReason: (reason) => errorReasons[reason],
+  };
 }
 
 /** The data grid's labels in one language, from its catalogue block. */
@@ -253,5 +285,6 @@ export function bindDataGridLabels(m: DataGridMessages, t: DataGridMessageFormat
       ...m.analytics,
       chartTitle: (aggregate, level) => t(m.analytics.chartTitle, { aggregate, level }),
     },
+    spreadsheet: bindSpreadsheetLabels(m.spreadsheet, t),
   };
 }

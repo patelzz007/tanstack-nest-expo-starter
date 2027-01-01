@@ -2,6 +2,7 @@
 // pack word for word, so a grid reads the same with or without a provider; every other pack must say each thing in its
 // own words, with its own plurals and numbers.
 
+import type { FormulaErrorReason, WorkbookCellRefusal, WorkbookColumn } from "@repo/ui-kit-logic";
 import {
   DEFAULT_AGGREGATION_LABELS,
   DEFAULT_ANALYTICS_LABELS,
@@ -34,6 +35,8 @@ import {
   type GroupingLabels,
   type PivotLabels,
 } from "@repo/ui/components/data-table";
+import type { SpreadsheetLabels } from "@repo/ui/components/spreadsheet";
+import { DEFAULT_SPREADSHEET_LABELS } from "@repo/ui/components/spreadsheet";
 import { DEFAULT_GRID_LABELS } from "@repo/ui/internal/data-grid";
 import { UI_KIT_LANGUAGE_PACKS } from "@repo/ui/lib/labels/all-language-packs";
 import { UI_KIT_LABELS_EN } from "@repo/ui/lib/labels/en";
@@ -306,6 +309,89 @@ describe("the analytics features' English defaults are the English pack", () => 
     for (const rows of [[], ["Region"], ["Region", "Product"]]) {
       for (const columns of [[], ["Year"]]) expect(own.caption(rows, columns)).toBe(EN.pivot.caption(rows, columns));
     }
+  });
+});
+
+const REFUSALS: readonly WorkbookCellRefusal[] = ["read-only", "too-long", "not-a-number", "not-a-boolean", "not-a-date"];
+const ERROR_REASONS: readonly FormulaErrorReason[] = [
+  "syntax",
+  "too-long",
+  "too-deep",
+  "divide-by-zero",
+  "missing-reference",
+  "off-grid",
+  "unknown-sheet",
+  "unknown-function",
+  "unknown-name",
+  "wrong-type",
+  "range-in-value-position",
+  "argument-count",
+  "number-out-of-range",
+  "range-too-large",
+  "step-limit",
+  "function-failed",
+  "cycle",
+  "literal",
+];
+const AMOUNT: WorkbookColumn = { id: "amount", label: "Amount", type: "number", readOnly: false, formulas: true, format: null };
+
+describe("the Spreadsheet's English defaults are the English pack", () => {
+  it("its tools, status and announcements", () => {
+    const own = DEFAULT_SPREADSHEET_LABELS;
+    const en = EN.spreadsheet;
+    expect(stringsOf(own)).toStrictEqual(stringsOf(en));
+    for (const word of [
+      "sheetActions",
+      "nameDefined",
+      "sheetAdded",
+      "sheetRemoved",
+      "sheetRenamed",
+    ] satisfies readonly (keyof SpreadsheetLabels)[]) {
+      expect(own[word]("Budget")).toBe(en[word]("Budget"));
+    }
+    expect(own.cellEditor("B2")).toBe(en.cellEditor("B2"));
+    expect(own.edited("B2")).toBe(en.edited("B2"));
+    expect(own.issueRejected("locked")).toBe(en.issueRejected("locked"));
+    expect(own.pasteWithKeys("Ctrl+V")).toBe(en.pasteWithKeys("Ctrl+V"));
+    expect(own.copyWithKeys("Ctrl+C")).toBe(en.copyWithKeys("Ctrl+C"));
+    expect(own.unknownReference("Q0")).toBe(en.unknownReference("Q0"));
+    for (const count of COUNTS) {
+      for (const word of [
+        "issueConflict",
+        "pasteChanges",
+        "pasteFailures",
+        "pasteUnchanged",
+        "pasted",
+        "cleared",
+        "filled",
+        "pasteTooLarge",
+      ] satisfies readonly (keyof SpreadsheetLabels)[]) {
+        expect(own[word](count)).toBe(en[word](count));
+      }
+      expect(own.pasteClipped(count, 1)).toBe(en.pasteClipped(count, 1));
+      expect(own.pasteClipped(1, count)).toBe(en.pasteClipped(1, count));
+    }
+    for (const messages of [[], ["Amount needs a number."], ["Amount needs a number.", "Item is too long."]]) {
+      expect(own.multiEditRefused(messages)).toBe(en.multiEditRefused(messages));
+    }
+  });
+
+  it("its validation refusals and formula errors", () => {
+    for (const code of REFUSALS) {
+      expect(DEFAULT_SPREADSHEET_LABELS.refusal(code, AMOUNT)).toBe(EN.spreadsheet.refusal(code, AMOUNT));
+    }
+    for (const reason of ERROR_REASONS) {
+      expect(DEFAULT_SPREADSHEET_LABELS.errorReason(reason)).toBe(EN.spreadsheet.errorReason(reason));
+    }
+  });
+
+  it.each(TRANSLATED)("%s gives every refusal and formula error in its own words", (language) => {
+    const words = UI_KIT_LANGUAGE_PACKS[language].dataGrid.spreadsheet;
+    for (const code of REFUSALS) {
+      expect(words.refusal(code, AMOUNT)).toContain("Amount");
+      expect(words.refusal(code, AMOUNT)).not.toBe(EN.spreadsheet.refusal(code, AMOUNT));
+    }
+    for (const reason of ERROR_REASONS) expect(words.errorReason(reason)).not.toBe(EN.spreadsheet.errorReason(reason));
   });
 });
 

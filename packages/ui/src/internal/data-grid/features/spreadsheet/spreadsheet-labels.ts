@@ -4,6 +4,8 @@
 
 import type { FormulaErrorReason, WorkbookCellRefusal, WorkbookColumn } from "@repo/ui-kit-logic";
 
+import { formatRowCount } from "../row-selection/row-selection-labels";
+
 /** The Spreadsheet's words. */
 export interface SpreadsheetLabels {
   readonly grid: string;
@@ -120,9 +122,19 @@ const REFUSALS: Readonly<Record<WorkbookCellRefusal, string>> = {
   "not-a-date": "needs a date such as 2027-01-31",
 };
 
-/** "1 cell", "3 cells". */
+/** "1 cell", "3 cells", "1,234 cells". */
 function cells(count: number): string {
-  return count === 1 ? "1 cell" : `${count} cells`;
+  return count === 1 ? "1 cell" : `${formatRowCount(count)} cells`;
+}
+
+/** "1 row", "3 rows". */
+function rows(count: number): string {
+  return count === 1 ? "1 row" : `${formatRowCount(count)} rows`;
+}
+
+/** "1 column", "3 columns". */
+function columns(count: number): string {
+  return count === 1 ? "1 column" : `${formatRowCount(count)} columns`;
 }
 
 /** The English words. */
@@ -178,7 +190,8 @@ export const DEFAULT_SPREADSHEET_LABELS: SpreadsheetLabels = {
   pasteChanges: (count) => `${cells(count)} will change.`,
   pasteFailures: (count) => `${cells(count)} can't take the pasted text.`,
   pasteUnchanged: (count) => `${cells(count)} already hold it.`,
-  pasteClipped: (rows, columns) => `${rows} rows and ${columns} columns fall past the edge of the sheet and are left out.`,
+  pasteClipped: (rowCount, columnCount) =>
+    `${rows(rowCount)} and ${columns(columnCount)} fall past the edge of the sheet and are left out.`,
   pasteValid: "Paste the valid cells",
   pasteAll: "Paste",
   pasteBlocked: "Fix the copied cells first: this sheet pastes all of them or none.",
@@ -194,7 +207,7 @@ export const DEFAULT_SPREADSHEET_LABELS: SpreadsheetLabels = {
   waitForSave: "Undo waits until the last change is saved.",
   cannotUndo: "That change can't be undone here. Make a new change to reverse it.",
   multipleRanges: "Copy one range at a time.",
-  pasteTooLarge: (limit) => `That paste is larger than ${limit} cells.`,
+  pasteTooLarge: (limit) => `That paste is larger than ${formatRowCount(limit)} cells.`,
   pasteWithKeys: (shortcut) => `The browser did not allow pasting from this button. Press ${shortcut} to paste.`,
   copyWithKeys: (shortcut) => `The browser did not allow copying from this button. Press ${shortcut} to copy.`,
   unknownReference: (text) => `"${text}" is not a cell, a range or a name.`,
@@ -211,7 +224,13 @@ export const DEFAULT_SPREADSHEET_LABELS: SpreadsheetLabels = {
   errorReason: (reason) => ERROR_REASONS[reason],
 };
 
-/** The defaults with the consumer's entries over them. */
-export function resolveSpreadsheetLabels(labels: Partial<SpreadsheetLabels> | undefined): SpreadsheetLabels {
-  return { ...DEFAULT_SPREADSHEET_LABELS, ...labels };
+/**
+ * The words of the language on screen (`pack`, a provider's `dataGrid.spreadsheet`), or the English defaults without
+ * one, with the consumer's entries over them.
+ */
+export function resolveSpreadsheetLabels(
+  labels: Partial<SpreadsheetLabels> | undefined,
+  pack: SpreadsheetLabels | null = null,
+): SpreadsheetLabels {
+  return { ...(pack ?? DEFAULT_SPREADSHEET_LABELS), ...labels };
 }
