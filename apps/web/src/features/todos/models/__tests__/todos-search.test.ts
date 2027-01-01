@@ -1,46 +1,36 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { toPageRequest, TodosSearchSchema, withoutDefaults } from "../todos-search";
+import { hasGridQuery, TodosSearchSchema } from "../todos-search";
 
 describe("TodosSearchSchema", () => {
   it.each([
-    { name: "no filter", search: {}, filters: {} },
-    { name: "both filters", search: { text: "milk", done: false }, filters: { text: "milk", done: false } },
-    { name: "a text that the router read as a number", search: { text: 2024 }, filters: { text: "2024" } },
-    { name: "a done filter that makes no sense", search: { text: "milk", done: "maybe" }, filters: { text: "milk" } },
-    { name: "a text that is too long", search: { text: "x".repeat(5000) }, filters: { text: "x".repeat(200) } },
+    { name: "no query", search: {}, read: {} },
     {
-      name: "spaces around a text that is too long",
-      search: { text: `  ${"x".repeat(250)}` },
-      filters: { text: "x".repeat(200) },
+      name: "every part of the grid's query",
+      search: {
+        v: 1,
+        sort: "title:asc",
+        q: "milk",
+        f: [["done", "in", ["true"]]],
+        page: 2,
+        size: 20,
+        cursor: "a",
+        group: "done",
+      },
+      read: { v: 1, sort: "title:asc", q: "milk", f: [["done", "in", ["true"]]], page: 2, size: 20, cursor: "a", group: "done" },
     },
-    {
-      name: "a page, a size and an order",
-      search: { page: 2, size: 20, sort: "title", order: "asc" },
-      filters: { page: 2, size: 20, sort: "title", order: "asc" },
-    },
-    { name: "a page, a size and an order that make no sense", search: { page: 0, size: 7, sort: "x", order: "up" }, filters: {} },
-    { name: "parameters of others", search: { utm_source: "mail", done: true }, filters: { done: true } },
-  ])("reads $name", ({ search, filters }) => {
-    // Through JSON, because that is how the filters reach the address: a missing one leaves nothing behind.
-    expect(JSON.parse(JSON.stringify(TodosSearchSchema.parse(search)))).toEqual(filters);
+    { name: "parameters of others", search: { utm_source: "mail", q: "milk" }, read: { q: "milk" } },
+    { name: "the parameters of the page before the grid", search: { text: "milk", done: true, order: "asc" }, read: {} },
+  ])("keeps $name for the grid, which reads it itself", ({ search, read }) => {
+    // Through JSON, because that is how the parameters reach the address: a missing one leaves nothing behind.
+    expect(JSON.parse(JSON.stringify(TodosSearchSchema.parse(search)))).toEqual(read);
   });
 });
 
-describe("withoutDefaults", () => {
-  it("keeps the address of the plain page short", () => {
-    expect(JSON.parse(JSON.stringify(withoutDefaults({ text: "", page: 1, size: 10 })))).toEqual({});
-    expect(withoutDefaults({ text: "milk", done: false, page: 2, size: 20 })).toMatchObject({
-      text: "milk",
-      done: false,
-      page: 2,
-      size: 20,
-    });
-  });
-});
-
-describe("toPageRequest", () => {
-  it("fills in the first page of ten", () => {
-    expect(toPageRequest({ text: "milk" })).toEqual({ filters: { text: "milk" }, page: 1, limit: 10 });
+describe("hasGridQuery", () => {
+  it("says whether the address holds any of the grid's query", () => {
+    expect(hasGridQuery(TodosSearchSchema.parse({}))).toBe(false);
+    expect(hasGridQuery(TodosSearchSchema.parse({ utm_source: "mail" }))).toBe(false);
+    expect(hasGridQuery(TodosSearchSchema.parse({ page: 2 }))).toBe(true);
   });
 });

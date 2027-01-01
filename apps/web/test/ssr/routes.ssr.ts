@@ -7,6 +7,7 @@ import { hold } from "../../../../packages/query/test/fake-api";
 import { todo } from "../../../../packages/query/test/fixtures";
 import { StubApi } from "../../../../packages/query/test/stub-api";
 import { LOCAL_EMAIL, localSessionCookie } from "../auth/local-session";
+import { serveTodoGrid } from "../todos/fake-todo-grid-api";
 
 const server = await loadServer(new URL("../../dist/server/server.js", import.meta.url));
 const stub = await StubApi.start([
@@ -14,6 +15,7 @@ const stub = await StubApi.start([
   todo(2, { title: "Buy oats", done: true }),
   todo(1, { title: "Call Ann" }),
 ]);
+serveTodoGrid(stub.api);
 const siteUrl = process.env["VITE_SITE_URL"] ?? "http://localhost:3000";
 
 /** Only a browser is sent a page in parts. What looks like a crawler gets it in one piece, once it is complete. */
@@ -102,7 +104,9 @@ describe("web server rendering", () => {
 });
 
 describe("the todos page", () => {
-  it("is served with its todos and its own head", async () => {
+  // The grid renders its rows in the browser (#51): the server sends the page with the table's headings, and the first
+  // page of todos in the data the browser takes over (test/ssr/todos-hydration.ssr.tsx).
+  it("is served with its table, its first page of todos and its own head", async () => {
     const response = await request("/todos", SIGNED_IN);
     const html = await response.text();
     const page = readPage(html);
@@ -114,30 +118,18 @@ describe("the todos page", () => {
     expect(page.jsonLdTypes).toEqual(["BreadcrumbList"]);
     expect(page.headings).toEqual(["Todos"]);
     expect(page.clientRendered).toBe(0);
-    expect(page.text).toContain("Buy milk");
-    expect(page.text).toContain("Buy oats");
+    expect(page.text).toContain("Last changed");
+    expect(page.text).toContain("Loading todos…");
+    expect(html).toContain("Buy milk");
+    expect(html).toContain("Buy oats");
     expect(html).not.toContain(stub.url);
   });
 
-  it("applies the filters in the address, for which search engines are sent to the page without them", async () => {
-    const page = readPage(await (await request("/todos?text=buy&done=true", SIGNED_IN)).text());
+  it("leaves a query in the address to the grid, and sends search engines to the page without it", async () => {
+    const html = await (await request("/todos?q=buy&page=2", SIGNED_IN)).text();
 
-    expect(page.text).toContain("Buy oats");
-    expect(page.text).not.toContain("Buy milk");
-    expect(page.canonicals).toEqual([new URL("/todos", siteUrl).href]);
-  });
-
-  it("renders the page and the order in the address", async () => {
-    const many = await StubApi.start(
-      Array.from({ length: 12 }, (_, index) => todo(index + 1, { title: `Task ${String(index + 1).padStart(2, "0")}` })),
-    );
-    vi.stubEnv("API_URL", many.url);
-    const { text } = readPage(await (await request("/todos?sort=title&order=asc&page=2", SIGNED_IN)).text());
-    await many.stop();
-
-    expect(text).toContain("Task 11");
-    expect(text).toContain("Task 12");
-    expect(text).not.toContain("Task 10");
+    expect(readPage(html).canonicals).toEqual([new URL("/todos", siteUrl).href]);
+    expect(html).not.toContain("Buy milk");
   });
 
   it("sends the page before the health check is answered, and the answer after it", async () => {
@@ -151,13 +143,14 @@ describe("the todos page", () => {
     for await (const chunk of (response.body ?? new Blob().stream()).pipeThrough(new TextDecoderStream())) {
       html += chunk;
       if (!html.includes("API: checking…") || stub.api.healthGate === undefined) continue;
-      expect(html).toContain("Buy milk");
+      expect(html).toContain("Loading todos…");
       expect(html).not.toContain("API: ok");
       stub.api.healthGate = undefined;
       gate.resolve(undefined);
     }
 
     expect(stub.api.healthGate).toBeUndefined();
+    expect(html).toContain("Buy milk");
     expect(html).toContain("API: ok, running for 2 minutes");
   });
 
@@ -170,7 +163,8 @@ describe("the todos page", () => {
 
     expect(response.status).toBe(200);
     expect(readPage(html).headings).toHaveLength(1);
-    expect(html).toMatch(/API status: (?:<!-- -->)?unreachable|The todos could not be loaded/);
+    // The todos page says so in the browser, where its grid tries again: the server sends the grid loading.
+    expect(html).toMatch(/API status: (?:<!-- -->)?unreachable|Loading todos…/);
     expect(html).not.toContain("127.0.0.1");
   });
 });

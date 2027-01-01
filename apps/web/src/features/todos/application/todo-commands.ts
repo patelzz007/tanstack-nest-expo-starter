@@ -1,12 +1,12 @@
 // The commands of the todos feature: the changes its screens can ask for. Each is shown at once and taken back when the
-// API refuses it. The client tells the person when one change fails; for changes made together, the screen passes in how
-// to tell them once. Screens call these and never `@repo/query`. The API decides, also whether a todo is locked: what a
-// screen disables is only a hint.
-import type { CreateTodo, RemovedTodo, ReplaceTodo, Todo, UpdateTodo } from "@repo/contracts";
+// API refuses it. The client tells the person when one fails. Once a change has settled, the todos grid reads its page
+// again, also when the screen that asked for it is gone. Screens call these and never `@repo/query`. The API decides, also whether a todo is locked: what a screen
+// disables is only a hint.
+import type { CreateTodo, ReplaceTodo, UpdateTodo } from "@repo/contracts";
 import { api, useApiClient } from "@repo/query";
 import { useCallback } from "react";
 
-import { type ReportFailedChanges, reportTogether } from "./report-failures";
+import { useReloadTodoGrid } from "./todo-grid";
 
 /** A change to the todos, ready to use from a screen. */
 export interface TodoChangeHandle<TInput> {
@@ -34,7 +34,8 @@ export type WithId<TBody> = TBody & { readonly id: string };
 /** Adds a todo. */
 export function useCreateTodo(): CreateTodoHandle {
   const { createId } = useApiClient();
-  const { mutateAsync } = api.todos.create.useMutation();
+  const reload = useReloadTodoGrid();
+  const { mutateAsync } = api.todos.create.useMutation({ onSettled: reload });
   const run = useCallback(
     // The ID is made here, so that the todo can be changed before the server has seen it.
     ({ title }: Pick<CreateTodo, "title">, onRefused: () => void): void => {
@@ -49,7 +50,8 @@ export function useCreateTodo(): CreateTodoHandle {
 
 /** Replaces everything about a todo that can be changed, as a form that shows the whole todo does. */
 export function useReplaceTodo(): ReplaceTodoHandle {
-  const { mutate, isPending } = api.todos.replace.useMutation();
+  const reload = useReloadTodoGrid();
+  const { mutate, isPending } = api.todos.replace.useMutation({ onSettled: reload });
   const run = useCallback(
     ({ id, ...body }: WithId<ReplaceTodo>, onSaved: () => void): void => mutate({ params: { id }, body }, { onSuccess: onSaved }),
     [mutate],
@@ -60,46 +62,18 @@ export function useReplaceTodo(): ReplaceTodoHandle {
 
 /** Changes some fields of a todo. */
 export function useUpdateTodo(): TodoChangeHandle<WithId<UpdateTodo>> {
-  const { mutate } = api.todos.update.useMutation();
+  const reload = useReloadTodoGrid();
+  const { mutate } = api.todos.update.useMutation({ onSettled: reload });
   const run = useCallback(({ id, ...body }: WithId<UpdateTodo>): void => mutate({ params: { id }, body }), [mutate]);
-
-  return { run };
-}
-
-/** Changes some fields of several todos, and tells `report` once what failed. */
-export function useUpdateTodos(report: ReportFailedChanges): TodoChangeHandle<readonly WithId<UpdateTodo>[]> {
-  const { mutateAsync } = api.todos.update.useMutation({ toast: false });
-  const run = useCallback(
-    (todos: readonly WithId<UpdateTodo>[]): void =>
-      void reportTogether(
-        todos.map(({ id, ...body }): Promise<Todo> => mutateAsync({ params: { id }, body })),
-        report,
-      ),
-    [mutateAsync, report],
-  );
 
   return { run };
 }
 
 /** Deletes a todo. */
 export function useRemoveTodo(): TodoChangeHandle<{ readonly id: string }> {
-  const { mutate } = api.todos.remove.useMutation();
+  const reload = useReloadTodoGrid();
+  const { mutate } = api.todos.remove.useMutation({ onSettled: reload });
   const run = useCallback(({ id }: { readonly id: string }): void => mutate({ params: { id } }), [mutate]);
-
-  return { run };
-}
-
-/** Deletes several todos, and tells `report` once what failed. */
-export function useRemoveTodos(report: ReportFailedChanges): TodoChangeHandle<readonly { readonly id: string }[]> {
-  const { mutateAsync } = api.todos.remove.useMutation({ toast: false });
-  const run = useCallback(
-    (todos: readonly { readonly id: string }[]): void =>
-      void reportTogether(
-        todos.map(({ id }): Promise<RemovedTodo> => mutateAsync({ params: { id } })),
-        report,
-      ),
-    [mutateAsync, report],
-  );
 
   return { run };
 }

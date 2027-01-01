@@ -65,13 +65,15 @@ export function useTodoPage(request: TodoPageRequest): TodoPageResult {
   return useApiQuery((calls) => todoPageOptions(calls, request));
 }
 
-/** Finds a todo on the pages that are cached. */
+/** Finds a todo on the pages that are cached: the grid's, and the lists'. */
 function findCachedTodo(client: ApiClient, id: string): Todo | undefined {
   const { list, search } = client.api.todos;
+  const onGrid = client.cachedOutputs(client.api.todoGrid.page).flatMap(({ rows }): Todo[] => [...rows]);
 
-  return [...client.cachedOutputs(list), ...client.cachedOutputs(search)]
-    .flatMap(({ data }): Todo[] => data)
-    .find((todo): boolean => todo.id === id);
+  return [
+    ...onGrid,
+    ...[...client.cachedOutputs(list), ...client.cachedOutputs(search)].flatMap(({ data }): Todo[] => data),
+  ].find((todo): boolean => todo.id === id);
 }
 
 /** One todo. Until it is fetched, it is shown as the table has it. */
@@ -92,8 +94,9 @@ export function useIsLocked({ id, locked = false }: Todo): boolean {
 /**
  * Keeps the cached todos up to date with what others change. Use it once, on the screen that shows them. An event says
  * what became of one todo, but not what that does to a sorted page: which todo moves onto it, or how many now match.
+ * `onChange` is told of each event, so the grid can read its page again.
  */
-export function useLiveTodos(): SubscriptionState {
+export function useLiveTodos(onChange: () => void = (): void => undefined): SubscriptionState {
   const client = useApiClient();
   const { list, search } = client.api.todos;
   const refresh = useRefresh([list, search]);
@@ -103,7 +106,10 @@ export function useLiveTodos(): SubscriptionState {
     {
       onData: (change): void => {
         client.writeServerData((cache): void => applyTodoChange(cache, client.api, change));
-        if (change.type !== "todos.changed.v1") refresh();
+        if (change.type !== "todos.changed.v1") {
+          refresh();
+          onChange();
+        }
       },
     },
   );
