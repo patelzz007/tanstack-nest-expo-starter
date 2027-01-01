@@ -315,6 +315,7 @@ so nothing new is needed.
 - **KPIs:** To book, Missed, Average coverage (average of `coverage`).
 - **Size:** 18 sites × 21 days (the public counts), max 200.
 - **Defined by us:** the visit states (completed, missed, booked, unbooked, none), the planner's "today" inside the window, coverage as done-or-booked ÷ due.
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-09.tsx`, `DataTable` on the plain path through `matrixPreset()`: `sorting()` with a custom comparator on coverage (riskiest first), `columnPinning()` (site and coverage at the start, the sheet at the end), `virtualization()` of rows and columns in a bounded height, `keyboardNavigation()`, `sideSheet()` with plan and history tabs; also `columnVisibility()`, `rowSelection()`, `bulkActions()` (Book all, with Undo) and the example's KPI band (`scenarioKpiBand`). Renderers: text, avatar, percentage, status (21 day columns), date. Not yet: `cellSelection()`, `editing()` and `history()` (TODO(#51 engine)); `exporting()` (TODO(#51 wiring)).
 
 ### 10. Technician Capacity
 

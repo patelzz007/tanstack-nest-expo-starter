@@ -926,5 +926,13 @@
     "file": "data-table-scenario-08",
     "export": "DataTableScenario08Example",
     "group": "Advanced scenarios"
+  },
+  {
+    "id": "c-data-table-scenario-09",
+    "label": "Service Visit Planner",
+    "description": "18 sites by a 21-day matrix of visit states (done, missed, booked, to book) on matrixPreset: pinned site and coverage, coverage sorted riskiest first by a custom comparator, row and column windows, selection with a Book all bulk action and Undo, and a side sheet with plan and history tabs.",
+    "file": "data-table-scenario-09",
+    "export": "DataTableScenario09Example",
+    "group": "Advanced scenarios"
   }
 ]
