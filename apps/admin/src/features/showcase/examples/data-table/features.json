@@ -518,5 +518,13 @@
     "file": "data-table-extra-e12",
     "export": "DataTableExtraE12Example",
     "group": "Business scenarios"
+  },
+  {
+    "id": "c-data-table-free-01",
+    "label": "Pagination",
+    "description": "Free example 1: a directory of members, five a page, sorted by name from Z to A. Best for the smallest paged table: rows, columns, an id, sorting and a pager.",
+    "file": "data-table-free-01",
+    "export": "DataTableFree01Example",
+    "group": "Free examples"
   }
 ]
