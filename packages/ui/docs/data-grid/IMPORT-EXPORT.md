@@ -150,7 +150,12 @@ if (result.kind === "rejected" || (result.kind === "committed" && result.errors.
 - `jspdf` and `jspdf-autotable` (ui-kit-logic), loaded by dynamic `import()` only when a PDF is drawn. The adapter is
   its own entry, `@repo/ui-kit-logic/table-pdf`, so the phone never bundles it. jsPDF's optional renderers (`canvg`,
   `dompurify`, `html2canvas`) are never installed, so a web build that reaches jsPDF must list them in
-  `build.rolldownOptions.external`; `apps/web` and `apps/admin` do.
+  `build.rolldownOptions.external`; `apps/web` and `apps/admin` do. The dev server resolves every import of the
+  pre-bundled jsPDF when it serves it, so there the same three would answer 500 on the first PDF (and vite+'s console
+  forwarding would echo the error in a loop). Both apps' Vite configs therefore add a dev-only plugin,
+  `jspdf-optional-renderers`, that resolves each to a virtual module which throws only when imported; jsPDF imports
+  them only inside `.html()` and SVG drawing, which the grid never calls. jsPDF's ES build imports no `core-js`, so it
+  needs no stand-in; its override only keeps it uninstalled.
 - `exceljs` (ui, web only), loaded by dynamic `import()` on the first write or read.
 - `fast-check` (dev).
 - The CSV module (`ui-kit-logic/src/data-grid/csv/`) for delimited text.
