@@ -39,7 +39,7 @@ const FINGERPRINTS: Readonly<Record<string, string>> = {
   integrations: "2807fabc",
   "inventory-manager": "f5f84043",
   "invoice-manager": "fad4be3b",
-  "job-schedule": "0f0a09fc",
+  "job-schedule": "90631ceb",
   "line-shifts": "26a4e119",
   "mobile-approvals": "8c26bf93",
   "mobile-controls": "1269304c",

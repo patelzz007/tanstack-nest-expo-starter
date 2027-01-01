@@ -40,6 +40,7 @@ row schemas of `@repo/contracts/showcase` read the fields back into the map the 
 | `technician-capacity`    | `hours`, a day's booked hours, by day | `hours-2026-12-01` to `hours-2026-12-31`, numbers                                                                                                          |
 | `freight-cargo-services` | `lanes`, a lane by destination        | `headhaul-`, `backhaul-`, `rate-` and `transitDays-` of each port (`headhaul-MYPEN`), empty for the port itself                                            |
 | `service-visit-planner`  | `visits`, a day's visit, by day       | `visit-2026-12-11` to `visit-2026-12-31`, choices; with `unbooked` and `missed`, the counts of those days, which a booking works out again with `coverage` |
+| `job-schedule`           | `days`, a crew's day, by day          | `hours-2026-11-30` to `hours-2026-12-25`, each day's hours (the `days` map stays, for the jobs of the day)                                                 |
 
 ## The mobile showcase's
 
