@@ -4,6 +4,7 @@
 // same port. Which files exist is read once, so a request's id only ever picks a dataset the folder already holds.
 import type { ShowcaseDatasetRepository, StoredShowcaseDataset } from "../application/ports/showcase-datasets.js";
 import { type DatasetRow, ShowcaseDataset } from "../domain/showcase-dataset.js";
+import { isSloSet, sloAfterWrite } from "../domain/slo-measure.js";
 import { type DatasetFile, listDatasetFiles, readDatasetFile } from "./dataset-file.js";
 
 /** The seeded generators by dataset id: the first `size` rows of the dataset. */
@@ -77,6 +78,7 @@ export class FileDatasetRepository implements ShowcaseDatasetRepository {
         parentField: file.parentField ?? null,
         fields: file.fields,
         rows,
+        afterWrite: isSloSet(file.fields) ? sloAfterWrite : null,
       }),
       presentation: { scenario: file.scenario, columns: file.columns, kpis: variant.kpis, workbook: file.workbook },
     };

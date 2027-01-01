@@ -6,6 +6,7 @@ export type ShowcaseDatasetFailure =
   | "change-rejected"
   | "row-rejected"
   | "not-a-visit-plan"
+  | "not-an-slo-set"
   | "count-conflict";
 
 /** A use case that cannot be carried out. Nothing changed when it is thrown. */
@@ -59,6 +60,13 @@ export class DatasetRowRejectedError extends ShowcaseDatasetUseCaseError {
 export class DatasetNotAVisitPlanError extends ShowcaseDatasetUseCaseError {
   public constructor() {
     super("not-a-visit-plan", "This dataset has no visits to book");
+  }
+}
+
+/** The dataset holds no service-level objectives, so it takes no what-if of an objective or a window. */
+export class DatasetNotAnSloSetError extends ShowcaseDatasetUseCaseError {
+  public constructor() {
+    super("not-an-slo-set", "This dataset has no service-level objectives to measure under a what-if");
   }
 }
 

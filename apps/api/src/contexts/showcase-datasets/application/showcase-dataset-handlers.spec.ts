@@ -30,6 +30,7 @@ import { GetDatasetMetaHandler, GetDatasetMetaQuery } from "./queries/get-datase
 import { ReadDatasetPageHandler, ReadDatasetPageQuery } from "./queries/read-dataset-page.js";
 import {
   DatasetChangeRejectedError,
+  DatasetNotAnSloSetError,
   DatasetNotFoundError,
   DatasetRowConflictError,
   DatasetRowNotFoundError,
@@ -335,5 +336,69 @@ describe("adding, removing and changing all matching rows", () => {
     await expect(
       handler.execute(new ChangeMatchingRowsCommand("x", { filter: null, search: "" }, new Map([["amount", 1]]))),
     ).rejects.toThrow(DatasetNotFoundError);
+  });
+});
+
+/** The SLO fields' shared allow-list entry: sortable text, not searched, not changed. */
+const SLO_FIELD_BASE: DatasetField = {
+  name: "",
+  kind: "text",
+  nullable: false,
+  sortable: true,
+  searchable: false,
+  facetable: false,
+  editable: false,
+  options: null,
+  groupable: false,
+  measure: null,
+};
+
+describe("reading a set of SLOs under a what-if (D4)", () => {
+  const sloFields: readonly DatasetField[] = ["objective", "window", "dailyLevels", "level", "budgetLeft", "state"].map(
+    (name: string): DatasetField => ({ ...SLO_FIELD_BASE, name }),
+  );
+  const slo: DatasetRow = {
+    id: "SLO-001",
+    objective: 99.5,
+    window: "90d",
+    dailyLevels: [99, 99, 100],
+    level: 99.9,
+    budgetLeft: 80,
+    state: "healthy",
+  };
+  const slos = new ShowcaseDataset({ id: "slos", rowId: "id", fields: [...FIELDS, ...sloFields], rows: [slo] });
+  const stored: StoredShowcaseDataset = { ...repositoryOf().stored, dataset: slos };
+  const repository: ShowcaseDatasetRepository = {
+    find: async (id: string) => (id === "slos" ? stored : repositoryOf().stored),
+  };
+
+  it("measures each SLO again under the what-if before the grid reads the page or the analytics, and stores nothing", async () => {
+    const whatIf = { objective: 99, window: "7d" };
+    const page = await new ReadDatasetPageHandler(repository, grid).execute(new ReadDatasetPageQuery("slos", QUERY, whatIf));
+    expect(page.rows).toEqual([{ ...slo, objective: 99, window: "7d", level: 99.333, budgetLeft: 33.3, state: "healthy" }]);
+    const seen: ShowcaseDataset[] = [];
+    const watching: ShowcaseDatasetGrid = {
+      ...grid,
+      analytics: (dataset: ShowcaseDataset, request: GridAnalyticsRequest): GridAnalyticsResult<DatasetRow> => {
+        seen.push(dataset);
+        return grid.analytics(dataset, request);
+      },
+    };
+    await new AnalyseDatasetHandler(repository, watching).execute(new AnalyseDatasetQuery("slos", ANALYTICS, whatIf));
+    expect(seen.at(0)?.rows()).toEqual(page.rows);
+    expect(slos.rows()).toEqual([slo]);
+    expect((await new ReadDatasetPageHandler(repository, grid).execute(new ReadDatasetPageQuery("slos", QUERY))).rows).toEqual([
+      slo,
+    ]);
+  });
+
+  it("refuses a what-if for a dataset that holds no SLOs", async () => {
+    const whatIf = { objective: null, window: "7d" };
+    await expect(
+      new ReadDatasetPageHandler(repository, grid).execute(new ReadDatasetPageQuery("invoices", QUERY, whatIf)),
+    ).rejects.toBeInstanceOf(DatasetNotAnSloSetError);
+    await expect(
+      new AnalyseDatasetHandler(repository, grid).execute(new AnalyseDatasetQuery("invoices", ANALYTICS, whatIf)),
+    ).rejects.toBeInstanceOf(DatasetNotAnSloSetError);
   });
 });

@@ -625,4 +625,94 @@ describe("the showcase datasets (e2e)", () => {
       expect(errorOf(refused).code).toBe("VALIDATION_FAILED");
     });
   });
+
+  describe("a set of SLOs under a what-if (D4)", () => {
+    /** The groups request that counts the SLOs in each state. */
+    const byState = {
+      kind: "groups",
+      match: { filter: null, search: "" },
+      levels: [{ field: "state", sort: [] }],
+      measures: [],
+      rowSorting: [],
+      grandTotal: true,
+      expansion: { default: "collapsed", except: [] },
+      pageSizes: [10],
+      groupPageSizes: [],
+      cursors: [],
+    };
+    const SloSchema = z.looseObject({
+      id: z.string(),
+      objective: z.number(),
+      window: z.string(),
+      level: z.number(),
+      budgetLeft: z.number(),
+      state: z.string(),
+    });
+    /** The SLOs of a page read, least budget left first. */
+    const slos = async (address: string): Promise<z.infer<typeof SloSchema>[]> => {
+      const sorting: GridQuery["sorting"] = [{ field: "budgetLeft", direction: "asc", nulls: "last" }];
+      const reply = await call(
+        address,
+        "QUERY",
+        gridQuery({ sorting, pagination: { kind: "offset", pageIndex: 0, pageSize: 50 } }),
+      );
+      expect(reply.status).toBe(200);
+      return parseOutput(showcaseDatasets.page, reply.json).rows.map((row) => SloSchema.parse(row));
+    };
+
+    it("measures every SLO again under the objective and window in the address, sorts and counts by the new state", async () => {
+      const stored = await slos("slo-reliability-index");
+      const whatIf = await slos("slo-reliability-index?objective=99&window=7d");
+
+      expect(whatIf).toHaveLength(stored.length);
+      expect(new Set(whatIf.map((slo) => `${slo.objective} ${slo.window}`))).toEqual(new Set(["99 7d"]));
+      expect(whatIf.map((slo) => slo.budgetLeft)).toEqual(whatIf.map((slo) => slo.budgetLeft).toSorted((a, b) => a - b));
+      for (const slo of whatIf) {
+        expect(slo.state).toBe(slo.budgetLeft <= 0 ? "exhausted" : slo.budgetLeft < 25 ? "at-risk" : "healthy");
+      }
+      expect(whatIf.map((slo) => slo.level)).not.toEqual(stored.map((slo) => slo.level));
+
+      const counted = parseOutput(
+        showcaseDatasets.analytics,
+        (await call("slo-reliability-index/analytics?objective=99&window=7d", "QUERY", byState)).json,
+      );
+      const counts = counted.kind === "groups" && counted.children.kind === "groups" ? counted.children.groups : [];
+      expect(new Map(counts.map((group) => [group.key.kind === "value" ? group.key.value : "", group.rowCount]))).toEqual(
+        new Map(
+          [...new Set(whatIf.map((slo) => slo.state))].map((state) => [
+            state,
+            whatIf.filter((slo) => slo.state === state).length,
+          ]),
+        ),
+      );
+      expect(await slos("slo-reliability-index")).toEqual(stored);
+    });
+
+    it("refuses an objective out of bounds, and a what-if of a dataset that holds no SLOs", async () => {
+      const high = await call("slo-reliability-index?objective=100", "QUERY", gridQuery());
+      expect(high.status).toBe(400);
+      expect(Object.keys(errorOf(high).fieldErrors ?? {})).toEqual(["query.objective"]);
+
+      const other = await call("invoice-manager/analytics?window=7d", "QUERY", { ...byState, levels: [] });
+      expect(other.status).toBe(400);
+      expect(errorOf(other).code).toBe("VALIDATION_FAILED");
+    });
+
+    it("measures an SLO again when its window changes, and not when it is muted", async () => {
+      const [first] = await slos("slo-reliability-index");
+      const id = first?.id ?? "";
+      const read = async (): Promise<z.infer<typeof SloSchema> | undefined> =>
+        (await slos("slo-reliability-index")).find((slo) => slo.id === id);
+
+      expect((await call(`slo-reliability-index/rows/${id}`, "PATCH", { changes: { muted: true }, version: null })).status).toBe(
+        200,
+      );
+      expect(await read()).toMatchObject({ level: first?.level, budgetLeft: first?.budgetLeft, muted: true });
+
+      const window = first?.window === "7d" ? "90d" : "7d";
+      expect((await call(`slo-reliability-index/rows/${id}`, "PATCH", { changes: { window }, version: null })).status).toBe(200);
+      const whatIf = (await slos(`slo-reliability-index?window=${window}`)).find((slo) => slo.id === id);
+      expect(await read()).toEqual({ ...whatIf, muted: true });
+    });
+  });
 });

@@ -11,6 +11,7 @@ import {
   type ShowcaseRowRemoved,
   type ShowcaseRowsChanged,
   type ShowcaseRowVersion,
+  type ShowcaseSloWhatIf,
   type ShowcaseVisitsBooked,
   type ShowcaseVisitsReleased,
 } from "@repo/contracts";
@@ -32,10 +33,16 @@ import { CountDatasetFacetsQuery } from "../../application/queries/count-dataset
 import { ExportDatasetQuery } from "../../application/queries/export-dataset.js";
 import { GetDatasetMetaQuery } from "../../application/queries/get-dataset-meta.js";
 import { ReadDatasetPageQuery } from "../../application/queries/read-dataset-page.js";
+import type { SloWhatIf } from "../../domain/slo-measure.js";
 import { ShowcaseDatasetErrorsInterceptor } from "./showcase-dataset-errors.interceptor.js";
 
 const { showcaseDatasets } = gridContract;
 type Datasets = typeof showcaseDatasets;
+
+/** The what-if of an address, each part left out kept as each SLO's own. */
+function sloWhatIfOf({ objective, window }: ShowcaseSloWhatIf): SloWhatIf {
+  return { objective: objective ?? null, window: window ?? null };
+}
 
 /**
  * The showcase datasets' endpoints of the contract (#51): the grid protocol over each dataset (a page, the facets, the
@@ -56,10 +63,10 @@ export class ShowcaseDatasetsController {
     return this.queries.execute(new GetDatasetMetaQuery(params.id));
   }
 
-  /** One page of the rows a grid query asks for. */
+  /** One page of the rows a grid query asks for, of a set of SLOs under the what-if in the address. */
   @HttpHandler(showcaseDatasets.page)
-  public page({ params, body }: EndpointRequestInput<Datasets["page"]>): Promise<GridPage<ShowcaseRow>> {
-    return this.queries.execute(new ReadDatasetPageQuery(params.id, body));
+  public page({ params, query, body }: EndpointRequestInput<Datasets["page"]>): Promise<GridPage<ShowcaseRow>> {
+    return this.queries.execute(new ReadDatasetPageQuery(params.id, body, sloWhatIfOf(query)));
   }
 
   /** How often each value of some columns occurs among the matching rows. */
@@ -70,8 +77,12 @@ export class ShowcaseDatasetsController {
 
   /** The matching rows grouped and aggregated, with the rows of the open groups, or pivoted. */
   @HttpHandler(showcaseDatasets.analytics)
-  public analytics({ params, body }: EndpointRequestInput<Datasets["analytics"]>): Promise<GridAnalyticsResult<ShowcaseRow>> {
-    return this.queries.execute(new AnalyseDatasetQuery(params.id, body));
+  public analytics({
+    params,
+    query,
+    body,
+  }: EndpointRequestInput<Datasets["analytics"]>): Promise<GridAnalyticsResult<ShowcaseRow>> {
+    return this.queries.execute(new AnalyseDatasetQuery(params.id, body, sloWhatIfOf(query)));
   }
 
   /** Every matching row as a CSV file, written as it is sent. A bad query is refused before the first byte. */

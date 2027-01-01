@@ -18,6 +18,7 @@ const FAILURE_CODES: Readonly<Record<ShowcaseDatasetFailure, ErrorCode>> = {
   "change-rejected": "VALIDATION_FAILED",
   "row-rejected": "VALIDATION_FAILED",
   "not-a-visit-plan": "VALIDATION_FAILED",
+  "not-an-slo-set": "VALIDATION_FAILED",
   "count-conflict": "CONFLICT",
 };
 

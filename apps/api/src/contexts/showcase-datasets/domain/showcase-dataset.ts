@@ -78,7 +78,16 @@ export interface DatasetDefinition {
   readonly parentField?: string | null;
   readonly fields: readonly DatasetField[];
   readonly rows: readonly DatasetRow[];
+  /** The rule a written row passes through, such as fields worked out from others; none by default. */
+  readonly afterWrite?: DatasetWriteRule | null;
 }
+
+/**
+ * A domain rule a row passes through on every write (a change, an added row, a copy), told the fields the write set:
+ * it answers the row to store, such as one whose worked-out fields follow their inputs. Editable marks do not apply to
+ * what it sets.
+ */
+export type DatasetWriteRule = (row: DatasetRow, changed: ReadonlySet<string>) => DatasetRow;
 
 /** A dataset that breaks its own rules: a mistake in the stored data, found when it is loaded. */
 export class DatasetDefinitionError extends Error {
@@ -139,6 +148,7 @@ export class ShowcaseDataset {
   /** The field that holds a row's parent id when the rows form a tree, or `null`. */
   public readonly parentField: string | null;
   public readonly fields: readonly DatasetField[];
+  private readonly afterWrite: DatasetWriteRule | null;
   private readonly current: DatasetRow[];
   private readonly positions = new Map<string, number>();
   private readonly versions = new Map<string, number>();
@@ -152,11 +162,12 @@ export class ShowcaseDataset {
    * Fails with `DatasetDefinitionError` when two rows share an id, the id field is not an allow-listed field, or the
    * parent field is not an allow-listed text field other than the id.
    */
-  public constructor({ id, rowId, parentField = null, fields, rows }: DatasetDefinition) {
+  public constructor({ id, rowId, parentField = null, fields, rows, afterWrite = null }: DatasetDefinition) {
     this.id = id;
     this.rowId = rowId;
     this.parentField = parentField;
     this.fields = fields;
+    this.afterWrite = afterWrite;
     for (const field of fields) this.byName.set(field.name, field);
     if (!this.byName.has(rowId)) throw new DatasetDefinitionError(`The id field ${rowId} is not a field of ${id}`);
     if (parentField !== null && (parentField === rowId || this.byName.get(parentField)?.kind !== "text")) {
@@ -200,7 +211,7 @@ export class ShowcaseDataset {
     const issues = this.changeIssues(changes);
     if (issues.size > 0) return { kind: "rejected", issues };
 
-    this.current.splice(position, 1, { ...row, ...Object.fromEntries(changes) });
+    this.current.splice(position, 1, this.written({ ...row, ...Object.fromEntries(changes) }, changes.keys()));
     this.versions.set(rowId, now + 1);
     return { kind: "applied", version: now + 1 };
   }
@@ -265,7 +276,7 @@ export class ShowcaseDataset {
     row[this.rowId] = idField?.kind === "number" ? Number(id) : id;
     this.positions.set(id, this.current.length);
     this.issued.add(id);
-    this.current.push(row);
+    this.current.push(this.written(row, values.keys()));
     return { kind: "applied", rowId: id, version: 1 };
   }
 
@@ -327,8 +338,22 @@ export class ShowcaseDataset {
     copied[this.rowId] = idField?.kind === "number" ? Number(id) : id;
     this.positions.set(id, this.current.length);
     this.issued.add(id);
-    this.current.push(copied);
+    this.current.push(this.written(copied, changes.keys()));
     return { kind: "applied", rowId: id, version: 1 };
+  }
+
+  /**
+   * The dataset seen through a rule, such as a what-if: each row as `rule` answers it, the fields and order kept. It is
+   * a reading of this moment, for a query: a write to it is stored nowhere.
+   */
+  public seenAs(rule: (row: DatasetRow) => DatasetRow): ShowcaseDataset {
+    const { id, rowId, parentField, fields } = this;
+    return new ShowcaseDataset({ id, rowId, parentField, fields, rows: this.current.map(rule) });
+  }
+
+  /** A written row after the dataset's write rule, told the fields the write set; as it is when there is none. */
+  private written(row: DatasetRow, changed: Iterable<string>): DatasetRow {
+    return this.afterWrite === null ? row : this.afterWrite(row, new Set(changed));
   }
 
   /** Records the position of every row from `position` on, after a row was taken out or put back there. */
