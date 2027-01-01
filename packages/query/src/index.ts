@@ -44,6 +44,7 @@ export {
 export type {
   GridBulkActionCommand,
   GridCallOptions,
+  GridCommandBase,
   GridCommandPort,
   GridFacetPort,
   GridQueryPort,
@@ -54,7 +55,7 @@ export type {
 export type { ChangeFailure, CreateId, FetchFunction, HeadersFunction, UploadFile } from "./ports.js";
 export { type InfiniteResultOptions, joinPages, type Pages, type QueryResultOptions } from "./queries/query-calls.js";
 export { type FailureReason, RequestError } from "./request-error.js";
-export { useApiInfiniteQuery, useApiQuery } from "./queries/use-api-query.js";
+export { useApiInfiniteQuery, useApiQuery, useApiSuspenseQuery } from "./queries/use-api-query.js";
 export { useCached } from "./queries/use-cached.js";
 export { type Refreshable, useRefresh } from "./queries/use-refresh.js";
 export type { SubscriptionState, SubscriptionStatus } from "./queries/use-subscription.js";

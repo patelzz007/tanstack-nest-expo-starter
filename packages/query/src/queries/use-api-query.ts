@@ -4,6 +4,7 @@ import {
   type UnusedSkipTokenOptions,
   useInfiniteQuery,
   useQuery,
+  useSuspenseQuery,
 } from "@tanstack/react-query";
 
 import type { Api } from "../api.js";
@@ -21,6 +22,18 @@ export function useApiQuery<TOutput, TData>(
 ): ReadResult<TData> {
   const { api, queryClient } = useApiClient();
   return useQuery(choose(api), queryClient);
+}
+
+/**
+ * As `useApiQuery`, but the render waits (suspends) until the data is in, on the server too, so the server's HTML
+ * carries it: for what a screen cannot show without, such as a dataset's key figures, from an endpoint the `api` hooks
+ * do not cover (`gridContract`). A failure goes to the nearest error boundary.
+ */
+export function useApiSuspenseQuery<TOutput, TData>(
+  choose: (api: Api) => UnusedSkipTokenOptions<TOutput, RequestError, TData>,
+): TData {
+  const { api, queryClient } = useApiClient();
+  return useSuspenseQuery(choose(api), queryClient).data;
 }
 
 /** As `useApiQuery`, for a list that grows page by page. */

@@ -17,7 +17,7 @@ import { type ApiClient, BROWSER_MODE, createClientParts } from "../client-parts
 import { type CommandContext, uploadCalls } from "../commands/command-calls.js";
 import { hooksFor } from "../hooks.js";
 import { joinPages, type Pages } from "../queries/query-calls.js";
-import { useApiInfiniteQuery, useApiQuery } from "../queries/use-api-query.js";
+import { useApiInfiniteQuery, useApiQuery, useApiSuspenseQuery } from "../queries/use-api-query.js";
 import type { SubscriptionStatus } from "../queries/use-subscription.js";
 import type { RequestError } from "../request-error.js";
 
@@ -225,6 +225,18 @@ describe("useApiQuery", () => {
 
     await waitFor(() => expect(result.current.data?.pages).toEqual([page([todo(1)])]));
     expect(server.log).toEqual(["GET /todos?limit=20"]);
+  });
+
+  it("waits for the data before it renders, for what a screen cannot show without", async () => {
+    const { wrapper } = setUp(() => success(todos.list, page([todo(1), todo(2)])));
+    /** Shows how many todos there are, once they are in. */
+    function Count(): string {
+      return String(useApiSuspenseQuery((calls) => calls.todos.list.queryOptions({})).data.length);
+    }
+    render(<Suspense fallback="waiting">{<Count />}</Suspense>, { wrapper });
+
+    expect(screen.getByText("waiting")).toBeDefined();
+    expect(await screen.findByText("2")).toBeDefined();
   });
 });
 
