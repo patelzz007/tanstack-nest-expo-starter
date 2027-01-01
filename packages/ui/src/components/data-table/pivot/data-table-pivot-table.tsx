@@ -134,6 +134,14 @@ function AxisToggle({
   );
 }
 
+/**
+ * A group id as a piece of an element id: URI-encoded, so it holds no whitespace (an id must not, and `headers` splits
+ * on it) and two different ids never meet.
+ */
+function headerToken(id: string): string {
+  return encodeURIComponent(id);
+}
+
 /** The pivot cross-tab. */
 export function DataTablePivotTable(props: DataTablePivotTableProps): React.JSX.Element {
   const { result, fieldLabel, measureLabel, formats, labels, aggregationLabels, locale, density } = props;
@@ -152,12 +160,14 @@ export function DataTablePivotTable(props: DataTablePivotTableProps): React.JSX.
       ? [{ kind: "all" }]
       : [...result.columns.leaves.map((node): Slot => ({ kind: "leaf", node })), ...overflowSlots, ...totalSlots];
 
-  // Header ids: a column node's, the overflow's and the total's, then each slot's measure headers.
-  const columnHeaderId = (id: string): string => `${base}-c-${id}`;
+  // Header ids: a column node's, the overflow's and the total's, then each slot's measure headers. A node's id is made
+  // from its group keys, which may hold spaces ("East Coast"); an id must not, as a cell's `headers` is a
+  // space-separated list, so each is URI-encoded: no whitespace, and still one id per node.
+  const columnHeaderId = (id: string): string => `${base}-c-${headerToken(id)}`;
   const overflowId = `${base}-overflow`;
   const totalId = `${base}-total`;
   const measureHeaderId = (slot: number, measure: number): string => `${base}-m-${String(slot)}-${String(measure)}`;
-  const rowHeaderId = (id: string | null): string => `${base}-r-${id ?? "all"}`;
+  const rowHeaderId = (id: string | null): string => `${base}-r-${id === null ? "all" : headerToken(id)}`;
 
   /** The ids of a column node and every group above it. */
   const columnPathIds = (node: PivotAxisNode): string[] =>

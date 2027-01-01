@@ -131,6 +131,33 @@ describe("pivoting()", () => {
     expect(pivotTable().querySelectorAll("thead tr")).toHaveLength(3);
   });
 
+  it("keeps every header id valid and unique when a group's key has spaces, on either axis", async () => {
+    // "East Coast" and "East Malaysia" share a word: ids made from the keys as they are would hold spaces, and a
+    // cell's space-separated `headers` would name ids that do not exist.
+    const sales: readonly Sale[] = [
+      { id: "1", region: "East Coast", product: "A", amount: 100, quantity: 1 },
+      { id: "2", region: "East Malaysia", product: "B", amount: 200, quantity: 2 },
+      { id: "3", region: "East Coast", product: "B", amount: 300, quantity: 3 },
+    ];
+    for (const layout of [CROSS_TAB, { ...CROSS_TAB, rows: [{ field: "product" }], columns: [{ field: "region" }] }]) {
+      const { container, unmount } = render(
+        <DataTable data={sales} columns={SALE_COLUMNS} getRowId={saleId} caption="Sales" features={[REVENUE, pivotOf(layout)]} />,
+      );
+      const ids = [...pivotTable().querySelectorAll("[id]")].map((element) => element.id);
+      expect(ids.every((id) => !/\s/u.test(id))).toBe(true);
+      expect(new Set(ids).size).toBe(ids.length);
+      for (const cell of pivotTable().querySelectorAll("td[headers]")) {
+        for (const id of (cell.getAttribute("headers") ?? "").split(" ")) {
+          expect(document.getElementById(id), `a header named by a cell: ${id}`).not.toBeNull();
+        }
+      }
+      const eastCoast = [...pivotTable().querySelectorAll("tbody td")].find((cell) => headerTexts(cell).includes("East Coast"));
+      expect(eastCoast === undefined ? [] : headerTexts(eastCoast)).toContain("East Coast");
+      expect(await accessibilityViolations(container)).toEqual([]);
+      unmount();
+    }
+  });
+
   it("shows several aggregations and values side by side, and a custom label", () => {
     renderSales([
       REVENUE,
