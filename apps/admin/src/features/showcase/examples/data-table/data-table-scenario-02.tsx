@@ -318,9 +318,7 @@ function storeFeatures(): readonly DataTableFeature[] {
       title: nodeName,
       rowLabel: nodeName,
       render: (row): React.ReactNode =>
-        withRecord(RegionalStoreRowSchema, row, (node: RegionalStoreRow): React.ReactNode => (
-          <StoreSheet node={node} />
-        )),
+        withRecord(RegionalStoreRowSchema, row, (node: RegionalStoreRow): React.ReactNode => <StoreSheet node={node} />),
     }),
   ];
 }
