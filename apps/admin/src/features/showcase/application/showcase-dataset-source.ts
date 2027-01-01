@@ -15,6 +15,7 @@ import type {
   ShowcaseDatasetMeta,
   ShowcaseRow,
 } from "@repo/contracts";
+import { GRID_MAX_GROUP_PAGE_SIZE } from "@repo/contracts";
 import {
   type Api,
   createGridAnalyticsAdapter,
@@ -286,5 +287,36 @@ export function useShowcaseDatasetFigures(
         return value === null ? [] : [[`${entry.measure}:${entry.aggregator}`, value]];
       }),
     );
+  }, [result]);
+}
+
+/**
+ * The values of a groupable field among a dataset's current rows, as the API groups them (the keys of the groups by
+ * `field`), in English order; an empty value is left out. An example reads from it what the rows' values decide, such as
+ * which group opens first or whom a task can be given to. The render waits for them, on the server too.
+ */
+export function useShowcaseDatasetValues(datasetId: string, field: string): readonly string[] {
+  const result = useApiSuspenseQuery((api) =>
+    api.showcaseDatasets.analytics.queryOptions({
+      params: { id: datasetId },
+      body: {
+        kind: "groups",
+        match: { filter: null, search: "" },
+        levels: [{ field, sort: [] }],
+        measures: [],
+        rowSorting: [],
+        grandTotal: false,
+        expansion: { default: "collapsed", except: [] },
+        pageSizes: [GRID_MAX_GROUP_PAGE_SIZE],
+        groupPageSizes: [],
+        cursors: [],
+      },
+    }),
+  );
+  return React.useMemo((): readonly string[] => {
+    const groups = result.kind === "groups" && result.children.kind === "groups" ? result.children.groups : [];
+    return groups
+      .flatMap(({ key }: GridAnalyticsGroupRow<ShowcaseRow>): string[] => (key.kind === "value" ? [key.value] : []))
+      .toSorted((left: string, right: string): number => left.localeCompare(right, "en"));
   }, [result]);
 }

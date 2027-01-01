@@ -1,5 +1,12 @@
 // @vitest-environment jsdom
-import type { GridAnalyticsRequest, GridAnalyticsResult, ShowcaseDatasetMeta, ShowcaseRow } from "@repo/contracts";
+import type {
+  GridAnalyticsGroupRow,
+  GridAnalyticsRequest,
+  GridAnalyticsResult,
+  GridGroupKey,
+  ShowcaseDatasetMeta,
+  ShowcaseRow,
+} from "@repo/contracts";
 import { TeamMemberRowSchema } from "@repo/contracts/showcase";
 import { render, renderHook, screen, waitFor } from "@testing-library/react";
 import * as React from "react";
@@ -12,6 +19,7 @@ import {
   figureKey,
   type ShowcaseDatasetFigure,
   useShowcaseDatasetFigures,
+  useShowcaseDatasetValues,
   useShowcaseDatasetAnalytics,
   useShowcaseDatasetFacets,
   useShowcaseDatasetMeta,
@@ -358,6 +366,52 @@ describe("the showcase's datasets over the API", () => {
       await waitFor((): void => {
         expect(screen.getByText("0 figures")).toBeDefined();
       });
+      view.unmount();
+    }
+  });
+  it("read a field's values among the current rows from the API's groups, in English order, without the empty one", async () => {
+    const group = (key: GridGroupKey): GridAnalyticsGroupRow<ShowcaseRow> => ({
+      key,
+      path: [key],
+      conditions: [],
+      rowCount: 1,
+      childCount: 1,
+      aggregates: [],
+      children: null,
+    });
+    const grouped: GridAnalyticsResult<ShowcaseRow> = {
+      kind: "groups",
+      rowCount: 3,
+      childCount: 3,
+      idField: "id",
+      total: null,
+      children: {
+        kind: "groups",
+        groups: [group({ kind: "value", value: "zeta" }), group({ kind: "empty" }), group({ kind: "value", value: "Alpha" })],
+        nextCursor: null,
+      },
+    };
+    const flat: GridAnalyticsResult<ShowcaseRow> = { ...grouped, children: { kind: "rows", rows: [], nextCursor: null } };
+    for (const [answer, shown] of [
+      [grouped, "Alpha, zeta"],
+      [flat, ""],
+      [PIVOT, ""],
+    ] satisfies [GridAnalyticsResult<ShowcaseRow>, string][]) {
+      const fake = fakeShowcaseApi(NO_ROWS, { analytics: () => answer });
+      /** Shows the values. */
+      function Values(): React.JSX.Element {
+        return <p data-testid="values">{useShowcaseDatasetValues("risk-register", "category").join(", ")}</p>;
+      }
+      const view = render(
+        <React.Suspense fallback="waiting">
+          <Values />
+        </React.Suspense>,
+        { wrapper: fake.Providers },
+      );
+      await waitFor((): void => {
+        expect(screen.getByTestId("values").textContent).toBe(shown);
+      });
+      expect(fake.analyses.at(0)?.request).toMatchObject({ kind: "groups", levels: [{ field: "category", sort: [] }] });
       view.unmount();
     }
   });
