@@ -422,5 +422,13 @@
     "file": "data-table-recipe-animated-icons",
     "export": "DataTableRecipeAnimatedIcons",
     "group": "Recipes: workflows"
+  },
+  {
+    "id": "c-data-table-extra-e05",
+    "label": "Project Management",
+    "description": "Tasks grouped by project, each group's budget, spend and hours summed exactly, a grand total under the table, and each task's status and owner changed in place. Best for tracking work against budget.",
+    "file": "data-table-extra-e05",
+    "export": "DataTableExtraE05Example",
+    "group": "Business scenarios"
   }
 ]
