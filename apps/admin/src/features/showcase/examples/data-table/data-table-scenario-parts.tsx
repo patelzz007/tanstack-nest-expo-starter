@@ -153,6 +153,11 @@ export function tableKpiOf(kpi: SampleKpi): DataTableKpi {
   return { id, label, value };
 }
 
+/** A KPI whose money is written short (RM 52.6M), for a card too narrow for every digit; any other format stays. */
+export function compactMoneyKpi(kpi: SampleKpi): SampleKpi {
+  return kpi.format.type === "currency" ? { ...kpi, format: { ...kpi.format, notation: "compact" } } : kpi;
+}
+
 /** What `render` draws for a grid row's record, or nothing when the row holds something else. */
 export function withRecord<TRecord, TOriginal>(
   schema: z.ZodType<TRecord>,

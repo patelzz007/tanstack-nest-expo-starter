@@ -950,5 +950,13 @@
     "file": "data-table-scenario-11",
     "export": "DataTableScenario11Example",
     "group": "Advanced scenarios"
+  },
+  {
+    "id": "c-data-table-scenario-02",
+    "label": "Regional Store P&L",
+    "description": "A store P&L as a geography tree, Malaysia to region, state and store: revenue against plan with attainment bars, profit against last year, gain or loss bars split around zero, a card per region, a control that opens the tree to one level, and a side sheet with three tabs.",
+    "file": "data-table-scenario-02",
+    "export": "DataTableScenario02Example",
+    "group": "Advanced scenarios"
   }
 ]

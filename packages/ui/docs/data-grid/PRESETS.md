@@ -222,6 +222,7 @@ so nothing new is needed.
 - **KPIs:** one card per region (Central, Northern, Southern, East Coast, East Malaysia), its profit. No source: they read the region rows, and a column sum over a tree would count each store at every level.
 - **Size:** 70 rows (fixed tree), max 70.
 - **Defined by us:** the tree's levels and the Malaysian geography; every parent's values are exact sums of its children; margin and the vs-last-year change; which tabs the sheet has.
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-02.tsx`, `DataTable` on the plain path (only the plain table draws tree rows, and each parent already holds its children's exact sums, so no `aggregation()` or `totals()`): `expanding()` over the Malaysia → region → state → store tree, with a "Show down to" control over the controlled `expanded` state, `sorting()` among siblings, `columnVisibility()`, `columnPinning()`, `keyboardNavigation()` (treegrid) and `sideSheet()` with Plan, Profit and Breakdown tabs; region cards above with `ScenarioKpiBand`. Renderers: text, currency, progress (bar against the plan tick, toned), trend, bar (diverging gain or loss, compact ringgit, scaled per level), percentage. The dataset's KPIs give each region's revenue against plan where this section says profit. Not yet: `quickFilters()` with `filterBuilder()` (TODO(#51 wiring)).
 
 ### 3. Campaign Target Review
 

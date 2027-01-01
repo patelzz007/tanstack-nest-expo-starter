@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
 
 import {
+  compactMoneyKpi,
   localCommandPort,
   recordOf,
   ScenarioKpiBand,
@@ -100,6 +101,18 @@ describe("scenarioKpiBand", () => {
     );
     expect(card("total")).toBe("total2");
     expect(screen.getByRole("table", { name: "Items" })).toBeTruthy();
+  });
+});
+
+describe("compactMoneyKpi", () => {
+  it("writes money short and leaves any other figure as it is", () => {
+    const money = {
+      ...kpi("spend", { current: 52_649_234.46 }),
+      format: ColumnFormatSchema.parse({ type: "currency", currency: "MYR" }),
+    };
+    const count = kpi("count", { current: 3 });
+    expect(compactMoneyKpi(money).format).toEqual({ ...money.format, notation: "compact" });
+    expect(compactMoneyKpi(count)).toBe(count);
   });
 });
 
