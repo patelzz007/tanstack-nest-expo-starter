@@ -1,3 +1,5 @@
+import type { GridBulkActionCommand, GridCommandPort, GridRowActionCommand } from "@repo/ui-kit-logic";
+import type { GridQueryPort } from "@repo/ui/components/data-table";
 // @vitest-environment jsdom
 // The Basics and Acting-on-rows examples on the new DataTable: each draws the sample, answers one interaction per
 // feature it turns on, passes an axe scan and logs nothing.
@@ -7,8 +9,14 @@ import type * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
 
 import { DataTable2Example } from "@/features/showcase/examples/data-table/data-table-2";
-import { DataTable3Example, publishSection, withDuplicate } from "@/features/showcase/examples/data-table/data-table-3";
-import { applyBulkAction, DataTable4Example, targetIds } from "@/features/showcase/examples/data-table/data-table-4";
+import {
+  ACTIONS_DATASET,
+  DataTable3Example,
+  publishSection,
+  sectionActionsPort,
+  sectionWrites,
+} from "@/features/showcase/examples/data-table/data-table-3";
+import { BULK_DATASET, DataTable4Example, deletions, uniformChange } from "@/features/showcase/examples/data-table/data-table-4";
 import { DataTable5Example } from "@/features/showcase/examples/data-table/data-table-5";
 import { DataTable12Example } from "@/features/showcase/examples/data-table/data-table-12";
 import { DataTable30Example } from "@/features/showcase/examples/data-table/data-table-30";
@@ -16,10 +24,12 @@ import { DataTableDo1Example } from "@/features/showcase/examples/data-table/dat
 import { DataTableDo2Example } from "@/features/showcase/examples/data-table/data-table-do-2";
 import { DataTableDont1Example } from "@/features/showcase/examples/data-table/data-table-dont-1";
 import { DataTableDont2Example } from "@/features/showcase/examples/data-table/data-table-dont-2";
+import type { RowChangesCommand } from "@/features/showcase/examples/data-table/data-table-extra-shared";
 import { DOCUMENT_SECTIONS, type DocumentSection } from "@/features/showcase/examples/data-table/data-table-sample";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
+import { liveExamplesApi } from "../../../../../../test/showcase/live-showcase-api";
 import { catchDownloads } from "./data-table-downloads";
 import { ExamplesApiProviders, renderWithRows, STORED_SECTIONS, tableSettled } from "./data-table-examples-api";
 
@@ -144,62 +154,75 @@ describe("DataTable2Example", () => {
 });
 
 describe("DataTable3Example", () => {
-  it("views, duplicates and deletes a row from its menu", async () => {
+  it("views a row, and duplicates and deletes it through the API", async () => {
     const user = userEvent.setup();
-    render(<DataTable3Example />, { wrapper: ExamplesApiProviders });
+    const api = liveExamplesApi();
+    render(<DataTable3Example />, { wrapper: api.Providers });
+    await tableSettled();
 
     await user.click(screen.getByRole("button", { name: "Actions for Cover page" }));
     await user.click(await screen.findByRole("menuitem", { name: "View" }));
     await user.click(screen.getByRole("button", { name: "Actions for Cover page" }));
     await user.click(await screen.findByRole("menuitem", { name: "Duplicate" }));
-    expect(screen.getByText("Cover page (copy)")).toBeTruthy();
+    await waitFor(() => expect(api.rows(ACTIONS_DATASET).at(-1)).toMatchObject({ id: "s-21", header: "Cover page (copy)" }));
 
-    await user.click(screen.getByRole("button", { name: "Actions for Cover page (copy)" }));
+    await user.click(screen.getByRole("button", { name: "Actions for Cover page" }));
     await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
-    expect(screen.queryByText("Cover page (copy)")).toBeNull();
+    await waitFor(() => expect(rowIds()).not.toContain("s-1"));
+    expect(api.rows(ACTIONS_DATASET).map((row) => row["id"])).not.toContain("s-1");
   });
 
   it("sends Publish to the port, and shows a refusal with Try again", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    const user = userEvent.setup({ advanceTimers: (ms: number): void => void vi.advanceTimersByTime(ms) });
-    render(<DataTable3Example />, { wrapper: ExamplesApiProviders });
+    const user = userEvent.setup();
+    render(<DataTable3Example publishDelay={300} />, { wrapper: liveExamplesApi().Providers });
+    await tableSettled();
 
     await user.click(screen.getByRole("button", { name: "Actions for Cover page" }));
     await user.click(await screen.findByRole("menuitem", { name: "Publish" }));
-    expect(screen.getByRole("button", { name: "Actions for Cover page" }).getAttribute("aria-busy")).toBe("true");
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(1000);
-    });
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Actions for Cover page" }).getAttribute("aria-busy")).toBe("true"),
+    );
 
-    expect(screen.getByText(/Publish for Cover page was refused: "Cover page" is still in progress/u)).toBeTruthy();
+    expect(await screen.findByText(/Publish for Cover page was refused: "Cover page" is still in progress/u)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
   });
 
-  it("publishes a finished section, and refuses one that was deleted", async () => {
-    vi.useFakeTimers();
-    const done = publishSection(sectionById("s-2"), "c-1");
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(await done).toEqual({ kind: "applied", commandId: "c-1" });
+  it("publishes a finished section, refuses one that was deleted, and writes a copy or a removal", async () => {
+    expect(await publishSection(sectionById("s-2"), "c-1", 1)).toEqual({ kind: "applied", commandId: "c-1" });
     expect(await publishSection(undefined, "c-2")).toEqual({
       kind: "rejected",
       commandId: "c-2",
       reason: "The section was deleted",
       issues: [],
     });
-  });
-
-  it("puts a copy right under its row, and ignores an id it does not have", () => {
-    const copied = withDuplicate(DOCUMENT_SECTIONS.slice(0, 2), "s-1");
-    expect(copied.map((entry): string => entry.id)).toEqual(["s-1", "s-1-copy-2", "s-2"]);
-    const sections = DOCUMENT_SECTIONS.slice(0, 2);
-    expect(withDuplicate(sections, "gone")).toBe(sections);
+    const command: GridRowActionCommand = { type: "row.action", commandId: "c-3", actionId: "duplicate", rowId: "s-2" };
+    expect(sectionWrites(sectionById("s-2"), command)).toEqual({
+      ok: true,
+      changes: [{ kind: "copy", datasetId: ACTIONS_DATASET, rowId: "s-2", changes: { header: "Table of contents (copy)" } }],
+    });
+    expect(sectionWrites(sectionById("s-2"), { ...command, actionId: "delete" })).toEqual({
+      ok: true,
+      changes: [{ kind: "remove", datasetId: ACTIONS_DATASET, rowId: "s-2", version: null }],
+    });
+    expect(sectionWrites(undefined, command)).toEqual({ ok: false, reason: "The section was deleted" });
+    const down: GridQueryPort<DocumentSection> = {
+      capabilities: { sorting: true, filtering: true, search: true, grouping: false, totals: true },
+      load: () => Promise.resolve({ ok: false, error: { code: "unavailable", message: "down" } }),
+    };
+    const unused: GridCommandPort<RowChangesCommand> = { execute: () => Promise.resolve({ kind: "applied", commandId: "x" }) };
+    expect(await sectionActionsPort(down, unused).execute({ ...command, actionId: "publish" }, {})).toMatchObject({
+      kind: "rejected",
+      reason: "down",
+    });
   });
 });
 
 describe("DataTable4Example", () => {
   it("marks the ticked rows done, then deletes them", async () => {
     const user = userEvent.setup();
-    render(<DataTable4Example />, { wrapper: ExamplesApiProviders });
+    const api = liveExamplesApi();
+    render(<DataTable4Example />, { wrapper: api.Providers });
+    await tableSettled();
 
     await user.click(screen.getByRole("checkbox", { name: "Select row Cover page" }));
     const bar = screen.getByRole("group", { name: "Bulk actions" });
@@ -214,16 +237,23 @@ describe("DataTable4Example", () => {
     const confirm = await screen.findByRole("alertdialog", { name: "Delete 1 row?" });
     await user.click(within(confirm).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(rowIds()).not.toContain("s-5"));
+    expect(api.rows(BULK_DATASET).find((row) => row["id"] === "s-1")?.["status"]).toBe("Done");
+    expect(api.rows(BULK_DATASET)).toHaveLength(19);
   });
 
-  it("reaches the ticked ids, or every row but the unticked ones", () => {
-    expect([...targetIds({ kind: "rows", rowIds: ["s-1"] }, DOCUMENT_SECTIONS)]).toEqual(["s-1"]);
-    const all = targetIds(
-      { kind: "all-matching", queryKey: "q", filter: null, search: "", excludedRowIds: ["s-1"], count: 1 },
-      DOCUMENT_SECTIONS.slice(0, 2),
-    );
-    expect([...all]).toEqual(["s-2"]);
-    expect(applyBulkAction(DOCUMENT_SECTIONS.slice(0, 2), "delete", all).map((entry): string => entry.id)).toEqual(["s-1"]);
+  it("marks rows done as one change of the rows the API matches, and deletes each row it reaches", () => {
+    const command: GridBulkActionCommand = {
+      type: "row.bulk-action",
+      commandId: "b-1",
+      actionId: "mark-done",
+      target: { kind: "rows", rowIds: ["s-1"] },
+    };
+    expect(uniformChange(command)).toEqual({ where: null, changes: { status: "Done" } });
+    expect(uniformChange({ ...command, actionId: "delete" })).toBeNull();
+    expect(deletions([sectionById("s-2")])).toEqual({
+      ok: true,
+      changes: [{ kind: "remove", datasetId: BULK_DATASET, rowId: "s-2", version: null }],
+    });
   });
 });
 

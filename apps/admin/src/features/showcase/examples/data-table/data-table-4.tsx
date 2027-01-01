@@ -5,40 +5,41 @@ import {
   rowSelection,
   type BulkAction,
   type GridBulkActionCommand,
-  type GridCommandPort,
-  type GridCommandResult,
-  type GridRecordTarget,
 } from "@repo/ui/components/data-table";
 import { CircleCheck, Trash2 } from "lucide-react";
 import * as React from "react";
 
+import type { ShowcaseRowWrite } from "@/features/showcase/application/showcase-dataset-source";
+
+import { type PlannedChanges, servedBulkPort, type UniformChange, useRowChanges } from "./data-table-extra-shared";
 import {
-  DOCUMENT_SECTIONS,
   getSectionId,
   SECTION_COLUMN_DEFS,
   SECTION_FIRST_PAGE,
   SECTION_PAGE_SIZES,
   type DocumentSection,
+  useSectionsSource,
 } from "./data-table-sample";
 
-/**
- * The ids a bulk action reaches among local rows: the ticked ids, or every row but the unticked ones when the reader
- * chose "Select all matching". This table has no filter or search, so every row matches.
- */
-export function targetIds(target: GridRecordTarget, sections: readonly DocumentSection[]): ReadonlySet<string> {
-  if (target.kind === "rows") return new Set(target.rowIds);
-  const excluded = new Set(target.excludedRowIds);
-  return new Set(sections.map(getSectionId).filter((id): boolean => !excluded.has(id)));
+/** The API's twenty sections, its own copy for this example: its bulk changes change no other example's rows. */
+export const BULK_DATASET = "document-sections-bulk";
+
+/** Mark done is the same change of every row it reaches, so the API finds and changes them itself. */
+export function uniformChange(command: GridBulkActionCommand): UniformChange | null {
+  return command.actionId === "mark-done" ? { where: null, changes: { status: "Done" } } : null;
 }
 
-/** The sections after a bulk action: marked done, or deleted. */
-export function applyBulkAction(
-  sections: readonly DocumentSection[],
-  actionId: string,
-  ids: ReadonlySet<string>,
-): readonly DocumentSection[] {
-  if (actionId === "delete") return sections.filter((section): boolean => !ids.has(section.id));
-  return sections.map((section): DocumentSection => (ids.has(section.id) ? { ...section, status: "Done" } : section));
+/** Delete removes each row the action reaches, as the API holds them now. */
+export function deletions(sections: readonly DocumentSection[]): PlannedChanges {
+  return {
+    ok: true,
+    changes: sections.map((section): ShowcaseRowWrite => ({
+      kind: "remove",
+      datasetId: BULK_DATASET,
+      rowId: section.id,
+      version: null,
+    })),
+  };
 }
 
 const ACTIONS: readonly BulkAction[] = [
@@ -48,29 +49,33 @@ const ACTIONS: readonly BulkAction[] = [
 
 /**
  * Row checkboxes open a bar with the bulk actions. An action is a command with a target: the ticked ids, or every row
- * the query matches (after a count confirmation). Ticks follow their rows by id through a sort or a page change, and
- * the selection is cleared once the command applies.
+ * the query matches (after a count confirmation), which the API finds. Mark done is one change of the matching rows;
+ * Delete removes each. Ticks follow their rows by id through a sort or a page change, and the selection is cleared once
+ * the command applies.
  */
 export function DataTable4Example(): React.JSX.Element {
-  const [sections, setSections] = React.useState<readonly DocumentSection[]>(DOCUMENT_SECTIONS);
+  const source = useSectionsSource(BULK_DATASET);
+  const changes = useRowChanges();
 
   const features = React.useMemo(() => {
-    const port: GridCommandPort<GridBulkActionCommand> = {
-      execute: async (command: GridBulkActionCommand): Promise<GridCommandResult> => {
-        setSections((current) => applyBulkAction(current, command.actionId, targetIds(command.target, current)));
-        return { kind: "applied", commandId: command.commandId };
-      },
-    };
+    const port = servedBulkPort({
+      datasetId: BULK_DATASET,
+      source,
+      changes,
+      idOf: getSectionId,
+      uniform: uniformChange,
+      plan: deletions,
+    });
     return [
       rowSelection({ rowLabel: (row): string => row.getValue<string>("header") }),
       bulkActions({ port, actions: ACTIONS }),
       pagination({ pageSizes: SECTION_PAGE_SIZES }),
     ];
-  }, []);
+  }, [source, changes]);
 
   return (
     <DataTable
-      data={sections}
+      source={source}
       columns={SECTION_COLUMN_DEFS}
       getRowId={getSectionId}
       aria-label="Proposal sections"
