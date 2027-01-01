@@ -7,6 +7,8 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   cell,
   copyFromGrid,
+  fireEvent,
+  grid,
   type Line,
   MemoryClipboard,
   renderSheet,
@@ -174,6 +176,15 @@ describe("paste", () => {
     expect(shown("A1")).toBe("Rent");
     expect(copyFromGrid("cut").text).toBe("Rent\r\n");
     expect(shown("A1")).toBe("Rent");
+  });
+
+  it("reads only the plain text of a paste, never its HTML (answer 35)", async () => {
+    const { user } = renderSheet();
+    await user.click(cell("A1"));
+    const data: Readonly<Record<string, string>> = { "text/plain": "Plain", "text/html": "<img src=x onerror=alert(1)>Rich" };
+    fireEvent.paste(grid(), { clipboardData: { getData: (type: string): string => data[type] ?? "" } });
+    expect(shown("A1")).toBe("Plain");
+    expect(grid().querySelector("img")).toBeNull();
   });
 
   it("is off without the clipboard feature", async () => {

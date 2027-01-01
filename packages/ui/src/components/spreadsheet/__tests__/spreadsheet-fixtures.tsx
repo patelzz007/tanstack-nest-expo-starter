@@ -147,4 +147,4 @@ export function copyFromGrid(kind: "copy" | "cut"): { readonly text: string; rea
   return { text: clipboardData.getData("text/plain"), html: clipboardData.getData("text/html") };
 }
 
-export { screen, waitFor, within };
+export { fireEvent, screen, waitFor, within };
