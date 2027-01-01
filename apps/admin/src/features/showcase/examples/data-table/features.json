@@ -790,5 +790,101 @@
     "file": "data-table-free-34",
     "export": "DataTableFree34Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-scenario-16",
+    "label": "Store KPI Board",
+    "description": "Scenario 16. 94 stores as country rails, each market's header row with its sums and averages, a grand total, key figures, value and diverging bars, a dot matrix and a goal-pace gauge. Best for retail scorecards. Uses scorecardPreset (grouping, aggregation, totals, analytics) and sorting.",
+    "file": "data-table-scenario-16",
+    "export": "DataTableScenario16Example",
+    "group": "Advanced scenarios"
+  },
+  {
+    "id": "c-data-table-scenario-17",
+    "label": "Support Scorecard",
+    "description": "Scenario 17. Agents side by side: QA ring, CSAT bar, reply and resolution against target, the SLA in words; an agent's details show QA by channel. Best for choosing who to coach. Uses sorting, detailPanel, columnPinning and keyboardNavigation, with a key-figure band.",
+    "file": "data-table-scenario-17",
+    "export": "DataTableScenario17Example",
+    "group": "Advanced scenarios"
+  },
+  {
+    "id": "c-data-table-scenario-18",
+    "label": "Supplier Quality Board",
+    "description": "Scenario 18. Every lot as a dot on one 0–100 axis with the accept line at 70, the accept rate against 90 %, defects as a heat tint, and accept-rate and spend trends. Best for quality reviews. Uses sorting, filtering, columnSizing, columnPinning and keyboardNavigation, with a key-figure band.",
+    "file": "data-table-scenario-18",
+    "export": "DataTableScenario18Example",
+    "group": "Advanced scenarios"
+  },
+  {
+    "id": "c-data-table-scenario-20",
+    "label": "Scale-up Index",
+    "description": "Scenario 20. States ranked by scale-up score, with medals and movement, a region badge, the score as a bar, what each state offers as checks under one header, and scale-ups and funding in ringgit. Best for ranked league tables. Uses sorting, columnPinning and keyboardNavigation, with a key-figure band.",
+    "file": "data-table-scenario-20",
+    "export": "DataTableScenario20Example",
+    "group": "Advanced scenarios"
+  },
+  {
+    "id": "c-data-table-scenario-21",
+    "label": "Sales to Target",
+    "description": "Scenario 21. Territories under region rails with actual, target, variance and a heat-filled attainment for December, the quarter and the year under nested headers, subtotal rows and a sticky grand total. Best for sales against target. Uses financialPreset (grouping, aggregation, totals, rules, key figures).",
+    "file": "data-table-scenario-21",
+    "export": "DataTableScenario21Example",
+    "group": "Advanced scenarios"
+  },
+  {
+    "id": "c-data-table-scenario-22",
+    "label": "Job Schedule",
+    "description": "Scenario 22. Eight crews by four weeks of workdays: hour chips per job, delivery and inspection marks, double bookings in words, and a daily load row against capacity. Best for balancing crews. Uses matrixPreset (columnPinning, row and column virtualization, keyboardNavigation).",
+    "file": "data-table-scenario-22",
+    "export": "DataTableScenario22Example",
+    "group": "Advanced scenarios"
+  },
+  {
+    "id": "c-data-table-scenario-23",
+    "label": "Prospect Database",
+    "description": "Scenario 23. 10,000 or 50,000 prospects in one windowed list under intent cards, with search, sorting, a side sheet per prospect and a hand-over of the ticked ones to another rep. Best for long CRM lists. Uses crmPreset (search, sorting, selection, bulk actions, side sheet, virtualization).",
+    "file": "data-table-scenario-23",
+    "export": "DataTableScenario23Example",
+    "group": "Advanced scenarios"
+  },
+  {
+    "id": "c-data-table-scenario-24",
+    "label": "Category Margin",
+    "description": "Scenario 24. Departments, categories and lines as one tree: margin, its moves in basis points, a 52-week promotion band and collapsible month headers. Best for drilling margin from a department to a line. Uses expanding, columnGroups, columnPinning and sorting, with a key-figure band.",
+    "file": "data-table-scenario-24",
+    "export": "DataTableScenario24Example",
+    "group": "Advanced scenarios"
+  },
+  {
+    "id": "c-data-table-scenario-25",
+    "label": "Brand Scorecard",
+    "description": "Scenario 25. Metrics as rows, eight brands as columns, each value heat-tinted against its row by which way is better, with a twelve-month range band, the portfolio average and the leader. Best for brand reviews. Uses sorting, columnPinning and keyboardNavigation, with a key-figure band.",
+    "file": "data-table-scenario-25",
+    "export": "DataTableScenario25Example",
+    "group": "Advanced scenarios"
+  },
+  {
+    "id": "c-data-table-scenario-27",
+    "label": "Invoice Manager",
+    "description": "Scenario 27. 60 receivables by next step, each in its own currency (MYR, SGD, USD, JPY, BHD), with ringgit subtotals, totals and key figures, a timeline and a risk status; actions send a reminder or record a payment. Best for chasing receivables. Uses grouping, aggregation, totals, analytics, sorting.",
+    "file": "data-table-scenario-27",
+    "export": "DataTableScenario27Example",
+    "group": "Advanced scenarios"
+  },
+  {
+    "id": "c-data-table-scenario-29",
+    "label": "Inventory Manager",
+    "description": "Scenario 29. 10,000 stock lines in one windowed list: movements and count, value at cost, stock flow, status and a reorder check, under key figures against the PO budget. Best for large stock lists. Uses inventoryPreset (search, sorting, department and status filters, virtualization) and columnPinning.",
+    "file": "data-table-scenario-29",
+    "export": "DataTableScenario29Example",
+    "group": "Advanced scenarios"
+  },
+  {
+    "id": "c-data-table-scenario-30",
+    "label": "Vendor SLA Scorecard",
+    "description": "Scenario 30. Site SLAs in area sections: attainment lines, gap bars, months missed, capped credits and claims, section figures, a grand total, and watch or cure-notice rows tinted; actions open a claim or a cure notice. Best for vendor SLAs. Uses scorecardPreset (grouping, aggregation, totals, rules) and sorting.",
+    "file": "data-table-scenario-30",
+    "export": "DataTableScenario30Example",
+    "group": "Advanced scenarios"
   }
 ]

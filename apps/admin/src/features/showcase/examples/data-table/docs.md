@@ -286,6 +286,21 @@ The 34 free ReUI-style data-grid examples, rebuilt one for one on the new `DataT
 c-data-table-free-01
 ```
 
+## Advanced scenarios 16 to 30
+
+The ReUI Advanced scenarios 16 to 30 (`packages/ui/docs/data-grid/PRESETS.md`), each one file (`data-table-scenario-*.tsx`) over its seeded dataset, in `en-MY` and MYR. The ones that read as sections with subtotals use the analytics view (a scenario preset with grouping); the ones that need sorting buttons, pinning, windowed rows or panels use the plain view, with their key figures in a band above the table. The three workbook scenarios (19, 26, 28) are on the Spreadsheet page.
+
+| View      | Scenarios                                                                                                                                                                                          |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Analytics | Store KPI Board (`scorecardPreset`), Sales to Target (`financialPreset`), Invoice Manager, Vendor SLA Scorecard (`scorecardPreset`)                                                                |
+| Plain     | Support Scorecard, Supplier Quality Board, Scale-up Index, Job Schedule (`matrixPreset`), Prospect Database (`crmPreset`), Category Margin, Brand Scorecard, Inventory Manager (`inventoryPreset`) |
+
+Invoice Manager keeps each invoice in its own currency and totals in MYR; a row's actions are action cells, because the analytics view has no row-actions slot yet.
+
+```showcase-example
+c-data-table-scenario-27
+```
+
 ## API Reference
 
 ```showcase-api

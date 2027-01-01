@@ -56,6 +56,14 @@ c-spreadsheet-4
 c-spreadsheet-5
 ```
 
+## Workbook scenarios
+
+The ReUI Advanced scenarios that are workbooks (19 Category Forecast, 26 Project Budget, 28 Family Budget; `packages/ui/docs/data-grid/PRESETS.md`) run on the Spreadsheet with `spreadsheetPreset()`, formatting rules and validation. Each turns its seeded workbook into the records' sheet and its other sheets in the workbook's own row and column order, so every A1 reference a formula holds names the cell it was written for. Money is in ringgit, as the Spreadsheet's currency format reads it.
+
+```showcase-example
+c-spreadsheet-scenario-28
+```
+
 ## API Reference
 
 ```showcase-api
