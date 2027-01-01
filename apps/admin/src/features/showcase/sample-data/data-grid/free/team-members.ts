@@ -12,20 +12,46 @@ import type { NonEmptyList, SampleRandom, SampleWeight } from "../toolkit/sample
 import { DAY_MS, instantBetween, SAMPLE_AS_OF_MS, SAMPLE_WINDOW_START_MS } from "../toolkit/sample-time";
 import { moneyBetween, recordId, SAMPLE_CURRENCY, sumMinorUnits } from "../toolkit/sample-values";
 
-/** A department, its teams and the roles its members hold. */
+/** A department, its teams, the roles its members hold and what a member's bio says they look after. */
 interface TeamMemberDepartment {
   readonly name: string;
   readonly teams: NonEmptyList<string>;
   readonly roles: NonEmptyList<string>;
+  readonly focus: NonEmptyList<string>;
 }
 
 /** The departments, in the order the tree lists them. */
 export const TEAM_MEMBER_DEPARTMENTS: NonEmptyList<TeamMemberDepartment> = [
-  { name: "Engineering", teams: ["Platform", "Mobile", "Data"], roles: ["Software engineer", "Staff engineer", "QA engineer"] },
-  { name: "Design", teams: ["Product design", "Brand"], roles: ["Product designer", "Researcher"] },
-  { name: "Sales", teams: ["Enterprise", "Partnerships"], roles: ["Account executive", "Sales manager"] },
-  { name: "Operations", teams: ["Finance", "People"], roles: ["Finance officer", "People partner"] },
-  { name: "Support", teams: ["Customer care"], roles: ["Support specialist", "Support lead"] },
+  {
+    name: "Engineering",
+    teams: ["Platform", "Mobile", "Data"],
+    roles: ["Software engineer", "Staff engineer", "QA engineer"],
+    focus: ["the release pipeline", "the payments service", "the mobile app's offline mode", "the search index"],
+  },
+  {
+    name: "Design",
+    teams: ["Product design", "Brand"],
+    roles: ["Product designer", "Researcher"],
+    focus: ["the design system", "onboarding research", "the checkout flow"],
+  },
+  {
+    name: "Sales",
+    teams: ["Enterprise", "Partnerships"],
+    roles: ["Account executive", "Sales manager"],
+    focus: ["accounts in the Klang Valley", "regional distributors", "renewals"],
+  },
+  {
+    name: "Operations",
+    teams: ["Finance", "People"],
+    roles: ["Finance officer", "People partner"],
+    focus: ["month-end close", "payroll", "hiring plans"],
+  },
+  {
+    name: "Support",
+    teams: ["Customer care"],
+    roles: ["Support specialist", "Support lead"],
+    focus: ["the help centre", "priority tickets", "the chat queue"],
+  },
 ];
 
 /** A member's standing in the directory. */
@@ -61,15 +87,6 @@ export const TeamMemberRowSchema = z.object({
 
 /** One member. */
 export type TeamMemberRow = z.output<typeof TeamMemberRowSchema>;
-
-/** What a member's bio says they look after, by department. */
-const FOCUS: ReadonlyMap<string, NonEmptyList<string>> = new Map<string, NonEmptyList<string>>([
-  ["Engineering", ["the release pipeline", "the payments service", "the mobile app's offline mode", "the search index"]],
-  ["Design", ["the design system", "onboarding research", "the checkout flow"]],
-  ["Sales", ["accounts in the Klang Valley", "regional distributors", "renewals"]],
-  ["Operations", ["month-end close", "payroll", "hiring plans"]],
-  ["Support", ["the help centre", "priority tickets", "the chat queue"]],
-]);
 
 /** The members: a directory of made-up people, each in one team of one department. */
 function generate(random: SampleRandom, size: number): TeamMemberRow[] {
@@ -111,7 +128,7 @@ function generate(random: SampleRandom, size: number): TeamMemberRow[] {
       transactions: random.integer(0, 420),
       joinedAt,
       lastActiveAt: instantBetween(random, Math.max(joinedAt, SAMPLE_AS_OF_MS - 60 * DAY_MS), SAMPLE_AS_OF_MS),
-      bio: `${role} in ${team}, ${department.name}. Looks after ${random.pick(FOCUS.get(department.name) ?? ["the team's backlog"])} and works with ${company}.`,
+      bio: `${role} in ${team}, ${department.name}. Looks after ${random.pick(department.focus)} and works with ${company}.`,
     };
   });
 }

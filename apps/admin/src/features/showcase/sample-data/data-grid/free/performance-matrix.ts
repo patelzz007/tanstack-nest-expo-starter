@@ -35,16 +35,17 @@ export type PerformanceMatrixRow = z.output<typeof PerformanceMatrixRowSchema>;
 function rowAt(random: SampleRandom, index: number): PerformanceMatrixRow {
   const person = samplePerson(random);
   const level = random.integer(35, 85);
-  const values = PERFORMANCE_MATRIX_WEEKS.map((): number => Math.min(100, Math.max(0, level + random.integer(-20, 20))));
+  const weeks = PERFORMANCE_MATRIX_WEEKS.map((week): [string, number] => [
+    week,
+    Math.min(100, Math.max(0, level + random.integer(-20, 20))),
+  ]);
   return {
     id: recordId("PER", index + 1, 5),
     name: person.fullName,
     initials: person.initials,
     team: random.pick(TEAMS),
-    scores: Object.fromEntries(
-      PERFORMANCE_MATRIX_WEEKS.map((week, position): [string, number] => [week, values.at(position) ?? 0]),
-    ),
-    total: values.reduce((sum, value): number => sum + value, 0),
+    scores: Object.fromEntries(weeks),
+    total: weeks.reduce((sum, [, value]): number => sum + value, 0),
   };
 }
 
