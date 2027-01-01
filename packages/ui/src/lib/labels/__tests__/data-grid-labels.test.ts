@@ -390,6 +390,10 @@ describe("the data grid's English defaults are the English pack", () => {
     expect(stringsOf(DEFAULT_EXPANDING_LABELS)).toStrictEqual(stringsOf(EN.expanding));
     expect(DEFAULT_EXPANDING_LABELS.expand("North")).toBe(EN.expanding.expand("North"));
     expect(DEFAULT_EXPANDING_LABELS.position(2, 1, 3)).toBe(EN.expanding.position(2, 1, 3));
+    expect(DEFAULT_EXPANDING_LABELS.loadingChildren("North")).toBe(EN.expanding.loadingChildren("North"));
+    expect(DEFAULT_EXPANDING_LABELS.childrenFailed("North")).toBe(EN.expanding.childrenFailed("North"));
+    expect(DEFAULT_EXPANDING_LABELS.retryChildren("North")).toBe(EN.expanding.retryChildren("North"));
+    expect(DEFAULT_EXPANDING_LABELS.contextRow).toBe(EN.expanding.contextRow);
     expect(stringsOf(DEFAULT_DETAIL_PANEL_LABELS)).toStrictEqual(stringsOf(EN.detailPanel));
     expect(DEFAULT_DETAIL_PANEL_LABELS.toggle("INV-1")).toBe(EN.detailPanel.toggle("INV-1"));
     expect(DEFAULT_DETAIL_PANEL_LABELS.region("INV-1")).toBe(EN.detailPanel.region("INV-1"));

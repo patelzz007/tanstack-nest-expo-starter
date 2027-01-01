@@ -663,7 +663,11 @@
       "expandAll": "全部展开",
       "collapseAll": "全部折叠",
       "expandedAll": "已展开所有行",
-      "collapsedAll": "已折叠所有行"
+      "collapsedAll": "已折叠所有行",
+      "loadingChildren": "正在加载 {row} 下的行",
+      "childrenFailed": "无法加载 {row} 下的行",
+      "retryChildren": "重新加载 {row} 下的行",
+      "contextRow": "因其下方的匹配项而显示"
     },
     "detailPanel": {
       "column": "详情",

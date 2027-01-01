@@ -357,6 +357,9 @@ export function bindDataGridLabels(m: DataGridMessages, t: DataGridMessageFormat
       ...m.expanding,
       expand: (row) => t(m.expanding.expand, { row }),
       position: (level, posInSet, setSize) => t(m.expanding.position, { level, posInSet, setSize }),
+      loadingChildren: (row) => t(m.expanding.loadingChildren, { row }),
+      childrenFailed: (row) => t(m.expanding.childrenFailed, { row }),
+      retryChildren: (row) => t(m.expanding.retryChildren, { row }),
     },
     detailPanel: {
       ...m.detailPanel,

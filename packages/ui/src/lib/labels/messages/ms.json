@@ -676,7 +676,11 @@
       "expandAll": "Kembangkan semua",
       "collapseAll": "Runtuhkan semua",
       "expandedAll": "Setiap baris dikembangkan",
-      "collapsedAll": "Setiap baris diruntuhkan"
+      "collapsedAll": "Setiap baris diruntuhkan",
+      "loadingChildren": "Memuatkan baris di bawah {row}",
+      "childrenFailed": "Baris di bawah {row} tidak dapat dimuatkan",
+      "retryChildren": "Muatkan semula baris di bawah {row}",
+      "contextRow": "ditunjukkan kerana padanan di bawahnya"
     },
     "detailPanel": {
       "column": "Butiran",

@@ -676,7 +676,11 @@
       "expandAll": "Expand all",
       "collapseAll": "Collapse all",
       "expandedAll": "Every row is expanded",
-      "collapsedAll": "Every row is collapsed"
+      "collapsedAll": "Every row is collapsed",
+      "loadingChildren": "Loading the rows under {row}",
+      "childrenFailed": "The rows under {row} could not be loaded",
+      "retryChildren": "Load the rows under {row} again",
+      "contextRow": "shown for a match below it"
     },
     "detailPanel": {
       "column": "Details",

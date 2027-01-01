@@ -148,6 +148,23 @@ describe("useGridSource", () => {
     await port.calls.at(3)?.answer(gridOk({ rows: ["y"], total: null, nextCursor: null }));
     expect(result.current.rows).toEqual(["y"]);
   });
+
+  it("keeps a tree page's nodes, appends them with the next page, and drops them when a page carries none", async () => {
+    const port = manualPort();
+    const node = { childCount: 1, matched: true };
+    const { result, rerender } = renderHook((query: GridQuery) => useGridSource(port, query, { accumulate: true }), {
+      initialProps: CURSOR_START,
+    });
+    expect(result.current.tree).toBeNull();
+    await port.calls.at(0)?.answer(gridOk({ rows: ["a"], total: null, nextCursor: "1", tree: [node] }));
+    expect(result.current.tree).toEqual([node]);
+    rerender(cursor("1"));
+    await port.calls.at(1)?.answer(gridOk({ rows: ["b"], total: null, nextCursor: "2", tree: [node] }));
+    expect(result.current.tree).toEqual([node, node]);
+    rerender(cursor("2"));
+    await port.calls.at(2)?.answer(gridOk({ rows: ["c"], total: null, nextCursor: null }));
+    expect(result.current.tree).toBeNull();
+  });
 });
 
 const CURSOR_START = cursor(null);
@@ -192,6 +209,13 @@ describe("useGridSource with a port that peeks", () => {
     rerender(offset(0));
     act(() => result.current.retry());
     expect(port.calls.at(-1)?.query).toEqual(offset(0));
+  });
+
+  it("keeps the nodes of a held tree page", () => {
+    const tree = [{ childCount: 0, matched: false }];
+    const port = { ...manualPort(), peek: (): GridPage<string> => ({ ...pageOf(["a"]), tree }) };
+    const { result } = renderHook(() => useGridSource(port, offset(0), { accumulate: false }));
+    expect(result.current.tree).toEqual(tree);
   });
 
   it("does not peek while accumulating pages", () => {
@@ -262,7 +286,14 @@ describe("useGridSource with a port that watches", () => {
     expect(result.current).toMatchObject({ status: "loading", rows: [] });
     expect(port.followed).toEqual([offset(0)]);
     port.push({ status: "ready", page: pageOf(["a", "b"], 4) });
-    expect(result.current).toMatchObject({ status: "ready", rows: ["a", "b"], total: 4, stale: false });
+    expect(result.current).toMatchObject({ status: "ready", rows: ["a", "b"], total: 4, stale: false, tree: null });
+    const tree = [
+      { childCount: 2, matched: true },
+      { childCount: 0, matched: true },
+    ];
+    port.push({ page: { ...pageOf(["a", "b"], 4), tree } });
+    expect(result.current.tree).toEqual(tree);
+    port.push({ page: pageOf(["a", "b"], 4) });
     port.push({ refreshing: true });
     expect(result.current.status).toBe("refreshing");
     port.push({ refreshing: false, error: { code: "unavailable", message: "down" } });

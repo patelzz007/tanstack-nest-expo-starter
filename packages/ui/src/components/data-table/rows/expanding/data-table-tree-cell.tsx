@@ -9,9 +9,15 @@
 // row without children keeps the toggle's room, so the names line up. A screen reader hears the row's level and its
 // place among its siblings after the cell's text: `aria-level` and its kin are valid on the rows of a treegrid only,
 // and the DataTable is a table unless keyboard navigation makes it a treegrid, when the rows carry them instead.
+//
+// Of a server tree (#51, D3) an open row's children are read when it opens: its toggle turns while they load, and a
+// read that failed says so beside the row's name, with a button to read them again. A row kept only because a row
+// under it matches the filter or search is muted, and a screen reader hears why.
 
 import type { ExpandingLabels } from "@repo/ui/internal/data-grid/features/expanding/expanding-labels";
 import { useGridRuntime } from "@repo/ui/internal/data-grid/grid-runtime";
+import { Button } from "@repo/ui/components/button";
+import { Spinner } from "@repo/ui/components/spinner";
 import type { GridTableFeatures } from "@repo/ui/internal/data-grid/grid-types";
 import type { Row, RowData } from "@tanstack/react-table";
 import { cn } from "cn";
@@ -52,7 +58,11 @@ export function DataTableTreeCell<TData extends RowData>(props: DataTableTreeCel
   const expanded = row.getIsExpanded();
   // With keyboard navigation the table is a treegrid, whose rows carry aria-level and its kin; the words are then
   // only for a plain table, whose rows may not.
-  const treegrid = useGridRuntime().features.has("keyboardNavigation");
+  const runtime = useGridRuntime();
+  const treegrid = runtime.features.has("keyboardNavigation");
+  const load = expanded ? (runtime.data.tree?.loadOf(row.id) ?? null) : null;
+  const context = runtime.data.tree?.nodeOf(row.id)?.matched === false;
+  const loading = load?.status === "loading";
   const style: TreeCellStyle = { "--data-table-depth": String(row.depth) };
 
   /** Opens with ArrowRight; closes with ArrowLeft, or moves to the parent's toggle when already closed. */
@@ -86,6 +96,7 @@ export function DataTableTreeCell<TData extends RowData>(props: DataTableTreeCel
           data-slot="data-table-tree-toggle"
           data-row-id={row.id}
           aria-expanded={expanded}
+          aria-busy={loading ? true : undefined}
           aria-label={labels.expand(label)}
           onClick={(): void => row.toggleExpanded()}
           onKeyDown={onKeyDown}
@@ -94,21 +105,35 @@ export function DataTableTreeCell<TData extends RowData>(props: DataTableTreeCel
             "outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-hidden",
           )}
         >
-          <ChevronRightIcon
-            aria-hidden
-            className={cn(
-              "size-4 motion-safe:transition-transform motion-safe:duration-200",
-              expanded ? "rotate-90" : "rtl:-scale-x-100",
-            )}
-          />
+          {loading ? (
+            <Spinner aria-hidden className="size-4" />
+          ) : (
+            <ChevronRightIcon
+              aria-hidden
+              className={cn(
+                "size-4 motion-safe:transition-transform motion-safe:duration-200",
+                expanded ? "rotate-90" : "rtl:-scale-x-100",
+              )}
+            />
+          )}
         </button>
       ) : (
         <span aria-hidden className="inline-block size-6 shrink-0" />
       )}
-      <span className="min-w-0 truncate">{children}</span>
+      <span className={cn("min-w-0 truncate", context && "text-muted-foreground")}>{children}</span>
+      {context ? <span className="sr-only">{`, ${labels.contextRow}`}</span> : null}
       {treegrid ? null : (
         <span className="sr-only">{`, ${labels.position(position.level, position.posInSet, position.setSize)}`}</span>
       )}
+      {loading ? <span className="sr-only">{labels.loadingChildren(label)}</span> : null}
+      {load?.status === "error" ? (
+        <span data-slot="data-table-tree-error" className="inline-flex shrink-0 items-center gap-1 text-xs text-destructive">
+          <span>{labels.childrenFailed(label)}</span>
+          <Button variant="link" size="xs" aria-label={labels.retryChildren(label)} onClick={(): void => load.retry()}>
+            {runtime.labels.retry}
+          </Button>
+        </span>
+      ) : null}
     </span>
   );
 }

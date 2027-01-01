@@ -10,7 +10,8 @@
 // State (ADR-0033): every slice can be controlled on its own (`sorting` with `onSortingChange`, …) or all at once
 // (`state` with `onStateChange`); what nobody controls starts from `initialState` and lives in the grid's one store.
 // Rows come from `data` (the grid sorts, filters and pages them) or from `source`, a `GridQueryPort` (the server does,
-// and the grid only shows the page it gets back). With the analytics features, `analyticsSource`, a
+// and the grid only shows the page it gets back; a page of tree rows is the top level, and each open parent's children
+// come through the same port, #51 D3). With the analytics features, `analyticsSource`, a
 // `GridAnalyticsPort`, groups, counts and pivots on the server, and the rows are the records its answer holds.
 
 import type { GridAnalyticsRequest, GridQuery } from "@repo/contracts";
@@ -56,6 +57,7 @@ import { onceGridWarnings } from "@repo/ui/internal/data-grid/once-warnings";
 import { gridQueryOf } from "@repo/ui/internal/data-grid/source/grid-query-of";
 import { analyticsAnswerRows, useAnalyticsSource } from "@repo/ui/internal/data-grid/source/use-analytics-source";
 import { useGridSource } from "@repo/ui/internal/data-grid/source/use-grid-source";
+import { useTreeSource } from "@repo/ui/internal/data-grid/source/use-tree-source";
 import { cn } from "@repo/ui/lib/utils";
 import type { Column, Row, RowData } from "@tanstack/react-table";
 import * as React from "react";
@@ -131,7 +133,10 @@ export interface DataTableProps<TData extends RowData> extends DataTableStatePro
   readonly columns: readonly DataTableColumnDef<TData>[];
   /** The row's stable id. Two rows with one id throw, because selection and edits are keyed by it. */
   readonly getRowId: (row: TData, index: number) => string;
-  /** A row's children, for tree rows. */
+  /**
+   * A row's children, for tree rows in `data`. A `source` whose pages are of tree rows brings their children itself:
+   * an open parent's are read through it, by the parent's id.
+   */
   readonly getSubRows?: (row: TData) => readonly TData[] | undefined;
   /** The optional features, in any order. None by default. */
   readonly features?: readonly DataTableFeature[];
@@ -249,14 +254,19 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
     [analyticsLoad.answer, noRows],
   );
   const analyticsTotal = analyticsLoad.answer?.kind === "groups" ? analyticsLoad.answer.rowCount : null;
+  // A server tree's open branches, read with the expanded state of the render before, as the query is.
+  const [expanded, setExpanded] = React.useState<GridState["expanded"]>({});
+  const treeRows = useTreeSource<TData>(source, query ?? QUERY_PLACEHOLDER, page, expanded, getRowId);
   const server =
     analyticsSource !== undefined ? { rowCount: analyticsTotal } : source === undefined ? null : { rowCount: page.total };
 
   const grid = useGrid<TData>({
-    data: analyticsSource !== undefined ? analyticsRows : source === undefined ? (props.data ?? noRows) : page.rows,
+    data: analyticsSource !== undefined ? analyticsRows : source === undefined ? (props.data ?? noRows) : treeRows.rows,
     columns,
     getRowId,
     ...(getSubRows === undefined ? {} : { getSubRows }),
+    ...(getSubRows !== undefined || treeRows.getSubRows === undefined ? {} : { getSubRows: treeRows.getSubRows }),
+    ...(treeRows.getRowCanExpand === undefined ? {} : { getRowCanExpand: treeRows.getRowCanExpand }),
     features,
     warnings,
     ...(selectionModel === undefined ? {} : { selection: selectionModel }),
@@ -268,6 +278,7 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
     labels: pack,
   });
   const { table, state, update, config, slots } = grid;
+  if (expanded !== state.expanded && JSON.stringify(expanded) !== JSON.stringify(state.expanded)) setExpanded(state.expanded);
 
   const nullsOf = (columnId: string): "first" | "last" =>
     table.getColumn(columnId)?.columnDef.meta?.nulls ?? grid.config.sorting?.nulls ?? "last";
@@ -327,6 +338,7 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
             server: true,
             nextCursor: page.nextCursor,
             retry: page.retry,
+            ...(treeRows.tree === null ? {} : { tree: treeRows.tree }),
           };
 
   // A new filter or search resets the selection (answer 56); a fresh total updates "everything matching".

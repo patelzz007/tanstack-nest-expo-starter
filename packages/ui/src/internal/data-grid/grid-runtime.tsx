@@ -13,6 +13,7 @@ import * as React from "react";
 import type { GridSelectionModel } from "./features/selection/selection-model";
 import type { GridState } from "./grid-state";
 import type { GridFeatureConfig, GridTableFeatures } from "./grid-types";
+import type { GridTreeStatus } from "./source/use-tree-source";
 import type { GridStateHandle } from "./use-grid-state";
 
 /** Where the rows come from and how far along they are. */
@@ -31,6 +32,8 @@ export interface GridDataStatus {
   readonly nextCursor: string | null;
   /** Loads the same query again. */
   retry(): void;
+  /** Of tree rows on a server: each row's node, and how far each open parent's children are. */
+  readonly tree?: GridTreeStatus;
 }
 
 /** The core copy of a grid. Each feature carries its own copy in its options. */

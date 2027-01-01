@@ -85,6 +85,8 @@ export interface UseGridOptions<TData extends RowData> {
   readonly getRowId: (row: TData, index: number) => string;
   /** A row's children, for tree rows. */
   readonly getSubRows?: (row: TData) => readonly TData[] | undefined;
+  /** Whether a row can open, by its id, before its children are read (a server tree's child count). */
+  readonly getRowCanExpand?: (rowId: string) => boolean;
   /** The optional features, read once; a new list needs a new grid. */
   readonly features: readonly GridFeature[];
   readonly warnings: GridWarnings;
@@ -252,7 +254,7 @@ function loadedRowIdsOf<TData extends RowData>(
 
 /** The grid engine: a TanStack table with the active features only, its state, introspection and events. */
 export function useGrid<TData extends RowData>(options: UseGridOptions<TData>): GridHandle<TData> {
-  const { data, columns, getRowId, getSubRows, features, warnings, server = null } = options;
+  const { data, columns, getRowId, getSubRows, getRowCanExpand, features, warnings, server = null } = options;
   const selection = options.selection ?? selectionScopeModel;
   const [setup] = React.useState((): GridSetup<TData> => createGridSetup<TData>(features, warnings));
   const pack = options.labels ?? null;
@@ -310,6 +312,9 @@ export function useGrid<TData extends RowData>(options: UseGridOptions<TData>): 
     defaultColumn: setup.defaultColumn,
     getRowId: (row: TData, index: number): string => getRowId(row, index),
     ...(getSubRows === undefined ? {} : { getSubRows: (row: TData): TData[] | undefined => getSubRows(row)?.slice() }),
+    ...(getRowCanExpand === undefined
+      ? {}
+      : { getRowCanExpand: (row: Row<GridTableFeatures, TData>): boolean => getRowCanExpand(row.id) }),
     manualSorting: server !== null,
     manualFiltering: server !== null,
     manualPagination: server !== null,

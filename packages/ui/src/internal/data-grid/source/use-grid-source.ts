@@ -7,7 +7,7 @@
 // so nothing is set while a load starts. A page the port already holds (`peek`) is shown during render without a load,
 // so a server render carries it, and kept as the last answer, so a newer query shows it as stale while it loads.
 
-import type { GridPage, GridQuery } from "@repo/contracts";
+import type { GridPage, GridQuery, GridTreeNode } from "@repo/contracts";
 import type { GridQueryPort, GridQuerySnapshot, GridQueryWatch } from "@repo/ui-kit-logic";
 import * as React from "react";
 
@@ -21,6 +21,8 @@ export interface GridSourceResult<TRow> {
   readonly error: string | null;
   readonly total: number | null;
   readonly nextCursor: string | null;
+  /** Of tree rows, each row's node, in the rows' order; `null` for rows that form no tree. */
+  readonly tree: readonly GridTreeNode[] | null;
   /** Whether the rows shown belong to a query other than the one asked for, beyond its next page. */
   readonly stale: boolean;
   /** Loads the same query again. */
@@ -36,6 +38,7 @@ interface Loaded<TRow> {
   readonly rows: readonly TRow[];
   readonly total: number | null;
   readonly nextCursor: string | null;
+  readonly tree: readonly GridTreeNode[] | null;
   readonly error: string | null;
 }
 
@@ -58,7 +61,7 @@ function continues<TRow>(loaded: Loaded<TRow>, query: GridQuery, base: string): 
 
 /** Nothing answered yet. */
 function nothingLoaded<TRow>(): Loaded<TRow> {
-  return { request: null, base: null, rows: [], total: null, nextCursor: null, error: null };
+  return { request: null, base: null, rows: [], total: null, nextCursor: null, tree: null, error: null };
 }
 
 /** The key of one request: the attempt and the query. */
@@ -136,9 +139,23 @@ function sameAnswer<TRow>(loaded: Loaded<TRow>, request: string, page: GridPage<
   );
 }
 
+/** A page's tree nodes, or `null` for rows that form no tree. */
+function treeOf<TRow>(page: GridPage<TRow>): readonly GridTreeNode[] | null {
+  return page.tree ?? null;
+}
+
+/** The nodes of two pages one after the other, or `null` unless both are of tree rows. */
+function appendedTree(
+  previous: readonly GridTreeNode[] | null,
+  next: readonly GridTreeNode[] | null,
+): readonly GridTreeNode[] | null {
+  return previous === null || next === null ? null : [...previous, ...next];
+}
+
 /** A held page as the read side's result: ready and current. */
 function peekedResult<TRow>(page: GridPage<TRow>, retry: () => void): GridSourceResult<TRow> {
-  return { rows: page.rows, status: "ready", error: null, total: page.total, nextCursor: page.nextCursor, stale: false, retry };
+  const { rows, total, nextCursor } = page;
+  return { rows, status: "ready", error: null, total, nextCursor, tree: treeOf(page), stale: false, retry };
 }
 
 /** The read side over `load`: one load per query (and per retry), the one before cancelled. */
@@ -157,7 +174,7 @@ function useLoadedSource<TRow>(
   const heldRequest = requestOf(attempt, query);
   if (held !== null && !sameAnswer(loaded, heldRequest, held)) {
     const { rows, total, nextCursor } = held;
-    setLoaded({ request: heldRequest, base: baseOf(query), rows, total, nextCursor, error: null });
+    setLoaded({ request: heldRequest, base: baseOf(query), rows, total, nextCursor, tree: treeOf(held), error: null });
   }
 
   React.useEffect((): (() => void) | undefined => {
@@ -178,6 +195,7 @@ function useLoadedSource<TRow>(
             rows: append ? [...previous.rows, ...result.value.rows] : result.value.rows,
             total: result.value.total,
             nextCursor: result.value.nextCursor,
+            tree: append ? appendedTree(previous.tree, treeOf(result.value)) : treeOf(result.value),
             error: null,
           };
         });
@@ -203,6 +221,7 @@ function useLoadedSource<TRow>(
     error: answered ? loaded.error : null,
     total: loaded.total,
     nextCursor: loaded.nextCursor,
+    tree: loaded.tree,
     stale: loaded.base !== null && loaded.base !== baseOf(query),
     retry,
   };
@@ -251,7 +270,7 @@ function createWatchStore<TRow>(source: GridQueryPort<TRow> | undefined, first: 
 
 /** Nothing shown yet: loading, or idle without a source. */
 function emptyResult<TRow>(status: GridSourceStatus, error: string | null, retry: () => void): GridSourceResult<TRow> {
-  return { rows: [], status, error, total: null, nextCursor: null, stale: false, retry };
+  return { rows: [], status, error, total: null, nextCursor: null, tree: null, stale: false, retry };
 }
 
 /** The read side over `watch`: the page follows the port's snapshots; before the first one, what the cache holds. */
@@ -274,5 +293,6 @@ function useWatchedSource<TRow>(source: GridQueryPort<TRow> | undefined, query: 
   const stale = snapshot.stale || store.following() !== JSON.stringify(query);
   const failed = stale ? null : (error?.message ?? null);
   const status: GridSourceStatus = stale || snapshot.refreshing ? "refreshing" : failed === null ? "ready" : "error";
-  return { rows: page.rows, status, error: failed, total: page.total, nextCursor: page.nextCursor, stale, retry };
+  const { rows, total, nextCursor } = page;
+  return { rows, status, error: failed, total, nextCursor, tree: treeOf(page), stale, retry };
 }
