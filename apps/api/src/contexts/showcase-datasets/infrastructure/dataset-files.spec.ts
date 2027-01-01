@@ -62,6 +62,7 @@ const FINGERPRINTS: Readonly<Record<string, string>> = {
   "observations-operations": "4908a666",
   "order-heatmap": "cc5b9731",
   "order-management": "7c2f1ebc",
+  "order-line-items": "5ca842c5",
   "org-units": "7c6f4149",
   "performance-matrix": "0677f367",
   "pipeline-deals": "f2a9b747",

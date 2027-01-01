@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   CatalogueRowSchema,
   ORDER_FULFILMENT_STEPS,
+  OrderLineItemRowSchema,
   OrderRowSchema,
   PERFORMANCE_MATRIX_WEEKS,
   PerformanceMatrixRowSchema,
@@ -62,6 +63,12 @@ describe("the free and extra showcase datasets' rows", () => {
     expect(OrderRowSchema.parse(ORDER)).toEqual(ORDER);
     expect(OrderRowSchema.safeParse({ ...ORDER, status: "lost" }).success).toBe(false);
     expect(OrderRowSchema.safeParse({ ...ORDER, fulfilment: [] }).success).toBe(false);
+  });
+
+  it("read a line of an order on its own, and refuse one without its order", () => {
+    const line = { id: "SO-00001-1", orderId: "SO-00001", line: 1, ...ORDER.lineItems.at(0) };
+    expect(OrderLineItemRowSchema.parse(line)).toEqual(line);
+    expect(OrderLineItemRowSchema.safeParse({ ...line, orderId: "" }).success).toBe(false);
   });
 
   it("read a product, and refuse a variant deeper than one level", () => {

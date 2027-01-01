@@ -20,6 +20,17 @@ export const OrderLineItemSchema = z.object({
 });
 export type OrderLineItem = z.output<typeof OrderLineItemSchema>;
 
+/**
+ * One line of an order on its own (`order-line-items`), as the order's detail reads its lines: the order it belongs to,
+ * and its place there, 1 first.
+ */
+export const OrderLineItemRowSchema = OrderLineItemSchema.extend({
+  id: z.string().min(1),
+  orderId: z.string().min(1),
+  line: z.int().positive(),
+});
+export type OrderLineItemRow = z.output<typeof OrderLineItemRowSchema>;
+
 /** One fulfilment step and when it was done, or `null` while it is not. */
 export const OrderStepSchema = z.object({ step: z.string(), at: z.int().nullable() });
 
