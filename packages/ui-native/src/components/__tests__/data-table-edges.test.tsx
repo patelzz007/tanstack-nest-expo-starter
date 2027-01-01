@@ -2,7 +2,13 @@
 // saved through the command port and refused, a row action without an icon, a columns menu without pinning, a table
 // without columns, and an own selection reset by a new filter.
 import type { GridFacetRequest, GridFacets } from "@repo/contracts";
-import { gridConflict, gridRejected, type GridFacetPort, type GridTransactionCommand } from "@repo/ui-kit-logic";
+import {
+  gridConflict,
+  gridRejected,
+  type GridCommandResult,
+  type GridFacetPort,
+  type GridTransactionCommand,
+} from "@repo/ui-kit-logic";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import {
@@ -233,9 +239,15 @@ describe("DataTable edits through the command port", () => {
   });
 
   it.each([
-    ["refused", (command: GridTransactionCommand) => gridRejected(command.commandId, "No")],
-    ["in conflict", (command: GridTransactionCommand) => gridConflict(command.commandId, [])],
-    ["thrown", (): Promise<never> => Promise.reject(new Error("offline"))],
+    [
+      "refused",
+      (command: GridTransactionCommand): Promise<GridCommandResult> => Promise.resolve(gridRejected(command.commandId, "No")),
+    ],
+    [
+      "in conflict",
+      (command: GridTransactionCommand): Promise<GridCommandResult> => Promise.resolve(gridConflict(command.commandId, [])),
+    ],
+    ["thrown", (): Promise<GridCommandResult> => Promise.reject(new Error("offline"))],
   ])("says an edit %s was not saved, and reads the row again", async (_case, respond) => {
     const commands = createFakeCommandPort(respond);
     const { port } = await show({ editable: true, commands });

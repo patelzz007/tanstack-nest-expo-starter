@@ -46,12 +46,16 @@ export function createFakeGridPort<TRow>(respond: (query: GridQuery) => FakeAnsw
 }
 
 /** A page of `rows` out of `total`, the last one. */
-export function fakePage<TRow>(rows: readonly TRow[], total: number | null = rows.length, nextCursor: string | null = null) {
+export function fakePage<TRow>(
+  rows: readonly TRow[],
+  total: number | null = rows.length,
+  nextCursor: string | null = null,
+): FakeResult<TRow> {
   return gridOk<GridPage<TRow>>({ rows, total, nextCursor });
 }
 
 /** A failed read. */
-export function fakeFailure(message: string) {
+export function fakeFailure<TRow>(message: string): FakeResult<TRow> {
   return gridErr<GridLoadError>({ code: "unavailable", message });
 }
 
@@ -83,7 +87,7 @@ export function createFakeFacetPort(respond: (request: GridFacetRequest) => Grid
   const requests: GridFacetRequest[] = [];
   return {
     requests,
-    facets: async (request: GridFacetRequest) => {
+    facets: async (request: GridFacetRequest): Promise<GridResult<GridFacets, GridLoadError>> => {
       requests.push(request);
       return gridOk(await respond(request));
     },
@@ -97,13 +101,14 @@ export interface FakeCommandPort extends GridCommandPort<GridTransactionCommand>
 
 /** A command port over `respond`. */
 export function createFakeCommandPort(
-  respond: (command: GridTransactionCommand) => GridCommandResult | Promise<GridCommandResult> = (command) =>
-    gridApplied(command.commandId),
+  respond: (command: GridTransactionCommand) => GridCommandResult | Promise<GridCommandResult> = (
+    command: GridTransactionCommand,
+  ): GridCommandResult => gridApplied(command.commandId),
 ): FakeCommandPort {
   const commands: GridTransactionCommand[] = [];
   return {
     commands,
-    execute: async (command: GridTransactionCommand) => {
+    execute: async (command: GridTransactionCommand): Promise<GridCommandResult> => {
       commands.push(command);
       return respond(command);
     },
