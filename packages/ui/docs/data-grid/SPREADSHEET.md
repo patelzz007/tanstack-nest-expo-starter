@@ -299,9 +299,77 @@ const validator: SpreadsheetCellValidator = {
 />;
 ```
 
-A formula column holds `=` text in the record (`"=SUM(B1:B3)"`); the workbook works it out. Money is in major units
+A formula column holds `=` text in the record (`"=SUM(B1:B3)"`); the workbook works it out. An `accessor` also gets
+the row the record sits on now (`{ rowNumber }`), so a formula about its own row stays right when rows are reordered. Money is in major units
 (`12.5` is RM 12.50); the display converts to exact minor units for the shared currency formatter. A `date` column
 holds calendar dates as epoch days.
+
+### Rows from the server: sort, filter and search
+
+The owner's rule (ADR-0054): sorting, filtering and searching always run on the server, the Spreadsheet's too. A
+sheet of records therefore takes a `source`, the same `GridQueryPort` a `DataTable` reads, instead of `data`:
+
+```tsx
+import { Spreadsheet, type GridQueryPort, type SpreadsheetColumn } from "@repo/ui/components/spreadsheet";
+
+const columns: readonly SpreadsheetColumn<Line>[] = [
+  { id: "item", header: "Item", accessor: (line) => line.item, type: "text" },
+  { id: "amount", header: "Amount", accessor: (line) => line.amount, type: "number", field: "amountMinor" },
+  // Worked out in the browser, so the server cannot sort or filter by it (`field` is `null` for a formula column).
+  { id: "double", header: "Double", accessor: (_line, { rowNumber }) => `=B${rowNumber}*2`, formulas: true },
+];
+
+function Budget(props: { readonly source: GridQueryPort<Line> }): React.JSX.Element {
+  return (
+    <Spreadsheet
+      source={props.source}
+      columns={columns}
+      getRowId={(line) => line.id}
+      initialQuery={{ sort: { columnId: "amount", direction: "desc" } }}
+    />
+  );
+}
+```
+
+Above the sheet a bar of the kit's own controls (a search field, a **Sort by** select, a **Filter by** select with its
+condition and value; no browser-native control) builds the grid query. The server answers the rows in its order and
+the sheet shows them:
+
+| Part      | What goes to the server                                                                          |
+| --------- | ------------------------------------------------------------------------------------------------ |
+| Sort by   | One column and direction, empty values last: `sorting: [{ field, direction, nulls: "last" }]`    |
+| Filter by | One condition: text **contains** or **is**; numbers **is**, **is more than** or **is less than** |
+| Search    | The trimmed words, in `search`                                                                   |
+| The page  | The first `pageSize` rows (1,000 by default, the most one page holds), offset page 0             |
+
+- Typing pauses 250 ms before the query goes, so a word is one request. A number filter applies only once its words
+  read as a number; until then the field says "Type a number to filter by." and nothing is sent.
+- A column is sorted and filtered by its `field` (its id by default). A formula column has none: the browser works it
+  out, so the server cannot order or test it. Filters are offered for `text` and `number` columns; the other types
+  only sort. What the port cannot do (`capabilities.sorting`, `filtering`, `search`) is not offered.
+- The row count says what came: "8 rows", or "The first 1,000 rows of 2,345" when more match than one page holds;
+  "Loading rows…", "Updating rows…", or why the rows did not come, with **Try again**.
+- On the server the render waits for the first page (the port's `preload`, as the DataTable does), so the HTML
+  carries the rows in the server's order and with the starting query.
+- Edits still go out through `commandPort` (and the showcase's `changeRow` PATCH): nothing about writing changes.
+
+**Why the server.** The browser never holds more than the page it shows, so a sort or filter there would be wrong for
+every sheet larger than a page, and slow long before that ([PERFORMANCE.md](PERFORMANCE.md)). One query model for the
+DataTable and the Spreadsheet also means one API, one set of tests of its semantics, and one SSR path.
+
+**Formulas over rows the server orders.** Formulas are worked out in the browser, over the rows the page holds, in the
+order shown. References are positional, as in any spreadsheet: `B3` is whatever record sits on row 3 now. So:
+
+- a formula about its own row is built from `rowNumber` (`=C${rowNumber}*D${rowNumber}`), and stays right after any
+  sort or filter;
+- a range over rows (`=SUM(D1:D4)`) covers the rows now on 1 to 4: after a sort or filter it adds other records, and
+  rows the filter left out are not in the sheet at all;
+- a new sort, filter or search replaces the sheet's rows, as a new `data` does: the sheet starts again and its undo
+  history goes.
+
+A sheet whose formulas name other rows by position (a quote's subtotal, a workbook whose other sheets read the
+records' sheet by address) must not be reordered. It reads its rows once, in the server's order, and passes them as
+`data`: without a `source` there is no sort or filter bar, and nothing is sorted or filtered anywhere.
 
 ### Features
 
@@ -379,8 +447,11 @@ lost.
 ### Known limitations of the component
 
 - `columns`, `features`, `sheets` and `sheetName` are read once, when it mounts; give it a new `key` to change them.
-- A new `data` that differs from what the sheet shows restarts that sheet (its history goes); the same data keeps it.
-- Rows keep the records' order: no sorting, inserting or deleting rows from the Spreadsheet yet.
+- A new `data`, or a new page from a `source` (another sort, filter or search), that differs from what the sheet shows
+  restarts that sheet (its history goes); the same rows keep it.
+- Rows keep the order they come in (the server sorts a `source` sheet); no inserting or deleting rows from the
+  Spreadsheet yet.
+- A `source` sheet shows one page (`pageSize`, at most 1,000 rows), one sort and one filter condition.
 - Columns are not virtualised; a sheet of thousands of columns draws them all.
 - In the editor the arrows move the caret (Excel's edit mode); Enter, Tab and Escape leave it.
 - Ctrl/Cmd+Enter checks only the synchronous rules; asynchronous rules run for single-cell edits.
