@@ -19,6 +19,11 @@ function previewPort(value: string | undefined): number {
 }
 
 const PORT = previewPort(process.env["VISUAL_PORT"]);
+/**
+ * The API's port for the preview: the showcase's tables read every page from it (#51), so the reference screens show
+ * the rows the API serves. `VISUAL_API_PORT`, or 3590; in the visual range, never a dev server's.
+ */
+const API_PORT = previewPort(process.env["VISUAL_API_PORT"] ?? "3590");
 const CI = process.env["CI"] !== undefined && process.env["CI"] !== "";
 
 export default defineConfig({
@@ -46,13 +51,27 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], deviceScaleFactor: 1 } }],
-  webServer: {
-    command: `pnpm run build && pnpm exec vp preview --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}/components`,
-    // Always a fresh build: a server left running could be an older one.
-    reuseExistingServer: false,
-    timeout: 300_000,
-    stdout: "ignore",
-    stderr: "pipe",
-  },
+  // Playwright starts both servers and stops them when the run ends. The API first: the preview renders the showcase's
+  // tables from it on the server.
+  webServer: [
+    {
+      command: "pnpm --filter @repo/api run build && pnpm --filter @repo/api run start",
+      url: `http://localhost:${API_PORT}/health`,
+      env: { PORT: String(API_PORT) },
+      reuseExistingServer: false,
+      timeout: 300_000,
+      stdout: "ignore",
+      stderr: "pipe",
+    },
+    {
+      command: `pnpm run build && pnpm exec vp preview --port ${PORT} --strictPort`,
+      url: `http://localhost:${PORT}/components`,
+      env: { API_URL: `http://localhost:${API_PORT}` },
+      // Always a fresh build: a server left running could be an older one.
+      reuseExistingServer: false,
+      timeout: 300_000,
+      stdout: "ignore",
+      stderr: "pipe",
+    },
+  ],
 });

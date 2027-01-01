@@ -38,6 +38,12 @@
       "dependsOn": ["^build"],
       "cache": false,
       "persistent": true
+    },
+    "@repo/admin#dev": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true,
+      "with": ["@repo/api#dev"]
     }
   }
 }
