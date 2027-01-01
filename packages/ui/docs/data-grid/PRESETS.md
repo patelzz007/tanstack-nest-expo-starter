@@ -235,6 +235,7 @@ so nothing new is needed.
 - **KPIs:** Actual (sum of `actual`), Target (sum of `target`), Variance (sum of `variance`), Attainment (actual ÷ target).
 - **Size:** 40 rows, max 200.
 - **Defined by us:** the five tabs' data (`weeklyActuals`, `weeklyTargets`, `creatives`, `markets`, `notes`), the channels and markets, the filter row's three filters.
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-03.tsx`, `DataTable` on the analytics path: `scorecardPreset()` (`grouping()` by channel, or market or owner; `aggregation()` summing actual, target and variance in MYR, with `weightedAverage` over target for the vs-target percent and attainment; `totals()` with header subtotals and a grand total; `conditionalFormatting()` on attainment; `analytics()` with the key-figure strip through `kpis` and the variance chart) and `sorting()` (best variance first in each band, from the initial state). Renderers: text, badge, avatar, currency, bar (diverging), percentage. Not yet: `filtering({ filterRow })`, and a detail sheet on the analytics view with the five tabs stepped by J and K (TODO(#51 engine)).
 
 ### 4. SLO Reliability Index
 

@@ -958,5 +958,13 @@
     "file": "data-table-scenario-02",
     "export": "DataTableScenario02Example",
     "group": "Advanced scenarios"
+  },
+  {
+    "id": "c-data-table-scenario-03",
+    "label": "Campaign Target Review",
+    "description": "Campaigns against target in channel bands, each with its sums and attainment, and a grand total: variance bars split around zero, attainment tinted when well short or well ahead, key figures above, grouping by market or owner, and a chart of the variance by channel.",
+    "file": "data-table-scenario-03",
+    "export": "DataTableScenario03Example",
+    "group": "Advanced scenarios"
   }
 ]
