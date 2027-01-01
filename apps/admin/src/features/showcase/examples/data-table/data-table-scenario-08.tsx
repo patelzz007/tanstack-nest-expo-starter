@@ -1,7 +1,7 @@
 // ReUI Advanced scenario 8, Product KPI Grid (PRESETS.md §8): 29 products with a picture tile, revenue, margin and
 // discount measured against three guardrails the viewer sets with sliders, a 12-week revenue trend with its change,
-// a 26-week promotion calendar, a status segment, presence in ten markets and a decision menu with Undo. Ten, 25 or
-// 50 products a page; a side sheet opens one product. The status segments above the grid show one status at a time.
+// a 26-week promotion calendar, a status segment, presence in ten markets and a decision, picked in its cell or from
+// the row's menu, with Undo. Ten, 25 or 50 products a page; a side sheet opens one product. The status segments above the grid show one status at a time.
 //
 // The plain path, not `scorecardPreset()`: the scenario pages, pins the product, opens a side sheet and decides through
 // a row menu, none of which the analytics view draws. Its conditional formatting is the renderers' per-row tones,
@@ -26,6 +26,8 @@ import {
   columnPinning,
   columnVisibility,
   DataTable,
+  type DataTableCellEdit,
+  editing,
   filterBuilder,
   filtering,
   keyboardNavigation,
@@ -41,6 +43,7 @@ import {
   type RowAction,
 } from "@repo/ui/components/data-table";
 import {
+  cellEditor,
   cellRenderer,
   CurrencyCell,
   SparklineCell,
@@ -291,6 +294,7 @@ export function productColumns(guardrails: Guardrails): readonly DataTableColumn
       accessorKey: "decision",
       header: "Decision",
       size: 120,
+      meta: { editor: cellEditor("select", { options: DECISION_OPTIONS }) },
       cell: analyticsCell(
         cellRenderer<ProductKpiRow, "badge">("badge", {
           labelFor: (product: ProductKpiRow): string => decisionLabel(product.decision),
@@ -336,29 +340,38 @@ export interface ProductBoard {
   } | null;
 }
 
-/** What a row's menu, a slider, Reset or Undo does to the board. */
+/** What a row's menu, a decision cell, a slider, Reset or Undo does to the board. */
 export type ProductChange =
   | { readonly kind: "decide"; readonly id: string; readonly decision: Decision }
   | { readonly kind: "guardrails"; readonly guardrails: Partial<Guardrails> }
   | { readonly kind: "reset" }
-  | { readonly kind: "undo" };
+  | { readonly kind: "undo" }
+  | { readonly kind: "edit"; readonly edit: DataTableCellEdit };
 
 /** The products with one product's decision set. */
 function decided(products: readonly ProductKpiRow[], id: string, decision: Decision): readonly ProductKpiRow[] {
   return products.map((product): ProductKpiRow => (product.id === id ? { ...product, decision } : product));
 }
 
-/** The board after one change. */
+/** The board with product `id`'s decision set, which the notice's Undo can put back. */
+function decide(board: ProductBoard, id: string, decision: Decision): ProductBoard {
+  const product = board.products.find((candidate): boolean => candidate.id === id);
+  if (product === undefined || product.decision === decision) return board;
+  return {
+    ...board,
+    products: decided(board.products, id, decision),
+    lastDecision: { id: product.id, name: product.name, before: product.decision, after: decision },
+  };
+}
+
+/** The board after one change. A decision picked in its cell is a decision like one from the menu. */
 export function productBoardAfter(board: ProductBoard, change: ProductChange): ProductBoard {
   switch (change.kind) {
-    case "decide": {
-      const product = board.products.find((candidate): boolean => candidate.id === change.id);
-      if (product === undefined || product.decision === change.decision) return board;
-      return {
-        ...board,
-        products: decided(board.products, change.id, change.decision),
-        lastDecision: { id: product.id, name: product.name, before: product.decision, after: change.decision },
-      };
+    case "decide":
+      return decide(board, change.id, change.decision);
+    case "edit": {
+      const decision = ProductKpiRowSchema.shape.decision.safeParse(change.edit.value);
+      return change.edit.columnId === "decision" && decision.success ? decide(board, change.edit.rowId, decision.data) : board;
     }
     case "guardrails":
       return { ...board, guardrails: { ...board.guardrails, ...change.guardrails } };
@@ -379,6 +392,9 @@ export function firstBoard(rows: readonly ProductKpiRow[]): ProductBoard {
 
 /** The decisions a row's menu offers; each is hidden on a product that already has it. */
 const DECISIONS: readonly Decision[] = ["keep", "promote", "reprice", "delist"];
+
+/** The decisions the decision cell offers. */
+const DECISION_OPTIONS = DECISIONS.map((decision) => ({ value: decision, label: decisionLabel(decision) }));
 
 /** The row actions: one per decision. */
 const ACTIONS: readonly RowAction[] = DECISIONS.map((decision): RowAction => ({
@@ -558,8 +574,14 @@ function productFeatures(dispatch: (change: ProductChange) => void): readonly Da
     keyboardNavigation(),
     pagination({ pageSizes: [10, 25, 50] }),
     rowActions({ actions: ACTIONS, port, rowLabel: (row): string => row.getValue<string>("name") }),
-    // TODO(#51 engine): editing() — pick the decision in its cell, as well as from the row's menu.
-    // TODO(#51 engine): history() — undo and redo across decisions (the notice undoes the last one).
+    // The decision picks in its cell too, as a decision like the menu's; the toolbar's Undo edit and Redo edit step
+    // through the cell's picks, and the notice's Undo takes back the last decision either way.
+    editing({
+      onCellEdit: (edit: DataTableCellEdit): void => dispatch({ kind: "edit", edit }),
+      rowLabel: (row): string => row.getValue<string>("name"),
+      labels: { undo: "Undo edit", redo: "Redo edit" },
+    }),
+    // TODO(#51 engine): one history over the menu's and the cell's decisions, in place of the two Undos.
     sideSheet({
       title: (row): string => row.getValue<string>("name"),
       rowLabel: (row): string => row.getValue<string>("name"),

@@ -131,6 +131,22 @@ describe("DataTableScenario08Example", () => {
     });
   });
 
+  it("picks a decision in its cell, as a decision the notice can undo", async () => {
+    const user = userEvent.setup();
+    await renderOver(storedApi(PRODUCT_KPI_DATASET), <DataTableScenario08Example />);
+    const top = topProduct();
+    const next = top.decision === "reprice" ? "Keep" : "Reprice";
+    const cell = document.querySelector<HTMLElement>(`tr[data-row-id="${top.id}"] > td[data-column-id="decision"]`);
+    if (cell === null) throw new Error("no decision cell");
+    await user.dblClick(cell);
+    await user.click(await screen.findByRole("option", { name: next }));
+    expect(await screen.findByText(`${top.name}: ${next}.`)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Undo edit" }));
+    await waitFor((): void => {
+      expect(cell.textContent).toContain(decisionLabel(top.decision));
+    });
+  });
+
   it("opens a product in the side sheet", async () => {
     const user = userEvent.setup();
     await renderOver(storedApi(PRODUCT_KPI_DATASET), <DataTableScenario08Example />);
@@ -177,6 +193,13 @@ describe("the product board", () => {
     const back = productBoardAfter(delisted, { kind: "undo" });
     expect(back.products.find((product) => product.id === top.id)?.decision).toBe(top.decision);
     expect(productBoardAfter(board, { kind: "undo" })).toBe(board);
+    /** A cell edit of the top product. */
+    const edit = (columnId: string, value: string) =>
+      productBoardAfter(board, { kind: "edit", edit: { rowId: top.id, columnId, value, previous: null, origin: "edit" } });
+    const other = top.decision === "keep" ? "promote" : "keep";
+    expect(edit("decision", other).lastDecision?.after).toBe(other);
+    expect(edit("decision", "sell")).toBe(board);
+    expect(edit("name", other)).toBe(board);
   });
 
   it("reads a row action's command as a decision", () => {
