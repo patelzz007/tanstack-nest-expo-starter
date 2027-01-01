@@ -371,6 +371,13 @@ A sheet whose formulas name other rows by position (a quote's subtotal, a workbo
 records' sheet by address) must not be reordered. It reads its rows once, in the server's order, and passes them as
 `data`: without a `source` there is no sort or filter bar, and nothing is sorted or filtered anywhere.
 
+The same goes for a sheet that keeps a draft the server does not hold yet (edits, added or deleted lines that nothing
+saves): a new page from a `source` would start the sheet again and lose the draft. Until its edits go through the
+`commandPort`, such a sheet also reads its rows once and passes `data`. In the admin showcase, the workbook scenarios
+(Stock Mix, Fourplex Pro Forma, Retail P&L Outlook, Category Forecast, Project Budget, Family Budget) read their
+workbook and key figures from the dataset's description and their lines once; the product sheet, the stock allocation
+and the rota read their rows once.
+
 ### Features
 
 | Feature            | Needs            | What it adds                                                                                                                       |
