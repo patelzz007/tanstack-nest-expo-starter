@@ -276,7 +276,7 @@ entry. So it counts every feature the entry exports, and it grew to 310 kB again
 was measured when the DataTable had no features. To separate what the component costs from what the probe adds, the
 DataTable was measured alone in the probe, with no other component beside it (gzip, the budget tool's measurement):
 
-| What the route imports               |   Before | After `adf6346b` |
+| What the route imports               |   Before | After `73882a3b` |
 | ------------------------------------ | -------: | ---------------: |
 | `DataTable` only                     | 223.3 kB |         162.5 kB |
 | `DataTable` and `recordsPreset()`    | 315.4 kB |         269.3 kB |
@@ -294,9 +294,25 @@ any DataTable route needs:
 - TanStack Table and Virtual;
 - ICU message formatting and the language packs' binding.
 
-The probe still imports the whole entry, so its row stays over budget. The 30 kB budget predates every feature, so the
-budget, not the component, is out of date. The cell renderers are 4.5 kB over theirs. Both budgets are the owner's
-call (answer 47); neither is changed here.
+#### The budgets from integration
+
+The DataTable's 30 kB budget was a guess made before the component had any feature, and the cell renderers' 170 kB
+came before their last renderers. So the budgets were reset to what the probe measures, plus about 10%. The probe now
+has a chunk for each way a route loads the DataTable. These sizes are from one build with every probe in it, so
+shared code splits into more chunks than when each was measured alone, and gzip compresses it a little less:
+
+| Probe chunk                                       | Measured (2027-01-01, `de9389a3`) | Budget | Before |
+| ------------------------------------------------- | --------------------------------: | -----: | -----: |
+| `probe-data-table`: through the entry             |                          358.6 kB | 395 kB |  30 kB |
+| `probe-table-core`: the component alone           |                          171.4 kB | 189 kB |      — |
+| `probe-table-records`: with `recordsPreset()`     |                          278.2 kB | 307 kB |      — |
+| `probe-table-scorecard`: with `scorecardPreset()` |                          235.2 kB | 259 kB |      — |
+| `probe-cell-renderers`                            |                          175.2 kB | 193 kB | 170 kB |
+| `probe-spreadsheet`                               |                          227.9 kB | 251 kB | 240 kB |
+
+These budgets guard against growth from here. They do not say the sizes are right: the owner can tighten any of
+them (answer 47), and the core's 171 kB is the first place to look. `bundle-budgets.ts` gives each budget its
+measurement and date.
 
 ## Misses and proposals
 

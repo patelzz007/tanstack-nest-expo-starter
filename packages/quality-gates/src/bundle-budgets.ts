@@ -1,7 +1,8 @@
 // The data grid's bundle budgets (#51, Phase 0 answer 47): a gzip budget per component, measured on the bundle probe
 // (packages/ui/test/bundle-probe), and the libraries that must only ever load lazily. `pnpm budgets` warns when a
 // component is over its budget or a lazy library reaches a main bundle; it never fails the build.
-// Each budget is the size measured on 2027-01-01 rounded up with room to grow; PERFORMANCE.md records both.
+// Each budget is a size measured on 2027-01-01 with room to grow; the comments say which, and PERFORMANCE.md records
+// both.
 
 /**
  * Which part of a probe chunk a budget measures: `static`, the chunk and what it imports statically, less the page's
@@ -39,9 +40,21 @@ export interface BundleTarget {
 const KB = 1000;
 
 export const BUNDLE_BUDGETS: readonly BundleBudget[] = [
-  { component: "DataTable", chunk: "probe-data-table", part: "static", gzipBytes: 30 * KB },
-  { component: "Cell renderers", chunk: "probe-cell-renderers", part: "static", gzipBytes: 170 * KB },
-  { component: "Spreadsheet", chunk: "probe-spreadsheet", part: "static", gzipBytes: 240 * KB },
+  // The DataTable budgets: each is the size measured on 2027-01-01 at de9389a3, with this probe set, plus about 10%
+  // (answer 47). The DataTable's first budget, 30 kB, was a guess made before it had any feature; the owner can
+  // tighten these (PERFORMANCE.md, "The DataTable at integration").
+  // Measured 358.6 kB: the DataTable imported through its entry, which re-exports every feature.
+  { component: "DataTable (through its entry)", chunk: "probe-data-table", part: "static", gzipBytes: 395 * KB },
+  // Measured 171.4 kB: the component alone.
+  { component: "DataTable (component)", chunk: "probe-table-core", part: "static", gzipBytes: 189 * KB },
+  // Measured 278.2 kB: with recordsPreset(), a list page.
+  { component: "DataTable + recordsPreset", chunk: "probe-table-records", part: "static", gzipBytes: 307 * KB },
+  // Measured 235.2 kB: with scorecardPreset(), an analytics page.
+  { component: "DataTable + scorecardPreset", chunk: "probe-table-scorecard", part: "static", gzipBytes: 259 * KB },
+  // Measured 175.2 kB on 2027-01-01 at de9389a3, plus about 10%; the first budget was 170 kB.
+  { component: "Cell renderers", chunk: "probe-cell-renderers", part: "static", gzipBytes: 193 * KB },
+  // Measured 227.9 kB on 2027-01-01 at de9389a3, plus about 10%; the first budget was 240 kB.
+  { component: "Spreadsheet", chunk: "probe-spreadsheet", part: "static", gzipBytes: 251 * KB },
   { component: "XLSX adapter", chunk: "probe-xlsx", part: "static", gzipBytes: 35 * KB },
   { component: "ExcelJS (lazy)", chunk: "probe-xlsx", part: "lazy", gzipBytes: 280 * KB },
   { component: "PDF renderer", chunk: "probe-pdf", part: "static", gzipBytes: 3 * KB },

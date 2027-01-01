@@ -8,6 +8,9 @@ import { createRoot } from "react-dom/client";
 /** The probe modules, one lazy chunk each. */
 const PROBES = {
   "data-table": () => import("./probe-data-table"),
+  "table-core": () => import("./probe-table-core"),
+  "table-records": () => import("./probe-table-records"),
+  "table-scorecard": () => import("./probe-table-scorecard"),
   "cell-renderers": () => import("./probe-cell-renderers"),
   spreadsheet: () => import("./probe-spreadsheet"),
   xlsx: () => import("./probe-xlsx"),
