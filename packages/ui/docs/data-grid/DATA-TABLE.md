@@ -43,16 +43,16 @@ warns and keeps rendering.
 
 The other props:
 
-| Prop                      | What it does                                                                                     |
-| ------------------------- | ------------------------------------------------------------------------------------------------ |
-| `caption` or `aria-label` | Names the table. Give one. `caption` is visible, below the table.                                |
-| `getSubRows`              | A row's children, for tree rows (with `expanding()`).                                            |
-| `emptyMessage`            | What the body says when there are no rows; `labels.empty` ("No rows") by default.                |
-| `maxHeight`               | Bounds the scroll box, and the header then sticks to its top. Without it the table grows.        |
-| `labels`                  | The core copy, for another language (see [Labels](#labels-for-other-languages)).                 |
-| `warnings`                | Where configuration warnings go; the console by default, in every environment, once per warning. |
-| `selectionModel`          | The selection-scope rules; the default follows Phase 0 answer 56.                                |
-| `className`               | Classes on the `<table>`.                                                                        |
+| Prop                      | What it does                                                                                                                                               |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `caption` or `aria-label` | Names the table. Give one. `caption` is visible, below the table.                                                                                          |
+| `getSubRows`              | A row's children, for tree rows (with `expanding()`).                                                                                                      |
+| `emptyMessage`            | What the body says when there are no rows; `labels.empty` ("No rows") by default.                                                                          |
+| `maxHeight`               | Bounds the scroll box, and the header then sticks to its top (in the analytics view the grand total sticks to its bottom too). Without it the table grows. |
+| `labels`                  | The core copy, for another language (see [Labels](#labels-for-other-languages)).                                                                           |
+| `warnings`                | Where configuration warnings go; the console by default, in every environment, once per warning.                                                           |
+| `selectionModel`          | The selection-scope rules; the default follows Phase 0 answer 56.                                                                                          |
+| `className`               | Classes on the `<table>`.                                                                                                                                  |
 
 ## Features and presets
 

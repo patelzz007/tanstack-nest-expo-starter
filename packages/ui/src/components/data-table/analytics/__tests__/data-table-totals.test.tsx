@@ -40,6 +40,37 @@ describe("totals()", () => {
     expect(rowValues(table, "Grand total")).toEqual(["", "Sum of Amount: RM 40.50", "Sum of Qty: 13"]);
   });
 
+  it("keeps to maxHeight: the rows scroll in a bounded viewport under a sticky header and grand total", async () => {
+    const { container } = render(
+      <DataTable
+        data={SALES}
+        columns={SALE_COLUMNS}
+        getRowId={saleId}
+        aria-label="Sales"
+        features={[grouping(), REVENUE, totals()]}
+        warnings={createMemoryGridWarnings()}
+        initialAnalyticsState={{ grouping: [{ column: "region" }] }}
+        maxHeight={240}
+      />,
+    );
+    const table = screen.getByRole("table", { name: "Sales" });
+    const viewport = table.closest<HTMLElement>("[data-slot=data-table-viewport]");
+    expect(viewport).not.toBeNull();
+    expect(viewport?.style.maxHeight).toBe("240px");
+    expect(viewport).toHaveClass("overflow-auto");
+    // No scroll container between the viewport and the table, or the sticky rows would stick to that instead.
+    expect(table.parentElement).toBe(viewport);
+    expect(table.querySelector("thead")).toHaveClass("sticky", "top-0");
+    expect(table.querySelector("tfoot")).toHaveClass("sticky", "bottom-0");
+    expect(await accessibilityViolations(container)).toEqual([]);
+  });
+
+  it("has no bounded viewport without maxHeight", () => {
+    const table = renderSales([grouping(), REVENUE, totals()]);
+    expect(table.closest("[data-slot=data-table-viewport]")).toBeNull();
+    expect(table.querySelector("thead")).not.toHaveClass("sticky");
+  });
+
   it("closes each open group with a subtotal row, and keeps the header's subtotals with both", () => {
     const table = renderSales([
       grouping(),

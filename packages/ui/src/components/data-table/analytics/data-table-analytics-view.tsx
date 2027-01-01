@@ -64,6 +64,8 @@ export interface DataTableAnalyticsViewProps<TData extends RowData> extends Data
   readonly "aria-label"?: string;
   readonly emptyMessage?: React.ReactNode;
   readonly className?: string;
+  /** Bounds the table's height: the rows scroll in a viewport under a sticky header and grand total. */
+  readonly maxHeight?: number | string;
 }
 
 /** Whether any analytics feature is on, so DataTable renders this view. */
@@ -90,14 +92,16 @@ function groupableColumns<TData extends RowData>(
   return chosen.map((column: Column<GridTableFeatures, TData>) => ({ id: column.id, label: columnLabel(column) }));
 }
 
-/** The header rows, as the plain DataTable draws them. */
+/** The header rows, as the plain DataTable draws them; `sticky` keeps them in view while a bounded body scrolls. */
 function HeaderRows<TData extends RowData>({
   table,
+  sticky,
 }: {
   readonly table: ReactTable<GridTableFeatures, TData>;
+  readonly sticky: boolean;
 }): React.JSX.Element {
   return (
-    <TableHeader>
+    <TableHeader className={sticky ? "sticky top-0 z-[2] bg-background" : undefined}>
       {table.getHeaderGroups().map((group: HeaderGroup<GridTableFeatures, TData>): React.JSX.Element => (
         <TableRow key={group.id}>
           {group.headers.map((header: Header<GridTableFeatures, TData>): React.JSX.Element => (
@@ -118,7 +122,8 @@ function HeaderRows<TData extends RowData>({
 
 /** The analytics view: the toolbar, the grouped body with its subtotals, and the grand-total row. */
 export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAnalyticsViewProps<TData>): React.JSX.Element {
-  const { table, config, warnings, caption, "aria-label": ariaLabel, emptyMessage = "No rows", className } = props;
+  const { table, config, warnings, caption, "aria-label": ariaLabel, emptyMessage = "No rows", className, maxHeight } = props;
+  const bounded = maxHeight !== undefined;
   const { region, density } = useDataTableCellFormat();
   const { state, update } = useAnalyticsState(config, props);
   const placement = config.totals?.subtotals ?? "header";
@@ -253,6 +258,42 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
     );
   }
 
+  const body = (
+    <>
+      {caption === undefined ? null : <TableCaption>{caption}</TableCaption>}
+      <HeaderRows table={table} sticky={bounded} />
+      <TableBody>
+        {model.lines.length === 0 ? (
+          <TableRow>
+            <TableCell colSpan={columns.length} className="h-24 text-center text-muted-foreground">
+              {emptyMessage}
+            </TableCell>
+          </TableRow>
+        ) : (
+          model.lines.map(renderLine)
+        )}
+      </TableBody>
+      {showGrandTotal ? (
+        <TableFooter className={cn(config.totals?.sticky === true && "sticky bottom-0 z-10", bounded && "bg-muted")}>
+          <SummaryRow
+            context={context}
+            slot="data-table-total-row"
+            depth={0}
+            entries={model.result.total.aggregates}
+            header={
+              <>
+                <span>{totalsLabels.grandTotal}</span>
+                <span className="text-xs font-normal text-muted-foreground">
+                  {groupingLabels.rowCount(model.result.total.rowCount)}
+                </span>
+              </>
+            }
+          />
+        </TableFooter>
+      ) : null}
+    </>
+  );
+
   return (
     <div data-slot="data-table-analytics" className={cn("flex min-w-0 flex-col gap-2", className)}>
       {kpiStrip}
@@ -303,39 +344,19 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
           {groupingLabels.hiddenGroups(hidden.groups, hidden.rows)}
         </p>
       ) : null}
-      <Table data-slot="data-table" aria-label={ariaLabel}>
-        {caption === undefined ? null : <TableCaption>{caption}</TableCaption>}
-        <HeaderRows table={table} />
-        <TableBody>
-          {model.lines.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={columns.length} className="h-24 text-center text-muted-foreground">
-                {emptyMessage}
-              </TableCell>
-            </TableRow>
-          ) : (
-            model.lines.map(renderLine)
-          )}
-        </TableBody>
-        {showGrandTotal ? (
-          <TableFooter className={cn(config.totals?.sticky === true && "sticky bottom-0 z-10")}>
-            <SummaryRow
-              context={context}
-              slot="data-table-total-row"
-              depth={0}
-              entries={model.result.total.aggregates}
-              header={
-                <>
-                  <span>{totalsLabels.grandTotal}</span>
-                  <span className="text-xs font-normal text-muted-foreground">
-                    {groupingLabels.rowCount(model.result.total.rowCount)}
-                  </span>
-                </>
-              }
-            />
-          </TableFooter>
-        ) : null}
-      </Table>
+      {bounded ? (
+        // A bounded viewport is the one scroll container around the table (the kit's Table adds its own, which
+        // the sticky header and grand total would stick to instead), so the rows scroll under both.
+        <div data-slot="data-table-viewport" className="relative w-full overflow-auto rounded-md border" style={{ maxHeight }}>
+          <table data-slot="data-table" aria-label={ariaLabel} className="w-full caption-bottom text-sm">
+            {body}
+          </table>
+        </div>
+      ) : (
+        <Table data-slot="data-table" aria-label={ariaLabel}>
+          {body}
+        </Table>
+      )}
       <div role="status" aria-live="polite" className="sr-only" data-slot="data-table-analytics-status">
         {announcement}
       </div>
