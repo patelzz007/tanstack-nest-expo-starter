@@ -150,6 +150,12 @@ describe("pages of a group's children", () => {
     expect(idsOf(groupsOf(again.children).at(1)?.children ?? null)).toEqual(["s2"]);
   });
 
+  it("gives one group its own page size, the others keeping their depth's", () => {
+    const result = analyse({ pageSizes: [50, 1], groupPageSizes: [{ path: [north], pageSize: 2 }] });
+
+    expect(groupsOf(result.children).map(({ children }) => idsOf(children))).toEqual([["s4"], ["s1", "s2"], ["s3"], ["s5"]]);
+  });
+
   it("takes the largest page when no size is given, and an empty page past the end", () => {
     expect(keysOf(analyse({ pageSizes: [] }).children)).toEqual(["East", "North", "South", "∅"]);
     const cursor = analyse({ pageSizes: [2] }).children.nextCursor;

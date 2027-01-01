@@ -25,6 +25,7 @@ function byStatus(parts: Partial<GridAnalyticsGroupsRequest> = {}): GridAnalytic
     grandTotal: false,
     expansion: { default: "collapsed", except: [] },
     pageSizes: [10, 5],
+    groupPageSizes: [],
     cursors: [],
     ...parts,
   };

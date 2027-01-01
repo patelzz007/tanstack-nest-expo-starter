@@ -4,6 +4,7 @@ import {
   contract,
   encodeOutput,
   type GeneratedRecord,
+  type GridAnalyticsGroupsResult,
   GeneratedRecordSchema,
   gridContract,
   listEndpoints,
@@ -76,9 +77,10 @@ describe("gridContract", () => {
       grandTotal: false,
       expansion: { default: "expanded", except: [] },
       pageSizes: [50],
+      groupPageSizes: [],
       cursors: [],
     };
-    const result = {
+    const result: GridAnalyticsGroupsResult<Todo> = {
       kind: "groups",
       rowCount: 1,
       childCount: 1,

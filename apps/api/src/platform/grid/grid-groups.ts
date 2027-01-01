@@ -72,25 +72,35 @@ interface TreeContext<TRow> {
   readonly levels: readonly PlannedLevel<TRow>[];
   readonly measures: readonly GridMeasurePlan<TRow>[];
   readonly pageSizes: readonly number[];
+  /** A group's own page size, by the text of its path. */
+  readonly groupPageSizes: ReadonlyMap<string, number>;
   readonly isOpen: (path: readonly GridGroupKey[]) => boolean;
   readonly startOf: (path: readonly GridGroupKey[]) => number;
   readonly cursorAt: (path: readonly GridGroupKey[], offset: number) => string;
   budget: number;
 }
 
-/** The page size of the children at `depth`: its own, the last one given, or the largest page with none given. */
-function pageSizeAt<TRow>(context: TreeContext<TRow>, depth: number): number {
-  return context.pageSizes.at(Math.min(depth, context.pageSizes.length - 1)) ?? GRID_MAX_GROUP_PAGE_SIZE;
+/**
+ * The page size of the children of the group at `path`, `depth` deep: the group's own, its depth's, the last depth's,
+ * or the largest page when none is given.
+ */
+function pageSizeAt<TRow>(context: TreeContext<TRow>, depth: number, path: readonly GridGroupKey[]): number {
+  return (
+    context.groupPageSizes.get(pathText(path)) ??
+    context.pageSizes.at(Math.min(depth, context.pageSizes.length - 1)) ??
+    GRID_MAX_GROUP_PAGE_SIZE
+  );
 }
 
 /** The slice of `count` children a page takes from `start`, within the budget, and where the next page starts. */
 function pageSlice<TRow>(
   context: TreeContext<TRow>,
   depth: number,
+  path: readonly GridGroupKey[],
   start: number,
   count: number,
 ): { readonly end: number; readonly next: number | null } {
-  const end = Math.min(count, start + pageSizeAt(context, depth), start + context.budget);
+  const end = Math.min(count, start + pageSizeAt(context, depth, path), start + context.budget);
   context.budget -= Math.max(0, end - start);
   return { end, next: end < count ? end : null };
 }
@@ -111,7 +121,7 @@ function childrenOf<TRow>(
   const start = context.startOf(path);
   const level = context.levels.at(depth);
   if (level === undefined) {
-    const { end, next } = pageSlice(context, depth, start, rows.length);
+    const { end, next } = pageSlice(context, depth, path, start, rows.length);
     return { kind: "rows", rows: rows.slice(start, end), nextCursor: next === null ? null : context.cursorAt(path, next) };
   }
 
@@ -121,7 +131,7 @@ function childrenOf<TRow>(
     aggregates: eager ? aggregatesOf(bucket.rows, context.measures) : [],
   }));
   const sorted = sortGroups(groups, level.sort, level.spec);
-  const { end, next } = pageSlice(context, depth, start, sorted.length);
+  const { end, next } = pageSlice(context, depth, path, start, sorted.length);
   const page = sorted.slice(start, end).map(({ bucket, aggregates }: GridSortableGroup<TRow>): GridAnalyticsGroupRow<TRow> => {
     const own: readonly GridComputedAggregate[] = eager ? aggregates : aggregatesOf(bucket.rows, context.measures);
     const groupPath = [...path, bucket.key];
@@ -210,6 +220,9 @@ export function analyseGroups<TRow>(
     levels: specs,
     measures,
     pageSizes: request.pageSizes,
+    groupPageSizes: new Map(
+      request.groupPageSizes.map(({ path, pageSize }): readonly [string, number] => [pathText(path), pageSize]),
+    ),
     isOpen: (path: readonly GridGroupKey[]): boolean => except.has(pathText(path)) !== openByDefault,
     startOf: (path: readonly GridGroupKey[]): number => starts.get(pathText(path)) ?? 0,
     cursorAt: (path: readonly GridGroupKey[], offset: number): string =>

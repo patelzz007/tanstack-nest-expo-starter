@@ -88,6 +88,7 @@ export function groupsRequest(parts: Partial<GridAnalyticsGroupsRequest> = {}): 
     grandTotal: true,
     expansion: { default: "expanded", except: [] },
     pageSizes: [50],
+    groupPageSizes: [],
     cursors: [],
     ...parts,
   };

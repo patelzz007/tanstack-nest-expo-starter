@@ -50,6 +50,7 @@ const request: GridAnalyticsGroupsRequest = {
   grandTotal: true,
   expansion: { default: "collapsed", except: [[north]] },
   pageSizes: [50, 50, 100],
+  groupPageSizes: [{ path: [north], pageSize: 100 }],
   cursors: [{ path: [north], cursor: "abc" }],
 };
 
@@ -104,9 +105,11 @@ describe("a grouped view's request", () => {
     expect(GridAnalyticsGroupsRequestSchema.safeParse({ ...request, measures: [] }).success).toBe(false);
   });
 
-  it("refuses two cursors for one group, and an aggregation asked for twice", () => {
+  it("refuses two cursors or page sizes for one group, and an aggregation asked for twice", () => {
     const cursor = { path: [north], cursor: "abc" };
     expect(GridAnalyticsGroupsRequestSchema.safeParse({ ...request, cursors: [cursor, cursor] }).success).toBe(false);
+    const size = { path: [north], pageSize: 10 };
+    expect(GridAnalyticsGroupsRequestSchema.safeParse({ ...request, groupPageSizes: [size, size] }).success).toBe(false);
     const measure = { id: "revenue", field: "amount", aggregations: ["sum", "sum"], scale: 2, rounding: "half-even" };
     expect(GridAnalyticsGroupsRequestSchema.safeParse({ ...request, measures: [measure] }).success).toBe(false);
   });
@@ -185,11 +188,10 @@ describe("a grouped view's answer", () => {
     const full = (): GridAnalyticsGroupRow<Row> => groupRow(0, { kind: "rows", rows, nextCursor: null });
     const groups = Array.from({ length: Math.ceil(GRID_MAX_ANALYTICS_NODES / GRID_MAX_GROUP_PAGE_SIZE) }, full);
     expect(schema.safeParse(answer({ kind: "groups", groups, nextCursor: null })).success).toBe(false);
-    const float = {
-      ...groupRow(0, null),
-      aggregates: [{ measure: "a", aggregator: "sum", value: { kind: "decimal", value: 1.5 } }],
-    };
-    expect(schema.safeParse(answer({ kind: "groups", groups: [float], nextCursor: null })).success).toBe(false);
+    const tree = answer({ kind: "groups", groups: [groupRow(0, null)], nextCursor: null });
+    const float = { measure: "a", aggregator: "sum", value: { kind: "decimal", value: 1.5 } };
+    const bad = { ...tree, children: { ...tree.children, groups: [{ ...groupRow(0, null), aggregates: [float] }] } };
+    expect(schema.safeParse(bad).success).toBe(false);
   });
 
   it("counts the group rows and records of a page at every depth", () => {

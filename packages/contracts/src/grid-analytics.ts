@@ -141,6 +141,13 @@ export const GridGroupCursorSchema = z.strictObject({
 });
 export type GridGroupCursor = z.infer<typeof GridGroupCursorSchema>;
 
+/** One group's own page size, in place of its depth's: a grid that shows more of one group asks for a larger page. */
+export const GridGroupPageSizeSchema = z.strictObject({
+  path: z.array(GroupKeySchema).max(GRID_MAX_ANALYTICS_LEVELS),
+  pageSize: GroupPageSizeSchema,
+});
+export type GridGroupPageSize = z.infer<typeof GridGroupPageSizeSchema>;
+
 /** The text of a path, to compare paths. */
 function pathText(path: readonly z.infer<typeof GroupKeySchema>[]): string {
   return JSON.stringify(path);
@@ -152,7 +159,9 @@ function pathText(path: readonly z.infer<typeof GroupKeySchema>[]): string {
  * - `match` says which rows count, with the filter and search of its query.
  * - `rowSorting` orders the records inside the deepest groups, or every record when there are no levels.
  * - `pageSizes` holds one page size per depth: index 0 for the top level's children, the last for the records. A depth
- *   past the list takes the last size.
+ *   past the list takes the last size. `groupPageSizes` gives one group its own, such as one whose "Show more" was
+ *   pressed, so the rest of its depth stays as it is.
+ * - `cursors` start a group's page after an earlier answer's cursor, for a reader that pages on.
  */
 export const GridAnalyticsGroupsRequestSchema = z
   .strictObject({
@@ -167,6 +176,7 @@ export const GridAnalyticsGroupsRequestSchema = z
       .array(GroupPageSizeSchema)
       .min(1)
       .max(GRID_MAX_ANALYTICS_LEVELS + 1),
+    groupPageSizes: z.array(GridGroupPageSizeSchema).max(GRID_MAX_GROUP_CURSORS),
     cursors: z.array(GridGroupCursorSchema).max(GRID_MAX_GROUP_CURSORS),
   })
   .refine(({ levels }): boolean => isDistinct(levels.map((level: GridAnalyticsLevel): string => level.field)), {
@@ -189,7 +199,11 @@ export const GridAnalyticsGroupsRequestSchema = z
   .refine(({ cursors }): boolean => isDistinct(cursors.map((cursor: GridGroupCursor): string => pathText(cursor.path))), {
     error: "Give each group one cursor",
     path: ["cursors"],
-  });
+  })
+  .refine(
+    ({ groupPageSizes }): boolean => isDistinct(groupPageSizes.map((size: GridGroupPageSize): string => pathText(size.path))),
+    { error: "Give each group one page size", path: ["groupPageSizes"] },
+  );
 export type GridAnalyticsGroupsRequest = z.infer<typeof GridAnalyticsGroupsRequestSchema>;
 
 /** How a pivot dimension's groups are ordered: by key, or by one of a measure's aggregates over each group. */

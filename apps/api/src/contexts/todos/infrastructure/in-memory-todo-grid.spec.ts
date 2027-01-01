@@ -78,6 +78,7 @@ describe("the todos' grid in memory", () => {
       grandTotal: false,
       expansion: { default: "collapsed", except: [] },
       pageSizes: [10],
+      groupPageSizes: [],
       cursors: [],
     });
     expect(grouped).toMatchObject({ kind: "groups", rowCount: 3, childCount: 2 });
