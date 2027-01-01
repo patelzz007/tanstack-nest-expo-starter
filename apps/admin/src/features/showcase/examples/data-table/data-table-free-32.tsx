@@ -44,7 +44,8 @@ function weekColumn(week: string, position: number): DataTableColumnDef<Performa
     accessorFn: (row: PerformanceMatrixRow): number | null => weekScore(row, week),
     header: weekHeader(week),
     meta: { label: `Week of ${weekHeader(week)}`, align: "end" },
-    size: 76,
+    // Wide enough for "12 Jan" beside the sort mark and the header menu.
+    size: 120,
     cell: analyticsCell(cellRenderer<PerformanceMatrixRow, "heatmap">("heatmap", { min: 0, max: 100, tone: "info" })),
   };
 }
@@ -63,7 +64,7 @@ const COLUMNS: readonly DataTableColumnDef<PerformanceMatrixRow>[] = [
     accessorKey: "total",
     header: "Total",
     meta: { label: "Total", align: "end" },
-    size: 90,
+    size: 112,
     cell: analyticsCell(cellRenderer<PerformanceMatrixRow, "number">("number", {})),
   },
 ];
