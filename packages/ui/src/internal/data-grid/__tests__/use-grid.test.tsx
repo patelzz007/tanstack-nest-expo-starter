@@ -20,8 +20,14 @@ import * as React from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { gridVisibleCells, gridVisibleLeafColumns, hasTableFeature } from "../grid-columns";
-import { collectGridSlots, composeGridTableFeatures, type GridFeature, gridFeatureSignature } from "../grid-feature";
-import { createInitialGridState } from "../grid-state";
+import {
+  collectGridSlots,
+  composeGridTableFeatures,
+  type GridFeature,
+  gridFeatureSignature,
+  type GridInitialStateContext,
+} from "../grid-feature";
+import { createInitialGridState, type GridState } from "../grid-state";
 import { firstPageAfter, type GridColumnDef, type UseGridOptions, useGrid, visibleByAccess } from "../use-grid";
 
 interface Todo {
@@ -68,6 +74,30 @@ describe("useGrid", () => {
     expect(renderGrid([dense, roomy]).result.current.state).toMatchObject({ density: "spacious", globalFilter: "a" });
     const chosen = renderGrid([dense], { initialState: { density: "default" } }).result.current.state;
     expect(chosen).toMatchObject({ density: "default", globalFilter: "a" });
+  });
+
+  it("lets a feature read outside state over every initial slice, with the columns and the configuration, once", () => {
+    const read = vi.fn((context: GridInitialStateContext): Partial<GridState> => ({
+      globalFilter: `${context.base.globalFilter}:${context.columns.map((column) => column.id).join(",")}`,
+    }));
+    const outside: GridFeature = {
+      id: "outside",
+      requires: [],
+      tableFeatures: {},
+      initialStateOf: read,
+      config: { __grid: true },
+    };
+    const later: GridFeature = {
+      id: "later",
+      requires: [],
+      tableFeatures: {},
+      initialStateOf: (): Partial<GridState> => ({ density: "compact" }),
+    };
+    const { result, rerender } = renderGrid([outside, later], { initialState: { globalFilter: "a" } });
+    rerender();
+    expect(result.current.state).toMatchObject({ globalFilter: "a:title", density: "compact" });
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(read.mock.calls.at(0)?.at(0)?.config).toMatchObject({ __grid: true });
   });
 
   it("registers an active feature's TanStack parts", () => {

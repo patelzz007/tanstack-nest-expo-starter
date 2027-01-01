@@ -43,7 +43,9 @@ import {
   composeGridTableFeatures,
   composeGridTableOptions,
   type GridFeature,
+  type GridInitialStateContext,
 } from "./grid-feature";
+import { gridInitialColumnsOf } from "./grid-initial-columns";
 import type { GridSlots } from "./grid-slots";
 import {
   createInitialGridState,
@@ -138,6 +140,8 @@ interface GridSetup<TData extends RowData> {
   readonly lifecycle: GridLifecycle;
   /** The active features' starting slices, later features over earlier ones. */
   readonly initialState: Partial<GridState>;
+  /** The active features' readers of outside state for the first state, in order. */
+  readonly initialStateOf: readonly ((context: GridInitialStateContext) => Partial<GridState>)[];
 }
 
 /** Resolves the features, reports what was turned off, and prepares their parts and lifecycle. */
@@ -184,6 +188,9 @@ function createGridSetup<TData extends RowData>(features: readonly GridFeature[]
       (all: Partial<GridState>, feature: GridFeature): Partial<GridState> => ({ ...all, ...feature.initialState }),
       {},
     ),
+    initialStateOf: resolved.active.flatMap((feature: GridFeature) =>
+      feature.initialStateOf === undefined ? [] : [feature.initialStateOf],
+    ),
   };
 }
 
@@ -225,9 +232,23 @@ export function useGrid<TData extends RowData>(options: UseGridOptions<TData>): 
   const { data, columns, getRowId, getSubRows, features, warnings, server = null } = options;
   const selection = options.selection ?? selectionScopeModel;
   const [setup] = React.useState((): GridSetup<TData> => createGridSetup<TData>(features, warnings));
-  const [initialState] = React.useState((): GridState =>
-    createInitialGridState({ ...setup.initialState, ...options.initialState }),
-  );
+  const [initialState] = React.useState((): GridState => {
+    const base = createInitialGridState({ ...setup.initialState, ...options.initialState });
+    const context: GridInitialStateContext = {
+      base,
+      columns: gridInitialColumnsOf(visibleByAccess(columns)),
+      config: setup.config,
+      warnings,
+    };
+    // State read from outside (the address bar) is what the person asked for, so it goes over every initialState.
+    return setup.initialStateOf.reduce<GridState>(
+      (all: GridState, read: (context: GridInitialStateContext) => Partial<GridState>): GridState => ({
+        ...all,
+        ...read(context),
+      }),
+      base,
+    );
+  });
   const handle = useGridState<GridState>({
     keys: GRID_SLICE_KEYS,
     initialState,

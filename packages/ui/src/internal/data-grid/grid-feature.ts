@@ -14,6 +14,7 @@ import type {
   GridColumnMeta,
   GridColumnsTransform,
   GridFeatureConfig,
+  GridNullOrder,
   GridTableFeatures,
   GridTableOptionsPart,
 } from "./grid-types";
@@ -36,6 +37,26 @@ export interface GridFeatureContext {
   readonly warnings: GridWarnings;
 }
 
+/** A leaf column as the grid's first state can know it, before the table is built. */
+export interface GridInitialColumn {
+  readonly id: string;
+  /** Its text header, or its id when the header is drawn by a function. */
+  readonly label: string;
+  /** Whether the column may be sorted (`enableSorting` is not `false`). */
+  readonly sortable: boolean;
+  /** Where its empty values sort, when the column says (`meta.nulls`). */
+  readonly nulls: GridNullOrder | null;
+}
+
+/** What a feature may read to give the grid's first state: the state so far, the columns and the configuration. */
+export interface GridInitialStateContext {
+  /** The first state from the features' and the consumer's `initialState`. */
+  readonly base: GridState;
+  readonly columns: readonly GridInitialColumn[];
+  readonly config: Partial<GridFeatureConfig>;
+  readonly warnings: GridWarnings;
+}
+
 /** One grid feature: its descriptor, its TanStack parts, its configuration, its rendered parts and its setup. */
 export interface GridFeature extends GridFeatureDescriptor {
   readonly tableFeatures: TableFeatures;
@@ -52,6 +73,11 @@ export interface GridFeature extends GridFeatureDescriptor {
    * for infinite loading. Later features win over earlier ones.
    */
   readonly initialState?: Partial<GridState>;
+  /**
+   * Slices the feature reads from outside when the grid starts (the address bar), over every `initialState`, so the
+   * first render (on the server too) already shows them. Called once, with the columns and the configuration.
+   */
+  readonly initialStateOf?: (context: GridInitialStateContext) => Partial<GridState>;
 }
 
 /** The registries several features add to, merged by name so a later feature's functions join an earlier one's. */
