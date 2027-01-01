@@ -15,6 +15,7 @@ export {
   type ExportColumnDefinition,
   type ExportContent,
   type ExportMappingEntry,
+  type ExportOutlineRow,
   type ExportTotalsInput,
   type ExportTreeNode,
   type PivotExportMatrix,

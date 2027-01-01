@@ -158,6 +158,7 @@ if (result.kind === "rejected" || (result.kind === "committed" && result.errors.
 ## Examples
 
 - **Grouped export:** `content: { kind: "tree", nodes: [{ kind: "group", label: "Region A", aggregates: new Map([["amount", 120]]), children: [{ kind: "row", row }] }] }`.
+- **Outline export (records under records):** `content: { kind: "outline", rows: [{ row: product, depth: 0 }, { row: variant, depth: 1 }] }`. Each row is a data row with its own id at its depth. XLSX writes the depth as the row's outline level (collapsible), PDF indents the first cell, and JSON keeps `depth`. CSV writes every row as a record line in the tree's order, with no level column and no indent, so the file still imports as records (the CSV writer's rule). `exporting()` exports a tree's page this way: the open sub-rows under their parents.
 - **Pivot export:** `buildPivotDocument({ title, rowHeaders, columns: [{ id, path }], valueType, rows: [{ kind, id, labels, values }], totals })`, or `pivot` in the export context. Every level of a column path but the last becomes a header group.
 - **Multi-sheet XLSX:** `buildWorkbook([{ name: "Pivot", document: pivot }, { name: "Data", document: rows }], options)`, then `createExcelJsWorkbookWriter().write(workbook)`.
 - **Unicode PDF:** `createTablePdfRenderer({ font: { family: "NotoSans", fileName: "NotoSans.ttf", base64 } })`.
@@ -255,7 +256,8 @@ import { DataTable, exporting, importing, pagination, rowSelection } from "@repo
   rows, the selection when `rowSelection()` is on, every matching row when `serverExport` is given), the columns
   (visible or every permitted one; the choice is hidden when they are the same), raw or shown values (raw by default
   for XLSX and JSON, shown for CSV and PDF), and the viewer's locale and zone. XLSX and PDF writers load only when
-  used. A pivot on screen is exported as its matrix by "this page". `serverExport` receives the grid's query and the
+  used. A tree's open sub-rows go out under their parents, each with its own id, as an outline (see the outline
+  example), and a selected sub-row is found among every row the grid holds. A pivot on screen is exported as its matrix by "this page". `serverExport` receives the grid's query and the
   ids of the permitted columns, and answers with a file.
 - **`importing({ schema, fields, onImport, keyFields?, existingKeys?, limits?, formats?, mode?, number?, timeZone?,
   parsers?, sink?, labels?, errorReportLabels? })`**: an Import dialog at the end of the toolbar. Choose a file, map

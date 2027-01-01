@@ -137,6 +137,26 @@ describe("buildTableDocument: rows", () => {
     );
   });
 
+  it("writes an outline's records at their depths, in order, each by its own id", () => {
+    const [first, second, third] = INVOICES;
+    if (first === undefined || second === undefined || third === undefined) throw new Error("three invoices");
+    const document = built({
+      content: {
+        kind: "outline",
+        rows: [
+          { row: first, depth: 0 },
+          { row: second, depth: 1 },
+          { row: third, depth: 2 },
+        ],
+      },
+    });
+    expect(document.rows.map((row) => (row.kind === "data" ? [row.id, row.depth] : [row.kind, row.depth]))).toEqual([
+      ["INV-1", 0],
+      ["INV-2", 1],
+      ["INV-3", 2],
+    ]);
+  });
+
   it("writes totals through the column formatters", () => {
     const document = built({ totals: { label: "Total", values: new Map<string, CellInput>([["amount", 115.5]]) } });
     expect(document.totals?.label).toBe("Total");

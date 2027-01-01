@@ -9,6 +9,7 @@ import {
 } from "@repo/ui-kit-logic";
 import { DataTable, type DataTableColumnDef } from "@repo/ui/components/data-table/data-table";
 import { columnVisibility } from "@repo/ui/internal/data-grid/features/column-visibility/column-visibility";
+import { expanding } from "@repo/ui/internal/data-grid/features/expanding/expanding";
 import type { DataTableServerExport } from "@repo/ui/internal/data-grid/features/exporting/export-plan";
 import { DEFAULT_EXPORT_WRITER_LOADERS } from "@repo/ui/internal/data-grid/features/exporting/export-writers";
 import { DEFAULT_EXPORT_FORMATS, exporting } from "@repo/ui/internal/data-grid/features/exporting/exporting";
@@ -64,7 +65,72 @@ function countingPort(): GridQueryPort<Todo> & { readonly queries: GridQuery[] }
   };
 }
 
+/** A task with its steps as sub-rows. */
+interface Task {
+  readonly id: string;
+  readonly title: string;
+  readonly secret: string;
+  readonly steps?: readonly Task[];
+}
+
+const TASKS: readonly Task[] = [
+  {
+    id: "p1",
+    title: "Move house",
+    secret: "s",
+    steps: [
+      { id: "p1-1", title: "Pack", secret: "s" },
+      { id: "p1-2", title: "Book a van", secret: "s" },
+    ],
+  },
+  { id: "p2", title: "Paint the fence", secret: "s" },
+];
+const TASK_COLUMNS: readonly DataTableColumnDef<Task>[] = [{ accessorKey: "title", header: "Title" }];
+
+/** The rows of a JSON export: each id with its depth. */
+function jsonRows(file: ExportFile | undefined): readonly { readonly id: string; readonly depth: number }[] {
+  const parsed: { readonly rows: readonly { readonly id: string; readonly depth: number }[] } = JSON.parse(textOf(file));
+  return parsed.rows.map((row) => ({ id: row.id, depth: row.depth }));
+}
+
 describe("exporting", () => {
+  it("exports a tree's open sub-rows under their parents, each with its own id and its depth", async () => {
+    const user = userEvent.setup();
+    const sink = memorySink();
+    render(
+      <DataTable
+        data={TASKS}
+        columns={TASK_COLUMNS}
+        getRowId={(task: Task): string => task.id}
+        getSubRows={(task: Task): readonly Task[] | undefined => task.steps}
+        aria-label="Tasks"
+        features={[expanding(), rowSelection(), exporting({ formats: ["json"], sink, title: "tasks" })]}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: /^Expand .*Move house/u }));
+    await user.click(screen.getByRole("button", { name: "Export as JSON" }));
+    let dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("radio", { name: "This page (4 rows)" })).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Export" }));
+    await waitFor(() => expect(sink.files).toHaveLength(1));
+    expect(jsonRows(sink.files.at(0))).toEqual([
+      { id: "p1", depth: 0 },
+      { id: "p1-1", depth: 1 },
+      { id: "p1-2", depth: 1 },
+      { id: "p2", depth: 0 },
+    ]);
+
+    const van = document.querySelector<HTMLElement>('tr[data-row-id="p1-2"]');
+    if (van === null) throw new Error("no open sub-row");
+    await user.click(within(van).getByRole("checkbox"));
+    await user.click(screen.getByRole("button", { name: "Export as JSON" }));
+    dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("radio", { name: /^Selected rows/u }));
+    await user.click(within(dialog).getByRole("button", { name: "Export" }));
+    await waitFor(() => expect(sink.files).toHaveLength(2));
+    expect(jsonRows(sink.files.at(1))).toEqual([{ id: "p1-2", depth: 0 }]);
+  });
+
   it("carries every format and the English copy by default, and puts its menu at the toolbar's end", () => {
     const feature = exporting();
     expect(feature.id).toBe("exporting");

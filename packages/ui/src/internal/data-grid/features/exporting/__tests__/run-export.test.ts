@@ -29,6 +29,25 @@ describe("runDataTableExport", () => {
     expect(textOf(sink.files.at(0))).toBe("Title,Points\r\nBuy milk,1 pt\r\nWalk the dog,2 pt");
   });
 
+  it("writes the page as an outline when the grid says how deep each row sits", async () => {
+    const sink = memorySink();
+    await runDataTableExport({
+      choices: { ...CSV, format: "json" },
+      source: todoSource(null, { depthOf: (todo: Todo): number => (todo.id === "2" ? 1 : 0) }),
+      serverExport: undefined,
+      loaders: DEFAULT_EXPORT_WRITER_LOADERS,
+      sink,
+      signal: new AbortController().signal,
+    });
+    const parsed: { readonly rows: readonly { readonly id: string; readonly depth: number }[] } = JSON.parse(
+      textOf(sink.files.at(0)),
+    );
+    expect(parsed.rows.map((row) => [row.id, row.depth])).toEqual([
+      ["1", 0],
+      ["2", 1],
+    ]);
+  });
+
   it("writes every permitted column, raw, of the selected rows", async () => {
     const sink = memorySink();
     await runDataTableExport({

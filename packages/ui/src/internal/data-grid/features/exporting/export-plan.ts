@@ -42,6 +42,35 @@ export interface DataTableExportSource<TRow> {
   readonly timeZone: string;
   /** The pivot on screen, when the grid shows one: "this page" then exports the cross-tab, not the records. */
   readonly pivot?: PivotExportMatrix;
+  /**
+   * How deep a row of the page sits in a tree of records (a sub-row under its parent); when given, the page is
+   * exported as an outline. Every row sits at the top when left out.
+   */
+  readonly depthOf?: (row: TRow) => number;
+}
+
+/**
+ * A row's id in an export, read from the grid's rows, a tree's sub-rows included, each with its own id. A row the grid
+ * does not hold is given an id of its own (`unlisted-3`), the same each time it is asked for, so no two rows ever share
+ * one and none reads "undefined".
+ */
+export function exportRowIds<TRow>(rows: readonly { readonly original: TRow; readonly id: string }[]): (row: TRow) => string {
+  const ids = new Map<TRow, string>(rows.map((row): [TRow, string] => [row.original, row.id]));
+  return (row: TRow): string => {
+    const known = ids.get(row);
+    if (known !== undefined) return known;
+    const id = `unlisted-${String(ids.size + 1)}`;
+    ids.set(row, id);
+    return id;
+  };
+}
+
+/** How deep each row on screen sits in its tree, read from the grid's rows; a row it does not know sits at the top. */
+export function exportRowDepths<TRow>(
+  rows: readonly { readonly original: TRow; readonly depth: number }[],
+): (row: TRow) => number {
+  const depths = new Map<TRow, number>(rows.map((row): [TRow, number] => [row.original, row.depth]));
+  return (row: TRow): number => depths.get(row) ?? 0;
 }
 
 /** Which rows an export covers. */

@@ -3,7 +3,7 @@
 // choices and hands both to the domain's `executeExport` with the file sink. Every failure, a cancel included, is an
 // outcome, never a throw, so the dialog can always say what happened.
 
-import { type ExportOutcome, executeExport, type FileSink, type TableExportWriter } from "@repo/ui-kit-logic";
+import { type ExportContent, type ExportOutcome, executeExport, type FileSink, type TableExportWriter } from "@repo/ui-kit-logic";
 
 import { type DataTableExportSource, type DataTableServerExport, type ExportChoices, exportCommandOf } from "./export-plan";
 import type { ExportWriterLoaders } from "./export-writers";
@@ -23,6 +23,14 @@ function messageOf<TThrown>(error: TThrown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** The page as the export writes it: an outline when the grid says how deep each row sits, flat rows otherwise. */
+function pageContent<TRow>(source: DataTableExportSource<TRow>): ExportContent<TRow> {
+  const { depthOf } = source;
+  return depthOf === undefined
+    ? { kind: "rows", rows: source.currentPage }
+    : { kind: "outline", rows: source.currentPage.map((row: TRow) => ({ row, depth: depthOf(row) })) };
+}
+
 /** Exports what the person chose. */
 export async function runDataTableExport<TRow>(run: DataTableExportRun<TRow>): Promise<ExportOutcome> {
   const { choices, source, serverExport, loaders, sink, signal } = run;
@@ -39,7 +47,7 @@ export async function runDataTableExport<TRow>(run: DataTableExportRun<TRow>): P
     title: source.title,
     columns: source.columns,
     rowId: source.rowId,
-    currentPage: { kind: "rows", rows: source.currentPage },
+    currentPage: pageContent(source),
     loadedRows: source.loadedRows,
     ...(source.pivot === undefined ? {} : { pivot: source.pivot }),
     query: source.query,

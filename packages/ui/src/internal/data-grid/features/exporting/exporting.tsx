@@ -1,8 +1,9 @@
 // The export feature (#51, spec §5.10, answer 38): an Export menu at the end of the toolbar whose dialog reads the grid
-// as it is when it opens: the rows on screen, every row the grid holds (where selected rows are looked for), the
-// selection when the grid can select, how many rows match and the query the grid shows. Every matching row goes
-// through the consumer's server export, never through the grid. Only the table's columns are exported, and the engine
-// has already removed the ones `meta.access` hides, so a column a person may not see never leaves (spec do 23).
+// as it is when it opens: the rows on screen (a tree's open sub-rows under their parents, at their depth), every row the
+// grid holds, sub-rows included (where selected rows are looked for), the selection when the grid can select, how many
+// rows match and the query the grid shows. Every matching row goes through the consumer's server export, never through
+// the grid. Only the table's columns are exported, and the engine has already removed the ones `meta.access` hides, so
+// a column a person may not see never leaves (spec do 23).
 
 import type { ExportFormat, FileSink } from "@repo/ui-kit-logic";
 import { useDataTableCellFormat } from "@repo/ui/components/data-table-cells/shared/cell-format-context";
@@ -14,7 +15,7 @@ import { type GridFeature, localisedGridFeature } from "../../grid-feature";
 import type { GridView } from "../../grid-runtime";
 import type { GridTableFeatures } from "../../grid-types";
 import { type ExportColumnHint, exportColumnsOf } from "./export-columns";
-import type { DataTableExportSource, DataTableServerExport } from "./export-plan";
+import { type DataTableExportSource, type DataTableServerExport, exportRowDepths, exportRowIds } from "./export-plan";
 import type { ExportWriterLoaders } from "./export-writers";
 import { DEFAULT_EXPORTING_LABELS, type ExportingLabels } from "./exporting-labels";
 
@@ -69,9 +70,10 @@ function ExportControl<TData extends RowData>({ view, options, config }: ExportC
   /** The grid as it is now. */
   const readSource = (): DataTableExportSource<TData> => {
     const { table, runtime } = view;
-    const loaded = table.getCoreRowModel().rows;
-    const ids = new Map(loaded.map((row: Row<GridTableFeatures, TData>): readonly [TData, string] => [row.original, row.id]));
-    const page = originals(table.getRowModel().rows);
+    // Every row the grid holds, a tree's sub-rows included, each under its own id; the rows on screen with their depth.
+    const loaded = table.getCoreRowModel().flatRows;
+    const shown = table.getRowModel().rows;
+    const page = originals(shown);
     return {
       title: options.title ?? runtime.id,
       columns: exportColumnsOf(table, {
@@ -80,8 +82,8 @@ function ExportControl<TData extends RowData>({ view, options, config }: ExportC
         locale: region.locale,
         timeZone: region.timeZone,
       }),
-      // The export asks only for the ids of rows the grid holds, which the map has.
-      rowId: (row: TData): string => String(ids.get(row)),
+      rowId: exportRowIds(loaded),
+      depthOf: exportRowDepths(shown),
       currentPage: page,
       loadedRows: originals(loaded),
       selection: runtime.features.has("rowSelection") ? runtime.state.rowSelection : null,

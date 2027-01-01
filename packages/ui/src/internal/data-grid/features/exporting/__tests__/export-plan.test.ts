@@ -7,10 +7,12 @@ import {
   type ExportChoices,
   exportColumnCounts,
   exportCommandOf,
+  exportRowDepths,
+  exportRowIds,
   exportRowsOptions,
   selectionCount,
 } from "../export-plan";
-import { allMatching, selectionOf, TODO_COLUMNS, todoSource } from "./export-fixtures";
+import { allMatching, selectionOf, TODO_COLUMNS, TODOS, todoSource, type Todo } from "./export-fixtures";
 
 describe("selectionCount", () => {
   it("counts picked rows, and everything matching less the rows left out", () => {
@@ -122,5 +124,33 @@ describe("exportCommandOf", () => {
       kind: "all-matching",
       excludedIds: [],
     });
+  });
+});
+
+describe("exportRowIds", () => {
+  it("answers each row's own id, sub-rows included, and a row the grid does not hold an id no other row has", () => {
+    const [milk, dog, taxes] = TODOS;
+    if (milk === undefined || dog === undefined || taxes === undefined) throw new Error("three todos");
+    const idOf = exportRowIds<Todo>([
+      { original: milk, id: "1" },
+      { original: dog, id: "1.0" },
+    ]);
+    expect([idOf(milk), idOf(dog)]).toEqual(["1", "1.0"]);
+    const stranger = { ...taxes };
+    expect(idOf(taxes)).toBe("unlisted-3");
+    expect(idOf(taxes)).toBe("unlisted-3");
+    expect(idOf(stranger)).toBe("unlisted-4");
+  });
+});
+
+describe("exportRowDepths", () => {
+  it("answers how deep each row on screen sits, and the top for a row it does not know", () => {
+    const [milk, dog, taxes] = TODOS;
+    if (milk === undefined || dog === undefined || taxes === undefined) throw new Error("three todos");
+    const depthOf = exportRowDepths<Todo>([
+      { original: milk, depth: 0 },
+      { original: dog, depth: 2 },
+    ]);
+    expect([depthOf(milk), depthOf(dog), depthOf(taxes)]).toEqual([0, 2, 0]);
   });
 });

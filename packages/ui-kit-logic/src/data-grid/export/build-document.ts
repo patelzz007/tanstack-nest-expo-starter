@@ -70,10 +70,23 @@ export type ExportTreeNode<TRow> =
       readonly aggregatesAt?: "header" | "subtotal";
     };
 
-/** What an export contains: flat rows, or a group tree. */
+/**
+ * One record of an outline: the record, and how deep it sits under the records it belongs to (0 at the top), as a
+ * tree of records shows it (a product's variants under the product). Each is a data row of its own, with its own id.
+ */
+export interface ExportOutlineRow<TRow> {
+  readonly row: TRow;
+  readonly depth: number;
+}
+
+/**
+ * What an export contains: flat rows, a group tree (group headers over the records), or an outline (records under
+ * records, each at its depth: the spreadsheet's outline level, the PDF's indent, the JSON's `depth`).
+ */
 export type ExportContent<TRow> =
   | { readonly kind: "rows"; readonly rows: readonly TRow[] }
-  | { readonly kind: "tree"; readonly nodes: readonly ExportTreeNode<TRow>[] };
+  | { readonly kind: "tree"; readonly nodes: readonly ExportTreeNode<TRow>[] }
+  | { readonly kind: "outline"; readonly rows: readonly ExportOutlineRow<TRow>[] };
 
 /** The totals row of an export, by column id. */
 export interface ExportTotalsInput {
@@ -262,6 +275,32 @@ function treeRows<TRow>(
   return rows;
 }
 
+/** The document rows of an export's content, or `null` when its group tree nests too deep. */
+function contentRows<TRow>(
+  content: ExportContent<TRow>,
+  columns: readonly ResolvedColumn<TRow>[],
+  rowId: (row: TRow) => string,
+): DocumentRow[] | null {
+  /** A record as a data row at `depth`. */
+  const dataRow = (row: TRow, depth: number): DocumentRow => ({
+    kind: "data",
+    id: rowId(row),
+    depth,
+    cells: columns.map((column) => rowCell(column, row)),
+  });
+  switch (content.kind) {
+    case "rows": {
+      return content.rows.map((row: TRow): DocumentRow => dataRow(row, 0));
+    }
+    case "outline": {
+      return content.rows.map((entry: ExportOutlineRow<TRow>): DocumentRow => dataRow(entry.row, entry.depth));
+    }
+    case "tree": {
+      return treeRows(content.nodes, columns, rowId);
+    }
+  }
+}
+
 /** Throws, through Phase 1's check, when two column definitions share an id, exported or not. */
 function assertUniqueColumnIds<TRow>(columns: readonly ExportColumnDefinition<TRow>[]): void {
   assertUniqueGridColumnIds(columns.map((column: ExportColumnDefinition<TRow>): string => column.id));
@@ -280,15 +319,7 @@ export function buildTableDocument<TRow>(request: BuildTableDocumentRequest<TRow
   if (columns.length === 0) {
     return { ok: false, error: { code: "no-columns", message: "No column may be exported with this scope." } };
   }
-  const rows =
-    request.content.kind === "rows"
-      ? request.content.rows.map((row: TRow): DocumentRow => ({
-          kind: "data",
-          id: request.rowId(row),
-          depth: 0,
-          cells: columns.map((column) => rowCell(column, row)),
-        }))
-      : treeRows(request.content.nodes, columns, request.rowId);
+  const rows = contentRows(request.content, columns, request.rowId);
   if (rows === null) {
     return {
       ok: false,
