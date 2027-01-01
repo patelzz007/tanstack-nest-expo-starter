@@ -1,7 +1,7 @@
 // The DataTable in the language on screen (#51, plan 12.4): under a `UiKitLabelsProvider` the grid's core copy and
 // each feature's words come from the pack; the consumer's own `labels` still win; without a provider, English.
 
-import { createMemoryGridPreferencesStore } from "@repo/ui-kit-logic";
+import { type CommitOutcome, createMemoryGridPreferencesStore } from "@repo/ui-kit-logic";
 import {
   aggregation,
   DataTable,
@@ -10,6 +10,7 @@ import {
   filterBuilder,
   filterChips,
   grouping,
+  importing,
   mobileCards,
   recordsPreset,
   savedFilters,
@@ -24,6 +25,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as React from "react";
 import { describe, expect, it } from "vite-plus/test";
+import { z } from "zod";
 
 interface Invoice {
   readonly id: string;
@@ -292,5 +294,37 @@ describe("DataTable's export menu", () => {
     const dialog = await screen.findByRole("dialog", { name: words.title("csv") });
     expect(within(dialog).getByText(words.description)).toBeInTheDocument();
     expect(words.title("csv")).toBe("Eksport sebagai CSV");
+  });
+});
+
+describe("DataTable's import dialog", () => {
+  it("speaks the language on screen: its button, title and file field", async () => {
+    const words = UI_KIT_LANGUAGE_PACKS.ms.dataGrid.importing;
+    const user = userEvent.setup();
+    render(
+      inLanguage(
+        UI_KIT_LANGUAGE_PACKS.ms,
+        <DataTable
+          data={orders}
+          columns={[{ accessorKey: "region", header: "Region" }]}
+          getRowId={(order: Order): string => order.id}
+          aria-label="Pesanan"
+          features={[
+            importing({
+              schema: z.object({ region: z.string() }),
+              fields: [{ id: "region", label: "Wilayah", type: "text", required: true }],
+              onImport: {
+                supportsAtomic: true,
+                commit: (): Promise<CommitOutcome> => Promise.resolve({ kind: "committed", rejected: [] }),
+              },
+            }),
+          ]}
+        />,
+      ),
+    );
+    await user.click(screen.getByRole("button", { name: words.trigger }));
+    const dialog = await screen.findByRole("dialog", { name: words.title });
+    expect(within(dialog).getByLabelText(words.fileLabel)).toBeInTheDocument();
+    expect(dialog.textContent).toMatch(/sehingga [\d,]+ baris\./u);
   });
 });

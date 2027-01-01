@@ -161,9 +161,10 @@ sorting({ labels: { sortHint: "Urut" } });
 
 ### Binding a feature's words to the packs, step by step
 
-Use these steps for a feature whose words are still only in `DEFAULT_*_LABELS`. The wiring features (`filterBuilder`,
-`savedViews`, `exporting`, `importing`, `faceting`, `urlState`) are there today. They are bound at integration by
-following these steps, marked `TODO(#51 wiring)`.
+Use these steps for a new feature whose words are still only in `DEFAULT_*_LABELS`. The wiring track's features were
+bound this way at integration: `filterBuilder`, `filterChips`, `quickFilters`, `savedViews`, `savedFilters`, `exporting`
+and `importing` (with `importReport`, the headings of its error report). `faceting` and `urlState` show no words of their
+own, so they have no family.
 
 **1. Give the feature its place in `DataGridLabels`** (`src/internal/data-grid/grid-labels.ts`):
 

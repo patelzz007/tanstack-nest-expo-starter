@@ -7,6 +7,8 @@
 // A new feature with words adds its labels here, its messages to the four catalogues, its binding, and builds itself
 // with `localisedGridFeature`.
 
+import type { ErrorReportLabels } from "@repo/ui-kit-logic";
+
 import type { AggregationLabels } from "./features/aggregation/aggregation-labels";
 import type { AnalyticsLabels } from "./features/analytics-panels/analytics";
 import type { BulkActionsLabels } from "./features/bulk-actions/bulk-actions-labels";
@@ -27,6 +29,7 @@ import type { FilterChipsLabels } from "./features/filter-builder/filter-chips-l
 import type { FilteringLabels } from "./features/filtering/filtering-labels";
 import type { GlobalSearchLabels } from "./features/global-search/global-search-labels";
 import type { GroupingLabels } from "./features/grouping/grouping-labels";
+import type { ImportingLabels } from "./features/importing/importing-labels";
 import type { InfiniteScrollLabels } from "./features/infinite-scroll/infinite-scroll-labels";
 import type { MobileCardsLabels } from "./features/mobile-cards/mobile-cards-labels";
 import type { PaginationLabels } from "./features/pagination/pagination-labels";
@@ -59,6 +62,9 @@ export interface DataGridLabels {
   readonly savedFilters: SavedFiltersLabels;
   /** The export menu and dialog. */
   readonly exporting: ExportingLabels;
+  /** The import dialog, and the headings of the error report it downloads. */
+  readonly importing: ImportingLabels;
+  readonly importReport: ErrorReportLabels;
   readonly globalSearch: GlobalSearchLabels;
   readonly pagination: PaginationLabels;
   readonly infiniteScroll: InfiniteScrollLabels;
@@ -88,6 +94,4 @@ export interface DataGridLabels {
   readonly analytics: AnalyticsLabels;
   /** The Spreadsheet: its toolbar, tabs, status bar, announcements, validation refusals and formula errors. */
   readonly spreadsheet: SpreadsheetLabels;
-  // TODO(#51 wiring): filterBuilder, savedViews, exporting, importing, faceting, urlState. Each adds its `*Labels` here
-  // (ACCESSIBILITY.md, "Binding a feature's words to the packs", step 1).
 }

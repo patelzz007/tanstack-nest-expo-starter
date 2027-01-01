@@ -1320,6 +1320,70 @@
       "failed": "Fail tidak dapat dieksport.",
       "retry": "Cuba lagi",
       "warnings": "Beberapa perkara telah diubah supaya sesuai dengan fail:"
+    },
+    "importing": {
+      "trigger": "Import",
+      "title": "Import rekod",
+      "chooseDescription": "Pilih fail. Anda akan melihat barisnya dan memilih lajur yang mengisi setiap medan sebelum apa-apa disimpan.",
+      "fileLabel": "Fail untuk diimport",
+      "formatNames": {
+        "text": "CSV",
+        "xlsx": "Excel (.xlsx)",
+        "json": "JSON"
+      },
+      "limits": "Fail {formats}, sehingga {maxRows, number} baris.",
+      "reading": "Membaca {fileName}",
+      "phases": {
+        "reading": "Membaca fail",
+        "parsing": "Membaca baris",
+        "validating": "Menyemak baris",
+        "committing": "Menyimpan rekod"
+      },
+      "progress": {
+        "uncounted": "{phase}…",
+        "counted": "{phase}: {done, number} daripada {total, number}"
+      },
+      "cancel": "Batal",
+      "chooseAnother": "Pilih fail lain",
+      "readFailed": "Fail tidak dapat dibaca",
+      "previewTitle": "{fileName}: {rows, plural, other {# baris}}",
+      "sampleCaption": "{shown, number} baris pertama daripada {rows, number}",
+      "mappingTitle": "Lajur",
+      "mappingDescription": "Pilih lajur fail yang mengisi setiap medan.",
+      "notImported": "Tidak diimport",
+      "required": "wajib",
+      "fileWarnings": "Dibaca dengan perubahan",
+      "modeLabel": "Apabila sesetengah baris bermasalah",
+      "atomic": "Jangan import apa-apa",
+      "atomicDescription": "Simpan rekod hanya jika setiap baris sah.",
+      "atomicUnsupported": "Senarai ini tidak dapat menyimpan semua atau tiada langsung.",
+      "partial": "Import baris yang sah",
+      "partialDescription": "Simpan baris yang sah dan senaraikan yang lain.",
+      "run": "Import {rows, plural, other {# baris}}",
+      "running": "Mengimport",
+      "committed": "{count, plural, other {# rekod}} diimport.",
+      "skipped": "{count, plural, other {# baris tidak diimport.}}",
+      "rejected": "Tiada apa-apa diimport: {count, plural, other {# baris bermasalah}}. Betulkan fail, atau import baris yang sah.",
+      "failed": "Rekod tidak dapat disimpan",
+      "cancelled": "Import dibatalkan. Rekod yang telah disimpan dikekalkan.",
+      "invalidMapping": "Lajur tidak sepadan dengan medan",
+      "errorsTitle": "Masalah",
+      "errorRow": {
+        "withoutField": "Baris {row, number}: {message}",
+        "withField": "Baris {row, number}, {field}: {message}"
+      },
+      "moreErrors": "Dan {count, number} lagi dalam laporan.",
+      "downloadReport": "Muat turun senarai masalah",
+      "retry": "Cuba lagi",
+      "backToMapping": "Kembali ke lajur",
+      "done": "Selesai"
+    },
+    "importReport": {
+      "title": "Ralat import",
+      "row": "Baris",
+      "field": "Medan",
+      "problem": "Masalah",
+      "message": "Mesej"
     }
   },
   "kpiDirection": {

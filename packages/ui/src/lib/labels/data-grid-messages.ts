@@ -14,6 +14,7 @@ import type { ExportingLabels } from "../../internal/data-grid/features/exportin
 import type { FilterBuilderLabels } from "../../internal/data-grid/features/filter-builder/filter-builder-labels";
 import type { FilterChipsLabels } from "../../internal/data-grid/features/filter-builder/filter-chips-labels";
 import type { FilterBuilderOperator } from "../../internal/data-grid/features/filter-builder/filter-draft";
+import type { ImportingLabels } from "../../internal/data-grid/features/importing/importing-labels";
 import type { GridRowPinPosition } from "../../internal/data-grid/features/row-pinning/row-pinning-labels";
 import type { SpreadsheetLabels } from "../../internal/data-grid/features/spreadsheet/spreadsheet-labels";
 import type { DataGridLabels } from "../../internal/data-grid/grid-labels";
@@ -116,6 +117,29 @@ function bindExportingLabels(m: DataGridMessages["exporting"], t: DataGridMessag
   };
 }
 
+/** The import dialog's words: its phases, its counts and a problem's row. */
+function bindImportingLabels(m: DataGridMessages["importing"], t: DataGridMessageFormatter): ImportingLabels {
+  const { phases, progress, errorRow, ...words } = m;
+  return {
+    ...words,
+    limits: (formats, maxRows) => t(m.limits, { formats, maxRows }),
+    reading: (fileName) => t(m.reading, { fileName }),
+    progress: ({ phase, done, total }) =>
+      total === null
+        ? t(progress.uncounted, { phase: phases[phase] })
+        : t(progress.counted, { phase: phases[phase], done, total }),
+    previewTitle: (fileName, rows) => t(m.previewTitle, { fileName, rows }),
+    sampleCaption: (shown, rows) => t(m.sampleCaption, { shown, rows }),
+    run: (rows) => t(m.run, { rows }),
+    committed: (count) => t(m.committed, { count }),
+    skipped: (count) => t(m.skipped, { count }),
+    rejected: (count) => t(m.rejected, { count }),
+    errorRow: (row, field, message) =>
+      field === null ? t(errorRow.withoutField, { row, message }) : t(errorRow.withField, { row, field, message }),
+    moreErrors: (count) => t(m.moreErrors, { count }),
+  };
+}
+
 /** The data grid's labels in one language, from its catalogue block. */
 export function bindDataGridLabels(m: DataGridMessages, t: DataGridMessageFormatter, listSeparator: string): DataGridLabels {
   /** Names in a list, in the language's way of listing them. */
@@ -160,6 +184,8 @@ export function bindDataGridLabels(m: DataGridMessages, t: DataGridMessageFormat
       deleted: (name) => t(m.savedViews.deleted, { name }),
     },
     exporting: bindExportingLabels(m.exporting, t),
+    importing: bindImportingLabels(m.importing, t),
+    importReport: m.importReport,
     savedFilters: {
       ...m.savedFilters,
       rename: (name) => t(m.savedFilters.rename, { name }),
@@ -380,7 +406,5 @@ export function bindDataGridLabels(m: DataGridMessages, t: DataGridMessageFormat
       chartTitle: (aggregate, level) => t(m.analytics.chartTitle, { aggregate, level }),
     },
     spreadsheet: bindSpreadsheetLabels(m.spreadsheet, t),
-    // TODO(#51 wiring): filterBuilder, savedViews, exporting, importing, faceting, urlState. Each binds its messages
-    // here (ACCESSIBILITY.md, step 3).
   };
 }

@@ -1307,6 +1307,70 @@
       "failed": "无法导出文件。",
       "retry": "重试",
       "warnings": "为适应文件格式，部分内容已更改："
+    },
+    "importing": {
+      "trigger": "导入",
+      "title": "导入记录",
+      "chooseDescription": "选择一个文件。保存之前，你会看到其中的行，并选择哪一列填入哪个字段。",
+      "fileLabel": "要导入的文件",
+      "formatNames": {
+        "text": "CSV",
+        "xlsx": "Excel (.xlsx)",
+        "json": "JSON"
+      },
+      "limits": "{formats} 文件，最多 {maxRows, number} 行。",
+      "reading": "正在读取 {fileName}",
+      "phases": {
+        "reading": "正在读取文件",
+        "parsing": "正在读取行",
+        "validating": "正在检查行",
+        "committing": "正在保存记录"
+      },
+      "progress": {
+        "uncounted": "{phase}…",
+        "counted": "{phase}：{done, number} / {total, number}"
+      },
+      "cancel": "取消",
+      "chooseAnother": "选择其他文件",
+      "readFailed": "无法读取文件",
+      "previewTitle": "{fileName}：{rows, plural, other {# 行}}",
+      "sampleCaption": "{rows, number} 行中的前 {shown, number} 行",
+      "mappingTitle": "列",
+      "mappingDescription": "为每个字段选择文件中用来填入的列。",
+      "notImported": "不导入",
+      "required": "必填",
+      "fileWarnings": "读取时有改动",
+      "modeLabel": "当部分行有问题时",
+      "atomic": "全部不导入",
+      "atomicDescription": "仅当每一行都有效时才保存记录。",
+      "atomicUnsupported": "此列表无法执行“全部保存或全部不保存”。",
+      "partial": "导入有效的行",
+      "partialDescription": "保存有效的行，并列出其他行。",
+      "run": "导入 {rows, plural, other {# 行}}",
+      "running": "正在导入",
+      "committed": "已导入 {count, plural, other {# 条记录}}。",
+      "skipped": "{count, plural, other {有 # 行未导入。}}",
+      "rejected": "未导入任何内容：{count, plural, other {# 行有问题}}。请修正文件，或导入有效的行。",
+      "failed": "无法保存记录",
+      "cancelled": "导入已取消。已保存的记录会保留。",
+      "invalidMapping": "列与字段不匹配",
+      "errorsTitle": "问题",
+      "errorRow": {
+        "withoutField": "第 {row, number} 行：{message}",
+        "withField": "第 {row, number} 行，{field}：{message}"
+      },
+      "moreErrors": "报告中还有 {count, number} 项。",
+      "downloadReport": "下载问题列表",
+      "retry": "重试",
+      "backToMapping": "返回列设置",
+      "done": "完成"
+    },
+    "importReport": {
+      "title": "导入错误",
+      "row": "行",
+      "field": "字段",
+      "problem": "问题",
+      "message": "信息"
     }
   },
   "kpiDirection": {

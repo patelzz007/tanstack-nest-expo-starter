@@ -1,7 +1,7 @@
 // Every feature with words follows the language pack (#51, plan 12.4): built again for a pack, its configuration
 // carries the pack's words, and a consumer's own words still win.
 
-import { gridApplied, type GridCommandResult } from "@repo/ui-kit-logic";
+import { type CommitOutcome, gridApplied, type GridCommandResult, type ImportField } from "@repo/ui-kit-logic";
 import {
   aggregation,
   analytics,
@@ -22,6 +22,7 @@ import {
   filtering,
   globalSearch,
   grouping,
+  importing,
   infiniteScroll,
   mobileCards,
   pagination,
@@ -39,8 +40,10 @@ import {
   sorting,
   totals,
 } from "@repo/ui/components/data-table";
+import type { ImportingOptions } from "@repo/ui/internal/data-grid/features/importing/importing-options";
 import { UI_KIT_LANGUAGE_PACKS } from "@repo/ui/lib/labels/all-language-packs";
 import { describe, expect, it } from "vite-plus/test";
+import { z } from "zod";
 
 import type { GridFeature } from "../grid-feature";
 
@@ -49,6 +52,19 @@ const PACK = UI_KIT_LANGUAGE_PACKS.ms.dataGrid;
 /** A command port that accepts everything. */
 const port = {
   execute: (): Promise<GridCommandResult> => Promise.resolve(gridApplied("command")),
+};
+
+const NAMED = z.object({ name: z.string() });
+const NAME_FIELDS: readonly ImportField[] = [{ id: "name", label: "Name", type: "text", required: true }];
+
+/** An import of one text field, whose committer saves every batch. */
+const IMPORT: ImportingOptions<z.output<typeof NAMED>> = {
+  schema: NAMED,
+  fields: NAME_FIELDS,
+  onImport: {
+    supportsAtomic: true,
+    commit: (): Promise<CommitOutcome> => Promise.resolve({ kind: "committed", rejected: [] }),
+  },
 };
 
 /** Each feature with words, built with its required options only. */
@@ -88,7 +104,7 @@ const FEATURES: readonly (readonly [string, GridFeature])[] = [
   ["savedViews", savedViews({ gridId: "orders" })],
   ["savedFilters", savedFilters({ gridId: "orders" })],
   ["exporting", exporting()],
-  // TODO(#51 wiring): importing joins this list (ACCESSIBILITY.md, step 6).
+  ["importing", importing(IMPORT)],
 ];
 
 describe("every feature with words", () => {
@@ -115,6 +131,10 @@ describe("every feature with words", () => {
     const exported = exporting({ formats: ["csv"] }).localise?.(PACK).config?.exporting;
     expect(exported?.labels).toStrictEqual(PACK.exporting);
     expect(exported?.formats).toStrictEqual(["csv"]);
+    expect(importing(IMPORT).localise?.(PACK).config?.importing).toStrictEqual({
+      labels: PACK.importing,
+      errorReportLabels: PACK.importReport,
+    });
     expect(savedFilters({ gridId: "orders" }).localise?.(PACK).config?.savedFilters?.labels).toStrictEqual(PACK.savedFilters);
     const sum = aggregation({
       measures: [{ column: "amount", aggregations: ["sum"] }],

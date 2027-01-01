@@ -3,7 +3,14 @@
 // own words, with its own plurals and numbers.
 
 import type { GridFieldKind, GridFilterCombinator } from "@repo/contracts";
-import type { ExportFormat, FormulaErrorReason, WorkbookCellRefusal, WorkbookColumn } from "@repo/ui-kit-logic";
+import {
+  DEFAULT_ERROR_REPORT_LABELS,
+  type ExportFormat,
+  type FormulaErrorReason,
+  type ImportProgress,
+  type WorkbookCellRefusal,
+  type WorkbookColumn,
+} from "@repo/ui-kit-logic";
 import {
   DEFAULT_AGGREGATION_LABELS,
   DEFAULT_ANALYTICS_LABELS,
@@ -24,6 +31,7 @@ import {
   DEFAULT_FILTERING_LABELS,
   DEFAULT_GLOBAL_SEARCH_LABELS,
   DEFAULT_GROUPING_LABELS,
+  DEFAULT_IMPORTING_LABELS,
   DEFAULT_INFINITE_SCROLL_LABELS,
   DEFAULT_MOBILE_CARDS_LABELS,
   DEFAULT_PAGINATION_LABELS,
@@ -104,6 +112,7 @@ const OPERATORS: readonly FilterBuilderOperator[] = [
   "isEmpty",
   "isNotEmpty",
 ];
+const IMPORT_PHASES: readonly ImportProgress["phase"][] = ["reading", "parsing", "validating", "committing"];
 const EXPORT_FORMATS: readonly ExportFormat[] = ["csv", "xlsx", "json", "pdf"];
 const VIEW_WORDS = [
   "triggerWithView",
@@ -220,6 +229,34 @@ describe("the data grid's English defaults are the English pack", () => {
       expect(own.visibleColumns(count)).toBe(EN.exporting.visibleColumns(count));
       expect(own.allColumns(count)).toBe(EN.exporting.allColumns(count));
     }
+  });
+
+  it("the import dialog and its error report", () => {
+    const own = DEFAULT_IMPORTING_LABELS;
+    expect(stringsOf(own)).toStrictEqual(stringsOf(EN.importing));
+    expect(own.formatNames).toStrictEqual(EN.importing.formatNames);
+    expect(own.limits("CSV, JSON", 50_000)).toBe(EN.importing.limits("CSV, JSON", 50_000));
+    expect(own.reading("orders.csv")).toBe(EN.importing.reading("orders.csv"));
+    for (const phase of IMPORT_PHASES) {
+      for (const progress of [
+        { phase, done: 0, total: null },
+        { phase, done: 1234, total: 5000 },
+      ] satisfies readonly ImportProgress[]) {
+        expect(own.progress(progress)).toBe(EN.importing.progress(progress));
+      }
+    }
+    for (const count of COUNTS) {
+      expect(own.previewTitle("orders.csv", count)).toBe(EN.importing.previewTitle("orders.csv", count));
+      expect(own.sampleCaption(5, count)).toBe(EN.importing.sampleCaption(5, count));
+      expect(own.run(count)).toBe(EN.importing.run(count));
+      expect(own.committed(count)).toBe(EN.importing.committed(count));
+      expect(own.skipped(count)).toBe(EN.importing.skipped(count));
+      expect(own.rejected(count)).toBe(EN.importing.rejected(count));
+      expect(own.moreErrors(count)).toBe(EN.importing.moreErrors(count));
+    }
+    expect(own.errorRow(1234, null, "Too long")).toBe(EN.importing.errorRow(1234, null, "Too long"));
+    expect(own.errorRow(2, "Email", "Too long")).toBe(EN.importing.errorRow(2, "Email", "Too long"));
+    expect(DEFAULT_ERROR_REPORT_LABELS).toStrictEqual(EN.importReport);
   });
 
   it("pages and infinite loading", () => {
@@ -546,6 +583,8 @@ describe("the data grid's words in every language", () => {
       pack.savedViews.applied("Kewangan"),
       pack.savedFilters.errors["store-failed"],
       pack.exporting.done("pesanan.csv", 3),
+      pack.importing.progress({ phase: "validating", done: 3, total: 10 }),
+      pack.importReport.title,
     ];
     const english = [
       EN.sorting.sorted("Nama", "asc", 2, 3),
@@ -561,6 +600,8 @@ describe("the data grid's words in every language", () => {
       EN.savedViews.applied("Kewangan"),
       EN.savedFilters.errors["store-failed"],
       EN.exporting.done("pesanan.csv", 3),
+      EN.importing.progress({ phase: "validating", done: 3, total: 10 }),
+      EN.importReport.title,
     ];
     said.forEach((text: string, index: number): void => {
       expect(text).not.toBe(english.at(index));

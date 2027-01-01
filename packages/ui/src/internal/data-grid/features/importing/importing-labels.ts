@@ -3,6 +3,8 @@
 
 import type { ImportContentKind, ImportProgress } from "@repo/ui-kit-logic";
 
+import { formatRowCount } from "../row-selection/row-selection-labels";
+
 /** Every string the import dialog shows. */
 export interface ImportingLabels {
   /** The toolbar button, and the dialog's title. */
@@ -69,17 +71,17 @@ export const DEFAULT_IMPORTING_LABELS: ImportingLabels = {
   chooseDescription: "Choose a file. You will see its rows and choose which column fills which field before anything is saved.",
   fileLabel: "File to import",
   formatNames: { text: "CSV", xlsx: "Excel (.xlsx)", json: "JSON" },
-  limits: (formats: string, maxRows: number): string => `${formats} files, up to ${maxRows.toLocaleString("en")} rows.`,
+  limits: (formats: string, maxRows: number): string => `${formats} files, up to ${formatRowCount(maxRows)} rows.`,
   reading: (fileName: string): string => `Reading ${fileName}`,
   progress: (progress: ImportProgress): string =>
     progress.total === null
       ? `${PHASE_TEXT[progress.phase]}…`
-      : `${PHASE_TEXT[progress.phase]}: ${progress.done.toLocaleString("en")} of ${progress.total.toLocaleString("en")}`,
+      : `${PHASE_TEXT[progress.phase]}: ${formatRowCount(progress.done)} of ${formatRowCount(progress.total)}`,
   cancel: "Cancel",
   chooseAnother: "Choose another file",
   readFailed: "The file could not be read",
-  previewTitle: (fileName: string, rows: number): string => `${fileName}: ${rows.toLocaleString("en")} ${rowsWord(rows)}`,
-  sampleCaption: (shown: number, rows: number): string => `The first ${String(shown)} of ${rows.toLocaleString("en")} rows`,
+  previewTitle: (fileName: string, rows: number): string => `${fileName}: ${formatRowCount(rows)} ${rowsWord(rows)}`,
+  sampleCaption: (shown: number, rows: number): string => `The first ${formatRowCount(shown)} of ${formatRowCount(rows)} rows`,
   mappingTitle: "Columns",
   mappingDescription: "Choose the column of the file that fills each field.",
   notImported: "Not imported",
@@ -91,20 +93,19 @@ export const DEFAULT_IMPORTING_LABELS: ImportingLabels = {
   atomicUnsupported: "This list cannot save all or nothing.",
   partial: "Import the valid rows",
   partialDescription: "Save the valid rows and list the others.",
-  run: (rows: number): string => `Import ${rows.toLocaleString("en")} ${rowsWord(rows)}`,
+  run: (rows: number): string => `Import ${formatRowCount(rows)} ${rowsWord(rows)}`,
   running: "Importing",
-  committed: (count: number): string => `Imported ${count.toLocaleString("en")} ${count === 1 ? "record" : "records"}.`,
-  skipped: (count: number): string =>
-    `${count.toLocaleString("en")} ${rowsWord(count)} ${count === 1 ? "was" : "were"} not imported.`,
+  committed: (count: number): string => `Imported ${formatRowCount(count)} ${count === 1 ? "record" : "records"}.`,
+  skipped: (count: number): string => `${formatRowCount(count)} ${rowsWord(count)} ${count === 1 ? "was" : "were"} not imported.`,
   rejected: (count: number): string =>
-    `Nothing was imported: ${count.toLocaleString("en")} ${rowsWord(count)} ${count === 1 ? "has" : "have"} problems. Fix the file, or import the valid rows.`,
+    `Nothing was imported: ${formatRowCount(count)} ${rowsWord(count)} ${count === 1 ? "has" : "have"} problems. Fix the file, or import the valid rows.`,
   failed: "The records could not be saved",
   cancelled: "The import was cancelled. Records already saved are kept.",
   invalidMapping: "The columns do not fit the fields",
   errorsTitle: "Problems",
   errorRow: (row: number, field: string | null, message: string): string =>
-    field === null ? `Row ${String(row)}: ${message}` : `Row ${String(row)}, ${field}: ${message}`,
-  moreErrors: (count: number): string => `And ${count.toLocaleString("en")} more in the report.`,
+    field === null ? `Row ${formatRowCount(row)}: ${message}` : `Row ${formatRowCount(row)}, ${field}: ${message}`,
+  moreErrors: (count: number): string => `And ${formatRowCount(count)} more in the report.`,
   downloadReport: "Download the problems",
   retry: "Try again",
   backToMapping: "Back to the columns",

@@ -1320,6 +1320,70 @@
       "failed": "The file could not be exported.",
       "retry": "Try again",
       "warnings": "Some things were changed to fit the file:"
+    },
+    "importing": {
+      "trigger": "Import",
+      "title": "Import records",
+      "chooseDescription": "Choose a file. You will see its rows and choose which column fills which field before anything is saved.",
+      "fileLabel": "File to import",
+      "formatNames": {
+        "text": "CSV",
+        "xlsx": "Excel (.xlsx)",
+        "json": "JSON"
+      },
+      "limits": "{formats} files, up to {maxRows, number} rows.",
+      "reading": "Reading {fileName}",
+      "phases": {
+        "reading": "Reading the file",
+        "parsing": "Reading the rows",
+        "validating": "Checking the rows",
+        "committing": "Saving the records"
+      },
+      "progress": {
+        "uncounted": "{phase}…",
+        "counted": "{phase}: {done, number} of {total, number}"
+      },
+      "cancel": "Cancel",
+      "chooseAnother": "Choose another file",
+      "readFailed": "The file could not be read",
+      "previewTitle": "{fileName}: {rows, plural, one {# row} other {# rows}}",
+      "sampleCaption": "The first {shown, number} of {rows, number} rows",
+      "mappingTitle": "Columns",
+      "mappingDescription": "Choose the column of the file that fills each field.",
+      "notImported": "Not imported",
+      "required": "required",
+      "fileWarnings": "Read with changes",
+      "modeLabel": "When some rows have problems",
+      "atomic": "Import nothing",
+      "atomicDescription": "Save the records only if every row is valid.",
+      "atomicUnsupported": "This list cannot save all or nothing.",
+      "partial": "Import the valid rows",
+      "partialDescription": "Save the valid rows and list the others.",
+      "run": "Import {rows, plural, one {# row} other {# rows}}",
+      "running": "Importing",
+      "committed": "Imported {count, plural, one {# record} other {# records}}.",
+      "skipped": "{count, plural, one {# row was not imported.} other {# rows were not imported.}}",
+      "rejected": "Nothing was imported: {count, plural, one {# row has problems} other {# rows have problems}}. Fix the file, or import the valid rows.",
+      "failed": "The records could not be saved",
+      "cancelled": "The import was cancelled. Records already saved are kept.",
+      "invalidMapping": "The columns do not fit the fields",
+      "errorsTitle": "Problems",
+      "errorRow": {
+        "withoutField": "Row {row, number}: {message}",
+        "withField": "Row {row, number}, {field}: {message}"
+      },
+      "moreErrors": "And {count, number} more in the report.",
+      "downloadReport": "Download the problems",
+      "retry": "Try again",
+      "backToMapping": "Back to the columns",
+      "done": "Done"
+    },
+    "importReport": {
+      "title": "Import errors",
+      "row": "Row",
+      "field": "Field",
+      "problem": "Problem",
+      "message": "Message"
     }
   },
   "kpiDirection": {
