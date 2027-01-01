@@ -1,0 +1,8 @@
+{"id":"stock-levels","scenario":{"id":"stock-levels","number":"R-conditional","title":"Stock levels","catalogue":"example","entry":"DataTable","preset":"records"},"rowId":"sku","fingerprint":"953d837f","generated":false,"fields":[{"name":"sku","nullable":false,"editable":false,"groupable":false,"measure":null,"kind":"text","sortable":true,"searchable":true,"facetable":false,"options":null},{"name":"name","nullable":false,"editable":false,"groupable":false,"measure":null,"kind":"text","sortable":true,"searchable":true,"facetable":false,"options":null},{"name":"onHand","nullable":false,"editable":false,"groupable":false,"measure":{"kind":"number"},"kind":"number","sortable":true,"searchable":false,"facetable":true,"options":null},{"name":"reorderPoint","nullable":false,"editable":false,"groupable":false,"measure":{"kind":"number"},"kind":"number","sortable":true,"searchable":false,"facetable":true,"options":null},{"name":"daysOfCover","nullable":false,"editable":false,"groupable":false,"measure":{"kind":"number"},"kind":"number","sortable":true,"searchable":false,"facetable":true,"options":null}],"columns":[],"workbook":null,"variants":[{"id":"stock-levels","size":6,"kpis":[]}],"rows":[
+{"sku":"PAP-A4","name":"A4 paper, 500 sheets","onHand":340,"reorderPoint":120,"daysOfCover":41},
+{"sku":"INK-BLK","name":"Black ink cartridge","onHand":18,"reorderPoint":25,"daysOfCover":6},
+{"sku":"STP-26","name":"Staples 26/6","onHand":0,"reorderPoint":40,"daysOfCover":0},
+{"sku":"PEN-BLU","name":"Ballpoint pen, blue","onHand":95,"reorderPoint":80,"daysOfCover":14},
+{"sku":"ENV-C5","name":"C5 envelopes","onHand":410,"reorderPoint":150,"daysOfCover":58},
+{"sku":"TAP-CLR","name":"Clear tape","onHand":31,"reorderPoint":30,"daysOfCover":9}
+]}

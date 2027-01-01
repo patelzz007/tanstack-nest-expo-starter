@@ -1,0 +1,9 @@
+{"id":"quote-lines","scenario":{"id":"quote-lines","number":"SS5","title":"Quote lines","catalogue":"example","entry":"Spreadsheet","preset":"planning"},"rowId":"id","fingerprint":"27a98761","generated":false,"fields":[{"name":"id","nullable":false,"editable":false,"groupable":false,"measure":null,"kind":"text","sortable":true,"searchable":true,"facetable":false,"options":null},{"name":"item","nullable":false,"editable":false,"groupable":false,"measure":null,"kind":"text","sortable":true,"searchable":true,"facetable":false,"options":null},{"name":"total","nullable":false,"editable":false,"groupable":false,"measure":null,"kind":"text","sortable":true,"searchable":true,"facetable":false,"options":null}],"columns":[],"workbook":null,"variants":[{"id":"quote-lines","size":7,"kpis":[]}],"rows":[
+{"id":"q-1","item":"Laptops","quantity":4,"unitPrice":5450,"total":"=B1*C1"},
+{"id":"q-2","item":"Monitors","quantity":8,"unitPrice":1320,"total":"=B2*C2"},
+{"id":"q-3","item":"Docking stations","quantity":4,"unitPrice":860,"total":"=B3*C3"},
+{"id":"q-4","item":"Cables","quantity":12,"unitPrice":45,"total":""},
+{"id":"q-5","item":"Subtotal","quantity":"=SUM(B1:B4)","unitPrice":"","total":"=SUM(D1:D4)"},
+{"id":"q-6","item":"SST (8%)","quantity":"","unitPrice":"","total":"=ROUND(D5*0.08, 2)"},
+{"id":"q-7","item":"Grand total","quantity":"","unitPrice":"","total":"=D5+D6"}
+]}

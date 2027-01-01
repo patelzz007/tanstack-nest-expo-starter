@@ -1,0 +1,8 @@
+{"id":"cohort-retention","scenario":{"id":"cohort-retention","number":"R-cohort","title":"Cohort retention","catalogue":"example","entry":"DataTable","preset":"records"},"rowId":"month","fingerprint":"e7f1b940","generated":false,"fields":[{"name":"month","nullable":false,"editable":false,"groupable":false,"measure":null,"kind":"text","sortable":true,"searchable":true,"facetable":false,"options":null},{"name":"signups","nullable":false,"editable":false,"groupable":false,"measure":{"kind":"number"},"kind":"number","sortable":true,"searchable":false,"facetable":true,"options":null}],"columns":[],"workbook":null,"variants":[{"id":"cohort-retention","size":6,"kpis":[]}],"rows":[
+{"month":"Jun","signups":400,"active":[248,218,192,169,149,131]},
+{"month":"Jul","signups":435,"active":[276,243,214,188,166]},
+{"month":"Aug","signups":470,"active":[306,269,237,208]},
+{"month":"Sep","signups":505,"active":[336,296,260]},
+{"month":"Oct","signups":540,"active":[367,323]},
+{"month":"Nov","signups":575,"active":[400]}
+]}
