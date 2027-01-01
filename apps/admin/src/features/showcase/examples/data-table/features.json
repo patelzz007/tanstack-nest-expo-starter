@@ -734,5 +734,13 @@
     "file": "data-table-free-27",
     "export": "DataTableFree27Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-free-28",
+    "label": "Infinite Member Feed",
+    "description": "Free example 28: a pretend server answers 20 members a page, and the next page is appended as you near the end or press Load more; a new sort starts again from the first page. Best for feeds read by cursor.",
+    "file": "data-table-free-28",
+    "export": "DataTableFree28Example",
+    "group": "Free examples"
   }
 ]
