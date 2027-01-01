@@ -28,7 +28,9 @@ function preloadingPort(rows: readonly string[] | null): GridQueryPort<string> &
   return {
     capabilities: CAPABILITIES,
     load: async () =>
-      rows === null ? gridErr({ code: "unavailable", message: "offline" }) : gridOk({ rows: [...rows], total: 2, nextCursor: null }),
+      rows === null
+        ? gridErr({ code: "unavailable", message: "offline" })
+        : gridOk({ rows: [...rows], total: 2, nextCursor: null }),
     peek: () => held,
     preload: () => {
       if (held !== null || tried) return null;
