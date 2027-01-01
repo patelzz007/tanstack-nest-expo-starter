@@ -21,6 +21,11 @@ export {
   type GridCommandAdapterOptions,
   type GridCommandRoute,
 } from "./grid/grid-command-adapter.js";
+export {
+  createGridAnalyticsAdapter,
+  type GridAnalyticsAdapterOptions,
+  type GridAnalyticsCalls,
+} from "./grid/grid-analytics-adapter.js";
 export { createGridFacetAdapter, type GridFacetAdapterOptions, type GridFacetCalls } from "./grid/grid-facet-adapter.js";
 export {
   createGridQueryAdapter,
@@ -48,6 +53,7 @@ export {
 // The grid's port types the adapters above fill, named here so an app's application layer, which knows only this
 // package and the contracts, can spell them without importing the kit's logic.
 export type {
+  GridAnalyticsPort,
   GridBulkActionCommand,
   GridCallOptions,
   GridCommandBase,
