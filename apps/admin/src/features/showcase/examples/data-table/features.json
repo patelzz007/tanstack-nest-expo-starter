@@ -662,5 +662,13 @@
     "file": "data-table-free-18",
     "export": "DataTableFree18Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-free-20",
+    "label": "Columns Menu",
+    "description": "Free example 20: a Columns menu in the toolbar that ticks columns on and off, with Show all, and two columns hidden at the start. Best for wide records where each reader wants a different few columns.",
+    "file": "data-table-free-20",
+    "export": "DataTableFree20Example",
+    "group": "Free examples"
   }
 ]
