@@ -32,7 +32,9 @@ refused with `VALIDATION_FAILED` and the path of the part that named it.
 The `mobile-*` files are the samples the phone's showcase (`apps/mobile/src/features/showcase/examples/`) once held
 inline: document sections (and 2,000 numbered ones), people, employees (served at 48 and at 12), log rows (200 and
 60), orders, a product sheet, a 1,000 × 36 metric matrix, an organisation tree as rows with a `parentId`, priced
-orders, product lines, invoices, staff, and files and folders. They are scenario `example`, numbered `M1` to `M14`.
+orders, product lines, invoices, staff, files and folders, and the phone's customers, approvals and controls (its
+own 24, 18 and 16, whose tier, decision and review time the phone changes). They are scenario `example`, numbered
+`M1` to `M17`.
 The phone reads them through `@repo/query` as every other table does, so a phone never sorts, filters or searches a
 row either.
 
