@@ -12,28 +12,8 @@ import {
 
 export { formatDataTableLabel, type DataTableLabels, type TableEngineLabels } from "@repo/ui-kit-logic";
 
-/** The copy of a table's pagination landmark. */
-export interface PaginationLabels {
-  /** Accessible name of the pagination `<nav>` landmark. */
-  readonly ariaLabel: string;
-  /** The visible text of the previous and next links. */
-  readonly previous: string;
-  readonly next: string;
-  /** Their accessible names. */
-  readonly previousAria: string;
-  readonly nextAria: string;
-  /** Screen-reader text of the skipped-pages ellipsis. */
-  readonly morePages: string;
-}
-
-export const DEFAULT_PAGINATION_LABELS: PaginationLabels = {
-  ariaLabel: "pagination",
-  previous: "Previous",
-  next: "Next",
-  previousAria: "Go to previous page",
-  nextAria: "Go to next page",
-  morePages: "More pages",
-};
+// The pagination landmark's copy moved to `lib/labels/pagination-labels.ts`; this old module re-exports it until it goes.
+export { DEFAULT_PAGINATION_LABELS, type PaginationLabels } from "../labels/pagination-labels";
 
 /** The English copy `TableEngine`, `DataTable` and `Spreadsheet` share: column menus, row affordances and the pager. */
 export const DEFAULT_TABLE_ENGINE_LABELS: TableEngineLabels = buildTableEngineLabels(

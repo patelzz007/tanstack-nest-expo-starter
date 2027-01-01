@@ -1,11 +1,13 @@
 // The column-sizing feature's arithmetic (spec §5.4, Phase 2.1), kept free of React, TanStack's table and the DOM so
-// it can be tested on its own. It follows the table engine's resize maths (`table-engine-table-resize.tsx`): a header's
-// leaves grow or shrink together by one ratio, so a group keeps its proportions; the ratio is bounded so no leaf leaves
-// its `minSize`/`maxSize` and none reaches zero; and widths keep two decimals. The engine's clamp and constants are
-// imported, not copied.
+// it can be tested on its own. It follows the old table engine's resize maths: a header's leaves grow or shrink
+// together by one ratio, so a group keeps its proportions; the ratio is bounded so no leaf leaves its
+// `minSize`/`maxSize` and none reaches zero; and widths keep two decimals.
 
-import { clampTableEngineColumnSize } from "@repo/ui/internal/table-engine/table-engine";
-import { RESIZE_MIN_DELTA_RATIO, SIZE_ROUNDING_FACTOR } from "@repo/ui/internal/table-engine/table-engine-table-layout";
+/** A drag may shrink a column to just above zero, never past it. */
+const RESIZE_MIN_DELTA_RATIO = -0.999999;
+
+/** Committed widths keep two decimals. */
+const SIZE_ROUNDING_FACTOR = 100;
 
 /** One leaf column under a resized header: its width as the resize starts and its bounds. */
 export interface GridResizeLeaf {
@@ -20,7 +22,7 @@ export type GridResizeDirection = "ltr" | "rtl";
 
 /** A width held inside a column's bounds. */
 export function clampGridColumnSize(size: number, bounds: { readonly minSize: number; readonly maxSize: number }): number {
-  return clampTableEngineColumnSize(size, bounds);
+  return Math.min(Math.max(size, bounds.minSize), bounds.maxSize);
 }
 
 /** The smallest and largest ratio the leaves may grow by together, so each stays inside its own bounds. */

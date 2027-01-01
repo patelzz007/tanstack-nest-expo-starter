@@ -1,4 +1,4 @@
-import type { FileTypeLabels, TableEngineLabels } from "@repo/ui-kit-logic";
+import type { DataTableLabels, FileTypeLabels, TableEngineLabels } from "@repo/ui-kit-logic";
 /**
  * The UI kit's copy contract: every user-facing string a kit component renders
  * or announces, grouped by component family. The kit itself contains no copy —
@@ -49,7 +49,7 @@ import type { FileUploadLabels } from "@repo/ui/hooks/use-file-upload";
 
 import type { BreadcrumbTrailLabels, CarouselLabels } from "../navigation/labels";
 import type { SidebarLabels } from "../sidebar/labels";
-import type { DataTableLabels, PaginationLabels } from "../table/labels";
+import type { PaginationLabels } from "./pagination-labels";
 
 export type { PaginationLabels };
 

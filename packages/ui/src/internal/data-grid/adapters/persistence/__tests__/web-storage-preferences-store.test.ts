@@ -5,11 +5,10 @@ import {
   loadGridPreferences,
   PREFERENCES_WARNING_CODES,
 } from "@repo/ui-kit-logic";
+
 // @vitest-environment jsdom
 // The browser's preferences stores: text in, text out, under a prefix; a full or blocked storage rejects, and the use
-// cases turn that into a warning; today's DataTable entry is read and migrated by a grid with the same key.
-import { createLocalStorageDataTableStorage } from "@repo/ui/lib/table/storage";
-
+// cases turn that into a warning; the old DataTable's entry is read and migrated by a grid with the same key.
 import {
   createLocalStorageGridPreferencesStore,
   createSessionStorageGridPreferencesStore,
@@ -89,9 +88,13 @@ describe("a browser that blocks storage", () => {
   });
 });
 
-describe("an entry today's DataTable saved", () => {
+describe("an entry the old DataTable saved", () => {
   it("is read and migrated by the localStorage store under the same key", async () => {
-    createLocalStorageDataTableStorage().write("users", { density: "comfortable", columnSizing: { name: 220 }, pageSize: 50 });
+    // The old table kept its entry as JSON under `datatable:v2:<namespace>:<key>`, the default namespace here.
+    window.localStorage.setItem(
+      "datatable:v2:default:users",
+      JSON.stringify({ density: "comfortable", columnSizing: { name: 220 }, pageSize: 50 }),
+    );
     const warnings = createMemoryGridWarnings();
 
     const preferences = await loadGridPreferences(

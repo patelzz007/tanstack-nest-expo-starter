@@ -3,7 +3,7 @@
 // TanStack Virtual's core `Virtualizer` class driven by React (ADR-0048). `useVirtualizer` returns functions the React
 // Compiler cannot memoise safely, which the repo's lint gate rejects, so the kit drives the core class itself: the
 // options of this render are applied before anything reads the window, and every change of the window re-renders.
-// Moved from the table engine (`internal/table-engine/table-engine-table-virtual.tsx`) so the DataTable shares it.
+// Moved from the old table engine's virtual body so the DataTable shares it.
 
 import {
   elementScroll,
