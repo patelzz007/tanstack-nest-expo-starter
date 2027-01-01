@@ -25,7 +25,10 @@ const PAID: GridFilterGroup = {
 };
 
 /** The providers over a fresh fake showcase API, and its record. */
-function fakeApi(): { readonly wrapper: (props: { readonly children: React.ReactNode }) => React.JSX.Element; readonly record: ShowcaseApiRecord } {
+function fakeApi(): {
+  readonly wrapper: (props: { readonly children: React.ReactNode }) => React.JSX.Element;
+  readonly record: ShowcaseApiRecord;
+} {
   const { client, record } = fakeShowcaseClient();
   /** The API provider over the fake. */
   const wrapper = ({ children }: { readonly children: React.ReactNode }): React.JSX.Element => (
@@ -53,7 +56,16 @@ describe("the showcase's datasets", () => {
 
     const page = await result.current.load(FIRST_PAGE, {});
 
-    expect(page).toEqual(gridOk({ rows: [{ id: "INV-001", merchant: "Acme Coffee" }, { id: "INV-002", merchant: "Bayview Books" }], total: 4, nextCursor: null }));
+    expect(page).toEqual(
+      gridOk({
+        rows: [
+          { id: "INV-001", merchant: "Acme Coffee" },
+          { id: "INV-002", merchant: "Bayview Books" },
+        ],
+        total: 4,
+        nextCursor: null,
+      }),
+    );
     // The adapter reads the next page ahead, so the first query is the page asked for.
     expect(record.asked.at(0)).toEqual({ datasetId: "mobile-invoices", query: FIRST_PAGE });
   });
@@ -62,13 +74,17 @@ describe("the showcase's datasets", () => {
     const { wrapper } = fakeApi();
     const { result } = await renderHook(() => useShowcaseDatasetFacets("mobile-invoices"), { wrapper });
 
-    expect(await result.current.facets({ match: { filter: null, search: "" }, fields: ["status"] }, {})).toEqual(gridOk({ facets: [] }));
+    expect(await result.current.facets({ match: { filter: null, search: "" }, fields: ["status"] }, {})).toEqual(
+      gridOk({ facets: [] }),
+    );
   });
 
   it("sends the changes a command routes to, and refuses one it does not", async () => {
     const { wrapper, record } = fakeApi();
     const route = (command: GridTransactionCommand): ShowcaseRowChangeInput[] | null =>
-      command.transaction.origin === "edit" ? [{ datasetId: "mobile-invoices", rowId: "INV-001", changes: { merchant: "Acme" }, version: null }] : null;
+      command.transaction.origin === "edit"
+        ? [{ datasetId: "mobile-invoices", rowId: "INV-001", changes: { merchant: "Acme" }, version: null }]
+        : null;
     const { result } = await renderHook(() => useShowcaseRowCommands(route), { wrapper });
     const edit = gridTransactionCommand({ id: "c1", origin: "edit", commands: [{ type: "set-cells", cells: [] }] });
     const paste = gridTransactionCommand({ id: "c2", origin: "paste", commands: [{ type: "set-cells", cells: [] }] });

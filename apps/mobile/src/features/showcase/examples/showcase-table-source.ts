@@ -166,7 +166,10 @@ export function useShowcaseServerExport<TRow>(
       }
       const columns = request.fields.map((field: string) => ({ field, header: headerOf(field) }));
       const file = await exportCsv({ match, columns, timeZone, signal: request.signal });
-      return { kind: "file", file: { format: "csv", filename: `${request.fileName}.csv`, mimeType: file.mediaType, text: file.text } };
+      return {
+        kind: "file",
+        file: { format: "csv", filename: `${request.fileName}.csv`, mimeType: file.mediaType, text: file.text },
+      };
     },
     [exportCsv, headerOf, rowIdField, source, timeZone],
   );

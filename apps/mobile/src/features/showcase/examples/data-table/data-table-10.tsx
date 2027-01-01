@@ -4,13 +4,7 @@ import EyeIcon from "lucide-react-native/icons/eye";
 import * as React from "react";
 
 import { useToast } from "../../../../providers/toast";
-import {
-  type DocumentSection,
-  SECTION_COLUMNS,
-  sectionId,
-  SectionStatusBadge,
-  useSectionsTable,
-} from "./data-table-sample";
+import { type DocumentSection, SECTION_COLUMNS, sectionId, SectionStatusBadge, useSectionsTable } from "./data-table-sample";
 
 const PAGE_SIZE = 4;
 

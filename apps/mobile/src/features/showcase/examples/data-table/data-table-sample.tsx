@@ -71,7 +71,6 @@ export function sectionId(section: DocumentSection): string {
   return String(section.id);
 }
 
-
 /** The columns most examples show. A module constant: a new array on every render would reset the table. */
 export const SECTION_COLUMNS: readonly DataTableColumn<DocumentSection>[] = [
   { id: "header", header: "Section", width: "lg", enableHiding: false, value: (row: DocumentSection): string => row.header },

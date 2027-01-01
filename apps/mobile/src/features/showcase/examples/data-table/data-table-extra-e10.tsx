@@ -22,7 +22,13 @@ import { View } from "react-native";
 
 import { useToast } from "../../../../providers/toast";
 import { changeShowcaseRows, useShowcaseTable } from "../showcase-table-source";
-import { type ExtraControl, EXTRA_AS_OF_MS, ExtraControlSchema, extraDateText, extraInstantText } from "./data-table-extra-sample";
+import {
+  type ExtraControl,
+  EXTRA_AS_OF_MS,
+  ExtraControlSchema,
+  extraDateText,
+  extraInstantText,
+} from "./data-table-extra-sample";
 
 const CONTROLS_DATASET = "mobile-controls";
 const PAGE_SIZE = 5;
