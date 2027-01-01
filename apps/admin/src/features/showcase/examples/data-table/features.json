@@ -582,5 +582,13 @@
     "file": "data-table-free-08",
     "export": "DataTableFree08Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-free-09",
+    "label": "Nested Sub-Tables",
+    "description": "Free example 9: orders that open onto a sortable sub-table of their line items, with columns to hide, move and pin and the order number pinned. Best for records that hold a short list of their own.",
+    "file": "data-table-free-09",
+    "export": "DataTableFree09Example",
+    "group": "Free examples"
   }
 ]
