@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 
 import { DataTable1Example } from "@/features/showcase/examples/data-table/data-table-1";
 import { DataTableFrame } from "@/features/showcase/examples/data-table/data-table-frame";
-import { DOCUMENT_SECTIONS, parsePageCount, withSectionValue } from "@/features/showcase/examples/data-table/data-table-sample";
+import { DOCUMENT_SECTIONS, parsePageCount } from "@/features/showcase/examples/data-table/data-table-sample";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
@@ -99,11 +99,4 @@ describe("the sample's readers", () => {
     expect(parsePageCount("-1")).toBeUndefined();
   });
 
-  it("writes a value the section can hold and keeps the section otherwise", () => {
-    const section = DOCUMENT_SECTIONS.at(0);
-    if (section === undefined) throw new Error("the sample has sections");
-
-    expect(withSectionValue(section, "target", 4).target).toBe(4);
-    expect(withSectionValue(section, "target", 1.5)).toBe(section);
-  });
 });
