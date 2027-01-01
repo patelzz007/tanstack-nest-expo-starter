@@ -1,3 +1,5 @@
+import { TeamMemberRowSchema } from "@repo/contracts/showcase";
+
 // The stored datasets themselves: every file of data/ loads, every size of it is served, its allow-list makes a grid
 // catalog, and its first rows and workbook are still the ones the admin's seeded generators made. The fingerprints are
 // pinned, so a change of the data (and of every screenshot of the showcase) is seen in review.
@@ -59,6 +61,12 @@ const FINGERPRINTS: Readonly<Record<string, string>> = {
 
 describe("the stored showcase datasets", () => {
   const repository = new FileDatasetRepository(FOLDER, GENERATED_DATASETS);
+
+  it("hold rows the admin's schemas read, from @repo/contracts/showcase", async () => {
+    const members = await repository.find("team-members-2000");
+
+    expect(members?.dataset.rows().map((row) => TeamMemberRowSchema.parse(row))).toHaveLength(2000);
+  });
 
   it("are the datasets of the showcase, each with its pinned fingerprint", async () => {
     const files = await Promise.all((await listDatasetFiles(FOLDER)).map(readDatasetFile));
