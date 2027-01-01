@@ -6,6 +6,7 @@ import {
   columnSizing,
   columnVisibility,
   DataTable,
+  faceting,
   filtering,
   globalSearch,
   pagination,
@@ -41,13 +42,10 @@ export const DIRECTORY_MEMBERS_TO_ADD: readonly TeamMemberRow[] = teamMembersDat
   .slice(FREE_MEMBERS.length)
   .map((member): TeamMemberRow => ({ ...member, status: "pending", joinedAt: SAMPLE_AS_OF_MS, lastActiveAt: SAMPLE_AS_OF_MS }));
 
-/**
- * The status filter's choices, each with how many members of the whole directory have it.
- * TODO(#51 wiring): faceting() — live counts of the rows the search and the other filters leave.
- */
+/** The status filter's choices. `faceting()` writes beside each how many of the rows the search leaves have it. */
 export const STATUS_FILTER_OPTIONS: readonly GridFilterOption[] = MEMBER_STATUS_OPTIONS.map((option): GridFilterOption => ({
   value: option.value,
-  label: `${option.label} (${String(FREE_MEMBERS.filter((member): boolean => member.status === option.value).length)})`,
+  label: option.label,
 }));
 
 /**
@@ -86,13 +84,14 @@ export async function copyMemberId(memberId: string): Promise<void> {
 }
 
 /**
- * The directory's features, in toolbar order: search, the status filter, the column controls (resizing only when
+ * The directory's features, in toolbar order: search, the status filter, a live count per status, the column controls (resizing only when
  * `resizable`), row ticks, a row menu (copy a member's id, remove them) and the pager.
  */
 export function directoryFeatures(commands: DirectoryCommands, resizable: boolean): readonly DataTableFeature[] {
   return [
     globalSearch(),
     filtering({ columns: { status: { kind: "multi-select", label: "Status", options: STATUS_FILTER_OPTIONS } } }),
+    faceting(),
     sorting(),
     columnVisibility(),
     columnOrdering(),
