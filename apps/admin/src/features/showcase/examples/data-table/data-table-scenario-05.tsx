@@ -496,6 +496,8 @@ function onboardingFeatures(
     quickFilters({ presets: choicePresets("queue", QUEUES), labels: { presets: "Queue" } }),
     // TODO(#51 engine): editing() — the decision and terms as menus in their cells, and the credit limit typed in.
     // TODO(#51 engine): validation() — a credit limit above the request, or below zero, refused in its cell.
+    // TODO(#51 follow-up): with an application open, the export fails: exporting() finds row ids among the core
+    // model's top-level rows only (`getCoreRowModel().rows`, not `flatRows`), so each open door reads as "undefined".
     exportingTo(exportSink, { title: "Wholesale applications", formats: ["csv"] }),
   ];
 }

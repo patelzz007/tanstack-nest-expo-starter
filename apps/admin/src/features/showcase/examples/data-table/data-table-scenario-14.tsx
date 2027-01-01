@@ -364,7 +364,10 @@ function scorecardFeatures(dispatch: (change: ScorecardChange) => void): readonl
           <NodeSheet node={node} parts={CHILDREN.get(node.id) ?? []} />
         )),
     }),
-    // TODO(#51 wiring): exporting({ formats: ["xlsx"] }) — the scorecard with its tree levels as outline rows.
+    // TODO(#51 follow-up): exporting({ formats: ["xlsx"] }) — the scorecard with its tree levels as outline rows. Not
+    // wired: the export finds row ids among the core model's top-level rows only (`getCoreRowModel().rows` in
+    // exporting.tsx, not `flatRows`), so any open sub-row is "undefined" and the export fails as duplicate ids; and
+    // it sends the open rows as a flat list, with no outline levels.
   ];
 }
 
