@@ -2,11 +2,13 @@
 // Scenario 5, Wholesale Onboarding, used: the queue tiles follow the search, an application opens onto its doors,
 // two ticked applications are approved together (with Undo), a row's menu declines one, the side sheet opens an
 // application and a door on four tabs, and axe finds nothing serious.
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { type WholesaleApplicationRow, WholesaleApplicationRowSchema } from "@repo/contracts/showcase";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
+  WHOLESALE_DATASET,
   checkAnswer,
   DataTableScenario05Example,
   decisionMessage,
@@ -20,14 +22,13 @@ import {
   targetIds,
   type OnboardingBoard,
 } from "@/features/showcase/examples/data-table/data-table-scenario-05";
-import { wholesaleOnboardingDataset, type WholesaleApplicationRow } from "@/features/showcase/sample-data/data-grid";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { renderOver, storedApi, storedRows } from "./data-table-scenario-api";
 import { csvLines, exportFile, memoryExportSink } from "./data-table-wiring-test-kit";
 
-const APPLICATIONS: readonly WholesaleApplicationRow[] = wholesaleOnboardingDataset.rows().toArray();
+const APPLICATIONS = storedRows(WHOLESALE_DATASET, WholesaleApplicationRowSchema);
 
 /** The applications whose company no other application shares, newest first, so a name finds one row. */
 const UNIQUE: readonly WholesaleApplicationRow[] = APPLICATIONS.filter(
@@ -95,7 +96,7 @@ describe("DataTableScenario05Example", () => {
   installJsdomUiShims();
 
   it("draws the applications, newest first, with the queue tiles and no serious accessibility issue", async () => {
-    render(<DataTableScenario05Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(WHOLESALE_DATASET), <DataTableScenario05Example />);
     expect(screen.getByRole("treegrid", { name: "Wholesale applications" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Applications by queue" })).toBeTruthy();
     for (const queue of ["New", "Credit check", "Awaiting documents", "Ready"]) expect(figure(queue)).toContain("6");
@@ -107,7 +108,7 @@ describe("DataTableScenario05Example", () => {
 
   it("counts only the applications the search leaves", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario05Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(WHOLESALE_DATASET), <DataTableScenario05Example />);
     const application = unique(0);
     await user.type(screen.getByRole("searchbox", { name: "Search rows" }), application.company);
     await waitFor((): void => {
@@ -117,7 +118,7 @@ describe("DataTableScenario05Example", () => {
 
   it("narrows the queue to one from its preset, the doors staying under their applications", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario05Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(WHOLESALE_DATASET), <DataTableScenario05Example />);
     await user.click(within(screen.getByRole("group", { name: "Queue" })).getByRole("button", { name: "Ready" }));
     const ready = APPLICATIONS.filter((application) => application.queue === "Ready");
     await waitFor((): void => {
@@ -130,7 +131,7 @@ describe("DataTableScenario05Example", () => {
   it("exports the queue shown as CSV, one line per application, and an open application's doors under it", async () => {
     const user = userEvent.setup();
     const sink = memoryExportSink();
-    render(<DataTableScenario05Example exportSink={sink} />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(WHOLESALE_DATASET), <DataTableScenario05Example exportSink={sink} />);
     const { file, message } = await exportFile(user, sink, "CSV");
     expect(file?.name).toBe("Wholesale applications.csv");
     expect(message).toBe(`Saved Wholesale applications.csv with ${String(APPLICATIONS.length)} rows.`);
@@ -146,7 +147,7 @@ describe("DataTableScenario05Example", () => {
 
   it("opens an application onto the doors it would supply", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario05Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(WHOLESALE_DATASET), <DataTableScenario05Example />);
     const application = withDoors();
     const door = application.doors.at(0);
     expect(rowOf(door?.id ?? "")).toBeNull();
@@ -159,7 +160,7 @@ describe("DataTableScenario05Example", () => {
 
   it("approves two ticked applications together, and puts their decisions back with Undo", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario05Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(WHOLESALE_DATASET), <DataTableScenario05Example />);
     const first = unique(0);
     const second = unique(1);
     await user.click(inGrid().getByRole("checkbox", { name: `Select row ${first.company}` }));
@@ -178,7 +179,7 @@ describe("DataTableScenario05Example", () => {
 
   it("declines one application from its menu", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario05Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(WHOLESALE_DATASET), <DataTableScenario05Example />);
     const application = UNIQUE.find((candidate) => candidate.decision !== "declined") ?? unique(0);
     await user.click(inGrid().getByRole("button", { name: `Actions for ${application.company}` }));
     await user.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: "Decline" }));
@@ -188,7 +189,7 @@ describe("DataTableScenario05Example", () => {
 
   it("opens an application in the side sheet on its four tabs", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario05Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(WHOLESALE_DATASET), <DataTableScenario05Example />);
     const application = withDoors();
     await user.click(inGrid().getByRole("button", { name: `Open ${application.company}` }));
     const dialog = await screen.findByRole("dialog", { name: application.company });
@@ -205,7 +206,7 @@ describe("DataTableScenario05Example", () => {
 
   it("opens a door in the side sheet, under its application", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario05Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(WHOLESALE_DATASET), <DataTableScenario05Example />);
     const application = withDoors();
     const door = application.doors.at(0);
     await user.click(inGrid().getByRole("button", { name: `Expand ${application.company}` }));

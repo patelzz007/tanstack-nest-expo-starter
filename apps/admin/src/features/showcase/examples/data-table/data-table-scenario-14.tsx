@@ -8,6 +8,7 @@
 // The plain table path: the analytics view draws no tree, so the roll-up comes with the dataset (weighted, like
 // aggregation's weightedAverage), and the band of key figures is drawn above the table from every node, open or not.
 
+import { type StrategyScorecardRow, StrategyScorecardRowSchema } from "@repo/contracts/showcase";
 import { Button } from "@repo/ui/components/button";
 import {
   analyticsCell,
@@ -29,10 +30,10 @@ import { cellRenderer, ProgressCell, type StatusCellOption } from "@repo/ui/comp
 import * as React from "react";
 
 import {
-  strategyScorecardDataset,
-  StrategyScorecardRowSchema,
-  type StrategyScorecardRow,
-} from "@/features/showcase/sample-data/data-grid";
+  useShowcaseDatasetMeta,
+  useShowcaseDatasetRowsForAnalytics,
+} from "@/features/showcase/application/showcase-dataset-source";
+import { type ShowcaseKpi, showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
 import {
   exportingTo,
@@ -250,11 +251,13 @@ export function scorecardBoardAfter(board: ScorecardBoard, change: ScorecardChan
   };
 }
 
-/** The board the example opens on. */
-const FIRST_BOARD: ScorecardBoard = { rows: strategyScorecardDataset.rows().toArray(), changed: null };
+/** The dataset the scenario reads: the 43 nodes of the tree, on the API. */
+export const STRATEGY_DATASET = "strategy-scorecard";
 
-/** Each node's children, for the side sheet: their names, weights and scores, which a scoring change leaves alone. */
-const CHILDREN: ReadonlyMap<string, readonly StrategyScorecardRow[]> = childrenByParent(FIRST_BOARD.rows);
+/** The first state: the stored tree, with nothing to undo. */
+export function firstBoard(rows: readonly StrategyScorecardRow[]): ScorecardBoard {
+  return { rows, changed: null };
+}
 
 /** The scoring methods a KPI's menu offers, in order. */
 const SCORINGS: readonly Scoring[] = ["Linear", "Threshold", "Binary"];
@@ -351,8 +354,26 @@ function NodeSheet({
 /** A node's name, in its toggle's, menu's and sheet's names. */
 const rowLabel: GridRowLabel = (row): string => row.getValue<string>("name");
 
+/**
+ * The key figures over `rows`, as a scoring change leaves them: the weighted overall score of the perspectives, the
+ * off-track KPIs under them and the count of KPIs. A figure the API adds that the scenario does not know stays as sent.
+ */
+export function scorecardFigures(figures: readonly ShowcaseKpi[], rows: readonly StrategyScorecardRow[]): ShowcaseKpi[] {
+  const perspectives = rows.filter((row: StrategyScorecardRow): boolean => row.kind === "perspective");
+  const current: ReadonlyMap<string, number> = new Map([
+    ["overall", Math.round(perspectives.reduce((sum, row): number => sum + row.weight * row.score, 0) / 10) / 10],
+    ["offTrack", perspectives.reduce((sum, row): number => sum + row.offTrackKpis, 0)],
+    ["kpis", rows.filter((row: StrategyScorecardRow): boolean => row.kind === "kpi").length],
+  ]);
+  return figures.map((kpi: ShowcaseKpi): ShowcaseKpi => {
+    const value = current.get(kpi.id);
+    return value === undefined ? kpi : { ...kpi, value: { ...kpi.value, current: value } };
+  });
+}
+
 /** The features, built once: the table reads its list on the first render. */
 function scorecardFeatures(
+  children: ReadonlyMap<string, readonly StrategyScorecardRow[]>,
   dispatch: (change: ScorecardChange) => void,
   exportSink: ExampleExportProps["exportSink"],
 ): readonly DataTableFeature[] {
@@ -372,7 +393,7 @@ function scorecardFeatures(
       rowLabel,
       render: (row): React.ReactNode =>
         withRecord(StrategyScorecardRowSchema, row, (node: StrategyScorecardRow): React.ReactNode => (
-          <NodeSheet node={node} parts={CHILDREN.get(node.id) ?? []} />
+          <NodeSheet node={node} parts={children.get(node.id) ?? []} />
         )),
     }),
     exportingTo(exportSink, { title: "Strategy scorecard", formats: ["xlsx"] }),
@@ -385,14 +406,20 @@ function scorecardFeatures(
  * "Export as Excel" writes the rows that are open, each level an outline level of the sheet.
  */
 export function DataTableScenario14Example({ exportSink }: ExampleExportProps = {}): React.JSX.Element {
-  const [board, dispatch] = React.useReducer(scorecardBoardAfter, FIRST_BOARD);
-  const [features] = React.useState((): readonly DataTableFeature[] => scorecardFeatures(dispatch, exportSink));
+  // analytics: wired by the analytics track. The the tree, its weighted roll-up and the key figures still run in the browser, over every row, until the
+  // analytics track gives this table a server port.
+  const stored = useShowcaseDatasetRowsForAnalytics(STRATEGY_DATASET, StrategyScorecardRowSchema);
+  const kpis = showcaseKpisOf(useShowcaseDatasetMeta(STRATEGY_DATASET).kpis);
+  const [board, dispatch] = React.useReducer(scorecardBoardAfter, stored, firstBoard);
+  const [features] = React.useState((): readonly DataTableFeature[] =>
+    scorecardFeatures(childrenByParent(stored), dispatch, exportSink),
+  );
   const tree = React.useMemo((): readonly StrategyNode[] => strategyTree(board.rows), [board.rows]);
   const { changed } = board;
 
   return (
     <div className="flex w-full flex-col gap-3">
-      <ScenarioKpiBand label="Key figures of the scorecard" kpis={strategyScorecardDataset.kpis(board.rows)} />
+      <ScenarioKpiBand label="Key figures of the scorecard" kpis={scorecardFigures(kpis, board.rows)} />
       {changed === null ? null : (
         <div
           role="status"

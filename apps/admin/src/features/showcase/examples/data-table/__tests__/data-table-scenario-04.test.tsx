@@ -2,12 +2,14 @@
 // Scenario 4, SLO Reliability Index, used: the band of counts by state follows the search, the objective and window
 // override recompute every SLO, the least budget sorts first, a row's menu mutes and deletes an SLO (with Undo), the
 // detail panel opens the trend, and axe finds nothing serious.
+import { type SloRow, SloRowSchema } from "@repo/contracts/showcase";
 import type { GridRowActionCommand } from "@repo/ui/components/data-table";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
+  SLO_DATASET,
   DataTableScenario04Example,
   objectiveOf,
   overridden,
@@ -20,13 +22,12 @@ import {
   windowOf,
   type SloBoard,
 } from "@/features/showcase/examples/data-table/data-table-scenario-04";
-import { sloReliabilityIndexDataset, type SloRow } from "@/features/showcase/sample-data/data-grid";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { renderOver, storedApi, storedRows } from "./data-table-scenario-api";
 
-const SLOS: readonly SloRow[] = sloReliabilityIndexDataset.rows().toArray();
+const SLOS = storedRows(SLO_DATASET, SloRowSchema);
 
 /** The first SLO of the list. */
 function firstSlo(): SloRow {
@@ -75,7 +76,7 @@ describe("DataTableScenario04Example", () => {
   installJsdomUiShims();
 
   it("draws the SLOs, least budget first, with counts by state and no serious accessibility issue", async () => {
-    render(<DataTableScenario04Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(SLO_DATASET), <DataTableScenario04Example />);
     expect(screen.getByRole("grid", { name: "Service-level objectives" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "SLOs by state" })).toBeTruthy();
     expect(figure("slos")).toContain(String(SLOS.length));
@@ -86,7 +87,7 @@ describe("DataTableScenario04Example", () => {
 
   it("counts only the SLOs the search leaves", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario04Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(SLO_DATASET), <DataTableScenario04Example />);
     await user.type(screen.getByRole("searchbox", { name: "Search rows" }), firstSlo().name);
     await waitFor((): void => {
       expect(bodyRows().length).toBeLessThan(SLOS.length);
@@ -96,7 +97,7 @@ describe("DataTableScenario04Example", () => {
 
   it("shows one state at a time from the state presets, and every SLO when the pressed one is pressed again", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario04Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(SLO_DATASET), <DataTableScenario04Example />);
     const states = screen.getByRole("group", { name: "SLO state" });
     const exhausted = SLOS.filter((slo) => slo.state === "exhausted");
     await user.click(within(states).getByRole("button", { name: "Exhausted" }));
@@ -121,7 +122,7 @@ describe("DataTableScenario04Example", () => {
 
   it("sets one objective and one window for every SLO, and recomputes the budget and the band", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario04Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(SLO_DATASET), <DataTableScenario04Example />);
     await user.click(screen.getByRole("button", { name: "99.95%" }));
     await user.click(screen.getByRole("button", { name: "7d" }));
     const expected = SLOS.map((slo) => overridden(slo, { objective: 99.95, window: "7d" }));
@@ -140,7 +141,7 @@ describe("DataTableScenario04Example", () => {
 
   it("sorts the trend by the measured level", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario04Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(SLO_DATASET), <DataTableScenario04Example />);
     const header = screen.getByRole("columnheader", { name: /^90 days/u });
     await user.click(within(header).getByRole("button", { name: /^90 days/u }));
     await waitFor((): void => {
@@ -152,7 +153,7 @@ describe("DataTableScenario04Example", () => {
 
   it("mutes an SLO from its menu with Undo, then deletes it and puts it back", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario04Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(SLO_DATASET), <DataTableScenario04Example />);
     const slo = SLOS.find((candidate) => !candidate.muted) ?? firstSlo();
     await user.click(screen.getByRole("button", { name: `Actions for ${slo.name}` }));
     await user.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: "Mute alerts" }));
@@ -179,7 +180,7 @@ describe("DataTableScenario04Example", () => {
 
   it("unmutes a muted SLO", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario04Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(SLO_DATASET), <DataTableScenario04Example />);
     const slo = SLOS.find((candidate) => candidate.muted) ?? firstSlo();
     const row = rowOf(slo.id);
     if (!(row instanceof HTMLElement)) throw new Error("no row");
@@ -191,7 +192,7 @@ describe("DataTableScenario04Example", () => {
 
   it("opens an SLO's detail panel on its 90-day trend", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario04Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(SLO_DATASET), <DataTableScenario04Example />);
     const slo = leastBudget();
     await user.click(screen.getByRole("button", { name: `Show details for ${slo.name}` }));
     expect(await screen.findByText(/Daily level over 90 days/u)).toBeTruthy();

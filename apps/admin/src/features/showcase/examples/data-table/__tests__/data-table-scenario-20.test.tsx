@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
+import { ScaleUpRowSchema } from "@repo/contracts/showcase";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
   DataTableScenario20Example,
   regionTone,
-  SCALE_UP_ROWS,
+  SCALE_UP_DATASET,
 } from "@/features/showcase/examples/data-table/data-table-scenario-20";
 
 import {
@@ -13,20 +14,34 @@ import {
   kpiLabels,
   kpiTile,
   pageViolations,
-  renderScenario,
   rowIds,
   tableNamed,
   useScenarioHarness,
 } from "./data-table-scenario-16-30-harness";
+import { lastQuery, renderOver, settle, storedApi, storedRows } from "./data-table-scenario-api";
 
 useScenarioHarness();
 
+/** The twelve states the API stores, in rank order. */
+const STATES = storedRows(SCALE_UP_DATASET, ScaleUpRowSchema).toSorted((left, right) => left.rank - right.rank);
+
 describe("scenario 20, Scale-up Index", () => {
-  it("ranks the twelve seeded states, medals on the top three, under its two key figures", async () => {
-    renderScenario(<DataTableScenario20Example />);
+  it("asks the API for the twelve states in rank order, medals on the top three, under its two key figures", async () => {
+    const api = storedApi(SCALE_UP_DATASET);
+    await renderOver(api, <DataTableScenario20Example />);
+    expect(api.asked.at(0)).toEqual({
+      datasetId: SCALE_UP_DATASET,
+      query: {
+        sorting: [{ field: "rank", direction: "asc", nulls: "last" }],
+        filter: null,
+        search: "",
+        pagination: { kind: "offset", pageIndex: 0, pageSize: 100 },
+        grouping: [],
+      },
+    });
     const table = tableNamed("Scale-up index");
-    expect(rowIds(table)).toEqual(SCALE_UP_ROWS.map((row) => row.id));
-    const [first] = SCALE_UP_ROWS;
+    expect(rowIds(table)).toEqual(STATES.map((row) => row.id));
+    const [first] = STATES;
     expect(bodyCell(table, first?.id ?? "", "rank").textContent).toContain("1");
     expect(bodyCell(table, first?.id ?? "", "rank").textContent).toMatch(/gold medal/u);
     expect(kpiLabels("Scale-up index key figures")).toEqual(["scaleUps", "funding"]);
@@ -35,13 +50,16 @@ describe("scenario 20, Scale-up Index", () => {
     expect(await pageViolations()).toEqual([]);
   });
 
-  it("sorts by score, highest first, when its header is pressed, and keeps the rank and state pinned", () => {
-    renderScenario(<DataTableScenario20Example />);
+  it("asks for the highest score first when its header is pressed, and keeps the rank and state pinned", async () => {
+    const api = storedApi(SCALE_UP_DATASET);
+    await renderOver(api, <DataTableScenario20Example />);
     const table = tableNamed("Scale-up index");
     fireEvent.click(within(table).getByRole("button", { name: /^Score/u }));
-    const highestFirst = SCALE_UP_ROWS.toSorted((left, right) => right.score - left.score).map((row) => row.id);
-    expect(rowIds(table)).toEqual(highestFirst);
-    const [first] = SCALE_UP_ROWS;
+    await settle((): void => {
+      expect(lastQuery(api.asked)?.sorting).toEqual([{ field: "score", direction: "desc", nulls: "last" }]);
+      expect(rowIds(table)).toEqual(STATES.toSorted((left, right) => right.score - left.score).map((row) => row.id));
+    });
+    const [first] = STATES;
     expect(bodyCell(table, first?.id ?? "", "rank").getAttribute("data-pinned")).toBe("start");
     expect(bodyCell(table, first?.id ?? "", "state").getAttribute("data-pinned")).toBe("start");
   });

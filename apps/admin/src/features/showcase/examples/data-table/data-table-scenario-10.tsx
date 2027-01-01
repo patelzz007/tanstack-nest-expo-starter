@@ -9,6 +9,12 @@
 // row (both draw only in the analytics view). A day cell is the one column here that is not a single renderer: it is
 // the heatmap on a working day and a chip on a day off, so it composes the kit's HeatmapCell and ChipsCell.
 
+import {
+  TECHNICIAN_CAPACITY_DAYS,
+  TECHNICIAN_WORKDAY_HOURS,
+  type TechnicianCapacityRow,
+  TechnicianCapacityRowSchema,
+} from "@repo/contracts/showcase";
 import type { CellTone } from "@repo/ui-kit-logic";
 import type { BadgeVariant } from "@repo/ui/components/badge";
 import {
@@ -25,17 +31,16 @@ import { cellRenderer, ChipsCell, HeatmapCell, type CellChip } from "@repo/ui/co
 import * as React from "react";
 
 import {
-  TECHNICIAN_CAPACITY_DAYS,
-  TECHNICIAN_WORKDAY_HOURS,
-  technicianCapacityDataset,
-  TechnicianCapacityRowSchema,
-  type TechnicianCapacityRow,
-} from "@/features/showcase/sample-data/data-grid";
+  useShowcaseDatasetMeta,
+  useShowcaseDatasetRowsForAnalytics,
+} from "@/features/showcase/application/showcase-dataset-source";
+import { type ShowcaseKpi, showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
+import { kpisOverRows } from "./data-table-scenario-kit-16-30";
 import { scenarioKpiBand } from "./data-table-scenario-parts";
 
-/** The technicians, the same every time. */
-const TECHNICIANS: readonly TechnicianCapacityRow[] = technicianCapacityDataset.rows().toArray();
+/** The dataset the scenario reads: the 20 technicians, on the API. */
+export const TECHNICIAN_DATASET = "technician-capacity";
 
 /** A day's state. */
 export type DayState = TechnicianCapacityRow["dayStates"][string];
@@ -231,12 +236,12 @@ const INITIAL_STATE: Partial<GridState> = {
 };
 
 /** The features, built once: the table reads its list on the first render. */
-function capacityFeatures(): readonly DataTableFeature[] {
+function capacityFeatures(figures: readonly ShowcaseKpi[]): readonly DataTableFeature[] {
   return [
     scenarioKpiBand({
       label: "Key figures of the month",
       schema: TechnicianCapacityRowSchema,
-      kpis: technicianCapacityDataset.kpis,
+      kpis: (records: readonly TechnicianCapacityRow[]): readonly ShowcaseKpi[] => kpisOverRows(figures, records),
     }),
     sorting(),
     ...matrixPreset(),
@@ -250,7 +255,11 @@ function capacityFeatures(): readonly DataTableFeature[] {
  * busiest then; each day's header shows the hours booked across the team.
  */
 export function DataTableScenario10Example(): React.JSX.Element {
-  const [features] = React.useState(capacityFeatures);
+  // analytics: wired by the analytics track. The totals and the key figures of the rows shown still run in the browser, over every row, until the
+  // analytics track gives this table a server port.
+  const rows = useShowcaseDatasetRowsForAnalytics(TECHNICIAN_DATASET, TechnicianCapacityRowSchema);
+  const kpis = showcaseKpisOf(useShowcaseDatasetMeta(TECHNICIAN_DATASET).kpis);
+  const [features] = React.useState((): readonly DataTableFeature[] => capacityFeatures(kpis));
   return (
     <div className="flex w-full flex-col gap-3">
       <p className="text-sm text-muted-foreground">
@@ -258,7 +267,7 @@ export function DataTableScenario10Example(): React.JSX.Element {
         show Off or Holiday.
       </p>
       <DataTable
-        data={TECHNICIANS}
+        data={rows}
         columns={COLUMNS}
         getRowId={(technician: TechnicianCapacityRow): string => technician.id}
         aria-label="Technician capacity, December 2026"

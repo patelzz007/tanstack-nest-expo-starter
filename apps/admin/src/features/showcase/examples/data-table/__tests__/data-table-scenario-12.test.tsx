@@ -2,23 +2,24 @@
 // Scenario 12, Freight & Cargo Services, used: the lane matrix with a split bar per lane on one shared scale, the key
 // figures of the whole matrix, the busiest origin first, a sort by the origin's name, and the side sheet
 // that lists a port's lanes; axe finds nothing serious.
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { FREIGHT_PORTS, type FreightRow, FreightRowSchema } from "@repo/contracts/showcase";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
+  FREIGHT_DATASET,
   DataTableScenario12Example,
-  LANE_SCALE_TEU,
+  laneScaleOf,
   laneOf,
   laneTeu,
 } from "@/features/showcase/examples/data-table/data-table-scenario-12";
-import { freightCargoServicesDataset, FREIGHT_PORTS, type FreightRow } from "@/features/showcase/sample-data/data-grid";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { renderOver, storedApi, storedRows } from "./data-table-scenario-api";
 
-const ORIGINS: readonly FreightRow[] = freightCargoServicesDataset.rows().toArray();
+const ORIGINS = storedRows(FREIGHT_DATASET, FreightRowSchema);
 
 /** The origin the dataset lists first, Port Klang. */
 function firstOrigin(): FreightRow {
@@ -58,7 +59,7 @@ describe("DataTableScenario12Example", () => {
   installJsdomUiShims();
 
   it("draws the matrix with the key figures of every lane, and no serious accessibility issue", async () => {
-    render(<DataTableScenario12Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(FREIGHT_DATASET), <DataTableScenario12Example />);
     const grid = screen.getByRole("grid", { name: "Container lanes, origin by destination" });
     expect(grid).toBeTruthy();
     expect(screen.getByRole("region", { name: "Key figures of the lane matrix" })).toBeTruthy();
@@ -78,7 +79,7 @@ describe("DataTableScenario12Example", () => {
 
   it("opens on the busiest origin first, and sorts by the origin's name", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario12Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(FREIGHT_DATASET), <DataTableScenario12Example />);
     const busiest = ORIGINS.toSorted((a, b): number => b.totalHeadhaul - a.totalHeadhaul).map((row): string => row.origin);
     expect(shownOrigins()).toEqual(busiest);
 
@@ -88,7 +89,7 @@ describe("DataTableScenario12Example", () => {
 
   it("opens an origin's lanes with their rates and transit times in the side sheet", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario12Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(FREIGHT_DATASET), <DataTableScenario12Example />);
     const origin = firstOrigin();
     const opener = screen.getByRole("button", { name: `Open ${origin.origin}` });
     // Pinned at the row's end, so the button is in view however far the lanes scroll.
@@ -120,7 +121,7 @@ describe("DataTableScenario12Example", () => {
         Object.values(row.lanes).flatMap((lane): number[] => (lane === null ? [] : [lane.headhaul, lane.backhaul])),
       ),
     );
-    expect(LANE_SCALE_TEU).toBeGreaterThanOrEqual(busiest);
-    expect(LANE_SCALE_TEU % 500).toBe(0);
+    expect(laneScaleOf(ORIGINS)).toBeGreaterThanOrEqual(busiest);
+    expect(laneScaleOf(ORIGINS) % 500).toBe(0);
   });
 });

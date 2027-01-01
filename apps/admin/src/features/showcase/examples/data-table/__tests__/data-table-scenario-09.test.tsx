@@ -2,11 +2,13 @@
 // Scenario 9, Service Visit Planner, used: the sites open riskiest first with the band of key figures, Coverage flips
 // the order, "Book all" books a ticked site's visits (with Undo), the side sheet opens its plan and history, and axe
 // finds nothing serious.
+import { SERVICE_VISIT_DAYS, SERVICE_VISIT_TODAY, type ServiceVisitRow, ServiceVisitRowSchema } from "@repo/contracts/showcase";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
+  SERVICE_VISIT_DATASET,
   bookedNotice,
   bookedSite,
   DataTableScenario09Example,
@@ -17,19 +19,14 @@ import {
   visitsIn,
   type VisitBoard,
 } from "@/features/showcase/examples/data-table/data-table-scenario-09";
-import {
-  SERVICE_VISIT_DAYS,
-  SERVICE_VISIT_TODAY,
-  serviceVisitPlannerDataset,
-  type ServiceVisitRow,
-} from "@/features/showcase/sample-data/data-grid";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
 import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { renderOver, storedApi, storedRows } from "./data-table-scenario-api";
 import { csvLines, exportFile, memoryExportSink } from "./data-table-wiring-test-kit";
 
-const SITES: readonly ServiceVisitRow[] = serviceVisitPlannerDataset.rows().toArray();
+const SITES = storedRows(SERVICE_VISIT_DATASET, ServiceVisitRowSchema);
 const BY_RISK: readonly ServiceVisitRow[] = SITES.toSorted(riskOrder);
 
 /** The riskiest site that still has a visit to book. */
@@ -71,7 +68,7 @@ describe("DataTableScenario09Example", () => {
   installJsdomUiShims();
 
   it("draws the sites riskiest first, with the key figures and no serious accessibility issue", async () => {
-    render(<DataTableScenario09Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(SERVICE_VISIT_DATASET), <DataTableScenario09Example />);
     expect(screen.getByRole("grid", { name: "Service visit plan" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Key figures of the visit plan" })).toBeTruthy();
     expect(figure("unbooked")).toContain(String(toBook(SITES)));
@@ -84,7 +81,7 @@ describe("DataTableScenario09Example", () => {
 
   it("flips Coverage to the safest sites first", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario09Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(SERVICE_VISIT_DATASET), <DataTableScenario09Example />);
     const header = screen.getByRole("columnheader", { name: /Coverage/u });
     await user.click(within(header).getByRole("button", { name: /^Coverage/u }));
     await waitFor((): void => {
@@ -97,7 +94,7 @@ describe("DataTableScenario09Example", () => {
 
   it("books every visit a ticked site still needs, then puts them back with Undo", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario09Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(SERVICE_VISIT_DATASET), <DataTableScenario09Example />);
     const site = siteToBook();
     const count = visitsIn(site, "unbooked");
     await user.click(screen.getByRole("checkbox", { name: `Select row ${site.site}` }));
@@ -117,7 +114,7 @@ describe("DataTableScenario09Example", () => {
   it("exports the plan shown as CSV, one line per site with a column per day", async () => {
     const user = userEvent.setup();
     const sink = memoryExportSink();
-    render(<DataTableScenario09Example exportSink={sink} />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(SERVICE_VISIT_DATASET), <DataTableScenario09Example exportSink={sink} />);
     const { file, message } = await exportFile(user, sink, "CSV");
     expect(file?.name).toBe("Service visit plan.csv");
     expect(message).toBe(`Saved Service visit plan.csv with ${String(SITES.length)} rows.`);
@@ -128,7 +125,7 @@ describe("DataTableScenario09Example", () => {
 
   it("opens a site's plan and history in the side sheet", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario09Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(SERVICE_VISIT_DATASET), <DataTableScenario09Example />);
     const site = siteToBook();
     await user.click(screen.getByRole("button", { name: `Open ${site.site}` }));
     const dialog = await screen.findByRole("dialog", { name: site.site });

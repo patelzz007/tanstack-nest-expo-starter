@@ -2,16 +2,25 @@
 // and the dataset's full 50,000 a pick away, with intent cards over them, search, sorting, a side sheet per prospect,
 // and a hand-over of the ticked prospects to another rep. The filter builder takes rules such as "intent at least 70,
 // in Selangor" over any column, each shown as a removable chip; the five saved lists (PROSPECT_LISTS) are one-press
-// presets; and Views keeps the person's own arrangements of the list by name, in this browser. The rows are made once per size, on first use, never at
-// import: the showcase imports every example, and the rows belong only to the page that shows them. The window mounts
-// only the rows in view, so it scrolls smoothly at either size.
+// presets; and Views keeps the person's own arrangements of the list by name, in this browser. The API holds the
+// prospects (`/showcase-datasets/prospect-database`, and its 10,000 variant): it sorts, filters and searches them,
+// sends them a cursor page at a time as the reader scrolls, and keeps each hand-over. The window mounts only the rows
+// in view, so it scrolls smoothly at either size.
 
+import {
+  HIGH_INTENT_SCORE,
+  PROSPECT_LISTS,
+  PROSPECT_REP_NAMES,
+  type ProspectRow,
+  ProspectRowSchema,
+} from "@repo/contracts/showcase";
 import type { GridFilterPreset } from "@repo/ui-kit-logic";
 import type { BadgeVariant } from "@repo/ui/components/badge";
 import {
   analyticsCell,
   columnPinning,
   crmPreset,
+  infiniteScroll,
   DataTable,
   DataTableChoice,
   filterBuilder,
@@ -25,6 +34,7 @@ import {
   type DataTableFeature,
   type FilterBuilderColumn,
   type GridBulkActionCommand,
+  type GridCommandBase,
   type GridCommandPort,
   type GridCommandResult,
   type GridRecordTarget,
@@ -35,32 +45,32 @@ import { formatMinorUnits } from "@repo/ui/lib/format/money";
 import * as React from "react";
 
 import {
-  HIGH_INTENT_SCORE,
-  PROSPECT_LISTS,
-  PROSPECT_REPS,
-  prospectDatabaseDataset,
-  type ProspectRow,
-  type SampleKpi,
-} from "@/features/showcase/sample-data/data-grid";
+  type ShowcaseRowChangeInput,
+  useShowcaseDatasetMeta,
+  useShowcaseDatasetSource,
+  useShowcaseRowCommands,
+} from "@/features/showcase/application/showcase-dataset-source";
+import { showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
 import { ScenarioKpiBand } from "./data-table-scenario-kit-16-30";
+
+/** The prospects in one cursor page. */
+export const PROSPECT_PAGE_SIZE = 100;
 
 /** The list the page opens on: 10,000 prospects. */
 export const PROSPECT_OPENING_SIZE = 10_000;
 
 /** The dataset's full list, a pick away: 50,000 prospects. */
-export const PROSPECT_FULL_SIZE = prospectDatabaseDataset.defaultSize;
+export const PROSPECT_FULL_SIZE = 50_000;
 
-/** The seeded prospects by size, made on first use and kept, so a second visit does not make them again. */
-const seeded = new Map<number, readonly ProspectRow[]>();
+/** The dataset of a list of `size` prospects: the full list, or the API's variant of that size. */
+export function prospectDatasetOf(size: number): string {
+  return size === PROSPECT_FULL_SIZE ? "prospect-database" : `prospect-database-${String(size)}`;
+}
 
-/** The first `size` seeded prospects (10,000 unless asked), made the first time they are asked for. */
-export function prospectRows(size: number = PROSPECT_OPENING_SIZE): readonly ProspectRow[] {
-  const kept = seeded.get(size);
-  if (kept !== undefined) return kept;
-  const rows = prospectDatabaseDataset.rows({ size }).toArray();
-  seeded.set(size, rows);
-  return rows;
+/** A prospect's id. */
+function prospectId(row: ProspectRow): string {
+  return row.id;
 }
 
 /** Each industry's badge tone, so an industry reads the same on every row. */
@@ -232,6 +242,8 @@ const COLUMNS: readonly DataTableColumnDef<ProspectRow>[] = [
 
 /** Opens warmest first, with the company frozen at the start. */
 const INITIAL_STATE: Partial<GridState> = {
+  // The API reads the list a cursor page at a time, appended as the reader scrolls: the window draws what is in view.
+  pagination: { kind: "cursor", cursor: null, pageSize: PROSPECT_PAGE_SIZE },
   sorting: [{ id: "intentScore", desc: true }],
   columnPinning: { start: ["company"], end: [] },
 };
@@ -241,9 +253,21 @@ export function pickedProspects(target: GridRecordTarget): ReadonlySet<string> {
   return new Set(target.kind === "rows" ? target.rowIds : []);
 }
 
-/** The rows with the picked prospects given to `owner` and marked handed over. */
-export function handedOver(rows: readonly ProspectRow[], picked: ReadonlySet<string>, owner: string): readonly ProspectRow[] {
-  return rows.map((row: ProspectRow): ProspectRow => (picked.has(row.id) ? { ...row, owner, stage: "handed-over" } : row));
+/** A hand-over as the API is sent it: the ticked prospects of a dataset, and the rep they go to. */
+export interface HandOverCommand extends GridCommandBase<"hand-over"> {
+  readonly datasetId: string;
+  readonly rowIds: readonly string[];
+  readonly owner: string;
+}
+
+/** What the API is asked to change for a hand-over: each prospect's rep and stage, whatever its version. */
+export function handOverChanges(command: HandOverCommand): readonly ShowcaseRowChangeInput[] {
+  return command.rowIds.map((rowId: string): ShowcaseRowChangeInput => ({
+    datasetId: command.datasetId,
+    rowId,
+    changes: { owner: command.owner, stage: "handed-over" },
+    version: null,
+  }));
 }
 
 /** One label and value of the side sheet. */
@@ -295,55 +319,45 @@ export function handOverAnswer(commandId: string, owner: string): GridCommandRes
   return owner === "" ? { kind: "rejected", commandId, reason: NO_REP_PICKED, issues: [] } : { kind: "applied", commandId };
 }
 
-/** The prospects by id. */
-function indexOf(rows: readonly ProspectRow[]): ReadonlyMap<string, ProspectRow> {
-  return new Map(rows.map((row: ProspectRow): [string, ProspectRow] => [row.id, row]));
-}
-
 /**
- * The example's write side: the prospects, the rep the next hand-over goes to, and the handler of the hand-over
- * command. The grid reads its features once, so they talk to this one object, which publishes each change of rows.
+ * The example's write side: the rep the next hand-over goes to, and the handler of the hand-over command, which sends
+ * it to the API. The grid reads its features once, so they talk to this one object.
  */
 export class ProspectBook implements GridCommandPort<GridBulkActionCommand> {
-  private rows: readonly ProspectRow[];
-  private byId: ReadonlyMap<string, ProspectRow>;
   private owner = "";
 
-  /** A book of `rows`; `publish` hears the rows after each hand-over. */
+  /** A book of the dataset `datasetId`, whose hand-overs go to `server`. */
   public constructor(
-    rows: readonly ProspectRow[],
-    private readonly publish: (rows: readonly ProspectRow[]) => void,
-  ) {
-    this.rows = rows;
-    this.byId = indexOf(rows);
-  }
+    private readonly datasetId: string,
+    private readonly server: GridCommandPort<HandOverCommand>,
+  ) {}
 
   /** Picks the rep the next hand-over goes to; none (`""`) until one is picked. */
   public pick(owner: string): void {
     this.owner = owner;
   }
 
-  /** The prospect `id`, or `undefined` for one not in the book. */
-  public prospect(id: string): ProspectRow | undefined {
-    return this.byId.get(id);
-  }
-
-  /** Hands the ticked prospects to the rep picked, or refuses, saying how to go on, while none is. */
-  public execute(command: GridBulkActionCommand): Promise<GridCommandResult> {
+  /** Sends the ticked prospects to the API for the rep picked, or refuses, saying how to go on, while none is. */
+  public async execute(command: GridBulkActionCommand): Promise<GridCommandResult> {
     const answer = handOverAnswer(command.commandId, this.owner);
-    if (answer.kind === "applied") {
-      this.rows = handedOver(this.rows, pickedProspects(command.target), this.owner);
-      this.byId = indexOf(this.rows);
-      this.publish(this.rows);
-    }
-    return Promise.resolve(answer);
+    if (answer.kind !== "applied") return answer;
+    return this.server.execute(
+      {
+        type: "hand-over",
+        commandId: command.commandId,
+        datasetId: this.datasetId,
+        rowIds: [...pickedProspects(command.target)],
+        owner: this.owner,
+      },
+      {},
+    );
   }
 }
 
-/** The side sheet of the prospect `id`, or nothing for a prospect no longer in the book. */
-export function prospectSheetFor(book: ProspectBook, id: string): React.ReactNode {
-  const prospect = book.prospect(id);
-  return prospect === undefined ? null : <ProspectSheet prospect={prospect} />;
+/** The side sheet of a row's prospect, or nothing for a row that is not one. */
+export function prospectSheetOf<TData>(original: TData): React.ReactNode {
+  const prospect = ProspectRowSchema.safeParse(original);
+  return prospect.success ? <ProspectSheet prospect={prospect.data} /> : null;
 }
 
 /**
@@ -358,9 +372,10 @@ function featuresOf(book: ProspectBook): readonly DataTableFeature[] {
       rowSelection: { rowLabel: (row): string => row.getValue<string>("company") },
       bulkActions: { port: book, actions: [HAND_OVER] },
       // The sheet's title and its open buttons' names are the row's first cell, the company.
-      sideSheet: { render: (row): React.ReactNode => prospectSheetFor(book, row.id) },
+      sideSheet: { render: (row): React.ReactNode => prospectSheetOf(row.original) },
     }),
     columnPinning(),
+    infiniteScroll(),
     filtering(),
     filterBuilder({ columns: PROSPECT_FILTER_COLUMNS }),
     filterChips(),
@@ -370,9 +385,9 @@ function featuresOf(book: ProspectBook): readonly DataTableFeature[] {
 }
 
 /** The reps a hand-over can go to, as choices. */
-const REP_OPTIONS: readonly DataTableChoiceOption[] = PROSPECT_REPS.map((rep): DataTableChoiceOption => ({
-  value: rep.fullName,
-  label: rep.fullName,
+const REP_OPTIONS: readonly DataTableChoiceOption[] = PROSPECT_REP_NAMES.map((rep): DataTableChoiceOption => ({
+  value: rep,
+  label: rep,
 }));
 
 /** A list size, as a choice. */
@@ -386,10 +401,12 @@ interface SizeOption extends DataTableChoiceOption {
  */
 function ProspectList({ size }: { readonly size: number }): React.JSX.Element {
   const [rep, setRep] = React.useState<string | null>(null);
-  const [rows, setRows] = React.useState<readonly ProspectRow[]>((): readonly ProspectRow[] => prospectRows(size));
-  const [book] = React.useState((): ProspectBook => new ProspectBook(prospectRows(size), setRows));
+  const datasetId = prospectDatasetOf(size);
+  const source = useShowcaseDatasetSource(datasetId, ProspectRowSchema);
+  const kpis = showcaseKpisOf(useShowcaseDatasetMeta(datasetId).kpis);
+  const server = useShowcaseRowCommands(handOverChanges);
+  const [book] = React.useState((): ProspectBook => new ProspectBook(datasetId, server));
   const [features] = React.useState((): readonly DataTableFeature[] => featuresOf(book));
-  const kpis = React.useMemo((): readonly SampleKpi[] => prospectDatabaseDataset.kpis(rows), [rows]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -411,9 +428,9 @@ function ProspectList({ size }: { readonly size: number }): React.JSX.Element {
         />
       </div>
       <DataTable
-        data={rows}
+        source={source}
         columns={COLUMNS}
-        getRowId={prospectDatabaseDataset.rowId}
+        getRowId={prospectId}
         features={features}
         initialState={INITIAL_STATE}
         aria-label="Prospects"

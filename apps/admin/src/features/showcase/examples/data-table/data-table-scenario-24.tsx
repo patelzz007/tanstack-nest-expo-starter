@@ -1,12 +1,18 @@
 // Advanced scenario 24, Category Margin (#51, PRESETS.md): four departments, their twelve categories and 36 lines as
 // one tree, with the year's margin rate, its month-on-month and year-on-year moves in basis points, a 52-week
 // promotion band, the margin and the revenue of each month under two collapsible headers, and the year's money. A
-// parent's figures are its own sums, made by the dataset, so a department's margin is its profit over its revenue,
+// parent's figures are its own sums, stored with the dataset, so a department's margin is its profit over its revenue,
 // never an average of its lines' rates. The key figures come from the departments alone, so no level counts twice.
 //
 // Built on the plain view, not `financialPreset`: that preset's grouping draws the analytics view, which groups flat
 // rows by a column, while this table is a tree whose parents carry their own, ready-made figures.
 
+import {
+  CATEGORY_MARGIN_MONTHS,
+  type CategoryMarginRow,
+  CategoryMarginRowSchema,
+  SHOWCASE_MONTHS,
+} from "@repo/contracts/showcase";
 import {
   analyticsCell,
   columnGroups,
@@ -19,37 +25,43 @@ import {
   type GridState,
 } from "@repo/ui/components/data-table";
 import { cellRenderer, type StripTile } from "@repo/ui/components/data-table-cells/data-table-cells";
+import { useMemo } from "react";
 import type * as React from "react";
 
 import {
-  CATEGORY_MARGIN_MONTHS,
-  categoryMarginDataset,
-  SAMPLE_MONTHS,
-  type CategoryMarginRow,
-} from "@/features/showcase/sample-data/data-grid";
+  useShowcaseDatasetMeta,
+  useShowcaseDatasetRowsForAnalytics,
+} from "@/features/showcase/application/showcase-dataset-source";
+import { showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
 import { ScenarioKpiBand } from "./data-table-scenario-kit-16-30";
 
-/** The 52 seeded rows of the tree, departments first, the same every time. */
-export const CATEGORY_MARGIN_ROWS: readonly CategoryMarginRow[] = categoryMarginDataset.rows().toArray();
+/** The dataset the tree reads: its 52 rows, departments first, on the API. */
+export const CATEGORY_MARGIN_DATASET = "category-margin";
 
-/** Each row's children, by the parent's id. */
-const CHILDREN: ReadonlyMap<string, readonly CategoryMarginRow[]> = CATEGORY_MARGIN_ROWS.reduce(
-  (children: Map<string, CategoryMarginRow[]>, row: CategoryMarginRow): Map<string, CategoryMarginRow[]> => {
+/** A tree: its roots, and each row's children. */
+export interface CategoryMarginTree {
+  /** The departments: the tree's roots. */
+  readonly roots: readonly CategoryMarginRow[];
+  /** A row's categories or lines; none for a line. */
+  readonly childrenOf: (row: CategoryMarginRow) => readonly CategoryMarginRow[] | undefined;
+}
+
+/** The tree of `rows`, by each row's `parentId`. */
+export function treeOf(rows: readonly CategoryMarginRow[]): CategoryMarginTree {
+  const children = new Map<string, CategoryMarginRow[]>();
+  for (const row of rows) {
     if (row.parentId !== null) children.set(row.parentId, [...(children.get(row.parentId) ?? []), row]);
-    return children;
-  },
-  new Map<string, CategoryMarginRow[]>(),
-);
+  }
+  return {
+    roots: rows.filter((row: CategoryMarginRow): boolean => row.parentId === null),
+    childrenOf: (row: CategoryMarginRow): readonly CategoryMarginRow[] | undefined => children.get(row.id),
+  };
+}
 
-/** The departments: the tree's roots. */
-export const DEPARTMENT_ROWS: readonly CategoryMarginRow[] = CATEGORY_MARGIN_ROWS.filter(
-  (row: CategoryMarginRow): boolean => row.parentId === null,
-);
-
-/** A row's categories or lines; none for a line. */
-export function childrenOf(row: CategoryMarginRow): readonly CategoryMarginRow[] | undefined {
-  return CHILDREN.get(row.id);
+/** A row's id. */
+function marginRowId(row: CategoryMarginRow): string {
+  return row.id;
 }
 
 /** The promotion band's tiles: one per week, filled in the weeks with a promotion. */
@@ -125,13 +137,13 @@ export const CATEGORY_MARGIN_COLUMNS: readonly DataTableColumnDef<CategoryMargin
   {
     id: "marginByMonth",
     header: "Margin by month",
-    columns: SAMPLE_MONTHS.map(marginColumn),
+    columns: SHOWCASE_MONTHS.map(marginColumn),
     meta: { collapsedColumn: `margin-${LAST_MONTH}` },
   },
   {
     id: "revenueByMonth",
     header: "Revenue by month",
-    columns: SAMPLE_MONTHS.map(revenueColumn),
+    columns: SHOWCASE_MONTHS.map(revenueColumn),
     meta: { collapsedColumn: `revenue-${LAST_MONTH}` },
   },
   {
@@ -161,18 +173,19 @@ const INITIAL_STATE: Partial<GridState> = {
 
 /** The margin tree under the year's revenue, gross profit and margin, each against the prior year. */
 export function DataTableScenario24Example(): React.JSX.Element {
+  // analytics: wired by the analytics track. The tree's expanding and its sorting among siblings still run in the
+  // browser, over every row, until the analytics track gives trees a server port.
+  const rows = useShowcaseDatasetRowsForAnalytics(CATEGORY_MARGIN_DATASET, CategoryMarginRowSchema);
+  const tree = useMemo((): CategoryMarginTree => treeOf(rows), [rows]);
+  const kpis = showcaseKpisOf(useShowcaseDatasetMeta(CATEGORY_MARGIN_DATASET).kpis);
   return (
     <div className="flex w-full min-w-0 flex-col gap-4">
-      <ScenarioKpiBand
-        kpis={categoryMarginDataset.kpis(CATEGORY_MARGIN_ROWS)}
-        label="Key figures"
-        previousLabel="vs prior year"
-      />
+      <ScenarioKpiBand kpis={kpis} label="Key figures" previousLabel="vs prior year" />
       <DataTable
-        data={DEPARTMENT_ROWS}
+        data={tree.roots}
         columns={CATEGORY_MARGIN_COLUMNS}
-        getRowId={categoryMarginDataset.rowId}
-        getSubRows={childrenOf}
+        getRowId={marginRowId}
+        getSubRows={tree.childrenOf}
         features={FEATURES}
         initialState={INITIAL_STATE}
         aria-label="Category margin"

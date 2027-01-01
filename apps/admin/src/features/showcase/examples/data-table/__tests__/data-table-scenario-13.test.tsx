@@ -2,23 +2,24 @@
 // Scenario 13, HR Scorecard, used: the KPIs grouped by their six groups with the average index on each group row, the
 // strip of key figures, the off-track rows set in bold, a group that closes and opens, and the helpers; axe finds
 // nothing serious.
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { HR_SCORECARD_GROUPS, type HrScorecardRow, HrScorecardRowSchema } from "@repo/contracts/showcase";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
+  HR_SCORECARD_DATASET,
   DataTableScenario13Example,
   latestOf,
   measuredAs,
   trendIsGood,
 } from "@/features/showcase/examples/data-table/data-table-scenario-13";
-import { HR_SCORECARD_GROUPS, hrScorecardDataset, type HrScorecardRow } from "@/features/showcase/sample-data/data-grid";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { renderOver, storedApi, storedRows } from "./data-table-scenario-api";
 
-const KPIS: readonly HrScorecardRow[] = hrScorecardDataset.rows().toArray();
+const KPIS = storedRows(HR_SCORECARD_DATASET, HrScorecardRowSchema);
 
 /** The KPI the dataset lists first, with its trend and polarity replaced. */
 function kpiWith(changes: Partial<HrScorecardRow>): HrScorecardRow {
@@ -50,7 +51,7 @@ describe("DataTableScenario13Example", () => {
   installJsdomUiShims();
 
   it("groups the KPIs by their six groups under the key figures, with no serious accessibility issue", async () => {
-    render(<DataTableScenario13Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(HR_SCORECARD_DATASET), <DataTableScenario13Example />);
     expect(screen.getByRole("table", { name: "HR scorecard" })).toBeTruthy();
     const strip = screen.getByRole("region", { name: "Key figures of the HR scorecard" });
     expect(within(strip).getByText("Average index")).toBeTruthy();
@@ -64,8 +65,8 @@ describe("DataTableScenario13Example", () => {
     expect(await accessibilityViolations(document.body)).toEqual([]);
   });
 
-  it("sets the off-track KPIs in bold across the row, and no other", () => {
-    render(<DataTableScenario13Example />, { wrapper: UiKitTestProviders });
+  it("sets the off-track KPIs in bold across the row, and no other", async () => {
+    await renderOver(storedApi(HR_SCORECARD_DATASET), <DataTableScenario13Example />);
     const offTrack = KPIS.filter((kpi): boolean => kpi.index < 90);
     const onTrack = KPIS.filter((kpi): boolean => kpi.index >= 90);
     expect(offTrack.length).toBeGreaterThan(0);
@@ -79,7 +80,7 @@ describe("DataTableScenario13Example", () => {
 
   it("closes a group from its row and opens it again", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario13Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(HR_SCORECARD_DATASET), <DataTableScenario13Example />);
     const group = HR_SCORECARD_GROUPS.at(0) ?? "";
     const first = KPIS.find((kpi): boolean => kpi.group === group);
     if (first === undefined) throw new Error("no KPI in the first group");

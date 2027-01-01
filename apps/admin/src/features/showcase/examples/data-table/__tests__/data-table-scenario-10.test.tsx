@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 // Scenario 10, Technician Capacity, used: the month opens busiest first with the band of key figures and each day's
 // load in its header, a day sorts by its hours, a day off shows its chip, and axe finds nothing serious.
+import { TECHNICIAN_CAPACITY_DAYS, type TechnicianCapacityRow, TechnicianCapacityRowSchema } from "@repo/contracts/showcase";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
+  TECHNICIAN_DATASET,
   dailyLoad,
   DataTableScenario10Example,
   dayOffChips,
@@ -17,18 +19,13 @@ import {
   TechnicianDay,
   utilisationTone,
 } from "@/features/showcase/examples/data-table/data-table-scenario-10";
-import {
-  TECHNICIAN_CAPACITY_DAYS,
-  technicianCapacityDataset,
-  TechnicianCapacityRowSchema,
-  type TechnicianCapacityRow,
-} from "@/features/showcase/sample-data/data-grid";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
 import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { renderOver, storedApi, storedRows } from "./data-table-scenario-api";
 
-const TECHNICIANS: readonly TechnicianCapacityRow[] = technicianCapacityDataset.rows().toArray();
+const TECHNICIANS = storedRows(TECHNICIAN_DATASET, TechnicianCapacityRowSchema);
 const FIRST_DAY = TECHNICIAN_CAPACITY_DAYS.at(0) ?? "";
 
 /** The first technician of the list. */
@@ -65,7 +62,7 @@ describe("DataTableScenario10Example", () => {
   installJsdomUiShims();
 
   it("draws the month busiest first, with the key figures, the day's load and no serious accessibility issue", async () => {
-    render(<DataTableScenario10Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(TECHNICIAN_DATASET), <DataTableScenario10Example />);
     expect(screen.getByRole("grid", { name: "Technician capacity, December 2026" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Key figures of the month" })).toBeTruthy();
     const booked = TECHNICIANS.reduce((sum, technician) => sum + technician.bookedHours, 0);
@@ -82,7 +79,7 @@ describe("DataTableScenario10Example", () => {
 
   it("sorts by a day's hours", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario10Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(TECHNICIAN_DATASET), <DataTableScenario10Example />);
     const header = screen.getByRole("columnheader", { name: /^Tue 1, load/u });
     await user.click(within(header).getByRole("button", { name: /^Tue 1, load/u }));
     await waitFor((): void => {

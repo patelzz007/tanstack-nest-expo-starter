@@ -4,6 +4,12 @@
 // and the key figures are the financial preset's; every figure comes ready-made from the seeded dataset, in MYR.
 
 import {
+  SALES_TO_TARGET_MONTHS,
+  type SalesToTargetRow,
+  SalesToTargetRowSchema,
+  SHOWCASE_CURRENCY,
+} from "@repo/contracts/showcase";
+import {
   analyticsCell,
   DataTable,
   financialPreset,
@@ -17,16 +23,20 @@ import { cellRenderer, type StripTile } from "@repo/ui/components/data-table-cel
 import type * as React from "react";
 
 import {
-  SALES_TO_TARGET_MONTHS,
-  SAMPLE_CURRENCY,
-  salesToTargetDataset,
-  type SalesToTargetRow,
-} from "@/features/showcase/sample-data/data-grid";
+  useShowcaseDatasetMeta,
+  useShowcaseDatasetRowsForAnalytics,
+} from "@/features/showcase/application/showcase-dataset-source";
+import { showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
 import { dataTableKpis } from "./data-table-scenario-kit-16-30";
 
-/** The sixteen territories, the same every time. */
-export const SALES_TO_TARGET_ROWS: readonly SalesToTargetRow[] = salesToTargetDataset.rows().toArray();
+/** The dataset the scenario reads: the territories, on the API. */
+export const SALES_TO_TARGET_DATASET = "sales-to-target";
+
+/** A row's id. */
+function salesToTargetId(row: SalesToTargetRow): string {
+  return row.id;
+}
 
 /** One span of the board: its column prefix, its header, and how a row's attainment over it is read. */
 interface Span {
@@ -78,7 +88,7 @@ export function monthTiles(attainment: Readonly<Record<string, number>>, months:
 function moneyCell(signed: boolean): DataTableColumnDef<SalesToTargetRow>["cell"] {
   return analyticsCell(
     cellRenderer<SalesToTargetRow, "currency">("currency", {
-      currency: SAMPLE_CURRENCY,
+      currency: SHOWCASE_CURRENCY,
       format: { notation: "compact", signDisplay: signed ? "exceptZero" : "auto" },
     }),
   );
@@ -163,9 +173,9 @@ function moneySum(column: string): MeasureOptions {
   return {
     column,
     kind: "money",
-    currency: SAMPLE_CURRENCY,
+    currency: SHOWCASE_CURRENCY,
     aggregations: ["sum"],
-    format: { type: "currency", currency: SAMPLE_CURRENCY, notation: "compact" },
+    format: { type: "currency", currency: SHOWCASE_CURRENCY, notation: "compact" },
   };
 }
 
@@ -205,14 +215,18 @@ const INITIAL_ANALYTICS: Partial<DataTableAnalyticsState> = { grouping: [{ colum
 
 /** The board under its key figures: the year-to-date actual, target, variance and attainment. */
 export function DataTableScenario21Example(): React.JSX.Element {
+  // analytics: wired by the analytics track. The regional sections, subtotals and rules still run in the browser, over every row, until the
+  // analytics track gives this table a server port.
+  const rows = useShowcaseDatasetRowsForAnalytics(SALES_TO_TARGET_DATASET, SalesToTargetRowSchema);
+  const kpis = showcaseKpisOf(useShowcaseDatasetMeta(SALES_TO_TARGET_DATASET).kpis);
   return (
     <DataTable
-      data={SALES_TO_TARGET_ROWS}
+      data={rows}
       columns={SALES_TO_TARGET_COLUMNS}
-      getRowId={salesToTargetDataset.rowId}
+      getRowId={salesToTargetId}
       features={FEATURES}
       initialAnalyticsState={INITIAL_ANALYTICS}
-      kpis={dataTableKpis(salesToTargetDataset.kpis(SALES_TO_TARGET_ROWS))}
+      kpis={dataTableKpis(kpis)}
       aria-label="Sales to target"
     />
   );

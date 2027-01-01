@@ -2,18 +2,22 @@
 // Scenario 3, Campaign Target Review, used: the key figures, the channel bands with their sums and the grand total, a
 // band collapsed and opened again, the best campaigns first in each band, the attainment tints, the variance chart,
 // and axe finds nothing serious.
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { type CampaignTargetRow, CampaignTargetRowSchema } from "@repo/contracts/showcase";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { DataTableScenario03Example, VARIANCE_SCALE } from "@/features/showcase/examples/data-table/data-table-scenario-03";
-import { campaignTargetReviewDataset, type CampaignTargetRow } from "@/features/showcase/sample-data/data-grid";
+import {
+  CAMPAIGN_TARGET_DATASET,
+  DataTableScenario03Example,
+  varianceScaleOf,
+} from "@/features/showcase/examples/data-table/data-table-scenario-03";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { renderOver, storedApi, storedRows } from "./data-table-scenario-api";
 
-const CAMPAIGNS: readonly CampaignTargetRow[] = campaignTargetReviewDataset.rows().toArray();
+const CAMPAIGNS = storedRows(CAMPAIGN_TARGET_DATASET, CampaignTargetRowSchema);
 
 /** The campaigns of one channel, furthest ahead of target first. */
 function bandOf(channel: string): readonly CampaignTargetRow[] {
@@ -43,7 +47,7 @@ describe("DataTableScenario03Example", () => {
   installJsdomUiShims();
 
   it("draws the key figures, a band per channel and the grand total, with no serious accessibility issue", async () => {
-    render(<DataTableScenario03Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(CAMPAIGN_TARGET_DATASET), <DataTableScenario03Example />);
     expect(screen.getByRole("table", { name: "Campaigns against target" })).toBeTruthy();
     const figures = screen.getByRole("region", { name: "Key figures" });
     for (const label of ["Actual", "Target", "Variance", "Attainment"]) expect(within(figures).getByText(label)).toBeTruthy();
@@ -56,7 +60,7 @@ describe("DataTableScenario03Example", () => {
 
   it("collapses a band and opens it again", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario03Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(CAMPAIGN_TARGET_DATASET), <DataTableScenario03Example />);
     const search = bandOf("Search");
     expect(rowOf(search.at(0)?.id ?? "")).not.toBeNull();
     await user.click(screen.getByRole("button", { name: "Collapse Channel: Search" }));
@@ -69,8 +73,8 @@ describe("DataTableScenario03Example", () => {
     });
   });
 
-  it("puts the campaigns furthest ahead of target first in each band", () => {
-    render(<DataTableScenario03Example />, { wrapper: UiKitTestProviders });
+  it("puts the campaigns furthest ahead of target first in each band", async () => {
+    await renderOver(storedApi(CAMPAIGN_TARGET_DATASET), <DataTableScenario03Example />);
     const social = bandOf("Social");
     const drawn = screen
       .getAllByRole("row")
@@ -79,8 +83,8 @@ describe("DataTableScenario03Example", () => {
     expect(drawn).toEqual(social.map((campaign) => campaign.id));
   });
 
-  it("tints an attainment well short of target, and one well past it", () => {
-    render(<DataTableScenario03Example />, { wrapper: UiKitTestProviders });
+  it("tints an attainment well short of target, and one well past it", async () => {
+    await renderOver(storedApi(CAMPAIGN_TARGET_DATASET), <DataTableScenario03Example />);
     const short = CAMPAIGNS.find((campaign) => campaign.attainment < 90);
     const ahead = CAMPAIGNS.find((campaign) => campaign.attainment >= 110);
     const lastCell = (id: string): string => rowOf(id)?.querySelector("td:last-child")?.className ?? "";
@@ -90,7 +94,7 @@ describe("DataTableScenario03Example", () => {
 
   it("opens the chart of the variance by channel", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario03Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(CAMPAIGN_TARGET_DATASET), <DataTableScenario03Example />);
     await user.click(screen.getByRole("button", { name: "Show chart" }));
     expect(await screen.findByRole("button", { name: "Hide chart" })).toBeTruthy();
   });
@@ -98,6 +102,6 @@ describe("DataTableScenario03Example", () => {
 
 describe("the variance scale", () => {
   it("is the widest variance either side of zero", () => {
-    expect(VARIANCE_SCALE).toBe(Math.max(...CAMPAIGNS.map((campaign) => Math.abs(campaign.variancePercent))));
+    expect(varianceScaleOf(CAMPAIGNS)).toBe(Math.max(...CAMPAIGNS.map((campaign) => Math.abs(campaign.variancePercent))));
   });
 });

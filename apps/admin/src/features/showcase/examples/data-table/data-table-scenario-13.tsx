@@ -5,6 +5,7 @@
 //
 // The analytics path (scorecardPreset): grouping, the average on each group row, the tint rules and the key figures.
 
+import { type HrScorecardRow, HrScorecardRowSchema } from "@repo/contracts/showcase";
 import {
   analyticsCell,
   DataTable,
@@ -19,14 +20,15 @@ import {
 import { cellRenderer, type StatusCellOption } from "@repo/ui/components/data-table-cells/data-table-cells";
 import * as React from "react";
 
+import {
+  useShowcaseDatasetMeta,
+  useShowcaseDatasetRowsForAnalytics,
+} from "@/features/showcase/application/showcase-dataset-source";
 import { tableKpiOf } from "@/features/showcase/examples/data-table/data-table-scenario-parts";
-import { hrScorecardDataset, type HrScorecardRow } from "@/features/showcase/sample-data/data-grid";
+import { showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
-/** The KPIs, the same every time. */
-const KPIS: readonly HrScorecardRow[] = hrScorecardDataset.rows().toArray();
-
-/** The key figures: how many KPIs, their average index against 100, and how many are on track. */
-const KEY_FIGURES: readonly DataTableKpi[] = hrScorecardDataset.kpis(KPIS).map(tableKpiOf);
+/** The dataset the scenario reads: the people KPIs, on the API. */
+export const HR_SCORECARD_DATASET = "hr-scorecard";
 
 /** The statuses an index reads as, and their tones. */
 const STATUSES: readonly StatusCellOption[] = [
@@ -176,17 +178,22 @@ function hrFeatures(): readonly DataTableFeature[] {
  * track.
  */
 export function DataTableScenario13Example(): React.JSX.Element {
+  // analytics: wired by the analytics track. The group bands and the index rules still run in the browser, over every row, until the
+  // analytics track gives this table a server port.
+  const rows = useShowcaseDatasetRowsForAnalytics(HR_SCORECARD_DATASET, HrScorecardRowSchema);
+  const kpis = showcaseKpisOf(useShowcaseDatasetMeta(HR_SCORECARD_DATASET).kpis);
+  const figures = React.useMemo((): DataTableKpi[] => kpis.map(tableKpiOf), [kpis]);
   const [features] = React.useState(hrFeatures);
   return (
     <DataTable
-      data={KPIS}
+      data={rows}
       columns={COLUMNS}
       getRowId={(row: HrScorecardRow): string => row.id}
       aria-label="HR scorecard"
       features={features}
       initialState={INITIAL_STATE}
       initialAnalyticsState={INITIAL_ANALYTICS_STATE}
-      kpis={KEY_FIGURES}
+      kpis={figures}
     />
   );
 }

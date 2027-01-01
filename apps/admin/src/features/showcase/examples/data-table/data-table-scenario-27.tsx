@@ -5,6 +5,7 @@
 // reminder or recording a payment changes the example's own rows, so the totals and key figures follow. The Export menu
 // writes the invoices as a PDF or an Excel workbook.
 
+import { type InvoiceRow, InvoiceRowSchema, SHOWCASE_CURRENCY } from "@repo/contracts/showcase";
 import type { BadgeVariant } from "@repo/ui/components/badge";
 import {
   aggregation,
@@ -17,6 +18,7 @@ import {
   type DataTableAnalyticsState,
   type DataTableColumnDef,
   type DataTableFeature,
+  type GridCommandBase,
   type GridState,
 } from "@repo/ui/components/data-table";
 import {
@@ -28,13 +30,24 @@ import {
 import { toastMessage } from "@repo/ui/components/toast";
 import * as React from "react";
 
-import { invoiceManagerDataset, SAMPLE_CURRENCY, type InvoiceRow } from "@/features/showcase/sample-data/data-grid";
+import {
+  type ShowcaseRowChangeInput,
+  useShowcaseDatasetMeta,
+  useShowcaseDatasetRowsForAnalytics,
+  useShowcaseRowCommands,
+} from "@/features/showcase/application/showcase-dataset-source";
+import { showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
-import { dataTableKpis } from "./data-table-scenario-kit-16-30";
+import { dataTableKpis, kpisOverRows } from "./data-table-scenario-kit-16-30";
 import { exportingTo, type ExampleExportProps } from "./data-table-scenario-parts";
 
-/** Sixty of the dataset's invoices, the same every time: every currency and step, and a page that stays quick. */
-export const INVOICE_ROWS: readonly InvoiceRow[] = invoiceManagerDataset.rows({ size: 60 }).toArray();
+/** The dataset the scenario reads: 60 invoices, on the API. */
+export const INVOICE_DATASET = "invoice-manager-60";
+
+/** A row's id. */
+function invoiceId(row: InvoiceRow): string {
+  return row.id;
+}
 
 /** The step that opens first: the invoices to escalate; the other steps start as closed rails with their subtotals. */
 export const OPEN_STEP = "Escalate";
@@ -84,6 +97,23 @@ export function paid(row: InvoiceRow): InvoiceRow {
   return { ...row, balance: 0, balanceMyr: 0, risk: "low", nextStep: "Awaiting payment" };
 }
 
+/** A payment recorded against an invoice. */
+export interface RecordPaymentCommand extends GridCommandBase<"record-payment"> {
+  readonly rowId: string;
+}
+
+/** What the API is asked to change when a payment is recorded: the fields `paid` sets, whatever the version. */
+export function paymentChanges(command: RecordPaymentCommand): readonly ShowcaseRowChangeInput[] {
+  return [
+    {
+      datasetId: INVOICE_DATASET,
+      rowId: command.rowId,
+      changes: { balance: 0, balanceMyr: 0, risk: "low", nextStep: "Awaiting payment" },
+      version: null,
+    },
+  ];
+}
+
 /** What the rows' actions do: remind a customer, or record a payment. */
 export interface InvoiceHandlers {
   readonly remind: (row: InvoiceRow) => void;
@@ -112,7 +142,7 @@ export function invoiceActions(handlers: InvoiceHandlers): DataTableCellAction<I
 
 /** The amount of an invoice in its own currency. */
 const OWN_CURRENCY = cellRenderer<InvoiceRow, "currency">("currency", {
-  currency: SAMPLE_CURRENCY,
+  currency: SHOWCASE_CURRENCY,
   currencyFor: (row: InvoiceRow): string => row.currency,
 });
 
@@ -150,7 +180,7 @@ export function invoiceColumns(handlers: InvoiceHandlers): DataTableColumnDef<In
     {
       accessorKey: "balanceMyr",
       header: "Balance, MYR",
-      cell: analyticsCell(cellRenderer<InvoiceRow, "currency">("currency", { currency: SAMPLE_CURRENCY })),
+      cell: analyticsCell(cellRenderer<InvoiceRow, "currency">("currency", { currency: SHOWCASE_CURRENCY })),
       meta: { label: "Balance in ringgit", align: "end" },
     },
     {
@@ -208,7 +238,7 @@ function invoiceFeatures(exportSink: ExampleExportProps["exportSink"]): readonly
     grouping({ columns: ["nextStep", "currency", "risk"] }),
     aggregation({
       measures: [
-        { column: "balanceMyr", kind: "money", currency: SAMPLE_CURRENCY, aggregations: ["sum"] },
+        { column: "balanceMyr", kind: "money", currency: SHOWCASE_CURRENCY, aggregations: ["sum"] },
         { column: "expectedDaysLate", aggregations: ["average"], format: { type: "number", maximumFractionDigits: 0 } },
       ],
     }),
@@ -236,8 +266,17 @@ const INITIAL_ANALYTICS: Partial<DataTableAnalyticsState> = {
 
 /** The ledger under its key figures, in ringgit; its actions send reminders and record payments; Export writes it. */
 export function DataTableScenario27Example({ exportSink }: ExampleExportProps = {}): React.JSX.Element {
+  // analytics: wired by the analytics track. The grouping by risk and the totals still run in the browser, over every row, until the
+  // analytics track gives this table a server port.
+  const stored = useShowcaseDatasetRowsForAnalytics(INVOICE_DATASET, InvoiceRowSchema);
+  const kpis = showcaseKpisOf(useShowcaseDatasetMeta(INVOICE_DATASET).kpis);
   const [features] = React.useState((): readonly DataTableFeature[] => invoiceFeatures(exportSink));
-  const [rows, setRows] = React.useState<readonly InvoiceRow[]>(INVOICE_ROWS);
+  const payments = useShowcaseRowCommands(paymentChanges);
+  const [paidIds, setPaidIds] = React.useState<ReadonlySet<string>>(new Set());
+  const rows = React.useMemo(
+    (): readonly InvoiceRow[] => stored.map((row: InvoiceRow): InvoiceRow => (paidIds.has(row.id) ? paid(row) : row)),
+    [stored, paidIds],
+  );
   const [reminded, setReminded] = React.useState<ReadonlySet<string>>(new Set());
   const [lastAction, setLastAction] = React.useState("");
 
@@ -252,13 +291,14 @@ export function DataTableScenario27Example({ exportSink }: ExampleExportProps = 
           toastMessage.success({ title: "Reminder sent", description: message });
         },
         recordPayment: (row: InvoiceRow): void => {
-          setRows((previous) => previous.map((item): InvoiceRow => (item.id === row.id ? paid(item) : item)));
+          setPaidIds((previous) => new Set([...previous, row.id]));
+          void payments.execute({ type: "record-payment", commandId: crypto.randomUUID(), rowId: row.id }, {});
           const message = `Payment recorded for ${row.id}; it now waits on the bank.`;
           setLastAction(message);
           toastMessage.success({ title: "Payment recorded", description: message });
         },
       }),
-    [reminded],
+    [reminded, payments],
   );
 
   return (
@@ -266,11 +306,11 @@ export function DataTableScenario27Example({ exportSink }: ExampleExportProps = 
       <DataTable
         data={rows}
         columns={columns}
-        getRowId={invoiceManagerDataset.rowId}
+        getRowId={invoiceId}
         features={features}
         initialState={INITIAL_STATE}
         initialAnalyticsState={INITIAL_ANALYTICS}
-        kpis={dataTableKpis(invoiceManagerDataset.kpis(rows))}
+        kpis={dataTableKpis(kpisOverRows(kpis, rows))}
         aria-label="Invoice manager"
       />
       <p role="status" className="min-h-5 text-sm text-muted-foreground">

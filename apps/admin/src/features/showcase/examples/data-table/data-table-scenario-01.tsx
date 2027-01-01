@@ -5,6 +5,7 @@
 // campaigns shown as CSV or Excel. A row's menu pauses, resumes, duplicates or deletes it (with Undo), and a side sheet
 // opens a campaign on three tabs.
 
+import { AD_CAMPAIGN_TREND_DAYS, type AdCampaignRow, AdCampaignRowSchema, SHOWCASE_CURRENCY } from "@repo/contracts/showcase";
 import { Button } from "@repo/ui/components/button";
 import {
   analyticsCell,
@@ -38,17 +39,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/ta
 import * as React from "react";
 
 import {
-  AD_CAMPAIGN_TREND_DAYS,
-  adCampaignPerformanceDataset,
-  AdCampaignRowSchema,
-  SAMPLE_CURRENCY,
-  type AdCampaignRow,
-} from "@/features/showcase/sample-data/data-grid";
+  useShowcaseDatasetMeta,
+  useShowcaseDatasetRowsForAnalytics,
+} from "@/features/showcase/application/showcase-dataset-source";
+import { type ShowcaseKpi, showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
+import { kpisOverRows } from "./data-table-scenario-kit-16-30";
 import { exportingTo, localCommandPort, scenarioKpiBand, withRecord, type ExampleExportProps } from "./data-table-scenario-parts";
 
-/** The campaigns, the same every time. */
-const CAMPAIGNS: readonly AdCampaignRow[] = adCampaignPerformanceDataset.rows().toArray();
+/** The dataset the scenario reads: the 48 campaigns, on the API. */
+export const AD_CAMPAIGN_DATASET = "ad-campaign-performance";
 
 /** The campaign statuses and their tones. */
 const STATUSES: readonly StatusCellOption[] = [
@@ -103,14 +103,14 @@ const COLUMNS: readonly DataTableColumnDef<AdCampaignRow>[] = [
     header: "Spend",
     size: 140,
     meta: { align: "end" },
-    cell: analyticsCell(cellRenderer<AdCampaignRow, "currency">("currency", { currency: SAMPLE_CURRENCY })),
+    cell: analyticsCell(cellRenderer<AdCampaignRow, "currency">("currency", { currency: SHOWCASE_CURRENCY })),
   },
   {
     accessorKey: "revenue",
     header: "Revenue",
     size: 140,
     meta: { align: "end" },
-    cell: analyticsCell(cellRenderer<AdCampaignRow, "currency">("currency", { currency: SAMPLE_CURRENCY })),
+    cell: analyticsCell(cellRenderer<AdCampaignRow, "currency">("currency", { currency: SHOWCASE_CURRENCY })),
   },
   {
     id: "dailyConversions",
@@ -162,7 +162,7 @@ const COLUMNS: readonly DataTableColumnDef<AdCampaignRow>[] = [
     header: "CPA",
     size: 120,
     meta: { align: "end", description: "Cost per acquisition" },
-    cell: analyticsCell(cellRenderer<AdCampaignRow, "currency">("currency", { currency: SAMPLE_CURRENCY })),
+    cell: analyticsCell(cellRenderer<AdCampaignRow, "currency">("currency", { currency: SHOWCASE_CURRENCY })),
   },
   {
     accessorKey: "startDate",
@@ -239,11 +239,11 @@ function CampaignSheet({ campaign }: { readonly campaign: AdCampaignRow }): Reac
         <dl className="grid grid-cols-2 gap-2 rounded-lg border p-4 text-sm">
           <dt className="text-muted-foreground">Spend, 30 days</dt>
           <dd>
-            <CurrencyCell row={campaign} value={campaign.spend} config={{ currency: SAMPLE_CURRENCY }} />
+            <CurrencyCell row={campaign} value={campaign.spend} config={{ currency: SHOWCASE_CURRENCY }} />
           </dd>
           <dt className="text-muted-foreground">Revenue</dt>
           <dd>
-            <CurrencyCell row={campaign} value={campaign.revenue} config={{ currency: SAMPLE_CURRENCY }} />
+            <CurrencyCell row={campaign} value={campaign.revenue} config={{ currency: SHOWCASE_CURRENCY }} />
           </dd>
         </dl>
         <SheetChart title="Spend by day" caption={`Each day of the last ${String(AD_CAMPAIGN_TREND_DAYS)} days, in ringgit.`}>
@@ -326,7 +326,9 @@ export function campaignBoardAfter(board: CampaignBoard, change: CampaignChange)
 }
 
 /** The board the example opens on. */
-const FIRST_BOARD: CampaignBoard = { campaigns: CAMPAIGNS, deleted: null, copies: 0 };
+export function firstBoard(campaigns: readonly AdCampaignRow[]): CampaignBoard {
+  return { campaigns, deleted: null, copies: 0 };
+}
 
 /** The row actions: pause or resume (whichever applies), duplicate and delete. */
 const ACTIONS: readonly RowAction[] = [
@@ -346,6 +348,7 @@ export function campaignChangeOf(command: GridRowActionCommand): CampaignChange 
 /** The features, built once: the table reads its list on the first render. */
 function campaignFeatures(
   dispatch: (change: CampaignChange) => void,
+  figures: readonly ShowcaseKpi[],
   exportSink: ExampleExportProps["exportSink"],
 ): readonly DataTableFeature[] {
   const port = localCommandPort<GridRowActionCommand>((command: GridRowActionCommand): void =>
@@ -355,7 +358,7 @@ function campaignFeatures(
     scenarioKpiBand({
       label: "Key figures of the campaigns shown",
       schema: AdCampaignRowSchema,
-      kpis: adCampaignPerformanceDataset.kpis,
+      kpis: (records: readonly AdCampaignRow[]): readonly ShowcaseKpi[] => kpisOverRows(figures, records),
     }),
     globalSearch(),
     filtering(),
@@ -384,8 +387,12 @@ function campaignFeatures(
  * audiences in a side sheet. Export writes the page shown as CSV or Excel.
  */
 export function DataTableScenario01Example({ exportSink }: ExampleExportProps = {}): React.JSX.Element {
-  const [board, dispatch] = React.useReducer(campaignBoardAfter, FIRST_BOARD);
-  const [features] = React.useState((): readonly DataTableFeature[] => campaignFeatures(dispatch, exportSink));
+  // analytics: wired by the analytics track. The row changes (the API has no duplicate or delete) and the key figures of the rows shown still run in the browser, over every row, until the
+  // analytics track gives this table a server port.
+  const rows = useShowcaseDatasetRowsForAnalytics(AD_CAMPAIGN_DATASET, AdCampaignRowSchema);
+  const kpis = showcaseKpisOf(useShowcaseDatasetMeta(AD_CAMPAIGN_DATASET).kpis);
+  const [board, dispatch] = React.useReducer(campaignBoardAfter, rows, firstBoard);
+  const [features] = React.useState((): readonly DataTableFeature[] => campaignFeatures(dispatch, kpis, exportSink));
   const { deleted } = board;
 
   return (

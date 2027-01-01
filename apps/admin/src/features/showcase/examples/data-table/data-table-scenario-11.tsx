@@ -8,6 +8,7 @@
 // the bullet's per-row tone, so nothing needs the analytics view. The call presets are quick filters over the filter
 // builder's tree, which `quickFilters()` needs; the builder also offers the country, the category and OTIF.
 
+import { FACTORY_OTIF_GOAL, type FactoryRow, FactoryRowSchema, SHOWCASE_CURRENCY } from "@repo/contracts/showcase";
 import type { CellTone } from "@repo/ui-kit-logic";
 import type { BadgeVariant } from "@repo/ui/components/badge";
 import {
@@ -29,17 +30,16 @@ import { cellRenderer } from "@repo/ui/components/data-table-cells/data-table-ce
 import * as React from "react";
 
 import {
-  FACTORY_OTIF_GOAL,
-  factoryScorecardDataset,
-  FactoryRowSchema,
-  SAMPLE_CURRENCY,
-  type FactoryRow,
-} from "@/features/showcase/sample-data/data-grid";
+  useShowcaseDatasetMeta,
+  useShowcaseDatasetRowsForAnalytics,
+} from "@/features/showcase/application/showcase-dataset-source";
+import { type ShowcaseKpi, showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
+import { kpisOverRows } from "./data-table-scenario-kit-16-30";
 import { choicePresets, exportingTo, scenarioKpiBand, type ExampleExportProps } from "./data-table-scenario-parts";
 
-/** The factories, the same every time: ranked by spend, highest first. */
-const FACTORIES: readonly FactoryRow[] = factoryScorecardDataset.rows().toArray();
+/** The dataset the scenario reads: the 26 factories, on the API. */
+export const FACTORY_DATASET = "factory-scorecard";
 
 /** The OTIF lane every factory shares, in percent, so the bars compare. */
 const OTIF_LANE = { min: 70, max: 100 };
@@ -102,7 +102,7 @@ const COLUMNS: readonly DataTableColumnDef<FactoryRow>[] = [
     header: "Spend",
     size: 150,
     meta: { align: "end" },
-    cell: analyticsCell(cellRenderer<FactoryRow, "currency">("currency", { currency: SAMPLE_CURRENCY })),
+    cell: analyticsCell(cellRenderer<FactoryRow, "currency">("currency", { currency: SHOWCASE_CURRENCY })),
   },
   {
     accessorKey: "rankChange",
@@ -148,12 +148,24 @@ const INITIAL_STATE: Partial<GridState> = {
 };
 
 /** The features, built once: the table reads its list on the first render. */
-function factoryFeatures(exportSink: ExampleExportProps["exportSink"]): readonly DataTableFeature[] {
+/** The figures with the factories below the OTIF goal counted over `records`, so the band follows the search. */
+export function countedFigures(figures: readonly ShowcaseKpi[], records: readonly FactoryRow[]): ShowcaseKpi[] {
+  return figures.map((kpi: ShowcaseKpi): ShowcaseKpi => {
+    if (kpi.id !== "below-goal") return kpi;
+    const current = records.filter((row: FactoryRow): boolean => row.otif < FACTORY_OTIF_GOAL).length;
+    return { ...kpi, value: { ...kpi.value, current } };
+  });
+}
+
+function factoryFeatures(
+  figures: readonly ShowcaseKpi[],
+  exportSink: ExampleExportProps["exportSink"],
+): readonly DataTableFeature[] {
   return [
     scenarioKpiBand({
       label: "Key figures of the factories shown",
       schema: FactoryRowSchema,
-      kpis: factoryScorecardDataset.kpis,
+      kpis: (records: readonly FactoryRow[]): readonly ShowcaseKpi[] => countedFigures(kpisOverRows(figures, records), records),
     }),
     globalSearch(),
     filtering(),
@@ -180,10 +192,14 @@ function factoryFeatures(exportSink: ExampleExportProps["exportSink"]): readonly
  * Press a next-buy call to see only its factories; Export writes the scorecard shown for the sourcing review.
  */
 export function DataTableScenario11Example({ exportSink }: ExampleExportProps = {}): React.JSX.Element {
-  const [features] = React.useState((): readonly DataTableFeature[] => factoryFeatures(exportSink));
+  // analytics: wired by the analytics track. The scorecard grouping, totals and the key figures of the rows shown still run in the browser, over every row, until the
+  // analytics track gives this table a server port.
+  const rows = useShowcaseDatasetRowsForAnalytics(FACTORY_DATASET, FactoryRowSchema);
+  const kpis = showcaseKpisOf(useShowcaseDatasetMeta(FACTORY_DATASET).kpis);
+  const [features] = React.useState((): readonly DataTableFeature[] => factoryFeatures(kpis, exportSink));
   return (
     <DataTable
-      data={FACTORIES}
+      data={rows}
       columns={COLUMNS}
       getRowId={(factory: FactoryRow): string => factory.id}
       aria-label="Factory scorecard"

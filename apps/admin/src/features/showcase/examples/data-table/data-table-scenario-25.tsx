@@ -8,6 +8,12 @@
 // reach, so each cell builds its heatmap from its own row's range instead.
 
 import {
+  type BrandColumn,
+  BRAND_SCORECARD_BRANDS,
+  type BrandScorecardRow,
+  BrandScorecardRowSchema,
+} from "@repo/contracts/showcase";
+import {
   analyticsCell,
   columnPinning,
   DataTable,
@@ -25,17 +31,18 @@ import {
 } from "@repo/ui/components/data-table-cells/data-table-cells";
 import type * as React from "react";
 
-import {
-  BRAND_SCORECARD_BRANDS,
-  brandScorecardDataset,
-  type BrandColumn,
-  type BrandScorecardRow,
-} from "@/features/showcase/sample-data/data-grid";
+import { useShowcaseDatasetMeta, useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
+import { showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
-import { ScenarioKpiBand } from "./data-table-scenario-kit-16-30";
+import { EVERY_ROW, ScenarioKpiBand } from "./data-table-scenario-kit-16-30";
 
-/** The ten metric rows, the same every time. */
-export const BRAND_ROWS: readonly BrandScorecardRow[] = brandScorecardDataset.rows().toArray();
+/** The dataset the scorecard reads: the ten metric rows, on the API. */
+export const BRAND_DATASET = "brand-scorecard";
+
+/** A metric's id. */
+function metricId(row: BrandScorecardRow): string {
+  return row.id;
+}
 
 /** The brands by id, so a leader's id reads as its name. */
 const BRANDS_BY_ID: ReadonlyMap<string, BrandColumn> = new Map(
@@ -195,18 +202,21 @@ const FEATURES: readonly DataTableFeature[] = [sorting(), columnPinning(), keybo
 
 /** Opens in the dataset's order, with the metric frozen at the start. */
 const INITIAL_STATE: Partial<GridState> = {
+  pagination: EVERY_ROW,
   columnPinning: { start: ["metric"], end: [] },
 };
 
 /** The brands side by side under two key figures: the metrics and the most any one brand leads. */
 export function DataTableScenario25Example(): React.JSX.Element {
+  const source = useShowcaseDatasetSource(BRAND_DATASET, BrandScorecardRowSchema);
+  const kpis = showcaseKpisOf(useShowcaseDatasetMeta(BRAND_DATASET).kpis);
   return (
     <div className="flex w-full min-w-0 flex-col gap-4">
-      <ScenarioKpiBand kpis={brandScorecardDataset.kpis(BRAND_ROWS)} label="Brand scorecard key figures" />
+      <ScenarioKpiBand kpis={kpis} label="Brand scorecard key figures" />
       <DataTable
-        data={BRAND_ROWS}
+        source={source}
         columns={BRAND_COLUMNS_ALL}
-        getRowId={brandScorecardDataset.rowId}
+        getRowId={metricId}
         features={FEATURES}
         initialState={INITIAL_STATE}
         aria-label="Brand scorecard"

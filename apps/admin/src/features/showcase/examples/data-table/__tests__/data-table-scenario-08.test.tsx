@@ -2,12 +2,14 @@
 // Scenario 8, Product KPI Grid, used: the products open by revenue, ten a page, with the band of key figures; a
 // guardrail slider moves the breach count and Reset puts it back; a row's menu sets a decision (with Undo); the side
 // sheet opens a product; and axe finds nothing serious.
+import { PRODUCT_KPI_GUARDRAILS, type ProductKpiRow, ProductKpiRowSchema } from "@repo/contracts/showcase";
 import type { GridRowActionCommand } from "@repo/ui/components/data-table";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
+  PRODUCT_KPI_DATASET,
   breachesOf,
   DataTableScenario08Example,
   decisionLabel,
@@ -19,19 +21,15 @@ import {
   promotionTiles,
   trendTone,
   type ProductBoard,
+  firstBoard,
 } from "@/features/showcase/examples/data-table/data-table-scenario-08";
-import {
-  PRODUCT_KPI_GUARDRAILS,
-  productKpiGridDataset,
-  ProductKpiRowSchema,
-  type ProductKpiRow,
-} from "@/features/showcase/sample-data/data-grid";
+import { showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { renderOver, storedApi, storedDataset, storedRows } from "./data-table-scenario-api";
 
-const PRODUCTS: readonly ProductKpiRow[] = productKpiGridDataset.rows().toArray();
+const PRODUCTS = storedRows(PRODUCT_KPI_DATASET, ProductKpiRowSchema);
 const BY_REVENUE: readonly ProductKpiRow[] = PRODUCTS.toSorted((left, right) => right.revenue - left.revenue);
 
 /** The product with the highest revenue: the first row. */
@@ -72,7 +70,7 @@ describe("DataTableScenario08Example", () => {
   installJsdomUiShims();
 
   it("draws ten products a page by revenue, with the key figures and no serious accessibility issue", async () => {
-    render(<DataTableScenario08Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(PRODUCT_KPI_DATASET), <DataTableScenario08Example />);
     expect(screen.getByRole("grid", { name: "Product KPIs" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Key figures of every product" })).toBeTruthy();
     expect(figure("breaches")).toContain(String(OUTSIDE));
@@ -84,7 +82,7 @@ describe("DataTableScenario08Example", () => {
 
   it("shows one status segment at a time, the band still rolling up every product", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario08Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(PRODUCT_KPI_DATASET), <DataTableScenario08Example />);
     const segments = screen.getByRole("group", { name: "Status segment" });
     const fixing = PRODUCTS.filter((product) => product.status === "fix");
     await user.click(within(segments).getByRole("button", { name: "Fix" }));
@@ -100,7 +98,7 @@ describe("DataTableScenario08Example", () => {
 
   it("counts every product outside a raised margin guardrail, then resets", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario08Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(PRODUCT_KPI_DATASET), <DataTableScenario08Example />);
     await user.click(screen.getByRole("button", { name: "Guardrails" }));
     const popover = await screen.findByRole("dialog", { name: "Guardrails" });
     const margin = sliderOf(popover, "Margin at least");
@@ -120,7 +118,7 @@ describe("DataTableScenario08Example", () => {
 
   it("sets a decision from a row's menu, then puts it back with Undo", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario08Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(PRODUCT_KPI_DATASET), <DataTableScenario08Example />);
     const top = topProduct();
     const next = top.decision === "promote" ? "Keep" : "Promote";
     await user.click(screen.getByRole("button", { name: `Actions for ${top.name}` }));
@@ -135,7 +133,7 @@ describe("DataTableScenario08Example", () => {
 
   it("opens a product in the side sheet", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario08Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(PRODUCT_KPI_DATASET), <DataTableScenario08Example />);
     const top = topProduct();
     await user.click(screen.getByRole("button", { name: `Open ${top.name}` }));
     const dialog = await screen.findByRole("dialog", { name: top.name });
@@ -157,14 +155,17 @@ describe("the product board", () => {
   });
 
   it("follows the guardrails in the band", () => {
-    const kpis = productKpis(PRODUCTS, { ...PRODUCT_KPI_GUARDRAILS, minMargin: 40 });
+    const kpis = productKpis(showcaseKpisOf(storedDataset(PRODUCT_KPI_DATASET).meta.kpis), PRODUCTS, {
+      ...PRODUCT_KPI_GUARDRAILS,
+      minMargin: 40,
+    });
     expect(kpis.find((kpi) => kpi.id === "margin")?.value.target).toBe(40);
     expect(kpis.find((kpi) => kpi.id === "revenue")?.value.current).toBe(PRODUCTS.reduce((sum, row) => sum + row.revenue, 0));
   });
 
   it("sets and undoes a decision, ignoring one with nothing to change", () => {
     const top = topProduct();
-    const board: ProductBoard = { products: PRODUCTS, guardrails: PRODUCT_KPI_GUARDRAILS, lastDecision: null };
+    const board: ProductBoard = firstBoard(PRODUCTS);
     expect(productBoardAfter(board, { kind: "decide", id: "none", decision: "keep" })).toBe(board);
     expect(productBoardAfter(board, { kind: "decide", id: top.id, decision: top.decision })).toBe(board);
     const delisted = productBoardAfter(board, {

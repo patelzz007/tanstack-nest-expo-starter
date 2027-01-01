@@ -6,6 +6,12 @@
 // PRESETS.md lists `conditionalFormatting()` for the SLA flags. It would draw the analytics view, which has no detail
 // panel, so the flags are carried by the renderers' own tones and words instead.
 
+import {
+  SUPPORT_FIRST_REPLY_TARGET_MINUTES,
+  SUPPORT_RESOLUTION_TARGET_HOURS,
+  type SupportScorecardRow,
+  SupportScorecardRowSchema,
+} from "@repo/contracts/showcase";
 import type { BadgeVariant } from "@repo/ui/components/badge";
 import {
   analyticsCell,
@@ -21,22 +27,18 @@ import {
 import { cellRenderer, DataTableCell, type ProgressCellConfig } from "@repo/ui/components/data-table-cells/data-table-cells";
 import type * as React from "react";
 
-import {
-  SUPPORT_FIRST_REPLY_TARGET_MINUTES,
-  SUPPORT_RESOLUTION_TARGET_HOURS,
-  supportScorecardDataset,
-  type SupportScorecardRow,
-} from "@/features/showcase/sample-data/data-grid";
+import { useShowcaseDatasetMeta, useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
+import { showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
-import { ScenarioKpiBand } from "./data-table-scenario-kit-16-30";
+import { EVERY_ROW, ScenarioKpiBand } from "./data-table-scenario-kit-16-30";
 
-/** The 32 agents, the same every time. */
-export const SUPPORT_ROWS: readonly SupportScorecardRow[] = supportScorecardDataset.rows().toArray();
+/** The dataset the scorecard reads: the 32 agents, on the API. */
+export const SUPPORT_DATASET = "support-scorecard";
 
-/** The agents by id, so a detail panel can read its agent. */
-const AGENTS_BY_ID: ReadonlyMap<string, SupportScorecardRow> = new Map(
-  SUPPORT_ROWS.map((row): [string, SupportScorecardRow] => [row.id, row]),
-);
+/** An agent's id. */
+function agentId(row: SupportScorecardRow): string {
+  return row.id;
+}
 
 /** The QA score a team aims for, the same as the key figure's target. */
 export const QA_TARGET = 85;
@@ -225,35 +227,38 @@ export function SupportAgentPanel({ agent }: { readonly agent: SupportScorecardR
   );
 }
 
-/** The panel of the agent whose row id is `id`; a row the grid does not know opens nothing. */
-export function supportPanelOf(id: string): React.ReactNode {
-  const agent = AGENTS_BY_ID.get(id);
-  return agent === undefined ? null : <SupportAgentPanel agent={agent} />;
+/** The panel of a row's agent; a row that is not an agent opens nothing. */
+export function supportPanelOf<TData>(original: TData): React.ReactNode {
+  const agent = SupportScorecardRowSchema.safeParse(original);
+  return agent.success ? <SupportAgentPanel agent={agent.data} /> : null;
 }
 
 /** Sorting, the QA-by-channel panel, the agent pinned while the rest scroll, and the grid's keys. */
 const FEATURES: readonly DataTableFeature[] = [
   sorting(),
-  detailPanel({ render: (row): React.ReactNode => supportPanelOf(row.id) }),
+  detailPanel({ render: (row): React.ReactNode => supportPanelOf(row.original) }),
   columnPinning(),
   keyboardNavigation(),
 ];
 
 /** Opens with the lowest QA first, so who needs coaching is on top, and the agent frozen at the start. */
 const INITIAL_STATE: Partial<GridState> = {
+  pagination: EVERY_ROW,
   sorting: [{ id: "qaScore", desc: false }],
   columnPinning: { start: ["agent"], end: [] },
 };
 
 /** The agents under their four key figures: tickets, CSAT, QA score and SLA breaches. */
 export function DataTableScenario17Example(): React.JSX.Element {
+  const source = useShowcaseDatasetSource(SUPPORT_DATASET, SupportScorecardRowSchema);
+  const kpis = showcaseKpisOf(useShowcaseDatasetMeta(SUPPORT_DATASET).kpis);
   return (
     <div className="flex w-full min-w-0 flex-col gap-4">
-      <ScenarioKpiBand kpis={supportScorecardDataset.kpis(SUPPORT_ROWS)} label="Support key figures" />
+      <ScenarioKpiBand kpis={kpis} label="Support key figures" />
       <DataTable
-        data={SUPPORT_ROWS}
+        source={source}
         columns={SUPPORT_COLUMNS}
-        getRowId={supportScorecardDataset.rowId}
+        getRowId={agentId}
         features={FEATURES}
         initialState={INITIAL_STATE}
         maxHeight={560}

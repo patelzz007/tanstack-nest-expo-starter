@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { JOB_SCHEDULE_DAYS, JobScheduleRowSchema } from "@repo/contracts/showcase";
 import { act, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -9,23 +10,18 @@ import {
   dayChips,
   dayHeader,
   dayOf,
-  JOB_CREWS,
-  SCHEDULE_LINES,
+  JOB_SCHEDULE_DATASET,
+  scheduleLines,
   type ScheduleLine,
 } from "@/features/showcase/examples/data-table/data-table-scenario-22";
-import { JOB_SCHEDULE_DAYS } from "@/features/showcase/sample-data/data-grid";
 
-import {
-  bodyCell,
-  kpiLabels,
-  pageViolations,
-  renderScenario,
-  rowIds,
-  tableNamed,
-  useScenarioHarness,
-} from "./data-table-scenario-16-30-harness";
+import { bodyCell, kpiLabels, pageViolations, rowIds, tableNamed, useScenarioHarness } from "./data-table-scenario-16-30-harness";
+import { expectOpeningQuery, renderOver, settle, storedApi, storedRows } from "./data-table-scenario-api";
 
 useScenarioHarness();
+
+/** The eight crews the API stores. */
+const JOB_CREWS = storedRows(JOB_SCHEDULE_DATASET, JobScheduleRowSchema);
 
 beforeEach(() => {
   // jsdom lays nothing out: a 400 by 800 viewport, so the row and column windows have something to mount.
@@ -65,8 +61,10 @@ function crewWith(day: Partial<ScheduleLine["days"][string]>): ScheduleLine {
 }
 
 describe("scenario 22, Job Schedule", () => {
-  it("draws the eight seeded crews and the daily load under them, pinned, under three key figures", async () => {
-    renderScenario(<DataTableScenario22Example />);
+  it("draws the eight stored crews and the daily load under them, pinned, under three key figures", async () => {
+    const api = storedApi(JOB_SCHEDULE_DATASET);
+    await renderOver(api, <DataTableScenario22Example />);
+    expectOpeningQuery(api, JOB_SCHEDULE_DATASET, [], 1000);
     const table = tableNamed("Job schedule");
     expect(rowIds(table)).toEqual([...JOB_CREWS.map((crew) => crew.id), DAILY_LOAD_ID]);
     const [first] = JOB_CREWS;
@@ -78,19 +76,21 @@ describe("scenario 22, Job Schedule", () => {
     expect(await pageViolations()).toEqual([]);
   });
 
-  it("windows the day columns: the last week mounts once the board is scrolled to it", () => {
-    renderScenario(<DataTableScenario22Example />);
+  it("windows the day columns: the last week mounts once the board is scrolled to it", async () => {
+    await renderOver(storedApi(JOB_SCHEDULE_DATASET), <DataTableScenario22Example />);
     const last = JOB_SCHEDULE_DAYS.at(-1) ?? "";
     expect(screen.queryByRole("columnheader", { name: dayHeader(last) })).toBeNull();
     act(() => {
       viewport().scrollLeft = 4000;
       fireEvent.scroll(viewport());
     });
-    expect(screen.getByRole("columnheader", { name: dayHeader(last) })).toBeDefined();
+    await settle((): void => {
+      expect(screen.getByRole("columnheader", { name: dayHeader(last) })).toBeDefined();
+    });
   });
 
   it("sums every crew's hours into the daily load, against the crews' capacity", () => {
-    const load = SCHEDULE_LINES.at(-1);
+    const load = scheduleLines(JOB_CREWS).at(-1);
     const [day] = JOB_SCHEDULE_DAYS;
     const hours = JOB_CREWS.reduce((sum, crew) => sum + dayOf(crew, day ?? "").hours, 0);
     expect(load?.kind).toBe("load");

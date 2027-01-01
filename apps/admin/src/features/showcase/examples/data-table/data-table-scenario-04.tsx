@@ -9,6 +9,7 @@
 // quick-filter presets over the filter builder's tree, which `quickFilters()` needs; the builder also offers the
 // service and the window.
 
+import { SLO_TREND_DAYS, type SloRow, SloRowSchema, SloStateSchema } from "@repo/contracts/showcase";
 import type { CellTone } from "@repo/ui-kit-logic";
 import { Button } from "@repo/ui/components/button";
 import {
@@ -41,12 +42,17 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
 import * as React from "react";
 
-import { SLO_TREND_DAYS, sloReliabilityIndexDataset, SloRowSchema, type SloRow } from "@/features/showcase/sample-data/data-grid";
+import {
+  useShowcaseDatasetMeta,
+  useShowcaseDatasetRowsForAnalytics,
+} from "@/features/showcase/application/showcase-dataset-source";
+import { type ShowcaseKpi, showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
+import { kpisOverRows } from "./data-table-scenario-kit-16-30";
 import { choicePresets, localCommandPort, scenarioKpiBand, withRecord } from "./data-table-scenario-parts";
 
-/** The SLOs, the same every time. */
-const SLOS: readonly SloRow[] = sloReliabilityIndexDataset.rows().toArray();
+/** The dataset the scenario reads: the 18 SLOs, on the API. */
+export const SLO_DATASET = "slo-reliability-index";
 
 /** An SLO's state. */
 type SloState = SloRow["state"];
@@ -273,7 +279,9 @@ export function undoMessage(last: SloUndo): string {
 }
 
 /** The board the example opens on: every SLO as measured. */
-const FIRST_BOARD: SloBoard = { slos: SLOS, last: null, override: { objective: null, window: null } };
+export function firstBoard(rows: readonly SloRow[]): SloBoard {
+  return { slos: rows, last: null, override: { objective: null, window: null } };
+}
 
 /** The row actions: mute or unmute (whichever applies), and delete. */
 const ACTIONS: readonly RowAction[] = [
@@ -341,10 +349,27 @@ function SloDetail({ slo }: { readonly slo: SloRow }): React.JSX.Element {
 }
 
 /** The features, built once: the table reads its list on the first render. */
-function sloFeatures(dispatch: (change: SloChange) => void): readonly DataTableFeature[] {
+/**
+ * The figures with each state's tile (`exhausted`, `at-risk`, `healthy`) counting the SLOs of `records` in that state,
+ * so the band follows the search, the filters and an override.
+ */
+export function stateFigures(figures: readonly ShowcaseKpi[], records: readonly SloRow[]): ShowcaseKpi[] {
+  return figures.map((kpi: ShowcaseKpi): ShowcaseKpi => {
+    const state = SloStateSchema.safeParse(kpi.id);
+    if (!state.success) return kpi;
+    const current = records.filter((slo: SloRow): boolean => slo.state === state.data).length;
+    return { ...kpi, value: { ...kpi.value, current } };
+  });
+}
+
+function sloFeatures(figures: readonly ShowcaseKpi[], dispatch: (change: SloChange) => void): readonly DataTableFeature[] {
   const port = localCommandPort<GridRowActionCommand>((command: GridRowActionCommand): void => dispatch(sloChangeOf(command)));
   return [
-    scenarioKpiBand({ label: "SLOs by state", schema: SloRowSchema, kpis: sloReliabilityIndexDataset.kpis }),
+    scenarioKpiBand({
+      label: "SLOs by state",
+      schema: SloRowSchema,
+      kpis: (records: readonly SloRow[]): readonly ShowcaseKpi[] => stateFigures(kpisOverRows(figures, records), records),
+    }),
     filtering(),
     filterBuilder({
       columns: {
@@ -446,8 +471,12 @@ const WINDOW_OPTIONS = WINDOWS.map((window) => ({ value: window, label: window }
  * deletes an SLO, with Undo; its toggle opens the 90-day trend in full.
  */
 export function DataTableScenario04Example(): React.JSX.Element {
-  const [board, dispatch] = React.useReducer(sloBoardAfter, FIRST_BOARD);
-  const [features] = React.useState((): readonly DataTableFeature[] => sloFeatures(dispatch));
+  // analytics: wired by the analytics track. The overrides (the API has no undo) and the key figures of the rows shown still run in the browser, over every row, until the
+  // analytics track gives this table a server port.
+  const stored = useShowcaseDatasetRowsForAnalytics(SLO_DATASET, SloRowSchema);
+  const kpis = showcaseKpisOf(useShowcaseDatasetMeta(SLO_DATASET).kpis);
+  const [board, dispatch] = React.useReducer(sloBoardAfter, stored, firstBoard);
+  const [features] = React.useState((): readonly DataTableFeature[] => sloFeatures(kpis, dispatch));
   const { last, override } = board;
   const rows = board.slos.map((slo): SloRow => overridden(slo, override));
 

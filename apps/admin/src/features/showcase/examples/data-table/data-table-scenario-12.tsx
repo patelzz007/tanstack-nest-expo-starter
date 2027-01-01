@@ -6,6 +6,7 @@
 // The plain table path (matrixPreset): the matrix needs its own header, the pinned origin column and the column window,
 // which the analytics view does not draw. Tinting comes from the heatmap renderer, not conditionalFormatting().
 
+import { FREIGHT_PORTS, type FreightRow, FreightRowSchema, SHOWCASE_CURRENCY } from "@repo/contracts/showcase";
 import {
   analyticsCell,
   DataTable,
@@ -22,18 +23,17 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import * as React from "react";
 
 import {
-  FREIGHT_PORTS,
-  freightCargoServicesDataset,
-  FreightRowSchema,
-  SAMPLE_CURRENCY,
-  SAMPLE_LOCALE,
-  type FreightRow,
-} from "@/features/showcase/sample-data/data-grid";
+  useShowcaseDatasetMeta,
+  useShowcaseDatasetRowsForAnalytics,
+} from "@/features/showcase/application/showcase-dataset-source";
+import { type ShowcaseKpi, showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
+import { kpisOverRows } from "./data-table-scenario-kit-16-30";
+import { SHOWCASE_LOCALE } from "./data-table-scenario-kit-16-30";
 import { scenarioKpiBand, withRecord } from "./data-table-scenario-parts";
 
-/** The origin ports, one row each, the same every time. */
-const ORIGINS: readonly FreightRow[] = freightCargoServicesDataset.rows().toArray();
+/** The dataset the scenario reads: the ten origin ports, on the API. */
+export const FREIGHT_DATASET = "freight-cargo-services";
 
 /** One lane of the matrix: its volumes each way, its rate per TEU (sen) and its transit time. */
 export interface FreightLane {
@@ -54,19 +54,24 @@ export function laneTeu(row: FreightRow, destination: string, direction: "headha
   return lane === null ? null : lane[direction];
 }
 
-/** The busiest single direction of any lane, rounded up to the next 500 TEU: the shared scale of every lane cell. */
-export const LANE_SCALE_TEU: number =
-  Math.ceil(
-    Math.max(
-      1,
-      ...ORIGINS.flatMap((row): number[] =>
-        Object.values(row.lanes).flatMap((lane): number[] => (lane === null ? [] : [lane.headhaul, lane.backhaul])),
-      ),
-    ) / 500,
-  ) * 500;
+/** The busiest single direction of any lane of `origins`, rounded up to the next 500 TEU: the shared scale of every lane cell. */
+export function laneScaleOf(origins: readonly FreightRow[]): number {
+  return (
+    Math.ceil(
+      Math.max(
+        1,
+        ...origins.flatMap((row): number[] =>
+          Object.values(row.lanes).flatMap((lane): number[] => (lane === null ? [] : [lane.headhaul, lane.backhaul])),
+        ),
+      ) / 500,
+    ) * 500
+  );
+}
 
-/** The largest row total either way: the top of the totals' tint. */
-const TOTAL_SCALE_TEU: number = Math.max(1, ...ORIGINS.flatMap((row): number[] => [row.totalHeadhaul, row.totalBackhaul]));
+/** The largest row total of `origins` either way: the top of the totals' tint. */
+export function totalScaleOf(origins: readonly FreightRow[]): number {
+  return Math.max(1, ...origins.flatMap((row): number[] => [row.totalHeadhaul, row.totalBackhaul]));
+}
 
 /** A port, as the destination columns name it. */
 interface FreightPort {
@@ -75,7 +80,7 @@ interface FreightPort {
 }
 
 /** A destination's column: the lane's headhaul and backhaul split in one cell. */
-function destinationColumn(port: FreightPort): DataTableColumnDef<FreightRow> {
+function destinationColumn(port: FreightPort, laneScale: number): DataTableColumnDef<FreightRow> {
   return {
     id: port.id,
     accessorFn: (row: FreightRow): number | null => laneTeu(row, port.id, "headhaul"),
@@ -85,7 +90,7 @@ function destinationColumn(port: FreightPort): DataTableColumnDef<FreightRow> {
     cell: analyticsCell(
       cellRenderer<FreightRow, "bar">("bar", {
         variant: "split",
-        max: LANE_SCALE_TEU,
+        max: laneScale,
         second: (row: FreightRow): number | null => laneTeu(row, port.id, "backhaul"),
         labels: { first: "Headhaul", second: "Backhaul" },
         tone: "info",
@@ -96,54 +101,58 @@ function destinationColumn(port: FreightPort): DataTableColumnDef<FreightRow> {
   };
 }
 
-/** The columns: the origin, a lane per destination, the totals each way and the imbalance. */
-const COLUMNS: readonly DataTableColumnDef<FreightRow>[] = [
-  {
-    accessorKey: "origin",
-    header: "Origin",
-    size: 170,
-    cell: analyticsCell(
-      cellRenderer<FreightRow, "avatar">("avatar", {
-        shape: "square",
-        descriptionFor: (row: FreightRow): string => row.country,
-      }),
-    ),
-  },
-  ...FREIGHT_PORTS.map(destinationColumn),
-  {
-    accessorKey: "totalHeadhaul",
-    header: "Headhaul",
-    size: 120,
-    meta: { align: "end", description: "TEU leaving the port on every lane" },
-    cell: analyticsCell(
-      cellRenderer<FreightRow, "heatmap">("heatmap", {
-        max: TOTAL_SCALE_TEU,
-        tone: "info",
-        format: { maximumFractionDigits: 0 },
-      }),
-    ),
-  },
-  {
-    accessorKey: "totalBackhaul",
-    header: "Backhaul",
-    size: 120,
-    meta: { align: "end", description: "TEU coming back on every lane" },
-    cell: analyticsCell(
-      cellRenderer<FreightRow, "heatmap">("heatmap", {
-        max: TOTAL_SCALE_TEU,
-        tone: "neutral",
-        format: { maximumFractionDigits: 0 },
-      }),
-    ),
-  },
-  {
-    accessorKey: "imbalance",
-    header: "Imbalance",
-    size: 136,
-    meta: { align: "end", description: "Headhaul less backhaul, as a share of the headhaul" },
-    cell: analyticsCell(cellRenderer<FreightRow, "percentage">("percentage", { format: { maximumFractionDigits: 1 } })),
-  },
-];
+/** The columns over `origins`: the origin, a lane per destination, the totals each way and the imbalance. */
+export function freightColumns(origins: readonly FreightRow[]): DataTableColumnDef<FreightRow>[] {
+  const laneScale = laneScaleOf(origins);
+  const totalScale = totalScaleOf(origins);
+  return [
+    {
+      accessorKey: "origin",
+      header: "Origin",
+      size: 170,
+      cell: analyticsCell(
+        cellRenderer<FreightRow, "avatar">("avatar", {
+          shape: "square",
+          descriptionFor: (row: FreightRow): string => row.country,
+        }),
+      ),
+    },
+    ...FREIGHT_PORTS.map((port: FreightPort): DataTableColumnDef<FreightRow> => destinationColumn(port, laneScale)),
+    {
+      accessorKey: "totalHeadhaul",
+      header: "Headhaul",
+      size: 120,
+      meta: { align: "end", description: "TEU leaving the port on every lane" },
+      cell: analyticsCell(
+        cellRenderer<FreightRow, "heatmap">("heatmap", {
+          max: totalScale,
+          tone: "info",
+          format: { maximumFractionDigits: 0 },
+        }),
+      ),
+    },
+    {
+      accessorKey: "totalBackhaul",
+      header: "Backhaul",
+      size: 120,
+      meta: { align: "end", description: "TEU coming back on every lane" },
+      cell: analyticsCell(
+        cellRenderer<FreightRow, "heatmap">("heatmap", {
+          max: totalScale,
+          tone: "neutral",
+          format: { maximumFractionDigits: 0 },
+        }),
+      ),
+    },
+    {
+      accessorKey: "imbalance",
+      header: "Imbalance",
+      size: 136,
+      meta: { align: "end", description: "Headhaul less backhaul, as a share of the headhaul" },
+      cell: analyticsCell(cellRenderer<FreightRow, "percentage">("percentage", { format: { maximumFractionDigits: 1 } })),
+    },
+  ];
+}
 
 /**
  * The origin pinned at the start, and the imbalance and the side sheet's open buttons at the end, the busiest origins
@@ -155,7 +164,7 @@ const INITIAL_STATE: Partial<GridState> = {
 };
 
 /** TEU in the sheet's table, grouped by the sample locale. */
-const TEU = new Intl.NumberFormat(SAMPLE_LOCALE, { maximumFractionDigits: 0 });
+const TEU = new Intl.NumberFormat(SHOWCASE_LOCALE, { maximumFractionDigits: 0 });
 
 /** A port's lanes, one row per destination, with the rate and transit time the matrix leaves out. */
 function LaneSheet({ origin }: { readonly origin: FreightRow }): React.JSX.Element {
@@ -193,7 +202,7 @@ function LaneSheet({ origin }: { readonly origin: FreightRow }): React.JSX.Eleme
               <TableCell className="text-end tabular-nums">{TEU.format(lane.headhaul)}</TableCell>
               <TableCell className="text-end tabular-nums">{TEU.format(lane.backhaul)}</TableCell>
               <TableCell className="text-end">
-                <CurrencyCell row={lane} value={lane.rate} config={{ currency: SAMPLE_CURRENCY }} />
+                <CurrencyCell row={lane} value={lane.rate} config={{ currency: SHOWCASE_CURRENCY }} />
               </TableCell>
               <TableCell className="text-end tabular-nums">
                 {lane.transitDays} {lane.transitDays === 1 ? "day" : "days"}
@@ -207,12 +216,12 @@ function LaneSheet({ origin }: { readonly origin: FreightRow }): React.JSX.Eleme
 }
 
 /** The features, built once: the table reads its list on the first render. */
-function freightFeatures(): readonly DataTableFeature[] {
+function freightFeatures(figures: readonly ShowcaseKpi[]): readonly DataTableFeature[] {
   return [
     scenarioKpiBand({
       label: "Key figures of the lane matrix",
       schema: FreightRowSchema,
-      kpis: freightCargoServicesDataset.kpis,
+      kpis: (records: readonly FreightRow[]): readonly ShowcaseKpi[] => kpisOverRows(figures, records),
     }),
     // TODO(#51 engine): cellSelection({ mode: "single" }) — a focused lane cell lights up its origin row and destination
     // header (the focus path), and opens that one lane.
@@ -234,11 +243,16 @@ function freightFeatures(): readonly DataTableFeature[] {
  * port's lanes with their rates and transit times.
  */
 export function DataTableScenario12Example(): React.JSX.Element {
-  const [features] = React.useState(freightFeatures);
+  // analytics: wired by the analytics track. The the key figures of the rows shown still run in the browser, over every row, until the
+  // analytics track gives this table a server port.
+  const rows = useShowcaseDatasetRowsForAnalytics(FREIGHT_DATASET, FreightRowSchema);
+  const kpis = showcaseKpisOf(useShowcaseDatasetMeta(FREIGHT_DATASET).kpis);
+  const columns = React.useMemo((): DataTableColumnDef<FreightRow>[] => freightColumns(rows), [rows]);
+  const [features] = React.useState((): readonly DataTableFeature[] => freightFeatures(kpis));
   return (
     <DataTable
-      data={ORIGINS}
-      columns={COLUMNS}
+      data={rows}
+      columns={columns}
       getRowId={(row: FreightRow): string => row.id}
       aria-label="Container lanes, origin by destination"
       features={features}

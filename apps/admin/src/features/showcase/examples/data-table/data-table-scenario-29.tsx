@@ -1,8 +1,9 @@
 // Advanced scenario 29, Inventory Manager (#51, PRESETS.md): 10,000 stock lines in one windowed list, each with its
 // month (opening, receipts, sales, adjustments, book closing, the month-end count and its variance), its value at cost,
 // twelve months of stock flow, its status and whether it needs reordering, with the purchase order that would draft.
-// Department and status filters, search and sorting are the grid's; the key figures sum every line. The rows are made
-// once, on first use, never at import, and the window mounts only the lines in view. "Import" takes the month-end
+// Department and status filters, search and sorting are the grid's; the key figures sum every line. The API holds the
+// lines (`/showcase-datasets/inventory-manager`), sorts, filters and searches them and sends a cursor page at a time;
+// the window mounts only the lines in view. "Import" takes the month-end
 // count sheet (CSV or Excel: a SKU and its count per line) and recounts each line it names, so its variance, value,
 // status and reorder follow; "Needs reorder" is a one-press filter over the filter builder; and Views keeps the
 // person's own arrangements of the list by name, in this browser.
@@ -11,6 +12,8 @@
 // reach yet; typed receipts and counts need `editing()` and `validation()`, which the DataTable does not have (the
 // Spreadsheet does).
 
+import type { GridQuery } from "@repo/contracts";
+import { type InventoryRow, InventoryRowSchema } from "@repo/contracts/showcase";
 import type {
   CommitBatch,
   CommitOutcome,
@@ -26,34 +29,48 @@ import {
   DataTable,
   filterBuilder,
   importing,
+  infiniteScroll,
   inventoryPreset,
   quickFilters,
   savedViews,
   type DataTableColumnDef,
   type DataTableFeature,
+  type GridCommandBase,
   type GridFilterOption,
+  type GridState,
+  type GridQueryPort,
 } from "@repo/ui/components/data-table";
 import { cellRenderer } from "@repo/ui/components/data-table-cells/data-table-cells";
 import * as React from "react";
 import { z } from "zod";
 
-import { inventoryManagerDataset, type InventoryRow } from "@/features/showcase/sample-data/data-grid";
+import {
+  type ShowcaseRowChangeInput,
+  useShowcaseDatasetMeta,
+  useShowcaseDatasetSource,
+  useShowcaseRowCommands,
+} from "@/features/showcase/application/showcase-dataset-source";
+import { showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
 import { ScenarioKpiBand } from "./data-table-scenario-kit-16-30";
 
 /** How many stock lines the page shows: the dataset's 10,000. */
 export const INVENTORY_SIZE = 10_000;
 
-/** The seeded stock lines by size, made on first use and kept, so a second visit does not make them again. */
-const seeded = new Map<number, readonly InventoryRow[]>();
+/** The dataset of a list of `size` stock lines: the dataset's 10,000, or the API's variant of that size. */
+export function inventoryDatasetOf(size: number): string {
+  return size === INVENTORY_SIZE ? "inventory-manager" : `inventory-manager-${String(size)}`;
+}
 
-/** The first `size` seeded stock lines (the page's 10,000 unless asked), made the first time they are asked for. */
-export function inventoryRows(size: number = INVENTORY_SIZE): readonly InventoryRow[] {
-  const kept = seeded.get(size);
-  if (kept !== undefined) return kept;
-  const rows = inventoryManagerDataset.rows({ size }).toArray();
-  seeded.set(size, rows);
-  return rows;
+/** The stock lines in one cursor page. */
+export const INVENTORY_PAGE_SIZE = 100;
+
+/** The most SKUs one look-up asks for: the grid protocol's longest list. */
+const SKUS_PER_LOOKUP = 100;
+
+/** A stock line's id. */
+function lineId(row: InventoryRow): string {
+  return row.id;
 }
 
 /** Each department's badge tone, so a department reads the same on every line. */
@@ -123,25 +140,86 @@ export function linesAfterCounts(rows: readonly InventoryRow[], counts: readonly
   });
 }
 
+/** The query that finds the lines of `skus`, in one page. */
+export function linesOfSkusQuery(skus: readonly string[]): GridQuery {
+  return {
+    sorting: [],
+    filter: {
+      kind: "group",
+      combinator: "and",
+      children: [{ kind: "condition", field: "sku", operator: "in", values: [...skus] }],
+    },
+    search: "",
+    pagination: { kind: "offset", pageIndex: 0, pageSize: SKUS_PER_LOOKUP },
+    grouping: [],
+  };
+}
+
+/** `items` in runs of `size`. */
+function runsOf<TItem>(items: readonly TItem[], size: number): TItem[][] {
+  return Array.from({ length: Math.ceil(items.length / size) }, (_, run: number): TItem[] =>
+    items.slice(run * size, (run + 1) * size),
+  );
+}
+
 /**
- * The count sheet's committer: a count for a SKU none of `known` is refused with its row number, and the rest are
- * applied to the example's own lines through `apply`. A recount never changes a SKU, so `known` is read once.
+ * The count sheet's committer: it finds the lines of the counted SKUs through `lookup` (the API), refuses a count for
+ * a SKU no line has with its row number, and sends the recounted lines to `send` (the API keeps them).
  */
 export function stockCountCommitter(
-  known: ReadonlySet<string>,
-  apply: (counts: readonly StockCount[]) => void,
+  lookup: (skus: readonly string[]) => Promise<readonly InventoryRow[]>,
+  send: (lines: readonly InventoryRow[]) => Promise<void>,
 ): ImportCommitter<StockCount> {
   return {
     supportsAtomic: true,
-    commit: (batch: CommitBatch<StockCount>): Promise<CommitOutcome> => {
+    commit: async (batch: CommitBatch<StockCount>): Promise<CommitOutcome> => {
+      const skus = [...new Set(batch.records.map((entry): string => entry.record.sku))];
+      const found = (await Promise.all(runsOf(skus, SKUS_PER_LOOKUP).map(lookup))).flat();
+      const known = new Set(found.map((row: InventoryRow): string => row.sku));
       const kept = batch.records.filter((entry): boolean => known.has(entry.record.sku));
       const rejected = batch.records
         .filter((entry): boolean => !known.has(entry.record.sku))
         .map((entry) => ({ sourceRow: entry.sourceRow, message: `No stock line has the SKU ${entry.record.sku}.` }));
-      apply(kept.map((entry): StockCount => entry.record));
-      return Promise.resolve({ kind: "committed", rejected });
+      const lines = linesAfterCounts(
+        found,
+        kept.map((entry): StockCount => entry.record),
+      );
+      if (lines.length > 0) await send(lines);
+      return { kind: "committed", rejected };
     },
   };
+}
+
+/** The lines of `skus`, read through the table's own source; none when the API refuses the ask. */
+export async function linesOfSkus(
+  source: Pick<GridQueryPort<InventoryRow>, "load">,
+  skus: readonly string[],
+): Promise<readonly InventoryRow[]> {
+  const page = await source.load(linesOfSkusQuery(skus), {});
+  return page.ok ? page.value.rows : [];
+}
+
+/** A recount sent to the API: the recounted lines of a dataset. */
+export interface RecountCommand extends GridCommandBase<"recount"> {
+  readonly datasetId: string;
+  readonly lines: readonly InventoryRow[];
+}
+
+/** What the API is asked to change for a recount: each line's count and what follows from it, whatever its version. */
+export function recountChanges(command: RecountCommand): readonly ShowcaseRowChangeInput[] {
+  return command.lines.map((line: InventoryRow): ShowcaseRowChangeInput => ({
+    datasetId: command.datasetId,
+    rowId: line.id,
+    changes: {
+      monthEndCount: line.monthEndCount,
+      countVariance: line.countVariance,
+      stockValue: line.stockValue,
+      needsReorder: line.needsReorder,
+      poValue: line.poValue,
+      status: line.status,
+    },
+    version: null,
+  }));
 }
 
 /** The lines that need reordering, as a one-press filter. */
@@ -287,6 +365,7 @@ function inventoryFeatures(
         },
       },
     }),
+    infiniteScroll(),
     columnPinning(),
     filterBuilder({
       columns: {
@@ -312,6 +391,15 @@ function inventoryFeatures(
   ];
 }
 
+/**
+ * Opens with the SKU frozen at the start; the API sends the lines a cursor page at a time, appended as the reader
+ * scrolls.
+ */
+const INITIAL_STATE: Partial<GridState> = {
+  pagination: { kind: "cursor", cursor: null, pageSize: INVENTORY_PAGE_SIZE },
+  columnPinning: { start: ["sku"], end: [] },
+};
+
 /** The props of the example: how many lines it makes, and, in a test, the parsers that read a count sheet. */
 export interface DataTableScenario29Props {
   readonly size?: number;
@@ -327,25 +415,30 @@ export function DataTableScenario29Example({
   size = INVENTORY_SIZE,
   importParsers,
 }: DataTableScenario29Props): React.JSX.Element {
-  const [rows, setRows] = React.useState((): readonly InventoryRow[] => inventoryRows(size));
+  const datasetId = inventoryDatasetOf(size);
+  const source = useShowcaseDatasetSource(datasetId, InventoryRowSchema);
+  const kpis = showcaseKpisOf(useShowcaseDatasetMeta(datasetId).kpis);
+  const recounts = useShowcaseRowCommands(recountChanges);
   const [features] = React.useState((): readonly DataTableFeature[] =>
     inventoryFeatures(
-      stockCountCommitter(new Set(rows.map((row: InventoryRow): string => row.sku)), (counts: readonly StockCount[]): void => {
-        setRows((current: readonly InventoryRow[]): readonly InventoryRow[] => linesAfterCounts(current, counts));
-      }),
+      stockCountCommitter(
+        async (skus: readonly string[]): Promise<readonly InventoryRow[]> => linesOfSkus(source, skus),
+        async (lines: readonly InventoryRow[]): Promise<void> => {
+          await recounts.execute({ type: "recount", commandId: crypto.randomUUID(), datasetId, lines }, {});
+        },
+      ),
       importParsers,
     ),
   );
-  const kpis = React.useMemo(() => inventoryManagerDataset.kpis(rows), [rows]);
   return (
     <div className="flex w-full min-w-0 flex-col gap-4">
       <ScenarioKpiBand kpis={kpis} label="Stock position" />
       <DataTable
-        data={rows}
+        source={source}
         columns={COLUMNS}
-        getRowId={inventoryManagerDataset.rowId}
+        getRowId={lineId}
         features={features}
-        initialState={{ columnPinning: { start: ["sku"], end: [] } }}
+        initialState={INITIAL_STATE}
         aria-label="Stock lines"
       />
     </div>

@@ -4,6 +4,7 @@
 // key figures and the rows flagged for a watch or a cure notice are the scorecard preset's; the credits are the
 // consumer's own rule, worked out in the seeded data. Opening a claim or issuing a notice changes the example's rows.
 
+import { SHOWCASE_CURRENCY, type VendorSlaRow, VendorSlaRowSchema } from "@repo/contracts/showcase";
 import {
   analyticsCell,
   DataTable,
@@ -12,6 +13,7 @@ import {
   type DataTableAnalyticsState,
   type DataTableColumnDef,
   type DataTableFeature,
+  type GridCommandBase,
   type GridState,
   type MeasureOptions,
   type ScorecardPresetOptions,
@@ -24,12 +26,39 @@ import {
 import { toastMessage } from "@repo/ui/components/toast";
 import * as React from "react";
 
-import { SAMPLE_CURRENCY, vendorSlaScorecardDataset, type VendorSlaRow } from "@/features/showcase/sample-data/data-grid";
+import {
+  type ShowcaseRowChangeInput,
+  useShowcaseDatasetMeta,
+  useShowcaseDatasetRowsForAnalytics,
+  useShowcaseRowCommands,
+} from "@/features/showcase/application/showcase-dataset-source";
+import { showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
-import { dataTableKpis } from "./data-table-scenario-kit-16-30";
+import { dataTableKpis, kpisOverRows } from "./data-table-scenario-kit-16-30";
 
-/** The thirty SLA rows, the same every time. */
-export const VENDOR_SLA_ROWS: readonly VendorSlaRow[] = vendorSlaScorecardDataset.rows().toArray();
+/** The dataset the scorecard reads: the thirty SLA rows, on the API. */
+export const VENDOR_SLA_DATASET = "vendor-sla-scorecard";
+
+/** An SLA row's id. */
+function slaId(row: VendorSlaRow): string {
+  return row.id;
+}
+
+/** A claim opened against an SLA: the row, and how many claims it has open now. */
+export interface OpenClaimCommand extends GridCommandBase<"open-claim"> {
+  readonly rowId: string;
+  readonly claimsOpen: number;
+}
+
+/** What the API is asked to change when a claim is opened: the row's open claims, whatever its version. */
+export function claimChanges(command: OpenClaimCommand): readonly ShowcaseRowChangeInput[] {
+  return [{ datasetId: VENDOR_SLA_DATASET, rowId: command.rowId, changes: { claimsOpen: command.claimsOpen }, version: null }];
+}
+
+/** The stored rows with the claims opened here since they were read. */
+export function withClaims(rows: readonly VendorSlaRow[], claims: ReadonlyMap<string, number>): readonly VendorSlaRow[] {
+  return rows.map((row: VendorSlaRow): VendorSlaRow => ({ ...row, claimsOpen: claims.get(row.id) ?? row.claimsOpen }));
+}
 
 /** An SLA's standing, in words and tone. */
 const STATUS_OPTIONS: readonly StatusCellOption[] = [
@@ -70,7 +99,7 @@ function moneyColumn(accessorKey: "credit" | "creditCap", header: string): DataT
   return {
     accessorKey,
     header,
-    cell: analyticsCell(cellRenderer<VendorSlaRow, "currency">("currency", { currency: SAMPLE_CURRENCY })),
+    cell: analyticsCell(cellRenderer<VendorSlaRow, "currency">("currency", { currency: SHOWCASE_CURRENCY })),
     meta: { label: header, align: "end" },
   };
 }
@@ -218,7 +247,7 @@ const RULES: ScorecardPresetOptions["rules"] = [
 
 /** A money measure summed over an area. */
 function moneySum(column: string): MeasureOptions {
-  return { column, kind: "money", currency: SAMPLE_CURRENCY, aggregations: ["sum"] };
+  return { column, kind: "money", currency: SHOWCASE_CURRENCY, aggregations: ["sum"] };
 }
 
 /**
@@ -248,7 +277,13 @@ const INITIAL_ANALYTICS: Partial<DataTableAnalyticsState> = { grouping: [{ colum
 
 /** The scorecard under its key figures; its actions open claims and issue cure notices. */
 export function DataTableScenario30Example(): React.JSX.Element {
-  const [rows, setRows] = React.useState<readonly VendorSlaRow[]>(VENDOR_SLA_ROWS);
+  // analytics: wired by the analytics track. The scorecard's grouping, totals and rules still run in the browser,
+  // over every row, until the analytics track gives it a server port.
+  const stored = useShowcaseDatasetRowsForAnalytics(VENDOR_SLA_DATASET, VendorSlaRowSchema);
+  const kpis = showcaseKpisOf(useShowcaseDatasetMeta(VENDOR_SLA_DATASET).kpis);
+  const claimsPort = useShowcaseRowCommands(claimChanges);
+  const [claims, setClaims] = React.useState<ReadonlyMap<string, number>>(new Map());
+  const rows = React.useMemo((): readonly VendorSlaRow[] => withClaims(stored, claims), [stored, claims]);
   const [notices, setNotices] = React.useState<ReadonlySet<string>>(new Set());
   const [lastAction, setLastAction] = React.useState("");
 
@@ -263,15 +298,15 @@ export function DataTableScenario30Example(): React.JSX.Element {
           toastMessage.warning({ title: "Cure notice issued", description: message });
         },
         openClaim: (row: VendorSlaRow): void => {
-          setRows((previous) =>
-            previous.map((item): VendorSlaRow => (item.id === row.id ? { ...item, claimsOpen: item.claimsOpen + 1 } : item)),
-          );
+          const claimsOpen = row.claimsOpen + 1;
+          setClaims((previous) => new Map([...previous, [row.id, claimsOpen]]));
+          void claimsPort.execute({ type: "open-claim", commandId: crypto.randomUUID(), rowId: row.id, claimsOpen }, {});
           const message = `Claim opened against ${row.vendor} for ${row.area.toLowerCase()} at ${row.site}.`;
           setLastAction(message);
           toastMessage.info({ title: "Claim opened", description: message });
         },
       }),
-    [notices],
+    [notices, claimsPort],
   );
 
   return (
@@ -279,11 +314,11 @@ export function DataTableScenario30Example(): React.JSX.Element {
       <DataTable
         data={rows}
         columns={columns}
-        getRowId={vendorSlaScorecardDataset.rowId}
+        getRowId={slaId}
         features={FEATURES}
         initialState={INITIAL_STATE}
         initialAnalyticsState={INITIAL_ANALYTICS}
-        kpis={dataTableKpis(vendorSlaScorecardDataset.kpis(rows))}
+        kpis={dataTableKpis(kpisOverRows(kpis, rows))}
         aria-label="Vendor SLA scorecard"
       />
       <p role="status" className="min-h-5 text-sm text-muted-foreground">

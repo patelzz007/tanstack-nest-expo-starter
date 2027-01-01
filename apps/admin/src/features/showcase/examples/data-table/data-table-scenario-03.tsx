@@ -7,6 +7,7 @@
 // come through the table's `kpis` prop, the rows arrive sorted best first within each band, and the filter row and the
 // five-tab sheet wait for the engine (the TODOs below).
 
+import { type CampaignTargetRow, CampaignTargetRowSchema, SHOWCASE_CURRENCY } from "@repo/contracts/showcase";
 import type { ConditionalRuleInput, NumberFormatInput } from "@repo/ui-kit-logic";
 import {
   analyticsCell,
@@ -23,86 +24,94 @@ import {
 import { cellRenderer } from "@repo/ui/components/data-table-cells/data-table-cells";
 import * as React from "react";
 
+import {
+  useShowcaseDatasetMeta,
+  useShowcaseDatasetRowsForAnalytics,
+} from "@/features/showcase/application/showcase-dataset-source";
 import { compactMoneyKpi, tableKpiOf } from "@/features/showcase/examples/data-table/data-table-scenario-parts";
-import { campaignTargetReviewDataset, SAMPLE_CURRENCY, type CampaignTargetRow } from "@/features/showcase/sample-data/data-grid";
+import { showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
-/** The campaigns, the same every time. */
-const CAMPAIGNS: readonly CampaignTargetRow[] = campaignTargetReviewDataset.rows().toArray();
+/** The dataset the scenario reads: the campaigns, on the API. */
+export const CAMPAIGN_TARGET_DATASET = "campaign-target-review";
 
-/** The widest variance either side of zero, in percent, so every bar shares one scale. */
-export const VARIANCE_SCALE = Math.max(1, ...CAMPAIGNS.map((campaign) => Math.abs(campaign.variancePercent)));
+/** The largest variance of `campaigns`, either way: the shared scale of every variance bar. */
+export function varianceScaleOf(campaigns: readonly CampaignTargetRow[]): number {
+  return Math.max(1, ...campaigns.map((campaign) => Math.abs(campaign.variancePercent)));
+}
 
 /** A signed percentage in percent units, "+12.5". */
 const SIGNED_PERCENT: NumberFormatInput = { maximumFractionDigits: 1, signDisplay: "exceptZero" };
 
 /** The columns. The bands group by channel; every money column is summed in each band. */
-const COLUMNS: readonly DataTableColumnDef<CampaignTargetRow>[] = [
-  { accessorKey: "campaign", header: "Campaign", size: 230 },
-  {
-    accessorKey: "channel",
-    header: "Channel",
-    size: 130,
-    cell: analyticsCell(cellRenderer<CampaignTargetRow, "badge">("badge", { variant: "outline" })),
-  },
-  { accessorKey: "market", header: "Market", size: 150 },
-  {
-    accessorKey: "owner",
-    header: "Owner",
-    size: 190,
-    cell: analyticsCell(cellRenderer<CampaignTargetRow, "avatar">("avatar", {})),
-  },
-  {
-    accessorKey: "actual",
-    header: "Actual",
-    size: 140,
-    meta: { align: "end", description: "Sales the campaign drove this quarter" },
-    cell: analyticsCell(cellRenderer<CampaignTargetRow, "currency">("currency", { currency: SAMPLE_CURRENCY })),
-  },
-  {
-    accessorKey: "target",
-    header: "Target",
-    size: 140,
-    meta: { align: "end" },
-    cell: analyticsCell(cellRenderer<CampaignTargetRow, "currency">("currency", { currency: SAMPLE_CURRENCY })),
-  },
-  {
-    accessorKey: "variance",
-    header: "Variance",
-    size: 140,
-    meta: { align: "end", description: "Actual less target" },
-    cell: analyticsCell(
-      cellRenderer<CampaignTargetRow, "currency">("currency", {
-        currency: SAMPLE_CURRENCY,
-        format: { signDisplay: "exceptZero" },
-      }),
-    ),
-  },
-  {
-    accessorKey: "variancePercent",
-    header: "vs target, %",
-    size: 190,
-    meta: { description: "The variance as a share of target: right of the line is ahead, left is behind" },
-    cell: analyticsCell(
-      cellRenderer<CampaignTargetRow, "bar">("bar", {
-        variant: "diverging",
-        max: VARIANCE_SCALE,
-        tone: "success",
-        format: SIGNED_PERCENT,
-      }),
-    ),
-  },
-  {
-    accessorKey: "attainment",
-    header: "Attainment",
-    size: 120,
-    meta: { align: "end", description: "Actual as a share of target" },
-    cell: analyticsCell(
-      cellRenderer<CampaignTargetRow, "percentage">("percentage", {
-        format: { input: "percent", maximumFractionDigits: 1 },
-      }),
-    ),
-  },
-];
+export function reviewColumns(varianceScale: number): DataTableColumnDef<CampaignTargetRow>[] {
+  return [
+    { accessorKey: "campaign", header: "Campaign", size: 230 },
+    {
+      accessorKey: "channel",
+      header: "Channel",
+      size: 130,
+      cell: analyticsCell(cellRenderer<CampaignTargetRow, "badge">("badge", { variant: "outline" })),
+    },
+    { accessorKey: "market", header: "Market", size: 150 },
+    {
+      accessorKey: "owner",
+      header: "Owner",
+      size: 190,
+      cell: analyticsCell(cellRenderer<CampaignTargetRow, "avatar">("avatar", {})),
+    },
+    {
+      accessorKey: "actual",
+      header: "Actual",
+      size: 140,
+      meta: { align: "end", description: "Sales the campaign drove this quarter" },
+      cell: analyticsCell(cellRenderer<CampaignTargetRow, "currency">("currency", { currency: SHOWCASE_CURRENCY })),
+    },
+    {
+      accessorKey: "target",
+      header: "Target",
+      size: 140,
+      meta: { align: "end" },
+      cell: analyticsCell(cellRenderer<CampaignTargetRow, "currency">("currency", { currency: SHOWCASE_CURRENCY })),
+    },
+    {
+      accessorKey: "variance",
+      header: "Variance",
+      size: 140,
+      meta: { align: "end", description: "Actual less target" },
+      cell: analyticsCell(
+        cellRenderer<CampaignTargetRow, "currency">("currency", {
+          currency: SHOWCASE_CURRENCY,
+          format: { signDisplay: "exceptZero" },
+        }),
+      ),
+    },
+    {
+      accessorKey: "variancePercent",
+      header: "vs target, %",
+      size: 190,
+      meta: { description: "The variance as a share of target: right of the line is ahead, left is behind" },
+      cell: analyticsCell(
+        cellRenderer<CampaignTargetRow, "bar">("bar", {
+          variant: "diverging",
+          max: varianceScale,
+          tone: "success",
+          format: SIGNED_PERCENT,
+        }),
+      ),
+    },
+    {
+      accessorKey: "attainment",
+      header: "Attainment",
+      size: 120,
+      meta: { align: "end", description: "Actual as a share of target" },
+      cell: analyticsCell(
+        cellRenderer<CampaignTargetRow, "percentage">("percentage", {
+          format: { input: "percent", maximumFractionDigits: 1 },
+        }),
+      ),
+    },
+  ];
+}
 
 /** The attainment tints: red text under 90 % of target, green at 110 % and over. */
 const RULES: readonly ConditionalRuleInput[] = [
@@ -122,7 +131,7 @@ const RULES: readonly ConditionalRuleInput[] = [
 
 /** A money measure: each band's sum of one column. */
 function moneySum(column: string): MeasureOptions {
-  return { column, kind: "money", currency: SAMPLE_CURRENCY, aggregations: ["sum"] };
+  return { column, kind: "money", currency: SHOWCASE_CURRENCY, aggregations: ["sum"] };
 }
 
 /** The features, built once: the table reads its list on the first render. */
@@ -159,26 +168,29 @@ const INITIAL_STATE: Partial<GridState> = { sorting: [{ id: "variancePercent", d
 /** The rows banded by channel. */
 const INITIAL_ANALYTICS: Partial<DataTableAnalyticsState> = { grouping: [{ column: "channel" }] };
 
-/** The key figures of every campaign. */
-const KPIS: readonly DataTableKpi[] = campaignTargetReviewDataset.kpis(CAMPAIGNS).map(compactMoneyKpi).map(tableKpiOf);
-
 /**
  * Scenario 3. The key figures sit above the channel bands; each band's header row carries its sums and its own
  * attainment, and the last row the grand total. Collapse a band, group by market or owner instead, or open the chart
  * of the variance by channel.
  */
 export function DataTableScenario03Example(): React.JSX.Element {
+  // analytics: wired by the analytics track. The channel bands, their sums and the grand total still run in the browser, over every row, until the
+  // analytics track gives this table a server port.
+  const rows = useShowcaseDatasetRowsForAnalytics(CAMPAIGN_TARGET_DATASET, CampaignTargetRowSchema);
+  const kpis = showcaseKpisOf(useShowcaseDatasetMeta(CAMPAIGN_TARGET_DATASET).kpis);
+  const columns = React.useMemo((): DataTableColumnDef<CampaignTargetRow>[] => reviewColumns(varianceScaleOf(rows)), [rows]);
+  const figures = React.useMemo((): DataTableKpi[] => kpis.map(compactMoneyKpi).map(tableKpiOf), [kpis]);
   const [features] = React.useState(reviewFeatures);
   return (
     <DataTable
-      data={CAMPAIGNS}
-      columns={COLUMNS}
+      data={rows}
+      columns={columns}
       getRowId={(campaign: CampaignTargetRow): string => campaign.id}
       aria-label="Campaigns against target"
       features={features}
       initialState={INITIAL_STATE}
       initialAnalyticsState={INITIAL_ANALYTICS}
-      kpis={KPIS}
+      kpis={figures}
     />
   );
 }

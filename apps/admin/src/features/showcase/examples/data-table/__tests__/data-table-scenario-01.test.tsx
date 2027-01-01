@@ -1,14 +1,16 @@
-import type { GridRowActionCommand } from "@repo/ui/components/data-table";
 // @vitest-environment jsdom
 // Scenario 1, Ad Campaign Performance, used: the band of key figures follows the search, a chart column sorts by its
 // number, the filter builder narrows the campaigns (a chip then removes the condition), the Export menu writes the
 // page, a row's menu pauses, duplicates and deletes a campaign (with Undo), the side sheet opens its three tabs, and
 // axe finds nothing serious.
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { type AdCampaignRow, AdCampaignRowSchema } from "@repo/contracts/showcase";
+import type { GridRowActionCommand } from "@repo/ui/components/data-table";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
+  AD_CAMPAIGN_DATASET,
   campaignBoardAfter,
   campaignChangeOf,
   DataTableScenario01Example,
@@ -16,14 +18,13 @@ import {
   toggledStatus,
   type CampaignBoard,
 } from "@/features/showcase/examples/data-table/data-table-scenario-01";
-import { adCampaignPerformanceDataset, type AdCampaignRow } from "@/features/showcase/sample-data/data-grid";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { renderOver, storedApi, storedRows } from "./data-table-scenario-api";
 import { addBuilderCondition, csvLines, exportFile, memoryExportSink } from "./data-table-wiring-test-kit";
 
-const CAMPAIGNS: readonly AdCampaignRow[] = adCampaignPerformanceDataset.rows().toArray();
+const CAMPAIGNS = storedRows(AD_CAMPAIGN_DATASET, AdCampaignRowSchema);
 
 /** The first campaign of the list, which every test reads. */
 function firstCampaign(): AdCampaignRow {
@@ -55,11 +56,15 @@ describe("DataTableScenario01Example", () => {
   installJsdomUiShims();
 
   it("draws the campaigns with the key figures of every one, and no serious accessibility issue", async () => {
-    render(<DataTableScenario01Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(AD_CAMPAIGN_DATASET), <DataTableScenario01Example />);
     expect(screen.getByRole("grid", { name: "Ad campaigns" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Key figures of the campaigns shown" })).toBeTruthy();
-    const all = adCampaignPerformanceDataset.kpis(CAMPAIGNS);
-    expect(all.map((kpi) => kpi.id)).toEqual(["spend", "revenue", "conversions", "roas"]);
+    expect([...document.querySelectorAll("[data-kpi-id]")].map((card) => card.getAttribute("data-kpi-id"))).toEqual([
+      "spend",
+      "revenue",
+      "conversions",
+      "roas",
+    ]);
     expect(figure("conversions")).toContain(CAMPAIGNS.reduce((sum, row) => sum + row.conversions, 0).toLocaleString("en-MY"));
     expect(figure("roas")).toContain("Target");
     expect(await accessibilityViolations(document.body)).toEqual([]);
@@ -67,7 +72,7 @@ describe("DataTableScenario01Example", () => {
 
   it("rolls the band up over the campaigns the search leaves", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario01Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(AD_CAMPAIGN_DATASET), <DataTableScenario01Example />);
     const product = firstCampaign().name.split(" · ").at(0) ?? "";
     await user.type(screen.getByRole("searchbox", { name: "Search rows" }), product);
     const matching = CAMPAIGNS.filter((row) => row.name.includes(product));
@@ -79,7 +84,7 @@ describe("DataTableScenario01Example", () => {
 
   it("narrows the campaigns to one status in the filter builder, and a chip takes the condition off", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario01Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(AD_CAMPAIGN_DATASET), <DataTableScenario01Example />);
     await addBuilderCondition(user, { column: "Status", operator: "is any of", ticks: ["Paused"] });
     const paused = CAMPAIGNS.filter((row) => row.status === "paused");
     await waitFor((): void => {
@@ -95,7 +100,7 @@ describe("DataTableScenario01Example", () => {
   it("exports the page shown as CSV, one line per campaign under the headers", async () => {
     const user = userEvent.setup();
     const sink = memoryExportSink();
-    render(<DataTableScenario01Example exportSink={sink} />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(AD_CAMPAIGN_DATASET), <DataTableScenario01Example exportSink={sink} />);
     const { file, message } = await exportFile(user, sink, "CSV");
     expect(file?.name).toBe("Ad campaigns.csv");
     expect(file?.mediaType).toMatch(/^text\/csv/u);
@@ -107,7 +112,7 @@ describe("DataTableScenario01Example", () => {
 
   it("sorts the conversions chart by the total behind it", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario01Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(AD_CAMPAIGN_DATASET), <DataTableScenario01Example />);
     const header = screen.getByRole("columnheader", { name: /Conversions, 30 days/u });
     await user.click(within(header).getByRole("button", { name: /^Conversions, 30 days/u }));
     await waitFor((): void => {
@@ -120,7 +125,7 @@ describe("DataTableScenario01Example", () => {
 
   it("pauses a campaign from its menu, then deletes it and puts it back with Undo", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario01Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(AD_CAMPAIGN_DATASET), <DataTableScenario01Example />);
     const top = CAMPAIGNS.toSorted((left, right) => right.revenue - left.revenue).at(0);
     if (top === undefined) throw new Error("no campaigns");
     await user.click(screen.getByRole("button", { name: `Actions for ${top.name}` }));
@@ -147,7 +152,7 @@ describe("DataTableScenario01Example", () => {
 
   it("duplicates a campaign as a draft", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario01Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(AD_CAMPAIGN_DATASET), <DataTableScenario01Example />);
     const top = CAMPAIGNS.toSorted((left, right) => right.revenue - left.revenue).at(0);
     if (top === undefined) throw new Error("no campaigns");
     await user.click(screen.getByRole("button", { name: `Actions for ${top.name}` }));
@@ -159,7 +164,7 @@ describe("DataTableScenario01Example", () => {
 
   it("opens a campaign in the side sheet and steps through its three tabs", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario01Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(AD_CAMPAIGN_DATASET), <DataTableScenario01Example />);
     const top = CAMPAIGNS.toSorted((left, right) => right.revenue - left.revenue).at(0);
     if (top === undefined) throw new Error("no campaigns");
     await user.click(screen.getByRole("button", { name: `Open ${top.name}` }));

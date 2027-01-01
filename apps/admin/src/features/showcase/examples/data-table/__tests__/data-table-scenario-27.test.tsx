@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { InvoiceRowSchema } from "@repo/contracts/showcase";
 import { toastMessage } from "@repo/ui/components/toast";
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -7,25 +8,21 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   DataTableScenario27Example,
   groupIdOf,
-  INVOICE_ROWS,
+  INVOICE_DATASET,
   OPEN_STEP,
   paid,
   stepTone,
   timelineTile,
 } from "@/features/showcase/examples/data-table/data-table-scenario-27";
 
-import {
-  kpiLabels,
-  kpiTile,
-  pageViolations,
-  renderScenario,
-  rowIds,
-  tableNamed,
-  useScenarioHarness,
-} from "./data-table-scenario-16-30-harness";
+import { kpiLabels, kpiTile, pageViolations, rowIds, tableNamed, useScenarioHarness } from "./data-table-scenario-16-30-harness";
+import { expectOpeningQuery, renderOver, settle, storedApi, storedRows } from "./data-table-scenario-api";
 import { exportFile, memoryExportSink, openExport } from "./data-table-wiring-test-kit";
 
 useScenarioHarness();
+
+/** The 60 invoices the API stores. */
+const INVOICE_ROWS = storedRows(INVOICE_DATASET, InvoiceRowSchema);
 
 afterEach((): void => {
   vi.restoreAllMocks();
@@ -54,8 +51,10 @@ function invoiceRow(table: HTMLElement, id: string): HTMLElement {
 }
 
 describe("scenario 27, Invoice Manager", () => {
-  it("sections the seeded invoices by next step, the most overdue first, with only the escalations open", async () => {
-    renderScenario(<DataTableScenario27Example />);
+  it("sections the stored invoices by next step, the most overdue first, with only the escalations open", async () => {
+    const api = storedApi(INVOICE_DATASET);
+    await renderOver(api, <DataTableScenario27Example />);
+    expectOpeningQuery(api, INVOICE_DATASET, [], 1000);
     const table = tableNamed("Invoice manager");
     const groups = [...table.querySelectorAll('tr[data-slot="data-table-group-row"]')].map((row) =>
       row.getAttribute("data-group-id"),
@@ -66,44 +65,70 @@ describe("scenario 27, Invoice Manager", () => {
     expect(await pageViolations()).toEqual([]);
   });
 
-  it("writes an amount in the invoice's own currency and the total in ringgit", () => {
-    renderScenario(<DataTableScenario27Example />);
+  it("writes an amount in the invoice's own currency and the total in ringgit", async () => {
+    await renderOver(storedApi(INVOICE_DATASET), <DataTableScenario27Example />);
     const table = tableNamed("Invoice manager");
     fireEvent.click(screen.getByRole("button", { name: "Expand all" }));
     const foreign = INVOICE_ROWS.find((row) => row.currency === "JPY");
-    expect(invoiceRow(table, foreign?.id ?? "").textContent).toMatch(/¥|JP¥|JPY/u);
-    expect(table.querySelector('tr[data-slot="data-table-total-row"]')?.textContent).toMatch(/RM/u);
+    await settle((): void => {
+      expect(invoiceRow(table, foreign?.id ?? "").textContent).toMatch(/¥|JP¥|JPY/u);
+    });
+    await settle((): void => {
+      expect(table.querySelector('tr[data-slot="data-table-total-row"]')?.textContent).toMatch(/RM/u);
+    });
   });
 
-  it("sends a reminder once: the status line and a toast say so, and the action goes", () => {
+  it("sends a reminder once: the status line and a toast say so, and the action goes", async () => {
     const success = vi.spyOn(toastMessage, "success");
-    renderScenario(<DataTableScenario27Example />);
+    await renderOver(storedApi(INVOICE_DATASET), <DataTableScenario27Example />);
     const table = tableNamed("Invoice manager");
     const [id] = invoicesOf(OPEN_STEP);
     const row = invoiceRow(table, id ?? "");
     fireEvent.click(within(row).getByRole("button", { name: "Send reminder" }));
     const invoice = INVOICE_ROWS.find((item) => item.id === id);
-    expect(screen.getByText(`Reminder sent to ${invoice?.customer ?? ""} for ${id ?? ""}.`)).toBeDefined();
-    expect(success).toHaveBeenCalledOnce();
-    expect(within(invoiceRow(table, id ?? "")).queryByRole("button", { name: "Send reminder" })).toBeNull();
+    await settle((): void => {
+      expect(screen.getByText(`Reminder sent to ${invoice?.customer ?? ""} for ${id ?? ""}.`)).toBeDefined();
+    });
+    await settle((): void => {
+      expect(success).toHaveBeenCalledOnce();
+    });
+    await settle((): void => {
+      expect(within(invoiceRow(table, id ?? "")).queryByRole("button", { name: "Send reminder" })).toBeNull();
+    });
   });
 
-  it("records a payment once the reminder has gone: the invoice leaves the escalations and the outstanding figure drops", () => {
+  it("records a payment once the reminder has gone: the invoice leaves the escalations and the outstanding figure drops, and the API is told", async () => {
     vi.spyOn(toastMessage, "success");
-    renderScenario(<DataTableScenario27Example />);
+    const api = storedApi(INVOICE_DATASET);
+    await renderOver(api, <DataTableScenario27Example />);
     const table = tableNamed("Invoice manager");
     const [id] = invoicesOf(OPEN_STEP);
     const before = kpiTile("outstanding").textContent;
     fireEvent.click(within(invoiceRow(table, id ?? "")).getByRole("button", { name: "Send reminder" }));
     fireEvent.click(within(invoiceRow(table, id ?? "")).getByRole("button", { name: "Record payment" }));
-    expect(rowIds(table)).not.toContain(id);
-    expect(kpiTile("outstanding").textContent).not.toBe(before);
-    expect(screen.getByText(`Payment recorded for ${id ?? ""}; it now waits on the bank.`)).toBeDefined();
+    await settle((): void => {
+      expect(rowIds(table)).not.toContain(id);
+    });
+    await settle((): void => {
+      expect(kpiTile("outstanding").textContent).not.toBe(before);
+    });
+    await settle((): void => {
+      expect(screen.getByText(`Payment recorded for ${id ?? ""}; it now waits on the bank.`)).toBeDefined();
+    });
+    await settle((): void => {
+      expect(api.changes).toEqual([
+        {
+          datasetId: INVOICE_DATASET,
+          rowId: id ?? "",
+          change: { changes: { balance: 0, balanceMyr: 0, risk: "low", nextStep: "Awaiting payment" }, version: null },
+        },
+      ]);
+    });
   });
 
   it("records a payment from the row's menu, where it waits beside the reminder", async () => {
     vi.spyOn(toastMessage, "success");
-    renderScenario(<DataTableScenario27Example />);
+    await renderOver(storedApi(INVOICE_DATASET), <DataTableScenario27Example />);
     const table = tableNamed("Invoice manager");
     const [id] = invoicesOf(OPEN_STEP);
     await act(async () => {
@@ -112,7 +137,9 @@ describe("scenario 27, Invoice Manager", () => {
     await act(async () => {
       fireEvent.click(await screen.findByRole("menuitem", { name: "Record payment" }));
     });
-    expect(rowIds(table)).not.toContain(id);
+    await settle((): void => {
+      expect(rowIds(table)).not.toContain(id);
+    });
   });
 
   it("clears a paid invoice, tones the steps and tiles the timeline", () => {
@@ -130,7 +157,7 @@ describe("scenario 27, Invoice Manager", () => {
   it("exports the invoices as an Excel workbook, and offers a PDF too", async () => {
     const user = userEvent.setup();
     const sink = memoryExportSink();
-    renderScenario(<DataTableScenario27Example exportSink={sink} />);
+    await renderOver(storedApi(INVOICE_DATASET), <DataTableScenario27Example exportSink={sink} />);
     const pdf = await openExport(user, "PDF");
     await user.click(within(pdf).getByRole("button", { name: "Cancel" }));
     const { file, message } = await exportFile(user, sink, "Excel (XLSX)");

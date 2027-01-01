@@ -10,6 +10,14 @@
 // feature list read once cannot see. It rolls up every product, whichever status segment is pressed. The segments are
 // quick-filter presets over the filter builder's tree, which `quickFilters()` needs.
 
+import {
+  PRODUCT_KPI_GUARDRAILS,
+  PRODUCT_KPI_MARKETS,
+  PRODUCT_KPI_PROMO_WEEKS,
+  type ProductKpiRow,
+  ProductKpiRowSchema,
+  SHOWCASE_CURRENCY,
+} from "@repo/contracts/showcase";
 import type { CellTone } from "@repo/ui-kit-logic";
 import type { BadgeVariant } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
@@ -53,20 +61,16 @@ import { Slider } from "@repo/ui/components/slider";
 import * as React from "react";
 
 import {
-  PRODUCT_KPI_GUARDRAILS,
-  PRODUCT_KPI_MARKETS,
-  PRODUCT_KPI_PROMO_WEEKS,
-  productKpiGridDataset,
-  ProductKpiRowSchema,
-  SAMPLE_CURRENCY,
-  type ProductKpiRow,
-  type SampleKpi,
-} from "@/features/showcase/sample-data/data-grid";
+  useShowcaseDatasetMeta,
+  useShowcaseDatasetRowsForAnalytics,
+} from "@/features/showcase/application/showcase-dataset-source";
+import { type ShowcaseKpi, showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
+import { kpisOverRows } from "./data-table-scenario-kit-16-30";
 import { choicePresets, localCommandPort, ScenarioKpiBand, withRecord } from "./data-table-scenario-parts";
 
-/** The products, the same every time. */
-const PRODUCTS: readonly ProductKpiRow[] = productKpiGridDataset.rows().toArray();
+/** The dataset the scenario reads: the 29 products, on the API. */
+export const PRODUCT_KPI_DATASET = "product-kpi-grid";
 
 /** The three guardrails: revenue at least (in sen), margin at least and discount at most (in percent). */
 export interface Guardrails {
@@ -90,7 +94,7 @@ const STATUSES: readonly StatusCellOption[] = [
 const STATUS_OPTIONS = STATUSES.map(({ value, label }) => ({ value, label }));
 
 /** Money in whole ringgit, for the revenue slider. */
-const RINGGIT = new Intl.NumberFormat("en-MY", { style: "currency", currency: SAMPLE_CURRENCY, maximumFractionDigits: 0 });
+const RINGGIT = new Intl.NumberFormat("en-MY", { style: "currency", currency: SHOWCASE_CURRENCY, maximumFractionDigits: 0 });
 
 /** The sen in a ringgit. */
 const SEN = 100;
@@ -188,7 +192,7 @@ export function productColumns(guardrails: Guardrails): readonly DataTableColumn
       header: "Revenue",
       size: 140,
       meta: { align: "end", description: "Revenue over the last 12 weeks" },
-      cell: analyticsCell(cellRenderer<ProductKpiRow, "currency">("currency", { currency: SAMPLE_CURRENCY })),
+      cell: analyticsCell(cellRenderer<ProductKpiRow, "currency">("currency", { currency: SHOWCASE_CURRENCY })),
     },
     {
       id: "weeklyRevenue",
@@ -303,10 +307,17 @@ const INITIAL_STATE: Partial<GridState> = {
   sorting: [{ id: "revenue", desc: true }],
 };
 
-/** The band's figures: the dataset's, with the margin target and the breach count following the guardrails. */
-export function productKpis(products: readonly ProductKpiRow[], guardrails: Guardrails): readonly SampleKpi[] {
+/**
+ * The band's figures: the dataset's `figures` over `products`, with the margin target and the breach count following
+ * the guardrails.
+ */
+export function productKpis(
+  figures: readonly ShowcaseKpi[],
+  products: readonly ProductKpiRow[],
+  guardrails: Guardrails,
+): readonly ShowcaseKpi[] {
   const outside = products.filter((product): boolean => breachesOf(product, guardrails).length > 0).length;
-  return productKpiGridDataset.kpis(products).map((kpi): SampleKpi => {
+  return kpisOverRows(figures, products).map((kpi): ShowcaseKpi => {
     if (kpi.id === "breaches") return { ...kpi, value: { ...kpi.value, current: outside } };
     if (kpi.id === "margin") return { ...kpi, value: { ...kpi.value, target: guardrails.minMargin } };
     return kpi;
@@ -361,8 +372,10 @@ export function productBoardAfter(board: ProductBoard, change: ProductChange): P
   }
 }
 
-/** The board the example opens on. */
-const FIRST_BOARD: ProductBoard = { products: PRODUCTS, guardrails: PRODUCT_KPI_GUARDRAILS, lastDecision: null };
+/** The first state: the stored products, the starting guardrails and no decision to undo. */
+export function firstBoard(rows: readonly ProductKpiRow[]): ProductBoard {
+  return { products: rows, guardrails: PRODUCT_KPI_GUARDRAILS, lastDecision: null };
+}
 
 /** The decisions a row's menu offers; each is hidden on a product that already has it. */
 const DECISIONS: readonly Decision[] = ["keep", "promote", "reprice", "delist"];
@@ -391,7 +404,7 @@ export function ProductSheet({ product }: { readonly product: ProductKpiRow }): 
         <dd>{product.category}</dd>
         <dt className="text-muted-foreground">Revenue, 12 weeks</dt>
         <dd>
-          <CurrencyCell row={product} value={product.revenue} config={{ currency: SAMPLE_CURRENCY }} />
+          <CurrencyCell row={product} value={product.revenue} config={{ currency: SHOWCASE_CURRENCY }} />
         </dd>
         <dt className="text-muted-foreground">Decision</dt>
         <dd>{decisionLabel(product.decision)}</dd>
@@ -562,11 +575,15 @@ function productFeatures(dispatch: (change: ProductChange) => void): readonly Da
  * decision, with Undo; the button at the end of a row opens the product.
  */
 export function DataTableScenario08Example(): React.JSX.Element {
-  const [board, dispatch] = React.useReducer(productBoardAfter, FIRST_BOARD);
+  // analytics: wired by the analytics track. The guardrail breaches, decisions (kept in the browser) and the key figures of every product still run in the browser, over every row, until the
+  // analytics track gives this table a server port.
+  const rows = useShowcaseDatasetRowsForAnalytics(PRODUCT_KPI_DATASET, ProductKpiRowSchema);
+  const figures = showcaseKpisOf(useShowcaseDatasetMeta(PRODUCT_KPI_DATASET).kpis);
+  const [board, dispatch] = React.useReducer(productBoardAfter, rows, firstBoard);
   const [features] = React.useState((): readonly DataTableFeature[] => productFeatures(dispatch));
   const { guardrails, lastDecision } = board;
   const columns = React.useMemo(() => productColumns(guardrails), [guardrails]);
-  const kpis = React.useMemo(() => productKpis(board.products, guardrails), [board.products, guardrails]);
+  const kpis = React.useMemo(() => productKpis(figures, board.products, guardrails), [figures, board.products, guardrails]);
 
   return (
     <div className="flex w-full flex-col gap-3">

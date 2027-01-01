@@ -8,6 +8,7 @@
 // day columns, a bounded height, selection and a side sheet, none of which the analytics view draws. The day tints
 // come from the status renderer, and the band of key figures is the example's own `scenarioKpiBand`.
 
+import { SERVICE_VISIT_DAYS, SERVICE_VISIT_TODAY, type ServiceVisitRow, ServiceVisitRowSchema } from "@repo/contracts/showcase";
 import { Button } from "@repo/ui/components/button";
 import {
   analyticsCell,
@@ -31,17 +32,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/ta
 import * as React from "react";
 
 import {
-  SERVICE_VISIT_DAYS,
-  SERVICE_VISIT_TODAY,
-  serviceVisitPlannerDataset,
-  ServiceVisitRowSchema,
-  type ServiceVisitRow,
-} from "@/features/showcase/sample-data/data-grid";
+  useShowcaseDatasetMeta,
+  useShowcaseDatasetRowsForAnalytics,
+} from "@/features/showcase/application/showcase-dataset-source";
+import { type ShowcaseKpi, showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
+import { kpisOverRows } from "./data-table-scenario-kit-16-30";
 import { exportingTo, localCommandPort, scenarioKpiBand, withRecord, type ExampleExportProps } from "./data-table-scenario-parts";
 
-/** The sites, the same every time. */
-const SITES: readonly ServiceVisitRow[] = serviceVisitPlannerDataset.rows().toArray();
+/** The dataset the scenario reads: the 18 sites, on the API. */
+export const SERVICE_VISIT_DATASET = "service-visit-planner";
 
 /** A day's visit state. */
 export type VisitState = ServiceVisitRow["visits"][string];
@@ -173,7 +173,9 @@ export function bookedNotice(visits: number): string {
 }
 
 /** The board the example opens on. */
-const FIRST_BOARD: VisitBoard = { sites: SITES, lastBooking: null };
+export function firstBoard(rows: readonly ServiceVisitRow[]): VisitBoard {
+  return { sites: rows, lastBooking: null };
+}
 
 /** The one bulk action. */
 const BULK_ACTIONS: readonly BulkAction[] = [{ id: "book-all", label: "Book all" }];
@@ -250,7 +252,18 @@ export function SiteSheet({ site }: { readonly site: ServiceVisitRow }): React.J
 }
 
 /** The features, built once: the table reads its list on the first render. */
+/** The figures with the unbooked and missed visits counted over `records`, so the band follows the search and a booking. */
+export function countedFigures(figures: readonly ShowcaseKpi[], records: readonly ServiceVisitRow[]): ShowcaseKpi[] {
+  const visits = records.flatMap((row: ServiceVisitRow): string[] => Object.values(row.visits));
+  return figures.map((kpi: ShowcaseKpi): ShowcaseKpi => {
+    if (kpi.id !== "unbooked" && kpi.id !== "missed") return kpi;
+    const current = visits.filter((visit: string): boolean => visit === kpi.id).length;
+    return { ...kpi, value: { ...kpi.value, current } };
+  });
+}
+
 function visitFeatures(
+  figures: readonly ShowcaseKpi[],
   dispatch: (change: VisitChange) => void,
   exportSink: ExampleExportProps["exportSink"],
 ): readonly DataTableFeature[] {
@@ -261,7 +274,8 @@ function visitFeatures(
     scenarioKpiBand({
       label: "Key figures of the visit plan",
       schema: ServiceVisitRowSchema,
-      kpis: serviceVisitPlannerDataset.kpis,
+      kpis: (records: readonly ServiceVisitRow[]): readonly ShowcaseKpi[] =>
+        countedFigures(kpisOverRows(figures, records), records),
     }),
     sorting(),
     ...matrixPreset(),
@@ -289,8 +303,12 @@ function visitFeatures(
  * Export writes the plan shown as CSV.
  */
 export function DataTableScenario09Example({ exportSink }: ExampleExportProps = {}): React.JSX.Element {
-  const [board, dispatch] = React.useReducer(visitBoardAfter, FIRST_BOARD);
-  const [features] = React.useState((): readonly DataTableFeature[] => visitFeatures(dispatch, exportSink));
+  // analytics: wired by the analytics track. The bookings (kept in the browser) and the key figures of the rows shown still run in the browser, over every row, until the
+  // analytics track gives this table a server port.
+  const rows = useShowcaseDatasetRowsForAnalytics(SERVICE_VISIT_DATASET, ServiceVisitRowSchema);
+  const kpis = showcaseKpisOf(useShowcaseDatasetMeta(SERVICE_VISIT_DATASET).kpis);
+  const [board, dispatch] = React.useReducer(visitBoardAfter, rows, firstBoard);
+  const [features] = React.useState((): readonly DataTableFeature[] => visitFeatures(kpis, dispatch, exportSink));
   const { lastBooking } = board;
 
   return (

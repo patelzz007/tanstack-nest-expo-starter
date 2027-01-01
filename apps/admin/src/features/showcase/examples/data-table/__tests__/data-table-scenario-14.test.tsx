@@ -2,12 +2,14 @@
 // Scenario 14, Strategy Scorecard, used: the three-level tree with the perspectives open on their objectives, the band
 // of key figures of every node, a KPI's menu that scores it another way (with Undo), the side sheet that checks a
 // node's children's weights, the tree and board helpers; axe finds nothing serious.
+import { type StrategyScorecardRow, StrategyScorecardRowSchema } from "@repo/contracts/showcase";
 import type { GridRowActionCommand } from "@repo/ui/components/data-table";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
+  STRATEGY_DATASET,
   childrenByParent,
   DataTableScenario14Example,
   latestOf,
@@ -18,15 +20,16 @@ import {
   WeightNote,
   weightTotal,
   type ScorecardBoard,
+  scorecardFigures,
 } from "@/features/showcase/examples/data-table/data-table-scenario-14";
-import { strategyScorecardDataset, type StrategyScorecardRow } from "@/features/showcase/sample-data/data-grid";
+import { showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { renderOver, storedApi, storedDataset, storedRows } from "./data-table-scenario-api";
 import { exportFile, memoryExportSink } from "./data-table-wiring-test-kit";
 
-const ROWS: readonly StrategyScorecardRow[] = strategyScorecardDataset.rows().toArray();
+const ROWS = storedRows(STRATEGY_DATASET, StrategyScorecardRowSchema);
 
 /** The first row of `kind` in the dataset. */
 function firstOf(kind: StrategyScorecardRow["kind"]): StrategyScorecardRow {
@@ -61,7 +64,7 @@ describe("DataTableScenario14Example", () => {
   installJsdomUiShims();
 
   it("opens on the perspectives and their objectives under the key figures, with no serious accessibility issue", async () => {
-    render(<DataTableScenario14Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(STRATEGY_DATASET), <DataTableScenario14Example />);
     expect(screen.getByRole("treegrid", { name: "Strategy scorecard" })).toBeTruthy();
     const band = screen.getByRole("region", { name: "Key figures of the scorecard" });
     expect(within(band).getByText("Overall score")).toBeTruthy();
@@ -76,7 +79,7 @@ describe("DataTableScenario14Example", () => {
   it("exports the open rows, the perspectives with their objectives under them, as an Excel workbook", async () => {
     const user = userEvent.setup();
     const sink = memoryExportSink();
-    render(<DataTableScenario14Example exportSink={sink} />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(STRATEGY_DATASET), <DataTableScenario14Example exportSink={sink} />);
     const open = ROWS.filter((row): boolean => row.kind !== "kpi").length;
     const { file, message } = await exportFile(user, sink, "Excel (XLSX)");
     expect(file?.name).toBe("Strategy scorecard.xlsx");
@@ -86,7 +89,7 @@ describe("DataTableScenario14Example", () => {
 
   it("opens an objective on its KPIs", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario14Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(STRATEGY_DATASET), <DataTableScenario14Example />);
     const objective = firstOf("objective");
     await user.click(screen.getByRole("button", { name: new RegExp(`^Expand ${objective.name}`) }));
     for (const kpi of ROWS.filter((row): boolean => row.parentId === objective.id)) {
@@ -96,7 +99,7 @@ describe("DataTableScenario14Example", () => {
 
   it("scores a KPI another way from its menu, and puts it back with Undo", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario14Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(STRATEGY_DATASET), <DataTableScenario14Example />);
     const objective = firstOf("objective");
     const kpi = firstOf("kpi");
     await user.click(screen.getByRole("button", { name: new RegExp(`^Expand ${objective.name}`) }));
@@ -113,7 +116,7 @@ describe("DataTableScenario14Example", () => {
 
   it("opens a perspective in the side sheet, with its objectives' weights checked against 100 %", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario14Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(STRATEGY_DATASET), <DataTableScenario14Example />);
     const perspective = firstOf("perspective");
     await user.click(screen.getByRole("button", { name: `Open ${perspective.name}` }));
     const sheet = await screen.findByRole("dialog", { name: perspective.name });
@@ -125,7 +128,7 @@ describe("DataTableScenario14Example", () => {
 
   it("opens an objective in the side sheet with its KPIs", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario14Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(STRATEGY_DATASET), <DataTableScenario14Example />);
     const objective = firstOf("objective");
     await user.click(screen.getByRole("button", { name: `Open ${objective.name}` }));
     const sheet = await screen.findByRole("dialog", { name: objective.name });
@@ -143,7 +146,7 @@ describe("DataTableScenario14Example", () => {
 
   it("opens a KPI in the side sheet with how it is scored, and no children", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario14Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(STRATEGY_DATASET), <DataTableScenario14Example />);
     const objective = firstOf("objective");
     const kpi = firstOf("kpi");
     await user.click(screen.getByRole("button", { name: new RegExp(`^Expand ${objective.name}`) }));
@@ -200,5 +203,21 @@ describe("DataTableScenario14Example", () => {
 
     expect(scorecardChangeOf(command("Threshold", "K"))).toEqual({ kind: "score", id: "K", scoring: "Threshold" });
     expect(scorecardChangeOf(command("rescore", "K"))).toEqual({ kind: "score", id: "K", scoring: "Linear" });
+  });
+
+  it("works the key figures out over the rows, and leaves a figure it does not know as the API sent it", () => {
+    const [first] = showcaseKpisOf(storedDataset(STRATEGY_DATASET).meta.kpis);
+    if (first === undefined) throw new Error("no figures");
+    const unknown = { ...first, id: "elsewhere" };
+    const [overall, offTrack, count, kept] = scorecardFigures(
+      [...showcaseKpisOf(storedDataset(STRATEGY_DATASET).meta.kpis), unknown],
+      ROWS,
+    );
+    expect(overall?.id).toBe("overall");
+    expect(offTrack?.value.current).toBe(
+      ROWS.filter((row) => row.kind === "perspective").reduce((sum, row) => sum + row.offTrackKpis, 0),
+    );
+    expect(count?.value.current).toBe(ROWS.filter((row) => row.kind === "kpi").length);
+    expect(kept).toBe(unknown);
   });
 });

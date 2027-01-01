@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { SalesToTargetRowSchema } from "@repo/contracts/showcase";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -7,19 +8,16 @@ import {
   attainmentTone,
   DataTableScenario21Example,
   monthTiles,
-  SALES_TO_TARGET_ROWS,
+  SALES_TO_TARGET_DATASET,
 } from "@/features/showcase/examples/data-table/data-table-scenario-21";
 
-import {
-  kpiLabels,
-  pageViolations,
-  renderScenario,
-  rowIds,
-  tableNamed,
-  useScenarioHarness,
-} from "./data-table-scenario-16-30-harness";
+import { kpiLabels, pageViolations, rowIds, tableNamed, useScenarioHarness } from "./data-table-scenario-16-30-harness";
+import { expectOpeningQuery, renderOver, settle, storedApi, storedRows } from "./data-table-scenario-api";
 
 useScenarioHarness();
+
+/** The territories the API stores. */
+const SALES_TO_TARGET_ROWS = storedRows(SALES_TO_TARGET_DATASET, SalesToTargetRowSchema);
 
 /** The regions in the rail's order (by name), each with its territories in the seeded order. */
 function territoriesByRegion(): string[] {
@@ -28,8 +26,10 @@ function territoriesByRegion(): string[] {
 }
 
 describe("scenario 21, Sales to Target", () => {
-  it("draws every seeded territory under its region's rail, with a subtotal row per region and the pinned grand total", async () => {
-    renderScenario(<DataTableScenario21Example />);
+  it("draws every stored territory under its region's rail, with a subtotal row per region and the pinned grand total", async () => {
+    const api = storedApi(SALES_TO_TARGET_DATASET);
+    await renderOver(api, <DataTableScenario21Example />);
+    expectOpeningQuery(api, SALES_TO_TARGET_DATASET, [], 1000);
     const table = tableNamed("Sales to target");
     expect(rowIds(table)).toEqual(territoriesByRegion());
     const regions = new Set(SALES_TO_TARGET_ROWS.map((row) => row.region));
@@ -44,8 +44,8 @@ describe("scenario 21, Sales to Target", () => {
     expect(await pageViolations()).toEqual([]);
   });
 
-  it("writes each missed variance in the danger tone, and nothing else in a record's row", () => {
-    renderScenario(<DataTableScenario21Example />);
+  it("writes each missed variance in the danger tone, and nothing else in a record's row", async () => {
+    await renderOver(storedApi(SALES_TO_TARGET_DATASET), <DataTableScenario21Example />);
     const table = tableNamed("Sales to target");
     for (const row of SALES_TO_TARGET_ROWS) {
       const misses = [row.monthVariance, row.quarterVariance, row.ytdVariance].filter((variance) => variance < 0).length;
@@ -53,13 +53,17 @@ describe("scenario 21, Sales to Target", () => {
     }
   });
 
-  it("closes a region's rail, keeping its subtotal row", () => {
-    renderScenario(<DataTableScenario21Example />);
+  it("closes a region's rail, keeping its subtotal row", async () => {
+    await renderOver(storedApi(SALES_TO_TARGET_DATASET), <DataTableScenario21Example />);
     const table = tableNamed("Sales to target");
     const [first] = SALES_TO_TARGET_ROWS;
     fireEvent.click(within(table).getByRole("button", { name: `Collapse Region: ${first?.region ?? ""}` }));
-    expect(rowIds(table)).not.toContain(first?.id);
-    expect(rowIds(table)).toHaveLength(SALES_TO_TARGET_ROWS.filter((row) => row.region !== first?.region).length);
+    await settle((): void => {
+      expect(rowIds(table)).not.toContain(first?.id);
+    });
+    await settle((): void => {
+      expect(rowIds(table)).toHaveLength(SALES_TO_TARGET_ROWS.filter((row) => row.region !== first?.region).length);
+    });
   });
 
   it("tells on target, close and below apart by words and fill, and skips a month the record lacks", () => {

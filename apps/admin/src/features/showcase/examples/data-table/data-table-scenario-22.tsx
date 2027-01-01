@@ -7,6 +7,15 @@
 // PRESETS.md also lists `editing()` (move a job), `history()` and a slide to make up lost days. DataTable has no cell
 // editing or undo yet, so this board reads the schedule only; the lost days are shown as a figure per crew.
 
+import {
+  dailyLoadOf,
+  JOB_CREW_COUNT,
+  JOB_DAY_HOURS,
+  JOB_SCHEDULE_DAYS,
+  type JobScheduleDay,
+  type JobScheduleRow,
+  JobScheduleRowSchema,
+} from "@repo/contracts/showcase";
 import type { BadgeVariant } from "@repo/ui/components/badge";
 import {
   analyticsCell,
@@ -17,27 +26,24 @@ import {
   type GridState,
 } from "@repo/ui/components/data-table";
 import { cellRenderer, DataTableCell, type CellChip } from "@repo/ui/components/data-table-cells/data-table-cells";
+import { useMemo } from "react";
 import type * as React from "react";
 
 import {
-  dailyLoadOf,
-  JOB_DAY_HOURS,
-  JOB_SCHEDULE_DAYS,
-  jobScheduleDataset,
-  SAMPLE_LOCALE,
-  type JobScheduleDay,
-  type JobScheduleRow,
-} from "@/features/showcase/sample-data/data-grid";
+  useShowcaseDatasetMeta,
+  useShowcaseDatasetRowsForAnalytics,
+} from "@/features/showcase/application/showcase-dataset-source";
+import { showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
-import { ScenarioKpiBand } from "./data-table-scenario-kit-16-30";
+import { SHOWCASE_LOCALE, ScenarioKpiBand } from "./data-table-scenario-kit-16-30";
 
 /** One line of the board: a crew, or the daily load under them. */
 export interface ScheduleLine extends JobScheduleRow {
   readonly kind: "crew" | "load";
 }
 
-/** The eight crews, the same every time. */
-export const JOB_CREWS: readonly JobScheduleRow[] = jobScheduleDataset.rows().toArray();
+/** The dataset the scenario reads: the eight crews, on the API. */
+export const JOB_SCHEDULE_DATASET = "job-schedule";
 
 /** The id of the daily load line. */
 export const DAILY_LOAD_ID = "daily-load";
@@ -52,7 +58,7 @@ const BUSY_SHARE = 0.9;
 const FREE_DAY: JobScheduleDay = { jobs: [], hours: 0, delivery: false, inspection: false, doubleBooked: false };
 
 /** The crews' hours in a day, all together: the daily load's capacity. */
-export const CREW_CAPACITY_HOURS: number = JOB_CREWS.length * JOB_DAY_HOURS;
+export const CREW_CAPACITY_HOURS: number = JOB_CREW_COUNT * JOB_DAY_HOURS;
 
 /** A line's day; a day off the board is a free one. */
 export function dayOf(line: JobScheduleRow, day: string): JobScheduleDay {
@@ -76,10 +82,9 @@ export function dailyLoadLine(crews: readonly JobScheduleRow[]): ScheduleLine {
 }
 
 /** The board's lines: every crew, then the daily load. */
-export const SCHEDULE_LINES: readonly ScheduleLine[] = [
-  ...JOB_CREWS.map((crew): ScheduleLine => ({ ...crew, kind: "crew" })),
-  dailyLoadLine(JOB_CREWS),
-];
+export function scheduleLines(crews: readonly JobScheduleRow[]): readonly ScheduleLine[] {
+  return [...crews.map((crew): ScheduleLine => ({ ...crew, kind: "crew" })), dailyLoadLine(crews)];
+}
 
 /** One chip, in its variant. */
 function chip(label: string, variant: BadgeVariant): CellChip {
@@ -102,7 +107,7 @@ export function dayChips(line: ScheduleLine, day: string): CellChip[] {
 }
 
 /** A day's header: its weekday and date, in the showcase's locale. */
-const DAY_HEADER = new Intl.DateTimeFormat(SAMPLE_LOCALE, {
+const DAY_HEADER = new Intl.DateTimeFormat(SHOWCASE_LOCALE, {
   weekday: "short",
   day: "numeric",
   month: "short",
@@ -227,11 +232,16 @@ const INITIAL_STATE: Partial<GridState> = {
 
 /** The four-week board under its three key figures: booked hours, double bookings and the busiest day. */
 export function DataTableScenario22Example(): React.JSX.Element {
+  // analytics: wired by the analytics track. The daily load line's totals still run in the browser, over every row, until the
+  // analytics track gives this table a server port.
+  const rows = useShowcaseDatasetRowsForAnalytics(JOB_SCHEDULE_DATASET, JobScheduleRowSchema);
+  const lines = useMemo((): readonly ScheduleLine[] => scheduleLines(rows), [rows]);
+  const kpis = showcaseKpisOf(useShowcaseDatasetMeta(JOB_SCHEDULE_DATASET).kpis);
   return (
     <div className="flex w-full min-w-0 flex-col gap-4">
-      <ScenarioKpiBand kpis={jobScheduleDataset.kpis(JOB_CREWS)} label="Job schedule key figures" />
+      <ScenarioKpiBand kpis={kpis} label="Job schedule key figures" />
       <DataTable
-        data={SCHEDULE_LINES}
+        data={lines}
         columns={SCHEDULE_COLUMNS}
         getRowId={lineId}
         features={FEATURES}

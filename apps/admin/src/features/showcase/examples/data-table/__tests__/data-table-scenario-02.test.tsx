@@ -1,25 +1,27 @@
 // @vitest-environment jsdom
 // Scenario 2, Regional Store P&L, used: the region cards, "show down to" a level, a row opened by hand, siblings
 // sorted by profit, the side sheet's three tabs for a region and for a store, and axe finds nothing serious.
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { type RegionalStoreRow, RegionalStoreRowSchema } from "@repo/contracts/showcase";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
+  REGIONAL_STORE_DATASET,
   attainmentTone,
   changeScaleOf,
+  changeScalesOf,
   DataTableScenario02Example,
   expandedTo,
   levelOf,
   storeTree,
 } from "@/features/showcase/examples/data-table/data-table-scenario-02";
-import { regionalStorePnlDataset, type RegionalStoreRow } from "@/features/showcase/sample-data/data-grid";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { renderOver, storedApi, storedRows } from "./data-table-scenario-api";
 
-const NODES: readonly RegionalStoreRow[] = regionalStorePnlDataset.rows().toArray();
+const NODES = storedRows(REGIONAL_STORE_DATASET, RegionalStoreRowSchema);
 
 /** The first node at `depth`. */
 function firstAt(depth: number): RegionalStoreRow {
@@ -54,7 +56,7 @@ describe("DataTableScenario02Example", () => {
   installJsdomUiShims();
 
   it("draws Malaysia and its regions, a card per region, and no serious accessibility issue", async () => {
-    render(<DataTableScenario02Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(REGIONAL_STORE_DATASET), <DataTableScenario02Example />);
     expect(screen.getByRole("treegrid", { name: "Store profit and loss by geography" })).toBeTruthy();
     const band = screen.getByRole("region", { name: "Revenue against plan, by region" });
     const regions = NODES.filter((node) => node.level === "region");
@@ -67,7 +69,7 @@ describe("DataTableScenario02Example", () => {
 
   it("opens the tree down to the level chosen, and keeps it when the pressed level is pressed again", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario02Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(REGIONAL_STORE_DATASET), <DataTableScenario02Example />);
     await user.click(screen.getByRole("button", { name: "States" }));
     await waitFor((): void => {
       expect(rowOf(firstAt(2).id)).not.toBeNull();
@@ -88,7 +90,7 @@ describe("DataTableScenario02Example", () => {
 
   it("opens one region by hand, which no level matches", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario02Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(REGIONAL_STORE_DATASET), <DataTableScenario02Example />);
     const region = firstAt(1);
     await user.click(screen.getByRole("button", { name: `Expand ${region.name}` }));
     const state = NODES.find((node) => node.parentId === region.id);
@@ -100,7 +102,7 @@ describe("DataTableScenario02Example", () => {
 
   it("sorts the regions among themselves by profit", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario02Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(REGIONAL_STORE_DATASET), <DataTableScenario02Example />);
     const header = screen.getByRole("columnheader", { name: /^Profit/u });
     await user.click(within(header).getByRole("button", { name: /^Profit/u }));
     await waitFor((): void => {
@@ -116,7 +118,7 @@ describe("DataTableScenario02Example", () => {
 
   it("opens a region in the side sheet on its plan, profit and breakdown", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario02Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(REGIONAL_STORE_DATASET), <DataTableScenario02Example />);
     const region = firstAt(1);
     await user.click(screen.getByRole("button", { name: `Open ${region.name}` }));
     const dialog = await screen.findByRole("dialog", { name: region.name });
@@ -133,7 +135,7 @@ describe("DataTableScenario02Example", () => {
 
   it("says a store has nothing below it", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario02Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(REGIONAL_STORE_DATASET), <DataTableScenario02Example />);
     await user.click(screen.getByRole("button", { name: "Stores" }));
     const store = firstAt(3);
     await user.click(await screen.findByRole("button", { name: `Open ${store.name}` }));
@@ -170,8 +172,8 @@ describe("the store tree", () => {
   });
 
   it("scales the gain or loss per level and tones the attainment", () => {
-    expect(changeScaleOf(firstAt(0))).toBe(Math.abs(firstAt(0).profitChange) / 100);
-    expect(changeScaleOf({ ...firstAt(0), depth: 9 })).toBe(1);
+    expect(changeScaleOf(firstAt(0), changeScalesOf(NODES))).toBe(Math.abs(firstAt(0).profitChange) / 100);
+    expect(changeScaleOf({ ...firstAt(0), depth: 9 }, changeScalesOf(NODES))).toBe(1);
     const node = firstAt(3);
     expect(attainmentTone({ ...node, attainment: 104 })).toBe("success");
     expect(attainmentTone({ ...node, attainment: 95 })).toBe("warning");

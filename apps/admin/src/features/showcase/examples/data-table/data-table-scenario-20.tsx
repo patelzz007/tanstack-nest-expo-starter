@@ -3,6 +3,7 @@
 // and Yes / No / N/A cells for what it offers growing companies. Sorting, the two pinned columns and the key figures
 // are the grid's; the ranking itself comes ready-made from the seeded dataset.
 
+import { SCALE_UP_CHECKS, type ScaleUpRow, ScaleUpRowSchema } from "@repo/contracts/showcase";
 import type { BadgeVariant } from "@repo/ui/components/badge";
 import {
   analyticsCell,
@@ -17,12 +18,18 @@ import {
 import { cellRenderer } from "@repo/ui/components/data-table-cells/data-table-cells";
 import type * as React from "react";
 
-import { scaleUpIndexDataset, SCALE_UP_CHECKS, type ScaleUpRow } from "@/features/showcase/sample-data/data-grid";
+import { useShowcaseDatasetMeta, useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
+import { showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
-import { ScenarioKpiBand } from "./data-table-scenario-kit-16-30";
+import { EVERY_ROW, ScenarioKpiBand } from "./data-table-scenario-kit-16-30";
 
-/** The twelve ranked states, the same every time. */
-export const SCALE_UP_ROWS: readonly ScaleUpRow[] = scaleUpIndexDataset.rows().toArray();
+/** The dataset the index reads: the 12 ranked states, on the API. */
+export const SCALE_UP_DATASET = "scale-up-index";
+
+/** A state's id. */
+function stateId(row: ScaleUpRow): string {
+  return row.id;
+}
 
 /** Each region's badge tone, so a region reads the same on every row. */
 const REGION_TONES: ReadonlyMap<string, BadgeVariant> = new Map<string, BadgeVariant>([
@@ -105,19 +112,22 @@ const FEATURES: readonly DataTableFeature[] = [sorting(), columnPinning(), keybo
 
 /** Opens ranked, with the rank and the state frozen at the start. */
 const INITIAL_STATE: Partial<GridState> = {
+  pagination: EVERY_ROW,
   sorting: [{ id: "rank", desc: false }],
   columnPinning: { start: ["rank", "state"], end: [] },
 };
 
 /** The ranked index under its two key figures: scale-ups and funding raised across the states shown. */
 export function DataTableScenario20Example(): React.JSX.Element {
+  const source = useShowcaseDatasetSource(SCALE_UP_DATASET, ScaleUpRowSchema);
+  const kpis = showcaseKpisOf(useShowcaseDatasetMeta(SCALE_UP_DATASET).kpis);
   return (
     <div className="flex w-full min-w-0 flex-col gap-4">
-      <ScenarioKpiBand kpis={scaleUpIndexDataset.kpis(SCALE_UP_ROWS)} label="Scale-up index key figures" />
+      <ScenarioKpiBand kpis={kpis} label="Scale-up index key figures" />
       <DataTable
-        data={SCALE_UP_ROWS}
+        source={source}
         columns={SCALE_UP_COLUMNS}
-        getRowId={scaleUpIndexDataset.rowId}
+        getRowId={stateId}
         features={FEATURES}
         initialState={INITIAL_STATE}
         aria-label="Scale-up index"

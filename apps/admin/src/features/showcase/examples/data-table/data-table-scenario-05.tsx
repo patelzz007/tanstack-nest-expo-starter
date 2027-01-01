@@ -10,6 +10,12 @@
 // and a bulk action names its rows one by one. The queue presets are quick filters over the filter builder's tree,
 // which `quickFilters()` needs; the tree tests each application's own line and keeps its doors under it.
 
+import {
+  SHOWCASE_CURRENCY,
+  type WholesaleApplicationRow,
+  WholesaleApplicationRowSchema,
+  WholesaleQueueSchema,
+} from "@repo/contracts/showcase";
 import type { CellTone, GridRecordTarget } from "@repo/ui-kit-logic";
 import type { BadgeVariant } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
@@ -41,13 +47,12 @@ import * as React from "react";
 import { z } from "zod";
 
 import {
-  SAMPLE_CURRENCY,
-  wholesaleOnboardingDataset,
-  WholesaleApplicationRowSchema,
-  type SampleKpi,
-  type WholesaleApplicationRow,
-} from "@/features/showcase/sample-data/data-grid";
+  useShowcaseDatasetMeta,
+  useShowcaseDatasetRowsForAnalytics,
+} from "@/features/showcase/application/showcase-dataset-source";
+import { type ShowcaseKpi, showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
+import { kpisOverRows } from "./data-table-scenario-kit-16-30";
 import {
   choicePresets,
   exportingTo,
@@ -57,8 +62,8 @@ import {
   type ExampleExportProps,
 } from "./data-table-scenario-parts";
 
-/** The applications, the same every time. */
-const APPLICATIONS: readonly WholesaleApplicationRow[] = wholesaleOnboardingDataset.rows().toArray();
+/** The dataset the scenario reads: the 24 applications, on the API. */
+export const WHOLESALE_DATASET = "wholesale-onboarding";
 
 /** An application's decision. */
 type Decision = WholesaleApplicationRow["decision"];
@@ -201,7 +206,7 @@ const COLUMNS: readonly DataTableColumnDef<OnboardingLine>[] = [
     header: "Requested",
     size: 140,
     meta: { align: "end", description: "The credit the applicant asked for" },
-    cell: analyticsCell(cellRenderer<OnboardingLine, "currency">("currency", { currency: SAMPLE_CURRENCY })),
+    cell: analyticsCell(cellRenderer<OnboardingLine, "currency">("currency", { currency: SHOWCASE_CURRENCY })),
   },
   {
     id: "creditLimit",
@@ -209,7 +214,7 @@ const COLUMNS: readonly DataTableColumnDef<OnboardingLine>[] = [
     header: "Credit limit",
     size: 140,
     meta: { align: "end", description: "The credit offered" },
-    cell: analyticsCell(cellRenderer<OnboardingLine, "currency">("currency", { currency: SAMPLE_CURRENCY })),
+    cell: analyticsCell(cellRenderer<OnboardingLine, "currency">("currency", { currency: SHOWCASE_CURRENCY })),
   },
   {
     id: "monthlyVolume",
@@ -217,7 +222,7 @@ const COLUMNS: readonly DataTableColumnDef<OnboardingLine>[] = [
     header: "Monthly volume",
     size: 150,
     meta: { align: "end", description: "What the doors would order a month; an application's is its doors' sum" },
-    cell: analyticsCell(cellRenderer<OnboardingLine, "currency">("currency", { currency: SAMPLE_CURRENCY })),
+    cell: analyticsCell(cellRenderer<OnboardingLine, "currency">("currency", { currency: SHOWCASE_CURRENCY })),
   },
   {
     id: "riskScore",
@@ -337,8 +342,10 @@ export function decisionWord(decision: Decision): string {
   }
 }
 
-/** The board the example opens on. */
-const FIRST_BOARD: OnboardingBoard = { applications: APPLICATIONS, last: null };
+/** The first state: the stored applications, with nothing to undo. */
+export function firstBoard(rows: readonly WholesaleApplicationRow[]): OnboardingBoard {
+  return { applications: rows, last: null };
+}
 
 /** Whether a row is an application's own line, not a door's. */
 function isApplication(row: { readonly depth: number }): boolean {
@@ -365,9 +372,18 @@ const ACTIONS: readonly RowAction[] = [
 /** A line's name: the applicant, or the door. */
 const lineName: GridRowLabel = (row): string => row.getValue<string>("company");
 
-/** The queue tiles and the credit asked for, over the applications' own lines. */
-function queueTiles(lines: readonly OnboardingRecord[]): readonly SampleKpi[] {
-  return wholesaleOnboardingDataset.kpis(lines.flatMap((line) => (line.door === null ? [line.application] : [])));
+/**
+ * The queue tiles and the credit asked for, over the applications' own lines: each queue's tile counts the
+ * applications in it, and the credit tile rolls up as the API's figure says.
+ */
+export function queueTiles(figures: readonly ShowcaseKpi[], lines: readonly OnboardingRecord[]): readonly ShowcaseKpi[] {
+  const applications = lines.flatMap((line) => (line.door === null ? [line.application] : []));
+  return kpisOverRows(figures, applications).map((kpi: ShowcaseKpi): ShowcaseKpi => {
+    const queue = WholesaleQueueSchema.safeParse(kpi.id);
+    if (!queue.success) return kpi;
+    const current = applications.filter((application): boolean => application.queue === queue.data).length;
+    return { ...kpi, value: { ...kpi.value, current } };
+  });
 }
 
 /** A label and its value, in a sheet's list. */
@@ -383,7 +399,7 @@ function Figure({ label, children }: { readonly label: string; readonly children
 /** An application's four tabs: the application, its doors, its checks and its history. */
 function ApplicationSheet({ line }: { readonly line: OnboardingRecord }): React.JSX.Element {
   const { application, door } = line;
-  const money = { currency: SAMPLE_CURRENCY };
+  const money = { currency: SHOWCASE_CURRENCY };
   return (
     <div className="flex flex-col gap-4">
       {door === null ? null : (
@@ -455,6 +471,8 @@ function ApplicationSheet({ line }: { readonly line: OnboardingRecord }): React.
 
 /** The features, built once: the table reads its list on the first render. */
 function onboardingFeatures(
+  applications: readonly WholesaleApplicationRow[],
+  figures: readonly ShowcaseKpi[],
   dispatch: (change: OnboardingChange) => void,
   exportSink: ExampleExportProps["exportSink"],
 ): readonly DataTableFeature[] {
@@ -462,10 +480,14 @@ function onboardingFeatures(
     dispatch({ kind: "decide", ids: [command.rowId], decision: decisionOf(command.actionId) }),
   );
   const bulkPort = localCommandPort<GridBulkActionCommand>((command: GridBulkActionCommand): void =>
-    dispatch({ kind: "decide", ids: targetIds(command.target, APPLICATIONS), decision: decisionOf(command.actionId) }),
+    dispatch({ kind: "decide", ids: targetIds(command.target, applications), decision: decisionOf(command.actionId) }),
   );
   return [
-    scenarioKpiBand({ label: "Applications by queue", schema: OnboardingLineSchema, kpis: queueTiles }),
+    scenarioKpiBand({
+      label: "Applications by queue",
+      schema: OnboardingLineSchema,
+      kpis: (lines: readonly OnboardingRecord[]): readonly ShowcaseKpi[] => queueTiles(figures, lines),
+    }),
     ...reviewQueuePreset({
       filtering: {},
       pagination: false,
@@ -513,8 +535,12 @@ const INITIAL_STATE: Partial<GridState> = {
  * sheet; Export writes the queue shown as CSV.
  */
 export function DataTableScenario05Example({ exportSink }: ExampleExportProps = {}): React.JSX.Element {
-  const [board, dispatch] = React.useReducer(onboardingBoardAfter, FIRST_BOARD);
-  const [features] = React.useState((): readonly DataTableFeature[] => onboardingFeatures(dispatch, exportSink));
+  // analytics: wired by the analytics track. The the queue tiles, the door lines and decisions (kept in the browser) still run in the browser, over every row, until the
+  // analytics track gives this table a server port.
+  const stored = useShowcaseDatasetRowsForAnalytics(WHOLESALE_DATASET, WholesaleApplicationRowSchema);
+  const kpis = showcaseKpisOf(useShowcaseDatasetMeta(WHOLESALE_DATASET).kpis);
+  const [board, dispatch] = React.useReducer(onboardingBoardAfter, stored, firstBoard);
+  const [features] = React.useState((): readonly DataTableFeature[] => onboardingFeatures(stored, kpis, dispatch, exportSink));
   const lines = board.applications.map(lineOf);
   const { last } = board;
 

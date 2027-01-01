@@ -2,23 +2,24 @@
 // Scenario 11, Factory Scorecard, used: the factories open ranked by spend with the band of key figures, sorting by
 // OTIF reorders them, the search and a next-buy call narrow the band, the Export menu writes the scorecard, the OTIF
 // tone and the call's badge follow the goal, and axe finds nothing serious.
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { FACTORY_OTIF_GOAL, type FactoryRow, FactoryRowSchema } from "@repo/contracts/showcase";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
+  FACTORY_DATASET,
   callVariant,
   DataTableScenario11Example,
   otifTone,
 } from "@/features/showcase/examples/data-table/data-table-scenario-11";
-import { FACTORY_OTIF_GOAL, factoryScorecardDataset, type FactoryRow } from "@/features/showcase/sample-data/data-grid";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { renderOver, storedApi, storedRows } from "./data-table-scenario-api";
 import { csvLines, exportFile, memoryExportSink } from "./data-table-wiring-test-kit";
 
-const FACTORIES: readonly FactoryRow[] = factoryScorecardDataset.rows().toArray();
+const FACTORIES = storedRows(FACTORY_DATASET, FactoryRowSchema);
 
 /** The first factory of the ranking. */
 function topFactory(): FactoryRow {
@@ -50,7 +51,7 @@ describe("DataTableScenario11Example", () => {
   installJsdomUiShims();
 
   it("draws the factories ranked by spend, with the key figures and no serious accessibility issue", async () => {
-    render(<DataTableScenario11Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(FACTORY_DATASET), <DataTableScenario11Example />);
     expect(screen.getByRole("grid", { name: "Factory scorecard" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Key figures of the factories shown" })).toBeTruthy();
     const below = FACTORIES.filter((factory) => factory.otif < FACTORY_OTIF_GOAL).length;
@@ -64,7 +65,7 @@ describe("DataTableScenario11Example", () => {
 
   it("sorts by OTIF, highest first", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario11Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(FACTORY_DATASET), <DataTableScenario11Example />);
     const header = screen.getByRole("columnheader", { name: /OTIF/u });
     await user.click(within(header).getByRole("button", { name: /^OTIF/u }));
     await waitFor((): void => {
@@ -77,7 +78,7 @@ describe("DataTableScenario11Example", () => {
 
   it("rolls the band up over the factories the search leaves", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario11Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(FACTORY_DATASET), <DataTableScenario11Example />);
     const top = topFactory();
     await user.type(screen.getByRole("searchbox", { name: "Search rows" }), top.factory);
     const matching = FACTORIES.filter((factory) => factory.factory.includes(top.factory));
@@ -90,7 +91,7 @@ describe("DataTableScenario11Example", () => {
 
   it("shows every factory of one next-buy call from its preset", async () => {
     const user = userEvent.setup();
-    render(<DataTableScenario11Example />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(FACTORY_DATASET), <DataTableScenario11Example />);
     const exits = FACTORIES.filter((factory) => factory.call === "Exit");
     await user.click(within(screen.getByRole("group", { name: "Next-buy call" })).getByRole("button", { name: "Exit" }));
     await waitFor((): void => {
@@ -102,7 +103,7 @@ describe("DataTableScenario11Example", () => {
   it("exports the scorecard shown as CSV, one line per factory", async () => {
     const user = userEvent.setup();
     const sink = memoryExportSink();
-    render(<DataTableScenario11Example exportSink={sink} />, { wrapper: UiKitTestProviders });
+    await renderOver(storedApi(FACTORY_DATASET), <DataTableScenario11Example exportSink={sink} />);
     const { file, message } = await exportFile(user, sink, "CSV");
     expect(file?.name).toBe("Factory scorecard.csv");
     expect(message).toBe(`Saved Factory scorecard.csv with ${String(FACTORIES.length)} rows.`);

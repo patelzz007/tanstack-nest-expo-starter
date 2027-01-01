@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { VendorSlaRowSchema } from "@repo/contracts/showcase";
 import { toastMessage } from "@repo/ui/components/toast";
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -6,20 +7,16 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   DataTableScenario30Example,
   trendTone,
-  VENDOR_SLA_ROWS,
+  VENDOR_SLA_DATASET,
 } from "@/features/showcase/examples/data-table/data-table-scenario-30";
 
-import {
-  kpiLabels,
-  kpiTile,
-  pageViolations,
-  renderScenario,
-  rowIds,
-  tableNamed,
-  useScenarioHarness,
-} from "./data-table-scenario-16-30-harness";
+import { kpiLabels, kpiTile, pageViolations, rowIds, tableNamed, useScenarioHarness } from "./data-table-scenario-16-30-harness";
+import { expectOpeningQuery, renderOver, settle, storedApi, storedRows } from "./data-table-scenario-api";
 
 useScenarioHarness();
+
+/** The thirty SLA rows the API stores. */
+const VENDOR_SLA_ROWS = storedRows(VENDOR_SLA_DATASET, VendorSlaRowSchema);
 
 afterEach((): void => {
   vi.restoreAllMocks();
@@ -43,8 +40,10 @@ function slaRow(table: HTMLElement, id: string): HTMLElement {
 }
 
 describe("scenario 30, Vendor SLA Scorecard", () => {
-  it("sections the seeded SLAs by area, the furthest under target first, with the grand total", async () => {
-    renderScenario(<DataTableScenario30Example />);
+  it("sections the SLAs the API stores by area, the furthest under target first, with the grand total", async () => {
+    const api = storedApi(VENDOR_SLA_DATASET);
+    await renderOver(api, <DataTableScenario30Example />);
+    expectOpeningQuery(api, VENDOR_SLA_DATASET, [], 1000);
     const table = tableNamed("Vendor SLA scorecard");
     expect(rowIds(table)).toEqual(slasByArea());
     expect(table.querySelectorAll('tr[data-slot="data-table-group-row"]')).toHaveLength(5);
@@ -54,8 +53,8 @@ describe("scenario 30, Vendor SLA Scorecard", () => {
     expect(await pageViolations()).toEqual([]);
   });
 
-  it("tints the rows on a cure notice or a watch, and leaves compliant rows plain", () => {
-    renderScenario(<DataTableScenario30Example />);
+  it("tints the rows on a cure notice or a watch, and leaves compliant rows plain", async () => {
+    await renderOver(storedApi(VENDOR_SLA_DATASET), <DataTableScenario30Example />);
     const table = tableNamed("Vendor SLA scorecard");
     for (const row of VENDOR_SLA_ROWS) {
       const classes = slaRow(table, row.id).className;
@@ -65,36 +64,58 @@ describe("scenario 30, Vendor SLA Scorecard", () => {
     }
   });
 
-  it("opens a claim: the row's count and the open-claims figure go up, and the status line says so", () => {
+  it("opens a claim: the row's count and the open-claims figure go up, the API is told, and the status line says so", async () => {
     const info = vi.spyOn(toastMessage, "info");
-    renderScenario(<DataTableScenario30Example />);
+    const api = storedApi(VENDOR_SLA_DATASET, { change: ({ rowId }) => ({ rowId, version: 2 }) });
+    await renderOver(api, <DataTableScenario30Example />);
     const table = tableNamed("Vendor SLA scorecard");
     const compliant = VENDOR_SLA_ROWS.find((row) => row.status !== "cure notice");
     const claims = VENDOR_SLA_ROWS.reduce((sum, row) => sum + row.claimsOpen, 0);
     fireEvent.click(within(slaRow(table, compliant?.id ?? "")).getByRole("button", { name: "Open claim" }));
-    expect(kpiTile("claims").textContent).toContain(String(claims + 1));
-    expect(
-      screen.getByText(
-        `Claim opened against ${compliant?.vendor ?? ""} for ${compliant?.area.toLowerCase() ?? ""} at ${compliant?.site ?? ""}.`,
-      ),
-    ).toBeDefined();
-    expect(info).toHaveBeenCalledOnce();
+    await settle((): void => {
+      expect(kpiTile("claims").textContent).toContain(String(claims + 1));
+    });
+    await settle((): void => {
+      expect(
+        screen.getByText(
+          `Claim opened against ${compliant?.vendor ?? ""} for ${compliant?.area.toLowerCase() ?? ""} at ${compliant?.site ?? ""}.`,
+        ),
+      ).toBeDefined();
+    });
+    await settle((): void => {
+      expect(info).toHaveBeenCalledOnce();
+    });
+    await settle((): void => {
+      expect(api.changes).toEqual([
+        {
+          datasetId: VENDOR_SLA_DATASET,
+          rowId: compliant?.id ?? "",
+          change: { changes: { claimsOpen: (compliant?.claimsOpen ?? 0) + 1 }, version: null },
+        },
+      ]);
+    });
   });
 
   it("issues a cure notice once, then offers only the claim", async () => {
     const warning = vi.spyOn(toastMessage, "warning");
     vi.spyOn(toastMessage, "info");
-    renderScenario(<DataTableScenario30Example />);
+    await renderOver(storedApi(VENDOR_SLA_DATASET), <DataTableScenario30Example />);
     const table = tableNamed("Vendor SLA scorecard");
     const breached = VENDOR_SLA_ROWS.find((row) => row.status === "cure notice");
     if (breached === undefined) throw new Error("The seeded scorecard has no SLA on a cure notice");
     fireEvent.click(within(slaRow(table, breached.id)).getByRole("button", { name: "Issue cure notice" }));
-    expect(warning).toHaveBeenCalledOnce();
-    expect(within(slaRow(table, breached.id)).queryByRole("button", { name: "Issue cure notice" })).toBeNull();
+    await settle((): void => {
+      expect(warning).toHaveBeenCalledOnce();
+    });
+    await settle((): void => {
+      expect(within(slaRow(table, breached.id)).queryByRole("button", { name: "Issue cure notice" })).toBeNull();
+    });
     await act(async () => {
       fireEvent.click(within(slaRow(table, breached.id)).getByRole("button", { name: "Open claim" }));
     });
-    expect(screen.getByText(/^Claim opened against/u)).toBeDefined();
+    await settle((): void => {
+      expect(screen.getByText(/^Claim opened against/u)).toBeDefined();
+    });
   });
 
   it("draws a trend ending under target in the danger tone", () => {

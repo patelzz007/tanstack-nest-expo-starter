@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { SupportScorecardRowSchema } from "@repo/contracts/showcase";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -6,7 +7,7 @@ import {
   DataTableScenario17Example,
   qaTone,
   slaBadge,
-  SUPPORT_ROWS,
+  SUPPORT_DATASET,
   supportPanelOf,
   teamTone,
   timeTone,
@@ -17,20 +18,25 @@ import {
   kpiLabels,
   kpiTile,
   pageViolations,
-  renderScenario,
   rowIds,
   tableNamed,
   useScenarioHarness,
 } from "./data-table-scenario-16-30-harness";
+import { expectOpeningQuery, renderOver, settle, storedApi, storedRows } from "./data-table-scenario-api";
 
 useScenarioHarness();
+
+/** The 32 agents the API stores. */
+const SUPPORT_ROWS = storedRows(SUPPORT_DATASET, SupportScorecardRowSchema);
 
 /** The agents, lowest QA score first, as the scorecard opens. */
 const LOWEST_QA_FIRST = SUPPORT_ROWS.toSorted((left, right) => left.qaScore - right.qaScore);
 
 describe("scenario 17, Support Scorecard", () => {
-  it("lists the 32 seeded agents, lowest QA first, with their SLA in words, under four key figures", async () => {
-    renderScenario(<DataTableScenario17Example />);
+  it("asks the API for the 32 agents, lowest QA first, with their SLA in words, under four key figures", async () => {
+    const api = storedApi(SUPPORT_DATASET);
+    await renderOver(api, <DataTableScenario17Example />);
+    expectOpeningQuery(api, SUPPORT_DATASET, [{ field: "qaScore", direction: "asc", nulls: "last" }]);
     const table = tableNamed("Support scorecard");
     expect(rowIds(table)).toEqual(LOWEST_QA_FIRST.map((row) => row.id));
     const breached = SUPPORT_ROWS.find((row) => row.sla === "breached");
@@ -44,21 +50,29 @@ describe("scenario 17, Support Scorecard", () => {
     expect(await pageViolations()).toEqual([]);
   });
 
-  it("sorts by tickets, most first, when its header is pressed", () => {
-    renderScenario(<DataTableScenario17Example />);
+  it("sorts by tickets, most first, when its header is pressed", async () => {
+    await renderOver(storedApi(SUPPORT_DATASET), <DataTableScenario17Example />);
     const table = tableNamed("Support scorecard");
     fireEvent.click(within(table).getByRole("button", { name: /^Tickets/u }));
-    expect(rowIds(table)).toEqual(SUPPORT_ROWS.toSorted((left, right) => right.tickets - left.tickets).map((row) => row.id));
+    await settle((): void => {
+      expect(rowIds(table)).toEqual(SUPPORT_ROWS.toSorted((left, right) => right.tickets - left.tickets).map((row) => row.id));
+    });
   });
 
   it("opens an agent's detail panel with the QA score of each channel and the coaching note", async () => {
-    renderScenario(<DataTableScenario17Example />);
+    await renderOver(storedApi(SUPPORT_DATASET), <DataTableScenario17Example />);
     const [first] = LOWEST_QA_FIRST;
     fireEvent.click(screen.getByRole("button", { name: `Show details for ${first?.agent ?? ""}` }));
     const panel = screen.getByRole("region", { name: `Details for ${first?.agent ?? ""}` });
-    expect(within(panel).getByRole("heading", { name: "QA score by channel" })).toBeDefined();
-    expect(within(panel).getAllByRole("definition")).toHaveLength(first?.qaByChannel.length ?? 0);
-    expect(panel.textContent).toContain(first?.coaching ?? "");
+    await settle((): void => {
+      expect(within(panel).getByRole("heading", { name: "QA score by channel" })).toBeDefined();
+    });
+    await settle((): void => {
+      expect(within(panel).getAllByRole("definition")).toHaveLength(first?.qaByChannel.length ?? 0);
+    });
+    await settle((): void => {
+      expect(panel.textContent).toContain(first?.coaching ?? "");
+    });
     expect(await pageViolations()).toEqual([]);
   });
 

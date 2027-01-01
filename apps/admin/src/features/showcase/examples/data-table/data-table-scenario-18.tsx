@@ -8,6 +8,13 @@
 // resize handles do not reach, so the renderers' own tones flag the weak suppliers instead.
 
 import {
+  SUPPLIER_ACCEPT_SCORE,
+  SUPPLIER_CATEGORIES,
+  SUPPLIER_SCORE_AXIS,
+  type SupplierQualityRow,
+  SupplierQualityRowSchema,
+} from "@repo/contracts/showcase";
+import {
   analyticsCell,
   columnPinning,
   columnSizing,
@@ -22,19 +29,20 @@ import {
   type GridState,
 } from "@repo/ui/components/data-table";
 import { cellRenderer, type ProgressCellConfig } from "@repo/ui/components/data-table-cells/data-table-cells";
+import { useMemo } from "react";
 import type * as React from "react";
 
 import {
-  SUPPLIER_ACCEPT_SCORE,
-  SUPPLIER_SCORE_AXIS,
-  supplierQualityBoardDataset,
-  type SupplierQualityRow,
-} from "@/features/showcase/sample-data/data-grid";
+  useShowcaseDatasetFacets,
+  useShowcaseDatasetMeta,
+  useShowcaseDatasetSource,
+} from "@/features/showcase/application/showcase-dataset-source";
+import { showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
-import { ScenarioKpiBand } from "./data-table-scenario-kit-16-30";
+import { EVERY_ROW, ScenarioKpiBand } from "./data-table-scenario-kit-16-30";
 
-/** The 28 suppliers, the same every time. */
-export const SUPPLIER_ROWS: readonly SupplierQualityRow[] = supplierQualityBoardDataset.rows().toArray();
+/** The dataset the board reads: the 28 suppliers, on the API. */
+export const SUPPLIER_DATASET = "supplier-quality-board";
 
 /** The accept rate a supplier aims for, the same as the key figure's target. */
 export const ACCEPT_RATE_TARGET = 90;
@@ -52,10 +60,14 @@ export function acceptTone(rate: number): Tone {
 }
 
 /** The categories the suppliers fall in, in alphabetical order, as the filter's choices. */
-export function categoryOptions(rows: readonly SupplierQualityRow[]): GridFilterOption[] {
-  return [...new Set(rows.map((row): string => row.category))]
-    .toSorted((left, right): number => left.localeCompare(right))
-    .map((category): GridFilterOption => ({ value: category, label: category }));
+export const CATEGORY_OPTIONS: readonly GridFilterOption[] = SUPPLIER_CATEGORIES.map((category): GridFilterOption => ({
+  value: category,
+  label: category,
+}));
+
+/** A supplier's id. */
+function supplierId(row: SupplierQualityRow): string {
+  return row.id;
 }
 
 /** The board's columns: the supplier pinned, who they are, the lots on the shared axis, then the trends. */
@@ -154,32 +166,39 @@ export const SUPPLIER_COLUMNS: readonly DataTableColumnDef<SupplierQualityRow>[]
   },
 ];
 
-/** Sorting, a category filter with each category's supplier count, resizable columns, the supplier pinned, and keys. */
-const FEATURES: readonly DataTableFeature[] = [
-  sorting(),
-  faceting(),
-  filtering({ columns: { category: { kind: "select", options: categoryOptions(SUPPLIER_ROWS) } } }),
-  columnSizing(),
-  columnPinning(),
-  keyboardNavigation(),
-];
-
 /** Opens with the lowest accept rate first, so the weakest suppliers are on top, and the supplier frozen. */
 const INITIAL_STATE: Partial<GridState> = {
+  pagination: EVERY_ROW,
   sorting: [{ id: "acceptRate", desc: false }],
   columnPinning: { start: ["supplier"], end: [] },
 };
 
 /** The suppliers under their three key figures: spend, lots inspected and the share of lots accepted. */
 export function DataTableScenario18Example(): React.JSX.Element {
+  const source = useShowcaseDatasetSource(SUPPLIER_DATASET, SupplierQualityRowSchema);
+  const facets = useShowcaseDatasetFacets(SUPPLIER_DATASET);
+  const kpis = showcaseKpisOf(useShowcaseDatasetMeta(SUPPLIER_DATASET).kpis);
+  // Sorting, a category filter with each category's supplier count from the API, resizable columns, the supplier
+  // pinned, and keys.
+  const features = useMemo(
+    (): readonly DataTableFeature[] => [
+      sorting(),
+      faceting({ port: facets }),
+      filtering({ columns: { category: { kind: "select", options: [...CATEGORY_OPTIONS] } } }),
+      columnSizing(),
+      columnPinning(),
+      keyboardNavigation(),
+    ],
+    [facets],
+  );
   return (
     <div className="flex w-full min-w-0 flex-col gap-4">
-      <ScenarioKpiBand kpis={supplierQualityBoardDataset.kpis(SUPPLIER_ROWS)} label="Supplier quality key figures" />
+      <ScenarioKpiBand kpis={kpis} label="Supplier quality key figures" />
       <DataTable
-        data={SUPPLIER_ROWS}
+        source={source}
         columns={SUPPLIER_COLUMNS}
-        getRowId={supplierQualityBoardDataset.rowId}
-        features={FEATURES}
+        getRowId={supplierId}
+        features={features}
         initialState={INITIAL_STATE}
         maxHeight={560}
         aria-label="Supplier quality board"
