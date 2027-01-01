@@ -558,5 +558,13 @@
     "file": "data-table-free-05",
     "export": "DataTableFree05Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-free-06",
+    "label": "Auto Width",
+    "description": "Free example 6: a table as wide as its content rather than its container, with the frame around it following. Best for a few short columns that would look stretched across the page.",
+    "file": "data-table-free-06",
+    "export": "DataTableFree06Example",
+    "group": "Free examples"
   }
 ]
