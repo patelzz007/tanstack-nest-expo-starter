@@ -27,7 +27,7 @@ import type {
   ShowcaseAnswer,
   ShowcaseAnswers,
 } from "../../../../../../test/showcase/fake-showcase-api";
-import { analyticsOf } from "../../../../../../test/showcase/stored-analytics";
+import { analyticsOf, exportOf } from "../../../../../../test/showcase/stored-analytics";
 import { matchRows, pageOf } from "./data-table-free-fixtures";
 
 // The tests run from the admin app's folder.
@@ -141,6 +141,8 @@ export function servedDataset(
       meta: (id: string) => (id === datasetId ? storedMeta(datasetId) : null),
       // The API groups, totals and pivots the rows it holds now, edits included.
       analytics: ({ request }) => analyticsOf(storedMeta(datasetId), held, request),
+      // The API writes the rows it holds now, edits included.
+      export: ({ request }) => exportOf(storedMeta(datasetId), held, request),
     },
     rows: (): readonly ShowcaseRow[] => held,
   };

@@ -7,6 +7,8 @@ import {
   type GridAnalyticsRequest,
   GridAnalyticsRequestSchema,
   type GridAnalyticsResult,
+  type GridExportRequest,
+  GridExportRequestSchema,
   type GridFacetRequest,
   GridFacetRequestSchema,
   type GridFacets,
@@ -86,6 +88,8 @@ export interface ShowcaseAnswers {
   readonly meta?: (datasetId: string) => ShowcaseDatasetMeta | null;
   /** The groups, totals or pivot of a dataset, as the API computes them. */
   readonly analytics?: (asked: AskedAnalytics) => GridAnalyticsResult<ShowcaseRow>;
+  /** The CSV file of every row an export request matches. */
+  readonly export?: (asked: { readonly datasetId: string; readonly request: GridExportRequest }) => string;
   /** How a change ends: its new version, or the HTTP refusal to send (`"CONFLICT"`, `"VALIDATION_FAILED"`). */
   readonly change?: (asked: AskedChange) => ShowcaseRowVersion | "CONFLICT" | "VALIDATION_FAILED";
   /** How an added row ends: its id and version, or a refusal. */
@@ -113,6 +117,7 @@ const FACETS_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/facets$/u;
 const ANALYTICS_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/analytics$/u;
 const ROW_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/rows\/([^/]+)$/u;
 const ROWS_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/rows$/u;
+const EXPORT_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/export$/u;
 
 /** The answer to a call the fake was not told about. */
 const unknown = (call: ReceivedCall): Response => failure("NOT_FOUND", `No fake for ${call.method} ${call.path}`);
@@ -143,6 +148,11 @@ function fakeClient(answer: ShowcaseAnswer, answers: ShowcaseAnswers, calls: Sho
       const asked = { datasetId: analytics, request: GridAnalyticsRequestSchema.parse(call.body) };
       calls.analyses.push(asked);
       return success(showcaseDatasets.analytics, answers.analytics(asked));
+    }
+    const exported = EXPORT_PATH.exec(call.path)?.at(1);
+    if (call.method === "QUERY" && exported !== undefined && answers.export !== undefined) {
+      const text = answers.export({ datasetId: exported, request: GridExportRequestSchema.parse(call.body) });
+      return new Response(text, { headers: { "content-type": "text/csv" } });
     }
     const [, datasetId, rowId] = row ?? [];
     if (call.method === "PATCH" && datasetId !== undefined && rowId !== undefined && answers.change !== undefined) {

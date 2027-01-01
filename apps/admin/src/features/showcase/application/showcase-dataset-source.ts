@@ -12,6 +12,8 @@ import type {
   GridAnalyticsGroupRow,
   GridAnalyticsRequest,
   GridAnalyticsResult,
+  GridExportColumn,
+  GridQuery,
   ShowcaseDatasetMeta,
   ShowcaseRow,
 } from "@repo/contracts";
@@ -41,6 +43,8 @@ import {
   showcaseRowsChangeMatching,
   useApiClient,
   type GridCommandBase,
+  type ServerExportRequest,
+  type ServerExportResponse,
   useApiSuspenseQuery,
 } from "@repo/query";
 /** One row's change, a row to add or remove, and a change of all matching rows, as a command route gives them. */
@@ -63,6 +67,42 @@ export function useShowcaseDatasetSource<TRow>(datasetId: string, rowSchema: Sho
   return React.useMemo(
     (): GridQueryPort<TRow> => createGridQueryAdapter(client, showcaseDatasetSource(datasetId, rowSchema)),
     [client, datasetId, rowSchema],
+  );
+}
+
+/** A file the API wrote of a dataset's matching rows, for the grid to save. */
+export type ShowcaseDatasetFile = Extract<ServerExportResponse<ShowcaseRow>, { readonly kind: "file" }>;
+
+/** Writes the file of every row of a dataset that a grid's query matches. */
+export type ShowcaseDatasetExport = (request: ServerExportRequest<GridQuery>) => Promise<ShowcaseDatasetFile>;
+
+/**
+ * The server export of one dataset, for `exporting({ serverExport, serverFormats: ["csv"] })`: the API writes every
+ * matching row as CSV (`QUERY /showcase-datasets/:id/export`), in the grid's order and filter, in the columns the grid
+ * may export that `headers` names (a field the API does not hold is left out by it), in the viewer's zone. `headers`
+ * must be the same object on every render, as a module's constant is.
+ */
+export function useShowcaseDatasetExport(datasetId: string, headers: ReadonlyMap<string, string>): ShowcaseDatasetExport {
+  const client = useApiClient();
+  return React.useMemo(
+    (): ShowcaseDatasetExport =>
+      async (request: ServerExportRequest<GridQuery>): Promise<ShowcaseDatasetFile> => {
+        const { sorting, filter, search } = request.query;
+        const columns = request.columnIds.flatMap((field: string): GridExportColumn[] => {
+          const header = headers.get(field);
+          return header === undefined ? [] : [{ field, header }];
+        });
+        const { timeZone } = new Intl.DateTimeFormat().resolvedOptions();
+        const file = await client.api.showcaseDatasets.export.call(
+          { params: { id: datasetId }, body: { sorting, filter, search, columns, timeZone } },
+          request.signal === undefined ? {} : { signal: request.signal },
+        );
+        return {
+          kind: "file",
+          file: { name: `${request.fileName}.csv`, mediaType: file.mediaType, bytes: new TextEncoder().encode(file.text) },
+        };
+      },
+    [client, datasetId, headers],
   );
 }
 

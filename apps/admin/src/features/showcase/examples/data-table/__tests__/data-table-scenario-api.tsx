@@ -33,7 +33,7 @@ import {
   type ShowcaseApiFake,
   type ShowcaseAnswers,
 } from "../../../../../../test/showcase/fake-showcase-api";
-import { analyticsOf } from "../../../../../../test/showcase/stored-analytics";
+import { analyticsOf, exportOf } from "../../../../../../test/showcase/stored-analytics";
 
 // The tests run from the admin app's folder.
 const DATA_FOLDER = join(process.cwd(), "..", "api", "src", "contexts", "showcase-datasets", "data");
@@ -265,6 +265,11 @@ export function fixturesApi(datasets: ReadonlyMap<string, FixtureDataset>, answe
       const meta = datasets.get(datasetId)?.meta;
       if (meta === undefined) throw new Error(`No fixture dataset ${datasetId}`);
       return analyticsOf(meta, rowsOf(datasetId), request);
+    },
+    export: ({ datasetId, request }) => {
+      const meta = datasets.get(datasetId)?.meta;
+      if (meta === undefined) throw new Error(`No fixture dataset ${datasetId}`);
+      return exportOf(meta, rowsOf(datasetId), request);
     },
     change: ({ datasetId, rowId, change }) => {
       const rows = held.get(datasetId) ?? [];

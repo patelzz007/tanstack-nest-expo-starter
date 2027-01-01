@@ -20,7 +20,7 @@ import {
   type ShowcaseApiFake,
   ShowcaseApiProvider,
 } from "../../../../../../test/showcase/fake-showcase-api";
-import { analyticsOf } from "../../../../../../test/showcase/stored-analytics";
+import { analyticsOf, exportOf } from "../../../../../../test/showcase/stored-analytics";
 import {
   facetsOf,
   pageOf,
@@ -36,6 +36,10 @@ const STORED_ANSWERS: ShowcaseAnswers = {
   analytics: ({ datasetId, request }: AskedAnalytics) => {
     const { meta, rows } = storedDataset(datasetId);
     return analyticsOf(meta, rows, request);
+  },
+  export: ({ datasetId, request }) => {
+    const { meta, rows } = storedDataset(datasetId);
+    return exportOf(meta, rows, request);
   },
 };
 

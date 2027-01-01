@@ -4,8 +4,14 @@
 // rows and the fields come from the test (its fixture, or the stored dataset). The admin reaches the engine only here,
 // in its tests' fake API: its own code asks the API.
 
-import type { GridAnalyticsRequest, GridAnalyticsResult, ShowcaseDatasetMeta, ShowcaseRow } from "@repo/contracts";
-import { analyseRows, recordCatalog } from "@repo/grid-engine";
+import type {
+  GridAnalyticsRequest,
+  GridAnalyticsResult,
+  GridExportRequest,
+  ShowcaseDatasetMeta,
+  ShowcaseRow,
+} from "@repo/contracts";
+import { analyseRows, csvChunks, exportTable, recordCatalog } from "@repo/grid-engine";
 
 /** The API's answer to an analytics request over `rows`, read with the fields and row id of `meta`. */
 export function analyticsOf(
@@ -14,4 +20,9 @@ export function analyticsOf(
   request: GridAnalyticsRequest,
 ): GridAnalyticsResult<ShowcaseRow> {
   return analyseRows(rows, recordCatalog(meta.fields, meta.rowId), request);
+}
+
+/** The API's CSV file of the rows of `rows` an export request matches, read with the fields and row id of `meta`. */
+export function exportOf(meta: ShowcaseDatasetMeta, rows: readonly ShowcaseRow[], request: GridExportRequest): string {
+  return [...csvChunks(exportTable(rows, recordCatalog(meta.fields, meta.rowId), request))].join("");
 }

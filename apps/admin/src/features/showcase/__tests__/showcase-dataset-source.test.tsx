@@ -3,6 +3,7 @@ import type {
   GridAnalyticsGroupRow,
   GridAnalyticsRequest,
   GridAnalyticsResult,
+  GridExportRequest,
   GridGroupKey,
   ShowcaseDatasetMeta,
   ShowcaseRow,
@@ -17,10 +18,12 @@ import type { AskedAdd, AskedChangeMatching, AskedRemove } from "../../../../tes
 import { storedDataset } from "../../../../test/showcase/stored-showcase-data";
 import {
   figureKey,
+  type ShowcaseDatasetExport,
   type ShowcaseDatasetFigure,
   useShowcaseDatasetFigures,
   useShowcaseDatasetValues,
   useShowcaseDatasetAnalytics,
+  useShowcaseDatasetExport,
   useShowcaseDatasetFacets,
   useShowcaseDatasetMeta,
   useShowcaseDatasetRowsForAnalytics,
@@ -414,5 +417,37 @@ describe("the showcase's datasets over the API", () => {
       expect(fake.analyses.at(0)?.request).toMatchObject({ kind: "groups", levels: [{ field: "category", sort: [] }] });
       view.unmount();
     }
+  });
+
+  it("ask the API for the CSV of every matching row, in the columns it can name, with or without a signal", async () => {
+    const asked: GridExportRequest[] = [];
+    const fake = fakeShowcaseApi(NO_ROWS, {
+      export: ({ datasetId, request }) => {
+        asked.push(request);
+        return `${datasetId}\r\nRSK-1`;
+      },
+    });
+    const headers: ReadonlyMap<string, string> = new Map([["title", "Title"]]);
+    const { result } = renderHook(() => useShowcaseDatasetExport("risk-register", headers), { wrapper: fake.Providers });
+    const base = {
+      format: "csv",
+      query: {
+        sorting: [],
+        filter: null,
+        search: "fire",
+        pagination: { kind: "offset", pageIndex: 0, pageSize: 10 },
+        grouping: [],
+      },
+      excludedIds: [],
+      columnIds: ["title", "secret"],
+      values: "formatted",
+      formulas: "values",
+      fileName: "Risks",
+    } satisfies Omit<Parameters<ShowcaseDatasetExport>[0], "signal">;
+    const signalled = await result.current({ ...base, signal: new AbortController().signal });
+    const bare = await result.current({ ...base, signal: undefined });
+    expect(signalled.file.name).toBe("Risks.csv");
+    expect(new TextDecoder().decode(bare.file.bytes)).toBe("risk-register\r\nRSK-1");
+    expect(asked.at(0)).toMatchObject({ search: "fire", columns: [{ field: "title", header: "Title" }] });
   });
 });
