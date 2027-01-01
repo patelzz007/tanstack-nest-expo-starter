@@ -313,9 +313,11 @@ function TodoGrid(): JSX.Element {
 }
 ```
 
-- **No `dataSource()` feature.** The port is a prop, not a feature: the feature list is not typed by the row, so a
-  typed `GridQueryPort<TRow>` could only ride in it through a cast, and the table already owns the one read pipeline.
-  The app builds the port with `@repo/query`'s adapters (it never imports TanStack Query), memoised on the client.
+- **The read port is the typed `source={port}` prop**, not a feature (the coordinator's decision for #51): a port
+  injected through a prop keeps the row type without a cast, since the feature list is not typed by the row, and the
+  table already owns the one read pipeline. Where a guide or a brief speaks of `dataSource({ port })`, write
+  `source={port}`. The app builds the port with `@repo/query`'s adapters (it never imports TanStack Query), memoised
+  on the client; its types (`GridQueryPort`, `GridFacetPort`, `GridCommandPort`, …) come from `@repo/query` too.
 - **Infinite loading** is the table track's `infiniteScroll()` over the same port (cursor pages).
 - **Facets** come from a `GridFacetPort` given to `faceting({ port })`; **export** from `exporting({ serverExport })`;
   neither goes through the read port.
