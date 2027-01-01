@@ -55,7 +55,7 @@ import type { Column, Row, RowData } from "@tanstack/react-table";
 import * as React from "react";
 
 import { navigableRowKeys, useGridKeyboard } from "./keyboard/use-grid-keyboard";
-import { DataTableBody } from "./table/data-table-body";
+import { belowRowsOf, DataTableBody } from "./table/data-table-body";
 import { pinnedEdgesOf } from "./table/data-table-cells";
 import { DataTableColGroup } from "./table/data-table-colgroup";
 import { DataTableHead } from "./table/data-table-head";
@@ -381,7 +381,7 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
         onFocus={keyboard.onFocus}
         aria-label={ariaLabel}
         aria-busy={busy || undefined}
-        aria-rowcount={total === null ? -1 : headerRowCount + total}
+        aria-rowcount={total === null ? -1 : headerRowCount + total + belowRowsOf(shownRows, view, slots).count}
         aria-colcount={visible.length}
         style={sized ? { width: table.getTotalSize(), tableLayout: "fixed" } : undefined}
         className={cn(sized ? "min-w-full" : "w-full", "caption-bottom text-sm", className)}

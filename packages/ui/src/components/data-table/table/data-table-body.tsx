@@ -88,21 +88,61 @@ interface RowContext<TData extends RowData> {
   /** Whether a pinned row sticks by itself; in a windowed body its row group sticks instead. */
   readonly stickyRows: boolean;
   readonly tree: boolean;
+  readonly below: DataTableBelowRows;
+}
+
+/** The rows the features draw below rows (open detail panels): how many come before each row, by id, and how many in all. */
+export interface DataTableBelowRows {
+  readonly before: ReadonlyMap<string, number>;
+  readonly count: number;
+}
+
+/** Whether a feature draws a row of its own below `row`. */
+function hasBelow<TData extends RowData>(
+  row: Row<GridTableFeatures, TData>,
+  view: GridView<TData>,
+  slots: readonly GridSlots[],
+): boolean {
+  return slots.some((slot: GridSlots): boolean => {
+    const node = slot.afterRow?.(row, view);
+    return node !== undefined && node !== null;
+  });
+}
+
+/**
+ * The rows drawn below `rows` (the page's rows, in display order). Each is a row of the grid with an index of its own,
+ * right after its row's, so the rows after it count it: every `aria-rowindex` stays greater than the one before, as ARIA
+ * asks, and `aria-rowcount` adds them. They are counted over the page, mounted or not, so a window changes no index.
+ */
+export function belowRowsOf<TData extends RowData>(
+  rows: readonly Row<GridTableFeatures, TData>[],
+  view: GridView<TData>,
+  slots: readonly GridSlots[],
+): DataTableBelowRows {
+  const before = new Map<string, number>();
+  let count = 0;
+  for (const row of rows) {
+    before.set(row.id, count);
+    if (hasBelow(row, view, slots)) count += 1;
+  }
+  return { before, count };
+}
+
+/** `rowIndex` moved past the rows drawn below the rows before `rowId`; unmoved for a row the count does not know. */
+export function shiftedRowIndex(below: DataTableBelowRows, rowId: string, rowIndex: number): number {
+  return rowIndex + (below.before.get(rowId) ?? 0);
 }
 
 /** One body row and the row its features add below it. */
-function DataTableRow<TData extends RowData>({
-  row,
-  rowIndex,
-  pinned,
-  context,
-}: {
+function DataTableRow<TData extends RowData>(props: {
   readonly row: Row<GridTableFeatures, TData>;
   readonly rowIndex: number;
   readonly pinned: "top" | "bottom" | null;
   readonly context: RowContext<TData>;
 }): React.JSX.Element {
+  const { row, pinned, context } = props;
   const { view, slots, edges, columnIndex, columnWindow, columnCount, stickyRows, tree } = context;
+  const rowIndex = shiftedRowIndex(context.below, row.id, props.rowIndex);
   const position = tree ? gridTreePositionOf(row) : null;
   const { runtime } = view;
   const attributes = rowAttributesOf(slots, row, view);
@@ -172,7 +212,7 @@ function DataTableRow<TData extends RowData>({
     <>
       {wrapped}
       {below.length === 0 ? null : (
-        <TableRow data-detail-for={row.id} className="hover:bg-transparent">
+        <TableRow data-detail-for={row.id} aria-rowindex={rowIndex + 1} className="hover:bg-transparent">
           <TableCell colSpan={columnCount} className="p-0 whitespace-normal">
             {below}
           </TableCell>
@@ -241,6 +281,7 @@ export function DataTableBody<TData extends RowData>(props: DataTableBodyProps<T
     columnCount,
     stickyRows: rowWindow === undefined,
     tree: props.tree ?? false,
+    below: belowRowsOf([...top, ...center, ...bottom], view, slots),
   };
   const message = stateOf(view, top.length + center.length + bottom.length, emptyMessage);
   const first = headerRowCount + 1;

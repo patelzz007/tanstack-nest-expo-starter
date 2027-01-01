@@ -1,4 +1,4 @@
-import { DataTable, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import { DataTable, type DataTableColumnDef, keyboardNavigation } from "@repo/ui/components/data-table";
 import { detailPanel } from "@repo/ui/internal/data-grid/features/detail-panel/detail-panel";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -118,6 +118,27 @@ describe("DataTable detail panel", () => {
     await user.click(screen.getByRole("textbox", { name: "Note" }));
     await user.keyboard("{Escape}");
     expect(screen.getByRole("region", { name: "Details for order o3" })).toBeInTheDocument();
+  });
+
+  it("takes a row of its own, indexed after its row's, which the rows after it and the row count include", async () => {
+    const { container } = render(
+      <DataTable
+        data={orders}
+        columns={columns}
+        getRowId={idOf}
+        aria-label="Orders"
+        features={[keyboardNavigation(), panel]}
+        initialState={{ expanded: { o1: true, o2: true } }}
+      />,
+    );
+    const grid = screen.getByRole("grid", { name: "Orders" });
+    const rows = within(grid).getAllByRole("row");
+    expect(rows.map((row) => row.getAttribute("aria-rowindex"))).toStrictEqual(["1", "2", "3", "4", "5", "6"]);
+    expect(grid).toHaveAttribute("aria-rowcount", String(rows.length));
+    const region = screen.getByRole("region", { name: "Details for Chen" });
+    expect(region.closest("tr")).toHaveAttribute("aria-rowindex", "3");
+    expect(container.querySelector('tr[data-row-id="o2"]')).toHaveAttribute("aria-rowindex", "4");
+    expect(await accessibilityViolations(container)).toEqual([]);
   });
 
   it("takes no focus for a panel open from the start, passes axe, and hydrates cleanly", async () => {

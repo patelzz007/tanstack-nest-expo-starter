@@ -1,7 +1,7 @@
 import type { GridPage, GridQuery } from "@repo/contracts";
 import { createMemoryGridWarnings, gridOk, type GridLoadError, type GridQueryPort, type GridResult } from "@repo/ui-kit-logic";
 import { DataTable, type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table";
-import { DataTableBody } from "@repo/ui/components/data-table/table/data-table-body";
+import { DataTableBody, shiftedRowIndex } from "@repo/ui/components/data-table/table/data-table-body";
 import { alignClassOf, densityCellClassOf, densityHeadClassOf } from "@repo/ui/components/data-table/table/data-table-cells";
 import { DataTableHead } from "@repo/ui/components/data-table/table/data-table-head";
 import type { DataTableColumnWindow } from "@repo/ui/components/data-table/table/data-table-windows";
@@ -285,5 +285,13 @@ describe("the head and body windows", () => {
     expect(row).toHaveAttribute("aria-rowindex", "3");
     expect(row?.querySelectorAll("td")).toHaveLength(3);
     expect(measure).toHaveBeenCalled();
+  });
+});
+
+describe("the rows drawn below rows", () => {
+  it("move a row's index past the ones above it, and leave a row the count does not know where it is", () => {
+    const below = { before: new Map([["b", 2]]), count: 2 };
+    expect(shiftedRowIndex(below, "b", 4)).toBe(6);
+    expect(shiftedRowIndex(below, "z", 4)).toBe(4);
   });
 });
