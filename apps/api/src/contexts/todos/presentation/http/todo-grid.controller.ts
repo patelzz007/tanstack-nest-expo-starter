@@ -2,6 +2,7 @@ import { Controller, HttpStatus, Inject, type StreamableFile, UseInterceptors } 
 import { CommandBus, QueryBus } from "@nestjs/cqrs";
 import {
   type EndpointRequestInput,
+  type GridAnalyticsResult,
   type GridBulkOutcome,
   type GridFacets,
   type GridPage,
@@ -17,6 +18,7 @@ import { BulkUpdateTodosCommand } from "../../application/commands/bulk-update-t
 import type { TodoExportTable } from "../../application/ports/todo-grid.js";
 import { CountTodoFacetsQuery } from "../../application/queries/count-todo-facets.js";
 import { ExportTodosQuery } from "../../application/queries/export-todos.js";
+import { GetTodoAnalyticsQuery } from "../../application/queries/get-todo-analytics.js";
 import { ReadTodoGridQuery } from "../../application/queries/read-todo-grid.js";
 import { TodoErrorsInterceptor } from "./todo-errors.interceptor.js";
 
@@ -42,6 +44,12 @@ export class TodoGridController {
   @HttpHandler(todoGrid.facets)
   public facets({ body }: EndpointRequestInput<TodoGrid["facets"]>): Promise<GridFacets> {
     return this.queries.execute(new CountTodoFacetsQuery(body));
+  }
+
+  /** The matching todos grouped and counted, with the todos of the open groups, or pivoted. */
+  @HttpHandler(todoGrid.analytics)
+  public analytics({ body }: EndpointRequestInput<TodoGrid["analytics"]>): Promise<GridAnalyticsResult<Todo>> {
+    return this.queries.execute(new GetTodoAnalyticsQuery(body));
   }
 
   /** Every matching todo as a CSV file, written as it is sent. A bad query is refused before the first byte. */

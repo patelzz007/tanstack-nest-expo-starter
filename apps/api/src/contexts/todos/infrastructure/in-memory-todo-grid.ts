@@ -1,6 +1,17 @@
-import type { GridExportRequest, GridFacetRequest, GridFacets, GridMatch, GridPage, GridQuery } from "@repo/contracts";
+import type {
+  GridAnalyticsRequest,
+  GridAnalyticsResult,
+  GridExportRequest,
+  GridFacetRequest,
+  GridFacets,
+  GridMatch,
+  GridPage,
+  GridQuery,
+} from "@repo/contracts";
 
 import { exportTable } from "../../../platform/grid/grid-export.js";
+import { analyseGroups } from "../../../platform/grid/grid-groups.js";
+import { analysePivot } from "../../../platform/grid/grid-pivot.js";
 import { facetRows, pageRows, selectRows } from "../../../platform/grid/in-memory-grid.js";
 import type { TodoExportTable, TodoGridReader, TodoSelector } from "../application/ports/todo-grid.js";
 import type { InMemoryTodos } from "./in-memory-todos.js";
@@ -22,6 +33,14 @@ export class InMemoryTodoGrid implements TodoGridReader, TodoSelector {
   /** How often each value of some columns occurs among the matching todos. */
   public facets(request: GridFacetRequest): GridFacets {
     return facetRows(this.todos.snapshot(), TODO_GRID_CATALOG, request);
+  }
+
+  /** The matching todos grouped and counted, or pivoted, by the fields the catalog lets a grid group by. */
+  public analytics(request: GridAnalyticsRequest): GridAnalyticsResult<TodoRecord> {
+    const todos = this.todos.snapshot();
+    return request.kind === "groups"
+      ? analyseGroups(todos, TODO_GRID_CATALOG, request)
+      : analysePivot(todos, TODO_GRID_CATALOG, request);
   }
 
   /** Every matching todo, as text. */

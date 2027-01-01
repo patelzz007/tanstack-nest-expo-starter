@@ -67,6 +67,38 @@ describe("the todos' grid in memory", () => {
     ]);
   });
 
+  it("groups the todos by whether they are done, and refuses a pivot, as a todo holds no number to aggregate", () => {
+    const match = { filter: null, search: "" };
+    const grouped = grid.analytics({
+      kind: "groups",
+      match,
+      levels: [{ field: "done", sort: [] }],
+      measures: [],
+      rowSorting: [],
+      grandTotal: false,
+      expansion: { default: "collapsed", except: [] },
+      pageSizes: [10],
+      cursors: [],
+    });
+    expect(grouped).toMatchObject({ kind: "groups", rowCount: 3, childCount: 2 });
+    expect(
+      grouped.kind === "groups" && grouped.children.kind === "groups"
+        ? grouped.children.groups.map(({ rowCount }) => rowCount)
+        : [],
+    ).toEqual([2, 1]);
+    expect(() =>
+      grid.analytics({
+        kind: "pivot",
+        match,
+        groupBy: [{ field: "done", sort: { by: "key", direction: "asc", nulls: "last" } }],
+        pivotBy: [{ field: "locked" }],
+        measures: [{ id: "title", field: "title", aggregations: [{ aggregator: "count" }] }],
+        totals: { subtotals: true, grand: true },
+        maxGroups: 100,
+      }),
+    ).toThrow("not valid");
+  });
+
   it("reads the list as it is at the moment of each call", () => {
     todos.delete(idOf(3));
 

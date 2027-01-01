@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { type ContractTree, defineDownload, defineHttp } from "./endpoint.js";
 import { item } from "./envelope.js";
+import { GridAnalyticsRequestSchema, GridAnalyticsResultSchema } from "./grid-analytics.js";
 import {
   GridBulkOutcomeSchema,
   GridExportRequestSchema,
@@ -75,6 +76,17 @@ export const gridContract = {
       path: "/todos/grid/facets",
       input: { body: GridFacetRequestSchema },
       output: item(GridFacetsSchema),
+      queueable: false,
+    }),
+    /**
+     * The todos' analytics (#51): a grouped view with its counts and open groups' records, or a pivot, computed on the
+     * server. Its path is the list's, beside `/todos/search`, so any grid of todos can ask.
+     */
+    analytics: defineHttp({
+      method: "QUERY",
+      path: "/todos/analytics",
+      input: { body: GridAnalyticsRequestSchema },
+      output: item(GridAnalyticsResultSchema(TodoSchema)),
       queueable: false,
     }),
     /** Every matching todo, as a CSV file. */

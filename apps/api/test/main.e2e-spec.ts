@@ -83,6 +83,7 @@ describe("bootstrap", () => {
         "delete /todos/{id}",
         "query /todos/grid",
         "query /todos/grid/facets",
+        "query /todos/analytics",
         "query /todos/grid/export",
         "post /todos/grid/update",
         "post /todos/grid/remove",

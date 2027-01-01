@@ -44,6 +44,7 @@ describe("gridContract", () => {
     expect(routes).toEqual([
       { method: "QUERY", path: "/todos/grid", queueable: false },
       { method: "QUERY", path: "/todos/grid/facets", queueable: false },
+      { method: "QUERY", path: "/todos/analytics", queueable: false },
       { method: "QUERY", path: "/todos/grid/export", queueable: false },
       { method: "POST", path: "/todos/grid/update", queueable: false },
       { method: "POST", path: "/todos/grid/remove", queueable: false },
@@ -63,6 +64,45 @@ describe("gridContract", () => {
   it("reads a grid query in the body of a read", () => {
     expect(parseInput(gridContract.todoGrid.page, { body: query })).toEqual({ body: query });
     expect(() => parseInput(gridContract.todoGrid.page, { body: { ...query, grouping: undefined } })).toThrow();
+  });
+
+  it("asks for the todos' analytics and answers with groups and their records, in the success envelope", () => {
+    const request = {
+      kind: "groups",
+      match: { filter: null, search: "" },
+      levels: [{ field: "done", sort: [{ by: "rowCount", direction: "desc" }] }],
+      measures: [],
+      rowSorting: [],
+      grandTotal: false,
+      expansion: { default: "expanded", except: [] },
+      pageSizes: [50],
+      cursors: [],
+    };
+    const result = {
+      kind: "groups",
+      rowCount: 1,
+      childCount: 1,
+      total: null,
+      idField: "id",
+      children: {
+        kind: "groups",
+        nextCursor: null,
+        groups: [
+          {
+            key: { kind: "value", value: "false" },
+            path: [{ kind: "value", value: "false" }],
+            conditions: [{ kind: "condition", field: "done", operator: "eq", value: false }],
+            rowCount: 1,
+            childCount: 1,
+            aggregates: [],
+            children: { kind: "rows", rows: [todo], nextCursor: null },
+          },
+        ],
+      },
+    };
+
+    expect(parseInput(gridContract.todoGrid.analytics, { body: request })).toEqual({ body: request });
+    expect(parseOutput(gridContract.todoGrid.analytics, encodeOutput(gridContract.todoGrid.analytics, result))).toEqual(result);
   });
 
   it("exports todos as a CSV file", () => {

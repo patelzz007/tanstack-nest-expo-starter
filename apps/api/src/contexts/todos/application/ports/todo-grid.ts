@@ -1,4 +1,6 @@
 import type {
+  GridAnalyticsRequest,
+  GridAnalyticsResult,
   GridExportRequest,
   GridFacetRequest,
   GridFacets,
@@ -15,8 +17,8 @@ export interface TodoExportTable {
 }
 
 /**
- * The todos as a grid reads them (#51): a page of a grid query, the counts of some columns' values, and every match
- * for an export. An adapter checks the query against the fields a grid may use, and fails as invalid input for any
+ * The todos as a grid reads them (#51): a page of a grid query, the counts of some columns' values, the analytics of a
+ * grouped view or a pivot, and every match for an export. An adapter checks the query against the fields a grid may use, and fails as invalid input for any
  * other, before it reads anything.
  */
 export const TodoGridReader = Symbol("TodoGridReader");
@@ -25,6 +27,8 @@ export interface TodoGridReader {
   page(query: GridQuery): GridPage<TodoView>;
   /** How often each value of some columns occurs among the matching todos. */
   facets(request: GridFacetRequest): GridFacets;
+  /** The matching todos grouped and counted, with a page of every open group's todos, or a pivot of them. */
+  analytics(request: GridAnalyticsRequest): GridAnalyticsResult<TodoView>;
   /** Every matching todo, in the order asked for, in the columns asked for. */
   exportTable(request: GridExportRequest): TodoExportTable;
 }
