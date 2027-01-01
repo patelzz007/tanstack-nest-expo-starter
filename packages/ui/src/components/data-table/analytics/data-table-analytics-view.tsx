@@ -256,7 +256,7 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
           update("view", view);
         }}
         labels={pivoting.labels}
-        focusOnMount={switchFocus}
+        focusOnMountRef={switchFocus}
       />
     );
 

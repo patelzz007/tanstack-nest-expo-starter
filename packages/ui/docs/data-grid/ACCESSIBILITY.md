@@ -82,7 +82,7 @@ The rules for words:
 - **Focus return.** When a menu, popover, dialog or side sheet closes, focus goes back to the control that opened it.
   - A dialog with no trigger (the paste preview) gives focus back to the grid.
   - A confirmation opened from a menu item gives focus back to the menu's button.
-  - When a view change remounts its own switch (table or pivot), the new switch takes focus (`focusOnMount`).
+  - When a view change remounts its own switch (table or pivot), the new switch takes focus (`focusOnMountRef`).
 - **Cards.** Each "Show more" press moves focus to the first new card, and the count shown is said.
 
 ### Forced colours (Windows High Contrast)

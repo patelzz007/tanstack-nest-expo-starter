@@ -1,7 +1,7 @@
 "use client";
 
 // The switch between a DataTable's table view and its pivot view: two toggle buttons in a labelled group, the
-// current one pressed. Each view draws its own switch, so a change of view mounts a new one; `focusOnMount` carries
+// current one pressed. Each view draws its own switch, so a change of view mounts a new one; `focusOnMountRef` carries
 // focus over to it (#51, plan 12.3), so a keyboard user who switched stays on the switch.
 
 import { Button } from "@repo/ui/components/button";
@@ -16,17 +16,22 @@ export interface DataTableViewSwitchProps {
   readonly onViewChange: (view: DataTableView) => void;
   readonly labels: PivotLabels;
   /** Set when the view changed from a switch: the new switch focuses its pressed button once, and clears it. */
-  readonly focusOnMount: React.RefObject<boolean>;
+  readonly focusOnMountRef: React.RefObject<boolean>;
 }
 
 /** The table-or-pivot switch. */
-export function DataTableViewSwitch({ view, onViewChange, labels, focusOnMount }: DataTableViewSwitchProps): React.JSX.Element {
+export function DataTableViewSwitch({
+  view,
+  onViewChange,
+  labels,
+  focusOnMountRef,
+}: DataTableViewSwitchProps): React.JSX.Element {
   const pressed = React.useRef<HTMLElement>(null);
   React.useLayoutEffect((): void => {
-    if (!focusOnMount.current) return;
-    focusOnMount.current = false;
+    if (!focusOnMountRef.current) return;
+    focusOnMountRef.current = false;
     pressed.current?.focus();
-  }, [focusOnMount]);
+  }, [focusOnMountRef]);
   return (
     <div role="group" aria-label={labels.view} data-slot="data-table-view-switch" className="inline-flex rounded-md border p-0.5">
       <Button
