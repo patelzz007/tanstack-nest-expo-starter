@@ -201,7 +201,7 @@ const INITIAL_STATE: Partial<GridState> = {
 /** The brands side by side under two key figures: the metrics and the most any one brand leads. */
 export function DataTableScenario25Example(): React.JSX.Element {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-4">
       <ScenarioKpiBand kpis={brandScorecardDataset.kpis(BRAND_ROWS)} label="Brand scorecard key figures" />
       <DataTable
         data={BRAND_ROWS}

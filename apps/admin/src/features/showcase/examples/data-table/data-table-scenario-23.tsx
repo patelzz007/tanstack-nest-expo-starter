@@ -363,7 +363,7 @@ function ProspectList({ size }: { readonly size: number }): React.JSX.Element {
 export function DataTableScenario23Example(): React.JSX.Element {
   const [size, setSize] = React.useState(OPENING_SIZE);
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <label htmlFor="prospect-size" className="text-muted-foreground">
           Prospects in the list

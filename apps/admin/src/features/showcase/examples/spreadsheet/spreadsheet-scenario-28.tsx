@@ -137,7 +137,7 @@ export function SpreadsheetScenario28Example(): React.JSX.Element {
   const [sheets] = React.useState(familyBudgetSheets);
   const kpis = React.useMemo(() => familyBudgetDataset.kpis(familyBudgetDataset.rows().toArray()), []);
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-4">
       <ScenarioKpiBand kpis={kpis} label="Family budget key figures" previousLabel="vs target" />
       <p className="text-sm text-muted-foreground">
         Type a month&apos;s actual and the Year and NetWorth tabs follow. Actuals are typed to September; October to December show

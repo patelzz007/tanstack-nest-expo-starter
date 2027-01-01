@@ -171,7 +171,7 @@ const INITIAL_STATE: Partial<GridState> = {
 /** The suppliers under their three key figures: spend, lots inspected and the share of lots accepted. */
 export function DataTableScenario18Example(): React.JSX.Element {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-4">
       <ScenarioKpiBand kpis={supplierQualityBoardDataset.kpis(SUPPLIER_ROWS)} label="Supplier quality key figures" />
       <DataTable
         data={SUPPLIER_ROWS}

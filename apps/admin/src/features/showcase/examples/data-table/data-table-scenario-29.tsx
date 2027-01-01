@@ -198,7 +198,7 @@ export function DataTableScenario29Example(): React.JSX.Element {
   const [rows] = React.useState<readonly InventoryRow[]>(inventoryRows);
   const kpis = React.useMemo(() => inventoryManagerDataset.kpis(rows), [rows]);
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-4">
       <ScenarioKpiBand kpis={kpis} label="Stock position" />
       <DataTable
         data={rows}

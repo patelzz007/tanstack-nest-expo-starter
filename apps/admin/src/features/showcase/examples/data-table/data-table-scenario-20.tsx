@@ -112,7 +112,7 @@ const INITIAL_STATE: Partial<GridState> = {
 /** The ranked index under its two key figures: scale-ups and funding raised across the states shown. */
 export function DataTableScenario20Example(): React.JSX.Element {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-4">
       <ScenarioKpiBand kpis={scaleUpIndexDataset.kpis(SCALE_UP_ROWS)} label="Scale-up index key figures" />
       <DataTable
         data={SCALE_UP_ROWS}

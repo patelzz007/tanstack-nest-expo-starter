@@ -228,7 +228,7 @@ const INITIAL_STATE: Partial<GridState> = {
 /** The four-week board under its three key figures: booked hours, double bookings and the busiest day. */
 export function DataTableScenario22Example(): React.JSX.Element {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-4">
       <ScenarioKpiBand kpis={jobScheduleDataset.kpis(JOB_CREWS)} label="Job schedule key figures" />
       <DataTable
         data={SCHEDULE_LINES}

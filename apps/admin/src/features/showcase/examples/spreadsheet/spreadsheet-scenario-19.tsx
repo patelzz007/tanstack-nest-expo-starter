@@ -50,7 +50,7 @@ const SHEET_MONEY = hintFormat(categoryForecastDataset.columns, "plan");
 function monthSpecs<TFormat>(format: TFormat, readOnly: boolean): [string, ColumnSpecBase & { readonly format: TFormat }][] {
   return SAMPLE_MONTHS.map((month): [string, ColumnSpecBase & { readonly format: TFormat }] => [
     month.id,
-    { header: month.label, format, width: 112, type: "number", readOnly },
+    { header: month.label, format, width: 128, type: "number", readOnly },
   ]);
 }
 
@@ -59,8 +59,8 @@ const FORECAST_SPECS = new Map<string, WorkbookColumnSpec>([
   ["label", { header: "Department · category", width: 240, readOnly: true }],
   ["growth", { header: "Growth %", width: 96, type: "number", format: { type: "number", maximumFractionDigits: 0 } }],
   ...monthSpecs(MONEY, true),
-  ["outlook", { header: "Outlook", format: MONEY, width: 132, readOnly: true, type: "number" }],
-  ["plan", { header: "Plan", format: MONEY, width: 132, type: "number" }],
+  ["outlook", { header: "Outlook", format: MONEY, width: 152, readOnly: true, type: "number" }],
+  ["plan", { header: "Plan", format: MONEY, width: 152, type: "number" }],
   ["vsPlan", { header: "Vs plan", width: 96, readOnly: true, format: { type: "percentage", maximumFractionDigits: 1 } }],
 ]);
 
@@ -132,7 +132,7 @@ export function SpreadsheetScenario19Example(): React.JSX.Element {
   const [sheets] = React.useState(categoryForecastSheets);
   const kpis = React.useMemo(() => categoryForecastDataset.kpis(categoryForecastDataset.rows().toArray()), []);
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-4">
       <ScenarioKpiBand kpis={kpis} label="Category forecast key figures" previousLabel="vs plan" />
       <p className="text-sm text-muted-foreground">
         Type a growth from {CATEGORY_GROWTH_RANGE.min}% to {CATEGORY_GROWTH_RANGE.max}%: the line&apos;s months, its outlook and

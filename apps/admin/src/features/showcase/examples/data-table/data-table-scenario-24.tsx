@@ -162,7 +162,7 @@ const INITIAL_STATE: Partial<GridState> = {
 /** The margin tree under the year's revenue, gross profit and margin, each against the prior year. */
 export function DataTableScenario24Example(): React.JSX.Element {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-4">
       <ScenarioKpiBand
         kpis={categoryMarginDataset.kpis(CATEGORY_MARGIN_ROWS)}
         label="Key figures"

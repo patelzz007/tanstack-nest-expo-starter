@@ -79,6 +79,7 @@ export const SUPPORT_COLUMNS: readonly DataTableColumnDef<SupportScorecardRow>[]
   {
     accessorKey: "agent",
     header: "Agent",
+    size: 220,
     cell: analyticsCell(
       cellRenderer<SupportScorecardRow, "avatar">("avatar", {
         descriptionFor: (row: SupportScorecardRow): string => row.id,
@@ -247,7 +248,7 @@ const INITIAL_STATE: Partial<GridState> = {
 /** The agents under their four key figures: tickets, CSAT, QA score and SLA breaches. */
 export function DataTableScenario17Example(): React.JSX.Element {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-4">
       <ScenarioKpiBand kpis={supportScorecardDataset.kpis(SUPPORT_ROWS)} label="Support key figures" />
       <DataTable
         data={SUPPORT_ROWS}

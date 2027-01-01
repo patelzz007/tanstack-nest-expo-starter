@@ -255,7 +255,7 @@ export function DataTableScenario27Example(): React.JSX.Element {
   );
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex w-full min-w-0 flex-col gap-2">
       <DataTable
         data={rows}
         columns={columns}

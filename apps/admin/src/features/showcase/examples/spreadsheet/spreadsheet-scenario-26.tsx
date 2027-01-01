@@ -36,7 +36,7 @@ export const PROJECT_DECISIONS: readonly string[] = ["cover", "adjust", "hold"];
 
 /** A money column: an amount, in ringgit, that people may type unless it is worked out. */
 function money(header: string, readOnly = false): WorkbookColumnSpec {
-  return { header, format: MONEY, width: 132, type: "number", readOnly };
+  return { header, format: MONEY, width: 152, type: "number", readOnly };
 }
 
 /** How the Budget sheet's columns show; the worked-out ones take no input. */
@@ -139,7 +139,7 @@ export function SpreadsheetScenario26Example(): React.JSX.Element {
   const [sheet] = React.useState(projectBudgetSheet);
   const kpis = React.useMemo(() => projectBudgetDataset.kpis(projectBudgetDataset.rows().toArray()), []);
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-4">
       <ScenarioKpiBand kpis={kpis} label="Project budget key figures" />
       <p className="text-sm text-muted-foreground">
         Type a new estimate to complete: the forecast, remaining budget and risk recalculate. A project at risk takes a decision:
