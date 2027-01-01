@@ -3,7 +3,7 @@
 // data-source adapter in `@repo/query`, the router adapter in each app. Nothing here knows React, the DOM, a router,
 // TanStack Query or HTTP.
 
-import type { GridPage, GridQuery } from "@repo/contracts";
+import type { GridPage, GridQuery, GridTreeQuery } from "@repo/contracts";
 
 import type { GridCommandBase, GridCommandResult } from "../types/grid-command";
 import type { GridResult } from "../types/grid-result";
@@ -35,18 +35,19 @@ export interface GridLoadError {
  * The read side (CQRS): a grid query in, a page out. A port never resolves a newer query with an older answer. A port
  * over a cache may also `peek`, giving the page it already holds for a query without loading (so a server render and
  * the first client render show rows), and `watch` a query, telling of every change of its page (a background refresh,
- * an invalidation after a command).
+ * an invalidation after a command). A port over tree rows reads one level a query: the top level, or the rows under the
+ * query's `parentId` (#51, D3), and its pages carry each row's node (`GridPage.tree`); any other port never sees one.
  */
 export interface GridQueryPort<TRow> {
   readonly capabilities: GridQueryCapabilities;
-  load(query: GridQuery, options: GridCallOptions): Promise<GridResult<GridPage<TRow>, GridLoadError>>;
+  load(query: GridTreeQuery, options: GridCallOptions): Promise<GridResult<GridPage<TRow>, GridLoadError>>;
   /**
    * The page of `query` when the port already holds it (a cache the server filled, say), or `null`. Optional. It is
    * read while rendering, so it must answer at once, fetch nothing and never throw, and give the same row objects while
    * the page is the same. A page it gives is shown without a load, on the server too, so a server-rendered table
    * carries its rows. A table that appends pages (infinite scroll) never reads it.
    */
-  peek?(query: GridQuery): GridPage<TRow> | null;
+  peek?(query: GridTreeQuery): GridPage<TRow> | null;
   /**
    * Starts reading the page of `query` into what `peek` gives, for a server render to wait for, so the first HTML
    * carries the rows. Optional. Answers the same promise while that read is on its way, and `null` when there is
