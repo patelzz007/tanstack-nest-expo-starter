@@ -4,7 +4,7 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
-import { bodyLines, rowValues, SALE_COLUMNS, SALES, saleId } from "./analytics-fixtures";
+import { bodyLines, rowValues, SALE_COLUMNS, saleId, salesServer } from "./analytics-fixtures";
 
 const REVENUE: DataTableFeature = aggregation({
   measures: [
@@ -17,7 +17,7 @@ const REVENUE: DataTableFeature = aggregation({
 function renderSales(features: readonly DataTableFeature[]): HTMLElement {
   render(
     <DataTable
-      data={SALES}
+      analyticsSource={salesServer().analytics}
       columns={SALE_COLUMNS}
       getRowId={saleId}
       aria-label="Sales"
@@ -45,7 +45,7 @@ describe("totals()", () => {
   it("keeps to maxHeight: the rows scroll in a bounded viewport under a sticky header and grand total", async () => {
     const { container } = render(
       <DataTable
-        data={SALES}
+        analyticsSource={salesServer().analytics}
         columns={SALE_COLUMNS}
         getRowId={saleId}
         aria-label="Sales"
@@ -106,7 +106,7 @@ describe("totals()", () => {
     const warnings = createMemoryGridWarnings();
     render(
       <DataTable
-        data={SALES}
+        analyticsSource={salesServer().analytics}
         columns={SALE_COLUMNS}
         getRowId={saleId}
         aria-label="Sales"
@@ -121,7 +121,7 @@ describe("totals()", () => {
   it("has no serious accessibility violations with subtotal rows and the grand total", async () => {
     const { container } = render(
       <DataTable
-        data={SALES}
+        analyticsSource={salesServer().analytics}
         columns={SALE_COLUMNS}
         getRowId={saleId}
         caption="Sales"

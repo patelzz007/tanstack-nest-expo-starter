@@ -19,7 +19,7 @@ import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
 import { chartPoints, plottedValue } from "../chart-points";
-import { SALE_COLUMNS, SALES, saleId, type Sale } from "./analytics-fixtures";
+import { SALE_COLUMNS, saleId, salesServer, type Sale } from "./analytics-fixtures";
 
 // The chart is a lazy chunk; load it once so no assertion waits on Vite transforming it.
 beforeAll(async (): Promise<void> => {
@@ -46,7 +46,7 @@ const KPIS: readonly DataTableKpi[] = [
 function renderSales(features: readonly DataTableFeature[], props: Partial<DataTableProps<Sale>> = {}): void {
   render(
     <DataTable
-      data={SALES}
+      analyticsSource={salesServer().analytics}
       columns={SALE_COLUMNS}
       getRowId={saleId}
       aria-label="Sales"
@@ -150,7 +150,7 @@ describe("the chart panel", () => {
   it("renders a bone of the chart's size on the server", () => {
     const html = renderToString(
       <DataTable
-        data={SALES}
+        analyticsSource={salesServer().analytics}
         columns={SALE_COLUMNS}
         getRowId={saleId}
         aria-label="Sales"
@@ -165,7 +165,7 @@ describe("the chart panel", () => {
   it("has no serious accessibility violations, open", async () => {
     const { container } = render(
       <DataTable
-        data={SALES}
+        analyticsSource={salesServer().analytics}
         columns={SALE_COLUMNS}
         getRowId={saleId}
         caption="Sales"

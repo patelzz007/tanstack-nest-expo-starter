@@ -13,7 +13,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
-import { SALE_COLUMNS, SALES, saleId } from "./analytics-fixtures";
+import { SALE_COLUMNS, saleId, salesServer } from "./analytics-fixtures";
 
 const REVENUE: DataTableFeature = aggregation({
   measures: [{ column: "amount", kind: "money", currency: "MYR", aggregations: ["sum"] }],
@@ -23,7 +23,7 @@ const REVENUE: DataTableFeature = aggregation({
 function renderSales(features: readonly DataTableFeature[]): void {
   render(
     <DataTable
-      data={SALES}
+      analyticsSource={salesServer().analytics}
       columns={SALE_COLUMNS}
       getRowId={saleId}
       aria-label="Sales"

@@ -11,6 +11,8 @@
 import type { DataTableColumnDef } from "@repo/ui/components/data-table";
 import { within } from "@testing-library/react";
 
+import { fakeGrid, type FakeGrid, type FakeGridOptions } from "../../../../../test/grid-fake";
+
 /** One sale. */
 export interface Sale {
   readonly id: string;
@@ -73,4 +75,12 @@ export function rowValues(table: HTMLElement, name: string): string[] {
   return within(row)
     .getAllByRole("cell")
     .map((cell: HTMLElement): string => cell.textContent ?? "");
+}
+
+/** The options of the sales' fake server: amounts are money in ringgit. */
+export const SALE_FIELDS: FakeGridOptions = { fields: { amount: { kind: "money", currency: "MYR" } } };
+
+/** A fake server over `rows` (the sales unless given), which groups, totals and pivots them as the API would. */
+export function salesServer(rows: readonly Sale[] = SALES): FakeGrid<Sale> {
+  return fakeGrid(rows, SALE_FIELDS);
 }

@@ -13,17 +13,17 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
-import { bodyLines, SALE_COLUMNS, SALES, saleId } from "./analytics-fixtures";
+import { bodyLines, SALE_COLUMNS, saleId, salesServer } from "./analytics-fixtures";
 
 const REVENUE: DataTableFeature = aggregation({
   measures: [{ column: "amount", kind: "money", currency: "MYR", aggregations: ["sum"] }],
 });
 
-/** Renders the sales in memory, grouped by region, with `extra` features. */
-function renderLocal(extra: readonly DataTableFeature[] = []): HTMLElement {
+/** Renders the sales of a fake server, grouped by region, with `extra` features. */
+function renderSales(extra: readonly DataTableFeature[] = []): HTMLElement {
   render(
     <DataTable
-      data={SALES}
+      analyticsSource={salesServer().analytics}
       columns={SALE_COLUMNS}
       getRowId={saleId}
       aria-label="Sales"
@@ -39,9 +39,9 @@ function groupNames(table: HTMLElement): string[] {
   return bodyLines(table).filter((line: string): boolean => line.startsWith("▾") || line.startsWith("▸"));
 }
 
-describe("the analytics view over rows in memory", () => {
+describe("the analytics view's order and selection, over a server", () => {
   it("orders the groups by a measure's aggregate or by key from the header, and the rows inside them", () => {
-    const table = renderLocal();
+    const table = renderSales();
     expect(groupNames(table)).toEqual(["▾ Region: North3 rows", "▾ Region: South2 rows", "▾ Region: (No value)1 row"]);
     fireEvent.click(screen.getByRole("button", { name: /^Amount/u }));
     expect(groupNames(table)).toEqual(["▾ Region: North3 rows", "▾ Region: (No value)1 row", "▾ Region: South2 rows"]);
@@ -55,7 +55,7 @@ describe("the analytics view over rows in memory", () => {
   it("selects a group by the query that names it, and acts on it after the count", async () => {
     const user = userEvent.setup();
     const commands: GridBulkActionCommand[] = [];
-    const table = renderLocal([
+    const table = renderSales([
       rowSelection(),
       bulkActions({
         port: {
@@ -94,7 +94,7 @@ describe("the analytics view over rows in memory", () => {
   });
 
   it("has no accessibility violations, grouped and selectable", async () => {
-    renderLocal([rowSelection()]);
+    renderSales([rowSelection()]);
     await act(async () => {
       expect(await accessibilityViolations(document.body)).toEqual([]);
     });

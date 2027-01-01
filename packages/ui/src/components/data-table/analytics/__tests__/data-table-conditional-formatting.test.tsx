@@ -18,7 +18,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
-import { SALE_COLUMNS, SALES, saleId, type Sale } from "./analytics-fixtures";
+import { SALE_COLUMNS, saleId, salesServer, type Sale } from "./analytics-fixtures";
 
 /** Renders the sales with `features`, and returns the table. */
 function renderSales(
@@ -27,7 +27,14 @@ function renderSales(
   columns: readonly DataTableColumnDef<Sale>[] = SALE_COLUMNS,
 ): HTMLElement {
   render(
-    <DataTable data={SALES} columns={columns} getRowId={saleId} aria-label="Sales" features={features} warnings={warnings} />,
+    <DataTable
+      analyticsSource={salesServer().analytics}
+      columns={columns}
+      getRowId={saleId}
+      aria-label="Sales"
+      features={features}
+      warnings={warnings}
+    />,
   );
   return screen.queryByRole("treegrid", { name: "Sales" }) ?? screen.getByRole("table", { name: "Sales" });
 }
@@ -166,7 +173,7 @@ describe("conditionalFormatting()", () => {
     ];
     render(
       <DataTable
-        data={SALES}
+        analyticsSource={salesServer().analytics}
         columns={columns}
         getRowId={saleId}
         aria-label="Sales"
@@ -182,7 +189,7 @@ describe("conditionalFormatting()", () => {
   it("has no serious accessibility violations", async () => {
     const { container } = render(
       <DataTable
-        data={SALES}
+        analyticsSource={salesServer().analytics}
         columns={SALE_COLUMNS}
         getRowId={saleId}
         caption="Sales"
