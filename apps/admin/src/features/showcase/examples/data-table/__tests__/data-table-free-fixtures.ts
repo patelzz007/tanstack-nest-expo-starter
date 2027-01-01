@@ -44,7 +44,12 @@ export function storedMembers(size: number): TeamMemberRow[] {
 export const STORED_MEMBERS: readonly TeamMemberRow[] = storedMembers(60);
 
 /** The other datasets the free examples read, each whole. */
-const STORED_DATASETS: ReadonlySet<string> = new Set(["order-management", "performance-matrix", "product-catalogue"]);
+const STORED_DATASETS: ReadonlySet<string> = new Set([
+  "order-management",
+  "order-line-items",
+  "performance-matrix",
+  "product-catalogue",
+]);
 
 /** The 80 orders of the `order-management` dataset. */
 export const STORED_ORDERS: readonly OrderRow[] = storedRows("order-management").map((row): OrderRow =>

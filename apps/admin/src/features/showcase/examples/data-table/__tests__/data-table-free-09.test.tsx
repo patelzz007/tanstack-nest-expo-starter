@@ -3,7 +3,7 @@ import type { OrderRow } from "@repo/contracts/showcase";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
-import { DataTableFree09Example, lineId, OrderLinesTable } from "../data-table-free-09";
+import { DataTableFree09Example, linesOf, ORDER_LINES_DATASET, OrderLinesTable } from "../data-table-free-09";
 import { FREE_ORDERS } from "../data-table-free-orders";
 import { STORED_ORDERS } from "./data-table-free-fixtures";
 import {
@@ -38,12 +38,19 @@ describe("free example 9, nested sub-tables", () => {
     await expectAccessible();
   });
 
-  it("opens an order onto a sortable sub-table of its lines", async () => {
-    await renderServed(DataTableFree09Example, TABLE);
+  it("opens an order onto a sub-table of its lines, which the API reads among that order's lines in their order", async () => {
+    const { asked } = await renderServed(DataTableFree09Example, TABLE);
     const order = firstOrder();
     fireEvent.click(screen.getAllByRole("button", { name: new RegExp(order.id, "u") }).at(0) ?? document.body);
-    const lines = tableNamed(`Lines of order ${order.id}`);
-    expect(within(lines).getAllByRole("row")).toHaveLength(order.lineItems.length + 1);
+    await waitFor((): void => {
+      expect(within(tableNamed(`Lines of order ${order.id}`)).getAllByRole("row")).toHaveLength(order.lineItems.length + 1);
+    });
+    const linesAsked = asked.filter(({ datasetId }): boolean => datasetId === ORDER_LINES_DATASET).at(-1);
+    expect(linesAsked?.query.filter).toEqual(linesOf(order.id));
+    expect(linesAsked?.query.sorting.at(0)?.field).toBe("line");
+    expect(rowIds(`Lines of order ${order.id}`)).toEqual(
+      order.lineItems.map((_line, index): string => `${order.id}-${String(index + 1)}`),
+    );
     await expectAccessible();
   });
 
@@ -64,12 +71,6 @@ describe("free example 9, nested sub-tables", () => {
     fireEvent.click(screen.getByRole("button", { name: /columns/iu }));
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /Customer/u }));
     expect(within(tableNamed(TABLE)).queryByRole("columnheader", { name: /Customer/u })).toBeNull();
-  });
-
-  it("names each line by its product code and place", () => {
-    const order = firstOrder();
-    const line = order.lineItems.at(0);
-    expect(line === undefined ? "" : lineId(line, 0)).toMatch(/-0$/u);
   });
 
   it("says so when asked for the lines of a row that is not an order", () => {

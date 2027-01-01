@@ -1,4 +1,5 @@
-import { type OrderLineItem, type OrderRow, OrderRowSchema } from "@repo/contracts/showcase";
+import type { GridFilterGroup } from "@repo/contracts";
+import { type OrderLineItemRow, OrderLineItemRowSchema, type OrderRow, OrderRowSchema } from "@repo/contracts/showcase";
 import {
   analyticsCell,
   columnOrdering,
@@ -13,13 +14,19 @@ import {
   type GridState,
 } from "@repo/ui/components/data-table";
 import { cellRenderer, type StatusCellOption } from "@repo/ui/components/data-table-cells/data-table-cells";
-import type * as React from "react";
+import * as React from "react";
+
+import { useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
+import { useScopedShowcaseSource } from "@/features/showcase/application/showcase-scoped-source";
 
 import { FREE_CURRENCY } from "./data-table-free-members";
 import { useFreeOrders } from "./data-table-free-orders";
 
-/** One line of an order. */
-type OrderLine = OrderLineItem;
+/** One line of an order, as the API keeps it: on its own, with its order's id and its place there. */
+type OrderLine = OrderLineItemRow;
+
+/** The lines of every order, one row each: a detail reads those of its order. */
+export const ORDER_LINES_DATASET = "order-line-items";
 
 /** The statuses of an order and their tones. */
 const ORDER_STATUS_OPTIONS: readonly StatusCellOption[] = [
@@ -82,9 +89,38 @@ const LINE_COLUMNS: readonly DataTableColumnDef<OrderLine>[] = [
 
 const LINE_FEATURES = [sorting()];
 
-/** A line's id within its order: its place, since one product can appear twice. */
-export function lineId(line: OrderLine, index: number): string {
-  return `${line.sku}-${String(index)}`;
+/** The lines start in their order's own order. */
+const LINE_INITIAL_STATE: Partial<GridState> = { sorting: [{ id: "line", desc: false }] };
+
+/** A line's id: its order's and its place there, since one product can appear twice. */
+function lineId(line: OrderLine): string {
+  return line.id;
+}
+
+/** The lines of order `orderId` only. */
+export function linesOf(orderId: string): GridFilterGroup {
+  return {
+    kind: "group",
+    combinator: "and",
+    children: [{ kind: "condition", field: "orderId", operator: "eq", value: orderId }],
+  };
+}
+
+/** The sub-table of one order's lines, read from the API (its sort too) among that order's lines only. */
+function LinesOfOrder({ orderId }: { readonly orderId: string }): React.JSX.Element {
+  const scope = React.useMemo((): GridFilterGroup => linesOf(orderId), [orderId]);
+  const source = useScopedShowcaseSource(useShowcaseDatasetSource(ORDER_LINES_DATASET, OrderLineItemRowSchema), scope);
+  return (
+    <DataTable
+      source={source}
+      columns={LINE_COLUMNS}
+      getRowId={lineId}
+      aria-label={`Lines of order ${orderId}`}
+      features={LINE_FEATURES}
+      initialState={LINE_INITIAL_STATE}
+      className="rounded-md border bg-background"
+    />
+  );
 }
 
 /** An order's id. */
@@ -104,14 +140,7 @@ export function OrderLinesTable<TRow>({ original }: { readonly original: TRow })
   }
   return (
     <div className="bg-muted/30 p-3 ps-12">
-      <DataTable
-        data={order.lineItems}
-        columns={LINE_COLUMNS}
-        getRowId={lineId}
-        aria-label={`Lines of order ${order.id}`}
-        features={LINE_FEATURES}
-        className="rounded-md border bg-background"
-      />
+      <LinesOfOrder orderId={order.id} />
     </div>
   );
 }
@@ -133,7 +162,7 @@ const INITIAL_STATE: Partial<GridState> = {
 
 /**
  * Free example 9: orders, read page by page from the API, whose rows open onto a sub-table of their line items, itself
- * sortable (the lines come with their order). The order columns can
+ * sortable, read from the API among that order's lines (`order-line-items`). The order columns can
  * be hidden, moved and pinned from the toolbar and each header's menu; the order number starts pinned.
  */
 export function DataTableFree09Example(): React.JSX.Element {
