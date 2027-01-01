@@ -1,110 +1,153 @@
 // The DataTable kitchen sink: every everyday feature at once, as the dashboard home page shows it.
 //
-// This file is the SMART layer. It owns the rows, the columns, the filters, the actions, the card a phone shows and
-// every string. `DataTable` stays dumb: it is told everything through props and knows nothing about proposals.
+// This file is the SMART layer. It owns the rows, the columns, the filters, the actions and every string. `DataTable`
+// stays dumb: it is told everything through its features and knows nothing about proposals.
 
+import { gridApplied, matchGridRows, type GridRecordTarget } from "@repo/ui-kit-logic";
 import { Button } from "@repo/ui/components/button";
 import {
   DataTable,
-  type DataTableCellEdit,
-  type DataTableColumnControls,
-  type DataTableColumns,
-  type DataTableEditing,
-  type DataTableExporting,
-  type DataTableFilter,
-  type DataTableHeading,
-  type DataTableLabelsOverride,
-  type DataTablePreferences,
-  type DataTableRowAction,
-  type DataTableSearch,
-  type DataTableSelection,
-} from "@repo/ui/components/legacy/data-table";
+  recordsPreset,
+  type DataTableFeature,
+  type GridBulkActionCommand,
+  type GridCommandPort,
+  type GridCommandResult,
+  mobileCards,
+  type RowAction,
+} from "@repo/ui/components/data-table";
 import { toastMessage } from "@repo/ui/components/toast";
 import { CircleCheck, Copy, Eye, Plus, Trash2 } from "lucide-react";
 import * as React from "react";
 
-import { DataTableMobileCard } from "./data-table-mobile-card";
+import { SECTION_FIELDS } from "./data-table-18";
+import { DataTableFrame } from "./data-table-frame";
 import {
   DOCUMENT_SECTIONS,
   getSectionId,
-  NUMERIC_COLUMN_META,
-  parsePageCount,
-  SECTION_PAGING,
-  SectionStatusBadge,
-  STATUS_FILTER,
-  TYPE_FILTER,
-  withSectionValue,
+  SECTION_COLUMN_DEFS,
+  SECTION_FIRST_PAGE,
+  SECTION_PAGE_SIZES,
+  STATUS_FILTER_EDITOR,
+  TYPE_FILTER_EDITOR,
   type DocumentSection,
 } from "./data-table-sample";
 
-// The section title, the page budget and the reviewer are edited in place.
-const COLUMNS: DataTableColumns<DocumentSection> = [
-  {
-    accessorKey: "header",
-    header: "Section",
-    size: 260,
-    enableHiding: false,
-    meta: { cellEdit: {} },
-    cell: ({ row }): React.JSX.Element => <span className="font-medium">{row.original.header}</span>,
-  },
-  { accessorKey: "type", header: "Type", size: 170 },
-  {
-    accessorKey: "status",
-    header: "Status",
-    size: 140,
-    cell: ({ row }): React.JSX.Element => <SectionStatusBadge status={row.original.status} />,
-  },
-  { accessorKey: "target", header: "Target", size: 100, meta: { ...NUMERIC_COLUMN_META, cellEdit: { parse: parsePageCount } } },
-  { accessorKey: "limit", header: "Limit", size: 100, meta: { ...NUMERIC_COLUMN_META, cellEdit: { parse: parsePageCount } } },
-  { accessorKey: "reviewer", header: "Reviewer", size: 180, meta: { cellEdit: {} } },
-];
+/** A change to the rows, as the actions make it. */
+type SectionsUpdate = (update: (current: readonly DocumentSection[]) => readonly DocumentSection[]) => void;
 
-const SEARCH: DataTableSearch<DocumentSection> = { keys: ["header", "reviewer"] };
-const FILTERS: readonly DataTableFilter[] = [STATUS_FILTER, TYPE_FILTER];
-const COLUMN_CONTROLS: DataTableColumnControls = {
-  visibility: true,
-  pinning: true,
-  resizing: true,
-  reordering: true,
-  density: true,
-};
-const EXPORTING: DataTableExporting<DocumentSection> = { filename: "proposal-sections" };
-const PREFERENCES: DataTablePreferences = { key: "dashboard-proposal-sections" };
-
-/** Only the strings that differ from the kit's own copy. */
-const LABELS: DataTableLabelsOverride = { actionsMenuTitle: "Section actions", openRowMenu: "Open section row menu" };
-
-function idsOf(sections: readonly DocumentSection[]): ReadonlySet<string> {
-  return new Set(sections.map(getSectionId));
+/**
+ * The ids a bulk command acts on: the ticked rows, or every row the query matches except those unticked since. The
+ * match is run on the rows as they are now, with the same fields a server would use.
+ */
+export function targetIds(sections: readonly DocumentSection[], target: GridRecordTarget): ReadonlySet<string> {
+  if (target.kind === "rows") return new Set(target.rowIds);
+  const matched = matchGridRows(sections, { filter: target.filter, search: target.search, sorting: [] }, SECTION_FIELDS);
+  const excluded = new Set(target.excludedRowIds);
+  const rows = matched.ok ? matched.value : [];
+  return new Set(rows.map(getSectionId).filter((id) => !excluded.has(id)));
 }
 
-function viewSection(section: DocumentSection): void {
-  toastMessage.info({ title: `Viewing "${section.header}"`, description: `Section type: ${section.type}` });
+/** What a bulk action does to the rows: mark the sections done, or remove them. */
+export function applyBulkAction(
+  sections: readonly DocumentSection[],
+  command: GridBulkActionCommand,
+): readonly DocumentSection[] {
+  const ids = targetIds(sections, command.target);
+  if (command.actionId === "delete") return sections.filter((section) => !ids.has(section.id));
+  return sections.map((section): DocumentSection => (ids.has(section.id) ? { ...section, status: "Done" } : section));
 }
 
-function renderSectionCard(
-  section: DocumentSection,
-  rowActions: readonly DataTableRowAction<DocumentSection>[],
-): React.JSX.Element {
-  return (
-    <DataTableMobileCard
-      item={section}
-      title={section.header}
-      subtitle={section.type}
-      badge={<SectionStatusBadge status={section.status} />}
-      fields={[
-        { label: "Target", value: section.target },
-        { label: "Limit", value: section.limit },
-        { label: "Reviewer", value: section.reviewer },
-      ]}
-      actions={rowActions}
-    />
-  );
+/** A copy of a section under it. */
+export function duplicateSection(sections: readonly DocumentSection[], id: string): readonly DocumentSection[] {
+  const position = sections.findIndex((section) => section.id === id);
+  const original = sections.at(position);
+  if (position < 0 || original === undefined) return sections;
+  const copy: DocumentSection = {
+    ...original,
+    id: `${original.id}-copy-${String(sections.length)}`,
+    header: `${original.header} (copy)`,
+  };
+  return [...sections.slice(0, position + 1), copy, ...sections.slice(position + 1)];
 }
 
+/** The menu of each row: view it, copy it, or remove it. The actions run in the browser, so they need no port. */
+function rowActionsFor(update: SectionsUpdate): readonly RowAction[] {
+  return [
+    {
+      id: "view",
+      label: "View",
+      icon: <Eye aria-hidden="true" />,
+      onSelect: (row): void => {
+        toastMessage.info({
+          title: `Viewing "${row.getValue<string>("header")}"`,
+          description: `Section type: ${row.getValue<string>("type")}`,
+        });
+      },
+    },
+    {
+      id: "duplicate",
+      label: "Duplicate",
+      icon: <Copy aria-hidden="true" />,
+      onSelect: (row): void => {
+        update((current) => duplicateSection(current, row.id));
+      },
+    },
+    {
+      id: "delete",
+      label: "Delete",
+      icon: <Trash2 aria-hidden="true" />,
+      destructive: true,
+      onSelect: (row): void => {
+        update((current) => current.filter((section) => section.id !== row.id));
+      },
+    },
+  ];
+}
+
+/** The bulk actions' port: each command changes the rows here, and is applied at once. */
+function bulkPortFor(update: SectionsUpdate): GridCommandPort<GridBulkActionCommand> {
+  return {
+    execute: async (command): Promise<GridCommandResult> => {
+      update((current) => applyBulkAction(current, command));
+      return gridApplied(command.commandId);
+    },
+  };
+}
+
+/**
+ * The records preset: search, sorting, pages, the columns menu, column reordering and resizing, row selection,
+ * density and the grid keys; with the two filters, a row menu and two bulk actions. The phone cards come first in the
+ * list, so the features listed after them (the row menu, the ticks) wrap the cards too and work inside them.
+ */
+function featuresFor(update: SectionsUpdate): readonly DataTableFeature[] {
+  return [
+    mobileCards(),
+    ...recordsPreset({
+      mobileCards: false,
+      filtering: { columns: { status: STATUS_FILTER_EDITOR, type: TYPE_FILTER_EDITOR } },
+      pagination: { pageSizes: SECTION_PAGE_SIZES },
+      rowSelection: { rowLabel: (row): string => row.getValue<string>("header") },
+      rowActions: {
+        actions: rowActionsFor(update),
+        rowLabel: (row): string => row.getValue<string>("header"),
+        labels: { column: "Section actions" },
+      },
+      bulkActions: {
+        port: bulkPortFor(update),
+        actions: [
+          { id: "mark-done", label: "Mark done", icon: <CircleCheck aria-hidden="true" /> },
+          { id: "delete", label: "Delete", icon: <Trash2 aria-hidden="true" />, destructive: true },
+        ],
+      },
+    }),
+  ];
+}
+
+/** Every everyday feature at once, over rows the example keeps: edits, copies and deletes change its data. */
 export function DataTable29Example(): React.JSX.Element {
-  // Edits, copies and deletes change DATA, so the rows live here, not in the table.
   const [sections, setSections] = React.useState<readonly DocumentSection[]>(DOCUMENT_SECTIONS);
+  // Built once, on the first render: the table reads its feature list once, and the state setter never changes.
+  const [features] = React.useState((): readonly DataTableFeature[] => featuresFor(setSections));
 
   const handleAdd = React.useCallback((): void => {
     setSections((current) => [
@@ -121,111 +164,27 @@ export function DataTable29Example(): React.JSX.Element {
     ]);
   }, []);
 
-  const heading = React.useMemo(
-    (): DataTableHeading => ({
-      title: "Proposal sections",
-      description: "Search, filter, sort, edit, select and export, in one table.",
-      actions: (
+  // TODO(#51 wiring): exporting() — the export menu (CSV, XLSX, JSON, PDF) of the ticked or every matching row.
+  // TODO(#51 wiring): savedViews() — the old example remembered the column choices under a key.
+  return (
+    <DataTableFrame
+      title="Proposal sections"
+      description="Search, filter, sort, select and act on rows, in one table."
+      actions={
         <Button size="sm" onClick={handleAdd}>
           <Plus aria-hidden="true" />
           Add section
         </Button>
-      ),
-    }),
-    [handleAdd],
-  );
-
-  const rowActions = React.useMemo(
-    (): readonly DataTableRowAction<DocumentSection>[] => [
-      {
-        key: "view",
-        label: "View",
-        description: "Open the whole section",
-        icon: <Eye aria-hidden="true" />,
-        onSelect: viewSection,
-      },
-      {
-        key: "duplicate",
-        label: "Duplicate",
-        description: "Adds a copy under this section",
-        icon: <Copy aria-hidden="true" />,
-        onSelect: (section: DocumentSection): void => {
-          setSections((current) => {
-            const copy: DocumentSection = {
-              ...section,
-              id: `${section.id}-copy-${String(current.length)}`,
-              header: `${section.header} (copy)`,
-            };
-            const position = current.findIndex((entry) => entry.id === section.id);
-            return [...current.slice(0, position + 1), copy, ...current.slice(position + 1)];
-          });
-        },
-      },
-      {
-        key: "delete",
-        label: "Delete",
-        description: "Remove this section from the proposal",
-        icon: <Trash2 aria-hidden="true" />,
-        tone: "destructive",
-        onSelect: (section: DocumentSection): void => {
-          setSections((current) => current.filter((entry) => entry.id !== section.id));
-        },
-      },
-    ],
-    [],
-  );
-
-  const selection = React.useMemo(
-    (): DataTableSelection<DocumentSection> => ({
-      bulkActions: [
-        {
-          key: "mark-done",
-          label: "Mark done",
-          icon: <CircleCheck aria-hidden="true" />,
-          onSelect: (selected: DocumentSection[]): void => {
-            const ids = idsOf(selected);
-            setSections((current) =>
-              current.map((section): DocumentSection => (ids.has(section.id) ? { ...section, status: "Done" } : section)),
-            );
-          },
-        },
-      ],
-      onDelete: (selected: DocumentSection[]): void => {
-        const ids = idsOf(selected);
-        setSections((current) => current.filter((section) => !ids.has(section.id)));
-      },
-    }),
-    [],
-  );
-
-  const editing = React.useMemo(
-    (): DataTableEditing<DocumentSection> => ({
-      onCellEdit: (edit: DataTableCellEdit<DocumentSection>): void => {
-        setSections((current) =>
-          current.map((section) => (section.id === edit.rowId ? withSectionValue(section, edit.columnId, edit.value) : section)),
-        );
-      },
-    }),
-    [],
-  );
-
-  return (
-    <DataTable
-      data={sections}
-      columns={COLUMNS}
-      getRowId={getSectionId}
-      heading={heading}
-      search={SEARCH}
-      filters={FILTERS}
-      paging={SECTION_PAGING}
-      rowActions={rowActions}
-      selection={selection}
-      exporting={EXPORTING}
-      columnControls={COLUMN_CONTROLS}
-      editing={editing}
-      mobileCard={renderSectionCard}
-      preferences={PREFERENCES}
-      labels={LABELS}
-    />
+      }
+    >
+      <DataTable
+        data={sections}
+        columns={SECTION_COLUMN_DEFS}
+        getRowId={getSectionId}
+        aria-label="Proposal sections"
+        features={features}
+        initialState={SECTION_FIRST_PAGE}
+      />
+    </DataTableFrame>
   );
 }

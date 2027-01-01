@@ -1,82 +1,75 @@
-import {
-  DataTable,
-  type DataTableHeading,
-  type DataTableInfiniteSource,
-  type DataTableLayout,
-} from "@repo/ui/components/legacy/data-table";
-import * as React from "react";
+import { DataTable, infiniteScroll, type GridQueryPort, type GridState } from "@repo/ui/components/data-table";
+import type * as React from "react";
 
-import { DOCUMENT_SECTIONS, getSectionId, SECTION_COLUMNS, type DocumentSection } from "./data-table-sample";
+import { DataTableFrame } from "./data-table-frame";
+import { DOCUMENT_SECTIONS, getSectionId, SECTION_COLUMN_DEFS, type DocumentSection } from "./data-table-sample";
 
 /** Rows per request, and how long the pretend server takes to answer one. */
 const BATCH_SIZE = 6;
 const LATENCY_MS = 600;
 
 const MAX_BODY_HEIGHT = 300;
-const LAYOUT: DataTableLayout = { maxHeight: MAX_BODY_HEIGHT, stickyHeader: true };
 
 /** One batch, the way a cursor endpoint answers: the rows after `loadedCount`. */
 export function fetchSectionBatch(loadedCount: number): readonly DocumentSection[] {
   return DOCUMENT_SECTIONS.slice(loadedCount, loadedCount + BATCH_SIZE);
 }
 
+/** How many rows a cursor says are already loaded: the cursor is that count as text, and no cursor is the start. */
+function loadedCountOf(cursor: string | null): number {
+  const count = Number(cursor ?? "0");
+  return Number.isInteger(count) && count >= 0 ? count : 0;
+}
+
+/** Waits as a request over the network would, and stops waiting when the grid cancels the request. */
+function networkDelay(signal: AbortSignal | undefined): Promise<void> {
+  return new Promise<void>((resolve): void => {
+    const timer = setTimeout(resolve, LATENCY_MS);
+    signal?.addEventListener("abort", (): void => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
+}
+
 /**
- * The rows arrive from a server a batch at a time. `isFetchingMore` is true while a request is out: the table shows
- * loading rows at the end and does not ask again until it settles.
+ * A cursor endpoint over the network: each answer holds a batch and the cursor of the next, or `null` on the last.
+ * The table shows "Loading more…" while a request is out and does not ask again until it settles.
  */
+export const SECTION_BATCHES: GridQueryPort<DocumentSection> = {
+  capabilities: { sorting: false, filtering: false, search: false, grouping: false, totals: true },
+  load: async (query, { signal }) => {
+    await networkDelay(signal);
+    const loaded = loadedCountOf(query.pagination.kind === "cursor" ? query.pagination.cursor : null);
+    const rows = fetchSectionBatch(loaded);
+    const next = loaded + rows.length;
+    return {
+      ok: true,
+      value: { rows, total: DOCUMENT_SECTIONS.length, nextCursor: next < DOCUMENT_SECTIONS.length ? String(next) : null },
+    };
+  },
+};
+
+/** Infinite loading of cursor pages. */
+const FEATURES = [infiniteScroll()];
+
+/** The first request: the first cursor page of a batch. */
+const INITIAL_STATE: Partial<GridState> = { pagination: { kind: "cursor", cursor: null, pageSize: BATCH_SIZE } };
+
+/** The rows arrive from a server a batch at a time, with a loading line at the end while a request is out. */
 export function DataTable20Example(): React.JSX.Element {
-  const [sections, setSections] = React.useState<readonly DocumentSection[]>(() => fetchSectionBatch(0));
-  const [isFetchingMore, setIsFetchingMore] = React.useState(false);
-  const pendingRequest = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // A request still out when the example leaves the page is dropped.
-  React.useEffect(
-    () => (): void => {
-      if (pendingRequest.current !== null) {
-        clearTimeout(pendingRequest.current);
-      }
-    },
-    [],
-  );
-
-  const handleLoadMore = React.useCallback((): void => {
-    if (pendingRequest.current !== null) {
-      return;
-    }
-    setIsFetchingMore(true);
-    pendingRequest.current = setTimeout((): void => {
-      pendingRequest.current = null;
-      setSections((current) => [...current, ...fetchSectionBatch(current.length)]);
-      setIsFetchingMore(false);
-    }, LATENCY_MS);
-  }, []);
-
-  const source = React.useMemo(
-    (): DataTableInfiniteSource => ({
-      mode: "infinite",
-      hasMore: sections.length < DOCUMENT_SECTIONS.length,
-      isFetchingMore,
-      onLoadMore: handleLoadMore,
-    }),
-    [sections.length, isFetchingMore, handleLoadMore],
-  );
-
-  const heading = React.useMemo(
-    (): DataTableHeading => ({
-      title: "Proposal sections",
-      description: `Loaded ${String(sections.length)} of ${String(DOCUMENT_SECTIONS.length)}`,
-    }),
-    [sections.length],
-  );
-
+  // TODO(#51 wiring): dataSource() — a cursor port over the app's API from @repo/query replaces this pretend one.
   return (
-    <DataTable
-      data={sections}
-      columns={SECTION_COLUMNS}
-      getRowId={getSectionId}
-      source={source}
-      heading={heading}
-      layout={LAYOUT}
-    />
+    <DataTableFrame title="Proposal sections" description="Fetched a batch at a time from a pretend server.">
+      <DataTable
+        source={SECTION_BATCHES}
+        columns={SECTION_COLUMN_DEFS}
+        getRowId={getSectionId}
+        aria-label="Proposal sections"
+        features={FEATURES}
+        maxHeight={MAX_BODY_HEIGHT}
+        initialState={INITIAL_STATE}
+      />
+    </DataTableFrame>
   );
 }

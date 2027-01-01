@@ -1,0 +1,119 @@
+// @vitest-environment jsdom
+// The analytics examples on the new DataTable: footer totals, a pivot and grouping. Each draws its figures from the
+// rows, switches what it shows from its heading, passes an axe scan and logs nothing.
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
+
+import { DataTable25Example } from "@/features/showcase/examples/data-table/data-table-25";
+import { DataTable31Example, pivotFor, SALES } from "@/features/showcase/examples/data-table/data-table-31";
+import { DataTable32Example, groupingFor } from "@/features/showcase/examples/data-table/data-table-32";
+
+import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
+import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
+import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+
+installJsdomUiShims();
+
+let consoleError: MockInstance<typeof console.error>;
+
+beforeEach((): void => {
+  consoleError = vi.spyOn(console, "error").mockImplementation((): void => undefined);
+});
+
+afterEach((): void => {
+  cleanup();
+  expect(consoleError).not.toHaveBeenCalled();
+  consoleError.mockRestore();
+});
+
+/** The text of the row whose header cell reads `header`, cells joined by " | ". */
+function rowText(name: string, header: string): string {
+  const row = within(screen.getByRole("table", { name }))
+    .getAllByRole("row")
+    .find((candidate): boolean => within(candidate).queryAllByRole("rowheader").at(0)?.textContent === header);
+  return row === undefined
+    ? ""
+    : within(row)
+        .getAllByRole("cell")
+        .map((cell): string => cell.textContent ?? "")
+        .join(" | ");
+}
+
+describe("DataTable25Example: footer totals", () => {
+  it("sums and averages the page budget under the rows", () => {
+    render(<DataTable25Example />, { wrapper: UiKitTestProviders });
+
+    const footer = screen.getByRole("table", { name: "Page budget" }).querySelector("tfoot");
+    expect(footer?.textContent).toContain("All sections");
+    expect(footer?.textContent).toContain("Sum150");
+    expect(footer?.textContent).toContain("Average18.75");
+  });
+
+  it("has no serious accessibility problem", async () => {
+    const { container } = render(<DataTable25Example />, { wrapper: UiKitTestProviders });
+
+    expect(await accessibilityViolations(container)).toEqual([]);
+  });
+});
+
+describe("DataTable31Example: a pivot", () => {
+  const name = "Pivot of Region by Quarter";
+
+  it("pivots the order lines into regions by quarters, in ringgit, with every total", () => {
+    render(<DataTable31Example />, { wrapper: UiKitTestProviders });
+
+    expect(screen.getByText(`${String(SALES.length)} order lines, pivoted`)).toBeTruthy();
+    expect(rowText(name, "East")).toBe("RM 1,665.00 | RM 1,800.00 | RM 1,935.00 | RM 2,070.00 | RM 7,470.00");
+    expect(rowText(name, "Total")).toContain("RM 28,200.00");
+  });
+
+  it("recomputes every cell for another figure, and keeps the figure when its button is pressed again", () => {
+    render(<DataTable31Example />, { wrapper: UiKitTestProviders });
+
+    fireEvent.click(screen.getByRole("button", { name: "Orders" }));
+    expect(rowText(name, "East")).toBe("3 | 3 | 3 | 3 | 12");
+
+    fireEvent.click(screen.getByRole("button", { name: "Orders" }));
+    expect(screen.getByRole("button", { name: "Orders" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("writes the configuration of each figure with its own value name", () => {
+    expect(pivotFor("max").values.at(0)).toMatchObject({ aggregations: ["max"], label: "Largest sale" });
+  });
+
+  it("has no serious accessibility problem", async () => {
+    const { container } = render(<DataTable31Example />, { wrapper: UiKitTestProviders });
+
+    expect(await accessibilityViolations(container)).toEqual([]);
+  });
+});
+
+describe("DataTable32Example: grouping", () => {
+  it("groups by type, then by reviewer, then not at all", () => {
+    render(<DataTable32Example />, { wrapper: UiKitTestProviders });
+    const table = (): HTMLElement => screen.getByRole("table", { name: "Proposal sections" });
+
+    expect(table().textContent).toContain("Type: Narrative");
+    expect(table().textContent).toContain("Sum of Target: 185");
+
+    fireEvent.click(screen.getByRole("button", { name: "Reviewer" }));
+    expect(table().textContent).toContain("Reviewer: Raj Patel");
+
+    fireEvent.click(screen.getByRole("button", { name: "No grouping" }));
+    expect(table().textContent).not.toContain("Reviewer: Raj Patel");
+
+    fireEvent.click(screen.getByRole("button", { name: "No grouping" }));
+    expect(screen.getByRole("button", { name: "No grouping" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("turns a choice into grouping levels", () => {
+    expect(groupingFor("none")).toEqual([]);
+    expect(groupingFor("type")).toEqual([{ column: "type" }]);
+  });
+
+  it("has no serious accessibility problem", async () => {
+    const { container } = render(<DataTable32Example />, { wrapper: UiKitTestProviders });
+
+    expect(await accessibilityViolations(container)).toEqual([]);
+  });
+});

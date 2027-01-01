@@ -1,50 +1,40 @@
 import {
+  aggregation,
   DataTable,
-  type DataTableColumns,
-  type DataTableGrouping,
-  type DataTableHeading,
-} from "@repo/ui/components/legacy/data-table";
+  grouping,
+  totals,
+  type DataTableAnalyticsState,
+  type GroupingLevelState,
+} from "@repo/ui/components/data-table";
 import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
 import * as React from "react";
 import { z } from "zod";
 
-import {
-  DOCUMENT_SECTIONS,
-  getSectionId,
-  NUMERIC_COLUMN_META,
-  SectionStatusBadge,
-  type DocumentSection,
-} from "./data-table-sample";
+import { DataTableFrame } from "./data-table-frame";
+import { DOCUMENT_SECTIONS, getSectionId, SECTION_COLUMN_DEFS } from "./data-table-sample";
 
 const groupBySchema = z.enum(["type", "reviewer", "none"]);
 type GroupBy = z.output<typeof groupBySchema>;
 const GROUP_BY_LABELS: Readonly<Record<GroupBy, string>> = { type: "Type", reviewer: "Reviewer", none: "No grouping" };
 
-// `aggregationFn` names how a column's subtotal combines a group's rows: "sum", "count", "mean", "min" or "max".
-// `aggregatedCell` draws the subtotal; without it, the column's own `cell` draws it.
-const COLUMNS: DataTableColumns<DocumentSection> = [
-  {
-    accessorKey: "header",
-    header: "Section",
-    size: 260,
-    aggregationFn: "count",
-    aggregatedCell: ({ getValue }): string => `${String(getValue())} sections`,
-  },
-  { accessorKey: "type", header: "Type", size: 170 },
-  { accessorKey: "reviewer", header: "Reviewer", size: 180 },
-  {
-    accessorKey: "status",
-    header: "Status",
-    size: 140,
-    cell: ({ row }): React.JSX.Element => <SectionStatusBadge status={row.original.status} />,
-  },
-  { accessorKey: "target", header: "Target", size: 100, aggregationFn: "sum", meta: NUMERIC_COLUMN_META },
-  { accessorKey: "limit", header: "Limit", size: 100, aggregationFn: "sum", meta: NUMERIC_COLUMN_META },
+/**
+ * Grouping by type or reviewer, chosen in the heading (so the table's own "Group by" menu is off), with each group's
+ * section count and summed page budget in its header row, and the grand total at the foot.
+ */
+const FEATURES = [
+  grouping({ columns: ["type", "reviewer"], control: false }),
+  aggregation({
+    measures: [
+      { column: "target", aggregations: ["sum"] },
+      { column: "limit", aggregations: ["sum"] },
+    ],
+  }),
+  totals({ subtotals: "header" }),
 ];
 
-/** The table's grouping for a choice: the column to group by, or none. */
-export function groupingFor(groupBy: GroupBy): DataTableGrouping {
-  return { by: groupBy === "none" ? [] : [groupBy] };
+/** The grouping levels for a choice: the column to group by, or none. */
+export function groupingFor(groupBy: GroupBy): readonly GroupingLevelState[] {
+  return groupBy === "none" ? [] : [{ column: groupBy }];
 }
 
 /**
@@ -53,7 +43,7 @@ export function groupingFor(groupBy: GroupBy): DataTableGrouping {
  */
 export function DataTable32Example(): React.JSX.Element {
   const [groupBy, setGroupBy] = React.useState<GroupBy>("type");
-  const grouping = React.useMemo((): DataTableGrouping => groupingFor(groupBy), [groupBy]);
+  const analyticsState = React.useMemo((): Partial<DataTableAnalyticsState> => ({ grouping: groupingFor(groupBy) }), [groupBy]);
 
   const handleGroupByChange = React.useCallback((values: string[]): void => {
     const next = groupBySchema.safeParse(values.at(0));
@@ -62,11 +52,11 @@ export function DataTable32Example(): React.JSX.Element {
     }
   }, []);
 
-  const heading = React.useMemo(
-    (): DataTableHeading => ({
-      title: "Proposal sections",
-      description: "Grouped, with the page budget of each group.",
-      actions: (
+  return (
+    <DataTableFrame
+      title="Proposal sections"
+      description="Grouped, with the page budget of each group."
+      actions={
         <ToggleGroup variant="outline" size="sm" value={[groupBy]} onValueChange={handleGroupByChange} aria-label="Group by">
           {groupBySchema.options.map((option) => (
             <ToggleGroupItem key={option} value={option}>
@@ -74,10 +64,16 @@ export function DataTable32Example(): React.JSX.Element {
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
-      ),
-    }),
-    [groupBy, handleGroupByChange],
+      }
+    >
+      <DataTable
+        data={DOCUMENT_SECTIONS}
+        columns={SECTION_COLUMN_DEFS}
+        getRowId={getSectionId}
+        aria-label="Proposal sections"
+        features={FEATURES}
+        analyticsState={analyticsState}
+      />
+    </DataTableFrame>
   );
-
-  return <DataTable data={DOCUMENT_SECTIONS} columns={COLUMNS} getRowId={getSectionId} heading={heading} grouping={grouping} />;
 }
