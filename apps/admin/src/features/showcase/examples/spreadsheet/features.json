@@ -78,5 +78,13 @@
     "file": "spreadsheet-scenario-07",
     "export": "SpreadsheetScenario07Example",
     "group": "Advanced scenarios"
+  },
+  {
+    "id": "c-spreadsheet-scenario-15",
+    "label": "Retail P&L Outlook",
+    "description": "An 18-line retail P&L for 2026: actuals Jan–Sep, a forecast typed or pasted into Oct–Dec, and full year, budget and variance as formulas. Validation limits edits to the forecast and each line's confidence; a variance past 5 % of budget is flagged. Uses pinned labels, clipboard, undo and formatting.",
+    "file": "spreadsheet-scenario-15",
+    "export": "SpreadsheetScenario15Example",
+    "group": "Advanced scenarios"
   }
 ]
