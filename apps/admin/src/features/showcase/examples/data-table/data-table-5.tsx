@@ -1,4 +1,4 @@
-import { DataTable, filtering, pagination, rowSelection, sorting } from "@repo/ui/components/data-table";
+import { DataTable, exporting, filtering, pagination, rowSelection, sorting } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
 import { DataTableFrame } from "./data-table-frame";
@@ -12,24 +12,27 @@ import {
 } from "./data-table-sample";
 
 /**
- * What an export covers: the ticked rows when there are any, otherwise every row the filter matches, in the current
- * sort. Checkboxes with no bulk actions only choose the rows.
+ * What an export covers: the ticked rows, or the page the filter and the sort show. The Export menu offers CSV, XLSX
+ * and JSON; its dialog counts the rows of each choice before anything is written, and the file is downloaded as
+ * `proposal-sections`. Checkboxes with no bulk actions only choose the rows.
  */
 const FEATURES = [
   filtering({ columns: { status: STATUS_FILTER_EDITOR } }),
   sorting(),
   rowSelection({ rowLabel: (row): string => row.getValue<string>("header") }),
-  // TODO(#51 wiring): exporting() — CSV, XLSX and JSON of the ticked or matching rows, file name
-  // "proposal-sections", columns header, type, status, target and limit, in a dialog that shows the row count first.
+  // TODO(#51 follow-up): a local table's export offers this page and the ticked rows; "every matching row" needs a
+  // `serverExport`, which answers with a file only, so the matching rows past this page cannot be chosen here. And an
+  // export hint cannot leave a shown column out, so Reviewer is in the file beside the five the old example wrote.
+  exporting({ formats: ["csv", "xlsx", "json"], title: "proposal-sections" }),
   pagination({ pageSizes: SECTION_PAGE_SIZES }),
 ];
 
-/** The rows an export starts from: ticked rows, or every row that matches the filter. */
+/** The rows an export starts from: the ticked rows, or the page the filter leaves. */
 export function DataTable5Example(): React.JSX.Element {
   return (
     <DataTableFrame
       title="Proposal sections"
-      description="Tick rows, or filter by status, to choose what an export of the sections covers."
+      description="Tick rows, or filter by status, then choose Export to take the sections away as CSV, XLSX or JSON."
     >
       <DataTable
         data={DOCUMENT_SECTIONS}

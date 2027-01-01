@@ -18,7 +18,7 @@
   {
     "id": "c-data-table-2",
     "label": "Search & Filters",
-    "description": "A search across the columns, a select filter for status and a multi-select filter for type. Best for narrowing a long list from the toolbar without a server.",
+    "description": "A search across the columns, a select filter for status and a multi-select filter for type, each option with its live row count. Best for narrowing a long list from the toolbar without a server.",
     "file": "data-table-2",
     "export": "DataTable2Example",
     "group": "Basics"
@@ -58,7 +58,7 @@
   {
     "id": "c-data-table-5",
     "label": "Export",
-    "description": "Ticked rows and a status filter that choose what an export covers; the export dialog arrives with the exporting feature. Best for letting readers take a list away.",
+    "description": "Ticked rows and a status filter that choose what an export covers; the Export menu counts the rows, then downloads CSV, XLSX or JSON. Best for letting readers take a list away.",
     "file": "data-table-5",
     "export": "DataTable5Example",
     "group": "Acting on rows"

@@ -1,4 +1,4 @@
-import { DataTable, filtering, globalSearch, pagination, sorting } from "@repo/ui/components/data-table";
+import { DataTable, faceting, filtering, globalSearch, pagination, sorting } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
 import {
@@ -13,12 +13,13 @@ import {
 
 /**
  * A search box over every column, a `select` filter that picks one status and a `multi-select` filter that picks any
- * number of section types. The toolbar shows them in the order of the features, and of the `columns` record.
+ * number of section types. Beside each option, the count of rows it would show with the search and the other filter
+ * as they are. The toolbar shows them in the order of the features, and of the `columns` record.
  */
 const FEATURES = [
   globalSearch(),
-  // TODO(#51 wiring): faceting() — each filter option's row count.
   filtering({ columns: { status: STATUS_FILTER_EDITOR, type: TYPE_FILTER_EDITOR } }),
+  faceting(),
   sorting(),
   pagination({ pageSizes: SECTION_PAGE_SIZES }),
 ];

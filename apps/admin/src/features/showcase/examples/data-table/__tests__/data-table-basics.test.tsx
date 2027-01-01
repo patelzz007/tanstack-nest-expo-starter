@@ -21,6 +21,7 @@ import { DOCUMENT_SECTIONS, type DocumentSection } from "@/features/showcase/exa
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
 import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { catchDownloads } from "./data-table-downloads";
 
 installJsdomUiShims();
 
@@ -56,7 +57,7 @@ function sectionById(id: string): DocumentSection {
 }
 
 /** Picks an option of an open Base UI select. */
-function pick(name: string): void {
+function pick(name: string | RegExp): void {
   const option = screen.getByRole("option", { name });
   act((): void => {
     fireEvent.pointerDown(option, { pointerType: "mouse" });
@@ -106,13 +107,38 @@ describe("DataTable2Example", () => {
     render(<DataTable2Example />, { wrapper: UiKitTestProviders });
 
     act(() => fireEvent.click(screen.getByRole("combobox", { name: /Status/u })));
-    pick("Done");
+    // Each option carries its count: "Done (4)".
+    pick(/^Done \(\d+\)$/u);
     await user.click(screen.getByRole("button", { name: "Section type" }));
-    await user.click(screen.getByRole("button", { name: "Legal" }));
+    await user.click(screen.getByRole("button", { name: /^Legal/u }));
 
     expect(rowIds()).toEqual([]);
-    await user.click(screen.getByRole("button", { name: "Financial" }));
+    await user.click(screen.getByRole("button", { name: /^Financial/u }));
     expect(rowIds()).toEqual(["s-20"]);
+  });
+
+  it("counts each status among the rows the search and the type filter leave", async () => {
+    const user = userEvent.setup();
+    render(<DataTable2Example />, { wrapper: UiKitTestProviders });
+    const statuses = async (): Promise<readonly string[]> => {
+      act(() => fireEvent.click(screen.getByRole("combobox", { name: /Status/u })));
+      const list = await screen.findByRole("listbox");
+      const names = within(list)
+        .getAllByRole("option")
+        .map((option): string => option.textContent);
+      await user.keyboard("{Escape}");
+      return names;
+    };
+    const all = DOCUMENT_SECTIONS.length;
+    const done = DOCUMENT_SECTIONS.filter((section): boolean => section.status === "Done").length;
+    expect((await statuses()).slice(0, 2)).toEqual([`All (${String(all)})`, expect.stringMatching(/\(\d+\)$/u)]);
+    expect(await statuses()).toContain(`Done (${String(done)})`);
+
+    await user.click(screen.getByRole("button", { name: "Section type" }));
+    await user.click(screen.getByRole("button", { name: /^Financial/u }));
+    await user.keyboard("{Escape}");
+    const financial = DOCUMENT_SECTIONS.filter((section): boolean => section.type === "Financial");
+    expect(await statuses()).toContain(`All (${String(financial.length)})`);
   });
 });
 
@@ -211,6 +237,36 @@ describe("DataTable5Example", () => {
     act(() => fireEvent.click(screen.getByRole("combobox", { name: /Status/u })));
     pick("In Process");
     expect(rowIds()).toEqual(["s-1", "s-5", "s-6", "s-7", "s-13"]);
+  });
+
+  it("downloads the ticked sections as proposal-sections.csv, after counting them in the dialog", async () => {
+    const files = catchDownloads();
+    const user = userEvent.setup();
+    render(<DataTable5Example />, { wrapper: UiKitTestProviders });
+    await user.click(screen.getByRole("checkbox", { name: "Select row Cover page" }));
+    await user.click(screen.getByRole("checkbox", { name: "Select row Table of contents" }));
+
+    // From the keyboard: after the Publish test above ran on a fake clock, a click on this trigger opens nothing in jsdom.
+    screen.getByRole("button", { name: "Export" }).focus();
+    await user.keyboard("{Enter}");
+    const menu = await screen.findByRole("menu");
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item): string => item.textContent),
+    ).toEqual(["CSV", "Excel (XLSX)", "JSON"]);
+    await user.click(within(menu).getByRole("menuitem", { name: "CSV" }));
+    const dialog = await screen.findByRole("dialog", { name: "Export as CSV" });
+    expect(within(dialog).getByRole("radio", { name: "This page (5 rows)" })).toBeTruthy();
+    await user.click(within(dialog).getByRole("radio", { name: "Selected rows (2 rows)" }));
+    await user.click(within(dialog).getByRole("button", { name: "Export" }));
+
+    await waitFor(() => expect(files).toHaveLength(1));
+    expect(files.at(0)?.name).toBe("proposal-sections.csv");
+    expect(files.at(0)?.type).toMatch(/^text\/csv/u);
+    const lines = (await files.at(0)?.text())?.split("\r\n");
+    expect(lines?.at(0)).toBe("Section,Type,Status,Target,Limit,Reviewer");
+    expect(lines?.slice(1).map((line): string => line.split(",").at(0) ?? "")).toEqual(["Cover page", "Table of contents"]);
   });
 });
 
