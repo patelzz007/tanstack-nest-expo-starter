@@ -98,4 +98,11 @@ describe("Filters10Example", () => {
     });
     expect(screen.getByText("Filtered total").parentElement?.textContent).toMatch(/seats\$/u);
   });
+
+  it("counts each term's reach on the API: the amount term keeps ten of the fourteen deals and the region term eleven", async () => {
+    await renderWithRows(<Filters10Example />);
+    await userEvent.setup().click(screen.getByRole("button", { name: /Advanced filter/u }));
+    expect(await screen.findByText("10/14")).toBeDefined();
+    expect(await screen.findByText("11/14")).toBeDefined();
+  });
 });

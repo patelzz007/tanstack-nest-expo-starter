@@ -1,3 +1,4 @@
+import type { GridFilterGroup, GridMatch } from "@repo/contracts";
 import { type PipelineDealRow, PipelineDealRowSchema } from "@repo/contracts/showcase";
 import { Avatar, AvatarFallback, AvatarGroup } from "@repo/ui/components/avatar";
 import { Badge } from "@repo/ui/components/badge";
@@ -12,12 +13,11 @@ import {
 } from "@repo/ui/components/data-table";
 import { Filters } from "@repo/ui/components/filters/filters";
 import type { FilterOperatorLabels } from "@repo/ui/components/filters/filters-operators";
-import { createFilterGroup, createFilterQuery, createFilterRule, isFilterRule } from "@repo/ui/components/filters/filters-query";
+import { createFilterGroup, createFilterQuery, createFilterRule } from "@repo/ui/components/filters/filters-query";
 import {
   filterValueItems,
   isFilterValueList,
   type FilterField,
-  type FilterNode,
   type FilterOption,
   type FilterQuery,
   type FilterValue,
@@ -30,13 +30,15 @@ import * as React from "react";
 import { z } from "zod";
 
 import {
-  useShowcaseDatasetRowsForAnalytics,
+  figureKey,
+  type ShowcaseDatasetFigure,
+  useShowcaseDatasetFigures,
   useShowcaseDatasetSource,
 } from "@/features/showcase/application/showcase-dataset-source";
 import { useScopedShowcaseSource } from "@/features/showcase/application/showcase-scoped-source";
 import { DataTableFrame } from "@/features/showcase/examples/data-table/data-table-frame";
 
-import { compileFilterQuery, type CompiledQuery, type FilterFieldMap } from "./filters-grid-filter";
+import { compileFilterQuery, type CompiledQuery, type FilterFieldMap, isUnfinished } from "./filters-grid-filter";
 
 const textSchema = z.string();
 const textOrBlankSchema = z.string().catch("");
@@ -216,12 +218,33 @@ type Deal = PipelineDealRow;
 /** The API's dataset of the deals. */
 const DEALS_DATASET = "pipeline-deals";
 
-/**
- * The deals the readouts count over (each term's reach, the count and the totals under the table).
- * analytics: wired by the analytics track. They are the API's rows, read whole through the analytics shim, until the
- * API's analytics query counts and totals a filter itself; the table's rows are the API's filtered page.
- */
-const DealsContext = React.createContext<readonly Deal[]>([]);
+/** The deals' count, seats and amount, worked out by the API over the rows a filter keeps. */
+const DEAL_FIGURES: readonly ShowcaseDatasetFigure[] = [
+  { field: "amount", aggregation: "count" },
+  { field: "accountSeats", aggregation: "sum" },
+  { field: "amount", aggregation: "sum" },
+];
+
+/** The deals counted, by the API. */
+const DEAL_COUNT: readonly ShowcaseDatasetFigure[] = [{ field: "amount", aggregation: "count" }];
+
+/** The keys of those figures among the API's answer. */
+const COUNT_KEY = figureKey({ field: "amount", aggregation: "count" });
+const SEATS_KEY = figureKey({ field: "accountSeats", aggregation: "sum" });
+const AMOUNT_KEY = figureKey({ field: "amount", aggregation: "sum" });
+
+/** One of the API's figures; a figure the API left out (no deal to work it over) is nothing. */
+export function dealFigure(figures: ReadonlyMap<string, number>, key: string): number {
+  return figures.get(key) ?? 0;
+}
+
+/** The deals a filter keeps, as the API reads them: no search. */
+function dealsUnder(filter: GridFilterGroup | null): GridMatch {
+  return { filter, search: "" };
+}
+
+/** Every deal. */
+const EVERY_DEAL: GridMatch = dealsUnder(null);
 
 // Pinned locales, because the same number has to format identically on the
 // server and on the client or hydration reports a mismatch.
@@ -233,35 +256,8 @@ const money = new Intl.NumberFormat("en-US", {
 const count = new Intl.NumberFormat("en-US");
 
 /* -------------------------------------------------------------------------- */
-/*                          The tree as a row predicate                       */
+/*                        The tree as the API's filter                        */
 /* -------------------------------------------------------------------------- */
-
-/** What a rule compares against: one printed value of one deal. */
-type DealValue = string | number;
-
-/**
- * A rule's `path` resolved against the record. `["account", "seats"]` is one
- * key deeper than anything a flat table needs, so the resolver names every
- * path the schema below can produce.
- */
-function read(deal: Deal, path: readonly string[]): DealValue | undefined {
-  switch (path.join(".")) {
-    case "stage":
-      return deal.stage;
-    case "owner":
-      return deal.owner;
-    case "amount":
-      return deal.amount;
-    case "account.name":
-      return deal.accountName;
-    case "account.region":
-      return deal.accountRegion;
-    case "account.seats":
-      return deal.accountSeats;
-    default:
-      return undefined;
-  }
-}
 
 /** The dataset fields each filter field reads, for the API's filter: the account's are kept flat. */
 export const DEAL_FIELDS: FilterFieldMap = new Map<string, readonly string[]>([
@@ -282,114 +278,6 @@ export function itemText(item: FilterValueItem | undefined): string {
   return "";
 }
 
-/** A list value's items as text. */
-function list(value: FilterValue | undefined): readonly string[] {
-  return isFilterValueList(value) ? value.map(itemText) : [];
-}
-
-/** A scalar value as text; a list reads as "". */
-function scalar(value: FilterValue | undefined): string {
-  return isFilterValueList(value) ? "" : itemText(value);
-}
-
-/** A deal's value as lowercase text, for comparison. */
-function text(value: DealValue | undefined): string {
-  return value === undefined ? "" : String(value).toLowerCase();
-}
-
-type RuleTest = (actual: DealValue | undefined, value: FilterValue | undefined) => boolean;
-
-/** Whether a value sits between a range's two bounds. */
-function inRange(actual: DealValue | undefined, value: FilterValue | undefined): boolean {
-  const [from, to] = list(value);
-  return Number(actual) >= Number(from) && Number(actual) <= Number(to);
-}
-
-/** Whether a deal holds nothing at this path. */
-function isBlank(actual: DealValue | undefined): boolean {
-  return actual === undefined || actual === "";
-}
-
-/**
- * One test per operator the schema above can produce, and no more.
- *
- * The primitive ships no compilers on purpose: every backend wants a different
- * shape, and a half-right emitter is worse than none. What it guarantees is a
- * plain serialisable tree, so a compiler is this table plus the walk under it.
- * Anything absent here is an operator no field in this schema offers, which is
- * why the walk treats a miss as "matches" rather than inventing an answer.
- */
-const TESTS: ReadonlyMap<string, RuleTest> = new Map<string, RuleTest>([
-  ["is", (actual, value): boolean => text(actual) === scalar(value).toLowerCase()],
-  ["is_not", (actual, value): boolean => text(actual) !== scalar(value).toLowerCase()],
-  ["is_any_of", (actual, value): boolean => list(value).includes(String(actual))],
-  ["is_none_of", (actual, value): boolean => !list(value).includes(String(actual))],
-  ["contains", (actual, value): boolean => text(actual).includes(scalar(value).toLowerCase())],
-  ["not_contains", (actual, value): boolean => !text(actual).includes(scalar(value).toLowerCase())],
-  ["starts_with", (actual, value): boolean => text(actual).startsWith(scalar(value).toLowerCase())],
-  ["ends_with", (actual, value): boolean => text(actual).endsWith(scalar(value).toLowerCase())],
-  ["eq", (actual, value): boolean => Number(actual) === Number(scalar(value))],
-  ["neq", (actual, value): boolean => Number(actual) !== Number(scalar(value))],
-  ["gt", (actual, value): boolean => Number(actual) > Number(scalar(value))],
-  ["gte", (actual, value): boolean => Number(actual) >= Number(scalar(value))],
-  ["lt", (actual, value): boolean => Number(actual) < Number(scalar(value))],
-  ["lte", (actual, value): boolean => Number(actual) <= Number(scalar(value))],
-  ["between", inRange],
-  ["not_between", (actual, value): boolean => !inRange(actual, value)],
-  ["empty", (actual): boolean => isBlank(actual)],
-  ["not_empty", (actual): boolean => !isBlank(actual)],
-]);
-
-/**
- * A rule with nothing to test yet, which matches everything so the grid does
- * not empty out while a value is still being chosen.
- *
- * `undefined` is the obvious case. The EMPTY LIST is the reachable one:
- * unchecking the last stage commits `[]`, not `undefined`, so `Stage is any of`
- * with no value would have sent `list([]).includes(...)` to false and emptied
- * the table under a rule the builder still draws as unfinished. An empty list is
- * the absence of a constraint, and the rows have to agree with the row above
- * them.
- *
- * A HALF-FILLED RANGE is the third, and it is why the check reads every entry
- * rather than counting them. `Amount is between` commits `[25000, undefined]`
- * the moment the first bound is typed, which has length two and is not
- * finished: counted alone it went to `between`, which read `Number(undefined)`,
- * compared against NaN and returned false for all fourteen rows. A missing
- * entry is a missing value whichever slot it sits in.
- *
- * `empty` and `not_empty` are excluded because they carry no value: for those
- * two, having none is the whole test.
- *
- * THE OPERATOR AND THE VALUE rather than the rule holding them, because the
- * value renderers below ask this same question of a
- * `FilterValueDisplayContext`, which carries those two and no rule at all. One
- * definition of "nothing to test yet" for the grid and for the cells that
- * report on it: two would drift, and the drift would show up as a cell claiming
- * a count for a rule the rows underneath it ignored.
- */
-function isIncomplete(operator: string, value: FilterValue | undefined): boolean {
-  if (operator === "empty" || operator === "not_empty") return false;
-  if (value === undefined) return true;
-  if (!isFilterValueList(value)) return false;
-  return value.length === 0 || value.some((entry: FilterValueItem): boolean => entry === null || entry === "");
-}
-
-/** Rules AND groups, so nesting is answered by recursion rather than ignored. */
-export function matches(deal: Deal, node: FilterNode): boolean {
-  if (!isFilterRule(node)) {
-    if (node.rules.length === 0) return true;
-    const matchesChild = (child: FilterNode): boolean => matches(deal, child);
-    return node.combinator === "and" ? node.rules.every(matchesChild) : node.rules.some(matchesChild);
-  }
-
-  const test = TESTS.get(node.operator);
-  if (test === undefined || isIncomplete(node.operator, node.value)) return true;
-
-  const result = test(read(deal, node.path), node.value);
-  return node.negated === true ? !result : result;
-}
-
 /* -------------------------------------------------------------------------- */
 /*                               Value renderers                              */
 /* -------------------------------------------------------------------------- */
@@ -397,50 +285,82 @@ export function matches(deal: Deal, node: FilterNode): boolean {
 /**
  * HOW MANY OF THE FOURTEEN this one term keeps, on its own.
  *
- * A readout only an example with data of its own can write, and this one
- * already carries both halves: the fixture, and a compiler for the tree over
- * it. So a rule here can be MEASURED rather than only read - and measured, the
- * seeded query stops being an assertion. Its amount term keeps ten of the
- * fourteen deals on its own and its region term eleven, against the seven the
- * card header prints, and the difference between those numbers is the group
- * that sits between them.
+ * A readout only an example with data behind it can write: a rule here can be MEASURED rather than only read - and
+ * measured, the seeded query stops being an assertion. Its amount term keeps ten of the fourteen deals on its own and
+ * its region term eleven, against the seven the card header prints, and the difference between those numbers is the
+ * group that sits between them.
  *
- * It walks the SAME `TESTS` table through the same `read` the grid walks, which
- * is what makes this a second reading of one predicate rather than a second
- * predicate. A cell that counted with a comparison of its own would drift from
- * the rows underneath it eventually, and the drift would read as a fault in the
- * query rather than as a fault here.
+ * The term is compiled by the SAME compiler the table's filter goes through and counted by the API, which is what
+ * makes this a second reading of one predicate rather than a second predicate. This is the term's filter; `null`
+ * while it has nothing to test yet, or for an operator the API has no word for, so the chip counts nothing.
  *
- * THE PATH IS PASSED IN rather than taken from the context, because there is no
- * path in the context to take: `FilterValueDisplayContext` carries the field,
- * and a field knows its own `id` and nothing about where it hangs. That is not
- * a gap to work around - a display callback is declared ON the field, so where
- * the field sits is the one thing it never has to be told.
+ * THE PATH IS PASSED IN rather than taken from the context, because there is no path in the context to take:
+ * `FilterValueDisplayContext` carries the field, and a field knows its own `id` and nothing about where it hangs.
  *
- * WHAT IT CANNOT SEE is `negated`. The context carries the value, the operator
- * and the resolved options, and nothing about the rule holding them, so an
- * inverted rule would be counted as written. That is sound HERE and only here:
- * the advanced builder offers no negate action, the chip menu is what offers
- * one, which is why this belongs to an advanced-only example rather than to a
- * display helper shared with a chip row.
+ * WHAT IT CANNOT SEE is `negated`. The context carries the value, the operator and the resolved options, and nothing
+ * about the rule holding them, so an inverted rule would be counted as written. That is sound HERE and only here: the
+ * advanced builder offers no negate action, the chip menu is what offers one.
  */
-export function reach(
-  deals: readonly Deal[],
-  path: readonly string[],
-  { operator, value }: FilterValueDisplayContext,
-): number | null {
-  const test = TESTS.get(operator.value);
-  if (test === undefined || isIncomplete(operator.value, value)) return null;
-  return deals.filter((deal: Deal): boolean => test(read(deal, path), value)).length;
+export function termFilter(path: readonly string[], { operator, value }: FilterValueDisplayContext): GridFilterGroup | null {
+  const rule = createFilterRule({ id: "reach", path, operator: operator.value, value });
+  if (isUnfinished(rule)) return null;
+  // A term the API cannot say compiles to no filter, so it is counted as nothing rather than as every deal.
+  return compileFilterQuery(createFilterQuery([rule]), DEAL_FIELDS).filter;
+}
+
+/** What a chip draws for a term's reach, given the term's filter. */
+type ReachCounter = (filter: GridFilterGroup) => React.ReactNode;
+
+/** Counts nothing: the fields drawn outside the example, with no API to count on. */
+function noReach(): React.ReactNode {
+  return null;
+}
+
+/** How the chips count their terms: nothing unless the example gives the API's count. */
+const ReachContext = React.createContext<ReachCounter>(noReach);
+
+/** The deals a term keeps and every deal, counted by the API. */
+function ServerReachCount({ filter }: { readonly filter: GridFilterGroup }): React.JSX.Element {
+  const hits = useShowcaseDatasetFigures(DEALS_DATASET, DEAL_COUNT, dealsUnder(filter));
+  const all = useShowcaseDatasetFigures(DEALS_DATASET, DEAL_COUNT, EVERY_DEAL);
+  return <TermReach hits={dealFigure(hits, COUNT_KEY)} total={dealFigure(all, COUNT_KEY)} />;
+}
+
+/** The API's count of a term, drawn once it is in; a new term waits on its own, never the whole example. */
+export function ServerReach({ filter }: { readonly filter: GridFilterGroup }): React.JSX.Element {
+  return (
+    <React.Suspense fallback={null}>
+      <ServerReachCount filter={filter} />
+    </React.Suspense>
+  );
+}
+
+/** The API's count of a term, as the example gives it to the chips. */
+function serverReach(filter: GridFilterGroup): React.ReactNode {
+  return <ServerReach filter={filter} />;
+}
+
+/** A term's reach at `path`, as the example counts it; nothing while the term has nothing to test. */
+function Reach({
+  path,
+  context,
+}: {
+  readonly path: readonly string[];
+  readonly context: FilterValueDisplayContext;
+}): React.ReactNode {
+  const counter = React.useContext(ReachContext);
+  const filter = termFilter(path, context);
+  return filter === null ? null : counter(filter);
 }
 
 interface TermReachProps {
   readonly hits: number | null;
+  /** How many deals there are. */
+  readonly total: number;
 }
 
 /** How many deals a rule keeps, when it can be counted, of all the deals. */
-export function TermReach({ hits }: TermReachProps): React.JSX.Element | null {
-  const total = React.useContext(DealsContext).length;
+export function TermReach({ hits, total }: TermReachProps): React.JSX.Element | null {
   if (hits === null) return null;
   return (
     <span
@@ -477,11 +397,12 @@ export function formatMoney(
 
 interface RegionValueProps {
   readonly options: readonly FilterOption[];
-  readonly hits: number | null;
+  /** How many deals the rule keeps, when it is counted. */
+  readonly reach: React.ReactNode;
 }
 
 /** The regions a chip holds, spelled out up to a limit, with the deals they keep. */
-export function RegionValue({ options, hits }: RegionValueProps): React.JSX.Element {
+export function RegionValue({ options, reach }: RegionValueProps): React.JSX.Element {
   if (options.length === 0) return <>any region</>;
 
   const shown = options.slice(0, REGION_LABEL_LIMIT);
@@ -491,7 +412,7 @@ export function RegionValue({ options, hits }: RegionValueProps): React.JSX.Elem
     <span className="flex min-w-0 items-center gap-1.5">
       <span className="truncate">{shown.map((option: FilterOption): string => option.label).join(", ")}</span>
       {overflow > 0 ? <span className="shrink-0 text-xs text-muted-foreground tabular-nums">+{overflow}</span> : null}
-      <TermReach hits={hits} />
+      {reach}
     </span>
   );
 }
@@ -504,11 +425,12 @@ function PatternEllipsis(): React.JSX.Element {
 interface PatternValueProps {
   readonly value: FilterValue | undefined;
   readonly operator: string;
-  readonly hits: number | null;
+  /** How many deals the rule keeps, when it is counted. */
+  readonly reach: React.ReactNode;
 }
 
 /** The typed pattern, drawn with an ellipsis on the side(s) the operator leaves open. */
-export function PatternValue({ value, operator, hits }: PatternValueProps): React.JSX.Element {
+export function PatternValue({ value, operator, reach }: PatternValueProps): React.JSX.Element {
   const term = textOrBlankSchema.parse(value).trim();
   if (term === "") return <>any name</>;
 
@@ -523,7 +445,7 @@ export function PatternValue({ value, operator, hits }: PatternValueProps): Reac
         <span className="truncate">{term}</span>
         {trail ? <PatternEllipsis /> : null}
       </span>
-      <TermReach hits={hits} />
+      {reach}
     </span>
   );
 }
@@ -582,25 +504,28 @@ function amountText(context: FilterValueDisplayContext): string {
 
 /** Amount's chip value, with how many deals the rule keeps. */
 function AmountValue({ context }: { readonly context: FilterValueDisplayContext }): React.JSX.Element {
-  const deals = React.useContext(DealsContext);
   return (
     <span className="flex min-w-0 items-center gap-1.5">
       <span className="truncate tabular-nums">{amountText(context)}</span>
-      <TermReach hits={reach(deals, AMOUNT_PATH, context)} />
+      <Reach path={AMOUNT_PATH} context={context} />
     </span>
   );
 }
 
 /** Account name's chip value, with how many deals the rule keeps. */
 function AccountNameValue({ context }: { readonly context: FilterValueDisplayContext }): React.JSX.Element {
-  const deals = React.useContext(DealsContext);
-  return <PatternValue value={context.value} operator={context.operator.value} hits={reach(deals, ACCOUNT_NAME_PATH, context)} />;
+  return (
+    <PatternValue
+      value={context.value}
+      operator={context.operator.value}
+      reach={<Reach path={ACCOUNT_NAME_PATH} context={context} />}
+    />
+  );
 }
 
 /** Region's chip value, with how many deals the rule keeps. */
 function RegionChipValue({ context }: { readonly context: FilterValueDisplayContext }): React.JSX.Element {
-  const deals = React.useContext(DealsContext);
-  return <RegionValue options={context.options} hits={reach(deals, ACCOUNT_REGION_PATH, context)} />;
+  return <RegionValue options={context.options} reach={<Reach path={ACCOUNT_REGION_PATH} context={context} />} />;
 }
 
 /** Amount's chip value. */
@@ -808,18 +733,6 @@ const COLUMNS: readonly DataTableColumnDef<Deal>[] = [
   },
 ];
 
-interface Totals {
-  readonly seats: number;
-  readonly amount: number;
-}
-
-const NO_TOTALS: Totals = { seats: 0, amount: 0 };
-
-/** A running total with one more deal in it. */
-function addDeal(sum: Totals, deal: Deal): Totals {
-  return { seats: sum.seats + deal.accountSeats, amount: sum.amount + deal.amount };
-}
-
 /** The row's id. */
 function dealRowId(row: Deal): string {
   return row.id;
@@ -832,25 +745,23 @@ export function Filters10Example(): React.JSX.Element {
   const compiled = React.useMemo((): CompiledQuery => compileFilterQuery(query, DEAL_FIELDS), [query]);
   const source = useScopedShowcaseSource(useShowcaseDatasetSource(DEALS_DATASET, PipelineDealRowSchema), compiled.filter);
 
-  // analytics: wired by the analytics track. The count and the totals of what the query keeps, over the API's rows
-  // read whole, until the API's analytics query totals a filter itself.
-  const deals = useShowcaseDatasetRowsForAnalytics(DEALS_DATASET, PipelineDealRowSchema);
-  const rows = React.useMemo((): Deal[] => deals.filter((deal: Deal): boolean => matches(deal, query)), [deals, query]);
-  const totals = React.useMemo((): Totals => rows.reduce(addDeal, NO_TOTALS), [rows]);
+  // The count and the totals of what the query keeps, and the count of every deal, worked out by the API.
+  const kept = useShowcaseDatasetFigures(DEALS_DATASET, DEAL_FIGURES, dealsUnder(compiled.filter));
+  const all = useShowcaseDatasetFigures(DEALS_DATASET, DEAL_COUNT, EVERY_DEAL);
 
   const resetQuery = React.useCallback((): void => {
     setQuery(SEED);
   }, []);
 
   return (
-    <DealsContext.Provider value={deals}>
+    <ReachContext.Provider value={serverReach}>
       <DataTableFrame
         title="Pipeline"
         // The count under the title is the one thing on screen that says the query is doing something while the
         // panel is shut.
         description={
           <span className="tabular-nums">
-            {rows.length} of {deals.length} deals
+            {dealFigure(kept, COUNT_KEY)} of {dealFigure(all, COUNT_KEY)} deals
           </span>
         }
         actions={
@@ -898,11 +809,11 @@ export function Filters10Example(): React.JSX.Element {
         <p className="flex justify-end gap-4 text-sm text-muted-foreground tabular-nums">
           <span>Filtered total</span>
           <span>
-            <span className="font-medium text-foreground">{count.format(totals.seats)}</span> seats
+            <span className="font-medium text-foreground">{count.format(dealFigure(kept, SEATS_KEY))}</span> seats
           </span>
-          <span className="font-medium text-foreground">{money.format(totals.amount)}</span>
+          <span className="font-medium text-foreground">{money.format(dealFigure(kept, AMOUNT_KEY))}</span>
         </p>
       </DataTableFrame>
-    </DealsContext.Provider>
+    </ReachContext.Provider>
   );
 }

@@ -1,9 +1,14 @@
+import { DEFAULT_FILTER_LABELS } from "@repo/ui/components/filters/filters-i18n";
 import { createFilterGroup, createFilterQuery, createFilterRule } from "@repo/ui/components/filters/filters-query";
-import type { FilterOption } from "@repo/ui/components/filters/filters-types";
+import type {
+  FilterField,
+  FilterOption,
+  FilterValue,
+  FilterValueDisplayContext,
+} from "@repo/ui/components/filters/filters-types";
 // @vitest-environment jsdom
-// The filters examples' own logic, one piece at a time: the predicate filters 10 counts its readouts with (every
-// operator of the catalog, groups, negation, an unfinished rule; the server filter both tables send is checked in
-// filters-grid-filter.test.ts), and the value renderers' edge cases a seeded
+// The filters examples' own logic, one piece at a time: a filters 10 term as the filter the API counts it by (the
+// compiler itself is checked in filters-grid-filter.test.ts), and the value renderers' edge cases a seeded
 // example never reaches (nothing picked, one pick, a pick no table knows).
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -18,9 +23,9 @@ import { BadgesOrStack } from "@/features/showcase/examples/filters/filters-3";
 import { Filters4Example, searchDirectory as searchPeople } from "@/features/showcase/examples/filters/filters-4";
 import { LeftOutNote, StackedDots, StackedStars, toneOf } from "@/features/showcase/examples/filters/filters-7";
 import {
+  dealFigure,
   formatMoney,
   itemText,
-  matches as matchesDeal,
   ownerLabel,
   PatternValue,
   RegionValue,
@@ -28,6 +33,7 @@ import {
   StackedTones,
   stageOf,
   TermReach,
+  termFilter,
 } from "@/features/showcase/examples/filters/filters-10";
 import { describeNode, Filters11Example, StackedDots as SwatchDots } from "@/features/showcase/examples/filters/filters-11";
 import { CHANGE_LABELS, CHROME, StackedDots as LocalizedDots } from "@/features/showcase/examples/filters/filters-12";
@@ -71,77 +77,32 @@ describe("filters-7: the value renderers", () => {
   });
 });
 
-describe("filters-10: the deal query", () => {
-  const COHO = {
-    id: "d-1",
-    stage: "discovery",
-    stageRank: 0,
-    owner: "grace",
-    ownerName: "Grace Hopper",
-    amount: 72000,
-    accountName: "Coho Vineyard",
-    accountRegion: "emea",
-    accountSeats: 640,
-  };
+describe("filters-10: a term as the API's filter", () => {
+  /** The field a term's context names; the reach reads only the path it is given. */
+  const STAGE_FIELD: FilterField = { id: "stage", label: "Stage", type: "text" };
 
-  function dealRule(
-    path: readonly string[],
-    operator: string,
-    value?: string | number | readonly (string | number | null)[],
-  ): ReturnType<typeof createFilterRule> {
-    return createFilterRule({ id: "r", path, operator, value });
+  /** A chip's display context for a term: its operator and value. */
+  function termContext(operator: string, value: FilterValue | undefined): FilterValueDisplayContext {
+    return {
+      field: STAGE_FIELD,
+      operator: { value: operator, label: operator },
+      value,
+      values: [],
+      options: [],
+      labels: DEFAULT_FILTER_LABELS,
+    };
   }
 
-  it.each([
-    [["stage"], "is", "Discovery", true],
-    [["owner"], "is_not", "ada", true],
-    [["amount"], "gt", 70000, true],
-    [["amount"], "gte", 80000, false],
-    [["amount"], "lt", 80000, true],
-    [["amount"], "lte", 72000, true],
-    [["amount"], "eq", 72000, true],
-    [["amount"], "neq", 72000, false],
-    [["account", "name"], "contains", "vine", true],
-    [["account", "name"], "not_contains", "vine", false],
-    [["account", "name"], "starts_with", "coho", true],
-    [["account", "name"], "ends_with", "yard", true],
-    [["account", "seats"], "gte", 600, true],
-  ])("%j %s %s is %s", (path: readonly string[], operator: string, value: string | number, expected: boolean): void => {
-    expect(matchesDeal(COHO, createFilterQuery([dealRule(path, operator, value)]))).toBe(expected);
-  });
-
-  it("reads lists and ranges, blanks, and a path no field has", () => {
-    expect(matchesDeal(COHO, createFilterQuery([dealRule(["account", "region"], "is_any_of", ["emea"])]))).toBe(true);
-    expect(matchesDeal(COHO, createFilterQuery([dealRule(["account", "region"], "is_none_of", ["emea"])]))).toBe(false);
-    expect(matchesDeal(COHO, createFilterQuery([dealRule(["amount"], "between", [70000, 80000])]))).toBe(true);
-    expect(matchesDeal(COHO, createFilterQuery([dealRule(["amount"], "not_between", [70000, 80000])]))).toBe(false);
-    expect(matchesDeal(COHO, createFilterQuery([dealRule(["stage"], "empty")]))).toBe(false);
-    expect(matchesDeal(COHO, createFilterQuery([dealRule(["stage"], "not_empty")]))).toBe(true);
-    expect(matchesDeal(COHO, createFilterQuery([dealRule(["salary"], "empty")]))).toBe(true);
-    // A list of numbers, a list holding an unfilled slot, and a text test on a path the deal has no value at.
-    expect(matchesDeal(COHO, createFilterQuery([dealRule(["account", "seats"], "is_none_of", [1])]))).toBe(true);
-    expect(matchesDeal(COHO, createFilterQuery([dealRule(["stage"], "is_any_of", [null, "discovery"])]))).toBe(true);
-    expect(matchesDeal(COHO, createFilterQuery([dealRule(["salary"], "contains", "x")]))).toBe(false);
-    // A list where one value is expected, and a scalar where a list is.
-    expect(matchesDeal(COHO, createFilterQuery([dealRule(["stage"], "is", ["discovery"])]))).toBe(false);
-    expect(matchesDeal(COHO, createFilterQuery([dealRule(["stage"], "is_any_of", "discovery")]))).toBe(false);
-  });
-
-  it("lets an unfinished rule, an unknown operator and an empty group through, and inverts a negated rule", () => {
-    expect(matchesDeal(COHO, createFilterQuery([dealRule(["amount"], "between", [70000, null])]))).toBe(true);
-    expect(matchesDeal(COHO, createFilterQuery([dealRule(["stage"], "is_any_of", [])]))).toBe(true);
-    expect(matchesDeal(COHO, createFilterQuery([dealRule(["stage"], "is")]))).toBe(true);
-    expect(matchesDeal(COHO, createFilterQuery([dealRule(["stage"], "no_such_operator", "x")]))).toBe(true);
-    expect(matchesDeal(COHO, createFilterQuery([createFilterGroup({ id: "g" })]))).toBe(true);
-    expect(
-      matchesDeal(
-        COHO,
-        createFilterQuery([createFilterRule({ id: "r", path: ["stage"], operator: "is", value: "discovery", negated: true })]),
-      ),
-    ).toBe(false);
-    expect(
-      matchesDeal(COHO, createFilterQuery([dealRule(["stage"], "is", "won"), dealRule(["owner"], "is", "grace")], "or")),
-    ).toBe(true);
+  it("compiles a finished term at its path, and nothing for an unfinished or unsendable one", () => {
+    expect(termFilter(["account", "region"], termContext("is_any_of", ["emea"]))).toEqual({
+      kind: "group",
+      combinator: "and",
+      children: [{ kind: "condition", field: "accountRegion", operator: "in", values: ["emea"] }],
+    });
+    expect(termFilter(["amount"], termContext("between", [70000, null]))).toBeNull();
+    expect(termFilter(["account", "name"], termContext("no_such_operator", "x"))).toBeNull();
+    expect(dealFigure(new Map([["amount:count", 7]]), "amount:count")).toBe(7);
+    expect(dealFigure(new Map(), "amount:count")).toBe(0);
   });
 });
 
@@ -177,28 +138,28 @@ describe("filters-10: the value renderers", () => {
   });
 
   it("counts the deals a term keeps, in warning red when it keeps none, and nothing for an unfinished term", () => {
-    expect(render(<TermReach hits={null} />).container.childElementCount).toBe(0);
-    expect(render(<TermReach hits={0} />).container.querySelector(".text-destructive")).not.toBeNull();
-    expect(render(<TermReach hits={3} />).container.querySelector(".text-muted-foreground")?.textContent).toContain("3/");
+    expect(render(<TermReach hits={null} total={14} />).container.childElementCount).toBe(0);
+    expect(render(<TermReach hits={0} total={14} />).container.querySelector(".text-destructive")).not.toBeNull();
+    expect(render(<TermReach hits={3} total={14} />).container.querySelector(".text-muted-foreground")?.textContent).toBe("3/14");
   });
 
   it("names up to two regions and counts the rest", () => {
-    expect(render(<RegionValue options={[]} hits={null} />).container.textContent).toBe("any region");
+    expect(render(<RegionValue options={[]} reach={null} />).container.textContent).toBe("any region");
     const regions: readonly FilterOption[] = [
       { value: "emea", label: "EMEA" },
       { value: "amer", label: "AMER" },
       { value: "apac", label: "APAC" },
     ];
-    expect(render(<RegionValue options={regions} hits={4} />).container.textContent).toContain("EMEA, AMER+1");
+    expect(render(<RegionValue options={regions} reach={null} />).container.textContent).toContain("EMEA, AMER+1");
   });
 
   it("draws a typed name with an ellipsis on each side the operator leaves open", () => {
-    expect(render(<PatternValue value="  " operator="contains" hits={null} />).container.textContent).toBe("any name");
-    expect(render(<PatternValue value={["list"]} operator="contains" hits={null} />).container.textContent).toBe("any name");
-    expect(render(<PatternValue value="Coho" operator="contains" hits={1} />).container.textContent).toContain("...Coho...");
-    expect(render(<PatternValue value="Coho" operator="starts_with" hits={1} />).container.textContent).toContain("Coho...");
-    expect(render(<PatternValue value="Coho" operator="ends_with" hits={1} />).container.textContent).toContain("...Coho");
-    expect(render(<PatternValue value="Coho" operator="is" hits={1} />).container.textContent).toMatch(/^Coho/u);
+    expect(render(<PatternValue value="  " operator="contains" reach={null} />).container.textContent).toBe("any name");
+    expect(render(<PatternValue value={["list"]} operator="contains" reach={null} />).container.textContent).toBe("any name");
+    expect(render(<PatternValue value="Coho" operator="contains" reach={null} />).container.textContent).toContain("...Coho...");
+    expect(render(<PatternValue value="Coho" operator="starts_with" reach={null} />).container.textContent).toContain("Coho...");
+    expect(render(<PatternValue value="Coho" operator="ends_with" reach={null} />).container.textContent).toContain("...Coho");
+    expect(render(<PatternValue value="Coho" operator="is" reach={null} />).container.textContent).toMatch(/^Coho/u);
   });
 
   it("reads a stored item as text: a word as itself, a number in digits, an unfilled bound as nothing", () => {
