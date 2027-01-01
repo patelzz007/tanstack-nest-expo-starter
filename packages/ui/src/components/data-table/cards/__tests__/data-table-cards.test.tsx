@@ -2,6 +2,8 @@ import { DataTable, type DataTableColumnDef, type DataTableFeature } from "@repo
 import { mobileCards } from "@repo/ui/internal/data-grid/features/mobile-cards/mobile-cards";
 import { pagination } from "@repo/ui/internal/data-grid/features/pagination/pagination";
 import { rowActions } from "@repo/ui/internal/data-grid/features/row-actions/row-actions";
+import { rowReorder } from "@repo/ui/internal/data-grid/features/row-reorder/row-reorder";
+import { rowSelection } from "@repo/ui/internal/data-grid/features/row-selection/row-selection";
 import { rowSelectionFeature } from "@tanstack/react-table";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -146,4 +148,44 @@ describe("DataTable mobile cards with row actions, in either order", () => {
     );
     expect(within(cardList()).getAllByRole("button", { name: /^Actions for/u })).toHaveLength(2);
   });
+});
+
+/** Every order of `items`. */
+function permutations<TItem>(items: readonly TItem[]): TItem[][] {
+  if (items.length <= 1) return [[...items]];
+  return items.flatMap((item: TItem, index: number): TItem[][] =>
+    permutations([...items.slice(0, index), ...items.slice(index + 1)]).map((rest: TItem[]): TItem[] => [item, ...rest]),
+  );
+}
+
+describe("DataTable's table wrappers, in every feature order", () => {
+  // rowSelection, rowActions and rowReorder each wrap the table in a provider, and mobileCards swaps the table for
+  // cards inside every wrapper, so no order can leave a card outside a context it reads.
+  const makers: readonly (() => DataTableFeature)[] = [
+    () => rowSelection(),
+    () => rowActions({ actions: [{ id: "edit", label: "Edit", onSelect: () => undefined }] }),
+    () => rowReorder({ onMove: () => undefined }),
+    () => mobileCards(),
+  ];
+  it.each(permutations([0, 1, 2, 3]).map((order: number[]): [string, number[]] => [order.join(""), order]))(
+    "renders the cards with their actions menus for the order %s",
+    (_name, order) => {
+      const features = order.map((index: number): DataTableFeature => {
+        const make = makers.at(index);
+        if (make === undefined) throw new Error(`no feature ${String(index)}`);
+        return make();
+      });
+      const { unmount } = render(
+        <DataTable
+          data={tasks}
+          columns={[{ accessorKey: "title", header: "Title" }]}
+          getRowId={idOf}
+          aria-label="Tasks"
+          features={features}
+        />,
+      );
+      expect(within(cardList()).getAllByRole("button", { name: /^Actions for/u })).toHaveLength(2);
+      unmount();
+    },
+  );
 });
