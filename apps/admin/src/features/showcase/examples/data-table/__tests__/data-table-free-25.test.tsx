@@ -44,6 +44,9 @@ describe("free example 25, footer aggregates", () => {
     expect(footerAggregate("balance", "min")).toBe(expected("min"));
     expect(footerAggregate("balance", "max")).toBe(expected("max"));
     expect(document.querySelector("tfoot")?.textContent).toContain("Grand total");
+    // The kit bounds the rows to 420 px, and the sticky total row hides the rows that scroll under it.
+    expect(document.querySelector<HTMLElement>('[data-slot="data-table-viewport"]')?.style.maxHeight).toBe("420px");
+    expect([...(document.querySelector("tfoot")?.classList ?? [])]).toEqual(expect.arrayContaining(["sticky", "bg-muted"]));
     await expectAccessible();
   });
 });

@@ -32,6 +32,9 @@ describe("free example 26, column aggregates", () => {
       lowest === undefined ? "" : `RM ${(lowest.balance / 100).toLocaleString("en-MY", { minimumFractionDigits: 2 })}`,
     );
     expect(document.querySelector("tfoot")?.textContent).toContain("All members");
+    // The kit bounds the rows to 400 px, and the sticky total row hides the rows that scroll under it.
+    expect(document.querySelector<HTMLElement>('[data-slot="data-table-viewport"]')?.style.maxHeight).toBe("400px");
+    expect([...(document.querySelector("tfoot")?.classList ?? [])]).toEqual(expect.arrayContaining(["sticky", "bg-muted"]));
     await expectAccessible();
   });
 });

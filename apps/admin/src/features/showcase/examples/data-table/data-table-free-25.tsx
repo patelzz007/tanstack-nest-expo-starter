@@ -33,22 +33,14 @@ const INITIAL_STATE: Partial<GridState> = { sorting: [{ id: "name", desc: false 
  */
 export function DataTableFree25Example(): React.JSX.Element {
   return (
-    // The analytics view does not bound its own height yet (it ignores maxHeight), so this box scrolls it. The sticky
-    // total row stays at its foot, made opaque so the rows do not show through it.
-    <div
-      role="region"
-      aria-label="Member balances, scrollable"
-      tabIndex={0}
-      className="max-h-[420px] overflow-auto rounded-md [&_[data-slot=table-container]]:overflow-visible [&_tfoot]:bg-muted"
-    >
-      <DataTable
-        data={FREE_MEMBERS}
-        columns={COLUMNS}
-        getRowId={getMemberId}
-        aria-label="Member balances with footer aggregates"
-        features={FEATURES}
-        initialState={INITIAL_STATE}
-      />
-    </div>
+    <DataTable
+      data={FREE_MEMBERS}
+      columns={COLUMNS}
+      getRowId={getMemberId}
+      aria-label="Member balances with footer aggregates"
+      features={FEATURES}
+      initialState={INITIAL_STATE}
+      maxHeight={420}
+    />
   );
 }
