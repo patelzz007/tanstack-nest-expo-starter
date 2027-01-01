@@ -61,7 +61,9 @@ const COLUMNS: readonly DataTableColumnDef<RevenueFact>[] = [
   },
 ];
 
-// TODO(#51 wiring): exporting() joins this list, so the pivot as shown (its headers, cells and totals) exports to XLSX.
+// TODO(#51 follow-up): exporting() joins this list, so the pivot as shown (its headers, cells and totals) exports to
+// XLSX. Not wired: the export plan takes a pivot matrix, but exporting() never reads the pivot on screen into it (its
+// source gives the facts under the pivot), so the file would hold the 360 facts, not the cross-tab shown.
 const FEATURES = pivotPreset({
   aggregation: { measures: REVENUE_MEASURES },
   dimensions: ["segment", "region", "channel", "quarter", "periodLabel"],
