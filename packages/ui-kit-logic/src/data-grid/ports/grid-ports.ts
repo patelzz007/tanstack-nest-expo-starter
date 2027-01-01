@@ -8,6 +8,7 @@ import type { GridPage, GridQuery } from "@repo/contracts";
 import type { GridCommandBase, GridCommandResult } from "../types/grid-command";
 import type { GridResult } from "../types/grid-result";
 import type { GridWarning } from "../types/grid-warning";
+import type { GridQuerySnapshot, GridQueryWatch } from "./grid-read-ports";
 
 /** Options of one read or one command: a signal that cancels it when a newer one supersedes it. */
 export interface GridCallOptions {
@@ -30,10 +31,19 @@ export interface GridLoadError {
   readonly message: string;
 }
 
-/** The read side (CQRS): a grid query in, a page out. A port never resolves a newer query with an older answer. */
+/**
+ * The read side (CQRS): a grid query in, a page out. A port never resolves a newer query with an older answer. A port
+ * over a cache may also `peek`, giving the page it already holds for a query without loading (so a server render and
+ * the first client render show rows), and `watch` a query, telling of every change of its page (a background refresh,
+ * an invalidation after a command).
+ */
 export interface GridQueryPort<TRow> {
   readonly capabilities: GridQueryCapabilities;
   load(query: GridQuery, options: GridCallOptions): Promise<GridResult<GridPage<TRow>, GridLoadError>>;
+  /** The page held for `query` now, or `null`; it never loads and never throws. */
+  peek?(query: GridQuery): GridPage<TRow> | null;
+  /** Follows `query` as its page changes; see `GridQueryWatch`. */
+  watch?(query: GridQuery, listener: (snapshot: GridQuerySnapshot<TRow>) => void): GridQueryWatch<TRow>;
 }
 
 /** The write side (CQRS): a command in, how it ended out. It never returns rows; the grid reads them again. */

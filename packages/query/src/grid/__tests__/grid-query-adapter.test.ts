@@ -288,3 +288,15 @@ describe("gridEndpointSource", () => {
     expect(api.requests.at(0)?.path).toBe("/grid-fixtures/records");
   });
 });
+
+describe("createGridQueryAdapter: peek", () => {
+  it("gives the page the cache holds for a query, without sending anything, and null before it is read", async () => {
+    const { api, port } = setUp();
+    expect(port.peek(todosQuery(0))).toBeNull();
+    await port.load(todosQuery(0), {});
+    const sent = api.calls.length;
+    expect(titles(port.peek(todosQuery(0))?.rows)).toEqual(["Todo 5", "Todo 4"]);
+    expect(port.peek(todosQuery(0))?.total).toBe(5);
+    expect(api.calls.length).toBe(sent);
+  });
+});

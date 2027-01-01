@@ -58,13 +58,14 @@ function nextQuery<TRow>(query: GridQuery, page: GridPage<TRow>): GridQuery | nu
 }
 
 /**
- * A grid's read port over the API. `load` reads once, through the cache; `watch` follows one query as it changes, with
- * the page of the query before kept on screen, marked stale, until the new one arrives.
+ * A grid's read port over the API. `load` reads once, through the cache; `peek` gives what the cache holds without
+ * loading (a server render, hydration); `watch` follows one query as it changes, with the page of the query before
+ * kept on screen, marked stale, until the new one arrives.
  */
 export function createGridQueryAdapter<TOutput, TRow>(
   client: Pick<ApiClient, "api" | "queryClient">,
   source: GridQuerySource<TOutput, TRow>,
-): GridLiveQueryPort<TRow> {
+): GridLiveQueryPort<TRow> & { peek(query: GridQuery): GridPage<TRow> | null } {
   const { api, queryClient } = client;
   const read: GridReadOptions = { retry: source.retry ?? DEFAULT_GRID_RETRY };
   const optionsOf = (query: GridQuery): GridReadQuery<TOutput> => source.read(api, query, read);
@@ -128,7 +129,13 @@ export function createGridQueryAdapter<TOutput, TRow>(
     };
   };
 
-  return { capabilities: source.capabilities, load, watch };
+  /** The page the cache holds for `query`, read without loading, so a server render and hydration show rows. */
+  const peek = (query: GridQuery): GridPage<TRow> | null => {
+    const held = queryClient.getQueryData<TOutput>(optionsOf(query).queryKey);
+    return held === undefined ? null : source.page(held);
+  };
+
+  return { capabilities: source.capabilities, load, peek, watch };
 }
 
 /** What a server endpoint that takes a grid query does: everything but grouping, which the engine does on the page. */
