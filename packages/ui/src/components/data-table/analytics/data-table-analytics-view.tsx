@@ -86,6 +86,7 @@ import { DataTableViewSwitch } from "../pivot/data-table-view-switch";
 import { DataTableSelectAllContext } from "../selection/data-table-select-checkbox";
 import {
   type GridPinnedEdges,
+  TABLE_COLUMN_BORDER_CLASS,
   TOOLBAR_CLASS,
   TOOLBAR_END_CLASS,
   TOOLBAR_START_CLASS,
@@ -127,6 +128,8 @@ export interface DataTableAnalyticsViewProps<TData extends RowData> extends Data
   readonly maxHeight?: number | string;
   /** The toolbar controls of the table's features (search, filters, export), drawn above the view as DataTable draws them. */
   readonly featureToolbar?: DataTableFeatureToolbar;
+  /** A divider between every column, in the grouped table and the pivot (DataTable's `hasBorder`). */
+  readonly hasBorder?: boolean;
 }
 
 /** The nodes of the features' `toolbarStart` and `toolbarEnd` slots. */
@@ -442,6 +445,7 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
           toolbarStart={viewSwitch}
           caption={caption}
           runtime={runtime}
+          hasBorder={props.hasBorder ?? false}
         />
       </div>
     );
@@ -590,6 +594,7 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
             className={cn(
               sized ? "min-w-full" : "w-full",
               "caption-bottom text-sm data-refreshing:[&>tbody]:opacity-70 motion-safe:[&>tbody]:transition-opacity motion-safe:[&>tbody]:duration-150",
+              props.hasBorder === true && TABLE_COLUMN_BORDER_CLASS,
             )}
           >
             {caption === undefined ? null : <caption className="mt-4 text-sm text-muted-foreground">{caption}</caption>}

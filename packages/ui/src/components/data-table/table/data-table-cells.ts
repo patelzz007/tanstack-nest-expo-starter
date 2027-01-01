@@ -270,6 +270,19 @@ export function headBorderClassOf<TData extends RowData>(
 }
 
 /**
+ * The column dividers of a table with no pinning or windowing (the analytics view's grouped table), set once on the
+ * `table`: every cell but the last of its row divides at its inline end, so a group header's line spans its leaves.
+ */
+export const TABLE_COLUMN_BORDER_CLASS = cn(
+  "[&_:is(th,td):not(:last-child)]:shadow-[inset_-1px_0_0_var(--data-table-column-border)]",
+  "rtl:[&_:is(th,td):not(:last-child)]:shadow-[inset_1px_0_0_var(--data-table-column-border)]",
+  "forced-colors:[&_:is(th,td):not(:last-child)]:border-e forced-colors:[&_:is(th,td):not(:last-child)]:border-[CanvasText]",
+);
+
+/** The divider class of a pivot cell, which divides at its inline start (the row headers' column needs none). */
+export const PIVOT_COLUMN_BORDER_CLASS = `${COLUMN_LINE_CLASS.start} ${FORCED_BORDER_CLASS.start}`;
+
+/**
  * A column's width when the grid sizes its columns (the column-sizing feature): fixed at its size, so the table's
  * fixed layout keeps it; nothing otherwise, and the browser sizes the column to its content.
  */

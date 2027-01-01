@@ -53,6 +53,7 @@ import * as React from "react";
 import { AggregateValueText } from "../analytics/aggregate-values";
 import { DENSITY_CELL_CLASS } from "../analytics/analytics-rows";
 import { DataTableSortToggle } from "../sorting/data-table-sort-button";
+import { PIVOT_COLUMN_BORDER_CLASS } from "../table/data-table-cells";
 import { DataTablePivotResizeHandle } from "./data-table-pivot-resize-handle";
 
 /** The widths of a sized pivot, and how they change. */
@@ -111,6 +112,8 @@ export interface DataTablePivotTableProps {
   readonly sizing?: PivotTableSizing | undefined;
   /** With sorting: the headers that order the axes. */
   readonly sorting?: PivotTableSorting | undefined;
+  /** A divider at the start of every column after the row headers' (DataTable's `hasBorder`). */
+  readonly hasBorder?: boolean;
 }
 
 /** One column slot: a column leaf, the columns past the limit, the row totals, or every record when nothing pivots. */
@@ -212,6 +215,9 @@ export function DataTablePivotTable(props: DataTablePivotTableProps): React.JSX.
   const measures = result.measures;
   const shown = new Set(result.columns.leaves.map((leaf) => leaf.id));
   const cellClass = DENSITY_CELL_CLASS[density];
+  // The row headers' column sits at the table's start, so every other column divides at its own start: a line never
+  // lies over the frame, and a column header's line spans the measures under it.
+  const divided = cn(cellClass, props.hasBorder === true && PIVOT_COLUMN_BORDER_CLASS);
 
   const overflowSlots: Slot[] = result.truncation === null ? [] : [{ kind: "overflow" }];
   const totalSlots: Slot[] = totals.rows ? [{ kind: "total" }] : [];
@@ -272,7 +278,7 @@ export function DataTablePivotTable(props: DataTablePivotTableProps): React.JSX.
         const key = `${String(slotIndex)}-${String(measureIndex)}`;
         const headers = [...rowHeaders, ...slotHeaderIds(slot), measureHeaderId(slotIndex, measureIndex)].join(" ");
         if (blank.has(slot.kind)) {
-          return <TableCell key={key} headers={headers} className={cellClass} />;
+          return <TableCell key={key} headers={headers} className={divided} />;
         }
         const cell = cellOf(rowId, slot, measure);
         return (
@@ -281,7 +287,7 @@ export function DataTablePivotTable(props: DataTablePivotTableProps): React.JSX.
             headers={headers}
             data-slot="data-table-pivot-cell"
             data-records={cell.rowCount}
-            className={cn("text-end", cellClass, slot.kind !== "leaf" && slot.kind !== "all" && "bg-muted/30 font-medium")}
+            className={cn("text-end", divided, slot.kind !== "leaf" && slot.kind !== "all" && "bg-muted/30 font-medium")}
           >
             <AggregateValueText
               value={cell.value}
@@ -429,7 +435,7 @@ export function DataTablePivotTable(props: DataTablePivotTableProps): React.JSX.
                   scope="colgroup"
                   colSpan={spanOf(node, shown) * measures.length}
                   rowSpan={leaf ? columnLevels - depth : 1}
-                  className={cn("h-auto text-center", cellClass)}
+                  className={cn("h-auto text-center", divided)}
                 >
                   <span className="inline-flex items-center gap-1.5">
                     {canToggle(node, columnLevels) ? (
@@ -452,7 +458,7 @@ export function DataTablePivotTable(props: DataTablePivotTableProps): React.JSX.
                 colSpan={measures.length}
                 rowSpan={columnLevels}
                 data-slot="data-table-pivot-overflow"
-                className={cn("h-auto text-center", cellClass)}
+                className={cn("h-auto text-center", divided)}
               >
                 {labels.otherColumns(result.truncation.hiddenColumns)}
               </TableHead>
@@ -463,7 +469,7 @@ export function DataTablePivotTable(props: DataTablePivotTableProps): React.JSX.
                 scope="colgroup"
                 colSpan={measures.length}
                 rowSpan={columnLevels}
-                className={cn("h-auto text-center", cellClass)}
+                className={cn("h-auto text-center", divided)}
               >
                 {labels.total}
               </TableHead>
@@ -488,7 +494,7 @@ export function DataTablePivotTable(props: DataTablePivotTableProps): React.JSX.
                   className={cn(
                     "h-auto text-end text-xs font-normal text-muted-foreground",
                     sizing !== undefined && "relative",
-                    cellClass,
+                    divided,
                   )}
                 >
                   {sorting === undefined || state === null ? (

@@ -43,6 +43,8 @@ export interface DataTablePivotViewProps<TData extends RowData> {
   readonly caption?: React.ReactNode;
   /** The grid's runtime: the widths it keeps, and its one live region. */
   readonly runtime: GridRuntime;
+  /** A divider between every column (DataTable's `hasBorder`). */
+  readonly hasBorder: boolean;
 }
 
 /** `ids` with `id` added, or taken out when it is there. */
@@ -186,6 +188,7 @@ export function DataTablePivotView<TData extends RowData>(props: DataTablePivotV
                 caption={props.caption}
                 sizing={sizing}
                 sorting={sorting}
+                hasBorder={props.hasBorder}
                 onToggleRow={(id) =>
                   onPivotChange({ ...pivot, collapsed: { ...pivot.collapsed, rows: toggled(pivot.collapsed.rows, id) } })
                 }
