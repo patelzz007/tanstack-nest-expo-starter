@@ -183,6 +183,9 @@ describe("DataTable4Example", () => {
 
     await user.click(screen.getByRole("checkbox", { name: "Select row Design" }));
     await user.click(within(screen.getByRole("group", { name: "Bulk actions" })).getByRole("button", { name: "Delete" }));
+    // A destructive action asks first, even on picked rows.
+    const confirm = await screen.findByRole("alertdialog", { name: "Delete 1 row?" });
+    await user.click(within(confirm).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(rowIds()).not.toContain("s-5"));
   });
 
