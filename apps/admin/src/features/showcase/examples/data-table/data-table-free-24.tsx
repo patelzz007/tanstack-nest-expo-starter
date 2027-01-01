@@ -18,6 +18,7 @@ import {
   columnVisibility,
   DataTable,
   pagination,
+  ROW_SELECTION_COLUMN_ID,
   rowActions,
   rowSelection,
   sorting,
@@ -138,7 +139,8 @@ const COLUMNS: readonly DataTableColumnDef<TeamMemberRow>[] = [memberColumn, rol
 const INITIAL_STATE: Partial<GridState> = {
   sorting: [{ id: "name", desc: false }],
   pagination: { kind: "offset", pageIndex: 0, pageSize: 5 },
-  columnPinning: { start: ["name"], end: [] },
+  // The tick column is pinned with the member, so the two stay together at the start.
+  columnPinning: { start: [ROW_SELECTION_COLUMN_ID, "name"], end: [] },
 };
 
 /** The members, the last action's message, and the port the row actions go through. */

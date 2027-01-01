@@ -4,6 +4,7 @@ import {
   columnPinning,
   columnVisibility,
   DataTable,
+  DETAIL_PANEL_COLUMN_ID,
   detailPanel,
   pagination,
   sorting,
@@ -126,7 +127,8 @@ const FEATURES = [
 
 const INITIAL_STATE: Partial<GridState> = {
   pagination: { kind: "offset", pageIndex: 0, pageSize: 5 },
-  columnPinning: { start: ["id"], end: [] },
+  // The toggle column is pinned with the order, so the two stay together at the start.
+  columnPinning: { start: [DETAIL_PANEL_COLUMN_ID, "id"], end: [] },
 };
 
 /**
