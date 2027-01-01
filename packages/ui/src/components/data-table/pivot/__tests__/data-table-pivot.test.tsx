@@ -18,11 +18,13 @@ import {
 } from "@repo/ui/components/data-table";
 import { useGridPreferences } from "@repo/ui/internal/data-grid/features/preferences/use-grid-preferences";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import * as React from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
+import { choose, optionNames } from "../../../../../test/choose";
 import { SALE_COLUMNS, SALES, saleId, type Sale } from "../../analytics/__tests__/analytics-fixtures";
 
 // The reference cross-tab of the sales fixture, sum of amount in MYR (worked out by hand from the fixture):
@@ -104,16 +106,13 @@ describe("pivoting()", () => {
     expect(screen.getByRole("button", { name: "Table" })).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("builds the cross-tab from the panel, with exact totals", () => {
+  it("builds the cross-tab from the panel, with exact totals", async () => {
+    const user = userEvent.setup();
     renderSales([REVENUE, pivoting({ initialView: "pivot" })]);
     openSettings();
-    fireEvent.change(screen.getByLabelText("Add a field (Rows)"), { target: { value: "region" } });
-    fireEvent.change(screen.getByLabelText("Add a field (Columns)"), { target: { value: "product" } });
-    expect(
-      within(screen.getByLabelText("Field"))
-        .getAllByRole("option")
-        .map((option) => option.textContent),
-    ).toEqual(["Amount"]);
+    await choose(user, screen.getByLabelText("Add a field (Rows)"), "Region");
+    await choose(user, screen.getByLabelText("Add a field (Columns)"), "Product");
+    expect(await optionNames(user, screen.getByLabelText("Field"))).toEqual(["Amount"]);
     fireEvent.click(screen.getByRole("button", { name: "Add value" }));
     expect(pivotRowsText()).toEqual([
       ["North", "RM 15.00", "RM 20.20", "RM 35.20"],
@@ -161,7 +160,8 @@ describe("pivoting()", () => {
     }
   });
 
-  it("shows several aggregations and values side by side, and a custom label", () => {
+  it("shows several aggregations and values side by side, and a custom label", async () => {
+    const user = userEvent.setup();
     renderSales([
       REVENUE,
       pivotOf(
@@ -180,12 +180,12 @@ describe("pivoting()", () => {
     expect(pivotRowsText().at(0)).toEqual(["North", "RM 35.20", "3", "2"]);
     expect(pivotRowsText().at(-1)).toEqual(["Total", "RM 40.50", "6", "5"]);
     openSettings();
-    fireEvent.change(screen.getByLabelText("Aggregate"), { target: { value: "2" } });
+    await choose(user, screen.getByLabelText("Aggregate"), "Maximum of Qty");
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "2" } });
     fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
     expect(screen.getByRole("button", { name: "Remove the filter Maximum of Qty > 2" })).toBeInTheDocument();
     expect(pivotRowsText().map((row) => row.at(0))).toEqual(["South", "(No value)", "Total"]);
-    fireEvent.change(screen.getByLabelText("Field"), { target: { value: "quantity" } });
+    await choose(user, screen.getByLabelText("Field"), "Qty");
     fireEvent.click(screen.getByRole("button", { name: "Add value" }));
     expect(screen.getByRole("button", { name: "Remove Sum of Qty" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Remove Maximum of Qty" }));
@@ -254,31 +254,33 @@ describe("pivoting()", () => {
     expect(pivotRowsText().at(0)?.at(1)).toBe("RM 25.10");
   });
 
-  it("orders a dimension by a value, either way, and back by name", () => {
+  it("orders a dimension by a value, either way, and back by name", async () => {
+    const user = userEvent.setup();
     renderSales([REVENUE, pivotOf(CROSS_TAB)]);
     openSettings();
     const order = screen.getByLabelText("Order of Region");
-    fireEvent.change(order, { target: { value: "value-0-asc" } });
+    await choose(user, order, "By Sum of Amount, lowest first");
     expect(pivotRowsText().map((row) => row.at(0))).toEqual(["South", "(No value)", "North", "Total"]);
-    expect(order).toHaveValue("value-0-asc");
-    fireEvent.change(order, { target: { value: "value-0-desc" } });
+    expect(order).toHaveTextContent("By Sum of Amount, lowest first");
+    await choose(user, order, "By Sum of Amount, highest first");
     expect(pivotRowsText().at(0)?.at(0)).toBe("North");
-    fireEvent.change(order, { target: { value: "key-desc" } });
+    await choose(user, order, "By name, Z to A");
     expect(pivotRowsText().map((row) => row.at(0))).toEqual(["South", "North", "(No value)", "Total"]);
-    fireEvent.change(order, { target: { value: "key-asc" } });
+    await choose(user, order, "By name, A to Z");
     expect(pivotRowsText().at(0)?.at(0)).toBe("North");
   });
 
-  it("moves and removes dimensions", () => {
+  it("moves and removes dimensions", async () => {
+    const user = userEvent.setup();
     renderSales([REVENUE, pivotOf({ ...CROSS_TAB, rows: [{ field: "region" }, { field: "product" }], columns: [] })]);
     openSettings();
     fireEvent.click(screen.getByRole("button", { name: "Move Product earlier" }));
     expect(pivotRowsText().at(0)?.at(0)).toBe("A");
     fireEvent.click(screen.getByRole("button", { name: "Move Product later" }));
     expect(pivotRowsText().at(0)?.at(0)).toBe("North");
-    fireEvent.change(screen.getByLabelText("Order of Product"), { target: { value: "key-desc" } });
+    await choose(user, screen.getByLabelText("Order of Product"), "By name, Z to A");
     expect(pivotRowsText().at(1)?.at(0)).toBe("B");
-    expect(screen.getByLabelText("Order of Region")).toHaveValue("key-asc");
+    expect(screen.getByLabelText("Order of Region")).toHaveTextContent("By name, A to Z");
     fireEvent.click(screen.getByRole("button", { name: "Remove Region" }));
     expect(pivotRowsText()).toEqual([
       ["B", "RM 20.40"],
@@ -287,10 +289,11 @@ describe("pivoting()", () => {
     ]);
   });
 
-  it("filters row groups by a value, says how many records it hid, and removes the filter", () => {
+  it("filters row groups by a value, says how many records it hid, and removes the filter", async () => {
+    const user = userEvent.setup();
     renderSales([REVENUE, pivotOf(CROSS_TAB)]);
     openSettings();
-    fireEvent.change(screen.getByLabelText("Comparison"), { target: { value: "gte" } });
+    await choose(user, screen.getByLabelText("Comparison"), "≥");
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "5" } });
     fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
     expect(screen.getByRole("note")).toHaveTextContent("2 records hidden by the filters.");
@@ -307,7 +310,8 @@ describe("pivoting()", () => {
     expect(screen.getByLabelText("Value")).toHaveAccessibleDescription("Enter a number, such as 100 or -2.5.");
   });
 
-  it("adds an aggregation to a value, removes it, and drops the sort and filters that used it", () => {
+  it("adds an aggregation to a value, removes it, and drops the sort and filters that used it", async () => {
+    const user = userEvent.setup();
     renderSales([
       REVENUE,
       pivotOf({
@@ -317,12 +321,12 @@ describe("pivoting()", () => {
       }),
     ]);
     openSettings();
-    fireEvent.change(screen.getByLabelText("Aggregation"), { target: { value: "count" } });
+    await choose(user, screen.getByLabelText("Aggregation"), "Count");
     fireEvent.click(screen.getByRole("button", { name: "Add value" }));
     fireEvent.click(screen.getByRole("button", { name: "Add value" }));
     expect(within(screen.getByRole("region", { name: "Values" })).getAllByRole("listitem")).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "Remove Sum of Amount" }));
-    expect(screen.getByLabelText("Order of Region")).toHaveValue("key-asc");
+    expect(screen.getByLabelText("Order of Region")).toHaveTextContent("By name, A to Z");
     expect(screen.getByText("Every row group is shown.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Remove Count of Amount" }));
     expect(screen.getByText("Add a value to aggregate.")).toBeInTheDocument();
@@ -337,7 +341,8 @@ describe("pivoting()", () => {
     expect(pivotRowsText().at(0)).toEqual(["North", "RM 15.00", "RM 20.20", "RM 35.20"]);
   });
 
-  it("offers only the allowed fields and aggregators, and pivots every record with no dimensions", () => {
+  it("offers only the allowed fields and aggregators, and pivots every record with no dimensions", async () => {
+    const user = userEvent.setup();
     renderSales([
       REVENUE,
       pivotOf(
@@ -348,17 +353,10 @@ describe("pivoting()", () => {
     expect(pivotRowsText()).toEqual([["All records", "RM 40.50"]]);
     openSettings();
     const add = screen.getByLabelText("Add a field (Rows)");
-    expect(
-      within(add)
-        .getAllByRole("option")
-        .map((option) => option.textContent),
-    ).toEqual(["Choose…", "Region"]);
-    expect(
-      within(screen.getByLabelText("Aggregation"))
-        .getAllByRole("option")
-        .map((option) => option.textContent),
-    ).toEqual(["Sum"]);
-    fireEvent.change(screen.getByLabelText("Add a field (Columns)"), { target: { value: "region" } });
+    expect(add).toHaveTextContent("Choose…");
+    expect(await optionNames(user, add)).toEqual(["Region"]);
+    expect(await optionNames(user, screen.getByLabelText("Aggregation"))).toEqual(["Sum"]);
+    await choose(user, screen.getByLabelText("Add a field (Columns)"), "Region");
     expect(screen.queryByLabelText("Add a field (Rows)")).toBeNull();
     expect(pivotRowsText()).toEqual([["All records", "RM 35.20", "RM 0.30", "RM 5.00", "RM 40.50"]]);
   });
@@ -422,7 +420,7 @@ describe("pivoting()", () => {
     ]);
     openSettings();
     expect(screen.getByText("1. nowhere")).toBeInTheDocument();
-    expect(screen.getByLabelText("Order of Product")).toHaveValue("key-asc");
+    expect(screen.getByLabelText("Order of Product")).toHaveTextContent("By name, A to Z");
   });
 
   it("has no serious accessibility violations, in both directions, with the panel open", async () => {
@@ -648,9 +646,10 @@ describe("the pivot in the grid preferences", () => {
   it("saves the pivot and restores it on the next visit", async () => {
     const store = createMemoryGridPreferencesStore();
     const warnings = createMemoryGridWarnings();
+    const user = userEvent.setup();
     const first = render(<PersistedTable store={store} warnings={warnings} />);
     openSettings();
-    fireEvent.change(screen.getByLabelText("Add a field (Rows)"), { target: { value: "region" } });
+    await choose(user, screen.getByLabelText("Add a field (Rows)"), "Region");
     fireEvent.click(screen.getByRole("button", { name: "Add value" }));
     await waitFor(async () => expect(await store.get("sales")).toContain('"pivot"'));
     expect(pivotRowsText().at(0)).toEqual(["North", "RM 35.20"]);
@@ -664,9 +663,10 @@ describe("the pivot in the grid preferences", () => {
   it("warns about a saved pivot it cannot read, and starts empty", async () => {
     const warnings = createMemoryGridWarnings();
     const store = createMemoryGridPreferencesStore();
+    const user = userEvent.setup();
     const seeded = render(<PersistedTable store={store} warnings={createMemoryGridWarnings()} />);
     openSettings();
-    fireEvent.change(screen.getByLabelText("Add a field (Rows)"), { target: { value: "region" } });
+    await choose(user, screen.getByLabelText("Add a field (Rows)"), "Region");
     await waitFor(async () => expect(await store.get("sales")).toContain('"pivot"'));
     seeded.unmount();
     const text = (await store.get("sales")) ?? "";

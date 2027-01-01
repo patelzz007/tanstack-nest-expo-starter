@@ -2,12 +2,14 @@ import type { ErrorCode, Todo } from "@repo/contracts";
 import type { AdminClient } from "@repo/query/admin";
 import { Toaster, toastMessage } from "@repo/ui/components/toast";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { type ReactElement, useCallback, useEffect, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { failure, hold } from "../../../../../../packages/query/test/fake-api";
 import { FakeTodoApi } from "../../../../../../packages/query/test/fake-todo-api";
 import { todo } from "../../../../../../packages/query/test/fixtures";
+import { choose as chooseOption } from "../../../../../../packages/ui/test/choose";
 import { createTodoClient } from "../../../../test/todos/client";
 import { FakeAdminApi } from "../../../../test/todos/fake-admin-api";
 import { providersOf } from "../../../../test/todos/providers";
@@ -202,6 +204,7 @@ describe("the table", () => {
   });
 
   it("pages through all todos", async () => {
+    const user = userEvent.setup();
     const many = Array.from({ length: 12 }, (_none, index) => todo(12 - index, { title: `Todo ${12 - index}` }));
     const { onFiltersChange } = await openPage(many);
     expect(titles()).toHaveLength(10);
@@ -210,7 +213,7 @@ describe("the table", () => {
     await waitFor(() => expect(titles()).toEqual(["Todo 2", "Todo 1"]));
     expect(onFiltersChange).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }), false);
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Rows per page" }), { target: { value: "20" } });
+    await chooseOption(user, screen.getByRole("combobox", { name: "Rows per page" }), "20");
     await waitFor(() => expect(titles()).toHaveLength(12));
     expect(onFiltersChange).toHaveBeenLastCalledWith(expect.objectContaining({ page: undefined, size: 20 }), false);
   });

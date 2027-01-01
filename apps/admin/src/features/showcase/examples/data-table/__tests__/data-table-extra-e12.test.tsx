@@ -75,7 +75,7 @@ describe("E12 subscription management", () => {
     const user = userEvent.setup();
     render(<DataTableExtraE12Example />, { wrapper: UiKitTestProviders });
     const table = screen.getByRole("table", { name: "Subscriptions" });
-    await addBuilderCondition(user, { column: "plan", operator: "in", ticks: ["Growth"] });
+    await addBuilderCondition(user, { column: "Plan", operator: "is any of", ticks: ["Growth"] });
     await waitFor((): void => expect(within(table).queryByRole("rowheader", { name: /^Plan: Enterprise/u })).toBeNull());
     expect(within(table).getByRole("rowheader", { name: /^Plan: Growth/u })).toBeTruthy();
     expect(table.querySelector("tfoot")?.textContent).toContain(ringgit(mrrOf((row) => row.plan === "Growth")));

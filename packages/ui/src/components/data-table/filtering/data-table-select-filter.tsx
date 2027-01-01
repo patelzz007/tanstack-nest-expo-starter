@@ -68,7 +68,8 @@ export function DataTableSelectFilter(props: DataTableSelectFilterProps): React.
   // The filter's name stays visible in front of its choice ("Status: All"), so a row of selects never reads as a row of
   // identical "All"s. That visible text is also its accessible name (WCAG 2.5.3).
   return (
-    <Select<string> value={value ?? SELECT_FILTER_ALL_VALUE} onValueChange={handleValueChange} items={items}>
+    // No live region of its own: the DataTable says what the filter changed through its one polite region.
+    <Select<string> value={value ?? SELECT_FILTER_ALL_VALUE} onValueChange={handleValueChange} items={items} announce={false}>
       <SelectTrigger className="h-9 w-full text-sm sm:w-auto sm:min-w-44" aria-labelledby={nameId}>
         <span id={nameId} className="flex min-w-0 items-center gap-1.5">
           <span className="shrink-0 text-muted-foreground" data-slot="filter-label">

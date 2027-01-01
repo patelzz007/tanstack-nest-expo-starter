@@ -10,11 +10,13 @@ import {
 } from "@repo/ui/components/data-table";
 import { DataTableCellFormatProvider, type DataTableCellDensity } from "@repo/ui/components/data-table-cells/data-table-cells";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
+import { choose, optionNames } from "../../../../../test/choose";
 import { bodyLines, rowValues, SALE_COLUMNS, SALES, saleId, type Sale } from "./analytics-fixtures";
 
 const REVENUE: DataTableFeature = aggregation({
@@ -130,13 +132,15 @@ describe("grouping()", () => {
     expect(screen.queryByRole("button", { name: /Grouped by/u })).toBeNull();
   });
 
-  it("adds, moves and removes levels from the panel, and announces each grouping", () => {
+  it("adds, moves and removes levels from the panel, and announces each grouping", async () => {
+    const user = userEvent.setup();
     const table = renderSales([grouping()]);
     openGroupBy("Group by");
     expect(screen.getByText("The rows are not grouped.")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Add a level"), { target: { value: "product" } });
+    expect(screen.getByLabelText("Add a level")).toHaveTextContent("Choose…");
+    await choose(user, screen.getByLabelText("Add a level"), "Product");
     expect(screen.getByRole("status")).toHaveTextContent("Rows grouped by Product");
-    fireEvent.change(screen.getByLabelText("Add a level"), { target: { value: "region" } });
+    await choose(user, screen.getByLabelText("Add a level"), "Region");
     expect(screen.getByRole("status")).toHaveTextContent("Rows grouped by Product, then Region");
     expect(bodyLines(table).at(0)).toBe("▾ Product: A4 rows");
     fireEvent.click(screen.getByRole("button", { name: "Move Region up a level" }));
@@ -151,20 +155,22 @@ describe("grouping()", () => {
     expect(bodyLines(table)).toHaveLength(6);
   });
 
-  it("orders a level's groups by name, either way", () => {
+  it("orders a level's groups by name, either way", async () => {
+    const user = userEvent.setup();
     const table = renderSales([grouping()], { initialAnalyticsState: groupedBy("region") });
     openGroupBy();
-    fireEvent.change(screen.getByLabelText("Order of Region groups"), { target: { value: "key-desc" } });
+    await choose(user, screen.getByLabelText("Order of Region groups"), "By name, Z to A");
     expect(bodyLines(table).filter((line) => line.startsWith("▾"))).toEqual([
       "▾ Region: South2 rows",
       "▾ Region: North3 rows",
       "▾ Region: (No value)1 row",
     ]);
-    fireEvent.change(screen.getByLabelText("Order of Region groups"), { target: { value: "aggregate-9-asc" } });
+    await choose(user, screen.getByLabelText("Order of Region groups"), "By name, A to Z");
     expect(bodyLines(table).at(0)).toBe("▾ Region: North3 rows");
   });
 
-  it("lists only the allowed columns, and ignores (with a warning) a level it cannot apply", () => {
+  it("lists only the allowed columns, and ignores (with a warning) a level it cannot apply", async () => {
+    const user = userEvent.setup();
     const warnings = createMemoryGridWarnings();
     const table = renderSales(
       [grouping({ columns: ["product", "region", "gone"] })],
@@ -183,11 +189,8 @@ describe("grouping()", () => {
     ]);
     openGroupBy();
     const add = screen.getByLabelText("Add a level");
-    expect(
-      within(add)
-        .getAllByRole("option")
-        .map((option) => option.textContent),
-    ).toEqual(["Choose…", "Product"]);
+    expect(add).toHaveTextContent("Choose…");
+    expect(await optionNames(user, add)).toEqual(["Product"]);
   });
 
   it("names a column by its label, its text header or its id", () => {
@@ -349,28 +352,30 @@ describe("aggregation()", () => {
     ]);
   });
 
-  it("orders groups by an aggregate from the panel, either way", () => {
+  it("orders groups by an aggregate from the panel, either way", async () => {
+    const user = userEvent.setup();
     const table = renderSales([grouping(), REVENUE], { initialAnalyticsState: groupedBy("region") });
     openGroupBy();
     const order = screen.getByLabelText("Order of Region groups");
-    fireEvent.change(order, { target: { value: "aggregate-0-desc" } });
+    await choose(user, order, /highest first$/u);
     expect(bodyLines(table).filter((line) => line.startsWith("▾"))).toEqual([
       "▾ Region: North3 rows",
       "▾ Region: (No value)1 row",
       "▾ Region: South2 rows",
     ]);
-    expect(order).toHaveValue("aggregate-0-desc");
-    fireEvent.change(order, { target: { value: "aggregate-0-asc" } });
+    expect(order).toHaveTextContent("By Sum of Amount, highest first");
+    await choose(user, order, /lowest first$/u);
     expect(bodyLines(table).at(0)).toBe("▾ Region: South2 rows");
   });
 
-  it("filters groups by an aggregate, says how many it hid, and removes the filter", () => {
+  it("filters groups by an aggregate, says how many it hid, and removes the filter", async () => {
+    const user = userEvent.setup();
     const table = renderSales([grouping(), REVENUE], { initialAnalyticsState: groupedBy("region", "product") });
     openGroupBy();
     expect(screen.getByText("Every group is shown.")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Comparison"), { target: { value: "gte" } });
+    await choose(user, screen.getByLabelText("Comparison"), "≥");
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "1" } });
-    fireEvent.change(screen.getByLabelText("Level"), { target: { value: "0" } });
+    await choose(user, screen.getByLabelText("Level"), "Region");
     fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
     expect(screen.getByRole("note")).toHaveTextContent("1 group (2 rows) hidden by the group filters");
     expect(bodyLines(table).filter((line) => line.includes("South"))).toEqual([]);
@@ -489,7 +494,8 @@ describe("aggregation() without grouping", () => {
     expect(table.querySelector('[data-aggregator="sum"]')).toHaveAttribute("data-kind", "invalid");
   });
 
-  it("filters by any of the aggregates", () => {
+  it("filters by any of the aggregates", async () => {
+    const user = userEvent.setup();
     const features = [
       grouping(),
       aggregation({
@@ -501,7 +507,7 @@ describe("aggregation() without grouping", () => {
     ];
     const table = renderSales(features, { initialAnalyticsState: groupedBy("region") });
     openGroupBy();
-    fireEvent.change(screen.getByLabelText("Aggregate"), { target: { value: "1" } });
+    await choose(user, screen.getByLabelText("Aggregate"), "Sum of Qty");
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "4" } });
     fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
     expect(screen.getByRole("button", { name: "Remove the filter Sum of Qty > 4" })).toBeInTheDocument();

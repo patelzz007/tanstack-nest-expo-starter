@@ -3,16 +3,18 @@
 // The filter builder's tree (#51, FIL-012, FIL-013): a group is a fieldset whose legend picks "all" (AND) or "any"
 // (OR), then its conditions and groups, then buttons to add more. A condition is one row: the column, the condition
 // (only those its column's kind offers) and the value controls that condition needs, typed text for text and numbers,
-// a day picker for dates and instants, ticks for options, yes or no for booleans. A condition the builder cannot show
-// is a row that says so and can only be removed. A button that cannot add stays visible, disabled, with the reason.
+// the kit's day picker for dates and instants, ticks for options, yes or no for booleans. Every choice is the kit's
+// Select (`DataTableChoice`) and every day the kit's DatePicker, never the browser's own. A condition the builder
+// cannot show is a row that says so and can only be removed. A button that cannot add stays visible, disabled, with
+// the reason.
 
 import type { GridFilterCombinator } from "@repo/contracts";
 import type { GridFieldOption } from "@repo/ui-kit-logic";
 import { Button } from "@repo/ui/components/button";
 import { Checkbox } from "@repo/ui/components/checkbox";
+import { DatePicker } from "@repo/ui/components/date-picker";
 import { Input } from "@repo/ui/components/input";
 import { Label } from "@repo/ui/components/label";
-import { NativeSelect, NativeSelectOption } from "@repo/ui/components/native-select";
 import type { FilterBuilderLabels } from "@repo/ui/internal/data-grid/features/filter-builder/filter-builder-labels";
 import {
   type DraftCondition,
@@ -30,10 +32,25 @@ import {
 import { cn } from "cn";
 import { PlusIcon, Trash2Icon } from "lucide-react";
 import * as React from "react";
-import { z } from "zod";
 
-const CombinatorSchema = z.enum(["and", "or"]);
+import { DataTableChoice, type DataTableChoiceOption } from "../choice/data-table-choice";
+
 const COMBINATORS: readonly GridFilterCombinator[] = ["and", "or"];
+
+/** A combinator, as a choice. */
+interface CombinatorOption extends DataTableChoiceOption {
+  readonly combinator: GridFilterCombinator;
+}
+
+/** A column, as a choice. */
+interface FieldOption extends DataTableChoiceOption {
+  readonly field: FilterBuilderField;
+}
+
+/** An operator, as a choice. */
+interface OperatorOption extends DataTableChoiceOption {
+  readonly operator: FilterBuilderOperator;
+}
 
 /** What every part of the tree needs. */
 export interface FilterTreeContext {
@@ -69,11 +86,6 @@ function fieldOf(fields: readonly FilterBuilderField[], id: string): FilterBuild
   return fields.find((field: FilterBuilderField): boolean => field.id === id);
 }
 
-/** The operator a picked option value names, if its kind offers it. */
-function operatorOf(field: FilterBuilderField, value: string): FilterBuilderOperator | undefined {
-  return FILTER_BUILDER_OPERATORS[field.kind].find((operator: FilterBuilderOperator): boolean => operator === value);
-}
-
 /** The props of `FilterGroupEditor`. */
 interface FilterGroupEditorProps {
   readonly tree: FilterTreeContext;
@@ -102,21 +114,18 @@ export function FilterGroupEditor({ tree, group, depth, parentKey }: FilterGroup
     >
       <legend className="sr-only">{labels.combinatorName(group.combinator)}</legend>
       <div className="flex flex-wrap items-center gap-2">
-        <NativeSelect
-          size="sm"
+        <DataTableChoice<CombinatorOption>
           aria-label={labels.combinator}
           value={group.combinator}
-          onChange={(event: React.ChangeEvent<HTMLSelectElement>): void => {
-            const parsed = CombinatorSchema.safeParse(event.target.value);
-            if (parsed.success) tree.onEdit({ type: "set-combinator", groupKey: group.key, combinator: parsed.data }, null);
-          }}
-        >
-          {COMBINATORS.map((combinator: GridFilterCombinator): React.JSX.Element => (
-            <NativeSelectOption key={combinator} value={combinator}>
-              {`${labels.combinator} ${labels.combinatorName(combinator)}`}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
+          options={COMBINATORS.map((combinator: GridFilterCombinator): CombinatorOption => ({
+            value: combinator,
+            label: `${labels.combinator} ${labels.combinatorName(combinator)}`,
+            combinator,
+          }))}
+          onPick={(option: CombinatorOption): void =>
+            tree.onEdit({ type: "set-combinator", groupKey: group.key, combinator: option.combinator }, null)
+          }
+        />
         {root ? null : (
           <Button
             type="button"
@@ -244,44 +253,38 @@ function ConditionRow({ tree, condition, parentKey }: ConditionRowProps): React.
   const field = fieldOf(fields, condition.field);
   const problem = tree.problems?.get(condition.key);
   const problemId = React.useId();
-  const fieldRef = useFocusWhen<HTMLSelectElement>(tree.focus, condition.key);
+  const fieldRef = useFocusWhen<HTMLButtonElement>(tree.focus, condition.key);
 
   return (
     <div data-slot="filter-builder-condition" className="flex flex-col gap-1">
       <div className="flex flex-wrap items-start gap-2">
-        <NativeSelect
+        <DataTableChoice<FieldOption>
           ref={fieldRef}
-          size="sm"
           aria-label={labels.field}
           value={condition.field}
-          onChange={(event: React.ChangeEvent<HTMLSelectElement>): void => {
-            const picked = fieldOf(fields, event.target.value);
-            if (picked !== undefined) tree.onEdit({ type: "set-field", key: condition.key, field: picked }, null);
-          }}
-        >
-          {fields.map((option: FilterBuilderField): React.JSX.Element => (
-            <NativeSelectOption key={option.id} value={option.id}>
-              {option.label}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
+          options={fields.map((option: FilterBuilderField): FieldOption => ({
+            value: option.id,
+            label: option.label,
+            field: option,
+          }))}
+          onPick={(option: FieldOption): void =>
+            tree.onEdit({ type: "set-field", key: condition.key, field: option.field }, null)
+          }
+        />
         {field === undefined ? null : (
           <>
-            <NativeSelect
-              size="sm"
+            <DataTableChoice<OperatorOption>
               aria-label={labels.operator}
               value={condition.operator}
-              onChange={(event: React.ChangeEvent<HTMLSelectElement>): void => {
-                const operator = operatorOf(field, event.target.value);
-                if (operator !== undefined) tree.onEdit({ type: "set-operator", key: condition.key, operator }, null);
-              }}
-            >
-              {FILTER_BUILDER_OPERATORS[field.kind].map((operator: FilterBuilderOperator): React.JSX.Element => (
-                <NativeSelectOption key={operator} value={operator}>
-                  {labels.operatorName(operator, field.kind)}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+              options={FILTER_BUILDER_OPERATORS[field.kind].map((operator: FilterBuilderOperator): OperatorOption => ({
+                value: operator,
+                label: labels.operatorName(operator, field.kind),
+                operator,
+              }))}
+              onPick={(option: OperatorOption): void =>
+                tree.onEdit({ type: "set-operator", key: condition.key, operator: option.operator }, null)
+              }
+            />
             <OperandControls
               tree={tree}
               condition={condition}
@@ -342,28 +345,49 @@ function OperandControls({ tree, condition, field, invalid, describedBy }: Opera
   }
   if (field.kind === "boolean") {
     return (
-      <NativeSelect
-        size="sm"
+      <DataTableChoice
         aria-label={labels.value}
+        placeholder={labels.value}
         value={condition.value}
-        onChange={(event) => set({ value: event.target.value })}
+        options={[
+          { value: "true", label: labels.yes },
+          { value: "false", label: labels.no },
+        ]}
+        onPick={(option: DataTableChoiceOption): void => set({ value: option.value })}
         {...invalidProps}
-      >
-        <NativeSelectOption value="">{labels.value}</NativeSelectOption>
-        <NativeSelectOption value="true">{labels.yes}</NativeSelectOption>
-        <NativeSelectOption value="false">{labels.no}</NativeSelectOption>
-      </NativeSelect>
+      />
     );
   }
-  const type = field.kind === "date" || field.kind === "instant" ? "date" : "text";
+  const range = operator === "between" || operator === "days";
+  if (field.kind === "date" || field.kind === "instant") {
+    /** A day picker for one end of the condition (a `yyyy-MM-dd` day, as the draft keeps it). */
+    const day = (name: string, value: string, write: (next: string) => void): React.JSX.Element => (
+      <DatePicker
+        size="sm"
+        className={range ? "w-40" : "w-44"}
+        ariaLabel={name}
+        placeholder={name}
+        value={value}
+        onValueChange={write}
+        ariaInvalid={invalid}
+        {...(describedBy === undefined ? {} : { ariaDescribedBy: describedBy })}
+      />
+    );
+    if (!range) return day(labels.value, condition.value, (value: string): void => set({ value }));
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        {day(labels.from, condition.value, (value: string): void => set({ value }))}
+        {day(labels.to, condition.to, (to: string): void => set({ to }))}
+      </div>
+    );
+  }
   const inputMode = field.kind === "number" ? "decimal" : undefined;
-  if (operator === "between" || operator === "days") {
+  if (range) {
     return (
       <div className="flex flex-wrap items-center gap-2">
         <Input
           size="sm"
           className="w-36"
-          type={type}
           inputMode={inputMode}
           aria-label={labels.from}
           value={condition.value}
@@ -373,7 +397,6 @@ function OperandControls({ tree, condition, field, invalid, describedBy }: Opera
         <Input
           size="sm"
           className="w-36"
-          type={type}
           inputMode={inputMode}
           aria-label={labels.to}
           value={condition.to}
@@ -387,7 +410,6 @@ function OperandControls({ tree, condition, field, invalid, describedBy }: Opera
     <Input
       size="sm"
       className="w-44"
-      type={type}
       inputMode={inputMode}
       aria-label={labels.value}
       value={condition.value}

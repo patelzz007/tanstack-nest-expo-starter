@@ -3,7 +3,7 @@ import { gridInstantDayFilter, startOfLocalDateInTimeZone } from "@repo/ui-kit-l
 import { DataTableFilterBuilder } from "@repo/ui/components/data-table/filter-builder/data-table-filter-builder";
 import type { FilterBuilderField } from "@repo/ui/internal/data-grid/features/filter-builder/filter-draft";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import * as React from "react";
 import { renderToString } from "react-dom/server";
 
@@ -72,7 +72,33 @@ function row(index: number): HTMLElement {
   return found;
 }
 
+/** Opens the choice named `name` in `scope` and picks the option named `option`. */
+async function choose(user: UserEvent, scope: HTMLElement, name: string, option: string): Promise<void> {
+  await user.click(within(scope).getByRole("combobox", { name }));
+  await user.click(await screen.findByRole("option", { name: option }));
+}
+
+/** Opens the day picker named `name` in `scope` and picks `day` (`yyyy-MM-dd`) in the month it opens on. */
+async function chooseDay(user: UserEvent, scope: HTMLElement, name: string, day: string): Promise<void> {
+  await user.click(within(scope).getByRole("button", { name }));
+  const button = await waitFor((): HTMLElement => {
+    const found = document.querySelector<HTMLElement>(`[data-day="${day}"] button`);
+    if (found === null) throw new Error(`No calendar day ${day}`);
+    return found;
+  });
+  await user.click(button);
+}
+
 describe("DataTableFilterBuilder", () => {
+  beforeEach((): void => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-01-15T04:00:00Z"));
+  });
+
+  afterEach((): void => {
+    vi.useRealTimers();
+  });
+
   it("builds a nested filter with typed operators and applies it only on Apply", async () => {
     const user = userEvent.setup();
     const onApply = vi.fn<(filter: GridFilterGroup | null) => void>();
@@ -85,13 +111,14 @@ describe("DataTableFilterBuilder", () => {
     await user.type(within(row(0)).getByRole("textbox", { name: "Value" }), "milk");
 
     await user.click(within(dialog()).getAllByRole("button", { name: "Add group" }).at(0) ?? dialog());
-    await user.selectOptions(within(dialog()).getAllByRole("combobox", { name: "Match" }).at(1) ?? dialog(), "or");
-    await user.selectOptions(within(row(1)).getByRole("combobox", { name: "Column" }), "estimate");
-    await user.selectOptions(within(row(1)).getByRole("combobox", { name: "Condition" }), "between");
+    await user.click(within(dialog()).getAllByRole("combobox", { name: "Match" }).at(1) ?? dialog());
+    await user.click(await screen.findByRole("option", { name: "Match any of these" }));
+    await choose(user, row(1), "Column", "Estimate");
+    await choose(user, row(1), "Condition", "is between");
     await user.type(within(row(1)).getByRole("textbox", { name: "From" }), "1");
     await user.type(within(row(1)).getByRole("textbox", { name: "To" }), "5");
     await user.click(within(dialog()).getAllByRole("button", { name: "Add condition" }).at(0) ?? dialog());
-    await user.selectOptions(within(row(2)).getByRole("combobox", { name: "Column" }), "status");
+    await choose(user, row(2), "Column", "Status");
     await user.click(within(row(2)).getByRole("checkbox", { name: "Closed" }));
 
     expect(onApply).not.toHaveBeenCalled();
@@ -123,7 +150,7 @@ describe("DataTableFilterBuilder", () => {
     render(<Harness initial={null} onApply={onApply} />);
     await user.click(screen.getByRole("button", { name: "Filter" }));
     await user.click(within(dialog()).getByRole("button", { name: "Add condition" }));
-    await user.selectOptions(within(row(0)).getByRole("combobox", { name: "Column" }), "estimate");
+    await choose(user, row(0), "Column", "Estimate");
     await user.type(within(row(0)).getByRole("textbox", { name: "Value" }), "1,5");
     await user.click(within(dialog()).getByRole("button", { name: "Apply" }));
 
@@ -162,9 +189,9 @@ describe("DataTableFilterBuilder", () => {
     render(<Harness initial={initial} onApply={onApply} />);
     await user.click(screen.getByRole("button", { name: "Filter (3)" }));
 
-    expect(within(row(0)).getByRole("combobox", { name: "Condition" })).toHaveValue("on");
-    expect(within(row(0)).getByLabelText("Value")).toHaveValue("2027-01-01");
-    expect(within(row(1)).getByRole("combobox", { name: "Value" })).toHaveValue("false");
+    expect(within(row(0)).getByRole("combobox", { name: "Condition" })).toHaveTextContent("is on");
+    expect(within(row(0)).getByRole("button", { name: "Value" })).toHaveTextContent("January 1st, 2027");
+    expect(within(row(1)).getByRole("combobox", { name: "Value" })).toHaveTextContent("No");
     const kept = dialog().querySelector<HTMLElement>('[data-slot="filter-builder-kept"]');
     if (kept === null) throw new Error("No kept condition");
     expect(kept).toHaveTextContent("A condition on Created");
@@ -177,12 +204,32 @@ describe("DataTableFilterBuilder", () => {
 
     await user.click(within(dialog()).getAllByRole("button", { name: "Remove condition" }).at(-1) ?? dialog());
     expect(within(dialog()).getAllByRole("button", { name: "Add condition" }).at(0)).toHaveFocus();
-    await user.selectOptions(within(row(1)).getByRole("combobox", { name: "Value" }), "true");
+    await choose(user, row(1), "Value", "Yes");
     await user.click(within(dialog()).getByRole("button", { name: "Apply" }));
     expect(onApply).toHaveBeenCalledWith({
       kind: "group",
       combinator: "and",
       children: [onDay.value, { kind: "condition", field: "done", operator: "eq", value: true }],
+    });
+  });
+
+  it("marks a day picker that still needs a day, until one is picked", async () => {
+    const user = userEvent.setup();
+    const onApply = vi.fn<(filter: GridFilterGroup | null) => void>();
+    render(<Harness initial={null} onApply={onApply} />);
+    await user.click(screen.getByRole("button", { name: "Filter" }));
+    await user.click(within(dialog()).getByRole("button", { name: "Add condition" }));
+    await choose(user, row(0), "Column", "Due");
+    expect(within(row(0)).getByRole("button", { name: "Value" })).toHaveTextContent("Value");
+    await user.click(within(dialog()).getByRole("button", { name: "Apply" }));
+    expect(onApply).not.toHaveBeenCalled();
+    expect(within(row(0)).getByRole("button", { name: "Value" })).toHaveAccessibleDescription("Enter a value.");
+    await chooseDay(user, row(0), "Value", "2027-01-20");
+    await user.click(within(dialog()).getByRole("button", { name: "Apply" }));
+    expect(onApply).toHaveBeenCalledWith({
+      kind: "group",
+      combinator: "and",
+      children: [{ kind: "condition", field: "due", operator: "eq", value: "2027-01-20" }],
     });
   });
 
@@ -192,22 +239,22 @@ describe("DataTableFilterBuilder", () => {
     render(<Harness initial={null} onApply={onApply} />);
     await user.click(screen.getByRole("button", { name: "Filter" }));
     await user.click(within(dialog()).getByRole("button", { name: "Add condition" }));
-    await user.selectOptions(within(row(0)).getByRole("combobox", { name: "Column" }), "createdAt");
-    await user.selectOptions(within(row(0)).getByRole("combobox", { name: "Condition" }), "days");
-    await user.type(within(row(0)).getByLabelText("From"), "2027-01-01");
-    await user.type(within(row(0)).getByLabelText("To"), "2027-01-02");
+    await choose(user, row(0), "Column", "Created");
+    await choose(user, row(0), "Condition", "is from … to");
+    await chooseDay(user, row(0), "From", "2027-01-01");
+    await chooseDay(user, row(0), "To", "2027-01-02");
     await user.click(within(dialog()).getByRole("button", { name: "Add condition" }));
-    await user.selectOptions(within(row(1)).getByRole("combobox", { name: "Column" }), "due");
-    await user.selectOptions(within(row(1)).getByRole("combobox", { name: "Condition" }), "lt");
-    expect(within(row(1)).getByRole("combobox", { name: "Condition" })).toHaveDisplayValue("is before");
-    await user.type(within(row(1)).getByLabelText("Value"), "2027-02-01");
+    await choose(user, row(1), "Column", "Due");
+    await choose(user, row(1), "Condition", "is before");
+    expect(within(row(1)).getByRole("combobox", { name: "Condition" })).toHaveTextContent("is before");
+    await chooseDay(user, row(1), "Value", "2027-01-20");
     await user.click(within(dialog()).getByRole("button", { name: "Add condition" }));
-    await user.selectOptions(within(row(2)).getByRole("combobox", { name: "Column" }), "status");
+    await choose(user, row(2), "Column", "Status");
     await user.click(within(row(2)).getByRole("checkbox", { name: "Open" }));
     await user.click(within(row(2)).getByRole("checkbox", { name: "Closed" }));
     await user.click(within(row(2)).getByRole("checkbox", { name: "Open" }));
     await user.click(within(dialog()).getByRole("button", { name: "Add condition" }));
-    await user.selectOptions(within(row(3)).getByRole("combobox", { name: "Condition" }), "isEmpty");
+    await choose(user, row(3), "Condition", "is empty");
     expect(within(row(3)).queryByRole("textbox")).toBeNull();
 
     await user.click(within(dialog()).getByRole("button", { name: "Apply" }));
@@ -224,7 +271,7 @@ describe("DataTableFilterBuilder", () => {
             { kind: "condition", field: "createdAt", operator: "lt", value: start + 2 * 86_400_000 },
           ],
         },
-        { kind: "condition", field: "due", operator: "lt", value: "2027-02-01" },
+        { kind: "condition", field: "due", operator: "lt", value: "2027-01-20" },
         { kind: "condition", field: "status", operator: "in", values: ["closed"] },
         { kind: "condition", field: "title", operator: "isEmpty" },
       ],
@@ -238,7 +285,7 @@ describe("DataTableFilterBuilder", () => {
     expect(onApply).toHaveBeenLastCalledWith(null);
   });
 
-  it("removes a group, ignores picks it does not know, and stops adding at the depth bound with a reason", async () => {
+  it("removes a group and stops adding at the depth bound with a reason", async () => {
     const user = userEvent.setup();
     render(<Harness initial={null} onApply={vi.fn()} />);
     await user.click(screen.getByRole("button", { name: "Filter" }));
@@ -250,17 +297,7 @@ describe("DataTableFilterBuilder", () => {
     expect(deepest).toHaveAccessibleDescription("Groups go at most 4 levels deep.");
     expect(rows()).toHaveLength(3);
 
-    const select = within(row(0)).getByRole("combobox", { name: "Column" });
-    select.append(new Option("Gone", "gone"));
-    await user.selectOptions(select, "gone");
-    const operator = within(row(0)).getByRole("combobox", { name: "Condition" });
-    operator.append(new Option("Odd", "odd"));
-    await user.selectOptions(operator, "odd");
-    const combinator = within(dialog()).getAllByRole("combobox", { name: "Match" }).at(0);
-    if (combinator === undefined) throw new Error("No combinator");
-    combinator.append(new Option("Xor", "xor"));
-    await user.selectOptions(combinator, "xor");
-    expect(within(row(0)).getByRole("combobox", { name: "Column" })).toHaveValue("title");
+    expect(within(row(0)).getByRole("combobox", { name: "Column" })).toHaveTextContent("Title");
 
     await user.click(within(dialog()).getAllByRole("button", { name: "Remove group" }).at(0) ?? dialog());
     expect(rows()).toHaveLength(0);
@@ -290,7 +327,7 @@ describe("DataTableFilterBuilder", () => {
     await user.click(screen.getByRole("button", { name: "Filter" }));
     await user.click(within(dialog()).getByRole("button", { name: "Add condition" }));
     await user.click(within(dialog()).getByRole("button", { name: "Add group" }));
-    await user.selectOptions(within(row(1)).getByRole("combobox", { name: "Column" }), "status");
+    await choose(user, row(1), "Column", "Status");
     await user.click(within(dialog()).getAllByRole("button", { name: "Apply" }).at(0) ?? dialog());
     expect(await accessibilityViolations(document.body)).toEqual([]);
   });

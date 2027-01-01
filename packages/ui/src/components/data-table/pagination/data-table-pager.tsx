@@ -10,7 +10,6 @@
 
 import { gridWarning } from "@repo/ui-kit-logic";
 import { Button } from "@repo/ui/components/button";
-import { NativeSelect, NativeSelectOption } from "@repo/ui/components/native-select";
 import {
   type PagerHistory,
   type PagerInput,
@@ -26,6 +25,7 @@ import type { RowData } from "@tanstack/react-table";
 import { ChevronLeftIcon, ChevronRightIcon, ChevronsLeftIcon, ChevronsRightIcon } from "lucide-react";
 import * as React from "react";
 
+import { DataTableChoice, type DataTableChoiceOption } from "../choice/data-table-choice";
 import { useFirstPageOnQueryChange } from "./use-first-page-on-query-change";
 
 /** The props of `DataTablePager`. */
@@ -107,8 +107,8 @@ export function DataTablePager<TData extends RowData>(props: DataTablePagerProps
   };
 
   /** Takes the chosen page size, from the first page. */
-  const onSizeChange = (event: React.ChangeEvent<HTMLSelectElement>): void => {
-    const size = Number(event.currentTarget.value);
+  const onSizeChange = (value: string): void => {
+    const size = Number(value);
     setHistory([null]);
     update("pagination", firstPageOf(pagination, size), "user");
     announce(labels.pageSizeChanged(size));
@@ -132,13 +132,16 @@ export function DataTablePager<TData extends RowData>(props: DataTablePagerProps
           <label htmlFor={sizeId} className="text-muted-foreground">
             {labels.rowsPerPage}
           </label>
-          <NativeSelect id={sizeId} size="sm" value={String(pageSize)} onChange={onSizeChange}>
-            {sizesWith(pageSizes, pageSize).map((size: number): React.JSX.Element => (
-              <NativeSelectOption key={size} value={String(size)}>
-                {size}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+          <DataTableChoice
+            id={sizeId}
+            className="w-20 tabular-nums"
+            value={String(pageSize)}
+            onPick={(option: DataTableChoiceOption): void => onSizeChange(option.value)}
+            options={sizesWith(pageSizes, pageSize).map((size: number): DataTableChoiceOption => ({
+              value: String(size),
+              label: String(size),
+            }))}
+          />
         </div>
         <nav aria-label={labels.navigation} className="flex items-center gap-1">
           <PagerButton name={labels.firstPage} enabled={pager.canFirst} onClick={() => go("first", labels.firstPage)}>

@@ -66,6 +66,8 @@ describe("DataTableSelectFilter", () => {
     expect(document.querySelectorAll('[data-slot="filter-option-icon"]').length).toBe(2);
     pick(screen.getByRole("option", { name: "All" }));
     expect(onChange).toHaveBeenLastCalledWith("status", null);
+    // The DataTable owns the one live region; the filter adds none.
+    expect(document.querySelector("[aria-live]")).toBeNull();
   });
 
   it("sets the chosen option, and shows bare labels when no option has an icon", (): void => {

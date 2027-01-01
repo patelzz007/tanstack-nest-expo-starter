@@ -59,6 +59,9 @@ The rules for words:
   - A refresh stays quiet. The table is `aria-busy` and the note shows, so a refresh never talks over a command's own
     result.
   - The visible loading, refreshing and error messages carry no live role of their own.
+  - The grid's choices (the page size, the toolbar's select filter, the filter builder, grouping, pivot and import
+    settings) are the kit's `Select` with `announce={false}`, so they add no region of their own. The picked label shows
+    on the trigger, which is read as focus returns to it, and the grid says what the pick changed.
 - **Search.** It says how many rows match when a search settles. It does not say the same count again when typing
   narrows nothing.
 - **Analytics view.** It has its own polite region (`data-table-analytics-status`) for grouping changes.

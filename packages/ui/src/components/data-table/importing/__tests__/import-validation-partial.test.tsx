@@ -155,9 +155,9 @@ describe("import with validation errors and partial import", () => {
 
     expect(await within(dialog).findByText("people.xlsx: 7 rows")).toBeInTheDocument();
     expect(workers.map((worker) => worker.terminated)).toEqual([true]);
-    expect(within(dialog).getByLabelText(/^Email/)).toHaveValue("0");
-    expect(within(dialog).getByLabelText(/^Name/)).toHaveValue("1");
-    expect(within(dialog).getByLabelText("Age")).toHaveValue("2");
+    expect(within(dialog).getByLabelText(/^Email/)).toHaveTextContent("E-mail");
+    expect(within(dialog).getByLabelText(/^Name/)).toHaveTextContent("Name");
+    expect(within(dialog).getByLabelText("Age")).toHaveTextContent("Age");
 
     await user.click(within(dialog).getByRole("button", { name: "Import 7 rows" }));
     expect(await within(dialog).findByText(/Nothing was imported: 4 rows have problems/)).toBeInTheDocument();

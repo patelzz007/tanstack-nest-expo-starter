@@ -72,16 +72,16 @@ export async function exportFile(
 
 /** One condition as a person sets it in the filter builder. */
 export interface BuilderCondition {
-  /** The column's id, as the Column list's option value. */
+  /** The column's name, as the Column list shows it ("Orders"). */
   readonly column: string;
-  /** The operator's id, as the Condition list's option value ("gte", "in"). */
+  /** The condition's words, as the Condition list shows them ("is at least", "is any of"). */
   readonly operator: string;
   /** What is typed into a text or number value. */
   readonly value?: string;
   /** The choices ticked, by their labels, for "is any of" on an enum column. */
   readonly ticks?: readonly string[];
-  /** The choice of a yes-or-no column ("true" or "false"). */
-  readonly answer?: "true" | "false";
+  /** The choice of a yes-or-no column, as the Value list shows it. */
+  readonly answer?: "Yes" | "No";
 }
 
 /** Adds one condition in the filter builder and applies it. */
@@ -89,11 +89,14 @@ export async function addBuilderCondition(user: UserEvent, condition: BuilderCon
   await user.click(screen.getByRole("button", { name: /^Filter/u }));
   const dialog = await screen.findByRole("dialog", { name: "Filter rows" });
   await user.click(within(dialog).getByRole("button", { name: "Add condition" }));
-  await user.selectOptions(within(dialog).getByRole("combobox", { name: "Column" }), condition.column);
-  await user.selectOptions(within(dialog).getByRole("combobox", { name: "Condition" }), condition.operator);
+  await user.click(within(dialog).getByRole("combobox", { name: "Column" }));
+  await user.click(await screen.findByRole("option", { name: condition.column }));
+  await user.click(within(dialog).getByRole("combobox", { name: "Condition" }));
+  await user.click(await screen.findByRole("option", { name: condition.operator }));
   if (condition.value !== undefined) await user.type(within(dialog).getByRole("textbox", { name: "Value" }), condition.value);
   if (condition.answer !== undefined) {
-    await user.selectOptions(within(dialog).getByRole("combobox", { name: "Value" }), condition.answer);
+    await user.click(within(dialog).getByRole("combobox", { name: "Value" }));
+    await user.click(await screen.findByRole("option", { name: condition.answer }));
   }
   for (const tick of condition.ticks ?? []) {
     await user.click(within(dialog).getByRole("checkbox", { name: tick }));

@@ -2,8 +2,10 @@ import type { GroupNode } from "@repo/ui-kit-logic";
 import { DEFAULT_GROUPING_LABELS } from "@repo/ui/components/data-table";
 import type { GroupFilterState, GroupingLevelState } from "@repo/ui/components/data-table";
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, type Mock, vi } from "vite-plus/test";
 
+import { choose } from "../../../../../test/choose";
 import { groupName, keyText } from "../../analytics/group-names";
 import { columnName, DataTableGroupBy, type DataTableGroupByProps, type GroupByAggregate } from "../data-table-group-by";
 
@@ -45,29 +47,32 @@ function renderControl(overrides: Partial<DataTableGroupByProps> = {}): {
 }
 
 describe("DataTableGroupBy", () => {
-  it("changes one level's order and keeps the others", () => {
+  it("changes one level's order and keeps the others", async () => {
+    const user = userEvent.setup();
     const { onLevelsChange } = renderControl();
-    fireEvent.change(screen.getByLabelText("Order of Product groups"), { target: { value: "aggregate-1-desc" } });
+    await choose(user, screen.getByLabelText("Order of Product groups"), "By Max of Qty, highest first");
     expect(onLevelsChange).toHaveBeenLastCalledWith([
       { column: "region" },
       { column: "product", sort: { by: "aggregate", column: "quantity", aggregator: "max", direction: "desc" } },
     ]);
-    fireEvent.change(screen.getByLabelText("Order of Region groups"), { target: { value: "key-desc" } });
+    await choose(user, screen.getByLabelText("Order of Region groups"), "By name, Z to A");
     expect(onLevelsChange).toHaveBeenLastCalledWith([
       { column: "region", sort: { by: "key", direction: "desc" } },
       { column: "product" },
     ]);
   });
 
-  it("shows an order by an aggregate it does not offer as by name, and reads an unknown choice the same way", () => {
+  it("shows an order by an aggregate it does not offer as by name", async () => {
+    const user = userEvent.setup();
     const { onLevelsChange } = renderControl({
       levels: [{ column: "region", sort: { by: "aggregate", column: "amount", aggregator: "median", direction: "asc" } }],
     });
     const order = screen.getByLabelText("Order of Region groups");
-    expect(order).toHaveValue("key-asc");
-    fireEvent.change(order, { target: { value: "key-desc" } });
-    fireEvent.change(order, { target: { value: "key-asc" } });
-    expect(onLevelsChange).toHaveBeenLastCalledWith([{ column: "region", sort: { by: "key", direction: "asc" } }]);
+    expect(order).toHaveTextContent("By name, A to Z");
+    await choose(user, order, "By Sum of Amount, lowest first");
+    expect(onLevelsChange).toHaveBeenLastCalledWith([
+      { column: "region", sort: { by: "aggregate", column: "amount", aggregator: "sum", direction: "asc" } },
+    ]);
   });
 
   it("names a filter on an aggregate it does not offer by its ids", () => {
@@ -75,16 +80,17 @@ describe("DataTableGroupBy", () => {
     expect(screen.getByText("min price < 3")).toBeInTheDocument();
   });
 
-  it("refuses an aggregate that is no longer offered, and filters the deepest level when its level is gone", () => {
+  it("refuses an aggregate that is no longer offered, and filters the deepest level when its level is gone", async () => {
+    const user = userEvent.setup();
     const { onFiltersChange, rerender } = renderControl();
-    fireEvent.change(screen.getByLabelText("Aggregate"), { target: { value: "1" } });
-    fireEvent.change(screen.getByLabelText("Level"), { target: { value: "1" } });
+    await choose(user, screen.getByLabelText("Aggregate"), "Max of Qty");
+    await choose(user, screen.getByLabelText("Level"), "Product");
     rerender({ aggregates: AGGREGATES.slice(0, 1) });
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "2" } });
     fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
     expect(onFiltersChange).not.toHaveBeenCalled();
     expect(screen.getByText("Enter a number, such as 100 or -2.5.")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Aggregate"), { target: { value: "0" } });
+    await choose(user, screen.getByLabelText("Aggregate"), "Sum of Amount");
     rerender({ aggregates: AGGREGATES.slice(0, 1), levels: [{ column: "region" }] });
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "2" } });
     fireEvent.click(screen.getByRole("button", { name: "Add filter" }));

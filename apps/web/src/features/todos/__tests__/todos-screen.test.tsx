@@ -98,7 +98,12 @@ describe("the table", () => {
     await waitFor(() => expect(titles()).toEqual(["Todo 2", "Todo 1"]));
     expect(address.read().get("page")).toBe("2");
 
-    fireEvent.change(screen.getByLabelText("Rows per page"), { target: { value: "20" } });
+    // The kit's Select: a click opens it on the chosen size, the arrow moves on, Enter picks.
+    fireEvent.click(screen.getByLabelText("Rows per page"));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("option", { name: "10" })));
+    fireEvent.keyDown(screen.getByRole("option", { name: "10" }), { key: "ArrowDown" });
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("option", { name: "20" })));
+    fireEvent.keyDown(screen.getByRole("option", { name: "20" }), { key: "Enter" });
     await waitFor(() => expect(titles()).toHaveLength(12));
     expect(address.read().get("size")).toBe("20");
   });

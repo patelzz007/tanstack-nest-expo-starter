@@ -2,13 +2,12 @@
 
 // The group-by control (spec §5.5): a button that opens a panel where a person chooses the grouping levels, their
 // order and how each orders its groups, and the group filters (`having`). It works by menu, not by drag, so every
-// step is a native control a keyboard and a screen reader already know: selects to add a level and pick an order,
-// buttons to move a level up or down and to remove it. The panel only proposes state; the table computes.
+// step is a control a keyboard and a screen reader already know: the kit's Select (never the browser's) to add a level
+// and pick an order, buttons to move a level up or down and to remove it. The panel only proposes state; the table computes.
 
 import { GridDecimal, GROUPING_LIMITS, type GroupComparisonOperator } from "@repo/ui-kit-logic";
 import { Button } from "@repo/ui/components/button";
 import { Input } from "@repo/ui/components/input";
-import { NativeSelect, NativeSelectOption } from "@repo/ui/components/native-select";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@repo/ui/components/popover";
 import type {
   GroupFilterState,
@@ -20,6 +19,8 @@ import type { GroupingLabels } from "@repo/ui/internal/data-grid/features/groupi
 import { ArrowDown, ArrowUp, ListTree, X } from "lucide-react";
 import * as React from "react";
 import { z } from "zod";
+
+import { DataTableChoice, type DataTableChoiceOption } from "../choice/data-table-choice";
 
 /** A column a person may group by. */
 export interface GroupByColumn {
@@ -48,7 +49,15 @@ export interface DataTableGroupByProps {
 
 const OPERATORS: readonly GroupComparisonOperator[] = ["gt", "gte", "lt", "lte", "eq", "ne"];
 
-const OperatorSchema = z.enum(["eq", "ne", "gt", "gte", "lt", "lte"]);
+/** A level's order, as a choice. */
+interface OrderOption extends DataTableChoiceOption {
+  readonly sort: GroupLevelSort;
+}
+
+/** A comparison, as a choice. */
+interface OperatorOption extends DataTableChoiceOption {
+  readonly operator: GroupComparisonOperator;
+}
 
 /** A whole number written in a select's value. */
 const IndexSchema = z.coerce.number().int().min(0);
@@ -72,21 +81,24 @@ function orderValue(sort: GroupLevelSort | undefined, aggregates: readonly Group
   return index < 0 ? "key-asc" : `aggregate-${String(index)}-${sort.direction}`;
 }
 
-/** The order a select value stands for. */
-function orderOf(value: string, aggregates: readonly GroupByAggregate[]): GroupLevelSort {
-  const [kind = "key", first = "asc", second = "asc"] = value.split("-");
-  if (kind === "key") {
-    return { by: "key", direction: first === "desc" ? "desc" : "asc" };
-  }
-  const aggregate = aggregateAt(aggregates, first);
-  return aggregate === undefined
-    ? { by: "key", direction: "asc" }
-    : {
-        by: "aggregate",
-        column: aggregate.column,
-        aggregator: aggregate.aggregator,
-        direction: second === "desc" ? "desc" : "asc",
-      };
+/** The orders a level offers: by name either way, then by each aggregate, largest first, then smallest first. */
+function orderOptions(aggregates: readonly GroupByAggregate[], labels: GroupingLabels): readonly OrderOption[] {
+  return [
+    { value: "key-asc", label: labels.keyAscending, sort: { by: "key", direction: "asc" } },
+    { value: "key-desc", label: labels.keyDescending, sort: { by: "key", direction: "desc" } },
+    ...aggregates.flatMap((aggregate: GroupByAggregate, at: number): readonly OrderOption[] => [
+      {
+        value: `aggregate-${String(at)}-desc`,
+        label: labels.aggregateDescending(aggregate.label),
+        sort: { by: "aggregate", column: aggregate.column, aggregator: aggregate.aggregator, direction: "desc" },
+      },
+      {
+        value: `aggregate-${String(at)}-asc`,
+        label: labels.aggregateAscending(aggregate.label),
+        sort: { by: "aggregate", column: aggregate.column, aggregator: aggregate.aggregator, direction: "asc" },
+      },
+    ]),
+  ];
 }
 
 /** `items` with the item at `from` moved to `to` (the buttons that call it are disabled at either end). */
@@ -148,30 +160,15 @@ function LevelItem({
       <label htmlFor={orderId} className="sr-only">
         {labels.levelOrder(label)}
       </label>
-      <NativeSelect
+      <DataTableChoice<OrderOption>
         id={orderId}
-        size="sm"
         className="w-full"
         value={orderValue(level.sort, aggregates)}
-        onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
-          onLevelsChange(
-            levels.map((other, at) =>
-              at === index ? { column: other.column, sort: orderOf(event.target.value, aggregates) } : other,
-            ),
-          )
+        options={orderOptions(aggregates, labels)}
+        onPick={(option: OrderOption): void =>
+          onLevelsChange(levels.map((other, at) => (at === index ? { column: other.column, sort: option.sort } : other)))
         }
-      >
-        <NativeSelectOption value="key-asc">{labels.keyAscending}</NativeSelectOption>
-        <NativeSelectOption value="key-desc">{labels.keyDescending}</NativeSelectOption>
-        {aggregates.flatMap((aggregate, at) => [
-          <NativeSelectOption key={`${String(at)}-desc`} value={`aggregate-${String(at)}-desc`}>
-            {labels.aggregateDescending(aggregate.label)}
-          </NativeSelectOption>,
-          <NativeSelectOption key={`${String(at)}-asc`} value={`aggregate-${String(at)}-asc`}>
-            {labels.aggregateAscending(aggregate.label)}
-          </NativeSelectOption>,
-        ])}
-      </NativeSelect>
+      />
     </li>
   );
 }
@@ -221,37 +218,29 @@ function FilterForm({ props }: { readonly props: DataTableGroupByProps }): React
       <label htmlFor={ids.aggregate} className="text-xs text-muted-foreground">
         {labels.filterAggregate}
       </label>
-      <NativeSelect
+      <DataTableChoice
         id={ids.aggregate}
-        size="sm"
         className="w-full"
         value={aggregate}
-        onChange={(event) => setAggregate(event.target.value)}
-      >
-        {aggregates.map((item, index) => (
-          <NativeSelectOption key={`${item.column}-${item.aggregator}`} value={String(index)}>
-            {item.label}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
+        options={aggregates.map((item, index): DataTableChoiceOption => ({ value: String(index), label: item.label }))}
+        onPick={(option: DataTableChoiceOption): void => setAggregate(option.value)}
+      />
       <span className="flex gap-2">
         <span className="flex w-20 flex-col gap-1">
           <label htmlFor={ids.operator} className="text-xs text-muted-foreground">
             {labels.filterOperator}
           </label>
-          <NativeSelect
+          <DataTableChoice<OperatorOption>
             id={ids.operator}
-            size="sm"
             className="w-full"
             value={operator}
-            onChange={(event) => setOperator(OperatorSchema.catch("gt").parse(event.target.value))}
-          >
-            {OPERATORS.map((item) => (
-              <NativeSelectOption key={item} value={item}>
-                {labels.operators[item]}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+            options={OPERATORS.map((item: GroupComparisonOperator): OperatorOption => ({
+              value: item,
+              label: labels.operators[item],
+              operator: item,
+            }))}
+            onPick={(option: OperatorOption): void => setOperator(option.operator)}
+          />
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <label htmlFor={ids.value} className="text-xs text-muted-foreground">
@@ -272,19 +261,16 @@ function FilterForm({ props }: { readonly props: DataTableGroupByProps }): React
           <label htmlFor={ids.level} className="text-xs text-muted-foreground">
             {labels.filterLevel}
           </label>
-          <NativeSelect
+          <DataTableChoice
             id={ids.level}
-            size="sm"
             className="w-full"
             value={depth === "" ? String(levels.length - 1) : depth}
-            onChange={(event) => setDepth(event.target.value)}
-          >
-            {levels.map((level, index) => (
-              <NativeSelectOption key={level.column} value={String(index)}>
-                {columnName(columns, level.column)}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+            options={levels.map((level, index): DataTableChoiceOption => ({
+              value: String(index),
+              label: columnName(columns, level.column),
+            }))}
+            onPick={(option: DataTableChoiceOption): void => setDepth(option.value)}
+          />
         </>
       ) : null}
       {invalid ? (
@@ -332,24 +318,14 @@ export function DataTableGroupBy(props: DataTableGroupByProps): React.JSX.Elemen
             <label htmlFor={addId} className="text-xs text-muted-foreground">
               {labels.addLevel}
             </label>
-            <NativeSelect
+            <DataTableChoice
               id={addId}
-              size="sm"
               className="w-full"
-              value=""
-              onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
-                onLevelsChange([...levels, { column: event.target.value }])
-              }
-            >
-              <NativeSelectOption value="" disabled>
-                {labels.choose}
-              </NativeSelectOption>
-              {available.map((column) => (
-                <NativeSelectOption key={column.id} value={column.id}>
-                  {column.label}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+              value={null}
+              placeholder={labels.choose}
+              options={available.map((column): DataTableChoiceOption => ({ value: column.id, label: column.label }))}
+              onPick={(option: DataTableChoiceOption): void => onLevelsChange([...levels, { column: option.value }])}
+            />
           </span>
         ) : null}
         {aggregates.length > 0 && levels.length > 0 ? (

@@ -48,8 +48,13 @@ describe("analytics from the keyboard alone", () => {
     await user.keyboard("{Enter}");
     const add = await screen.findByLabelText("Add a level");
     await tabTo(user, add);
-    await user.selectOptions(add, "product");
+    await user.keyboard("{Enter}");
+    const option = await screen.findByRole("option", { name: "Product" });
+    await waitFor(() => expect(option).toHaveFocus());
+    await user.keyboard("{Enter}");
     await waitFor(() => expect(region).toHaveTextContent("Rows grouped by Region, then Product"));
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    await waitFor(() => expect(screen.getByLabelText("Add a level")).toHaveFocus());
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(screen.getByRole("button", { name: /^Grouped by Region/u })).toHaveFocus());

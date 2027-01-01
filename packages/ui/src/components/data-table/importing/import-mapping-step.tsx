@@ -3,7 +3,7 @@
 // The import dialog's columns step (#51, spec §5.10 "preview, column mapping, type inference"): the file's first rows
 // with each column's inferred type, then one choice per field of the column that fills it (the preview's suggestion
 // first), and what to do when some rows are invalid. The import cannot start while a required field has no column;
-// the field says why, next to its choice.
+// the field says why, next to its choice. Each choice is the kit's Select, never the browser's.
 
 import {
   defaultValueText,
@@ -14,22 +14,25 @@ import {
 } from "@repo/ui-kit-logic";
 import { Alert, AlertDescription, AlertTitle } from "@repo/ui/components/alert";
 import { Label } from "@repo/ui/components/label";
-import { NativeSelect, NativeSelectOption } from "@repo/ui/components/native-select";
 import { RadioGroup, RadioGroupItem } from "@repo/ui/components/radio-group";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
 import type { ImportChoices, ImportFile } from "@repo/ui/internal/data-grid/features/importing/import-flow";
 import type { ImportingLabels } from "@repo/ui/internal/data-grid/features/importing/importing-labels";
-import * as React from "react";
-import { z } from "zod";
+import type * as React from "react";
+
+import { DataTableChoice, type DataTableChoiceOption } from "../choice/data-table-choice";
 
 /** The rows of the file the columns step shows. */
 export const IMPORT_SAMPLE_ROWS = 5;
 
-/** A column's index as an option value; "" (not imported) is not one. */
-const SourceSchema = z
-  .string()
-  .regex(/^\d+$/u)
-  .transform((digits: string): number => Number(digits));
+/** The option value of "not imported"; a column's option value is its index. */
+const NOT_IMPORTED = "none";
+
+/** A column of the file (or none), as a choice. */
+interface SourceOption extends DataTableChoiceOption {
+  /** The column's index, or `null` for "not imported". */
+  readonly source: number | null;
+}
 
 /** The props of `ImportMappingStep`. */
 export interface ImportMappingStepProps {
@@ -44,10 +47,12 @@ export interface ImportMappingStepProps {
   readonly onModeChange: (mode: "atomic" | "partial") => void;
 }
 
-/** The column a field's choice names, or `null` for "not imported". */
-function sourceOf(value: string): number | null {
-  const parsed = SourceSchema.safeParse(value);
-  return parsed.success ? parsed.data : null;
+/** The choices of a field: not imported, then each column of the file. */
+function sourceOptions(headers: readonly string[], notImported: string): readonly SourceOption[] {
+  return [
+    { value: NOT_IMPORTED, label: notImported, source: null },
+    ...headers.map((header: string, index: number): SourceOption => ({ value: String(index), label: header, source: index })),
+  ];
 }
 
 /** The sample of the file, its preview and the mapping and mode choices. */
@@ -59,6 +64,7 @@ export function ImportMappingStep(props: ImportMappingStepProps): React.JSX.Elem
     choices.mapping.map((entry: ImportMappingEntry): [string, number | null] => [entry.fieldId, entry.source]),
   );
   const issueByField = new Map(issues.map((issue: MappingIssue): [string, string] => [issue.fieldId, issue.message]));
+  const sources = sourceOptions(preview.headers, labels.notImported);
 
   return (
     <div className="grid gap-5">
@@ -116,23 +122,16 @@ export function ImportMappingStep(props: ImportMappingStepProps): React.JSX.Elem
                 ) : null}
               </Label>
               <div className="grid gap-1">
-                <NativeSelect
+                <DataTableChoice<SourceOption>
                   id={selectId}
+                  size="default"
                   className="w-full"
-                  value={String(sourceByField.get(field.id) ?? "")}
+                  value={String(sourceByField.get(field.id) ?? NOT_IMPORTED)}
+                  options={sources}
                   aria-invalid={issue === undefined ? undefined : true}
                   aria-describedby={issue === undefined ? undefined : issueId}
-                  onChange={(event: React.ChangeEvent<HTMLSelectElement>): void =>
-                    onMapField(field.id, sourceOf(event.target.value))
-                  }
-                >
-                  <NativeSelectOption value="">{labels.notImported}</NativeSelectOption>
-                  {preview.headers.map((header: string, index: number) => (
-                    <NativeSelectOption key={`${header}-${String(index)}`} value={String(index)}>
-                      {header}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
+                  onPick={(option: SourceOption): void => onMapField(field.id, option.source)}
+                />
                 {issue === undefined ? null : (
                   <p id={issueId} className="text-xs text-destructive">
                     {issue}

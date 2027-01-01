@@ -68,12 +68,12 @@ async function applyEffortAtLeastFive(user: ReturnType<typeof userEvent.setup>):
   await user.click(screen.getByRole("button", { name: "Filter" }));
   const dialog = screen.getByRole("dialog", { name: "Filter rows" });
   await user.click(within(dialog).getByRole("button", { name: "Add condition" }));
-  const options = within(within(dialog).getByRole("combobox", { name: "Column" }))
-    .getAllByRole("option")
-    .map((option) => option.textContent);
+  await user.click(within(dialog).getByRole("combobox", { name: "Column" }));
+  const options = (await screen.findAllByRole("option")).map((option) => option.textContent);
   expect(options).toEqual(["Title", "Effort", "Status"]);
-  await user.selectOptions(within(dialog).getByRole("combobox", { name: "Column" }), "points");
-  await user.selectOptions(within(dialog).getByRole("combobox", { name: "Condition" }), "gte");
+  await user.click(screen.getByRole("option", { name: "Effort" }));
+  await user.click(within(dialog).getByRole("combobox", { name: "Condition" }));
+  await user.click(await screen.findByRole("option", { name: "is at least" }));
   await user.type(within(dialog).getByRole("textbox", { name: "Value" }), "5");
   await user.click(within(dialog).getByRole("button", { name: "Apply" }));
 }

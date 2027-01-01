@@ -1,8 +1,8 @@
 "use client";
 
 // The pivot settings: which fields are rows and columns and in what order, how each orders its groups, which values
-// are aggregated and how, which totals show, and the value filters. Every step is a native control (a select, a
-// checkbox, a button), so a keyboard and a screen reader can do all of it. The panel proposes a configuration; the
+// are aggregated and how, which totals show, and the value filters. Every step is a control a keyboard and a screen
+// reader already know (the kit's Select, never the browser's; a checkbox; a button), so they can do all of it. The panel proposes a configuration; the
 // pivot computes it.
 
 import {
@@ -19,13 +19,14 @@ import {
 import { Button } from "@repo/ui/components/button";
 import { Checkbox } from "@repo/ui/components/checkbox";
 import { Input } from "@repo/ui/components/input";
-import { NativeSelect, NativeSelectOption } from "@repo/ui/components/native-select";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@repo/ui/components/popover";
 import type { PivotLabels } from "@repo/ui/internal/data-grid/features/pivoting/pivot-labels";
 import type { PivotFieldOption } from "@repo/ui/internal/data-grid/features/pivoting/use-pivot-model";
 import { ArrowDown, ArrowUp, Settings2, X } from "lucide-react";
 import * as React from "react";
 import { z } from "zod";
+
+import { DataTableChoice, type DataTableChoiceOption } from "../choice/data-table-choice";
 
 /** The props of {@link DataTablePivotPanel}. */
 export interface DataTablePivotPanelProps {
@@ -48,8 +49,17 @@ interface AggregateChoice {
 }
 
 const OPERATORS: readonly GroupComparisonOperator[] = ["gt", "gte", "lt", "lte", "eq", "ne"];
-const OperatorSchema = z.enum(["eq", "ne", "gt", "gte", "lt", "lte"]);
 const IndexSchema = z.coerce.number().int().min(0);
+
+/** A dimension's order, as a choice. */
+interface OrderOption extends DataTableChoiceOption {
+  readonly sort: PivotDimension["sort"];
+}
+
+/** A comparison, as a choice. */
+interface OperatorOption extends DataTableChoiceOption {
+  readonly operator: GroupComparisonOperator;
+}
 
 /** What stands in for the first field when there is none. */
 const NO_FIELD: PivotFieldOption = { id: "", label: "" };
@@ -80,17 +90,31 @@ function orderValue(dimension: PivotDimension, choices: readonly AggregateChoice
   return index < 0 ? "key-asc" : `value-${String(index)}-${sort.direction}`;
 }
 
-/** The dimension with the order a select value stands for. */
-function withOrder(dimension: PivotDimension, value: string, choices: readonly AggregateChoice[]): PivotDimension {
-  const [kind = "key", first = "asc", second = "asc"] = value.split("-");
-  const choice = choiceAt(choices, first);
-  if (kind === "key" || choice === undefined) {
-    return { ...dimension, sort: { by: "key", direction: first === "desc" ? "desc" : "asc", nulls: "last" } };
-  }
-  return {
-    ...dimension,
-    sort: { by: "value", value: choice.value, aggregator: choice.aggregator, direction: second === "desc" ? "desc" : "asc" },
-  };
+/** The orders a dimension offers: by name either way, then by each aggregate, largest first, then smallest first. */
+function orderOptions(
+  choices: readonly AggregateChoice[],
+  labels: PivotLabels,
+  aggregateLabel: (valueId: string, aggregator: string) => string,
+): readonly OrderOption[] {
+  return [
+    { value: "key-asc", label: labels.keyAscending, sort: { by: "key", direction: "asc", nulls: "last" } },
+    { value: "key-desc", label: labels.keyDescending, sort: { by: "key", direction: "desc", nulls: "last" } },
+    ...choices.flatMap((choice: AggregateChoice, at: number): readonly OrderOption[] => {
+      const aggregate = aggregateLabel(choice.value, choice.aggregator);
+      return [
+        {
+          value: `value-${String(at)}-desc`,
+          label: labels.valueDescending(aggregate),
+          sort: { by: "value", value: choice.value, aggregator: choice.aggregator, direction: "desc" },
+        },
+        {
+          value: `value-${String(at)}-asc`,
+          label: labels.valueAscending(aggregate),
+          sort: { by: "value", value: choice.value, aggregator: choice.aggregator, direction: "asc" },
+        },
+      ];
+    }),
+  ];
 }
 
 /** One axis's dimension list: the fields in order, each with its order, and a select to add one. */
@@ -114,6 +138,7 @@ function DimensionList({
   const change = (next: readonly PivotDimension[]): void =>
     onPivotChange({ ...pivot, [axis]: next, collapsed: { ...pivot.collapsed, [axis]: [] } });
   const title = axis === "rows" ? labels.rows : labels.columns;
+  const orders = orderOptions(choices, labels, aggregateLabel);
   return (
     <section className="flex flex-col gap-2" aria-label={title} data-slot={`data-table-pivot-${axis}`}>
       <h3 className="text-sm font-medium">{title}</h3>
@@ -157,29 +182,15 @@ function DimensionList({
                 <label htmlFor={`${orderId}-${String(index)}`} className="sr-only">
                   {labels.order(name)}
                 </label>
-                <NativeSelect
+                <DataTableChoice<OrderOption>
                   id={`${orderId}-${String(index)}`}
-                  size="sm"
                   className="w-full"
                   value={orderValue(dimension, choices)}
-                  onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
-                    change(list.map((other, at) => (at === index ? withOrder(other, event.target.value, choices) : other)))
+                  options={orders}
+                  onPick={(option: OrderOption): void =>
+                    change(list.map((other, at) => (at === index ? { ...other, sort: option.sort } : other)))
                   }
-                >
-                  <NativeSelectOption value="key-asc">{labels.keyAscending}</NativeSelectOption>
-                  <NativeSelectOption value="key-desc">{labels.keyDescending}</NativeSelectOption>
-                  {choices.flatMap((choice, at) => {
-                    const aggregate = aggregateLabel(choice.value, choice.aggregator);
-                    return [
-                      <NativeSelectOption key={`${String(at)}-desc`} value={`value-${String(at)}-desc`}>
-                        {labels.valueDescending(aggregate)}
-                      </NativeSelectOption>,
-                      <NativeSelectOption key={`${String(at)}-asc`} value={`value-${String(at)}-asc`}>
-                        {labels.valueAscending(aggregate)}
-                      </NativeSelectOption>,
-                    ];
-                  })}
-                </NativeSelect>
+                />
               </li>
             );
           })}
@@ -190,27 +201,16 @@ function DimensionList({
           <label htmlFor={addId} className="text-xs text-muted-foreground">
             {`${labels.addDimension} (${title})`}
           </label>
-          <NativeSelect
+          <DataTableChoice
             id={addId}
-            size="sm"
             className="w-full"
-            value=""
-            onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
-              change([
-                ...list,
-                { field: event.target.value, sort: { by: "key", direction: "asc", nulls: "last" }, ensureKeys: [] },
-              ])
+            value={null}
+            placeholder={labels.choose}
+            options={available.map((option): DataTableChoiceOption => ({ value: option.id, label: option.label }))}
+            onPick={(option: DataTableChoiceOption): void =>
+              change([...list, { field: option.value, sort: { by: "key", direction: "asc", nulls: "last" }, ensureKeys: [] }])
             }
-          >
-            <NativeSelectOption value="" disabled>
-              {labels.choose}
-            </NativeSelectOption>
-            {available.map((option) => (
-              <NativeSelectOption key={option.id} value={option.id}>
-                {option.label}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+          />
         </span>
       ) : null}
     </section>
@@ -289,37 +289,25 @@ function ValueList({ props }: { readonly props: DataTablePivotPanelProps }): Rea
           <label htmlFor={ids.field} className="text-xs text-muted-foreground">
             {labels.valueField}
           </label>
-          <NativeSelect
+          <DataTableChoice
             id={ids.field}
-            size="sm"
             className="w-full"
             value={chosenField}
-            onChange={(event) => setField(event.target.value)}
-          >
-            {values.map((option) => (
-              <NativeSelectOption key={option.id} value={option.id}>
-                {option.label}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+            options={values.map((option): DataTableChoiceOption => ({ value: option.id, label: option.label }))}
+            onPick={(option: DataTableChoiceOption): void => setField(option.value)}
+          />
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <label htmlFor={ids.aggregator} className="text-xs text-muted-foreground">
             {labels.valueAggregator}
           </label>
-          <NativeSelect
+          <DataTableChoice
             id={ids.aggregator}
-            size="sm"
             className="w-full"
             value={chosenAggregator}
-            onChange={(event) => setAggregator(event.target.value)}
-          >
-            {aggregators.map((item) => (
-              <NativeSelectOption key={item} value={item}>
-                {aggregatorLabel(item)}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+            options={aggregators.map((item): DataTableChoiceOption => ({ value: item, label: aggregatorLabel(item) }))}
+            onPick={(option: DataTableChoiceOption): void => setAggregator(option.value)}
+          />
         </span>
       </span>
       <Button size="sm" variant="outline" onClick={add} disabled={chosenField === "" || chosenAggregator === ""}>
@@ -417,37 +405,32 @@ function ValueFilters({
         <label htmlFor={ids.choice} className="text-xs text-muted-foreground">
           {labels.filterAggregate}
         </label>
-        <NativeSelect
+        <DataTableChoice
           id={ids.choice}
-          size="sm"
           className="w-full"
           value={choice}
-          onChange={(event) => setChoice(event.target.value)}
-        >
-          {choices.map((item, index) => (
-            <NativeSelectOption key={`${item.value}-${item.aggregator}`} value={String(index)}>
-              {aggregateLabel(item.value, item.aggregator)}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
+          options={choices.map((item, index): DataTableChoiceOption => ({
+            value: String(index),
+            label: aggregateLabel(item.value, item.aggregator),
+          }))}
+          onPick={(option: DataTableChoiceOption): void => setChoice(option.value)}
+        />
         <span className="flex gap-2">
           <span className="flex w-20 flex-col gap-1">
             <label htmlFor={ids.operator} className="text-xs text-muted-foreground">
               {labels.filterOperator}
             </label>
-            <NativeSelect
+            <DataTableChoice<OperatorOption>
               id={ids.operator}
-              size="sm"
               className="w-full"
               value={operator}
-              onChange={(event) => setOperator(OperatorSchema.catch("gt").parse(event.target.value))}
-            >
-              {OPERATORS.map((item) => (
-                <NativeSelectOption key={item} value={item}>
-                  {labels.operators[item]}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+              options={OPERATORS.map((item: GroupComparisonOperator): OperatorOption => ({
+                value: item,
+                label: labels.operators[item],
+                operator: item,
+              }))}
+              onPick={(option: OperatorOption): void => setOperator(option.operator)}
+            />
           </span>
           <span className="flex min-w-0 flex-1 flex-col gap-1">
             <label htmlFor={ids.operand} className="text-xs text-muted-foreground">

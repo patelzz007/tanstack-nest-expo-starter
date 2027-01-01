@@ -125,8 +125,8 @@ describe("DataTableImportDialog", () => {
         .map((header) => header.textContent),
     ).toEqual(["Titletext", "Doneboolean"]);
     expect(within(sample).getByText("The first 2 of 2 rows")).toBeInTheDocument();
-    expect(within(dialog).getByLabelText(/^Title/)).toHaveValue("0");
-    expect(within(dialog).getByLabelText("Done")).toHaveValue("1");
+    expect(within(dialog).getByLabelText(/^Title/)).toHaveTextContent("Title");
+    expect(within(dialog).getByLabelText("Done")).toHaveTextContent("Done");
     expect(within(dialog).getByRole("radio", { name: "Import nothing" })).toBeChecked();
     await user.click(within(dialog).getByRole("button", { name: "Import 2 rows" }));
     expect(await within(dialog).findByText("Imported 2 records.")).toBeInTheDocument();
@@ -151,12 +151,14 @@ describe("DataTableImportDialog", () => {
     renderDialog();
     const dialog = await openAndPick(user, csv(GOOD_CSV));
     const title = await within(dialog).findByLabelText(/^Title/);
-    await user.selectOptions(title, "Not imported");
+    await user.click(title);
+    await user.click(await screen.findByRole("option", { name: "Not imported" }));
     expect(title).toHaveAttribute("aria-invalid", "true");
     expect(title).toHaveAccessibleDescription('"Title" is required, but no column fills it.');
     expect(within(dialog).getByRole("button", { name: "Import 2 rows" })).toBeDisabled();
-    await user.selectOptions(title, "Done");
-    expect(title).toHaveValue("1");
+    await user.click(title);
+    await user.click(await screen.findByRole("option", { name: "Done" }));
+    expect(title).toHaveTextContent("Done");
     expect(within(dialog).getByRole("button", { name: "Import 2 rows" })).toBeEnabled();
   });
 

@@ -164,10 +164,14 @@ describe("DataTable pagination of local rows", () => {
       />,
     );
     const select = screen.getByRole("combobox", { name: "Per page" });
-    expect(Array.from(select.querySelectorAll("option"), (option) => option.textContent)).toEqual(["5", "10", "20"]);
-    await user.selectOptions(select, "20");
+    expect(select).toHaveTextContent("10");
+    await user.click(select);
+    expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual(["5", "10", "20"]);
+    await user.click(screen.getByRole("option", { name: "20" }));
     expect(pagerText(container)).toEqual(["1–20 of 23", "Page 1 of 2"]);
     expect(announced(container)).toBe("20 rows per page, page 1");
+    // The grid says it once, in its one polite region; the page-size choice adds no region of its own.
+    expect(container.querySelectorAll("[aria-live]")).toHaveLength(1);
     await user.click(button("narrow"));
     expect(pagerText(container)).toEqual(["1–20 of 23", "Page 1 of 2"]);
   });
@@ -319,7 +323,8 @@ describe("DataTable pagination through a read port", () => {
     expect(port.calls.at(-1)?.query.pagination).toEqual({ kind: "cursor", cursor: null, pageSize: 10 });
     await answerLast(port, { rows: [], total: 0, nextCursor: null });
     expect(pagerText(container)).toEqual(["", "Page 1 of 1"]);
-    await user.selectOptions(screen.getByRole("combobox", { name: "Rows per page" }), "50");
+    await user.click(screen.getByRole("combobox", { name: "Rows per page" }));
+    await user.click(await screen.findByRole("option", { name: "50" }));
     expect(port.calls.at(-1)?.query.pagination).toEqual({ kind: "cursor", cursor: null, pageSize: 50 });
   });
 });

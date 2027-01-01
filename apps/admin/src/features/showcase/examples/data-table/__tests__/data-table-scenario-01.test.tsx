@@ -80,7 +80,7 @@ describe("DataTableScenario01Example", () => {
   it("narrows the campaigns to one status in the filter builder, and a chip takes the condition off", async () => {
     const user = userEvent.setup();
     render(<DataTableScenario01Example />, { wrapper: UiKitTestProviders });
-    await addBuilderCondition(user, { column: "status", operator: "in", ticks: ["Paused"] });
+    await addBuilderCondition(user, { column: "Status", operator: "is any of", ticks: ["Paused"] });
     const paused = CAMPAIGNS.filter((row) => row.status === "paused");
     await waitFor((): void => {
       expect(figure("conversions")).toContain(paused.reduce((sum, row) => sum + row.conversions, 0).toLocaleString("en-MY"));
