@@ -34,6 +34,10 @@ Either way they are comments only. I did not restore them.
 
 ## Files
 
+The ten `components/data-grid/` rows and the `c-data-grid-8` row record the review as it was. Those files are no longer in
+the mirror: issue #51 removed the ReUI data-grid, its manifest entries and its 34 `c-data-grid-*` examples, and
+`pnpm upstream:update` no longer touches them ([ADR-0050](../../../decisions/ADR-0050-reui-data-grid-not-vendored.md)).
+
 | File                                                         | Verdict                                                                                                                                                         | Evidence    | Note                                                                  |
 | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | --------------------------------------------------------------------- |
 | `components/calendar.tsx`                                    | Local: part components moved to stable identities; `ref` passed to the day button                                                                               | indirect    | `src` fixes remounting and keyboard focus; upstream has neither       |
