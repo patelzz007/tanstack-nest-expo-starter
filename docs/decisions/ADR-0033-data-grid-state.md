@@ -45,6 +45,37 @@ density, cellSelection, pivot and sheets. `state` and `onStateChange` carry all 
   query's identity and reset when the filters change (answer 56). Phase 1 defines the type; the spreadsheet track
   builds the selection model on it ([ADR-0046](ADR-0046-data-grid-spreadsheet-model.md)).
 
+## As built (wiring track, 2027-01-01)
+
+**The filter builder's tree is stored in `columnFilters`.**
+
+Why: a column filter means "this column is that". A tree of AND/OR groups across columns has no place in TanStack's
+state. A second filter slice would have to be carried by every consumer of the state: saved views, the address, and
+controlled state.
+
+What was built:
+
+- The tree is one entry, `{ id: "__filter", value: GridFilterGroup }` (`GRID_FILTER_TREE_ID`).
+- Helpers: `filterTreeOf` reads it and `withFilterTree` writes it (`4708966f`).
+- On the server, `gridFilterOf` joins the tree with AND. Past the bounds, it sends the column filters alone and warns
+  `invalid-option`.
+- Local rows go through TanStack's filtered row model, then through the tree. The tree is tested by
+  `filterFns.gridFilterTree`, which `filterBuilder()` registers (`b2aaf43e`).
+- TanStack skips the entry, since no column has that id.
+
+Consequences:
+
+- Every consumer of the slice carries the tree with no extra work.
+- Without `filterBuilder()`, a tree is not applied to local rows.
+- The id `__filter` is reserved.
+
+Related changes:
+
+- `globalSearch()` and the filtering feature both register `createGridFilteredRowModel()`, so the tree applies
+  whichever order they are listed in.
+- `urlState()` decodes the address into the first state through `GridFeature.initialStateOf` (ADR-0032), so a page
+  opened from a link renders the linked state on the server.
+
 ## Consequences
 
 - **Good:** URL state, preferences and tests drive the same slices through the same props.

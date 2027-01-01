@@ -97,6 +97,23 @@ in `…/data-grid/adapters/`, and the web adapters and hook in `packages/ui/src/
 Not yet wired: `DataTable` still uses `lib/table/storage.ts` until `savedViews()` and the Phase 2 features use the
 hook. Two tabs that edit views at once are last-write-wins until a remote store adds revisions (#41).
 
+## As built (wiring track, 2027-01-01)
+
+**The depth bound applies to each value, not to the whole document** (`1b7f2c97`).
+
+The bug: the codec checked the whole stored document against the depth bound meant for one opaque value (8). So a
+saved view holding a filter-builder tree was written, then discarded on reading, along with every other view.
+
+How it works now:
+
+1. A saved column-filter value may nest as deep as the contract's deepest tree: `2 × GRID_FILTER_MAX_DEPTH + 2`,
+   which is 10.
+2. A whole document is pre-checked against its own levels plus that bound.
+3. Each part is then bounded by its own schema.
+
+A test writes a deep tree and reads it back after a reload. Saved views keep the tree (`fc7a0f04`). A saved view
+stores its grouping as none, and updates the runtime once per slice.
+
 ## Consequences
 
 - **Good:** an old saved column or layout never breaks a grid.

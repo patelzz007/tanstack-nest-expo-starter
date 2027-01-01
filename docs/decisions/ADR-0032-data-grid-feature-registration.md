@@ -66,6 +66,40 @@ a test proves that mounting and unmounting leaves none behind.
   The engine merges every feature's configuration with `composeGridFeatureConfig`, and a feature reads the result
   through `GridHandle.config`.
 
+## As built (wiring track, 2027-01-01)
+
+**A feature may read outside state into the first state.**
+
+Why: `urlState()` read the address in an effect. So the server rendered the plain grid, and a server table loaded
+twice for a link.
+
+What was built: `GridFeature.initialStateOf(context)` (`d6065c25`).
+
+- Its context holds:
+  - `base`;
+  - `columns`: each leaf's id, label, sortable flag and nulls placement;
+  - `config`;
+  - `warnings`.
+- `useGrid` calls it once, in its initial state.
+- The slices it returns apply over every `initialState`.
+- `urlState()` decodes `state.read()` there. Its defaults are the query of `base`.
+
+Consequences:
+
+- The server renders a linked state.
+- A route can prefetch the same query. In apps/web, `todoGridQueryOf` decodes with the table's fields.
+
+**New slot.** `swapTable` shows the table, or something in its place. It is applied inside every `wrapTable`, so the
+contexts that rows read also reach what a swap shows, whatever order the features are listed in (`d6af7940`).
+`mobileCards()` uses it. A test renders `rowSelection()`, `rowActions()`, `rowReorder()` and `mobileCards()` in all 24
+orders.
+
+**Feature requirements.**
+
+- `quickFilters()` requires `filterBuilder()`, because its columns test the tree on local rows. Presets replace the
+  tree and the search, and leave the filter bar's column filters as they are.
+- `faceting()` requires nothing. Local counts are computed on every render.
+
 ## Consequences
 
 - **Good:** a grid says what it supports in one line, and a turned-off feature registers no handler, listener or key.

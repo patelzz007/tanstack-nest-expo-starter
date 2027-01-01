@@ -93,6 +93,28 @@ other inconsistency is repaired and reported as a warning.
   - Tree walks are iterative, bounded at depth 32.
   - Formulas are never evaluated.
 
+## As built (wiring track, 2027-01-01)
+
+**`exporting()`**
+
+- The person picks the format in the menu.
+- Progress shows as a spinner, not a percentage.
+- CSV drops header groups and totals.
+- A server export writes a file only.
+- The pivot matrix is optional.
+
+**`importing()`**
+
+- Extra options: `number`, `timeZone`, `parsers`, `sink` and `errorReportLabels`.
+- `existingKeys` is a function.
+- The report names fields by their ids.
+- The dialog names fields by their labels, and reports a cancel honestly (`d25c4985`).
+- Duplicate field ids throw (answer 7).
+
+**Bulk actions.** A destructive bulk action now asks for confirmation on picked rows too (`423710e3`). The option is
+`confirm: "always" | "all-matching"`; a destructive action defaults to `"always"`. An action that can be undone may
+pass `"all-matching"`, as E8's Reject does.
+
 ## Consequences
 
 - **Good:** every format shares one model and one set of rules. Each format is an adapter, tested with the real

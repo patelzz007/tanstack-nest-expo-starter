@@ -48,22 +48,22 @@ The decisions are in [ADR-0030](../../decisions/ADR-0030-data-grid-engine.md) to
 
 ## Status
 
-| Phase | Name                                        | Status                                  |
-| ----- | ------------------------------------------- | --------------------------------------- |
-| 0     | Discovery and audit                         | Done (gate approved 2027-01-01)         |
-| 1     | Core engine and public contracts            | Done (ci:local exit 0)                  |
-| 2     | Basic capabilities, first `DataTable`       | 2.1 to 2.3 done; 2.4 harness            |
-| 3     | Advanced filtering and query infrastructure | 3.1, 3.3, 3.4 done; 3.2, 3.5, 3.6 logic |
-| 4     | Advanced column and row management          | 4.1 to 4.6 done                         |
-| 5     | Grouping, aggregation and pivoting          | 5.1 and 5.2 done                        |
-| 6     | Spreadsheet selection and interaction       | 6.1 to 6.5 done                         |
-| 7     | Spreadsheet editing and transactions        | 7.1 to 7.6 done                         |
-| 8     | Formula engine                              | 8.1 done (formulas)                     |
-| 9     | Analytics and visual rendering              | 9.1, 9.2 done; 9.3 partly               |
-| 10    | Import and export                           | 10.1 and 10.2 done; 10.3 logic done     |
-| 11    | Presets and showcase scenarios              | 11.2 done (sample data)                 |
-| 12    | Cross-platform and accessibility            | 12.1 done; 12.2 partly                  |
-| 13    | Hardening, migration and removal            | 13.2 and 13.3 done (bench)              |
+| Phase | Name                                        | Status                                |
+| ----- | ------------------------------------------- | ------------------------------------- |
+| 0     | Discovery and audit                         | Done (gate approved 2027-01-01)       |
+| 1     | Core engine and public contracts            | Done (ci:local exit 0)                |
+| 2     | Basic capabilities, first `DataTable`       | 2.1 to 2.3 done; 2.4 harness; 2.5 web |
+| 3     | Advanced filtering and query infrastructure | 3.1 to 3.6 done                       |
+| 4     | Advanced column and row management          | 4.1 to 4.6 done                       |
+| 5     | Grouping, aggregation and pivoting          | 5.1 and 5.2 done                      |
+| 6     | Spreadsheet selection and interaction       | 6.1 to 6.5 done                       |
+| 7     | Spreadsheet editing and transactions        | 7.1 to 7.6 done                       |
+| 8     | Formula engine                              | 8.1 done (formulas)                   |
+| 9     | Analytics and visual rendering              | 9.1, 9.2 done; 9.3 partly             |
+| 10    | Import and export                           | 10.1 to 10.3 and 10.5 done            |
+| 11    | Presets and showcase scenarios              | 11.2 done; 11.3 extras done           |
+| 12    | Cross-platform and accessibility            | 12.1 done; 12.2 partly                |
+| 13    | Hardening, migration and removal            | 13.2 and 13.3 done (bench)            |
 
 ## Phase 0: discovery and audit (done)
 
@@ -180,7 +180,8 @@ admin todos use it.
   baselines. Still to do: the Linux baselines, from the first CI run; the empty, loading and error screens, which need
   the Phase 2 renderer; and renaming `comfortable` to `default` in the baselines' names when `density()` lands.
 - **2.5 Migrate the todos** (web, admin `todo-table.tsx`, `utils/table-query.ts`). **Verify:** their tests and SSR
-  tests pass.
+  tests pass. **Web done** (wiring track): the web todos page is on the new `DataTable`, with `source={port}`,
+  faceting, URL state, export, selection, bulk and row actions, and cards. The admin todos remain.
 - **2.6 Migrate** the admin `examples/data-table/*` that use only Phase 2 features; regenerate the showcase.
 
 ## Phase 3: advanced filtering and query infrastructure
@@ -197,6 +198,8 @@ Exit criterion: the same results for every supported operator on the client and 
   **Logic done** (query track): quick filters, presets, filter commands, chips with removal paths, named filters, and
   facets that leave out each field's own filter. Not built: the `filterBuilder()`, `quickFilters()` and `faceting()`
   features in the engine.
+  **Done** (wiring track): `filterBuilder()`, `filterChips()`, `quickFilters()` and `faceting()` in the engine. The tree
+  is stored in `columnFilters` as `__filter` (ADR-0033).
 - **3.3 Data source:** `gridSource(endpoint)` in `@repo/query`, which gains a dependency on `@repo/ui-kit-logic`
   (Phase 0 answer 3): `AbortSignal`, offset and cursor pages, unknown totals, refresh, stale flag, retry only when
   asked (ADR-0012), prefetch. **Verify:** `@repo/query` tests; an older answer never overwrites a newer one.
@@ -212,11 +215,15 @@ Exit criterion: the same results for every supported operator on the client and 
   `features/todos/infrastructure/` (ADR-0014). **Verify:** route tests; SSR renders the filtered page.
   **Adapters done** (query track): the versioned URL codec, `createMemoryGridUrlState`, and `useGridUrlState` in
   `apps/web/src/lib/` and `apps/admin/src/lib/`. Not built: the `urlState()` feature, and the todos screen on it.
+  **Done** (wiring track): `urlState()`, read into the first state through `GridFeature.initialStateOf` (ADR-0032); the
+  web todos screen is on it, and the server renders a linked page.
 - **3.6 Saved filters and views** (preferences track, ADR-0035): versioned preferences with migrations (including
   `comfortable` → `default`), personal saved views (answer 36), the memory, `localStorage` and `sessionStorage`
   adapters of `GridPreferencesStore`; unknown saved columns warn and are dropped. Then `savedViews()` in the engine.
   **Domain, adapters and hook done** (preferences track, `a8d9338b` to `709970a8`). The hook is `useGridPreferences`.
   What remains is `savedViews()` in the engine and wiring `DataTable` to the hook.
+  **Done** (wiring track): `savedViews()` and `savedFilters()`, the picker and the saved-filter menu; the depth bound
+  applies to each value (ADR-0035).
 - **3.7 Migrate** the `examples/filters/*` that pair a filter bar with a table.
 
 ## Phase 4: advanced column and row management
@@ -345,8 +352,9 @@ Exit criterion: round-trip and security tests pass.
   500,000-row limits, answer 49).
   **Logic done** (export track): the import pipeline, mapping, inference, validation, the error report and the Web
   Worker host. Not built: the `exporting()` and `importing()` features in `DataTable`.
+  **Done** (wiring track): `exporting()` (menu and dialog) and `importing()` (the dialog) in `DataTable` (ADR-0051).
 - **10.4 Migrate** `apps/admin/src/features/todos/components/export-todos.tsx` and the CSV-import recipe.
-- **10.5 Integration:** pivot + export.
+- **10.5 Integration:** pivot + export. **Done** (wiring track, spec §11.5).
 
 ## Phase 11: presets and showcase scenarios
 
@@ -358,6 +366,7 @@ Exit criterion: all 30 reference scenarios run on the shared ecosystem without e
   in `apps/admin/src/features/showcase/sample-data/data-grid/`, which no app page imports. PRESETS.md holds the 42
   scenario specifications.
 - **11.3** The 30 ReUI-inspired scenarios and the 12 extras as admin showcase examples, each with an axe scan.
+  **The 12 extras done** (demo-c track): E1 to E12 as business scenarios, three of them as cards in the mobile showcase.
 - **11.4** The 34 free ReUI-style examples rebuilt on the new `DataTable` and shown in the showcase (Phase 0 answer 4).
 
 ## Phase 12: cross-platform and accessibility

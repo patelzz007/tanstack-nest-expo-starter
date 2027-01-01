@@ -214,6 +214,35 @@ ports are defined by the export and import work ([ADR-0041](ADR-0041-data-grid-e
     `DataTable` does not have.
   - The selection's key is the query track's `gridQueryKey`.
 
+## As built (wiring track, 2027-01-01)
+
+**The read port is passed to the table as a prop, not as a feature.** The coordinator accepted this.
+
+Why: the feature list is not typed by the row type. A `GridQueryPort<TRow>` passed inside a feature could reach
+`useGridSource<TData>` only through a cast, and the strict gate bans casts. The table already owns the one read
+pipeline.
+
+How an app wires it: `<DataTable source={port}>`, with the port built by
+`createGridQueryAdapter(useApiClient(), gridEndpointSource(…))`. No `dataSource()` feature exists. The demo tracks'
+`// TODO(#51 wiring)` markers for `dataSource(…)` become `source={port}`.
+
+**A read port may peek and watch.** Both are optional:
+
+- `GridQueryPort.peek?(query)` gives the cached page without loading. It is read during render (server render and
+  hydration), never fetches, and returns stable rows. Added in `d6065c25`, with `@repo/query`'s side in `56eb4374`.
+- `watch?` is honoured through `useSyncExternalStore`, except while pages accumulate.
+
+The web todos page hands the grid `@repo/query`'s adapter unchanged, with no revision counter and no reload context.
+The browser client links the `todos` and `todoGrid` resources (`BROWSER_MODE.linkedResources`). So a command on one
+todo refreshes the grid, and a bulk change refreshes the todos.
+
+**Other ports built in this track:**
+
+- the todos grid's facet, command and server CSV export ports, over `@repo/query`;
+- the status filter translated to the API's boolean (`5a641b4c`);
+- `faceting()` takes a `GridFacetPort` and keeps the latest answer. The server total for a select's "All" is the facets'
+  sum plus `otherCount`.
+
 ## Consequences
 
 - **Good:** a screen wires a grid in a few lines, and the same grid runs on memory adapters in tests.
