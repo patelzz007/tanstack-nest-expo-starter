@@ -5,7 +5,8 @@
 
 // A sortable column's header button (spec §5.4). A click sorts by this column alone; Shift-click, or Shift with Enter
 // or Space, adds it to the sort or moves it along its cycle. The arrow shows the direction, the number the column's
-// place among several, and each change is announced politely.
+// place among several, and each change is announced politely. One arrow turns between ascending and descending (a
+// 200 ms rotation, still under reduced motion), and a sorted header's words take the full text colour.
 
 import type { SortingLabels } from "@repo/ui/internal/data-grid/features/sorting/sorting-labels";
 import { gridColumnLabel } from "@repo/ui/internal/data-grid/grid-columns";
@@ -13,7 +14,7 @@ import type { GridView } from "@repo/ui/internal/data-grid/grid-runtime";
 import type { GridTableFeatures } from "@repo/ui/internal/data-grid/grid-types";
 import type { Column, RowData } from "@tanstack/react-table";
 import { cn } from "cn";
-import { ArrowDownIcon, ArrowUpIcon, ChevronsUpDownIcon } from "lucide-react";
+import { ArrowUpIcon, ChevronsUpDownIcon } from "lucide-react";
 import type * as React from "react";
 
 /** The props of `DataTableSortButton`. */
@@ -60,18 +61,23 @@ export function DataTableSortButton<TData extends RowData>(props: DataTableSortB
       data-slot="data-table-sort-button"
       data-sorted={sorted === false ? undefined : sorted}
       className={cn(
-        "-mx-1 inline-flex min-w-0 items-center gap-1 rounded-sm px-1 py-0.5 text-start font-medium motion-safe:transition-colors",
+        "-mx-1 inline-flex min-w-0 items-center gap-1 rounded-sm px-1 py-0.5 text-start font-medium data-sorted:text-foreground motion-safe:transition-colors",
         "outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-hidden",
       )}
     >
       <span className="truncate">{children}</span>
       <span className="sr-only">{`, ${labels.sortHint}`}</span>
-      {sorted === "asc" ? (
-        <ArrowUpIcon aria-hidden className="size-3.5 shrink-0" />
-      ) : sorted === "desc" ? (
-        <ArrowDownIcon aria-hidden className="size-3.5 shrink-0" />
-      ) : (
+      {sorted === false ? (
         <ChevronsUpDownIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground/70" />
+      ) : (
+        <ArrowUpIcon
+          aria-hidden
+          data-slot="data-table-sort-arrow"
+          className={cn(
+            "size-3.5 shrink-0 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-(--ease-emphasized-enter)",
+            sorted === "desc" ? "rotate-180" : "",
+          )}
+        />
       )}
       {sorted !== false && sorting.length > 1 ? (
         <>
