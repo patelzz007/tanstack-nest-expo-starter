@@ -104,7 +104,7 @@ describe("the showcase datasets' endpoints", () => {
     expect(parseOutput(showcaseDatasets.page, encodeOutput(showcaseDatasets.page, page))).toEqual(page);
   });
 
-  it("answers a dataset's metadata, and refuses a field kind it does not know", () => {
+  it("answers a dataset's metadata, with calendar days and lists, and refuses a field kind it does not know", () => {
     expect(parseOutput(showcaseDatasets.meta, encodeOutput(showcaseDatasets.meta, meta))).toEqual(meta);
     const field = {
       name: "tags",
@@ -118,7 +118,9 @@ describe("the showcase datasets' endpoints", () => {
       groupable: false,
       measure: null,
     };
-    expect(ShowcaseDatasetMetaSchema.safeParse({ ...meta, fields: [field] }).success).toBe(false);
+    expect(ShowcaseDatasetMetaSchema.safeParse({ ...meta, fields: [field] }).success).toBe(true);
+    expect(ShowcaseDatasetMetaSchema.safeParse({ ...meta, fields: [{ ...field, kind: "date" }] }).success).toBe(true);
+    expect(ShowcaseDatasetMetaSchema.safeParse({ ...meta, fields: [{ ...field, kind: "list" }] }).success).toBe(false);
   });
 
   it("exports a dataset as a CSV file", () => {

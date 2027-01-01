@@ -37,8 +37,11 @@ export const ShowcaseRowParamsSchema = z.strictObject({
 export const ShowcaseRowSchema = z.record(z.string(), z.json());
 export type ShowcaseRow = z.infer<typeof ShowcaseRowSchema>;
 
-/** What a field of a dataset holds. An instant is epoch milliseconds. */
-export const ShowcaseFieldKindSchema = z.enum(["text", "number", "instant", "boolean"]);
+/**
+ * What a field of a dataset holds. An instant is epoch milliseconds, a date the text of a calendar day (`YYYY-MM-DD`),
+ * and a multi field a list of texts, such as a row's tags: a filter asks whether it holds one of some values.
+ */
+export const ShowcaseFieldKindSchema = z.enum(["text", "number", "instant", "boolean", "date", "multi"]);
 export type ShowcaseFieldKind = z.infer<typeof ShowcaseFieldKindSchema>;
 
 /** One field of a dataset's allow-list, and what a grid may do with it. Every field of the list can be filtered. */
