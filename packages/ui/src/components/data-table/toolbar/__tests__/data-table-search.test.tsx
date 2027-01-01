@@ -169,6 +169,34 @@ describe("DataTable search", () => {
     expect(names()).toHaveLength(3);
   });
 
+  it("does not say the same count again while typing narrows nothing, and says a new one", async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <DataTable
+        data={people}
+        columns={columns}
+        getRowId={idOf}
+        aria-label="People"
+        features={[globalSearch({ debounceMs: 0 })]}
+      />,
+    );
+    const region = container.querySelector<HTMLElement>('[data-slot="data-table-announcer"]');
+    if (region === null) throw new Error("no announcer");
+    const said: string[] = [];
+    const observer = new MutationObserver((): void => {
+      if (region.textContent !== "") said.push(region.textContent);
+    });
+    observer.observe(region, { childList: true, characterData: true, subtree: true });
+    // "L" and "La" both match all three (Bala has an "la"), "Lag" the two in Lagos, and "Lagx" none.
+    await user.type(screen.getByRole("searchbox"), "Lag");
+    await waitFor(() => expect(names()).toEqual(["Aisha", "Chen"]));
+    await waitFor(() => expect(announced(container)).toBe("2 rows match"));
+    await user.type(screen.getByRole("searchbox"), "x");
+    await waitFor(() => expect(announced(container)).toBe("No rows match"));
+    observer.disconnect();
+    expect(said).toEqual(["3 rows match", "2 rows match", "No rows match"]);
+  });
+
   it("lets Escape through from an empty field, to close a sheet around it", async () => {
     const user = userEvent.setup();
     const onKeyDown = vi.fn();

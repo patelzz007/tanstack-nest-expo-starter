@@ -43,6 +43,8 @@ export function DataTableSearch<TData extends RowData>({
   const [sent, setSent] = React.useState<string | null>(null);
   // Whether a search was sent and its rows are not announced yet.
   const pending = React.useRef(false);
+  // The count this field said last, so typing that narrows nothing does not say the same count again (#51, 12.3).
+  const saidCount = React.useRef<string | null>(null);
   const input = React.useRef<HTMLInputElement>(null);
   const id = `${runtime.id}-search`;
 
@@ -76,8 +78,11 @@ export function DataTableSearch<TData extends RowData>({
     if (!pending.current || !settled) return;
     pending.current = false;
     if (data.kind === "error") return;
-    if (committed === "") announce(labels.cleared(data.total));
-    else announce(data.total === null ? labels.updated : labels.matches(data.total));
+    const counted = committed === "" || data.total === null ? null : labels.matches(data.total);
+    if (counted !== null && counted === saidCount.current) return;
+    saidCount.current = counted;
+    if (counted !== null) announce(counted);
+    else announce(committed === "" ? labels.cleared(data.total) : labels.updated);
   }, [settled, data.kind, data.total, committed, labels, announce]);
 
   /** Empties the field and shows every row again, without waiting. */
