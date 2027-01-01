@@ -7,6 +7,7 @@ import {
   FREIGHT_PORTS,
   FreightLaneSchema,
   type FreightRow,
+  FreightRecordSchema,
   FreightRowSchema,
 } from "@repo/contracts/showcase";
 import { z } from "zod";
@@ -92,7 +93,7 @@ export const freightCargoServicesDataset = defineSampleDataset<FreightRow>({
     preset: "matrix",
   },
   mode: "eager",
-  rowSchema: FreightRowSchema,
+  rowSchema: FreightRecordSchema,
   rowId: (row): string => row.id,
   defaultSize: FREIGHT_PORTS.length,
   maxSize: FREIGHT_PORTS.length,

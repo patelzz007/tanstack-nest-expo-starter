@@ -6,7 +6,15 @@
 // The plain table path (matrixPreset): the matrix needs its own header, the pinned origin column and the column window,
 // which the analytics view does not draw. Tinting comes from the heatmap renderer, not conditionalFormatting().
 
-import { FREIGHT_PORTS, type FreightRow, FreightRowSchema, SHOWCASE_CURRENCY } from "@repo/contracts/showcase";
+import {
+  FREIGHT_PORTS,
+  type FreightLane,
+  freightLaneField,
+  type FreightRow,
+  FreightRecordSchema,
+  FreightRowSchema,
+  SHOWCASE_CURRENCY,
+} from "@repo/contracts/showcase";
 import {
   analyticsCell,
   DataTable,
@@ -37,14 +45,6 @@ import { ScenarioKpiBand, withRecord } from "./data-table-scenario-parts";
 /** The dataset the scenario reads: the ten origin ports, on the API. */
 export const FREIGHT_DATASET = "freight-cargo-services";
 
-/** One lane of the matrix: its volumes each way, its rate per TEU (sen) and its transit time. */
-export interface FreightLane {
-  readonly headhaul: number;
-  readonly backhaul: number;
-  readonly rate: number;
-  readonly transitDays: number;
-}
-
 /** The lane from `row`'s port to `destination`, or `null` for the port itself. */
 export function laneOf(row: FreightRow, destination: string): FreightLane | null {
   return row.lanes[destination] ?? null;
@@ -58,7 +58,7 @@ export function laneTeu(row: FreightRow, destination: string, direction: "headha
 
 /**
  * The shared scale of every lane cell, from the dataset's column hints: the busiest single direction of any lane,
- * rounded up to 500 TEU. The lanes sit in one field of each row, which the API cannot aggregate, so the dataset says.
+ * rounded up to 500 TEU, which the dataset states so the scale stays put while lanes are sorted and paged.
  */
 export function laneScaleFrom(hints: readonly ShowcaseColumnHint[]): number {
   const scale = hints.find((hint: ShowcaseColumnHint): boolean => hint.id === "lanes")?.max;
@@ -89,17 +89,14 @@ interface FreightPort {
   readonly name: string;
 }
 
-/**
- * A destination's column: the lane's headhaul and backhaul split in one cell. It does not sort: the API sorts by the
- * dataset's fields, and a lane sits in the row's map of lanes, which no query names.
- */
+/** A destination's column: the lane's headhaul and backhaul split in one cell, sorted by the headhaul (on the API). */
 function destinationColumn(port: FreightPort, laneScale: number): DataTableColumnDef<FreightRow> {
   return {
-    id: port.id,
+    id: freightLaneField("headhaul", port.id),
     accessorFn: (row: FreightRow): number | null => laneTeu(row, port.id, "headhaul"),
     header: port.name,
     size: 210,
-    enableSorting: false,
+    sortDescFirst: true,
     meta: { description: `TEU to ${port.name}, headhaul then backhaul` },
     cell: analyticsCell(
       cellRenderer<FreightRow, "bar">("bar", {
@@ -239,13 +236,13 @@ const FEATURES: readonly DataTableFeature[] = [
     title: (row): string => `Lanes from ${row.getValue<string>("origin")}`,
     rowLabel: (row): string => row.getValue<string>("origin"),
     render: (row): React.ReactNode =>
-      withRecord(FreightRowSchema, row, (origin: FreightRow): React.ReactNode => <LaneSheet origin={origin} />),
+      withRecord(FreightRecordSchema, row, (origin: FreightRow): React.ReactNode => <LaneSheet origin={origin} />),
   }),
 ];
 
 /**
  * Scenario 12. Read a lane cell as two bars on one scale: the headhaul to that destination above, the backhaul below.
- * Sort by the origin or a total; the origin stays pinned while the lanes scroll. "Open" at a row's end lists the
+ * Sort by the origin, a destination or a total; the origin stays pinned while the lanes scroll. "Open" at a row's end lists the
  * port's lanes with their rates and transit times.
  */
 export function DataTableScenario12Example(): React.JSX.Element {

@@ -30,32 +30,36 @@ export const TechnicianDayStateSchema = z.enum(["booked", "available", "overtime
 const DayHoursSchema = z.int().min(0).max(12);
 
 /**
- * One technician, as stored: a field per day of booked hours beside the rest. `dayStates` maps each day to its
- * state; the table only draws it, so it stays one field.
+ * One technician, as a table holds it: `hours` and `dayStates` map each day to its booked hours and its state. A
+ * record already read, such as a side sheet's row, is checked with it.
  */
-const StoredTechnicianSchema = z
-  .object({
-    id: z.string(),
-    name: z.string(),
-    skill: TechnicianSkillSchema,
-    base: z.string(),
-    dayStates: z.record(z.iso.date(), TechnicianDayStateSchema),
-    bookedHours: z.int().min(0),
-    capacityHours: z.int().min(0),
-    utilisation: z.number().min(0),
-  })
-  .catchall(z.json());
+export const TechnicianCapacityRecordSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  skill: TechnicianSkillSchema,
+  base: z.string(),
+  hours: z.record(z.iso.date(), DayHoursSchema),
+  dayStates: z.record(z.iso.date(), TechnicianDayStateSchema),
+  bookedHours: z.int().min(0),
+  capacityHours: z.int().min(0),
+  utilisation: z.number().min(0),
+});
+export type TechnicianCapacityRow = z.output<typeof TechnicianCapacityRecordSchema>;
 
-/** One technician, with `hours` mapping each day to its booked hours. */
-export const TechnicianCapacityRowSchema = StoredTechnicianSchema.transform((row, context) => ({
-  id: row.id,
-  name: row.name,
-  skill: row.skill,
-  base: row.base,
-  hours: flatMap(row, "hours", TECHNICIAN_CAPACITY_DAYS, DayHoursSchema, context),
-  dayStates: row.dayStates,
-  bookedHours: row.bookedHours,
-  capacityHours: row.capacityHours,
-  utilisation: row.utilisation,
-}));
-export type TechnicianCapacityRow = z.output<typeof TechnicianCapacityRowSchema>;
+/**
+ * One technician as the API serves it: a field per day of booked hours, read into a `TechnicianCapacityRow`. The day
+ * states are only drawn, so they stay one field.
+ */
+export const TechnicianCapacityRowSchema = TechnicianCapacityRecordSchema.omit({ hours: true })
+  .catchall(z.json())
+  .transform((row, context): TechnicianCapacityRow => ({
+    id: row.id,
+    name: row.name,
+    skill: row.skill,
+    base: row.base,
+    hours: flatMap(row, "hours", TECHNICIAN_CAPACITY_DAYS, DayHoursSchema, context),
+    dayStates: row.dayStates,
+    bookedHours: row.bookedHours,
+    capacityHours: row.capacityHours,
+    utilisation: row.utilisation,
+  }));

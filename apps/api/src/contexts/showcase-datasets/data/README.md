@@ -34,9 +34,10 @@ the allow-list, so the API sorts and aggregates it like any other field (the own
 server). These files therefore differ from their generator's rows there, and their fingerprints were taken again; the
 row schemas of `@repo/contracts/showcase` read the fields back into the map the tables draw.
 
-| File                  | The generator's map                   | Its fields                                        |
-| --------------------- | ------------------------------------- | ------------------------------------------------- |
-| `technician-capacity` | `hours`, a day's booked hours, by day | `hours-2026-12-01` to `hours-2026-12-31`, numbers |
+| File                     | The generator's map                   | Its fields                                                                                                      |
+| ------------------------ | ------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `technician-capacity`    | `hours`, a day's booked hours, by day | `hours-2026-12-01` to `hours-2026-12-31`, numbers                                                               |
+| `freight-cargo-services` | `lanes`, a lane by destination        | `headhaul-`, `backhaul-`, `rate-` and `transitDays-` of each port (`headhaul-MYPEN`), empty for the port itself |
 
 ## The mobile showcase's
 

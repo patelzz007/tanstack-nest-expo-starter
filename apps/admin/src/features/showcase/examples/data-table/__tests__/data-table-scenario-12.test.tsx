@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Scenario 12, Freight & Cargo Services, used: the lane matrix with a split bar per lane on one shared scale, the key
-// figures of the whole matrix, the busiest origin first, a sort by the origin's name, and the side sheet
+// figures of the whole matrix, the busiest origin first, a sort by the origin's name and by a destination, and the side sheet
 // that lists a port's lanes; axe finds nothing serious.
 import { FREIGHT_PORTS, type FreightRow, FreightRowSchema } from "@repo/contracts/showcase";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
@@ -89,6 +89,17 @@ describe("DataTableScenario12Example", () => {
     // The API sorts them.
     await waitFor((): void => {
       expect(shownOrigins()).toEqual(ORIGINS.map((row): string => row.origin).toSorted((a, b): number => a.localeCompare(b)));
+    });
+  });
+
+  it("sorts by a destination's headhaul on the API, the port itself last", async () => {
+    const user = userEvent.setup();
+    await renderOver(storedApi(FREIGHT_DATASET), <DataTableScenario12Example />);
+
+    await user.click(screen.getByRole("button", { name: /^Penang/ }));
+    const toPenang = (row: FreightRow): number => row.lanes["MYPEN"]?.headhaul ?? -1;
+    await waitFor((): void => {
+      expect(shownOrigins()).toEqual(ORIGINS.toSorted((a, b): number => toPenang(b) - toPenang(a)).map((row) => row.origin));
     });
   });
 

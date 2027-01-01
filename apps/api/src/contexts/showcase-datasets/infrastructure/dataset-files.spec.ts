@@ -33,7 +33,7 @@ const FINGERPRINTS: Readonly<Record<string, string>> = {
   "file-entries": "debc0ab3",
   "file-type-files": "ab53b3fd",
   "fourplex-pro-forma": "e96d720e",
-  "freight-cargo-services": "a361c094",
+  "freight-cargo-services": "44a6c48a",
   "hr-scorecard": "b153ee5d",
   integrations: "2807fabc",
   "inventory-manager": "f5f84043",

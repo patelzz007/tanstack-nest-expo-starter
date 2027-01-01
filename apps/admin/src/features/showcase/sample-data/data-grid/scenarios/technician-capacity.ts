@@ -7,6 +7,7 @@ import {
   TECHNICIAN_CAPACITY_HOLIDAYS,
   TECHNICIAN_WORKDAY_HOURS,
   type TechnicianCapacityRow,
+  TechnicianCapacityRecordSchema,
   TechnicianCapacityRowSchema,
   TechnicianDayStateSchema,
   TechnicianSkillSchema,
@@ -29,22 +30,6 @@ export {
 };
 
 type DayState = z.output<typeof TechnicianDayStateSchema>;
-
-/**
- * A technician as this generator makes it, with `hours` as one map. The API's file stores each day's hours as a field
- * of its own (`hours-2026-12-01`), which `TechnicianCapacityRowSchema` reads back into this shape.
- */
-const GeneratedTechnicianSchema: z.ZodType<TechnicianCapacityRow> = z.object({
-  id: z.string(),
-  name: z.string(),
-  skill: TechnicianSkillSchema,
-  base: z.string(),
-  hours: z.record(z.iso.date(), z.int().min(0).max(12)),
-  dayStates: z.record(z.iso.date(), TechnicianDayStateSchema),
-  bookedHours: z.int().min(0),
-  capacityHours: z.int().min(0),
-  utilisation: z.number().min(0),
-});
 
 /** One day of one technician. */
 interface TechnicianDay {
@@ -134,7 +119,7 @@ export const technicianCapacityDataset = defineSampleDataset<TechnicianCapacityR
     preset: "matrix",
   },
   mode: "eager",
-  rowSchema: GeneratedTechnicianSchema,
+  rowSchema: TechnicianCapacityRecordSchema,
   rowId: (row): string => row.id,
   defaultSize: 20,
   maxSize: 200,
