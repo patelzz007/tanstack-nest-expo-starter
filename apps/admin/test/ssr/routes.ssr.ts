@@ -12,6 +12,27 @@ import { FakeAdminApi } from "../todos/fake-admin-api";
 const server = await loadServer(new URL("../../dist/server/server.js", import.meta.url));
 const stub = await StubApi.start([todo(2, { title: "Buy milk" }), todo(1, { title: "Call Ann" })]);
 FakeAdminApi.addTo(stub.api);
+/** The one member the stub's dataset of 487 answers, as the API would send it. */
+const SERVER_RENDERED_MEMBER = {
+  id: "MEM-0001",
+  name: "Serena Rendered",
+  initials: "SR",
+  email: "serena@example.com",
+  company: "Orthavi Foods",
+  department: "Engineering",
+  team: "Platform",
+  role: "Software engineer",
+  country: "Malaysia",
+  countryCode: "MY",
+  flag: "🇲🇾",
+  status: "active",
+  presence: "online",
+  balance: 125_000,
+  transactions: 12,
+  joinedAt: 1_700_000_000_000,
+  lastActiveAt: 1_700_000_000_000,
+  bio: "Looks after the release pipeline.",
+};
 const siteUrl = process.env["VITE_SITE_URL"] ?? "http://localhost:3001";
 
 const cookies = new Map<LocalAccount, string>([
@@ -141,6 +162,16 @@ describe("admin server rendering", () => {
 
     expect(response.status).toBe(200);
     expect(readPage(await response.text()).headings).toHaveLength(1);
+  });
+
+  it("renders a data table's first page, as the API answered it, into the HTML", async () => {
+    // Free example 34 reads /showcase-datasets/team-members-487; the server waits for its first page (#51).
+    stub.api.showcasePages.set("team-members-487", { rows: [SERVER_RENDERED_MEMBER], total: 487, nextCursor: null });
+    const html = await (await request("/components/data-table")).text();
+    stub.api.showcasePages.clear();
+
+    expect(readPage(html).text).toContain("Serena Rendered");
+    expect(readPage(html).text).toContain("of 487");
   });
 
   it("includes the live previews, not only their frames", async () => {
