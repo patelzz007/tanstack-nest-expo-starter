@@ -1,8 +1,9 @@
 import type { GridExportRequest } from "@repo/contracts";
+import { describe, expect, it } from "vite-plus/test";
 
-import { only, ROWS, SAMPLE } from "../../../test/support/grid-rows.js";
-import { ApiException } from "../errors/api-exception.js";
-import { exportTable } from "./grid-export.js";
+import { only, ROWS, SAMPLE } from "../../test/grid-rows.js";
+import { exportTable } from "../grid-export.js";
+import { GridRefusal } from "../grid-refusal.js";
 
 const request: GridExportRequest = {
   sorting: [{ field: "score", direction: "desc", nulls: "last" }],
@@ -34,7 +35,7 @@ describe("exportTable", () => {
     const columns = [{ field: "secret", header: "Secret" }];
     const call = (): object => exportTable(SAMPLE, ROWS, { ...request, columns });
 
-    expect(call).toThrow(ApiException);
+    expect(call).toThrow(GridRefusal);
     expect(call).toThrow(
       expect.objectContaining({ fieldErrors: { "body.columns.0.field": ["No column secret can be exported"] } }),
     );

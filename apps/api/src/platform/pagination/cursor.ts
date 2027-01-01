@@ -1,12 +1,11 @@
 import type { Page } from "@repo/contracts";
+import { encodeCursor } from "@repo/grid-engine";
 import type { z } from "zod";
 
 import { ApiException } from "../errors/api-exception.js";
 
-/** Writes a position as the opaque text that callers pass back. */
-export function encodeCursor<TPosition>(position: TPosition): string {
-  return Buffer.from(JSON.stringify(position)).toString("base64url");
-}
+/** Writes a position as the opaque text that callers pass back (the grid engine's cursor text). */
+export { encodeCursor };
 
 /** Reads a position back, or fails as invalid input when the text is not one of ours. */
 export function decodeCursor<TPosition>(schema: z.ZodType<TPosition>, cursor: string): TPosition {

@@ -1,6 +1,6 @@
 import type { GridAnalyticsGroupsRequest, GridAnalyticsPivotRequest } from "@repo/contracts";
 
-import { defineGridCatalog, type GridCatalog } from "../../src/platform/grid/grid-catalog.js";
+import { defineGridCatalog, type GridCatalog } from "../src/grid-catalog.js";
 
 /** A sale: text, boolean and instant fields to group by, money in sen and a decimal score to aggregate. */
 export interface Sale {

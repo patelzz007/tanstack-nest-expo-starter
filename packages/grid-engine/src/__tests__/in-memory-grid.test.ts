@@ -1,10 +1,11 @@
 import type { GridPage, GridQuery, GridSort } from "@repo/contracts";
+import { describe, expect, it } from "vite-plus/test";
 
-import { ALPHA, gridQuery, only, ROWS, type Row, SAMPLE } from "../../../test/support/grid-rows.js";
-import { ApiException } from "../errors/api-exception.js";
-import { encodeCursor } from "../pagination/cursor.js";
-import { defineGridCatalog } from "./grid-catalog.js";
-import { compilePredicate, compareSortKeys, facetRows, orRefuse, pageRows, selectRows } from "./in-memory-grid.js";
+import { ALPHA, gridQuery, only, ROWS, type Row, SAMPLE } from "../../test/grid-rows.js";
+import { encodeCursor } from "../cursor-text.js";
+import { defineGridCatalog } from "../grid-catalog.js";
+import { GridRefusal } from "../grid-refusal.js";
+import { compilePredicate, compareSortKeys, facetRows, orRefuse, pageRows, selectRows } from "../in-memory-grid.js";
 
 const ids = (rows: readonly Row[]): string[] => rows.map(({ id }: Row): string => id);
 const sortBy = (field: string, direction: GridSort["direction"], nulls: GridSort["nulls"] = "last"): GridSort[] => [
@@ -16,7 +17,7 @@ function refusal(call: () => object): Record<string, string[]> {
   try {
     call();
   } catch (error) {
-    if (error instanceof ApiException && error.code === "VALIDATION_FAILED") return error.fieldErrors;
+    if (error instanceof GridRefusal) return error.fieldErrors;
     throw error;
   }
   throw new Error("It did not fail");

@@ -1,6 +1,5 @@
 import type { GeneratedRecord } from "@repo/contracts";
-
-import { defineGridCatalog, type GridCatalog } from "../../../platform/grid/grid-catalog.js";
+import { defineGridCatalog, type GridCatalog } from "@repo/grid-engine";
 
 /**
  * The fields of the generated records a grid may use. Every one can be filtered; only those that follow the index can

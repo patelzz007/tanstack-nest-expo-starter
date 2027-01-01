@@ -1,5 +1,6 @@
 import { HttpException } from "@nestjs/common";
 import { ERROR_STATUS, type ErrorCode, ErrorCodeSchema, type ErrorEnvelope } from "@repo/contracts";
+import { GridRefusal } from "@repo/grid-engine";
 
 import { ApiException } from "./api-exception.js";
 
@@ -33,6 +34,8 @@ function codeForStatus(status: number): ErrorCode {
 /** Turns anything that was thrown into a failure that is safe to send. */
 export function toApiException(error: Error): ApiException {
   if (error instanceof ApiException) return error;
+  // A grid request the engine refused is invalid input, sent with its field errors.
+  if (error instanceof GridRefusal) return new ApiException(error.code, error.message, error.fieldErrors);
 
   const code = error instanceof HttpException ? codeForStatus(error.getStatus()) : "INTERNAL_ERROR";
   return new ApiException(code, PUBLIC_MESSAGES[code]);

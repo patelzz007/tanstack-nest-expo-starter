@@ -12,10 +12,10 @@ import {
   type ShowcaseRowsChanged,
   type ShowcaseRowVersion,
 } from "@repo/contracts";
+import { csvChunks } from "@repo/grid-engine";
 
 import { DownloadHandler, fileOf } from "../../../../platform/contract/download-handler.decorator.js";
 import { HttpHandler } from "../../../../platform/contract/http-handler.decorator.js";
-import { csvChunks } from "../../../../platform/export/csv.js";
 import { AddDatasetRowCommand } from "../../application/commands/add-dataset-row.js";
 import { ChangeDatasetRowCommand } from "../../application/commands/change-dataset-row.js";
 import { ChangeMatchingRowsCommand } from "../../application/commands/change-matching-rows.js";

@@ -1,6 +1,7 @@
 import type { GridGroupSort } from "@repo/contracts";
+import { describe, expect, it } from "vite-plus/test";
 
-import { NORTH_WON, SALE_ROWS, type Sale, SALES } from "../../../test/support/analytics-rows.js";
+import { NORTH_WON, SALE_ROWS, type Sale, SALES } from "../../test/analytics-rows.js";
 import {
   aggregateOf,
   aggregatesOf,
@@ -15,8 +16,8 @@ import {
   refuseUnlessValid,
   sortGroups,
   wireAggregates,
-} from "./grid-aggregate.js";
-import type { GridFieldSpec } from "./grid-catalog.js";
+} from "../grid-aggregate.js";
+import type { GridFieldSpec } from "../grid-catalog.js";
 
 const sum: GridAggregationPlan = { aggregator: "sum", scale: 2, rounding: "half-even" };
 

@@ -5,10 +5,11 @@ import type {
   GridAnalyticsGroupsResult,
   GridGroupKey,
 } from "@repo/contracts";
+import { describe, expect, it } from "vite-plus/test";
 
-import { groupsRequest, NORTH_WON, SALE_ROWS, type Sale, SALES } from "../../../test/support/analytics-rows.js";
-import { ApiException } from "../errors/api-exception.js";
-import { analyseGroups } from "./grid-groups.js";
+import { groupsRequest, NORTH_WON, SALE_ROWS, type Sale, SALES } from "../../test/analytics-rows.js";
+import { analyseGroups } from "../grid-groups.js";
+import { GridRefusal } from "../grid-refusal.js";
 
 const north: GridGroupKey = { kind: "value", value: "North" };
 
@@ -25,7 +26,7 @@ function refusal(call: () => object): Record<string, string[]> {
   try {
     call();
   } catch (error) {
-    if (error instanceof ApiException && error.code === "VALIDATION_FAILED") return error.fieldErrors;
+    if (error instanceof GridRefusal) return error.fieldErrors;
     throw error;
   }
   throw new Error("It did not fail");

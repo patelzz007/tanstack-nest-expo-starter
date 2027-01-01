@@ -59,7 +59,7 @@ const NO_SERVER_ONLY: ImportPattern[] = [
       "Rule 60 §10.1: Node's modules do not run in a browser or on a phone. In a TanStack Start app, put server code in src/server.ts or a `*.server.ts` file; in a shared package, keep it in a Node-only entry.",
   },
   {
-    regex: "^@repo/(seo/compression|quality-gates|showcase-generator|upstream-sync)(/|$)",
+    regex: "^@repo/(seo/compression|quality-gates|showcase-generator|upstream-sync|grid-engine)(/|$)",
     message:
       "Rule 60 §18: this module runs only in Node (a server or the build). Import it from src/server.ts or a `*.server.ts` file, or from a build script.",
   },

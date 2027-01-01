@@ -1,4 +1,5 @@
-import { defineGridCatalog, type GridCatalog } from "../../../platform/grid/grid-catalog.js";
+import { defineGridCatalog, type GridCatalog } from "@repo/grid-engine";
+
 import type { TodoRecord } from "./todo-records.js";
 
 /**

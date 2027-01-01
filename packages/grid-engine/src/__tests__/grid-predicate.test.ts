@@ -1,8 +1,9 @@
 import type { GridFilterCondition, GridFilterGroup, GridMatch } from "@repo/contracts";
+import { describe, expect, it } from "vite-plus/test";
 
-import { only, ROWS, type Row, SAMPLE } from "../../../test/support/grid-rows.js";
-import { allOf, type GridPredicate, MATCH_ALL, translateMatch } from "./grid-predicate.js";
-import { compilePredicate } from "./in-memory-grid.js";
+import { only, ROWS, type Row, SAMPLE } from "../../test/grid-rows.js";
+import { allOf, type GridPredicate, MATCH_ALL, translateMatch } from "../grid-predicate.js";
+import { compilePredicate } from "../in-memory-grid.js";
 
 /** The ids of the sample rows that a match matches. */
 function idsMatching(match: GridMatch): string[] {

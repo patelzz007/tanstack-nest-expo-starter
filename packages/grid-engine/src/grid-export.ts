@@ -2,12 +2,12 @@
 // Only fields of the catalog can be columns, so an export never leaks a field the grid may not show (spec §10).
 import type { GridExportColumn, GridExportRequest } from "@repo/contracts";
 
-import { ApiException } from "../errors/api-exception.js";
-import type { CsvTable } from "../export/csv.js";
-import { instantText } from "../export/instant-text.js";
+import type { CsvTable } from "./csv.js";
 import type { GridCatalog, GridFieldSpec } from "./grid-catalog.js";
 import { GridIssues } from "./grid-predicate.js";
+import { GridRefusal } from "./grid-refusal.js";
 import { selectRows } from "./in-memory-grid.js";
+import { instantText } from "./instant-text.js";
 
 /**
  * A row's field as the text of a cell: the field's own export text if it has one, an instant in the viewer's time zone,
@@ -36,7 +36,7 @@ export function exportTable<TRow>(rows: readonly TRow[], catalog: GridCatalog<TR
     if (spec === undefined) issues.add(`body.columns.${index}.field`, `No column ${field} can be exported`);
     return spec === undefined ? [] : [spec];
   });
-  if (!issues.isEmpty) throw new ApiException("VALIDATION_FAILED", "The grid query is not valid", issues.toFieldErrors());
+  if (!issues.isEmpty) throw new GridRefusal("The grid query is not valid", issues.toFieldErrors());
 
   return {
     header: request.columns.map(({ header }: GridExportColumn): string => header),

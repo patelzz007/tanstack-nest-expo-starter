@@ -53,6 +53,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
+    "@repo/grid-engine": "workspace:*",
     "@repo/showcase-generator": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@tanstack/devtools-vite": "^0.8.8",

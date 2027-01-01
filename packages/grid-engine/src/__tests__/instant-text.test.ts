@@ -1,4 +1,6 @@
-import { instantText } from "./instant-text.js";
+import { describe, expect, it } from "vite-plus/test";
+
+import { instantText } from "../instant-text.js";
 
 // 1:00 on 1 January 2027 in Kuala Lumpur, which is 13:00 on 31 December 2026 in New York (the owner's example).
 const NEW_YEAR_IN_KL = Date.UTC(2026, 11, 31, 17, 0, 0, 0);

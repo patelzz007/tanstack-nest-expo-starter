@@ -1,12 +1,13 @@
 // The date and multi kinds (#51): a calendar day that orders by date, and a list that a filter asks whether it holds
 // one of some values, through translation, evaluation, order, counts and export alike.
 import type { GridFilterCondition, GridMatch, GridQuery } from "@repo/contracts";
+import { describe, expect, it } from "vite-plus/test";
 
-import { gridQuery, only } from "../../../test/support/grid-rows.js";
-import { defineGridCatalog, type GridCatalog } from "./grid-catalog.js";
-import { exportTable } from "./grid-export.js";
-import { translateMatch } from "./grid-predicate.js";
-import { compilePredicate, facetRows, pageRows } from "./in-memory-grid.js";
+import { gridQuery, only } from "../../test/grid-rows.js";
+import { defineGridCatalog, type GridCatalog } from "../grid-catalog.js";
+import { exportTable } from "../grid-export.js";
+import { translateMatch } from "../grid-predicate.js";
+import { compilePredicate, facetRows, pageRows } from "../in-memory-grid.js";
 
 /** A task with a due day, maybe none, and its tags. */
 interface Task {

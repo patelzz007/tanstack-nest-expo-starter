@@ -6,8 +6,8 @@ import {
   type GridPage,
   type GridQuery,
 } from "@repo/contracts";
+import { GridRefusal } from "@repo/grid-engine";
 
-import { ApiException } from "../../../platform/errors/api-exception.js";
 import { GENERATED_RECORDS_CATALOG } from "./generated-records-catalog.js";
 import { GENERATED_SCAN_LIMIT, GeneratedRecords } from "./generated-records.js";
 import { choose, FIRST_RECORD_AT, generatedRecord } from "./record-generator.js";
@@ -43,7 +43,7 @@ function fieldErrorsOf(call: () => void): Readonly<Record<string, readonly strin
   try {
     call();
   } catch (error) {
-    if (error instanceof ApiException) return error.fieldErrors;
+    if (error instanceof GridRefusal) return error.fieldErrors;
     throw error;
   }
   return undefined;

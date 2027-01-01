@@ -1,6 +1,6 @@
 import type { GridFilterCondition, GridFilterGroup, GridQuery } from "@repo/contracts";
 
-import { defineGridCatalog, type GridCatalog } from "../../src/platform/grid/grid-catalog.js";
+import { defineGridCatalog, type GridCatalog } from "../src/grid-catalog.js";
 
 /** A row with a field of every kind, nullable and not. */
 export interface Row {

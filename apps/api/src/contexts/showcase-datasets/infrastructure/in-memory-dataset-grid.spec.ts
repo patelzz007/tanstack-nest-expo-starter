@@ -1,6 +1,6 @@
 import type { GridQuery } from "@repo/contracts";
+import { GridRefusal } from "@repo/grid-engine";
 
-import { ApiException } from "../../../platform/errors/api-exception.js";
 import { type DatasetField, ShowcaseDataset } from "../domain/showcase-dataset.js";
 import { InMemoryDatasetGrid } from "./in-memory-dataset-grid.js";
 
@@ -60,7 +60,7 @@ describe("InMemoryDatasetGrid", () => {
 
   it("refuses a field the dataset does not list", () => {
     expect(() => grid.page(dataset, query({ sorting: [{ field: "secret", direction: "asc", nulls: "last" }] }))).toThrow(
-      ApiException,
+      GridRefusal,
     );
   });
 
@@ -117,11 +117,11 @@ describe("InMemoryDatasetGrid", () => {
   });
 
   it("refuses to count a field that is not facetable, naming each", () => {
-    let refused: ApiException | undefined;
+    let refused: GridRefusal | undefined;
     try {
       grid.facets(dataset, { match: { filter: null, search: "" }, fields: ["risk", "customer", "amount"] });
     } catch (error) {
-      if (error instanceof ApiException) refused = error;
+      if (error instanceof GridRefusal) refused = error;
     }
 
     expect(refused?.fieldErrors).toEqual({
@@ -141,7 +141,7 @@ describe("InMemoryDatasetGrid", () => {
         },
         search: "",
       }),
-    ).toThrow(ApiException);
+    ).toThrow(GridRefusal);
   });
 
   it("exports every matching row in the columns asked for", () => {

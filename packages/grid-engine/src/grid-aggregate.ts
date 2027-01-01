@@ -13,10 +13,10 @@
 //   are `empty`.
 import type { AggregateEntryWire, AggregateValueWire, GridFilterCondition, GridGroupKey, GridGroupSort } from "@repo/contracts";
 
-import { ApiException } from "../errors/api-exception.js";
 import type { GridCatalog, GridFieldSpec, GridMeasureKind, GridScalar } from "./grid-catalog.js";
 import { GridExactDecimal, type GridRoundingMode } from "./grid-decimal.js";
 import { GridIssues, type GridTranslation } from "./grid-predicate.js";
+import { GridRefusal } from "./grid-refusal.js";
 
 /** As a person sorts text: capitals make no difference, and 9 comes before 10, as the grid's rows sort. */
 const { compare: compareText } = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
@@ -69,7 +69,7 @@ export interface GridGroupBucket<TRow> {
 export function refuseUnlessValid(translations: readonly GridTranslation<object>[]): void {
   const errors = translations.flatMap((translation) => (translation.ok ? [] : Object.entries(translation.errors)));
   if (errors.length > 0) {
-    throw new ApiException("VALIDATION_FAILED", "The grid analytics request is not valid", Object.fromEntries(errors));
+    throw new GridRefusal("The grid analytics request is not valid", Object.fromEntries(errors));
   }
 }
 

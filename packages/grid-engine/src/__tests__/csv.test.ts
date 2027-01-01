@@ -1,4 +1,6 @@
-import { CSV_BOM, csvCell, csvChunks, csvLine } from "./csv.js";
+import { describe, expect, it } from "vite-plus/test";
+
+import { CSV_BOM, csvCell, csvChunks, csvLine } from "../csv.js";
 
 describe("csvCell", () => {
   it.each([

@@ -1,4 +1,6 @@
-import { defineGridCatalog, type GridFieldSpec } from "./grid-catalog.js";
+import { describe, expect, it } from "vite-plus/test";
+
+import { defineGridCatalog, type GridFieldSpec } from "../grid-catalog.js";
 
 interface Thing {
   readonly id: string;

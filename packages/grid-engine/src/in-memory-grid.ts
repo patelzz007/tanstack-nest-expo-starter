@@ -13,11 +13,11 @@ import type {
 } from "@repo/contracts";
 import { GRID_MAX_FACET_VALUES } from "@repo/contracts";
 
-import { ApiException } from "../errors/api-exception.js";
 import type { GridCatalog, GridFieldSpec, GridScalar } from "./grid-catalog.js";
 import { gridCursor, queryFingerprint, readGridCursor } from "./grid-cursor.js";
 import { type GridOrder, type GridOrderKey, translateSorting } from "./grid-order.js";
 import { type GridPredicate, type GridTextOp, type GridTranslation, translateMatch } from "./grid-predicate.js";
+import { GridRefusal } from "./grid-refusal.js";
 
 /** A test of a row, compiled once for a query. */
 export type RowTest<TRow> = (row: TRow) => boolean;
@@ -29,7 +29,7 @@ const INVALID_QUERY = "The grid query is not valid";
 
 /** The value of a translation, or a validation error with its problems. */
 export function orRefuse<TValue>(translation: GridTranslation<TValue>): TValue {
-  if (!translation.ok) throw new ApiException("VALIDATION_FAILED", INVALID_QUERY, translation.errors);
+  if (!translation.ok) throw new GridRefusal(INVALID_QUERY, translation.errors);
   return translation.value;
 }
 
@@ -211,7 +211,7 @@ function startAfterCursor<TRow>(
     const { read } = catalog.idField;
     const last = matches.find(({ row }: KeyedRow<TRow>): boolean => read(row) === position.after);
     if (last === undefined) {
-      throw new ApiException("VALIDATION_FAILED", "The cursor is not valid", {
+      throw new GridRefusal("The cursor is not valid", {
         [path]: ["The row this page ended at is gone. Start again from the first page"],
       });
     }
@@ -255,7 +255,7 @@ function pageOf<TRow>(
  */
 export function pageRows<TRow>(rows: readonly TRow[], catalog: GridCatalog<TRow>, query: GridQuery): GridPage<TRow> {
   if (query.grouping.length > 0) {
-    throw new ApiException("VALIDATION_FAILED", INVALID_QUERY, {
+    throw new GridRefusal(INVALID_QUERY, {
       "body.grouping": ["This grid groups the rows it shows itself"],
     });
   }
@@ -315,7 +315,7 @@ export function facetRows<TRow>(rows: readonly TRow[], catalog: GridCatalog<TRow
   const unknown = request.fields.filter((field: string): boolean => !catalog.fields.has(field));
   if (!predicate.ok || unknown.length > 0) {
     const errors = predicate.ok ? {} : predicate.errors;
-    throw new ApiException("VALIDATION_FAILED", INVALID_QUERY, {
+    throw new GridRefusal(INVALID_QUERY, {
       ...errors,
       ...(unknown.length > 0
         ? { "body.fields": unknown.map((field: string): string => `No column ${field} can be counted`) }

@@ -8,11 +8,8 @@ import type {
   GridPage,
   GridQuery,
 } from "@repo/contracts";
+import { analyseRows, exportTable, facetRows, pageRows, selectRows } from "@repo/grid-engine";
 
-import { exportTable } from "../../../platform/grid/grid-export.js";
-import { analyseGroups } from "../../../platform/grid/grid-groups.js";
-import { analysePivot } from "../../../platform/grid/grid-pivot.js";
-import { facetRows, pageRows, selectRows } from "../../../platform/grid/in-memory-grid.js";
 import type { TodoExportTable, TodoGridReader, TodoSelector } from "../application/ports/todo-grid.js";
 import type { InMemoryTodos } from "./in-memory-todos.js";
 import { TODO_GRID_CATALOG } from "./todo-grid-catalog.js";
@@ -37,10 +34,7 @@ export class InMemoryTodoGrid implements TodoGridReader, TodoSelector {
 
   /** The matching todos grouped and counted, or pivoted, by the fields the catalog lets a grid group by. */
   public analytics(request: GridAnalyticsRequest): GridAnalyticsResult<TodoRecord> {
-    const todos = this.todos.snapshot();
-    return request.kind === "groups"
-      ? analyseGroups(todos, TODO_GRID_CATALOG, request)
-      : analysePivot(todos, TODO_GRID_CATALOG, request);
+    return analyseRows(this.todos.snapshot(), TODO_GRID_CATALOG, request);
   }
 
   /** Every matching todo, as text. */

@@ -1,4 +1,6 @@
-import { GridExactDecimal, type GridRoundingMode } from "./grid-decimal.js";
+import { describe, expect, it } from "vite-plus/test";
+
+import { GridExactDecimal, type GridRoundingMode } from "../grid-decimal.js";
 
 /** The decimal of a finite number. */
 function decimal(value: number): GridExactDecimal {

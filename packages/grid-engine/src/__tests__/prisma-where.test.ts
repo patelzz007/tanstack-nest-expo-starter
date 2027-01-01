@@ -6,12 +6,13 @@ import {
   GridFilterGroupSchema,
   type GridFilterNode,
 } from "@repo/contracts";
+import { describe, expect, it } from "vite-plus/test";
 import { z } from "zod";
 
-import { only, ROWS } from "../../../test/support/grid-rows.js";
-import { translateSorting } from "./grid-order.js";
-import { type GridPredicate, translateMatch } from "./grid-predicate.js";
-import { toPrismaOrderBy, toPrismaWhere } from "./prisma-where.js";
+import { only, ROWS } from "../../test/grid-rows.js";
+import { translateSorting } from "../grid-order.js";
+import { type GridPredicate, translateMatch } from "../grid-predicate.js";
+import { toPrismaOrderBy, toPrismaWhere } from "../prisma-where.js";
 
 /** The predicate of a filter that translates. */
 function predicateOf(filter: GridFilterGroup | null, search = ""): GridPredicate {

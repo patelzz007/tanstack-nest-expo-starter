@@ -25,8 +25,7 @@ import {
 } from "@repo/contracts";
 import { z } from "zod";
 
-import { ApiException } from "../errors/api-exception.js";
-import { encodeCursor } from "../pagination/cursor.js";
+import { encodeCursor } from "./cursor-text.js";
 import {
   aggregatesOf,
   groupCondition,
@@ -45,6 +44,7 @@ import type { GridCatalog, GridFieldSpec } from "./grid-catalog.js";
 import { readCursorAt } from "./grid-cursor.js";
 import { translateSorting } from "./grid-order.js";
 import { translateMatch } from "./grid-predicate.js";
+import { GridRefusal } from "./grid-refusal.js";
 import { compareSortKeys, compilePredicate, orRefuse, sortKeyOf } from "./in-memory-grid.js";
 
 const FINGERPRINT_LENGTH = 16;
@@ -206,7 +206,7 @@ export function analyseGroups<TRow>(
       const text = pathText(cursor.path);
       const position = readCursorAt(GroupPositionSchema, cursor.cursor, fingerprint, `body.cursors.${String(index)}.cursor`);
       if (position.path !== text) {
-        throw new ApiException("VALIDATION_FAILED", "The cursor is not valid", {
+        throw new GridRefusal("The cursor is not valid", {
           [`body.cursors.${String(index)}.cursor`]: ["This cursor belongs to another group"],
         });
       }

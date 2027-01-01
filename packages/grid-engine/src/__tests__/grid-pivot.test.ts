@@ -1,8 +1,9 @@
 import type { GridAnalyticsPivotRequest, GridAnalyticsPivotResult, GridGroupKey, GridPivotGroup } from "@repo/contracts";
+import { describe, expect, it } from "vite-plus/test";
 
-import { NORTH_WON, pivotRequest, SALE_ROWS, type Sale, SALES } from "../../../test/support/analytics-rows.js";
-import { ApiException } from "../errors/api-exception.js";
-import { analysePivot } from "./grid-pivot.js";
+import { NORTH_WON, pivotRequest, SALE_ROWS, type Sale, SALES } from "../../test/analytics-rows.js";
+import { analysePivot } from "../grid-pivot.js";
+import { GridRefusal } from "../grid-refusal.js";
 
 /** The pivot of the sample for a request with these parts. */
 function pivot(parts: Partial<GridAnalyticsPivotRequest> = {}, rows: readonly Sale[] = SALE_ROWS): GridAnalyticsPivotResult {
@@ -121,7 +122,7 @@ describe("a pivot", () => {
         measures: [{ id: "status", field: "status", aggregations: [{ aggregator: "count" }] }],
       });
     } catch (error) {
-      if (error instanceof ApiException) errors = error.fieldErrors;
+      if (error instanceof GridRefusal) errors = error.fieldErrors;
     }
     expect(errors).toEqual({
       "body.groupBy.0.field": ["No column amount can be grouped by"],

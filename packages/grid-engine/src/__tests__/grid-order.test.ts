@@ -1,7 +1,8 @@
 import type { GridSort } from "@repo/contracts";
+import { describe, expect, it } from "vite-plus/test";
 
-import { ROWS } from "../../../test/support/grid-rows.js";
-import { translateSorting } from "./grid-order.js";
+import { ROWS } from "../../test/grid-rows.js";
+import { translateSorting } from "../grid-order.js";
 
 describe("translateSorting", () => {
   it("keeps the order asked for and ends it with the unique field", () => {

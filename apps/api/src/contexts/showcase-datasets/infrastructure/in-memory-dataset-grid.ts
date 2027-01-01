@@ -8,12 +8,8 @@ import type {
   GridPage,
   GridQuery,
 } from "@repo/contracts";
+import { analyseRows, exportTable, GridRefusal, facetRows, pageRows, selectRows } from "@repo/grid-engine";
 
-import { ApiException } from "../../../platform/errors/api-exception.js";
-import { exportTable } from "../../../platform/grid/grid-export.js";
-import { analyseGroups } from "../../../platform/grid/grid-groups.js";
-import { analysePivot } from "../../../platform/grid/grid-pivot.js";
-import { facetRows, pageRows, selectRows } from "../../../platform/grid/in-memory-grid.js";
 import type { DatasetExportTable, ShowcaseDatasetGrid } from "../application/ports/showcase-datasets.js";
 import type { DatasetField, DatasetRow, ShowcaseDataset } from "../domain/showcase-dataset.js";
 import { datasetCatalog } from "./dataset-catalog.js";
@@ -38,7 +34,7 @@ export class InMemoryDatasetGrid implements ShowcaseDatasetGrid {
     );
     const refused = request.fields.filter((field: string): boolean => !facetable.has(field));
     if (refused.length > 0) {
-      throw new ApiException("VALIDATION_FAILED", "The grid query is not valid", {
+      throw new GridRefusal("The grid query is not valid", {
         "body.fields": refused.map((field: string): string => `No column ${field} can be counted`),
       });
     }
@@ -50,10 +46,7 @@ export class InMemoryDatasetGrid implements ShowcaseDatasetGrid {
    * any other field is refused as invalid input.
    */
   public analytics(dataset: ShowcaseDataset, request: GridAnalyticsRequest): GridAnalyticsResult<DatasetRow> {
-    const catalog = datasetCatalog(dataset);
-    return request.kind === "groups"
-      ? analyseGroups(dataset.rows(), catalog, request)
-      : analysePivot(dataset.rows(), catalog, request);
+    return analyseRows(dataset.rows(), datasetCatalog(dataset), request);
   }
 
   /** Every matching row, as text. */

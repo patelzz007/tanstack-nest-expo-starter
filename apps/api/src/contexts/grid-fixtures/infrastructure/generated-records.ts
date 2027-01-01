@@ -8,14 +8,19 @@ import {
   type GridPagination,
   type GridQuery,
 } from "@repo/contracts";
+import {
+  compilePredicate,
+  GridRefusal,
+  type GridOrder,
+  orRefuse,
+  queryFingerprint,
+  readCursorAt,
+  type RowTest,
+  translateMatch,
+  translateSorting,
+} from "@repo/grid-engine";
 import { z } from "zod";
 
-import { ApiException } from "../../../platform/errors/api-exception.js";
-import { queryFingerprint, readCursorAt } from "../../../platform/grid/grid-cursor.js";
-import type { GridOrder } from "../../../platform/grid/grid-order.js";
-import { translateSorting } from "../../../platform/grid/grid-order.js";
-import { translateMatch } from "../../../platform/grid/grid-predicate.js";
-import { compilePredicate, orRefuse, type RowTest } from "../../../platform/grid/in-memory-grid.js";
 import { encodeCursor } from "../../../platform/pagination/cursor.js";
 import type { GeneratedRecordReader } from "../application/ports/generated-records.js";
 import { GENERATED_RECORDS_CATALOG } from "./generated-records-catalog.js";
@@ -30,8 +35,8 @@ const INVALID_QUERY = "The grid query is not valid";
 const NextIndexSchema = z.strictObject({ query: z.string(), next: z.number().int().min(0).max(GENERATED_RECORD_COUNT) });
 
 /** Refuses a query, naming the part that is wrong. */
-function refuse(path: string, message: string): ApiException {
-  return new ApiException("VALIDATION_FAILED", INVALID_QUERY, { [path]: [message] });
+function refuse(path: string, message: string): GridRefusal {
+  return new GridRefusal(INVALID_QUERY, { [path]: [message] });
 }
 
 /** The index a step of a read reaches: from the start forwards, or from the end backwards. */

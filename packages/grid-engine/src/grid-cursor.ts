@@ -6,10 +6,10 @@ import { createHash } from "node:crypto";
 import { CursorSchema, type GridMatch } from "@repo/contracts";
 import { z } from "zod";
 
-import { ApiException } from "../errors/api-exception.js";
-import { encodeCursor } from "../pagination/cursor.js";
+import { encodeCursor } from "./cursor-text.js";
 import type { GridScalar } from "./grid-catalog.js";
 import type { GridOrder } from "./grid-order.js";
+import { GridRefusal } from "./grid-refusal.js";
 
 const FINGERPRINT_LENGTH = 16;
 const ScalarSchema = z.union([z.string(), z.number(), z.boolean(), z.null()]);
@@ -48,8 +48,7 @@ export function readCursorAt<TPosition extends { readonly query: string }>(
   query: string,
   path: string,
 ): TPosition {
-  const refuse = (): ApiException =>
-    new ApiException("VALIDATION_FAILED", "The cursor is not valid", { [path]: ["Start again from the first page"] });
+  const refuse = (): GridRefusal => new GridRefusal("The cursor is not valid", { [path]: ["Start again from the first page"] });
 
   let position: TPosition;
   try {
