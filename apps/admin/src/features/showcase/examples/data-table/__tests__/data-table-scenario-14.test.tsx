@@ -24,6 +24,7 @@ import { strategyScorecardDataset, type StrategyScorecardRow } from "@/features/
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
 import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { exportFile, memoryExportSink } from "./data-table-wiring-test-kit";
 
 const ROWS: readonly StrategyScorecardRow[] = strategyScorecardDataset.rows().toArray();
 
@@ -70,6 +71,17 @@ describe("DataTableScenario14Example", () => {
     }
     expect(shown(firstOf("kpi").name)).toBe(false);
     expect(await accessibilityViolations(document.body)).toEqual([]);
+  });
+
+  it("exports the open rows, the perspectives with their objectives under them, as an Excel workbook", async () => {
+    const user = userEvent.setup();
+    const sink = memoryExportSink();
+    render(<DataTableScenario14Example exportSink={sink} />, { wrapper: UiKitTestProviders });
+    const open = ROWS.filter((row): boolean => row.kind !== "kpi").length;
+    const { file, message } = await exportFile(user, sink, "Excel (XLSX)");
+    expect(file?.name).toBe("Strategy scorecard.xlsx");
+    expect(file?.mediaType).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    expect(message).toBe(`Saved Strategy scorecard.xlsx with ${String(open)} rows.`);
   });
 
   it("opens an objective on its KPIs", async () => {

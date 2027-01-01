@@ -978,7 +978,7 @@
   {
     "id": "c-data-table-scenario-14",
     "label": "Strategy Scorecard",
-    "description": "A balanced scorecard as a three-level tree of perspectives, objectives and KPIs: weight, score against target, status, monthly change and a dot-matrix history. Uses expanding, pinning, grid keys, a row menu that rescores a KPI with Undo, a side sheet that checks weights total 100 % and a key-figure band.",
+    "description": "A balanced scorecard as a three-level tree of perspectives, objectives and KPIs: weight, score against target, status, monthly change and a dot-matrix history. Uses expanding, pinning, grid keys, a row menu that rescores a KPI with Undo, a side sheet checking weights total 100 %, a key-figure band and Excel export.",
     "file": "data-table-scenario-14",
     "export": "DataTableScenario14Example",
     "group": "Advanced scenarios"

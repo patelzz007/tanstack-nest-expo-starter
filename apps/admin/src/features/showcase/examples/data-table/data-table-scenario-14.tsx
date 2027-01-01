@@ -2,7 +2,8 @@
 // perspectives over nine objectives over thirty KPIs. Each node shows its weight in its parent, its 0–100 score against
 // the target of 75 (a parent's is the weighted average of its children's), its status, this month's change and a year
 // of scores as a dot matrix. A KPI's menu changes how it is scored, with Undo; the side sheet opens a node with its
-// children and checks that their weights add up to 100 %.
+// children and checks that their weights add up to 100 %. The Export menu writes the open rows as an Excel workbook,
+// each objective and KPI an outline level under its parent.
 //
 // The plain table path: the analytics view draws no tree, so the roll-up comes with the dataset (weighted, like
 // aggregation's weightedAverage), and the band of key figures is drawn above the table from every node, open or not.
@@ -33,7 +34,14 @@ import {
   type StrategyScorecardRow,
 } from "@/features/showcase/sample-data/data-grid";
 
-import { localCommandPort, recordOf, ScenarioKpiBand, withRecord } from "./data-table-scenario-parts";
+import {
+  exportingTo,
+  localCommandPort,
+  recordOf,
+  ScenarioKpiBand,
+  withRecord,
+  type ExampleExportProps,
+} from "./data-table-scenario-parts";
 
 /** The score every node aims for. */
 export const SCORE_TARGET = 75;
@@ -344,7 +352,10 @@ function NodeSheet({
 const rowLabel: GridRowLabel = (row): string => row.getValue<string>("name");
 
 /** The features, built once: the table reads its list on the first render. */
-function scorecardFeatures(dispatch: (change: ScorecardChange) => void): readonly DataTableFeature[] {
+function scorecardFeatures(
+  dispatch: (change: ScorecardChange) => void,
+  exportSink: ExampleExportProps["exportSink"],
+): readonly DataTableFeature[] {
   const port = localCommandPort<GridRowActionCommand>((command: GridRowActionCommand): void =>
     dispatch(scorecardChangeOf(command)),
   );
@@ -364,20 +375,18 @@ function scorecardFeatures(dispatch: (change: ScorecardChange) => void): readonl
           <NodeSheet node={node} parts={CHILDREN.get(node.id) ?? []} />
         )),
     }),
-    // TODO(#51 follow-up): exporting({ formats: ["xlsx"] }) — the scorecard with its tree levels as outline rows. Not
-    // wired: the export finds row ids among the core model's top-level rows only (`getCoreRowModel().rows` in
-    // exporting.tsx, not `flatRows`), so any open sub-row is "undefined" and the export fails as duplicate ids; and
-    // it sends the open rows as a flat list, with no outline levels.
+    exportingTo(exportSink, { title: "Strategy scorecard", formats: ["xlsx"] }),
   ];
 }
 
 /**
  * Scenario 14. Open a perspective or an objective from the toggle in its first cell, or every node with "Expand all".
  * A KPI's menu scores it another way, with Undo. "Open" at a row's end shows the node and its children's weights.
+ * "Export as Excel" writes the rows that are open, each level an outline level of the sheet.
  */
-export function DataTableScenario14Example(): React.JSX.Element {
+export function DataTableScenario14Example({ exportSink }: ExampleExportProps = {}): React.JSX.Element {
   const [board, dispatch] = React.useReducer(scorecardBoardAfter, FIRST_BOARD);
-  const [features] = React.useState((): readonly DataTableFeature[] => scorecardFeatures(dispatch));
+  const [features] = React.useState((): readonly DataTableFeature[] => scorecardFeatures(dispatch, exportSink));
   const tree = React.useMemo((): readonly StrategyNode[] => strategyTree(board.rows), [board.rows]);
   const { changed } = board;
 

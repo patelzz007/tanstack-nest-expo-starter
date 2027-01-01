@@ -344,8 +344,6 @@ function featuresFor(
     expanding(),
     filterBuilder({ columns: { status: { kind: "enum", options: ORDER_STATUSES }, name: { kind: "text", label: "Customer" } } }),
     quickFilters({ presets: ORDER_PRESETS, labels: { presets: "Order status" } }),
-    // TODO(#51 follow-up): with an order open to its line items, the export fails: exporting() finds row ids among the
-    // core model's top-level rows only (`getCoreRowModel().rows`, not `flatRows`), so each open line reads "undefined".
     exportingTo(exportSink, { title: "Packing list", formats: ["pdf"] }),
   ];
 }

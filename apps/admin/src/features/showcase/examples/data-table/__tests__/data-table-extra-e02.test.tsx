@@ -168,14 +168,19 @@ describe("E2's handlers", () => {
     await waitFor((): void => expect(orderIds()).toEqual(ORDERS.slice(0, 10).map((order) => order.id)));
   });
 
-  it("writes the orders shown as a PDF packing list", async () => {
+  it("writes the orders shown as a PDF packing list, an open order's lines under it", async () => {
     const user = userEvent.setup();
     const sink = memoryExportSink();
     render(<DataTableExtraE02Example exportSink={sink} />, { wrapper: UiKitTestProviders });
+    const order = firstOnPage(() => true);
+    await user.click(within(rowOf(order.id)).getByRole("button", { name: `Expand ${order.id}` }));
+    // The page holds ten rows, an open order's lines among them; before the fix an open line stopped the export.
+    const shown = grid().querySelectorAll("tbody tr[data-row-id]").length;
+    expect(rowOf(`${order.id}-L1`)).toBeTruthy();
     const { file, message } = await exportFile(user, sink, "PDF");
     expect(file?.name).toBe("Packing list.pdf");
     expect(file?.mediaType).toBe("application/pdf");
-    expect(message).toBe("Saved Packing list.pdf with 10 rows.");
+    expect(message).toBe(`Saved Packing list.pdf with ${String(shown)} rows.`);
   });
 
   it("moves an order forward only, filling each newly done step as of the sample day", () => {

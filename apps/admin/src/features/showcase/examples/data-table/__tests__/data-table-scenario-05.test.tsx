@@ -127,7 +127,7 @@ describe("DataTableScenario05Example", () => {
     expect(figure("New")).toContain("0");
   });
 
-  it("exports the queue shown as CSV, one line per application", async () => {
+  it("exports the queue shown as CSV, one line per application, and an open application's doors under it", async () => {
     const user = userEvent.setup();
     const sink = memoryExportSink();
     render(<DataTableScenario05Example exportSink={sink} />, { wrapper: UiKitTestProviders });
@@ -135,6 +135,13 @@ describe("DataTableScenario05Example", () => {
     expect(file?.name).toBe("Wholesale applications.csv");
     expect(message).toBe(`Saved Wholesale applications.csv with ${String(APPLICATIONS.length)} rows.`);
     expect(csvLines(file)).toHaveLength(APPLICATIONS.length + 1);
+    const application = withDoors();
+    await user.click(inGrid().getByRole("button", { name: `Expand ${application.company}` }));
+    await waitFor((): void => expect(rowOf(application.doors.at(0)?.id ?? "")).not.toBeNull());
+    const opened = await exportFile(user, sink, "CSV");
+    const rows = APPLICATIONS.length + application.doors.length;
+    expect(opened.message).toBe(`Saved Wholesale applications.csv with ${String(rows)} rows.`);
+    expect(csvLines(opened.file)).toHaveLength(rows + 1);
   });
 
   it("opens an application onto the doors it would supply", async () => {
