@@ -1,11 +1,15 @@
 // @vitest-environment jsdom
-import { fireEvent, screen } from "@testing-library/react";
+import type { GridSort } from "@repo/contracts";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
 
 import { DataTableFree27Example, VIRTUAL_MEMBERS } from "../data-table-free-27";
-import { expectAccessible, header, renderFree, rowIds, tableNamed, watchFreeExamples } from "./data-table-free-harness";
+import { idsInOrder, storedMembers } from "./data-table-free-fixtures";
+import { expectAccessible, header, renderServed, rowIds, tableNamed, watchFreeExamples } from "./data-table-free-harness";
 
 const TABLE = "Virtualised directory";
+/** The 2,000 members of the dataset. */
+const MEMBERS = storedMembers(2000);
 
 /** The sort button in the header of the column `label`. */
 function sortButton(label: string): HTMLElement {
@@ -34,26 +38,38 @@ describe("free example 27, virtualised rows", () => {
   });
 
   it("mounts only a window of the 2,000 members, first by name, and counts them all", async () => {
-    renderFree(DataTableFree27Example);
-    const byName = VIRTUAL_MEMBERS.toSorted((left, right): number => left.name.localeCompare(right.name, "en"));
+    const { asked } = await renderServed(DataTableFree27Example, TABLE);
+    const byName: GridSort[] = [{ field: "name", direction: "asc", nulls: "last" }];
+    expect(asked.at(0)).toEqual({
+      datasetId: VIRTUAL_MEMBERS,
+      query: {
+        sorting: byName,
+        filter: null,
+        search: "",
+        pagination: { kind: "cursor", cursor: null, pageSize: 500 },
+        grouping: [],
+      },
+    });
     const mounted = rowIds(TABLE);
-    expect(VIRTUAL_MEMBERS).toHaveLength(2000);
+    expect(MEMBERS).toHaveLength(2000);
     expect(mounted.length).toBeGreaterThan(0);
     expect(mounted.length).toBeLessThan(60);
-    expect(mounted.at(0)).toBe(byName.at(0)?.id);
+    expect(mounted.at(0)).toBe(idsInOrder(MEMBERS, { sorting: byName }).at(0));
     expect(tableNamed(TABLE).getAttribute("aria-rowcount")).toBe("2001");
     await expectAccessible();
   });
 
-  it("sorts the whole list, not just the window, by balance", () => {
-    renderFree(DataTableFree27Example);
+  it("sorts the whole list on the server, not just the window, by balance", async () => {
+    await renderServed(DataTableFree27Example, TABLE);
     fireEvent.click(sortButton("Balance"));
-    const richest = VIRTUAL_MEMBERS.toSorted((left, right): number => right.balance - left.balance).at(0);
-    expect(rowIds(TABLE).at(0)).toBe(richest?.id);
+    const richest = idsInOrder(MEMBERS, { sorting: [{ field: "balance", direction: "desc", nulls: "last" }] }).at(0);
+    await waitFor((): void => {
+      expect(rowIds(TABLE).at(0)).toBe(richest);
+    });
   });
 
-  it("widens a column from its resize handle", () => {
-    renderFree(DataTableFree27Example);
+  it("widens a column from its resize handle", async () => {
+    await renderServed(DataTableFree27Example, TABLE);
     const handle = screen.getByRole("separator", { name: "Resize Role" });
     const before = Number(handle.getAttribute("aria-valuenow"));
     fireEvent.keyDown(handle, { key: "ArrowRight" });

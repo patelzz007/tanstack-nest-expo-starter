@@ -5,8 +5,17 @@ import type * as React from "react";
 import { describe, expect, it } from "vite-plus/test";
 
 import { DataTableFree11Example, sortMenu } from "../data-table-free-11";
-import { FREE_MEMBERS, getMemberId, nameColumn, roleColumn } from "../data-table-free-members";
-import { expectAccessible, header, renderFree, rowIds, watchFreeExamples } from "./data-table-free-harness";
+import { getMemberId, nameColumn, roleColumn } from "../data-table-free-members";
+import { STORED_MEMBERS } from "./data-table-free-fixtures";
+import {
+  expectAccessible,
+  header,
+  renderFree,
+  openingQuery,
+  renderServed,
+  rowIds,
+  watchFreeExamples,
+} from "./data-table-free-harness";
 
 const TABLE = "Staff";
 
@@ -21,35 +30,40 @@ async function openMenu(column: string): Promise<void> {
 describe("free example 11, header sort menu", () => {
   watchFreeExamples();
 
-  it("sorts a column ascending from its header menu", async () => {
-    renderFree(DataTableFree11Example);
+  it("sorts a column ascending from its header menu", async (): Promise<void> => {
+    const { asked } = await renderServed(DataTableFree11Example, TABLE);
+    expect(asked.at(0)).toEqual(openingQuery([{ field: "name", direction: "desc", nulls: "last" }], 5));
     await expectAccessible();
     await openMenu("Company");
     fireEvent.click(screen.getByRole("menuitem", { name: "Sort ascending" }));
-    const expected = FREE_MEMBERS.toSorted((left, right): number => left.company.localeCompare(right.company, "en")).map(
+    const expected = STORED_MEMBERS.toSorted((left, right): number => left.company.localeCompare(right.company, "en")).map(
       (member): string => member.id,
     );
-    expect(rowIds(TABLE)).toEqual(expected.slice(0, 5));
+    await waitFor((): void => {
+      expect(rowIds(TABLE)).toEqual(expected.slice(0, 5));
+    });
     expect(header(TABLE, /Company/u).getAttribute("aria-sort")).toBe("ascending");
   });
 
-  it("sorts descending, and clears the sort, from the same menu", async () => {
-    renderFree(DataTableFree11Example);
+  it("sorts descending, and clears the sort, from the same menu", async (): Promise<void> => {
+    await renderServed(DataTableFree11Example, TABLE);
     await openMenu("Staff");
     expect(screen.getByRole("menuitem", { name: "Sort descending" }).getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(screen.getByRole("menuitem", { name: "Clear sort" }));
     expect(header(TABLE, /Staff/u).getAttribute("aria-sort")).not.toBe("descending");
-    expect(rowIds(TABLE)).toEqual(FREE_MEMBERS.slice(0, 5).map((member): string => member.id));
+    await waitFor((): void => {
+      expect(rowIds(TABLE)).toEqual(STORED_MEMBERS.slice(0, 5).map((member): string => member.id));
+    });
     await openMenu("Balance");
     expect(screen.getByRole("menuitem", { name: "Clear sort" }).getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(screen.getByRole("menuitem", { name: "Sort descending" }));
     expect(header(TABLE, /Balance/u).getAttribute("aria-sort")).toBe("descending");
   });
 
-  it("adds nothing to a column that does not sort", () => {
+  it("adds nothing to a column that does not sort", async (): Promise<void> => {
     renderFree((): React.JSX.Element => (
       <DataTable
-        data={FREE_MEMBERS}
+        data={STORED_MEMBERS}
         columns={[nameColumn, { ...roleColumn, enableSorting: false }]}
         getRowId={getMemberId}
         aria-label="Plain"

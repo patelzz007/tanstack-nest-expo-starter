@@ -1,3 +1,4 @@
+import type { TeamMemberRow } from "@repo/contracts/showcase";
 import {
   columnSizing,
   DataTable,
@@ -8,12 +9,10 @@ import {
 } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import type { TeamMemberRow } from "@/features/showcase/sample-data/data-grid";
-
 import {
   balanceColumn,
   companyColumn,
-  FREE_MEMBERS,
+  useFreeMembers,
   getMemberId,
   memberColumn,
   roleColumn,
@@ -35,9 +34,10 @@ const INITIAL_STATE: Partial<GridState> = { pagination: { kind: "offset", pageIn
  * the header menu, which also fits a column, or every column, to its content.
  */
 export function DataTableFree15Example(): React.JSX.Element {
+  const members = useFreeMembers();
   return (
     <DataTable
-      data={FREE_MEMBERS}
+      source={members}
       columns={COLUMNS}
       getRowId={getMemberId}
       aria-label="Team members with resizable columns"

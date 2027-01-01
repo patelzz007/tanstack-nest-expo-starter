@@ -1,11 +1,10 @@
+import type { TeamMemberRow } from "@repo/contracts/showcase";
 import { Avatar, AvatarBadge, AvatarFallback } from "@repo/ui/components/avatar";
 import { DataTable, pagination, sorting, type DataTableColumnDef, type GridState } from "@repo/ui/components/data-table";
 import { cn } from "@repo/ui/lib/utils";
 import type * as React from "react";
 
-import type { TeamMemberRow } from "@/features/showcase/sample-data/data-grid";
-
-import { countryColumn, FREE_MEMBERS, getMemberId, statusColumn } from "./data-table-free-members";
+import { countryColumn, useFreeMembers, getMemberId, statusColumn } from "./data-table-free-members";
 
 /** How a presence is drawn and named: the dot's tone, and the word a screen reader hears instead of the colour. */
 export function presenceOf(presence: TeamMemberRow["presence"]): { readonly label: string; readonly className: string } {
@@ -58,10 +57,11 @@ export const BORDERLESS_CLASS =
 
 /** Free example 4: borderless rows with rounded ends, and a presence dot on each member's avatar. */
 export function DataTableFree04Example(): React.JSX.Element {
+  const members = useFreeMembers();
   return (
     <div className="[&_[data-slot=data-table-viewport]]:border-0">
       <DataTable
-        data={FREE_MEMBERS}
+        source={members}
         columns={COLUMNS}
         getRowId={getMemberId}
         aria-label="Team members without borders"

@@ -2,20 +2,22 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
-import { DataTableFree30Example, ORGANISATION, organisationTree } from "../data-table-free-30";
-import { FREE_MEMBERS } from "../data-table-free-members";
-import { expectAccessible, renderFree, rowIds, watchFreeExamples } from "./data-table-free-harness";
+import { DataTableFree30Example, organisationTree } from "../data-table-free-30";
+import { STORED_MEMBERS } from "./data-table-free-fixtures";
+import { expectAccessible, renderServed, rowIds, watchFreeExamples } from "./data-table-free-harness";
 
 const TABLE = "Organisation";
+/** The organisation of the 60 members the API stores. */
+const ORGANISATION = organisationTree(STORED_MEMBERS);
 
 describe("free example 30, tree of departments, teams and members", () => {
   watchFreeExamples();
 
-  it("builds departments of teams of members, leaving out the empty ones", () => {
+  it("builds departments of teams of members, leaving out the empty ones", async () => {
     const members = ORGANISATION.flatMap((department) => department.children.flatMap((team) => team.children));
-    expect(members).toHaveLength(FREE_MEMBERS.length);
+    expect(members).toHaveLength(STORED_MEMBERS.length);
     expect(ORGANISATION.every((department): boolean => department.kind === "department")).toBe(true);
-    const one = FREE_MEMBERS.slice(0, 1);
+    const one = STORED_MEMBERS.slice(0, 1);
     const tree = organisationTree(one);
     expect(tree).toHaveLength(1);
     expect(tree.at(0)?.detail).toBe("1 member");
@@ -24,7 +26,8 @@ describe("free example 30, tree of departments, teams and members", () => {
   });
 
   it("opens with Engineering and its Platform team expanded, three departments a page", async () => {
-    renderFree(DataTableFree30Example);
+    const { asked } = await renderServed(DataTableFree30Example, TABLE);
+    expect(asked.at(0)?.datasetId).toBe("team-members");
     const engineering = ORGANISATION.at(0);
     const platform = engineering?.children.find((team): boolean => team.name === "Platform");
     const ids = rowIds(TABLE);
@@ -36,8 +39,8 @@ describe("free example 30, tree of departments, teams and members", () => {
     await expectAccessible();
   });
 
-  it("opens a closed department with its toggle", () => {
-    renderFree(DataTableFree30Example);
+  it("opens a closed department with its toggle", async () => {
+    await renderServed(DataTableFree30Example, TABLE);
     const second = ORGANISATION.at(1);
     if (second === undefined) throw new Error("one department only");
     fireEvent.click(screen.getByRole("button", { name: `Expand ${second.name}` }));

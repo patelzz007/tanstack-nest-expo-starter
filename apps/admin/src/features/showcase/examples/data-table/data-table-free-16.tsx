@@ -1,3 +1,4 @@
+import type { TeamMemberRow } from "@repo/contracts/showcase";
 import {
   columnPinning,
   columnSizing,
@@ -9,14 +10,12 @@ import {
 } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import type { TeamMemberRow } from "@/features/showcase/sample-data/data-grid";
-
 import {
   balanceColumn,
   companyColumn,
   countryColumn,
   emailColumn,
-  FREE_MEMBERS,
+  useFreeMembers,
   getMemberId,
   joinedColumn,
   memberColumn,
@@ -47,9 +46,10 @@ const INITIAL_STATE: Partial<GridState> = {
  * between them. Pin or unpin any column from its header menu; columns resize too.
  */
 export function DataTableFree16Example(): React.JSX.Element {
+  const members = useFreeMembers();
   return (
     <DataTable
-      data={FREE_MEMBERS}
+      source={members}
       columns={COLUMNS}
       getRowId={getMemberId}
       aria-label="Team members with pinned columns"

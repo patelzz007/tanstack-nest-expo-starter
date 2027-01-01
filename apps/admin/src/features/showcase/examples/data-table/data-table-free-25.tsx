@@ -1,9 +1,18 @@
+import { type TeamMemberRow, TeamMemberRowSchema } from "@repo/contracts/showcase";
 import { aggregation, DataTable, sorting, totals, type DataTableColumnDef, type GridState } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import { SAMPLE_CURRENCY, type TeamMemberRow } from "@/features/showcase/sample-data/data-grid";
+import { useShowcaseDatasetRowsForAnalytics } from "@/features/showcase/application/showcase-dataset-source";
 
-import { balanceColumn, countryColumn, FREE_MEMBERS, getMemberId, memberColumn, statusColumn } from "./data-table-free-members";
+import {
+  balanceColumn,
+  countryColumn,
+  FREE_CURRENCY,
+  FREE_MEMBERS,
+  getMemberId,
+  memberColumn,
+  statusColumn,
+} from "./data-table-free-members";
 
 const COLUMNS: readonly DataTableColumnDef<TeamMemberRow>[] = [memberColumn, countryColumn, statusColumn, balanceColumn];
 const FEATURES = [
@@ -14,7 +23,7 @@ const FEATURES = [
       {
         column: "balance",
         kind: "money",
-        currency: SAMPLE_CURRENCY,
+        currency: FREE_CURRENCY,
         aggregations: [
           { aggregator: "average", label: "Average" },
           { aggregator: "min", label: "Lowest" },
@@ -32,9 +41,12 @@ const INITIAL_STATE: Partial<GridState> = { sorting: [{ id: "name", desc: false 
  * scroll, counts the members and gives the average, lowest and highest balance, each worked out exactly in sen.
  */
 export function DataTableFree25Example(): React.JSX.Element {
+  // analytics: wired by the analytics track. The footer's aggregates run over every row, so the rows come whole until
+  // the grid asks the API for its totals (QUERY /showcase-datasets/:id/analytics).
+  const members = useShowcaseDatasetRowsForAnalytics(FREE_MEMBERS, TeamMemberRowSchema);
   return (
     <DataTable
-      data={FREE_MEMBERS}
+      data={members}
       columns={COLUMNS}
       getRowId={getMemberId}
       aria-label="Member balances with footer aggregates"

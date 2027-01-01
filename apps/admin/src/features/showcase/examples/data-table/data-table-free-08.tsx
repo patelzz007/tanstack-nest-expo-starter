@@ -1,3 +1,4 @@
+import { type TeamMemberRow, TeamMemberRowSchema } from "@repo/contracts/showcase";
 import {
   DataTable,
   detailPanel,
@@ -8,19 +9,18 @@ import {
 } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import type { TeamMemberRow } from "@/features/showcase/sample-data/data-grid";
+import { countryColumn, emailColumn, getMemberId, nameColumn, statusColumn, useFreeMembers } from "./data-table-free-members";
 
-import { countryColumn, emailColumn, FREE_MEMBERS, getMemberId, nameColumn, statusColumn } from "./data-table-free-members";
+/** The member a row holds, or `null`: the detail panel is handed the grid's row of any type, so it is read as a member. */
+function memberOf<TRow>(original: TRow): TeamMemberRow | null {
+  const member = TeamMemberRowSchema.safeParse(original);
+  return member.success ? member.data : null;
+}
 
-/** Each member by id: the detail panel is handed TanStack's row for any row type, so it finds its member by the id. */
-const MEMBER_BY_ID: ReadonlyMap<string, TeamMemberRow> = new Map(
-  FREE_MEMBERS.map((member): [string, TeamMemberRow] => [member.id, member]),
-);
-
-/** A member's role, team and company, and their bio. */
-export function MemberDetails({ memberId }: { readonly memberId: string }): React.JSX.Element | null {
-  const member = MEMBER_BY_ID.get(memberId);
-  if (member === undefined) {
+/** A member's role, team and company, and their bio; nothing for a row that is not a member. */
+export function MemberDetails<TRow>({ original }: { readonly original: TRow }): React.JSX.Element | null {
+  const member = memberOf(original);
+  if (member === null) {
     return null;
   }
   return (
@@ -31,16 +31,16 @@ export function MemberDetails({ memberId }: { readonly memberId: string }): Reac
   );
 }
 
-/** The name a member's toggle and panel are called by: the member's name, or the id of a row that is not a member. */
-export function memberLabel(rowId: string): string {
-  return MEMBER_BY_ID.get(rowId)?.name ?? rowId;
+/** The name a row's toggle and panel are called by: its member's name, or the row's id when it is not a member. */
+export function memberLabel<TRow>(row: { readonly id: string; readonly original: TRow }): string {
+  return memberOf(row.original)?.name ?? row.id;
 }
 
 const COLUMNS: readonly DataTableColumnDef<TeamMemberRow>[] = [nameColumn, emailColumn, countryColumn, statusColumn];
 const FEATURES = [
   detailPanel({
-    render: (row): React.ReactNode => <MemberDetails memberId={row.id} />,
-    rowLabel: (row): string => memberLabel(row.id),
+    render: (row): React.ReactNode => <MemberDetails original={row.original} />,
+    rowLabel: (row): string => memberLabel(row),
   }),
   sorting(),
   pagination({ pageSizes: [5, 10, 25] }),
@@ -55,9 +55,10 @@ const INITIAL_STATE: Partial<GridState> = {
  * role and bio; the panel moves focus in, and Escape or its close button brings it back.
  */
 export function DataTableFree08Example(): React.JSX.Element {
+  const members = useFreeMembers();
   return (
     <DataTable
-      data={FREE_MEMBERS}
+      source={members}
       columns={COLUMNS}
       getRowId={getMemberId}
       aria-label="Team members with details"

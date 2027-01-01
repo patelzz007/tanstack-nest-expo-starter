@@ -1,3 +1,4 @@
+import type { TeamMemberRow } from "@repo/contracts/showcase";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   columnVisibility,
@@ -9,14 +10,12 @@ import {
 } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import type { TeamMemberRow } from "@/features/showcase/sample-data/data-grid";
-
 import {
   balanceColumn,
   companyColumn,
   countryColumn,
   emailColumn,
-  FREE_MEMBERS,
+  useFreeMembers,
   getMemberId,
   joinedColumn,
   nameColumn,
@@ -46,6 +45,7 @@ const INITIAL_STATE: Partial<GridState> = {
  * back. Company and Joined start hidden; the last visible column cannot be hidden.
  */
 export function DataTableFree20Example(): React.JSX.Element {
+  const members = useFreeMembers();
   return (
     <Card className="w-full">
       <CardHeader>
@@ -54,7 +54,7 @@ export function DataTableFree20Example(): React.JSX.Element {
       </CardHeader>
       <CardContent>
         <DataTable
-          data={FREE_MEMBERS}
+          source={members}
           columns={COLUMNS}
           getRowId={getMemberId}
           aria-label="Members"

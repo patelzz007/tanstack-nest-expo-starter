@@ -1,9 +1,8 @@
+import type { TeamMemberRow } from "@repo/contracts/showcase";
 import { DataTable, pagination, sorting, type DataTableColumnDef, type GridState } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import type { TeamMemberRow } from "@/features/showcase/sample-data/data-grid";
-
-import { balanceColumn, countryColumn, emailColumn, FREE_MEMBERS, getMemberId, nameColumn } from "./data-table-free-members";
+import { balanceColumn, countryColumn, emailColumn, useFreeMembers, getMemberId, nameColumn } from "./data-table-free-members";
 
 const COLUMNS: readonly DataTableColumnDef<TeamMemberRow>[] = [nameColumn, emailColumn, countryColumn, balanceColumn];
 const FEATURES = [sorting(), pagination({ pageSizes: [5, 10, 25] })];
@@ -20,9 +19,10 @@ export const STRIPED_CLASS = "[&_tbody_tr:nth-child(even)]:bg-muted/40";
 
 /** Free example 5: striped rows, which help the eye follow a wide row across. */
 export function DataTableFree05Example(): React.JSX.Element {
+  const members = useFreeMembers();
   return (
     <DataTable
-      data={FREE_MEMBERS}
+      source={members}
       columns={COLUMNS}
       getRowId={getMemberId}
       aria-label="Team members, striped"

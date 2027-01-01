@@ -1,3 +1,5 @@
+import type { TeamMemberRow } from "@repo/contracts/showcase";
+import type { GridFacetPort } from "@repo/ui-kit-logic";
 import { Button } from "@repo/ui/components/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
@@ -16,31 +18,37 @@ import {
   type DataTableColumnDef,
   type DataTableFeature,
   type GridFilterOption,
+  type GridQueryPort,
   type GridState,
 } from "@repo/ui/components/data-table";
 import { toastMessage } from "@repo/ui/components/toast";
 import { Copy, Trash2, UserPlus } from "lucide-react";
 import * as React from "react";
 
-import { SAMPLE_AS_OF_MS, teamMembersDataset, type TeamMemberRow } from "@/features/showcase/sample-data/data-grid";
+import { useShowcaseDatasetFacets } from "@/features/showcase/application/showcase-dataset-source";
 
 import {
   countryColumn,
   emailColumn,
-  FREE_MEMBERS,
+  FREE_MEMBER_COUNT,
   getMemberId,
   joinedColumn,
   MEMBER_STATUS_OPTIONS,
   memberColumn,
   roleColumn,
   statusColumn,
+  useFreeMembers,
 } from "./data-table-free-members";
+import { rowsLeftOut, type RowsLeftOut, withoutFacetRows, withoutRows } from "./data-table-free-views";
 
-/** The made-up members "Add member" brings in, one a press: the directory's next ten, joining today. */
-export const DIRECTORY_MEMBERS_TO_ADD: readonly TeamMemberRow[] = teamMembersDataset
-  .rows({ size: FREE_MEMBERS.length + 10 })
-  .slice(FREE_MEMBERS.length)
-  .map((member): TeamMemberRow => ({ ...member, status: "pending", joinedAt: SAMPLE_AS_OF_MS, lastActiveAt: SAMPLE_AS_OF_MS }));
+/** The directory's dataset: its 60 members and the ten more "Add member" brings in. */
+export const DIRECTORY_MEMBERS = "team-members-70";
+
+/** The ids of the ten members "Add member" brings in, one a press: the directory's next ten, 61 to 70. */
+export const DIRECTORY_IDS_TO_ADD: readonly string[] = Array.from(
+  { length: 10 },
+  (_, index): string => `MEM-${String(FREE_MEMBER_COUNT + index + 1).padStart(4, "0")}`,
+);
 
 /** The status filter's choices. `faceting()` writes beside each how many of the rows the search leaves have it. */
 export const STATUS_FILTER_OPTIONS: readonly GridFilterOption[] = MEMBER_STATUS_OPTIONS.map((option): GridFilterOption => ({
@@ -87,11 +95,15 @@ export async function copyMemberId(memberId: string): Promise<void> {
  * The directory's features, in toolbar order: search, the status filter, a live count per status, the column controls (resizing only when
  * `resizable`), row ticks, a row menu (copy a member's id, remove them) and the pager.
  */
-export function directoryFeatures(commands: DirectoryCommands, resizable: boolean): readonly DataTableFeature[] {
+export function directoryFeatures(
+  commands: DirectoryCommands,
+  resizable: boolean,
+  facets: GridFacetPort,
+): readonly DataTableFeature[] {
   return [
     globalSearch(),
     filtering({ columns: { status: { kind: "multi-select", label: "Status", options: STATUS_FILTER_OPTIONS } } }),
-    faceting(),
+    faceting({ port: facets }),
     sorting(),
     columnVisibility(),
     columnOrdering(),
@@ -126,7 +138,10 @@ export function directoryFeatures(commands: DirectoryCommands, resizable: boolea
 
 /** The directory's rows and what changes them: members added from the ten to add, and members removed. */
 export interface MemberDirectory {
-  readonly members: readonly TeamMemberRow[];
+  /** The members listed, read from the API with the ones not added yet and the removed ones left out. */
+  readonly source: GridQueryPort<TeamMemberRow>;
+  /** How many members the directory lists. */
+  readonly count: number;
   readonly canAdd: boolean;
   readonly add: () => void;
   readonly features: readonly DataTableFeature[];
@@ -134,8 +149,19 @@ export interface MemberDirectory {
 
 /** The directory's state: the members added and removed, and its features, built once with the remove command. */
 export function useMemberDirectory(resizable: boolean): MemberDirectory {
+  const members = useFreeMembers(DIRECTORY_MEMBERS);
+  const counts = useShowcaseDatasetFacets(DIRECTORY_MEMBERS);
   const [added, setAdded] = React.useState(0);
   const [removed, setRemoved] = React.useState<ReadonlySet<string>>(new Set());
+  const hidden = React.useMemo(
+    (): ReadonlySet<string> => new Set([...DIRECTORY_IDS_TO_ADD.slice(added), ...removed]),
+    [added, removed],
+  );
+  // The counts' port is built once with the features, so it reads the rows left out as they are when it asks.
+  const [leftOut] = React.useState((): RowsLeftOut => rowsLeftOut(hidden));
+  React.useEffect((): void => {
+    leftOut.write(hidden);
+  }, [leftOut, hidden]);
   // Built once: a table reads its feature list on its first render. The remove command only calls a state setter.
   const [features] = React.useState((): readonly DataTableFeature[] =>
     directoryFeatures(
@@ -145,16 +171,14 @@ export function useMemberDirectory(resizable: boolean): MemberDirectory {
         },
       },
       resizable,
+      withoutFacetRows(counts, leftOut.read),
     ),
   );
-  const members = React.useMemo(
-    (): readonly TeamMemberRow[] =>
-      [...DIRECTORY_MEMBERS_TO_ADD.slice(0, added), ...FREE_MEMBERS].filter((member): boolean => !removed.has(member.id)),
-    [added, removed],
-  );
+  const source = React.useMemo((): GridQueryPort<TeamMemberRow> => withoutRows(members, hidden), [members, hidden]);
   return {
-    members,
-    canAdd: added < DIRECTORY_MEMBERS_TO_ADD.length,
+    source,
+    count: FREE_MEMBER_COUNT + added - removed.size,
+    canAdd: added < DIRECTORY_IDS_TO_ADD.length,
     add: (): void => {
       setAdded((count): number => count + 1);
     },
@@ -183,14 +207,14 @@ export function DataTableFree22Example(): React.JSX.Element {
     <Card className="w-full">
       <CardHeader>
         <CardTitle>Team members</CardTitle>
-        <CardDescription>{`${String(directory.members.length)} members`}</CardDescription>
+        <CardDescription>{`${String(directory.count)} members`}</CardDescription>
         <CardAction>
           <AddMemberButton directory={directory} />
         </CardAction>
       </CardHeader>
       <CardContent>
         <DataTable
-          data={directory.members}
+          source={directory.source}
           columns={DIRECTORY_COLUMNS}
           getRowId={getMemberId}
           aria-label="Team members"

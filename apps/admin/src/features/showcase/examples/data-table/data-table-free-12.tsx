@@ -1,3 +1,4 @@
+import type { TeamMemberRow } from "@repo/contracts/showcase";
 import {
   columnOrdering,
   DataTable,
@@ -8,9 +9,7 @@ import {
 } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import type { TeamMemberRow } from "@/features/showcase/sample-data/data-grid";
-
-import { companyColumn, FREE_MEMBERS, getMemberId, nameColumn, roleColumn, statusColumn } from "./data-table-free-members";
+import { companyColumn, useFreeMembers, getMemberId, nameColumn, roleColumn, statusColumn } from "./data-table-free-members";
 
 const COLUMNS: readonly DataTableColumnDef<TeamMemberRow>[] = [
   { ...nameColumn, header: "Staff", meta: { label: "Staff" } },
@@ -29,9 +28,10 @@ const INITIAL_STATE: Partial<GridState> = {
  * puts the order back as it started.
  */
 export function DataTableFree12Example(): React.JSX.Element {
+  const members = useFreeMembers();
   return (
     <DataTable
-      data={FREE_MEMBERS}
+      source={members}
       columns={COLUMNS}
       getRowId={getMemberId}
       aria-label="Staff with movable columns"

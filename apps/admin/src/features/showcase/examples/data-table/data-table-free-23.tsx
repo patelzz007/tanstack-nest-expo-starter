@@ -20,13 +20,13 @@ export function DataTableFree23Example(): React.JSX.Element {
       <FrameHeader className="flex w-full flex-row flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col gap-0.5">
           <FrameTitle>Team members</FrameTitle>
-          <FrameDescription>{`${String(directory.members.length)} members, compact rows`}</FrameDescription>
+          <FrameDescription>{`${String(directory.count)} members, compact rows`}</FrameDescription>
         </div>
         <AddMemberButton directory={directory} />
       </FrameHeader>
       <FramePanel>
         <DataTable
-          data={directory.members}
+          source={directory.source}
           columns={DIRECTORY_COLUMNS}
           getRowId={getMemberId}
           aria-label="Team members"

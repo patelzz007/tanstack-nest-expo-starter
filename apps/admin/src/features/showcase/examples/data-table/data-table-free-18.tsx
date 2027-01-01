@@ -1,3 +1,4 @@
+import type { TeamMemberRow } from "@repo/contracts/showcase";
 import {
   columnOrdering,
   columnPinning,
@@ -11,13 +12,11 @@ import {
 } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import type { TeamMemberRow } from "@/features/showcase/sample-data/data-grid";
-
 import {
   balanceColumn,
   countryColumn,
   emailColumn,
-  FREE_MEMBERS,
+  useFreeMembers,
   getMemberId,
   nameColumn,
   roleColumn,
@@ -50,9 +49,10 @@ const INITIAL_STATE: Partial<GridState> = {
  * auto-sizes its column; the edge of a header resizes it; the toolbar shows hidden columns again and reorders them.
  */
 export function DataTableFree18Example(): React.JSX.Element {
+  const members = useFreeMembers();
   return (
     <DataTable
-      data={FREE_MEMBERS}
+      source={members}
       columns={COLUMNS}
       getRowId={getMemberId}
       aria-label="Team members"

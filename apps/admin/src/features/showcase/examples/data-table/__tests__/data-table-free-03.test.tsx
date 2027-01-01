@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
 import { DataTableFree03Example } from "../data-table-free-03";
-import { expectAccessible, renderFree, rowIds, watchFreeExamples } from "./data-table-free-harness";
+import { expectAccessible, openingQuery, renderServed, rowIds, watchFreeExamples } from "./data-table-free-harness";
 
 const TABLE = "Team members, dense";
 
@@ -15,15 +15,18 @@ function drawnDensity(): string | null {
 describe("free example 3, dense layout", () => {
   watchFreeExamples();
 
-  it("opens in the compact density, five rows a page", async () => {
-    renderFree(DataTableFree03Example);
+  it("opens in the compact density, five rows a page", async (): Promise<void> => {
+    const { asked } = await renderServed(DataTableFree03Example, TABLE);
+    expect(asked.at(0)).toEqual(openingQuery([{ field: "name", direction: "desc", nulls: "last" }], 5));
     expect(drawnDensity()).toBe("compact");
-    expect(rowIds(TABLE)).toHaveLength(5);
+    await waitFor((): void => {
+      expect(rowIds(TABLE)).toHaveLength(5);
+    });
     await expectAccessible();
   });
 
-  it("switches to the default density from the Density menu", async () => {
-    renderFree(DataTableFree03Example);
+  it("switches to the default density from the Density menu", async (): Promise<void> => {
+    await renderServed(DataTableFree03Example, TABLE);
     fireEvent.click(screen.getByRole("button", { name: /Density/u }));
     fireEvent.click(await screen.findByRole("menuitemradio", { name: "Default" }));
     expect(drawnDensity()).toBe("default");

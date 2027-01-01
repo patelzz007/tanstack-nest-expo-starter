@@ -1,14 +1,16 @@
 // @vitest-environment jsdom
-import { fireEvent, within } from "@testing-library/react";
+import { fireEvent, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { DataTableFree32Example, MATRIX_ROWS, weekHeader, weekScore } from "../data-table-free-32";
+import { STORED_MATRIX } from "./data-table-free-fixtures";
 import {
   bodyRows,
   cellText,
   expectAccessible,
   header,
-  renderFree,
+  openingQuery,
+  renderServed,
   tableNamed,
   watchFreeExamples,
 } from "./data-table-free-harness";
@@ -36,15 +38,16 @@ describe("free example 32, a performance matrix windowed both ways", () => {
   });
 
   it("counts every row and column but mounts only a window of them, compact, with the person and the total pinned", async () => {
-    renderFree(DataTableFree32Example);
+    const { asked } = await renderServed(DataTableFree32Example, TABLE);
+    expect(asked.at(0)).toEqual(openingQuery([], 1000, MATRIX_ROWS));
     const table = tableNamed(TABLE);
-    expect(MATRIX_ROWS).toHaveLength(1000);
+    expect(STORED_MATRIX).toHaveLength(1000);
     expect(table.getAttribute("aria-rowcount")).toBe("1001");
     expect(table.getAttribute("aria-colcount")).toBe("39");
     const rows = bodyRows(TABLE);
     expect(rows.length).toBeGreaterThan(0);
     expect(rows.length).toBeLessThan(100);
-    const first = MATRIX_ROWS.at(0);
+    const first = STORED_MATRIX.at(0);
     expect(cellText(first?.id ?? "", "name")).toContain(first?.name ?? "?");
     expect(cellText(first?.id ?? "", "total")).toBe((first?.total ?? 0).toLocaleString("en-MY"));
     expect(document.querySelector('[data-density="compact"]')).not.toBeNull();
@@ -56,17 +59,26 @@ describe("free example 32, a performance matrix windowed both ways", () => {
     await expectAccessible();
   });
 
-  it("sorts the thousand rows by their total, largest first", () => {
-    renderFree(DataTableFree32Example);
+  it("asks the API for the thousand rows by their total, largest first", async () => {
+    const { asked } = await renderServed(DataTableFree32Example, TABLE);
     fireEvent.click(within(header(TABLE, /^Total/u)).getByRole("button", { name: /^Total, Sort/u }));
-    const largest = MATRIX_ROWS.toSorted((left, right): number => right.total - left.total).at(0);
-    expect(bodyRows(TABLE).at(0)?.dataset["rowId"]).toBe(largest?.id);
+    const largest = STORED_MATRIX.toSorted((left, right): number => right.total - left.total).at(0);
+    await waitFor((): void => {
+      expect(bodyRows(TABLE).at(0)?.dataset["rowId"]).toBe(largest?.id);
+    });
+    expect(asked.at(-1)?.query.sorting).toEqual([{ field: "total", direction: "desc", nulls: "last" }]);
+  });
+
+  it("does not offer to sort by a week, which the API cannot", async () => {
+    await renderServed(DataTableFree32Example, TABLE);
+    const week = tableNamed(TABLE).querySelector<HTMLElement>("thead th[data-column-id=week1]");
+    expect(week?.querySelector('[data-slot="data-table-sort-button"]')).toBeNull();
   });
 
   it("names each week by the day its Monday falls on, and leaves a week with no score empty", () => {
     expect(weekHeader("2026-01-05")).toBe("5 Jan");
     expect(weekHeader("2026-09-07")).toBe("7 Sept");
-    const first = MATRIX_ROWS.at(0);
+    const first = STORED_MATRIX.at(0);
     expect(first === undefined ? "none" : weekScore(first, "1999-01-04")).toBeNull();
   });
 });

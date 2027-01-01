@@ -4,8 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
 
 import { DataTableFree26Example } from "../data-table-free-26";
-import { FREE_MEMBERS } from "../data-table-free-members";
-import { expectAccessible, renderFree, rowIds, watchFreeExamples } from "./data-table-free-harness";
+import { STORED_MEMBERS } from "./data-table-free-fixtures";
+import { expectAccessible, renderServed, rowIds, watchFreeExamples } from "./data-table-free-harness";
 
 const TABLE = "Column aggregates";
 
@@ -22,7 +22,8 @@ describe("free example 26, column aggregates", () => {
 
   it("offers an Export menu of CSV and Excel, which opens the chosen format's dialog", async () => {
     const user = userEvent.setup();
-    renderFree(DataTableFree26Example);
+    const { asked } = await renderServed(DataTableFree26Example, TABLE);
+    expect(asked.at(0)?.datasetId).toBe("team-members");
     await user.click(screen.getByRole("button", { name: "Export" }));
     const menu = await screen.findByRole("menu");
     expect(
@@ -35,10 +36,10 @@ describe("free example 26, column aggregates", () => {
   });
 
   it("opens largest balance first, with each numeric column's average and range in the footer", async () => {
-    renderFree(DataTableFree26Example);
-    const byBalance = FREE_MEMBERS.toSorted((left, right): number => right.balance - left.balance);
+    await renderServed(DataTableFree26Example, TABLE);
+    const byBalance = STORED_MEMBERS.toSorted((left, right): number => right.balance - left.balance);
     expect(rowIds(TABLE)).toEqual(byBalance.map((member): string => member.id));
-    const transactions = FREE_MEMBERS.map((member): number => member.transactions);
+    const transactions = STORED_MEMBERS.map((member): number => member.transactions);
     expect(footerAggregate("transactions", "min")).toBe(Math.min(...transactions).toLocaleString("en-MY"));
     expect(footerAggregate("transactions", "max")).toBe(Math.max(...transactions).toLocaleString("en-MY"));
     const average = transactions.reduce((sum, count): number => sum + count, 0) / transactions.length;

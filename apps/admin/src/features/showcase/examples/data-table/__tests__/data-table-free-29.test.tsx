@@ -2,13 +2,12 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
-import { DataTableFree29Example } from "../data-table-free-29";
-import { FREE_MEMBERS } from "../data-table-free-members";
-import { expectAccessible, renderFree, rowIds, watchFreeExamples } from "./data-table-free-harness";
+import { DataTableFree29Example, PINNED_AT_START } from "../data-table-free-29";
+import { STORED_MEMBERS } from "./data-table-free-fixtures";
+import { expectAccessible, openingQuery, renderServed, rowIds, watchFreeExamples } from "./data-table-free-harness";
 
 const TABLE = "Members with pinned rows";
-const BY_NAME = FREE_MEMBERS.toSorted((left, right): number => left.name.localeCompare(right.name, "en"));
-const BY_BALANCE = FREE_MEMBERS.toSorted((left, right): number => right.balance - left.balance);
+const BY_BALANCE = STORED_MEMBERS.toSorted((left, right): number => right.balance - left.balance);
 
 /** The ids of the rows pinned to `side`. */
 function pinnedIds(side: "top" | "bottom"): string[] {
@@ -21,9 +20,10 @@ function pinnedIds(side: "top" | "bottom"): string[] {
 describe("free example 29, row pinning", () => {
   watchFreeExamples();
 
-  it("opens with the first member by name pinned above the rows sorted by balance", async () => {
-    renderFree(DataTableFree29Example);
-    const pinned = BY_NAME.at(0);
+  it("opens with a member pinned above the rows sorted by balance", async () => {
+    const { asked } = await renderServed(DataTableFree29Example, TABLE);
+    expect(asked.at(0)).toEqual(openingQuery([{ field: "balance", direction: "desc", nulls: "last" }], 10));
+    const pinned = STORED_MEMBERS.find((member): boolean => member.id === PINNED_AT_START.at(0));
     expect(pinnedIds("top")).toEqual([pinned?.id]);
     expect(rowIds(TABLE).at(0)).toBe(pinned?.id);
     expect(rowIds(TABLE).slice(1, 4)).toEqual(
@@ -35,8 +35,8 @@ describe("free example 29, row pinning", () => {
   });
 
   it("pins a row to the bottom from its menu", async () => {
-    renderFree(DataTableFree29Example);
-    const richest = BY_BALANCE.find((member): boolean => member.id !== BY_NAME.at(0)?.id);
+    await renderServed(DataTableFree29Example, TABLE);
+    const richest = BY_BALANCE.find((member): boolean => member.id !== PINNED_AT_START.at(0));
     if (richest === undefined) throw new Error("no member");
     fireEvent.click(screen.getByRole("button", { name: `Pin ${richest.name}` }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Pin to bottom" }));

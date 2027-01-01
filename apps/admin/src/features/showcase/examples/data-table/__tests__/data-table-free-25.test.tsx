@@ -3,8 +3,8 @@ import { aggregateRows, ColumnFormatSchema, formatAggregateValue, type GridMeasu
 import { describe, expect, it } from "vite-plus/test";
 
 import { DataTableFree25Example } from "../data-table-free-25";
-import { FREE_MEMBERS } from "../data-table-free-members";
-import { expectAccessible, renderFree, rowIds, watchFreeExamples } from "./data-table-free-harness";
+import { STORED_MEMBERS } from "./data-table-free-fixtures";
+import { expectAccessible, renderServed, rowIds, watchFreeExamples } from "./data-table-free-harness";
 
 const TABLE = "Member balances with footer aggregates";
 const BALANCE: GridMeasure<number> = { id: "balance", kind: "money", unit: { code: "MYR", exponent: 2 }, read: (sen) => sen };
@@ -13,7 +13,7 @@ const MYR = ColumnFormatSchema.parse({ type: "currency", currency: "MYR" });
 /** The balances' `aggregator`, written as the footer writes it. */
 function expected(aggregator: string): string {
   return aggregateRows(
-    FREE_MEMBERS.map((member): number => member.balance),
+    STORED_MEMBERS.map((member): number => member.balance),
     BALANCE,
     [{ aggregator }],
   )
@@ -36,8 +36,9 @@ describe("free example 25, footer aggregates", () => {
   watchFreeExamples();
 
   it("lists every member by name, with a grand-total row of the count and the balance's average, lowest and highest", async () => {
-    renderFree(DataTableFree25Example);
-    const byName = FREE_MEMBERS.toSorted((left, right): number => left.name.localeCompare(right.name, "en"));
+    const { asked } = await renderServed(DataTableFree25Example, TABLE);
+    expect(asked.at(0)?.datasetId).toBe("team-members");
+    const byName = STORED_MEMBERS.toSorted((left, right): number => left.name.localeCompare(right.name, "en"));
     expect(rowIds(TABLE)).toEqual(byName.map((member): string => member.id));
     expect(footerAggregate("status", "count")).toBe("60");
     expect(footerAggregate("balance", "average")).toBe(expected("average"));

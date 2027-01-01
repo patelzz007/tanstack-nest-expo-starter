@@ -1,20 +1,17 @@
 // @vitest-environment jsdom
-import type { GridPagination } from "@repo/contracts";
-import { emptyGridQuery } from "@repo/ui-kit-logic";
+import type { GridSort } from "@repo/contracts";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import type * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
 
-import { createMemberFeed, DataTableFree28Example, FEED_MEMBERS } from "../data-table-free-28";
-import { expectAccessible, header, renderFree, rowIds, watchFreeExamples } from "./data-table-free-harness";
+import { DataTableFree28Example, FEED_MEMBERS } from "../data-table-free-28";
+import { idsInOrder, storedMembers } from "./data-table-free-fixtures";
+import { expectAccessible, header, renderServed, rowIds, watchFreeExamples } from "./data-table-free-harness";
 
 const TABLE = "Member feed";
 const LOADED = { timeout: 5000 };
 
-/** The example with a server that answers at once. */
-function FastFeed(): React.JSX.Element {
-  return <DataTableFree28Example latencyMs={0} />;
-}
+/** The 200 members of the feed's dataset. */
+const FEED = storedMembers(200);
 
 /** The layout stubs of one test, restored after it (jsdom lays nothing out). */
 const layout: MockInstance[] = [];
@@ -34,54 +31,37 @@ describe("free example 28, infinite scroll", () => {
     for (const stub of layout.splice(0)) stub.mockRestore();
   });
 
-  it("answers cursor pages of the sorted members, and `aborted` for a cancelled query", async () => {
-    const feed = createMemberFeed(FEED_MEMBERS, 0);
-    const firstPage: GridPagination = { kind: "cursor", cursor: null, pageSize: 20 };
-    const query = { ...emptyGridQuery(20), pagination: firstPage };
-    const first = await feed.load(query, {});
-    expect(first.ok && first.value.rows.length).toBe(20);
-    expect(first.ok && first.value.nextCursor).toBe("20");
-    const byRoleThenStatus = await feed.load(
-      {
-        ...query,
-        sorting: [
-          { field: "role", direction: "asc", nulls: "last" },
-          { field: "status", direction: "desc", nulls: "last" },
-        ],
-      },
-      {},
-    );
-    const roles = byRoleThenStatus.ok ? byRoleThenStatus.value.rows.map((member): string => member.role) : [];
-    expect(roles).toEqual(roles.toSorted((left, right): number => left.localeCompare(right, "en")));
-    const controller = new AbortController();
-    const pending = createMemberFeed(FEED_MEMBERS, 10_000).load(query, { signal: controller.signal });
-    controller.abort();
-    expect(await pending).toEqual({ ok: false, error: { code: "aborted", message: "The query was replaced by a newer one" } });
-  });
-
   it("shows the first page, then appends the next one from Load more", async () => {
-    renderFree(FastFeed);
-    await waitFor((): void => {
-      expect(rowIds(TABLE).length).toBeGreaterThan(0);
-    }, LOADED);
-    const byName = FEED_MEMBERS.toSorted((left, right): number => left.name.localeCompare(right.name, "en"));
-    expect(rowIds(TABLE).at(0)).toBe(byName.at(0)?.id);
+    const { asked } = await renderServed(DataTableFree28Example, TABLE);
+    const byName: GridSort[] = [{ field: "name", direction: "asc", nulls: "last" }];
+    expect(asked.at(0)).toEqual({
+      datasetId: FEED_MEMBERS,
+      query: {
+        sorting: byName,
+        filter: null,
+        search: "",
+        pagination: { kind: "cursor", cursor: null, pageSize: 20 },
+        grouping: [],
+      },
+    });
+    expect(rowIds(TABLE).at(0)).toBe(idsInOrder(FEED, { sorting: byName }).at(0));
     fireEvent.click(await screen.findByRole("button", { name: "Load more" }, LOADED));
     expect(await screen.findByText("20 more rows loaded", {}, LOADED)).toBeDefined();
+    expect(asked.map(({ query }) => query.pagination)).toContainEqual({ kind: "cursor", cursor: "20", pageSize: 20 });
     await expectAccessible();
   });
 
   it("starts again from the first page of a new order", async () => {
-    renderFree(FastFeed);
-    await waitFor((): void => {
-      expect(rowIds(TABLE).length).toBeGreaterThan(0);
-    }, LOADED);
+    const { asked } = await renderServed(DataTableFree28Example, TABLE);
     const button = header(TABLE, /Balance/u).querySelector<HTMLElement>('[data-slot="data-table-sort-button"]');
     if (button === null) throw new Error("no sort button");
     fireEvent.click(button);
-    const richest = FEED_MEMBERS.toSorted((left, right): number => right.balance - left.balance).at(0);
+    const byBalance: GridSort[] = [{ field: "balance", direction: "desc", nulls: "last" }];
     await waitFor((): void => {
-      expect(rowIds(TABLE).at(0)).toBe(richest?.id);
+      expect(rowIds(TABLE).at(0)).toBe(idsInOrder(FEED, { sorting: byBalance }).at(0));
     }, LOADED);
+    expect(asked.map(({ query }) => query)).toContainEqual(
+      expect.objectContaining({ sorting: byBalance, pagination: { kind: "cursor", cursor: null, pageSize: 20 } }),
+    );
   });
 });

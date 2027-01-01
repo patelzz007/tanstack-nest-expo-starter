@@ -1,3 +1,4 @@
+import type { TeamMemberRow } from "@repo/contracts/showcase";
 import {
   columnSizing,
   DataTable,
@@ -9,22 +10,21 @@ import {
 } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import type { TeamMemberRow } from "@/features/showcase/sample-data/data-grid";
-
 import {
   balanceColumn,
-  FREE_MEMBERS,
   getMemberId,
   memberColumn,
   roleColumn,
   statusColumn,
   teamColumn,
+  useFreeMembers,
 } from "./data-table-free-members";
 
-/** The member the example opens with pinned to the top: the first by name. */
-const PINNED_AT_START: string[] = FREE_MEMBERS.toSorted((left, right): number => left.name.localeCompare(right.name, "en"))
-  .slice(0, 1)
-  .map((member): string => member.id);
+/**
+ * The member the example opens with pinned to the top: the eighth richest of the directory (Wynrawyn Teoqaryx), on the
+ * first page. The API pages the rows, so a pinned row shows on the pages that hold it.
+ */
+export const PINNED_AT_START: string[] = ["MEM-0049"];
 
 const COLUMNS: readonly DataTableColumnDef<TeamMemberRow>[] = [memberColumn, roleColumn, teamColumn, statusColumn, balanceColumn];
 const FEATURES = [
@@ -44,9 +44,10 @@ const INITIAL_STATE: Partial<GridState> = {
  * others, while they sort and page; one member opens pinned to the top.
  */
 export function DataTableFree29Example(): React.JSX.Element {
+  const members = useFreeMembers();
   return (
     <DataTable
-      data={FREE_MEMBERS}
+      source={members}
       columns={COLUMNS}
       getRowId={getMemberId}
       aria-label="Members with pinned rows"

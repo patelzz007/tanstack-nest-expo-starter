@@ -1,3 +1,4 @@
+import type { TeamMemberRow } from "@repo/contracts/showcase";
 import { Button } from "@repo/ui/components/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
@@ -9,24 +10,25 @@ import {
   pagination,
   sorting,
   type DataTableColumnDef,
+  type GridQueryPort,
   type GridState,
 } from "@repo/ui/components/data-table";
 import { UserPlus } from "lucide-react";
 import * as React from "react";
 
-import type { TeamMemberRow } from "@/features/showcase/sample-data/data-grid";
-
-import { DIRECTORY_MEMBERS_TO_ADD } from "./data-table-free-22";
+import { DIRECTORY_IDS_TO_ADD, DIRECTORY_MEMBERS } from "./data-table-free-22";
 import {
   balanceColumn,
   countryColumn,
-  FREE_MEMBERS,
+  FREE_MEMBER_COUNT,
   getMemberId,
   joinedColumn,
   memberColumn,
   roleColumn,
   statusColumn,
+  useFreeMembers,
 } from "./data-table-free-members";
+import { withoutRows } from "./data-table-free-views";
 
 const COLUMNS: readonly DataTableColumnDef<TeamMemberRow>[] = [
   memberColumn,
@@ -51,20 +53,22 @@ const INITIAL_STATE: Partial<GridState> = {
 
 /**
  * Free example 19: the table in a card, with the title, a count and an "Add member" action in the card's header and
- * the column controls in the table's toolbar. The newest members come first, so a member just added is in view.
+ * the column controls in the table's toolbar. The newest members come first. The API lists the directory's 70
+ * members with the ones not added yet left out, so each press brings one more into the list.
  */
 export function DataTableFree19Example(): React.JSX.Element {
+  const directory = useFreeMembers(DIRECTORY_MEMBERS);
   const [added, setAdded] = React.useState(0);
   const members = React.useMemo(
-    (): readonly TeamMemberRow[] => [...DIRECTORY_MEMBERS_TO_ADD.slice(0, added), ...FREE_MEMBERS],
-    [added],
+    (): GridQueryPort<TeamMemberRow> => withoutRows(directory, new Set(DIRECTORY_IDS_TO_ADD.slice(added))),
+    [directory, added],
   );
-  const canAdd = added < DIRECTORY_MEMBERS_TO_ADD.length;
+  const canAdd = added < DIRECTORY_IDS_TO_ADD.length;
   return (
     <Card className="w-full">
       <CardHeader>
         <CardTitle>Members</CardTitle>
-        <CardDescription>{`${String(members.length)} people in the directory`}</CardDescription>
+        <CardDescription>{`${String(FREE_MEMBER_COUNT + added)} people in the directory`}</CardDescription>
         <CardAction>
           <Button
             size="sm"
@@ -80,7 +84,7 @@ export function DataTableFree19Example(): React.JSX.Element {
       </CardHeader>
       <CardContent>
         <DataTable
-          data={members}
+          source={members}
           columns={COLUMNS}
           getRowId={getMemberId}
           aria-label="Members"

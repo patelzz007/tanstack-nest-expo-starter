@@ -1,15 +1,29 @@
-// The parts the free examples share (owner answer 4): the seeded team members (sample data F1) and their columns, each
-// drawn by a renderer of the cell registry. An example picks the columns it shows and the features it turns on; the
-// columns never change, so every example reads the same directory the same way.
+// The parts the free examples share (owner answer 4): the directory of team members (sample data F1), read page by page
+// from the API (`/showcase-datasets/team-members`, #51), and its columns, each drawn by a renderer of the cell
+// registry. An example picks the columns it shows and the features it turns on; the API sorts, filters, searches and
+// pages the rows, so every example reads the same directory the same way.
 
+import { type TeamMemberRow, TeamMemberRowSchema } from "@repo/contracts/showcase";
 import { analyticsCell, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import type { GridQueryPort } from "@repo/ui/components/data-table";
 import { cellRenderer, type StatusCellOption } from "@repo/ui/components/data-table-cells/data-table-cells";
 import type * as React from "react";
 
-import { SAMPLE_CURRENCY, teamMembersDataset, type TeamMemberRow } from "@/features/showcase/sample-data/data-grid";
+import { useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
 
-/** The 60 members of the directory, the same on every render and every machine. */
-export const FREE_MEMBERS: readonly TeamMemberRow[] = teamMembersDataset.rows().toArray();
+/** The directory's dataset: its 60 members. */
+export const FREE_MEMBERS = "team-members";
+/** How many members the directory holds. */
+export const FREE_MEMBER_COUNT = 60;
+/** The currency the members' balances are in. */
+export const FREE_CURRENCY = "MYR";
+/** The locale the free examples write numbers and dates in. */
+export const FREE_LOCALE = "en-MY";
+
+/** The directory as a server source: `datasetId` is the 60 members, or a larger variant such as `team-members-200`. */
+export function useFreeMembers(datasetId: string = FREE_MEMBERS): GridQueryPort<TeamMemberRow> {
+  return useShowcaseDatasetSource(datasetId, TeamMemberRowSchema);
+}
 
 /** A member's id, which the table addresses the row by. */
 export function getMemberId(member: TeamMemberRow): string {
@@ -113,7 +127,7 @@ export const balanceColumn: DataTableColumnDef<TeamMemberRow> = {
   header: "Balance",
   meta: { label: "Balance", align: "end" },
   size: 140,
-  cell: analyticsCell(cellRenderer<TeamMemberRow, "currency">("currency", { currency: SAMPLE_CURRENCY })),
+  cell: analyticsCell(cellRenderer<TeamMemberRow, "currency">("currency", { currency: FREE_CURRENCY })),
 };
 
 /** The number of transactions, right-aligned. */

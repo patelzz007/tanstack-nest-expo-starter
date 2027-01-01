@@ -1,3 +1,4 @@
+import type { TeamMemberRow } from "@repo/contracts/showcase";
 import {
   columnOrdering,
   DataTable,
@@ -8,12 +9,10 @@ import {
 } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import type { TeamMemberRow } from "@/features/showcase/sample-data/data-grid";
-
 import {
   balanceColumn,
   countryColumn,
-  FREE_MEMBERS,
+  useFreeMembers,
   getMemberId,
   memberColumn,
   roleColumn,
@@ -35,9 +34,10 @@ const INITIAL_STATE: Partial<GridState> = { pagination: { kind: "offset", pageIn
  * a finger or the keyboard (Space lifts, the arrows move, Space drops, Escape cancels).
  */
 export function DataTableFree13Example(): React.JSX.Element {
+  const members = useFreeMembers();
   return (
     <DataTable
-      data={FREE_MEMBERS}
+      source={members}
       columns={COLUMNS}
       getRowId={getMemberId}
       aria-label="Team members with draggable columns"

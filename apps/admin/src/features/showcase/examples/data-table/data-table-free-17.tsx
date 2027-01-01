@@ -1,12 +1,11 @@
+import type { TeamMemberRow } from "@repo/contracts/showcase";
 import { DataTable, pagination, sorting, type DataTableColumnDef, type GridState } from "@repo/ui/components/data-table";
 import type * as React from "react";
-
-import type { TeamMemberRow } from "@/features/showcase/sample-data/data-grid";
 
 import {
   balanceColumn,
   countryColumn,
-  FREE_MEMBERS,
+  useFreeMembers,
   getMemberId,
   joinedColumn,
   memberColumn,
@@ -33,9 +32,10 @@ const INITIAL_STATE: Partial<GridState> = {
  * top, so the column names are always in view; `maxHeight` is all it takes.
  */
 export function DataTableFree17Example(): React.JSX.Element {
+  const members = useFreeMembers();
   return (
     <DataTable
-      data={FREE_MEMBERS}
+      source={members}
       columns={COLUMNS}
       getRowId={getMemberId}
       aria-label="Team members"

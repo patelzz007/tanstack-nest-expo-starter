@@ -1,3 +1,4 @@
+import type { TeamMemberRow } from "@repo/contracts/showcase";
 import {
   analyticsCell,
   DataTable,
@@ -10,9 +11,7 @@ import { cellRenderer } from "@repo/ui/components/data-table-cells/data-table-ce
 import { Mail, MapPin, UserRound, Wallet } from "lucide-react";
 import type * as React from "react";
 
-import { SAMPLE_CURRENCY, type TeamMemberRow } from "@/features/showcase/sample-data/data-grid";
-
-import { FREE_MEMBERS, getMemberId } from "./data-table-free-members";
+import { FREE_CURRENCY, getMemberId, useFreeMembers } from "./data-table-free-members";
 
 /** A header's title after its icon. The icon is decoration: the title names the column. */
 function IconHeader({ icon, title }: { readonly icon: React.ReactNode; readonly title: string }): React.JSX.Element {
@@ -51,7 +50,7 @@ const COLUMNS: readonly DataTableColumnDef<TeamMemberRow>[] = [
     accessorKey: "balance",
     header: (): React.ReactNode => <IconHeader icon={<Wallet />} title="Balance" />,
     meta: { label: "Balance", align: "end" },
-    cell: analyticsCell(cellRenderer<TeamMemberRow, "currency">("currency", { currency: SAMPLE_CURRENCY })),
+    cell: analyticsCell(cellRenderer<TeamMemberRow, "currency">("currency", { currency: FREE_CURRENCY })),
   },
 ];
 const FEATURES = [sorting(), pagination({ pageSizes: [5, 10, 25] })];
@@ -65,9 +64,10 @@ const INITIAL_STATE: Partial<GridState> = {
  * it to the sort; the e-mail column does not sort, so its header is plain text.
  */
 export function DataTableFree10Example(): React.JSX.Element {
+  const members = useFreeMembers();
   return (
     <DataTable
-      data={FREE_MEMBERS}
+      source={members}
       columns={COLUMNS}
       getRowId={getMemberId}
       aria-label="Team members with header icons"

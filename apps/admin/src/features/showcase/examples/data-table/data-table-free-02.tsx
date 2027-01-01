@@ -1,9 +1,8 @@
+import type { TeamMemberRow } from "@repo/contracts/showcase";
 import { DataTable, pagination, sorting, type DataTableColumnDef, type GridState } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import type { TeamMemberRow } from "@/features/showcase/sample-data/data-grid";
-
-import { balanceColumn, companyColumn, FREE_MEMBERS, getMemberId, memberColumn, roleColumn } from "./data-table-free-members";
+import { balanceColumn, companyColumn, useFreeMembers, getMemberId, memberColumn, roleColumn } from "./data-table-free-members";
 
 const COLUMNS: readonly DataTableColumnDef<TeamMemberRow>[] = [memberColumn, companyColumn, roleColumn, balanceColumn];
 const FEATURES = [sorting(), pagination({ pageSizes: [5, 10, 25] })];
@@ -18,9 +17,10 @@ export const CELL_BORDER_CLASS =
 
 /** Free example 2: cell borders. Vertical lines between the columns, so a wide row of figures reads like a ledger. */
 export function DataTableFree02Example(): React.JSX.Element {
+  const members = useFreeMembers();
   return (
     <DataTable
-      data={FREE_MEMBERS}
+      source={members}
       columns={COLUMNS}
       getRowId={getMemberId}
       aria-label="Team members with cell borders"

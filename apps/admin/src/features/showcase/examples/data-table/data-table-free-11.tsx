@@ -1,3 +1,4 @@
+import type { TeamMemberRow } from "@repo/contracts/showcase";
 import {
   DataTable,
   pagination,
@@ -10,9 +11,7 @@ import { DropdownMenuItem } from "@repo/ui/components/dropdown-menu";
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, X } from "lucide-react";
 import type * as React from "react";
 
-import type { TeamMemberRow } from "@/features/showcase/sample-data/data-grid";
-
-import { balanceColumn, companyColumn, FREE_MEMBERS, getMemberId, nameColumn, roleColumn } from "./data-table-free-members";
+import { balanceColumn, companyColumn, useFreeMembers, getMemberId, nameColumn, roleColumn } from "./data-table-free-members";
 
 /** The copy of the header sort menu. */
 export interface SortMenuLabels {
@@ -78,9 +77,10 @@ const INITIAL_STATE: Partial<GridState> = {
  * small feature written in the app, `sortMenu()`, which shows how a table grows a header control without a new prop.
  */
 export function DataTableFree11Example(): React.JSX.Element {
+  const members = useFreeMembers();
   return (
     <DataTable
-      data={FREE_MEMBERS}
+      source={members}
       columns={COLUMNS}
       getRowId={getMemberId}
       aria-label="Staff"

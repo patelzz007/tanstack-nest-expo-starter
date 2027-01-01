@@ -1,4 +1,10 @@
 import {
+  TEAM_MEMBER_DEPARTMENTS,
+  type TeamMemberRow,
+  TeamMemberRowSchema,
+  type TeamMemberStatus,
+} from "@repo/contracts/showcase";
+import {
   DataTable,
   expanding,
   pagination,
@@ -7,9 +13,9 @@ import {
   type GridState,
 } from "@repo/ui/components/data-table";
 import { AvatarCell, StatusCell } from "@repo/ui/components/data-table-cells/data-table-cells";
-import type * as React from "react";
+import * as React from "react";
 
-import { TEAM_MEMBER_DEPARTMENTS, type TeamMemberRow, type TeamMemberStatus } from "@/features/showcase/sample-data/data-grid";
+import { useShowcaseDatasetRowsForAnalytics } from "@/features/showcase/application/showcase-dataset-source";
 
 import { FREE_MEMBERS, MEMBER_STATUS_OPTIONS } from "./data-table-free-members";
 
@@ -86,9 +92,6 @@ export function organisationTree(members: readonly TeamMemberRow[]): OrgNode[] {
   });
 }
 
-/** The organisation of the 60 members. */
-export const ORGANISATION: readonly OrgNode[] = organisationTree(FREE_MEMBERS);
-
 /** A member's initials and name; a department's or a team's name in bold. */
 function OrgNameCell({ row }: { readonly row: { readonly original: OrgNode } }): React.JSX.Element {
   const node = row.original;
@@ -136,9 +139,13 @@ function getChildren(node: OrgNode): readonly OrgNode[] {
  * (or the arrow keys), or everything at once from the toolbar; a page holds three departments, children included.
  */
 export function DataTableFree30Example(): React.JSX.Element {
+  // analytics: wired by the analytics track. The tree is built from every member, so the rows come whole until the
+  // grid reads the grouped rows from the API (QUERY /showcase-datasets/:id/analytics).
+  const members = useShowcaseDatasetRowsForAnalytics(FREE_MEMBERS, TeamMemberRowSchema);
+  const organisation = React.useMemo((): readonly OrgNode[] => organisationTree(members), [members]);
   return (
     <DataTable
-      data={ORGANISATION}
+      data={organisation}
       columns={COLUMNS}
       getRowId={getNodeId}
       getSubRows={getChildren}

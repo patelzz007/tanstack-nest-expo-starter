@@ -1,3 +1,4 @@
+import { type TeamMemberRow, TeamMemberRowSchema } from "@repo/contracts/showcase";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   aggregation,
@@ -10,10 +11,11 @@ import {
 } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import { SAMPLE_CURRENCY, type TeamMemberRow } from "@/features/showcase/sample-data/data-grid";
+import { useShowcaseDatasetRowsForAnalytics } from "@/features/showcase/application/showcase-dataset-source";
 
 import {
   balanceColumn,
+  FREE_CURRENCY,
   FREE_MEMBERS,
   getMemberId,
   memberColumn,
@@ -32,7 +34,7 @@ const FEATURES = [
   sorting(),
   aggregation({
     measures: [
-      { column: "balance", kind: "money", currency: SAMPLE_CURRENCY, aggregations: SPREAD },
+      { column: "balance", kind: "money", currency: FREE_CURRENCY, aggregations: SPREAD },
       { column: "transactions", aggregations: SPREAD, format: { type: "number", maximumFractionDigits: 0 } },
     ],
   }),
@@ -47,6 +49,9 @@ const INITIAL_STATE: Partial<GridState> = { sorting: [{ id: "balance", desc: tru
  * them as CSV or Excel.
  */
 export function DataTableFree26Example(): React.JSX.Element {
+  // analytics: wired by the analytics track. The footer's aggregates run over every row, so the rows come whole until
+  // the grid asks the API for its totals (QUERY /showcase-datasets/:id/analytics).
+  const members = useShowcaseDatasetRowsForAnalytics(FREE_MEMBERS, TeamMemberRowSchema);
   return (
     <Card className="w-full gap-0 py-0">
       <CardHeader className="border-b px-4 py-3">
@@ -55,7 +60,7 @@ export function DataTableFree26Example(): React.JSX.Element {
       </CardHeader>
       <CardContent className="px-0">
         <DataTable
-          data={FREE_MEMBERS}
+          data={members}
           columns={COLUMNS}
           getRowId={getMemberId}
           aria-label="Column aggregates"

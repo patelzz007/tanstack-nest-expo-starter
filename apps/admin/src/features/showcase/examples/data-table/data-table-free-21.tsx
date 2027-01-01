@@ -1,4 +1,5 @@
 import type { GridPage } from "@repo/contracts";
+import type { TeamMemberRow } from "@repo/contracts/showcase";
 import { gridErr, type GridResult } from "@repo/ui-kit-logic";
 import { Button } from "@repo/ui/components/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
@@ -16,16 +17,14 @@ import {
 } from "@repo/ui/components/data-table";
 import * as React from "react";
 
-import type { TeamMemberRow } from "@/features/showcase/sample-data/data-grid";
-
 import {
   balanceColumn,
   countryColumn,
-  FREE_MEMBERS,
   getMemberId,
   memberColumn,
   roleColumn,
   statusColumn,
+  useFreeMembers,
 } from "./data-table-free-members";
 
 /**
@@ -61,6 +60,7 @@ const INITIAL_STATE: Partial<GridState> = {
  */
 export function DataTableFree21Example(): React.JSX.Element {
   const [loading, setLoading] = React.useState(true);
+  const members = useFreeMembers();
   return (
     <Card className="w-full">
       <CardHeader>
@@ -83,7 +83,7 @@ export function DataTableFree21Example(): React.JSX.Element {
         {/* A new key remounts the table, so "Show loading" starts from no rows, as a first load does. */}
         <DataTable
           key={loading ? "loading" : "loaded"}
-          {...(loading ? { source: NEVER_ANSWERS } : { data: FREE_MEMBERS })}
+          source={loading ? NEVER_ANSWERS : members}
           columns={COLUMNS}
           getRowId={getMemberId}
           aria-label="Members"

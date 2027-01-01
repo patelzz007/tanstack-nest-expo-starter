@@ -1,3 +1,4 @@
+import { type TeamMemberRow, TeamMemberRowSchema } from "@repo/contracts/showcase";
 import {
   aggregateDisplayText,
   aggregateRows,
@@ -30,9 +31,18 @@ import {
 import * as React from "react";
 import { z } from "zod";
 
-import { SAMPLE_CURRENCY, SAMPLE_LOCALE, type TeamMemberRow } from "@/features/showcase/sample-data/data-grid";
+import { useShowcaseDatasetRowsForAnalytics } from "@/features/showcase/application/showcase-dataset-source";
 
-import { balanceColumn, FREE_MEMBERS, getMemberId, memberColumn, roleColumn, statusColumn } from "./data-table-free-members";
+import {
+  balanceColumn,
+  FREE_CURRENCY,
+  FREE_LOCALE,
+  FREE_MEMBERS,
+  getMemberId,
+  memberColumn,
+  roleColumn,
+  statusColumn,
+} from "./data-table-free-members";
 
 /** The part of a row the total reads: its id and its balance in whole sen. */
 const BalanceRowSchema = z.object({ id: z.string(), balance: z.int() });
@@ -40,10 +50,10 @@ const BalanceRowSchema = z.object({ id: z.string(), balance: z.int() });
 const BALANCE: GridMeasure<number> = {
   id: "balance",
   kind: "money",
-  unit: { code: SAMPLE_CURRENCY, exponent: 2 },
+  unit: { code: FREE_CURRENCY, exponent: 2 },
   read: (sen: number): number => sen,
 };
-const MYR_FORMAT = ColumnFormatSchema.parse({ type: "currency", currency: SAMPLE_CURRENCY });
+const MYR_FORMAT = ColumnFormatSchema.parse({ type: "currency", currency: FREE_CURRENCY });
 /** What a total reads as when it is not a number: an empty sum is nothing at all. */
 const TOTAL_WORDS = { empty: "RM 0.00", divisionByZero: "Not available", error: "Not available", invalid: "Not available" };
 
@@ -53,7 +63,7 @@ export function formatBalanceTotal(balances: readonly number[]): string {
   return aggregateRows(balances, BALANCE, [{ aggregator: "sum" }])
     .map((entry): string =>
       aggregateDisplayText(
-        formatAggregateValue(entry.value, { aggregator: entry.aggregator, format: MYR_FORMAT, locale: SAMPLE_LOCALE }),
+        formatAggregateValue(entry.value, { aggregator: entry.aggregator, format: MYR_FORMAT, locale: FREE_LOCALE }),
         TOTAL_WORDS,
       ),
     )
@@ -120,9 +130,9 @@ function balanceTotal(): DataTableFeature {
   };
 }
 
-/** What a row action did to the member `rowId`, in words, for the status line; nothing for a member not listed. */
-export function actionMessage(actionId: string, rowId: string): string {
-  const member = FREE_MEMBERS.find((candidate): boolean => candidate.id === rowId);
+/** What a row action did to the member `rowId` of `members`, in words, for the status line; nothing for one not listed. */
+export function actionMessage(members: readonly TeamMemberRow[], actionId: string, rowId: string): string {
+  const member = members.find((candidate): boolean => candidate.id === rowId);
   if (member === undefined) {
     return "";
   }
@@ -150,16 +160,21 @@ function useMemberActions(): {
   readonly message: string;
   readonly features: readonly DataTableFeature[];
 } {
-  const [members, setMembers] = React.useState<readonly TeamMemberRow[]>(FREE_MEMBERS);
+  // analytics: wired by the analytics track. The footer totals every member, so the rows come whole until the grid
+  // asks the API for its totals (QUERY /showcase-datasets/:id/analytics); a member removed here stays on the API.
+  const directory = useShowcaseDatasetRowsForAnalytics(FREE_MEMBERS, TeamMemberRowSchema);
+  const [removed, setRemoved] = React.useState<ReadonlySet<string>>(new Set());
+  const members = React.useMemo(
+    (): readonly TeamMemberRow[] => directory.filter((member): boolean => !removed.has(member.id)),
+    [directory, removed],
+  );
   const [message, setMessage] = React.useState("");
   const [features] = React.useState((): readonly DataTableFeature[] => {
     const port: GridCommandPort<GridRowActionCommand> = {
       execute: async (command): Promise<GridCommandResult> => {
-        setMessage(actionMessage(command.actionId, command.rowId));
+        setMessage(actionMessage(directory, command.actionId, command.rowId));
         if (command.actionId === "remove") {
-          setMembers((current): readonly TeamMemberRow[] =>
-            current.filter((candidate): boolean => candidate.id !== command.rowId),
-          );
+          setRemoved((current): ReadonlySet<string> => new Set([...current, command.rowId]));
         }
         return Promise.resolve(gridApplied(command.commandId));
       },
