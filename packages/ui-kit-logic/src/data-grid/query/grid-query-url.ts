@@ -33,6 +33,13 @@ import { normalizeGridQuery } from "./grid-query-normalize";
 /** The version this code writes and reads. */
 export const GRID_URL_VERSION = "1";
 
+/**
+ * The most characters one parameter may hold; a longer one is ignored, with a warning, before it is read. The query's
+ * own limits (conditions, set values, sorts) fit well inside it; it only keeps a hostile link from making the page
+ * parse megabytes of JSON.
+ */
+export const GRID_URL_MAX_PARAM_LENGTH = 32_768;
+
 const NAMES = ["v", "sort", "q", "f", "page", "size", "cursor", "group"];
 const AND = "&";
 const OR = "|";
@@ -156,10 +163,10 @@ function readSorting(text: string): object[] {
 }
 
 /** The pagination the parameters describe, in the kind of the defaults; missing numbers take the defaults'. */
-function readPagination(params: GridUrlParams, prefix: string, fallback: GridPagination): object | undefined {
-  const page = params.get(`${prefix}page`);
-  const size = params.get(`${prefix}size`);
-  const cursor = params.get(`${prefix}cursor`);
+function readPagination(text: (name: string) => string | undefined, fallback: GridPagination): object | undefined {
+  const page = text("page");
+  const size = text("size");
+  const cursor = text("cursor");
   if (page === undefined && size === undefined && cursor === undefined) return undefined;
   const pageSize = size === undefined ? fallback.pageSize : Number(size);
   if (fallback.kind === "cursor") return { kind: "cursor", cursor: cursor ?? null, pageSize };
@@ -185,7 +192,18 @@ export function decodeGridQueryParams<TRow>(
     );
     return defaults;
   }
-  const text = (name: string): string | undefined => params.get(`${prefix}${name}`);
+  const text = (name: string): string | undefined => {
+    const value = params.get(`${prefix}${name}`);
+    if (value === undefined || value.length <= GRID_URL_MAX_PARAM_LENGTH) return value;
+    warnings.warn(
+      gridWarning(
+        "query-limit-exceeded",
+        `${prefix}${name}`,
+        `A parameter of the address holds at most ${GRID_URL_MAX_PARAM_LENGTH} characters; it is ignored`,
+      ),
+    );
+    return undefined;
+  };
   const sort = text("sort");
   const filter = text("f");
   const group = text("group");
@@ -203,7 +221,7 @@ export function decodeGridQueryParams<TRow>(
   }
   const search = text("q");
   if (search !== undefined) parts.search = search;
-  const pagination = readPagination(params, prefix, defaults.pagination);
+  const pagination = readPagination(text, defaults.pagination);
   if (pagination !== undefined) parts.pagination = pagination;
   if (group !== undefined) parts.grouping = group === "" ? [] : group.split(",");
   return normalizeGridQuery(parts, catalog, defaults, warnings);

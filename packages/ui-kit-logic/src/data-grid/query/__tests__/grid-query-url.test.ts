@@ -8,6 +8,7 @@ import {
   decodeGridQueryParams,
   emptyGridQuery,
   encodeGridQueryParams,
+  GRID_URL_MAX_PARAM_LENGTH,
   GRID_URL_VERSION,
   gridUrlParamNames,
   normalizeGridQuery,
@@ -161,6 +162,21 @@ describe("decodeGridQueryParams", () => {
     const deep = '["&",["|",["&",["|",["&",["done","isEmpty"]]]]]]';
     const { codes } = decode(new Map([["f", deep]]));
     expect(codes.length).toBeGreaterThan(0);
+  });
+
+  it("ignores a parameter longer than the bound before reading it, with a warning, and keeps the rest", () => {
+    const huge = `["|",${Array.from({ length: 5000 }, () => '["title","contains","milk"]').join(",")}]`;
+    expect(huge.length).toBeGreaterThan(GRID_URL_MAX_PARAM_LENGTH);
+    const read = decode(
+      new Map([
+        ["f", huge],
+        ["sort", "revenue:desc".repeat(4000)],
+        ["q", "milk"],
+      ]),
+    );
+    expect(read.query).toEqual({ ...defaults, search: "milk" });
+    expect(read.codes).toEqual(["query-limit-exceeded", "query-limit-exceeded"]);
+    expect(decode(new Map([["f", "x".repeat(GRID_URL_MAX_PARAM_LENGTH)]])).codes).toEqual(["query-invalid"]);
   });
 
   it("ignores an address of a version it does not know, with one warning", () => {
