@@ -424,6 +424,14 @@
     "group": "Recipes: workflows"
   },
   {
+    "id": "c-data-table-extra-e01",
+    "label": "Customer Management",
+    "description": "Customers filtered by segment, tier and status, each with their e-mail under their name and a profile to open. Ticked customers, or every one the filters match after a count check, move up or down a tier or go to the manager picked beside the table. Best for account lists worked on in batches.",
+    "file": "data-table-extra-e01",
+    "export": "DataTableExtraE01Example",
+    "group": "Business scenarios"
+  },
+  {
     "id": "c-data-table-extra-e02",
     "label": "Order Management",
     "description": "Orders open to their line items as sub-rows, and each shows a strip of its five fulfilment steps, done, to come or cancelled. A row menu moves an order to its next step or cancels it, orders are marked packed or shipped in bulk, and a status filter narrows them. Best for order desks and fulfilment queues.",
