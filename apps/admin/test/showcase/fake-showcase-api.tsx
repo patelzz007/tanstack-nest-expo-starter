@@ -105,6 +105,20 @@ export interface AskedMove {
 
 export type ShowcaseAnswer = (asked: AskedQuery) => GridPage<ShowcaseRow> | null;
 
+/** A refusal of a write with the reasons by field, as `body.changes.<field>` is named in the API's answer. */
+export class RefusedFields {
+  /** @param refused The reason of each field refused, by its name. */
+  public constructor(public readonly refused: Readonly<Record<string, string>>) {}
+}
+
+/** The HTTP answer of a refusal by field. */
+function refusedAnswer({ refused }: RefusedFields): Response {
+  const fieldErrors = Object.fromEntries(
+    Object.entries(refused).map(([field, reason]): [string, string[]] => [`body.changes.${field}`, [reason]]),
+  );
+  return failure("VALIDATION_FAILED", "The change is not valid", fieldErrors);
+}
+
 /** What the fake answers besides pages. Each is optional: without it, the call is a 404. */
 export interface ShowcaseAnswers {
   readonly facets?: (asked: AskedFacets) => GridFacets;
@@ -113,8 +127,11 @@ export interface ShowcaseAnswers {
   readonly analytics?: (asked: AskedAnalytics) => GridAnalyticsResult<ShowcaseRow>;
   /** The CSV file of every row an export request matches. */
   readonly export?: (asked: { readonly datasetId: string; readonly request: GridExportRequest }) => string;
-  /** How a change ends: its new version, or the HTTP refusal to send (`"CONFLICT"`, `"VALIDATION_FAILED"`). */
-  readonly change?: (asked: AskedChange) => ShowcaseRowVersion | "CONFLICT" | "VALIDATION_FAILED";
+  /**
+   * How a change ends: its new version, the HTTP refusal to send (`"CONFLICT"`, `"VALIDATION_FAILED"`), or a refusal
+   * with the reason on each field, as the API refuses a row that breaks a domain rule.
+   */
+  readonly change?: (asked: AskedChange) => ShowcaseRowVersion | RefusedFields | "CONFLICT" | "VALIDATION_FAILED";
   /** How an added row ends: its id and version, or a refusal. */
   readonly add?: (asked: AskedAdd) => ShowcaseRowVersion | "VALIDATION_FAILED";
   /** How a removal ends: removed, or a conflict. */
@@ -214,7 +231,7 @@ function fakeClient(answer: ShowcaseAnswer, answers: ShowcaseAnswers, calls: Sho
       const ended = answers.change(asked);
       if (ended === "CONFLICT") return failure("CONFLICT", "This row changed since it was read");
       if (ended === "VALIDATION_FAILED") return failure("VALIDATION_FAILED", "The change is not valid");
-      return success(showcaseDatasets.changeRow, ended);
+      return ended instanceof RefusedFields ? refusedAnswer(ended) : success(showcaseDatasets.changeRow, ended);
     }
     return writeAnswer(call, answers);
   });

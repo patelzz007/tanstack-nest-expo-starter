@@ -1,17 +1,12 @@
-// Cell editing (spec §5.7): purchase order lines edited in place, each change a `cell.edit` command to a pretend server
-// that answers after a moment. The cell shows the new value at once with a faint "saving" mark, and its row flashes
-// when the answer comes. The server refuses more than 500 units (the cell goes back, with the reason on it), and the
-// first price change on PO-1003 meets a change someone else made (the cell shows theirs). Undo and Redo, in the toolbar
-// or with Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z, send the earlier value back as new commands.
+// Cell editing (spec §5.7): purchase order lines (`purchase-order-lines` on the API) edited in place, each change a
+// `cell.edit` command sent as a change of the row. The cell shows the new value at once with a faint "saving" mark, and
+// its row flashes when the answer comes. The API refuses more than 500 units, a manager's to approve (the cell goes
+// back, with the reason on it), and the first price change on PO-1003 meets a change someone else made (the cell shows
+// theirs). Undo and Redo, in the toolbar or with Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z, send the earlier value back as new
+// commands.
 
-import {
-  gridApplied,
-  gridConflict,
-  gridRejected,
-  type GridCellEditCommand,
-  type GridCommandPort,
-  type GridCommandResult,
-} from "@repo/ui-kit-logic";
+import { PurchaseOrderLineRowSchema, type PurchaseOrderLineRow } from "@repo/contracts/showcase";
+import { gridConflict, type GridCellEditCommand, type GridCommandPort, type GridCommandResult } from "@repo/ui-kit-logic";
 import {
   DataTable,
   editing,
@@ -34,22 +29,21 @@ import {
 import * as React from "react";
 import { z } from "zod";
 
+import {
+  type ShowcaseRowWrite,
+  useShowcaseDatasetSource,
+  useShowcaseRowCommands,
+} from "@/features/showcase/application/showcase-dataset-source";
+
 import { DataTableFrame } from "./data-table-frame";
 
 /** One purchase order line. Money is in sen (MYR minor units); the due date is an instant in epoch milliseconds. */
-export interface OrderLine {
-  readonly id: string;
-  readonly item: string;
-  readonly supplier: string;
-  readonly quantity: number;
-  readonly unitPrice: number;
-  readonly discount: number;
-  readonly due: number;
-  readonly tags: readonly string[];
-  readonly urgent: boolean;
-}
+export type OrderLine = PurchaseOrderLineRow;
 
-/** The most units one line may order before a manager must approve it. */
+/** The API's purchase order lines, which only this example edits. */
+export const PURCHASE_LINES_DATASET = "purchase-order-lines";
+
+/** The most units one line may order before a manager must approve it; the API keeps the rule. */
 export const APPROVAL_LIMIT = 500;
 
 /** The line whose first price change meets someone else's. */
@@ -78,64 +72,6 @@ const TAG_LABELS: ReadonlyMap<string, string> = new Map(TAGS.map((tag) => [tag.v
 export function tagChips(tags: readonly string[]): readonly { readonly label: string }[] {
   return tags.map((tag) => ({ label: TAG_LABELS.get(tag) ?? tag }));
 }
-
-export const ORDER_LINES: readonly OrderLine[] = [
-  {
-    id: "PO-1001",
-    item: "Steel brackets",
-    supplier: "acme",
-    quantity: 120,
-    unitPrice: 18_50,
-    discount: 5,
-    due: Date.UTC(2027, 0, 18, 2),
-    tags: ["bulk"],
-    urgent: false,
-  },
-  {
-    id: "PO-1002",
-    item: "Glass panels",
-    supplier: "globex",
-    quantity: 40,
-    unitPrice: 320_00,
-    discount: 0,
-    due: Date.UTC(2027, 0, 22, 2),
-    tags: ["fragile", "imported"],
-    urgent: true,
-  },
-  {
-    id: "PO-1003",
-    item: "Control boards",
-    supplier: "initech",
-    quantity: 25,
-    unitPrice: 2_380_00,
-    discount: 12.5,
-    due: Date.UTC(2027, 1, 3, 2),
-    tags: ["imported"],
-    urgent: false,
-  },
-  {
-    id: "PO-1004",
-    item: "Cable ties",
-    supplier: "northwind",
-    quantity: 480,
-    unitPrice: 1_20,
-    discount: 10,
-    due: Date.UTC(2027, 0, 12, 2),
-    tags: ["bulk", "recurring"],
-    urgent: false,
-  },
-  {
-    id: "PO-1005",
-    item: "Hydraulic pumps",
-    supplier: "acme",
-    quantity: 6,
-    unitPrice: 5_640_00,
-    discount: 0,
-    due: Date.UTC(2027, 1, 14, 2),
-    tags: [],
-    urgent: true,
-  },
-];
 
 const TagsSchema = z.array(z.string()).readonly().catch([]);
 
@@ -209,93 +145,74 @@ export const ORDER_COLUMNS: readonly DataTableColumnDef<OrderLine>[] = [
   { accessorKey: "urgent", header: "Urgent", size: 90, meta: { editor: cellEditor("boolean", {}) } },
 ];
 
-/** How long the pretend server takes to answer, in ms. */
-const ANSWER_DELAY_MS = 700;
+/** The fields a cell edits, each read back through the line's schema (the tags as a list of their own, as a change sends it). */
+const EditableLineSchema = PurchaseOrderLineRowSchema.omit({ id: true })
+  .extend({ tags: z.array(z.string()) })
+  .partial();
 
-/** The line with `columnId` set to `value`, when the column is one of the line's. */
-function withValue(line: OrderLine, columnId: string, value: GridCellEditCommand["value"]): OrderLine {
-  const parsed = z
-    .object({
-      item: z.string(),
-      supplier: z.string(),
-      quantity: z.number(),
-      unitPrice: z.number(),
-      discount: z.number(),
-      due: z.number(),
-      tags: z.array(z.string()).readonly(),
-      urgent: z.boolean(),
-    })
-    .partial()
-    .safeParse(Object.fromEntries([[columnId, value]]));
-  return parsed.success ? { ...line, ...parsed.data } : line;
+/** The change of the line a cell edit makes on the API, or `null` for a value that does not fit its column. */
+export function lineWrites(command: GridCellEditCommand): readonly ShowcaseRowWrite[] | null {
+  const changes = EditableLineSchema.safeParse(Object.fromEntries([[command.columnId, command.value]]));
+  if (!changes.success || Object.keys(changes.data).length === 0) return null;
+  return [
+    { datasetId: PURCHASE_LINES_DATASET, rowId: command.rowId, columnId: command.columnId, changes: changes.data, version: null },
+  ];
+}
+
+/** A refusal with the API's reason for the field edited, when it named one, so the cell says why. */
+function withCellReason(command: GridCellEditCommand, result: GridCommandResult): GridCommandResult {
+  if (result.kind !== "rejected") return result;
+  const issue = result.issues.find((each): boolean => each.columnId === command.columnId);
+  return issue === undefined ? result : { ...result, reason: issue.message };
 }
 
 /**
- * A pretend server over `lines`: it refuses a quantity above the approval limit, meets the first price change on
- * PO-1003 with someone else's, and applies everything else. After each answer it hands back its lines, as a refetch
- * would.
+ * The API's port with someone else in it: the first price change of PO-1003 finds that Priya set the line's price a
+ * moment before (her change is sent first, so the API holds her price), and answers a conflict that shows hers.
+ * Every other command goes to the API as it is; a refusal carries the API's reason for the cell's field.
  */
-export function orderServer(
-  initial: readonly OrderLine[],
-  publish: (lines: readonly OrderLine[]) => void,
-  delay: number = ANSWER_DELAY_MS,
-): GridCommandPort<GridCellEditCommand> {
-  let lines = initial;
+export function withRacingColleague(port: GridCommandPort<GridCellEditCommand>): GridCommandPort<GridCellEditCommand> {
   let raced = false;
-  /** The answer to one command, and the lines after it. */
-  const answer = (command: GridCellEditCommand): GridCommandResult => {
-    if (command.columnId === "quantity" && z.number().gt(APPROVAL_LIMIT).safeParse(command.value).success) {
-      return gridRejected(command.commandId, `more than ${String(APPROVAL_LIMIT)} units needs a manager's approval`);
-    }
-    if (command.rowId === CONFLICTING_LINE && command.columnId === "unitPrice" && !raced) {
+  return {
+    execute: async (command, call): Promise<GridCommandResult> => {
+      if (raced || command.rowId !== CONFLICTING_LINE || command.columnId !== "unitPrice") {
+        return withCellReason(command, await port.execute(command, call));
+      }
       raced = true;
-      lines = lines.map((line) => (line.id === CONFLICTING_LINE ? { ...line, unitPrice: THEIR_PRICE } : line));
+      const theirs = await port.execute({ ...command, commandId: crypto.randomUUID(), value: THEIR_PRICE }, call);
+      if (theirs.kind !== "applied") return theirs;
       return gridConflict(
         command.commandId,
         [{ rowId: command.rowId, columnId: command.columnId, message: "Changed by Priya a moment ago" }],
         [{ rowId: command.rowId, columnId: command.columnId, server: THEIR_PRICE }],
       );
-    }
-    lines = lines.map((line) => (line.id === command.rowId ? withValue(line, command.columnId, command.value) : line));
-    return gridApplied(command.commandId);
-  };
-  return {
-    execute: (command: GridCellEditCommand): Promise<GridCommandResult> =>
-      new Promise((resolve) => {
-        globalThis.setTimeout((): void => {
-          const result = answer(command);
-          publish(lines);
-          resolve(result);
-        }, delay);
-      }),
+    },
   };
 }
 
 /** A line's id. */
 const idOf = (line: OrderLine): string => line.id;
 
-/** The props of the example: how long its pretend server takes, which a test shortens. */
-export interface DataTable34ExampleProps {
-  readonly answerDelay?: number;
-}
-
-/** Purchase order lines edited in place, with a refused save, a conflict, and undo. */
-export function DataTable34Example({ answerDelay = ANSWER_DELAY_MS }: DataTable34ExampleProps): React.JSX.Element {
-  const [lines, setLines] = React.useState<readonly OrderLine[]>(ORDER_LINES);
-  const [features] = React.useState((): readonly DataTableFeature[] => [
-    sorting(),
-    keyboardNavigation(),
-    // A real table plugs its API in here instead: a GridCommandPort from createGridCommandAdapter over the update
-    // endpoint (for the showcase datasets, PATCH /showcase-datasets/:id/rows/:rowId), in place of the pretend server.
-    editing({ port: orderServer(ORDER_LINES, setLines, answerDelay), rowLabel: (row) => row.id }),
-    mobileCards(),
-  ]);
+/** Purchase order lines edited in place on the API, with a refused save, a conflict, and undo. */
+export function DataTable34Example(): React.JSX.Element {
+  const source = useShowcaseDatasetSource(PURCHASE_LINES_DATASET, PurchaseOrderLineRowSchema);
+  const port = useShowcaseRowCommands(lineWrites);
+  const features = React.useMemo(
+    (): readonly DataTableFeature[] => [
+      sorting(),
+      keyboardNavigation(),
+      // Each edit is a change of the row on the API (PATCH /showcase-datasets/purchase-order-lines/rows/:rowId).
+      editing({ port: withRacingColleague(port), rowLabel: (row) => row.id }),
+      mobileCards(),
+    ],
+    [port],
+  );
   return (
     <DataTableFrame
       title="Purchase order lines"
       description={`Double-click a cell, or press Enter on it, to edit. More than ${String(APPROVAL_LIMIT)} units is refused, and PO-1003's first price change meets someone else's.`}
     >
-      <DataTable data={lines} columns={ORDER_COLUMNS} getRowId={idOf} aria-label="Purchase order lines" features={features} />
+      <DataTable source={source} columns={ORDER_COLUMNS} getRowId={idOf} aria-label="Purchase order lines" features={features} />
     </DataTableFrame>
   );
 }

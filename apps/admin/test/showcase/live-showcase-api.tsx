@@ -181,9 +181,13 @@ function moveAnswer(dataset: LiveDataset, { rowId, move }: AskedMove): ShowcaseR
 
 /**
  * An API over every dataset it stores that keeps the writes it is sent, made once per test: `answers` replaces any of
- * its answers (a refusal of a write, say). What the tables asked, and the changes sent, are recorded.
+ * its answers (a refusal of a write, say), and `rules` may wrap the answers that keep the writes, as a domain rule of
+ * the API refuses some before they are kept. What the tables asked, and the changes sent, are recorded.
  */
-export function liveExamplesApi(answers: ShowcaseAnswers = {}): LiveShowcaseApi {
+export function liveExamplesApi(
+  answers: ShowcaseAnswers = {},
+  rules: (kept: ShowcaseAnswers) => ShowcaseAnswers = (kept: ShowcaseAnswers): ShowcaseAnswers => kept,
+): LiveShowcaseApi {
   const live = new Map<string, LiveDataset>();
   /** The dataset `datasetId`, as the writes left it. */
   const datasetOf = (datasetId: string): LiveDataset => {
@@ -202,7 +206,7 @@ export function liveExamplesApi(answers: ShowcaseAnswers = {}): LiveShowcaseApi 
     facets: ({ datasetId, request }) => facetsOf(datasetOf(datasetId).rows, request, searchedFields(datasetId)),
     analytics: ({ datasetId, request }) => analyticsOf(datasetOf(datasetId).stored.meta, datasetOf(datasetId).rows, request),
     export: ({ datasetId, request }) => exportOf(datasetOf(datasetId).stored.meta, datasetOf(datasetId).rows, request),
-    ...writeAnswers(datasetOf),
+    ...rules(writeAnswers(datasetOf)),
     ...answers,
   });
   return { ...fake, rows: (datasetId: string): readonly ShowcaseRow[] => datasetOf(datasetId).rows };
