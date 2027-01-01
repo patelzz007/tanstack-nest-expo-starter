@@ -758,5 +758,13 @@
     "file": "data-table-free-30",
     "export": "DataTableFree30Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-free-31",
+    "label": "Editable Product Sheet",
+    "description": "Free example 31: a product sheet on the Spreadsheet where cells are selected, edited in place, copied, cut, pasted, filled and undone, with stock, price and status checked as typed, plus Add product and a confirmed Delete product. Best for editing many records like a spreadsheet.",
+    "file": "data-table-free-31",
+    "export": "DataTableFree31Example",
+    "group": "Free examples"
   }
 ]
