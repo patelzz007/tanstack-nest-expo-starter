@@ -3,9 +3,11 @@
 
 import { aggregation, DataTable, type DataTableColumnDef, grouping, recordsPreset, totals } from "@repo/ui/components/data-table";
 import { UiKitLabelsProvider } from "@repo/ui/components/ui-kit-labels-provider";
+import { filtering } from "@repo/ui/internal/data-grid/features/filtering/filtering";
 import { UI_KIT_LANGUAGE_PACKS } from "@repo/ui/lib/labels/all-language-packs";
 import type { UiKitLabels } from "@repo/ui/lib/labels/ui-kit-labels";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type * as React from "react";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -143,5 +145,39 @@ describe("DataTable's analytics", () => {
     expect(screen.getByRole("button", { name: pack.grouping.groupedBy(["Region"]) })).toBeInTheDocument();
     expect(screen.getAllByText(pack.grouping.rowCount(2)).length).toBeGreaterThan(0);
     expect(screen.getByText(pack.totals.grandTotal)).toBeInTheDocument();
+  });
+});
+
+describe("DataTable's filter editors", () => {
+  it("speak the language on screen: the multi-select's empty search", async () => {
+    const pack = UI_KIT_LANGUAGE_PACKS.ms;
+    const user = userEvent.setup();
+    render(
+      inLanguage(
+        pack,
+        <DataTable
+          data={orders}
+          columns={[{ accessorKey: "region", header: "Region" }]}
+          getRowId={(order: Order): string => order.id}
+          aria-label="Pesanan"
+          features={[
+            filtering({
+              columns: {
+                region: {
+                  kind: "multi-select",
+                  options: [
+                    { value: "North", label: "Utara" },
+                    { value: "South", label: "Selatan" },
+                  ],
+                },
+              },
+            }),
+          ]}
+        />,
+      ),
+    );
+    await user.click(screen.getByRole("button", { name: "Region" }));
+    await user.type(screen.getByRole("textbox", { name: "Region" }), "zzz");
+    expect(screen.getByText(pack.dataGrid.filtering.noOptions)).toBeInTheDocument();
   });
 });
