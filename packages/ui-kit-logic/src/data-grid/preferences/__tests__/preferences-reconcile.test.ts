@@ -2,6 +2,7 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vite-plus/test";
 
 import { columnIdArbitrary, preferencesArbitrary } from "../../../../test/data-grid/preferences-arbitraries";
+import { isPivotWidthKey, PIVOT_ROWS_WIDTH_KEY, pivotValueWidthKey } from "../../pivot/pivot-widths";
 import { createDefaultGridPreferences, GridPreferencesSchema, type GridPreferences } from "../preferences-document";
 import { reconcileGridPreferences } from "../preferences-reconcile";
 import { PREFERENCES_WARNING_CODES } from "../preferences-warnings";
@@ -37,6 +38,17 @@ describe("reconcileGridPreferences", () => {
       "role",
       "email",
     ]);
+  });
+
+  it("keeps a pivot's widths, which name no column, without a warning", () => {
+    const widths = { name: 200, [PIVOT_ROWS_WIDTH_KEY]: 180, [pivotValueWidthKey("amount", "sum")]: 120 };
+    const saved = users({ columns: { order: [], widths, visibility: {}, pinning: { start: [], end: [] } } });
+
+    const { preferences, warnings } = reconcileGridPreferences(saved, COLUMNS);
+
+    expect(preferences.columns.widths).toEqual({ name: 200, "pivot:rows": 180, "pivot:value:amount:sum": 120 });
+    expect(warnings).toEqual([]);
+    expect(isPivotWidthKey("pivotal")).toBe(false);
   });
 
   it("drops a saved column that no longer exists from every list, with one warning for it", () => {

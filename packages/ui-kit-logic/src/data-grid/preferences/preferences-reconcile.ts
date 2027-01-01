@@ -5,6 +5,7 @@
 // error, not stored data to recover from.
 
 import { assertUniqueGridColumnIds } from "../ids/grid-ids";
+import { isPivotWidthKey } from "../pivot/pivot-widths";
 import type { GridWarning } from "../types/grid-warning";
 import type { GridColumnLayout, GridPreferences } from "./preferences-document";
 import { orphanFilterWarning, unknownColumnWarning } from "./preferences-warnings";
@@ -71,7 +72,7 @@ export function reconcileGridPreferences(preferences: GridPreferences, columnIds
   const isKnown = (id: string): boolean => known.has(id);
   const warnings: GridWarning[] = [
     ...columnsNamed(preferences)
-      .filter((id) => !isKnown(id))
+      .filter((id) => !isKnown(id) && !isPivotWidthKey(id))
       .map((id) => unknownColumnWarning(preferences.gridId, id)),
     ...preferences.filters
       .filter((filter) => !isKnown(filter.columnId))
@@ -80,7 +81,8 @@ export function reconcileGridPreferences(preferences: GridPreferences, columnIds
   const { columns } = preferences;
   const reconciledColumns: GridColumnLayout = {
     order: reconcileOrder(columns.order, columnIds, known),
-    widths: keepKnown(columns.widths, known),
+    // A pivot's widths are kept: its columns are its groups', not the table's (pivot-widths.ts).
+    widths: Object.fromEntries(Object.entries(columns.widths).filter(([id]) => known.has(id) || isPivotWidthKey(id))),
     visibility: keepKnown(columns.visibility, known),
     pinning: { start: columns.pinning.start.filter(isKnown), end: columns.pinning.end.filter(isKnown) },
   };
