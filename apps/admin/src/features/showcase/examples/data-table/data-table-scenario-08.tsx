@@ -6,10 +6,17 @@
 // The plain path, not `scorecardPreset()`: the scenario pages, pins the product, opens a side sheet and decides through
 // a row menu, none of which the analytics view draws. Its conditional formatting is the renderers' per-row tones,
 // driven by the guardrails (consumer state), so the columns are rebuilt when a slider moves. The band of key figures
-// is drawn by the example rather than by `scenarioKpiBand`: its "Outside guardrails" tile follows the sliders, which a
+// is drawn by the example rather than by `serverKpiBand`: its "Outside guardrails" tile follows the sliders, which a
 // feature list read once cannot see. It rolls up every product, whichever status segment is pressed. The segments are
 // quick-filter presets over the filter builder's tree, which `quickFilters()` needs.
+//
+// Everything runs on the API: it filters, sorts and pages the products, sums the band's revenue and margin, and counts
+// the products outside the guardrails through a filter the sliders build (revenue below, margin below or discount
+// above). A decision, from the menu or its cell, is a change of the product's row; Undo writes the earlier one back.
+// Three columns do not sort, as no stored field holds what they show: the guardrails a product breaks (the viewer's
+// sliders decide), its promotion weeks and its market presence (lists, whose counts and totals no query names).
 
+import type { GridFilterCondition, GridMatch, GridSort } from "@repo/contracts";
 import {
   PRODUCT_KPI_GUARDRAILS,
   PRODUCT_KPI_MARKETS,
@@ -18,7 +25,7 @@ import {
   ProductKpiRowSchema,
   SHOWCASE_CURRENCY,
 } from "@repo/contracts/showcase";
-import type { CellTone } from "@repo/ui-kit-logic";
+import type { CellTone, GridCellEditCommand } from "@repo/ui-kit-logic";
 import type { BadgeVariant } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
 import {
@@ -26,7 +33,6 @@ import {
   columnPinning,
   columnVisibility,
   DataTable,
-  type DataTableCellEdit,
   editing,
   filterBuilder,
   filtering,
@@ -38,7 +44,8 @@ import {
   sorting,
   type DataTableColumnDef,
   type DataTableFeature,
-  type GridRowActionCommand,
+  type GridCommandBase,
+  type GridCommandPort,
   type GridState,
   type RowAction,
 } from "@repo/ui/components/data-table";
@@ -64,13 +71,19 @@ import { Slider } from "@repo/ui/components/slider";
 import * as React from "react";
 
 import {
+  figureKey,
+  type ShowcaseDatasetFigure,
+  type ShowcaseRowWrite,
+  useShowcaseDatasetFigures,
   useShowcaseDatasetMeta,
-  useShowcaseDatasetRowsForAnalytics,
+  useShowcaseDatasetSource,
+  useShowcaseRowCommands,
 } from "@/features/showcase/application/showcase-dataset-source";
+import { useOrderedShowcaseSource } from "@/features/showcase/application/showcase-ordered-source";
 import { type ShowcaseKpi, showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
-import { kpisOverRows } from "./data-table-scenario-kit-16-30";
-import { choicePresets, localCommandPort, ScenarioKpiBand, withRecord } from "./data-table-scenario-parts";
+import { kpiFigures, kpisFromFigures } from "./data-table-scenario-kit-16-30";
+import { choicePresets, recordOf, ScenarioKpiBand, withRecord } from "./data-table-scenario-parts";
 
 /** The dataset the scenario reads: the 29 products, on the API. */
 export const PRODUCT_KPI_DATASET = "product-kpi-grid";
@@ -253,9 +266,10 @@ export function productColumns(guardrails: Guardrails): readonly DataTableColumn
     {
       id: "guardrails",
       accessorFn: (product: ProductKpiRow): number => breachesOf(product, guardrails).length,
+      enableSorting: false,
       header: "Guardrails",
       size: 250,
-      meta: { description: "The guardrails a product breaks; sorts by how many" },
+      meta: { description: "The guardrails a product breaks" },
       cell: analyticsCell(
         cellRenderer<ProductKpiRow, "chips">("chips", {
           chips: (product: ProductKpiRow): readonly CellChip[] => {
@@ -269,6 +283,7 @@ export function productColumns(guardrails: Guardrails): readonly DataTableColumn
     {
       id: "promoWeeks",
       accessorFn: (product: ProductKpiRow): number => product.promoWeeks.filter((week): boolean => week === 1).length,
+      enableSorting: false,
       header: "Promotions, 26 weeks",
       size: 220,
       meta: { description: "Weeks on promotion over the next 26 weeks; sorts by how many" },
@@ -277,9 +292,10 @@ export function productColumns(guardrails: Guardrails): readonly DataTableColumn
     {
       id: "marketPresence",
       accessorFn: (product: ProductKpiRow): number => product.marketPresence.reduce((sum, level): number => sum + level, 0),
+      enableSorting: false,
       header: "Markets",
       size: 130,
-      meta: { description: `Presence in ten markets (${PRODUCT_KPI_MARKETS.join(", ")}), none to strong; sorts by the total` },
+      meta: { description: `Presence in ten markets (${PRODUCT_KPI_MARKETS.join(", ")}), none to strong` },
       cell: analyticsCell(
         cellRenderer<ProductKpiRow, "sparkline">("sparkline", {
           variant: "dot-matrix",
@@ -311,83 +327,96 @@ const INITIAL_STATE: Partial<GridState> = {
   sorting: [{ id: "revenue", desc: true }],
 };
 
+/** A product's row outside the guardrails: revenue below, margin below or discount above, as one OR filter. */
+export function outsideGuardrails(guardrails: Guardrails): GridMatch {
+  const conditions: GridFilterCondition[] = [
+    { kind: "condition", field: "revenue", operator: "lt", value: guardrails.minRevenue },
+    { kind: "condition", field: "margin", operator: "lt", value: guardrails.minMargin },
+    { kind: "condition", field: "discount", operator: "gt", value: guardrails.maxDiscount },
+  ];
+  return { filter: { kind: "group", combinator: "or", children: conditions }, search: "" };
+}
+
+/** The figure of the products outside the guardrails: a count of their ids. */
+const OUTSIDE_FIGURE: ShowcaseDatasetFigure = { field: "id", aggregation: "count" };
+
 /**
- * The band's figures: the dataset's `figures` over `products`, with the margin target and the breach count following
- * the guardrails.
+ * The band's figures: the dataset's `kpis` read from the figures the API worked out over every product, with the
+ * margin target and the count outside the guardrails (`outside`, the figures over that filter) following the sliders.
  */
 export function productKpis(
-  figures: readonly ShowcaseKpi[],
-  products: readonly ProductKpiRow[],
+  kpis: readonly ShowcaseKpi[],
+  figures: ReadonlyMap<string, number>,
+  outside: ReadonlyMap<string, number>,
   guardrails: Guardrails,
 ): readonly ShowcaseKpi[] {
-  const outside = products.filter((product): boolean => breachesOf(product, guardrails).length > 0).length;
-  return kpisOverRows(figures, products).map((kpi): ShowcaseKpi => {
-    if (kpi.id === "breaches") return { ...kpi, value: { ...kpi.value, current: outside } };
+  const count = outside.get(figureKey(OUTSIDE_FIGURE)) ?? 0;
+  return kpisFromFigures(kpis, figures).map((kpi): ShowcaseKpi => {
+    if (kpi.id === "breaches") return { ...kpi, value: { ...kpi.value, current: count } };
     if (kpi.id === "margin") return { ...kpi, value: { ...kpi.value, target: guardrails.minMargin } };
     return kpi;
   });
 }
 
-/** The products, the guardrails, and the last decision (so Undo can put it back). */
-export interface ProductBoard {
-  readonly products: readonly ProductKpiRow[];
+/** The band of key figures of every product, worked out by the API. */
+function ProductKpiBand({
+  kpis,
+  guardrails,
+}: {
+  readonly kpis: readonly ShowcaseKpi[];
   readonly guardrails: Guardrails;
-  readonly lastDecision: {
-    readonly id: string;
-    readonly name: string;
-    readonly before: Decision;
-    readonly after: Decision;
-  } | null;
+}): React.JSX.Element {
+  const figures = useShowcaseDatasetFigures(PRODUCT_KPI_DATASET, kpiFigures(kpis));
+  const outside = useShowcaseDatasetFigures(PRODUCT_KPI_DATASET, [OUTSIDE_FIGURE], outsideGuardrails(guardrails));
+  const shown = productKpis(kpis, figures, outside, guardrails);
+  return <ScenarioKpiBand kpis={shown} label="Key figures of every product" />;
 }
 
-/** What a row's menu, a decision cell, a slider, Reset or Undo does to the board. */
-export type ProductChange =
-  | { readonly kind: "decide"; readonly id: string; readonly decision: Decision }
+/** What a slider or Reset does to the guardrails. */
+export type GuardrailChange =
   | { readonly kind: "guardrails"; readonly guardrails: Partial<Guardrails> }
-  | { readonly kind: "reset" }
-  | { readonly kind: "undo" }
-  | { readonly kind: "edit"; readonly edit: DataTableCellEdit };
+  | { readonly kind: "reset" };
 
-/** The products with one product's decision set. */
-function decided(products: readonly ProductKpiRow[], id: string, decision: Decision): readonly ProductKpiRow[] {
-  return products.map((product): ProductKpiRow => (product.id === id ? { ...product, decision } : product));
+/** The guardrails after one change. */
+export function guardrailsAfter(guardrails: Guardrails, change: GuardrailChange): Guardrails {
+  return change.kind === "reset" ? PRODUCT_KPI_GUARDRAILS : { ...guardrails, ...change.guardrails };
 }
 
-/** The board with product `id`'s decision set, which the notice's Undo can put back. */
-function decide(board: ProductBoard, id: string, decision: Decision): ProductBoard {
-  const product = board.products.find((candidate): boolean => candidate.id === id);
-  if (product === undefined || product.decision === decision) return board;
-  return {
-    ...board,
-    products: decided(board.products, id, decision),
-    lastDecision: { id: product.id, name: product.name, before: product.decision, after: decision },
-  };
+/**
+ * The sort the API runs: the 12-week trend sorts by the revenue behind it, so a sort by it is a sort by revenue (once,
+ * when revenue is sorted as well).
+ */
+export function trendSorting(sorts: readonly GridSort[]): readonly GridSort[] {
+  const named = sorts.map((sort: GridSort): GridSort => (sort.field === "weeklyRevenue" ? { ...sort, field: "revenue" } : sort));
+  return named.filter((sort: GridSort, at: number): boolean => named.findIndex(({ field }) => field === sort.field) === at);
 }
 
-/** The board after one change. A decision picked in its cell is a decision like one from the menu. */
-export function productBoardAfter(board: ProductBoard, change: ProductChange): ProductBoard {
-  switch (change.kind) {
-    case "decide":
-      return decide(board, change.id, change.decision);
-    case "edit": {
-      const decision = ProductKpiRowSchema.shape.decision.safeParse(change.edit.value);
-      return change.edit.columnId === "decision" && decision.success ? decide(board, change.edit.rowId, decision.data) : board;
-    }
-    case "guardrails":
-      return { ...board, guardrails: { ...board.guardrails, ...change.guardrails } };
-    case "reset":
-      return { ...board, guardrails: PRODUCT_KPI_GUARDRAILS };
-    case "undo": {
-      const { lastDecision } = board;
-      if (lastDecision === null) return board;
-      return { ...board, products: decided(board.products, lastDecision.id, lastDecision.before), lastDecision: null };
-    }
+/** A product's decision, set by the menu or Undo. */
+export interface DecideProductCommand extends GridCommandBase<"decide-product"> {
+  readonly rowId: string;
+  readonly decision: Decision;
+}
+
+/** What the products' command port carries: a decision picked in its cell, or set by the menu or Undo. */
+export type ProductCommand = GridCellEditCommand | DecideProductCommand;
+
+/** The change of a product's decision, or `null` for an edit of any other cell or a value that is no decision. */
+export function productWrites(command: ProductCommand): readonly ShowcaseRowWrite[] | null {
+  const datasetId = PRODUCT_KPI_DATASET;
+  if (command.type === "decide-product") {
+    return [{ datasetId, rowId: command.rowId, changes: { decision: command.decision }, version: null }];
   }
+  const decision = ProductKpiRowSchema.shape.decision.safeParse(command.value);
+  if (command.columnId !== "decision" || !decision.success) return null;
+  return [{ datasetId, rowId: command.rowId, columnId: "decision", changes: { decision: decision.data }, version: null }];
 }
 
-/** The first state: the stored products, the starting guardrails and no decision to undo. */
-export function firstBoard(rows: readonly ProductKpiRow[]): ProductBoard {
-  return { products: rows, guardrails: PRODUCT_KPI_GUARDRAILS, lastDecision: null };
+/** The last decision the menu set, for the Undo notice: the product, and its decision before and after. */
+export interface LastDecision {
+  readonly id: string;
+  readonly name: string;
+  readonly before: Decision;
+  readonly after: Decision;
 }
 
 /** The decisions a row's menu offers; each is hidden on a product that already has it. */
@@ -396,17 +425,36 @@ const DECISIONS: readonly Decision[] = ["keep", "promote", "reprice", "delist"];
 /** The decisions the decision cell offers. */
 const DECISION_OPTIONS = DECISIONS.map((decision) => ({ value: decision, label: decisionLabel(decision) }));
 
-/** The row actions: one per decision. */
-const ACTIONS: readonly RowAction[] = DECISIONS.map((decision): RowAction => ({
-  id: decision,
-  label: decisionLabel(decision),
-  destructive: decision === "delist",
-  visible: (row): boolean => row.getValue<string>("decision") !== decision,
-}));
+/** Runs `act` on a grid row's product; a row that holds something else is left. */
+export function withProduct<TOriginal>(row: { readonly original: TOriginal }, act: (product: ProductKpiRow) => void): void {
+  const product = recordOf(ProductKpiRowSchema, row);
+  if (product !== null) act(product);
+}
 
-/** The change a row action's command makes. */
-export function productChangeOf(command: GridRowActionCommand): ProductChange {
-  return { kind: "decide", id: command.rowId, decision: ProductKpiRowSchema.shape.decision.parse(command.actionId) };
+/** Sets a product's decision on the API, and tells `onDecided` once it is set. */
+export async function decideProduct(
+  port: GridCommandPort<ProductCommand>,
+  product: ProductKpiRow,
+  decision: Decision,
+  onDecided: (last: LastDecision) => void,
+): Promise<void> {
+  const result = await port.execute({ type: "decide-product", commandId: crypto.randomUUID(), rowId: product.id, decision }, {});
+  if (result.kind === "applied") onDecided({ id: product.id, name: product.name, before: product.decision, after: decision });
+}
+
+/** The row actions: one per decision, each set on the API with the product's earlier decision kept for Undo. */
+function productActions(port: GridCommandPort<ProductCommand>, onDecided: (last: LastDecision) => void): readonly RowAction[] {
+  return DECISIONS.map((decision): RowAction => ({
+    id: decision,
+    label: decisionLabel(decision),
+    destructive: decision === "delist",
+    visible: (row): boolean => row.getValue<string>("decision") !== decision,
+    onSelect: (row): void => {
+      withProduct(row, (product: ProductKpiRow): void => {
+        void decideProduct(port, product, decision, onDecided);
+      });
+    },
+  }));
 }
 
 /** A product in the side sheet: its figures, its 12 weeks, its promotions and its markets. */
@@ -514,7 +562,7 @@ function GuardrailsPopover({
   dispatch,
 }: {
   readonly guardrails: Guardrails;
-  readonly dispatch: (change: ProductChange) => void;
+  readonly dispatch: (change: GuardrailChange) => void;
 }): React.JSX.Element {
   return (
     <Popover>
@@ -560,10 +608,10 @@ function GuardrailsPopover({
 }
 
 /** The features, built once: the table reads its list on the first render. */
-function productFeatures(dispatch: (change: ProductChange) => void): readonly DataTableFeature[] {
-  const port = localCommandPort<GridRowActionCommand>((command: GridRowActionCommand): void =>
-    dispatch(productChangeOf(command)),
-  );
+function productFeatures(
+  port: GridCommandPort<ProductCommand>,
+  onDecided: (last: LastDecision) => void,
+): readonly DataTableFeature[] {
   return [
     filtering(),
     filterBuilder({ columns: { status: { kind: "enum", options: STATUS_OPTIONS }, category: { kind: "text" } } }),
@@ -573,11 +621,14 @@ function productFeatures(dispatch: (change: ProductChange) => void): readonly Da
     columnPinning(),
     keyboardNavigation(),
     pagination({ pageSizes: [10, 25, 50] }),
-    rowActions({ actions: ACTIONS, port, rowLabel: (row): string => row.getValue<string>("name") }),
-    // The decision picks in its cell too, as a decision like the menu's; the toolbar's Undo edit and Redo edit step
-    // through the cell's picks, and the notice's Undo takes back the last decision either way.
+    rowActions({
+      actions: productActions(port, onDecided),
+      rowLabel: (row): string => row.getValue<string>("name"),
+    }),
+    // The decision picks in its cell too, a change of the row on the API; the toolbar's Undo edit and Redo edit step
+    // through the cell's picks, and the notice's Undo takes back the menu's last decision.
     editing({
-      onCellEdit: (edit: DataTableCellEdit): void => dispatch({ kind: "edit", edit }),
+      port,
       rowLabel: (row): string => row.getValue<string>("name"),
       labels: { undo: "Undo edit", redo: "Redo edit" },
     }),
@@ -597,19 +648,22 @@ function productFeatures(dispatch: (change: ProductChange) => void): readonly Da
  * decision, with Undo; the button at the end of a row opens the product.
  */
 export function DataTableScenario08Example(): React.JSX.Element {
-  // analytics: wired by the analytics track. The guardrail breaches, decisions (kept in the browser) and the key figures of every product still run in the browser, over every row, until the
-  // analytics track gives this table a server port.
-  const rows = useShowcaseDatasetRowsForAnalytics(PRODUCT_KPI_DATASET, ProductKpiRowSchema);
-  const figures = showcaseKpisOf(useShowcaseDatasetMeta(PRODUCT_KPI_DATASET).kpis);
-  const [board, dispatch] = React.useReducer(productBoardAfter, rows, firstBoard);
-  const [features] = React.useState((): readonly DataTableFeature[] => productFeatures(dispatch));
-  const { guardrails, lastDecision } = board;
+  const source = useOrderedShowcaseSource(useShowcaseDatasetSource(PRODUCT_KPI_DATASET, ProductKpiRowSchema), trendSorting);
+  const kpis = showcaseKpisOf(useShowcaseDatasetMeta(PRODUCT_KPI_DATASET).kpis);
+  const [guardrails, dispatch] = React.useReducer(guardrailsAfter, PRODUCT_KPI_GUARDRAILS);
+  const [lastDecision, setLastDecision] = React.useState<LastDecision | null>(null);
+  const port = useShowcaseRowCommands(productWrites);
+  const [features] = React.useState((): readonly DataTableFeature[] => productFeatures(port, setLastDecision));
   const columns = React.useMemo(() => productColumns(guardrails), [guardrails]);
-  const kpis = React.useMemo(() => productKpis(figures, board.products, guardrails), [figures, board.products, guardrails]);
+  /** Writes the product's earlier decision back on the API, and drops the notice. */
+  const undo = (last: LastDecision): void => {
+    setLastDecision(null);
+    void port.execute({ type: "decide-product", commandId: crypto.randomUUID(), rowId: last.id, decision: last.before }, {});
+  };
 
   return (
     <div className="flex w-full flex-col gap-3">
-      <ScenarioKpiBand kpis={kpis} label="Key figures of every product" />
+      <ProductKpiBand kpis={kpis} guardrails={guardrails} />
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <GuardrailsPopover guardrails={guardrails} dispatch={dispatch} />
         <span className="text-muted-foreground">
@@ -626,13 +680,13 @@ export function DataTableScenario08Example(): React.JSX.Element {
           <span>
             {lastDecision.name}: {decisionLabel(lastDecision.after)}.
           </span>
-          <Button variant="link" size="sm" onClick={(): void => dispatch({ kind: "undo" })}>
+          <Button variant="link" size="sm" onClick={(): void => undo(lastDecision)}>
             Undo
           </Button>
         </div>
       )}
       <DataTable
-        data={board.products}
+        source={source}
         columns={columns}
         getRowId={(product: ProductKpiRow): string => product.id}
         aria-label="Product KPIs"

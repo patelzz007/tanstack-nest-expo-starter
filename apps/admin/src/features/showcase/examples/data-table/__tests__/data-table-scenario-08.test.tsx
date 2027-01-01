@@ -1,9 +1,10 @@
+import type { GridSort } from "@repo/contracts";
 // @vitest-environment jsdom
 // Scenario 8, Product KPI Grid, used: the products open by revenue, ten a page, with the band of key figures; a
 // guardrail slider moves the breach count and Reset puts it back; a row's menu sets a decision (with Undo); the side
 // sheet opens a product; and axe finds nothing serious.
 import { PRODUCT_KPI_GUARDRAILS, type ProductKpiRow, ProductKpiRowSchema } from "@repo/contracts/showcase";
-import type { GridRowActionCommand } from "@repo/ui/components/data-table";
+import type { GridCommandPort } from "@repo/ui/components/data-table";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -15,13 +16,16 @@ import {
   decisionLabel,
   decisionVariant,
   presenceLabel,
-  productBoardAfter,
-  productChangeOf,
+  decideProduct,
+  guardrailsAfter,
+  outsideGuardrails,
+  type ProductCommand,
   productKpis,
+  productWrites,
   promotionTiles,
+  trendSorting,
+  withProduct,
   trendTone,
-  type ProductBoard,
-  firstBoard,
 } from "@/features/showcase/examples/data-table/data-table-scenario-08";
 import { showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
@@ -131,7 +135,7 @@ describe("DataTableScenario08Example", () => {
     });
   });
 
-  it("picks a decision in its cell, as a decision the notice can undo", async () => {
+  it("picks a decision in its cell on the API, and Undo edit writes the earlier one back", async () => {
     const user = userEvent.setup();
     await renderOver(storedApi(PRODUCT_KPI_DATASET), <DataTableScenario08Example />);
     const top = topProduct();
@@ -140,7 +144,9 @@ describe("DataTableScenario08Example", () => {
     if (cell === null) throw new Error("no decision cell");
     await user.dblClick(cell);
     await user.click(await screen.findByRole("option", { name: next }));
-    expect(await screen.findByText(`${top.name}: ${next}.`)).toBeTruthy();
+    await waitFor((): void => {
+      expect(cell.textContent).toContain(next);
+    });
     await user.click(screen.getByRole("button", { name: "Undo edit" }));
     await waitFor((): void => {
       expect(cell.textContent).toContain(decisionLabel(top.decision));
@@ -170,41 +176,79 @@ describe("the product board", () => {
     expect(trendTone({ ...top, revenue: PRODUCT_KPI_GUARDRAILS.minRevenue }, PRODUCT_KPI_GUARDRAILS)).toBe("info");
   });
 
-  it("follows the guardrails in the band", () => {
-    const kpis = productKpis(showcaseKpisOf(storedDataset(PRODUCT_KPI_DATASET).meta.kpis), PRODUCTS, {
+  it("follows the guardrails in the band, and counts outside them through one OR filter", () => {
+    const stored = showcaseKpisOf(storedDataset(PRODUCT_KPI_DATASET).meta.kpis);
+    const kpis = productKpis(stored, new Map([["revenue:sum", 42]]), new Map([["id:count", 7]]), {
       ...PRODUCT_KPI_GUARDRAILS,
       minMargin: 40,
     });
     expect(kpis.find((kpi) => kpi.id === "margin")?.value.target).toBe(40);
-    expect(kpis.find((kpi) => kpi.id === "revenue")?.value.current).toBe(PRODUCTS.reduce((sum, row) => sum + row.revenue, 0));
-  });
-
-  it("sets and undoes a decision, ignoring one with nothing to change", () => {
-    const top = topProduct();
-    const board: ProductBoard = firstBoard(PRODUCTS);
-    expect(productBoardAfter(board, { kind: "decide", id: "none", decision: "keep" })).toBe(board);
-    expect(productBoardAfter(board, { kind: "decide", id: top.id, decision: top.decision })).toBe(board);
-    const delisted = productBoardAfter(board, {
-      kind: "decide",
-      id: top.id,
-      decision: top.decision === "delist" ? "keep" : "delist",
+    expect(kpis.find((kpi) => kpi.id === "revenue")?.value.current).toBe(42);
+    expect(kpis.find((kpi) => kpi.id === "breaches")?.value.current).toBe(7);
+    const none = productKpis(stored, new Map(), new Map(), PRODUCT_KPI_GUARDRAILS);
+    expect(none.find((kpi) => kpi.id === "breaches")?.value.current).toBe(0);
+    expect(outsideGuardrails({ minRevenue: 1, minMargin: 2, maxDiscount: 3 })).toEqual({
+      filter: {
+        kind: "group",
+        combinator: "or",
+        children: [
+          { kind: "condition", field: "revenue", operator: "lt", value: 1 },
+          { kind: "condition", field: "margin", operator: "lt", value: 2 },
+          { kind: "condition", field: "discount", operator: "gt", value: 3 },
+        ],
+      },
+      search: "",
     });
-    expect(delisted.lastDecision?.before).toBe(top.decision);
-    const back = productBoardAfter(delisted, { kind: "undo" });
-    expect(back.products.find((product) => product.id === top.id)?.decision).toBe(top.decision);
-    expect(productBoardAfter(board, { kind: "undo" })).toBe(board);
-    /** A cell edit of the top product. */
-    const edit = (columnId: string, value: string) =>
-      productBoardAfter(board, { kind: "edit", edit: { rowId: top.id, columnId, value, previous: null, origin: "edit" } });
-    const other = top.decision === "keep" ? "promote" : "keep";
-    expect(edit("decision", other).lastDecision?.after).toBe(other);
-    expect(edit("decision", "sell")).toBe(board);
-    expect(edit("name", other)).toBe(board);
+    expect(guardrailsAfter(PRODUCT_KPI_GUARDRAILS, { kind: "guardrails", guardrails: { minMargin: 9 } }).minMargin).toBe(9);
+    expect(guardrailsAfter({ ...PRODUCT_KPI_GUARDRAILS, minMargin: 9 }, { kind: "reset" })).toEqual(PRODUCT_KPI_GUARDRAILS);
   });
 
-  it("reads a row action's command as a decision", () => {
-    const command: GridRowActionCommand = { type: "row.action", commandId: "c1", rowId: "r1", actionId: "reprice" };
-    expect(productChangeOf(command)).toEqual({ kind: "decide", id: "r1", decision: "reprice" });
+  it("sorts the trend by the revenue behind it, once", () => {
+    const asc: Omit<GridSort, "field"> = { direction: "asc", nulls: "last" };
+    expect(
+      trendSorting([
+        { field: "weeklyRevenue", ...asc },
+        { field: "revenue", ...asc },
+        { field: "name", ...asc },
+      ]),
+    ).toEqual([
+      { field: "revenue", ...asc },
+      { field: "name", ...asc },
+    ]);
+  });
+
+  it("writes a decision from the menu, Undo or its cell, and nothing for another cell or a value that is no decision", async () => {
+    const datasetId = PRODUCT_KPI_DATASET;
+    expect(productWrites({ type: "decide-product", commandId: "c1", rowId: "r1", decision: "keep" })).toEqual([
+      { datasetId, rowId: "r1", changes: { decision: "keep" }, version: null },
+    ]);
+    /** A cell edit of row r1. */
+    const edit = (columnId: string, value: string): ProductCommand => ({
+      type: "cell.edit",
+      commandId: "c2",
+      rowId: "r1",
+      columnId,
+      value,
+      previous: null,
+      origin: "edit",
+    });
+    expect(productWrites(edit("decision", "reprice"))).toEqual([
+      { datasetId, rowId: "r1", columnId: "decision", changes: { decision: "reprice" }, version: null },
+    ]);
+    expect(productWrites(edit("decision", "sell"))).toBeNull();
+    expect(productWrites(edit("name", "keep"))).toBeNull();
+
+    const onDecided = vi.fn();
+    const refusing: GridCommandPort<ProductCommand> = {
+      execute: async (sent) => ({ kind: "rejected", commandId: sent.commandId, reason: "No", issues: [] }),
+    };
+    await decideProduct(refusing, topProduct(), "keep", onDecided);
+    expect(onDecided).not.toHaveBeenCalled();
+    const act = vi.fn();
+    withProduct({ original: { id: "not a product" } }, act);
+    expect(act).not.toHaveBeenCalled();
+    withProduct({ original: topProduct() }, act);
+    expect(act).toHaveBeenCalledWith(topProduct());
   });
 
   it("names and tints every decision, and every presence level", () => {
