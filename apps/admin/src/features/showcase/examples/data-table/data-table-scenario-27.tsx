@@ -31,8 +31,8 @@ import { invoiceManagerDataset, SAMPLE_CURRENCY, type InvoiceRow } from "@/featu
 
 import { dataTableKpis } from "./data-table-scenario-kit-16-30";
 
-/** The 120 invoices, the same every time. */
-export const INVOICE_ROWS: readonly InvoiceRow[] = invoiceManagerDataset.rows().toArray();
+/** Sixty of the dataset's invoices, the same every time: every currency and step, and a page that stays quick. */
+export const INVOICE_ROWS: readonly InvoiceRow[] = invoiceManagerDataset.rows({ size: 60 }).toArray();
 
 /** The step that opens first: the invoices to escalate; the other steps start as closed rails with their subtotals. */
 export const OPEN_STEP = "Escalate";
