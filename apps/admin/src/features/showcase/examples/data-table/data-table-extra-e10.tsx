@@ -95,7 +95,7 @@ const PROGRESS = { max: 100, format: { maximumFractionDigits: 0 } };
 
 const COLUMNS: readonly DataTableColumnDef<ComplianceControl>[] = [
   { accessorKey: "id", header: "Control" },
-  { accessorKey: "control", header: "Title" },
+  { accessorKey: "control", header: "Title", size: 240 },
   {
     accessorKey: "framework",
     header: "Framework",

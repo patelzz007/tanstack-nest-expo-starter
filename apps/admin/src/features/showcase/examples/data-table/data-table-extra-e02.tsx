@@ -239,7 +239,7 @@ export const ORDER_STATUSES: readonly StatusCellOption[] = [
 
 const COLUMNS: readonly DataTableColumnDef<OrderTableRow>[] = [
   { accessorKey: "reference", header: "Order" },
-  { accessorKey: "name", header: "Customer or item" },
+  { accessorKey: "name", header: "Customer or item", size: 260 },
   {
     accessorKey: "status",
     header: "Status",

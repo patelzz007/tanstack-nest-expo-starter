@@ -145,7 +145,7 @@ const COLUMNS: readonly DataTableColumnDef<CustomerRow>[] = [
     header: "Customer",
     cell: analyticsCell(cellRenderer<CustomerRow, "avatar">("avatar", { descriptionFor: (customer): string => customer.email })),
   },
-  { accessorKey: "company", header: "Company" },
+  { accessorKey: "company", header: "Company", size: 240 },
   {
     accessorKey: "segment",
     header: "Segment",
