@@ -24,7 +24,8 @@ class Boundary extends Component<{ onError: (error: Error, info: ErrorInfo) => v
 
 describe("ReUI examples", () => {
   it("finds all of them", () => {
-    expect(Object.keys(modules)).toHaveLength(55);
+    // 55 until #51 deleted the 34 c-data-grid examples, which are rebuilt in the admin showcase.
+    expect(Object.keys(modules)).toHaveLength(21);
   });
 
   it.each(Object.entries(modules))("%s renders", async (_path, load) => {
