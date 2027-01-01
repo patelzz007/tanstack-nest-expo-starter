@@ -363,6 +363,7 @@ so nothing new is needed.
 - **KPIs:** KPIs (count of `index`), Average index (average of `index`, target 100), On track (no source).
 - **Size:** 24 (fixed: 6 groups × 4 KPIs), max 24.
 - **Defined by us:** the 6 group names and 24 KPI names, units and polarities; the index (100 = on target, inverted for lower-is-better KPIs); status thresholds (≥100 on track, ≥90 at risk); owners.
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-13.tsx`, `DataTable` on the analytics path: `scorecardPreset()` (`grouping()` by KPI group, with owner and status also offered; `aggregation()` of the index, average and lowest; `totals()` on each group row, no grand total; `conditionalFormatting()` with a row rule that sets an index under 90 in bold; `analytics()` with the chart off), `sorting()` so each group opens on its weakest index, and the `kpis` strip from the dataset. Renderers: badge ("Measured as", for the mixed units), heatmap (index, toned by status), status, sparkline (12-month trend). Not yet: `editing()` with `validation()` and `history()` for the target (TODO(#51 engine)).
 
 ### 14. Strategy Scorecard
 

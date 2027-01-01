@@ -902,5 +902,13 @@
     "file": "data-table-scenario-12",
     "export": "DataTableScenario12Example",
     "group": "Advanced scenarios"
+  },
+  {
+    "id": "c-data-table-scenario-13",
+    "label": "HR Scorecard",
+    "description": "24 people KPIs grouped into six groups, each with actual, target, a tinted index, status and a 12-month trend. Uses scorecardPreset: grouping with collapsible groups, the average and lowest index on each group row, a conditional rule that sets off-track rows in bold, and the key-figure strip.",
+    "file": "data-table-scenario-13",
+    "export": "DataTableScenario13Example",
+    "group": "Advanced scenarios"
   }
 ]
