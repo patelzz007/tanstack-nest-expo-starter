@@ -145,14 +145,14 @@ describe("admin server rendering", () => {
 
   it("includes the live previews, not only their frames", async () => {
     const button = await (await request("/components/button")).text();
-    const family = await (await request("/components/data-grid")).text();
+    const family = await (await request("/components/sonner")).text();
 
     expect(button).toMatch(/data-slot="preview-snapshot">(<!--\$-->)?<[a-z]+[^>]*>/);
     expect(button).not.toContain('data-slot="feature-set-loading"');
     expect(family).toContain('data-slot="preview-snapshot"');
   });
 
-  it.each(["/nowhere", "/components/nope", "/components/nope/docs", "/components/button/nope", "/components/data-grid/docs"])(
+  it.each(["/nowhere", "/components/nope", "/components/nope/docs", "/components/button/nope", "/components/sonner/docs"])(
     "answers %s with a 404 that asks not to be indexed",
     async (path) => {
       const response = await request(path);
