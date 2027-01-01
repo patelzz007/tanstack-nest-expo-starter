@@ -2,21 +2,31 @@
 // the frame a scenario sits in, and an index of rows by id. Each scenario computes its own figures (the dataset's
 // `kpis`); the strip only writes them, through the formatting domain in the viewer's locale, with the kit's KPI card.
 // The scenarios with commands (E1, E2, E8, E10) also share a store their command ports read the latest rows from, a
-// cached row lookup for slot callbacks, and the rows a bulk target names.
+// cached row lookup for slot callbacks, and the rows a bulk target names. The scenarios that export every matching row
+// (E1, E7) share a pretend server's export, which finds those rows again and writes the file itself.
 
+import type { GridQuery } from "@repo/contracts";
 import {
+  csvExportWriter,
   deriveKpiDisplay,
+  executeExport,
   formatCellValue,
   formatPercentageValue,
   groupPathId,
+  jsonExportWriter,
   matchGridRows,
   PercentageFormatSpecSchema,
   type DisplayRegion,
+  type ExportColumnDefinition,
+  type ExportFile,
+  type FileSink,
   type FormatResult,
   type GridFieldCatalog,
   type GroupExpansion,
   type GridRecordTarget,
+  type ServerExportRequest,
 } from "@repo/ui-kit-logic";
+import type { DataTableServerExport } from "@repo/ui/components/data-table";
 import { useViewerDisplayRegion } from "@repo/ui/components/data-table-cells/data-table-cells";
 import { KpiStatCard, type KpiChange } from "@repo/ui/components/kpi-stat-card";
 import * as React from "react";
@@ -221,4 +231,71 @@ export function resolveBulkTarget<TRow>(
 export function firstGroupOpen(values: readonly string[]): GroupExpansion {
   const first = [...new Set(values)].toSorted((left, right) => left.localeCompare(right)).at(0);
   return { default: "collapsed", except: first === undefined ? [] : [groupPathId([{ kind: "value", value: first }])] };
+}
+
+/** What a pretend server exports from: its rows, the fields it filters and sorts by, and each column it can write. */
+export interface LocalServerExportOptions<TRow> {
+  /** The rows the server holds now. */
+  readonly rows: () => readonly TRow[];
+  /** The fields the server filters, searches and sorts by, under the ids of the table's columns. */
+  readonly catalog: GridFieldCatalog<TRow>;
+  /** Each column the server can write, by the table's column id. */
+  readonly columns: readonly ExportColumnDefinition<TRow>[];
+  readonly rowId: (row: TRow) => string;
+  /** The title inside the file, where the format has one. */
+  readonly title: string;
+}
+
+/**
+ * The export of every matching row, as a pretend server answers it: the rows the grid's query matches (through the
+ * same query domain the read port uses), less the ones the person left out, in the columns the grid permits and in its
+ * order, written as CSV or JSON, with dates in UTC as a server writes them. The grid never fetches them; a failure is
+ * thrown, and the dialog says so.
+ */
+export function localServerExport<TRow>(options: LocalServerExportOptions<TRow>): DataTableServerExport {
+  const byId = new Map(options.columns.map((column): [string, ExportColumnDefinition<TRow>] => [column.id, column]));
+  return async (request: ServerExportRequest<GridQuery>): Promise<{ readonly kind: "file"; readonly file: ExportFile }> => {
+    // A query the fields cannot answer is refused, as a server would.
+    const matched = matchGridRows(options.rows(), request.query, options.catalog);
+    if (!matched.ok) throw new Error(matched.error.message);
+    const excluded = new Set(request.excludedIds);
+    const rows = matched.value.filter((row): boolean => !excluded.has(options.rowId(row)));
+    const columns = request.columnIds.flatMap((id): ExportColumnDefinition<TRow>[] => {
+      const column = byId.get(id);
+      return column === undefined ? [] : [column];
+    });
+    // The handler hands the file to the sink before it answers, so a written file is kept before the outcome comes.
+    const written = new Promise<ExportFile>((resolve, reject): void => {
+      const sink: FileSink = {
+        save: (file: ExportFile): Promise<void> => {
+          resolve(file);
+          return Promise.resolve();
+        },
+      };
+      void executeExport(
+        {
+          kind: "export",
+          format: request.format,
+          rows: { kind: "current-page" },
+          values: request.values,
+          formulas: request.formulas,
+          fileName: request.fileName,
+        },
+        {
+          title: options.title,
+          columns,
+          rowId: options.rowId,
+          currentPage: { kind: "rows", rows },
+          loadedRows: rows,
+          query: request.query,
+          writers: [csvExportWriter(), jsonExportWriter()],
+          sink,
+          ...(request.signal === undefined ? {} : { signal: request.signal }),
+        },
+      ).then((outcome): void => {
+        if (!outcome.ok) reject(new Error(outcome.error.message));
+      });
+    });
+    return { kind: "file", file: await written };
+  };
 }

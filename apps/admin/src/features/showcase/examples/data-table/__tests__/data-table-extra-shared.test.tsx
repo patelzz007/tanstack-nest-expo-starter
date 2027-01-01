@@ -1,7 +1,15 @@
 // @vitest-environment jsdom
 // The business scenarios' shared parts: the key-figure strip (a change on the previous period, a share of a target,
-// money rounded to whole sen, a figure it cannot write), the scenario frame and the index of rows by id.
-import { groupPathId, PLATFORM_DISPLAY_REGION } from "@repo/ui-kit-logic";
+// money rounded to whole sen, a figure it cannot write), the scenario frame, the index of rows by id and the pretend
+// server's export of every matching row.
+import type { GridQuery } from "@repo/contracts";
+import {
+  createGridFieldCatalog,
+  createMemoryGridWarnings,
+  groupPathId,
+  PLATFORM_DISPLAY_REGION,
+  type ServerExportRequest,
+} from "@repo/ui-kit-logic";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
@@ -12,6 +20,7 @@ import {
   KPI_NOT_AVAILABLE,
   kpiChangeOf,
   kpiValueText,
+  localServerExport,
 } from "@/features/showcase/examples/data-table/data-table-extra-shared";
 import {
   orderManagementDataset,
@@ -105,5 +114,92 @@ describe("the first group open", () => {
       except: [groupPathId([{ kind: "value", value: "Enterprise" }])],
     });
     expect(firstGroupOpen([])).toEqual({ default: "collapsed", except: [] });
+  });
+});
+
+describe("the pretend server's export", () => {
+  interface Fruit {
+    readonly id: string;
+    readonly name: string;
+    readonly stock: number;
+  }
+  const FRUIT: readonly Fruit[] = [
+    { id: "f1", name: "Apple", stock: 4 },
+    { id: "f2", name: "Banana", stock: 0 },
+    { id: "f3", name: "Cherry", stock: 9 },
+  ];
+  const exportFruit = localServerExport<Fruit>({
+    rows: () => FRUIT,
+    catalog: createGridFieldCatalog<Fruit>(
+      [
+        { id: "name", kind: "text", label: "Name", read: (fruit): string => fruit.name },
+        { id: "stock", kind: "number", label: "Stock", read: (fruit): number => fruit.stock },
+      ],
+      createMemoryGridWarnings(),
+    ),
+    columns: [
+      { id: "name", header: "Name", value: (fruit) => fruit.name },
+      { id: "stock", header: "Stock", type: "number", value: (fruit) => fruit.stock },
+    ],
+    rowId: (fruit): string => fruit.id,
+    title: "Fruit",
+  });
+
+  /** A request for `format` under `query`'s filter and sort, the columns and the rows left out as given. */
+  function request(
+    overrides: Partial<ServerExportRequest<GridQuery>> & { readonly filter?: GridQuery["filter"] },
+  ): ServerExportRequest<GridQuery> {
+    const { filter = null, ...rest } = overrides;
+    return {
+      format: "csv",
+      query: {
+        filter,
+        search: "",
+        sorting: [{ field: "stock", direction: "desc", nulls: "last" }],
+        pagination: { kind: "offset", pageIndex: 0, pageSize: 1 },
+        grouping: [],
+      },
+      excludedIds: [],
+      columnIds: ["stock", "name", "gone"],
+      values: "raw",
+      formulas: "values",
+      fileName: "fruit.csv",
+      signal: undefined,
+      ...rest,
+    };
+  }
+
+  it("writes every row the query matches, past the page, in the columns and order asked, less the rows left out", async () => {
+    const answer = await exportFruit(
+      request({
+        excludedIds: ["f3"],
+        filter: {
+          kind: "group",
+          combinator: "and",
+          children: [{ kind: "condition", field: "stock", operator: "gte", value: 0 }],
+        },
+        signal: new AbortController().signal,
+      }),
+    );
+    expect(answer.file.name).toBe("fruit.csv");
+    const text = new TextDecoder().decode(answer.file.bytes).replace(/^\uFEFF/u, "");
+    expect(text.split("\r\n").filter((line) => line.length > 0)).toEqual(["Stock,Name", "4,Apple", "0,Banana"]);
+  });
+
+  it("writes JSON too, and refuses a query its fields cannot answer or a format it cannot write", async () => {
+    const json = await exportFruit(request({ format: "json", fileName: "fruit.json" }));
+    expect(json.file.mediaType).toContain("json");
+    await expect(
+      exportFruit(
+        request({
+          filter: {
+            kind: "group",
+            combinator: "and",
+            children: [{ kind: "condition", field: "colour", operator: "eq", value: "red" }],
+          },
+        }),
+      ),
+    ).rejects.toThrow();
+    await expect(exportFruit(request({ format: "pdf" }))).rejects.toThrow();
   });
 });
