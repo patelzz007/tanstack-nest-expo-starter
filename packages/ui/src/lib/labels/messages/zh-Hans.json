@@ -959,6 +959,38 @@
       "sheetNameInvalid": "请使用 1 到 31 个字符，不能包含 : \\ / ? * [ ]，且首尾不能为 ' 字符。",
       "lastSheet": "工作簿至少须保留一个工作表。",
       "sheetPending": "请等待该工作表的更改保存完成。",
+      "queryBar": "排序和筛选行",
+      "search": "搜索行",
+      "sortBy": "排序方式",
+      "sheetOrder": "工作表顺序",
+      "sortChoices": {
+        "textAsc": "{header}，A 到 Z",
+        "textDesc": "{header}，Z 到 A",
+        "numberAsc": "{header}，从小到大",
+        "numberDesc": "{header}，从大到小"
+      },
+      "filterColumn": "筛选列",
+      "noFilter": "不筛选",
+      "filterOperator": "条件",
+      "filterOperators": {
+        "contains": "包含",
+        "eq": "等于",
+        "gt": "大于",
+        "lt": "小于"
+      },
+      "filterValue": "筛选值",
+      "filterNeedsNumber": "请输入数字进行筛选。",
+      "clearQuery": "清除排序和筛选",
+      "rowsLoading": "正在加载行…",
+      "rowsUpdating": "正在更新行…",
+      "rowsFailed": {
+        "plain": "无法加载行。",
+        "withReason": "无法加载行：{message}"
+      },
+      "rowsShown": {
+        "all": "{shown, plural, other {# 行}}",
+        "first": "共 {total, number} 行中的前 {shown, plural, other {# 行}}"
+      },
       "multiEditRefused": "{count, plural, other {# 个单元格}}拒绝了该值：{first}",
       "refusal": {
         "read-only": "{column}无法更改。",

@@ -959,6 +959,38 @@
       "sheetNameInvalid": "1 முதல் 31 எழுத்துகளைப் பயன்படுத்தவும்; : \\ / ? * [ ] எதுவும் கூடாது, இரு முனைகளிலும் ' இருக்கக்கூடாது.",
       "lastSheet": "ஒரு பணிப்புத்தகத்தில் குறைந்தது ஒரு தாளாவது இருக்க வேண்டும்.",
       "sheetPending": "தாளின் மாற்றங்கள் சேமிக்கப்படும்வரை காத்திருக்கவும்.",
+      "queryBar": "வரிசைகளை வரிசைப்படுத்தி வடிகட்டு",
+      "search": "வரிசைகளில் தேடு",
+      "sortBy": "இதன்படி வரிசைப்படுத்து",
+      "sheetOrder": "தாளின் வரிசை",
+      "sortChoices": {
+        "textAsc": "{header}, A முதல் Z வரை",
+        "textDesc": "{header}, Z முதல் A வரை",
+        "numberAsc": "{header}, சிறியது முதலில்",
+        "numberDesc": "{header}, பெரியது முதலில்"
+      },
+      "filterColumn": "இதன்படி வடிகட்டு",
+      "noFilter": "வடிகட்டி இல்லை",
+      "filterOperator": "நிபந்தனை",
+      "filterOperators": {
+        "contains": "கொண்டுள்ளது",
+        "eq": "சமம்",
+        "gt": "விட அதிகம்",
+        "lt": "விட குறைவு"
+      },
+      "filterValue": "வடிகட்டி மதிப்பு",
+      "filterNeedsNumber": "வடிகட்ட ஒரு எண்ணைத் தட்டச்சு செய்யவும்.",
+      "clearQuery": "வரிசைப்படுத்தலையும் வடிகட்டியையும் அழி",
+      "rowsLoading": "வரிசைகள் ஏற்றப்படுகின்றன…",
+      "rowsUpdating": "வரிசைகள் புதுப்பிக்கப்படுகின்றன…",
+      "rowsFailed": {
+        "plain": "வரிசைகளை ஏற்ற முடியவில்லை.",
+        "withReason": "வரிசைகளை ஏற்ற முடியவில்லை: {message}"
+      },
+      "rowsShown": {
+        "all": "{shown, plural, one {# வரிசை} other {# வரிசைகள்}}",
+        "first": "{total, number} இல் முதல் {shown, plural, one {# வரிசை} other {# வரிசைகள்}}"
+      },
       "multiEditRefused": "{count, plural, one {# கலம் மதிப்பை மறுத்தது} other {# கலங்கள் மதிப்பை மறுத்தன}}: {first}",
       "refusal": {
         "read-only": "{column} ஐ மாற்ற முடியாது.",

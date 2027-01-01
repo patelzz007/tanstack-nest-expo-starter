@@ -59,7 +59,10 @@ describe("the workbook scenarios' sheet kit", () => {
       ["Amount", true, undefined],
     ]);
     const [first] = sheetOf(sheets, "s1").records;
-    expect(first === undefined ? null : columns.map((column) => column.accessor(first))).toEqual(["Rent", 12.5]);
+    expect(first === undefined ? null : columns.map((column) => column.accessor(first, { rowNumber: 1 }))).toEqual([
+      "Rent",
+      12.5,
+    ]);
     const rates = sheetInput(sheetOf(sheets, "s2"), new Map([["rate", { header: "Rate", readOnly: true }]]));
     expect(rates.columns.map((column) => [column.label, column.readOnly, column.type])).toEqual([["Rate", true, "general"]]);
     expect(rates.rows).toEqual([{ rowId: "x", values: [{ columnId: "rate", value: null }] }]);

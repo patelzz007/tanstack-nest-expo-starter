@@ -106,8 +106,8 @@ describe("workbook sheets as records", () => {
 
   it("makes columns and extra sheets", () => {
     const column = recordColumn("x", "X");
-    expect(column.accessor({ id: "a", cells: new Map([["x", 1]]) })).toBe(1);
-    expect(column.accessor({ id: "a", cells: new Map() })).toBeNull();
+    expect(column.accessor({ id: "a", cells: new Map([["x", 1]]) }, { rowNumber: 1 })).toBe(1);
+    expect(column.accessor({ id: "a", cells: new Map() }, { rowNumber: 1 })).toBeNull();
     expect(sheetColumn("x", { label: "X" })).toMatchObject({
       id: "x",
       label: "X",

@@ -548,6 +548,42 @@ describe("the Spreadsheet's English defaults are the English pack", () => {
     }
   });
 
+  it("its sort, filter and row count for a sheet the server fills", () => {
+    const own = DEFAULT_SPREADSHEET_LABELS;
+    const en = EN.spreadsheet;
+    for (const numeric of [true, false]) {
+      for (const direction of ["asc", "desc"] satisfies readonly ("asc" | "desc")[]) {
+        expect(own.sortChoice("Amount", direction, numeric)).toBe(en.sortChoice("Amount", direction, numeric));
+      }
+    }
+    for (const operator of ["contains", "eq", "gt", "lt"] satisfies readonly ("contains" | "eq" | "gt" | "lt")[]) {
+      expect(own.operatorLabel(operator)).toBe(en.operatorLabel(operator));
+    }
+    for (const message of ["", null, "offline"]) expect(own.rowsFailed(message)).toBe(en.rowsFailed(message));
+    for (const [shown, total] of [
+      [1, 1],
+      [8, null],
+      [1000, 1000],
+      [1000, 2345],
+    ] satisfies readonly (readonly [number, number | null])[]) {
+      expect(own.rowsShown(shown, total)).toBe(en.rowsShown(shown, total));
+    }
+    expect(en.rowsShown(1000, 2345)).toBe("The first 1,000 rows of 2,345");
+  });
+
+  it.each(TRANSLATED)("%s says the sheet's sort, filter and row count in its own words", (language) => {
+    const words = UI_KIT_LANGUAGE_PACKS[language].dataGrid.spreadsheet;
+    expect(words.sortChoice("Amount", "asc", true)).toContain("Amount");
+    expect(words.sortChoice("Amount", "desc", true)).not.toBe(EN.spreadsheet.sortChoice("Amount", "desc", true));
+    expect(words.sortChoice("Item", "asc", false)).not.toBe(EN.spreadsheet.sortChoice("Item", "asc", false));
+    expect(words.sortChoice("Item", "desc", false)).not.toBe(EN.spreadsheet.sortChoice("Item", "desc", false));
+    expect(words.operatorLabel("gt")).not.toBe(EN.spreadsheet.operatorLabel("gt"));
+    expect(words.rowsFailed("offline")).toContain("offline");
+    expect(words.rowsFailed("")).not.toBe(EN.spreadsheet.rowsFailed(""));
+    expect(words.rowsShown(1000, 2345)).toContain("2,345");
+    expect(words.rowsShown(8, null)).not.toBe(EN.spreadsheet.rowsShown(8, null));
+  });
+
   it.each(TRANSLATED)("%s gives every refusal and formula error in its own words", (language) => {
     const words = UI_KIT_LANGUAGE_PACKS[language].dataGrid.spreadsheet;
     for (const code of REFUSALS) {

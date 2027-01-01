@@ -33,7 +33,7 @@ function pinKeyword(pinned: GridRowPinPosition): string {
 
 /** The Spreadsheet's words, its validation refusals and its formula errors among them. */
 function bindSpreadsheetLabels(m: DataGridMessages["spreadsheet"], t: DataGridMessageFormatter): SpreadsheetLabels {
-  const { refusal, errorReasons, ...words } = m;
+  const { refusal, errorReasons, sortChoices, filterOperators, rowsFailed, rowsShown, ...words } = m;
   return {
     ...words,
     sheetActions: (name) => t(m.sheetActions, { name }),
@@ -59,6 +59,21 @@ function bindSpreadsheetLabels(m: DataGridMessages["spreadsheet"], t: DataGridMe
     multiEditRefused: (messages) => t(m.multiEditRefused, { count: messages.length, first: messages.at(0) ?? "" }),
     refusal: (code, column) => t(refusal[code], { column: column.label }),
     errorReason: (reason) => errorReasons[reason],
+    sortChoice: (header, direction, numeric) =>
+      t(
+        numeric
+          ? direction === "asc"
+            ? sortChoices.numberAsc
+            : sortChoices.numberDesc
+          : direction === "asc"
+            ? sortChoices.textAsc
+            : sortChoices.textDesc,
+        { header },
+      ),
+    operatorLabel: (operator) => filterOperators[operator],
+    rowsFailed: (message) => (message === null || message === "" ? rowsFailed.plain : t(rowsFailed.withReason, { message })),
+    rowsShown: (shown, total) =>
+      total === null || total <= shown ? t(rowsShown.all, { shown }) : t(rowsShown.first, { shown, total }),
   };
 }
 

@@ -972,6 +972,38 @@
       "sheetNameInvalid": "Gunakan 1 hingga 31 aksara, tanpa : \\ / ? * [ ], dan tiada ' di kedua-dua hujung.",
       "lastSheet": "Buku kerja mesti mempunyai sekurang-kurangnya satu helaian.",
       "sheetPending": "Tunggu sehingga perubahan helaian disimpan.",
+      "queryBar": "Isih dan tapis baris",
+      "search": "Cari baris",
+      "sortBy": "Isih ikut",
+      "sheetOrder": "Susunan helaian",
+      "sortChoices": {
+        "textAsc": "{header}, A hingga Z",
+        "textDesc": "{header}, Z hingga A",
+        "numberAsc": "{header}, terkecil dahulu",
+        "numberDesc": "{header}, terbesar dahulu"
+      },
+      "filterColumn": "Tapis ikut",
+      "noFilter": "Tiada penapis",
+      "filterOperator": "Syarat",
+      "filterOperators": {
+        "contains": "mengandungi",
+        "eq": "ialah",
+        "gt": "lebih daripada",
+        "lt": "kurang daripada"
+      },
+      "filterValue": "Nilai penapis",
+      "filterNeedsNumber": "Taip nombor untuk menapis.",
+      "clearQuery": "Kosongkan isihan dan penapis",
+      "rowsLoading": "Memuatkan baris…",
+      "rowsUpdating": "Mengemas kini baris…",
+      "rowsFailed": {
+        "plain": "Baris tidak dapat dimuatkan.",
+        "withReason": "Baris tidak dapat dimuatkan: {message}"
+      },
+      "rowsShown": {
+        "all": "{shown, plural, other {# baris}}",
+        "first": "{shown, plural, other {# baris}} pertama daripada {total, number}"
+      },
       "multiEditRefused": "{count, plural, other {# sel}} menolak nilai: {first}",
       "refusal": {
         "read-only": "{column} tidak boleh diubah.",

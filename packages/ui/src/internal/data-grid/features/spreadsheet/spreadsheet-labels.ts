@@ -91,6 +91,25 @@ export interface SpreadsheetLabels {
   readonly multiEditRefused: (messages: readonly string[]) => string;
   readonly refusal: (code: WorkbookCellRefusal, column: WorkbookColumn) => string;
   readonly errorReason: (reason: FormulaErrorReason) => string;
+  /** The read side of a sheet the server fills (`source`): its sort, filter and search. */
+  readonly queryBar: string;
+  readonly search: string;
+  readonly sortBy: string;
+  /** The server's own order: no sort asked. */
+  readonly sheetOrder: string;
+  readonly sortChoice: (header: string, direction: "asc" | "desc", numeric: boolean) => string;
+  readonly filterColumn: string;
+  readonly noFilter: string;
+  readonly filterOperator: string;
+  readonly operatorLabel: (operator: "contains" | "eq" | "gt" | "lt") => string;
+  readonly filterValue: string;
+  readonly filterNeedsNumber: string;
+  readonly clearQuery: string;
+  readonly rowsLoading: string;
+  readonly rowsUpdating: string;
+  readonly rowsFailed: (message: string | null) => string;
+  /** How many rows the sheet shows: all that match, or the first `shown` of `total`. */
+  readonly rowsShown: (shown: number, total: number | null) => string;
 }
 
 const ERROR_REASONS: Readonly<Record<FormulaErrorReason, string>> = {
@@ -112,6 +131,13 @@ const ERROR_REASONS: Readonly<Record<FormulaErrorReason, string>> = {
   "function-failed": "A function could not give a value.",
   cycle: "The formula depends on its own cell.",
   literal: "The cell holds an error value.",
+};
+
+const OPERATORS: Readonly<Record<"contains" | "eq" | "gt" | "lt", string>> = {
+  contains: "contains",
+  eq: "is",
+  gt: "is more than",
+  lt: "is less than",
 };
 
 const REFUSALS: Readonly<Record<WorkbookCellRefusal, string>> = {
@@ -222,6 +248,27 @@ export const DEFAULT_SPREADSHEET_LABELS: SpreadsheetLabels = {
   multiEditRefused: (messages) => `${cells(messages.length)} refused the value: ${messages.slice(0, 1).join("")}`,
   refusal: (code, column) => `${column.label} ${REFUSALS[code]}.`,
   errorReason: (reason) => ERROR_REASONS[reason],
+  queryBar: "Sort and filter the rows",
+  search: "Search the rows",
+  sortBy: "Sort by",
+  sheetOrder: "Sheet order",
+  sortChoice: (header, direction, numeric) =>
+    numeric
+      ? `${header}, ${direction === "asc" ? "smallest first" : "largest first"}`
+      : `${header}, ${direction === "asc" ? "A to Z" : "Z to A"}`,
+  filterColumn: "Filter by",
+  noFilter: "No filter",
+  filterOperator: "Condition",
+  operatorLabel: (operator) => OPERATORS[operator],
+  filterValue: "Filter value",
+  filterNeedsNumber: "Type a number to filter by.",
+  clearQuery: "Clear sort and filter",
+  rowsLoading: "Loading rows…",
+  rowsUpdating: "Updating rows…",
+  rowsFailed: (message) =>
+    message === null || message === "" ? "The rows could not be loaded." : `The rows could not be loaded: ${message}`,
+  rowsShown: (shown, total) =>
+    total === null || total <= shown ? `${rows(shown)}` : `The first ${rows(shown)} of ${formatRowCount(total)}`,
 };
 
 /**

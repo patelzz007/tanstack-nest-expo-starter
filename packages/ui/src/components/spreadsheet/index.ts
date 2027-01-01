@@ -6,6 +6,7 @@ export type {
   GridClipboard,
   GridCommandPort,
   GridDocument,
+  GridQueryPort,
   GridTransaction,
   GridTransactionCommand,
   SpreadsheetCellValidator,
@@ -36,7 +37,13 @@ export {
   DEFAULT_SPREADSHEET_LABELS,
   type SpreadsheetLabels,
 } from "../../internal/data-grid/features/spreadsheet/spreadsheet-labels";
-export type { SpreadsheetColumn } from "../../internal/data-grid/features/spreadsheet/spreadsheet-model";
+export type { SpreadsheetColumn, SpreadsheetRowPosition } from "../../internal/data-grid/features/spreadsheet/spreadsheet-model";
+export type {
+  SpreadsheetFilter,
+  SpreadsheetFilterOperator,
+  SpreadsheetQuery,
+  SpreadsheetSort,
+} from "../../internal/data-grid/features/spreadsheet/spreadsheet-query";
 export type {
   SpreadsheetState,
   SpreadsheetTransactionEvent,

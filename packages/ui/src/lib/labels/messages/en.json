@@ -972,6 +972,38 @@
       "sheetNameInvalid": "Use 1 to 31 characters, none of : \\ / ? * [ ], and no ' at either end.",
       "lastSheet": "A workbook keeps at least one sheet.",
       "sheetPending": "Wait until the sheet's changes are saved.",
+      "queryBar": "Sort and filter the rows",
+      "search": "Search the rows",
+      "sortBy": "Sort by",
+      "sheetOrder": "Sheet order",
+      "sortChoices": {
+        "textAsc": "{header}, A to Z",
+        "textDesc": "{header}, Z to A",
+        "numberAsc": "{header}, smallest first",
+        "numberDesc": "{header}, largest first"
+      },
+      "filterColumn": "Filter by",
+      "noFilter": "No filter",
+      "filterOperator": "Condition",
+      "filterOperators": {
+        "contains": "contains",
+        "eq": "is",
+        "gt": "is more than",
+        "lt": "is less than"
+      },
+      "filterValue": "Filter value",
+      "filterNeedsNumber": "Type a number to filter by.",
+      "clearQuery": "Clear sort and filter",
+      "rowsLoading": "Loading rows…",
+      "rowsUpdating": "Updating rows…",
+      "rowsFailed": {
+        "plain": "The rows could not be loaded.",
+        "withReason": "The rows could not be loaded: {message}"
+      },
+      "rowsShown": {
+        "all": "{shown, plural, one {# row} other {# rows}}",
+        "first": "The first {shown, plural, one {# row} other {# rows}} of {total, number}"
+      },
       "multiEditRefused": "{count, plural, one {# cell} other {# cells}} refused the value: {first}",
       "refusal": {
         "read-only": "{column} can't be changed.",
