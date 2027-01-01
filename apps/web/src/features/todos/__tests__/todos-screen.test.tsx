@@ -46,6 +46,13 @@ function bulkBar(): HTMLElement {
   return screen.getByRole("group", { name: "Bulk actions" });
 }
 
+/** Answers the question a destructive bulk action asks first: `true` goes ahead, `false` cancels. */
+async function answerDelete(rows: string, goAhead: boolean): Promise<void> {
+  const dialog = await screen.findByRole("alertdialog", { name: `Delete ${rows}?` });
+  expect(within(dialog).getByText("This acts on the selected rows only.")).toBeDefined();
+  fireEvent.click(within(dialog).getByRole("button", { name: goAhead ? "Delete" : "Cancel" }));
+}
+
 /** The last query the grid sent the API. */
 function lastQuery(server: DemoApi): GridQuery | undefined {
   return server.gridQueries.at(-1);
@@ -357,10 +364,22 @@ describe("deleting", () => {
     select("Buy milk");
     select("Call Ann");
     press("Delete", bulkBar());
+    await answerDelete("2 rows", true);
 
     await waitFor(() => expect(titles()).toEqual(["Buy oats"]));
     expect(server.stored).toEqual([oats]);
     expect(server.log.filter((line) => line.includes("/todos/grid/remove"))).toHaveLength(1);
+  });
+
+  it("asks before it deletes the selected todos, and deletes nothing when the question is cancelled", async () => {
+    const { server } = await openPage([milk, oats]);
+    select("Buy milk");
+    press("Delete", bulkBar());
+    await answerDelete("1 row", false);
+
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(titles()).toEqual(["Buy milk", "Buy oats"]);
+    expect(server.log.filter((line) => line.includes("/todos/grid/remove"))).toEqual([]);
   });
 
   it("loads the todos that move up when a whole page was deleted", async () => {
@@ -368,6 +387,7 @@ describe("deleting", () => {
     await openPage(many);
     fireEvent.click(screen.getByRole("checkbox", { name: "Select all rows on this page" }));
     press("Delete", bulkBar());
+    await answerDelete("10 rows", true);
 
     await waitFor(() => expect(titles()).toEqual(["Todo 1"]));
   });
@@ -462,6 +482,7 @@ describe("errors", () => {
     server.refusesChanges = true;
     select("Buy milk");
     press("Delete", bulkBar());
+    await answerDelete("1 row", true);
 
     await waitFor(() => expect(within(bulkBar()).queryByText(/was refused: The list is locked/u)).not.toBeNull());
     expect(showError).not.toHaveBeenCalled();
