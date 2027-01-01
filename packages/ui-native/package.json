@@ -12,6 +12,7 @@
     "coverage": "jest --ci --coverage"
   },
   "dependencies": {
+    "@repo/contracts": "workspace:*",
     "@repo/tokens": "workspace:*",
     "@repo/ui-kit-logic": "workspace:*",
     "@tanstack/react-table": "^9.3.8",

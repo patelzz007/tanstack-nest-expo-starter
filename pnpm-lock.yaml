@@ -1353,6 +1353,9 @@ importers:
 
   packages/ui-native:
     dependencies:
+      '@repo/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@repo/tokens':
         specifier: workspace:*
         version: link:../tokens
