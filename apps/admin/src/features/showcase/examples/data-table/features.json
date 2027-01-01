@@ -638,5 +638,13 @@
     "file": "data-table-free-15",
     "export": "DataTableFree15Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-free-16",
+    "label": "Pinned Columns",
+    "description": "Free example 16: a wide table with the member pinned to the start and the balance to the end while the rest scroll between, and any column pinned from its header menu. Best for wide records with a key column.",
+    "file": "data-table-free-16",
+    "export": "DataTableFree16Example",
+    "group": "Free examples"
   }
 ]
