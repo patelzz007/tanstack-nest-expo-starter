@@ -3,7 +3,14 @@
 // package's cancellation and errors, and the app never touches TanStack Query. The screen says how its filter reads in
 // the API's terms.
 
-import type { GridFilterGroup, GridQuery, Todo } from "@repo/contracts";
+import {
+  DEFAULT_TODO_ORDER,
+  DEFAULT_TODO_SORT,
+  type GridFilterGroup,
+  type GridQuery,
+  type GridSort,
+  type Todo,
+} from "@repo/contracts";
 import { type ApiClient, type ServerExportRequest, type ServerExportResponse, useApiClient } from "@repo/query";
 import { useMemo } from "react";
 
@@ -27,6 +34,12 @@ const EXPORT_HEADERS: ReadonlyMap<string, string> = new Map([
   ["updatedAt", "Last changed"],
 ]);
 
+/**
+ * The table's own order when no sort is chosen: the newest first, as the list shows the todos. The API's grid has no
+ * order of its own, so the file says it.
+ */
+const DEFAULT_EXPORT_SORTING: readonly GridSort[] = [{ field: DEFAULT_TODO_SORT, direction: DEFAULT_TODO_ORDER, nulls: "last" }];
+
 /** The file of every todo the table's query matches, with the columns the grid may export, in the viewer's zone. */
 function serverExportOf(client: ApiClient, apiFilterOf: ApiFilterOf): TodoServerExport {
   return async (request: TodoExportRequest): Promise<TodoExportFile> => {
@@ -37,7 +50,15 @@ function serverExportOf(client: ApiClient, apiFilterOf: ApiFilterOf): TodoServer
     });
     const { timeZone } = new Intl.DateTimeFormat().resolvedOptions();
     const file = await client.api.todoGrid.export.call(
-      { body: { sorting, filter: apiFilterOf(filter), search, columns, timeZone } },
+      {
+        body: {
+          sorting: sorting.length === 0 ? [...DEFAULT_EXPORT_SORTING] : sorting,
+          filter: apiFilterOf(filter),
+          search,
+          columns,
+          timeZone,
+        },
+      },
       request.signal === undefined ? {} : { signal: request.signal },
     );
     return {

@@ -47,6 +47,8 @@ describe("the todos' server export", () => {
     expect(new TextDecoder().decode(file.bytes)).toBe("Title\nBuy milk");
     expect(server.calls.find(({ path }) => path === "/todos/grid/export")?.body).toMatchObject({
       filter: QUERY.filter,
+      // No sort chosen is the table's own order, the newest first, as the list shows it; the file keeps it.
+      sorting: [{ field: "createdAt", direction: "desc", nulls: "last" }],
       columns: [{ field: "title", header: "Title" }],
     });
     // Without a signal, the call cannot be cancelled, and the file is the same.
