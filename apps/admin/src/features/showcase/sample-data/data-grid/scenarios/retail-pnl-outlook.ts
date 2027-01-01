@@ -132,11 +132,6 @@ function yearOf(inputs: Inputs, lineId: string): number {
   return monthsOf(inputs, lineId).reduce((sum, amount): number => sum + amount, 0);
 }
 
-/** An amount in sen as ringgit, the unit a spreadsheet holds money in. */
-function ringgitOf(sen: number): number {
-  return sen / SEN_PER_RINGGIT;
-}
-
 /** Writes one column of the computed lines (a month, the full year or the budget). */
 function writeComputed(sheet: SampleSheet, column: string): void {
   const at = (rowId: string): string => sheet.address(rowId, column);
@@ -161,11 +156,11 @@ function workbookOf(random: SampleRandom): SampleWorkbook {
   for (const line of LINES) {
     sheet.text(line.id, "label", line.label);
     monthsOf(inputs, line.id).forEach((amount, index): void => {
-      sheet.number(line.id, RETAIL_PNL_MONTHS[index], ringgitOf(amount));
+      sheet.money(line.id, RETAIL_PNL_MONTHS[index], amount);
     });
     const budget = inputs.budgets.get(line.id);
     if (budget !== undefined) {
-      sheet.number(line.id, "budget", ringgitOf(budget));
+      sheet.money(line.id, "budget", budget);
     }
     if (line.kind === "input") {
       sheet.formula(line.id, "fullYear", `=SUM(${sheet.range(line.id, FIRST_MONTH, line.id, LAST_MONTH)})`);
@@ -188,10 +183,10 @@ function workbookOf(random: SampleRandom): SampleWorkbook {
     .filter(([lineId]): boolean => revenueLines.has(lineId))
     .reduce((sum, [, budget]): number => sum + budget, 0);
   sheet
-    .check("netRevenue", "fullYear", "Full-year net revenue", ringgitOf(revenue))
-    .check("grossMargin", "fullYear", "Full-year gross margin", ringgitOf(revenue - cost))
-    .check("operatingProfit", "fullYear", "Full-year operating profit", ringgitOf(revenue - cost - opex))
-    .check("netRevenue", "variance", "Net revenue against budget", ringgitOf(revenue - budgetRevenue))
+    .moneyCheck("netRevenue", "fullYear", "Full-year net revenue", revenue)
+    .moneyCheck("grossMargin", "fullYear", "Full-year gross margin", revenue - cost)
+    .moneyCheck("operatingProfit", "fullYear", "Full-year operating profit", revenue - cost - opex)
+    .moneyCheck("netRevenue", "variance", "Net revenue against budget", revenue - budgetRevenue)
     .check("grossMarginRate", "fullYear", "Full-year gross margin rate", Math.round(((revenue - cost) / revenue) * 1000) / 10);
   return sampleWorkbook([sheet]);
 }

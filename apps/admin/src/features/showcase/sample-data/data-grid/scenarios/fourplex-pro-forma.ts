@@ -10,7 +10,7 @@ import { z } from "zod";
 
 import { defineSampleDataset } from "../toolkit/sample-dataset";
 import type { SampleRandom } from "../toolkit/sample-random";
-import { moneyBetween, roundMoneyBetween, SAMPLE_CURRENCY, SEN_PER_RINGGIT } from "../toolkit/sample-values";
+import { moneyBetween, roundMoneyBetween, SAMPLE_CURRENCY } from "../toolkit/sample-values";
 import { SampleSheet, sampleWorkbook, type SampleWorkbook } from "../toolkit/sample-workbook";
 
 /** The year columns: `y1` … `y20`. */
@@ -119,11 +119,6 @@ function linesOf(assumptions: Assumptions): FourplexLine[] {
   });
 }
 
-/** An amount in sen as ringgit, the unit a spreadsheet holds money in. */
-function ringgitOf(sen: number): number {
-  return sen / SEN_PER_RINGGIT;
-}
-
 /** The named ranges of the assumptions sheet. */
 function namesOf(sheet: SampleSheet): FormulaNameDefinition[] {
   return ["units", "rent", "rentGrowth", "vacancy", "expenseGrowth", "equity", "debtService"].map(
@@ -148,7 +143,7 @@ function workbookOf(random: SampleRandom): SampleWorkbook {
     .text("units", "label", "Units")
     .number("units", "value", assumptions.units)
     .text("rent", "label", "Monthly rent per unit")
-    .number("rent", "value", ringgitOf(assumptions.rent))
+    .money("rent", "value", assumptions.rent)
     .text("rentGrowth", "label", "Rent growth a year")
     .number("rentGrowth", "value", assumptions.rentGrowth)
     .text("vacancy", "label", "Vacancy")
@@ -156,9 +151,9 @@ function workbookOf(random: SampleRandom): SampleWorkbook {
     .text("expenseGrowth", "label", "Expense growth a year")
     .number("expenseGrowth", "value", assumptions.expenseGrowth)
     .text("equity", "label", "Equity invested")
-    .number("equity", "value", ringgitOf(assumptions.equity))
+    .money("equity", "value", assumptions.equity)
     .text("debtService", "label", "Loan repayments a year")
-    .number("debtService", "value", ringgitOf(assumptions.debtService));
+    .money("debtService", "value", assumptions.debtService);
 
   const sheet = new SampleSheet(
     "pro-forma",
@@ -175,7 +170,7 @@ function workbookOf(random: SampleRandom): SampleWorkbook {
     if (previous === undefined) {
       sheet.formula("grossRent", year, "=Units*Rent*12");
       for (const [rowId, amount] of Object.entries(assumptions.yearOne)) {
-        sheet.number(rowId, year, ringgitOf(amount));
+        sheet.money(rowId, year, amount);
       }
       sheet.formula("cumulativeCashFlow", year, `=${at("cashFlow")}`);
     } else {
@@ -200,10 +195,10 @@ function workbookOf(random: SampleRandom): SampleWorkbook {
   const income = grossRent - Math.round(grossRent * assumptions.vacancy) + assumptions.yearOne.otherIncome;
   const expenses = EXPENSE_LINES.reduce((sum, rowId): number => sum + assumptions.yearOne[rowId], 0);
   sheet
-    .check("grossRent", "y1", "Year 1 gross rent", ringgitOf(grossRent))
-    .check("effectiveIncome", "y1", "Year 1 effective gross income", ringgitOf(income))
-    .check("totalExpenses", "y1", "Year 1 total expenses", ringgitOf(expenses))
-    .check("cashFlow", "y1", "Year 1 cash flow", ringgitOf(income - expenses - assumptions.debtService))
+    .moneyCheck("grossRent", "y1", "Year 1 gross rent", grossRent)
+    .moneyCheck("effectiveIncome", "y1", "Year 1 effective gross income", income)
+    .moneyCheck("totalExpenses", "y1", "Year 1 total expenses", expenses)
+    .moneyCheck("cashFlow", "y1", "Year 1 cash flow", income - expenses - assumptions.debtService)
     .check(
       "roi",
       "y1",
