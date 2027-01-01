@@ -137,10 +137,10 @@ function idOf(row: DatasetRow, rowId: string): string {
   return String(id);
 }
 
-/** Why a value does not fit a field, or `null` when it does. */
-function misfit(field: DatasetField, value: DatasetCellValue): string | null {
+/** Why one value does not fit a field of one value (not a list field, which misfitNew checks), or `null` when it does. */
+function misfit(field: DatasetField, kind: Exclude<DatasetFieldKind, "multi">, value: DatasetCellValue): string | null {
   if (value === null) return field.nullable ? null : "This field cannot be empty";
-  switch (field.kind) {
+  switch (kind) {
     case "text":
       if (!isDatasetText(value)) return "This field takes text";
       return field.options === null || field.options.includes(value) ? null : "This field takes one of its choices";
@@ -151,9 +151,6 @@ function misfit(field: DatasetField, value: DatasetCellValue): string | null {
       return value === true || value === false ? null : "This field takes true or false";
     case "date":
       return isDatasetDay(value) ? null : "This field takes a date, as YYYY-MM-DD";
-    case "multi":
-      // A change sets one value, and a list is not one.
-      return "This field cannot be changed";
   }
 }
 
@@ -221,10 +218,11 @@ export class ShowcaseDataset {
   }
 
   /**
-   * Sets some fields of a row. Each must be an editable field, and each value must fit it; the id never changes. With
+   * Sets some fields of a row. Each must be an editable field, and each value must fit it (a list field takes a list of
+   * texts); the id never changes. With
    * a `version`, the row must still be at it. Nothing changes unless every field is accepted.
    */
-  public change(rowId: string, changes: ReadonlyMap<string, DatasetCellValue>, version: number | null): DatasetChangeOutcome {
+  public change(rowId: string, changes: ReadonlyMap<string, DatasetNewValue>, version: number | null): DatasetChangeOutcome {
     const position = this.positions.get(rowId);
     const row = position === undefined ? undefined : this.current.at(position);
     if (position === undefined || row === undefined) return { kind: "missing" };
@@ -234,7 +232,7 @@ export class ShowcaseDataset {
     const issues = this.changeIssues(changes);
     if (issues.size > 0) return { kind: "rejected", issues };
 
-    this.current.splice(position, 1, this.written({ ...row, ...Object.fromEntries(changes) }, changes.keys()));
+    this.current.splice(position, 1, this.written({ ...row, ...storedValues(changes) }, changes.keys()));
     this.versions.set(rowId, now + 1);
     return { kind: "applied", version: now + 1 };
   }
@@ -244,7 +242,7 @@ export class ShowcaseDataset {
    * the person confirmed a filter, not versions). A row it does not hold is skipped. Nothing changes unless every
    * field is accepted.
    */
-  public changeMany(rowIds: readonly string[], changes: ReadonlyMap<string, DatasetCellValue>): DatasetChangeManyOutcome {
+  public changeMany(rowIds: readonly string[], changes: ReadonlyMap<string, DatasetNewValue>): DatasetChangeManyOutcome {
     const issues = this.changeIssues(changes);
     if (issues.size > 0) return { kind: "rejected", issues };
     let changed = 0;
@@ -366,7 +364,7 @@ export class ShowcaseDataset {
    * field of the allow-list but the id, each fitting its field. The copy gets a new id, made as `add` makes one.
    * Nothing is added unless every field is accepted.
    */
-  public copy(rowId: string, changes: ReadonlyMap<string, DatasetCellValue>): DatasetAddOutcome | { readonly kind: "missing" } {
+  public copy(rowId: string, changes: ReadonlyMap<string, DatasetNewValue>): DatasetAddOutcome | { readonly kind: "missing" } {
     const position = this.positions.get(rowId);
     const row = position === undefined ? undefined : this.current.at(position);
     if (row === undefined) return { kind: "missing" };
@@ -378,13 +376,13 @@ export class ShowcaseDataset {
           ? "The API makes a new row's id"
           : field === undefined
             ? "This field cannot be set"
-            : misfit(field, value);
+            : misfitNew(field, value);
       if (problem !== null) issues.set(name, problem);
     }
     if (issues.size > 0) return { kind: "rejected", issues };
     const id = this.nextId();
     const idField = this.byName.get(this.rowId);
-    const copied: DatasetRow = { ...row, ...Object.fromEntries(changes) };
+    const copied: DatasetRow = { ...row, ...storedValues(changes) };
     copied[this.rowId] = idField?.kind === "number" ? Number(id) : id;
     this.positions.set(id, this.current.length);
     this.issued.add(id);
@@ -426,12 +424,12 @@ export class ShowcaseDataset {
   }
 
   /** Why each field of a change is refused: a field that is not editable, the id, or a value that does not fit. */
-  private changeIssues(changes: ReadonlyMap<string, DatasetCellValue>): Map<string, string> {
+  private changeIssues(changes: ReadonlyMap<string, DatasetNewValue>): Map<string, string> {
     const issues = new Map<string, string>();
     for (const [name, value] of changes) {
       const field = this.byName.get(name);
       const problem =
-        field === undefined || !field.editable || name === this.rowId ? "This field cannot be changed" : misfit(field, value);
+        field === undefined || !field.editable || name === this.rowId ? "This field cannot be changed" : misfitNew(field, value);
       if (problem !== null) issues.set(name, problem);
     }
     return issues;
@@ -480,8 +478,16 @@ function isDatasetList(value: DatasetNewValue): value is readonly string[] {
   return value !== null && value !== true && value !== false && value !== String(value) && value !== Number(value);
 }
 
-/** Why a value of an added row does not fit a field, or `null` when it does. */
+/** Values as a row stores them: a list of texts as a list of its own. */
+function storedValues(values: ReadonlyMap<string, DatasetNewValue>): DatasetRow {
+  return Object.fromEntries(
+    [...values].map(([name, value]): [string, DatasetJson] => [name, isDatasetList(value) ? [...value] : value]),
+  );
+}
+
+/** Why a value of an added or changed row does not fit a field, or `null` when it does. */
 function misfitNew(field: DatasetField, value: DatasetNewValue): string | null {
-  if (field.kind === "multi") return isDatasetList(value) ? null : "This field takes a list of texts";
-  return isDatasetList(value) ? "This field takes one value" : misfit(field, value);
+  const { kind } = field;
+  if (kind === "multi") return isDatasetList(value) ? null : "This field takes a list of texts";
+  return isDatasetList(value) ? "This field takes one value" : misfit(field, kind, value);
 }

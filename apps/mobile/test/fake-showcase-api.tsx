@@ -15,7 +15,7 @@ import {
   type GridQuery,
   GridQuerySchema,
   gridContract,
-  type ShowcaseCellValue,
+  type ShowcaseNewValue,
   type ShowcaseRow,
   ShowcaseRowChangeSchema,
   ShowcaseRowSchema,
@@ -100,7 +100,7 @@ function applyChange(
   live: LiveRows,
   datasetId: string,
   rowId: string,
-  changes: Readonly<Record<string, ShowcaseCellValue>>,
+  changes: Readonly<Record<string, ShowcaseNewValue>>,
 ): void {
   const rows = live.get(datasetId) ?? [];
   live.set(

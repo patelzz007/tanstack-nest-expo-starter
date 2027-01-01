@@ -202,9 +202,12 @@ describe("ShowcaseDataset", () => {
       kind: "rejected",
       issues: new Map([
         ["dueOn", "This field takes a date, as YYYY-MM-DD"],
-        ["tags", "This field cannot be changed"],
+        ["tags", "This field takes a list of texts"],
       ]),
     });
+    expect(dataset.change("T-1", new Map([["tags", ["ops", "urgent"]]]), null)).toEqual({ kind: "applied", version: 3 });
+    expect(dataset.rows().at(0)?.["tags"]).toEqual(["ops", "urgent"]);
+    expect(dataset.change("T-1", new Map([["dueOn", ["2026-12-31"]]]), null)).toMatchObject({ kind: "rejected" });
   });
 });
 

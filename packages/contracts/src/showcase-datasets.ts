@@ -116,17 +116,27 @@ export const ShowcaseCellValueSchema = z.union([
 ]);
 export type ShowcaseCellValue = z.infer<typeof ShowcaseCellValueSchema>;
 
+/** The most texts a list field may be given. */
+export const SHOWCASE_MAX_LIST_ITEMS = 64;
+
+/** A value an added or changed row may hold: one value, or the texts of a list field (its tags, say). */
+export const ShowcaseNewValueSchema = z.union([
+  ShowcaseCellValueSchema,
+  z.array(z.string().max(SHOWCASE_MAX_TEXT_LENGTH)).max(SHOWCASE_MAX_LIST_ITEMS),
+]);
+export type ShowcaseNewValue = z.infer<typeof ShowcaseNewValueSchema>;
+
 /**
- * A change of one row: the fields to set, and the version the editor saw. A version that is no longer the row's is a
+ * A change of one row: the fields to set (a list field to its texts), and the version the editor saw. A version that is no longer the row's is a
  * conflict; `null` sets the fields whatever the version (the last write wins).
  */
 export const ShowcaseRowChangeSchema = z.strictObject({
   changes: z
-    .record(GridFieldSchema, ShowcaseCellValueSchema)
-    .refine((changes: Record<string, ShowcaseCellValue>): boolean => Object.keys(changes).length > 0, {
+    .record(GridFieldSchema, ShowcaseNewValueSchema)
+    .refine((changes: Record<string, ShowcaseNewValue>): boolean => Object.keys(changes).length > 0, {
       error: "Change at least one field",
     })
-    .refine((changes: Record<string, ShowcaseCellValue>): boolean => Object.keys(changes).length <= SHOWCASE_MAX_CHANGED_FIELDS, {
+    .refine((changes: Record<string, ShowcaseNewValue>): boolean => Object.keys(changes).length <= SHOWCASE_MAX_CHANGED_FIELDS, {
       error: `Change at most ${String(SHOWCASE_MAX_CHANGED_FIELDS)} fields at once`,
     }),
   version: z.number().int().min(1).nullable(),
@@ -143,16 +153,6 @@ export const ShowcaseRowVersionSchema = z.strictObject({
   version: z.number().int().min(1),
 });
 export type ShowcaseRowVersion = z.infer<typeof ShowcaseRowVersionSchema>;
-
-/** The most texts a list field of an added row may hold. */
-export const SHOWCASE_MAX_LIST_ITEMS = 64;
-
-/** A value an added row may hold: one value, or the texts of a list field. */
-export const ShowcaseNewValueSchema = z.union([
-  ShowcaseCellValueSchema,
-  z.array(z.string().max(SHOWCASE_MAX_TEXT_LENGTH)).max(SHOWCASE_MAX_LIST_ITEMS),
-]);
-export type ShowcaseNewValue = z.infer<typeof ShowcaseNewValueSchema>;
 
 /**
  * A row to add: the values of its fields. The server makes its id; a field left out is empty (a list field an empty

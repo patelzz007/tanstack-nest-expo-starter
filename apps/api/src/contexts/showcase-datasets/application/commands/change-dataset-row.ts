@@ -2,7 +2,7 @@ import { Inject } from "@nestjs/common";
 import { Command, CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
 import type { ShowcaseRowVersion } from "@repo/contracts";
 
-import type { DatasetCellValue } from "../../domain/showcase-dataset.js";
+import type { DatasetNewValue } from "../../domain/showcase-dataset.js";
 import { ShowcaseDatasetRepository } from "../ports/showcase-datasets.js";
 import { findDataset } from "../queries/find-dataset.js";
 import { DatasetChangeRejectedError, DatasetRowConflictError, DatasetRowNotFoundError } from "../showcase-dataset-errors.js";
@@ -12,7 +12,7 @@ export class ChangeDatasetRowCommand extends Command<ShowcaseRowVersion> {
   public constructor(
     public readonly datasetId: string,
     public readonly rowId: string,
-    public readonly changes: ReadonlyMap<string, DatasetCellValue>,
+    public readonly changes: ReadonlyMap<string, DatasetNewValue>,
     public readonly version: number | null,
   ) {
     super();

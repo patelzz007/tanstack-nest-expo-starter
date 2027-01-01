@@ -2,7 +2,7 @@ import { Inject } from "@nestjs/common";
 import { Command, CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
 import type { GridMatch, ShowcaseRowsChanged } from "@repo/contracts";
 
-import type { DatasetCellValue } from "../../domain/showcase-dataset.js";
+import type { DatasetNewValue } from "../../domain/showcase-dataset.js";
 import { ShowcaseDatasetGrid, ShowcaseDatasetRepository } from "../ports/showcase-datasets.js";
 import { findDataset } from "../queries/find-dataset.js";
 import { DatasetChangeRejectedError } from "../showcase-dataset-errors.js";
@@ -12,7 +12,7 @@ export class ChangeMatchingRowsCommand extends Command<ShowcaseRowsChanged> {
   public constructor(
     public readonly datasetId: string,
     public readonly match: GridMatch,
-    public readonly changes: ReadonlyMap<string, DatasetCellValue>,
+    public readonly changes: ReadonlyMap<string, DatasetNewValue>,
   ) {
     super();
   }

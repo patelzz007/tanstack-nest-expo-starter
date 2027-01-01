@@ -22,6 +22,7 @@ import {
   ShowcaseSloWhatIfSchema,
   ShowcaseVisitBookingSchema,
   ShowcaseVisitReleaseSchema,
+  type GridTreeQuery,
 } from "../index.js";
 
 const { showcaseDatasets } = gridContract;
@@ -92,7 +93,7 @@ describe("ShowcaseDatasetIdSchema", () => {
 });
 
 describe("the showcase datasets' endpoints", () => {
-  const query = {
+  const query: GridTreeQuery = {
     sorting: [{ field: "customer", direction: "asc", nulls: "last" }],
     filter: null,
     search: "tech",
@@ -163,6 +164,9 @@ describe("ShowcaseRowChangeSchema", () => {
 
     expect(ShowcaseRowChangeSchema.parse(change)).toEqual(change);
     expect(ShowcaseRowChangeSchema.parse({ changes: { status: "Paid" }, version: null }).version).toBeNull();
+    expect(ShowcaseRowChangeSchema.parse({ changes: { tags: ["bulk", "fragile"] }, version: 2 }).changes).toEqual({
+      tags: ["bulk", "fragile"],
+    });
   });
 
   it.each([
