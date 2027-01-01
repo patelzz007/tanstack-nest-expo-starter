@@ -1,12 +1,22 @@
 // @vitest-environment jsdom
-import { createSelectionScope, toggleSelectionScopeRow } from "@repo/ui-kit-logic";
+import { createSelectionScope, gridRejected, selectAllMatchingInScope, toggleSelectionScopeRow } from "@repo/ui-kit-logic";
 import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
-import { actionMessage, balanceFooterText, DataTableFree24Example, formatBalanceTotal, rowBalances } from "../data-table-free-24";
+import {
+  actionMessage,
+  actOnMember,
+  balanceFooterText,
+  DataTableFree24Example,
+  formatBalanceTotal,
+  memberWrites,
+  tickedMatch,
+  writeMember,
+} from "../data-table-free-24";
 import { STORED_MEMBERS } from "./data-table-free-fixtures";
 import { expectAccessible, renderServed, rowIds, watchFreeExamples } from "./data-table-free-harness";
+import { renderOver, settle, storedApi } from "./data-table-scenario-api";
 
 const TABLE = "Member balances";
 const BY_NAME = STORED_MEMBERS.toSorted((left, right): number => left.name.localeCompare(right.name, "en"));
@@ -37,35 +47,50 @@ describe("free example 24, footer totals with row actions and selection", () => 
     expect(await screen.findByRole("dialog", { name: "Export as CSV" })).toBeDefined();
   });
 
-  it("writes an exact total, and the ticked rows' total", async () => {
+  it("writes an exact total, and the ticked rows' total, from the API's sums", () => {
     expect(formatBalanceTotal([1, 2])).toBe("RM 0.03");
     expect(formatBalanceTotal([])).toBe("RM 0.00");
-    expect(rowBalances([{ original: { id: "a", balance: 5 } }, { original: { id: "b", balance: 0.5 } }])).toEqual([
-      { id: "a", balance: 5 },
-    ]);
-    const selection = toggleSelectionScopeRow(createSelectionScope(""), "a");
-    expect(
-      balanceFooterText(
-        [
-          { id: "a", balance: 100 },
-          { id: "b", balance: 250 },
-        ],
-        selection,
-      ),
-    ).toEqual({
+    expect(balanceFooterText(new Map([["balance:sum", 350]]), new Map([["balance:sum", 100]]))).toEqual({
       total: "RM 3.50",
       selected: "RM 1.00",
     });
-    expect(balanceFooterText([{ id: "a", balance: 100 }], createSelectionScope("")).selected).toBeNull();
+    expect(balanceFooterText(new Map(), null)).toEqual({ total: "RM 0.00", selected: null });
+    expect(balanceFooterText(new Map(), new Map()).selected).toBe("RM 0.00");
   });
 
-  it("says what each action did", async () => {
+  it("asks the API for the ticked members: by id, or every match but the unticked", () => {
+    const match = { filter: null, search: "ann" };
+    expect(tickedMatch(match, createSelectionScope(""))).toBeNull();
+    expect(tickedMatch(match, toggleSelectionScopeRow(createSelectionScope(""), "a"))).toEqual({
+      search: "ann",
+      filter: { kind: "group", combinator: "and", children: [{ kind: "condition", field: "id", operator: "in", values: ["a"] }] },
+    });
+    const all = selectAllMatchingInScope(createSelectionScope(""), { total: 3, loadedRowCount: 3 });
+    expect(tickedMatch(match, all)).toEqual(match);
+    expect(tickedMatch(match, toggleSelectionScopeRow(all, "b"))?.filter?.children).toEqual([
+      { kind: "condition", field: "id", operator: "notIn", values: ["b"] },
+    ]);
+  });
+
+  it("says what each action did, removes and restores on the API, and leaves a row of something else", async () => {
     const member = STORED_MEMBERS.at(0);
     if (member === undefined) throw new Error("no member");
-    expect(actionMessage(STORED_MEMBERS, "view", member.id)).toBe(`Opened ${member.name}'s profile.`);
-    expect(actionMessage(STORED_MEMBERS, "remind", member.id)).toBe(`Reminder sent to ${member.name}.`);
-    expect(actionMessage(STORED_MEMBERS, "remove", member.id)).toBe(`${member.name} was removed from the directory.`);
-    expect(actionMessage(STORED_MEMBERS, "view", "MEM-9999")).toBe("");
+    expect(actionMessage(member, "view")).toBe(`Opened ${member.name}'s profile.`);
+    expect(actionMessage(member, "remind")).toBe(`Reminder sent to ${member.name}.`);
+    expect(actionMessage(member, "remove")).toBe(`${member.name} was removed from the directory.`);
+    expect(actionMessage(member, "restore")).toBe(`${member.name} is back in the directory.`);
+    expect(memberWrites({ type: "remove-member", commandId: "c", rowId: "a" })).toEqual([
+      { kind: "remove", datasetId: "team-members", rowId: "a", version: null },
+    ]);
+    expect(memberWrites({ type: "restore-member", commandId: "c", rowId: "a" })).toEqual([
+      { kind: "restore", datasetId: "team-members", rowId: "a" },
+    ]);
+    const onDone = vi.fn();
+    const refused = { execute: async () => Promise.resolve(gridRejected("c", "gone")) };
+    await writeMember(refused, "remove-member", member, onDone);
+    expect(onDone).not.toHaveBeenCalled();
+    actOnMember(refused, onDone, { original: { id: "not a member" } }, "view");
+    expect(onDone).not.toHaveBeenCalled();
   });
 
   it("totals every member under the table, and the ticked ones beside it", async () => {
@@ -76,27 +101,41 @@ describe("free example 24, footer totals with row actions and selection", () => 
     expect(screen.queryByText("Selected", { selector: "dt" })).toBeNull();
     fireEvent.click(screen.getByRole("checkbox", { name: `Select row ${FIRST.name}` }));
     fireEvent.click(screen.getByRole("checkbox", { name: `Select row ${SECOND.name}` }));
-    expect(footerValue("Selected")).toBe(formatBalanceTotal([FIRST.balance, SECOND.balance]));
+    await settle((): void => {
+      expect(footerValue("Selected")).toBe(formatBalanceTotal([FIRST.balance, SECOND.balance]));
+    });
     await expectAccessible();
   });
 
-  it("removes a member from the row menu, and the total follows", async () => {
+  it("removes a member on the API from the row menu, the total follows, and Undo puts them back", async () => {
     if (FIRST === undefined) throw new Error("no member");
-    await renderServed(DataTableFree24Example, TABLE);
+    const api = storedApi("team-members");
+    await renderOver(api, <DataTableFree24Example />);
     fireEvent.click(screen.getByRole("button", { name: `Actions for ${FIRST.name}` }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Remove" }));
     expect(await screen.findByText(`${FIRST.name} was removed from the directory.`)).toBeDefined();
-    expect(rowIds(TABLE)).not.toContain(FIRST.id);
     const rest = STORED_MEMBERS.filter((member): boolean => member.id !== FIRST.id);
-    expect(footerValue("Total balance")).toBe(formatBalanceTotal(rest.map((member): number => member.balance)));
+    await settle((): void => {
+      expect(rowIds(TABLE)).not.toContain(FIRST.id);
+      expect(footerValue("Total balance")).toBe(formatBalanceTotal(rest.map((member): number => member.balance)));
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(await screen.findByText(`${FIRST.name} is back in the directory.`)).toBeDefined();
+    await settle((): void => {
+      expect(rowIds(TABLE)).toContain(FIRST.id);
+    });
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 
-  it("sends a reminder from the row menu", async () => {
+  it("sends a reminder and opens a profile from the row menu", async () => {
     if (FIRST === undefined) throw new Error("no member");
     await renderServed(DataTableFree24Example, TABLE);
     fireEvent.click(screen.getByRole("button", { name: `Actions for ${FIRST.name}` }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Send reminder" }));
     expect(await screen.findByText(`Reminder sent to ${FIRST.name}.`)).toBeDefined();
     expect(rowIds(TABLE)).toContain(FIRST.id);
+    fireEvent.click(screen.getByRole("button", { name: `Actions for ${FIRST.name}` }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "View profile" }));
+    expect(await screen.findByText(`Opened ${FIRST.name}'s profile.`)).toBeDefined();
   });
 });
