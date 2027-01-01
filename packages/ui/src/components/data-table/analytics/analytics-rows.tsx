@@ -66,17 +66,28 @@ function aggregatesOf<TData extends RowData>(
   );
 }
 
-/** The cells after a row header: each column's aggregates, or an empty cell. */
+/**
+ * How many columns a summary row's header spans: the leading columns that show no aggregate, so a group's name has
+ * their room rather than one column's; one when the first column is a measure, which shows its figures there.
+ */
+export function headerSpanOf<TData extends RowData>(context: AggregateCellsContext<TData>): number {
+  const first = context.columns.findIndex((column: Column<GridTableFeatures, TData>): boolean => context.measures.has(column.id));
+  return first === -1 ? Math.max(1, context.columns.length) : Math.max(1, first);
+}
+
+/** The cells after a row header that spans `from` columns: each column's aggregates, or an empty cell. */
 function AggregateCells<TData extends RowData>({
   context,
   entries,
+  from,
 }: {
   readonly context: AggregateCellsContext<TData>;
   readonly entries: readonly ServerAggregateEntry[] | null;
+  readonly from: number;
 }): React.JSX.Element {
   return (
     <>
-      {context.columns.slice(1).map((column: Column<GridTableFeatures, TData>): React.JSX.Element => (
+      {context.columns.slice(from).map((column: Column<GridTableFeatures, TData>): React.JSX.Element => (
         <TableCell
           key={column.id}
           data-column-id={column.id}
@@ -136,6 +147,7 @@ export function SummaryRow<TData extends RowData>({
   group,
   leading,
 }: SummaryRowProps<TData>): React.JSX.Element {
+  const span = headerSpanOf(context);
   const firstAggregates = context.columns
     .slice(0, 1)
     .map((column) => <React.Fragment key={column.id}>{aggregatesOf(context, column, entries)}</React.Fragment>);
@@ -152,13 +164,18 @@ export function SummaryRow<TData extends RowData>({
       <LeadingCell select={context.select} density={context.density}>
         {leading}
       </LeadingCell>
-      <TableHead scope="row" style={indent(depth)} className={cn("h-auto font-medium", DENSITY_CELL_CLASS[context.density])}>
+      <TableHead
+        scope="row"
+        colSpan={span > 1 ? span : undefined}
+        style={indent(depth)}
+        className={cn("h-auto font-medium", DENSITY_CELL_CLASS[context.density])}
+      >
         <span className="flex items-center justify-between gap-3">
           <span className="flex min-w-0 items-center gap-1.5">{header}</span>
           {firstAggregates}
         </span>
       </TableHead>
-      <AggregateCells context={context} entries={entries} />
+      <AggregateCells context={context} entries={entries} from={span} />
     </TableRow>
   );
 }

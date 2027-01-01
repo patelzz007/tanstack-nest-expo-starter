@@ -245,9 +245,9 @@ describe("aggregation()", () => {
       }),
     ];
     const table = renderSales(features, { initialAnalyticsState: groupedBy("region") });
-    expect(rowValues(table, "Region: North")).toEqual(["", "SumRM 35.20AverageRM 11.73% of total86.9%", "Sum of Qty: 4"]);
-    expect(rowValues(table, "Region: South")).toEqual(["", "SumRM 0.30AverageRM 0.15% of total0.7%", "Sum of Qty: 4"]);
-    expect(rowValues(table, "Region: \\(No value\\)")).toEqual(["", "SumRM 5.00AverageRM 5.00% of total12.3%", "Sum of Qty: 5"]);
+    expect(rowValues(table, "Region: North")).toEqual(["SumRM 35.20AverageRM 11.73% of total86.9%", "Sum of Qty: 4"]);
+    expect(rowValues(table, "Region: South")).toEqual(["SumRM 0.30AverageRM 0.15% of total0.7%", "Sum of Qty: 4"]);
+    expect(rowValues(table, "Region: \\(No value\\)")).toEqual(["SumRM 5.00AverageRM 5.00% of total12.3%", "Sum of Qty: 5"]);
   });
 
   it("puts a first column's aggregates in the row header, so none is lost", () => {

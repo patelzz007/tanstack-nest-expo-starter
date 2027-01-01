@@ -39,7 +39,7 @@ describe("totals()", () => {
     const total = within(footer ?? table).getByRole("rowheader");
     expect(total).toHaveTextContent("Grand total6 rows");
     expect(total.closest("tr")).toHaveAttribute("data-slot", "data-table-total-row");
-    expect(rowValues(table, "Grand total")).toEqual(["", "Sum of Amount: RM 40.50", "Sum of Qty: 13"]);
+    expect(rowValues(table, "Grand total")).toEqual(["Sum of Amount: RM 40.50", "Sum of Qty: 13"]);
   });
 
   it("keeps to maxHeight: the rows scroll in a bounded viewport under a sticky header and grand total", async () => {
@@ -82,24 +82,24 @@ describe("totals()", () => {
       totals({ subtotals: "both", sticky: false, labels: { grandTotal: "Total" } }),
     ]);
     expect(bodyLines(table).slice(0, 5)).toEqual(["▾ Region: North3 rows", "#1", "#3", "#6", "Σ Subtotal, Region: North"]);
-    expect(rowValues(table, "Subtotal, Region: North")).toEqual(["", "Sum of Amount: RM 35.20", "Sum of Qty: 4"]);
-    expect(rowValues(table, "Region: North")).toEqual(["", "Sum of Amount: RM 35.20", "Sum of Qty: 4"]);
+    expect(rowValues(table, "Subtotal, Region: North")).toEqual(["Sum of Amount: RM 35.20", "Sum of Qty: 4"]);
+    expect(rowValues(table, "Region: North")).toEqual(["Sum of Amount: RM 35.20", "Sum of Qty: 4"]);
     expect(table.querySelector("tfoot")).not.toHaveClass("sticky");
     expect(screen.getByRole("rowheader", { name: /^Total/u })).toBeInTheDocument();
   });
 
   it("puts subtotals only in a closing row, or nowhere, and can leave the grand total out", () => {
     const table = renderSales([grouping(), REVENUE, totals({ subtotals: "row", grandTotal: false })]);
-    expect(rowValues(table, "Region: North")).toEqual(["", "", ""]);
-    expect(rowValues(table, "Subtotal, Region: South")).toEqual(["", "Sum of Amount: RM 0.30", "Sum of Qty: 4"]);
+    expect(rowValues(table, "Region: North")).toEqual(["", ""]);
+    expect(rowValues(table, "Subtotal, Region: South")).toEqual(["Sum of Amount: RM 0.30", "Sum of Qty: 4"]);
     expect(table.querySelector("tfoot")).toBeNull();
   });
 
   it("shows no subtotals with none", () => {
     const table = renderSales([grouping(), REVENUE, totals({ subtotals: "none" })]);
-    expect(rowValues(table, "Region: North")).toEqual(["", "", ""]);
+    expect(rowValues(table, "Region: North")).toEqual(["", ""]);
     expect(bodyLines(table).filter((line) => line.startsWith("Σ"))).toEqual([]);
-    expect(rowValues(table, "Grand total")).toEqual(["", "Sum of Amount: RM 40.50", "Sum of Qty: 13"]);
+    expect(rowValues(table, "Grand total")).toEqual(["Sum of Amount: RM 40.50", "Sum of Qty: 13"]);
   });
 
   it("shows no grand total when no measure applies, and is off without aggregation()", () => {
