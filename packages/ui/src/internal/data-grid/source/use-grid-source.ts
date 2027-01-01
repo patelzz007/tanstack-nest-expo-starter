@@ -6,8 +6,8 @@
 // the rest of the query is the same. Whether a load is in flight is derived from what was asked and what came back,
 // so nothing is set while a load starts.
 
-import type { GridQuery } from "@repo/contracts";
-import type { GridQueryPort } from "@repo/ui-kit-logic";
+import type { GridPage, GridQuery } from "@repo/contracts";
+import type { GridQueryPort, GridQuerySnapshot, GridQueryWatch } from "@repo/ui-kit-logic";
 import * as React from "react";
 
 /** How far a server table's rows are. */
@@ -68,6 +68,11 @@ function requestOf(attempt: number, query: GridQuery): string {
 /**
  * Loads `query` through `source`, latest query wins. With no source it holds nothing and does nothing. The caller keeps
  * `query` the same object while its content is the same, so a render does not reload.
+ *
+ * A port that can `watch` is followed instead of loaded (unless accumulating): it tells of every change of the page,
+ * so a background refresh or an invalidation after a command shows without the grid asking. A port that can `peek`
+ * shows the page its cache holds for the query at once, on the server and in the first client render too, and is not
+ * asked to load it again.
  */
 export function useGridSource<TRow>(
   source: GridQueryPort<TRow> | undefined,
@@ -75,11 +80,36 @@ export function useGridSource<TRow>(
   options: { readonly accumulate: boolean },
 ): GridSourceResult<TRow> {
   const { accumulate } = options;
+  const watched = !accumulate && source?.watch !== undefined;
+  const loadedResult = useLoadedSource(watched ? undefined : source, query, accumulate);
+  const watchedResult = useWatchedSource(watched ? source : undefined, query);
+  return watched ? watchedResult : loadedResult;
+}
+
+/** The page a port's cache holds for `query`, or `null`. */
+function peekOf<TRow>(source: GridQueryPort<TRow> | undefined, query: GridQuery): GridPage<TRow> | null {
+  return source?.peek?.(query) ?? null;
+}
+
+/** A held page as the read side's result: ready and current. */
+function peekedResult<TRow>(page: GridPage<TRow>, retry: () => void): GridSourceResult<TRow> {
+  return { rows: page.rows, status: "ready", error: null, total: page.total, nextCursor: page.nextCursor, stale: false, retry };
+}
+
+/** The read side over `load`: one load per query (and per retry), the one before cancelled. */
+function useLoadedSource<TRow>(
+  source: GridQueryPort<TRow> | undefined,
+  query: GridQuery,
+  accumulate: boolean,
+): GridSourceResult<TRow> {
   const [loaded, setLoaded] = React.useState<Loaded<TRow>>(nothingLoaded);
   const [attempt, setAttempt] = React.useState(0);
+  // A page the cache holds is shown as it is, unless accumulating (the pages after it append to what was loaded).
+  const held = accumulate || attempt > 0 ? null : peekOf(source, query);
 
   React.useEffect((): (() => void) | undefined => {
     if (source === undefined) return undefined;
+    if (attempt === 0 && !accumulate && peekOf(source, query) !== null) return undefined;
     const controller = new AbortController();
     const asked = requestOf(attempt, query);
     const askedBase = baseOf(query);
@@ -109,6 +139,8 @@ export function useGridSource<TRow>(
     return (): void => controller.abort();
   }, [source, query, accumulate, attempt]);
 
+  const retry = (): void => setAttempt((count: number): number => count + 1);
+  if (held !== null) return peekedResult(held, retry);
   const answered = loaded.request === requestOf(attempt, query);
   const pending = loaded.request === null ? "loading" : "refreshing";
   const settled = loaded.error === null ? "ready" : "error";
@@ -119,6 +151,75 @@ export function useGridSource<TRow>(
     total: loaded.total,
     nextCursor: loaded.nextCursor,
     stale: loaded.base !== null && loaded.base !== baseOf(query),
-    retry: (): void => setAttempt((count: number): number => count + 1),
+    retry,
   };
+}
+
+/** A port's watch as an external store: subscribing starts it on the query it was last told to follow. */
+interface WatchStore<TRow> {
+  subscribe(notify: () => void): () => void;
+  snapshot(): GridQuerySnapshot<TRow> | null;
+  /** The query the watch follows now, as a key; `null` before it starts. */
+  following(): string | null;
+  /** Follows `query`: the watch moves to it, or starts on it when subscribed to. */
+  follow(query: GridQuery): void;
+  refresh(): void;
+}
+
+/** The store over `source`'s watch, to start on `first` unless told to follow another query before. */
+function createWatchStore<TRow>(source: GridQueryPort<TRow> | undefined, first: GridQuery): WatchStore<TRow> {
+  let wanted = first;
+  let watch: GridQueryWatch<TRow> | null = null;
+  let key: string | null = null;
+  return {
+    subscribe: (notify: () => void): (() => void) => {
+      const query = wanted;
+      const started = source?.watch?.(query, (): void => notify()) ?? null;
+      watch = started;
+      key = started === null ? null : JSON.stringify(query);
+      return (): void => {
+        started?.close();
+        watch = null;
+        key = null;
+      };
+    },
+    snapshot: (): GridQuerySnapshot<TRow> | null => watch?.current() ?? null,
+    following: (): string | null => key,
+    follow: (query: GridQuery): void => {
+      wanted = query;
+      const next = JSON.stringify(query);
+      if (watch === null || next === key) return;
+      key = next;
+      watch.update(query);
+    },
+    refresh: (): void => watch?.refresh(),
+  };
+}
+
+/** Nothing shown yet: loading, or idle without a source. */
+function emptyResult<TRow>(status: GridSourceStatus, error: string | null, retry: () => void): GridSourceResult<TRow> {
+  return { rows: [], status, error, total: null, nextCursor: null, stale: false, retry };
+}
+
+/** The read side over `watch`: the page follows the port's snapshots; before the first one, what the cache holds. */
+function useWatchedSource<TRow>(source: GridQueryPort<TRow> | undefined, query: GridQuery): GridSourceResult<TRow> {
+  const [first] = React.useState(query);
+  const store = React.useMemo((): WatchStore<TRow> => createWatchStore(source, first), [source, first]);
+  // Declared before the subscription, so the watch starts on the query of this render and then follows the next ones.
+  React.useEffect((): void => store.follow(query), [store, query]);
+  const snapshot = React.useSyncExternalStore(store.subscribe, store.snapshot, (): null => null);
+
+  const retry = (): void => store.refresh();
+  if (snapshot === null) {
+    const held = peekOf(source, query);
+    if (held !== null) return peekedResult(held, retry);
+    return emptyResult(source === undefined ? "idle" : "loading", null, retry);
+  }
+  const { page, error } = snapshot;
+  if (page === null) return emptyResult(snapshot.status === "error" ? "error" : "loading", error?.message ?? null, retry);
+  // Rows of another query: the watch has not been moved yet, or the new page is on its way.
+  const stale = snapshot.stale || store.following() !== JSON.stringify(query);
+  const failed = stale ? null : (error?.message ?? null);
+  const status: GridSourceStatus = stale || snapshot.refreshing ? "refreshing" : failed === null ? "ready" : "error";
+  return { rows: page.rows, status, error: failed, total: page.total, nextCursor: page.nextCursor, stale, retry };
 }

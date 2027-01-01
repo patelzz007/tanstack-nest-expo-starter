@@ -1,6 +1,15 @@
 import type { GridPage, GridQuery } from "@repo/contracts";
-import { gridErr, gridOk, type GridLoadError, type GridQueryPort, type GridResult } from "@repo/ui-kit-logic";
+import {
+  gridErr,
+  gridOk,
+  type GridLoadError,
+  type GridQueryPort,
+  type GridQuerySnapshot,
+  type GridResult,
+} from "@repo/ui-kit-logic";
 import { act, renderHook } from "@testing-library/react";
+import type * as React from "react";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 
 import { useGridSource } from "../use-grid-source";
@@ -142,3 +151,153 @@ describe("useGridSource", () => {
 });
 
 const CURSOR_START = cursor(null);
+
+/** A page of `rows`. */
+const pageOf = (rows: readonly string[], total: number | null = rows.length): GridPage<string> => ({
+  rows: [...rows],
+  total,
+  nextCursor: null,
+});
+
+describe("useGridSource with a port that peeks", () => {
+  it("shows the page the cache holds at once, on the server too, and does not load it", () => {
+    const port = {
+      ...manualPort(),
+      peek: (query: GridQuery) =>
+        query.pagination.kind === "offset" && query.pagination.pageIndex === 0 ? pageOf(["a", "b"], 9) : null,
+    };
+    /** Prints what the read side holds. */
+    function Probe(): React.JSX.Element {
+      const result = useGridSource(port, offset(0), { accumulate: false });
+      return <output>{`${result.status}:${result.rows.join(",")}:${String(result.total)}`}</output>;
+    }
+    expect(renderToString(<Probe />)).toContain("ready:a,b:9");
+    const { result } = renderHook(() => useGridSource(port, offset(0), { accumulate: false }));
+    expect(result.current).toMatchObject({ status: "ready", rows: ["a", "b"], total: 9, stale: false, error: null });
+    expect(port.calls).toHaveLength(0);
+  });
+
+  it("loads what the cache does not hold, and loads even a held page on retry", async () => {
+    const port = {
+      ...manualPort(),
+      peek: (query: GridQuery) => (query.pagination.kind === "offset" && query.pagination.pageIndex === 0 ? pageOf(["a"]) : null),
+    };
+    const { result, rerender } = renderHook((query: GridQuery) => useGridSource(port, query, { accumulate: false }), {
+      initialProps: offset(0),
+    });
+    rerender(offset(1));
+    expect(port.calls).toHaveLength(1);
+    await port.calls.at(0)?.answer(gridOk(pageOf(["c"])));
+    expect(result.current.rows).toEqual(["c"]);
+    rerender(offset(0));
+    act(() => result.current.retry());
+    expect(port.calls.at(-1)?.query).toEqual(offset(0));
+  });
+
+  it("does not peek while accumulating pages", () => {
+    const port = { ...manualPort(), peek: (): GridPage<string> => pageOf(["held"]) };
+    const { result } = renderHook(() => useGridSource(port, cursor(null), { accumulate: true }));
+    expect(result.current.status).toBe("loading");
+    expect(port.calls).toHaveLength(1);
+  });
+});
+
+/** A port that can be watched: the test pushes snapshots. */
+function watchedPort(peeked: GridPage<string> | null = null): GridQueryPort<string> & {
+  readonly followed: GridQuery[];
+  readonly refreshed: () => number;
+  readonly closed: () => boolean;
+  push(snapshot: Partial<GridQuerySnapshot<string>>): void;
+} {
+  const followed: GridQuery[] = [];
+  let listener: ((snapshot: GridQuerySnapshot<string>) => void) | null = null;
+  let current: GridQuerySnapshot<string> = {
+    status: "loading",
+    page: null,
+    stale: false,
+    refreshing: false,
+    error: null,
+    updatedAt: null,
+  };
+  let refreshes = 0;
+  let closed = false;
+  return {
+    capabilities: { sorting: true, filtering: true, search: true, grouping: false, totals: true },
+    followed,
+    refreshed: () => refreshes,
+    closed: () => closed,
+    push: (snapshot): void => {
+      act(() => {
+        current = { ...current, ...snapshot };
+        listener?.(current);
+      });
+    },
+    load: () => Promise.reject(new Error("a watched port is not loaded")),
+    peek: () => peeked,
+    watch: (query, next) => {
+      followed.push(query);
+      listener = next;
+      return {
+        current: () => current,
+        update: (query2: GridQuery): void => {
+          followed.push(query2);
+        },
+        refresh: (): void => {
+          refreshes += 1;
+        },
+        close: (): void => {
+          closed = true;
+        },
+      };
+    },
+  };
+}
+
+describe("useGridSource with a port that watches", () => {
+  it("follows the port's snapshots: loading, ready, refreshing, a failure with rows, and a failure without", () => {
+    const port = watchedPort();
+    const { result, rerender, unmount } = renderHook((query: GridQuery) => useGridSource(port, query, { accumulate: false }), {
+      initialProps: offset(0),
+    });
+    expect(result.current).toMatchObject({ status: "loading", rows: [] });
+    expect(port.followed).toEqual([offset(0)]);
+    port.push({ status: "ready", page: pageOf(["a", "b"], 4) });
+    expect(result.current).toMatchObject({ status: "ready", rows: ["a", "b"], total: 4, stale: false });
+    port.push({ refreshing: true });
+    expect(result.current.status).toBe("refreshing");
+    port.push({ refreshing: false, error: { code: "unavailable", message: "down" } });
+    expect(result.current).toMatchObject({ status: "error", error: "down", rows: ["a", "b"] });
+
+    // A new query moves the watch; until its page comes, the rows shown are stale.
+    rerender(offset(1));
+    expect(port.followed).toEqual([offset(0), offset(1)]);
+    port.push({ stale: true, error: null });
+    expect(result.current).toMatchObject({ status: "refreshing", stale: true, error: null });
+    act(() => result.current.retry());
+    expect(port.refreshed()).toBe(1);
+    port.push({ status: "error", page: null, stale: false, error: { code: "unavailable", message: "gone" } });
+    expect(result.current).toMatchObject({ status: "error", error: "gone", rows: [] });
+    port.push({ status: "loading", error: null });
+    expect(result.current).toMatchObject({ status: "loading", error: null });
+    unmount();
+    expect(port.closed()).toBe(true);
+  });
+
+  it("shows the held page before the watch has started, as the server does", () => {
+    const port = watchedPort(pageOf(["held"]));
+    /** Prints what the read side holds. */
+    function Probe(): React.JSX.Element {
+      const result = useGridSource(port, offset(0), { accumulate: false });
+      return <output>{`${result.status}:${result.rows.join(",")}`}</output>;
+    }
+    expect(renderToString(<Probe />)).toContain("ready:held");
+    expect(port.followed).toEqual([]);
+  });
+
+  it("is loaded, not watched, while accumulating pages", () => {
+    const port = { ...watchedPort(), ...manualPort() };
+    renderHook(() => useGridSource(port, cursor(null), { accumulate: true }));
+    expect(port.followed).toEqual([]);
+    expect(port.calls).toHaveLength(1);
+  });
+});
