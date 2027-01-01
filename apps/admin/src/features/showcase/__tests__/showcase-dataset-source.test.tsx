@@ -147,6 +147,10 @@ describe("the showcase's datasets over the API", () => {
     expect(grouped).toMatchObject({ ok: true, value: { kind: "groups" } });
     const peeked = result.current.peek?.(GROUPS_REQUEST);
     expect(peeked).toBe(grouped.ok ? grouped.value : undefined);
+    // A write outdates the answers it gave: the table is told, through the adapter.
+    const stop = result.current.subscribe?.((): void => undefined);
+    expect(stop).toBeTypeOf("function");
+    stop?.();
     const pivot = await result.current.analyse({ ...GROUPS_REQUEST, grandTotal: true }, {});
     expect(pivot).toEqual({ ok: true, value: PIVOT });
   });

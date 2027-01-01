@@ -170,6 +170,8 @@ export function useShowcaseDatasetAnalytics<TRow>(
         const held = port.peek(request);
         return held === null ? null : read(held);
       },
+      // A write the API took outdates the answers, and the table asks again.
+      subscribe: (notify: () => void): (() => void) => port.subscribe(notify),
     };
   }, [client, datasetId, rowSchema]);
 }
