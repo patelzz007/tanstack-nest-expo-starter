@@ -4,15 +4,15 @@
 //
 // This is the showcase's application layer: the examples call it, and only it knows how an order joins a query.
 
-import type { GridQuery, GridSort } from "@repo/contracts";
+import type { GridQuery, GridSort, GridTreeQuery } from "@repo/contracts";
 import type { GridQueryPort, GridQuerySnapshot, GridQueryWatch } from "@repo/query";
 import * as React from "react";
 
 /** How a table's sort becomes the sort the API runs. It must give each field once, as a query holds it. */
 export type ShowcaseSortOrder = (sorting: readonly GridSort[]) => readonly GridSort[];
 
-/** The query with its sort put in order. */
-function orderedQuery(query: GridQuery, order: ShowcaseSortOrder): GridQuery {
+/** The query with its sort put in order; of tree rows, the same level. */
+function orderedQuery<TQuery extends GridQuery>(query: TQuery, order: ShowcaseSortOrder): TQuery {
   return { ...query, sorting: [...order(query.sorting)] };
 }
 
@@ -32,7 +32,7 @@ export function orderShowcaseSource<TRow>(port: GridQueryPort<TRow>, order: Show
   return {
     capabilities: port.capabilities,
     load: (query, options) => port.load(orderedQuery(query, order), options),
-    ...(peek === undefined ? {} : { peek: (query: GridQuery) => peek.call(port, orderedQuery(query, order)) }),
+    ...(peek === undefined ? {} : { peek: (query: GridTreeQuery) => peek.call(port, orderedQuery(query, order)) }),
     ...(preload === undefined ? {} : { preload: (query: GridQuery) => preload.call(port, orderedQuery(query, order)) }),
     ...(watch === undefined
       ? {}
@@ -63,6 +63,15 @@ export function rankedWith(field: string, rankField: string): ShowcaseSortOrder 
     sorting.flatMap((sort): readonly GridSort[] =>
       sort.field === field ? [{ field: rankField, direction: sort.direction, nulls: "last" }, sort] : [sort],
     );
+}
+
+/**
+ * A sort that is `field`, rising, when the table asks for none: the rows' own order (an outline's, say). Any sort the
+ * table asks for is left as it is.
+ */
+export function orderedByDefault(field: string): ShowcaseSortOrder {
+  return (sorting: readonly GridSort[]): readonly GridSort[] =>
+    sorting.length === 0 ? [{ field, direction: "asc", nulls: "last" }] : sorting;
 }
 
 /** The ordered read port, made again only when `port` or `order` changes: give an `order` made once, at module scope. */

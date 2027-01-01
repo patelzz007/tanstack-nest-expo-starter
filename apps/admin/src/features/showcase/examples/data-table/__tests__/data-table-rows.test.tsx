@@ -62,7 +62,20 @@ describe("DataTable21Example", () => {
     const user = userEvent.setup();
     await show(DataTable21Example);
 
-    expect(rowIds("Proposal outline")).toContain("approach-architecture-api");
+    // Each open branch is read from the API as it opens, down to the deepest section.
+    await waitFor(() => expect(rowIds("Proposal outline")).toContain("approach-architecture-api"));
+    expect(rowIds("Proposal outline")).toEqual([
+      "front",
+      "front-cover",
+      "front-contents",
+      "front-summary",
+      "approach",
+      "approach-design",
+      "approach-architecture",
+      "approach-architecture-api",
+      "approach-architecture-security",
+      "pricing",
+    ]);
     await user.click(screen.getByRole("button", { name: "Collapse all" }));
 
     await waitFor(() => expect(rowIds("Proposal outline")).toEqual(["front", "approach", "pricing"]));
@@ -78,7 +91,7 @@ describe("DataTable21Example", () => {
     await waitFor(() => expect(rowIds("Proposal outline")).toContain("front-summary"));
   });
 
-  it("searches through every level, keeping the chapters above a match", async () => {
+  it("searches through every level on the API, keeping the chapters above a match", async () => {
     await show(DataTable21Example);
 
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "API" } });

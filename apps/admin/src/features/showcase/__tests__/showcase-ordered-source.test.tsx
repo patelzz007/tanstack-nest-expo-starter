@@ -4,7 +4,13 @@ import type { GridQueryPort, GridQuerySnapshot, GridQueryWatch } from "@repo/que
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
-import { orderShowcaseSource, rankedFirst, rankedWith, useOrderedShowcaseSource } from "../application/showcase-ordered-source";
+import {
+  orderedByDefault,
+  orderShowcaseSource,
+  rankedFirst,
+  rankedWith,
+  useOrderedShowcaseSource,
+} from "../application/showcase-ordered-source";
 
 interface Row {
   readonly id: string;
@@ -96,6 +102,15 @@ describe("rankedWith", () => {
       BY_NAME_DOWN,
       BY_SIZE,
     ]);
+    expect(order([BY_SIZE])).toEqual([BY_SIZE]);
+  });
+});
+
+describe("orderedByDefault", () => {
+  it("sorts by its field when the table asks for no sort, and leaves any sort it asks for", () => {
+    const order = orderedByDefault("position");
+
+    expect(order([])).toEqual([{ field: "position", direction: "asc", nulls: "last" }]);
     expect(order([BY_SIZE])).toEqual([BY_SIZE]);
   });
 });
