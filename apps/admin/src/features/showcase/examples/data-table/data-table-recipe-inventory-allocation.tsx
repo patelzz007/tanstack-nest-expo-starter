@@ -1,3 +1,4 @@
+import { StockAllocationRowSchema, type StockAllocationRow } from "@repo/contracts/showcase";
 import { gridCellValue, type GridCellValue, type GridRecordModel } from "@repo/ui-kit-logic";
 import {
   clipboard,
@@ -18,30 +19,17 @@ import { cn } from "@repo/ui/lib/utils";
 import * as React from "react";
 import { z } from "zod";
 
+import { useShowcaseSheetRows } from "@/features/showcase/application/showcase-sheet-rows";
+
 import { DataTableFrame } from "./data-table-frame";
-const allocationSchema = z.object({
-  id: z.string(),
-  sku: z.string(),
-  warehouse: z.string(),
-  onHand: z.number().int().nonnegative(),
-  /** Units promised to open orders. */
-  allocated: z.number().int().nonnegative(),
-  /** Units held back (damage checks, safety stock). */
-  reserved: z.number().int().nonnegative(),
-});
+
+/** The API's stock allocations: six SKUs in their warehouses. */
+const ALLOCATIONS_DATASET = "stock-allocations";
+/** The most rows the recipe reads: every allocation the dataset holds. */
+const MOST_ALLOCATIONS = 100;
 
 /** One SKU in one warehouse: what is on the shelf, and how it is spoken for. */
-export type Allocation = z.output<typeof allocationSchema>;
-
-export const ALLOCATIONS: readonly Allocation[] = [
-  { id: "a-1", sku: "CHAIR-OAK", warehouse: "Shah Alam", onHand: 120, allocated: 84, reserved: 10 },
-  { id: "a-2", sku: "CHAIR-OAK", warehouse: "Penang", onHand: 40, allocated: 34, reserved: 4 },
-  { id: "a-3", sku: "DESK-120", warehouse: "Shah Alam", onHand: 65, allocated: 20, reserved: 5 },
-  { id: "a-4", sku: "LAMP-BRS", warehouse: "Johor Bahru", onHand: 210, allocated: 150, reserved: 0 },
-  { id: "a-5", sku: "SHELF-5T", warehouse: "Penang", onHand: 18, allocated: 0, reserved: 2 },
-  // Sold through: nothing on hand, so the bar is empty rather than divided by zero.
-  { id: "a-6", sku: "STOOL-BAR", warehouse: "Johor Bahru", onHand: 0, allocated: 0, reserved: 0 },
-];
+export type Allocation = StockAllocationRow;
 
 /** What is left to promise: on hand less allocated and reserved. */
 export function availableOf(row: Allocation): number {
@@ -165,11 +153,6 @@ function AllocationSummary({ rows }: { readonly rows: readonly Allocation[] }): 
   );
 }
 
-/** A row's number in the sheet (from 1), for its Free formula: the sheet shows the rows in their given order. */
-function rowNumberOf(row: Allocation): string {
-  return String(ALLOCATIONS.findIndex((other) => other.id === row.id) + 1);
-}
-
 /**
  * SKU and warehouse (read-only, the SKU pinned), On hand (read-only), Allocated and Reserved (edited), and Free: a
  * formula the sheet works out again after every change, `=C-D-E` of its own row.
@@ -183,8 +166,8 @@ const COLUMNS: readonly SpreadsheetColumn<Allocation>[] = [
   {
     id: "free",
     header: "Free",
-    accessor: (row): string => {
-      const number = rowNumberOf(row);
+    accessor: (_row, { rowNumber }): string => {
+      const number = String(rowNumber);
       return `=C${number}-D${number}-E${number}`;
     },
     type: "number",
@@ -203,14 +186,21 @@ function getAllocationId(row: Allocation): string {
  * Recipe: inventory allocation, on the `Spreadsheet`. Allocated and Reserved are edited in place; each refuses a
  * figure that would promise more than is on the shelf, with the reason under the editor. Free is a formula of its
  * row, and the bars under the sheet show how each row's stock is spoken for. Undo and Redo walk back through the
- * edits.
+ * edits. The allocations are read once from the API: the bars and the validator weigh every row, and the edits live
+ * in the sheet, which a new sort or filter would start again from, so this sheet offers neither.
  */
 export function DataTableRecipeInventoryAllocation(): React.JSX.Element {
-  const [rows, setRows] = React.useState<readonly Allocation[]>(ALLOCATIONS);
+  const allocations = useShowcaseSheetRows(ALLOCATIONS_DATASET, StockAllocationRowSchema, MOST_ALLOCATIONS);
+  return <AllocationSheet allocations={allocations} />;
+}
+
+/** The sheet of the allocations and the bars under it. */
+function AllocationSheet({ allocations }: { readonly allocations: readonly Allocation[] }): React.JSX.Element {
+  const [rows, setRows] = React.useState<readonly Allocation[]>(allocations);
   // Built once: the sheet reads its features when it mounts. The book is what the validator weighs a new figure
   // against: the rows as the sheet holds them after its last change.
   const [{ book, features }] = React.useState(() => {
-    const created = createAllocationBook(ALLOCATIONS);
+    const created = createAllocationBook(allocations);
     return {
       book: created,
       features: [
@@ -227,17 +217,17 @@ export function DataTableRecipeInventoryAllocation(): React.JSX.Element {
 
   const handleTransaction = React.useCallback(
     (event: SpreadsheetTransactionEvent): void => {
-      const next = allocationsFromModel(ALLOCATIONS, event.document.model);
+      const next = allocationsFromModel(allocations, event.document.model);
       book.update(next);
       setRows(next);
     },
-    [book],
+    [allocations, book],
   );
 
   return (
     <DataTableFrame title="Stock allocation" description="Allocated and Reserved are editable; Free is worked out from them.">
       <Spreadsheet
-        data={ALLOCATIONS}
+        data={allocations}
         columns={COLUMNS}
         getRowId={getAllocationId}
         features={features}

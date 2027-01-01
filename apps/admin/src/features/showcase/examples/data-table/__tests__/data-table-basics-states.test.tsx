@@ -3,6 +3,7 @@
 // rows moved by hand, and cells edited in place (on the Spreadsheet). Each passes an axe scan and logs nothing.
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Suspense } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
 
 import {
@@ -136,8 +137,14 @@ describe("DataTable6Example", () => {
 
   it("edits a cell, refuses an empty title, and counts the edits, undo included", async () => {
     const user = userEvent.setup();
-    const { container } = render(<DataTable6Example />, { wrapper: ExamplesApiProviders });
-    expect(screen.getByText("No unsaved edits.")).toBeTruthy();
+    // The sections are read from the API first: the preview frame's Suspense boundary waits for them.
+    const { container } = render(
+      <Suspense fallback={null}>
+        <DataTable6Example />
+      </Suspense>,
+      { wrapper: ExamplesApiProviders },
+    );
+    expect(await screen.findByText("No unsaved edits.")).toBeTruthy();
 
     await user.click(cell(0, 2));
     await user.keyboard("7{Enter}");

@@ -1,3 +1,11 @@
+import {
+  StaffDaySchema,
+  StaffShiftSchema,
+  StaffWeekRowSchema,
+  type StaffDay,
+  type StaffShift,
+  type StaffWeekRow,
+} from "@repo/contracts/showcase";
 import { gridCellValue, type ConditionalRuleInput, type GridRecordModel } from "@repo/ui-kit-logic";
 import {
   clipboard,
@@ -17,41 +25,27 @@ import {
 import * as React from "react";
 import { z } from "zod";
 
-import { DataTableFrame } from "./data-table-frame";
-const shiftSchema = z.enum(["D", "E", "N", "OFF"]);
-export type Shift = z.output<typeof shiftSchema>;
+import { useShowcaseSheetRows } from "@/features/showcase/application/showcase-sheet-rows";
 
-const daySchema = z.enum(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
-export type Day = z.output<typeof daySchema>;
+import { DataTableFrame } from "./data-table-frame";
+
+export type Shift = StaffShift;
+export type Day = StaffDay;
 
 /** The week's days, in order: one column each. */
-const DAYS: readonly Day[] = daySchema.options;
-
-/** A week of shifts: one code for every day, so no day is ever missing. */
-type WeekShifts = Readonly<Record<Day, Shift>>;
+const DAYS: readonly Day[] = StaffDaySchema.options;
 
 /** One person's week: a shift code per day. */
-interface StaffWeek {
-  readonly id: string;
-  readonly name: string;
-  readonly shifts: WeekShifts;
-}
+type StaffWeek = StaffWeekRow;
 
-/** A week from its seven codes, Monday first. */
-function weekOf(mon: Shift, tue: Shift, wed: Shift, thu: Shift, fri: Shift, sat: Shift, sun: Shift): WeekShifts {
-  return { Mon: mon, Tue: tue, Wed: wed, Thu: thu, Fri: fri, Sat: sat, Sun: sun };
-}
-
-export const ROSTER: readonly StaffWeek[] = [
-  { id: "s-1", name: "Aisha Rahman", shifts: weekOf("D", "D", "D", "OFF", "OFF", "D", "D") },
-  { id: "s-2", name: "Ben Ortega", shifts: weekOf("E", "E", "OFF", "E", "E", "OFF", "N") },
-  { id: "s-3", name: "Chen Wei", shifts: weekOf("N", "N", "N", "OFF", "OFF", "E", "E") },
-  { id: "s-4", name: "Divya Nair", shifts: weekOf("OFF", "D", "D", "D", "D", "OFF", "OFF") },
-];
+/** The API's rota: four people's week. */
+const ROTA_DATASET = "staff-rota";
+/** The most people the recipe reads: everyone the rota holds. */
+const MOST_STAFF = 100;
 
 /** Typed text as a shift code (`d`, `e`, `n` or `off`, any case), or `undefined` to refuse it. */
 export function parseShift(raw: string): Shift | undefined {
-  const shift = shiftSchema.safeParse(raw.trim().toUpperCase());
+  const shift = StaffShiftSchema.safeParse(raw.trim().toUpperCase());
   return shift.success ? shift.data : undefined;
 }
 
@@ -131,19 +125,30 @@ const FEATURES = [
 /**
  * Recipe: a schedule matrix, on `Spreadsheet`. Click a day and type D, E, N or OFF; anything else is refused. Copy a
  * day and paste it over others, or drag the fill handle, to repeat a pattern. The line under the grid counts who is
- * on each shift per day, recalculated from the sheet after every change.
+ * on each shift per day, recalculated from the sheet after every change. The rota is read once from the API: the
+ * cover line counts every person, and the edits live in the sheet, which a new sort or filter would start again from,
+ * so this sheet offers neither.
  */
 export function DataTableRecipeScheduleMatrix(): React.JSX.Element {
-  const [roster, setRoster] = React.useState<readonly StaffWeek[]>(ROSTER);
+  const rota = useShowcaseSheetRows(ROTA_DATASET, StaffWeekRowSchema, MOST_STAFF);
+  return <RotaSheet rota={rota} />;
+}
 
-  const handleTransaction = React.useCallback((event: SpreadsheetTransactionEvent): void => {
-    setRoster(rosterFromModel(ROSTER, event.document.model));
-  }, []);
+/** The rota's sheet and the cover per day under it. */
+function RotaSheet({ rota }: { readonly rota: readonly StaffWeek[] }): React.JSX.Element {
+  const [roster, setRoster] = React.useState<readonly StaffWeek[]>(rota);
+
+  const handleTransaction = React.useCallback(
+    (event: SpreadsheetTransactionEvent): void => {
+      setRoster(rosterFromModel(rota, event.document.model));
+    },
+    [rota],
+  );
 
   return (
     <DataTableFrame title="Rota" description="Type D (day), E (evening), N (night) or OFF in a day.">
       <Spreadsheet
-        data={ROSTER}
+        data={rota}
         columns={COLUMNS}
         getRowId={getStaffId}
         features={FEATURES}

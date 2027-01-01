@@ -1,3 +1,4 @@
+import { ProductLineRowSchema, SHOWCASE_CURRENCY, type ProductLineRow } from "@repo/contracts/showcase";
 import { gridCellValue, type GridRecordModel } from "@repo/ui-kit-logic";
 import {
   AlertDialog,
@@ -31,50 +32,18 @@ import { Plus, Trash2 } from "lucide-react";
 import * as React from "react";
 import { z } from "zod";
 
-import { productCatalogueDataset, SAMPLE_CURRENCY } from "@/features/showcase/sample-data/data-grid";
+import { useShowcaseSheetRows } from "@/features/showcase/application/showcase-sheet-rows";
 
-/** Milliseconds in a day, to turn an instant into the epoch day a date column holds. */
-const DAY_MS = 86_400_000;
-/** How many products the sheet opens with. */
-const PRODUCT_COUNT = 12;
+/** The API's product lines: the catalogue's top-level products, restocked 30 days after their last change. */
+const PRODUCT_LINES_DATASET = "product-lines";
+/** The most products the sheet reads: every line the dataset holds. */
+const MOST_PRODUCTS = 100;
 
 /** The statuses a product may have, as typed into its cell. */
 export const PRODUCT_STATUSES: readonly string[] = ["Active", "Draft", "Archived"];
 
 /** One product line of the sheet. Price is in ringgit (the sheet's money is in major units); restock is an epoch day. */
-export interface ProductLine {
-  readonly id: string;
-  readonly sku: string;
-  readonly name: string | null;
-  readonly category: string | null;
-  readonly restockOn: number | null;
-  readonly stock: number | null;
-  readonly price: number | null;
-  readonly status: string | null;
-}
-
-const STATUS_LABELS: Readonly<Record<"active" | "draft" | "archived", string>> = {
-  active: "Active",
-  draft: "Draft",
-  archived: "Archived",
-};
-
-/** The products the sheet opens with: the catalogue's top-level products, restocked 30 days after their last change. */
-export const PRODUCT_LINES: readonly ProductLine[] = productCatalogueDataset
-  .rows()
-  .toArray()
-  .filter((row): boolean => row.depth === 0)
-  .slice(0, PRODUCT_COUNT)
-  .map((row): ProductLine => ({
-    id: row.id,
-    sku: row.sku,
-    name: row.name,
-    category: row.category,
-    restockOn: Math.floor(row.updatedAt / DAY_MS) + 30,
-    stock: row.stock,
-    price: row.price / 100,
-    status: STATUS_LABELS[row.status],
-  }));
+export type ProductLine = ProductLineRow;
 
 const COLUMNS: readonly SpreadsheetColumn<ProductLine>[] = [
   { id: "sku", header: "SKU", accessor: (line): string => line.sku, type: "text", readOnly: true, pin: "start", width: 130 },
@@ -87,7 +56,7 @@ const COLUMNS: readonly SpreadsheetColumn<ProductLine>[] = [
     header: "Price",
     accessor: (line): number | null => line.price,
     type: "number",
-    format: { type: "currency", currency: SAMPLE_CURRENCY },
+    format: { type: "currency", currency: SHOWCASE_CURRENCY },
     width: 120,
   },
   { id: "status", header: "Status", accessor: (line): string | null => line.status, type: "text", width: 110 },
@@ -161,9 +130,21 @@ export function productTitle(line: ProductLine | undefined): string {
  * press F2 to edit, copy, cut and paste with Ctrl or Cmd and C, X and V, fill down with the handle, and undo with Ctrl or
  * Cmd and Z. Stock, price and status are checked as they are typed. "Add product" appends a draft line, and "Delete
  * product" removes the line of the active cell once confirmed.
+ *
+ * The products are read once from the API, and the sheet is a draft over them: its edits, additions and deletions
+ * stay on the page. A sort or filter on the server would start the sheet again from the rows it sends, losing the
+ * draft, so this sheet offers neither. TODO(#51 sheet saves): save the draft through the Spreadsheet's `commandPort`
+ * (a route from its cell transactions to row changes) and the buttons through the API's add and remove commands,
+ * then read the rows with `source` so the sheet sorts and filters on the server.
  */
 export function DataTableFree31Example(): React.JSX.Element {
-  const [lines, setLines] = React.useState<readonly ProductLine[]>(PRODUCT_LINES);
+  const products = useShowcaseSheetRows(PRODUCT_LINES_DATASET, ProductLineRowSchema, MOST_PRODUCTS);
+  return <ProductSheet products={products} />;
+}
+
+/** The product sheet, its add and delete buttons, and the delete confirmation. */
+function ProductSheet({ products }: { readonly products: readonly ProductLine[] }): React.JSX.Element {
+  const [lines, setLines] = React.useState<readonly ProductLine[]>(products);
   const [selection, setSelection] = React.useState<GridCellSelection | null>(null);
   const [added, setAdded] = React.useState(0);
   const [doomed, setDoomed] = React.useState<string | null>(null);

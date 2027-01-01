@@ -1,10 +1,28 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, within } from "@testing-library/react";
+import { ProductLineRowSchema } from "@repo/contracts/showcase";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Suspense } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { DataTableFree31Example, newProductLine, PRODUCT_LINES, productTitle, validateProductCell } from "../data-table-free-31";
-import { expectAccessible, renderFree, watchFreeExamples } from "./data-table-free-harness";
+import { DataTableFree31Example, newProductLine, productTitle, validateProductCell } from "../data-table-free-31";
+import { expectAccessible, watchFreeExamples } from "./data-table-free-harness";
+import { storedApi, storedRows } from "./data-table-scenario-api";
+
+const DATASET = "product-lines";
+/** The product lines the API stores, in their stored order. */
+const PRODUCT_LINES = storedRows(DATASET, ProductLineRowSchema);
+
+/** Renders the sheet over the API of its stored dataset, inside the preview frame's Suspense boundary, and waits for it. */
+async function renderSheet(): Promise<void> {
+  render(
+    <Suspense fallback={null}>
+      <DataTableFree31Example />
+    </Suspense>,
+    { wrapper: storedApi(DATASET).Providers },
+  );
+  await screen.findByRole("grid", { name: "Products" });
+}
 
 /** The sheet. */
 function sheet(): HTMLElement {
@@ -63,7 +81,7 @@ describe("free example 31, an editable product sheet", () => {
   });
 
   it("shows the products with their SKUs, and nothing to delete before a cell is picked", async () => {
-    renderFree(DataTableFree31Example);
+    await renderSheet();
     expect(shown(0, 0)).toBe(PRODUCT_LINES.at(0)?.sku);
     expect(shown(0, 1)).toBe(PRODUCT_LINES.at(0)?.name);
     expect(shown(0, 5)).toMatch(/^RM/u);
@@ -74,7 +92,7 @@ describe("free example 31, an editable product sheet", () => {
 
   it("edits a cell in place, and undoes it", async () => {
     const user = userEvent.setup();
-    renderFree(DataTableFree31Example);
+    await renderSheet();
     await user.click(cell(0, 1));
     await user.keyboard("Renamed lamp{Enter}");
     expect(shown(0, 1)).toBe("Renamed lamp");
@@ -85,7 +103,7 @@ describe("free example 31, an editable product sheet", () => {
 
   it("refuses negative stock, a negative price and an unknown status", async () => {
     const user = userEvent.setup();
-    renderFree(DataTableFree31Example);
+    await renderSheet();
     await user.click(cell(0, 4));
     await user.keyboard("-3{Enter}");
     expect(status()).toBe("Stock is a whole number of at least 0");
@@ -99,7 +117,7 @@ describe("free example 31, an editable product sheet", () => {
 
   it("copies a cell and pastes it into another", async () => {
     const user = userEvent.setup();
-    renderFree(DataTableFree31Example);
+    await renderSheet();
     await user.click(cell(0, 2));
     const text = copyFromSheet();
     expect(text.trim()).toBe(PRODUCT_LINES.at(0)?.category);
@@ -110,7 +128,7 @@ describe("free example 31, an editable product sheet", () => {
 
   it("adds a draft product at the end", async () => {
     const user = userEvent.setup();
-    renderFree(DataTableFree31Example);
+    await renderSheet();
     await user.click(screen.getByRole("button", { name: "Add product" }));
     expect(screen.getByText(/^13 products\./u)).toBeDefined();
     expect(shown(12, 0)).toBe("NEW-001");
@@ -119,7 +137,7 @@ describe("free example 31, an editable product sheet", () => {
 
   it("deletes the active cell's product once confirmed, and keeps it on cancel", async () => {
     const user = userEvent.setup();
-    renderFree(DataTableFree31Example);
+    await renderSheet();
     await user.click(cell(1, 1));
     await user.click(screen.getByRole("button", { name: "Delete product" }));
     const dialog = screen.getByRole("alertdialog", { name: "Delete this product?" });

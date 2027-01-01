@@ -1,3 +1,4 @@
+import { DocumentSectionRowSchema } from "@repo/contracts/showcase";
 import {
   editing,
   history,
@@ -13,11 +14,14 @@ import {
 import * as React from "react";
 import { z } from "zod";
 
-import { DataTableFrame } from "./data-table-frame";
-import { DOCUMENT_SECTIONS, getSectionId, parsePageCount, type DocumentSection } from "./data-table-sample";
+import { useShowcaseSheetRows } from "@/features/showcase/application/showcase-sheet-rows";
 
+import { DataTableFrame } from "./data-table-frame";
+import { getSectionId, parsePageCount, type DocumentSection } from "./data-table-sample";
+
+/** The API's first eight proposal sections. */
+const SECTIONS_DATASET = "document-sections-8";
 const SHOWN_SECTION_COUNT = 8;
-const SECTIONS: readonly DocumentSection[] = DOCUMENT_SECTIONS.slice(0, SHOWN_SECTION_COUNT);
 
 /** A section title must say something: the editor stays open with this message until it does. */
 export function validateSectionTitle(value: SpreadsheetValidationInput["value"]): string | undefined {
@@ -66,9 +70,12 @@ export function unsavedAfter(count: number, kind: SpreadsheetTransactionEvent["k
  * Cells edited in place. The DataTable shows and manages records; cell-by-cell editing is the Spreadsheet's job, so
  * this example puts the sections in one. Double-click a cell, or select it and type, press Enter or F2; Enter commits,
  * Escape cancels. A page count refuses text and fractions, and a title cannot be left empty: the editor stays open
- * and says why. Every applied change is reported through `onTransaction`, undo and redo included.
+ * and says why. Every applied change is reported through `onTransaction`, undo and redo included. The sections are
+ * read once from the API: the edits are unsaved and live in the sheet, which a new sort or filter would start again
+ * from, so this sheet offers neither.
  */
 export function DataTable6Example(): React.JSX.Element {
+  const sections = useShowcaseSheetRows(SECTIONS_DATASET, DocumentSectionRowSchema, SHOWN_SECTION_COUNT);
   const [unsaved, setUnsaved] = React.useState(0);
 
   const onTransaction = React.useCallback((event: SpreadsheetTransactionEvent): void => {
@@ -81,7 +88,7 @@ export function DataTable6Example(): React.JSX.Element {
       description={unsaved === 0 ? "No unsaved edits." : `${String(unsaved)} unsaved ${unsaved === 1 ? "edit" : "edits"}.`}
     >
       <Spreadsheet
-        data={SECTIONS}
+        data={sections}
         columns={COLUMNS}
         getRowId={getSectionId}
         features={FEATURES}

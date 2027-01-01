@@ -1,16 +1,18 @@
 // @vitest-environment jsdom
 // The two workflow recipes on the new Spreadsheet, used as a reader would: a figure is typed into a cell, a bad one is
 // refused with its reason, a good one moves what the page works out from the sheet. Each passes an axe scan and logs
-// nothing. Their pure helpers are checked alongside.
+// nothing. Each reads its rows from the API's stored dataset (apps/api/src/contexts/showcase-datasets/data), answered
+// by a fake API over the file. Their pure helpers are checked alongside.
+import { StaffWeekRowSchema, StockAllocationRowSchema } from "@repo/contracts/showcase";
 import { gridCellValue } from "@repo/ui-kit-logic";
 import type { SpreadsheetValidationResult } from "@repo/ui/components/spreadsheet";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
+import { Suspense } from "react";
 import type * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
 
 import {
-  ALLOCATIONS,
   allocationsFromModel,
   allocationValidator,
   availableOf,
@@ -23,14 +25,19 @@ import {
   coverageOn,
   DataTableRecipeScheduleMatrix,
   parseShift,
-  ROSTER,
   rosterFromModel,
   SHIFT_VALIDATOR,
 } from "@/features/showcase/examples/data-table/data-table-recipe-schedule-matrix";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { storedApi, storedRows } from "./data-table-scenario-api";
+
+const ALLOCATIONS_DATASET = "stock-allocations";
+const ROTA_DATASET = "staff-rota";
+/** The allocations and the rota the API stores, in their stored order. */
+const ALLOCATIONS = storedRows(ALLOCATIONS_DATASET, StockAllocationRowSchema);
+const ROSTER = storedRows(ROTA_DATASET, StaffWeekRowSchema);
 
 installJsdomUiShims();
 
@@ -49,10 +56,18 @@ afterEach((): void => {
   vi.restoreAllMocks();
 });
 
-/** Renders a recipe with the app's providers, and a user to drive it. */
-function show(element: React.JSX.Element): { readonly container: HTMLElement; readonly user: UserEvent } {
+/**
+ * Renders a recipe over the API of its stored dataset, inside the preview frame's Suspense boundary, waits for its
+ * sheet, and gives a user to drive it.
+ */
+async function show(
+  datasetId: string,
+  element: React.JSX.Element,
+): Promise<{ readonly container: HTMLElement; readonly user: UserEvent }> {
   const user = userEvent.setup();
-  return { container: render(element, { wrapper: UiKitTestProviders }).container, user };
+  const view = render(<Suspense fallback={null}>{element}</Suspense>, { wrapper: storedApi(datasetId).Providers });
+  await screen.findByRole("grid");
+  return { container: view.container, user };
 }
 
 /** A cell of the named sheet by its row and column, both from 0. */
@@ -78,13 +93,13 @@ function allocation(id: string): Allocation {
 
 describe("DataTableRecipeInventoryAllocation", () => {
   it("has no serious accessibility problem", async () => {
-    const { container } = show(<DataTableRecipeInventoryAllocation />);
+    const { container } = await show(ALLOCATIONS_DATASET, <DataTableRecipeInventoryAllocation />);
 
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 
   it("refuses a figure that promises more than the shelf, and works Free out again from an accepted one", async () => {
-    const { user } = show(<DataTableRecipeInventoryAllocation />);
+    const { user } = await show(ALLOCATIONS_DATASET, <DataTableRecipeInventoryAllocation />);
     const summary = screen.getByRole("list", { name: "How the stock is spoken for" });
     expect(within(summary).getByText("84 allocated · 10 reserved ·", { exact: false })).toBeTruthy();
     expect(cellAt("Stock allocation", 0, 5).textContent).toBe("26");
@@ -158,13 +173,13 @@ describe("DataTableRecipeInventoryAllocation", () => {
 
 describe("DataTableRecipeScheduleMatrix", () => {
   it("has no serious accessibility problem", async () => {
-    const { container } = show(<DataTableRecipeScheduleMatrix />);
+    const { container } = await show(ROTA_DATASET, <DataTableRecipeScheduleMatrix />);
 
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 
   it("refuses anything but a shift code, and counts cover again from an accepted one", async () => {
-    const { user } = show(<DataTableRecipeScheduleMatrix />);
+    const { user } = await show(ROTA_DATASET, <DataTableRecipeScheduleMatrix />);
     expect(screen.getAllByRole("definition").at(0)?.textContent).toBe("1D · 1E · 1N");
 
     // Aisha's Monday.
