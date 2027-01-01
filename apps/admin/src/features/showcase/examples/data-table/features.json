@@ -550,5 +550,13 @@
     "file": "data-table-free-04",
     "export": "DataTableFree04Example",
     "group": "Free examples"
+  },
+  {
+    "id": "c-data-table-free-05",
+    "label": "Striped Rows",
+    "description": "Free example 5: every other row tinted by its place on screen, so the stripes stay even after a sort or a new page. Best for helping the eye follow a wide row across.",
+    "file": "data-table-free-05",
+    "export": "DataTableFree05Example",
+    "group": "Free examples"
   }
 ]
