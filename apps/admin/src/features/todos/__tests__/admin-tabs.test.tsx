@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { Todo } from "@repo/contracts";
 import type { Activity } from "@repo/contracts/admin";
-import { Toaster, toastMessage } from "@repo/ui/components/toast";
+import { Toaster } from "@repo/ui/components/toast";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { type ReactElement, useState } from "react";
 import { renderToString } from "react-dom/server";
@@ -399,64 +399,77 @@ describe("the trash", () => {
 describe("the export", () => {
   stubResizeObserver();
 
-  /** Keeps the files that the page offers for download. */
-  function catchFiles(): Blob[] {
-    const files: Blob[] = [];
+  /** Keeps the files that the page offers for download, with their names. */
+  function catchFiles(): { readonly name: string; readonly blob: Blob }[] {
+    const files: { name: string; blob: Blob }[] = [];
+    let latest: Blob | undefined;
     vi.spyOn(URL, "createObjectURL").mockImplementation((file) => {
-      if (file instanceof Blob) files.push(file);
+      if (file instanceof Blob) latest = file;
       return "blob:file";
     });
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
-    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function keep(this: HTMLAnchorElement): void {
+      if (latest !== undefined) files.push({ name: this.download, blob: latest });
+    });
     return files;
   }
 
-  it("has every todo that matches, not only those on the page, in the order of the table", async () => {
+  /** Opens the CSV export, picks `rows` and exports. */
+  async function exportRows(rows: RegExp): Promise<HTMLElement> {
+    press("Export as CSV");
+    const dialog = await screen.findByRole("dialog", { name: "Export as CSV" });
+    fireEvent.click(within(dialog).getByRole("radio", { name: rows }));
+    press("Export", dialog);
+    return dialog;
+  }
+
+  it("asks the API for every todo that matches, in the table's search, status and order", async () => {
     const files = catchFiles();
-    const locked = todo(4, { title: "Buy, then eat", locked: true });
-    visit({ tab: "todos", text: "buy", sort: "title", order: "asc" }, [oats, milk, call, locked, todo(5, { title: "Buy =1" })]);
+    const { server } = visit({ tab: "todos", text: "buy", done: false, sort: "title", order: "asc" }, [oats, milk, call]);
     await screen.findByRole("row", { name: /Buy milk/ });
 
-    press("Export 4 as CSV");
+    await exportRows(/^Every matching row/u);
 
     await waitFor(() => expect(files).toHaveLength(1));
-    const lines = (await files.at(0)?.text())?.split(/\r?\n/).map((line) => line.replace(/^\uFEFF/, ""));
-    expect(lines).toEqual([
-      "title,status,locked,added,changed,id",
-      `Buy =1,To do,No,1970-01-01T00:00:00.005Z,1970-01-01T00:00:00.005Z,${uuid(5)}`,
-      `Buy milk,To do,No,1970-01-03T00:00:00.000Z,1970-01-01T00:00:00.003Z,${uuid(3)}`,
-      `Buy oats,Done,No,1970-01-02T00:00:00.005Z,1970-01-01T00:00:00.002Z,${uuid(2)}`,
-      `"Buy, then eat",To do,Yes,1970-01-01T00:00:00.004Z,1970-01-01T00:00:00.004Z,${uuid(4)}`,
-    ]);
-    // The address of the file is let go once the browser has had time to take it.
-    await waitFor(() => expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:file"), { timeout: 2000 });
+    expect(files.at(0)?.name).toBe("todos.csv");
+    expect(server.calls.find(({ path }) => path === "/todos/grid/export")?.body).toMatchObject({
+      search: "buy",
+      // The status filter's "to-do" is the API's `done` false.
+      filter: { kind: "group", combinator: "and", children: [{ field: "done", operator: "eq", value: false }] },
+      sorting: [{ field: "title", direction: "asc" }],
+      columns: [
+        { field: "title", header: "Title" },
+        { field: "done", header: "Status" },
+        { field: "createdAt", header: "Added" },
+        { field: "updatedAt", header: "Last changed" },
+      ],
+    });
   });
 
-  it("is not offered when nothing matches", async () => {
-    visit({ tab: "todos", text: "zebra" }, [milk]);
-    await screen.findByText("No todo matches");
+  it("writes the todos on this page itself, without asking the API", async () => {
+    const files = catchFiles();
+    const { server } = visit({ tab: "todos", text: "buy", sort: "title", order: "asc" }, [oats, milk, call]);
+    await screen.findByRole("row", { name: /Buy milk/ });
 
-    expect(screen.getByRole("button", { name: "Export 0 as CSV" }).hasAttribute("disabled")).toBe(true);
+    await exportRows(/^This page/u);
+
+    await waitFor(() => expect(files).toHaveLength(1));
+    const lines = (await files.at(0)?.blob.text())?.replace(/^\uFEFF/u, "").split("\r\n");
+    expect(lines?.at(0)).toBe("Title,Status,Added,Last changed");
+    expect(lines?.slice(1).map((line) => line.split(",").at(0))).toEqual(["Buy milk", "Buy oats"]);
+    expect(server.calls.some(({ path }) => path === "/todos/grid/export")).toBe(false);
   });
 
-  it.each([
-    { name: "the API refuses", refusal: () => failure("RATE_LIMITED", "Too many calls"), says: "Too many calls" },
-    { name: "the file cannot be made", refusal: undefined, says: "The file could not be made" },
-  ])("says so when $name", async ({ refusal, says }) => {
+  it("says in its dialog when the API refuses, with Try again", async () => {
     catchFiles();
-    const showError = vi.spyOn(toastMessage, "error");
     const { server, messages } = visit({ tab: "todos" }, [milk]);
     await screen.findByRole("row", { name: /Buy milk/ });
-    if (refusal === undefined) {
-      vi.spyOn(URL, "createObjectURL").mockImplementation(() => {
-        throw new Error("No space");
-      });
-    } else server.handler = refusal;
+    server.handler = () => failure("RATE_LIMITED", "Too many calls");
 
-    press("Export 1 as CSV");
+    const dialog = await exportRows(/^Every matching row/u);
 
-    await waitFor(() => expect(showError.mock.calls).toEqual([[{ title: "The todos were not exported", description: says }]]));
-    // Nothing was to be saved, so nothing says that it was not.
+    expect(await within(dialog).findByText("The file could not be exported.")).toBeDefined();
+    expect(within(dialog).getByRole("button", { name: "Try again" })).toBeDefined();
     expect(messages).toEqual([]);
   });
 });

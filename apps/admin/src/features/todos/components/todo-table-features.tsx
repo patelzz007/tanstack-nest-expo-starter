@@ -21,10 +21,12 @@ import {
 } from "@repo/ui/components/data-table";
 import { CircleCheck, CircleDashed, Eye, Lock, LockOpen, Pencil, Trash2 } from "lucide-react";
 
+import type { TodoServerExport } from "../application/export-todos";
 import { PAGE_SIZES } from "../models/todos-search";
 import { describeRange, describeSelected } from "../utils/table-labels";
 import { STATUS_FILTER } from "../utils/table-query";
 import { TODO_BULK_ACTION } from "../utils/todo-bulk-actions";
+import { createTodoExport } from "./export-todos";
 import type { LockTodo, MarkTodo, OpenTodo } from "./todo-row";
 import { TODO_TOOLBAR } from "./todo-toolbar";
 
@@ -174,8 +176,9 @@ const BULK_ACTIONS: readonly BulkAction[] = [
 /**
  * The features of the table, built once: the table reads them on its first render. The API searches, filters, sorts and
  * pages the todos, so each of these is over all todos. Sorting is by one column, in the API's cycle: up, down, as fetched.
+ * The export writes this page or the selection itself, and asks `serverExport` for every todo that matches.
  */
-export function createTodoFeatures(handlers: TodoTableActs): readonly DataTableFeature[] {
+export function createTodoFeatures(handlers: TodoTableActs, serverExport: TodoServerExport): readonly DataTableFeature[] {
   return [
     // First, so the features listed after it (the row menus) also wrap the cards it draws.
     mobileCards({ breakpoint: "sm" }),
@@ -220,5 +223,6 @@ export function createTodoFeatures(handlers: TodoTableActs): readonly DataTableF
       labels: { menu: (title: string): string => `Open the menu of ${title}` },
     }),
     TODO_TOOLBAR,
+    createTodoExport(serverExport),
   ];
 }

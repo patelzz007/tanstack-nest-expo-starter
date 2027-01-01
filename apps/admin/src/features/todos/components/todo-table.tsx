@@ -12,11 +12,13 @@ import { ListTodo } from "lucide-react";
 import { type JSX, type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useLockTodo, useLockTodos } from "../application/admin-commands";
+import { useTodoServerExport } from "../application/export-todos";
 import { useUpdateTodos } from "../application/todo-commands";
 import { type TodoPageResult, useTodoPage } from "../application/todo-queries";
 import { useMarkTodo } from "../hooks/use-mark-todo";
 import { useTablePreferences } from "../hooks/use-table-preferences";
 import { type TodoOrder, toPageRequest, type TodosSearch, withoutDefaults } from "../models/todos-search";
+import { toApiFilter } from "../utils/export-filter";
 import { toastFailedChanges } from "../utils/failed-changes";
 import { isSameSearch, type TodoGridChange, toGridState, withGridChange } from "../utils/table-query";
 import { runTodoBulkAction, type TodoBulkCalls } from "../utils/todo-bulk-actions";
@@ -130,6 +132,7 @@ export function TodoTable({ search, onSearchChange, onOpen, fallbackFocus }: Tod
   const { run: setLocked } = useLockTodo();
   const { run: setAllLocked } = useLockTodos(toastFailedChanges);
   const [preferences, savePreferences] = useTablePreferences();
+  const serverExport = useTodoServerExport(toApiFilter);
   const [typed, setTyped] = useState("");
   const [removal, setRemoval] = useState<Removal>();
   const [isRemoving, setIsRemoving] = useState(false);
@@ -188,10 +191,10 @@ export function TodoTable({ search, onSearchChange, onOpen, fallbackFocus }: Tod
     if (!isRemoving) removal?.onSettled(false);
   }, [isRemoving, removal]);
   // Built once: the table reads its features on its first render. They act through the latest handlers.
-  const [features] = useState((): readonly DataTableFeature[] => createTodoFeatures(latest));
+  const [features] = useState((): readonly DataTableFeature[] => createTodoFeatures(latest, serverExport));
   const columns = useMemo((): readonly DataTableColumnDef<Todo>[] => createColumns(onOpen), [onOpen]);
   const grid = toGridState(search, total, typed);
-  const toolbar: TodoToolbarValue = { search, total, onOrderChange };
+  const toolbar: TodoToolbarValue = { search, onOrderChange };
 
   // As they are now: some may have been locked or deleted since. While the dialog fades out, they stay as they were.
   const removing = isRemoving

@@ -1,20 +1,17 @@
-// The todos table's own part of the toolbar: the choice of order, for the cards, and the export. The table reads its
-// features once, so the feature only places the part; what the part shows (the address, the count) comes through a
-// context that the table's screen provides with every render.
+// The todos table's own part of the toolbar: the choice of order, for the cards. The table reads its features once, so
+// the feature only places the part; what the part shows (the address) comes through a context that the table's screen
+// provides with every render. The export is the grid's own feature (`createTodoExport`).
 
 import type { DataTableFeature } from "@repo/ui/components/data-table";
 import { createContext, type JSX, type ReactNode, use } from "react";
 
 import { toOrder, type TodoOrder, type TodosSearch } from "../models/todos-search";
-import { ExportTodos } from "./export-todos";
 import { TodoOrderSelect } from "./todo-order";
 
 /** What the toolbar's part shows and changes. */
 export interface TodoToolbarValue {
   /** The search, filter and order in the address. */
   readonly search: TodosSearch;
-  /** How many todos match, as far as is known. */
-  readonly total: number;
   readonly onOrderChange: (order: TodoOrder | undefined) => void;
 }
 
@@ -22,21 +19,18 @@ export interface TodoToolbarValue {
 export const TodoToolbarContext = createContext<TodoToolbarValue | null>(null);
 
 /**
- * The choice of order and the export. Cards have no headings to sort with, so the choice shows only where the table is
- * cards: below the `sm` breakpoint, the one `mobileCards` switches at.
+ * The choice of order. Cards have no headings to sort with, so it shows only where the table is cards: below the `sm`
+ * breakpoint, the one `mobileCards` switches at.
  */
 export function TodoToolbarPart(): JSX.Element | null {
   const value = use(TodoToolbarContext);
   if (value === null) return null;
-  const { search, total, onOrderChange } = value;
+  const { search, onOrderChange } = value;
 
   return (
-    <>
-      <div className="sm:hidden">
-        <TodoOrderSelect value={toOrder(search)} onChange={onOrderChange} />
-      </div>
-      <ExportTodos search={search} total={total} />
-    </>
+    <div className="sm:hidden">
+      <TodoOrderSelect value={toOrder(search)} onChange={onOrderChange} />
+    </div>
   );
 }
 
