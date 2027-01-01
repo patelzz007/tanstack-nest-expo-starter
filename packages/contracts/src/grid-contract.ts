@@ -13,6 +13,7 @@ import {
   GridFacetsSchema,
   GridPageSchema,
   GridQuerySchema,
+  GridTreeQuerySchema,
   GridSelectionScopeSchema,
 } from "./grid.js";
 import {
@@ -141,11 +142,11 @@ export const gridContract = {
       output: item(ShowcaseDatasetMetaSchema),
       queueable: false,
     }),
-    /** One page of the dataset's rows that a grid query asks for. */
+    /** One page of the dataset's rows that a grid query asks for: of a tree, the top level or the rows under `parentId`. */
     page: defineHttp({
       method: "QUERY",
       path: "/showcase-datasets/:id",
-      input: { params: ShowcaseDatasetParamsSchema, body: GridQuerySchema },
+      input: { params: ShowcaseDatasetParamsSchema, body: GridTreeQuerySchema },
       output: item(GridPageSchema(ShowcaseRowSchema)),
       queueable: false,
     }),

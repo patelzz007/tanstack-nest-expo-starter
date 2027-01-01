@@ -7,6 +7,7 @@ import {
   GRID_FILTER_MAX_DEPTH,
   GRID_MAX_GROUPING,
   GRID_MAX_PAGE_SIZE,
+  GRID_MAX_PARENT_ID_LENGTH,
   GRID_MAX_SEARCH_LENGTH,
   GRID_MAX_SET_VALUES,
   GRID_MAX_SORTS,
@@ -20,6 +21,7 @@ import {
   GridPaginationSchema,
   type GridQuery,
   GridQuerySchema,
+  GridTreeQuerySchema,
   GridSortSchema,
   item,
 } from "../index.js";
@@ -258,6 +260,36 @@ describe("GridPageSchema", () => {
     expect(PageOfRows.safeParse({ rows: [{ id: "a" }, { id: "b" }], total: 1, nextCursor: null }).success).toBe(false);
     const rows = Array.from({ length: GRID_MAX_PAGE_SIZE + 1 }, (_: undefined, index: number) => ({ id: String(index) }));
     expect(PageOfRows.safeParse({ rows, total: null, nextCursor: null }).success).toBe(false);
+  });
+
+  it("reads a page of tree rows with one node per row, and refuses nodes that do not line up with the rows", () => {
+    const tree = [{ childCount: 2, matched: false }];
+    expect(PageOfRows.parse({ rows: [{ id: "a" }], total: 1, nextCursor: null, tree }).tree).toEqual(tree);
+    expect(PageOfRows.safeParse({ rows: [], total: 0, nextCursor: null, tree }).success).toBe(false);
+    expect(PageOfRows.safeParse({ rows: [{ id: "a" }], total: 1, nextCursor: null, tree: [{ childCount: -1, matched: true }] }).success).toBe(
+      false,
+    );
+  });
+});
+
+describe("GridTreeQuerySchema", () => {
+  const query = {
+    sorting: [],
+    filter: null,
+    search: "",
+    pagination: { kind: "offset", pageIndex: 0, pageSize: 50 },
+    grouping: [],
+  };
+
+  it("asks for the top level without a parent or with null, and for one parent's rows by its id", () => {
+    expect(GridTreeQuerySchema.parse(query)).toEqual(query);
+    expect(GridTreeQuerySchema.parse({ ...query, parentId: null }).parentId).toBeNull();
+    expect(GridTreeQuerySchema.parse({ ...query, parentId: "region-north" }).parentId).toBe("region-north");
+  });
+
+  it("refuses an empty parent id and one longer than the bound", () => {
+    expect(GridTreeQuerySchema.safeParse({ ...query, parentId: "" }).success).toBe(false);
+    expect(GridTreeQuerySchema.safeParse({ ...query, parentId: "x".repeat(GRID_MAX_PARENT_ID_LENGTH + 1) }).success).toBe(false);
   });
 });
 

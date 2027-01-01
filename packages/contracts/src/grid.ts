@@ -199,11 +199,42 @@ export const GridQuerySchema = z.strictObject({
 });
 export type GridQuery = z.infer<typeof GridQuerySchema>;
 
-/** One page of a grid's rows. `total` is `null` when the server does not count; `nextCursor` is `null` on the last page. */
+// ─── Tree rows (#51, decision D3: a tree runs on the server too) ─────────────────────────────────────────────────────
+// A grid over rows that hold rows asks for one level at a time: the top level, or the children of one parent. The
+// server filters, searches, sorts and pages each level; a row stays when it or any row under it matches, so a match
+// keeps the rows above it, and the page says which rows matched themselves and how many children each one has.
+
+/** The longest id of a parent row. */
+export const GRID_MAX_PARENT_ID_LENGTH = 128;
+
+/**
+ * A grid query over tree rows: the rows under `parentId`, or the top level when it is left out or `null`. Every other
+ * part is the grid query's, and applies to each level alike.
+ */
+export const GridTreeQuerySchema = GridQuerySchema.extend({
+  parentId: z.string().min(1).max(GRID_MAX_PARENT_ID_LENGTH).nullable().optional(),
+});
+export type GridTreeQuery = z.infer<typeof GridTreeQuerySchema>;
+
+/**
+ * A tree row's place in a page: how many children it has under the same filter and search (what the level under it
+ * holds), and whether it matched them itself; `false` says it is kept only because a row under it matched.
+ */
+export const GridTreeNodeSchema = z.strictObject({
+  childCount: z.int().min(0),
+  matched: z.boolean(),
+});
+export type GridTreeNode = z.infer<typeof GridTreeNodeSchema>;
+
+/**
+ * One page of a grid's rows. `total` is `null` when the server does not count; `nextCursor` is `null` on the last page.
+ * A page of tree rows has `tree`: each row's node, in the rows' order.
+ */
 export interface GridPage<TRow> {
   readonly rows: readonly TRow[];
   readonly total: number | null;
   readonly nextCursor: string | null;
+  readonly tree?: readonly GridTreeNode[] | undefined;
 }
 
 /**
@@ -216,9 +247,13 @@ export function GridPageSchema<TRow, TWire = TRow>(row: z.ZodType<TRow, TWire>):
       rows: z.array(row).max(GRID_MAX_PAGE_SIZE),
       total: z.number().int().nonnegative().nullable(),
       nextCursor: CursorSchema.nullable(),
+      tree: z.array(GridTreeNodeSchema).max(GRID_MAX_PAGE_SIZE).optional(),
     })
     .refine(({ rows, total }): boolean => total === null || total >= rows.length, {
       error: "A page cannot hold more rows than the total",
+    })
+    .refine(({ rows, tree }): boolean => tree === undefined || tree.length === rows.length, {
+      error: "A tree page has one node per row",
     });
 }
 
