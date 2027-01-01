@@ -103,5 +103,26 @@
     "description": "Ringgit from whole sen, percentages and order times on the phone's own clock, written by the same formatters as the web grid; an order not yet priced sorts last either way. Best for money and dates that must read the same on every platform.",
     "file": "data-table-15",
     "export": "DataTable15Example"
+  },
+  {
+    "id": "c-data-table-extra-e01",
+    "label": "Customer Management",
+    "description": "Customers as cards, searched by name or company and narrowed by segment, tier and status, each moved to the Gold tier from its card. Best for a customer list worked one account at a time on a phone.",
+    "file": "data-table-extra-e01",
+    "export": "DataTableExtraE01Example"
+  },
+  {
+    "id": "c-data-table-extra-e08",
+    "label": "Approval Queue",
+    "description": "Requests as cards, approved or rejected one at a time or several at once from the selection, and only open requests change. Best for clearing a queue of decisions on the move.",
+    "file": "data-table-extra-e08",
+    "export": "DataTableExtraE08Example"
+  },
+  {
+    "id": "c-data-table-extra-e10",
+    "label": "Compliance Tracker",
+    "description": "Controls as cards, the nearest deadline first, the overdue ones marked and found with a filter, and a review recorded from the card. Best for following up on evidence and deadlines away from a desk.",
+    "file": "data-table-extra-e10",
+    "export": "DataTableExtraE10Example"
   }
 ]
