@@ -1,6 +1,6 @@
 // The Select helpers open the kit's Select, list its options and pick one as a person does.
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
 
@@ -36,8 +36,10 @@ describe("choose and optionNames", (): void => {
     render(<Fruit />);
     const trigger = screen.getByRole("combobox", { name: "Fruit" });
     expect(await optionNames(user, trigger)).toEqual(["Apple", "Banana"]);
-    await waitFor((): void => expect(screen.queryByRole("listbox")).toBeNull());
+    expect(screen.queryByRole("listbox")).toBeNull();
     await choose(user, trigger, "Banana");
     expect(trigger).toHaveTextContent("Banana");
+    // It returns once the list has gone, so what runs next (an axe scan, say) never meets a closing list.
+    expect(screen.queryByRole("listbox")).toBeNull();
   });
 });
