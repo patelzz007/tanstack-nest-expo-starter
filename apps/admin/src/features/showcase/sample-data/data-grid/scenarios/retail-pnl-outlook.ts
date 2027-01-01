@@ -1,7 +1,9 @@
 // Scenario 15, Retail P&L Outlook: 18 lines in 5 sections over the 12 months of 2026, as a workbook. January to
 // September are actuals; October to December are the forecast, typed (or pasted) into the input lines. Subtotals,
 // gross margin, the margin rates and operating profit are formulas; so are the full-year column and the variance
-// against the budget column, which the demo flags past a tolerance. Money is in sen; a rate is a percentage.
+// against the budget column, which the demo flags past a tolerance. The lines hold money in sen, as the currency
+// renderer reads it; the workbook holds it in ringgit, as a spreadsheet does (major units, as in Excel). A rate is a
+// percentage.
 
 import { z } from "zod";
 
@@ -130,6 +132,11 @@ function yearOf(inputs: Inputs, lineId: string): number {
   return monthsOf(inputs, lineId).reduce((sum, amount): number => sum + amount, 0);
 }
 
+/** An amount in sen as ringgit, the unit a spreadsheet holds money in. */
+function ringgitOf(sen: number): number {
+  return sen / SEN_PER_RINGGIT;
+}
+
 /** Writes one column of the computed lines (a month, the full year or the budget). */
 function writeComputed(sheet: SampleSheet, column: string): void {
   const at = (rowId: string): string => sheet.address(rowId, column);
@@ -154,11 +161,11 @@ function workbookOf(random: SampleRandom): SampleWorkbook {
   for (const line of LINES) {
     sheet.text(line.id, "label", line.label);
     monthsOf(inputs, line.id).forEach((amount, index): void => {
-      sheet.number(line.id, RETAIL_PNL_MONTHS[index], amount);
+      sheet.number(line.id, RETAIL_PNL_MONTHS[index], ringgitOf(amount));
     });
     const budget = inputs.budgets.get(line.id);
     if (budget !== undefined) {
-      sheet.number(line.id, "budget", budget);
+      sheet.number(line.id, "budget", ringgitOf(budget));
     }
     if (line.kind === "input") {
       sheet.formula(line.id, "fullYear", `=SUM(${sheet.range(line.id, FIRST_MONTH, line.id, LAST_MONTH)})`);
@@ -181,10 +188,10 @@ function workbookOf(random: SampleRandom): SampleWorkbook {
     .filter(([lineId]): boolean => revenueLines.has(lineId))
     .reduce((sum, [, budget]): number => sum + budget, 0);
   sheet
-    .check("netRevenue", "fullYear", "Full-year net revenue", revenue)
-    .check("grossMargin", "fullYear", "Full-year gross margin", revenue - cost)
-    .check("operatingProfit", "fullYear", "Full-year operating profit", revenue - cost - opex)
-    .check("netRevenue", "variance", "Net revenue against budget", revenue - budgetRevenue)
+    .check("netRevenue", "fullYear", "Full-year net revenue", ringgitOf(revenue))
+    .check("grossMargin", "fullYear", "Full-year gross margin", ringgitOf(revenue - cost))
+    .check("operatingProfit", "fullYear", "Full-year operating profit", ringgitOf(revenue - cost - opex))
+    .check("netRevenue", "variance", "Net revenue against budget", ringgitOf(revenue - budgetRevenue))
     .check("grossMarginRate", "fullYear", "Full-year gross margin rate", Math.round(((revenue - cost) / revenue) * 1000) / 10);
   return sampleWorkbook([sheet]);
 }

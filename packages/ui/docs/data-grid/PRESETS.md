@@ -279,17 +279,17 @@ so nothing new is needed.
 - **Features:** `grouping()` (folding sections Income, Expenses, Returns), `totals()` (subtotal rows), `formulas()`,
   `editing()` on input cells only, `validation()`, `history()`, `rowActions()` (the row menu), `detailPanel()`,
   `columnPinning()` (the line column left, the ROI row as a pinned footer), `sheets()`.
-- **Renderers:** text, currency (sen), percentage (the ROI row).
+- **Renderers:** text, currency (the lines in sen), percentage (the ROI row).
 - **Columns:** `label` text, pinned left · `years` currency MYR, editable, repeated over `FOURPLEX_YEARS` (`y1`…`y20`);
   the horizon picker (`FOURPLEX_HORIZONS`: 5, 10, 15, 20) shows the first 5, 10, 15 or 20.
 - **Workbook:** sheet **Assumptions** (units, monthly rent per unit, rent growth, vacancy, expense growth, equity, loan
   repayments; each a named range: `Units`, `Rent`, `RentGrowth`, `Vacancy`, `ExpenseGrowth`, `Equity`,
   `DebtService`) and sheet **Pro Forma** (18 lines × 20 years): gross rent `=Units*Rent*12` then grown by
   `RentGrowth`, vacancy loss, effective gross income and total expenses as `SUM`s, NOI, loan repayments, cash flow,
-  cumulative cash flow and total ROI `=ROUND(cumulative/Equity*100,2)`. Growth formulas round to whole sen.
+  cumulative cash flow and total ROI `=ROUND(cumulative/Equity*100,2)`. Growth formulas round to whole sen (two decimals of a ringgit).
   **Checks:** year 1 gross rent, effective gross income, total expenses, cash flow and ROI.
 - **Defined by us:** the line items and their order, the Malaysian expense names (assessment and quit rent), the
-  rates (rent growth 2–3.5 %, vacancy 4–8 %, expense growth 2–4 %), money in sen inside the workbook.
+  rates (rent growth 2–3.5 %, vacancy 4–8 %, expense growth 2–4 %), money in ringgit inside the workbook (a spreadsheet holds major units) and in sen on the lines.
 
 ### 8. Product KPI Grid
 

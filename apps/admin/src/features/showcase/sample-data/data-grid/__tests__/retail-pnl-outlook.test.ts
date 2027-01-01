@@ -46,6 +46,10 @@ describe("scenario 15, Retail P&L Outlook", () => {
         value("storeSales", month) + value("onlineSales", month) + value("wholesale", month),
       );
     }
-    expect(fingerprintOf(retailPnlOutlookDataset)).toMatchInlineSnapshot(`"1c0df677"`);
+    // The workbook holds money in ringgit, as a spreadsheet does; the lines hold it in sen.
+    const storeSales = retailPnlOutlookDataset.rows().toArray().at(0);
+    expect(value("storeSales", "2026-01")).toBe((storeSales?.months["2026-01"] ?? Number.NaN) / 100);
+    expect(value("storeSales", "budget")).toBe((storeSales?.budget ?? Number.NaN) / 100);
+    expect(fingerprintOf(retailPnlOutlookDataset)).toMatchInlineSnapshot(`"a7f31e47"`);
   });
 });

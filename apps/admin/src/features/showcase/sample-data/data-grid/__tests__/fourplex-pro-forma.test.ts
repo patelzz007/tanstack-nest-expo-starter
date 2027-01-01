@@ -23,8 +23,14 @@ describe("scenario 7, Fourplex Pro Forma", () => {
       const value = engine.valueOf({ sheetId: "pro-forma", rowId: "roi", columnId: year });
       return value.kind === "number" ? value.value : Number.NaN;
     };
+    // The workbook holds money in ringgit, as a spreadsheet does; the lines hold it in sen.
+    const otherIncome = lines.find((line): boolean => line.id === "otherIncome");
+    expect(engine.valueOf({ sheetId: "pro-forma", rowId: "otherIncome", columnId: "y1" })).toEqual({
+      kind: "number",
+      value: (otherIncome?.years["y1"] ?? Number.NaN) / 100,
+    });
     // Rent grows faster than nothing: the twentieth year's ROI is above the first's.
     expect(roi("y20")).toBeGreaterThan(roi("y1"));
-    expect(fingerprintOf(fourplexProFormaDataset)).toMatchInlineSnapshot(`"1b59bf02"`);
+    expect(fingerprintOf(fourplexProFormaDataset)).toMatchInlineSnapshot(`"e96d720e"`);
   });
 });
