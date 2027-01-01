@@ -8,6 +8,7 @@
 import type { ConditionalRuleInput } from "@repo/ui-kit-logic";
 import { aggregation, type AggregationOptions } from "@repo/ui/internal/data-grid/features/aggregation/aggregation";
 import { analytics, type AnalyticsOptions } from "@repo/ui/internal/data-grid/features/analytics-panels/analytics";
+import { columnSizing, type ColumnSizingOptions } from "@repo/ui/internal/data-grid/features/column-sizing/column-sizing";
 import { conditionalFormatting } from "@repo/ui/internal/data-grid/features/conditional-formatting/conditional-formatting";
 import { grouping, type GroupingOptions } from "@repo/ui/internal/data-grid/features/grouping/grouping";
 import { totals, type TotalsOptions } from "@repo/ui/internal/data-grid/features/totals/totals";
@@ -23,6 +24,8 @@ export interface FinancialPresetOptions extends AggregationOptions {
   readonly rules?: readonly ConditionalRuleInput[];
   /** The key-figure strip (the DataTable's `kpis`) and the chart; off unless given. */
   readonly analytics?: AnalyticsOptions;
+  /** How the columns resize; every column, the pivot's too, resizes by default. */
+  readonly columnSizing?: ColumnSizingOptions;
 }
 
 /** The totals a statement shows: a subtotal row after each group and a sticky grand total. */
@@ -30,10 +33,18 @@ const STATEMENT_TOTALS: TotalsOptions = { subtotals: "row", grandTotal: true, st
 
 /** Groups with subtotal rows, a sticky grand total and, given them, conditional formatting and the panels. */
 export function financialPreset(options: FinancialPresetOptions): DataTableFeature[] {
-  const { grouping: groupingOptions, totals: totalsOptions, rules, analytics: analyticsOptions, ...aggregationOptions } = options;
+  const {
+    grouping: groupingOptions,
+    totals: totalsOptions,
+    rules,
+    analytics: analyticsOptions,
+    columnSizing: sizingOptions,
+    ...aggregationOptions
+  } = options;
   return [
     grouping(groupingOptions),
     aggregation(aggregationOptions),
+    columnSizing(sizingOptions),
     totals({ ...STATEMENT_TOTALS, ...totalsOptions }),
     ...(analyticsOptions === undefined ? [] : [analytics(analyticsOptions)]),
     ...(rules === undefined ? [] : [conditionalFormatting({ rules })]),

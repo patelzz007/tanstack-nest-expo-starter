@@ -8,6 +8,7 @@
 import type { ConditionalRuleInput } from "@repo/ui-kit-logic";
 import { aggregation, type AggregationOptions } from "@repo/ui/internal/data-grid/features/aggregation/aggregation";
 import { analytics, type AnalyticsOptions } from "@repo/ui/internal/data-grid/features/analytics-panels/analytics";
+import { columnSizing, type ColumnSizingOptions } from "@repo/ui/internal/data-grid/features/column-sizing/column-sizing";
 import { conditionalFormatting } from "@repo/ui/internal/data-grid/features/conditional-formatting/conditional-formatting";
 import { grouping, type GroupingOptions } from "@repo/ui/internal/data-grid/features/grouping/grouping";
 import { totals, type TotalsOptions } from "@repo/ui/internal/data-grid/features/totals/totals";
@@ -23,14 +24,24 @@ export interface ScorecardPresetOptions extends AggregationOptions {
   readonly rules?: readonly ConditionalRuleInput[];
   /** The panels; the key-figure strip shows the DataTable's `kpis`, and the chart is off unless asked for. */
   readonly analytics?: AnalyticsOptions;
+  /** How the columns resize; every column, the pivot's too, resizes by default. */
+  readonly columnSizing?: ColumnSizingOptions;
 }
 
 /** Sections with subtotals, a grand total, the key-figure strip and, given rules, conditional formatting. */
 export function scorecardPreset(options: ScorecardPresetOptions): DataTableFeature[] {
-  const { grouping: groupingOptions, totals: totalsOptions, rules, analytics: analyticsOptions, ...aggregationOptions } = options;
+  const {
+    grouping: groupingOptions,
+    totals: totalsOptions,
+    rules,
+    analytics: analyticsOptions,
+    columnSizing: sizingOptions,
+    ...aggregationOptions
+  } = options;
   return [
     grouping(groupingOptions),
     aggregation(aggregationOptions),
+    columnSizing(sizingOptions),
     totals(totalsOptions),
     analytics(analyticsOptions ?? { chart: false }),
     ...(rules === undefined ? [] : [conditionalFormatting({ rules })]),

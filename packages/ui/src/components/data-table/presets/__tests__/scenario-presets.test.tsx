@@ -57,12 +57,12 @@ afterEach(() => {
 
 describe("the scenario presets", () => {
   it("scorecard: sections, totals and the key-figure strip, the chart off, and rules when given", async () => {
-    expect(idsOf(scorecardPreset(MEASURES))).toEqual(["grouping", "aggregation", "totals", "analytics"]);
+    expect(idsOf(scorecardPreset(MEASURES))).toEqual(["grouping", "aggregation", "columnSizing", "totals", "analytics"]);
     const rules: ScorecardPresetOptions["rules"] = [
       { id: "low", columnId: "sales", condition: { kind: "threshold", operator: "lt", value: 800 }, style: { tone: "danger" } },
     ];
     const features = scorecardPreset({ ...MEASURES, rules, grouping: { control: false }, analytics: { chart: true } });
-    expect(idsOf(features)).toEqual(["grouping", "aggregation", "totals", "analytics", "conditionalFormatting"]);
+    expect(idsOf(features)).toEqual(["grouping", "aggregation", "columnSizing", "totals", "analytics", "conditionalFormatting"]);
     const { container } = render(
       <DataTable
         data={STORES}
@@ -83,7 +83,7 @@ describe("the scenario presets", () => {
   });
 
   it("financial: a subtotal row under each group and a sticky grand total, panels and rules only when given", async () => {
-    expect(idsOf(financialPreset(MEASURES))).toEqual(["grouping", "aggregation", "totals"]);
+    expect(idsOf(financialPreset(MEASURES))).toEqual(["grouping", "aggregation", "columnSizing", "totals"]);
     expect(
       idsOf(
         financialPreset({
@@ -99,7 +99,7 @@ describe("the scenario presets", () => {
           ],
         }),
       ),
-    ).toEqual(["grouping", "aggregation", "totals", "analytics", "conditionalFormatting"]);
+    ).toEqual(["grouping", "aggregation", "columnSizing", "totals", "analytics", "conditionalFormatting"]);
     const { container } = render(
       <DataTable
         data={STORES}
@@ -114,6 +114,25 @@ describe("the scenario presets", () => {
     expect(table.querySelectorAll("[data-slot=data-table-subtotal-row]")).toHaveLength(2);
     expect(table.querySelector("[data-slot=data-table-total-row]")).toHaveTextContent("RM 42.00");
     expect(await accessibilityViolations(container)).toEqual([]);
+  });
+
+  it("financial and scorecard: the grouped view's columns resize, at the widths the preset is given", () => {
+    for (const preset of [financialPreset, scorecardPreset]) {
+      const { unmount } = render(
+        <DataTable
+          data={STORES}
+          columns={COLUMNS}
+          getRowId={idOf}
+          aria-label="Stores"
+          features={preset({ ...MEASURES, columnSizing: { defaultWidth: 180 } })}
+          initialAnalyticsState={{ grouping: [{ column: "region" }] }}
+        />,
+      );
+      const table = screen.getByRole("treegrid", { name: "Stores" });
+      expect(table.querySelector("col")).toHaveStyle({ width: "180px" });
+      expect(within(table).getAllByRole("separator").length).toBeGreaterThan(0);
+      unmount();
+    }
   });
 
   it("matrix: pinned, windowed columns and rows, the grid's keys, and a detail panel when given", async () => {
