@@ -6,6 +6,8 @@
 // This is the showcase's application layer: the examples call it, and only it knows `@repo/query`.
 
 import type {
+  AggregateEntryWire,
+  AggregateValueWire,
   GridAnalyticsChildren,
   GridAnalyticsGroupRow,
   GridAnalyticsRequest,
@@ -186,6 +188,9 @@ export function useShowcaseDatasetMeta(datasetId: string): ShowcaseDatasetMeta {
   return useApiSuspenseQuery((api) => api.showcaseDatasets.meta.queryOptions({ params: { id: datasetId } }));
 }
 
+/** The decimals a dataset's figures keep. */
+const FIGURE_SCALE = 4;
+
 /** The most rows one read of the temporary analytics shim takes: the grid protocol's largest page. */
 const ANALYTICS_SHIM_PAGE_SIZE = 1000;
 
@@ -209,4 +214,77 @@ export function useShowcaseDatasetRowsForAnalytics<TRow>(datasetId: string, rowS
     }),
   );
   return React.useMemo((): readonly TRow[] => page.rows.map((row) => rowSchema.parse(row)), [page, rowSchema]);
+}
+
+/** One figure of a whole dataset that the API works out: an aggregation of a measure field over every row. */
+export interface ShowcaseDatasetFigure {
+  readonly field: string;
+  readonly aggregation: "sum" | "min" | "max" | "average" | "count";
+}
+
+/** The key of a figure in the answer of `useShowcaseDatasetFigures`: `field:aggregation`, such as `sales:max`. */
+export function figureKey({ field, aggregation }: ShowcaseDatasetFigure): string {
+  return `${field}:${aggregation}`;
+}
+
+/** The number an aggregate holds, in minor units for money; `null` when there is none (no rows, or a division by zero). */
+function figureOf(value: AggregateValueWire): number | null {
+  switch (value.kind) {
+    case "decimal":
+      return Number(value.value);
+    case "money":
+      return Number(value.minor);
+    case "count":
+      return value.value;
+    case "empty":
+    case "division-by-zero":
+    case "error":
+      return null;
+  }
+}
+
+/**
+ * Figures of a whole dataset, worked out by the API over its current rows (`QUERY /showcase-datasets/:id/analytics`,
+ * the grand total of a view with no groups), by `figureKey`. They follow every change of the rows: a write refetches
+ * the dataset's queries. A figure with no value is left out. The render waits for them, on the server too.
+ */
+export function useShowcaseDatasetFigures(
+  datasetId: string,
+  figures: readonly ShowcaseDatasetFigure[],
+): ReadonlyMap<string, number> {
+  const fields = [...new Set(figures.map(({ field }: ShowcaseDatasetFigure): string => field))];
+  const result = useApiSuspenseQuery((api) =>
+    api.showcaseDatasets.analytics.queryOptions({
+      params: { id: datasetId },
+      body: {
+        kind: "groups",
+        match: { filter: null, search: "" },
+        levels: [],
+        measures: fields.map((field: string) => ({
+          id: field,
+          field,
+          aggregations: figures
+            .filter((figure: ShowcaseDatasetFigure): boolean => figure.field === field)
+            .map(({ aggregation }: ShowcaseDatasetFigure) => aggregation),
+          scale: FIGURE_SCALE,
+          rounding: "half-even",
+        })),
+        rowSorting: [],
+        grandTotal: true,
+        expansion: { default: "collapsed", except: [] },
+        pageSizes: [1],
+        groupPageSizes: [],
+        cursors: [],
+      },
+    }),
+  );
+  return React.useMemo((): ReadonlyMap<string, number> => {
+    const entries = result.kind === "groups" ? (result.total?.aggregates ?? []) : [];
+    return new Map(
+      entries.flatMap((entry: AggregateEntryWire): [string, number][] => {
+        const value = figureOf(entry.value);
+        return value === null ? [] : [[`${entry.measure}:${entry.aggregator}`, value]];
+      }),
+    );
+  }, [result]);
 }

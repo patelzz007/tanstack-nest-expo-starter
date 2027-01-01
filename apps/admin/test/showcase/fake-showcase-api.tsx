@@ -103,6 +103,8 @@ export const NO_ROWS: ShowcaseAnswer = (): GridPage<ShowcaseRow> => ({ rows: [],
 export interface ShowcaseCalls {
   readonly asked: AskedQuery[];
   readonly facets: AskedFacets[];
+  /** The analytics requests: a grouped or pivot example asks for these rather than pages. */
+  readonly analyses: AskedAnalytics[];
   readonly changes: AskedChange[];
 }
 
@@ -139,6 +141,7 @@ function fakeClient(answer: ShowcaseAnswer, answers: ShowcaseAnswers, calls: Sho
     }
     if (call.method === "QUERY" && analytics !== undefined && answers.analytics !== undefined) {
       const asked = { datasetId: analytics, request: GridAnalyticsRequestSchema.parse(call.body) };
+      calls.analyses.push(asked);
       return success(showcaseDatasets.analytics, answers.analytics(asked));
     }
     const [, datasetId, rowId] = row ?? [];
@@ -192,7 +195,7 @@ export function ShowcaseApiProvider(props: {
 }): React.ReactElement {
   const { answer, answers = {}, calls, children } = props;
   const [client] = React.useState((): AdminClient =>
-    fakeClient(answer, answers, calls ?? { asked: [], facets: [], changes: [] }),
+    fakeClient(answer, answers, calls ?? { asked: [], facets: [], analyses: [], changes: [] }),
   );
   return (
     <AdminApiProvider client={client}>
@@ -208,7 +211,7 @@ export interface ShowcaseApiFake extends ShowcaseCalls {
 
 /** The API of the showcase's datasets, answering each page query with `answer`, and the other calls with `answers`. */
 export function fakeShowcaseApi(answer: ShowcaseAnswer, answers: ShowcaseAnswers = {}): ShowcaseApiFake {
-  const calls: ShowcaseCalls = { asked: [], facets: [], changes: [] };
+  const calls: ShowcaseCalls = { asked: [], facets: [], analyses: [], changes: [] };
   /** The providers, over this fake. */
   const Providers = ({ children }: { readonly children: React.ReactNode }): React.ReactElement => (
     <ShowcaseApiProvider answer={answer} answers={answers} calls={calls}>

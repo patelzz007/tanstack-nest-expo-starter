@@ -9,6 +9,9 @@ import { fakeShowcaseApi, NO_ROWS } from "../../../../test/showcase/fake-showcas
 import type { AskedAdd, AskedChangeMatching, AskedRemove } from "../../../../test/showcase/fake-showcase-api";
 import { storedDataset } from "../../../../test/showcase/stored-showcase-data";
 import {
+  figureKey,
+  type ShowcaseDatasetFigure,
+  useShowcaseDatasetFigures,
   useShowcaseDatasetAnalytics,
   useShowcaseDatasetFacets,
   useShowcaseDatasetMeta,
@@ -287,5 +290,75 @@ describe("the showcase's datasets over the API", () => {
     await waitFor((): void => {
       expect(screen.getByText("12 risks")).toBeDefined();
     });
+  });
+
+  it("ask the API for a dataset's figures over its current rows, leaving out those with no value", async () => {
+    const total: GridAnalyticsResult<ShowcaseRow> = {
+      kind: "groups",
+      rowCount: 3,
+      childCount: 0,
+      idField: "id",
+      children: { kind: "rows", rows: [], nextCursor: null },
+      total: {
+        aggregates: [
+          { measure: "sales", aggregator: "max", value: { kind: "money", currency: "MYR", minor: "1250" } },
+          { measure: "score", aggregator: "average", value: { kind: "decimal", value: "2.5" } },
+          { measure: "score", aggregator: "count", value: { kind: "count", value: 3 } },
+          { measure: "score", aggregator: "min", value: { kind: "empty" } },
+          { measure: "score", aggregator: "sum", value: { kind: "division-by-zero" } },
+          { measure: "score", aggregator: "max", value: { kind: "error", code: "aggregator-failed", message: "No" } },
+        ],
+      },
+    };
+    const fake = fakeShowcaseApi(NO_ROWS, { analytics: () => total });
+    const figures = [
+      { field: "sales", aggregation: "max" },
+      { field: "score", aggregation: "average" },
+      { field: "score", aggregation: "count" },
+    ] satisfies readonly ShowcaseDatasetFigure[];
+    /** Shows the figures. */
+    function Figures(): React.JSX.Element {
+      return <p>{JSON.stringify([...useShowcaseDatasetFigures("risk-register", figures)])}</p>;
+    }
+    render(
+      <React.Suspense fallback="waiting">
+        <Figures />
+      </React.Suspense>,
+      { wrapper: fake.Providers },
+    );
+
+    await waitFor((): void => {
+      expect(screen.getByText('[["sales:max",1250],["score:average",2.5],["score:count",3]]')).toBeDefined();
+    });
+    expect(fake.analyses.at(0)?.request).toMatchObject({ kind: "groups", levels: [], grandTotal: true });
+    expect(figureKey({ field: "sales", aggregation: "max" })).toBe("sales:max");
+  });
+  it("read no figures from an answer without a grand total, or from a pivot", async () => {
+    const empty: GridAnalyticsResult<ShowcaseRow> = {
+      kind: "groups",
+      rowCount: 0,
+      childCount: 0,
+      idField: "id",
+      children: { kind: "rows", rows: [], nextCursor: null },
+      total: null,
+    };
+    for (const answer of [empty, PIVOT]) {
+      const fake = fakeShowcaseApi(NO_ROWS, { analytics: () => answer });
+      /** Shows how many figures came back. */
+      function Count(): React.JSX.Element {
+        const figures = useShowcaseDatasetFigures("risk-register", [{ field: "score", aggregation: "sum" }]);
+        return <p>{`${String(figures.size)} figures`}</p>;
+      }
+      const view = render(
+        <React.Suspense fallback="waiting">
+          <Count />
+        </React.Suspense>,
+        { wrapper: fake.Providers },
+      );
+      await waitFor((): void => {
+        expect(screen.getByText("0 figures")).toBeDefined();
+      });
+      view.unmount();
+    }
   });
 });
