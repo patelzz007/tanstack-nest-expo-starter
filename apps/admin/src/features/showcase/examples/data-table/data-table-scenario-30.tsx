@@ -2,7 +2,9 @@
 // five areas, twelve months of attainment as a trend line and as gap-to-target bars, the latest gap, the months
 // missed, service credits capped pro rata and open claims. The area sections, their subtotals, the grand total, the
 // key figures and the rows flagged for a watch or a cure notice are the scorecard preset's; the credits are the
-// consumer's own rule, worked out in the seeded data. Opening a claim or issuing a notice changes the example's rows.
+// consumer's own rule, worked out in the seeded data. The API groups, sorts and totals the rows and works the key figures
+// out over them; opening a claim is a row change on the API, so the subtotals and key figures follow. Issuing a cure
+// notice is the example's own note.
 
 import { SHOWCASE_CURRENCY, type VendorSlaRow, VendorSlaRowSchema } from "@repo/contracts/showcase";
 import {
@@ -27,14 +29,18 @@ import { toastMessage } from "@repo/ui/components/toast";
 import * as React from "react";
 
 import {
+  type ShowcaseDatasetFigure,
+  type ShowcaseGroupFigures,
   type ShowcaseRowChangeInput,
+  useShowcaseDatasetAnalytics,
+  useShowcaseDatasetFigures,
+  useShowcaseDatasetGroupFigures,
   useShowcaseDatasetMeta,
-  useShowcaseDatasetRowsForAnalytics,
   useShowcaseRowCommands,
 } from "@/features/showcase/application/showcase-dataset-source";
-import { showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
+import { type ShowcaseKpi, showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
-import { dataTableKpis, kpisOverRows } from "./data-table-scenario-kit-16-30";
+import { dataTableKpis, kpiFigures, kpisFromFigures } from "./data-table-scenario-kit-16-30";
 
 /** The dataset the scorecard reads: the thirty SLA rows, on the API. */
 export const VENDOR_SLA_DATASET = "vendor-sla-scorecard";
@@ -53,11 +59,6 @@ export interface OpenClaimCommand extends GridCommandBase<"open-claim"> {
 /** What the API is asked to change when a claim is opened: the row's open claims, whatever its version. */
 export function claimChanges(command: OpenClaimCommand): readonly ShowcaseRowChangeInput[] {
   return [{ datasetId: VENDOR_SLA_DATASET, rowId: command.rowId, changes: { claimsOpen: command.claimsOpen }, version: null }];
-}
-
-/** The stored rows with the claims opened here since they were read. */
-export function withClaims(rows: readonly VendorSlaRow[], claims: ReadonlyMap<string, number>): readonly VendorSlaRow[] {
-  return rows.map((row: VendorSlaRow): VendorSlaRow => ({ ...row, claimsOpen: claims.get(row.id) ?? row.claimsOpen }));
 }
 
 /** An SLA's standing, in words and tone. */
@@ -275,15 +276,36 @@ const INITIAL_STATE: Partial<GridState> = { sorting: [{ id: "gapToTarget", desc:
 /** One section per area. */
 const INITIAL_ANALYTICS: Partial<DataTableAnalyticsState> = { grouping: [{ column: "area" }] };
 
+/** No measure: the SLAs are grouped by standing only for each group's count, the cure notices among them. */
+const NO_FIGURES: readonly ShowcaseDatasetFigure[] = [];
+
+/**
+ * The key figures, each from the API over the SLAs as they are now: the credits, claims and attainment the dataset
+ * rolls up, and the SLAs that earned a cure notice (none when no group holds them).
+ */
+export function vendorKpis(
+  kpis: readonly ShowcaseKpi[],
+  figures: ReadonlyMap<string, number>,
+  standings: ReadonlyMap<string, ShowcaseGroupFigures>,
+): ShowcaseKpi[] {
+  const notices = standings.get("cure notice")?.rowCount ?? 0;
+  return kpisFromFigures(kpis, figures).map((kpi: ShowcaseKpi): ShowcaseKpi =>
+    kpi.id === "cureNotices" ? { ...kpi, value: { ...kpi.value, current: notices } } : kpi,
+  );
+}
+
+/** The key figures of the SLAs, worked out by the API; they follow every claim opened. */
+function useVendorKpis(kpis: readonly ShowcaseKpi[]): ShowcaseKpi[] {
+  const figures = useShowcaseDatasetFigures(VENDOR_SLA_DATASET, kpiFigures(kpis));
+  const standings = useShowcaseDatasetGroupFigures(VENDOR_SLA_DATASET, "status", NO_FIGURES);
+  return vendorKpis(kpis, figures, standings);
+}
+
 /** The scorecard under its key figures; its actions open claims and issue cure notices. */
 export function DataTableScenario30Example(): React.JSX.Element {
-  // analytics: wired by the analytics track. The scorecard's grouping, totals and rules still run in the browser,
-  // over every row, until the analytics track gives it a server port.
-  const stored = useShowcaseDatasetRowsForAnalytics(VENDOR_SLA_DATASET, VendorSlaRowSchema);
-  const kpis = showcaseKpisOf(useShowcaseDatasetMeta(VENDOR_SLA_DATASET).kpis);
+  const slas = useShowcaseDatasetAnalytics(VENDOR_SLA_DATASET, VendorSlaRowSchema);
+  const kpis = useVendorKpis(showcaseKpisOf(useShowcaseDatasetMeta(VENDOR_SLA_DATASET).kpis));
   const claimsPort = useShowcaseRowCommands(claimChanges);
-  const [claims, setClaims] = React.useState<ReadonlyMap<string, number>>(new Map());
-  const rows = React.useMemo((): readonly VendorSlaRow[] => withClaims(stored, claims), [stored, claims]);
   const [notices, setNotices] = React.useState<ReadonlySet<string>>(new Set());
   const [lastAction, setLastAction] = React.useState("");
 
@@ -299,7 +321,6 @@ export function DataTableScenario30Example(): React.JSX.Element {
         },
         openClaim: (row: VendorSlaRow): void => {
           const claimsOpen = row.claimsOpen + 1;
-          setClaims((previous) => new Map([...previous, [row.id, claimsOpen]]));
           void claimsPort.execute({ type: "open-claim", commandId: crypto.randomUUID(), rowId: row.id, claimsOpen }, {});
           const message = `Claim opened against ${row.vendor} for ${row.area.toLowerCase()} at ${row.site}.`;
           setLastAction(message);
@@ -312,13 +333,13 @@ export function DataTableScenario30Example(): React.JSX.Element {
   return (
     <div className="flex w-full min-w-0 flex-col gap-2">
       <DataTable
-        data={rows}
+        analyticsSource={slas}
         columns={columns}
         getRowId={slaId}
         features={FEATURES}
         initialState={INITIAL_STATE}
         initialAnalyticsState={INITIAL_ANALYTICS}
-        kpis={dataTableKpis(kpisOverRows(kpis, rows))}
+        kpis={dataTableKpis(kpis)}
         aria-label="Vendor SLA scorecard"
       />
       <p role="status" className="min-h-5 text-sm text-muted-foreground">

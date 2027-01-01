@@ -4,14 +4,17 @@ import { toastMessage } from "@repo/ui/components/toast";
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
+import type { ShowcaseGroupFigures } from "@/features/showcase/application/showcase-dataset-source";
 import {
   DataTableScenario30Example,
   trendTone,
   VENDOR_SLA_DATASET,
+  vendorKpis,
 } from "@/features/showcase/examples/data-table/data-table-scenario-30";
+import { showcaseKpisOf } from "@/features/showcase/utils/showcase-presentation";
 
 import { kpiLabels, kpiTile, pageViolations, rowIds, tableNamed, useScenarioHarness } from "./data-table-scenario-16-30-harness";
-import { expectOpeningQuery, renderOver, settle, storedApi, storedRows } from "./data-table-scenario-api";
+import { renderOver, settle, storedApi, storedDataset, storedRows } from "./data-table-scenario-api";
 
 useScenarioHarness();
 
@@ -43,7 +46,11 @@ describe("scenario 30, Vendor SLA Scorecard", () => {
   it("sections the SLAs the API stores by area, the furthest under target first, with the grand total", async () => {
     const api = storedApi(VENDOR_SLA_DATASET);
     await renderOver(api, <DataTableScenario30Example />);
-    expectOpeningQuery(api, VENDOR_SLA_DATASET, [], 1000);
+    // The key figures' count of cure notices asks first, by standing; the table asks by area.
+    expect(api.asked).toEqual([]);
+    const levels = api.analyses.map(({ request }) => (request.kind === "groups" ? request.levels.map(({ field }) => field) : []));
+    expect(levels).toContainEqual(["status"]);
+    expect(levels).toContainEqual(["area"]);
     const table = tableNamed("Vendor SLA scorecard");
     expect(rowIds(table)).toEqual(slasByArea());
     expect(table.querySelectorAll('tr[data-slot="data-table-group-row"]')).toHaveLength(5);
@@ -67,7 +74,7 @@ describe("scenario 30, Vendor SLA Scorecard", () => {
 
   it("opens a claim: the row's count and the open-claims figure go up, the API is told, and the status line says so", async () => {
     const info = vi.spyOn(toastMessage, "info");
-    const api = storedApi(VENDOR_SLA_DATASET, { change: ({ rowId }) => ({ rowId, version: 2 }) });
+    const api = storedApi(VENDOR_SLA_DATASET);
     await renderOver(api, <DataTableScenario30Example />);
     const table = tableNamed("Vendor SLA scorecard");
     const compliant = VENDOR_SLA_ROWS.find((row) => row.status !== "cure notice");
@@ -117,6 +124,14 @@ describe("scenario 30, Vendor SLA Scorecard", () => {
     await settle((): void => {
       expect(screen.getByText(/^Claim opened against/u)).toBeDefined();
     });
+  });
+
+  it("counts the cure notices from the API's standings, none when no group holds them", () => {
+    const kpis = showcaseKpisOf(storedDataset(VENDOR_SLA_DATASET).meta.kpis);
+    const notices = (standings: ReadonlyMap<string, ShowcaseGroupFigures>): number | undefined =>
+      vendorKpis(kpis, new Map(), standings).find((kpi) => kpi.id === "cureNotices")?.value.current;
+    expect(notices(new Map([["cure notice", { rowCount: 3, figures: new Map() }]]))).toBe(3);
+    expect(notices(new Map())).toBe(0);
   });
 
   it("draws a trend ending under target in the danger tone", () => {
