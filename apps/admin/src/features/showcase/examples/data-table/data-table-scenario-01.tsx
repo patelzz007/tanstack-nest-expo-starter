@@ -1,7 +1,9 @@
 // ReUI Advanced scenario 1, Ad Campaign Performance (PRESETS.md §1): a campaign grid with 30-day conversion
 // sparklines, ROAS bullets against each campaign's target, new-buyer share bars and a band of key figures that rolls
-// up the campaigns the search leaves. A row's menu pauses, resumes, duplicates or deletes it (with Undo), and a side
-// sheet opens a campaign on three tabs.
+// up the campaigns the search and the filter leave. The filter builder narrows them by nested AND/OR conditions on the
+// channel, status, ROAS, CTR and new-buyer share, each shown as a removable chip; the Export menu writes the
+// campaigns shown as CSV or Excel. A row's menu pauses, resumes, duplicates or deletes it (with Undo), and a side sheet
+// opens a campaign on three tabs.
 
 import { Button } from "@repo/ui/components/button";
 import {
@@ -9,6 +11,9 @@ import {
   columnPinning,
   columnVisibility,
   DataTable,
+  filterBuilder,
+  filterChips,
+  filtering,
   globalSearch,
   keyboardNavigation,
   pagination,
@@ -17,6 +22,7 @@ import {
   sorting,
   type DataTableColumnDef,
   type DataTableFeature,
+  type FilterBuilderColumn,
   type GridRowActionCommand,
   type GridState,
   type RowAction,
@@ -39,7 +45,7 @@ import {
   type AdCampaignRow,
 } from "@/features/showcase/sample-data/data-grid";
 
-import { localCommandPort, scenarioKpiBand, withRecord } from "./data-table-scenario-parts";
+import { exportingTo, localCommandPort, scenarioKpiBand, withRecord, type ExampleExportProps } from "./data-table-scenario-parts";
 
 /** The campaigns, the same every time. */
 const CAMPAIGNS: readonly AdCampaignRow[] = adCampaignPerformanceDataset.rows().toArray();
@@ -51,6 +57,23 @@ const STATUSES: readonly StatusCellOption[] = [
   { value: "ended", label: "Ended", tone: "muted" },
   { value: "draft", label: "Draft", tone: "neutral" },
 ];
+
+/** The channels a campaign runs on, as the filter builder offers them. */
+const CHANNELS = ["Search", "Social", "Display", "Video", "Marketplace"].map((channel) => ({ value: channel, label: channel }));
+
+// TODO(#51 follow-up): filterBuilder() has no money kind that reads a typed amount in ringgit against sen, so spend
+// and revenue cannot be filtered on yet.
+/**
+ * The columns the filter builder offers. Spend and revenue are left out: they are kept in sen, and the builder compares
+ * a number as typed, so "spend at least 5000" would mean RM 50.
+ */
+export const CAMPAIGN_FILTER_COLUMNS: Readonly<Record<string, FilterBuilderColumn>> = {
+  channel: { kind: "enum", options: CHANNELS },
+  status: { kind: "enum", options: STATUSES.map(({ value, label }) => ({ value, label })) },
+  roas: { kind: "number" },
+  ctr: { kind: "number", label: "CTR, %" },
+  newBuyerShare: { kind: "number" },
+};
 
 /** The ROAS bands a bullet is drawn over: below 2 loses money after costs, 4 and up is strong. */
 const ROAS_BANDS = [
@@ -321,7 +344,10 @@ export function campaignChangeOf(command: GridRowActionCommand): CampaignChange 
 }
 
 /** The features, built once: the table reads its list on the first render. */
-function campaignFeatures(dispatch: (change: CampaignChange) => void): readonly DataTableFeature[] {
+function campaignFeatures(
+  dispatch: (change: CampaignChange) => void,
+  exportSink: ExampleExportProps["exportSink"],
+): readonly DataTableFeature[] {
   const port = localCommandPort<GridRowActionCommand>((command: GridRowActionCommand): void =>
     dispatch(campaignChangeOf(command)),
   );
@@ -332,7 +358,9 @@ function campaignFeatures(dispatch: (change: CampaignChange) => void): readonly 
       kpis: adCampaignPerformanceDataset.kpis,
     }),
     globalSearch(),
-    // TODO(#51 wiring): filterBuilder() — nested AND/OR conditions on channel, status, ROAS and spend.
+    filtering(),
+    filterBuilder({ columns: CAMPAIGN_FILTER_COLUMNS }),
+    filterChips(),
     sorting(),
     columnVisibility(),
     columnPinning(),
@@ -345,18 +373,19 @@ function campaignFeatures(dispatch: (change: CampaignChange) => void): readonly 
       render: (row): React.ReactNode =>
         withRecord(AdCampaignRowSchema, row, (campaign: AdCampaignRow): React.ReactNode => <CampaignSheet campaign={campaign} />),
     }),
-    // TODO(#51 wiring): exporting({ formats: ["csv", "xlsx"] }) — the campaigns shown, as the table formats them.
+    exportingTo(exportSink, { title: "Ad campaigns", formats: ["csv", "xlsx"] }),
   ];
 }
 
 /**
- * Scenario 1. The band of key figures follows the search. Sort any chart column by the number behind it. Each row's
- * menu pauses or resumes a campaign, duplicates it as a draft or deletes it, with Undo; the button at the end of a
- * row opens its conversions, spend and audiences in a side sheet.
+ * Scenario 1. The band of key figures follows the search and the filter. "Filter" builds AND/OR conditions, each then
+ * a chip to remove. Sort any chart column by the number behind it. Each row's menu pauses or resumes a campaign,
+ * duplicates it as a draft or deletes it, with Undo; the button at the end of a row opens its conversions, spend and
+ * audiences in a side sheet. Export writes the page shown as CSV or Excel.
  */
-export function DataTableScenario01Example(): React.JSX.Element {
+export function DataTableScenario01Example({ exportSink }: ExampleExportProps = {}): React.JSX.Element {
   const [board, dispatch] = React.useReducer(campaignBoardAfter, FIRST_BOARD);
-  const [features] = React.useState((): readonly DataTableFeature[] => campaignFeatures(dispatch));
+  const [features] = React.useState((): readonly DataTableFeature[] => campaignFeatures(dispatch, exportSink));
   const { deleted } = board;
 
   return (

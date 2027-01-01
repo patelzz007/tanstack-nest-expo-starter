@@ -1,5 +1,6 @@
 // The parts the ReUI Advanced scenario examples share (#51, plan 11.3): the band of key figures above a table, a
-// lookup from a grid row back to its record, and a command port that applies commands to the example's own state.
+// lookup from a grid row back to its record, a command port that applies commands to the example's own state, and
+// the Export menu with its files sent where a test asks (the browser's downloads otherwise).
 // Each scenario computes its figures with its dataset's `kpis(rows)`; the band only writes them, through the
 // formatting domain, in the viewer's locale.
 
@@ -8,13 +9,14 @@ import {
   formatCellValue,
   formatPercentageValue,
   PercentageFormatSpecSchema,
+  type FileSink,
   type FormatResult,
   type GridCommandBase,
   type GridCommandPort,
   type GridCommandResult,
   type KpiDisplay,
 } from "@repo/ui-kit-logic";
-import type { DataTableFeature, DataTableKpi } from "@repo/ui/components/data-table";
+import { exporting, type DataTableFeature, type DataTableKpi, type ExportingOptions } from "@repo/ui/components/data-table";
 import { useDataTableCellFormat } from "@repo/ui/components/data-table-cells/data-table-cells";
 import { KpiStatCard, type KpiChange } from "@repo/ui/components/kpi-stat-card";
 import type * as React from "react";
@@ -189,4 +191,15 @@ export function localCommandPort<TCommand extends GridCommandBase<string>>(
       return Promise.resolve({ kind: "applied", commandId: command.commandId });
     },
   };
+}
+
+/** What an example that exports takes: where its files go. The showcase gives nothing, so they download. */
+export interface ExampleExportProps {
+  /** Where the Export menu saves its files in place of the browser's downloads, as a test asks. */
+  readonly exportSink?: FileSink;
+}
+
+/** `exporting()` with its files saved to `sink` when one is given, else downloaded by the browser. */
+export function exportingTo(sink: FileSink | undefined, options: ExportingOptions): DataTableFeature {
+  return exporting(sink === undefined ? options : { ...options, sink });
 }

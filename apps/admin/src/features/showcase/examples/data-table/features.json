@@ -890,7 +890,7 @@
   {
     "id": "c-data-table-scenario-01",
     "label": "Ad Campaign Performance",
-    "description": "Campaigns with 30-day conversion sparklines, ROAS bullets against each target and new-buyer bars, under key figures that follow the search. Uses a KPI band feature, globalSearch, sorting, columnPinning, columnVisibility, keyboardNavigation, pagination, rowActions (pause, duplicate, delete with Undo), a 3-tab sideSheet.",
+    "description": "Campaigns with 30-day conversion sparklines, ROAS bullets against each target and new-buyer bars, under key figures that follow the search and the filter. Uses a KPI band feature, globalSearch, filterBuilder with filterChips, sorting, columnPinning, columnVisibility, keyboardNavigation, pagination, rowActions (pause, duplicate, delete with Undo), a 3-tab sideSheet and CSV or Excel export.",
     "file": "data-table-scenario-01",
     "export": "DataTableScenario01Example",
     "group": "Advanced scenarios"

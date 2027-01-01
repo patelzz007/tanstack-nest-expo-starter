@@ -1,8 +1,9 @@
 import type { GridRowActionCommand } from "@repo/ui/components/data-table";
 // @vitest-environment jsdom
 // Scenario 1, Ad Campaign Performance, used: the band of key figures follows the search, a chart column sorts by its
-// number, a row's menu pauses, duplicates and deletes a campaign (with Undo), the side sheet opens its three tabs,
-// and axe finds nothing serious.
+// number, the filter builder narrows the campaigns (a chip then removes the condition), the Export menu writes the
+// page, a row's menu pauses, duplicates and deletes a campaign (with Undo), the side sheet opens its three tabs, and
+// axe finds nothing serious.
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -20,6 +21,7 @@ import { adCampaignPerformanceDataset, type AdCampaignRow } from "@/features/sho
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
 import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { addBuilderCondition, csvLines, exportFile, memoryExportSink } from "./data-table-wiring-test-kit";
 
 const CAMPAIGNS: readonly AdCampaignRow[] = adCampaignPerformanceDataset.rows().toArray();
 
@@ -73,6 +75,34 @@ describe("DataTableScenario01Example", () => {
     await waitFor((): void => {
       expect(figure("conversions")).toContain(matching.reduce((sum, row) => sum + row.conversions, 0).toLocaleString("en-MY"));
     });
+  });
+
+  it("narrows the campaigns to one status in the filter builder, and a chip takes the condition off", async () => {
+    const user = userEvent.setup();
+    render(<DataTableScenario01Example />, { wrapper: UiKitTestProviders });
+    await addBuilderCondition(user, { column: "status", operator: "in", ticks: ["Paused"] });
+    const paused = CAMPAIGNS.filter((row) => row.status === "paused");
+    await waitFor((): void => {
+      expect(figure("conversions")).toContain(paused.reduce((sum, row) => sum + row.conversions, 0).toLocaleString("en-MY"));
+    });
+    expect(screen.getByRole("button", { name: "Filter (1)" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Remove filter: Status is any of Paused" }));
+    await waitFor((): void => {
+      expect(figure("conversions")).toContain(CAMPAIGNS.reduce((sum, row) => sum + row.conversions, 0).toLocaleString("en-MY"));
+    });
+  });
+
+  it("exports the page shown as CSV, one line per campaign under the headers", async () => {
+    const user = userEvent.setup();
+    const sink = memoryExportSink();
+    render(<DataTableScenario01Example exportSink={sink} />, { wrapper: UiKitTestProviders });
+    const { file, message } = await exportFile(user, sink, "CSV");
+    expect(file?.name).toBe("Ad campaigns.csv");
+    expect(file?.mediaType).toMatch(/^text\/csv/u);
+    expect(message).toBe("Saved Ad campaigns.csv with 10 rows.");
+    const [header, ...lines] = csvLines(file);
+    expect(header).toContain("Campaign,Channel,Status");
+    expect(lines).toHaveLength(10);
   });
 
   it("sorts the conversions chart by the total behind it", async () => {

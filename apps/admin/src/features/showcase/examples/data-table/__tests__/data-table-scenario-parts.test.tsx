@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The parts the scenario examples share: the band writes each figure with its change, its target (met or missed,
 // for either polarity) or nothing; the band feature rolls up only the rows its schema reads; a record is read back
-// through its schema; the local command port applies what it is sent.
+// through its schema; the local command port applies what it is sent; the Export menu saves to a sink when given one.
 import { ColumnFormatSchema } from "@repo/ui-kit-logic";
 import { DataTable, type DataTableColumnDef, type GridRowActionCommand } from "@repo/ui/components/data-table";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -10,6 +10,7 @@ import { z } from "zod";
 
 import {
   compactMoneyKpi,
+  exportingTo,
   localCommandPort,
   recordOf,
   ScenarioKpiBand,
@@ -168,5 +169,13 @@ describe("localCommandPort", () => {
       commandId: "c1",
     });
     expect(apply).toHaveBeenCalledWith(command);
+  });
+});
+
+describe("exportingTo", () => {
+  it("is the Export menu, with the files saved to the sink given and downloaded without one", () => {
+    const sink = { save: (): Promise<void> => Promise.resolve() };
+    expect(exportingTo(undefined, { formats: ["csv"] }).id).toBe("exporting");
+    expect(exportingTo(sink, { formats: ["csv"] }).config?.exporting?.formats).toEqual(["csv"]);
   });
 });
