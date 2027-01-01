@@ -5,6 +5,7 @@ import type {
   GridAnalyticsResult,
   GridExportRequest,
   GridGroupKey,
+  GridMatch,
   ShowcaseDatasetMeta,
   ShowcaseRow,
 } from "@repo/contracts";
@@ -349,6 +350,7 @@ describe("the showcase's datasets over the API", () => {
     expect(figureKey({ field: "sales", aggregation: "max" })).toBe("sales:max");
   });
   it("read no figures from an answer without a grand total, or from a pivot", async () => {
+    const SHOWN: GridMatch = { filter: null, search: "flood" };
     const empty: GridAnalyticsResult<ShowcaseRow> = {
       kind: "groups",
       rowCount: 0,
@@ -361,7 +363,7 @@ describe("the showcase's datasets over the API", () => {
       const fake = fakeShowcaseApi(NO_ROWS, { analytics: () => answer });
       /** Shows how many figures came back. */
       function Count(): React.JSX.Element {
-        const figures = useShowcaseDatasetFigures("risk-register", [{ field: "score", aggregation: "sum" }]);
+        const figures = useShowcaseDatasetFigures("risk-register", [{ field: "score", aggregation: "sum" }], SHOWN);
         return <p>{`${String(figures.size)} figures`}</p>;
       }
       const view = render(
@@ -373,6 +375,8 @@ describe("the showcase's datasets over the API", () => {
       await waitFor((): void => {
         expect(screen.getByText("0 figures")).toBeDefined();
       });
+      // The figures are of the rows the match keeps.
+      expect(fake.analyses.at(0)?.request.match).toEqual(SHOWN);
       view.unmount();
     }
   });

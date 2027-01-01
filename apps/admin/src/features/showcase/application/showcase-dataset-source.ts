@@ -13,6 +13,7 @@ import type {
   GridAnalyticsRequest,
   GridAnalyticsResult,
   GridExportColumn,
+  GridMatch,
   GridQuery,
   ShowcaseDatasetMeta,
   ShowcaseRow,
@@ -286,22 +287,29 @@ function figureOf(value: AggregateValueWire): number | null {
   }
 }
 
+/** Every row of a dataset: no filter, no search. */
+const EVERY_ROW_MATCH: GridMatch = { filter: null, search: "" };
+
 /**
- * Figures of a whole dataset, worked out by the API over its current rows (`QUERY /showcase-datasets/:id/analytics`,
- * the grand total of a view with no groups), by `figureKey`. They follow every change of the rows: a write refetches
- * the dataset's queries. A figure with no value is left out. The render waits for them, on the server too.
+ * Figures of a dataset's rows that `match` keeps (every row unless given), worked out by the API over its current
+ * rows (`QUERY /showcase-datasets/:id/analytics`, the grand total of a view with no groups), by `figureKey`. They
+ * follow every change of the rows: a write refetches the dataset's queries. A figure with no value is left out. The
+ * first render waits for them, on the server too; a new `match` keeps the figures shown until its own are in.
  */
 export function useShowcaseDatasetFigures(
   datasetId: string,
   figures: readonly ShowcaseDatasetFigure[],
+  match: GridMatch = EVERY_ROW_MATCH,
 ): ReadonlyMap<string, number> {
+  // A render for a new filter or search waits in the background, so the figures on screen never blank.
+  const shown = React.useDeferredValue(match);
   const fields = [...new Set(figures.map(({ field }: ShowcaseDatasetFigure): string => field))];
   const result = useApiSuspenseQuery((api) =>
     api.showcaseDatasets.analytics.queryOptions({
       params: { id: datasetId },
       body: {
         kind: "groups",
-        match: { filter: null, search: "" },
+        match: { filter: shown.filter, search: shown.search },
         levels: [],
         measures: fields.map((field: string) => ({
           id: field,

@@ -5,6 +5,7 @@
 // Each scenario computes its figures with its dataset's `kpis(rows)`; the band only writes them, through the
 // formatting domain, in the viewer's locale.
 
+import type { GridFilterCondition, GridMatch } from "@repo/contracts";
 import {
   deriveKpiDisplay,
   formatCellValue,
@@ -148,6 +149,41 @@ export function scenarioKpiBand<TRecord>(options: ScenarioKpiBandOptions<TRecord
       },
     },
   };
+}
+
+/**
+ * A small feature of the example's own, as {@link scenarioKpiBand}, for a table whose rows the API pages: it draws
+ * `band` above the toolbar with the filter and search the table shows, so the band's figures, which the API works out
+ * (`useShowcaseDatasetFigures`), are of every matching row, on every page, and follow each change.
+ */
+export function serverKpiBand(band: (match: GridMatch) => React.ReactNode): DataTableFeature {
+  return {
+    id: "scenarioKpiBand",
+    requires: [],
+    tableFeatures: {},
+    slots: {
+      wrapRoot: (children, view): React.ReactNode => {
+        const { filter, search } = view.runtime.query;
+        return (
+          <>
+            {band({ filter, search })}
+            {children}
+          </>
+        );
+      },
+    },
+  };
+}
+
+/**
+ * The rows of `match` that `condition` also keeps, such as the factories shown that are below the goal: the condition
+ * joins the filter's root when that is an "and", and otherwise sits beside it, so the filter nests no deeper than it must.
+ */
+export function matchWith(match: GridMatch, condition: GridFilterCondition): GridMatch {
+  const { filter, search } = match;
+  if (filter === null) return { search, filter: { kind: "group", combinator: "and", children: [condition] } };
+  if (filter.combinator === "and") return { search, filter: { ...filter, children: [...filter.children, condition] } };
+  return { search, filter: { kind: "group", combinator: "and", children: [filter, condition] } };
 }
 
 /**

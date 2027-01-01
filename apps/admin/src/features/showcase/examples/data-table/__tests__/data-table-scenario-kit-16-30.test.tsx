@@ -6,6 +6,8 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   dataTableKpis,
   kpiComparison,
+  kpiFigures,
+  kpisFromFigures,
   kpisOverRows,
   kpiValueText,
   ScenarioKpiBand,
@@ -112,5 +114,27 @@ describe("kpisOverRows", () => {
 
   it("gives zero for every roll-up of no rows", () => {
     expect(kpisOverRows(AGGREGATIONS, []).map((kpi) => kpi.value.current)).toEqual([0, 0, 0, 0, 0]);
+  });
+});
+
+describe("the key figures the API works out", () => {
+  const SUM: ShowcaseKpi = { ...SALES, id: "sales", source: { columnId: "amount", aggregation: "sum" } };
+  const COUNT: ShowcaseKpi = { ...SALES, id: "orders", source: { columnId: "id", aggregation: "count" } };
+  const PLAIN: ShowcaseKpi = { ...SALES, source: undefined };
+
+  it("asks for the figure of each one that rolls up a column", () => {
+    expect(kpiFigures([SUM, PLAIN, COUNT])).toEqual([
+      { field: "amount", aggregation: "sum" },
+      { field: "id", aggregation: "count" },
+    ]);
+  });
+
+  it("reads each from the API's figures, keeping the dataset's value where the API gave none", () => {
+    const figures = new Map([["amount:sum", 1250]]);
+    expect(kpisFromFigures([SUM, COUNT, PLAIN], figures).map((kpi) => kpi.value.current)).toEqual([
+      1250,
+      COUNT.value.current,
+      PLAIN.value.current,
+    ]);
   });
 });

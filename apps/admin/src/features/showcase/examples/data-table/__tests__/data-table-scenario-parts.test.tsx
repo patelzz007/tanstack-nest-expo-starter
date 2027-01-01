@@ -3,6 +3,7 @@
 // for either polarity) or nothing; the band feature rolls up only the rows its schema reads; a record is read back
 // through its schema; the local command port applies what it is sent; a column's choices become presets; the Export
 // menu saves to a sink when given one.
+import type { GridFilterCondition, GridFilterGroup } from "@repo/contracts";
 import { ColumnFormatSchema } from "@repo/ui-kit-logic";
 import { DataTable, type DataTableColumnDef, type GridRowActionCommand } from "@repo/ui/components/data-table";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -14,6 +15,7 @@ import {
   compactMoneyKpi,
   exportingTo,
   localCommandPort,
+  matchWith,
   recordOf,
   ScenarioKpiBand,
   scenarioKpiBand,
@@ -211,5 +213,26 @@ describe("choicePresets", () => {
         search: "",
       },
     ]);
+  });
+});
+
+describe("matchWith", () => {
+  const BELOW: GridFilterCondition = { kind: "condition", field: "otif", operator: "lt", value: 95 };
+  const CALL: GridFilterCondition = { kind: "condition", field: "call", operator: "eq", value: "Exit" };
+
+  it("keeps the rows of a match that a condition also keeps, nesting the filter no deeper than it must", () => {
+    expect(matchWith({ filter: null, search: "steel" }, BELOW)).toEqual({
+      search: "steel",
+      filter: { kind: "group", combinator: "and", children: [BELOW] },
+    });
+    expect(matchWith({ filter: { kind: "group", combinator: "and", children: [CALL] }, search: "" }, BELOW)).toEqual({
+      search: "",
+      filter: { kind: "group", combinator: "and", children: [CALL, BELOW] },
+    });
+    const either: GridFilterGroup = { kind: "group", combinator: "or", children: [CALL] };
+    expect(matchWith({ filter: either, search: "" }, BELOW)).toEqual({
+      search: "",
+      filter: { kind: "group", combinator: "and", children: [either, BELOW] },
+    });
   });
 });

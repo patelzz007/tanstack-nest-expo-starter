@@ -11,6 +11,7 @@ import { formatCount, formatPercent, formatPercentChange } from "@repo/ui/lib/fo
 import type * as React from "react";
 import { z } from "zod";
 
+import { figureKey, type ShowcaseDatasetFigure } from "@/features/showcase/application/showcase-dataset-source";
 import type { ShowcaseKpi } from "@/features/showcase/utils/showcase-presentation";
 
 /** The locale the showcase writes its figures in. */
@@ -178,5 +179,25 @@ export function kpisOverRows(kpis: readonly ShowcaseKpi[], rows: readonly object
     if (kpi.source === undefined) return kpi;
     const current = rollUp(numbersOf(rows, kpi.source.columnId), kpi.source.aggregation);
     return { ...kpi, value: { ...kpi.value, current } };
+  });
+}
+
+/** The figures the API works out for the key figures that roll up a column, for `useShowcaseDatasetFigures`. */
+export function kpiFigures(kpis: readonly ShowcaseKpi[]): ShowcaseDatasetFigure[] {
+  return kpis.flatMap((kpi: ShowcaseKpi): ShowcaseDatasetFigure[] =>
+    kpi.source === undefined ? [] : [{ field: kpi.source.columnId, aggregation: kpi.source.aggregation }],
+  );
+}
+
+/**
+ * The key figures with each one that rolls up a column read from the figures the API worked out over the current rows
+ * (`useShowcaseDatasetFigures` of `kpiFigures`), so they follow every change. A figure the API gave no value for, or
+ * one with no column, keeps the dataset's value.
+ */
+export function kpisFromFigures(kpis: readonly ShowcaseKpi[], figures: ReadonlyMap<string, number>): ShowcaseKpi[] {
+  return kpis.map((kpi: ShowcaseKpi): ShowcaseKpi => {
+    if (kpi.source === undefined) return kpi;
+    const current = figures.get(figureKey({ field: kpi.source.columnId, aggregation: kpi.source.aggregation }));
+    return current === undefined ? kpi : { ...kpi, value: { ...kpi.value, current } };
   });
 }
