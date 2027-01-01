@@ -10,6 +10,7 @@ import {
   analyticsCell,
   DataTable,
   matrixPreset,
+  SIDE_SHEET_COLUMN_ID,
   sideSheet,
   sorting,
   type DataTableColumnDef,
@@ -144,9 +145,12 @@ const COLUMNS: readonly DataTableColumnDef<FreightRow>[] = [
   },
 ];
 
-/** The origin pinned at the start and the imbalance at the end, the busiest origins first. */
+/**
+ * The origin pinned at the start, and the imbalance and the side sheet's open buttons at the end, the busiest origins
+ * first. The open buttons are pinned because the column window mounts only the scrolling columns in view.
+ */
 const INITIAL_STATE: Partial<GridState> = {
-  columnPinning: { start: ["origin"], end: ["imbalance"] },
+  columnPinning: { start: ["origin"], end: ["imbalance", SIDE_SHEET_COLUMN_ID] },
   sorting: [{ id: "totalHeadhaul", desc: true }],
 };
 

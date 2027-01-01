@@ -360,7 +360,7 @@ so nothing new is needed.
 - **KPIs:** Headhaul TEU (sum of `totalHeadhaul`), Backhaul TEU (sum of `totalBackhaul`), Imbalance.
 - **Size:** 10 origin ports × 10 destinations (fixed), max 10.
 - **Defined by us:** the ten APAC ports, TEU volumes, rates and transit times; no lane from a port to itself.
-- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-12.tsx`, `DataTable` on the plain path: `sorting()`, `matrixPreset()` (`columnPinning()` with the origin at the start and the imbalance at the end, `virtualization()` of rows and columns, `keyboardNavigation()`), `sideSheet()` with a port's lanes, rates and transit, and the example's KPI band feature (`scenarioKpiBand`). Renderers: bar (`split`, headhaul over backhaul on one shared TEU scale) per destination, heatmap (row totals), percentage (imbalance). Not yet: `cellSelection()` and `detailPanel({ variant: "dialog" })` (TODO(#51 engine)); the side sheet stands in for the lane dialog.
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-12.tsx`, `DataTable` on the plain path: `sorting()`, `matrixPreset()` (`columnPinning()` with the origin at the start and the imbalance and the side sheet's open buttons at the end, `virtualization()` of rows and columns, `keyboardNavigation()`), `sideSheet()` with a port's lanes, rates and transit, and the example's KPI band feature (`scenarioKpiBand`). Renderers: bar (`split`, headhaul over backhaul on one shared TEU scale) per destination, heatmap (row totals), percentage (imbalance). Not yet: `cellSelection()` and `detailPanel({ variant: "dialog" })` (TODO(#51 engine)); the side sheet stands in for the lane dialog.
 
 ### 13. HR Scorecard
 

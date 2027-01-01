@@ -90,7 +90,10 @@ describe("DataTableScenario12Example", () => {
     const user = userEvent.setup();
     render(<DataTableScenario12Example />, { wrapper: UiKitTestProviders });
     const origin = firstOrigin();
-    await user.click(screen.getByRole("button", { name: `Open ${origin.origin}` }));
+    const opener = screen.getByRole("button", { name: `Open ${origin.origin}` });
+    // Pinned at the row's end, so the button is in view however far the lanes scroll.
+    expect(opener.closest("td")?.getAttribute("data-pinned")).toBe("end");
+    await user.click(opener);
     const sheet = await screen.findByRole("dialog", { name: `Lanes from ${origin.origin}` });
     const lanes = within(sheet).getByRole("table", { name: `Lanes from ${origin.origin}` });
     expect(within(lanes).getAllByRole("row")).toHaveLength(FREIGHT_PORTS.length);
