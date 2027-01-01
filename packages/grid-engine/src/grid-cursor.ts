@@ -24,10 +24,13 @@ export const GridPositionSchema = z.discriminatedUnion("kind", [
 ]);
 export type GridPosition = z.infer<typeof GridPositionSchema>;
 
-/** What a cursor belongs to: the order, the filter and the search. A page size may change between pages. */
-export function queryFingerprint(order: GridOrder, match: GridMatch): string {
+/**
+ * What a cursor belongs to: the order, the filter and the search, and of tree rows the level (its parent's id, or
+ * `null` at the top). A page size may change between pages.
+ */
+export function queryFingerprint(order: GridOrder, match: GridMatch, level?: string | null): string {
   return createHash("sha256")
-    .update(JSON.stringify([order, match]))
+    .update(JSON.stringify(level === undefined ? [order, match] : [order, match, level]))
     .digest("base64url")
     .slice(0, FINGERPRINT_LENGTH);
 }

@@ -10,6 +10,7 @@ import type {
   GridPage,
   GridPagination,
   GridQuery,
+  GridTreeQuery,
 } from "@repo/contracts";
 import { GRID_MAX_FACET_VALUES } from "@repo/contracts";
 
@@ -18,6 +19,7 @@ import { gridCursor, queryFingerprint, readGridCursor } from "./grid-cursor.js";
 import { type GridOrder, type GridOrderKey, translateSorting } from "./grid-order.js";
 import { type GridPredicate, type GridTextOp, type GridTranslation, translateMatch } from "./grid-predicate.js";
 import { GridRefusal } from "./grid-refusal.js";
+import { treeLevel } from "./grid-tree.js";
 
 /** A test of a row, compiled once for a query. */
 export type RowTest<TRow> = (row: TRow) => boolean;
@@ -165,6 +167,16 @@ interface KeyedRow<TRow> {
   readonly key: readonly GridScalar[];
 }
 
+/** Some rows with their sort values, in an order. */
+function sortedRows<TRow>(rows: readonly TRow[], catalog: GridCatalog<TRow>, order: GridOrder): KeyedRow<TRow>[] {
+  const keyOf = sortKeyOf(order, catalog);
+  const compare = compareSortKeys(order, catalog);
+  const keyed = rows.map((row: TRow): KeyedRow<TRow> => ({ row, key: keyOf(row) }));
+  keyed.sort((left: KeyedRow<TRow>, right: KeyedRow<TRow>): number => compare(left.key, right.key));
+
+  return keyed;
+}
+
 /** The rows a match matches, in an order. */
 function sortedMatches<TRow>(
   rows: readonly TRow[],
@@ -172,13 +184,7 @@ function sortedMatches<TRow>(
   predicate: GridPredicate,
   order: GridOrder,
 ): KeyedRow<TRow>[] {
-  const test = compilePredicate(predicate, catalog);
-  const keyOf = sortKeyOf(order, catalog);
-  const compare = compareSortKeys(order, catalog);
-  const matches = rows.filter(test).map((row: TRow): KeyedRow<TRow> => ({ row, key: keyOf(row) }));
-  matches.sort((left: KeyedRow<TRow>, right: KeyedRow<TRow>): number => compare(left.key, right.key));
-
-  return matches;
+  return sortedRows(rows.filter(compilePredicate(predicate, catalog)), catalog, order);
 }
 
 /** The rows a match matches, in the order the sorting asks for. Fails as invalid input for a field the catalog lacks. */
@@ -249,18 +255,43 @@ function pageOf<TRow>(
 }
 
 /**
- * One page of the rows a grid query asks for, with the total count (spec §5.2). The rows are sorted and filtered here;
- * grouping is the client's, so a query that groups is refused. Fails as invalid input, by field, for anything the
- * catalog does not allow.
+ * One level of tree rows (#51, D3): the rows under the query's parent, or the top level, that stay under its filter and
+ * search, sorted within the level and paged, each with its node.
  */
-export function pageRows<TRow>(rows: readonly TRow[], catalog: GridCatalog<TRow>, query: GridQuery): GridPage<TRow> {
+function pageTreeLevel<TRow>(
+  rows: readonly TRow[],
+  catalog: GridCatalog<TRow>,
+  query: GridTreeQuery,
+  predicate: GridPredicate,
+  order: GridOrder,
+): GridPage<TRow> {
+  const parentId = query.parentId ?? null;
+  const level = treeLevel(rows, catalog, predicate.kind === "all" ? null : compilePredicate(predicate, catalog), parentId);
+  const match = { filter: query.filter, search: query.search };
+  const page = pageOf(sortedRows(level.rows, catalog, order), catalog, order, query.pagination, queryFingerprint(order, match, parentId));
+
+  return { ...page, tree: page.rows.map(level.nodeOf) };
+}
+
+/**
+ * One page of the rows a grid query asks for, with the total count (spec §5.2). The rows are sorted and filtered here;
+ * grouping is the client's, so a query that groups is refused. Over tree rows (a catalog with a parent field) the page
+ * is one level, the top or the one under `parentId`, and says each row's node; a parent asked of rows that form no
+ * tree is refused. Fails as invalid input, by field, for anything the catalog does not allow.
+ */
+export function pageRows<TRow>(rows: readonly TRow[], catalog: GridCatalog<TRow>, query: GridTreeQuery): GridPage<TRow> {
   if (query.grouping.length > 0) {
     throw new GridRefusal(INVALID_QUERY, {
       "body.grouping": ["This grid groups the rows it shows itself"],
     });
   }
+  const tree = catalog.parentField !== undefined;
+  if (!tree && query.parentId !== undefined && query.parentId !== null) {
+    throw new GridRefusal(INVALID_QUERY, { "body.parentId": ["These rows form no tree"] });
+  }
   const predicate = orRefuse(translateMatch(query, catalog, "body"));
   const order = orRefuse(translateSorting(query.sorting, catalog, "body.sorting"));
+  if (tree) return pageTreeLevel(rows, catalog, query, predicate, order);
   const matches = sortedMatches(rows, catalog, predicate, order);
 
   return pageOf(

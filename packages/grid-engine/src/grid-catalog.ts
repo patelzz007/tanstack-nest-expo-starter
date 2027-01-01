@@ -54,6 +54,11 @@ export interface GridCatalog<TRow> {
   readonly searchFields: readonly GridFieldSpec<TRow>[];
   /** A sortable field that no two rows share. It ends every order, so that pages never repeat or skip a row. */
   readonly idField: GridFieldSpec<TRow>;
+  /**
+   * The field that holds a row's parent id (#51, D3), when the rows form a tree: empty at the top level. A page then
+   * holds one level, and a row stays when it or a row under it matches.
+   */
+  readonly parentField?: GridFieldSpec<TRow>;
 }
 
 /**
@@ -74,12 +79,13 @@ function fieldNamed<TRow>(fields: ReadonlyMap<string, GridFieldSpec<TRow>>, name
 }
 
 /**
- * The allow-list of a grid. `search` names the text fields the global search looks in, and `id` the unique field that
- * ends every order. A catalog that breaks these rules throws when the module loads.
+ * The allow-list of a grid. `search` names the text fields the global search looks in, `id` the unique field that
+ * ends every order, and `parent`, for tree rows, the text field that holds a row's parent id. A catalog that breaks
+ * these rules throws when the module loads.
  */
 export function defineGridCatalog<TRow>(
   fields: readonly GridFieldSpec<TRow>[],
-  options: { readonly search: readonly string[]; readonly id: string },
+  options: { readonly search: readonly string[]; readonly id: string; readonly parent?: string | null },
 ): GridCatalog<TRow> {
   const byName = new Map<string, GridFieldSpec<TRow>>();
   for (const spec of fields) {
@@ -105,6 +111,11 @@ export function defineGridCatalog<TRow>(
   }
   const idField = fieldNamed(byName, options.id);
   if (!idField.sortable || idField.nullable) throw new Error("The id field must be sortable and never empty");
+  if (options.parent === undefined || options.parent === null) return { fields: byName, searchFields, idField };
+  const parentField = fieldNamed(byName, options.parent);
+  if (parentField.kind !== "text" || !parentField.nullable || parentField === idField) {
+    throw new Error("The parent field must be a text field other than the id, empty at the top level");
+  }
 
-  return { fields: byName, searchFields, idField };
+  return { fields: byName, searchFields, idField, parentField };
 }

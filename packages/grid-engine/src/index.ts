@@ -13,6 +13,7 @@ export * from "./grid-order.js";
 export * from "./grid-pivot.js";
 export * from "./grid-predicate.js";
 export * from "./grid-refusal.js";
+export * from "./grid-tree.js";
 export * from "./in-memory-grid.js";
 export * from "./instant-text.js";
 export * from "./prisma-where.js";

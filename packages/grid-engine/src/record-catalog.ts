@@ -83,8 +83,15 @@ function specOf(field: RecordField, rowId: string): GridFieldSpec<GridRecord> {
   return measure === null ? { ...base, ...list } : { ...base, ...list, measure };
 }
 
-/** The catalog of records described by `fields`, whose id is `rowId`. The global search looks in its searchable text and list fields. */
-export function recordCatalog(fields: readonly RecordField[], rowId: string): GridCatalog<GridRecord> {
+/**
+ * The catalog of records described by `fields`, whose id is `rowId`, and of tree rows whose parent id is `parentField`.
+ * The global search looks in its searchable text and list fields.
+ */
+export function recordCatalog(
+  fields: readonly RecordField[],
+  rowId: string,
+  parentField: string | null = null,
+): GridCatalog<GridRecord> {
   return defineGridCatalog<GridRecord>(
     fields.map((field: RecordField): GridFieldSpec<GridRecord> => specOf(field, rowId)),
     {
@@ -92,6 +99,7 @@ export function recordCatalog(fields: readonly RecordField[], rowId: string): Gr
         .filter(({ searchable, kind }: RecordField): boolean => searchable && (kind === "text" || kind === "multi"))
         .map(({ name }: RecordField): string => name),
       id: rowId,
+      parent: parentField,
     },
   );
 }
