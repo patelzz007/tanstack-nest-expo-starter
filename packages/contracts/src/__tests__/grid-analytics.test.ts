@@ -6,6 +6,7 @@ import {
   GRID_MAX_ANALYTICS_LEVELS,
   GRID_MAX_ANALYTICS_NODES,
   GRID_MAX_EXPANDED_GROUPS,
+  GRID_MAX_GROUP_FILTERS,
   GRID_MAX_GROUP_PAGE_SIZE,
   GRID_MAX_GROUP_SORTS,
   GRID_MAX_PIVOT_GROUPS,
@@ -143,6 +144,44 @@ describe("a grouped view's request", () => {
     const cursors = [{ path: [], cursor: "x" }];
     expect(GridAnalyticsGroupsRequestSchema.parse({ ...request, cursors }).cursors).toEqual(cursors);
   });
+
+  it("reads group filters and a percentage of the parent's total", () => {
+    const having: GridAnalyticsGroupsRequest["having"] = [
+      { depth: 1, measure: "revenue", aggregator: "sum", operator: "gte", value: "1500.5" },
+    ];
+    const measures: GridAnalyticsGroupsRequest["measures"] = [
+      {
+        id: "revenue",
+        field: "amount",
+        aggregations: ["sum", "percentOfTotal"],
+        scale: 4,
+        rounding: "half-even",
+        percentOf: "parent",
+      },
+    ];
+    const parsed = GridAnalyticsGroupsRequestSchema.parse({ ...request, measures, having });
+    expect(parsed.having).toEqual(having);
+    expect(parsed.measures.at(0)?.percentOf).toBe("parent");
+  });
+
+  it("refuses a group filter on a level or aggregate it lacks, a value that is not decimal text, and too many", () => {
+    const filter = { depth: 0, measure: "revenue", aggregator: "sum", operator: "gt", value: "10" };
+    const parse = (having: readonly object[]): boolean =>
+      GridAnalyticsGroupsRequestSchema.safeParse({ ...request, having }).success;
+    expect(parse([filter])).toBe(true);
+    expect(parse([{ ...filter, depth: 2 }])).toBe(false);
+    expect(parse([{ ...filter, measure: "cost" }])).toBe(false);
+    expect(parse([{ ...filter, aggregator: "max" }])).toBe(false);
+    expect(parse([{ ...filter, operator: "like" }])).toBe(false);
+    for (const value of [10, "1e3", "01", "", { minor: "10" }, ["10"], null]) expect(parse([{ ...filter, value }])).toBe(false);
+    expect(parse(Array.from({ length: GRID_MAX_GROUP_FILTERS + 1 }, () => filter))).toBe(false);
+    expect(
+      GridAnalyticsGroupsRequestSchema.safeParse({
+        ...request,
+        measures: [{ id: "revenue", field: "amount", aggregations: ["sum"], scale: 2, rounding: "half-even", percentOf: "row" }],
+      }).success,
+    ).toBe(false);
+  });
 });
 
 describe("a pivot's request", () => {
@@ -167,6 +206,12 @@ describe("a grouped view's answer", () => {
     expect(schema.parse(tree)).toEqual(tree);
     const output = item(schema);
     expect(output.schema.parse(z.encode(output.schema, tree))).toEqual(tree);
+  });
+
+  it("reads the groups the group filters hid, and refuses a count that is not whole", () => {
+    const tree = { ...answer(chain(1)), hidden: { groups: 2, rows: 7 } };
+    expect(schema.parse(tree)).toEqual(tree);
+    expect(schema.safeParse({ ...tree, hidden: { groups: 1.5, rows: 7 } }).success).toBe(false);
   });
 
   it("reads closed groups and records with no level", () => {

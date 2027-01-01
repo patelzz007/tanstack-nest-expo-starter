@@ -29,6 +29,7 @@ import {
   AggregateEntryWireSchema,
   type AggregateEntryWire,
   AggregatorIdSchema,
+  DecimalWireSchema,
   GRID_DECIMAL_MAX_SCALE,
   GRID_MAX_GROUPING,
   GridFieldSchema,
@@ -61,15 +62,22 @@ export const GRID_MAX_ANALYTICS_NODES = 5000;
 export const GRID_MAX_PIVOT_GROUPS = 10_000;
 /** The most column paths one pivot may spread across. Groups beyond them are left out and counted as truncated. */
 export const GRID_MAX_PIVOT_COLUMNS = 200;
+/** How many group filters (`having`) one grouped view may have. */
+export const GRID_MAX_GROUP_FILTERS = 50;
 
-/** The aggregations a server computes. Money sums, averages and extremes stay in exact minor units. */
-export const GRID_ANALYTICS_AGGREGATORS: readonly ["sum", "average", "min", "max", "count", "distinctCount"] = [
+/**
+ * The aggregations a server computes, by name: a grid names one, it never sends code. Money sums, averages and extremes
+ * stay in exact minor units. `percentOfTotal` is a group's sum as a share of a base sum (0.25 is 25%), rounded to the
+ * measure's `scale`: the grand total's, or the parent group's (`percentOf`).
+ */
+export const GRID_ANALYTICS_AGGREGATORS: readonly ["sum", "average", "min", "max", "count", "distinctCount", "percentOfTotal"] = [
   "sum",
   "average",
   "min",
   "max",
   "count",
   "distinctCount",
+  "percentOfTotal",
 ];
 export const GridAnalyticsAggregatorSchema = z.enum(GRID_ANALYTICS_AGGREGATORS);
 export type GridAnalyticsAggregator = z.infer<typeof GridAnalyticsAggregatorSchema>;
@@ -82,7 +90,8 @@ function isDistinct(values: readonly string[]): boolean {
 /**
  * One measure: a field the server's catalog lets it aggregate, and the aggregations each group shows. Whether the field
  * is money, and in which currency, is the catalog's to say, never the request's. An average is rounded to `scale`
- * decimal places with `rounding`; money is always rounded to a whole minor unit.
+ * decimal places with `rounding`; money is always rounded to a whole minor unit. A `percentOfTotal` divides by the grand
+ * total's sum, or with `percentOf: "parent"` by the sum of the group's parent (the grand total's for a top-level group).
  */
 export const GridAnalyticsMeasureSchema = z.strictObject({
   id: GridFieldSchema,
@@ -94,6 +103,7 @@ export const GridAnalyticsMeasureSchema = z.strictObject({
     .refine(isDistinct, { error: "Ask for each aggregation once" }),
   scale: z.number().int().min(0).max(GRID_DECIMAL_MAX_SCALE),
   rounding: GridRoundingModeSchema,
+  percentOf: z.enum(["grand", "parent"]).optional(),
 });
 export type GridAnalyticsMeasure = z.infer<typeof GridAnalyticsMeasureSchema>;
 
@@ -148,6 +158,30 @@ export const GridGroupPageSizeSchema = z.strictObject({
 });
 export type GridGroupPageSize = z.infer<typeof GridGroupPageSizeSchema>;
 
+/** How a group filter compares a group's aggregate with its value. */
+export const GridGroupComparisonSchema = z.enum(["eq", "ne", "gt", "gte", "lt", "lte"]);
+export type GridGroupComparison = z.infer<typeof GridGroupComparisonSchema>;
+
+/**
+ * One group filter (`having`): the groups of level `depth` (0 for the top level) whose aggregate `aggregator` of
+ * `measure` fails the comparison with `value` are left out, and counted in the answer's `hidden`. The value is exact
+ * decimal text, a scalar: money compares in major units (`"1500.5"` is 1,500.50), a percentage as a fraction
+ * (`"0.25"`). An aggregate that is no number (empty, a division by zero, an error) fails every comparison. A hidden
+ * group still counts in its parent's rows and aggregates.
+ */
+export const GridGroupFilterSchema = z.strictObject({
+  depth: z
+    .number()
+    .int()
+    .min(0)
+    .max(GRID_MAX_ANALYTICS_LEVELS - 1),
+  measure: GridFieldSchema,
+  aggregator: GridAnalyticsAggregatorSchema,
+  operator: GridGroupComparisonSchema,
+  value: DecimalWireSchema,
+});
+export type GridGroupFilter = z.infer<typeof GridGroupFilterSchema>;
+
 /** The text of a path, to compare paths. */
 function pathText(path: readonly z.infer<typeof GroupKeySchema>[]): string {
   return JSON.stringify(path);
@@ -162,6 +196,7 @@ function pathText(path: readonly z.infer<typeof GroupKeySchema>[]): string {
  *   past the list takes the last size. `groupPageSizes` gives one group its own, such as one whose "Show more" was
  *   pressed, so the rest of its depth stays as it is.
  * - `cursors` start a group's page after an earlier answer's cursor, for a reader that pages on.
+ * - `having` leaves out the groups whose aggregates fail a group filter; none when left out.
  */
 export const GridAnalyticsGroupsRequestSchema = z
   .strictObject({
@@ -178,6 +213,7 @@ export const GridAnalyticsGroupsRequestSchema = z
       .max(GRID_MAX_ANALYTICS_LEVELS + 1),
     groupPageSizes: z.array(GridGroupPageSizeSchema).max(GRID_MAX_GROUP_CURSORS),
     cursors: z.array(GridGroupCursorSchema).max(GRID_MAX_GROUP_CURSORS),
+    having: z.array(GridGroupFilterSchema).max(GRID_MAX_GROUP_FILTERS).optional(),
   })
   .refine(({ levels }): boolean => isDistinct(levels.map((level: GridAnalyticsLevel): string => level.field)), {
     error: "Group by each field once",
@@ -195,6 +231,18 @@ export const GridAnalyticsGroupsRequestSchema = z
       );
     },
     { error: "A group order names a measure the request does not aggregate", path: ["levels"] },
+  )
+  .refine(
+    ({ levels, measures, having }): boolean =>
+      (having ?? []).every(
+        (filter: GridGroupFilter): boolean =>
+          filter.depth < levels.length &&
+          measures.some(
+            (measure: GridAnalyticsMeasure): boolean =>
+              measure.id === filter.measure && measure.aggregations.includes(filter.aggregator),
+          ),
+      ),
+    { error: "A group filter names a level or an aggregate the request does not have", path: ["having"] },
   )
   .refine(({ cursors }): boolean => isDistinct(cursors.map((cursor: GridGroupCursor): string => pathText(cursor.path))), {
     error: "Give each group one cursor",
@@ -302,6 +350,12 @@ export interface GridAnalyticsGroupRow<TRow> {
   readonly children: GridAnalyticsChildren<TRow> | null;
 }
 
+/** The groups a grouped view's group filters left out, and the records in them. */
+export interface GridHiddenGroups {
+  readonly groups: number;
+  readonly rows: number;
+}
+
 /**
  * A grouped view's answer.
  *
@@ -309,6 +363,8 @@ export interface GridAnalyticsGroupRow<TRow> {
  * - `childCount` counts the top level's children.
  * - `children` holds their first page.
  * - `total` holds the grand total's aggregates, or `null` when it was not asked for.
+ * - `hidden` counts the groups the request's group filters left out, over the whole tree, open or not, and their
+ *   records; it is left out when the request has no group filters.
  * - `idField` is the field that names a record: a grid that acts on picked records and whole groups together names
  *   the records by it.
  */
@@ -318,6 +374,7 @@ export interface GridAnalyticsGroupsResult<TRow> {
   readonly childCount: number;
   readonly total: { readonly aggregates: readonly AggregateEntryWire[] } | null;
   readonly idField: string;
+  readonly hidden?: GridHiddenGroups;
   readonly children: GridAnalyticsChildren<TRow>;
 }
 
@@ -406,6 +463,7 @@ export function GridAnalyticsGroupsResultSchema<TRow, TWire = TRow>(
       childCount: CountSchema,
       total: z.strictObject({ aggregates: AggregatesSchema }).nullable(),
       idField: GridFieldSchema,
+      hidden: z.strictObject({ groups: CountSchema, rows: CountSchema }).optional(),
       children: childrenAt(row, 0),
     })
     .refine(({ children }): boolean => countGridAnalyticsNodes(children) <= GRID_MAX_ANALYTICS_NODES, {
