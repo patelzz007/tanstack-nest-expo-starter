@@ -16,11 +16,11 @@ import {
   SYNC_DURATION_MS,
 } from "@/features/showcase/examples/data-table/data-table-recipe-animated-icons";
 import {
-  CHANGES,
+  CHANGES_DATASET,
   changeRowStatus,
   DataTableRecipeChangeReview,
-  decide,
-  pendingCount,
+  decisionCommand,
+  waitingOf,
 } from "@/features/showcase/examples/data-table/data-table-recipe-change-review";
 import {
   DataTableRecipeCrmEmployees,
@@ -346,12 +346,11 @@ describe("DataTableRecipeFileBrowser", () => {
 });
 
 describe("DataTableRecipeChangeReview", () => {
-  it("decides one change, counts the rest, and reads a kind as a mark", () => {
-    const decided = decide(CHANGES, "c-1", "approved");
-
-    expect(decided.find((change) => change.id === "c-1")?.decision).toBe("approved");
-    expect(pendingCount(CHANGES)).toBe(CHANGES.length);
-    expect(pendingCount(decided)).toBe(CHANGES.length - 1);
+  it("decides one change as a change of its decision, and reads a kind as a mark", () => {
+    expect(decisionCommand("c-1", "approved").changes).toEqual([
+      { datasetId: CHANGES_DATASET, rowId: "c-1", changes: { decision: "approved" }, version: null },
+    ]);
+    expect(waitingOf(new Map())).toBe(0);
     expect(changeRowStatus("removed")).toBe("deleted");
     expect(changeRowStatus("renamed")).toBeNull();
   });
