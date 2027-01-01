@@ -37,6 +37,15 @@ export type SloRow = z.output<typeof SloRowSchema>;
 
 const SERVICES = ["Checkout", "Payments", "Search", "Catalogue", "Auth", "Notifications"];
 const INDICATORS = ["availability", "p95 latency under 300 ms", "successful writes"];
+/** One SLO's service and what it measures. */
+interface SloName {
+  readonly service: string;
+  readonly indicator: string;
+}
+/** Every service with every indicator: 18 names, one for each SLO. */
+const SLO_NAMES: readonly SloName[] = SERVICES.flatMap((service): SloName[] =>
+  INDICATORS.map((indicator): SloName => ({ service, indicator })),
+);
 /** How the states are spread over the 18 SLOs: 3 exhausted, 5 at risk, the rest healthy. */
 const STATE_PLAN: readonly z.output<typeof StateSchema>[] = [
   ...Array.from({ length: 3 }, (): z.output<typeof StateSchema> => "exhausted"),
@@ -60,7 +69,12 @@ function budgetFor(random: SampleRandom, state: z.output<typeof StateSchema>): n
 function generate(random: SampleRandom, size: number): SloRow[] {
   const owners = sampleTeam(random.fork("owners"), 5);
   const states = random.sample(STATE_PLAN, STATE_PLAN.length);
+  // Each SLO takes a name no other has, after its own service, so a row's menu and panel are named apart.
+  const taken = new Set<SloName>();
   return states.slice(0, size).map((state, index): SloRow => {
+    const picked = random.pick(SLO_NAMES.filter((name): boolean => !taken.has(name)));
+    taken.add(picked);
+    const { service, indicator } = picked;
     const objective = random.pick([99, 99.5, 99.9, 99.95]);
     const budget = 100 - objective;
     const budgetLeft = budgetFor(random, state);
@@ -69,8 +83,8 @@ function generate(random: SampleRandom, size: number): SloRow[] {
     const level = Math.round((100 - errorRate) * 1000) / 1000;
     return {
       id: recordId("SLO", index + 1, 3),
-      service: random.pick(SERVICES),
-      name: `${random.pick(SERVICES)} ${random.pick(INDICATORS)}`,
+      service,
+      name: `${service} ${indicator}`,
       owner: random.pick(owners).fullName,
       objective,
       window: random.pick(SloRowSchema.shape.window.options),
