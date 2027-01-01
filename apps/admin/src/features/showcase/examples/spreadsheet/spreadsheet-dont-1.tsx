@@ -1,8 +1,8 @@
-import { Spreadsheet, type SpreadsheetCellsChange, type SpreadsheetColumns } from "@repo/ui/components/legacy/spreadsheet";
-import * as React from "react";
+import { Spreadsheet, type SpreadsheetColumn } from "@repo/ui/components/spreadsheet";
+import type * as React from "react";
 import { z } from "zod";
 
-import { formatMoney, parsePrice, parseQuantity } from "./spreadsheet-sample";
+import { RINGGIT, SHEET_LOCALE } from "./spreadsheet-sample";
 
 // The total is stored and writable here, so it goes stale the moment Quantity or Unit price changes, and a reader
 // can type a total that no longer matches the row.
@@ -17,60 +17,27 @@ const storedLineSchema = z.object({
 export type StoredLine = z.output<typeof storedLineSchema>;
 
 const LINES: readonly StoredLine[] = storedLineSchema.array().parse([
-  { id: "b-1", item: "Laptops", quantity: 4, unitPrice: 1450, total: 5800 },
-  { id: "b-2", item: "Monitors", quantity: 8, unitPrice: 320, total: 2560 },
-  { id: "b-3", item: "Design tool seats", quantity: 6, unitPrice: 144, total: 864 },
+  { id: "b-1", item: "Laptops", quantity: 4, unitPrice: 5450, total: 21_800 },
+  { id: "b-2", item: "Monitors", quantity: 8, unitPrice: 1320, total: 10_560 },
+  { id: "b-3", item: "Design tool seats", quantity: 6, unitPrice: 640, total: 3840 },
 ]);
 
+/** A stored line's stable id. */
 function getLineId(line: StoredLine): string {
   return line.id;
 }
 
-const NUMERIC_CELL = "text-end tabular-nums";
-
-const COLUMNS: SpreadsheetColumns<StoredLine> = [
-  { accessorKey: "item", header: "Item", size: 220, meta: { cellEdit: { control: "text", clearValue: "" } } },
-  {
-    accessorKey: "quantity",
-    header: "Quantity",
-    size: 110,
-    meta: { cellClassName: NUMERIC_CELL, cellEdit: { control: "text", parse: parseQuantity, clearValue: 0 } },
-  },
-  {
-    accessorKey: "unitPrice",
-    header: "Unit price",
-    size: 130,
-    cell: ({ row }): string => formatMoney(row.original.unitPrice),
-    meta: { cellClassName: NUMERIC_CELL, cellEdit: { control: "text", parse: parsePrice, clearValue: 0 } },
-  },
-  {
-    accessorKey: "total",
-    header: "Total",
-    size: 130,
-    cell: ({ row }): string => formatMoney(row.original.total),
-    meta: { cellClassName: NUMERIC_CELL, cellEdit: { control: "text", parse: parsePrice, clearValue: 0 } },
-  },
+/** Every column writable, the total among them. */
+const COLUMNS: readonly SpreadsheetColumn<StoredLine>[] = [
+  { id: "item", header: "Item", accessor: (line) => line.item, type: "text", width: 200 },
+  { id: "quantity", header: "Quantity", accessor: (line) => line.quantity, type: "number", width: 100 },
+  { id: "unitPrice", header: "Unit price", accessor: (line) => line.unitPrice, type: "number", format: RINGGIT, width: 130 },
+  { id: "total", header: "Total", accessor: (line) => line.total, type: "number", format: RINGGIT, width: 140 },
 ];
 
-/** The stored lines with each write that still makes a valid line applied; a write the schema refuses is dropped. */
-export function applyChanges(lines: readonly StoredLine[], change: SpreadsheetCellsChange<StoredLine>): readonly StoredLine[] {
-  const written = new Map<string, StoredLine>();
-  for (const { rowId, columnId, value } of change.changes) {
-    const current = written.get(rowId) ?? lines.find((line) => line.id === rowId);
-    const next = storedLineSchema.safeParse({ ...current, [columnId]: value });
-    if (next.success) {
-      written.set(rowId, next.data);
-    }
-  }
-  return lines.map((line) => written.get(line.id) ?? line);
-}
-
+/** A stored, writable total: change a quantity and the total beside it is wrong. */
 export function SpreadsheetDont1Example(): React.JSX.Element {
-  const [lines, setLines] = React.useState<readonly StoredLine[]>(LINES);
-
-  const handleCellsChange = React.useCallback((change: SpreadsheetCellsChange<StoredLine>): void => {
-    setLines((current) => applyChanges(current, change));
-  }, []);
-
-  return <Spreadsheet data={lines} columns={COLUMNS} getRowId={getLineId} onCellsChange={handleCellsChange} />;
+  return (
+    <Spreadsheet data={LINES} columns={COLUMNS} getRowId={getLineId} locale={SHEET_LOCALE} height={180} aria-label="Budget" />
+  );
 }

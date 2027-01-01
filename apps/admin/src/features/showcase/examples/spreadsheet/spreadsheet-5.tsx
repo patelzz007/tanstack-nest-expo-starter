@@ -1,13 +1,10 @@
-import {
-  Spreadsheet,
-  type SpreadsheetCellsChange,
-  type SpreadsheetColumns,
-  type SpreadsheetFillHandle,
-} from "@repo/ui/components/legacy/spreadsheet";
-import * as React from "react";
+import { Spreadsheet, type SpreadsheetColumn } from "@repo/ui/components/spreadsheet";
+import type * as React from "react";
 import { z } from "zod";
 
-/** One line of a quote. Every cell may hold a value or a formula (text starting with `=`). */
+import { RINGGIT, SHEET_LOCALE } from "./spreadsheet-sample";
+
+/** One line of a quote. A figure may be a number or a formula (text starting with `=`). */
 const quoteLineSchema = z.object({
   id: z.string().min(1),
   item: z.string(),
@@ -19,79 +16,45 @@ const quoteLineSchema = z.object({
 type QuoteLine = z.output<typeof quoteLineSchema>;
 
 // Column A is the item, B the quantity, C the unit price, D the total. Each total multiplies its own row's B and C;
-// the last row adds the totals up and works out the tax.
+// the last rows add the totals up and work out the service tax.
 export const QUOTE_LINES: readonly QuoteLine[] = quoteLineSchema.array().parse([
-  { id: "q-1", item: "Laptops", quantity: 4, unitPrice: 1450, total: "=B1*C1" },
-  { id: "q-2", item: "Monitors", quantity: 8, unitPrice: 320, total: "=B2*C2" },
-  { id: "q-3", item: "Docking stations", quantity: 4, unitPrice: 210, total: "=B3*C3" },
-  { id: "q-4", item: "Cables", quantity: 12, unitPrice: 15, total: "" },
+  { id: "q-1", item: "Laptops", quantity: 4, unitPrice: 5450, total: "=B1*C1" },
+  { id: "q-2", item: "Monitors", quantity: 8, unitPrice: 1320, total: "=B2*C2" },
+  { id: "q-3", item: "Docking stations", quantity: 4, unitPrice: 860, total: "=B3*C3" },
+  { id: "q-4", item: "Cables", quantity: 12, unitPrice: 45, total: "" },
   { id: "q-5", item: "Subtotal", quantity: "=SUM(B1:B4)", unitPrice: "", total: "=SUM(D1:D4)" },
-  { id: "q-6", item: "Tax (6%)", quantity: "", unitPrice: "", total: "=ROUND(D5*0.06, 2)" },
+  { id: "q-6", item: "SST (8%)", quantity: "", unitPrice: "", total: "=ROUND(D5*0.08, 2)" },
   { id: "q-7", item: "Grand total", quantity: "", unitPrice: "", total: "=D5+D6" },
 ]);
 
+/** A quote line's stable id. */
 function getQuoteLineId(line: QuoteLine): string {
   return line.id;
 }
 
-const COLUMNS: SpreadsheetColumns<QuoteLine> = [
-  { accessorKey: "item", header: "Item", size: 200, meta: { cellEdit: { control: "text" } } },
-  {
-    accessorKey: "quantity",
-    header: "Quantity",
-    size: 120,
-    meta: { cellClassName: "text-end tabular-nums", cellEdit: { control: "text" } },
-  },
-  {
-    accessorKey: "unitPrice",
-    header: "Unit price",
-    size: 120,
-    meta: { cellClassName: "text-end tabular-nums", cellEdit: { control: "text" } },
-  },
-  {
-    accessorKey: "total",
-    header: "Total",
-    size: 140,
-    meta: { cellClassName: "text-end tabular-nums font-medium", cellEdit: { control: "text" } },
-  },
+/** Every figure column holds formulas; the money columns are written in ringgit. Read once, at mount. */
+const COLUMNS: readonly SpreadsheetColumn<QuoteLine>[] = [
+  { id: "item", header: "Item", accessor: (line) => line.item, type: "text", width: 180 },
+  { id: "quantity", header: "Quantity", accessor: (line) => line.quantity, formulas: true, width: 110 },
+  { id: "unitPrice", header: "Unit price", accessor: (line) => line.unitPrice, formulas: true, format: RINGGIT, width: 130 },
+  { id: "total", header: "Total", accessor: (line) => line.total, formulas: true, format: RINGGIT, width: 150 },
 ];
 
-const FILL_HANDLE: SpreadsheetFillHandle = { variant: "square" };
-
-/** The quote with one batch of writes applied. Each written line is checked against the schema. */
-export function applyQuoteChanges(lines: readonly QuoteLine[], change: SpreadsheetCellsChange<QuoteLine>): readonly QuoteLine[] {
-  const written = new Map<string, QuoteLine>();
-  for (const { rowId, columnId, value } of change.changes) {
-    const current = written.get(rowId) ?? lines.find((line) => line.id === rowId);
-    const next = quoteLineSchema.safeParse({ ...current, [columnId]: value });
-    if (next.success) {
-      written.set(rowId, next.data);
-    }
-  }
-  return lines.map((line) => written.get(line.id) ?? line);
-}
-
 /**
- * A quote worked out with formulas. Cells are addressed A1-style: the bar above the grid shows the focused cell's
- * address and its formula. The Cables total is empty: select D3 and drag the fill handle down one row, and the formula
- * moves its references to `=B4*C4`. Change a quantity and every total that depends on it follows.
+ * A quote worked out with formulas. Columns are lettered and rows numbered, and the formula bar shows the active
+ * cell's address and its formula. The Cables total is empty: select D3 and drag the fill handle down one row, and the
+ * formula moves its references to `=B4*C4`. Change a quantity and every total that depends on it follows.
  */
 export function Spreadsheet5Example(): React.JSX.Element {
-  const [lines, setLines] = React.useState<readonly QuoteLine[]>(QUOTE_LINES);
-
-  const handleCellsChange = React.useCallback((change: SpreadsheetCellsChange<QuoteLine>): void => {
-    setLines((current) => applyQuoteChanges(current, change));
-  }, []);
-
   return (
     <Spreadsheet
-      data={lines}
+      data={QUOTE_LINES}
       columns={COLUMNS}
       getRowId={getQuoteLineId}
-      onCellsChange={handleCellsChange}
-      formulas
-      headers="a1"
-      fillHandle={FILL_HANDLE}
+      sheetName="Quote"
+      locale={SHEET_LOCALE}
+      height={320}
+      aria-label="Quote"
     />
   );
 }

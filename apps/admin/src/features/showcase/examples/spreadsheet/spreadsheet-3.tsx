@@ -1,84 +1,46 @@
 import { Button } from "@repo/ui/components/button";
-import {
-  Spreadsheet,
-  type SpreadsheetCellsChange,
-  type SpreadsheetCellStatus,
-  type SpreadsheetRowStatus,
-} from "@repo/ui/components/legacy/spreadsheet";
+import { Spreadsheet, spreadsheetPreset, validation } from "@repo/ui/components/spreadsheet";
 import * as React from "react";
 
-import { applyBudgetChanges, BUDGET_COLUMNS, BUDGET_LINES, getBudgetLineId, type BudgetLine } from "./spreadsheet-sample";
+import {
+  BUDGET_COLUMNS,
+  BUDGET_LINES,
+  BUDGET_VALIDATOR,
+  getBudgetLineId,
+  holdSaves,
+  SHEET_LOCALE,
+  type HeldSaves,
+} from "./spreadsheet-sample";
 
-/** Each marked cell, by `rowId:columnId`. */
-type CellMarks = Readonly<Record<string, SpreadsheetCellStatus>>;
-const NO_MARKS: CellMarks = {};
-
-function cellKey(rowId: string, columnId: string): string {
-  return `${rowId}:${columnId}`;
-}
-
-/**
- * The marks after one batch: every written cell is dirty, and every cell whose value was refused as invalid is marked
- * invalid until a good value lands in it. A refusal for being read-only leaves no mark.
- */
-export function markCells(marks: CellMarks, change: SpreadsheetCellsChange<BudgetLine>): CellMarks {
-  const next: Record<string, SpreadsheetCellStatus> = { ...marks };
-  for (const { rowId, columnId } of change.changes) {
-    next[cellKey(rowId, columnId)] = "dirty";
-  }
-  for (const { rowId, columnId, reason } of change.rejected) {
-    if (reason === "invalid") {
-      next[cellKey(rowId, columnId)] = "invalid";
-    }
-  }
-  return next;
-}
+/** The whole preset, and the budget's own rules: whole quantities, prices that are not negative. */
+const FEATURES = [...spreadsheetPreset(), validation({ validator: BUDGET_VALIDATOR })];
 
 /**
- * Type "many" into a Quantity cell: the column's `parse` refuses it, nothing is written, and the cell gets the
- * invalid mark. A good edit gets the dirty mark and tints its row until Save. The grid only draws the marks: what
- * they mean, and when they clear, stays with the example.
+ * Type "many" or "1.5" into a Quantity cell: the column's type or the budget's validator refuses it, the editor says
+ * why and stays open, and nothing is written. A good edit goes to the sheet's `commandPort`, and its cells are marked
+ * "Saving" until the save lands; here Save lets every waiting change land at once. Undo waits until they have.
  */
 export function Spreadsheet3Example(): React.JSX.Element {
-  const [lines, setLines] = React.useState<readonly BudgetLine[]>(BUDGET_LINES);
-  const [marks, setMarks] = React.useState<CellMarks>(NO_MARKS);
-  const markCount = Object.keys(marks).length;
-
-  const handleCellsChange = React.useCallback((change: SpreadsheetCellsChange<BudgetLine>): void => {
-    setLines((current) => applyBudgetChanges(current, change));
-    setMarks((current) => markCells(current, change));
-  }, []);
-
-  const handleSave = React.useCallback((): void => {
-    setMarks(NO_MARKS);
-  }, []);
-
-  const getCellStatus = React.useCallback(
-    (line: BudgetLine, columnId: string): SpreadsheetCellStatus | undefined => marks[cellKey(line.id, columnId)],
-    [marks],
-  );
-
-  const getRowStatus = React.useCallback(
-    (line: BudgetLine): SpreadsheetRowStatus | undefined =>
-      Object.keys(marks).some((key) => key.startsWith(`${line.id}:`)) ? "dirty" : undefined,
-    [marks],
-  );
+  const [waiting, setWaiting] = React.useState(0);
+  const [saves] = React.useState((): HeldSaves => holdSaves(setWaiting));
 
   return (
     <div className="flex w-full flex-col gap-2">
       <Spreadsheet
-        data={lines}
+        data={BUDGET_LINES}
         columns={BUDGET_COLUMNS}
         getRowId={getBudgetLineId}
-        onCellsChange={handleCellsChange}
-        cellStatus={getCellStatus}
-        rowStatus={getRowStatus}
+        features={FEATURES}
+        commandPort={saves.port}
+        locale={SHEET_LOCALE}
+        height={320}
+        aria-label="Budget"
       />
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
-          {markCount === 0 ? "Everything is saved." : `${String(markCount)} marked ${markCount === 1 ? "cell" : "cells"}`}
+        <p className="text-xs text-muted-foreground tabular-nums">
+          {waiting === 0 ? "Everything is saved." : `${String(waiting)} ${waiting === 1 ? "change" : "changes"} not saved yet`}
         </p>
-        <Button size="sm" disabled={markCount === 0} onClick={handleSave}>
+        <Button size="sm" disabled={waiting === 0} onClick={saves.saveAll}>
           Save
         </Button>
       </div>

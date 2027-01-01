@@ -1,25 +1,43 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+// The Spreadsheet examples on the new Spreadsheet: each renders the sample, does what it shows when a reader works on
+// it, passes an axe scan and logs nothing.
+import { createGridDocument, createGridRecordModel, type GridDocument } from "@repo/ui-kit-logic";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type * as React from "react";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
 
 import { Spreadsheet1Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-1";
-import { copiedCellCount, Spreadsheet2Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-2";
-import { markCells, Spreadsheet3Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-3";
+import { cellsOfCommand, describeTransaction, Spreadsheet2Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-2";
+import { Spreadsheet3Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-3";
 import { addBudgetLine, Spreadsheet4Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-4";
-import { applyQuoteChanges, QUOTE_LINES, Spreadsheet5Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-5";
+import { QUOTE_LINES, Spreadsheet5Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-5";
 import { SpreadsheetDo1Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-do-1";
-import { SpreadsheetDo2Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-do-2";
-import {
-  applyChanges,
-  SpreadsheetDont1Example,
-  type StoredLine,
-} from "@/features/showcase/examples/spreadsheet/spreadsheet-dont-1";
+import { SAVE_LATENCY_MS, SpreadsheetDo2Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-do-2";
+import { SpreadsheetDont1Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-dont-1";
 import { SpreadsheetDont2Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-dont-2";
 import { BUDGET_LINES } from "@/features/showcase/examples/spreadsheet/spreadsheet-sample";
 
+import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
 import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+
+installJsdomUiShims();
+
+let consoleError: MockInstance<typeof console.error>;
+
+beforeEach((): void => {
+  consoleError = vi.spyOn(console, "error").mockImplementation((): void => undefined);
+  // A browser lays the grid out; jsdom does not, so give every element a box and the row window has rows.
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(420);
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1024);
+});
+
+afterEach((): void => {
+  cleanup();
+  expect(consoleError).not.toHaveBeenCalled();
+  vi.restoreAllMocks();
+});
 
 interface NamedExample {
   readonly name: string;
@@ -29,7 +47,7 @@ interface NamedExample {
 const EXAMPLES: readonly NamedExample[] = [
   { name: "1 overview", component: Spreadsheet1Example },
   { name: "2 clipboard and fill", component: Spreadsheet2Example },
-  { name: "3 validation and status marks", component: Spreadsheet3Example },
+  { name: "3 validation and save marks", component: Spreadsheet3Example },
   { name: "4 draft row", component: Spreadsheet4Example },
   { name: "5 formulas and A1 headers", component: Spreadsheet5Example },
   { name: "do 1", component: SpreadsheetDo1Example },
@@ -38,223 +56,230 @@ const EXAMPLES: readonly NamedExample[] = [
   { name: "dont 2", component: SpreadsheetDont2Example },
 ];
 
-function firstLine(): (typeof BUDGET_LINES)[number] {
-  const [line] = BUDGET_LINES;
-  if (line === undefined) {
-    throw new Error("the budget sample holds a line");
-  }
-  return line;
+/** Renders an example with the app's providers, and a user to drive it. */
+function show(Example: () => React.JSX.Element, user: UserEvent = userEvent.setup()): UserEvent {
+  render(<Example />, { wrapper: UiKitTestProviders });
+  return user;
 }
 
-function cell(rowId: string, columnId: string): HTMLElement {
-  const found = document.querySelector<HTMLElement>(`tr[data-row-id="${rowId}"] td[data-col-id="${columnId}"]`);
+/** A cell by its A1 address on the shown sheet, e.g. `C2`. */
+function cell(address: string): HTMLElement {
+  const match = /^(?<column>[A-Z])(?<row>\d+)$/u.exec(address);
+  const columnIndex = (match?.groups?.["column"] ?? "A").charCodeAt(0) - "A".charCodeAt(0);
+  const rowIndex = Number(match?.groups?.["row"] ?? "1") - 1;
+  const found = screen
+    .getByRole("grid")
+    .querySelector<HTMLElement>(`[data-row-index="${String(rowIndex)}"][data-column-index="${String(columnIndex)}"]`);
   if (found === null) {
-    throw new Error(`no cell ${rowId} / ${columnId}`);
+    throw new Error(`No cell ${address}`);
   }
   return found;
 }
 
-/** Focuses a cell, opens its editor with Enter, types `text` and commits with Enter. */
-function editCell(rowId: string, columnId: string, columnTitle: string, text: string): void {
-  fireEvent.mouseDown(cell(rowId, columnId), { button: 0 });
-  fireEvent.mouseUp(document);
-  fireEvent.keyDown(screen.getByRole("grid"), { key: "Enter" });
-  const editor = screen.getByRole("textbox", { name: columnTitle });
-  fireEvent.change(editor, { target: { value: text } });
-  fireEvent.keyDown(editor, { key: "Enter" });
+/** The text a cell shows. */
+function shown(address: string): string {
+  return cell(address).textContent ?? "";
 }
 
-describe("Spreadsheet example helpers", () => {
-  it("counts the cells a copy held", () => {
-    expect(
-      copiedCellCount({
-        text: "a\tb\nc\td",
-        grid: [
-          ["a", "b"],
-          ["c", "d"],
-        ],
-        cut: false,
-      }),
-    ).toBe(4);
-    expect(copiedCellCount({ text: "", grid: [], cut: true })).toBe(0);
-  });
+/** The sheet's status message. */
+function status(): string {
+  return screen.getAllByRole("status").at(0)?.textContent ?? "";
+}
 
-  it("marks written cells dirty and refused values invalid, but not read-only refusals", () => {
-    const line = firstLine();
-    const marks = markCells(
-      {},
-      {
-        source: "paste",
-        changes: [{ rowId: line.id, columnId: "item", row: line, previousValue: line.item, value: "Desks" }],
-        rejected: [
-          { rowId: line.id, columnId: "quantity", raw: "many", reason: "invalid" },
-          { rowId: line.id, columnId: "total", raw: "9", reason: "readonly" },
-        ],
-      },
-    );
-    expect(marks).toEqual({ [`${line.id}:item`]: "dirty", [`${line.id}:quantity`]: "invalid" });
-  });
+/** Clicks a cell and types `keys` into it. */
+async function type(user: UserEvent, address: string, keys: string): Promise<void> {
+  await user.click(cell(address));
+  await user.keyboard(keys);
+}
 
-  it("adds an empty line under an id of its own", () => {
-    const next = addBudgetLine(BUDGET_LINES);
-    expect(next).toHaveLength(BUDGET_LINES.length + 1);
-    expect(next.at(-1)).toEqual({
-      id: `new-${String(BUDGET_LINES.length + 1)}`,
-      item: "",
-      category: "",
-      quantity: 0,
-      unitPrice: 0,
-    });
+describe.each(EXAMPLES)("the $name example", ({ component }) => {
+  it("draws a grid of cells with no serious accessibility problem", async () => {
+    show(component);
+
+    expect(screen.getByRole("grid")).toBeTruthy();
+    expect(await accessibilityViolations(document.body)).toEqual([]);
   });
 });
 
-describe("Spreadsheet examples", () => {
-  installJsdomUiShims();
+describe("Spreadsheet1Example", () => {
+  it("works out the total again when a quantity changes", async () => {
+    const user = show(Spreadsheet1Example);
+    expect(shown("E1")).toBe("RM 21,800.00");
 
-  afterEach((): void => {
-    vi.restoreAllMocks();
+    await type(user, "C1", "10{Enter}");
+
+    expect(shown("E1")).toBe("RM 54,500.00");
+    expect(status()).toBe("C1 changed.");
+  });
+});
+
+describe("Spreadsheet2Example", () => {
+  it("says what each change wrote, a clear and an undo included", async () => {
+    const user = show(Spreadsheet2Example);
+    expect(screen.getByText("Last change: Nothing changed yet")).toBeTruthy();
+
+    await type(user, "C1", "3{Enter}");
+    expect(screen.getByText("Last change: edit: 1 cell")).toBeTruthy();
+
+    await user.click(cell("A1"));
+    await user.keyboard("{Shift>}{ArrowDown}{/Shift}{Delete}");
+    expect(screen.getByText("Last change: clear: 2 cells")).toBeTruthy();
+
+    await user.keyboard("{Control>}z{/Control}");
+    expect(screen.getByText("Last change: undo")).toBeTruthy();
+    await user.keyboard("{Control>}y{/Control}");
+    expect(screen.getByText("Last change: redo")).toBeTruthy();
   });
 
-  it.each(EXAMPLES)("renders example $name without a console error", ({ component: Example }) => {
-    const consoleError = vi.spyOn(console, "error");
-    render(<Example />, { wrapper: UiKitTestProviders });
-    expect(consoleError).not.toHaveBeenCalled();
+  it("counts the cells of a paste and a fill, and none for a command on whole rows", () => {
+    expect(cellsOfCommand({ type: "paste-cells", cells: [{ rowId: "b-1", columnId: "item", value: "Pens" }] })).toBe(1);
+    expect(
+      cellsOfCommand({
+        type: "fill-range",
+        direction: "down",
+        mode: "copy",
+        source: { rowIds: ["b-1"], columnIds: ["item", "category"] },
+        target: { rowIds: ["b-2", "b-3"], columnIds: ["item", "category"] },
+      }),
+    ).toBe(4);
+    expect(cellsOfCommand({ type: "delete-rows", rowIds: ["b-1"] })).toBe(0);
   });
 
-  it("writes an edit and works the total out again", () => {
-    render(<Spreadsheet1Example />, { wrapper: UiKitTestProviders });
-    const line = firstLine();
-    expect(cell(line.id, "total").textContent).toBe("$5,800");
-
-    editCell(line.id, "quantity", "Quantity", "2");
-
-    expect(cell(line.id, "quantity").textContent).toBe("2");
-    expect(cell(line.id, "total").textContent).toBe("$2,900");
-  });
-
-  it("stores an edited quantity beside a total it never works out again (the don't), and clears a whole selection", () => {
-    render(<SpreadsheetDont1Example />, { wrapper: UiKitTestProviders });
-
-    editCell("b-1", "quantity", "Quantity", "2");
-    expect(cell("b-1", "quantity").textContent).toBe("2");
-    expect(cell("b-1", "total").textContent).toBe("$5,800");
-
-    // Two cells of one line cleared together: both writes land on the same stored line.
-    fireEvent.mouseDown(cell("b-2", "item"), { button: 0 });
-    fireEvent.mouseUp(document);
-    fireEvent.keyDown(screen.getByRole("grid"), { key: "ArrowRight", shiftKey: true });
-    fireEvent.keyDown(screen.getByRole("grid"), { key: "Delete" });
-
-    expect(cell("b-2", "item").textContent).toBe("");
-    expect(cell("b-2", "quantity").textContent).toBe("0");
-    expect(cell("b-3", "item").textContent).toBe("Design tool seats");
-  });
-
-  it("reports the selection and each write under the grid", () => {
-    render(<Spreadsheet2Example />, { wrapper: UiKitTestProviders });
-    const line = firstLine();
-    expect(screen.getByText(/Nothing copied yet/u)).toBeTruthy();
-
-    editCell(line.id, "item", "Item", "Workstations");
-
-    expect(screen.getByText(/edit: 1 written, 0 refused/u)).toBeTruthy();
-  });
-
-  it("reports a copy and a cut of the selected cell", async () => {
-    render(<Spreadsheet2Example />, { wrapper: UiKitTestProviders });
-    const line = firstLine();
-    // The selection controller is its own module, loaded on demand: it marks itself once mounted.
-    await waitFor((): void => {
-      expect(document.querySelector("[data-slot=cell-selection]")).not.toBeNull();
+  it("words a change of several cells", () => {
+    const words = describeTransaction({
+      sheetId: "data",
+      kind: "change",
+      transaction: {
+        id: "t1",
+        origin: "paste",
+        commands: [{ type: "set-cells", cells: [{ rowId: "b-1", columnId: "item", value: "Pens" }] }],
+      },
+      document: emptyDocument(),
     });
-    fireEvent.mouseDown(cell(line.id, "item"), { button: 0 });
-    fireEvent.mouseUp(document);
 
-    fireEvent.keyDown(screen.getByRole("grid"), { key: "c", ctrlKey: true });
-    expect(await screen.findByText(/copy: \d+ cells on the clipboard/u)).toBeTruthy();
+    expect(words).toBe("paste: 1 cell");
+  });
+});
 
-    fireEvent.keyDown(screen.getByRole("grid"), { key: "x", ctrlKey: true });
-    // The cut reports its copy, then the clearing it wrote, which is the line left showing.
-    expect(await screen.findByText(/cut: \d+ written/u)).toBeTruthy();
+/** A document with nothing in it. */
+function emptyDocument(): GridDocument {
+  return createGridDocument(createGridRecordModel([], []), { mode: "local" });
+}
+
+describe("Spreadsheet3Example", () => {
+  it("refuses a quantity that is not a whole number, and says why", async () => {
+    const user = show(Spreadsheet3Example);
+
+    await type(user, "C1", "many{Enter}");
+    expect(screen.getByRole("textbox", { name: "Edit C1" }).getAttribute("aria-invalid")).toBe("true");
+    await user.keyboard("{Escape}");
+
+    await type(user, "C1", "1.5{Enter}");
+    expect(status()).toBe("Quantity is a whole number, 0 or more.");
+    await user.keyboard("{Escape}");
+    expect(shown("C1")).toBe("4");
   });
 
-  it("marks a refused value invalid, a good edit dirty, and clears both on save", () => {
-    render(<Spreadsheet3Example />, { wrapper: UiKitTestProviders });
-    const line = firstLine();
+  it("marks a good edit as not saved until Save lands it", async () => {
+    const user = show(Spreadsheet3Example);
+    const save = screen.getByRole("button", { name: "Save" });
     expect(screen.getByText("Everything is saved.")).toBeTruthy();
+    expect(save.hasAttribute("disabled")).toBe(true);
 
-    editCell(line.id, "quantity", "Quantity", "many");
-    expect(cell(line.id, "quantity").textContent).toBe(String(line.quantity));
-    expect(screen.getByText("1 marked cell")).toBeTruthy();
+    await type(user, "C1", "5{Enter}");
+    expect(cell("C1").getAttribute("data-save")).toBe("saving");
+    expect(screen.getByText("1 change not saved yet")).toBeTruthy();
+    await type(user, "D2", "1400{Enter}");
+    expect(screen.getByText("2 changes not saved yet")).toBeTruthy();
 
-    editCell(line.id, "item", "Item", "Workstations");
-    expect(screen.getByText("2 marked cells")).toBeTruthy();
+    await user.click(save);
 
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(screen.getByText("Everything is saved.")).toBeTruthy();
+    expect(cell("C1").hasAttribute("data-save")).toBe(false);
+  });
+});
+
+describe("Spreadsheet4Example", () => {
+  it("adds an empty line under the last one and keeps the edits made before", async () => {
+    const user = show(Spreadsheet4Example);
+    await type(user, "C1", "7{Enter}");
+
+    await user.click(screen.getByRole("button", { name: "Add budget line" }));
+
+    expect(shown("A5")).toBe("");
+    expect(shown("C1")).toBe("7");
+    await type(user, "A5", "Whiteboards{Enter}");
+    expect(shown("A5")).toBe("Whiteboards");
   });
 
-  it("works the quote out with formulas, and follows a changed quantity", () => {
-    render(<Spreadsheet5Example />, { wrapper: UiKitTestProviders });
-    // Subtotal 4×1450 + 8×320 + 4×210 = 9200; tax 6% = 552; grand total 9752.
-    expect(cell("q-5", "total").textContent).toBe("9200");
-    expect(cell("q-6", "total").textContent).toBe("552");
-    expect(cell("q-7", "total").textContent).toBe("9752");
+  it("numbers a new line after the lines before it", () => {
+    expect(addBudgetLine(BUDGET_LINES.slice(0, 2)).at(-1)?.id).toBe("new-3");
+  });
+});
 
-    editCell("q-1", "quantity", "Quantity", "5");
+describe("Spreadsheet5Example", () => {
+  it("works the quote out, and every total follows a quantity", async () => {
+    const user = show(Spreadsheet5Example);
+    expect(QUOTE_LINES).toHaveLength(7);
+    expect(shown("D5")).toBe("RM 35,800.00");
 
-    expect(cell("q-1", "total").textContent).toBe("7250");
-    expect(cell("q-7", "total").textContent).toBe("11289");
+    await type(user, "B1", "5{Enter}");
+
+    expect(shown("D1")).toBe("RM 27,250.00");
+    expect(shown("D7")).toBe("RM 44,550.00");
   });
 
-  it("keeps a formula as text in the quote, and refuses a value a line cannot hold", () => {
-    const [first] = QUOTE_LINES;
-    if (first === undefined) {
-      throw new Error("the quote has lines");
-    }
-    const next = applyQuoteChanges(QUOTE_LINES, {
-      source: "fill",
-      changes: [
-        { rowId: first.id, columnId: "total", row: first, previousValue: first.total, value: "=B1*C1*2" },
-        { rowId: first.id, columnId: "quantity", row: first, previousValue: first.quantity, value: { nested: true } },
-      ],
-      rejected: [],
+  it("shows the active cell's formula in the formula bar", async () => {
+    const user = show(Spreadsheet5Example);
+
+    await user.click(cell("D1"));
+
+    expect(screen.getByRole("textbox", { name: "Formula bar" }).getAttribute("value") ?? "").toBe("=B1*C1");
+  });
+});
+
+describe("SpreadsheetDo1Example and SpreadsheetDont1Example", () => {
+  it("keeps a worked-out total read-only, and right after an edit", async () => {
+    const user = show(SpreadsheetDo1Example);
+
+    await type(user, "E1", "9");
+    expect(status()).toBe("Total can't be changed.");
+    await type(user, "C1", "1{Enter}");
+    expect(shown("E1")).toBe("RM 5,450.00");
+  });
+
+  it("lets a stored total go stale", async () => {
+    const user = show(SpreadsheetDont1Example);
+
+    await type(user, "B1", "1{Enter}");
+
+    expect(shown("D1")).toBe("RM 21,800.00");
+  });
+});
+
+describe("SpreadsheetDo2Example", () => {
+  it("marks an edit as saving until the pretend server answers", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = show(SpreadsheetDo2Example, userEvent.setup({ advanceTimers: vi.advanceTimersByTime }));
+
+    await type(user, "C1", "2{Enter}");
+    expect(cell("C1").getAttribute("data-save")).toBe("saving");
+
+    await act(async (): Promise<void> => {
+      await vi.advanceTimersByTimeAsync(SAVE_LATENCY_MS);
     });
-    expect(next.at(0)).toEqual({ ...first, total: "=B1*C1*2" });
+
+    expect(cell("C1").hasAttribute("data-save")).toBe(false);
+    vi.useRealTimers();
   });
+});
 
-  it("drops a stored-line write the schema refuses (the don't), and keeps the rest", () => {
-    const line: StoredLine = { id: "b-1", item: "Laptops", quantity: 4, unitPrice: 1450, total: 5800 };
-    const next = applyChanges([line], {
-      source: "edit",
-      changes: [
-        { rowId: line.id, columnId: "quantity", row: line, previousValue: line.quantity, value: -1 },
-        { rowId: line.id, columnId: "item", row: line, previousValue: line.item, value: "Monitors" },
-      ],
-      rejected: [],
-    });
+describe("SpreadsheetDont2Example", () => {
+  it("shows an edit like every other cell", async () => {
+    const user = show(SpreadsheetDont2Example);
 
-    expect(next).toEqual([{ ...line, item: "Monitors" }]);
-  });
+    await type(user, "C1", "2{Enter}");
 
-  it.each([
-    { name: "4 draft row", component: Spreadsheet4Example },
-    { name: "do 1", component: SpreadsheetDo1Example },
-  ])("writes an edit into example $name", ({ component: Example }) => {
-    render(<Example />, { wrapper: UiKitTestProviders });
-    const line = firstLine();
-
-    editCell(line.id, "quantity", "Quantity", "2");
-
-    expect(cell(line.id, "quantity").textContent).toBe("2");
-  });
-
-  it("adds a line from the draft row", () => {
-    render(<Spreadsheet4Example />, { wrapper: UiKitTestProviders });
-    const before = screen.getAllByRole("row").length;
-
-    fireEvent.click(screen.getByRole("button", { name: "Add budget line" }));
-
-    expect(screen.getAllByRole("row").length).toBe(before + 1);
+    expect(cell("C1").hasAttribute("data-save")).toBe(false);
   });
 });
