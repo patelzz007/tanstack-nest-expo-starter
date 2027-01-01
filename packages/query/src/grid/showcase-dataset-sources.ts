@@ -186,6 +186,29 @@ export function showcaseRowCopy(api: Api, input: ShowcaseRowCopyInput): GridChan
   );
 }
 
+/** A move of one row in a dataset's manual order, for a command route: before `beforeRowId`, or last for `null`. */
+export interface ShowcaseRowMoveInput {
+  readonly datasetId: string;
+  readonly rowId: string;
+  readonly beforeRowId: string | null;
+  /** The version the mover saw, or `null` to move the row whatever its version. */
+  readonly version: number | null;
+}
+
+/**
+ * The move of one row in its dataset's manual order (`POST /showcase-datasets/:id/rows/:rowId/move`), for
+ * `createGridCommandAdapter`'s route: the API numbers every place again, and a grid sorted by the order field reads
+ * the new order. A stale version is a conflict; a place the row cannot take is an issue on the row.
+ */
+export function showcaseRowMove(api: Api, input: ShowcaseRowMoveInput): GridChange {
+  const { datasetId, rowId, beforeRowId, version } = input;
+  return gridChange(
+    api.showcaseDatasets.moveRow,
+    { params: { id: datasetId, rowId }, body: { beforeRowId, version } },
+    { rowId },
+  );
+}
+
 /** The restore of a removed row, for a command route. */
 export interface ShowcaseRowRestoreInput {
   readonly datasetId: string;

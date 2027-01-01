@@ -52,6 +52,8 @@ export {
   showcaseRowsChangeMatching,
   showcaseRowCopy,
   type ShowcaseRowCopyInput,
+  showcaseRowMove,
+  type ShowcaseRowMoveInput,
   showcaseRowRestore,
   type ShowcaseRowRestoreInput,
   showcaseVisitsBook,

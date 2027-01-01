@@ -29,6 +29,7 @@ import {
   showcaseRowRemove,
   showcaseRowsChangeMatching,
   showcaseRowCopy,
+  showcaseRowMove,
   showcaseRowRestore,
   showcaseVisitsBook,
   showcaseVisitsRelease,
@@ -438,5 +439,30 @@ describe("copying a row and restoring a removed one", () => {
         { rowId: "CMP-9", columnId: null, message: "This row does not exist" },
       ],
     });
+  });
+});
+
+describe("moving a row in a manual order", () => {
+  it("posts the row to go before and the version seen, and shows a stale version as a conflict", async () => {
+    const api = new FakeApi((call: ReceivedCall) =>
+      call.path.includes("s-9")
+        ? failure("CONFLICT", "This row changed since it was read. Read it again and retry")
+        : success(showcaseDatasets.moveRow, { rowId: "s-3", version: 2 }),
+    );
+    const port = createGridCommandAdapter<{ readonly type: "move"; readonly commandId: string; readonly rowId: string }>(
+      createApiClient(clientConfig(api)),
+      (calls, command) => [
+        showcaseRowMove(calls, { datasetId: "section-order", rowId: command.rowId, beforeRowId: "s-1", version: 1 }),
+      ],
+    );
+
+    expect(await port.execute({ type: "move", commandId: "m-1", rowId: "s-3" }, {})).toEqual({
+      kind: "applied",
+      commandId: "m-1",
+    });
+    expect(api.calls.map(({ method, path, body }) => ({ method, path, body }))).toEqual([
+      { method: "POST", path: "/showcase-datasets/section-order/rows/s-3/move", body: { beforeRowId: "s-1", version: 1 } },
+    ]);
+    expect(await port.execute({ type: "move", commandId: "m-2", rowId: "s-9" }, {})).toMatchObject({ kind: "conflict" });
   });
 });
