@@ -23,6 +23,7 @@ import {
 } from "@repo/ui-kit-logic";
 import { Button } from "@repo/ui/components/button";
 import { DataTableAnalyticsView, hasAnalyticsFeatures } from "@repo/ui/components/data-table/analytics/data-table-analytics-view";
+import { useUiKitLabelFamily } from "@repo/ui/components/ui-kit-labels-provider";
 import { useResetScrollOnChange } from "@repo/ui/hooks/use-reset-scroll-on-change";
 import {
   DEFAULT_GRID_LABELS,
@@ -129,7 +130,10 @@ export interface DataTableProps<TData extends RowData> extends DataTableStatePro
   readonly "aria-label"?: string;
   /** What the body says when there are no rows. */
   readonly emptyMessage?: React.ReactNode;
-  /** The core copy, for another language. Each feature takes its own copy in its options. */
+  /**
+   * The core copy, over the language on screen (a `UiKitLabelsProvider`'s `dataGrid` family) or English. Each feature
+   * takes its own copy in its options, which win over the language pack the same way.
+   */
   readonly labels?: Partial<GridLabels>;
   /** The height of the scrolling box; the header stays at its top. Without it the table grows with its rows. */
   readonly maxHeight?: number | string;
@@ -195,7 +199,8 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
   const { source, columns, getRowId, getSubRows, features = NO_FEATURES, selectionModel } = props;
   const { caption, "aria-label": ariaLabel, emptyMessage, maxHeight, className } = props;
   const [warnings] = React.useState((): GridWarnings => onceGridWarnings(props.warnings ?? consoleGridWarnings));
-  const labels: GridLabels = { ...DEFAULT_GRID_LABELS, ...props.labels };
+  const pack = useUiKitLabelFamily("dataGrid");
+  const labels: GridLabels = { ...(pack?.grid ?? DEFAULT_GRID_LABELS), ...props.labels };
   const id = React.useId();
   const announcer = useAnnouncer();
 
@@ -221,6 +226,7 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
     ...(props.onStateChange === undefined ? {} : { onStateChange: props.onStateChange }),
     slices: slicePairsOf(props),
     server,
+    labels: pack,
   });
   const { table, state, update, config, slots } = grid;
 

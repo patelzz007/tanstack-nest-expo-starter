@@ -46,6 +46,7 @@ import type { TimePickerLabels } from "@repo/ui/components/time-picker";
 import type { TimeSeriesChartLabels } from "@repo/ui/components/time-series-chart";
 import type { ToastLabels } from "@repo/ui/components/toast";
 import type { FileUploadLabels } from "@repo/ui/hooks/use-file-upload";
+import type { DataGridLabels } from "@repo/ui/internal/data-grid/grid-labels";
 
 import type { BreadcrumbTrailLabels, CarouselLabels } from "../navigation/labels";
 import type { SidebarLabels } from "../sidebar/labels";
@@ -88,6 +89,8 @@ export interface UiKitLabels {
   readonly dataTable: DataTableLabels;
   /** The data table cell renderers: placeholders, copy, and the accessible names of in-cell charts. */
   readonly dataTableCells: DataTableCellLabels;
+  /** The data grid behind `DataTable` and `Spreadsheet`: its core copy and each feature's. */
+  readonly dataGrid: DataGridLabels;
   readonly datePicker: DatePickerLabels;
   readonly dateSelector: DateSelectorLabels;
   readonly diagram: DiagramLabels;

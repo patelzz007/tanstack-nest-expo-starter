@@ -2,6 +2,7 @@
 
 export * from "./grid-columns";
 export * from "./grid-feature";
+export * from "./grid-labels";
 export * from "./grid-runtime";
 export * from "./grid-slots";
 export * from "./grid-state";

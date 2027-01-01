@@ -7,6 +7,7 @@
 import type { GridCoreEvent, GridEventBus, GridFeatureDescriptor, GridWarnings } from "@repo/ui-kit-logic";
 import { metaHelper, type TableFeatures } from "@tanstack/react-table";
 
+import type { DataGridLabels } from "./grid-labels";
 import type { GridSlots } from "./grid-slots";
 import type { GridState } from "./grid-state";
 import type {
@@ -78,6 +79,31 @@ export interface GridFeature extends GridFeatureDescriptor {
    * first render (on the server too) already shows them. Called once, with the columns and the configuration.
    */
   readonly initialStateOf?: (context: GridInitialStateContext) => Partial<GridState>;
+  /**
+   * The feature built again with a language pack's words, for a grid under a `UiKitLabelsProvider`. Only its
+   * configuration, slots and column transforms are taken from it: the TanStack parts, the setup and the starting state
+   * stay the first build's, so a language change never rebuilds the table. Made by `localisedGridFeature`.
+   */
+  readonly localise?: (pack: DataGridLabels) => GridFeature;
+}
+
+/**
+ * A feature whose words follow the language on screen. `build` makes the feature from its labels; `labelsOf` gives
+ * them, from a pack's family (`null` when the grid has no provider, for the English defaults) with the consumer's own
+ * `labels` option over it, so a consumer's word always wins. Whatever the feature must share between builds, such as
+ * a store, is made outside `build`.
+ */
+export function localisedGridFeature<TLabels>(
+  labelsOf: (pack: DataGridLabels | null) => TLabels,
+  build: (labels: TLabels) => GridFeature,
+): GridFeature {
+  return { ...build(labelsOf(null)), localise: (pack: DataGridLabels): GridFeature => build(labelsOf(pack)) };
+}
+
+/** Each feature as built for `pack`, or as it is when the grid has no language pack or the feature has no words. */
+export function localiseGridFeatures(features: readonly GridFeature[], pack: DataGridLabels | null): readonly GridFeature[] {
+  if (pack === null) return features;
+  return features.map((feature: GridFeature): GridFeature => feature.localise?.(pack) ?? feature);
 }
 
 /** The registries several features add to, merged by name so a later feature's functions join an earlier one's. */

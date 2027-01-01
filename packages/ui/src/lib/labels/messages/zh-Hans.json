@@ -558,6 +558,18 @@
     "rangeBand": "范围 {low} 至 {high}，最新 {last}",
     "dotMatrix": "{count, plural, other {# 个值}}，从 {low} 到 {high}，最新 {last}"
   },
+  "dataGrid": {
+    "grid": {
+      "empty": "没有行",
+      "noResults": "没有匹配的行",
+      "loading": "正在加载行",
+      "refreshing": "正在更新行",
+      "stale": "正在加载新结果，当前显示的是之前的结果",
+      "error": "无法加载行",
+      "retry": "重试",
+      "columnMenu": "“{column}”的选项"
+    }
+  },
   "kpiDirection": {
     "up": "上升",
     "down": "下降",

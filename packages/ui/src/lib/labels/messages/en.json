@@ -571,6 +571,18 @@
     "rangeBand": "Range {low} to {high}, latest {last}",
     "dotMatrix": "{count, plural, one {# value} other {# values}} from {low} to {high}, latest {last}"
   },
+  "dataGrid": {
+    "grid": {
+      "empty": "No rows",
+      "noResults": "No rows match",
+      "loading": "Loading rows",
+      "refreshing": "Updating rows",
+      "stale": "Showing earlier results while the new ones load",
+      "error": "The rows could not be loaded",
+      "retry": "Try again",
+      "columnMenu": "Options for {column}"
+    }
+  },
   "kpiDirection": {
     "up": "Up",
     "down": "Down",

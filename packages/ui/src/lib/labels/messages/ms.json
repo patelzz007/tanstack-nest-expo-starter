@@ -571,6 +571,18 @@
     "rangeBand": "Julat {low} hingga {high}, terkini {last}",
     "dotMatrix": "{count, plural, other {# nilai}} dari {low} ke {high}, terkini {last}"
   },
+  "dataGrid": {
+    "grid": {
+      "empty": "Tiada baris",
+      "noResults": "Tiada baris yang sepadan",
+      "loading": "Memuatkan baris",
+      "refreshing": "Mengemas kini baris",
+      "stale": "Menunjukkan hasil terdahulu sementara hasil baharu dimuatkan",
+      "error": "Baris tidak dapat dimuatkan",
+      "retry": "Cuba lagi",
+      "columnMenu": "Pilihan untuk {column}"
+    }
+  },
   "kpiDirection": {
     "up": "Naik",
     "down": "Turun",

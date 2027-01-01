@@ -44,8 +44,10 @@ import {
   composeGridTableOptions,
   type GridFeature,
   type GridInitialStateContext,
+  localiseGridFeatures,
 } from "./grid-feature";
 import { gridInitialColumnsOf } from "./grid-initial-columns";
+import type { DataGridLabels } from "./grid-labels";
 import type { GridSlots } from "./grid-slots";
 import {
   createInitialGridState,
@@ -97,6 +99,11 @@ export interface UseGridOptions<TData extends RowData> {
   readonly slices?: GridSlicePairs<GridState>;
   /** Set when a server sorts, filters and pages the rows; the grid then only shows them. */
   readonly server?: GridServerMode | null;
+  /**
+   * The words of the language on screen (the `dataGrid` family of a `UiKitLabelsProvider`), laid over each feature's
+   * English defaults and under its own `labels`; `null` or left out, the features read as they were built.
+   */
+  readonly labels?: DataGridLabels | null;
 }
 
 /** What a grid gives its parts and its consumer. */
@@ -125,16 +132,38 @@ export function firstPageAfter(features: GridIntrospection, slice: GridSliceKey,
   return { pagination: firstPageOf(next.pagination) };
 }
 
-/** The parts of a grid made once, on its first render. */
-interface GridSetup<TData extends RowData> {
-  readonly tableFeatures: GridTableFeatures;
-  readonly tableOptions: GridTableOptionsPart;
+/** The parts of a grid that carry its features' words: built again when the language on screen changes. */
+interface GridWordedParts<TData extends RowData> {
   readonly config: Partial<GridFeatureConfig>;
   readonly slots: readonly GridSlots[];
   readonly leading: readonly GridColumnDef<TData>[];
   readonly trailing: readonly GridColumnDef<TData>[];
-  readonly defaultColumn: GridColumnDefaults<TData>;
   readonly transforms: readonly GridColumnsTransform[];
+}
+
+/** The active features' configuration, slots, extra columns and column transforms. */
+function wordedPartsOf<TData extends RowData>(active: readonly GridFeature[]): GridWordedParts<TData> {
+  const slots = collectGridSlots(active);
+  return {
+    config: composeGridFeatureConfig(active),
+    slots,
+    leading: slots.flatMap((slot: GridSlots): readonly GridColumnDef<TData>[] => slot.leadingColumns?.<TData>() ?? []),
+    trailing: slots.flatMap((slot: GridSlots): readonly GridColumnDef<TData>[] => slot.trailingColumns?.<TData>() ?? []),
+    transforms: active.flatMap((feature: GridFeature): readonly GridColumnsTransform[] =>
+      feature.transformColumns === undefined ? [] : [feature.transformColumns],
+    ),
+  };
+}
+
+/** The parts of a grid made once, on its first render. */
+interface GridSetup<TData extends RowData> {
+  readonly tableFeatures: GridTableFeatures;
+  readonly tableOptions: GridTableOptionsPart;
+  /** The active features, in order, as the consumer built them. */
+  readonly active: readonly GridFeature[];
+  /** Their worded parts as built, in English unless the consumer's `labels` say otherwise. */
+  readonly worded: GridWordedParts<TData>;
+  readonly defaultColumn: GridColumnDefaults<TData>;
   readonly introspection: GridIntrospection;
   readonly events: GridEventBus<GridCoreEvent>;
   readonly lifecycle: GridLifecycle;
@@ -163,23 +192,17 @@ function createGridSetup<TData extends RowData>(features: readonly GridFeature[]
     })),
     warnings,
   );
-  const slots = collectGridSlots(resolved.active);
   return {
     tableFeatures: composeGridTableFeatures(resolved.active.map((feature: GridFeature) => feature.tableFeatures)),
     tableOptions: composeGridTableOptions(resolved.active),
-    config: composeGridFeatureConfig(resolved.active),
-    slots,
-    leading: slots.flatMap((slot: GridSlots): readonly GridColumnDef<TData>[] => slot.leadingColumns?.<TData>() ?? []),
-    trailing: slots.flatMap((slot: GridSlots): readonly GridColumnDef<TData>[] => slot.trailingColumns?.<TData>() ?? []),
+    active: resolved.active,
+    worded: wordedPartsOf<TData>(resolved.active),
     defaultColumn: resolved.active.reduce<GridColumnDefaults<TData>>(
       (all: GridColumnDefaults<TData>, feature: GridFeature): GridColumnDefaults<TData> => ({
         ...all,
         ...feature.columnDefaults?.<TData>(),
       }),
       {},
-    ),
-    transforms: resolved.active.flatMap((feature: GridFeature): readonly GridColumnsTransform[] =>
-      feature.transformColumns === undefined ? [] : [feature.transformColumns],
     ),
     introspection: createGridIntrospection(resolved),
     events,
@@ -232,12 +255,17 @@ export function useGrid<TData extends RowData>(options: UseGridOptions<TData>): 
   const { data, columns, getRowId, getSubRows, features, warnings, server = null } = options;
   const selection = options.selection ?? selectionScopeModel;
   const [setup] = React.useState((): GridSetup<TData> => createGridSetup<TData>(features, warnings));
+  const pack = options.labels ?? null;
+  const worded = React.useMemo(
+    (): GridWordedParts<TData> => (pack === null ? setup.worded : wordedPartsOf<TData>(localiseGridFeatures(setup.active, pack))),
+    [setup, pack],
+  );
   const [initialState] = React.useState((): GridState => {
     const base = createInitialGridState({ ...setup.initialState, ...options.initialState });
     const context: GridInitialStateContext = {
       base,
       columns: gridInitialColumnsOf(visibleByAccess(columns)),
-      config: setup.config,
+      config: worded.config,
       warnings,
     };
     // State read from outside (the address bar) is what the person asked for, so it goes over every initialState.
@@ -261,13 +289,13 @@ export function useGrid<TData extends RowData>(options: UseGridOptions<TData>): 
 
   const { collapsedColumnGroups } = state;
   const allColumns = React.useMemo((): GridColumnDef<TData>[] => {
-    const shown = setup.transforms.reduce<readonly GridColumnDef<TData>[]>(
+    const shown = worded.transforms.reduce<readonly GridColumnDef<TData>[]>(
       (all: readonly GridColumnDef<TData>[], transform: GridColumnsTransform): readonly GridColumnDef<TData>[] =>
         transform<TData>(all, collapsedColumnGroups),
       visibleByAccess(columns),
     );
-    return [...setup.leading, ...shown, ...setup.trailing];
-  }, [setup, columns, collapsedColumnGroups]);
+    return [...worded.leading, ...shown, ...worded.trailing];
+  }, [worded, columns, collapsedColumnGroups]);
   const loadedIds = loadedRowIdsOf(data, getRowId, getSubRows);
 
   const table = useTable<GridTableFeatures, TData>({
@@ -341,8 +369,8 @@ export function useGrid<TData extends RowData>(options: UseGridOptions<TData>): 
     table,
     features: setup.introspection,
     events: setup.events,
-    config: setup.config,
-    slots: setup.slots,
+    config: worded.config,
+    slots: worded.slots,
     state,
     update,
     selection,

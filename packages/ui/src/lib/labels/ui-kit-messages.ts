@@ -15,6 +15,7 @@ import { z } from "zod";
 
 import type { ColorDescription } from "../color/color-name";
 import { formatBytes } from "../format/bytes";
+import { bindDataGridLabels } from "./data-grid-messages";
 import type { UiKitLanguage } from "./language-packs";
 import type ENGLISH_MESSAGES from "./messages/en.json";
 import type { UiKitLabels } from "./ui-kit-labels";
@@ -144,6 +145,7 @@ export function bindUiKitLabels(language: UiKitLanguage, m: UiKitMessages): UiKi
       rangeBand: (low, high, last) => t(m.dataTableCells.rangeBand, { low, high, last }),
       dotMatrix: (count, low, high, last) => t(m.dataTableCells.dotMatrix, { count, low, high, last }),
     },
+    dataGrid: bindDataGridLabels(m.dataGrid, t),
     tableEngine: buildTableEngineLabels(m.tableEngine, t),
     datePicker: m.datePicker,
     dateSelector: m.dateSelector,
