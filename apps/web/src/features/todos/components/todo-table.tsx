@@ -109,7 +109,6 @@ export function TodoTable({ address, onOpen }: TodoTableProps): JSX.Element {
   const layout = useRememberedLayout();
   const features = useMemo(
     (): readonly DataTableFeature[] => [
-      // Before the row actions: a feature wraps what the ones before it wrapped, and the cards need the actions inside.
       mobileCards({ breakpoint: "sm" }),
       filtering({
         columns: {
