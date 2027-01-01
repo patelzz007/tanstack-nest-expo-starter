@@ -1101,6 +1101,10 @@
         "cycle": "公式依赖于其自身所在的单元格。",
         "literal": "该单元格包含错误值。"
       }
+    },
+    "mobileCards": {
+      "showMore": "{count, plural, other {再显示 # 行}}",
+      "shown": "已显示 {shown, number} 行，共 {total, plural, other {# 行}}"
     }
   },
   "kpiDirection": {

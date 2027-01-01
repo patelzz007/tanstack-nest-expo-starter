@@ -8,8 +8,12 @@
 // columns without data (a selection checkbox, row actions) keep their place before or after the title, so every
 // control a row has is in its card and reachable by keyboard. Which of the table and the cards shows is decided by
 // CSS alone, so a server render and the first client render are the same markup. With no rows the table shows on
-// every screen, because it is what says "loading", "no rows" or what went wrong.
+// every screen, because it is what says "loading", "no rows" or what went wrong. The cards come in batches: a list of
+// every row of an unpaged table would mount them all, on wide screens too, where it is hidden. "Show more" adds the
+// next batch, says how many show, and moves focus to the first new card, so a keyboard user carries on from there.
 
+import { Button } from "@repo/ui/components/button";
+import type { MobileCardsLabels } from "@repo/ui/internal/data-grid/features/mobile-cards/mobile-cards-labels";
 import { gridColumnLabel, gridVisibleCells, hasTableFeature } from "@repo/ui/internal/data-grid/grid-columns";
 import type { GridView } from "@repo/ui/internal/data-grid/grid-runtime";
 import type { GridTableFeatures } from "@repo/ui/internal/data-grid/grid-types";
@@ -99,10 +103,11 @@ function DataTableCard<TData extends RowData>({
     hasTableFeature(row.table, "rowSelectionFeature") && runtime.selection.isSelected(runtime.state.rowSelection, row.id);
   return (
     <li
+      tabIndex={-1}
       data-slot="data-table-card"
       data-card-row-id={row.id}
       data-state={selected ? "selected" : undefined}
-      className="rounded-md border bg-card p-3 text-sm text-card-foreground data-[state=selected]:bg-muted forced-colors:data-[state=selected]:bg-[Highlight] forced-colors:data-[state=selected]:text-[HighlightText]"
+      className="rounded-md border bg-card p-3 text-sm text-card-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-hidden data-[state=selected]:bg-muted forced-colors:data-[state=selected]:bg-[Highlight] forced-colors:data-[state=selected]:text-[HighlightText]"
     >
       <div className="flex items-start gap-2">
         <CardControls cells={parts.before} />
@@ -131,25 +136,57 @@ function DataTableCard<TData extends RowData>({
 export interface DataTableCardsSwitchProps<TData extends RowData> {
   readonly view: GridView<TData>;
   readonly breakpoint: DataTableCardsBreakpoint;
+  /** How many cards show at first, and how many more each "Show more" adds. */
+  readonly batchSize: number;
+  readonly labels: MobileCardsLabels;
   /** The table, shown from the breakpoint up. */
   readonly children: React.ReactNode;
 }
 
 /** The table from the breakpoint up, and the rows as a list of cards below it. */
 export function DataTableCardsSwitch<TData extends RowData>(props: DataTableCardsSwitchProps<TData>): React.ReactNode {
-  const { view, breakpoint, children } = props;
+  const { view, breakpoint, batchSize, labels, children } = props;
   const { rows } = view.table.getRowModel();
+  const [limit, setLimit] = React.useState(batchSize);
+  const list = React.useRef<HTMLUListElement | null>(null);
+  // The first card of the batch just added, to focus once it is drawn.
+  const focusFrom = React.useRef<number | null>(null);
+  React.useLayoutEffect((): void => {
+    const from = focusFrom.current;
+    focusFrom.current = null;
+    if (from !== null) list.current?.querySelectorAll<HTMLElement>('[data-slot="data-table-card"]').item(from).focus();
+  });
   if (rows.length === 0) return children;
+  const shown = rows.slice(0, limit);
+  const rest = rows.length - shown.length;
+  /** Draws the next batch, says how many show now, and moves focus to its first card. */
+  const showMore = (): void => {
+    const next = Math.min(rows.length, limit + batchSize);
+    focusFrom.current = shown.length;
+    setLimit(limit + batchSize);
+    view.runtime.announce(labels.shown(next, rows.length));
+  };
   return (
     <>
       <div data-slot="data-table-wide" className={WIDE[breakpoint]}>
         {children}
       </div>
-      <ul role="list" data-slot="data-table-cards" className={cn("flex flex-col gap-2", NARROW[breakpoint])}>
-        {rows.map((row: Row<GridTableFeatures, TData>): React.JSX.Element => (
+      <ul ref={list} role="list" data-slot="data-table-cards" className={cn("flex flex-col gap-2", NARROW[breakpoint])}>
+        {shown.map((row: Row<GridTableFeatures, TData>): React.JSX.Element => (
           <DataTableCard key={row.id} row={row} view={view} />
         ))}
       </ul>
+      {rest === 0 ? null : (
+        <div
+          data-slot="data-table-cards-more"
+          className={cn("flex flex-wrap items-center justify-between gap-2 text-sm", NARROW[breakpoint])}
+        >
+          <span className="text-muted-foreground">{labels.shown(shown.length, rows.length)}</span>
+          <Button variant="outline" size="sm" onClick={showMore}>
+            {labels.showMore(Math.min(rest, batchSize))}
+          </Button>
+        </div>
+      )}
     </>
   );
 }

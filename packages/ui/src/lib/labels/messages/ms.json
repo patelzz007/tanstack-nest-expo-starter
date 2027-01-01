@@ -1114,6 +1114,10 @@
         "cycle": "Formula bergantung pada selnya sendiri.",
         "literal": "Sel mengandungi nilai ralat."
       }
+    },
+    "mobileCards": {
+      "showMore": "Tunjukkan {count, plural, other {# baris lagi}}",
+      "shown": "{shown, number} daripada {total, plural, other {# baris}} ditunjukkan"
     }
   },
   "kpiDirection": {

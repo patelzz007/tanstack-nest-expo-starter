@@ -1,7 +1,15 @@
 // The DataTable in the language on screen (#51, plan 12.4): under a `UiKitLabelsProvider` the grid's core copy and
 // each feature's words come from the pack; the consumer's own `labels` still win; without a provider, English.
 
-import { aggregation, DataTable, type DataTableColumnDef, grouping, recordsPreset, totals } from "@repo/ui/components/data-table";
+import {
+  aggregation,
+  DataTable,
+  type DataTableColumnDef,
+  grouping,
+  mobileCards,
+  recordsPreset,
+  totals,
+} from "@repo/ui/components/data-table";
 import { UiKitLabelsProvider } from "@repo/ui/components/ui-kit-labels-provider";
 import { filtering } from "@repo/ui/internal/data-grid/features/filtering/filtering";
 import { UI_KIT_LANGUAGE_PACKS } from "@repo/ui/lib/labels/all-language-packs";
@@ -179,5 +187,31 @@ describe("DataTable's filter editors", () => {
     await user.click(screen.getByRole("button", { name: "Region" }));
     await user.type(screen.getByRole("textbox", { name: "Region" }), "zzz");
     expect(screen.getByText(pack.dataGrid.filtering.noOptions)).toBeInTheDocument();
+  });
+});
+
+describe("DataTable's cards", () => {
+  it("offer the next batch and say how many show in the pack's words", () => {
+    const words = UI_KIT_LANGUAGE_PACKS.ta.dataGrid.mobileCards;
+    const many: readonly Order[] = Array.from({ length: 51 }, (_, index): Order => ({
+      id: String(index),
+      region: `R${String(index)}`,
+      amount: index,
+    }));
+    render(
+      inLanguage(
+        UI_KIT_LANGUAGE_PACKS.ta,
+        <DataTable
+          data={many}
+          columns={[{ accessorKey: "region", header: "Region" }]}
+          getRowId={(order: Order): string => order.id}
+          aria-label="Orders"
+          features={[mobileCards()]}
+        />,
+      ),
+    );
+    expect(screen.getByRole("button", { name: words.showMore(1) })).toBeInTheDocument();
+    expect(screen.getByText(words.shown(50, 51))).toBeInTheDocument();
+    expect(words.showMore(1)).not.toBe(words.showMore(2));
   });
 });

@@ -161,8 +161,8 @@ jsdom lays nothing out: every size is 0 and no scroll event follows a scroll. Mo
 - **Fix column widths.** With only rows windowed and no column sizing, columns size to the mounted rows' content and
   can shift while scrolling. Add `columnSizing()`, or window the columns.
 - **Auto-size measures only the mounted rows**, and leaves a column the window has not mounted at its width.
-- **`mobileCards()` renders every row of the page as a card**, outside the window, and keeps the list in the document
-  on wide screens too. Do not combine it with virtualisation on large data.
+- **`mobileCards()` draws its cards outside the window**, in batches (50 by default, `batchSize`) with a "Show more"
+  button, so a long unpaged table mounts one batch of cards, not a card for every row.
 - **A server table windows what it has loaded**: one page, or every page `infiniteScroll()` has appended.
 - **No benchmark exists yet.** ADR-0048's targets of 100,000 rows and 500 columns have not been measured.
 

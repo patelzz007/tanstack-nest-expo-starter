@@ -25,6 +25,7 @@ import type { FilteringLabels } from "./features/filtering/filtering-labels";
 import type { GlobalSearchLabels } from "./features/global-search/global-search-labels";
 import type { GroupingLabels } from "./features/grouping/grouping-labels";
 import type { InfiniteScrollLabels } from "./features/infinite-scroll/infinite-scroll-labels";
+import type { MobileCardsLabels } from "./features/mobile-cards/mobile-cards-labels";
 import type { PaginationLabels } from "./features/pagination/pagination-labels";
 import type { PivotLabels } from "./features/pivoting/pivot-labels";
 import type { RowActionsLabels } from "./features/row-actions/row-actions-labels";
@@ -47,6 +48,7 @@ export interface DataGridLabels {
   readonly globalSearch: GlobalSearchLabels;
   readonly pagination: PaginationLabels;
   readonly infiniteScroll: InfiniteScrollLabels;
+  readonly mobileCards: MobileCardsLabels;
   readonly columnVisibility: ColumnVisibilityLabels;
   readonly columnSizing: ColumnSizingLabels;
   readonly columnPinning: ColumnPinningLabels;

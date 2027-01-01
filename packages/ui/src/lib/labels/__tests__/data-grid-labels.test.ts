@@ -21,6 +21,7 @@ import {
   DEFAULT_GLOBAL_SEARCH_LABELS,
   DEFAULT_GROUPING_LABELS,
   DEFAULT_INFINITE_SCROLL_LABELS,
+  DEFAULT_MOBILE_CARDS_LABELS,
   DEFAULT_PAGINATION_LABELS,
   DEFAULT_PIVOT_LABELS,
   DEFAULT_ROW_ACTIONS_LABELS,
@@ -117,6 +118,9 @@ describe("the data grid's English defaults are the English pack", () => {
       expect(own.pageRows(count)).toBe(EN.pagination.pageRows(count));
       expect(DEFAULT_INFINITE_SCROLL_LABELS.allLoaded(count)).toBe(EN.infiniteScroll.allLoaded(count));
       expect(DEFAULT_INFINITE_SCROLL_LABELS.loaded(count)).toBe(EN.infiniteScroll.loaded(count));
+      expect(DEFAULT_MOBILE_CARDS_LABELS.showMore(count)).toBe(EN.mobileCards.showMore(count));
+      expect(DEFAULT_MOBILE_CARDS_LABELS.shown(count, count)).toBe(EN.mobileCards.shown(count, count));
+      expect(DEFAULT_MOBILE_CARDS_LABELS.shown(1, count)).toBe(EN.mobileCards.shown(1, count));
     }
   });
 

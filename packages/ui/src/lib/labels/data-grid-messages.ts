@@ -100,6 +100,10 @@ export function bindDataGridLabels(m: DataGridMessages, t: DataGridMessageFormat
       allLoaded: (count) => t(m.infiniteScroll.allLoaded, { count }),
       loaded: (added) => t(m.infiniteScroll.loaded, { added }),
     },
+    mobileCards: {
+      showMore: (count) => t(m.mobileCards.showMore, { count }),
+      shown: (shown, total) => t(m.mobileCards.shown, { shown, total }),
+    },
     columnVisibility: {
       ...m.columnVisibility,
       shown: (label) => t(m.columnVisibility.shown, { label }),

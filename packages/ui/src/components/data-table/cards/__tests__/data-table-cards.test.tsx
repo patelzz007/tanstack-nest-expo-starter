@@ -189,3 +189,53 @@ describe("DataTable's table wrappers, in every feature order", () => {
     },
   );
 });
+describe("DataTable mobile cards in batches", () => {
+  const many: readonly Task[] = Array.from({ length: 120 }, (_, index): Task => ({
+    id: String(index),
+    title: `Task ${String(index)}`,
+    status: "Open",
+  }));
+
+  it("draws the first batch, adds the next on request with focus on its first card, and says how many show", async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <DataTable
+        data={many}
+        columns={[{ accessorKey: "title", header: "Title" }]}
+        getRowId={idOf}
+        aria-label="Tasks"
+        features={[mobileCards()]}
+      />,
+    );
+    expect(within(cardList()).getAllByRole("listitem")).toHaveLength(50);
+    expect(screen.getByText("50 of 120 rows shown")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show 50 more rows" }));
+    const cards = within(cardList()).getAllByRole("listitem");
+    expect(cards).toHaveLength(100);
+    expect(cards.at(50)).toHaveFocus();
+    expect(cards.at(50)).toHaveAttribute("data-card-row-id", "50");
+    await act(async (): Promise<void> => {
+      await Promise.resolve();
+    });
+    expect(container.querySelector('[data-slot="data-table-announcer"]')?.textContent).toBe("100 of 120 rows shown");
+    await user.click(screen.getByRole("button", { name: "Show 20 more rows" }));
+    expect(within(cardList()).getAllByRole("listitem")).toHaveLength(120);
+    expect(screen.queryByRole("button", { name: /more rows/u })).toBeNull();
+    expect(await accessibilityViolations(container)).toEqual([]);
+  });
+
+  it("takes its batch size and its words from the options", () => {
+    render(
+      <DataTable
+        data={many.slice(0, 3)}
+        columns={[{ accessorKey: "title", header: "Title" }]}
+        getRowId={idOf}
+        aria-label="Tasks"
+        features={[mobileCards({ batchSize: 2, labels: { showMore: (count) => `Next ${String(count)}` } })]}
+      />,
+    );
+    expect(within(cardList()).getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Next 1" })).toBeInTheDocument();
+    expect(screen.getByText("2 of 3 rows shown")).toBeInTheDocument();
+  });
+});

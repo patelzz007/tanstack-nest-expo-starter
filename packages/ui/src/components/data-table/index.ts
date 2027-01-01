@@ -284,6 +284,10 @@ export {
   type MobileCardsOptions,
 } from "@repo/ui/internal/data-grid/features/mobile-cards/mobile-cards";
 export {
+  DEFAULT_MOBILE_CARDS_LABELS,
+  type MobileCardsLabels,
+} from "@repo/ui/internal/data-grid/features/mobile-cards/mobile-cards-labels";
+export {
   keyboardNavigation,
   type KeyboardNavigationConfig,
   type KeyboardNavigationOptions,

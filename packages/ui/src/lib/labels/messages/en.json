@@ -1114,6 +1114,10 @@
         "cycle": "The formula depends on its own cell.",
         "literal": "The cell holds an error value."
       }
+    },
+    "mobileCards": {
+      "showMore": "Show {count, plural, one {# more row} other {# more rows}}",
+      "shown": "{shown, number} of {total, plural, one {# row} other {# rows}} shown"
     }
   },
   "kpiDirection": {

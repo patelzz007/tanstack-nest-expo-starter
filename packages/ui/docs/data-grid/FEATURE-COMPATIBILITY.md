@@ -98,10 +98,9 @@ Each was checked in the code named. Paths are under `packages/ui/src/`.
 
 ## Combinations to avoid
 
-| Combination                                           | Why                                                    |
-| ----------------------------------------------------- | ------------------------------------------------------ |
-| `detailPanel()` with `expanding()`                    | One `expanded` slice                                   |
-| `pagination()` with `infiniteScroll()`                | Both drive `pagination`; untested                      |
-| `infiniteScroll()` on local `data`                    | Local rows all show already; it warns and does nothing |
-| `mobileCards()` with `virtualization()` on large data | The cards list mounts every row                        |
-| `bulkActions()` without `rowSelection()`              | It warns and is off                                    |
+| Combination                              | Why                                                    |
+| ---------------------------------------- | ------------------------------------------------------ |
+| `detailPanel()` with `expanding()`       | One `expanded` slice                                   |
+| `pagination()` with `infiniteScroll()`   | Both drive `pagination`; untested                      |
+| `infiniteScroll()` on local `data`       | Local rows all show already; it warns and does nothing |
+| `bulkActions()` without `rowSelection()` | It warns and is off                                    |
