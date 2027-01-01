@@ -48,6 +48,8 @@ export type {
   GridCommandPort,
   GridFacetPort,
   GridQueryPort,
+  GridQuerySnapshot,
+  GridQueryWatch,
   GridRecordTarget,
   ServerExportRequest,
   ServerExportResponse,
