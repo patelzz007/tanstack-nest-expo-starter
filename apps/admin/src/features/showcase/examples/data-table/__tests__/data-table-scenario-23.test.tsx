@@ -1,0 +1,158 @@
+// @vitest-environment jsdom
+import type { GridRecordTarget } from "@repo/ui/components/data-table";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+import {
+  DataTableScenario23Example,
+  handedOver,
+  HAND_OVER,
+  handOverAnswer,
+  NO_REP_PICKED,
+  industryTone,
+  intentTone,
+  pickedProspects,
+  ProspectSheet,
+  prospectRows,
+  ProspectBook,
+  prospectSheetFor,
+} from "@/features/showcase/examples/data-table/data-table-scenario-23";
+import { PROSPECT_REPS, type ProspectRow } from "@/features/showcase/sample-data/data-grid";
+
+import {
+  bodyCell,
+  kpiLabels,
+  kpiTile,
+  pageViolations,
+  renderScenario,
+  rowIds,
+  tableNamed,
+  useScenarioHarness,
+} from "./data-table-scenario-16-30-harness";
+
+useScenarioHarness();
+
+// jsdom lays nothing out: a 480 by 1280 viewport, so the row window has rows to mount.
+let viewport: readonly { mockRestore: () => void }[] = [];
+beforeEach((): void => {
+  viewport = [
+    vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(480),
+    vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(1280),
+    // Every measured row is 40 tall, so the window settles instead of growing on rows of no height.
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(40),
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 150, 40)),
+  ];
+});
+afterEach((): void => {
+  for (const spy of viewport) spy.mockRestore();
+});
+
+/** The seeded prospects, warmest first, as the list opens. */
+function warmestFirst(): readonly ProspectRow[] {
+  return prospectRows().toSorted((left, right) => right.intentScore - left.intentScore);
+}
+
+/** The prospect at `index` of the list as it opens. */
+function openingRow(index: number): ProspectRow {
+  const row = warmestFirst().at(index);
+  if (row === undefined) throw new Error(`No prospect ${String(index)}`);
+  return row;
+}
+
+describe("scenario 23, Prospect Database", () => {
+  it("makes the 50,000 seeded prospects once, mounts only a window of them, warmest first, under the intent cards", async () => {
+    expect(prospectRows()).toHaveLength(50_000);
+    expect(prospectRows()).toBe(prospectRows());
+    renderScenario(<DataTableScenario23Example />);
+    const table = tableNamed("Prospects");
+    const mounted = rowIds(table);
+    expect(mounted.length).toBeGreaterThan(0);
+    expect(mounted.length).toBeLessThan(60);
+    expect(mounted.at(0)).toBe(openingRow(0).id);
+    expect(bodyCell(table, openingRow(0).id, "company").getAttribute("data-pinned")).toBe("start");
+    expect(kpiLabels("Intent")).toEqual(["prospects", "high", "warm", "cold", "pipeline"]);
+    expect(kpiTile("prospects").textContent).toContain("50,000");
+    expect(kpiTile("pipeline").textContent).toMatch(/RM/u);
+    expect(await pageViolations()).toEqual([]);
+  });
+
+  it("finds one prospect by e-mail across every row", async () => {
+    renderScenario(<DataTableScenario23Example />);
+    const wanted = openingRow(30_000);
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search rows" }), { target: { value: wanted.email } });
+    const table = tableNamed("Prospects");
+    await waitFor((): void => expect(rowIds(table)).toEqual([wanted.id]));
+    expect(
+      within(bodyCell(table, wanted.id, "email"))
+        .getByRole("link")
+        .getAttribute("href"),
+    ).toBe(`mailto:${wanted.email}`);
+  });
+
+  it("sorts by the number of employees, largest first, when its header is pressed", () => {
+    renderScenario(<DataTableScenario23Example />);
+    const table = tableNamed("Prospects");
+    fireEvent.click(within(table).getByRole("button", { name: /^Employees/u }));
+    const largest = Math.max(...prospectRows().map((row) => row.employees));
+    const first = prospectRows().find((row) => row.id === rowIds(table).at(0));
+    expect(first?.employees).toBe(largest);
+  });
+
+  it("hands the ticked prospects over to the rep picked, and says to pick one first", async () => {
+    renderScenario(<DataTableScenario23Example />);
+    const table = tableNamed("Prospects");
+    const [first, second] = [openingRow(0), openingRow(1)];
+    fireEvent.click(within(table).getByRole("checkbox", { name: `Select row ${first.company}` }));
+    fireEvent.click(within(table).getByRole("checkbox", { name: `Select row ${second.company}` }));
+    const bar = screen.getByRole("group", { name: "Bulk actions" });
+    fireEvent.click(within(bar).getByRole("button", { name: "Hand over" }));
+    expect((await within(bar).findByRole("alert")).textContent).toContain(NO_REP_PICKED);
+    const rep = PROSPECT_REPS.find((each) => each.fullName !== first.owner && each.fullName !== second.owner)?.fullName ?? "";
+    fireEvent.change(screen.getByLabelText("Hand ticked prospects over to"), { target: { value: rep } });
+    fireEvent.click(within(bar).getByRole("button", { name: "Try again" }));
+    await waitFor((): void => expect(bodyCell(table, first.id, "owner").textContent).toContain(rep));
+    expect(bodyCell(table, second.id, "owner").textContent).toContain(rep);
+    expect(bodyCell(table, second.id, "stage").textContent).toContain("Handed over");
+    expect(screen.queryByRole("group", { name: "Bulk actions" })).toBeNull();
+    fireEvent.click(within(table).getByRole("button", { name: `Open ${first.company}` }));
+    expect((await screen.findByRole("dialog", { name: first.company })).textContent).toContain(rep);
+  });
+
+  it("opens a prospect in the side sheet", async () => {
+    renderScenario(<DataTableScenario23Example />);
+    const first = openingRow(0);
+    fireEvent.click(within(tableNamed("Prospects")).getByRole("button", { name: `Open ${first.company}` }));
+    const sheet = await screen.findByRole("dialog", { name: first.company });
+    expect(within(sheet).getByText(first.email)).toBeDefined();
+    expect(await pageViolations()).toEqual([]);
+  });
+
+  it("tones and moves prospects as the list says", () => {
+    const [row] = prospectRows();
+    if (row === undefined) throw new Error("No prospects");
+    expect(industryTone("Retail")).toBe("blue");
+    expect(industryTone("Mining")).toBe("secondary");
+    expect(intentTone({ ...row, intentScore: 90 })).toBe("success");
+    expect(intentTone({ ...row, intentScore: 50 })).toBe("warning");
+    expect(intentTone({ ...row, intentScore: 10 })).toBe("muted");
+    expect(pickedProspects({ kind: "rows", rowIds: ["a", "b"] })).toEqual(new Set(["a", "b"]));
+    const everyMatch: GridRecordTarget = {
+      kind: "all-matching",
+      queryKey: "q",
+      excludedRowIds: [],
+      count: 3,
+      filter: null,
+      search: "",
+    };
+    expect(pickedProspects(everyMatch)).toEqual(new Set());
+    expect(HAND_OVER.enabled?.(everyMatch)).toBe(false);
+    expect(handOverAnswer("c1", "Aisyah")).toEqual({ kind: "applied", commandId: "c1" });
+    expect(handedOver([row], new Set([row.id]), "Aisyah").at(0)).toMatchObject({ owner: "Aisyah", stage: "handed-over" });
+    expect(handedOver([row], new Set(), "Aisyah").at(0)).toBe(row);
+    expect(prospectSheetFor(new ProspectBook([], (): void => undefined), "missing")).toBeNull();
+    render(<ProspectSheet prospect={{ ...row, lists: [] }} />);
+    expect(screen.getByText("None")).toBeDefined();
+    render(<ProspectSheet prospect={{ ...row, lists: ["Q1 outreach", "Dormant"] }} />);
+    expect(screen.getByText("Q1 outreach, Dormant")).toBeDefined();
+  });
+});
