@@ -9,21 +9,18 @@ import {
   SECTION_FIRST_PAGE,
   SECTION_PAGE_SIZES,
   useSectionsSource,
-  DOCUMENT_SECTIONS,
 } from "./data-table-sample";
 
-/** Tells the reader which section they asked to view. The row is found by its id: an action works for any row type. */
-function viewSection(rowId: string): void {
-  for (const section of DOCUMENT_SECTIONS.filter((each): boolean => each.id === rowId)) {
-    toastMessage.info({ title: `Viewing "${section.header}"` });
-  }
+/** Tells the reader which section they asked to view, by the title the row shows: an action works for any row type. */
+function viewSection(header: string): void {
+  toastMessage.info({ title: `Viewing "${header}"` });
 }
 
 const VIEW: RowAction = {
   id: "view",
   label: "View",
   icon: <Eye aria-hidden="true" />,
-  onSelect: (row): void => viewSection(row.id),
+  onSelect: (row): void => viewSection(row.getValue<string>("header")),
 };
 
 /**

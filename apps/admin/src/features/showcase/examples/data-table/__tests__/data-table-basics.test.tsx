@@ -24,7 +24,7 @@ import { DataTableDo2Example } from "@/features/showcase/examples/data-table/dat
 import { DataTableDont1Example } from "@/features/showcase/examples/data-table/data-table-dont-1";
 import { DataTableDont2Example } from "@/features/showcase/examples/data-table/data-table-dont-2";
 import type { RowChangesCommand } from "@/features/showcase/examples/data-table/data-table-extra-shared";
-import { DOCUMENT_SECTIONS, type DocumentSection } from "@/features/showcase/examples/data-table/data-table-sample";
+import type { DocumentSection } from "@/features/showcase/examples/data-table/data-table-sample";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
@@ -56,11 +56,11 @@ function rowIds(): readonly string[] {
 }
 
 /** The first five sections' ids. */
-const FIRST_PAGE_IDS = DOCUMENT_SECTIONS.slice(0, 5).map((section): string => section.id);
+const FIRST_PAGE_IDS = STORED_SECTIONS.slice(0, 5).map((section): string => section.id);
 
 /** A section of the sample, by id. */
 function sectionById(id: string): DocumentSection {
-  const found = DOCUMENT_SECTIONS.find((entry): boolean => entry.id === id);
+  const found = STORED_SECTIONS.find((entry): boolean => entry.id === id);
   if (found === undefined) throw new Error(`no section ${id}`);
   return found;
 }
