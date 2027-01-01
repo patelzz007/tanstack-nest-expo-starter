@@ -45,6 +45,25 @@ export type DatasetChangeOutcome =
   | { readonly kind: "conflict"; readonly version: number }
   | { readonly kind: "rejected"; readonly issues: ReadonlyMap<string, string> };
 
+/** A value an added row may hold: one value, or the texts of a list field. */
+export type DatasetNewValue = DatasetCellValue | readonly string[];
+
+/** How a change of many rows ended: how many it changed, or why none was. */
+export type DatasetChangeManyOutcome =
+  | { readonly kind: "applied"; readonly changed: number }
+  | { readonly kind: "rejected"; readonly issues: ReadonlyMap<string, string> };
+
+/** How an added row ended: its id and first version, or why it was refused. */
+export type DatasetAddOutcome =
+  | { readonly kind: "applied"; readonly rowId: string; readonly version: number }
+  | { readonly kind: "rejected"; readonly issues: ReadonlyMap<string, string> };
+
+/** How a removal ended. */
+export type DatasetRemoveOutcome =
+  | { readonly kind: "applied" }
+  | { readonly kind: "missing" }
+  | { readonly kind: "conflict"; readonly version: number };
+
 /** What the dataset is made from. */
 export interface DatasetDefinition {
   readonly id: string;
@@ -115,6 +134,8 @@ export class ShowcaseDataset {
   private readonly positions = new Map<string, number>();
   private readonly versions = new Map<string, number>();
   private readonly byName = new Map<string, DatasetField>();
+  /** Every id a row has had, in the order first held: an id is never given to a second row. */
+  private readonly issued = new Set<string>();
 
   /** Fails with `DatasetDefinitionError` when two rows share an id or the id field is not an allow-listed field. */
   public constructor({ id, rowId, fields, rows }: DatasetDefinition) {
@@ -128,6 +149,7 @@ export class ShowcaseDataset {
       const key = idOf(row, rowId);
       if (this.positions.has(key)) throw new DatasetDefinitionError(`Two rows of ${id} share the id ${key}`);
       this.positions.set(key, position);
+      this.issued.add(key);
     }
   }
 
@@ -157,6 +179,79 @@ export class ShowcaseDataset {
     const now = this.versionOf(rowId);
     if (version !== null && version !== now) return { kind: "conflict", version: now };
 
+    const issues = this.changeIssues(changes);
+    if (issues.size > 0) return { kind: "rejected", issues };
+
+    this.current.splice(position, 1, { ...row, ...Object.fromEntries(changes) });
+    this.versions.set(rowId, now + 1);
+    return { kind: "applied", version: now + 1 };
+  }
+
+  /**
+   * Sets the same fields on each of some rows, under the rules of `change`, whatever their versions ("all matching":
+   * the person confirmed a filter, not versions). A row it does not hold is skipped. Nothing changes unless every
+   * field is accepted.
+   */
+  public changeMany(rowIds: readonly string[], changes: ReadonlyMap<string, DatasetCellValue>): DatasetChangeManyOutcome {
+    const issues = this.changeIssues(changes);
+    if (issues.size > 0) return { kind: "rejected", issues };
+    let changed = 0;
+    for (const rowId of new Set(rowIds)) {
+      if (this.change(rowId, changes, null).kind === "applied") changed += 1;
+    }
+    return { kind: "applied", changed };
+  }
+
+  /**
+   * Adds a row at the end, with an id made here: the next number after the stored ids' own (`INV-0081` after
+   * `INV-0080`), never one a row had before. Any field of the allow-list but the id may be given; a field left out is
+   * empty (a list field an empty list), so a field that cannot be empty must be given. Nothing is added unless every
+   * field is accepted.
+   */
+  public add(values: ReadonlyMap<string, DatasetNewValue>): DatasetAddOutcome {
+    const issues = new Map<string, string>();
+    for (const name of values.keys()) {
+      if (name === this.rowId) issues.set(name, "The API makes a new row's id");
+      else if (!this.byName.has(name)) issues.set(name, "This field cannot be set");
+    }
+    const row: DatasetRow = {};
+    for (const field of this.fields) {
+      if (field.name === this.rowId) continue;
+      const given = values.get(field.name);
+      const value = given ?? (field.kind === "multi" ? [] : null);
+      const problem = misfitNew(field, value);
+      if (problem === null) row[field.name] = isDatasetList(value) ? [...value] : value;
+      else issues.set(field.name, problem);
+    }
+    if (issues.size > 0) return { kind: "rejected", issues };
+
+    const id = this.nextId();
+    const idField = this.byName.get(this.rowId);
+    row[this.rowId] = idField?.kind === "number" ? Number(id) : id;
+    this.positions.set(id, this.current.length);
+    this.issued.add(id);
+    this.current.push(row);
+    return { kind: "applied", rowId: id, version: 1 };
+  }
+
+  /** Removes a row. With a `version`, the row must still be at it. Its id is never given to another row. */
+  public remove(rowId: string, version: number | null): DatasetRemoveOutcome {
+    const position = this.positions.get(rowId);
+    if (position === undefined) return { kind: "missing" };
+    const now = this.versionOf(rowId);
+    if (version !== null && version !== now) return { kind: "conflict", version: now };
+
+    this.current.splice(position, 1);
+    this.positions.delete(rowId);
+    this.versions.delete(rowId);
+    for (const [index, row] of this.current.entries()) {
+      if (index >= position) this.positions.set(idOf(row, this.rowId), index);
+    }
+    return { kind: "applied" };
+  }
+
+  /** Why each field of a change is refused: a field that is not editable, the id, or a value that does not fit. */
+  private changeIssues(changes: ReadonlyMap<string, DatasetCellValue>): Map<string, string> {
     const issues = new Map<string, string>();
     for (const [name, value] of changes) {
       const field = this.byName.get(name);
@@ -164,10 +259,42 @@ export class ShowcaseDataset {
         field === undefined || !field.editable || name === this.rowId ? "This field cannot be changed" : misfit(field, value);
       if (problem !== null) issues.set(name, problem);
     }
-    if (issues.size > 0) return { kind: "rejected", issues };
-
-    this.current.splice(position, 1, { ...row, ...Object.fromEntries(changes) });
-    this.versions.set(rowId, now + 1);
-    return { kind: "applied", version: now + 1 };
+    return issues;
   }
+
+  /**
+   * The id of the next added row. When the first stored id ends in digits (`INV-0080`, `17`), the number after the
+   * largest such id, in as many digits; otherwise `added-1`, `added-2` and on. Never an id a row had.
+   */
+  private nextId(): string {
+    const first = this.issued.values().next();
+    const pattern = first.done === true ? null : NUMBERED_ID.exec(first.value);
+    const prefix = pattern?.groups?.prefix;
+    const digits = pattern?.groups?.digits;
+    if (prefix === undefined || digits === undefined) {
+      let serial = 1;
+      while (this.issued.has(`added-${String(serial)}`)) serial += 1;
+      return `added-${String(serial)}`;
+    }
+    let largest = 0;
+    for (const id of this.issued) {
+      const number = NUMBERED_ID.exec(id);
+      if (number?.groups?.prefix === prefix) largest = Math.max(largest, Number(number.groups.digits));
+    }
+    return `${prefix}${String(largest + 1).padStart(digits.length, "0")}`;
+  }
+}
+
+/** An id that ends in digits, such as `INV-0080` or `17`. */
+const NUMBERED_ID = /^(?<prefix>.*?)(?<digits>\d+)$/u;
+
+/** Whether a new value is a list field's texts rather than one value. */
+function isDatasetList(value: DatasetNewValue): value is readonly string[] {
+  return value !== null && value !== true && value !== false && value !== String(value) && value !== Number(value);
+}
+
+/** Why a value of an added row does not fit a field, or `null` when it does. */
+function misfitNew(field: DatasetField, value: DatasetNewValue): string | null {
+  if (field.kind === "multi") return isDatasetList(value) ? null : "This field takes a list of texts";
+  return isDatasetList(value) ? "This field takes one value" : misfit(field, value);
 }

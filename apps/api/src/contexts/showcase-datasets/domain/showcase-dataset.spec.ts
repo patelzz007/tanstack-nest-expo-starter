@@ -1,4 +1,10 @@
-import { type DatasetField, DatasetDefinitionError, ShowcaseDataset } from "./showcase-dataset.js";
+import {
+  type DatasetDefinition,
+  type DatasetField,
+  DatasetDefinitionError,
+  type DatasetNewValue,
+  ShowcaseDataset,
+} from "./showcase-dataset.js";
 
 /** A field of the test dataset. */
 function field(name: string, kind: DatasetField["kind"], options: Partial<DatasetField> = {}): DatasetField {
@@ -186,5 +192,135 @@ describe("ShowcaseDataset", () => {
         ["tags", "This field cannot be changed"],
       ]),
     });
+  });
+});
+
+/** A dataset of tasks with a list field and a nullable note. */
+function tasks(rows: DatasetDefinition["rows"] = [{ id: "T-009", title: "Plan", tags: ["ops"], note: null }]): ShowcaseDataset {
+  return new ShowcaseDataset({
+    id: "tasks",
+    rowId: "id",
+    fields: [
+      field("id", "text"),
+      field("title", "text", { editable: false }),
+      field("tags", "multi"),
+      field("note", "text", { nullable: true }),
+    ],
+    rows,
+  });
+}
+
+describe("adding a row", () => {
+  it("makes the id after the largest stored one, in as many digits, and fills what is left out", () => {
+    const dataset = tasks([
+      { id: "T-009", title: "Plan", tags: ["ops"], note: null },
+      { id: "T-010", title: "Ship", tags: [], note: null },
+      { id: "X-900", title: "Other", tags: [], note: null },
+    ]);
+
+    expect(dataset.add(new Map([["title", "Review"]]))).toEqual({ kind: "applied", rowId: "T-011", version: 1 });
+    expect(dataset.rows().at(-1)).toEqual({ id: "T-011", title: "Review", tags: [], note: null });
+    expect(dataset.versionOf("T-011")).toBe(1);
+    expect(dataset.change("T-011", new Map([["note", "soon"]]), 1)).toEqual({ kind: "applied", version: 2 });
+  });
+
+  it("takes a list for a list field, copying it", () => {
+    const dataset = tasks();
+    const tags = ["ops", "risk"];
+
+    expect(
+      dataset.add(
+        new Map<string, DatasetNewValue>([
+          ["title", "Audit"],
+          ["tags", tags],
+          ["note", "now"],
+        ]),
+      ),
+    ).toEqual({ kind: "applied", rowId: "T-010", version: 1 });
+    tags.push("late");
+    expect(dataset.rows().at(-1)).toEqual({ id: "T-010", title: "Audit", tags: ["ops", "risk"], note: "now" });
+  });
+
+  it("refuses the id, an unknown field, a missing value, one value for a list and a list for one value, adding nothing", () => {
+    const dataset = tasks();
+
+    expect(
+      dataset.add(
+        new Map<string, DatasetNewValue>([
+          ["id", "T-100"],
+          ["owner", "Aina"],
+          ["tags", "ops"],
+          ["note", ["a"]],
+        ]),
+      ),
+    ).toEqual({
+      kind: "rejected",
+      issues: new Map([
+        ["id", "The API makes a new row's id"],
+        ["owner", "This field cannot be set"],
+        ["title", "This field cannot be empty"],
+        ["tags", "This field takes a list of texts"],
+        ["note", "This field takes one value"],
+      ]),
+    });
+    expect(dataset.size).toBe(1);
+  });
+
+  it("numbers a number id after the largest, and names rows of a dataset without numbered ids", () => {
+    const numbered = new ShowcaseDataset({ id: "n", rowId: "id", fields: [field("id", "number")], rows: [{ id: 7 }, { id: 3 }] });
+    expect(numbered.add(new Map())).toEqual({ kind: "applied", rowId: "8", version: 1 });
+    expect(numbered.rows().at(-1)).toEqual({ id: 8 });
+
+    const named = new ShowcaseDataset({ id: "w", rowId: "id", fields: [field("id", "text")], rows: [{ id: "alpha" }] });
+    expect(named.add(new Map())).toEqual({ kind: "applied", rowId: "added-1", version: 1 });
+    expect(named.add(new Map())).toEqual({ kind: "applied", rowId: "added-2", version: 1 });
+
+    const empty = new ShowcaseDataset({ id: "e", rowId: "id", fields: [field("id", "text")], rows: [] });
+    expect(empty.add(new Map())).toEqual({ kind: "applied", rowId: "added-1", version: 1 });
+  });
+});
+
+describe("removing a row", () => {
+  it("removes it at the version seen, keeps the rows after it reachable, and never gives its id again", () => {
+    const dataset = tasks([
+      { id: "T-001", title: "A", tags: [], note: null },
+      { id: "T-002", title: "B", tags: [], note: null },
+      { id: "T-003", title: "C", tags: [], note: null },
+    ]);
+    dataset.change("T-003", new Map([["note", "x"]]), null);
+
+    expect(dataset.remove("T-003", 1)).toEqual({ kind: "conflict", version: 2 });
+    expect(dataset.remove("T-002", null)).toEqual({ kind: "applied" });
+    expect(dataset.remove("T-002", null)).toEqual({ kind: "missing" });
+    expect(dataset.change("T-003", new Map([["note", "y"]]), 2)).toEqual({ kind: "applied", version: 3 });
+    expect(dataset.rows().map((row) => row["id"])).toEqual(["T-001", "T-003"]);
+    expect(dataset.remove("T-003", 3)).toEqual({ kind: "applied" });
+    expect(dataset.add(new Map([["title", "D"]]))).toEqual({ kind: "applied", rowId: "T-004", version: 1 });
+  });
+});
+
+describe("changing many rows", () => {
+  it("changes each row once, skips rows it does not hold, and moves each version on", () => {
+    const dataset = tasks([
+      { id: "T-001", title: "A", tags: [], note: null },
+      { id: "T-002", title: "B", tags: [], note: null },
+    ]);
+
+    expect(dataset.changeMany(["T-001", "T-002", "T-001", "T-404"], new Map([["note", "done"]]))).toEqual({
+      kind: "applied",
+      changed: 2,
+    });
+    expect(dataset.rows().map((row) => row["note"])).toEqual(["done", "done"]);
+    expect(dataset.versionOf("T-002")).toBe(2);
+  });
+
+  it("refuses the whole change when a field is refused", () => {
+    const dataset = tasks();
+
+    expect(dataset.changeMany(["T-009"], new Map([["title", "New"]]))).toEqual({
+      kind: "rejected",
+      issues: new Map([["title", "This field cannot be changed"]]),
+    });
+    expect(dataset.rows().at(0)?.["title"]).toBe("Plan");
   });
 });
