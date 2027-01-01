@@ -23,6 +23,7 @@ A feature is a `GridFeature` (exported as `DataTableFeature`), usually returned 
 | `columnDefaults`   | no       | Defaults for every column, such as sorting's comparator.                                               |
 | `transformColumns` | no       | Changes the consumer's columns before TanStack sees them.                                              |
 | `initialState`     | no       | Where some slices start, unless the consumer's `initialState` says otherwise.                          |
+| `initialStateOf`   | no       | Slices read from outside when the grid starts (the address), over every `initialState`; called once.   |
 | `setup`            | no       | Runs after mount and returns its cleanup.                                                              |
 
 ### Resolving the list

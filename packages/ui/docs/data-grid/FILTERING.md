@@ -288,9 +288,11 @@ const address = useGridUrlState(gridUrlParamNames()); // the app's router adapte
   other control.
 - **`urlState({ state, prefix? })`** (FIL-017): see "In the address bar" above. The app passes its router adapter, so
   `@repo/ui` never imports a router. Reading one filter back gives each filter bar control its value (text
-  "contains", a select's "in", a date range's "gte" and "lt") and the rest to the builder's tree.
+  "contains", a select's "in", a boolean or number select's "eq", a date range's "gte" and "lt") and the rest to
+  the builder's tree. The address is read on the first render (the feature's `initialStateOf`), so the server renders
+  a linked grid and a server table's first load is the linked query; an app's route can prefetch that query (the web
+  todos page decodes it with the same catalog). Back and Forward are followed after that.
 
 Limitations of the UI: a condition the filter bar could show but the builder wrote may come back in the bar from an
-address (the rows are the same); the address is applied after hydration, so a page opened from a link renders the
-grid's own state on the server and switches on the client; local facet counts are computed on every render, fine for
+address (the rows are the same); local facet counts are computed on every render, fine for
 the rows a local grid holds.

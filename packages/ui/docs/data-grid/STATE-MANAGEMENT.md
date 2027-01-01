@@ -361,7 +361,9 @@ features compose with the table's features and with a consumer's controlled stat
   controls it too.
 - **Preferences in a DataTable**: `useDataTablePreferences(options)` is `useGridPreferences` with `localStorage` as the
   default store, read after mount so the server and the first client render agree.
-- **The address** (`urlState()`) is applied after hydration too: the server renders the grid's own state.
+- **The address** (`urlState()`) is read on the first render, through `GridFeature.initialStateOf`, which gives the
+  grid's first state over every `initialState`: the server renders the linked state, and a part is written only when
+  it differs from the grid's own first state.
 
 ## Decisions
 

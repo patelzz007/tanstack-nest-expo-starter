@@ -286,6 +286,13 @@ change (an older answer never replaces a newer one), keeps the previous rows mar
 shows loading, refreshing and error states with Retry, and says "of many" when the server does not count. Every
 feature that filters, sorts or pages writes the state; none loads on its own.
 
+- **A port that can `peek`** (`createGridQueryAdapter` can) shows the page its cache holds for the query at once, on
+  the server and in the hydrating render, and is not asked to load it: a route that prefetched the first page gets
+  its rows server-rendered, and the browser fetches nothing again. Retry still loads.
+- **A port that can `watch`** is followed instead of loaded (`useSyncExternalStore`), unless the table accumulates
+  pages (`infiniteScroll()`): an invalidation of the cache or a background refresh shows by itself, so an app never
+  makes a new port to reload. Rows of the query before stay on screen, marked stale, until the new page arrives.
+
 ```tsx
 import { createGridFacetAdapter, createGridQueryAdapter, gridEndpointSource, useApiClient } from "@repo/query";
 import { DataTable, faceting, filtering, pagination, sorting } from "@repo/ui/components/data-table";

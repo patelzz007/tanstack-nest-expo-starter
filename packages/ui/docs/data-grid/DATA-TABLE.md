@@ -149,7 +149,8 @@ There are three ways in, and they combine:
 2. **The whole state**: `state` (any part of it) with `onStateChange`, which is told every change with the whole next
    state.
 3. **`initialState`**: where the slices nobody controls start. A feature may set its own starting slices
-   (`infiniteScroll()` starts on the first cursor page); the consumer's `initialState` wins over it.
+   (`infiniteScroll()` starts on the first cursor page); the consumer's `initialState` wins over it. A feature that
+   reads state from outside, such as `urlState()` reading the address, goes over both (`initialStateOf`).
 
 For each slice the slice prop wins, then `state`, then the table's own store. `undefined` means "not controlled". Every
 change also goes to the store, so a table that stops controlling a slice keeps its last value.
