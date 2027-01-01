@@ -1,7 +1,12 @@
+import type { GridPage, GridQuery } from "@repo/contracts";
 import {
   createMemoryGridUrlState,
   createMemoryGridWarnings,
   type GridFieldDefinition,
+  gridOk,
+  type GridLoadError,
+  type GridQueryPort,
+  type GridResult,
   gridUrlParamNames,
 } from "@repo/ui-kit-logic";
 import { DataTable, type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table/data-table";
@@ -183,7 +188,7 @@ describe("urlState", () => {
     expect(warnings.list().map((warning) => warning.code)).toContain("sort-without-column");
   });
 
-  it("renders the grid's own state on the server and in the first client render", () => {
+  it("renders the address's search on the server, as the first client render does", () => {
     const address = createMemoryGridUrlState(
       gridUrlParamNames(),
       new Map([
@@ -200,8 +205,8 @@ describe("urlState", () => {
         features={featuresOver(address)}
       />,
     );
-    // The address is read once the page runs: the server shows every row, as the first client render does.
-    expect(html).toContain("Bread 1");
+    expect(html).toContain("Milk 0");
+    expect(html).not.toContain("Bread 1");
   });
 });
 
@@ -226,7 +231,13 @@ describe("gridUrlFieldsOf", () => {
         getRowId={(task) => task.id}
         aria-label="Tasks"
         features={[
-          filtering({ columns: { status: { kind: "multi-select", options: STATUS }, due: { kind: "date-range" } } }),
+          filtering({
+            columns: {
+              status: { kind: "multi-select", options: STATUS },
+              due: { kind: "date-range" },
+              owner: { kind: "select", valueType: "number", options: [{ value: "1", label: "One" }] },
+            },
+          }),
           filterBuilder({ columns: { rank: { kind: "number" } } }),
           sorting(),
           probe,
@@ -239,7 +250,7 @@ describe("gridUrlFieldsOf", () => {
       ["rank", "number", true, true],
       ["status", "multi", true, true],
       ["due", "instant", true, true],
-      ["owner", "text", false, true],
+      ["owner", "number", true, true],
       ["note", "text", false, false],
     ]);
     expect(fields.at(0)?.read(null)).toBeNull();
@@ -266,5 +277,95 @@ describe("urlState without filters", () => {
       />,
     );
     await waitFor(() => expect(rowIds()).toEqual(["t2", "t1", "t0"]));
+  });
+});
+
+describe("urlState on the first render", () => {
+  it("renders the linked grid on the server, and a server table's first load is the linked query", async () => {
+    const address = createMemoryGridUrlState(
+      gridUrlParamNames(),
+      new Map([
+        ["v", "1"],
+        ["sort", "rank:desc:last"],
+        ["q", "milk"],
+        ["f", JSON.stringify(["&", ["done", "eq", true]])],
+      ]),
+    );
+    const features = [
+      filtering({
+        columns: { done: { kind: "select", valueType: "boolean", options: [{ value: "true", label: "Done" }] } },
+        debounceMs: 0,
+      }),
+      globalSearch({ debounceMs: 0 }),
+      sorting(),
+      pagination(),
+      urlState({ state: address }),
+    ];
+    const withDone: readonly DataTableColumnDef<Task>[] = [
+      ...columns,
+      { id: "done", accessorFn: (task) => task.rank % 2 === 0, header: "Done" },
+    ];
+    const html = renderToString(
+      <DataTable data={tasks} columns={withDone} getRowId={(task) => task.id} aria-label="Tasks" features={features} />,
+    );
+    // Even milk tasks are done; the highest rank first.
+    expect(html).toContain("Milk 28");
+    expect(html).not.toContain("Bread 1");
+    expect(html.indexOf("Milk 28")).toBeLessThan(html.indexOf("Milk 26"));
+
+    const queries: GridQuery[] = [];
+    const port: GridQueryPort<Task> = {
+      capabilities: { sorting: true, filtering: true, search: true, grouping: false, totals: true },
+      load: (query: GridQuery): Promise<GridResult<GridPage<Task>, GridLoadError>> => {
+        queries.push(query);
+        return Promise.resolve(gridOk({ rows: tasks.slice(0, 2), total: 2, nextCursor: null }));
+      },
+    };
+    render(<DataTable source={port} columns={withDone} getRowId={(task) => task.id} aria-label="Tasks" features={features} />);
+    await waitFor(() => expect(rowIds()).toHaveLength(2));
+    expect(queries).toHaveLength(1);
+    expect(queries.at(0)).toMatchObject({
+      sorting: [{ field: "rank", direction: "desc" }],
+      search: "milk",
+      filter: { kind: "group", combinator: "and", children: [{ field: "done", operator: "eq", value: true }] },
+    });
+    // What the address says is not written again.
+    expect(address.history()).toHaveLength(1);
+  });
+});
+
+describe("urlState defaults", () => {
+  it("counts the consumer's first order as the default, with each column's place for empty values, so it is not written", async () => {
+    const user = userEvent.setup();
+    const withNulls: readonly DataTableColumnDef<Task>[] = columns.map((column) =>
+      column.id === undefined && column.header === "Due" ? { ...column, meta: { nulls: "first" } } : column,
+    );
+    for (const ordered of [[sorting(), globalSearch({ debounceMs: 0 })], [globalSearch({ debounceMs: 0 })]]) {
+      const address = createMemoryGridUrlState(
+        gridUrlParamNames(),
+        new Map([
+          ["v", "1"],
+          ["q", "milk"],
+        ]),
+      );
+      render(
+        <DataTable
+          data={tasks}
+          columns={withNulls}
+          getRowId={(task) => task.id}
+          aria-label="Tasks"
+          features={[...ordered, urlState({ state: address })]}
+          initialState={{
+            sorting: [
+              { id: "due", desc: true },
+              { id: "rank", desc: false },
+            ],
+          }}
+        />,
+      );
+      await user.clear(screen.getByRole("searchbox", { name: "Search rows" }));
+      await waitFor(() => expect(Object.fromEntries(address.read())).toEqual({}));
+      cleanup();
+    }
   });
 });

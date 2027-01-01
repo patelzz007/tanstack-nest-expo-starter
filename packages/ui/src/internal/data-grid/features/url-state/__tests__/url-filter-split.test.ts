@@ -77,3 +77,22 @@ describe("columnFiltersOfFilter with only controls' conditions", () => {
     expect(columnFiltersOfFilter(only, ENTRIES)).toEqual([{ id: "status", value: ["open"] }]);
   });
 });
+
+describe("columnFiltersOfFilter with typed selects", () => {
+  it("gives a boolean or number select its value from an equals condition, and leaves an equals on a text select in the tree", () => {
+    const typed: readonly GridColumnFilterEntry[] = [
+      { id: "done", editor: { kind: "select", valueType: "boolean", options: [{ value: "true", label: "Done" }] } },
+      { id: "size", editor: { kind: "select", valueType: "number", options: [{ value: "3", label: "Three" }] } },
+      { id: "owner", editor: { kind: "select", options: [{ value: "ana", label: "Ana" }] } },
+    ];
+    const owner: GridFilterCondition = { kind: "condition", field: "owner", operator: "eq", value: "ana" };
+    const filters = [
+      { id: "done", value: false },
+      { id: "size", value: 3 },
+    ];
+    expect(columnFiltersOfFilter(gridFilterOf(filters, SILENT), typed)).toEqual(filters);
+    expect(columnFiltersOfFilter({ kind: "group", combinator: "and", children: [owner] }, typed)).toEqual([
+      { id: GRID_FILTER_TREE_ID, value: { kind: "group", combinator: "and", children: [owner] } },
+    ]);
+  });
+});

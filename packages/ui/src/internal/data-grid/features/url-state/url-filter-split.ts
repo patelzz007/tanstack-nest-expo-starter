@@ -1,8 +1,9 @@
 // The grid's filter slices from a query's filter (#51, FIL-017): the inverse of `gridFilterOf`. The address carries
 // one filter, the column filters and the filter builder's tree joined with AND; reading it back gives each filter
-// bar column its control's value again (text "contains", a select's or multi-select's "in", a date range's "gte" and
-// "lt"), and whatever is left becomes the builder's tree. A condition the bar could show but that was written by the
-// builder may come back in the bar: the rows are the same, since every part is joined with AND.
+// bar column its control's value again (text "contains", a select's or multi-select's "in", a boolean or number
+// select's "eq", a date range's "gte" and "lt"), and whatever is left becomes the builder's tree. A condition the bar
+// could show but that was written by the builder may come back in the bar: the rows are the same, since every part is
+// joined with AND.
 
 import type { GridFilterGroup, GridFilterNode } from "@repo/contracts";
 import type { ColumnFilter } from "@tanstack/react-table";
@@ -16,6 +17,11 @@ const SetConditionSchema = z.object({
   kind: z.literal("condition"),
   operator: z.literal("in"),
   values: z.array(z.union([z.string(), z.number()])),
+});
+const EqualsConditionSchema = z.object({
+  kind: z.literal("condition"),
+  operator: z.literal("eq"),
+  value: z.union([z.boolean(), z.number()]),
 });
 const BoundConditionSchema = z.object({
   kind: z.literal("condition"),
@@ -48,6 +54,10 @@ function controlValueOf(parts: readonly Part[], entry: GridColumnFilterEntry): C
     case "text":
       return claim(parts, entry.id, TextConditionSchema)?.value ?? null;
     case "select":
+      // A boolean or number select holds the value itself, sent as "equals"; a text select holds a list of one.
+      return entry.editor.valueType === "boolean" || entry.editor.valueType === "number"
+        ? (claim(parts, entry.id, EqualsConditionSchema)?.value ?? null)
+        : (claim(parts, entry.id, SetConditionSchema)?.values ?? null);
     case "multi-select":
       return claim(parts, entry.id, SetConditionSchema)?.values ?? null;
     case "date-range": {
