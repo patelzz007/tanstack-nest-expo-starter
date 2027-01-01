@@ -16,6 +16,8 @@ import {
 } from "../../../../../../test/showcase/fake-showcase-api";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
 import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { analyticsOf } from "../../../../../../test/showcase/stored-analytics";
+import { storedDataset } from "../../../../../../test/showcase/stored-showcase-data";
 import { serveStored } from "./data-table-free-fixtures";
 
 /**
@@ -56,7 +58,14 @@ export async function renderServed(
   answer: ShowcaseAnswer = serveStored,
   answers: ShowcaseAnswers = {},
 ): Promise<RenderedFree> {
-  const fake = fakeShowcaseApi(answer, answers);
+  // The API groups, totals and pivots the stored rows, unless the test answers otherwise.
+  const fake = fakeShowcaseApi(answer, {
+    analytics: ({ datasetId, request }) => {
+      const stored = storedDataset(datasetId);
+      return analyticsOf(stored.meta, stored.rows, request);
+    },
+    ...answers,
+  });
   // Under a boundary, as the showcase renders each example: one that waits for its rows suspends below the providers.
   const rendered = render(
     <React.Suspense fallback={null}>
