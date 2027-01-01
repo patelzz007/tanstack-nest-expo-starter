@@ -22,7 +22,7 @@ import {
   tableKpiOf,
   withRecord,
 } from "@/features/showcase/examples/data-table/data-table-scenario-parts";
-import type { SampleKpi } from "@/features/showcase/sample-data/data-grid";
+import type { ShowcaseKpi } from "@/features/showcase/utils/showcase-presentation";
 
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
 import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
@@ -32,7 +32,7 @@ afterEach((): void => {
 });
 
 /** A KPI of the band, with every default filled. */
-function kpi(id: string, value: Partial<SampleKpi["value"]> & { readonly current: number }): SampleKpi {
+function kpi(id: string, value: Partial<ShowcaseKpi["value"]> & { readonly current: number }): ShowcaseKpi {
   return {
     id,
     label: id,
@@ -88,7 +88,7 @@ describe("scenarioKpiBand", () => {
   installJsdomUiShims();
 
   it("rolls up the rows its schema reads, above the table", () => {
-    const sum = vi.fn((items: readonly Item[]): readonly SampleKpi[] => [
+    const sum = vi.fn((items: readonly Item[]): readonly ShowcaseKpi[] => [
       kpi("total", { current: items.reduce((total, item) => total + item.amount, 0) }),
     ]);
     render(
@@ -109,7 +109,7 @@ describe("scenarioKpiBand", () => {
   });
 
   it("works the figures out again only when the rows change, not on every render of the table", () => {
-    const sum = vi.fn((items: readonly Item[]): readonly SampleKpi[] => [
+    const sum = vi.fn((items: readonly Item[]): readonly ShowcaseKpi[] => [
       kpi("total", { current: items.reduce((total, item) => total + item.amount, 0) }),
     ]);
     const features = [scenarioKpiBand({ label: "Totals", schema: ItemSchema, kpis: sum })];

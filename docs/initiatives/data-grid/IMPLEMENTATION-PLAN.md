@@ -366,7 +366,7 @@ Exit criterion: all 30 reference scenarios run on the shared ecosystem without e
   options and leaves out the parts PRESETS.md names that are not built, rather than faking them.
 - **11.2** Seeded sample-data generators, showcase only (answer 25), `en-MY` and MYR (answer 27).
   **Done** (demodata track, `50472eae` to `49eca065` on its branch): a seeded toolkit and the data of all 42 scenarios
-  in `apps/admin/src/features/showcase/sample-data/data-grid/`, which no app page imports. PRESETS.md holds the 42
+  in `apps/admin/src/features/showcase/sample-data/data-grid/`, which no app page imports. (Round 2 moved the data to the API's JSON files and deleted the generators.) PRESETS.md holds the 42
   scenario specifications.
 - **11.3** The 30 ReUI-inspired scenarios and the 12 extras as admin showcase examples, each with an axe scan.
   **Done.** The 12 extras (demo-c track): E1 to E12 as business scenarios, three of them as cards in the mobile

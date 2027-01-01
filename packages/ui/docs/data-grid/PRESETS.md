@@ -1,8 +1,8 @@
 # Presets: the 30 ReUI Advanced scenarios and 12 more
 
 > **Scenario specifications final (Phase 11 preparation); the presets and demos are built in Phase 11.** Issue #51.
-> Every scenario below has its seeded sample dataset, with tests, in the admin showcase
-> (`apps/admin/src/features/showcase/sample-data/data-grid/`). The generic presets of `packages/ui` and the showcase
+> Every scenario below has its dataset, with tests, in the API
+> (`apps/api/src/contexts/showcase-datasets/data/`), which the admin showcase reads. The generic presets of `packages/ui` and the showcase
 > examples that use them come next; when a preset exists, its row here says what the code does.
 
 The public components are **`DataTable`** and **`Spreadsheet`**. There is no public `DataGrid`: the analytics scenarios
@@ -128,10 +128,9 @@ variant its demo draws. In the scenarios below, "planned:" marks the renderer a 
 
 ## The sample data (answers 24, 25 and 27)
 
-- **Where:** `apps/admin/src/features/showcase/sample-data/data-grid/`, inside the showcase feature and never in an
-  app page (a test checks that nothing outside the showcase imports it). Not in `examples/`: the showcase generator
-  reads every folder there as a component family. See its
-  [README](../../../../apps/admin/src/features/showcase/sample-data/data-grid/README.md).
+- **Where:** `apps/api/src/contexts/showcase-datasets/data/`, one JSON file a dataset, served by the showcase datasets
+  API; the admin's seeded generators that first wrote them are gone. See its
+  [README](../../../../apps/api/src/contexts/showcase-datasets/data/README.md).
 - **Seeded and generated, never real people:** mulberry32 seeded with `seedOf(scenario id)`; invented syllable names
   (every combination is checked against a list of common real names, and so is every dataset's text); e-mail on
   `example.com`, IP addresses from RFC 5737's documentation ranges.

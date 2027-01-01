@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-// Extra scenario E7, Audit log, over a stand-in for the API holding 600 events made by the log's seeded generator (the
-// API makes its 100,000 the same way): the first cursor page newest first, with the time to the millisecond in a
+// Extra scenario E7, Audit log, over a stand-in for the API holding 600 events of the test's own fixture (the API
+// holds 100,000 of the same shape): the first cursor page newest first, with the time to the millisecond in a
 // <time> element and the whole log's figures; the next page on request; the result and actor filters and the oldest
 // first sort asked of the API; and every matching event exported, read from the API past the page loaded.
 import type { ShowcaseRow } from "@repo/contracts";
+import { AUDIT_LOG_PEOPLE, AUDIT_LOG_SERVICES, type AuditEvent, AuditEventSchema } from "@repo/contracts/showcase";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as React from "react";
@@ -17,14 +18,52 @@ import {
   millisecondsOf,
   withMilliseconds,
 } from "@/features/showcase/examples/data-table/data-table-extra-e07";
-import { auditLogDataset, type AuditEvent } from "@/features/showcase/sample-data/data-grid";
 
 import { servedDataset } from "./data-table-extra-fixtures";
 import { expectAccessible, type RenderedFree, renderServed, watchFreeExamples } from "./data-table-free-harness";
 import { csvLines, exportFile, type MemoryExportSink, memoryExportSink } from "./data-table-wiring-test-kit";
 
+/** The actions, entities and results the fixture cycles through. */
+const ACTIONS: readonly AuditEvent["action"][] = [
+  "create",
+  "update",
+  "delete",
+  "sign-in",
+  "sign-out",
+  "export",
+  "permission-change",
+];
+const ENTITIES: readonly AuditEvent["entityType"][] = ["invoice", "customer", "order", "user", "role", "report"];
+const RESULTS: readonly AuditEvent["result"][] = ["success", "success", "failure", "denied"];
+const ACTORS: readonly string[] = [...AUDIT_LOG_PEOPLE, ...AUDIT_LOG_SERVICES];
+
+/** The item of `list` at `index`, counting round. */
+function cycled<TItem>(list: readonly TItem[], index: number): TItem {
+  const item = list.at(index % list.length);
+  if (item === undefined) throw new Error("The fixture cycles through a list with items.");
+  return item;
+}
+
+/** Event `index` of the fixture: a fixed step of time apart, the newest last, each field cycled by a different step. */
+function auditEvent(index: number): AuditEvent {
+  const actor = cycled(ACTORS, index * 3);
+  const service = AUDIT_LOG_SERVICES.includes(actor);
+  return AuditEventSchema.parse({
+    id: `EVT-${String(index + 1).padStart(4, "0")}`,
+    at: 1_700_000_000_000 + index * 61_237,
+    actorKind: service ? "service" : "user",
+    actor,
+    actorEmail: service ? null : `person${String(index % 24)}@example.com`,
+    action: cycled(ACTIONS, index),
+    entityType: cycled(ENTITIES, index * 5),
+    entityId: `REC-${String(index % 97)}`,
+    result: cycled(RESULTS, index * 3),
+    ipAddress: `10.0.${String(index % 250)}.${String((index * 13) % 250)}`,
+  });
+}
+
 /** A log small enough to filter and sort quickly, and large enough for several pages. */
-const SMALL_LOG: readonly AuditEvent[] = auditLogDataset.rows({ size: 600 }).toArray();
+const SMALL_LOG: readonly AuditEvent[] = Array.from({ length: 600 }, (_, index: number): AuditEvent => auditEvent(index));
 const TABLE = "Audit log";
 
 /** The body rows on screen, by id. */

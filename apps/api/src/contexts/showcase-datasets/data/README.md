@@ -5,7 +5,7 @@ The seeded, invented data of the admin showcase's data tables and spreadsheets (
 never in the browser (the owner's decision; ADR-0054).
 
 These files are the source of the data. They were written once from the admin's former seeded generators
-(`apps/admin/src/features/showcase/sample-data/data-grid/`, which go once every example reads the API), and each keeps that generator's fingerprint,
+(since deleted, once every example read the API), and each keeps that generator's fingerprint,
 so the showcase's screenshots did not change. Edit a file by hand only with its fingerprint (the tests say which
 one no longer matches).
 

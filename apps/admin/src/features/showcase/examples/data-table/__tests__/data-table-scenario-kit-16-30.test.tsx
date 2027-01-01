@@ -11,24 +11,45 @@ import {
   kpiValueText,
   ScenarioKpiBand,
 } from "@/features/showcase/examples/data-table/data-table-scenario-kit-16-30";
-import { storeKpiBoardDataset, type SampleKpi } from "@/features/showcase/sample-data/data-grid";
-import type { ShowcaseKpi } from "@/features/showcase/utils/showcase-presentation";
+import { ShowcaseKpiSchema, type ShowcaseKpi } from "@/features/showcase/utils/showcase-presentation";
 
 import { kpiLabels, kpiTile, pageViolations, renderScenario, useScenarioHarness } from "./data-table-scenario-16-30-harness";
 
 useScenarioHarness();
 
-/** The store board's three figures: sales against the prior year, goal pace against its target, and a count. */
-const [SALES, PACE, STORES] = storeKpiBoardDataset.kpis(storeKpiBoardDataset.rows().toArray());
+/** A store board's three figures, as its dataset's description gives them: sales against the prior year, goal pace against its target, and a count. */
+const [SALES, PACE, STORES] = [
+  {
+    id: "sales",
+    label: "Sales",
+    format: { type: "currency", currency: "MYR" },
+    value: { current: 1_000_000, previous: 900_000 },
+    source: { columnId: "sales", aggregation: "sum" },
+  },
+  {
+    id: "goalPace",
+    label: "Goal pace",
+    format: { type: "percentage" },
+    value: { current: 95, target: 100 },
+    source: { columnId: "goalPace", aggregation: "average" },
+  },
+  {
+    id: "stores",
+    label: "Stores",
+    format: { type: "number" },
+    value: { current: 94 },
+    source: { columnId: "sales", aggregation: "count" },
+  },
+].map((kpi): ShowcaseKpi => ShowcaseKpiSchema.parse(kpi));
 
-/** A figure of the board, or a failure when the dataset changed shape. */
-function figure(kpi: SampleKpi | undefined): SampleKpi {
+/** A figure of the board, or a failure when the fixture changed shape. */
+function figure(kpi: ShowcaseKpi | undefined): ShowcaseKpi {
   if (kpi === undefined) throw new Error("The store board has three key figures.");
   return kpi;
 }
 
 /** `kpi` with another value. */
-function withValue(kpi: SampleKpi, value: Partial<SampleKpi["value"]>): SampleKpi {
+function withValue(kpi: ShowcaseKpi, value: Partial<ShowcaseKpi["value"]>): ShowcaseKpi {
   return { ...kpi, value: { ...kpi.value, ...value } };
 }
 
