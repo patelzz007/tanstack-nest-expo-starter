@@ -648,6 +648,7 @@ Everything beyond spec §8.2's one-line capability is defined by us.
 - **KPIs:** Customers (count of `orders`); Orders (sum of `orders`); Lifetime value (sum of `lifetimeValue`, exact)
 - **Size:** default 120, max 2,000
 - **Defined by us:** all of it (segments Enterprise/SME/Consumer/Partner, tiers, at-risk status, e-mails on example.com)
+- **Built as:** `data-table-extra-e01.tsx` in the admin showcase's Business scenarios: `recordsPreset()` with segment, tier and status selects, `bulkActions()` (tier up or down, assign a manager; all matching after the count check) and `detailPanel()` (profile); the manager picker sits beside the table. No `crmPreset` exists, so it is composed. `filterBuilder()`, `savedViews()`, `exporting()` and `quickFilters()` (with `filterBuilder()`) are `TODO(#51 wiring)` markers
 
 ### E2. Order management
 
@@ -659,6 +660,7 @@ Everything beyond spec §8.2's one-line capability is defined by us.
 - **KPIs:** Orders (count of `total`); Order value (sum of `total`, exact); Average order (average of `total`)
 - **Size:** default 80, max 1,000
 - **Defined by us:** all of it; `lineTotal = quantity × unitPrice`, `total = subtotal + shipping`
+- **Built as:** `data-table-extra-e02.tsx` in the admin showcase's Business scenarios: `mobileCards()` first, then `recordsPreset()` with a status select, `rowSelection()` on orders only, `bulkActions()` (mark packed, shipped) and `rowActions()` (next step, cancel), plus `expanding()` over an order and line-item union (`getSubRows`); fulfilment as strip tiles. `quickFilters()` (with `filterBuilder()`) and `exporting({ formats: ["pdf"] })` are `TODO(#51 wiring)` markers
 
 ### E3. Product catalogue
 
@@ -670,6 +672,7 @@ Everything beyond spec §8.2's one-line capability is defined by us.
 - **KPIs:** none
 - **Size:** default 90, max 1,500 (exactly `size` rows: the last product's variants are cut short if needed)
 - **Defined by us:** all of it; a product's stock is the sum of its variants'; a variant's price is at least its product's
+- **Built as:** `data-table-extra-e03.tsx` in the admin showcase's Business scenarios: local rows with `getSubRows` (a tree built from `parentId`), `expanding()`, `columnPinning()` (name, SKU), `sorting()` and `sideSheet()` holding checked price and stock fields, applied by a pure edit handler that sums each product's stock again. DataTable has no `editing()` or `validation()` feature, so the sheet's form does both. `importing()` is a `TODO(#51 wiring)` marker
 
 ### E4. Revenue analytics
 
@@ -681,6 +684,7 @@ Everything beyond spec §8.2's one-line capability is defined by us.
 - **KPIs:** Revenue (sum of `revenue`, with `previous` = last year); Last year (sum of `priorYearRevenue`); Forecast (sum of `forecast`); Growth on last year (derived, no source)
 - **Size:** 360 facts (12 months × 3 segments × 5 regions × 2 channels), default = max = 360
 - **Defined by us:** all of it. PRESETS.md's draft listed sparkline and heatmap; a fact table has no per-row series, so the sparkline belongs to the pivot's output, and growth uses trend (a heatmap over the pivot's cells is a demo choice)
+- **Built as:** `data-table-extra-e04.tsx` in the admin showcase's Business scenarios: `pivotPreset()` with money measures (revenue, last year, forecast), segments and channels down, quarters across; the facts' own table shows growth as a trend; the key figures compare with last year. No `financialPreset` exists. Region stays off the axes until the pivot escapes header ids with spaces. `exporting()` is a `TODO(#51 wiring)` marker
 
 ### E5. Project management
 
@@ -692,6 +696,7 @@ Everything beyond spec §8.2's one-line capability is defined by us.
 - **KPIs:** Budget (sum of `budget`); Spent (sum of `spent`, target = budget, polarity lower); Hours logged (sum of `loggedHours`)
 - **Size:** default 72, max 500
 - **Defined by us:** all of it; progress follows the status (todo 0, done 100)
+- **Built as:** `data-table-extra-e05.tsx` in the admin showcase's Business scenarios: `grouping()` (project, closed at first) + `aggregation()` (money and hour sums, average progress) + `totals()`; status and owner edited in place through selects and a pure edit handler (DataTable has no `editing()`). No `reviewQueuePreset` exists
 
 ### E6. Resource planning
 
@@ -703,6 +708,7 @@ Everything beyond spec §8.2's one-line capability is defined by us.
 - **KPIs:** Capacity (sum of `totalCapacityHours`); Allocated (sum of `allocatedHours`); Over-allocated people (derived)
 - **Size:** default 40, max 300
 - **Defined by us:** all of it
+- **Built as:** `data-table-extra-e06.tsx` in the admin showcase's Business scenarios: `columnPinning()` (the person at the start, the totals at the end) + `virtualization({ columns: true })` + `keyboardNavigation()` (cell focus, in place of `cellSelection()`) + `detailPanel()` holding a whole-hour field per week, applied by a pure handler that recomputes the totals; a week above capacity is a danger-toned heatmap cell (conditional formatting needs the analytics view). No `matrixPreset` exists
 
 ### E7. Audit log
 
@@ -714,6 +720,7 @@ Everything beyond spec §8.2's one-line capability is defined by us.
 - **KPIs:** Events (count of `at`, over the rows passed in); Failed or denied (derived)
 - **Size:** default = max = 100,000, made on demand; row `i` lies in its own slot counted back from the as-of moment, so the log is strictly newest first
 - **Defined by us:** all of it; actors are a fixed team of 24 from their own seed, or services; IPs only from RFC 5737's documentation ranges
+- **Built as:** `data-table-extra-e07.tsx` in the admin showcase's Business scenarios: a `source` port over the 100,000 events (matched once per query, cursor pages of 100) with `infiniteScroll()`, `virtualization()`, `filtering()` (day range, actor, result), `sorting()` and `columnPinning()`; the time cell writes milliseconds (no date pattern field has them). `exporting()` of every matching event is a `TODO(#51 wiring)` marker
 
 ### E8. Approval queue
 
@@ -725,6 +732,7 @@ Everything beyond spec §8.2's one-line capability is defined by us.
 - **KPIs:** Awaiting a decision (derived); Money requests (count of `amount`); Amount requested (sum of `amount`, exact)
 - **Size:** default 150, max 5,000 (for select-all-matching)
 - **Defined by us:** all of it
+- **Built as:** `data-table-extra-e08.tsx` in the admin showcase's Business scenarios: `recordsPreset()` with status, type and priority selects, `rowSelection()` + `bulkActions()` (approve, reject; all matching found again from the target's filter, after the count check) and `detailPanel()`; an app-level Undo of the last decision (DataTable has no `history()`). No `reviewQueuePreset` exists
 
 ### E9. Risk register
 
@@ -736,6 +744,7 @@ Everything beyond spec §8.2's one-line capability is defined by us.
 - **KPIs:** High risks (derived); Average score (average of `score`); Average residual score (average of `residualScore`)
 - **Size:** default 60, max 500
 - **Defined by us:** all of it (the band thresholds included)
+- **Built as:** `data-table-extra-e09.tsx` in the admin showcase's Business scenarios: `grouping()` (category) + `aggregation()` (average score and residual) + `totals()` + `conditionalFormatting()` (15 and up danger, 8 and up warning) over heatmap cells; likelihood, impact and status edited in place, rescored by a pure handler with `riskBandOf`. No `scorecardPreset` exists
 
 ### E10. Compliance tracker
 
@@ -747,6 +756,7 @@ Everything beyond spec §8.2's one-line capability is defined by us.
 - **KPIs:** Overdue (derived); Evidence collected (average of `evidenceProgress`, target 100)
 - **Size:** default 80, max 800
 - **Defined by us:** all of it; overdue = deadline before the as-of day and evidence incomplete
+- **Built as:** `data-table-extra-e10.tsx` in the admin showcase's Business scenarios: `mobileCards()` first, then `recordsPreset()` sorted by deadline, with framework and status selects, `rowActions()` (request evidence, mark reviewed) and `detailPanel()` (evidence); check, link and progress cells. `quickFilters()` (with `filterBuilder()`, an Overdue tile) is a `TODO(#51 wiring)` marker
 
 ### E11. Agent monitoring
 
@@ -758,6 +768,7 @@ Everything beyond spec §8.2's one-line capability is defined by us.
 - **KPIs:** Running, Stale, Failed (derived); Mean duration (average of `durationMs`)
 - **Size:** default 200, max 5,000
 - **Defined by us:** all of it; stale = running with no heartbeat for 5 minutes
+- **Built as:** `data-table-extra-e11.tsx` in the admin showcase's Business scenarios: a `source` port (a pretend server, answers after 400 ms) replaced on Refresh, so the table's loading, refreshing and stale states show, with `filtering()` (state), server `sorting()`, `columnPinning()` and `virtualization()`. It is a records table, not `analyticsPreset`, because a source and the analytics view do not combine
 
 ### E12. Subscription management
 
@@ -769,6 +780,7 @@ Everything beyond spec §8.2's one-line capability is defined by us.
 - **KPIs:** MRR (sum of `mrr`, exact); Annual run rate (MRR × 12, derived); Active (derived); Seats (sum of `seats`)
 - **Size:** default 150, max 3,000
 - **Defined by us:** all of it (plan prices RM 29/59/99/149 a seat; a cancelled subscription has MRR 0)
+- **Built as:** `data-table-extra-e12.tsx` in the admin showcase's Business scenarios: `grouping()` (plan) + `aggregation()` (MRR and seat sums) + `totals()` and the key figures above. No `crmPreset` exists. `filterBuilder()` and `exporting()` are `TODO(#51 wiring)` markers
 
 ## The 34 free examples (owner answer 4)
 
@@ -785,6 +797,10 @@ filters, sorting, export text and renderer formatting (number, currency, percent
 In-cell SVG charts are drawn natively only where `react-native-svg` (already a peer of `@repo/ui-native`) makes it
 simple: sparkline (line) and progress (bar). Matrix, pivot and Spreadsheet presets do not appear on mobile. Each one says
 so in its showcase entry.
+
+- **Built as:** E1 customer management, E8 approval queue and E10 compliance tracker as native `DataTable` cards
+  (`apps/mobile/.../data-table/data-table-extra-e01.tsx`, `-e08`, `-e10`), over a small seeded generator in the app
+  with the admin datasets' shapes (`data-table-extra-sample.ts`; an app never imports another)
 
 ## How a preset is verified
 
