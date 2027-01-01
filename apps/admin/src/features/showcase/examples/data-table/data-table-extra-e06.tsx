@@ -1,9 +1,11 @@
 // Extra scenario E6, Resource planning (PRESETS.md): people down the side, a heat cell for each of twelve weeks across,
 // the person pinned at the start and their totals at the end while the weeks scroll (and window) between them. A week
 // over the person's capacity is tinted as a danger, standing in for a conditional formatting rule, which the analytics
-// view would need. Arrow keys move a focused cell. Each person opens to their weeks as whole-hour fields, 0 to 80; an
-// edit is applied by a pure handler that recomputes the totals, and the key figures follow it.
+// view would need. Arrow keys move a focused cell. The people come from the API (`/showcase-datasets/resource-planning`,
+// #51), a page at a time. Each person opens to their weeks as whole-hour fields, 0 to 80; an edit is kept on this page
+// only (the API holds a person's weeks as one record, which a change cannot set) and the person's totals follow it.
 
+import { RESOURCE_PLANNING_WEEKS, type ResourceRow, ResourceRowSchema } from "@repo/contracts/showcase";
 import {
   analyticsCell,
   columnPinning,
@@ -12,6 +14,7 @@ import {
   keyboardNavigation,
   virtualization,
   type DataTableColumnDef,
+  type GridQueryPort,
 } from "@repo/ui/components/data-table";
 import { cellRenderer } from "@repo/ui/components/data-table-cells/data-table-cells";
 import {
@@ -24,9 +27,15 @@ import {
 } from "@repo/ui/components/number-field";
 import * as React from "react";
 
-import { RESOURCE_PLANNING_WEEKS, resourcePlanningDataset, type ResourceRow } from "@/features/showcase/sample-data/data-grid";
+import { useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
 
-import { ExtraScenario, indexRows } from "./data-table-extra-shared";
+import { ExtraScenario, mappedSource, useExtraKpis } from "./data-table-extra-shared";
+
+/** The dataset the plan reads: each person's twelve weeks. */
+export const RESOURCES_DATASET = "resource-planning";
+
+/** The hours typed on this page, by person and then by week. */
+export type AllocationEdits = ReadonlyMap<string, ReadonlyMap<string, number>>;
 
 /** The fewest and most hours a person may be booked for in one week. */
 export const WEEKLY_HOURS_LIMITS = { min: 0, max: 80 };
@@ -68,13 +77,19 @@ export function withAllocationTotals(row: ResourceRow): ResourceRow {
   };
 }
 
-/** The people after one edit; only the person it names changes, and their totals follow. */
-export function applyResourceAllocationEdit(rows: readonly ResourceRow[], edit: ResourceAllocationEdit): readonly ResourceRow[] {
-  return rows.map((row): ResourceRow =>
-    row.id === edit.resourceId
-      ? withAllocationTotals({ ...row, allocation: { ...row.allocation, [edit.week]: edit.hours } })
-      : row,
-  );
+/** The edits after one more: the person's week holds its new hours, every other week and person as they were. */
+export function applyResourceAllocationEdit(edits: AllocationEdits, edit: ResourceAllocationEdit): AllocationEdits {
+  const weeks = new Map(edits.get(edit.resourceId));
+  weeks.set(edit.week, edit.hours);
+  return new Map(edits).set(edit.resourceId, weeks);
+}
+
+/** A person as the API holds them with the weeks typed here over theirs, and their totals worked out again. */
+export function withAllocationEdits(row: ResourceRow, edits: AllocationEdits): ResourceRow {
+  const weeks = edits.get(row.id);
+  return weeks === undefined
+    ? row
+    : withAllocationTotals({ ...row, allocation: { ...row.allocation, ...Object.fromEntries(weeks) } });
 }
 
 const WEEK_LABEL = new Intl.DateTimeFormat("en-MY", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -84,13 +99,10 @@ export function weekLabelOf(week: string): string {
   return WEEK_LABEL.format(new Date(`${week}T00:00:00Z`));
 }
 
-/** The people and the edit the detail panels read; features are read once, so the panels find both here. */
-interface ResourcePlan {
-  readonly people: ReadonlyMap<string, ResourceRow>;
-  readonly edit: (change: ResourceAllocationEdit) => void;
-}
+/** How the detail panels book a week; features are read once, so the panels find it here. */
+type ResourceBooking = (change: ResourceAllocationEdit) => void;
 
-const ResourcePlanContext = React.createContext<ResourcePlan | null>(null);
+const ResourceBookingContext = React.createContext<ResourceBooking | null>(null);
 
 /** One week's field, holding what was typed (so a refused value stays to be corrected), and the message saying why. */
 function WeekHoursField({
@@ -139,14 +151,14 @@ function WeekHoursField({
   );
 }
 
-/** A person's weeks as fields, inside their detail panel; nothing outside a plan or for a person it does not hold. */
-export function ResourceWeeksEditor({ resourceId }: { readonly resourceId: string }): React.JSX.Element | null {
-  const plan = React.useContext(ResourcePlanContext);
-  const person = plan?.people.get(resourceId);
-  if (plan === null || person === undefined) {
+/** A person's weeks as fields, inside their detail panel; nothing outside a plan or for a row that is not a person. */
+export function ResourceWeeksEditor<TRow>({ original }: { readonly original: TRow }): React.JSX.Element | null {
+  const edit = React.useContext(ResourceBookingContext);
+  const parsed = ResourceRowSchema.safeParse(original);
+  if (edit === null || !parsed.success) {
     return null;
   }
-  const { edit } = plan;
+  const person = parsed.data;
   return (
     <div className="flex flex-col gap-3 p-3">
       <p className="text-sm text-muted-foreground">
@@ -247,26 +259,27 @@ const FEATURES = [
   columnPinning(),
   virtualization({ columns: true, height: 520 }),
   keyboardNavigation(),
-  detailPanel({ render: (row): React.ReactNode => <ResourceWeeksEditor resourceId={row.id} /> }),
+  detailPanel({ render: (row): React.ReactNode => <ResourceWeeksEditor original={row.original} /> }),
 ];
-
-const PEOPLE: readonly ResourceRow[] = resourcePlanningDataset.rows().toArray();
 
 /** Extra scenario E6: twelve weeks of bookings per person, pinned totals, and each week edited in whole hours. */
 export function DataTableExtraE06Example(): React.JSX.Element {
-  const [people, setPeople] = React.useState<readonly ResourceRow[]>(PEOPLE);
+  const served = useShowcaseDatasetSource(RESOURCES_DATASET, ResourceRowSchema);
+  const kpis = useExtraKpis(RESOURCES_DATASET);
+  const [edits, setEdits] = React.useState<AllocationEdits>(new Map());
   const edit = React.useCallback((change: ResourceAllocationEdit): void => {
-    setPeople((current): readonly ResourceRow[] => applyResourceAllocationEdit(current, change));
+    setEdits((current): AllocationEdits => applyResourceAllocationEdit(current, change));
   }, []);
-  const plan = React.useMemo(
-    (): ResourcePlan => ({ people: indexRows(people, (person): string => person.id), edit }),
-    [people, edit],
+  const people = React.useMemo(
+    (): GridQueryPort<ResourceRow> =>
+      mappedSource(served, (person: ResourceRow): ResourceRow => withAllocationEdits(person, edits)),
+    [served, edits],
   );
   return (
-    <ExtraScenario kpis={resourcePlanningDataset.kpis(people)} kpiLabel="Key figures of the plan">
-      <ResourcePlanContext.Provider value={plan}>
+    <ExtraScenario kpis={kpis} kpiLabel="Key figures of the plan">
+      <ResourceBookingContext.Provider value={edit}>
         <DataTable
-          data={people}
+          source={people}
           columns={COLUMNS}
           getRowId={(person): string => person.id}
           aria-label="Resource plan"
@@ -275,7 +288,7 @@ export function DataTableExtraE06Example(): React.JSX.Element {
             columnPinning: { start: ["name"], end: ["allocatedHours", "totalCapacityHours", "utilisation"] },
           }}
         />
-      </ResourcePlanContext.Provider>
+      </ResourceBookingContext.Provider>
     </ExtraScenario>
   );
 }

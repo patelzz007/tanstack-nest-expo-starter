@@ -1,19 +1,31 @@
 // @vitest-environment jsdom
-// Extra scenario E4, Revenue analytics: rendered from its seeded facts as a pivot of segments and regions by quarter,
+// Extra scenario E4, Revenue analytics: rendered from the API's stored facts as a pivot of segments and regions by quarter,
 // with exact totals, a segment collapsed to its subtotal, the facts shown in the table view, the key figures against
-// last year, and an axe scan with no console error.
+// last year (the API's), and an axe scan with no console error.
+import { type RevenueFact, RevenueFactSchema } from "@repo/contracts/showcase";
 import { CurrencyFormatSpecSchema, formatCurrencyValue } from "@repo/ui-kit-logic";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { DataTableExtraE04Example, REVENUE_MEASURES } from "@/features/showcase/examples/data-table/data-table-extra-e04";
-import { revenueAnalyticsDataset, type RevenueFact } from "@/features/showcase/sample-data/data-grid";
+import {
+  DataTableExtraE04Example,
+  REVENUE_DATASET,
+  REVENUE_MEASURES,
+} from "@/features/showcase/examples/data-table/data-table-extra-e04";
 
-import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
-import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { servedDataset, storedRows } from "./data-table-extra-fixtures";
+import { expectAccessible, renderServed, watchFreeExamples } from "./data-table-free-harness";
 
-const FACTS: readonly RevenueFact[] = revenueAnalyticsDataset.rows().toArray();
+const FACTS: readonly RevenueFact[] = storedRows(REVENUE_DATASET, RevenueFactSchema);
+
+/** Renders E4 over the stored facts, once the pivot is drawn. */
+async function renderE4(): Promise<void> {
+  const api = servedDataset(REVENUE_DATASET);
+  await renderServed(DataTableExtraE04Example, null, api.answer, api.answers);
+  await waitFor((): void => {
+    expect(document.querySelector("[data-slot=data-table-pivot]")).not.toBeNull();
+  });
+}
 
 /** An amount in sen as the pivot writes it. */
 function ringgit(minor: bigint): string {
@@ -45,20 +57,10 @@ afterEach((): void => {
 });
 
 describe("E4 revenue analytics", () => {
-  installJsdomUiShims();
-  const errors = vi.fn();
-
-  beforeEach((): void => {
-    errors.mockReset();
-    vi.spyOn(console, "error").mockImplementation(errors);
-  });
-
-  afterEach((): void => {
-    vi.restoreAllMocks();
-  });
+  watchFreeExamples();
 
   it("pivots segments and regions by quarter, with the year's exact revenue as the grand total", async () => {
-    render(<DataTableExtraE04Example />, { wrapper: UiKitTestProviders });
+    await renderE4();
     // Regions have spaces in their names ("East Coast"); each is a row header the cells name.
     expect(rowHeads()).toContain("East Coast");
     expect(pivotTable().querySelector("tfoot")?.textContent).toContain(ringgit(revenueOf(() => true)));
@@ -69,21 +71,19 @@ describe("E4 revenue analytics", () => {
     expect(within(figures).getAllByRole("listitem")).toHaveLength(4);
     expect(figures.textContent).toContain("on last year");
 
-    expect(await accessibilityViolations(document.body)).toEqual([]);
-    expect(errors).not.toHaveBeenCalled();
+    await expectAccessible();
   });
 
-  it("collapses a segment to its subtotal, and shows the facts in the table view", () => {
-    render(<DataTableExtraE04Example />, { wrapper: UiKitTestProviders });
+  it("collapses a segment to its subtotal, and shows the facts in the table view", async () => {
+    await renderE4();
     const before = rowHeads().length;
-    fireEvent.click(screen.getByRole("button", { name: "Collapse Segment: Enterprise" }));
+    act(() => fireEvent.click(screen.getByRole("button", { name: "Collapse Segment: Enterprise" })));
     const regions = new Set(FACTS.filter((fact) => fact.segment === "Enterprise").map((fact) => fact.region));
     expect(rowHeads()).toHaveLength(before - regions.size);
 
-    fireEvent.click(screen.getByRole("button", { name: "Table" }));
+    act(() => fireEvent.click(screen.getByRole("button", { name: "Table" })));
     const table = screen.getByRole("table", { name: "Revenue" });
     expect(table.querySelectorAll("tbody tr[data-row-id]")).toHaveLength(FACTS.length);
-    expect(errors).not.toHaveBeenCalled();
   });
 
   it("sums every money column in sen", () => {

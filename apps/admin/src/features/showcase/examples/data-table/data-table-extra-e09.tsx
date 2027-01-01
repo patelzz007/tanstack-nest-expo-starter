@@ -1,8 +1,11 @@
 // Extra scenario E9, Risk register (PRESETS.md): risks grouped by category, each scored likelihood × impact on a heat
 // scale, with conditional formatting that marks a score of 15 and above as high and 8 and above as medium. Likelihood,
-// impact and status are edited in place; a pure handler recomputes the score and its band, and the key figures follow.
+// impact and status are edited in place; a pure handler rescores the risk, and the change is sent to the API
+// (`/showcase-datasets/risk-register`, #51), which keeps it. The key figures are the API's, of the whole register.
 
+import { type RiskRow, RiskRowSchema } from "@repo/contracts/showcase";
 import type { ConditionalRuleInput } from "@repo/ui-kit-logic";
+import type { GroupExpansion } from "@repo/ui-kit-logic";
 import {
   aggregation,
   analyticsCell,
@@ -17,9 +20,23 @@ import {
 import { cellRenderer, type StatusCellOption } from "@repo/ui/components/data-table-cells/data-table-cells";
 import * as React from "react";
 
-import { riskBandOf, riskRegisterDataset, type RiskRow } from "@/features/showcase/sample-data/data-grid";
+import {
+  type ShowcaseRowChangeInput,
+  useShowcaseDatasetRowsForAnalytics,
+} from "@/features/showcase/application/showcase-dataset-source";
 
-import { ExtraScenario, firstGroupOpen } from "./data-table-extra-shared";
+import { ExtraScenario, firstGroupOpen, useExtraKpis, useRowChanges } from "./data-table-extra-shared";
+
+/** The dataset the register reads. */
+export const RISKS_DATASET = "risk-register";
+
+/** A score's band: 15 and above is high, 8 and above medium, the rest low. */
+export function riskBandOf(score: number): RiskRow["band"] {
+  if (score >= 15) {
+    return "high";
+  }
+  return score >= 8 ? "medium" : "low";
+}
 
 /** A risk's status. */
 export type RiskStatus = RiskRow["status"];
@@ -67,7 +84,7 @@ export function rescoreRisk(risk: RiskRow, likelihood: number, impact: number): 
 }
 
 /** One risk after an edit. */
-function editedRisk(risk: RiskRow, edit: RiskEdit): RiskRow {
+export function editedRisk(risk: RiskRow, edit: RiskEdit): RiskRow {
   switch (edit.type) {
     case "risk.set-likelihood":
       return rescoreRisk(risk, edit.rating, risk.impact);
@@ -78,9 +95,20 @@ function editedRisk(risk: RiskRow, edit: RiskEdit): RiskRow {
   }
 }
 
-/** The risks after one edit; only the risk it names changes. */
-export function applyRiskEdit(risks: readonly RiskRow[], edit: RiskEdit): readonly RiskRow[] {
-  return risks.map((risk): RiskRow => (risk.id === edit.riskId ? editedRisk(risk, edit) : risk));
+/** The change one edit makes to `risk`: the new rating and the rescored fields, or the status; the last write wins. */
+export function riskChangeOf(risk: RiskRow, edit: RiskEdit): ShowcaseRowChangeInput {
+  const next = editedRisk(risk, edit);
+  const changes: ShowcaseRowChangeInput["changes"] =
+    edit.type === "risk.set-status"
+      ? { status: next.status }
+      : {
+          likelihood: next.likelihood,
+          impact: next.impact,
+          score: next.score,
+          band: next.band,
+          residualScore: next.residualScore,
+        };
+  return { datasetId: RISKS_DATASET, rowId: risk.id, changes, version: null };
 }
 
 /** A rating from a select's value, or `null` for anything but a whole number from 1 to 5. */
@@ -167,7 +195,7 @@ const residualHeat = analyticsCell(
 );
 
 /** The columns; `edit` applies a person's change. */
-function columnsFor(edit: (change: RiskEdit) => void): readonly DataTableColumnDef<RiskRow>[] {
+function columnsFor(edit: (risk: RiskRow, change: RiskEdit) => void): readonly DataTableColumnDef<RiskRow>[] {
   return [
     { accessorKey: "id", header: "Risk" },
     { accessorKey: "title", header: "Title" },
@@ -186,7 +214,7 @@ function columnsFor(edit: (change: RiskEdit) => void): readonly DataTableColumnD
           label="Likelihood"
           value={row.original.likelihood}
           onRating={(rating): void => {
-            edit({ type: "risk.set-likelihood", riskId: row.original.id, rating });
+            edit(row.original, { type: "risk.set-likelihood", riskId: row.original.id, rating });
           }}
         />
       ),
@@ -200,7 +228,7 @@ function columnsFor(edit: (change: RiskEdit) => void): readonly DataTableColumnD
           label="Impact"
           value={row.original.impact}
           onRating={(rating): void => {
-            edit({ type: "risk.set-impact", riskId: row.original.id, rating });
+            edit(row.original, { type: "risk.set-impact", riskId: row.original.id, rating });
           }}
         />
       ),
@@ -222,7 +250,7 @@ function columnsFor(edit: (change: RiskEdit) => void): readonly DataTableColumnD
           value={row.original.status}
           options={RISK_STATUSES}
           onPick={(status): void => {
-            edit({ type: "risk.set-status", riskId: row.original.id, status: status.value });
+            edit(row.original, { type: "risk.set-status", riskId: row.original.id, status: status.value });
           }}
         />
       ),
@@ -247,26 +275,34 @@ const FEATURES = [
   conditionalFormatting({ rules: RISK_RULES }),
 ];
 
-const RISKS: readonly RiskRow[] = riskRegisterDataset.rows().toArray();
-/** The category that sorts first starts open; the others are a click away. */
-const FIRST_CATEGORY_OPEN = firstGroupOpen(RISKS.map((risk): string => risk.category));
-
 /** Extra scenario E9: risks by category on a heat scale, rated and closed in place. */
 export function DataTableExtraE09Example(): React.JSX.Element {
-  const [risks, setRisks] = React.useState<readonly RiskRow[]>(RISKS);
-  const edit = React.useCallback((change: RiskEdit): void => {
-    setRisks((current): readonly RiskRow[] => applyRiskEdit(current, change));
-  }, []);
+  // analytics: wired by the analytics track. The grouping, its averages and the formatting run in the browser over
+  // every risk until then; an edit is the API's, and the risks are read again once it has it.
+  const risks = useShowcaseDatasetRowsForAnalytics(RISKS_DATASET, RiskRowSchema);
+  const kpis = useExtraKpis(RISKS_DATASET);
+  const changes = useRowChanges();
+  const edit = React.useCallback(
+    (risk: RiskRow, change: RiskEdit): void => {
+      void changes.execute(
+        { type: "showcase.change-rows", commandId: crypto.randomUUID(), changes: [riskChangeOf(risk, change)] },
+        {},
+      );
+    },
+    [changes],
+  );
+  // The open category is read once, from the risks first shown, so an edit does not close a group.
+  const [firstCategoryOpen] = React.useState((): GroupExpansion => firstGroupOpen(risks.map((risk): string => risk.category)));
   const columns = React.useMemo((): readonly DataTableColumnDef<RiskRow>[] => columnsFor(edit), [edit]);
   return (
-    <ExtraScenario kpis={riskRegisterDataset.kpis(risks)} kpiLabel="Key figures of the register">
+    <ExtraScenario kpis={kpis} kpiLabel="Key figures of the register">
       <DataTable
         data={risks}
         columns={columns}
         getRowId={(risk): string => risk.id}
         aria-label="Risk register"
         features={FEATURES}
-        initialAnalyticsState={{ grouping: [{ column: "category" }], groupExpansion: FIRST_CATEGORY_OPEN }}
+        initialAnalyticsState={{ grouping: [{ column: "category" }], groupExpansion: firstCategoryOpen }}
         maxHeight={560}
       />
     </ExtraScenario>

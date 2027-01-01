@@ -1,18 +1,12 @@
-// Extra scenario E11, Agent monitoring (PRESETS.md): agent runs read from a pretend server through the table's read
-// port, so the table shows its own loading, refreshing and stale states; a Refresh button asks again. Each run shows its
+// Extra scenario E11, Agent monitoring (PRESETS.md): agent runs read from the API (`/showcase-datasets/agent-monitoring`,
+// #51) through the table's read port, so the table shows its own loading, refreshing and stale states; a Refresh button
+// asks again. Each run shows its
 // state, how long it has run, its last two hours of activity and whether its heartbeat went quiet (stale). The rows are
 // virtualised in a bounded box, sorted and filtered by the server, and the agent column stays pinned.
 
-import type { GridPage, GridQuery } from "@repo/contracts";
-import {
-  createGridFieldCatalog,
-  createMemoryGridWarnings,
-  gridErr,
-  runGridQuery,
-  type GridFieldCatalog,
-  type GridLoadError,
-  type GridResult,
-} from "@repo/ui-kit-logic";
+import { GRID_MAX_PAGE_SIZE, type GridPage, type GridQuery } from "@repo/contracts";
+import { type AgentRun, AgentRunSchema } from "@repo/contracts/showcase";
+import type { GridCallOptions, GridLoadError, GridResult } from "@repo/ui-kit-logic";
 import { Button } from "@repo/ui/components/button";
 import {
   analyticsCell,
@@ -28,12 +22,12 @@ import { cellRenderer } from "@repo/ui/components/data-table-cells/data-table-ce
 import { RefreshCw } from "lucide-react";
 import * as React from "react";
 
-import { agentMonitoringDataset, type AgentRun } from "@/features/showcase/sample-data/data-grid";
+import { useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
 
-import { ExtraScenario } from "./data-table-extra-shared";
+import { ExtraScenario, useExtraKpis } from "./data-table-extra-shared";
 
-/** How long the pretend server takes to answer, in milliseconds. */
-export const AGENT_SERVER_LATENCY_MS = 400;
+/** The dataset the fleet reads. */
+export const AGENTS_DATASET = "agent-monitoring";
 
 /** A run's state. */
 type AgentState = AgentRun["state"];
@@ -51,61 +45,18 @@ export const AGENT_STATES: readonly {
   { value: "cancelled", label: "Cancelled", tone: "muted" },
 ];
 
-/** The fields the pretend server sorts and filters by: the same ids as the columns. */
-export const AGENT_RUN_CATALOG: GridFieldCatalog<AgentRun> = createGridFieldCatalog<AgentRun>(
-  [
-    { id: "agent", kind: "text", label: "Agent", read: (run): string => run.agent },
-    { id: "task", kind: "text", label: "Task", read: (run): string => run.task },
-    {
-      id: "state",
-      kind: "enum",
-      label: "State",
-      read: (run): string => run.state,
-      options: AGENT_STATES.map((state): { readonly value: string; readonly label: string } => ({
-        value: state.value,
-        label: state.label,
-      })),
-    },
-    { id: "durationMs", kind: "number", label: "Duration", read: (run): number => run.durationMs },
-    { id: "steps", kind: "number", label: "Steps", read: (run): number => run.steps },
-    { id: "startedAt", kind: "instant", label: "Started", read: (run): number => run.startedAt },
-    { id: "lastHeartbeatAt", kind: "instant", label: "Last heartbeat", read: (run): number => run.lastHeartbeatAt },
-    { id: "stale", kind: "boolean", label: "Stale", read: (run): boolean => run.stale },
-  ],
-  createMemoryGridWarnings(),
-);
-
-/** What the pretend server answers: the page of `runs` the query asks for, or why it could not. */
-type AgentAnswer = GridResult<GridPage<AgentRun>, GridLoadError>;
-
-/** Nothing to tell. */
-function ignore(): void {
-  return;
-}
-
 /**
- * A read port over `runs` that answers after `latencyMs`, as a server would: it filters, sorts and pages the rows
- * itself, then calls `onAnswered`. A cancelled load (a newer query came) answers `aborted`. Make a new port to load
- * again: the table reloads whenever its port object changes.
+ * `source` read again: it has no `peek`, so the table loads its page rather than showing the one it holds, and
+ * `answered` is told once each read ends. A new port object is how the table is asked to load again.
  */
-export function agentRunsPort(
-  runs: readonly AgentRun[],
-  latencyMs: number,
-  onAnswered: () => void = ignore,
-): GridQueryPort<AgentRun> {
+export function reloadingSource<TRow>(source: GridQueryPort<TRow>, answered: () => void): GridQueryPort<TRow> {
   return {
-    capabilities: { sorting: true, filtering: true, search: false, grouping: false, totals: true },
-    load: (query: GridQuery, { signal }): Promise<AgentAnswer> =>
-      new Promise<AgentAnswer>((resolve): void => {
-        const timer = setTimeout((): void => {
-          resolve(runGridQuery(runs, query, AGENT_RUN_CATALOG));
-          onAnswered();
-        }, latencyMs);
-        signal?.addEventListener("abort", (): void => {
-          clearTimeout(timer);
-          resolve(gridErr({ code: "aborted", message: "A newer query replaced this one" }));
-        });
-      }),
+    capabilities: source.capabilities,
+    load: async (query: GridQuery, call: GridCallOptions): Promise<GridResult<GridPage<TRow>, GridLoadError>> => {
+      const page = await source.load(query, call);
+      answered();
+      return page;
+    },
   };
 }
 
@@ -190,11 +141,8 @@ const FEATURES = [
   virtualization({ height: 440 }),
 ];
 
-const RUNS: readonly AgentRun[] = agentMonitoringDataset.rows().toArray();
-const KPIS = agentMonitoringDataset.kpis(RUNS);
-
-/** Every run in one answer: the pretend server's page is as large as the fleet. */
-const ALL_RUNS_PAGE: GridQuery["pagination"] = { kind: "offset", pageIndex: 0, pageSize: RUNS.length };
+/** Every run in one answer: the page is as large as the API gives. */
+const ALL_RUNS_PAGE: GridQuery["pagination"] = { kind: "offset", pageIndex: 0, pageSize: GRID_MAX_PAGE_SIZE };
 
 /** Extra scenario E11: agent runs from a read port, with a refresh, a stale flag per run and virtualised rows. */
 export function DataTableExtraE11Example(): React.JSX.Element {
@@ -202,12 +150,14 @@ export function DataTableExtraE11Example(): React.JSX.Element {
   const answered = React.useCallback((): void => {
     setRefreshing(false);
   }, []);
-  const [source, setSource] = React.useState<GridQueryPort<AgentRun>>((): GridQueryPort<AgentRun> =>
-    agentRunsPort(RUNS, AGENT_SERVER_LATENCY_MS, answered),
-  );
+  const served = useShowcaseDatasetSource(AGENTS_DATASET, AgentRunSchema);
+  const kpis = useExtraKpis(AGENTS_DATASET);
+  // The first render shows the page the API gave the server; Refresh swaps in a port that reads it again.
+  const [reloaded, setReloaded] = React.useState<GridQueryPort<AgentRun> | null>(null);
+  const source = reloaded ?? served;
   return (
     <ExtraScenario
-      kpis={KPIS}
+      kpis={kpis}
       kpiLabel="Key figures of the fleet"
       actions={
         <>
@@ -217,7 +167,7 @@ export function DataTableExtraE11Example(): React.JSX.Element {
             onClick={(): void => {
               setRefreshing(true);
               // A new port object makes the table load its query again.
-              setSource(agentRunsPort(RUNS, AGENT_SERVER_LATENCY_MS, answered));
+              setReloaded(reloadingSource(served, answered));
             }}
           >
             <RefreshCw aria-hidden="true" className={refreshing ? "motion-safe:animate-spin" : undefined} />

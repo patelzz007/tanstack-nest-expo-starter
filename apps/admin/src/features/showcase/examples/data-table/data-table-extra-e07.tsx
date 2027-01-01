@@ -1,25 +1,12 @@
-// Extra scenario E7, Audit log (PRESETS.md): 100,000 events, newest first, read from a pretend server through the
-// table's read port one cursor page at a time (infinite loading) and drawn in a virtualised window. The server filters
-// by a range of days, by actor and by result, and sorts. Each event's time is written to the millisecond in the viewer's
-// zone, because an audit trail orders events that happen within the same second. "Export" writes every event the
-// filters match as CSV or JSON, not only the pages loaded: the pretend server finds them again with the same filter
-// and sort, and writes the file itself.
+// Extra scenario E7, Audit log (PRESETS.md): 100,000 events, newest first, read from the API
+// (`/showcase-datasets/audit-log`, #51) one cursor page at a time (infinite loading) and drawn in a virtualised window.
+// The API filters by a range of days, by actor and by result, and sorts. Each event's time is written to the
+// millisecond in the viewer's zone, because an audit trail orders events that happen within the same second. "Export"
+// writes every event the filters match as CSV or JSON, not only the pages loaded: the events are read from the API
+// again with the same filter and sort, a page at a time.
 
-import type { GridPage, GridQuery } from "@repo/contracts";
-import {
-  createGridFieldCatalog,
-  createMemoryGridWarnings,
-  formatInstantValue,
-  formatResultText,
-  gridErr,
-  instantToIsoString,
-  matchGridRows,
-  paginateGridRows,
-  type ExportColumnDefinition,
-  type GridFieldCatalog,
-  type GridLoadError,
-  type GridResult,
-} from "@repo/ui-kit-logic";
+import { AUDIT_LOG_PEOPLE, AUDIT_LOG_SERVICES, type AuditEvent, AuditEventSchema } from "@repo/contracts/showcase";
+import { formatInstantValue, formatResultText, instantToIsoString, type ExportColumnDefinition } from "@repo/ui-kit-logic";
 import {
   analyticsCell,
   columnPinning,
@@ -35,15 +22,9 @@ import {
 import { cellRenderer, useDataTableCellFormat } from "@repo/ui/components/data-table-cells/data-table-cells";
 import * as React from "react";
 
-import {
-  AUDIT_LOG_SIZE,
-  AUDIT_LOG_TEAM,
-  auditLogDataset,
-  type AuditEvent,
-  type SampleKpi,
-} from "@/features/showcase/sample-data/data-grid";
+import { useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
 
-import { ExtraScenario, localServerExport } from "./data-table-extra-shared";
+import { ExtraScenario, sourceExport, useExtraKpis } from "./data-table-extra-shared";
 import { exportingTo, type ExampleExportProps } from "./data-table-scenario-parts";
 
 /** A choice of a filter and of a field. */
@@ -52,19 +33,17 @@ interface AuditOption {
   readonly label: string;
 }
 
-/** How long the pretend server takes to answer a page, in milliseconds. */
-export const AUDIT_SERVER_LATENCY_MS = 150;
+/** The dataset the log reads: 100,000 events the API makes from a seed. */
+export const AUDIT_DATASET = "audit-log";
+
 /** The events in one cursor page. */
 export const AUDIT_PAGE_SIZE = 100;
 
-/** The services that act on their own, as the log names them. */
-export const AUDIT_SERVICES: readonly string[] = ["billing-worker", "nightly-sync", "report-scheduler", "import-runner"];
-
 /** Every actor a filter can pick: the team by name, then the services. */
-export const AUDIT_ACTORS: readonly AuditOption[] = [
-  ...AUDIT_LOG_TEAM.map((person): AuditOption => ({ value: person.fullName, label: person.fullName })),
-  ...AUDIT_SERVICES.map((service): AuditOption => ({ value: service, label: service })),
-];
+export const AUDIT_ACTORS: readonly AuditOption[] = [...AUDIT_LOG_PEOPLE, ...AUDIT_LOG_SERVICES].map((actor): AuditOption => ({
+  value: actor,
+  label: actor,
+}));
 
 /** The results, with their words and tones. */
 export const AUDIT_RESULTS: readonly {
@@ -93,101 +72,6 @@ const AUDIT_ACTIONS: Readonly<Record<AuditEvent["action"], AuditActionStyle>> = 
   export: { label: "Export", variant: "warning-light" },
   "permission-change": { label: "Permission change", variant: "focus-light" },
 };
-
-/** The entity types, as a filter or a chip names them. */
-const AUDIT_ENTITY_TYPES: readonly AuditOption[] = ["invoice", "customer", "order", "user", "role", "report"].map(
-  (type): AuditOption => ({ value: type, label: type }),
-);
-
-/** The fields the pretend server filters and sorts by: the same ids as the columns. */
-export const AUDIT_EVENT_CATALOG: GridFieldCatalog<AuditEvent> = createGridFieldCatalog<AuditEvent>(
-  [
-    { id: "at", kind: "instant", label: "When", read: (event): number => event.at },
-    { id: "actor", kind: "enum", label: "Actor", read: (event): string => event.actor, options: AUDIT_ACTORS },
-    {
-      id: "actorKind",
-      kind: "enum",
-      label: "Kind",
-      read: (event): string => event.actorKind,
-      options: [
-        { value: "user", label: "Person" },
-        { value: "service", label: "Service" },
-      ],
-    },
-    {
-      id: "action",
-      kind: "enum",
-      label: "Action",
-      read: (event): string => event.action,
-      options: Object.entries(AUDIT_ACTIONS).map(([value, style]): AuditOption => ({ value, label: style.label })),
-    },
-    { id: "entityType", kind: "enum", label: "Entity", read: (event): string => event.entityType, options: AUDIT_ENTITY_TYPES },
-    { id: "entityId", kind: "text", label: "Record", read: (event): string => event.entityId },
-    {
-      id: "result",
-      kind: "enum",
-      label: "Result",
-      read: (event): string => event.result,
-      options: AUDIT_RESULTS.map((result): AuditOption => ({ value: result.value, label: result.label })),
-    },
-    { id: "ipAddress", kind: "text", label: "IP address", read: (event): string => event.ipAddress },
-  ],
-  createMemoryGridWarnings(),
-);
-
-/** The events of a log of `size`, newest first. The example uses the whole log; tests use a smaller one. */
-export function auditEventsOf(size: number): readonly AuditEvent[] {
-  return auditLogDataset.rows({ size }).toArray();
-}
-
-/** The whole log, made the first time it is asked for (about 100,000 rows) and kept for the page's life. */
-const FULL_LOG: { events: readonly AuditEvent[] | null } = { events: null };
-
-/** The whole log, once. */
-export function fullAuditLog(): readonly AuditEvent[] {
-  FULL_LOG.events ??= auditEventsOf(AUDIT_LOG_SIZE);
-  return FULL_LOG.events;
-}
-
-/** What the pretend server answers. */
-type AuditAnswer = GridResult<GridPage<AuditEvent>, GridLoadError>;
-
-/** The query without its page: two queries with the same key are pages of one result. */
-function matchKeyOf(query: GridQuery): string {
-  return JSON.stringify({ filter: query.filter, search: query.search, sorting: query.sorting });
-}
-
-/**
- * A read port over `events` that answers after `latencyMs`, as a server would. It filters and sorts the whole log once
- * per query and keeps that result, so the next cursor page is only a slice of it. A cancelled load answers `aborted`.
- */
-export function auditLogPort(events: readonly AuditEvent[], latencyMs: number): GridQueryPort<AuditEvent> {
-  const matched: { key: string | null; rows: readonly AuditEvent[] } = { key: null, rows: [] };
-  /** The page `query` asks for, from the kept match when it is the same query. */
-  const answer = (query: GridQuery): AuditAnswer => {
-    const key = matchKeyOf(query);
-    if (matched.key !== key) {
-      const result = matchGridRows(events, query, AUDIT_EVENT_CATALOG);
-      if (!result.ok) return result;
-      matched.key = key;
-      matched.rows = result.value;
-    }
-    return paginateGridRows(matched.rows, query.pagination);
-  };
-  return {
-    capabilities: { sorting: true, filtering: true, search: false, grouping: false, totals: true },
-    load: (query, { signal }): Promise<AuditAnswer> =>
-      new Promise<AuditAnswer>((resolve): void => {
-        const timer = setTimeout((): void => {
-          resolve(answer(query));
-        }, latencyMs);
-        signal?.addEventListener("abort", (): void => {
-          clearTimeout(timer);
-          resolve(gridErr({ code: "aborted", message: "A newer query replaced this one" }));
-        });
-      }),
-  };
-}
 
 /** The milliseconds of an instant, three digits. The same in every zone: no zone is offset by a part of a second. */
 export function millisecondsOf(epochMs: number): string {
@@ -279,7 +163,7 @@ const COLUMNS: readonly DataTableColumnDef<AuditEvent>[] = [
   },
 ];
 
-/** How the pretend server writes each column of an event: the time as a date, the rest as the table words them. */
+/** How the export writes each column of an event: the time as a date, the rest as the table words them. */
 export const AUDIT_EXPORT_COLUMNS: readonly ExportColumnDefinition<AuditEvent>[] = [
   { id: "at", header: "When", type: "date", value: (event) => event.at },
   { id: "actor", header: "Actor", value: (event) => event.actor },
@@ -292,10 +176,13 @@ export const AUDIT_EXPORT_COLUMNS: readonly ExportColumnDefinition<AuditEvent>[]
 ];
 
 /**
- * The log's features over `events`: the server's filters and sort, cursor pages in a window, and the export of every
- * matching event through the pretend server, saved to `exportSink` when one is given.
+ * The log's features over `source`: the API's filters and sort, cursor pages in a window, and the export of every
+ * matching event read from the API, saved to `exportSink` when one is given.
  */
-function auditFeatures(events: readonly AuditEvent[], exportSink: ExampleExportProps["exportSink"]): readonly DataTableFeature[] {
+function auditFeatures(
+  source: GridQueryPort<AuditEvent>,
+  exportSink: ExampleExportProps["exportSink"],
+): readonly DataTableFeature[] {
   return [
     filtering({
       columns: {
@@ -315,9 +202,8 @@ function auditFeatures(events: readonly AuditEvent[], exportSink: ExampleExportP
     exportingTo(exportSink, {
       title: "Audit log",
       formats: ["csv", "json"],
-      serverExport: localServerExport<AuditEvent>({
-        rows: (): readonly AuditEvent[] => events,
-        catalog: AUDIT_EVENT_CATALOG,
+      serverExport: sourceExport<AuditEvent>({
+        source,
         columns: AUDIT_EXPORT_COLUMNS,
         rowId: (event): string => event.id,
         title: "Audit log",
@@ -326,18 +212,11 @@ function auditFeatures(events: readonly AuditEvent[], exportSink: ExampleExportP
   ];
 }
 
-/** The props of the audit log's table. */
-export interface AuditLogTableProps extends ExampleExportProps {
-  /** The events, newest first. */
-  readonly events: readonly AuditEvent[];
-  /** The figures of the whole log. */
-  readonly kpis: readonly SampleKpi[];
-}
-
-/** The audit log over `events`: a read port made once, cursor pages, the time to the millisecond, and Export. */
-export function AuditLogTable({ events, kpis, exportSink }: AuditLogTableProps): React.JSX.Element {
-  const source = React.useMemo((): GridQueryPort<AuditEvent> => auditLogPort(events, AUDIT_SERVER_LATENCY_MS), [events]);
-  const features = React.useMemo((): readonly DataTableFeature[] => auditFeatures(events, exportSink), [events, exportSink]);
+/** Extra scenario E7: the 100,000-event audit log, cursor pages from the API, the time to the millisecond, and Export. */
+export function DataTableExtraE07Example({ exportSink }: ExampleExportProps = {}): React.JSX.Element {
+  const source = useShowcaseDatasetSource(AUDIT_DATASET, AuditEventSchema);
+  const kpis = useExtraKpis(AUDIT_DATASET);
+  const features = React.useMemo((): readonly DataTableFeature[] => auditFeatures(source, exportSink), [source, exportSink]);
   return (
     <ExtraScenario kpis={kpis} kpiLabel="Key figures of the whole log">
       <DataTable
@@ -354,18 +233,4 @@ export function AuditLogTable({ events, kpis, exportSink }: AuditLogTableProps):
       />
     </ExtraScenario>
   );
-}
-
-/** The whole log's figures, computed once. */
-const FULL_KPIS: { kpis: readonly SampleKpi[] | null } = { kpis: null };
-
-/** The figures of the whole log, once. */
-export function fullAuditKpis(): readonly SampleKpi[] {
-  FULL_KPIS.kpis ??= auditLogDataset.kpis(fullAuditLog());
-  return FULL_KPIS.kpis;
-}
-
-/** Extra scenario E7: the 100,000-event audit log. */
-export function DataTableExtraE07Example(): React.JSX.Element {
-  return <AuditLogTable events={fullAuditLog()} kpis={fullAuditKpis()} />;
 }

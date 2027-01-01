@@ -1,41 +1,37 @@
 // @vitest-environment jsdom
-// Extra scenario E8, Approval queue: rendered from its seeded requests, every pending request the filter matches
-// approved after its count is confirmed, one request rejected, the decision undone, a request's details opened, and an
-// axe scan with no console error; then the queue's handlers on their own.
-import type { GridAllMatchingTarget, GridBulkActionCommand, GridRecordTarget } from "@repo/ui-kit-logic";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+// Extra scenario E8, Approval queue, over the API's stored requests: every pending request the filter matches approved
+// after its count is confirmed (one change of those requests, sent to the API), the decision undone, one request
+// rejected, a request's details opened, and an axe scan with no console error; then the queue's parts on their own.
+import { type ApprovalRequest, ApprovalRequestSchema } from "@repo/contracts/showcase";
+import { gridRejected, type GridBulkActionCommand, type GridCommandResult, type GridRecordTarget } from "@repo/ui-kit-logic";
+import type { GridQueryPort } from "@repo/ui/components/data-table";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
-  APPROVAL_CATALOG,
   approvalPanel,
+  approvalPort,
+  APPROVALS_DATASET,
   approvalTypeLabel,
   DataTableExtraE08Example,
-  decideRequests,
   decisionOf,
-  executeApprovalCommand,
+  decisionRecordOf,
+  decisionWrites,
   priorityVariant,
   undoLabel,
-  undoLastDecision,
+  undoWrites,
   waitingText,
-  type ApprovalQueueState,
 } from "@/features/showcase/examples/data-table/data-table-extra-e08";
-import {
-  createScenarioStore,
-  resolveBulkTarget,
-  rowLookup,
-} from "@/features/showcase/examples/data-table/data-table-extra-shared";
-import { approvalQueueDataset, type ApprovalRequest } from "@/features/showcase/sample-data/data-grid";
+import type { RowChangesCommand } from "@/features/showcase/examples/data-table/data-table-extra-shared";
 
-import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
-import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { servedDataset, storedRows, type ServedDataset } from "./data-table-extra-fixtures";
+import { pageOf } from "./data-table-free-fixtures";
+import { expectAccessible, type RenderedFree, renderServed, watchFreeExamples } from "./data-table-free-harness";
 
-const REQUESTS: readonly ApprovalRequest[] = approvalQueueDataset.rows().toArray();
+const REQUESTS: readonly ApprovalRequest[] = storedRows(APPROVALS_DATASET, ApprovalRequestSchema);
 const PENDING: readonly ApprovalRequest[] = REQUESTS.filter((request) => request.status === "pending");
-/** The requests waiting for a decision, as the key figure counts them: pending or escalated. */
-const WAITING = REQUESTS.filter((request) => request.status === "pending" || request.status === "escalated").length;
+const TABLE = "Approval requests";
 
 /** The first request with `status` on the first page of ten. */
 function firstOnPageWith(status: ApprovalRequest["status"]): ApprovalRequest {
@@ -46,18 +42,13 @@ function firstOnPageWith(status: ApprovalRequest["status"]): ApprovalRequest {
   return request;
 }
 
-/** The first seeded request with `status`. */
+/** The first stored request with `status`. */
 function firstWith(status: ApprovalRequest["status"]): ApprovalRequest {
   const request = REQUESTS.find((candidate) => candidate.status === status);
   if (request === undefined) {
     throw new Error(`no ${status} request`);
   }
   return request;
-}
-
-/** The text of the KPI card with `id`. */
-function kpiText(id: string): string {
-  return document.querySelector(`[data-kpi-id="${id}"]`)?.textContent ?? "";
 }
 
 /** The text of the row with `id`. */
@@ -79,192 +70,202 @@ function commandFor(actionId: string, target: GridRecordTarget): GridBulkActionC
   return { type: "row.bulk-action", commandId: "command-1", actionId, target };
 }
 
+/** Renders E8 over the stored requests, changes kept. */
+async function renderE8(): Promise<RenderedFree & { readonly api: ServedDataset }> {
+  const api = servedDataset(APPROVALS_DATASET);
+  const rendered = await renderServed(DataTableExtraE08Example, TABLE, api.answer, api.answers);
+  return { ...rendered, api };
+}
+
+/** The statuses the API holds now for `ids`. */
+function statusesOf(api: ServedDataset, ids: readonly string[]): readonly string[] {
+  return ids.map((id): string => String(api.rows().find((row) => row["id"] === id)?.["status"]));
+}
+
 afterEach((): void => {
   cleanup();
 });
 
 describe("E8 approval queue", () => {
-  installJsdomUiShims();
-  const errors = vi.fn();
-
-  beforeEach((): void => {
-    errors.mockReset();
-    vi.spyOn(console, "error").mockImplementation(errors);
-  });
-
-  afterEach((): void => {
-    vi.restoreAllMocks();
-  });
+  watchFreeExamples();
 
   it("approves every pending request the filter matches after the count is confirmed, and undoes it", async () => {
     const user = userEvent.setup();
-    render(<DataTableExtraE08Example />, { wrapper: UiKitTestProviders });
-    expect(kpiText("pending")).toContain(String(WAITING));
-    const undo = screen.getByRole("button", { name: "Nothing to undo" });
-    expect(undo.hasAttribute("disabled")).toBe(true);
+    const { api } = await renderE8();
+    expect(document.querySelector('[data-kpi-id="pending"]')).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Nothing to undo" }).hasAttribute("disabled")).toBe(true);
 
     act(() => fireEvent.click(screen.getByRole("combobox", { name: /Status/u })));
     pick("Pending");
     await user.click(screen.getByRole("checkbox", { name: "Select all rows on this page" }));
-    await user.click(screen.getByRole("button", { name: `Select all ${String(PENDING.length)} matching rows` }));
+    await user.click(await screen.findByRole("button", { name: `Select all ${String(PENDING.length)} matching rows` }));
     const bar = screen.getByRole("group", { name: "Bulk actions" });
     expect(bar.textContent).toContain(`All ${String(PENDING.length)} selected`);
     await user.click(within(bar).getByRole("button", { name: "Approve" }));
     const dialog = await screen.findByRole("alertdialog", { name: `Approve ${String(PENDING.length)} rows?` });
     await user.click(within(dialog).getByRole("button", { name: "Approve" }));
 
-    expect(kpiText("pending")).toContain(String(WAITING - PENDING.length));
-    expect(screen.queryByRole("group", { name: "Bulk actions" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: `Undo approving ${String(PENDING.length)} requests` }));
-    expect(kpiText("pending")).toContain(String(WAITING));
-    expect(screen.getByRole("button", { name: "Nothing to undo" })).toBeTruthy();
+    const ids = PENDING.map((request) => request.id);
+    const undo = await screen.findByRole("button", { name: `Undo approving ${String(PENDING.length)} requests` });
+    expect(api.matching).toHaveLength(1);
+    expect(statusesOf(api, ids).every((status) => status === "approved")).toBe(true);
+    await user.click(undo);
+    await screen.findByRole("button", { name: "Nothing to undo" });
+    expect(statusesOf(api, ids).every((status) => status === "pending")).toBe(true);
+    await expectAccessible();
+  });
 
-    expect(await accessibilityViolations(document.body)).toEqual([]);
-    expect(errors).not.toHaveBeenCalled();
+  it("keeps Undo when the API will not put the requests back", async () => {
+    const user = userEvent.setup();
+    const api = servedDataset(APPROVALS_DATASET);
+    const request = firstOnPageWith("pending");
+    const { changeMatching } = api.answers;
+    let writes = 0;
+    await renderServed(DataTableExtraE08Example, TABLE, api.answer, {
+      ...api.answers,
+      changeMatching: (asked) => {
+        writes += 1;
+        return writes === 1 && changeMatching !== undefined ? changeMatching(asked) : "VALIDATION_FAILED";
+      },
+    });
+    await user.click(
+      within(screen.getByRole("grid", { name: TABLE })).getByRole("checkbox", { name: `Select row ${request.id}` }),
+    );
+    await user.click(within(screen.getByRole("group", { name: "Bulk actions" })).getByRole("button", { name: "Approve" }));
+    const undo = await screen.findByRole("button", { name: "Undo approving 1 request" });
+    await user.click(undo);
+    await waitFor((): void => {
+      expect(writes).toBe(2);
+    });
+    expect(screen.getByRole("button", { name: "Undo approving 1 request" })).toBeTruthy();
   });
 
   it("rejects one picked request at once, and opens a request's details", async () => {
     const user = userEvent.setup();
-    render(<DataTableExtraE08Example />, { wrapper: UiKitTestProviders });
+    await renderE8();
     const request = firstOnPageWith("pending");
     expect(rowText(request.id)).toContain("Pending");
-    const table = screen.getByRole("grid", { name: "Approval requests" });
+    const table = screen.getByRole("grid", { name: TABLE });
     await user.click(within(table).getByRole("checkbox", { name: `Select row ${request.id}` }));
     await user.click(within(screen.getByRole("group", { name: "Bulk actions" })).getByRole("button", { name: "Reject" }));
     expect(screen.queryByRole("alertdialog")).toBeNull();
-    expect(rowText(request.id)).toContain("Rejected");
+    await waitFor((): void => {
+      expect(rowText(request.id)).toContain("Rejected");
+    });
 
     await user.click(within(table).getByRole("button", { name: `Show details for ${request.id}` }));
     const panel = screen.getByRole("region", { name: `Details for ${request.id}` });
     expect(panel.textContent).toContain(request.approver);
     expect(panel.textContent).toContain(approvalTypeLabel(request.type));
-    expect(errors).not.toHaveBeenCalled();
   });
 });
 
-describe("E8's handlers", () => {
-  const initial: ApprovalQueueState = { requests: REQUESTS, last: null };
+describe("E8's parts", () => {
   const decided = firstWith("approved");
   const pending = firstWith("pending");
   const escalated = firstWith("escalated");
 
-  it("decides only the requests still waiting, and undoes exactly those", () => {
-    const outcome = decideRequests(REQUESTS, [decided.id, pending.id, escalated.id], "rejected");
-    expect(outcome.record.changed).toHaveLength(2);
-    expect(outcome.record.changed).toContainEqual({ id: pending.id, status: "pending" });
-    expect(outcome.record.changed).toContainEqual({ id: escalated.id, status: "escalated" });
-    const after = executeApprovalCommand(initial, commandFor("reject", { kind: "rows", rowIds: [pending.id, escalated.id] }));
-    expect(after.result).toEqual({ kind: "applied", commandId: "command-1" });
-    expect(after.state.requests.find((r) => r.id === pending.id)?.status).toBe("rejected");
-    expect(undoLabel(after.state.last)).toBe("Undo rejecting 2 requests");
-    expect(undoLastDecision(after.state).requests).toEqual(REQUESTS);
-    expect(undoLastDecision(initial)).toBe(initial);
-  });
-
-  it("refuses an unknown action, a target with no waiting request, and a count that no longer matches", () => {
-    expect(executeApprovalCommand(initial, commandFor("archive", { kind: "rows", rowIds: [pending.id] })).result.kind).toBe(
-      "rejected",
-    );
-    const none = executeApprovalCommand(initial, commandFor("approve", { kind: "rows", rowIds: [decided.id, "APR-none"] }));
-    expect(none.result).toMatchObject({ kind: "rejected", reason: "None of these requests is waiting for a decision." });
-    expect(none.state).toBe(initial);
-    const stale = executeApprovalCommand(
-      initial,
-      commandFor("approve", {
-        kind: "all-matching",
-        queryKey: "q",
-        filter: null,
-        search: "",
-        excludedRowIds: [],
-        count: 1,
-      }),
-    );
-    expect(stale.result).toMatchObject({ kind: "rejected" });
-  });
-
-  it("finds every matching row from the target's filter and search, less the unticked ones", () => {
-    const filter: GridAllMatchingTarget["filter"] = {
-      kind: "group",
-      combinator: "and",
-      children: [{ kind: "condition", field: "status", operator: "in", values: ["pending"] }],
+  /** A port over the stored requests whose changes answer `result`. */
+  function portFor(result: GridCommandResult, source?: GridQueryPort<ApprovalRequest>) {
+    const sent: RowChangesCommand[] = [];
+    const recorded = vi.fn();
+    const requests: GridQueryPort<ApprovalRequest> = source ?? {
+      capabilities: { sorting: true, filtering: true, search: true, grouping: false, totals: true },
+      load: (query) => {
+        const page = pageOf(
+          REQUESTS.map((request) => ({ ...request })),
+          query,
+        );
+        return Promise.resolve({ ok: true, value: { ...page, rows: page.rows.map((row) => ApprovalRequestSchema.parse(row)) } });
+      },
     };
-    const all = resolveBulkTarget(
-      REQUESTS,
-      { kind: "all-matching", queryKey: "q", filter, search: "", excludedRowIds: [pending.id], count: null },
-      APPROVAL_CATALOG,
-      (request) => request.id,
-    );
-    expect(all).toEqual({ ok: true, ids: PENDING.map((request) => request.id).filter((id) => id !== pending.id) });
+    const port = approvalPort({
+      source: requests,
+      changes: {
+        execute: (command) => {
+          sent.push(command);
+          return Promise.resolve(result);
+        },
+      },
+      decided: recorded,
+    });
+    return { port, sent, recorded };
+  }
 
-    // The type and priority selects and the search reach the same fields the table shows.
-    const narrowed = resolveBulkTarget(
-      REQUESTS,
+  it("records only the requests still waiting, and writes the decision and its undoing as changes of them", () => {
+    const record = decisionRecordOf([decided, pending, escalated], "rejected");
+    expect(record.changed).toEqual([
+      { id: pending.id, status: "pending" },
+      { id: escalated.id, status: "escalated" },
+    ]);
+    expect(decisionWrites(record)).toEqual([
       {
-        kind: "all-matching",
-        queryKey: "q",
-        filter: {
-          kind: "group",
-          combinator: "and",
-          children: [
-            { kind: "condition", field: "type", operator: "in", values: [pending.type] },
-            { kind: "condition", field: "priority", operator: "in", values: [pending.priority] },
-          ],
+        kind: "changeMatching",
+        datasetId: APPROVALS_DATASET,
+        match: {
+          filter: {
+            kind: "group",
+            combinator: "and",
+            children: [
+              { kind: "condition", field: "id", operator: "in", values: [pending.id, escalated.id] },
+              { kind: "condition", field: "status", operator: "in", values: ["pending", "escalated"] },
+            ],
+          },
+          search: "",
         },
-        search: pending.id,
-        excludedRowIds: [],
-        count: 1,
+        changes: { status: "rejected" },
       },
-      APPROVAL_CATALOG,
-      (request) => request.id,
-    );
-    expect(narrowed).toEqual({ ok: true, ids: [pending.id] });
-    const refused = resolveBulkTarget(
-      REQUESTS,
-      {
-        kind: "all-matching",
-        queryKey: "q",
-        filter: {
-          kind: "group",
-          combinator: "and",
-          children: [{ kind: "condition", field: "amountX", operator: "eq", value: 1 }],
-        },
-        search: "",
-        excludedRowIds: [],
-        count: null,
-      },
-      APPROVAL_CATALOG,
-      (request) => request.id,
-    );
-    expect(refused.ok).toBe(false);
+    ]);
+    expect(undoWrites(record).map((write) => write.kind === "changeMatching" && write.changes)).toEqual([
+      { status: "pending" },
+      { status: "escalated" },
+    ]);
+    expect(undoWrites({ decision: "approved", changed: [{ id: pending.id, status: "pending" }] })).toHaveLength(1);
   });
 
-  it("names decisions, types and priorities", () => {
+  it("sends a decision the API makes and tells of it, and refuses an unknown action, a target it cannot read, or no waiting request", async () => {
+    const applied = portFor({ kind: "applied", commandId: "command-1" });
+    expect(await applied.port.execute(commandFor("reject", { kind: "rows", rowIds: [pending.id, escalated.id] }), {})).toEqual({
+      kind: "applied",
+      commandId: "command-1",
+    });
+    expect(applied.recorded).toHaveBeenCalledWith(decisionRecordOf([pending, escalated], "rejected"));
+    const refused = portFor(gridRejected("command-1", "no"));
+    expect((await refused.port.execute(commandFor("approve", { kind: "rows", rowIds: [pending.id] }), {})).kind).toBe("rejected");
+    expect(refused.recorded).not.toHaveBeenCalled();
+
+    expect((await applied.port.execute(commandFor("archive", { kind: "rows", rowIds: [pending.id] }), {})).kind).toBe("rejected");
+    const none = await applied.port.execute(commandFor("approve", { kind: "rows", rowIds: [decided.id] }), {});
+    expect(none).toMatchObject({ kind: "rejected", reason: "None of these requests is waiting for a decision." });
+    const unread = portFor(
+      { kind: "applied", commandId: "command-1" },
+      {
+        capabilities: { sorting: true, filtering: true, search: true, grouping: false, totals: true },
+        load: () => Promise.resolve({ ok: false, error: { code: "unavailable", message: "down" } }),
+      },
+    );
+    expect(await unread.port.execute(commandFor("approve", { kind: "rows", rowIds: [pending.id] }), {})).toMatchObject({
+      kind: "rejected",
+      reason: "down",
+    });
+    expect(applied.sent).toHaveLength(1);
+  });
+
+  it("names decisions, types and priorities, and draws no panel for a row that is not a request", () => {
     expect(decisionOf("approve")).toBe("approved");
     expect(decisionOf("reject")).toBe("rejected");
     expect(decisionOf("other")).toBeNull();
+    expect(undoLabel(null)).toBe("Nothing to undo");
     expect(undoLabel({ decision: "approved", changed: [{ id: pending.id, status: "pending" }] })).toBe(
       "Undo approving 1 request",
     );
+    expect(undoLabel({ decision: "rejected", changed: [] })).toBe("Undo rejecting 0 requests");
     expect(approvalTypeLabel("leave")).toBe("Leave");
     expect(waitingText(1)).toBe("1 day");
     expect(waitingText(4)).toBe("4 days");
-    expect(approvalPanel(undefined)).toBeNull();
+    expect(approvalPanel({ id: "not a request" })).toBeNull();
     expect(priorityVariant("Urgent")).toBe("red");
     expect(priorityVariant("Normal")).toBe("secondary");
     expect(priorityVariant("Low")).toBe("outline");
-  });
-
-  it("keeps a store's listeners until they unsubscribe, and indexes rows once per array", () => {
-    const store = createScenarioStore(1);
-    const listener = vi.fn();
-    const unsubscribe = store.subscribe(listener);
-    store.set(2);
-    unsubscribe();
-    store.set(3);
-    expect(listener).toHaveBeenCalledTimes(1);
-    expect(store.get()).toBe(3);
-    const lookup = rowLookup((request: ApprovalRequest) => request.id);
-    expect(lookup(REQUESTS, pending.id)).toBe(pending);
-    expect(lookup(REQUESTS, "APR-none")).toBeUndefined();
   });
 });

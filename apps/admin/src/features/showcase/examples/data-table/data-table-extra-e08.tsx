@@ -1,17 +1,17 @@
 // Extra scenario E8, Approval queue (PRESETS.md): requests ticked one by one, by page or every one the filters match,
 // then approved or rejected in one go. A decision on every matching row is confirmed with its count first (answer 56),
-// and the rows it reaches are found again from the filter and search the grid sends, never from the rows on screen.
-// Each row opens to its request, and the last decision can be undone.
+// and the rows it reaches are found by the API from the filter and search the grid sends, never from the rows on
+// screen. The decision is one change of those requests, which the API makes (`/showcase-datasets/approval-queue`, #51).
+// Each row opens to its request, and the last decision can be undone: the requests it changed are put back.
 
+import type { GridFilterGroup } from "@repo/contracts";
+import { type ApprovalRequest, ApprovalRequestSchema } from "@repo/contracts/showcase";
 import {
-  consoleGridWarnings,
-  createGridFieldCatalog,
-  gridApplied,
   gridRejected,
   type GridBulkActionCommand,
+  type GridCallOptions,
   type GridCommandPort,
   type GridCommandResult,
-  type GridFieldCatalog,
 } from "@repo/ui-kit-logic";
 import { Button } from "@repo/ui/components/button";
 import {
@@ -21,6 +21,7 @@ import {
   recordsPreset,
   type DataTableColumnDef,
   type DataTableFeature,
+  type GridQueryPort,
 } from "@repo/ui/components/data-table";
 import {
   AvatarCell,
@@ -33,16 +34,21 @@ import {
 import { CheckIcon, Undo2Icon, XIcon } from "lucide-react";
 import * as React from "react";
 
-import { approvalQueueDataset, SAMPLE_CURRENCY, type ApprovalRequest } from "@/features/showcase/sample-data/data-grid";
+import { type ShowcaseRowWrite, useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
 
 import {
-  createScenarioStore,
+  EXTRA_CURRENCY,
   ExtraScenario,
-  resolveBulkTarget,
-  rowLookup,
-  useScenarioStore,
-  type ScenarioStore,
+  oneOfFilter,
+  sendPlanned,
+  servedTargetRows,
+  useExtraKpis,
+  useRowChanges,
+  type RowChangesCommand,
 } from "./data-table-extra-shared";
+
+/** The dataset the queue reads. */
+export const APPROVALS_DATASET = "approval-queue";
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The approval queue.
@@ -63,42 +69,9 @@ export interface ApprovalDecisionRecord {
   readonly changed: readonly ApprovalChange[];
 }
 
-/** The queue: the requests, and the last decision (`null` before any and once undone). */
-export interface ApprovalQueueState {
-  readonly requests: readonly ApprovalRequest[];
-  readonly last: ApprovalDecisionRecord | null;
-}
-
 /** Whether a request still waits for someone to decide. */
 export function awaitsDecision(request: ApprovalRequest): boolean {
   return request.status === "pending" || request.status === "escalated";
-}
-
-/** The requests after a decision on `ids`: only those still waiting change, and the record lists what they were. */
-export function decideRequests(
-  requests: readonly ApprovalRequest[],
-  ids: readonly string[],
-  decision: ApprovalDecision,
-): { readonly requests: readonly ApprovalRequest[]; readonly record: ApprovalDecisionRecord } {
-  const chosen = new Set(ids);
-  const changed: ApprovalChange[] = [];
-  const next = requests.map((request): ApprovalRequest => {
-    if (!chosen.has(request.id) || !awaitsDecision(request)) {
-      return request;
-    }
-    changed.push({ id: request.id, status: request.status });
-    return { ...request, status: decision };
-  });
-  return { requests: next, record: { decision, changed } };
-}
-
-/** The requests with a decision taken back: each request it changed gets its old status again. */
-export function undoDecision(requests: readonly ApprovalRequest[], record: ApprovalDecisionRecord): readonly ApprovalRequest[] {
-  const before = new Map(record.changed.map((change): [string, ApprovalRequest["status"]] => [change.id, change.status]));
-  return requests.map((request): ApprovalRequest => {
-    const status = before.get(request.id);
-    return status === undefined ? request : { ...request, status };
-  });
 }
 
 /** The decision a bulk action's id stands for, or `null` for an id the queue does not know. */
@@ -109,42 +82,91 @@ export function decisionOf(actionId: string): ApprovalDecision | null {
   return actionId === "reject" ? "rejected" : null;
 }
 
-/** The fields the queue's filters and search read, under the ids the grid's query names them by. */
-export const APPROVAL_CATALOG: GridFieldCatalog<ApprovalRequest> = createGridFieldCatalog<ApprovalRequest>(
-  [
-    { id: "id", kind: "text", label: "Request", read: (request): string => request.id },
-    { id: "title", kind: "text", label: "Title", read: (request): string => request.title },
-    { id: "type", kind: "enum", label: "Type", read: (request): string => request.type },
-    { id: "requester", kind: "text", label: "Requested by", read: (request): string => request.requester },
-    { id: "status", kind: "enum", label: "Status", read: (request): string => request.status },
-    { id: "priority", kind: "enum", label: "Priority", read: (request): string => request.priority },
-  ],
-  consoleGridWarnings,
-);
+/** The statuses of a request still waiting for someone to decide. */
+const WAITING: readonly ApprovalRequest["status"][] = ["pending", "escalated"];
 
-/** The queue after a bulk command, and the grid's answer. A refused command leaves the queue as it was. */
-export function executeApprovalCommand(
-  state: ApprovalQueueState,
-  command: GridBulkActionCommand,
-): { readonly state: ApprovalQueueState; readonly result: GridCommandResult } {
-  const decision = decisionOf(command.actionId);
-  if (decision === null) {
-    return { state, result: gridRejected(command.commandId, "The queue has no such action.") };
-  }
-  const target = resolveBulkTarget(state.requests, command.target, APPROVAL_CATALOG, (request): string => request.id);
-  if (!target.ok) {
-    return { state, result: gridRejected(command.commandId, target.reason) };
-  }
-  const decided = decideRequests(state.requests, target.ids, decision);
-  if (decided.record.changed.length === 0) {
-    return { state, result: gridRejected(command.commandId, "None of these requests is waiting for a decision.") };
-  }
-  return { state: { requests: decided.requests, last: decided.record }, result: gridApplied(command.commandId) };
+/** What a decision on `requests` (as the API holds them now) changes: each one still waiting, with its status. */
+export function decisionRecordOf(requests: readonly ApprovalRequest[], decision: ApprovalDecision): ApprovalDecisionRecord {
+  const changed = requests.filter(awaitsDecision).map((request): ApprovalChange => ({ id: request.id, status: request.status }));
+  return { decision, changed };
 }
 
-/** The queue with its last decision undone; as it was when there is none. */
-export function undoLastDecision(state: ApprovalQueueState): ApprovalQueueState {
-  return state.last === null ? state : { requests: undoDecision(state.requests, state.last), last: null };
+/** A filter of the requests among `ids` whose status is one of `statuses`. */
+function requestsFilter(ids: readonly string[], statuses: readonly string[]): GridFilterGroup {
+  return {
+    kind: "group",
+    combinator: "and",
+    children: [...oneOfFilter("id", ids).children, ...oneOfFilter("status", statuses).children],
+  };
+}
+
+/** The one write that makes `record`'s decision: each request it lists, if it is still waiting, takes the decision. */
+export function decisionWrites(record: ApprovalDecisionRecord): readonly ShowcaseRowWrite[] {
+  return [
+    {
+      kind: "changeMatching",
+      datasetId: APPROVALS_DATASET,
+      match: {
+        filter: requestsFilter(
+          record.changed.map((change) => change.id),
+          WAITING,
+        ),
+        search: "",
+      },
+      changes: { status: record.decision },
+    },
+  ];
+}
+
+/**
+ * The writes that take `record`'s decision back: one per status the requests had, each putting that status back on
+ * the requests that had it, if they still hold the decision.
+ */
+export function undoWrites(record: ApprovalDecisionRecord): readonly ShowcaseRowWrite[] {
+  return WAITING.flatMap((status): ShowcaseRowWrite[] => {
+    const ids = record.changed.filter((change) => change.status === status).map((change) => change.id);
+    return ids.length === 0
+      ? []
+      : [
+          {
+            kind: "changeMatching",
+            datasetId: APPROVALS_DATASET,
+            match: { filter: requestsFilter(ids, [record.decision]), search: "" },
+            changes: { status },
+          },
+        ];
+  });
+}
+
+/** What the queue's bulk port needs: where the requests are, how to send changes, and who keeps the last decision. */
+export interface ApprovalPortOptions {
+  readonly source: GridQueryPort<ApprovalRequest>;
+  readonly changes: GridCommandPort<RowChangesCommand>;
+  /** Told of each decision the API made, so Undo can take it back. */
+  readonly decided: (record: ApprovalDecisionRecord) => void;
+}
+
+/**
+ * The queue's bulk port: it reads the requests the target reaches (the API matches them), keeps the ones still
+ * waiting, and sends the decision as one change of them. An unknown action, a target it cannot read, or one where no
+ * request waits, is refused with the reason.
+ */
+export function approvalPort({ source, changes, decided }: ApprovalPortOptions): GridCommandPort<GridBulkActionCommand> {
+  return {
+    execute: async (command: GridBulkActionCommand, call: GridCallOptions): Promise<GridCommandResult> => {
+      const decision = decisionOf(command.actionId);
+      if (decision === null) return gridRejected(command.commandId, "The queue has no such action.");
+      const found = await servedTargetRows(source, command.target, (request): string => request.id, call);
+      if (!found.ok) return gridRejected(command.commandId, found.reason);
+      const record = decisionRecordOf(found.rows, decision);
+      if (record.changed.length === 0) {
+        return gridRejected(command.commandId, "None of these requests is waiting for a decision.");
+      }
+      const result = await sendPlanned(changes, command.commandId, { ok: true, changes: decisionWrites(record) }, call);
+      if (result.kind === "applied") decided(record);
+      return result;
+    },
+  };
 }
 
 /** The Undo button's words for the last decision. */
@@ -235,7 +257,7 @@ const COLUMNS: readonly DataTableColumnDef<ApprovalRequest>[] = [
     accessorKey: "amount",
     header: "Amount",
     meta: { align: "end" },
-    cell: analyticsCell(cellRenderer<ApprovalRequest, "currency">("currency", { currency: SAMPLE_CURRENCY })),
+    cell: analyticsCell(cellRenderer<ApprovalRequest, "currency">("currency", { currency: EXTRA_CURRENCY })),
   },
   {
     accessorKey: "submittedAt",
@@ -270,7 +292,7 @@ export function ApprovalRequestDetails({ request }: { readonly request: Approval
         <StatusCell row={request} value={request.status} config={{ options: APPROVAL_STATUSES }} />
       </Detail>
       <Detail label="Amount">
-        <CurrencyCell row={request} value={request.amount} config={{ currency: SAMPLE_CURRENCY }} />
+        <CurrencyCell row={request} value={request.amount} config={{ currency: EXTRA_CURRENCY }} />
       </Detail>
       <Detail label="Submitted">
         <DateCell row={request} value={request.submittedAt} config={{ style: "dateTime" }} />
@@ -283,9 +305,10 @@ export function ApprovalRequestDetails({ request }: { readonly request: Approval
   );
 }
 
-/** A row's panel: the request's details, or nothing for a row the queue no longer holds. */
-export function approvalPanel(request: ApprovalRequest | undefined): React.ReactNode {
-  return request === undefined ? null : <ApprovalRequestDetails request={request} />;
+/** A row's panel: the request's details, or nothing for a row that is not a request. */
+export function approvalPanel<TRow>(original: TRow): React.ReactNode {
+  const request = ApprovalRequestSchema.safeParse(original);
+  return request.success ? <ApprovalRequestDetails request={request.data} /> : null;
 }
 
 const PRIORITY_OPTIONS: readonly { readonly value: ApprovalRequest["priority"]; readonly label: string }[] = [
@@ -295,15 +318,7 @@ const PRIORITY_OPTIONS: readonly { readonly value: ApprovalRequest["priority"]; 
 ];
 
 /** The table's features: the records preset with the queue's filters and two decisions, and a panel per request. */
-function featuresFor(store: ScenarioStore<ApprovalQueueState>): readonly DataTableFeature[] {
-  const requestOf = rowLookup((request: ApprovalRequest): string => request.id);
-  const port: GridCommandPort<GridBulkActionCommand> = {
-    execute: (command): Promise<GridCommandResult> => {
-      const outcome = executeApprovalCommand(store.get(), command);
-      store.set(outcome.state);
-      return Promise.resolve(outcome.result);
-    },
-  };
+function featuresFor(options: ApprovalPortOptions): readonly DataTableFeature[] {
   return [
     ...recordsPreset({
       filtering: {
@@ -315,7 +330,7 @@ function featuresFor(store: ScenarioStore<ApprovalQueueState>): readonly DataTab
       },
       pagination: { pageSizes: [10, 25, 50] },
       bulkActions: {
-        port,
+        port: approvalPort(options),
         actions: [
           { id: "approve", label: "Approve", icon: <CheckIcon /> },
           // A rejection can be undone, so picked rows are rejected at once; every matching row still asks first.
@@ -323,39 +338,52 @@ function featuresFor(store: ScenarioStore<ApprovalQueueState>): readonly DataTab
         ],
       },
     }),
-    detailPanel({
-      render: (row): React.ReactNode => approvalPanel(requestOf(store.get().requests, row.id)),
-    }),
+    detailPanel({ render: (row): React.ReactNode => approvalPanel(row.original) }),
   ];
 }
 
 /** Extra scenario E8: approve or reject requests, picked or every one the filters match, with a count check and Undo. */
 export function DataTableExtraE08Example(): React.JSX.Element {
-  const [store] = React.useState((): ScenarioStore<ApprovalQueueState> =>
-    createScenarioStore<ApprovalQueueState>({ requests: approvalQueueDataset.rows().toArray(), last: null }),
+  const source = useShowcaseDatasetSource(APPROVALS_DATASET, ApprovalRequestSchema);
+  const kpis = useExtraKpis(APPROVALS_DATASET);
+  const changes = useRowChanges();
+  const [last, setLast] = React.useState<ApprovalDecisionRecord | null>(null);
+  const features = React.useMemo(
+    (): readonly DataTableFeature[] => featuresFor({ source, changes, decided: setLast }),
+    [source, changes],
   );
-  const [features] = React.useState((): readonly DataTableFeature[] => featuresFor(store));
-  const state = useScenarioStore(store);
+  /** Takes the last decision back, once the API has put the requests back. */
+  const undo = (record: ApprovalDecisionRecord): void => {
+    void changes
+      .execute({ type: "showcase.change-rows", commandId: crypto.randomUUID(), changes: undoWrites(record) }, {})
+      .then((result): void => {
+        if (result.kind === "applied") setLast(null);
+      });
+  };
   return (
     <ExtraScenario
-      kpis={approvalQueueDataset.kpis(state.requests)}
+      kpis={kpis}
       kpiLabel="Key figures of the queue"
       actions={
         <Button
           variant="outline"
           size="sm"
-          disabled={state.last === null}
-          onClick={(): void => {
-            store.set(undoLastDecision(store.get()));
-          }}
+          disabled={last === null}
+          onClick={
+            last === null
+              ? undefined
+              : (): void => {
+                  undo(last);
+                }
+          }
         >
           <Undo2Icon aria-hidden="true" />
-          {undoLabel(state.last)}
+          {undoLabel(last)}
         </Button>
       }
     >
       <DataTable
-        data={state.requests}
+        source={source}
         columns={COLUMNS}
         getRowId={(request): string => request.id}
         aria-label="Approval requests"

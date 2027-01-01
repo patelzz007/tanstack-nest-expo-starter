@@ -2,11 +2,14 @@
 // share of its evidence collected, a link to the evidence folder and an "Overdue" flag once its deadline has passed
 // unfinished. A row's menu asks the owner for the missing evidence or marks the control reviewed today, and each row
 // opens to its evidence. "Overdue (n)" narrows the list to the overdue controls in one press, and the filter builder
-// takes rules over the framework, status, owner and the overdue flag.
+// takes rules over the framework, status, owner and the overdue flag. The controls, their count and each review come
+// from the API (`/showcase-datasets/compliance-tracker`, #51); a request for evidence is noted on this page only.
 
+import { type ComplianceControl, ComplianceControlSchema } from "@repo/contracts/showcase";
 import {
   gridApplied,
   gridRejected,
+  type GridCallOptions,
   type GridCommandPort,
   type GridCommandResult,
   type GridQuickFilter,
@@ -22,6 +25,7 @@ import {
   recordsPreset,
   type DataTableColumnDef,
   type DataTableFeature,
+  type GridQueryPort,
 } from "@repo/ui/components/data-table";
 import {
   cellRenderer,
@@ -33,46 +37,66 @@ import {
 import { CalendarCheckIcon, MailIcon } from "lucide-react";
 import * as React from "react";
 
-import { complianceTrackerDataset, SAMPLE_AS_OF_MS, type ComplianceControl } from "@/features/showcase/sample-data/data-grid";
+import { useShowcaseDatasetFacets, useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
 
-import { createScenarioStore, rowLookup, useScenarioStore, type ScenarioStore, ExtraScenario } from "./data-table-extra-shared";
+import {
+  countsOf,
+  ExtraScenario,
+  latestValue,
+  sendPlanned,
+  servedTargetRows,
+  useExtraKpis,
+  useFacetCounts,
+  useRowChanges,
+  type FacetCounts,
+  type Latest,
+  type PlannedChanges,
+  type RowChangesCommand,
+} from "./data-table-extra-shared";
 
-/** The tracker: the controls, and the ones whose owner has been asked for the missing evidence. */
-export interface ComplianceState {
-  readonly controls: readonly ComplianceControl[];
-  readonly requested: ReadonlySet<string>;
+/** The dataset the tracker reads. */
+export const COMPLIANCE_DATASET = "compliance-tracker";
+
+/** A control's id. */
+function idOf(control: ComplianceControl): string {
+  return control.id;
 }
+
+/** The controls whose owner has been asked, on this page, for the missing evidence. */
+export type EvidenceRequests = ReadonlySet<string>;
 
 /** Whether a control's owner can still be asked for evidence: it is not complete and has not been asked already. */
-export function canRequestEvidence(state: ComplianceState, control: ComplianceControl): boolean {
-  return control.status !== "complete" && !state.requested.has(control.id);
+export function canRequestEvidence(requested: EvidenceRequests, control: ComplianceControl): boolean {
+  return control.status !== "complete" && !requested.has(control.id);
 }
 
-/** The tracker after a row action, and the grid's answer. A refused action leaves the tracker as it was. */
-export function executeComplianceAction(
-  state: ComplianceState,
+/** What a row action does: a review sent to the API, an evidence request noted here, or why it cannot. */
+export type ComplianceAction =
+  | { readonly kind: "review"; readonly planned: PlannedChanges }
+  | { readonly kind: "request"; readonly controlId: string }
+  | { readonly kind: "refused"; readonly reason: string };
+
+/**
+ * What a row action on `control` (as the API holds it now, `undefined` when it has gone) does: "Mark reviewed" sets
+ * its last review to `now`, whatever its version; "Request evidence" asks its owner once, while it is unfinished.
+ */
+export function complianceActionOf(
+  control: ComplianceControl | undefined,
   command: GridRowActionCommand,
-): { readonly state: ComplianceState; readonly result: GridCommandResult } {
-  const control = state.controls.find((candidate): boolean => candidate.id === command.rowId);
-  if (control === undefined) {
-    return { state, result: gridRejected(command.commandId, "The control is no longer tracked.") };
-  }
+  requested: EvidenceRequests,
+  now: number,
+): ComplianceAction {
+  if (control === undefined) return { kind: "refused", reason: "The control is no longer tracked." };
   if (command.actionId === "request-evidence") {
-    if (!canRequestEvidence(state, control)) {
-      return { state, result: gridRejected(command.commandId, "Its evidence is complete or already requested.") };
-    }
-    return {
-      state: { ...state, requested: new Set([...state.requested, control.id]) },
-      result: gridApplied(command.commandId),
-    };
+    return canRequestEvidence(requested, control)
+      ? { kind: "request", controlId: control.id }
+      : { kind: "refused", reason: "Its evidence is complete or already requested." };
   }
   if (command.actionId === "mark-reviewed") {
-    const controls = state.controls.map((candidate): ComplianceControl =>
-      candidate.id === control.id ? { ...candidate, lastReviewedAt: SAMPLE_AS_OF_MS } : candidate,
-    );
-    return { state: { ...state, controls }, result: gridApplied(command.commandId) };
+    const change = { datasetId: COMPLIANCE_DATASET, rowId: control.id, changes: { lastReviewedAt: now }, version: null };
+    return { kind: "review", planned: { ok: true, changes: [change] } };
   }
-  return { state, result: gridRejected(command.commandId, "The tracker has no such action.") };
+  return { kind: "refused", reason: "The tracker has no such action." };
 }
 
 /** The statuses, with their words and tones. */
@@ -189,9 +213,10 @@ export function ComplianceEvidence({
   );
 }
 
-/** A row's panel: the control's evidence, or nothing for a row the tracker no longer holds. */
-export function compliancePanel(state: ComplianceState, control: ComplianceControl | undefined): React.ReactNode {
-  return control === undefined ? null : <ComplianceEvidence control={control} requested={state.requested.has(control.id)} />;
+/** A row's panel: the control's evidence, or nothing for a row that is not a control. */
+export function compliancePanel<TRow>(requested: EvidenceRequests, original: TRow): React.ReactNode {
+  const control = ComplianceControlSchema.safeParse(original);
+  return control.success ? <ComplianceEvidence control={control.data} requested={requested.has(control.data.id)} /> : null;
 }
 
 /** The frameworks the controls answer to. */
@@ -203,15 +228,52 @@ const FRAMEWORKS: readonly { readonly value: string; readonly label: string }[] 
 ].map((value): { value: string; label: string } => ({ value, label: value }));
 
 /**
- * The "Overdue" quick filter, its count in its name. A control's deadline and status never change here, so the count
- * is the same for as long as the tracker is open.
+ * The "Overdue" quick filter, with the API's count of the overdue controls in its name once it has come. A control's
+ * deadline and status never change here, so the count is the same for as long as the tracker is open.
  */
-export function overdueQuickFilter(controls: readonly ComplianceControl[]): GridQuickFilter {
-  const count = controls.filter((control): boolean => control.overdue).length;
+export function overdueQuickFilter(counts: FacetCounts): GridQuickFilter {
+  const count = countsOf(counts, "overdue").get("true");
   return {
     id: "overdue",
-    label: `Overdue (${String(count)})`,
+    label: counts.size === 0 ? "Overdue" : `Overdue (${String(count ?? 0)})`,
     node: { kind: "condition", field: "overdue", operator: "eq", value: true },
+  };
+}
+
+/** What the tracker's features read: the controls, where reviews go, the evidence requests, and the counts. */
+export interface ComplianceWiring {
+  readonly source: GridQueryPort<ComplianceControl>;
+  readonly changes: GridCommandPort<RowChangesCommand>;
+  /** The evidence requests as they are now; features are read once, so they read it here. */
+  readonly requested: Latest<EvidenceRequests>;
+  readonly request: (controlId: string) => void;
+  readonly counts: FacetCounts;
+}
+
+/**
+ * The table's features: the records preset with the two row actions, a panel per control, and the filter builder
+ * with the overdue quick filter.
+ */
+/**
+ * The row menu's port: each action reads its control again, so it acts on what the API holds now; a review is sent to
+ * the API, an evidence request noted here, and anything else refused with the reason.
+ */
+export function compliancePort({
+  source,
+  changes,
+  requested,
+  request,
+}: Omit<ComplianceWiring, "counts">): GridCommandPort<GridRowActionCommand> {
+  return {
+    execute: async (command: GridRowActionCommand, call: GridCallOptions): Promise<GridCommandResult> => {
+      const found = await servedTargetRows(source, { kind: "rows", rowIds: [command.rowId] }, idOf, call);
+      if (!found.ok) return gridRejected(command.commandId, found.reason);
+      const action = complianceActionOf(found.rows.at(0), command, requested.read(), Date.now());
+      if (action.kind === "review") return sendPlanned(changes, command.commandId, action.planned, call);
+      if (action.kind === "refused") return gridRejected(command.commandId, action.reason);
+      request(action.controlId);
+      return gridApplied(command.commandId);
+    },
   };
 }
 
@@ -219,15 +281,9 @@ export function overdueQuickFilter(controls: readonly ComplianceControl[]): Grid
  * The table's features: the records preset with the two row actions, a panel per control, and the filter builder
  * with the overdue quick filter.
  */
-function featuresFor(store: ScenarioStore<ComplianceState>): readonly DataTableFeature[] {
-  const controlOf = rowLookup((control: ComplianceControl): string => control.id);
-  const port: GridCommandPort<GridRowActionCommand> = {
-    execute: (command): Promise<GridCommandResult> => {
-      const outcome = executeComplianceAction(store.get(), command);
-      store.set(outcome.state);
-      return Promise.resolve(outcome.result);
-    },
-  };
+function featuresFor(wiring: ComplianceWiring): readonly DataTableFeature[] {
+  const { requested, counts } = wiring;
+  const port = compliancePort(wiring);
   return [
     // The cards come first so the row menu's provider wraps them too; the preset's own cards sit outside it.
     mobileCards(),
@@ -253,9 +309,8 @@ function featuresFor(store: ScenarioStore<ComplianceState>): readonly DataTableF
             label: "Request evidence",
             icon: <MailIcon />,
             disabled: (row): boolean => {
-              const state = store.get();
-              const control = controlOf(state.controls, row.id);
-              return control === undefined || !canRequestEvidence(state, control);
+              const control = ComplianceControlSchema.safeParse(row.original);
+              return !control.success || !canRequestEvidence(requested.read(), control.data);
             },
           },
           { id: "mark-reviewed", label: "Mark reviewed", icon: <CalendarCheckIcon /> },
@@ -270,27 +325,44 @@ function featuresFor(store: ScenarioStore<ComplianceState>): readonly DataTableF
         owner: { kind: "text" },
       },
     }),
-    quickFilters({ quickFilters: [overdueQuickFilter(store.get().controls)] }),
-    detailPanel({
-      render: (row): React.ReactNode => {
-        const state = store.get();
-        return compliancePanel(state, controlOf(state.controls, row.id));
-      },
-    }),
+    quickFilters({ quickFilters: [overdueQuickFilter(counts)] }),
+    detailPanel({ render: (row): React.ReactNode => compliancePanel(requested.read(), row.original) }),
   ];
 }
 
+const COUNTED_FIELDS: readonly string[] = ["overdue"];
+
 /** Extra scenario E10: controls by nearest deadline, with their evidence, an overdue flag and two row actions. */
 export function DataTableExtraE10Example(): React.JSX.Element {
-  const [store] = React.useState((): ScenarioStore<ComplianceState> =>
-    createScenarioStore<ComplianceState>({ controls: complianceTrackerDataset.rows().toArray(), requested: new Set() }),
+  const source = useShowcaseDatasetSource(COMPLIANCE_DATASET, ComplianceControlSchema);
+  const facets = useShowcaseDatasetFacets(COMPLIANCE_DATASET);
+  const counts = useFacetCounts(facets, COUNTED_FIELDS);
+  const kpis = useExtraKpis(COMPLIANCE_DATASET);
+  const changes = useRowChanges();
+  const [requested, setRequested] = React.useState<EvidenceRequests>(new Set());
+  const [latest] = React.useState((): Latest<EvidenceRequests> => latestValue<EvidenceRequests>(new Set()));
+  React.useEffect((): void => {
+    latest.write(requested);
+  }, [latest, requested]);
+  const features = React.useMemo(
+    (): readonly DataTableFeature[] =>
+      featuresFor({
+        source,
+        changes,
+        requested: latest,
+        request: (controlId: string): void => {
+          setRequested((current): EvidenceRequests => new Set([...current, controlId]));
+        },
+        counts,
+      }),
+    [source, changes, latest, counts],
   );
-  const [features] = React.useState((): readonly DataTableFeature[] => featuresFor(store));
-  const state = useScenarioStore(store);
   return (
-    <ExtraScenario kpis={complianceTrackerDataset.kpis(state.controls)} kpiLabel="Key figures of the controls">
+    <ExtraScenario kpis={kpis} kpiLabel="Key figures of the controls">
       <DataTable
-        data={state.controls}
+        // The table reads its features once: it starts again when the API's count of overdue controls comes.
+        key={counts.size === 0 ? "counting" : "counted"}
+        source={source}
         columns={COLUMNS}
         getRowId={(control): string => control.id}
         aria-label="Compliance controls"

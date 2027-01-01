@@ -4,6 +4,7 @@
 // subscriptions by plan, status, billing, seats and owner, and the plans and the grand total follow; "Export" writes
 // the subscriptions as CSV or an Excel workbook.
 
+import { type SubscriptionRow, SubscriptionRowSchema } from "@repo/contracts/showcase";
 import {
   aggregation,
   analyticsCell,
@@ -18,9 +19,12 @@ import {
 import { cellRenderer, type StatusCellOption } from "@repo/ui/components/data-table-cells/data-table-cells";
 import * as React from "react";
 
-import { SAMPLE_CURRENCY, subscriptionManagementDataset, type SubscriptionRow } from "@/features/showcase/sample-data/data-grid";
+import { useShowcaseDatasetRowsForAnalytics } from "@/features/showcase/application/showcase-dataset-source";
 
-import { ExtraScenario, firstGroupOpen } from "./data-table-extra-shared";
+import { EXTRA_CURRENCY, ExtraScenario, firstGroupOpen, useExtraKpis } from "./data-table-extra-shared";
+
+/** The dataset the subscriptions come from. */
+export const SUBSCRIPTIONS_DATASET = "subscription-management";
 import { exportingTo, type ExampleExportProps } from "./data-table-scenario-parts";
 
 /** A subscription's statuses, with their words and tones. */
@@ -50,7 +54,7 @@ export function billingLabelOf(row: SubscriptionRow): string {
   return row.billing === "annual" ? "Annual" : "Monthly";
 }
 
-const money = analyticsCell(cellRenderer<SubscriptionRow, "currency">("currency", { currency: SAMPLE_CURRENCY }));
+const money = analyticsCell(cellRenderer<SubscriptionRow, "currency">("currency", { currency: EXTRA_CURRENCY }));
 const localDate = analyticsCell(cellRenderer<SubscriptionRow, "date">("date", { dateOnly: true }));
 
 const COLUMNS: readonly DataTableColumnDef<SubscriptionRow>[] = [
@@ -104,7 +108,7 @@ function subscriptionFeatures(exportSink: ExampleExportProps["exportSink"]): rea
     grouping({ columns: ["plan", "billing", "status", "owner"], defaultExpanded: false }),
     aggregation({
       measures: [
-        { column: "mrr", kind: "money", currency: SAMPLE_CURRENCY, aggregations: ["sum"] },
+        { column: "mrr", kind: "money", currency: EXTRA_CURRENCY, aggregations: ["sum"] },
         { column: "seats", aggregations: ["sum"] },
       ],
     }),
@@ -133,26 +137,27 @@ function subscriptionFeatures(exportSink: ExampleExportProps["exportSink"]): rea
   ];
 }
 
-const SUBSCRIPTIONS: readonly SubscriptionRow[] = subscriptionManagementDataset.rows().toArray();
-/** The plan that sorts first starts open; the others are a click away. */
-const FIRST_PLAN_OPEN = firstGroupOpen(SUBSCRIPTIONS.map((subscription): string => subscription.plan));
-const KPIS = subscriptionManagementDataset.kpis(SUBSCRIPTIONS);
-
 /**
  * Extra scenario E12: subscriptions by plan, with exact MRR and seat subtotals and the key billing figures; a filter
  * builder and an Export menu above them.
  */
 export function DataTableExtraE12Example({ exportSink }: ExampleExportProps = {}): React.JSX.Element {
+  // analytics: wired by the analytics track. The grouping, its subtotals and the export run in the browser over every
+  // subscription until then.
+  const subscriptions = useShowcaseDatasetRowsForAnalytics(SUBSCRIPTIONS_DATASET, SubscriptionRowSchema);
+  const kpis = useExtraKpis(SUBSCRIPTIONS_DATASET);
   const [features] = React.useState((): readonly DataTableFeature[] => subscriptionFeatures(exportSink));
+  /** The plan that sorts first starts open; the others are a click away. */
+  const firstPlanOpen = firstGroupOpen(subscriptions.map((subscription): string => subscription.plan));
   return (
-    <ExtraScenario kpis={KPIS} kpiLabel="Key figures of every subscription">
+    <ExtraScenario kpis={kpis} kpiLabel="Key figures of every subscription">
       <DataTable
-        data={SUBSCRIPTIONS}
+        data={subscriptions}
         columns={COLUMNS}
         getRowId={(row): string => row.id}
         aria-label="Subscriptions"
         features={features}
-        initialAnalyticsState={{ grouping: [{ column: "plan" }], groupExpansion: FIRST_PLAN_OPEN }}
+        initialAnalyticsState={{ grouping: [{ column: "plan" }], groupExpansion: firstPlanOpen }}
         maxHeight={560}
       />
     </ExtraScenario>

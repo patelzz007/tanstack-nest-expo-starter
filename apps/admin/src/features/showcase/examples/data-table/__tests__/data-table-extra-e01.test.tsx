@@ -1,63 +1,64 @@
 // @vitest-environment jsdom
-// Extra scenario E1, Customer management: rendered from its seeded customers, narrowed by segment, every Bronze customer
-// moved up a tier after the count is confirmed, one customer given to another account manager, a profile opened, and
-// an axe scan with no console error; then the list's handlers on their own.
-import { matchGridRows, type GridBulkActionCommand, type GridRecordTarget } from "@repo/ui-kit-logic";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+// Extra scenario E1, Customer management, over the API's stored customers: narrowed by segment on the server, every
+// Bronze customer moved up a tier after the count is confirmed (the API finds them and is sent each change), one
+// customer given to another account manager, a profile opened, presets counted by the API, and every match exported;
+// then the list's pure parts on their own.
+import { type CustomerRow, CustomerRowSchema } from "@repo/contracts/showcase";
+import type { GridBulkActionCommand } from "@repo/ui-kit-logic";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import type * as React from "react";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import {
-  applyCustomerAction,
-  CUSTOMER_CATALOG,
+  CUSTOMERS_DATASET,
+  customerChangeOf,
+  uniformCustomerChange,
   customerPanel,
   DataTableExtraE01Example,
-  executeCustomerBulk,
-  initialCustomerState,
   managersOf,
+  planCustomerBulk,
   segmentPresets,
   shiftTier,
   tierVariant,
-  type CustomerListState,
 } from "@/features/showcase/examples/data-table/data-table-extra-e01";
-import { customerManagementDataset, type CustomerRow } from "@/features/showcase/sample-data/data-grid";
 
-import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { choose } from "../../../../../../../../packages/ui/test/choose";
-import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { type ServedDataset, servedDataset, storedRows } from "./data-table-extra-fixtures";
+import {
+  bodyRows,
+  expectAccessible,
+  lastQuery,
+  type RenderedFree,
+  renderServed,
+  rowIds,
+  watchFreeExamples,
+} from "./data-table-free-harness";
 import {
   addBuilderCondition,
   chooseView,
   csvLines,
   exportFile,
+  type MemoryExportSink,
   memoryExportSink,
   saveViewAs,
 } from "./data-table-wiring-test-kit";
 
-const CUSTOMERS: readonly CustomerRow[] = customerManagementDataset.rows().toArray();
+const CUSTOMERS: readonly CustomerRow[] = storedRows(CUSTOMERS_DATASET, CustomerRowSchema);
 const BRONZE: readonly CustomerRow[] = CUSTOMERS.filter((customer) => customer.tier === "Bronze");
+const TABLE = "Customers";
 
-/** The first seeded customer that `matches`. */
-function firstWhere(matches: (customer: CustomerRow) => boolean): CustomerRow {
-  const customer = CUSTOMERS.find(matches);
-  if (customer === undefined) {
-    throw new Error("no such customer");
-  }
+/** The stored customer `id`. */
+function customerById(id: string): CustomerRow {
+  const customer = CUSTOMERS.find((each) => each.id === id);
+  if (customer === undefined) throw new Error(`no customer ${id}`);
   return customer;
 }
 
-/** The grid's body rows. */
-function bodyRows(): readonly HTMLElement[] {
-  return [...screen.getByRole("grid", { name: "Customers" }).querySelectorAll<HTMLElement>("tbody tr[data-row-id]")];
-}
-
-/** The grid's body row for `id`. */
+/** The body row for `id`. */
 function rowOf(id: string): HTMLElement {
-  const row = bodyRows().find((candidate) => candidate.getAttribute("data-row-id") === id);
-  if (row === undefined) {
-    throw new Error(`no row ${id}`);
-  }
+  const row = bodyRows(TABLE).find((candidate) => candidate.dataset["rowId"] === id);
+  if (row === undefined) throw new Error(`no row ${id}`);
   return row;
 }
 
@@ -71,9 +72,28 @@ function filterBy(filter: RegExp, option: string): void {
   });
 }
 
+/** Renders E1 over the stored customers, changes kept. */
+async function renderE1(
+  exportSink: MemoryExportSink = memoryExportSink(),
+): Promise<RenderedFree & { readonly api: ServedDataset }> {
+  const api = servedDataset(CUSTOMERS_DATASET);
+  const rendered = await renderServed(
+    (): React.JSX.Element => <DataTableExtraE01Example exportSink={exportSink} />,
+    TABLE,
+    api.answer,
+    api.answers,
+  );
+  // The table starts again once the API has counted the segments; a test acts after that.
+  await screen.findByRole("button", { name: /^Enterprise \(\d+\)$/u });
+  await waitFor((): void => {
+    expect(bodyRows(TABLE).length).toBeGreaterThan(0);
+  });
+  return { ...rendered, api };
+}
+
 /** A bulk command. */
-function bulkCommand(actionId: string, target: GridRecordTarget): GridBulkActionCommand {
-  return { type: "row.bulk-action", commandId: "command-1", actionId, target };
+function bulkCommand(actionId: string): GridBulkActionCommand {
+  return { type: "row.bulk-action", commandId: "command-1", actionId, target: { kind: "rows", rowIds: [] } };
 }
 
 afterEach((): void => {
@@ -81,126 +101,116 @@ afterEach((): void => {
 });
 
 describe("E1 customer management", () => {
-  installJsdomUiShims();
-  const errors = vi.fn();
+  watchFreeExamples();
 
-  beforeEach((): void => {
-    errors.mockReset();
-    vi.spyOn(console, "error").mockImplementation(errors);
-  });
-
-  afterEach((): void => {
-    vi.restoreAllMocks();
-  });
-
-  it("shows each customer's e-mail under their name, and narrows the list by segment", async () => {
-    render(<DataTableExtraE01Example />, { wrapper: UiKitTestProviders });
-    const first = CUSTOMERS.at(0);
-    expect(rowOf(first?.id ?? "?").textContent).toContain(first?.email ?? "?");
+  it("shows each customer's e-mail under their name, and asks the API for one segment", async () => {
+    const { asked } = await renderE1();
+    const first = customerById(rowIds(TABLE).at(0) ?? "?");
+    expect(rowOf(first.id).textContent).toContain(first.email);
     // Scanned before the segment pick on purpose: right after a pick, Base UI's select leaves focus-guard spans that
     // axe flags. That artefact is the kit's to fix, not this example's, so the scan runs on the settled page.
-    expect(await accessibilityViolations(document.body)).toEqual([]);
+    await expectAccessible();
     filterBy(/Segment/u, "Enterprise");
-    const ids = new Set(CUSTOMERS.filter((customer) => customer.segment === "Enterprise").map((customer) => customer.id));
-    expect(bodyRows().length).toBeGreaterThan(0);
-    expect(bodyRows().every((row) => ids.has(row.getAttribute("data-row-id") ?? ""))).toBe(true);
-    expect(errors).not.toHaveBeenCalled();
+    await waitFor((): void => {
+      expect(JSON.stringify(lastQuery(asked)?.filter)).toContain("Enterprise");
+    });
+    await waitFor((): void => {
+      expect(rowIds(TABLE).every((id) => customerById(id).segment === "Enterprise")).toBe(true);
+    });
   });
 
-  it("moves every Bronze customer up a tier after the count is confirmed", async () => {
+  it("moves every Bronze customer up a tier after the count is confirmed, through the API", async () => {
     const user = userEvent.setup();
-    render(<DataTableExtraE01Example />, { wrapper: UiKitTestProviders });
+    const { changes, api } = await renderE1();
     filterBy(/Tier/u, "Bronze");
+    await waitFor((): void => {
+      expect(rowIds(TABLE).every((id) => customerById(id).tier === "Bronze")).toBe(true);
+    });
     await user.click(screen.getByRole("checkbox", { name: "Select all rows on this page" }));
-    await user.click(screen.getByRole("button", { name: `Select all ${String(BRONZE.length)} matching rows` }));
+    await user.click(await screen.findByRole("button", { name: `Select all ${String(BRONZE.length)} matching rows` }));
     await user.click(within(screen.getByRole("group", { name: "Bulk actions" })).getByRole("button", { name: "Move up a tier" }));
     const dialog = await screen.findByRole("alertdialog", { name: `Move up a tier ${String(BRONZE.length)} rows?` });
     await user.click(within(dialog).getByRole("button", { name: "Move up a tier" }));
-    expect(bodyRows()).toHaveLength(0);
-    filterBy(/Tier/u, "Silver");
-    expect(rowOf(BRONZE.at(0)?.id ?? "?").textContent).toContain("Silver");
-    expect(errors).not.toHaveBeenCalled();
+    await waitFor((): void => {
+      expect(changes).toHaveLength(BRONZE.length);
+    });
+    expect(changes.every(({ change }) => change.changes["tier"] === "Silver" && change.version === null)).toBe(true);
+    expect(new Set(changes.map(({ rowId }) => rowId))).toEqual(new Set(BRONZE.map((customer) => customer.id)));
+    expect(api.rows().some((row) => row["tier"] === "Bronze")).toBe(false);
+    await waitFor((): void => {
+      expect(bodyRows(TABLE)).toHaveLength(0);
+    });
   });
 
   it("gives a ticked customer to the manager picked beside the table, and opens their profile", async () => {
     const user = userEvent.setup();
-    render(<DataTableExtraE01Example />, { wrapper: UiKitTestProviders });
-    const customer = CUSTOMERS.at(0);
-    if (customer === undefined) {
-      throw new Error("no customers");
-    }
-    const other = managersOf(CUSTOMERS).find((manager) => manager !== customer.accountManager) ?? "?";
-    await choose(user, screen.getByRole("combobox", { name: "Manager to assign" }), other);
+    const { api } = await renderE1();
+    const customer = customerById(rowIds(TABLE).at(0) ?? "?");
+    const trigger = screen.getByRole("combobox", { name: "Manager to assign" });
+    await waitFor((): void => {
+      expect(trigger.textContent).not.toBe("");
+    });
+    const other = CUSTOMERS.map((each) => each.accountManager).find((manager) => manager !== customer.accountManager) ?? "?";
+    await choose(user, trigger, other);
     await user.click(within(rowOf(customer.id)).getByRole("checkbox"));
     await user.click(within(screen.getByRole("group", { name: "Bulk actions" })).getByRole("button", { name: "Assign manager" }));
-    expect(rowOf(customer.id).textContent).toContain(other);
-
+    await waitFor((): void => {
+      expect(api.matching.at(0)?.change).toEqual({
+        match: {
+          filter: {
+            kind: "group",
+            combinator: "and",
+            children: [{ kind: "condition", field: "id", operator: "in", values: [customer.id] }],
+          },
+          search: "",
+        },
+        changes: { accountManager: other },
+      });
+    });
+    await waitFor((): void => {
+      expect(rowOf(customer.id).textContent).toContain(other);
+    });
     await user.click(within(rowOf(customer.id)).getByRole("button", { name: /^Show details for/u }));
     expect(screen.getByRole("region", { name: /^Details for/u }).textContent).toContain(customer.company);
-    expect(errors).not.toHaveBeenCalled();
   });
-});
 
-describe("E1's handlers", () => {
-  const state: CustomerListState = { customers: CUSTOMERS, assignee: managersOf(CUSTOMERS).at(0) ?? "" };
-  const gold = firstWhere((customer) => customer.tier === "Gold");
-  const bronze = firstWhere((customer) => customer.tier === "Bronze");
-
-  it("narrows to one segment from its preset, its count in its name, and keeps that as a view to come back to", async () => {
+  it("names each segment's preset with the API's count, and keeps a preset as a view to come back to", async () => {
     const user = userEvent.setup();
-    render(<DataTableExtraE01Example />, { wrapper: UiKitTestProviders });
+    await renderE1();
     const enterprise = CUSTOMERS.filter((customer) => customer.segment === "Enterprise");
     const segments = screen.getByRole("group", { name: "Segment" });
-    const preset = within(segments).getByRole("button", { name: `Enterprise (${String(enterprise.length)})` });
-    const onlyEnterprise = (): boolean =>
-      bodyRows().every(
-        (row) => firstWhere((customer) => customer.id === row.getAttribute("data-row-id")).segment === "Enterprise",
-      );
+    const preset = await within(segments).findByRole("button", { name: `Enterprise (${String(enterprise.length)})` });
+    const onlyEnterprise = (): boolean => rowIds(TABLE).every((id) => customerById(id).segment === "Enterprise");
     await user.click(preset);
     await waitFor((): void => expect(onlyEnterprise()).toBe(true));
     await saveViewAs(user, "Enterprise accounts");
-    await user.click(preset);
+    await user.click(within(segments).getByRole("button", { name: `Enterprise (${String(enterprise.length)})` }));
     await waitFor((): void => expect(onlyEnterprise()).toBe(false));
     await chooseView(user, "Enterprise accounts");
     await waitFor((): void => expect(onlyEnterprise()).toBe(true));
     localStorage.clear();
   });
 
-  it("exports every customer a filter-builder rule matches, past the page, as CSV for a mail-out", async () => {
+  it("exports every customer a filter-builder rule matches, read from the API past the page, as CSV", async () => {
     const user = userEvent.setup();
     const sink = memoryExportSink();
-    render(<DataTableExtraE01Example exportSink={sink} />, { wrapper: UiKitTestProviders });
+    await renderE1(sink);
     await addBuilderCondition(user, { column: "Orders", operator: "is at least", value: "20" });
     const regulars = CUSTOMERS.filter((customer) => customer.orders >= 20);
     expect(regulars.length).toBeGreaterThan(10);
-    await waitFor((): void => expect(bodyRows()).toHaveLength(10));
+    await waitFor((): void => expect(bodyRows(TABLE)).toHaveLength(10));
     const { file } = await exportFile(user, sink, "CSV", /^Every matching row/u);
     expect(file?.name).toBe("Customers.csv");
     const [header, ...lines] = csvLines(file);
     expect(header).toContain("Lifetime value (MYR)");
     expect(lines).toHaveLength(regulars.length);
-    const first = regulars.at(0);
-    expect(lines.some((line) => line.includes(`<${first?.email ?? ""}>`))).toBe(true);
+    expect(lines.some((line) => line.includes(`<${regulars.at(0)?.email ?? ""}>`))).toBe(true);
   });
+});
 
-  it("finds customers again by their last order, as the export and the bulk actions do", () => {
-    const latest = Math.max(...CUSTOMERS.map((customer) => customer.lastOrderAt));
-    const matched = matchGridRows(
-      CUSTOMERS,
-      { filter: null, search: "", sorting: [{ field: "lastOrderAt", direction: "desc", nulls: "last" }] },
-      CUSTOMER_CATALOG,
-    );
-    expect(matched.ok && matched.value.at(0)?.lastOrderAt).toBe(latest);
-  });
-
-  it("counts each segment's customers in its preset's name", () => {
-    expect(segmentPresets([]).map((preset) => preset.label)).toEqual([
-      "Enterprise (0)",
-      "SME (0)",
-      "Consumer (0)",
-      "Partner (0)",
-    ]);
-  });
+describe("E1's pure parts", () => {
+  const gold = CUSTOMERS.find((customer) => customer.tier === "Gold") ?? CUSTOMERS.at(0);
+  const bronze = BRONZE.at(0);
 
   it("moves a tier one step, and stays at either end", () => {
     expect(shiftTier("Bronze", 1)).toBe("Silver");
@@ -210,62 +220,51 @@ describe("E1's handlers", () => {
   });
 
   it("changes a customer only when the action does", () => {
-    expect(applyCustomerAction(gold, "promote", state.assignee)).toBe(gold);
-    expect(applyCustomerAction(gold, "demote", state.assignee).tier).toBe("Silver");
-    expect(applyCustomerAction(gold, "assign", gold.accountManager)).toBe(gold);
-    expect(applyCustomerAction(gold, "assign", "Someone Else").accountManager).toBe("Someone Else");
+    if (gold === undefined) throw new Error("no customers");
+    expect(customerChangeOf(gold, "promote")).toBeNull();
+    expect(customerChangeOf(gold, "demote")).toEqual({ tier: "Silver" });
+    expect(customerChangeOf(gold, "assign")).toBeNull();
+    expect(uniformCustomerChange(bulkCommand("assign"), "Someone Else")).toEqual({
+      where: null,
+      changes: { accountManager: "Someone Else" },
+    });
+    expect(uniformCustomerChange(bulkCommand("promote"), "Someone Else")).toBeNull();
   });
 
-  it("answers bulk commands, refusing an unknown action, no change and a stale count", () => {
-    const moved = executeCustomerBulk(state, bulkCommand("promote", { kind: "rows", rowIds: [bronze.id] }));
-    expect(moved.result.kind).toBe("applied");
-    expect(moved.state.customers.find((customer) => customer.id === bronze.id)?.tier).toBe("Silver");
-    expect(executeCustomerBulk(state, bulkCommand("delete", { kind: "rows", rowIds: [bronze.id] })).result.kind).toBe("rejected");
-    expect(executeCustomerBulk(state, bulkCommand("promote", { kind: "rows", rowIds: [gold.id] })).state).toBe(state);
-    const stale: GridRecordTarget = {
-      kind: "all-matching",
-      queryKey: "q",
-      filter: null,
-      search: "",
-      excludedRowIds: [],
-      count: 1,
-    };
-    expect(executeCustomerBulk(state, bulkCommand("demote", stale)).result).toMatchObject({ kind: "rejected" });
-
-    // Every matching customer is found again from the filters and the search, over the fields the table shows.
-    const matching = CUSTOMERS.filter(
-      (customer) => customer.status === gold.status && customer.tier === "Gold" && customer.name === gold.name,
-    );
-    const found = executeCustomerBulk(
-      state,
-      bulkCommand("demote", {
-        kind: "all-matching",
-        queryKey: "q",
-        filter: {
-          kind: "group",
-          combinator: "and",
-          children: [
-            { kind: "condition", field: "status", operator: "in", values: [gold.status] },
-            { kind: "condition", field: "tier", operator: "in", values: ["Gold"] },
-          ],
-        },
-        search: gold.name,
-        excludedRowIds: [],
-        count: matching.length,
-      }),
-    );
-    expect(found.result.kind).toBe("applied");
-    expect(found.state.customers.find((customer) => customer.id === gold.id)?.tier).toBe("Silver");
+  it("plans a bulk action's changes, refusing an unknown action and one that changes nobody", () => {
+    if (gold === undefined || bronze === undefined) throw new Error("no customers");
+    expect(planCustomerBulk([bronze], bulkCommand("promote"))).toEqual({
+      ok: true,
+      changes: [{ datasetId: CUSTOMERS_DATASET, rowId: bronze.id, changes: { tier: "Silver" }, version: null }],
+    });
+    expect(planCustomerBulk([bronze], bulkCommand("delete"))).toMatchObject({ ok: false });
+    expect(planCustomerBulk([gold], bulkCommand("promote"))).toEqual({
+      ok: false,
+      reason: "None of these customers would change.",
+    });
   });
 
-  it("colours tiers, lists managers once each, and draws no profile for a missing customer", () => {
+  it("counts segments and lists managers from the API's counts, colours tiers, and draws no profile for another row", () => {
+    expect(segmentPresets(new Map()).map((preset) => preset.label)).toEqual(["Enterprise", "SME", "Consumer", "Partner"]);
+    expect(segmentPresets(new Map([["segment", [{ value: "SME", count: 3 }]]])).map((preset) => preset.label)).toEqual([
+      "Enterprise (0)",
+      "SME (3)",
+      "Consumer (0)",
+      "Partner (0)",
+    ]);
+    const counts = new Map([
+      [
+        "accountManager",
+        [
+          { value: "Zed", count: 2 },
+          { value: "Amy", count: 1 },
+        ],
+      ],
+    ]);
+    expect(managersOf(counts)).toEqual(["Amy", "Zed"]);
     expect(tierVariant("Gold")).toBe("yellow");
     expect(tierVariant("Silver")).toBe("secondary");
     expect(tierVariant("Bronze")).toBe("orange");
-    const managers = managersOf(CUSTOMERS);
-    expect(new Set(managers).size).toBe(managers.length);
-    expect(customerPanel(undefined)).toBeNull();
-    expect(initialCustomerState(CUSTOMERS).assignee).toBe(managers.at(0));
-    expect(initialCustomerState([]).assignee).toBe("");
+    expect(customerPanel({ id: "not a customer" })).toBeNull();
   });
 });

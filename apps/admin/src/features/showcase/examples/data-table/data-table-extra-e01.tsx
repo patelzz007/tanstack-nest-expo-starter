@@ -3,20 +3,11 @@
 // match, move up or down a tier or go to the account manager picked beside the table. A preset per segment, its count
 // in its name, narrows the list in one press; the filter builder adds "and / or" rules past the three selects; Views
 // keeps the account team's own arrangements by name, in this browser; and Export writes every customer the filters
-// match as CSV for a mail-out, through the pretend server, not only the page shown.
+// match as CSV for a mail-out, not only the page shown. The API (`/showcase-datasets/customer-management`, #51) sorts,
+// filters, searches, pages and counts the customers, finds the ones a bulk action reaches, and keeps their changes.
 
-import {
-  consoleGridWarnings,
-  createGridFieldCatalog,
-  gridApplied,
-  gridRejected,
-  type GridBulkActionCommand,
-  type GridCommandPort,
-  type GridCommandResult,
-  type ExportColumnDefinition,
-  type GridFieldCatalog,
-  type GridFilterPreset,
-} from "@repo/ui-kit-logic";
+import { type CustomerRow, CustomerRowSchema } from "@repo/contracts/showcase";
+import type { ExportColumnDefinition, GridBulkActionCommand, GridCommandPort, GridFilterPreset } from "@repo/ui-kit-logic";
 import {
   analyticsCell,
   DataTable,
@@ -29,6 +20,7 @@ import {
   type DataTableChoiceOption,
   type DataTableColumnDef,
   type DataTableFeature,
+  type GridQueryPort,
 } from "@repo/ui/components/data-table";
 import {
   AvatarCell,
@@ -42,18 +34,32 @@ import { Label } from "@repo/ui/components/label";
 import { ArrowDownIcon, ArrowUpIcon, UserRoundCheckIcon } from "lucide-react";
 import * as React from "react";
 
-import { customerManagementDataset, SAMPLE_CURRENCY, type CustomerRow } from "@/features/showcase/sample-data/data-grid";
+import {
+  type ShowcaseRowChangeInput,
+  useShowcaseDatasetFacets,
+  useShowcaseDatasetSource,
+} from "@/features/showcase/application/showcase-dataset-source";
 
 import {
-  createScenarioStore,
-  localServerExport,
-  resolveBulkTarget,
-  rowLookup,
-  useScenarioStore,
-  type ScenarioStore,
+  countsOf,
+  EXTRA_CURRENCY,
   ExtraScenario,
+  latestValue,
+  servedBulkPort,
+  sourceExport,
+  useExtraKpis,
+  useFacetCounts,
+  useRowChanges,
+  type FacetCounts,
+  type Latest,
+  type PlannedChanges,
+  type RowChangesCommand,
+  type UniformChange,
 } from "./data-table-extra-shared";
 import { choicePresets, exportingTo, type ExampleExportProps } from "./data-table-scenario-parts";
+
+/** The dataset the list reads: 120 customers. */
+export const CUSTOMERS_DATASET = "customer-management";
 
 /** A customer's tier. */
 export type CustomerTier = CustomerRow["tier"];
@@ -66,73 +72,39 @@ export function shiftTier(tier: CustomerTier, step: 1 | -1): CustomerTier {
   return step === 1 ? TIER_UP[tier] : TIER_DOWN[tier];
 }
 
-/** The customer list: the customers, and the account manager "Assign manager" gives them. */
-export interface CustomerListState {
-  readonly customers: readonly CustomerRow[];
-  readonly assignee: string;
+/** The account managers, by name, as the API counts them across every customer. */
+export function managersOf(counts: FacetCounts): readonly string[] {
+  return [...countsOf(counts, "accountManager").keys()].toSorted((left, right): number => left.localeCompare(right, "en"));
 }
 
-/** The account managers, by name. */
-export function managersOf(customers: readonly CustomerRow[]): readonly string[] {
-  return [...new Set(customers.map((customer): string => customer.accountManager))].toSorted((left, right): number =>
-    left.localeCompare(right, "en"),
-  );
-}
-
-/** The list as it starts: every customer, with the first manager by name picked for "Assign manager". */
-export function initialCustomerState(customers: readonly CustomerRow[]): CustomerListState {
-  return { customers, assignee: managersOf(customers).at(0) ?? "" };
-}
-
-/** A customer after a bulk action, or the same customer when the action does not change them. */
-export function applyCustomerAction(customer: CustomerRow, actionId: string, assignee: string): CustomerRow {
-  if (actionId === "promote" || actionId === "demote") {
-    const tier = shiftTier(customer.tier, actionId === "promote" ? 1 : -1);
-    return tier === customer.tier ? customer : { ...customer, tier };
-  }
-  return customer.accountManager === assignee ? customer : { ...customer, accountManager: assignee };
+/** What a tier change sets on a customer, or `null` when it would not change them (or is no tier change). */
+export function customerChangeOf(customer: CustomerRow, actionId: string): Readonly<Record<string, string>> | null {
+  if (actionId !== "promote" && actionId !== "demote") return null;
+  const tier = shiftTier(customer.tier, actionId === "promote" ? 1 : -1);
+  return tier === customer.tier ? null : { tier };
 }
 
 /**
- * The fields the filters, the filter builder and the search read, under the ids of the table's columns: every matching
- * customer is found again from them, for a bulk action and for the export.
+ * The one change an assignment makes to every customer it reaches, the same for each, so the API finds them itself;
+ * `null` for a tier change, which differs by customer.
  */
-export const CUSTOMER_CATALOG: GridFieldCatalog<CustomerRow> = createGridFieldCatalog<CustomerRow>(
-  [
-    { id: "name", kind: "text", label: "Customer", read: (customer): string => customer.name },
-    { id: "company", kind: "text", label: "Company", read: (customer): string => customer.company },
-    { id: "segment", kind: "enum", label: "Segment", read: (customer): string => customer.segment },
-    { id: "tier", kind: "enum", label: "Tier", read: (customer): string => customer.tier },
-    { id: "status", kind: "enum", label: "Status", read: (customer): string => customer.status },
-    { id: "accountManager", kind: "text", label: "Account manager", read: (customer): string => customer.accountManager },
-    { id: "orders", kind: "number", label: "Orders", read: (customer): number => customer.orders },
-    { id: "lastOrderAt", kind: "instant", label: "Last order", read: (customer): number => customer.lastOrderAt },
-  ],
-  consoleGridWarnings,
-);
+export function uniformCustomerChange(command: GridBulkActionCommand, assignee: string): UniformChange | null {
+  return command.actionId === "assign" ? { where: null, changes: { accountManager: assignee } } : null;
+}
 
-const CUSTOMER_ACTIONS: ReadonlySet<string> = new Set(["promote", "demote", "assign"]);
+const TIER_ACTIONS: ReadonlySet<string> = new Set(["promote", "demote"]);
 
-/** The list after a bulk command, and the grid's answer. A refused command leaves the list as it was. */
-export function executeCustomerBulk(
-  state: CustomerListState,
-  command: GridBulkActionCommand,
-): { readonly state: CustomerListState; readonly result: GridCommandResult } {
-  if (!CUSTOMER_ACTIONS.has(command.actionId)) {
-    return { state, result: gridRejected(command.commandId, "The customer list has no such action.") };
-  }
-  const resolved = resolveBulkTarget(state.customers, command.target, CUSTOMER_CATALOG, (customer): string => customer.id);
-  if (!resolved.ok) {
-    return { state, result: gridRejected(command.commandId, resolved.reason) };
-  }
-  const chosen = new Set(resolved.ids);
-  const customers = state.customers.map((customer): CustomerRow =>
-    chosen.has(customer.id) ? applyCustomerAction(customer, command.actionId, state.assignee) : customer,
-  );
-  if (customers.every((customer, index): boolean => customer === state.customers.at(index))) {
-    return { state, result: gridRejected(command.commandId, "None of these customers would change.") };
-  }
-  return { state: { ...state, customers }, result: gridApplied(command.commandId) };
+/**
+ * The changes a bulk command makes to the customers it reaches, as the API holds them: each one the action changes,
+ * whatever its version (the last write wins). An unknown action, or one that changes nobody, is refused.
+ */
+export function planCustomerBulk(customers: readonly CustomerRow[], command: GridBulkActionCommand): PlannedChanges {
+  if (!TIER_ACTIONS.has(command.actionId)) return { ok: false, reason: "The customer list has no such action." };
+  const changes = customers.flatMap((customer): ShowcaseRowChangeInput[] => {
+    const change = customerChangeOf(customer, command.actionId);
+    return change === null ? [] : [{ datasetId: CUSTOMERS_DATASET, rowId: customer.id, changes: change, version: null }];
+  });
+  return changes.length === 0 ? { ok: false, reason: "None of these customers would change." } : { ok: true, changes };
 }
 
 /** The statuses, with their words and tones. */
@@ -154,22 +126,22 @@ export function tierVariant(tier: CustomerTier): "yellow" | "secondary" | "orang
 const SEGMENTS: readonly CustomerRow["segment"][] = ["Enterprise", "SME", "Consumer", "Partner"];
 
 /**
- * A preset per segment, its count in its name ("Enterprise (12)"). Nothing here moves a customer to another segment,
- * so the counts are read once.
+ * A preset per segment, its count in its name ("Enterprise (12)") once the API has counted them, its name alone
+ * before. Nothing here moves a customer to another segment, so the counts are read once.
  */
-export function segmentPresets(customers: readonly CustomerRow[]): readonly GridFilterPreset[] {
+export function segmentPresets(counts: FacetCounts): readonly GridFilterPreset[] {
+  const bySegment = countsOf(counts, "segment");
+  const labelOf = (segment: string): string =>
+    counts.size === 0 ? segment : `${segment} (${String(bySegment.get(segment) ?? 0)})`;
   return choicePresets(
     "segment",
-    SEGMENTS.map((segment) => ({
-      value: segment,
-      label: `${segment} (${String(customers.filter((customer): boolean => customer.segment === segment).length)})`,
-    })),
+    SEGMENTS.map((segment) => ({ value: segment, label: labelOf(segment) })),
   );
 }
 
 /**
- * How the pretend server writes a customer for a mail-out: the name with the e-mail address beside it, and the
- * lifetime value in ringgit rather than sen.
+ * How the export writes a customer for a mail-out: the name with the e-mail address beside it, and the lifetime value
+ * in ringgit rather than sen.
  */
 export const CUSTOMER_EXPORT_COLUMNS: readonly ExportColumnDefinition<CustomerRow>[] = [
   { id: "name", header: "Customer", value: (customer) => `${customer.name} <${customer.email}>` },
@@ -229,7 +201,7 @@ const COLUMNS: readonly DataTableColumnDef<CustomerRow>[] = [
     accessorKey: "lifetimeValue",
     header: "Lifetime value",
     meta: { align: "end" },
-    cell: analyticsCell(cellRenderer<CustomerRow, "currency">("currency", { currency: SAMPLE_CURRENCY })),
+    cell: analyticsCell(cellRenderer<CustomerRow, "currency">("currency", { currency: EXTRA_CURRENCY })),
   },
   {
     accessorKey: "lastOrderAt",
@@ -265,7 +237,7 @@ export function CustomerProfile({ customer }: { readonly customer: CustomerRow }
         <DateCell row={customer} value={customer.signedUpOn} config={{ dateOnly: true, style: "fullDate" }} />
       </Detail>
       <Detail label="Lifetime value">
-        <CurrencyCell row={customer} value={customer.lifetimeValue} config={{ currency: SAMPLE_CURRENCY }} />
+        <CurrencyCell row={customer} value={customer.lifetimeValue} config={{ currency: EXTRA_CURRENCY }} />
       </Detail>
       <Detail label="Last order">
         <DateCell row={customer} value={customer.lastOrderAt} config={{ style: "dateTime" }} />
@@ -274,28 +246,36 @@ export function CustomerProfile({ customer }: { readonly customer: CustomerRow }
   );
 }
 
-/** A row's panel: the customer's profile, or nothing for a row the list no longer holds. */
-export function customerPanel(customer: CustomerRow | undefined): React.ReactNode {
-  return customer === undefined ? null : <CustomerProfile customer={customer} />;
+/** A row's panel: the customer's profile, or nothing for a row that is not a customer. */
+export function customerPanel<TRow>(original: TRow): React.ReactNode {
+  const customer = CustomerRowSchema.safeParse(original);
+  return customer.success ? <CustomerProfile customer={customer.data} /> : null;
+}
+
+/** What the table's features act through. */
+interface CustomerWiring {
+  readonly source: GridQueryPort<CustomerRow>;
+  readonly changes: GridCommandPort<RowChangesCommand>;
+  /** The manager "Assign manager" gives customers now; read when the action runs. */
+  readonly assignee: () => string;
+  readonly counts: FacetCounts;
+  readonly exportSink: ExampleExportProps["exportSink"];
 }
 
 /**
- * The table's features: the records preset with the three filters and three bulk actions, a profile per row, the
- * filter builder with the segment presets, the saved views, and the export of every matching customer, saved to
- * `exportSink` when one is given.
+ * The table's features: the records preset with the three filters and three bulk actions (sent to the API), a profile
+ * per row, the filter builder with the segment presets, the saved views, and the export of every matching customer,
+ * saved to `exportSink` when one is given.
  */
-function featuresFor(
-  store: ScenarioStore<CustomerListState>,
-  exportSink: ExampleExportProps["exportSink"],
-): readonly DataTableFeature[] {
-  const customerOf = rowLookup((customer: CustomerRow): string => customer.id);
-  const port: GridCommandPort<GridBulkActionCommand> = {
-    execute: (command): Promise<GridCommandResult> => {
-      const outcome = executeCustomerBulk(store.get(), command);
-      store.set(outcome.state);
-      return Promise.resolve(outcome.result);
-    },
-  };
+function featuresFor({ source, changes, assignee, counts, exportSink }: CustomerWiring): readonly DataTableFeature[] {
+  const port = servedBulkPort<CustomerRow>({
+    datasetId: CUSTOMERS_DATASET,
+    source,
+    changes,
+    idOf: (customer): string => customer.id,
+    uniform: (command): UniformChange | null => uniformCustomerChange(command, assignee()),
+    plan: (customers, command): PlannedChanges => planCustomerBulk(customers, command),
+  });
   return [
     ...recordsPreset({
       filtering: {
@@ -315,9 +295,7 @@ function featuresFor(
         ],
       },
     }),
-    detailPanel({
-      render: (row): React.ReactNode => customerPanel(customerOf(store.get().customers, row.id)),
-    }),
+    detailPanel({ render: (row): React.ReactNode => customerPanel(row.original) }),
     // TODO(#51 follow-up): filterBuilder() has no money kind that reads a typed amount in ringgit against sen, so
     // "lifetime value over RM 10,000" cannot be a condition yet.
     filterBuilder({
@@ -330,14 +308,13 @@ function featuresFor(
         accountManager: { kind: "text" },
       },
     }),
-    quickFilters({ presets: segmentPresets(store.get().customers), labels: { presets: "Segment" } }),
+    quickFilters({ presets: segmentPresets(counts), labels: { presets: "Segment" } }),
     savedViews({ gridId: "showcase-data-table-extra-e01" }),
     exportingTo(exportSink, {
       title: "Customers",
       formats: ["csv"],
-      serverExport: localServerExport<CustomerRow>({
-        rows: (): readonly CustomerRow[] => store.get().customers,
-        catalog: CUSTOMER_CATALOG,
+      serverExport: sourceExport<CustomerRow>({
+        source,
         columns: CUSTOMER_EXPORT_COLUMNS,
         rowId: (customer): string => customer.id,
         title: "Customers",
@@ -346,26 +323,40 @@ function featuresFor(
   ];
 }
 
-const CUSTOMERS: readonly CustomerRow[] = customerManagementDataset.rows().toArray();
-const MANAGERS: readonly DataTableChoiceOption[] = managersOf(CUSTOMERS).map((manager: string): DataTableChoiceOption => ({
-  value: manager,
-  label: manager,
-}));
+/** The fields the segment presets and the manager list count. */
+const COUNTED_FIELDS: readonly string[] = ["segment", "accountManager"];
 
 /**
  * Extra scenario E1: customers filtered by segment, tier and status, moved between tiers and managers in bulk, with
  * segment presets, a filter builder, saved views and a CSV export of every matching customer.
  */
 export function DataTableExtraE01Example({ exportSink }: ExampleExportProps = {}): React.JSX.Element {
-  const [store] = React.useState((): ScenarioStore<CustomerListState> =>
-    createScenarioStore<CustomerListState>(initialCustomerState(CUSTOMERS)),
+  const source = useShowcaseDatasetSource(CUSTOMERS_DATASET, CustomerRowSchema);
+  const facets = useShowcaseDatasetFacets(CUSTOMERS_DATASET);
+  const changes = useRowChanges();
+  const kpis = useExtraKpis(CUSTOMERS_DATASET);
+  const counts = useFacetCounts(facets, COUNTED_FIELDS);
+  const managers = React.useMemo(
+    (): readonly DataTableChoiceOption[] =>
+      managersOf(counts).map((manager): DataTableChoiceOption => ({ value: manager, label: manager })),
+    [counts],
   );
-  const [features] = React.useState((): readonly DataTableFeature[] => featuresFor(store, exportSink));
-  const state = useScenarioStore(store);
+  const [picked, setPicked] = React.useState<string | null>(null);
+  const assignee = picked ?? managers.at(0)?.value ?? "";
+  // The bulk port runs long after a render, so it reads the manager picked then from this box.
+  const [latest] = React.useState((): Latest<string> => latestValue(assignee));
+  React.useEffect((): void => {
+    latest.write(assignee);
+  }, [latest, assignee]);
+  const features = React.useMemo(
+    (): readonly DataTableFeature[] =>
+      featuresFor({ source, changes, counts, exportSink, assignee: (): string => latest.read() }),
+    [source, changes, counts, exportSink, latest],
+  );
   const assigneeId = React.useId();
   return (
     <ExtraScenario
-      kpis={customerManagementDataset.kpis(state.customers)}
+      kpis={kpis}
       kpiLabel="Key figures of the customers"
       actions={
         <div className="flex items-center gap-2">
@@ -373,17 +364,19 @@ export function DataTableExtraE01Example({ exportSink }: ExampleExportProps = {}
           <DataTableChoice
             id={assigneeId}
             className="min-w-40"
-            value={state.assignee}
-            options={MANAGERS}
+            value={assignee}
+            options={managers}
             onPick={(manager: DataTableChoiceOption): void => {
-              store.set({ ...store.get(), assignee: manager.value });
+              setPicked(manager.value);
             }}
           />
         </div>
       }
     >
       <DataTable
-        data={state.customers}
+        // A table reads its features once: it starts again when the counts for the presets arrive, before anyone acts.
+        key={counts.size === 0 ? "counting" : "counted"}
+        source={source}
         columns={COLUMNS}
         getRowId={(customer): string => customer.id}
         aria-label="Customers"

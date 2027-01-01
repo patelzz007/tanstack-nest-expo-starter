@@ -1,29 +1,44 @@
 // @vitest-environment jsdom
-// Extra scenario E10, Compliance tracker: rendered from its seeded controls in deadline order, overdue controls
-// flagged, the evidence link and bar, evidence requested and a control marked reviewed from the row menu, a control's
-// evidence opened, and an axe scan with no console error; then the tracker's handlers on their own.
+// Extra scenario E10, Compliance tracker, over the API's stored controls: nearest deadline first, the overdue ones
+// flagged and counted by the API, evidence requested once and a review sent to the API from the row menu, a control's
+// evidence opened, the Overdue quick filter asked of the API, and an axe scan; then the tracker's parts on their own.
+import { type ComplianceControl, ComplianceControlSchema } from "@repo/contracts/showcase";
 import type { GridRowActionCommand } from "@repo/ui-kit-logic";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import {
   canRequestEvidence,
+  COMPLIANCE_DATASET,
+  complianceActionOf,
   compliancePanel,
+  compliancePort,
   DataTableExtraE10Example,
   evidenceText,
   evidenceTone,
-  executeComplianceAction,
-  type ComplianceState,
   overdueQuickFilter,
 } from "@/features/showcase/examples/data-table/data-table-extra-e10";
-import { complianceTrackerDataset, SAMPLE_AS_OF_MS, type ComplianceControl } from "@/features/showcase/sample-data/data-grid";
+import { latestValue } from "@/features/showcase/examples/data-table/data-table-extra-shared";
 
-import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
-import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { servedDataset, storedRows } from "./data-table-extra-fixtures";
+import { expectAccessible, type RenderedFree, renderServed, watchFreeExamples } from "./data-table-free-harness";
 
-const CONTROLS: readonly ComplianceControl[] = complianceTrackerDataset.rows().toArray();
+const CONTROLS: readonly ComplianceControl[] = storedRows(COMPLIANCE_DATASET, ComplianceControlSchema);
+const OVERDUE = CONTROLS.filter((control) => control.overdue);
+const TABLE = "Compliance controls";
+
+/** Renders E10 over the stored controls, once the API has counted the overdue ones. */
+async function renderE10(): Promise<RenderedFree> {
+  const api = servedDataset(COMPLIANCE_DATASET);
+  const rendered = await renderServed(DataTableExtraE10Example, TABLE, api.answer, api.answers);
+  await screen.findByRole("button", { name: `Overdue (${String(OVERDUE.length)})` });
+  await waitFor((): void => {
+    expect(screen.getByRole("grid", { name: TABLE }).querySelectorAll("tbody tr[data-row-id]").length).toBeGreaterThan(0);
+  });
+  return rendered;
+}
+
 /** The controls in the order the table starts in: nearest deadline first. */
 const BY_DEADLINE: readonly ComplianceControl[] = CONTROLS.toSorted((left, right) => left.deadline.localeCompare(right.deadline));
 
@@ -60,118 +75,135 @@ afterEach((): void => {
 });
 
 describe("E10 compliance tracker", () => {
-  installJsdomUiShims();
-  const errors = vi.fn();
-
-  beforeEach((): void => {
-    errors.mockReset();
-    vi.spyOn(console, "error").mockImplementation(errors);
-  });
-
-  afterEach((): void => {
-    vi.restoreAllMocks();
-  });
+  watchFreeExamples();
 
   it("lists the controls nearest deadline first, flags the overdue ones and links to the evidence", async () => {
-    render(<DataTableExtraE10Example />, { wrapper: UiKitTestProviders });
-    const grid = screen.getByRole("grid", { name: "Compliance controls" });
+    const { asked } = await renderE10();
+    expect(asked.at(-1)?.query.sorting).toEqual([{ field: "deadline", direction: "asc", nulls: "last" }]);
+    const grid = screen.getByRole("grid", { name: TABLE });
     const ids = [...grid.querySelectorAll("tbody tr[data-row-id]")].map((row) => row.getAttribute("data-row-id"));
     expect(ids).toEqual(BY_DEADLINE.slice(0, 10).map((control) => control.id));
     const overdue = firstOnPage((control) => control.overdue);
     expect(rowOf(overdue.id).textContent).toContain("Overdue");
     const link = within(rowOf(overdue.id)).getByRole("link", { name: /Evidence for/u });
     expect(link.getAttribute("href")).toBe(overdue.evidenceUrl);
-    expect(document.querySelector('[data-kpi-id="overdue"]')?.textContent).toContain(
-      String(CONTROLS.filter((control) => control.overdue).length),
-    );
-    expect(await accessibilityViolations(document.body)).toEqual([]);
-    expect(errors).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-kpi-id="overdue"]')).not.toBeNull();
+    await expectAccessible();
   });
 
-  it("requests evidence once and marks a control reviewed from the row menu, and opens its evidence", async () => {
+  it("requests evidence once and sends a review to the API from the row menu, and opens its evidence", async () => {
     const user = userEvent.setup();
-    render(<DataTableExtraE10Example />, { wrapper: UiKitTestProviders });
+    const { changes } = await renderE10();
     const control = firstOnPage((candidate) => candidate.status !== "complete");
     await user.click(within(rowOf(control.id)).getByRole("button", { name: `Show details for ${control.id}` }));
     expect(screen.getByRole("region", { name: `Details for ${control.id}` }).textContent).toContain("Not sent");
 
     await user.click(within(rowOf(control.id)).getByRole("button", { name: `Actions for ${control.id}` }));
     await user.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: "Request evidence" }));
-    expect(announced()).toContain(`Request evidence: done for ${control.id}`);
+    await waitFor((): void => expect(announced()).toContain(`Request evidence: done for ${control.id}`));
     await user.click(within(rowOf(control.id)).getByRole("button", { name: `Actions for ${control.id}` }));
     const menu = await screen.findByRole("menu");
     expect(within(menu).getByRole("menuitem", { name: "Request evidence" }).getAttribute("aria-disabled")).toBe("true");
+    const before = Date.now();
     await user.click(within(menu).getByRole("menuitem", { name: "Mark reviewed" }));
-    expect(announced()).toContain(`Mark reviewed: done for ${control.id}`);
+    await waitFor((): void => expect(announced()).toContain(`Mark reviewed: done for ${control.id}`));
+    expect(changes.at(0)?.rowId).toBe(control.id);
+    expect(Number(changes.at(0)?.change.changes["lastReviewedAt"])).toBeGreaterThanOrEqual(before);
 
-    // The rows changed but kept their ids, so the open panel stays open and shows the request just sent.
     const panel = screen.getByRole("region", { name: `Details for ${control.id}` });
     expect(panel.textContent).toContain(evidenceText(control));
     expect(panel.textContent).toContain("Sent to the owner");
-    expect(errors).not.toHaveBeenCalled();
   });
-});
 
-describe("E10's handlers", () => {
-  const initial: ComplianceState = { controls: CONTROLS, requested: new Set() };
-  const open = CONTROLS.find((control) => control.status !== "complete" && !control.overdue) ?? CONTROLS.at(0);
-  const complete = CONTROLS.find((control) => control.status === "complete");
-  const overdue = CONTROLS.find((control) => control.overdue);
-
-  it("narrows to the overdue controls from the Overdue quick filter, its count in its name, and back", async () => {
+  it("narrows to the overdue controls from the Overdue quick filter, the API's count in its name, and back", async () => {
     const user = userEvent.setup();
-    render(<DataTableExtraE10Example />, { wrapper: UiKitTestProviders });
-    const overdueControls = CONTROLS.filter((control) => control.overdue);
-    const quick = screen.getByRole("group", { name: "Quick filters" });
-    const button = within(quick).getByRole("button", { name: `Overdue (${String(overdueControls.length)})` });
-    const grid = screen.getByRole("grid", { name: "Compliance controls" });
+    await renderE10();
+    const button = within(screen.getByRole("group", { name: "Quick filters" })).getByRole("button", {
+      name: `Overdue (${String(OVERDUE.length)})`,
+    });
+    const grid = screen.getByRole("grid", { name: TABLE });
     const shownIds = (): string[] =>
       [...grid.querySelectorAll("tbody tr[data-row-id]")].map((row) => row.getAttribute("data-row-id") ?? "");
     await user.click(button);
-    const ids = new Set(overdueControls.map((control) => control.id));
+    const ids = new Set(OVERDUE.map((control) => control.id));
     await waitFor((): void => {
-      expect(shownIds().length).toBe(Math.min(10, overdueControls.length));
+      expect(shownIds().length).toBe(Math.min(10, OVERDUE.length));
       expect(shownIds().every((id) => ids.has(id))).toBe(true);
     });
     await user.click(button);
     await waitFor((): void => expect(shownIds()).toEqual(BY_DEADLINE.slice(0, 10).map((control) => control.id)));
-    expect(overdueQuickFilter([]).label).toBe("Overdue (0)");
   });
+});
+
+describe("E10's parts", () => {
+  const open = CONTROLS.find((control) => control.status !== "complete" && !control.overdue) ?? CONTROLS.at(0);
+  const complete = CONTROLS.find((control) => control.status === "complete");
+  const overdue = CONTROLS.find((control) => control.overdue);
 
   it("requests evidence only for an unfinished control not yet asked", () => {
-    if (open === undefined || complete === undefined) {
-      throw new Error("the seed lacks an open or a complete control");
-    }
-    const asked = executeComplianceAction(initial, commandFor("request-evidence", open.id));
-    expect(asked.result).toEqual({ kind: "applied", commandId: "command-1" });
-    expect(canRequestEvidence(asked.state, open)).toBe(false);
-    expect(executeComplianceAction(asked.state, commandFor("request-evidence", open.id)).result.kind).toBe("rejected");
-    expect(executeComplianceAction(initial, commandFor("request-evidence", complete.id)).result.kind).toBe("rejected");
+    if (open === undefined || complete === undefined) throw new Error("the data lacks an open or a complete control");
+    expect(complianceActionOf(open, commandFor("request-evidence", open.id), new Set(), 0)).toEqual({
+      kind: "request",
+      controlId: open.id,
+    });
+    expect(canRequestEvidence(new Set([open.id]), open)).toBe(false);
+    expect(complianceActionOf(open, commandFor("request-evidence", open.id), new Set([open.id]), 0).kind).toBe("refused");
+    expect(complianceActionOf(complete, commandFor("request-evidence", complete.id), new Set(), 0).kind).toBe("refused");
   });
 
-  it("marks only the named control reviewed as of the sample day, and refuses what it does not know", () => {
-    if (open === undefined) {
-      throw new Error("the seed lacks an open control");
-    }
-    const reviewed = executeComplianceAction(initial, commandFor("mark-reviewed", open.id));
-    expect(reviewed.state.controls.find((control) => control.id === open.id)?.lastReviewedAt).toBe(SAMPLE_AS_OF_MS);
-    expect(reviewed.state.controls.filter((control, index) => control !== CONTROLS.at(index))).toHaveLength(1);
-    expect(executeComplianceAction(initial, commandFor("archive", open.id)).state).toBe(initial);
-    expect(executeComplianceAction(initial, commandFor("mark-reviewed", "CTL-none")).result).toMatchObject({
-      kind: "rejected",
+  it("marks the control reviewed at the time given, and refuses what it does not know", () => {
+    if (open === undefined) throw new Error("the data lacks an open control");
+    expect(complianceActionOf(open, commandFor("mark-reviewed", open.id), new Set(), 42)).toEqual({
+      kind: "review",
+      planned: {
+        ok: true,
+        changes: [{ datasetId: COMPLIANCE_DATASET, rowId: open.id, changes: { lastReviewedAt: 42 }, version: null }],
+      },
+    });
+    expect(complianceActionOf(open, commandFor("archive", open.id), new Set(), 0)).toEqual({
+      kind: "refused",
+      reason: "The tracker has no such action.",
+    });
+    expect(complianceActionOf(undefined, commandFor("mark-reviewed", "CTL-none"), new Set(), 0)).toEqual({
+      kind: "refused",
       reason: "The control is no longer tracked.",
     });
   });
 
-  it("tones and words the evidence, and draws no panel for a missing control", () => {
-    if (open === undefined || complete === undefined || overdue === undefined) {
-      throw new Error("the seed lacks a control of each kind");
-    }
+  it("refuses an action on a control it cannot read, or one that cannot be done", async () => {
+    if (complete === undefined) throw new Error("the data lacks a complete control");
+    const port = (ok: boolean) =>
+      compliancePort({
+        source: {
+          capabilities: { sorting: true, filtering: true, search: true, grouping: false, totals: true },
+          load: () =>
+            Promise.resolve(
+              ok
+                ? { ok: true, value: { rows: [complete], total: 1, nextCursor: null } }
+                : { ok: false, error: { code: "unavailable", message: "down" } },
+            ),
+        },
+        changes: { execute: () => Promise.resolve({ kind: "applied", commandId: "command-1" }) },
+        requested: latestValue(new Set<string>()),
+        request: () => undefined,
+      });
+    expect(await port(false).execute(commandFor("mark-reviewed", complete.id), {})).toMatchObject({
+      kind: "rejected",
+      reason: "down",
+    });
+    expect(await port(true).execute(commandFor("request-evidence", complete.id), {})).toMatchObject({ kind: "rejected" });
+  });
+
+  it("tones and words the evidence, names the quick filter before the count comes, and draws no panel for another row", () => {
+    if (open === undefined || complete === undefined || overdue === undefined)
+      throw new Error("the data lacks a control of each kind");
     expect(evidenceTone(complete)).toBe("success");
     expect(evidenceTone(overdue)).toBe("danger");
     expect(evidenceTone(open)).toBe("info");
     expect(evidenceText({ ...open, evidenceCount: 0, evidenceRequired: 1 })).toBe("0 of 1 document");
     expect(evidenceText({ ...open, evidenceCount: 2, evidenceRequired: 3 })).toBe("2 of 3 documents");
-    expect(compliancePanel(initial, undefined)).toBeNull();
+    expect(compliancePanel(new Set(), { id: "not a control" })).toBeNull();
+    expect(overdueQuickFilter(new Map()).label).toBe("Overdue");
+    expect(overdueQuickFilter(new Map([["status", []]])).label).toBe("Overdue (0)");
   });
 });

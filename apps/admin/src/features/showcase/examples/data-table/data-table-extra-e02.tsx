@@ -2,20 +2,11 @@
 // five fulfilment steps (done, to come, or cancelled, each with its own fill). A row's menu moves an order to its next
 // step or cancels it; ticked orders, or every one the filters match, are marked packed or shipped in one go. Status
 // presets (All, To pack, To ship, Delivered, Cancelled) narrow the orders in one press, and "Export as PDF" writes the
-// orders shown as a packing list.
+// orders shown as a packing list. The API (`/showcase-datasets/order-management`, #51) sorts, filters, searches and
+// pages the orders, finds the ones an action reaches and keeps their new status; the lines come inside their order.
 
-import {
-  consoleGridWarnings,
-  createGridFieldCatalog,
-  gridApplied,
-  gridRejected,
-  type GridBulkActionCommand,
-  type GridCommandPort,
-  type GridCommandResult,
-  type GridFieldCatalog,
-  type GridFilterPreset,
-  type GridRowActionCommand,
-} from "@repo/ui-kit-logic";
+import { type OrderRow, OrderRowSchema } from "@repo/contracts/showcase";
+import type { GridBulkActionCommand, GridCommandPort, GridFilterPreset, GridRowActionCommand } from "@repo/ui-kit-logic";
 import {
   analyticsCell,
   DataTable,
@@ -26,6 +17,7 @@ import {
   recordsPreset,
   type DataTableColumnDef,
   type DataTableFeature,
+  type GridQueryPort,
 } from "@repo/ui/components/data-table";
 import {
   cellRenderer,
@@ -36,21 +28,25 @@ import {
 import { BanIcon, PackageCheckIcon, StepForwardIcon, TruckIcon } from "lucide-react";
 import * as React from "react";
 
-import {
-  orderManagementDataset,
-  SAMPLE_AS_OF_MS,
-  SAMPLE_CURRENCY,
-  type OrderRow,
-} from "@/features/showcase/sample-data/data-grid";
+import { type ShowcaseRowChangeInput, useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
 
 import {
-  createScenarioStore,
-  resolveBulkTarget,
-  useScenarioStore,
-  type ScenarioStore,
+  EXTRA_CURRENCY,
   ExtraScenario,
+  mappedSource,
+  oneOfFilter,
+  servedBulkPort,
+  servedRowActionPort,
+  useExtraKpis,
+  useRowChanges,
+  type PlannedChanges,
+  type RowChangesCommand,
+  type UniformChange,
 } from "./data-table-extra-shared";
 import { choicePresets, exportingTo, type ExampleExportProps } from "./data-table-scenario-parts";
+
+/** The dataset the orders come from: 80 orders. */
+export const ORDERS_DATASET = "order-management";
 
 /** An order's status. */
 export type OrderStatus = OrderRow["status"];
@@ -58,22 +54,17 @@ export type OrderStatus = OrderRow["status"];
 /** The statuses an order moves through, in order; a cancelled order leaves the chain. */
 export const ORDER_CHAIN: readonly OrderStatus[] = ["placed", "paid", "packed", "shipped", "delivered"];
 
-/** The order after moving forward to `target`: every step up to it is done, the new ones as of the sample day. */
-export function moveOrderTo(order: OrderRow, target: OrderStatus): OrderRow {
+/** What moving an order forward to a status sets. */
+export interface OrderMove {
+  readonly status: OrderStatus;
+  readonly stepsDone: number;
+}
+
+/** What moving `order` forward to `target` sets: the status, and every step up to it done; `null` if it cannot. */
+export function moveOrderTo(order: OrderRow, target: OrderStatus): OrderMove | null {
   const from = ORDER_CHAIN.indexOf(order.status);
   const to = ORDER_CHAIN.indexOf(target);
-  if (from === -1 || to <= from) {
-    return order;
-  }
-  const stepsDone = to + 1;
-  return {
-    ...order,
-    status: target,
-    stepsDone,
-    fulfilment: order.fulfilment.map((step, index): OrderRow["fulfilment"][number] =>
-      index < stepsDone && step.at === null ? { ...step, at: SAMPLE_AS_OF_MS } : step,
-    ),
-  };
+  return from === -1 || to <= from ? null : { status: target, stepsDone: to + 1 };
 }
 
 /** The status after `status`, or `null` once delivered or cancelled. */
@@ -87,32 +78,29 @@ export function canCancel(order: OrderRow): boolean {
   return order.status === "placed" || order.status === "paid" || order.status === "packed";
 }
 
-/** The order after a row action: "advance" moves it one step, "cancel" stops it before it ships; `null` if it cannot. */
-export function actOnOrder(order: OrderRow, actionId: string): OrderRow | null {
+/** What a row action sets: "advance" moves the order one step, "cancel" stops it before it ships; `null` if it cannot. */
+export function actOnOrder(order: OrderRow, actionId: string): Partial<OrderMove> | null {
   const next = nextStatus(order.status);
   if (actionId === "advance" && next !== null) {
     return moveOrderTo(order, next);
   }
   if (actionId === "cancel" && canCancel(order)) {
-    return { ...order, status: "cancelled" };
+    return { status: "cancelled" };
   }
   return null;
 }
 
-/** The orders after a row action, and the grid's answer. A refused action leaves the orders as they were. */
-export function executeOrderAction(
-  orders: readonly OrderRow[],
-  command: GridRowActionCommand,
-): { readonly orders: readonly OrderRow[]; readonly result: GridCommandResult } {
-  const order = orders.find((candidate): boolean => candidate.id === command.rowId);
-  const changed = order === undefined ? null : actOnOrder(order, command.actionId);
-  if (changed === null) {
-    return { orders, result: gridRejected(command.commandId, "This order cannot do that now.") };
-  }
-  return {
-    orders: orders.map((candidate): OrderRow => (candidate.id === changed.id ? changed : candidate)),
-    result: gridApplied(command.commandId),
-  };
+/** The change of one order, whatever its version (the last write wins). */
+function orderChange(order: OrderRow, move: Partial<OrderMove>): ShowcaseRowChangeInput {
+  return { datasetId: ORDERS_DATASET, rowId: order.id, changes: { ...move }, version: null };
+}
+
+/** What a row action sends for the order as the API holds it, or why not. */
+export function planOrderAction(order: OrderRow | undefined, command: GridRowActionCommand): PlannedChanges {
+  const move = order === undefined ? null : actOnOrder(order, command.actionId);
+  return order === undefined || move === null
+    ? { ok: false, reason: "This order cannot do that now." }
+    : { ok: true, changes: [orderChange(order, move)] };
 }
 
 /** The status a bulk action's id moves orders to, or `null` for an id the orders do not know. */
@@ -123,93 +111,81 @@ export function bulkStatusOf(actionId: string): OrderStatus | null {
   return actionId === "mark-shipped" ? "shipped" : null;
 }
 
-/** The fields the status filter and the search read, under the ids of the table's columns. */
-export const ORDER_CATALOG: GridFieldCatalog<OrderRow> = createGridFieldCatalog<OrderRow>(
-  [
-    { id: "reference", kind: "text", label: "Order", read: (order): string => order.id },
-    { id: "name", kind: "text", label: "Customer", read: (order): string => order.customer },
-    { id: "status", kind: "enum", label: "Status", read: (order): string => order.status },
-  ],
-  consoleGridWarnings,
-);
-
-/** The orders after a bulk command: those the target names that are behind the status move to it. */
-export function executeOrderBulk(
-  orders: readonly OrderRow[],
-  command: GridBulkActionCommand,
-): { readonly orders: readonly OrderRow[]; readonly result: GridCommandResult } {
+/**
+ * The one change a bulk command makes: every order it reaches that is still behind the status moves to it, every step
+ * up to it done; the API finds those orders itself. `null` for an action the orders do not have.
+ */
+export function uniformOrderChange(command: GridBulkActionCommand): UniformChange | null {
   const target = bulkStatusOf(command.actionId);
-  if (target === null) {
-    return { orders, result: gridRejected(command.commandId, "The orders have no such action.") };
-  }
-  const resolved = resolveBulkTarget(orders, command.target, ORDER_CATALOG, (order): string => order.id);
-  if (!resolved.ok) {
-    return { orders, result: gridRejected(command.commandId, resolved.reason) };
-  }
-  const chosen = new Set(resolved.ids);
-  const next = orders.map((order): OrderRow => (chosen.has(order.id) ? moveOrderTo(order, target) : order));
-  if (next.every((order, index): boolean => order === orders.at(index))) {
-    return { orders, result: gridRejected(command.commandId, `None of these orders is waiting to be ${target}.`) };
-  }
-  return { orders: next, result: gridApplied(command.commandId) };
+  if (target === null) return null;
+  const to = ORDER_CHAIN.indexOf(target);
+  return { where: oneOfFilter("status", ORDER_CHAIN.slice(0, to)), changes: { status: target, stepsDone: to + 1 } };
+}
+
+/** A bulk command the orders do not have: every one they do is a uniform change. */
+export function planOrderBulk(): PlannedChanges {
+  return { ok: false, reason: "The orders have no such action." };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// The table's rows: an order, or one of its line items under it.
+// The table's rows: an order, or one of its line items under it. Their fields are named as the dataset's, so the
+// table's sorting and filters go to the API as they are.
 // ---------------------------------------------------------------------------------------------------------------------
 
 /** An order as the table shows it, with its line items as sub-rows. */
 export interface OrderTableOrder {
   readonly kind: "order";
   readonly id: string;
-  readonly reference: string;
-  readonly name: string;
+  readonly customer: string;
   readonly status: OrderStatus;
   readonly placedAt: number | null;
-  readonly quantity: number;
-  readonly amount: number;
+  readonly itemCount: number;
+  readonly total: number;
+  readonly stepsDone: number;
   readonly order: OrderRow;
   readonly lines: readonly OrderTableLine[];
 }
 
-/** A line item under its order. It carries its order's status, so the status filter keeps an order's lines. */
+/** A line item under its order. It carries its order's status, so it reads like its order in a status column. */
 export interface OrderTableLine {
   readonly kind: "line";
   readonly id: string;
-  readonly reference: string;
-  readonly name: string;
+  readonly sku: string;
+  readonly customer: string;
   readonly status: OrderStatus;
   readonly placedAt: number | null;
-  readonly quantity: number;
-  readonly amount: number;
+  readonly itemCount: number;
+  readonly total: number;
+  readonly stepsDone: number;
 }
 
 /** A row of the table. */
 export type OrderTableRow = OrderTableOrder | OrderTableLine;
 
-/** The orders as table rows, each with its line items. */
-export function orderTableRows(orders: readonly OrderRow[]): readonly OrderTableOrder[] {
-  return orders.map((order): OrderTableOrder => ({
+/** An order as a table row, with its line items. */
+export function orderTableRow(order: OrderRow): OrderTableOrder {
+  return {
     kind: "order",
     id: order.id,
-    reference: order.id,
-    name: order.customer,
+    customer: order.customer,
     status: order.status,
     placedAt: order.placedAt,
-    quantity: order.itemCount,
-    amount: order.total,
+    itemCount: order.itemCount,
+    total: order.total,
+    stepsDone: order.stepsDone,
     order,
     lines: order.lineItems.map((item, index): OrderTableLine => ({
       kind: "line",
       id: `${order.id}-L${String(index + 1)}`,
-      reference: item.sku,
-      name: item.product,
+      sku: item.sku,
+      customer: item.product,
       status: order.status,
       placedAt: null,
-      quantity: item.quantity,
-      amount: item.lineTotal,
+      itemCount: item.quantity,
+      total: item.lineTotal,
+      stepsDone: 0,
     })),
-  }));
+  };
 }
 
 /** An order's line items, the sub-rows of its row; a line item has none. */
@@ -222,9 +198,9 @@ export function fulfilmentTiles(row: OrderTableRow): readonly StripTile[] {
   if (row.kind === "line") {
     return [];
   }
-  const cancelled = row.order.status === "cancelled";
-  return row.order.fulfilment.map((step): StripTile => {
-    if (step.at !== null) {
+  const cancelled = row.status === "cancelled";
+  return row.order.fulfilment.map((_step, index): StripTile => {
+    if (index < row.stepsDone) {
       return { label: "Done", tone: "success", fill: "solid" };
     }
     return cancelled
@@ -244,21 +220,21 @@ export const ORDER_STATUSES: readonly StatusCellOption[] = [
 ];
 
 const COLUMNS: readonly DataTableColumnDef<OrderTableRow>[] = [
-  { accessorKey: "reference", header: "Order" },
-  { accessorKey: "name", header: "Customer or item", size: 260 },
+  // An order shows its number, a line item its SKU; the API sorts the orders by number.
+  { id: "id", header: "Order", accessorFn: (row): string => (row.kind === "order" ? row.id : row.sku) },
+  { accessorKey: "customer", header: "Customer or item", size: 260 },
   {
     accessorKey: "status",
     header: "Status",
-    // A line item shares its order's status for the filter, but shows none of its own.
+    // A line item shares its order's status, but shows none of its own.
     cell: ({ row }): React.ReactNode =>
       row.original.kind === "line" ? null : (
         <StatusCell row={row.original} value={row.original.status} config={{ options: ORDER_STATUSES }} />
       ),
   },
   {
-    id: "fulfilment",
+    accessorKey: "stepsDone",
     header: "Fulfilment",
-    accessorFn: (row): number => (row.kind === "order" ? row.order.stepsDone : 0),
     cell: analyticsCell(cellRenderer<OrderTableRow, "strip">("strip", { tiles: fulfilmentTiles })),
   },
   {
@@ -267,16 +243,16 @@ const COLUMNS: readonly DataTableColumnDef<OrderTableRow>[] = [
     cell: analyticsCell(cellRenderer<OrderTableRow, "date">("date", { style: "dateTime" })),
   },
   {
-    accessorKey: "quantity",
+    accessorKey: "itemCount",
     header: "Items",
     meta: { align: "end" },
     cell: analyticsCell(cellRenderer<OrderTableRow, "number">("number", {})),
   },
   {
-    accessorKey: "amount",
+    accessorKey: "total",
     header: "Total",
     meta: { align: "end" },
-    cell: analyticsCell(cellRenderer<OrderTableRow, "currency">("currency", { currency: SAMPLE_CURRENCY })),
+    cell: analyticsCell(cellRenderer<OrderTableRow, "currency">("currency", { currency: EXTRA_CURRENCY })),
   },
 ];
 
@@ -296,28 +272,29 @@ export const ORDER_PRESETS: readonly GridFilterPreset[] = [
   ]),
 ];
 
+/** An order's id. */
+function idOf(order: OrderRow): string {
+  return order.id;
+}
+
 /**
- * The table's features: the records preset with the order actions, the line items under each order, the status
- * presets over the filter builder, and the packing list, saved to `exportSink` when one is given.
+ * The table's features: the records preset with the order actions (sent to the API), the line items under each order,
+ * the status presets over the filter builder, and the packing list, saved to `exportSink` when one is given.
  */
 function featuresFor(
-  store: ScenarioStore<readonly OrderRow[]>,
+  orders: GridQueryPort<OrderRow>,
+  changes: GridCommandPort<RowChangesCommand>,
   exportSink: ExampleExportProps["exportSink"],
 ): readonly DataTableFeature[] {
-  const rowPort: GridCommandPort<GridRowActionCommand> = {
-    execute: (command): Promise<GridCommandResult> => {
-      const outcome = executeOrderAction(store.get(), command);
-      store.set(outcome.orders);
-      return Promise.resolve(outcome.result);
-    },
-  };
-  const bulkPort: GridCommandPort<GridBulkActionCommand> = {
-    execute: (command): Promise<GridCommandResult> => {
-      const outcome = executeOrderBulk(store.get(), command);
-      store.set(outcome.orders);
-      return Promise.resolve(outcome.result);
-    },
-  };
+  const rowPort = servedRowActionPort<OrderRow>({ source: orders, changes, idOf, plan: planOrderAction });
+  const bulkPort = servedBulkPort<OrderRow>({
+    datasetId: ORDERS_DATASET,
+    source: orders,
+    changes,
+    idOf,
+    uniform: uniformOrderChange,
+    plan: planOrderBulk,
+  });
   return [
     // The cards come first so the row menu's provider wraps them too; the preset's own cards sit outside it.
     mobileCards(),
@@ -342,7 +319,9 @@ function featuresFor(
       },
     }),
     expanding(),
-    filterBuilder({ columns: { status: { kind: "enum", options: ORDER_STATUSES }, name: { kind: "text", label: "Customer" } } }),
+    filterBuilder({
+      columns: { status: { kind: "enum", options: ORDER_STATUSES }, customer: { kind: "text", label: "Customer" } },
+    }),
     quickFilters({ presets: ORDER_PRESETS, labels: { presets: "Order status" } }),
     exportingTo(exportSink, { title: "Packing list", formats: ["pdf"] }),
   ];
@@ -350,16 +329,18 @@ function featuresFor(
 
 /** Extra scenario E2: orders with their line items and fulfilment, moved on one at a time or in bulk. */
 export function DataTableExtraE02Example({ exportSink }: ExampleExportProps = {}): React.JSX.Element {
-  const [store] = React.useState((): ScenarioStore<readonly OrderRow[]> =>
-    createScenarioStore<readonly OrderRow[]>(orderManagementDataset.rows().toArray()),
+  const orders = useShowcaseDatasetSource(ORDERS_DATASET, OrderRowSchema);
+  const changes = useRowChanges();
+  const kpis = useExtraKpis(ORDERS_DATASET);
+  const rows = React.useMemo((): GridQueryPort<OrderTableRow> => mappedSource(orders, orderTableRow), [orders]);
+  const features = React.useMemo(
+    (): readonly DataTableFeature[] => featuresFor(orders, changes, exportSink),
+    [orders, changes, exportSink],
   );
-  const [features] = React.useState((): readonly DataTableFeature[] => featuresFor(store, exportSink));
-  const orders = useScenarioStore(store);
-  const rows = React.useMemo((): readonly OrderTableRow[] => orderTableRows(orders), [orders]);
   return (
-    <ExtraScenario kpis={orderManagementDataset.kpis(orders)} kpiLabel="Key figures of the orders">
+    <ExtraScenario kpis={kpis} kpiLabel="Key figures of the orders">
       <DataTable
-        data={rows}
+        source={rows}
         columns={COLUMNS}
         getRowId={(row): string => row.id}
         getSubRows={linesOf}

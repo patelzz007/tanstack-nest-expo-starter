@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-// Extra scenario E6, Resource planning: rendered from its seeded people with the person and totals pinned, a cell
-// focused and moved with the arrow keys, a person opened to their weeks, a week's hours changed (totals and key figures
+// Extra scenario E6, Resource planning: rendered from the API's stored people with the person and totals pinned, a
+// cell focused and moved with the arrow keys, a person opened to their weeks, a week's hours changed (their totals
 // following) and a refused value explained, and an axe scan with no console error.
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { RESOURCE_PLANNING_WEEKS, type ResourceRow, ResourceRowSchema } from "@repo/contracts/showcase";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
@@ -10,18 +11,19 @@ import {
   applyResourceAllocationEdit,
   DataTableExtraE06Example,
   readWeeklyHours,
+  RESOURCES_DATASET,
   ResourceWeeksEditor,
   weekLabelOf,
+  withAllocationEdits,
   withAllocationTotals,
 } from "@/features/showcase/examples/data-table/data-table-extra-e06";
-import { RESOURCE_PLANNING_WEEKS, resourcePlanningDataset, type ResourceRow } from "@/features/showcase/sample-data/data-grid";
 
-import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
-import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { servedDataset, storedRows } from "./data-table-extra-fixtures";
+import { expectAccessible, renderServed, watchFreeExamples } from "./data-table-free-harness";
 
-const PEOPLE: readonly ResourceRow[] = resourcePlanningDataset.rows().toArray();
+const PEOPLE: readonly ResourceRow[] = storedRows(RESOURCES_DATASET, ResourceRowSchema);
 const FIRST_WEEK = RESOURCE_PLANNING_WEEKS.at(0) ?? "";
+const TABLE = "Resource plan";
 
 /** The first person, whom the interactions edit. */
 function firstPerson(): ResourceRow {
@@ -37,70 +39,73 @@ function cellText(columnId: string): string {
   return document.querySelector(`tr[data-row-id="${firstPerson().id}"] [data-column-id="${columnId}"]`)?.textContent ?? "";
 }
 
+/** Renders E6 over the stored people. */
+async function renderE6(): Promise<void> {
+  const api = servedDataset(RESOURCES_DATASET);
+  await renderServed(DataTableExtraE06Example, TABLE, api.answer, api.answers);
+}
+
 afterEach((): void => {
   cleanup();
+  vi.restoreAllMocks();
 });
 
 describe("E6 resource planning", () => {
-  installJsdomUiShims();
-  const errors = vi.fn();
+  watchFreeExamples();
 
   beforeEach((): void => {
-    errors.mockReset();
-    vi.spyOn(console, "error").mockImplementation(errors);
     // jsdom lays nothing out: the scroll box is 520 by 1200 and every row 41 tall, so both windows have cells to mount.
     vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(520);
     vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(1200);
     vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(41);
   });
 
-  afterEach((): void => {
-    vi.restoreAllMocks();
-  });
-
   it("pins the person and their totals, and moves a focused cell with the arrow keys", async () => {
-    render(<DataTableExtraE06Example />, { wrapper: UiKitTestProviders });
-    const table = screen.getByRole("grid", { name: "Resource plan" });
-    const person = firstPerson();
-    expect(within(table).getByText(person.name)).toBeTruthy();
+    await renderE6();
+    const table = screen.getByRole("grid", { name: TABLE });
+    expect(within(table).getByText(firstPerson().name)).toBeTruthy();
     expect(table.querySelector('[data-pinned="start"]')?.textContent).toContain("Person");
+    expect(screen.getByRole("region", { name: "Key figures of the plan" })).toBeTruthy();
 
     const first = table.querySelector<HTMLElement>("tbody td[tabindex]");
     if (first === null) {
       throw new Error("no focusable cell");
     }
-    first.focus();
-    fireEvent.keyDown(first, { key: "ArrowRight" });
+    act(() => first.focus());
+    act(() => fireEvent.keyDown(first, { key: "ArrowRight" }));
     expect(document.activeElement).not.toBe(first);
-
-    expect(await accessibilityViolations(document.body)).toEqual([]);
-    expect(errors).not.toHaveBeenCalled();
+    await expectAccessible();
   });
 
   it("opens a person's weeks, books an hour more, and explains a refused value", async () => {
-    render(<DataTableExtraE06Example />, { wrapper: UiKitTestProviders });
+    await renderE6();
     const person = firstPerson();
-    fireEvent.click(screen.getByRole("button", { name: `Show details for ${person.name}` }));
+    act(() => fireEvent.click(screen.getByRole("button", { name: `Show details for ${person.name}` })));
     const panel = screen.getByRole("region", { name: `Details for ${person.name}` });
     const field = within(panel).getByRole("textbox", { name: `Week of ${weekLabelOf(FIRST_WEEK)}` });
     const booked = allocationOf(person, FIRST_WEEK) + 1;
-    fireEvent.change(field, { target: { value: String(booked) } });
-    fireEvent.blur(field);
-    expect(cellText("allocatedHours")).toContain(String(person.allocatedHours + 1));
-    const figures = screen.getByRole("region", { name: "Key figures of the plan" });
-    const allocated = PEOPLE.reduce((sum, row) => sum + row.allocatedHours, 1);
-    expect(figures.textContent).toContain(allocated.toLocaleString("en-MY"));
+    act((): void => {
+      fireEvent.change(field, { target: { value: String(booked) } });
+      fireEvent.blur(field);
+    });
+    await waitFor((): void => {
+      expect(cellText("allocatedHours")).toContain(String(person.allocatedHours + 1));
+    });
 
-    fireEvent.change(field, { target: { value: "" } });
-    expect(panel.textContent).toContain("Enter whole hours from 0 to 80.");
-    expect(await accessibilityViolations(document.body)).toEqual([]);
-    expect(errors).not.toHaveBeenCalled();
+    const again = within(screen.getByRole("region", { name: `Details for ${person.name}` })).getByRole("textbox", {
+      name: `Week of ${weekLabelOf(FIRST_WEEK)}`,
+    });
+    act(() => fireEvent.change(again, { target: { value: "" } }));
+    expect(screen.getByRole("region", { name: `Details for ${person.name}` }).textContent).toContain(
+      "Enter whole hours from 0 to 80.",
+    );
+    await expectAccessible();
   });
 });
 
 describe("E6's edits", () => {
   it("draws no editor outside a plan", () => {
-    const { container } = render(<ResourceWeeksEditor resourceId={firstPerson().id} />);
+    const { container } = render(<ResourceWeeksEditor original={firstPerson()} />);
     expect(container.childElementCount).toBe(0);
   });
 
@@ -111,25 +116,29 @@ describe("E6's edits", () => {
     }
   });
 
-  it("books a week and works the person's totals out again", () => {
+  it("books a week over the API's, works the person's totals out again, and leaves everyone else as they are", () => {
     const person = firstPerson();
-    const edited = applyResourceAllocationEdit([person, ...PEOPLE.slice(1)], {
+    const edits = applyResourceAllocationEdit(new Map(), {
       type: "resource.set-allocation",
       resourceId: person.id,
       week: FIRST_WEEK,
       hours: 80,
-    }).at(0);
+    });
+    const edited = withAllocationEdits(person, edits);
     const rest = RESOURCE_PLANNING_WEEKS.slice(1).reduce((sum, week) => sum + allocationOf(person, week), 0);
-    expect(edited?.allocatedHours).toBe(rest + 80);
-    expect(edited?.utilisation).toBe(Math.round(((rest + 80) / person.totalCapacityHours) * 1000) / 10);
-    expect(
-      applyResourceAllocationEdit(PEOPLE, {
-        type: "resource.set-allocation",
-        resourceId: person.id,
-        week: FIRST_WEEK,
-        hours: 0,
-      }).slice(1),
-    ).toEqual(PEOPLE.slice(1));
+    expect(edited.allocatedHours).toBe(rest + 80);
+    expect(edited.utilisation).toBe(Math.round(((rest + 80) / person.totalCapacityHours) * 1000) / 10);
+    const other = PEOPLE.at(1);
+    if (other === undefined) throw new Error("one person");
+    expect(withAllocationEdits(other, edits)).toBe(other);
+    const twice = applyResourceAllocationEdit(edits, {
+      type: "resource.set-allocation",
+      resourceId: person.id,
+      week: FIRST_WEEK,
+      hours: 1,
+    });
+    expect(allocationOf(withAllocationEdits(person, twice), FIRST_WEEK)).toBe(1);
+    expect(allocationOf(withAllocationEdits(person, edits), FIRST_WEEK)).toBe(80);
   });
 
   it("counts the weeks over capacity, and reads a missing week as 0", () => {

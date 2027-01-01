@@ -1,16 +1,24 @@
 // Extra scenario E3, Product catalogue (PRESETS.md): products with their variants as sub-rows that open and close, the
 // name and SKU pinned at the start, and each row's price and stock edited in a side sheet. The form checks what it is
 // given (a price in ringgit to the sen, never below the product's own price for a variant, a whole stock of zero or
-// more) and saves typed edits through a pure handler; a product's stock is always the sum of its variants'. "Import"
-// brings in a supplier's price and stock sheet (CSV or Excel: a SKU with its price in ringgit, its stock, or both);
-// each line is checked with the form's own rules, in order, and a line that breaks one is listed with its reason.
+// more) and saves typed edits; a product's stock is always the sum of its variants'. "Import" brings in a supplier's
+// price and stock sheet (CSV or Excel: a SKU with its price in ringgit, its stock, or both); each line is checked with
+// the form's own rules, in order, and a line that breaks one is listed with its reason. The API
+// (`/showcase-datasets/product-catalogue`, #51) sorts and pages the products, gives each page's variants, finds the rows a
+// supplier's sheet names, and keeps each price and stock it is sent.
 
+import type { GridFilterGroup, GridPage, GridQuery } from "@repo/contracts";
+import { type CatalogueRow, CatalogueRowSchema } from "@repo/contracts/showcase";
 import {
   CurrencyFormatSpecSchema,
   formatCurrencyValue,
   formatResultText,
   type CommitBatch,
   type CommitOutcome,
+  type GridCallOptions,
+  type GridCommandPort,
+  type GridLoadError,
+  type GridResult,
   type ImportCommitter,
   type ImportField,
   type ImportRecordParser,
@@ -26,6 +34,7 @@ import {
   sorting,
   type DataTableColumnDef,
   type DataTableFeature,
+  type GridQueryPort,
   type GridRowLabel,
 } from "@repo/ui/components/data-table";
 import { cellRenderer } from "@repo/ui/components/data-table-cells/data-table-cells";
@@ -41,45 +50,139 @@ import {
 import * as React from "react";
 import { z } from "zod";
 
+import { type ShowcaseRowChangeInput, useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
+
 import {
-  productCatalogueDataset,
-  SAMPLE_CURRENCY,
-  SAMPLE_LOCALE,
-  type CatalogueRow,
-} from "@/features/showcase/sample-data/data-grid";
+  EXTRA_CURRENCY,
+  EXTRA_LOCALE,
+  ExtraScenario,
+  oneOfFilter,
+  servedRowsWhere,
+  useRowChanges,
+  type RowChangesCommand,
+  type ServedRows,
+} from "./data-table-extra-shared";
 
-import { createScenarioStore, ExtraScenario, indexRows, useScenarioStore, type ScenarioStore } from "./data-table-extra-shared";
+/** The dataset the catalogue reads: 90 products and variants. */
+export const CATALOGUE_DATASET = "product-catalogue";
 
-/** A catalogue row with its variants: a product's are its sub-rows, a variant's are none. */
+/** A catalogue row as the table shows it: a product with its variants as sub-rows, or a variant with its product. */
 export interface CatalogueEntry extends CatalogueRow {
   readonly variants: readonly CatalogueEntry[];
+  /** A variant's product; `null` for a product. */
+  readonly product: CatalogueRow | null;
+  /** A variant's product's variants, itself among them; none for a product. */
+  readonly siblings: readonly CatalogueRow[];
+}
+
+/** The products of a page with their variants under them; a variant whose product is not on the page is left out. */
+export function catalogueTreeOf(products: readonly CatalogueRow[], variants: readonly CatalogueRow[]): readonly CatalogueEntry[] {
+  return products.map((product): CatalogueEntry => {
+    const own = variants.filter((variant) => variant.parentId === product.id);
+    return {
+      ...product,
+      product: null,
+      siblings: [],
+      variants: own.map((variant): CatalogueEntry => ({ ...variant, product, variants: [], siblings: own })),
+    };
+  });
+}
+
+/** The query for the products of `query`'s page: the same sorting and page, over products only (depth 0). */
+export function productsQuery(query: GridQuery): GridQuery {
+  const products: GridFilterGroup = {
+    kind: "group",
+    combinator: "and",
+    children: [{ kind: "condition", field: "depth", operator: "eq", value: 0 }],
+  };
+  const filter: GridFilterGroup =
+    query.filter === null ? products : { ...products, children: [...products.children, query.filter] };
+  return { ...query, filter };
+}
+
+/** The query for the variants of `products`, every one in one read, in the table's order. */
+export function variantsQuery(query: GridQuery, products: readonly CatalogueRow[]): GridQuery {
+  return {
+    sorting: query.sorting,
+    filter: oneOfFilter(
+      "parentId",
+      products.map((product) => product.id),
+    ),
+    search: "",
+    pagination: { kind: "offset", pageIndex: 0, pageSize: 1000 },
+    grouping: [],
+  };
+}
+
+/** A page of products with the variants read for them. */
+function treePage(products: GridPage<CatalogueRow>, variants: readonly CatalogueRow[]): GridPage<CatalogueEntry> {
+  return { ...products, rows: catalogueTreeOf(products.rows, variants) };
 }
 
 /**
- * The rows as a tree: each product followed by its variants, as the flat list gives them. A variant whose product is
- * not in the list stays at the top level, so no row is lost. The tree is one level deep, so nothing recurses.
+ * The catalogue as a tree, read from `rows`: a page of products (the API sorts and pages them), then the variants of
+ * those products in one more read. `peek` gives the tree when the cache holds both reads, so a server render shows it;
+ * `preload` starts both reads, the variants once the products are known. With `peeks` false it has neither, so the
+ * table loads every page it shows: how it reads the rows again once the API has a change, since the cache keeps the
+ * pages from before until they are read.
  */
-export function catalogueTreeOf(rows: readonly CatalogueRow[]): readonly CatalogueEntry[] {
-  const byProduct = new Map<string, CatalogueEntry[]>();
-  const productIds = new Set(rows.filter((row) => row.parentId === null).map((row) => row.id));
-  for (const row of rows) {
-    if (row.parentId !== null && productIds.has(row.parentId)) {
-      const siblings = byProduct.get(row.parentId) ?? [];
-      siblings.push({ ...row, variants: [] });
-      byProduct.set(row.parentId, siblings);
-    }
-  }
-  return rows
-    .filter((row) => row.parentId === null || !productIds.has(row.parentId))
-    .map((row): CatalogueEntry => ({ ...row, variants: byProduct.get(row.id) ?? [] }));
+export function catalogueTreeSource(rows: GridQueryPort<CatalogueRow>, peeks: boolean = true): GridQueryPort<CatalogueEntry> {
+  const trees = new WeakMap<GridPage<CatalogueRow>, WeakMap<GridPage<CatalogueRow>, GridPage<CatalogueEntry>>>();
+  /** The tree of two pages, the same object while both pages are the same. */
+  const treeOf = (products: GridPage<CatalogueRow>, variants: GridPage<CatalogueRow>): GridPage<CatalogueEntry> => {
+    const byVariants = trees.get(products) ?? new WeakMap<GridPage<CatalogueRow>, GridPage<CatalogueEntry>>();
+    trees.set(products, byVariants);
+    const held = byVariants.get(variants);
+    if (held !== undefined) return held;
+    const tree = treePage(products, variants.rows);
+    byVariants.set(variants, tree);
+    return tree;
+  };
+  const { peek, preload } = peeks ? rows : { peek: undefined, preload: undefined };
+  return {
+    capabilities: rows.capabilities,
+    load: async (query: GridQuery, call: GridCallOptions): Promise<GridResult<GridPage<CatalogueEntry>, GridLoadError>> => {
+      const products = await rows.load(productsQuery(query), call);
+      if (!products.ok) return products;
+      if (products.value.rows.length === 0) return { ok: true, value: treePage(products.value, []) };
+      const variants = await rows.load(variantsQuery(query, products.value.rows), call);
+      return variants.ok ? { ok: true, value: treeOf(products.value, variants.value) } : variants;
+    },
+    ...(peek === undefined
+      ? {}
+      : {
+          peek: (query: GridQuery): GridPage<CatalogueEntry> | null => {
+            const products = peek(productsQuery(query));
+            if (products === null) return null;
+            if (products.rows.length === 0) return treePage(products, []);
+            const variants = peek(variantsQuery(query, products.rows));
+            return variants === null ? null : treeOf(products, variants);
+          },
+        }),
+    ...(preload === undefined || peek === undefined
+      ? {}
+      : {
+          preload: (query: GridQuery): PromiseLike<void> | null => {
+            const started = preload(productsQuery(query));
+            return (
+              started?.then((): PromiseLike<void> | undefined => {
+                const products = peek(productsQuery(query));
+                return products === null || products.rows.length === 0
+                  ? undefined
+                  : (preload(variantsQuery(query, products.rows)) ?? undefined);
+              }) ?? null
+            );
+          },
+        }),
+  };
 }
 
 /** A typed change to the catalogue. Prices are whole sen. */
 export type CatalogueEdit =
-  | { readonly type: "catalogue.set-price"; readonly id: string; readonly price: number; readonly at: number }
-  | { readonly type: "catalogue.set-stock"; readonly id: string; readonly stock: number; readonly at: number };
+  | { readonly type: "catalogue.set-price"; readonly id: string; readonly price: number }
+  | { readonly type: "catalogue.set-stock"; readonly id: string; readonly stock: number };
 
-/** A product's stock as the sum of its variants', for every product that has variants. */
+/** A product's stock as the sum of its variants', for every product among `rows` that has variants there. */
 function withProductStock(rows: readonly CatalogueRow[]): readonly CatalogueRow[] {
   const sums = new Map<string, number>();
   for (const row of rows) {
@@ -91,15 +194,29 @@ function withProductStock(rows: readonly CatalogueRow[]): readonly CatalogueRow[
   });
 }
 
-/** Applies one edit to the rows: the edited row changes and is marked updated, and every product's stock follows. */
+/** Applies one edit to the rows: the edited row changes, and every product's stock follows its variants'. */
 export function applyCatalogueEdit(rows: readonly CatalogueRow[], edit: CatalogueEdit): readonly CatalogueRow[] {
   const edited = rows.map((row): CatalogueRow => {
     if (row.id !== edit.id) return row;
-    return edit.type === "catalogue.set-price"
-      ? { ...row, price: edit.price, updatedAt: edit.at }
-      : { ...row, stock: edit.stock, updatedAt: edit.at };
+    return edit.type === "catalogue.set-price" ? { ...row, price: edit.price } : { ...row, stock: edit.stock };
   });
   return withProductStock(edited);
+}
+
+/** The changes that take `before` to `after` (the same rows, some edited): each row's new price or stock, or both. */
+export function catalogueChanges(
+  before: readonly CatalogueRow[],
+  after: readonly CatalogueRow[],
+): readonly ShowcaseRowChangeInput[] {
+  const was = new Map(before.map((row): [string, CatalogueRow] => [row.id, row]));
+  return after.flatMap((row): ShowcaseRowChangeInput[] => {
+    const old = was.get(row.id);
+    const changes = {
+      ...(old?.price === row.price ? {} : { price: row.price }),
+      ...(old?.stock === row.stock ? {} : { stock: row.stock }),
+    };
+    return Object.keys(changes).length === 0 ? [] : [{ datasetId: CATALOGUE_DATASET, rowId: row.id, changes, version: null }];
+  });
 }
 
 /** What the form holds: the price in ringgit and the stock, each `null` when the field is empty. */
@@ -123,7 +240,7 @@ const MONEY_SPEC = CurrencyFormatSpecSchema.parse({});
 
 /** An amount in sen as the table writes it, such as "RM 12.50". */
 export function ringgitText(sen: number): string {
-  return formatResultText(formatCurrencyValue(sen, SAMPLE_CURRENCY, MONEY_SPEC, SAMPLE_LOCALE), String(sen));
+  return formatResultText(formatCurrencyValue(sen, EXTRA_CURRENCY, MONEY_SPEC, EXTRA_LOCALE), String(sen));
 }
 
 /** Whether a row's stock is its own, not the sum of its variants'. */
@@ -155,15 +272,11 @@ function checkStock(stock: number | null): string | null {
 }
 
 /**
- * Checks the draft for the row `id` and, when it is sound, turns it into edits stamped `at`. A product with variants
- * has no stock of its own, so its draft's stock is not read. A field left as it was makes no edit.
+ * Checks the draft for the row `id` against `rows` (the row with its product and variants) and, when it is sound,
+ * turns it into edits. A product with variants has no stock of its own, so its draft's stock is not read. A field left
+ * as it was makes no edit.
  */
-export function catalogueEditsOf(
-  rows: readonly CatalogueRow[],
-  id: string,
-  draft: CatalogueDraft,
-  at: number,
-): CatalogueDraftResult {
+export function catalogueEditsOf(rows: readonly CatalogueRow[], id: string, draft: CatalogueDraft): CatalogueDraftResult {
   const row = rows.find((each) => each.id === id);
   if (row === undefined) return { ok: false, errors: { price: "This row is no longer in the catalogue." } };
   const price = checkPrice(row, rows, draft.price);
@@ -171,9 +284,9 @@ export function catalogueEditsOf(
   if (Number.isFinite(price) && stockProblem === null) {
     const edits: CatalogueEdit[] = [];
     const sen = Number(price);
-    if (sen !== row.price) edits.push({ type: "catalogue.set-price", id, price: sen, at });
+    if (sen !== row.price) edits.push({ type: "catalogue.set-price", id, price: sen });
     const stock = draft.stock ?? row.stock;
-    if (ownsStock(row, rows) && stock !== row.stock) edits.push({ type: "catalogue.set-stock", id, stock, at });
+    if (ownsStock(row, rows) && stock !== row.stock) edits.push({ type: "catalogue.set-stock", id, stock });
     return { ok: true, edits };
   }
   return {
@@ -211,12 +324,11 @@ export interface RefusedLine {
 /**
  * The catalogue after a supplier's lines, each checked in order with the form's rules (`catalogueEditsOf`) against
  * the catalogue as the lines before it left it, and applied when sound. A blank price or stock keeps the row's own; a
- * line for a SKU the catalogue does not have, or that breaks a rule, changes nothing and is refused with the reason.
+ * line for a SKU the rows do not have, or that breaks a rule, changes nothing and is refused with the reason.
  */
 export function catalogueAfterImport(
   rows: readonly CatalogueRow[],
   lines: readonly { readonly sourceRow: number; readonly record: SupplierLine }[],
-  at: number,
 ): { readonly rows: readonly CatalogueRow[]; readonly refused: readonly RefusedLine[] } {
   let current = rows;
   const refused: RefusedLine[] = [];
@@ -226,12 +338,10 @@ export function catalogueAfterImport(
       refused.push({ sourceRow, message: `No product or variant has the SKU ${record.sku}.` });
       continue;
     }
-    const result = catalogueEditsOf(
-      current,
-      row.id,
-      { price: record.price ?? row.price / 100, stock: record.stock ?? row.stock },
-      at,
-    );
+    const result = catalogueEditsOf(current, row.id, {
+      price: record.price ?? row.price / 100,
+      stock: record.stock ?? row.stock,
+    });
     if (result.ok) {
       current = result.edits.reduce(applyCatalogueEdit, current);
     } else {
@@ -244,69 +354,159 @@ export function catalogueAfterImport(
   return { rows: current, refused };
 }
 
+/** How the catalogue reaches the API: the families (rows, products, variants) some SKUs name, and where edits go. */
+export interface CatalogueServer {
+  /** The rows the SKUs name, with their products and their variants, as the API holds them now. */
+  readonly familiesOf: (skus: readonly string[], call: GridCallOptions) => Promise<ServedRows<CatalogueRow>>;
+  /** Sends the changes; answers `null` once they are made, or why they were not. */
+  readonly send: (changes: readonly ShowcaseRowChangeInput[]) => Promise<string | null>;
+}
+
 /**
- * The supplier sheet's committer: it checks and applies the lines to the catalogue `latest` gives, hands the new rows
- * to `apply`, and answers the refused lines, so the import lists them with their reasons.
+ * The supplier sheet's committer: it reads from the API the rows the sheet's SKUs name (with their products and
+ * variants), checks the lines against them, sends what changed, and answers the refused lines, so the import lists
+ * them with their reasons. A read or a change the API refuses fails the whole import, which can be tried again.
  */
-export function supplierSheetCommitter(
-  latest: () => readonly CatalogueRow[],
-  apply: (rows: readonly CatalogueRow[]) => void,
-  now: () => number,
-): ImportCommitter<SupplierLine> {
+export function supplierSheetCommitter(server: CatalogueServer): ImportCommitter<SupplierLine> {
   return {
     supportsAtomic: false,
-    commit: (batch: CommitBatch<SupplierLine>): Promise<CommitOutcome> => {
-      const outcome = catalogueAfterImport(latest(), batch.records, now());
-      apply(outcome.rows);
-      return Promise.resolve({ kind: "committed", rejected: outcome.refused });
+    commit: async (batch: CommitBatch<SupplierLine>, signal?: AbortSignal): Promise<CommitOutcome> => {
+      const skus = [...new Set(batch.records.map(({ record }) => record.sku))];
+      const found = await server.familiesOf(skus, signal === undefined ? {} : { signal });
+      if (!found.ok) return { kind: "failed", message: found.reason, retryable: true };
+      const outcome = catalogueAfterImport(found.rows, batch.records);
+      const changes = catalogueChanges(found.rows, outcome.rows);
+      const refused = changes.length === 0 ? null : await server.send(changes);
+      return refused === null
+        ? { kind: "committed", rejected: outcome.refused }
+        : { kind: "failed", message: refused, retryable: true };
     },
   };
 }
 
-/** What the side sheet's form reads and writes: the rows now, and how to save edits. */
-interface CatalogueEditing {
-  readonly rows: readonly CatalogueRow[];
-  readonly save: (edits: readonly CatalogueEdit[]) => void;
+/**
+ * The catalogue's way to the API over `rows` and `changes`: a family is read in three steps (the rows by SKU, then
+ * their products and their variants by id), each matched by the API; edits are one command of `PATCH` requests, and
+ * `sent` is told once the API has them, so the table reads its rows again.
+ */
+export function catalogueServer(
+  rows: GridQueryPort<CatalogueRow>,
+  changes: GridCommandPort<RowChangesCommand>,
+  sent: () => void,
+): CatalogueServer {
+  return {
+    familiesOf: async (skus, call): Promise<ServedRows<CatalogueRow>> => {
+      const named = await servedRowsWhere(rows, oneOfFilter("sku", skus), "", call);
+      if (!named.ok) return named;
+      // Each named row's family: the row, its product, and every variant of either.
+      const family = [
+        ...new Set(named.rows.flatMap((row): string[] => (row.parentId === null ? [row.id] : [row.id, row.parentId]))),
+      ];
+      if (family.length === 0) return named;
+      const kin: GridFilterGroup = {
+        kind: "group",
+        combinator: "or",
+        children: [...oneOfFilter("id", family).children, ...oneOfFilter("parentId", family).children],
+      };
+      return servedRowsWhere(rows, kin, "", call);
+    },
+    send: async (edits): Promise<string | null> => {
+      const result = await changes.execute({ type: "showcase.change-rows", commandId: crypto.randomUUID(), changes: edits }, {});
+      if (result.kind !== "applied") return "The catalogue did not take the change. Try again.";
+      sent();
+      return null;
+    },
+  };
 }
 
-/** The catalogue a form edits; `null` outside a catalogue table. */
-const CatalogueEditingContext = React.createContext<CatalogueEditing | null>(null);
+/**
+ * A row the side sheet edits, with the product above it, the variants below it, and (for a variant) the product's
+ * variants, as the table read them.
+ */
+export interface CatalogueFamily {
+  readonly row: CatalogueRow;
+  readonly product: CatalogueRow | null;
+  readonly variants: readonly CatalogueRow[];
+  readonly siblings: readonly CatalogueRow[];
+}
+
+/** A table row's family, read from what the sheet is handed; `null` for a row that is not a catalogue entry. */
+export function familyOf<TRow>(original: TRow): CatalogueFamily | null {
+  const entry = CatalogueEntrySchema.safeParse(original);
+  if (!entry.success) return null;
+  const { product, variants, siblings, ...row } = entry.data;
+  return { row, product, variants, siblings };
+}
+
+/** A catalogue entry as the sheet reads one: the row, its product, and its variants (as plain rows). */
+const CatalogueEntrySchema = CatalogueRowSchema.extend({
+  product: CatalogueRowSchema.nullable(),
+  variants: z.array(CatalogueRowSchema),
+  siblings: z.array(CatalogueRowSchema),
+});
+
+/** The rows the form's rules read: the row, its product, its variants, and the product's other variants. */
+function familyRows(family: CatalogueFamily): readonly CatalogueRow[] {
+  const { row, product, variants, siblings } = family;
+  const others = siblings.filter((sibling) => sibling.id !== row.id);
+  return [row, ...(product === null ? [] : [product]), ...variants, ...others];
+}
+
+/** Saves edits of a family: answers `null` once the API has them, or why not. */
+type CatalogueSave = (family: CatalogueFamily, edits: readonly CatalogueEdit[]) => Promise<string | null>;
+
+/** How the side sheet's form saves; `null` outside a catalogue table. */
+const CatalogueSaveContext = React.createContext<CatalogueSave | null>(null);
+
+/**
+ * The saver over `server`: the edits applied to the family (a product's stock follows its variants'), and each row
+ * they change sent to the API. Nothing changed is nothing to send.
+ */
+export function catalogueSaver(server: CatalogueServer): CatalogueSave {
+  return async (family, edits): Promise<string | null> => {
+    const before = familyRows(family);
+    const changes = catalogueChanges(before, edits.reduce(applyCatalogueEdit, before));
+    return changes.length === 0 ? null : server.send(changes);
+  };
+}
 
 /** The props of the side sheet's form. */
 export interface CatalogueSheetFormProps {
-  readonly rowId: string;
+  readonly family: CatalogueFamily | null;
   readonly close: () => void;
 }
 
-/** The price and stock of one row, checked before they are saved. */
-export function CatalogueSheetForm({ rowId, close }: CatalogueSheetFormProps): React.JSX.Element {
-  const editing = React.useContext(CatalogueEditingContext);
-  const row = React.useMemo(
-    () => (editing === null ? undefined : indexRows(editing.rows, (each): string => each.id).get(rowId)),
-    [editing, rowId],
-  );
-  const [price, setPrice] = React.useState<number | null>(row === undefined ? null : row.price / 100);
-  const [stock, setStock] = React.useState<number | null>(row?.stock ?? null);
+/** The price and stock of one row, checked before they are saved, and saved to the API. */
+export function CatalogueSheetForm({ family, close }: CatalogueSheetFormProps): React.JSX.Element {
+  const save = React.useContext(CatalogueSaveContext);
+  const [price, setPrice] = React.useState<number | null>(family === null ? null : family.row.price / 100);
+  const [stock, setStock] = React.useState<number | null>(family?.row.stock ?? null);
   const [errors, setErrors] = React.useState<CatalogueDraftErrors>({});
+  const [saving, setSaving] = React.useState(false);
   const priceErrorId = React.useId();
   const stockErrorId = React.useId();
-  if (editing === null || row === undefined) {
+  if (save === null || family === null) {
     return <p className="px-4 text-sm text-muted-foreground">This row is no longer in the catalogue.</p>;
   }
-  const { rows, save } = editing;
-  const variants = rows.filter((other) => other.parentId === row.id);
-  const product = rows.find((other) => other.id === row.parentId);
+  const { row, product, variants } = family;
 
   /** Checks the draft and saves it, or shows why not. */
   const submit = (event: React.FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    const result = catalogueEditsOf(rows, row.id, { price, stock }, Date.now());
-    if (result.ok) {
-      save(result.edits);
-      close();
-    } else {
+    const result = catalogueEditsOf(familyRows(family), row.id, { price, stock });
+    if (!result.ok) {
       setErrors(result.errors);
+      return;
     }
+    setSaving(true);
+    void save(family, result.edits).then((refused): void => {
+      setSaving(false);
+      if (refused === null) {
+        close();
+      } else {
+        setErrors({ price: refused });
+      }
+    });
   };
 
   return (
@@ -331,7 +531,7 @@ export function CatalogueSheetForm({ rowId, close }: CatalogueSheetFormProps): R
           </NumberFieldGroup>
         </NumberField>
         <FieldDescription>
-          {product === undefined
+          {product === null
             ? variants.length === 0
               ? "In ringgit, to the sen."
               : "In ringgit, to the sen; no more than its cheapest variant."
@@ -359,12 +559,14 @@ export function CatalogueSheetForm({ rowId, close }: CatalogueSheetFormProps): R
         </Field>
       ) : (
         <p className="text-sm">
-          Stock: {row.stock.toLocaleString(SAMPLE_LOCALE)} units, the sum of its {variants.length} variants. Change a
+          Stock: {row.stock.toLocaleString(EXTRA_LOCALE)} units, the sum of its {variants.length} variants. Change a
           variant&apos;s stock to change it.
         </p>
       )}
       <div className="flex gap-2">
-        <Button type="submit">Save</Button>
+        <Button type="submit" disabled={saving}>
+          Save
+        </Button>
         <Button type="button" variant="outline" onClick={close}>
           Cancel
         </Button>
@@ -412,7 +614,7 @@ const COLUMNS: readonly DataTableColumnDef<CatalogueEntry>[] = [
     accessorKey: "price",
     header: "Price",
     meta: { align: "end" },
-    cell: analyticsCell(cellRenderer<CatalogueEntry, "currency">("currency", { currency: SAMPLE_CURRENCY })),
+    cell: analyticsCell(cellRenderer<CatalogueEntry, "currency">("currency", { currency: EXTRA_CURRENCY })),
   },
   {
     accessorKey: "stock",
@@ -449,7 +651,7 @@ function catalogueFeatures(
     columnPinning(),
     sideSheet({
       rowLabel,
-      render: (row, close): React.ReactNode => <CatalogueSheetForm key={row.id} rowId={row.id} close={close} />,
+      render: (row, close): React.ReactNode => <CatalogueSheetForm key={row.id} family={familyOf(row.original)} close={close} />,
     }),
     importing({
       schema: SupplierLineSchema,
@@ -468,41 +670,30 @@ function variantsOf(entry: CatalogueEntry): readonly CatalogueEntry[] | undefine
   return entry.variants.length === 0 ? undefined : entry.variants;
 }
 
-const CATALOGUE: readonly CatalogueRow[] = productCatalogueDataset.rows().toArray();
-
-/** The props of the catalogue's table. */
-export interface ProductCatalogueTableProps {
-  /** The rows to start from: products, each followed by its variants. */
-  readonly initialRows: readonly CatalogueRow[];
+/** The props of the catalogue's example. */
+export interface ProductCatalogueProps {
   /** In a test, the parsers that read a supplier's sheet on the page. */
   readonly importParsers?: readonly ImportRecordParser[];
 }
 
-/** The catalogue over `initialRows`: variants as sub-rows, price and stock edited in a side sheet. */
-export function ProductCatalogueTable({ initialRows, importParsers }: ProductCatalogueTableProps): React.JSX.Element {
-  // The committer runs after the file is checked, long after a render, so it reads the catalogue from the store.
-  const [store] = React.useState((): ScenarioStore<readonly CatalogueRow[]> => createScenarioStore(initialRows));
-  const rows = useScenarioStore(store);
-  const [features] = React.useState((): readonly DataTableFeature[] =>
-    catalogueFeatures(
-      supplierSheetCommitter(
-        (): readonly CatalogueRow[] => store.get(),
-        (next: readonly CatalogueRow[]): void => {
-          store.set(next);
-        },
-        (): number => Date.now(),
-      ),
-      importParsers,
-    ),
+/** Extra scenario E3: the catalogue's products with their variants, price and stock edited in a side sheet. */
+export function DataTableExtraE03Example({ importParsers }: ProductCatalogueProps = {}): React.JSX.Element {
+  const rows = useShowcaseDatasetSource(CATALOGUE_DATASET, CatalogueRowSchema);
+  const changes = useRowChanges();
+  // The tree is not watched, so a new one is how the table reads its rows again once the API has a change.
+  const [tree, setTree] = React.useState((): GridQueryPort<CatalogueEntry> => catalogueTreeSource(rows));
+  const server = React.useMemo(
+    (): CatalogueServer =>
+      catalogueServer(rows, changes, (): void => {
+        setTree(catalogueTreeSource(rows, false));
+      }),
+    [rows, changes],
   );
-  const save = React.useCallback(
-    (edits: readonly CatalogueEdit[]): void => {
-      store.set(edits.reduce(applyCatalogueEdit, store.get()));
-    },
-    [store],
+  const save = React.useMemo((): CatalogueSave => catalogueSaver(server), [server]);
+  const features = React.useMemo(
+    (): readonly DataTableFeature[] => catalogueFeatures(supplierSheetCommitter(server), importParsers),
+    [server, importParsers],
   );
-  const editing = React.useMemo((): CatalogueEditing => ({ rows, save }), [rows, save]);
-  const tree = React.useMemo(() => catalogueTreeOf(rows), [rows]);
   return (
     <ExtraScenario
       actions={
@@ -512,9 +703,9 @@ export function ProductCatalogueTable({ initialRows, importParsers }: ProductCat
         </p>
       }
     >
-      <CatalogueEditingContext.Provider value={editing}>
+      <CatalogueSaveContext.Provider value={save}>
         <DataTable
-          data={tree}
+          source={tree}
           columns={COLUMNS}
           getRowId={(entry): string => entry.id}
           getSubRows={variantsOf}
@@ -523,12 +714,7 @@ export function ProductCatalogueTable({ initialRows, importParsers }: ProductCat
           maxHeight={560}
           initialState={{ columnPinning: { start: ["name", "sku"], end: [] } }}
         />
-      </CatalogueEditingContext.Provider>
+      </CatalogueSaveContext.Provider>
     </ExtraScenario>
   );
-}
-
-/** Extra scenario E3: the sample catalogue's products with their variants. */
-export function DataTableExtraE03Example(): React.JSX.Element {
-  return <ProductCatalogueTable initialRows={CATALOGUE} />;
 }

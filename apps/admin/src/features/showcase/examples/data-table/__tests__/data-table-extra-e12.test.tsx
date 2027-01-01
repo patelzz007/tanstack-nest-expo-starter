@@ -1,25 +1,37 @@
 // @vitest-environment jsdom
-// Extra scenario E12, Subscription management: rendered from its seeded subscriptions, grouped by plan with exact MRR
+// Extra scenario E12, Subscription management: rendered from the API's stored subscriptions, grouped by plan with exact MRR
 // subtotals and the grand total, a plan opened to its subscriptions, the key figures above, and an axe scan with no
 // console error.
+import { type SubscriptionRow, SubscriptionRowSchema } from "@repo/contracts/showcase";
 import { CurrencyFormatSpecSchema, formatCurrencyValue } from "@repo/ui-kit-logic";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import type * as React from "react";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import {
   billingLabelOf,
   DataTableExtraE12Example,
   planVariantOf,
+  SUBSCRIPTIONS_DATASET,
 } from "@/features/showcase/examples/data-table/data-table-extra-e12";
-import { subscriptionManagementDataset, type SubscriptionRow } from "@/features/showcase/sample-data/data-grid";
 
-import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
-import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
-import { addBuilderCondition, csvLines, exportFile, memoryExportSink } from "./data-table-wiring-test-kit";
+import { servedDataset, storedRows } from "./data-table-extra-fixtures";
+import { expectAccessible, renderServed, watchFreeExamples } from "./data-table-free-harness";
+import { addBuilderCondition, csvLines, exportFile, type MemoryExportSink, memoryExportSink } from "./data-table-wiring-test-kit";
 
-const SUBSCRIPTIONS: readonly SubscriptionRow[] = subscriptionManagementDataset.rows().toArray();
+const SUBSCRIPTIONS: readonly SubscriptionRow[] = storedRows(SUBSCRIPTIONS_DATASET, SubscriptionRowSchema);
+
+/** Renders E12 over the stored subscriptions. */
+async function renderE12(exportSink: MemoryExportSink = memoryExportSink()): Promise<void> {
+  const api = servedDataset(SUBSCRIPTIONS_DATASET);
+  await renderServed(
+    (): React.JSX.Element => <DataTableExtraE12Example exportSink={exportSink} />,
+    "Subscriptions",
+    api.answer,
+    api.answers,
+  );
+}
 
 /** An amount in sen as the table writes it. */
 function ringgit(minor: bigint): string {
@@ -37,20 +49,10 @@ afterEach((): void => {
 });
 
 describe("E12 subscription management", () => {
-  installJsdomUiShims();
-  const errors = vi.fn();
-
-  beforeEach((): void => {
-    errors.mockReset();
-    vi.spyOn(console, "error").mockImplementation(errors);
-  });
-
-  afterEach((): void => {
-    vi.restoreAllMocks();
-  });
+  watchFreeExamples();
 
   it("groups the subscriptions by plan, with each plan's exact MRR and the grand total", async () => {
-    render(<DataTableExtraE12Example />, { wrapper: UiKitTestProviders });
+    await renderE12();
     const table = screen.getByRole("table", { name: "Subscriptions" });
     const header = within(table).getByRole("rowheader", { name: /^Plan: Growth/u });
     expect(header.closest("tr")?.textContent).toContain(ringgit(mrrOf((row) => row.plan === "Growth")));
@@ -59,7 +61,7 @@ describe("E12 subscription management", () => {
     const enterprise = SUBSCRIPTIONS.filter((row) => row.plan === "Enterprise").length;
     expect(table.querySelectorAll("tbody tr[data-row-id]")).toHaveLength(enterprise);
 
-    fireEvent.click(within(table).getByRole("button", { name: "Expand Plan: Growth" }));
+    act(() => fireEvent.click(within(table).getByRole("button", { name: "Expand Plan: Growth" })));
     const growth = SUBSCRIPTIONS.filter((row) => row.plan === "Growth").length;
     expect(table.querySelectorAll("tbody tr[data-row-id]")).toHaveLength(enterprise + growth);
 
@@ -67,13 +69,12 @@ describe("E12 subscription management", () => {
     expect(within(figures).getAllByRole("listitem")).toHaveLength(4);
     expect(figures.textContent).toContain(ringgit(mrrOf(() => true)));
 
-    expect(await accessibilityViolations(document.body)).toEqual([]);
-    expect(errors).not.toHaveBeenCalled();
+    await expectAccessible();
   });
 
   it("keeps only the Growth plan from the filter builder, its total the grand total", async () => {
     const user = userEvent.setup();
-    render(<DataTableExtraE12Example />, { wrapper: UiKitTestProviders });
+    await renderE12();
     const table = screen.getByRole("table", { name: "Subscriptions" });
     await addBuilderCondition(user, { column: "Plan", operator: "is any of", ticks: ["Growth"] });
     await waitFor((): void => expect(within(table).queryByRole("rowheader", { name: /^Plan: Enterprise/u })).toBeNull());
@@ -84,7 +85,7 @@ describe("E12 subscription management", () => {
   it("exports the subscriptions as CSV, one line each, without the plan totals", async () => {
     const user = userEvent.setup();
     const sink = memoryExportSink();
-    render(<DataTableExtraE12Example exportSink={sink} />, { wrapper: UiKitTestProviders });
+    await renderE12(sink);
     const { file } = await exportFile(user, sink, "CSV");
     expect(file?.name).toBe("Subscriptions.csv");
     const [header, ...lines] = csvLines(file);
