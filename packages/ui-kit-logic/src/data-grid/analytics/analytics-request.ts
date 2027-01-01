@@ -13,6 +13,7 @@ import {
   GRID_MAX_GROUP_CURSORS,
   GRID_MAX_GROUP_PAGE_SIZE,
   GRID_MAX_GROUP_SORTS,
+  GridAnalyticsAggregatorSchema,
   type GridAnalyticsGroupsRequest,
   type GridAnalyticsMeasure,
   type GridGroupPageSize,
@@ -29,6 +30,13 @@ import { EMPTY_GROUP_KEY, NULL_GROUP_KEY, type GroupKey } from "../grouping/grou
 export interface AnalyticsLevelInput {
   readonly field: string;
   readonly sort: readonly GridGroupSort[];
+}
+
+/** What a level's order needs of a measure: its id, the field of its column, and its aggregators in order. */
+export interface AnalyticsSortMeasure {
+  readonly id: string;
+  readonly field: string;
+  readonly aggregations: readonly string[];
 }
 
 /** Everything the request is made of. */
@@ -73,15 +81,16 @@ export function groupPathOfId(id: string): GroupKey[] | null {
 export function levelGroupSorts(
   level: AnalyticsLevelInput,
   sorting: readonly GridSort[],
-  measures: readonly GridAnalyticsMeasure[],
+  measures: readonly AnalyticsSortMeasure[],
 ): GridGroupSort[] {
   const reached = sorting.flatMap((sort: GridSort): GridGroupSort[] => {
     if (sort.field === level.field) return [{ by: "key", direction: sort.direction, nulls: sort.nulls }];
-    const measure = measures.find((candidate: GridAnalyticsMeasure): boolean => candidate.field === sort.field);
-    const aggregator = measure?.aggregations.at(0);
-    return measure === undefined || aggregator === undefined
+    const measure = measures.find((candidate: AnalyticsSortMeasure): boolean => candidate.field === sort.field);
+    // A server computes its own aggregators only; a measure whose first is another orders no groups.
+    const aggregator = GridAnalyticsAggregatorSchema.safeParse(measure?.aggregations.at(0));
+    return measure === undefined || !aggregator.success
       ? []
-      : [{ by: "aggregate", measure: measure.id, aggregator, direction: sort.direction, nulls: sort.nulls }];
+      : [{ by: "aggregate", measure: measure.id, aggregator: aggregator.data, direction: sort.direction, nulls: sort.nulls }];
   });
   return (reached.length === 0 ? [...level.sort] : reached).slice(0, GRID_MAX_GROUP_SORTS);
 }

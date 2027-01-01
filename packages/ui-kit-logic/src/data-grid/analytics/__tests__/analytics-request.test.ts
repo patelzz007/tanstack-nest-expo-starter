@@ -72,6 +72,11 @@ describe("a grouped view's request", () => {
     expect(levelGroupSorts({ field: "region", sort: [] }, [byAmount], [empty])).toEqual([]);
   });
 
+  it("orders by no aggregate whose first aggregator a server does not compute", () => {
+    const median = { id: "amount", field: "amount", aggregations: ["median", "sum"] };
+    expect(levelGroupSorts({ field: "region", sort: [] }, [byAmount], [median])).toEqual([]);
+  });
+
   it("asks for the levels, measures, order, open groups and page sizes, as the contract takes them", () => {
     const north = groupPathId([{ kind: "value", value: "North" }]);
     const request = analyticsGroupsRequest(

@@ -489,7 +489,7 @@ export function groupRows<TRow>(rows: readonly TRow[], options: GroupingOptions<
 
 /** The aggregate `aggregator` of `measure` in a list of entries, when it is there. */
 export function findAggregate(
-  aggregates: readonly AggregateEntry[],
+  aggregates: readonly Pick<AggregateEntry, "measure" | "aggregator" | "value">[],
   measure: string,
   aggregator: string,
 ): AggregateValue | undefined {
