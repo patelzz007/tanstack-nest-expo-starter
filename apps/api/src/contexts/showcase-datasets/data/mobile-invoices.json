@@ -1,0 +1,6 @@
+{"id":"mobile-invoices","scenario":{"id":"mobile-invoices","number":"M11","title":"Invoices","catalogue":"example","entry":"DataTable","preset":"records"},"rowId":"id","fingerprint":"018b4cbf","generated":false,"fields":[{"name":"id","kind":"text","nullable":false,"sortable":true,"searchable":true,"facetable":false,"editable":false,"options":null,"groupable":false,"measure":null},{"name":"merchant","kind":"text","nullable":false,"sortable":true,"searchable":true,"facetable":false,"editable":false,"options":null,"groupable":false,"measure":null},{"name":"status","kind":"text","nullable":false,"sortable":true,"searchable":true,"facetable":true,"editable":false,"options":["paid","pending","overdue"],"groupable":false,"measure":null},{"name":"amount","kind":"text","nullable":false,"sortable":true,"searchable":false,"facetable":false,"editable":false,"options":null,"groupable":false,"measure":null}],"columns":[],"workbook":null,"variants":[{"id":"mobile-invoices","size":4,"kpis":[]}],"rows":[
+{"id":"INV-001","merchant":"Acme Coffee","status":"paid","amount":"RM 250.00"},
+{"id":"INV-002","merchant":"Bayview Books","status":"pending","amount":"RM 150.00"},
+{"id":"INV-003","merchant":"Corner Bakery","status":"overdue","amount":"RM 350.00"},
+{"id":"INV-004","merchant":"Delta Fitness","status":"paid","amount":"RM 420.00"}
+]}

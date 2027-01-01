@@ -1,0 +1,12 @@
+{"id":"mobile-files","scenario":{"id":"mobile-files","number":"M13","title":"Files","catalogue":"example","entry":"DataTable","preset":"records"},"rowId":"id","fingerprint":"074afa99","generated":false,"fields":[{"name":"id","kind":"text","nullable":false,"sortable":true,"searchable":true,"facetable":false,"editable":false,"options":null,"groupable":false,"measure":null},{"name":"name","kind":"text","nullable":false,"sortable":true,"searchable":true,"facetable":false,"editable":false,"options":null,"groupable":false,"measure":null},{"name":"kind","kind":"text","nullable":false,"sortable":true,"searchable":true,"facetable":true,"editable":false,"options":["file","folder"],"groupable":false,"measure":null},{"name":"size","kind":"number","nullable":true,"sortable":true,"searchable":false,"facetable":false,"editable":false,"options":null,"groupable":false,"measure":{"kind":"number"}},{"name":"items","kind":"number","nullable":true,"sortable":true,"searchable":false,"facetable":false,"editable":false,"options":null,"groupable":false,"measure":null},{"name":"owner","kind":"text","nullable":false,"sortable":true,"searchable":true,"facetable":true,"editable":false,"options":null,"groupable":false,"measure":null}],"columns":[],"workbook":null,"variants":[{"id":"mobile-files","size":10,"kpis":[]}],"rows":[
+{"id":"3","name":"Q3 financial report.pdf","kind":"file","size":2516582,"items":null,"owner":"Marco Silva"},
+{"id":"1","name":"Brand assets","kind":"folder","size":null,"items":24,"owner":"Ava Patel"},
+{"id":"5","name":"Revenue forecast 2027.xlsx","kind":"file","size":933888,"items":null,"owner":"Lena Fischer"},
+{"id":"7","name":"Launch keynote.pptx","kind":"file","size":19503513,"items":null,"owner":"Ava Patel"},
+{"id":"2","name":"Legal","kind":"folder","size":null,"items":6,"owner":"Marco Silva"},
+{"id":"8","name":"Homepage hero.png","kind":"file","size":1363149,"items":null,"owner":"Ava Patel"},
+{"id":"10","name":"Product walkthrough.mp4","kind":"file","size":149631795,"items":null,"owner":"Noah Kim"},
+{"id":"12","name":"Press kit.zip","kind":"file","size":59139686,"items":null,"owner":"Ava Patel"},
+{"id":"13","name":"Design system.fig","kind":"file","size":24012390,"items":null,"owner":"Ava Patel"},
+{"id":"15","name":"Office floor plan.dwg","kind":"file","size":7864320,"items":null,"owner":"Lena Fischer"}
+]}

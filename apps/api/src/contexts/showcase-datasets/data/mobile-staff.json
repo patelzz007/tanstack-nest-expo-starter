@@ -1,0 +1,8 @@
+{"id":"mobile-staff","scenario":{"id":"mobile-staff","number":"M12","title":"Staff","catalogue":"example","entry":"DataTable","preset":"records"},"rowId":"id","fingerprint":"57d1f838","generated":false,"fields":[{"name":"id","kind":"text","nullable":false,"sortable":true,"searchable":true,"facetable":false,"editable":false,"options":null,"groupable":false,"measure":null},{"name":"name","kind":"text","nullable":false,"sortable":true,"searchable":true,"facetable":false,"editable":false,"options":null,"groupable":false,"measure":null},{"name":"team","kind":"text","nullable":false,"sortable":true,"searchable":true,"facetable":true,"editable":false,"options":["platform","growth","design"],"groupable":false,"measure":null},{"name":"role","kind":"text","nullable":false,"sortable":true,"searchable":true,"facetable":true,"editable":false,"options":null,"groupable":false,"measure":null},{"name":"years","kind":"number","nullable":false,"sortable":true,"searchable":false,"facetable":false,"editable":false,"options":null,"groupable":false,"measure":{"kind":"number"}}],"columns":[],"workbook":null,"variants":[{"id":"mobile-staff","size":6,"kpis":[]}],"rows":[
+{"id":"s1","name":"Ada Lovelace","team":"platform","role":"Engineer","years":6},
+{"id":"s2","name":"Grace Hopper","team":"platform","role":"Lead","years":11},
+{"id":"s3","name":"Alan Turing","team":"growth","role":"Analyst","years":3},
+{"id":"s4","name":"Katherine Johnson","team":"growth","role":"Engineer","years":8},
+{"id":"s5","name":"Edsger Dijkstra","team":"design","role":"Designer","years":2},
+{"id":"s6","name":"Barbara Liskov","team":"design","role":"Lead","years":14}
+]}
