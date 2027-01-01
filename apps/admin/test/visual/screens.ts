@@ -108,6 +108,51 @@ export const REFERENCE_SCREENS: readonly ReferenceScreen[] = [
     viewports: ["desktop-wide"],
     densities: ["compact", "default", "spacious"],
   },
+  {
+    // Opens with a column pinned at each side; at the narrow viewport the middle columns scroll between them.
+    name: "data-table-pinning",
+    kinds: ["pinned-columns"],
+    example: { family: "data-table", part: "free-examples", anchor: "pinned-columns" },
+    themes: ["light"],
+    viewports: ["desktop-narrow"],
+  },
+  {
+    name: "data-table-mobile-cards",
+    kinds: ["mobile"],
+    example: { family: "data-table", part: "columns-and-layout", anchor: "mobile-cards" },
+    themes: ["light", "dark"],
+    viewports: ["mobile"],
+  },
+  {
+    // The example opens on its first load; the empty and error states need a click the suite does not make.
+    name: "data-table-states",
+    kinds: ["empty-loading-error"],
+    example: { family: "data-table", part: "basics", anchor: "loading-empty-error" },
+    themes: ["light"],
+    viewports: ["desktop-wide"],
+  },
+  {
+    name: "data-table-grouping",
+    kinds: ["grouped"],
+    example: { family: "data-table", part: "row-structure", anchor: "grouping" },
+    themes: ["light"],
+    viewports: ["desktop-wide"],
+  },
+  {
+    name: "data-table-kpis",
+    kinds: ["analytics"],
+    example: { family: "data-table", part: "recipes-analytics", anchor: "kpis-with-sparklines" },
+    themes: ["light", "dark"],
+    viewports: ["desktop-wide"],
+  },
+  {
+    // The first cell is the selection as the sheet opens (`selection: null`).
+    name: "spreadsheet-overview",
+    kinds: ["spreadsheet-selection"],
+    example: { family: "spreadsheet", part: "basics", anchor: "overview" },
+    themes: ["light", "dark"],
+    viewports: ["desktop-wide"],
+  },
 ];
 
 /** The screen's name is kebab case, as a baseline's file name must be. */
