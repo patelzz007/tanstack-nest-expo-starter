@@ -274,7 +274,13 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
         )}
       </TableBody>
       {showGrandTotal ? (
-        <TableFooter className={cn(config.totals?.sticky === true && "sticky bottom-0 z-10", bounded && "bg-muted")}>
+        <TableFooter
+          // The kit footer is translucent (`bg-muted/50`); a row that rows scroll under must hide them.
+          className={cn(
+            config.totals?.sticky === true && "sticky bottom-0 z-10",
+            (config.totals?.sticky === true || bounded) && "bg-muted",
+          )}
+        >
           <SummaryRow
             context={context}
             slot="data-table-total-row"

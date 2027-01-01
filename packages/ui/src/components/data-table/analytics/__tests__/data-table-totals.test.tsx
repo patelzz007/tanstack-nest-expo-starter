@@ -33,7 +33,9 @@ describe("totals()", () => {
   it("ends the table with a labelled, sticky grand-total row of exact totals over every row", () => {
     const table = renderSales([grouping(), REVENUE, totals()]);
     const footer = table.querySelector("tfoot");
-    expect(footer).toHaveClass("sticky", "bottom-0");
+    // Opaque, so the rows that scroll under it do not show through.
+    expect(footer).toHaveClass("sticky", "bottom-0", "bg-muted");
+    expect(footer).not.toHaveClass("bg-muted/50");
     const total = within(footer ?? table).getByRole("rowheader");
     expect(total).toHaveTextContent("Grand total6 rows");
     expect(total.closest("tr")).toHaveAttribute("data-slot", "data-table-total-row");
