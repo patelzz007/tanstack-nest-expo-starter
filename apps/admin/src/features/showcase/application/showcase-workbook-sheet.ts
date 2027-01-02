@@ -18,7 +18,7 @@ import {
 import * as React from "react";
 
 import { type ShowcaseRowWrite, useShowcaseRowCommands } from "./showcase-dataset-source";
-import { cellRowWrites, type SheetCellChange } from "./showcase-sheet-writes";
+import { cellRowWrites, type SheetCellChange, type SheetValueOf } from "./showcase-sheet-writes";
 
 /**
  * The read port of a sheet of `datasetId`'s workbook: `rowSchema` reads each row, and may join it to the dataset's
@@ -41,7 +41,7 @@ const NO_ROW_FIELDS: ReadonlySet<string> = new Set();
 
 /**
  * The writes of one save of a workbook's sheet: the changed cells of the sheet's own columns in one cells change, and
- * those of `rowFields` as row changes of the dataset. `null` when the save adds or removes a row, which a sheet of a
+ * those of `rowFields` as row changes of the dataset, each saved as `valueOf` says. `null` when the save adds or removes a row, which a sheet of a
  * workbook does not do, so the save is refused and rolled back.
  */
 export function workbookSheetWrites(
@@ -49,6 +49,7 @@ export function workbookSheetWrites(
   sheetId: string,
   command: GridTransactionCommand,
   rowFields: ReadonlySet<string> = NO_ROW_FIELDS,
+  valueOf?: SheetValueOf,
 ): readonly ShowcaseRowWrite[] | null {
   const cells: SheetCellChange[] = [];
   const fields: SheetCellChange[] = [];
@@ -58,7 +59,7 @@ export function workbookSheetWrites(
     if (rowFields.has(change.columnId)) fields.push(cell);
     else cells.push(cell);
   }
-  const rowWrites = cellRowWrites(datasetId, fields);
+  const rowWrites = cellRowWrites(datasetId, fields, valueOf);
   const cellWrites: ShowcaseRowWrite[] = cells.length === 0 ? [] : [{ kind: "changeCells", datasetId, sheetId, changes: cells }];
   return [...cellWrites, ...rowWrites];
 }
@@ -66,17 +67,19 @@ export function workbookSheetWrites(
 /**
  * The write port of a sheet of `datasetId`'s workbook: each save sets its cells with
  * `PATCH /showcase-datasets/:id/workbook/:sheetId/cells`, and a cell of `rowFields` is its row's field, sent as
- * `PATCH /showcase-datasets/:id/rows/:rowId`. Give the same `rowFields` on every render.
+ * `PATCH /showcase-datasets/:id/rows/:rowId`, with the value `valueOf` makes of it (a choice typed in any case as the
+ * choice). Give the same `rowFields` and `valueOf` on every render.
  */
 export function useShowcaseWorkbookCommands(
   datasetId: string,
   sheetId: string,
   rowFields: ReadonlySet<string> = NO_ROW_FIELDS,
+  valueOf?: SheetValueOf,
 ): GridCommandPort<GridTransactionCommand> {
   const route = React.useCallback(
     (command: GridTransactionCommand): readonly ShowcaseRowWrite[] | null =>
-      workbookSheetWrites(datasetId, sheetId, command, rowFields),
-    [datasetId, sheetId, rowFields],
+      workbookSheetWrites(datasetId, sheetId, command, rowFields, valueOf),
+    [datasetId, sheetId, rowFields, valueOf],
   );
   return useShowcaseRowCommands(route);
 }

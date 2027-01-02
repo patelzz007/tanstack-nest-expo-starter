@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { ProjectBudgetRowSchema } from "@repo/contracts/showcase";
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  decisionsById,
+  decisionValue,
   projectBudgetSheet,
   SpreadsheetScenario26Example,
   validateBudgetCell,
@@ -58,8 +60,41 @@ describe("scenario 26, Project Budget", () => {
     expect(statusText()).toBe("A decision is cover, adjust or hold.");
   });
 
+  it("saves an estimate to the workbook and a decision, in lower case, to its project", async () => {
+    const user = userEvent.setup();
+    const { api } = await renderScenario(DATASET, <SpreadsheetScenario26Example />);
+    await user.click(sheetCell("E1"));
+    await user.keyboard("1000{Enter}");
+    await waitFor(() => {
+      expect(api.cells.at(0)).toEqual({
+        datasetId: DATASET,
+        sheetId: "budget",
+        changes: [{ rowId: "p1", columnId: "estimateToComplete", value: 1000 }],
+      });
+    });
+    await user.click(sheetCell("K1"));
+    await user.keyboard(" Hold {Enter}");
+
+    await waitFor(() => {
+      expect(api.changes.at(0)).toMatchObject({ datasetId: DATASET, rowId: "p1", change: { changes: { decision: "hold" } } });
+    });
+    await waitFor(() => {
+      expect(shownAt("K1")).toBe("hold");
+    });
+    await user.click(sheetCell("K9"));
+    await user.keyboard("hold{Enter}");
+    expect(statusText()).toBe("A decision is taken on a project; the total adds them up.");
+  });
+
+  it("saves a decision as one of the decisions, and an empty cell as none", () => {
+    expect(decisionValue("decision", " Cover ")).toBe("cover");
+    expect(decisionValue("decision", "")).toBeNull();
+    expect(decisionValue("decision", null)).toBeNull();
+    expect(decisionsById(ROWS).get("p1")).toBe(ROWS.at(0)?.decision);
+  });
+
   it("adds the decision after the workbook's columns, so no formula's reference moves", () => {
-    const sheet = projectBudgetSheet(storedWorkbook(DATASET), ROWS);
+    const sheet = projectBudgetSheet(storedWorkbook(DATASET));
     expect(sheet.sheetName).toBe("Budget");
     expect(sheet.columns.map((column) => column.id)).toEqual([
       "name",

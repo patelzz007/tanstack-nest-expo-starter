@@ -50,6 +50,13 @@ describe("a workbook's sheet on the API", () => {
       { datasetId: "retail-pnl-outlook", rowId: "rev", columnId: "confidence", changes: { confidence: "High" }, version: null },
     ]);
     expect(workbookSheetWrites("quote-lines", "quote", saved([]))).toEqual([]);
+    const lower = (_columnId: string, value: string | number | boolean | null): string | number | boolean | null =>
+      String(value).toLowerCase();
+    expect(
+      workbookSheetWrites("retail-pnl-outlook", "outlook", saved([cell("rev", "confidence", "HIGH")]), CONFIDENCE, lower),
+    ).toEqual([
+      { datasetId: "retail-pnl-outlook", rowId: "rev", columnId: "confidence", changes: { confidence: "high" }, version: null },
+    ]);
     expect(workbookSheetWrites("quote-lines", "quote", saved([{ kind: "row-deleted", rowId: "q-1", index: 0 }]))).toBeNull();
   });
 

@@ -23,8 +23,10 @@ import {
 import * as React from "react";
 
 import { useShowcaseSheetRows } from "@/features/showcase/application/showcase-sheet-rows";
+import { useShowcaseWorkbookCommands, useShowcaseWorkbookSheet } from "@/features/showcase/application/showcase-workbook-sheet";
 import { ScenarioKpiBand } from "@/features/showcase/examples/data-table/data-table-scenario-kit-16-30";
 import {
+  joinedRecords,
   recordColumns,
   sheetOf,
   workbookRecordId,
@@ -37,10 +39,17 @@ import {
   ScenarioWorkbookGate,
   SHEET_LOCALE,
   type LoadedScenarioWorkbook,
+  type SheetRowReader,
 } from "@/features/showcase/examples/spreadsheet/spreadsheet-scenario-parts";
 
 /** The dataset the sheet reads: its projects (with their saved decisions), workbook and key figures. */
 const PROJECT_BUDGET_DATASET = "project-budget";
+/** The records' sheet of the workbook. */
+const BUDGET_SHEET = "budget";
+/** The column that is a field of the dataset's projects, saved to them: each project's decision. */
+const PROJECT_FIELDS: ReadonlySet<string> = new Set(["decision"]);
+/** The total line, which takes no decision. */
+const TOTAL_LINE = "total";
 
 /** Amounts in ringgit. */
 const MONEY: WorkbookColumnSpec["format"] = { type: "currency", currency: SHOWCASE_CURRENCY };
@@ -86,39 +95,35 @@ const DECISION_COLUMN: SpreadsheetColumn<WorkbookRecord> = {
   width: 112,
 };
 
-/** Each project's saved decision, by project id. */
-function decisionsById(rows: readonly ProjectBudgetRow[]): ReadonlyMap<string, string> {
-  const decisions = new Map<string, string>();
-  for (const row of rows) {
-    if (row.decision !== null) decisions.set(row.id, row.decision);
-  }
-  return decisions;
+/** Each project's saved decision (`null` for none), by project id. */
+export function decisionsById(rows: readonly ProjectBudgetRow[]): ReadonlyMap<string, WorkbookCellValue> {
+  return new Map(rows.map((row): [string, WorkbookCellValue] => [row.id, row.decision]));
 }
 
-/** What the Spreadsheet is given: the Budget sheet's rows with their decisions, and its columns. */
+/** A decision as the project saves it: one of the decisions in lower case, or none for an empty cell. */
+export function decisionValue(_columnId: string, value: WorkbookCellValue): WorkbookCellValue {
+  const decision = String(value ?? "")
+    .trim()
+    .toLowerCase();
+  return decision === "" ? null : decision;
+}
+
+/** What the Spreadsheet is given beside the Budget rows the API serves: their columns, the decision last. */
 export interface ProjectBudgetSheet {
-  readonly records: readonly WorkbookRecord[];
   readonly columns: readonly SpreadsheetColumn<WorkbookRecord>[];
   readonly sheetName: string;
 }
 
-/** The budget workbook, as the Spreadsheet's props. */
-export function projectBudgetSheet(workbook: ShowcaseWorkbook, rows: readonly ProjectBudgetRow[]): ProjectBudgetSheet {
-  const budget = sheetOf(workbookSheets(workbook), "budget");
-  const decisions = decisionsById(rows);
-  return {
-    records: budget.records.map((record): WorkbookRecord => ({
-      id: record.id,
-      values: new Map([...record.values, ["decision", decisions.get(record.id) ?? null]]),
-    })),
-    columns: [...recordColumns(budget, BUDGET_SPECS), DECISION_COLUMN],
-    sheetName: budget.name,
-  };
+/** The budget workbook's Budget sheet, as the Spreadsheet's props. */
+export function projectBudgetSheet(workbook: ShowcaseWorkbook): ProjectBudgetSheet {
+  const budget = sheetOf(workbookSheets(workbook), BUDGET_SHEET);
+  return { columns: [...recordColumns(budget, BUDGET_SPECS), DECISION_COLUMN], sheetName: budget.name };
 }
 
 /** A decision is cover, adjust or hold (or none); an amount is never negative. */
 export function validateBudgetCell(input: SpreadsheetValidationInput): SpreadsheetValidationResult {
   if (input.columnId === "decision") {
+    if (input.rowId === TOTAL_LINE) return { ok: false, message: "A decision is taken on a project; the total adds them up." };
     const decision = input.text.trim().toLowerCase();
     return decision === "" || PROJECT_DECISIONS.includes(decision)
       ? { ok: true }
@@ -163,7 +168,10 @@ export function SpreadsheetScenario26Example(): React.JSX.Element {
 function Scenario26Sheet({ scenario }: { readonly scenario: LoadedScenarioWorkbook }): React.JSX.Element {
   const { workbook, kpis, total } = scenario;
   const rows = useShowcaseSheetRows(PROJECT_BUDGET_DATASET, ProjectBudgetRowSchema, total);
-  const sheet = React.useMemo((): ProjectBudgetSheet => projectBudgetSheet(workbook, rows), [workbook, rows]);
+  const sheet = React.useMemo((): ProjectBudgetSheet => projectBudgetSheet(workbook), [workbook]);
+  const records = React.useMemo((): SheetRowReader<WorkbookRecord> => joinedRecords("decision", decisionsById(rows)), [rows]);
+  const source = useShowcaseWorkbookSheet(PROJECT_BUDGET_DATASET, BUDGET_SHEET, records);
+  const saves = useShowcaseWorkbookCommands(PROJECT_BUDGET_DATASET, BUDGET_SHEET, PROJECT_FIELDS, decisionValue);
   return (
     <div className="flex w-full min-w-0 flex-col gap-4">
       <ScenarioKpiBand kpis={kpis} label="Project budget key figures" />
@@ -172,7 +180,8 @@ function Scenario26Sheet({ scenario }: { readonly scenario: LoadedScenarioWorkbo
         cover, adjust or hold. The key figures are the saved budget&apos;s.
       </p>
       <Spreadsheet
-        data={sheet.records}
+        source={source}
+        commandPort={saves}
         columns={sheet.columns}
         getRowId={workbookRecordId}
         sheetName={sheet.sheetName}
