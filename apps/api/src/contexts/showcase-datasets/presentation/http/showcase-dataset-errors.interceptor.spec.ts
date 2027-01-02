@@ -26,6 +26,10 @@ describe("the showcase datasets' errors", () => {
     expect(answerOf(new DatasetNotFoundError())).toEqual({ code: "NOT_FOUND", fieldErrors: {} });
     expect(answerOf(new DatasetRowNotFoundError())).toEqual({ code: "NOT_FOUND", fieldErrors: {} });
     expect(answerOf(new DatasetRowConflictError(3))).toEqual({ code: "CONFLICT", fieldErrors: {} });
+    const gone = toApiError(new DatasetRowNotFoundError());
+    expect(gone instanceof ApiException ? gone.refusal : null).toEqual({ code: "row-gone" });
+    const missing = toApiError(new DatasetNotFoundError());
+    expect(missing instanceof ApiException ? missing.refusal : undefined).toBeNull();
   });
 
   it("answer a refused change with VALIDATION_FAILED, naming each field where the request set it", () => {

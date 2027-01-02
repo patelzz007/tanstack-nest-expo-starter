@@ -35,15 +35,15 @@ function codeForStatus(status: number): ErrorCode {
 export function toApiException(error: Error): ApiException {
   if (error instanceof ApiException) return error;
   // A grid request the engine refused is invalid input, sent with its field errors.
-  if (error instanceof GridRefusal) return new ApiException(error.code, error.message, error.fieldErrors);
+  if (error instanceof GridRefusal) return new ApiException(error.code, error.message, error.fieldErrors, error.refusal);
 
   const code = error instanceof HttpException ? codeForStatus(error.getStatus()) : "INTERNAL_ERROR";
   return new ApiException(code, PUBLIC_MESSAGES[code]);
 }
 
 /** The body of a failed response. */
-export function toErrorEnvelope({ code, message, fieldErrors }: ApiException, requestId: string): ErrorEnvelope {
-  return { success: false, error: { code, message, fieldErrors, requestId } };
+export function toErrorEnvelope({ code, message, fieldErrors, refusal }: ApiException, requestId: string): ErrorEnvelope {
+  return { success: false, error: { code, message, fieldErrors, requestId, ...(refusal === null ? {} : { refusal }) } };
 }
 
 /** Whether the API is at fault, so that the error belongs in the log with its stack. */

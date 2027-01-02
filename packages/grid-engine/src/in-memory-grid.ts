@@ -6,6 +6,7 @@ import type {
   GridFacetRequest,
   GridFacets,
   GridFacetValue,
+  GridFilterNode,
   GridMatch,
   GridPage,
   GridPagination,
@@ -187,14 +188,39 @@ function sortedMatches<TRow>(
   return sortedRows(rows.filter(compilePredicate(predicate, catalog)), catalog, order);
 }
 
-/** The rows a match matches, in the order the sorting asks for. Fails as invalid input for a field the catalog lacks. */
+/** The first field a filter reads that the catalog cannot filter by, or `null` when it can read every one. */
+export function unreadableField<TRow>(filter: GridFilterNode | null, catalog: GridCatalog<TRow>): string | null {
+  if (filter === null) return null;
+  if (filter.kind === "condition") return catalog.fields.has(filter.field) ? null : filter.field;
+  for (const child of filter.children) {
+    const field = unreadableField(child, catalog);
+    if (field !== null) return field;
+  }
+  return null;
+}
+
+/**
+ * The rows a match matches, in the order the sorting asks for: the rows a bulk change reaches. Fails as invalid input
+ * for a field the catalog lacks; a filter on a column it cannot filter by is refused as an unreadable match, naming it.
+ */
 export function selectRows<TRow>(
   rows: readonly TRow[],
   catalog: GridCatalog<TRow>,
   request: GridMatch & Pick<GridQuery, "sorting">,
   path: string,
 ): TRow[] {
-  const predicate = orRefuse(translateMatch(request, catalog, path));
+  const translated = translateMatch(request, catalog, path);
+  if (!translated.ok) {
+    const field = unreadableField(request.filter, catalog);
+    if (field !== null) {
+      throw new GridRefusal(
+        `The rows could not be found: the filter on ${field} cannot be read here. Clear that filter and try again`,
+        translated.errors,
+        { code: "unreadable-match", field },
+      );
+    }
+  }
+  const predicate = orRefuse(translated);
   const order = orRefuse(translateSorting(request.sorting, catalog, `${path}.sorting`));
   const test = matchTest(rows, catalog, compilePredicate(predicate, catalog), request.treeMatch);
 

@@ -599,6 +599,7 @@ describe("the showcase datasets (e2e)", () => {
       const refused = await call("risk-register/rows/RSK-003", "PATCH", { changes: { id: "X", status: "lost" }, version: null });
 
       expect(missing.status).toBe(404);
+      expect(errorOf(missing).refusal).toEqual({ code: "row-gone" });
       expect(refused.status).toBe(400);
       expect(errorOf(refused).fieldErrors).toEqual({
         "body.changes.id": ["This field cannot be changed"],
@@ -755,6 +756,28 @@ describe("the showcase datasets (e2e)", () => {
       const refused = await call("risk-register/rows", "PATCH", { match: { filter: null, search: "" }, changes: { title: "X" } });
       expect(refused.status).toBe(400);
       expect(errorOf(refused).fieldErrors).toEqual({ "body.changes.title": ["This field cannot be changed"] });
+      expect(errorOf(refused).refusal).toBeUndefined();
+    });
+
+    it("refuses a change whose filter reads a column it cannot filter by, naming the column and what to do", async () => {
+      const unreadable = await call("risk-register/rows", "PATCH", {
+        match: {
+          filter: {
+            kind: "group",
+            combinator: "and",
+            children: [{ kind: "condition", field: "secret", operator: "eq", value: "x" }],
+          },
+          search: "",
+        },
+        changes: { status: "accepted" },
+      });
+
+      expect(unreadable.status).toBe(400);
+      expect(errorOf(unreadable)).toMatchObject({
+        code: "VALIDATION_FAILED",
+        message: "The rows could not be found: the filter on secret cannot be read here. Clear that filter and try again",
+        refusal: { code: "unreadable-match", field: "secret" },
+      });
     });
   });
 

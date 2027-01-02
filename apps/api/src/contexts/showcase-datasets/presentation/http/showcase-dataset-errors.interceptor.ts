@@ -7,6 +7,7 @@ import {
   DatasetChangeRejectedError,
   DatasetMoveRejectedError,
   DatasetPlaceRejectedError,
+  DatasetRowNotFoundError,
   DatasetRowRejectedError,
   type ShowcaseDatasetFailure,
   ShowcaseDatasetUseCaseError,
@@ -46,6 +47,9 @@ export function toApiError(error: Error): Error {
   }
   if (error instanceof DatasetMoveRejectedError) {
     return new ApiException("VALIDATION_FAILED", error.message, { "body.beforeRowId": [error.issue] });
+  }
+  if (error instanceof DatasetRowNotFoundError) {
+    return new ApiException("NOT_FOUND", error.message, {}, { code: "row-gone" });
   }
   if (error instanceof ShowcaseDatasetUseCaseError) return new ApiException(FAILURE_CODES[error.failure], error.message);
 

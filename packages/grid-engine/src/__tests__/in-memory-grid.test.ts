@@ -1,11 +1,19 @@
-import type { GridPage, GridQuery, GridSort } from "@repo/contracts";
+import type { GridFilterGroup, GridPage, GridQuery, GridSort } from "@repo/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { ALPHA, gridQuery, only, ROWS, type Row, SAMPLE } from "../../test/grid-rows.js";
 import { encodeCursor } from "../cursor-text.js";
 import { defineGridCatalog } from "../grid-catalog.js";
 import { GridRefusal } from "../grid-refusal.js";
-import { compilePredicate, compareSortKeys, facetRows, orRefuse, pageRows, selectRows } from "../in-memory-grid.js";
+import {
+  compilePredicate,
+  compareSortKeys,
+  facetRows,
+  orRefuse,
+  pageRows,
+  selectRows,
+  unreadableField,
+} from "../in-memory-grid.js";
 
 const ids = (rows: readonly Row[]): string[] => rows.map(({ id }: Row): string => id);
 const sortBy = (field: string, direction: GridSort["direction"], nulls: GridSort["nulls"] = "last"): GridSort[] => [
@@ -209,6 +217,46 @@ describe("selectRows", () => {
     ).toEqual({
       "body.query.sorting.0.field": ["No column secret can be sorted"],
     });
+  });
+
+  it("refuses a filter on a column it cannot filter by as an unreadable match, naming the column", () => {
+    const filter: GridFilterGroup = {
+      kind: "group",
+      combinator: "and",
+      children: [
+        { kind: "condition", field: "active", operator: "eq", value: true },
+        only({ kind: "condition", field: "secret", operator: "eq", value: "x" }),
+      ],
+    };
+    let thrown: GridRefusal | null = null;
+    try {
+      selectRows(SAMPLE, ROWS, { sorting: [], filter, search: "" }, "body.match");
+    } catch (error) {
+      if (error instanceof GridRefusal) thrown = error;
+    }
+
+    expect(thrown?.refusal).toEqual({ code: "unreadable-match", field: "secret" });
+    expect(thrown?.message).toBe(
+      "The rows could not be found: the filter on secret cannot be read here. Clear that filter and try again",
+    );
+    expect(thrown?.fieldErrors).toEqual({
+      "body.match.filter.children.1.children.0.field": ["No column secret can be filtered"],
+    });
+    expect(unreadableField(null, ROWS)).toBeNull();
+    expect(unreadableField(only({ kind: "condition", field: "active", operator: "eq", value: true }), ROWS)).toBeNull();
+  });
+
+  it("refuses a filter it can read but not as asked without naming a column", () => {
+    const filter = only({ kind: "condition", field: "active", operator: "contains", value: "x" });
+    let thrown: GridRefusal | null = null;
+    try {
+      selectRows(SAMPLE, ROWS, { sorting: [], filter, search: "" }, "body.match");
+    } catch (error) {
+      if (error instanceof GridRefusal) thrown = error;
+    }
+
+    expect(thrown?.refusal).toBeNull();
+    expect(thrown?.message).toBe("The grid query is not valid");
   });
 });
 
