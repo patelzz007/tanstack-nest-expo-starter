@@ -25,6 +25,7 @@ import {
   showcaseDatasetAnalytics,
   showcaseDatasetFacets,
   showcaseDatasetSource,
+  showcaseImportPreviewSource,
   showcaseRowAdd,
   showcaseRowChange,
   showcaseRowRemove,
@@ -59,6 +60,15 @@ function datasetsApi(rows: readonly ShowcaseRow[] = [{ id: "INV-2", amount: 200,
         facets: request.fields.map((field) => ({ field, values: [{ value: "high", count: 2 }], otherCount: 0 })),
       });
     }
+    if (call.path.endsWith("/import/preview")) {
+      return success(showcaseDatasets.importPreview, {
+        headings: ["name"],
+        mapping: ["name"],
+        lineCount: 1,
+        ready: [{ name: "Ada" }],
+        page: { rows: [{ id: "line-2", line: 2, cells: ["Ada"], problem: null }], total: 1, nextCursor: null },
+      });
+    }
     if (call.path.endsWith("/analytics")) {
       return success(showcaseDatasets.analytics, {
         kind: "groups",
@@ -87,6 +97,34 @@ function datasetsApi(rows: readonly ShowcaseRow[] = [{ id: "INV-2", amount: 200,
     return success(showcaseDatasets.page, { rows: [...rows], total: 1, nextCursor: null });
   });
 }
+
+describe("showcaseImportPreviewSource", () => {
+  it("asks for a preview of the text under the mapping, with the grid's plain query, and answers its page of lines", async () => {
+    const api = datasetsApi();
+    const client = createApiClient(clientConfig(api));
+    const mapped = createGridQueryAdapter(
+      client,
+      showcaseImportPreviewSource("import-customers", { text: "name\nAda", mapping: ["name", null] }),
+    );
+    const result = await mapped.load({ ...QUERY, parentId: "x", treeMatch: "subtree" }, {});
+
+    expect(result).toEqual({
+      ok: true,
+      value: { rows: [{ id: "line-2", line: 2, cells: ["Ada"], problem: null }], total: 1, nextCursor: null },
+    });
+    expect(api.calls.at(0)).toMatchObject({
+      method: "QUERY",
+      path: "/showcase-datasets/import-customers/import/preview",
+      body: { text: "name\nAda", mapping: ["name", null], query: QUERY },
+    });
+    const guessed = createGridQueryAdapter(
+      client,
+      showcaseImportPreviewSource("import-customers", { text: "name", mapping: null }),
+    );
+    await guessed.load(QUERY, {});
+    expect(api.calls.at(1)).toMatchObject({ body: { text: "name", mapping: null } });
+  });
+});
 
 describe("showcaseDatasetSource", () => {
   it("reads a page of the dataset named, with the grid query in the body, and parses its rows", async () => {

@@ -93,6 +93,7 @@ export function createApi(runtime: Runtime): Api {
       page: queryCalls(runtime, ["showcaseDatasets", "page"], showcaseDatasets.page),
       facets: queryCalls(runtime, ["showcaseDatasets", "facets"], showcaseDatasets.facets),
       analytics: queryCalls(runtime, ["showcaseDatasets", "analytics"], showcaseDatasets.analytics),
+      importPreview: queryCalls(runtime, ["showcaseDatasets", "importPreview"], showcaseDatasets.importPreview),
       export: downloadCalls(runtime, ["showcaseDatasets", "export"], showcaseDatasets.export),
       changeRow: commandCalls(runtime, ["showcaseDatasets", "changeRow"], showcaseDatasets.changeRow),
       addRow: commandCalls(runtime, ["showcaseDatasets", "addRow"], showcaseDatasets.addRow),

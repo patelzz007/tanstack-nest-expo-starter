@@ -13,6 +13,9 @@ import type {
   GridPage,
   GridTreeMatch,
   GridTreeQuery,
+  ShowcaseImportLine,
+  ShowcaseImportPreview,
+  ShowcaseImportPreviewRequest,
   ShowcaseNewValue,
   ShowcaseRow,
   ShowcaseRowsChange,
@@ -102,6 +105,47 @@ export function showcaseDatasetAnalytics(datasetId: string): (api: Api) => GridA
     ): GridReadQuery<GridAnalyticsResult<ShowcaseRow>> =>
       api.showcaseDatasets.analytics.queryOptions({ params: { id: datasetId }, body: input.body }, read),
   });
+}
+
+/**
+ * What a preview of pasted lines reads: the text, its first line the headings, and the field each column fills (`null`
+ * to skip it), or `null` to let the API map each heading that names a field.
+ */
+export interface ShowcaseImportPreviewInput {
+  readonly text: string;
+  readonly mapping: readonly (string | null)[] | null;
+}
+
+/** The request of a preview of `input` for a dataset, with the grid query of the lines to page. */
+export function showcaseImportPreviewRequest(
+  datasetId: string,
+  input: ShowcaseImportPreviewInput,
+  { sorting, filter, search, pagination, grouping }: GridTreeQuery,
+): { readonly params: { readonly id: string }; readonly body: ShowcaseImportPreviewRequest } {
+  return {
+    params: { id: datasetId },
+    body: {
+      text: input.text,
+      mapping: input.mapping === null ? null : [...input.mapping],
+      query: { sorting, filter, search, pagination, grouping },
+    },
+  };
+}
+
+/**
+ * The source of a grid over a preview of pasted lines for one dataset (#51, D21): the API reads, maps and checks each
+ * line as an added row would be, and pages them; nothing is stored. The rows are the preview's lines.
+ */
+export function showcaseImportPreviewSource(
+  datasetId: string,
+  input: ShowcaseImportPreviewInput,
+): GridQuerySource<ShowcaseImportPreview, ShowcaseImportLine> {
+  return {
+    capabilities: SERVER_GRID_CAPABILITIES,
+    read: (api: Api, query: GridTreeQuery, read: GridReadOptions): GridReadQuery<ShowcaseImportPreview> =>
+      api.showcaseDatasets.importPreview.queryOptions(showcaseImportPreviewRequest(datasetId, input, query), read),
+    page: (output: ShowcaseImportPreview): GridPage<ShowcaseImportLine> => output.page,
+  };
 }
 
 /** One row's change of a dataset, for a command route. */
