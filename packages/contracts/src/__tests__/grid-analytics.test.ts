@@ -225,6 +225,22 @@ describe("a pivot's request", () => {
     expect(GridAnalyticsPivotRequestSchema.safeParse({ ...pivot, measures: [measure, measure] }).success).toBe(false);
     expect(GridAnalyticsPivotRequestSchema.safeParse({ ...pivot, maxGroups: GRID_MAX_PIVOT_GROUPS + 1 }).success).toBe(false);
   });
+
+  it("reads value filters on the row levels and a column scope, and refuses what they cannot name", () => {
+    const filter = { depth: 0, measure: "revenue", aggregator: "sum", operator: "gte", value: "5" };
+    const filtered = {
+      ...pivot,
+      valueFilters: { levels: [{ field: "region" }], filters: [filter] },
+      columnScope: { fields: ["quarter"], paths: [[{ kind: "value", value: "Q2" }]] },
+    };
+    expect(GridAnalyticsPivotRequestSchema.parse(filtered)).toEqual(filtered);
+    const deep = { ...filtered, valueFilters: { levels: [{ field: "region" }], filters: [{ ...filter, depth: 1 }] } };
+    expect(GridAnalyticsPivotRequestSchema.safeParse(deep).success).toBe(false);
+    const unknown = { ...filtered, valueFilters: { levels: [{ field: "region" }], filters: [{ ...filter, aggregator: "max" }] } };
+    expect(GridAnalyticsPivotRequestSchema.safeParse(unknown).success).toBe(false);
+    const tooDeep = { ...filtered, columnScope: { fields: ["quarter"], paths: [[{ kind: "null" }, { kind: "null" }]] } };
+    expect(GridAnalyticsPivotRequestSchema.safeParse(tooDeep).success).toBe(false);
+  });
 });
 
 describe("a grouped view's answer", () => {
@@ -284,5 +300,7 @@ describe("a pivot's answer", () => {
     };
     expect(GridAnalyticsResultSchema(RowSchema).parse(result)).toEqual(result);
     expect(GridAnalyticsResultSchema(RowSchema).safeParse({ ...result, truncated: undefined }).success).toBe(false);
+    const filtered = { ...result, hidden: { rowCount: 3 } };
+    expect(GridAnalyticsResultSchema(RowSchema).parse(filtered)).toEqual(filtered);
   });
 });

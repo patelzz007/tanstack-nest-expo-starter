@@ -320,9 +320,45 @@ export type GridPivotMeasure = z.infer<typeof GridPivotMeasureSchema>;
 const PivotDimensionSchema = z.strictObject({ field: GridFieldSchema, sort: GridPivotSortSchema });
 
 /**
+ * A pivot's value filters (#51, round 2): the rows are grouped by `levels` (the pivot's row dimensions), and the rows
+ * of every group whose aggregates fail a filter of its depth are left out before the pivot is worked out, so they count
+ * in no cell and no total; the answer's `hidden` counts them. A filter compares as a grouped view's `having` does.
+ */
+export const GridPivotValueFiltersSchema = z
+  .strictObject({
+    levels: z
+      .array(z.strictObject({ field: GridFieldSchema }))
+      .min(1)
+      .max(GRID_MAX_ANALYTICS_LEVELS),
+    filters: z.array(GridGroupFilterSchema).min(1).max(GRID_MAX_GROUP_FILTERS),
+  })
+  .refine(({ levels, filters }): boolean => filters.every((filter: GridGroupFilter): boolean => filter.depth < levels.length), {
+    error: "A value filter names a level the pivot does not group by",
+    path: ["filters"],
+  });
+export type GridPivotValueFilters = z.infer<typeof GridPivotValueFiltersSchema>;
+
+/**
+ * The column groups a pivot is worked out within (#51, round 2): only the rows whose keys of `fields` (the pivot's
+ * column dimensions) start with one of `paths` count. A grid that shows a limited number of columns asks for the rest
+ * this way, so the column that holds them carries their exact aggregates.
+ */
+export const GridPivotColumnScopeSchema = z
+  .strictObject({
+    fields: z.array(GridFieldSchema).min(1).max(GRID_MAX_ANALYTICS_LEVELS),
+    paths: z.array(z.array(GroupKeySchema).min(1).max(GRID_MAX_ANALYTICS_LEVELS)).min(1).max(GRID_MAX_PIVOT_COLUMNS),
+  })
+  .refine(({ fields, paths }): boolean => paths.every((path): boolean => path.length <= fields.length), {
+    error: "A column path is deeper than the fields it is read by",
+    path: ["paths"],
+  });
+export type GridPivotColumnScope = z.infer<typeof GridPivotColumnScopeSchema>;
+
+/**
  * A pivot, computed on the server: the same shape as the `GridAggregateRequest` a grid's pivot plan makes, with every
  * part stated. `groupBy` runs down the side and `pivotBy` across the top. `totals.subtotals` asks for a group at every
- * level, not only the deepest, and `totals.grand` for the total over every matching row.
+ * level, not only the deepest, and `totals.grand` for the total over every matching row. `valueFilters` leave out the
+ * rows of row groups whose aggregates fail them, and `columnScope` works the pivot out within some column groups only.
  */
 export const GridAnalyticsPivotRequestSchema = z
   .strictObject({
@@ -333,6 +369,8 @@ export const GridAnalyticsPivotRequestSchema = z
     measures: z.array(GridPivotMeasureSchema).min(1).max(GRID_MAX_ANALYTICS_MEASURES),
     totals: z.strictObject({ subtotals: z.boolean(), grand: z.boolean() }),
     maxGroups: z.number().int().min(1).max(GRID_MAX_PIVOT_GROUPS),
+    valueFilters: GridPivotValueFiltersSchema.optional(),
+    columnScope: GridPivotColumnScopeSchema.optional(),
   })
   .refine(({ groupBy, pivotBy }): boolean => isDistinct([...groupBy, ...pivotBy].map(({ field }): string => field)), {
     error: "Use each field in one dimension",
@@ -341,7 +379,18 @@ export const GridAnalyticsPivotRequestSchema = z
   .refine(({ measures }): boolean => isDistinct(measures.map((measure: GridPivotMeasure): string => measure.id)), {
     error: "Two measures share an id",
     path: ["measures"],
-  });
+  })
+  .refine(
+    ({ measures, valueFilters }): boolean =>
+      (valueFilters?.filters ?? []).every((filter: GridGroupFilter): boolean =>
+        measures.some(
+          (measure: GridPivotMeasure): boolean =>
+            measure.id === filter.measure &&
+            measure.aggregations.some(({ aggregator }): boolean => aggregator === filter.aggregator),
+        ),
+      ),
+    { error: "A value filter names an aggregate the pivot does not compute", path: ["valueFilters"] },
+  );
 export type GridAnalyticsPivotRequest = z.infer<typeof GridAnalyticsPivotRequestSchema>;
 
 /** What a grid asks of a server's analytics: a grouped view, or a pivot. */
@@ -422,13 +471,15 @@ export type GridPivotGroup = z.infer<typeof GridPivotGroupSchema>;
 
 /**
  * A pivot's answer, in the `GridAggregateResponse` shape a grid's pivot reads. `truncated` counts the groups, and their
- * rows, left out past `maxGroups` or past `GRID_MAX_PIVOT_COLUMNS` column paths.
+ * rows, left out past `maxGroups` or past `GRID_MAX_PIVOT_COLUMNS` column paths; `hidden`, of a request with value
+ * filters, the rows they left out.
  */
 export const GridAnalyticsPivotResultSchema = z.strictObject({
   kind: z.literal("pivot"),
   groups: z.array(GridPivotGroupSchema).max(GRID_MAX_PIVOT_GROUPS),
   total: z.strictObject({ rowCount: CountSchema, aggregates: AggregatesSchema }).nullable(),
   truncated: z.strictObject({ hiddenGroups: CountSchema, hiddenRows: CountSchema }).nullable(),
+  hidden: z.strictObject({ rowCount: CountSchema }).optional(),
 });
 export type GridAnalyticsPivotResult = z.infer<typeof GridAnalyticsPivotResultSchema>;
 
