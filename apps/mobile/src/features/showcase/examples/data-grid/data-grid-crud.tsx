@@ -1,6 +1,7 @@
 // The two CRUD examples' shared admin list: a search, a status filter that counts each status, row checkboxes and a
-// row menu (copy the email, block or unblock, remove), over the API's twelve employees (`mobile-employees-12`): the
-// server searches, filters, sorts, pages and counts them, and a block is a change sent to it.
+// row menu (copy the email, block or unblock, remove), over the API's twelve employees (`mobile-employees-crud`, their
+// own copy): the server searches, filters, sorts, pages and counts them; a block is a change sent to it, and a removal
+// its remove command.
 
 import type { GridFacets, GridFilterGroup } from "@repo/contracts";
 import type { GridFacetPort } from "@repo/ui-kit-logic";
@@ -24,12 +25,13 @@ import SearchIcon from "lucide-react-native/icons/search";
 import * as React from "react";
 import { Text, View } from "react-native";
 
+import { useShowcaseWrite } from "../../application/showcase-datasets";
 import { changeShowcaseRows, useShowcaseTable } from "../showcase-table-source";
 import { EmployeeBalanceCell, EmployeeCell, EmployeeStatusCell, useServerGrid, type EmployeeColumns } from "./data-grid-sample";
 import {
   EMPLOYEE_ROWS,
   EMPLOYEE_STATUSES,
-  EMPLOYEES_12_DATASET,
+  EMPLOYEES_CRUD_DATASET,
   employeeId,
   type Employee,
   type EmployeeStatus,
@@ -190,7 +192,8 @@ function employeeColumns(act: RowMenuProps["onAction"]): EmployeeColumns {
 
 /** The admin list: its own rows, search, status filter, selection and row actions; `frame` lays them out. */
 export function CrudGrid({ layout, frame }: CrudGridProps): React.JSX.Element {
-  const { source, facets, commands } = useShowcaseTable(EMPLOYEES_12_DATASET, EMPLOYEE_ROWS);
+  const { source, facets, commands } = useShowcaseTable(EMPLOYEES_CRUD_DATASET, EMPLOYEE_ROWS);
+  const write = useShowcaseWrite();
   const [search, setSearch] = React.useState("");
   const [statuses, setStatuses] = React.useState<readonly EmployeeStatus[]>([]);
   const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
@@ -211,7 +214,14 @@ export function CrudGrid({ layout, frame }: CrudGridProps): React.JSX.Element {
         return;
       }
       if (action === "remove") {
-        setNotice(`A demo: ${employee.name} was not removed`);
+        void write([{ kind: "remove", datasetId: EMPLOYEES_CRUD_DATASET, rowId: employee.id, version: null }]).then(
+          (result): void => {
+            setNotice(
+              result.kind === "applied" ? `Removed ${employee.name}` : `${employee.name} was not removed: ${result.reason}`,
+            );
+            refresh();
+          },
+        );
         return;
       }
       const status: EmployeeStatus = employee.status === "Blocked" ? "Active" : "Blocked";
@@ -222,7 +232,7 @@ export function CrudGrid({ layout, frame }: CrudGridProps): React.JSX.Element {
         refresh();
       });
     },
-    [commands, refresh],
+    [commands, refresh, write],
   );
 
   const columns = React.useMemo((): EmployeeColumns => employeeColumns(act), [act]);

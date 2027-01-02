@@ -16,7 +16,11 @@ import * as React from "react";
 import { Text } from "react-native";
 import { z } from "zod";
 
-import { useShowcaseDatasetSource } from "../../application/showcase-datasets";
+import {
+  type ShowcaseDatasetFigure,
+  useShowcaseDatasetFigures,
+  useShowcaseDatasetSource,
+} from "../../application/showcase-datasets";
 import { useServerGrid } from "./data-grid-sample";
 
 /**
@@ -34,6 +38,12 @@ type ProductLine = z.output<typeof PRODUCT_LINE_ROWS>;
 
 /** All four lines on one page. */
 const PAGE_SIZE = 20;
+
+/** The dataset of the lines. */
+const LINES_DATASET = "mobile-product-lines";
+
+/** The revenue of every line, which the API adds up in whole sen. */
+const REVENUE: readonly ShowcaseDatasetFigure[] = [{ field: "revenueSen", aggregation: "sum" }];
 
 /** A line's id. */
 function lineId(line: ProductLine): string {
@@ -88,15 +98,19 @@ function columnsFor(timeZone: string): ColumnDef<DataGridFeatures, ProductLine>[
   ];
 }
 
-/** The footer: the revenue of the lines on screen, summed in sen so no float ever rounds it. */
-export function revenueFooter(lines: readonly ProductLine[]): readonly DataGridFootRow[] {
-  const totalSen = lines.reduce((total: number, line: ProductLine): number => total + line.revenueSen, 0);
+/** The footer: the revenue of every line, as the API summed it in whole sen (none while it loads). */
+export function revenueFooter(figures: ReadonlyMap<string, number>): readonly DataGridFootRow[] {
+  const totalSen = figures.get("revenueSen:sum");
   return [
     {
       key: "total",
       cells: [
         { key: "label", content: <Text className="text-label font-sans-semibold text-foreground">Total</Text> },
-        { key: "revenue", align: "end", content: <Formatted result={formatCurrencyValue(totalSen, "MYR", MONEY, LOCALE)} /> },
+        {
+          key: "revenue",
+          align: "end",
+          content: totalSen === undefined ? null : <Formatted result={formatCurrencyValue(totalSen, "MYR", MONEY, LOCALE)} />,
+        },
         { key: "rest", span: 2 },
       ],
     },
@@ -108,10 +122,10 @@ export function revenueFooter(lines: readonly ProductLine[]): readonly DataGridF
 export function DataGrid35Example(): React.JSX.Element {
   const timeZone = useGridTimeZone();
   const columns = React.useMemo((): ColumnDef<DataGridFeatures, ProductLine>[] => columnsFor(timeZone), [timeZone]);
-  const source = useShowcaseDatasetSource("mobile-product-lines", PRODUCT_LINE_ROWS);
+  const source = useShowcaseDatasetSource(LINES_DATASET, PRODUCT_LINE_ROWS);
   const grid = useServerGrid({ source, columns, getRowId: lineId, pageSize: PAGE_SIZE });
-  const rows = grid.page.rows;
-  const footer = React.useMemo((): readonly DataGridFootRow[] => revenueFooter(rows), [rows]);
+  const figures = useShowcaseDatasetFigures(LINES_DATASET, REVENUE);
+  const footer = React.useMemo((): readonly DataGridFootRow[] => revenueFooter(figures), [figures]);
   return (
     <DataGrid table={grid.table} recordCount={grid.recordCount} isLoading={grid.isLoading} tableLayout={LAYOUT}>
       <DataGridContainer>

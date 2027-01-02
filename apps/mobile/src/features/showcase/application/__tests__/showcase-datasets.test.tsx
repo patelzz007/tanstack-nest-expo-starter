@@ -1,10 +1,11 @@
-import type { GridFilterGroup, GridPage, GridQuery } from "@repo/contracts";
-import { ApiProvider, type GridQueryPort } from "@repo/query";
+import type { GridFilterGroup, GridMatch, GridPage, GridQuery } from "@repo/contracts";
+import { ApiProvider, createApiClient, type GridQueryPort } from "@repo/query";
 import { emptyGridQuery, gridErr, gridOk, gridTransactionCommand, type GridTransactionCommand } from "@repo/ui-kit-logic";
-import { act, renderHook } from "@testing-library/react-native";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
 import type * as React from "react";
 import { z } from "zod";
 
+import { FakeApi, failure } from "../../../../../../../packages/query/test/fake-api";
 import { FAKE_CSV, fakeShowcaseClient, type ShowcaseApiRecord } from "../../../../../test/fake-showcase-api";
 import {
   readEveryMatchingRow,
@@ -12,7 +13,10 @@ import {
   useShowcaseCsvExport,
   useShowcaseDatasetFacets,
   useShowcaseDatasetSource,
+  figuresOfAnswer,
+  useShowcaseDatasetFigures,
   useShowcaseRowCommands,
+  useShowcaseWrite,
   withoutExcluded,
 } from "../showcase-datasets";
 
@@ -112,6 +116,94 @@ describe("the showcase's datasets", () => {
     expect(record.exports).toEqual([
       { sorting: [], filter: PAID, search: "", columns: [{ field: "id", header: "Invoice" }], timeZone: "Asia/Kuala_Lumpur" },
     ]);
+  });
+});
+
+describe("the API's own writes and figures", () => {
+  it("adds, moves and removes rows, and says how each ended", async () => {
+    const { wrapper, record } = fakeApi();
+    const { result } = await renderHook(() => useShowcaseWrite(), { wrapper });
+
+    expect(
+      await result.current([{ kind: "add", datasetId: "mobile-invoices", values: { merchant: "Acme" }, draftId: "d" }]),
+    ).toEqual({
+      kind: "applied",
+    });
+    expect(
+      await result.current([{ kind: "move", datasetId: "mobile-invoices", rowId: "INV-002", beforeRowId: null, version: null }]),
+    ).toEqual({
+      kind: "applied",
+    });
+    expect(await result.current([{ kind: "remove", datasetId: "mobile-invoices", rowId: "INV-001", version: null }])).toEqual({
+      kind: "applied",
+    });
+    expect(
+      await result.current([
+        { kind: "change", datasetId: "mobile-invoices", rowId: "INV-003", changes: { merchant: "Acme" }, version: null },
+      ]),
+    ).toEqual({
+      kind: "applied",
+    });
+    expect(record.writes.map(({ call }) => call)).toEqual([
+      "POST /showcase-datasets/mobile-invoices/rows",
+      "POST /showcase-datasets/mobile-invoices/rows/INV-002/move",
+      "DELETE /showcase-datasets/mobile-invoices/rows/INV-001",
+    ]);
+  });
+
+  it("says a write met a change made on the server", async () => {
+    const api = new FakeApi(() => failure("CONFLICT", "This row changed"));
+    const client = createApiClient({ baseUrl: "https://api.test", fetch: api.fetch, onChangeFailed: (): void => undefined });
+    const wrapper = ({ children }: { readonly children: React.ReactNode }): React.JSX.Element => (
+      <ApiProvider client={client}>{children}</ApiProvider>
+    );
+    const { result } = await renderHook(() => useShowcaseWrite(), { wrapper });
+
+    expect(await result.current([{ kind: "remove", datasetId: "mobile-invoices", rowId: "INV-001", version: 1 }])).toEqual({
+      kind: "refused",
+      reason: "The rows changed on the server. Try again.",
+    });
+  });
+
+  it("reads a dataset's figures from the API, leaving out those with no value", async () => {
+    const { wrapper } = fakeApi();
+    const none: GridMatch = {
+      filter: { ...PAID, children: [{ kind: "condition", field: "id", operator: "eq", value: "none" }] },
+      search: "",
+    };
+    const { result } = await renderHook(
+      () => ({
+        all: useShowcaseDatasetFigures("mobile-employees-6", [
+          { field: "balance", aggregation: "sum" },
+          { field: "id", aggregation: "count" },
+        ]),
+        empty: useShowcaseDatasetFigures("mobile-employees-6", [{ field: "balance", aggregation: "average" }], none),
+        money: useShowcaseDatasetFigures("mobile-product-lines", [{ field: "revenueSen", aggregation: "sum" }]),
+      }),
+      { wrapper },
+    );
+
+    await waitFor(() => {
+      expect(result.current.all.get("id:count")).toBe(6);
+    });
+    expect(result.current.all.get("balance:sum")).toBeGreaterThan(0);
+    expect(result.current.money.get("revenueSen:sum")).toBeGreaterThan(0);
+    expect(result.current.empty.size).toBe(0);
+  });
+
+  it("finds no figures in a pivot, or in an answer without a grand total", () => {
+    expect(figuresOfAnswer(undefined).size).toBe(0);
+    expect(figuresOfAnswer({ kind: "pivot", groups: [], total: { rowCount: 0, aggregates: [] }, truncated: null }).size).toBe(0);
+    expect(
+      figuresOfAnswer({
+        kind: "groups",
+        rowCount: 0,
+        childCount: 0,
+        total: null,
+        idField: "id",
+        children: { kind: "rows", rows: [], nextCursor: null },
+      }).size,
+    ).toBe(0);
   });
 });
 

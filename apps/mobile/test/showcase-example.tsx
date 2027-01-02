@@ -25,6 +25,8 @@ export interface ShowcaseApiOptions {
   readonly record?: ((record: ShowcaseApiRecord) => void) | undefined;
   /** Every row change is refused by the server. */
   readonly refuseChanges?: boolean | undefined;
+  /** Every added row, removal and move is refused by the server. */
+  readonly refuseWrites?: boolean | undefined;
 }
 
 /**
@@ -38,7 +40,12 @@ export async function renderShowcaseExample(
 ): Promise<void> {
   await render(
     <SafeAreaProvider initialMetrics={PHONE_METRICS}>
-      <ShowcaseApiProvider answer={api.answer} record={api.record} refuseChanges={api.refuseChanges}>
+      <ShowcaseApiProvider
+        answer={api.answer}
+        record={api.record}
+        refuseChanges={api.refuseChanges}
+        refuseWrites={api.refuseWrites}
+      >
         <ToastProvider>
           <View testID={testID}>{example}</View>
           {/* The app's toast host, so a toast an example shows can be read and its buttons pressed. */}

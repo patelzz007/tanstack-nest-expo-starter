@@ -2,14 +2,17 @@ import type { DataGridFootRow } from "@repo/ui-native/components/data-grid";
 import * as React from "react";
 
 import { FooterGrid } from "./data-grid-footer";
-import { formatUsd, summarize, type Employee } from "./data-grid-sample-records";
+import { type EmployeeFigures, formatUsd } from "./data-grid-sample-records";
 
 const SPAN = 2;
 
-/** Two rows of statistics over the rows on screen: the balances' range, then their average and how many are active. */
-export function statisticsFooter(rows: readonly Employee[]): readonly DataGridFootRow[] {
-  const balances = summarize(rows.map((employee: Employee): number => employee.balance));
-  const active = rows.filter((employee: Employee): boolean => employee.status === "Active").length;
+/**
+ * Two rows of statistics of the rows shown, as the API worked them out: the balances' range, then their average and
+ * how many are active.
+ */
+export function statisticsFooter(figures: EmployeeFigures): readonly DataGridFootRow[] {
+  const balances = figures.balance;
+  const { active, count } = figures;
   return [
     {
       key: "range",
@@ -22,7 +25,7 @@ export function statisticsFooter(rows: readonly Employee[]): readonly DataGridFo
       key: "averages",
       cells: [
         { key: "average", span: SPAN, content: `Average ${formatUsd(balances.average)}` },
-        { key: "active", span: SPAN, content: `${String(active)} active of ${String(rows.length)}`, align: "end" },
+        { key: "active", span: SPAN, content: `${String(active)} active of ${String(count)}`, align: "end" },
       ],
     },
   ];

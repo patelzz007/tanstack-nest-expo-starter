@@ -115,7 +115,7 @@ describe("the data grid's members example, used", () => {
     await choose("Unblock");
     await choose("Copy email");
     await choose("Remove");
-    expect(screen.getByText(`A demo: ${member} was not removed`)).toBeOnTheScreen();
+    expect(screen.getByText(`Removed ${member}`)).toBeOnTheScreen();
 
     await fireEvent.press(firstOf(screen.getAllByRole("checkbox", { name: "Select row" })));
     expect(screen.getByText("1 selected")).toBeOnTheScreen();

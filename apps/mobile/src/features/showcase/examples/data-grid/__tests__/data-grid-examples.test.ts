@@ -3,7 +3,7 @@ import type { DataGridCellsChangeDetails } from "@repo/ui-native/lib/data-grid";
 
 import { storedRows } from "../../../../../../test/fake-showcase-api";
 import { serverSortOf } from "../../file-type/file-type-6";
-import { moveMessage } from "../data-grid-14";
+import { moveMessage, moveTarget, moveWrites } from "../data-grid-14";
 import { totalFooter } from "../data-grid-24";
 import { statisticsFooter } from "../data-grid-25";
 import { aggregateFooter } from "../data-grid-26";
@@ -20,8 +20,9 @@ import {
   parseCount,
   PRODUCT_ROWS,
   productStatus,
-  summarize,
+  summaryOf,
   type Employee,
+  type EmployeeFigures,
   type Product,
 } from "../data-grid-sample-records";
 
@@ -52,8 +53,23 @@ describe("the DataGrid examples' records", () => {
   });
 
   it("summarise numbers, and nothing as zeros", () => {
-    expect(summarize([2, 4, 9])).toEqual({ sum: 15, min: 2, max: 9, average: 5 });
-    expect(summarize([])).toEqual({ sum: 0, min: 0, max: 0, average: 0 });
+    expect(
+      summaryOf(
+        new Map([
+          ["x:sum", 15],
+          ["x:min", 2],
+          ["x:max", 9],
+          ["x:average", 5],
+        ]),
+        "x",
+      ),
+    ).toEqual({
+      sum: 15,
+      min: 2,
+      max: 9,
+      average: 5,
+    });
+    expect(summaryOf(new Map(), "x")).toEqual({ sum: 0, min: 0, max: 0, average: 0 });
     expect(formatUsd(1234.5)).toBe("$1,234.50");
   });
 
@@ -162,16 +178,37 @@ describe("what the examples say", () => {
     expect(moveMessage(people, { rowId: "z", from: 5, to: 0 })).toBe("Nothing moved");
   });
 
+  it("sends a move before the row it lands on going up, before the next row going down, and last past the end", () => {
+    const [first, second, third] = [firstOf(PEOPLE), firstOf(PEOPLE.slice(1)), firstOf(PEOPLE.slice(2))];
+    const people = [first, second, third];
+    expect(moveTarget(people, { rowId: third.id, from: 2, to: 0 })).toEqual({ rowId: third.id, beforeRowId: first.id });
+    expect(moveTarget(people, { rowId: first.id, from: 0, to: 1 })).toEqual({ rowId: first.id, beforeRowId: third.id });
+    expect(moveTarget(people, { rowId: first.id, from: 0, to: 2 })).toEqual({ rowId: first.id, beforeRowId: null });
+    expect(moveTarget(people, { rowId: first.id, from: 0, to: 0 })).toBeNull();
+    expect(moveTarget(people, { rowId: "z", from: 5, to: 0 })).toBeNull();
+    expect(moveTarget(people, { rowId: first.id, from: 0, to: -1 })).toBeNull();
+    expect(moveTarget(people, { rowId: first.id, from: 0, to: 3 })).toBeNull();
+    expect(moveWrites(people, { rowId: first.id, from: 0, to: 0 })).toEqual([]);
+    expect(moveWrites(people, { rowId: third.id, from: 2, to: 0 })).toEqual([
+      { kind: "move", datasetId: "mobile-people-order", rowId: third.id, beforeRowId: first.id, version: null },
+    ]);
+  });
+
   it("lists the open rows of a tree", () => {
     expect(openIds({ "dept-1": true, "team-2": false, "team-3": true })).toEqual(["dept-1", "team-3"]);
     expect(openIds(true)).toEqual([]);
   });
 
-  it("sums, ranges and averages the rows on screen in the footers", () => {
-    const rows = EMPLOYEES.slice(0, 2);
-    const total = summarize(rows.map((row) => row.balance)).sum;
-    expect(JSON.stringify(totalFooter(rows))).toContain(formatUsd(total));
-    expect(JSON.stringify(statisticsFooter(rows))).toContain(`of ${String(rows.length)}`);
-    expect(aggregateFooter(rows)).toHaveLength(1);
+  it("writes the API's sums, ranges, averages and counts in the footers", () => {
+    const figures: EmployeeFigures = {
+      balance: { sum: 1250, min: 100, max: 900, average: 416.67 },
+      transactions: { sum: 9, min: 1, max: 5, average: 3 },
+      count: 3,
+      active: 2,
+    };
+    expect(JSON.stringify(totalFooter(figures))).toContain(formatUsd(1250));
+    expect(JSON.stringify(statisticsFooter(figures))).toContain("2 active of 3");
+    expect(aggregateFooter(figures)).toHaveLength(1);
+    expect(EMPLOYEES).toHaveLength(12);
   });
 });

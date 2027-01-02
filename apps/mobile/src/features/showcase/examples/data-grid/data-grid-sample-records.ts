@@ -31,8 +31,12 @@ export type Employee = z.output<typeof EMPLOYEE_ROWS>;
 
 /** All 48 employees: the server-side example's. */
 export const EMPLOYEES_DATASET = "mobile-employees";
-/** The first 12: the CRUD, footer and pinning examples'. */
+/** The first 12: the pinning and status examples'. */
 export const EMPLOYEES_12_DATASET = "mobile-employees-12";
+/** The first 12 again, for the CRUD examples alone: a removal there leaves the other examples' rows as they are. */
+export const EMPLOYEES_CRUD_DATASET = "mobile-employees-crud";
+/** The first 6: the footer examples', whose figures are the API's over every row they show. */
+export const EMPLOYEES_6_DATASET = "mobile-employees-6";
 
 /** An employee's id, which the grid tracks rows by. */
 export function employeeId(employee: Employee): string {
@@ -49,6 +53,7 @@ export function formatUsd(amount: number): string {
 
 // ── Summary statistics ─────────────────────────────────────────────────────
 
+/** A column's total, lowest, highest and mean, as the API worked them out. */
 export interface Summary {
   readonly sum: number;
   readonly min: number;
@@ -56,13 +61,22 @@ export interface Summary {
   readonly average: number;
 }
 
-/** Total, lowest, highest and mean of `values` (all zero for none). */
-export function summarize(values: readonly number[]): Summary {
-  if (values.length === 0) {
-    return { sum: 0, min: 0, max: 0, average: 0 };
-  }
-  const sum = values.reduce((total: number, value: number): number => total + value, 0);
-  return { sum, min: Math.min(...values), max: Math.max(...values), average: sum / values.length };
+/** The footers' figures of the employees shown: each column's summary, how many there are and how many are active. */
+export interface EmployeeFigures {
+  readonly balance: Summary;
+  readonly transactions: Summary;
+  readonly count: number;
+  readonly active: number;
+}
+
+/** A column's summary out of the API's figures by `field:aggregation` (zero for a figure it gave none of). */
+export function summaryOf(figures: ReadonlyMap<string, number>, field: string): Summary {
+  return {
+    sum: figures.get(`${field}:sum`) ?? 0,
+    min: figures.get(`${field}:min`) ?? 0,
+    max: figures.get(`${field}:max`) ?? 0,
+    average: figures.get(`${field}:average`) ?? 0,
+  };
 }
 
 // ── Orders ─────────────────────────────────────────────────────────────────

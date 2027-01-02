@@ -109,24 +109,87 @@ describe("the sample's pieces", () => {
   });
 });
 
-describe("rows the API has no endpoint for", () => {
-  it("says a new user is a demo", async () => {
-    await renderShowcaseExample(<DataGrid19Example />);
+describe("the API's add and move commands", () => {
+  it("adds a user through the API and shows them", async () => {
+    const records: ShowcaseApiRecord[] = [];
+    await renderShowcaseExample(<DataGrid19Example />, "example", { record: (made): number => records.push(made) });
     await settle();
 
     await fireEvent.press(screen.getByRole("button", { name: "Add user" }));
+    await settle();
 
-    expect(screen.getByText("A demo: nothing was added.")).toBeOnTheScreen();
+    expect(screen.getByText("Added New user")).toBeOnTheScreen();
+    expect(records.at(0)?.writes.at(-1)?.call).toBe("POST /showcase-datasets/mobile-people-added/rows");
+    // The grid reads its users again, the new one among them.
+    expect(records.at(0)?.asked.filter(({ datasetId }): boolean => datasetId === "mobile-people-added").length).toBeGreaterThan(
+      1,
+    );
   });
 
-  it("says a moved row keeps the server's order", async () => {
-    await renderShowcaseExample(<DataGrid14Example />);
+  it("says why the API refused a new user", async () => {
+    await renderShowcaseExample(<DataGrid19Example />, "example", { refuseWrites: true });
     await settle();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Add user" }));
+    await settle();
+
+    expect(screen.getByText("The user was not added")).toBeOnTheScreen();
+  });
+
+  it("moves a row through the API and reads the new order", async () => {
+    const records: ShowcaseApiRecord[] = [];
+    await renderShowcaseExample(<DataGrid14Example />, "example", { record: (made): number => records.push(made) });
+    await settle();
+    const [first, second] = (storedRows("mobile-people-order") ?? []).map((row) => DATA_GRID_SAMPLE_PERSON_ROWS.parse(row));
 
     const handle = firstOf(screen.getAllByLabelText(/^Reorder /u));
     await fireEvent(handle, "accessibilityAction", { nativeEvent: { actionName: "down" } });
+    await settle();
 
-    expect(screen.getByText("A demo: the server keeps its order.")).toBeOnTheScreen();
+    expect(records.at(0)?.writes.at(-1)).toEqual({
+      call: `POST /showcase-datasets/mobile-people-order/rows/${String(first?.id)}/move`,
+      body: { beforeRowId: "3", version: null },
+    });
+    expect(screen.getByText(`Moved ${String(first?.name)} after ${String(second?.name)}`)).toBeOnTheScreen();
+    expect(firstOf(screen.getAllByLabelText(/^Reorder /u)).props.accessibilityLabel).toContain(String(second?.name));
+  });
+
+  it("sends nothing for a move that leaves the row where it is", async () => {
+    const records: ShowcaseApiRecord[] = [];
+    await renderShowcaseExample(<DataGrid14Example />, "example", { record: (made): number => records.push(made) });
+    await settle();
+
+    await fireEvent(firstOf(screen.getAllByLabelText(/^Reorder /u).toReversed()), "accessibilityAction", {
+      nativeEvent: { actionName: "down" },
+    });
+    await settle();
+
+    expect(records.at(0)?.writes).toEqual([]);
+  });
+
+  it("says why the API refused a removal", async () => {
+    await renderShowcaseExample(<DataGrid22Example />, "example", { refuseWrites: true });
+    await settle();
+    const member = String(firstOf(storedRows("mobile-employees-crud") ?? []).name);
+
+    await fireEvent.press(screen.getByRole("button", { name: `Actions for ${member}` }));
+    await settle();
+    await fireEvent.press(screen.getByRole("menuitem", { name: "Remove" }));
+    await settle();
+
+    expect(screen.getByText(`${member} was not removed: The server refused this row`)).toBeOnTheScreen();
+  });
+
+  it("says why the API refused a move", async () => {
+    await renderShowcaseExample(<DataGrid14Example />, "example", { refuseWrites: true });
+    await settle();
+
+    await fireEvent(firstOf(screen.getAllByLabelText(/^Reorder /u)), "accessibilityAction", {
+      nativeEvent: { actionName: "down" },
+    });
+    await settle();
+
+    expect(screen.getByText("The row was not moved")).toBeOnTheScreen();
   });
 });
 

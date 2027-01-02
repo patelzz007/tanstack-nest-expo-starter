@@ -114,19 +114,19 @@ const EXAMPLES: readonly (readonly [string, () => React.JSX.Element, string, str
   ["11", (): React.JSX.Element => <DataGrid11Example />, "mobile-people", "name"],
   ["12", (): React.JSX.Element => <DataGrid12Example />, "mobile-people", "name"],
   ["13", (): React.JSX.Element => <DataGrid13Example />, "mobile-people", "name"],
-  ["14", (): React.JSX.Element => <DataGrid14Example />, "mobile-people", "name"],
+  ["14", (): React.JSX.Element => <DataGrid14Example />, "mobile-people-order", "name"],
   ["15", (): React.JSX.Element => <DataGrid15Example />, "mobile-people", "name"],
   ["16", (): React.JSX.Element => <DataGrid16Example />, "mobile-people", "name"],
   ["17", (): React.JSX.Element => <DataGrid17Example />, "mobile-people", "name"],
   ["18", (): React.JSX.Element => <DataGrid18Example />, "mobile-people", "name"],
-  ["19", (): React.JSX.Element => <DataGrid19Example />, "mobile-people", "name"],
+  ["19", (): React.JSX.Element => <DataGrid19Example />, "mobile-people-added", "name"],
   ["20", (): React.JSX.Element => <DataGrid20Example />, "mobile-people", "name"],
   ["21", (): React.JSX.Element => <DataGrid21Example />, "mobile-people", "name"],
-  ["22", (): React.JSX.Element => <DataGrid22Example />, "mobile-employees-12", "name"],
-  ["23", (): React.JSX.Element => <DataGrid23Example />, "mobile-employees-12", "name"],
-  ["24", (): React.JSX.Element => <DataGrid24Example />, "mobile-employees-12", "name"],
-  ["25", (): React.JSX.Element => <DataGrid25Example />, "mobile-employees-12", "name"],
-  ["26", (): React.JSX.Element => <DataGrid26Example />, "mobile-employees-12", "name"],
+  ["22", (): React.JSX.Element => <DataGrid22Example />, "mobile-employees-crud", "name"],
+  ["23", (): React.JSX.Element => <DataGrid23Example />, "mobile-employees-crud", "name"],
+  ["24", (): React.JSX.Element => <DataGrid24Example />, "mobile-employees-6", "name"],
+  ["25", (): React.JSX.Element => <DataGrid25Example />, "mobile-employees-6", "name"],
+  ["26", (): React.JSX.Element => <DataGrid26Example />, "mobile-employees-6", "name"],
   ["27", (): React.JSX.Element => <DataGrid27Example />, "mobile-log-rows", "email"],
   ["28", (): React.JSX.Element => <DataGrid28Example />, "mobile-log-rows-60", "email"],
   ["29", (): React.JSX.Element => <DataGrid29Example />, "mobile-employees-12", "name"],
@@ -285,7 +285,7 @@ describe("the admin list (22)", () => {
 
     await fireEvent.changeText(screen.getByLabelText("Search members"), " ava ");
     await settle();
-    expect(askedOf(record(), "mobile-employees-12").at(-1)?.search).toBe("ava");
+    expect(askedOf(record(), "mobile-employees-crud").at(-1)?.search).toBe("ava");
     await fireEvent.changeText(screen.getByLabelText("Search members"), "");
     await settle();
 
@@ -293,7 +293,7 @@ describe("the admin list (22)", () => {
     await settle();
     await fireEvent.press(screen.getByRole("checkbox", { name: /^Blocked/u }));
     await settle();
-    expect(askedOf(record(), "mobile-employees-12").at(-1)?.filter?.children).toEqual([
+    expect(askedOf(record(), "mobile-employees-crud").at(-1)?.filter?.children).toEqual([
       { kind: "condition", field: "status", operator: "in", values: ["Blocked"] },
     ]);
     await fireEvent.press(firstOf(screen.getAllByRole("button", { name: "Status" })));
@@ -301,7 +301,7 @@ describe("the admin list (22)", () => {
     await fireEvent.press(screen.getByRole("checkbox", { name: /^Blocked/u }));
     await settle();
 
-    const member = textOf(firstRow("mobile-employees-12"), "name");
+    const member = textOf(firstRow("mobile-employees-crud"), "name");
     await fireEvent.press(screen.getByRole("button", { name: `Actions for ${member}` }));
     await settle();
     await fireEvent.press(screen.getByRole("menuitem", { name: "Block" }));
@@ -309,18 +309,21 @@ describe("the admin list (22)", () => {
     expect(record().changes.at(-1)?.body).toEqual(expect.objectContaining({ changes: { status: "Blocked" } }));
     expect(screen.getByText(`${member} is Blocked`)).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole("button", { name: `Actions for ${member}` }));
-    await settle();
-    await fireEvent.press(screen.getByRole("menuitem", { name: "Remove" }));
-    await settle();
-    expect(screen.getByText(`A demo: ${member} was not removed`)).toBeOnTheScreen();
-
     jest.spyOn(Clipboard, "setStringAsync").mockResolvedValue(true);
     await fireEvent.press(screen.getByRole("button", { name: `Actions for ${member}` }));
     await settle();
     await fireEvent.press(screen.getByRole("menuitem", { name: "Copy email" }));
     await settle();
-    expect(screen.getByText(`Copied ${textOf(firstRow("mobile-employees-12"), "email")}`)).toBeOnTheScreen();
+    expect(screen.getByText(`Copied ${textOf(firstRow("mobile-employees-crud"), "email")}`)).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole("button", { name: `Actions for ${member}` }));
+    await settle();
+    await fireEvent.press(screen.getByRole("menuitem", { name: "Remove" }));
+    await settle();
+    expect(screen.getByText(`Removed ${member}`)).toBeOnTheScreen();
+    expect(record().writes.at(-1)?.call).toBe(
+      `DELETE /showcase-datasets/mobile-employees-crud/rows/${String(firstRow("mobile-employees-crud").id)}`,
+    );
   });
 });
 

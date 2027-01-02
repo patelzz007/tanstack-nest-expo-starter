@@ -3,7 +3,7 @@ import * as React from "react";
 import { Text, View } from "react-native";
 
 import { FooterGrid } from "./data-grid-footer";
-import { formatUsd, summarize, type Employee, type Summary } from "./data-grid-sample-records";
+import { type EmployeeFigures, formatUsd, type Summary } from "./data-grid-sample-records";
 
 const LABEL_SPAN = 2;
 
@@ -28,10 +28,10 @@ function wholeNumber(value: number): string {
   return String(Math.round(value));
 }
 
-/** Under Balance and Transactions, each column's average over the rows on screen, and its range. */
-export function aggregateFooter(rows: readonly Employee[]): readonly DataGridFootRow[] {
-  const balances = summarize(rows.map((employee: Employee): number => employee.balance));
-  const transactions = summarize(rows.map((employee: Employee): number => employee.transactions));
+/** Under Balance and Transactions, each column's average over the rows shown, and its range, as the API worked them out. */
+export function aggregateFooter(figures: EmployeeFigures): readonly DataGridFootRow[] {
+  const balances = figures.balance;
+  const { transactions } = figures;
   return [
     {
       key: "aggregate",
