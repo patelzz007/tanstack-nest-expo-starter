@@ -155,15 +155,17 @@ describe("E1 customer management", () => {
     await user.click(within(rowOf(customer.id)).getByRole("checkbox"));
     await user.click(within(screen.getByRole("group", { name: "Bulk actions" })).getByRole("button", { name: "Assign manager" }));
     await waitFor((): void => {
-      expect(api.matching.at(0)?.change).toEqual({
-        match: {
-          filter: {
-            kind: "group",
-            combinator: "and",
-            children: [{ kind: "condition", field: "id", operator: "in", values: [customer.id] }],
-          },
-          search: "",
+      const picked = {
+        filter: {
+          kind: "group",
+          combinator: "and",
+          children: [{ kind: "condition", field: "id", operator: "in", values: [customer.id] }],
         },
+        search: "",
+      };
+      expect(api.matching.at(0)?.change).toEqual({
+        match: picked,
+        confirmed: { match: picked, count: 1 },
         changes: { accountManager: other },
       });
     });

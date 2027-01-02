@@ -11,9 +11,11 @@ import {
   type GridFacetValue,
   type GridFilterCondition,
   type GridFilterGroup,
+  type GridMatch,
   type GridPage,
   type GridQuery,
   type ShowcaseCellValue,
+  type ShowcaseRowsChange,
 } from "@repo/contracts";
 import {
   csvExportWriter,
@@ -170,8 +172,8 @@ export function ExtraScenario({
 }
 
 /**
- * The key figures of a dataset, as the API worked them out when it made the dataset. The render waits for them, on
- * the server too, so the first HTML carries them.
+ * The key figures of a dataset, as the API works them out from its rows now (#51): a write refetches them, so they
+ * follow every edit. The render waits for them, on the server too, so the first HTML carries them.
  */
 export function useExtraKpis(datasetId: string): readonly ShowcaseKpi[] {
   const meta = useShowcaseDatasetMeta(datasetId);
@@ -321,22 +323,38 @@ function targetParts(target: GridRecordTarget, where: GridFilterGroup | null): G
   return [...picked, ...(where === null ? [] : where.combinator === "and" ? where.children : [where])];
 }
 
+/** The match of the rows `children` keep, with `target`'s search. */
+function matchOf(target: GridRecordTarget, children: GridFilterGroup["children"]): GridMatch {
+  return {
+    filter: children.length === 0 ? null : { kind: "group", combinator: "and", children },
+    search: target.kind === "rows" ? "" : target.search,
+  };
+}
+
+/**
+ * The rows the person confirmed: the picked rows and how many, or every row matching and the number they confirmed.
+ * A server that does not count gave no number to confirm.
+ */
+function confirmedOf(target: GridRecordTarget): ShowcaseRowsChange["confirmed"] {
+  const count = target.kind === "rows" ? target.rowIds.length : target.count;
+  return count === null ? undefined : { match: matchOf(target, targetParts(target, null)), count };
+}
+
 /**
  * The one write that makes `change` on every row `target` reaches: the picked rows by id, or every row its filter and
- * search match, less the ones left out. A pick of no rows writes nothing.
+ * search match, less the ones left out. It names the rows the person confirmed, so the API changes nothing, as a
+ * conflict, when they are another number now. A pick of no rows writes nothing.
  */
 export function matchingWrite(datasetId: string, target: GridRecordTarget, change: UniformChange): readonly ShowcaseRowWrite[] {
   if (target.kind === "rows" && target.rowIds.length === 0) return [];
-  const children = targetParts(target, change.where);
+  const confirmed = confirmedOf(target);
   return [
     {
       kind: "changeMatching",
       datasetId,
-      match: {
-        filter: children.length === 0 ? null : { kind: "group", combinator: "and", children },
-        search: target.kind === "rows" ? "" : target.search,
-      },
+      match: matchOf(target, targetParts(target, change.where)),
       changes: change.changes,
+      ...(confirmed === undefined ? {} : { confirmed }),
     },
   ];
 }

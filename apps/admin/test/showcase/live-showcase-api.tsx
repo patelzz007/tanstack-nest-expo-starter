@@ -145,7 +145,15 @@ function writeAnswers(datasetOf: (datasetId: string) => LiveDataset): ShowcaseAn
     changeMatching: ({ datasetId, change }: AskedChangeMatching) => {
       const dataset = datasetOf(datasetId);
       const { fields, rowId } = dataset.stored.meta;
-      const matched = selectRows(dataset.rows, recordCatalog(fields, rowId), { ...change.match, sorting: [] }, "body.match");
+      const catalog = recordCatalog(fields, rowId);
+      const { confirmed } = change;
+      if (
+        confirmed !== undefined &&
+        selectRows(dataset.rows, catalog, { ...confirmed.match, sorting: [] }, "body.confirmed").length !== confirmed.count
+      ) {
+        return "CONFLICT";
+      }
+      const matched = selectRows(dataset.rows, catalog, { ...change.match, sorting: [] }, "body.match");
       for (const row of matched) {
         const found = dataset.find(dataset.idOf(row));
         if (found !== undefined) dataset.replace(found.position, { ...found.row, ...change.changes });

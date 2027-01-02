@@ -92,9 +92,12 @@ describe("E9 risk register", () => {
       expect(choiceNamed(`Status of ${risk.id}, ${risk.title}`).textContent).toContain("Closed");
     });
     expect(changes.at(2)?.change.changes).toEqual({ status: "closed" });
-    expect(
-      screen.getByRole("region", { name: "Key figures of the register" }).querySelector('[data-kpi-id="high"]'),
-    ).not.toBeNull();
+    // The API counts the high risks again after the rating: one more, unless the risk was high already.
+    const high = RISKS.filter((row) => row.band === "high").length + (risk.band === "high" ? 0 : 1);
+    await waitFor((): void => {
+      const figure = screen.getByRole("region", { name: "Key figures of the register" }).querySelector('[data-kpi-id="high"]');
+      expect(figure?.textContent).toContain(String(high));
+    });
     await expectAccessible();
   });
 });

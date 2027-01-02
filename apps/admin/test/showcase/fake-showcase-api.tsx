@@ -141,8 +141,8 @@ export interface ShowcaseAnswers {
   readonly add?: (asked: AskedAdd) => ShowcaseRowVersion | "VALIDATION_FAILED";
   /** How a removal ends: removed, or a conflict. */
   readonly remove?: (asked: AskedRemove) => "removed" | "CONFLICT";
-  /** How a change of all matching rows ends: how many changed, or a refusal. */
-  readonly changeMatching?: (asked: AskedChangeMatching) => ShowcaseRowsChanged | "VALIDATION_FAILED";
+  /** How a change of all matching rows ends: how many changed, a refusal, or a conflict (the rows confirmed are not). */
+  readonly changeMatching?: (asked: AskedChangeMatching) => ShowcaseRowsChanged | "VALIDATION_FAILED" | "CONFLICT";
   /** How a copy of a row ends: the copy's id and version, or a 404 for a row the test does not hold. */
   readonly copy?: (asked: {
     readonly datasetId: string;
@@ -263,7 +263,14 @@ function writeAnswer(call: ReceivedCall, answers: ShowcaseAnswers): Response {
       : success(showcaseDatasets.addRow, ended);
   }
   if (call.method === "PATCH" && rows !== undefined && answers.changeMatching !== undefined) {
-    const ended = answers.changeMatching({ datasetId: rows, change: ShowcaseRowsChangeSchema.parse(call.body) });
+    const change = ShowcaseRowsChangeSchema.parse(call.body);
+    const ended = answers.changeMatching({ datasetId: rows, change });
+    if (ended === "CONFLICT") {
+      return failure(
+        "CONFLICT",
+        `${String(change.confirmed?.count)} rows were confirmed, but others match now. Check the rows and retry`,
+      );
+    }
     return ended === "VALIDATION_FAILED"
       ? failure("VALIDATION_FAILED", "The change is not valid")
       : success(showcaseDatasets.changeMatching, ended);

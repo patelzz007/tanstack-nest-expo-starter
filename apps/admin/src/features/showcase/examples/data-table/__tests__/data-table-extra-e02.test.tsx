@@ -132,6 +132,22 @@ describe("E2 order management", () => {
     expect(changes.at(1)).toMatchObject({ rowId: open.id, change: { changes: { status: "cancelled" } } });
   });
 
+  it("changes no order when the orders confirmed are fewer by the time the change arrives, and says so", async () => {
+    const user = userEvent.setup();
+    const { api } = await renderE2();
+    await user.click(screen.getByRole("checkbox", { name: "Select all rows on this page" }));
+    await user.click(await screen.findByRole("button", { name: `Select all ${String(ORDERS.length)} matching rows` }));
+    await user.click(within(screen.getByRole("group", { name: "Bulk actions" })).getByRole("button", { name: "Mark packed" }));
+    const dialog = await screen.findByRole("alertdialog", { name: `Mark packed ${String(ORDERS.length)} rows?` });
+    api.drop(ORDERS.at(-1)?.id ?? "");
+    await user.click(within(dialog).getByRole("button", { name: "Mark packed" }));
+
+    expect(await screen.findByText(/Mark packed was not done: some of these rows were changed by someone else/u)).toBeTruthy();
+    expect(api.rows().filter((row) => row["status"] === "packed")).toHaveLength(
+      ORDERS.filter((order) => order.status === "packed").length,
+    );
+  });
+
   it("marks every matching order packed after the count is confirmed, then filters by status on the server", async () => {
     const user = userEvent.setup();
     const { api } = await renderE2();
@@ -154,6 +170,7 @@ describe("E2 order management", () => {
         search: "",
       },
       changes: { status: "packed", stepsDone: 3 },
+      confirmed: { match: { filter: null, search: "" }, count: ORDERS.length },
     });
     expect(api.rows().filter((row) => row["status"] === "placed")).toHaveLength(0);
 

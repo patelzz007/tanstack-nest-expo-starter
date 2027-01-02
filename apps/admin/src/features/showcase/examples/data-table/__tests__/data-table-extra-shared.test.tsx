@@ -188,6 +188,22 @@ describe("one change of every matching row", () => {
     expect(matchingWrite("fruit", allMatching({ search: "a" }), change)).toEqual([
       { kind: "changeMatching", datasetId: "fruit", match: { filter: null, search: "a" }, changes: { name: "kiwi" } },
     ]);
+    const picked = {
+      kind: "group",
+      combinator: "and",
+      children: [{ kind: "condition", field: "id", operator: "in", values: ["F0"] }],
+    };
+    expect(matchingWrite("fruit", { kind: "rows", rowIds: ["F0"] }, change)).toEqual([
+      {
+        kind: "changeMatching",
+        datasetId: "fruit",
+        match: { filter: picked, search: "" },
+        changes: { name: "kiwi" },
+        confirmed: { match: { filter: picked, search: "" }, count: 1 },
+      },
+    ]);
+    const [counted] = matchingWrite("fruit", allMatching({ search: "a", count: 4 }), { where: filter, changes: {} });
+    expect(counted?.kind === "changeMatching" && counted.confirmed).toEqual({ match: { filter: null, search: "a" }, count: 4 });
     const [write] = matchingWrite("fruit", allMatching({ filter, excludedRowIds: ["F1"] }), {
       where: { kind: "group", combinator: "or", children: [] },
       changes: {},

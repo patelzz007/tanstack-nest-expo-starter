@@ -10,6 +10,7 @@ import {
   type GridFacet,
   type GridFacets,
   type GridFacetValue,
+  GridFilterGroupSchema,
   type ShowcaseDatasetMeta,
   ShowcaseFieldSchema,
   type ShowcaseRow,
@@ -38,6 +39,7 @@ const StoredFileSchema = z.object({
   id: z.string(),
   scenario: ShowcaseScenarioSchema,
   rowId: z.string(),
+  generated: z.boolean(),
   fields: z.array(ShowcaseFieldSchema),
   columns: z.array(z.json()),
   workbook: z.json(),
@@ -72,6 +74,57 @@ export function storedMeta(datasetId: string): ShowcaseDatasetMeta {
   };
 }
 
+/** What the API reads of a stored key figure: its value, and what it sums up, of which rows, times what. */
+const KeyFigureSchema = z.object({
+  value: z.record(z.string(), z.json()),
+  source: z
+    .object({
+      columnId: z.string(),
+      aggregation: z.enum(["sum", "count", "average", "min", "max"]),
+      where: GridFilterGroupSchema.optional(),
+      factor: z.number().optional(),
+    })
+    .optional(),
+});
+
+/** The numbers of `field` among `rows`. */
+function numbersOf(rows: readonly ShowcaseRow[], field: string): number[] {
+  return rows.flatMap((row: ShowcaseRow): number[] => {
+    const parsed = z.number().safeParse(row[field]);
+    return parsed.success ? [parsed.data] : [];
+  });
+}
+
+/** A key figure of `rows`, as the API works it out: a count of the rows with a value, or of the numbers a sum, a mean or a bound. */
+function keyFigureOf(rows: readonly ShowcaseRow[], field: string, aggregation: string): number | null {
+  if (aggregation === "count") return rows.filter((row): boolean => row[field] !== null && row[field] !== undefined).length;
+  const numbers = numbersOf(rows, field);
+  const sum = numbers.reduce((total: number, value: number): number => total + value, 0);
+  if (aggregation === "sum") return sum;
+  if (numbers.length === 0) return null;
+  if (aggregation === "average") return sum / numbers.length;
+  return aggregation === "min" ? Math.min(...numbers) : Math.max(...numbers);
+}
+
+/**
+ * The description of `datasetId` with its key figures worked out from `rows`, the rows held now, as the API works them
+ * out on every read (#51): each one that sums up a column, of the rows its `where` keeps, times its factor. A
+ * generated dataset's rows are a test's few, not the API's, so its figures stay as stored.
+ */
+export function metaOver(datasetId: string, rows: readonly ShowcaseRow[]): ShowcaseDatasetMeta {
+  const meta = storedMeta(datasetId);
+  if (storedFile(datasetId).generated) return meta;
+  const kpis = meta.kpis.map((kpi): z.core.util.JSONType => {
+    const { value, source } = KeyFigureSchema.parse(kpi);
+    if (source === undefined) return kpi;
+    const kept = source.where === undefined ? rows : matchRows(rows, { filter: source.where, search: "", sorting: [] });
+    const figure = keyFigureOf(kept, source.columnId, source.aggregation);
+    const current = figure === null ? null : figure * (source.factor ?? 1);
+    return { ...z.record(z.string(), z.json()).parse(kpi), value: { ...value, current } };
+  });
+  return { ...meta, kpis };
+}
+
 /** The values of `field` among `rows`, with how many rows hold each, as the API counts them. */
 export function facetOf(rows: readonly ShowcaseRow[], field: string): GridFacet {
   const counts = new Map<string | number | boolean | null, number>();
@@ -94,6 +147,8 @@ export interface ServedDataset {
   readonly rows: () => readonly ShowcaseRow[];
   /** Each change of all matching rows it was sent, in order. */
   readonly matching: readonly AskedChangeMatching[];
+  /** Takes a row away, as someone else's removal would, so a count confirmed before is out of date. */
+  readonly drop: (rowId: string) => void;
 }
 
 /** What a served dataset answers a change with: by default its new version, once the change is kept. */
@@ -102,7 +157,8 @@ export type ChangeAnswer = (asked: AskedChange) => ShowcaseRowVersion | "CONFLIC
 /**
  * The API of `datasetId` over `rows` (by default the stored ones): pages and counts of them, its stored description,
  * and changes that are kept, of one row or of every matching one. Any other dataset is a 404. `refuse`, when given,
- * answers a change in place of keeping it, and refuses every change of matching rows.
+ * answers a change in place of keeping it, and refuses every change of matching rows. A change of matching rows whose
+ * confirmed rows are another number now is a conflict, as the API's is.
  */
 export function servedDataset(
   datasetId: string,
@@ -124,21 +180,29 @@ export function servedDataset(
     return { rowId: asked.rowId, version };
   };
   const matching: AskedChangeMatching[] = [];
-  const changeMatching = (asked: AskedChangeMatching): ShowcaseRowsChanged | "VALIDATION_FAILED" => {
+  const changeMatching = (asked: AskedChangeMatching): ShowcaseRowsChanged | "VALIDATION_FAILED" | "CONFLICT" => {
     if (refuse !== undefined) return "VALIDATION_FAILED";
     matching.push(asked);
+    // The API changes nothing when the rows the person confirmed are another number now.
+    const { confirmed } = asked.change;
+    if (confirmed !== undefined && matchRows(held, { ...confirmed.match, sorting: [] }).length !== confirmed.count)
+      return "CONFLICT";
     const matched = new Set(matchRows(held, { ...asked.change.match, sorting: [] }));
     held = held.map((row): ShowcaseRow => (matched.has(row) ? { ...row, ...asked.change.changes } : row));
     return { changed: matched.size };
   };
   return {
     matching,
+    drop: (rowId: string): void => {
+      held = held.filter((row): boolean => row["id"] !== rowId);
+    },
     answer,
     answers: {
       facets,
       change,
       changeMatching,
-      meta: (id: string) => (id === datasetId ? storedMeta(datasetId) : null),
+      // The API works the key figures out of the rows it holds now, edits included.
+      meta: (id: string) => (id === datasetId ? metaOver(datasetId, held) : null),
       // The API groups, totals and pivots the rows it holds now, edits included.
       analytics: ({ request }) => analyticsOf(storedMeta(datasetId), held, request),
       // The API writes the rows it holds now, edits included.
