@@ -19,12 +19,26 @@ describe("defineDownload", () => {
       shape: "file",
       queueable: false,
       mediaType: "text/csv",
+      mediaTypes: ["text/csv"],
       fileName: "report.csv",
     });
     expect(download.output.parse("a,b\r\n")).toBe("a,b\r\n");
     expectTypeOf(download.path).toEqualTypeOf<"/reports/:id/export">();
     expectTypeOf(download).toExtend<DownloadEndpoint>();
     expectTypeOf(download).toExtend<Endpoint>();
+  });
+
+  it("lists the other files it may answer with after its own", () => {
+    const either = defineDownload({
+      method: "GET",
+      path: "/reports/export",
+      input: {},
+      mediaType: "text/csv",
+      otherMediaTypes: ["application/pdf"],
+      fileName: "report.csv",
+    });
+
+    expect(either.mediaTypes).toEqual(["text/csv", "application/pdf"]);
   });
 
   it("reads and sends its input as a JSON endpoint does", () => {

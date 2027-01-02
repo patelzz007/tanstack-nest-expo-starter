@@ -351,6 +351,20 @@ export const GridTimeZoneSchema = z
   .max(MAX_TIME_ZONE_LENGTH)
   .refine(isKnownTimeZone, { error: "Name a time zone such as Asia/Kuala_Lumpur or UTC" });
 
+/** The files an export may be written as: CSV, an Excel workbook, or a PDF of pages. */
+export const GridExportFormatSchema = z.enum(["csv", "xlsx", "pdf"]);
+export type GridExportFormat = z.infer<typeof GridExportFormatSchema>;
+
+/** The media type of each file an export may be written as. */
+export const GRID_EXPORT_MEDIA_TYPES = {
+  csv: "text/csv",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  pdf: "application/pdf",
+} satisfies Readonly<Record<GridExportFormat, string>>;
+
+/** The longest title of an exported file: the sheet of a workbook, the heading of a PDF. */
+export const GRID_MAX_EXPORT_TITLE_LENGTH = 120;
+
 /** One column of an export: the field it reads and the heading it gets. */
 export const GridExportColumnSchema = z.strictObject({
   field: GridFieldSchema,
@@ -375,6 +389,16 @@ export const GridExportRequestSchema = GridQuerySchema.pick({ sorting: true, fil
   timeZone: GridTimeZoneSchema,
 });
 export type GridExportRequest = z.infer<typeof GridExportRequestSchema>;
+
+/**
+ * An export that may be written as any of the formats (#51): CSV unless `format` says otherwise. `title` names the
+ * workbook's sheet and heads the PDF's first page.
+ */
+export const GridFileExportRequestSchema = GridExportRequestSchema.extend({
+  format: GridExportFormatSchema.default("csv"),
+  title: z.string().trim().min(1).max(GRID_MAX_EXPORT_TITLE_LENGTH).default("Export"),
+});
+export type GridFileExportRequest = z.infer<typeof GridFileExportRequestSchema>;
 
 /** How many columns one facet request may count. */
 export const GRID_MAX_FACET_FIELDS = 8;

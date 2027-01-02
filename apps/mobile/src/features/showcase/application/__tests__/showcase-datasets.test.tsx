@@ -114,7 +114,16 @@ describe("the showcase's datasets", () => {
 
     expect(text).toBe(FAKE_CSV);
     expect(record.exports).toEqual([
-      { sorting: [], filter: PAID, search: "", columns: [{ field: "id", header: "Invoice" }], timeZone: "Asia/Kuala_Lumpur" },
+      {
+        sorting: [],
+        filter: PAID,
+        search: "",
+        columns: [{ field: "id", header: "Invoice" }],
+        timeZone: "Asia/Kuala_Lumpur",
+        // The contract's defaults: a CSV, under the default title.
+        format: "csv",
+        title: "Export",
+      },
     ]);
   });
 });

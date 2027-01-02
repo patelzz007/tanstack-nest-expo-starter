@@ -153,8 +153,13 @@ describe("the showcase datasets' endpoints", () => {
     expect(ShowcaseDatasetMetaSchema.safeParse({ ...meta, fields: [{ ...field, kind: "list" }] }).success).toBe(false);
   });
 
-  it("exports a dataset as a CSV file", () => {
+  it("exports a dataset as a CSV file, or as the workbook or PDF a request asks for", () => {
     expect(showcaseDatasets.export).toMatchObject({ kind: "download", method: "QUERY", mediaType: "text/csv" });
+    expect(showcaseDatasets.export.mediaTypes).toEqual([
+      "text/csv",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "application/pdf",
+    ]);
   });
 });
 

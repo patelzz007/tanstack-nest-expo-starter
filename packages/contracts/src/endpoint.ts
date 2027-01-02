@@ -76,9 +76,11 @@ export interface DownloadEndpoint<
   TInput extends InputParts = InputParts,
   TOutput extends z.ZodType = z.ZodType,
 > extends EndpointBase<"download", TMethod, TPath, "file", TInput, TOutput, false> {
-  /** The media type of the file, such as `text/csv`. */
+  /** The media type of the file, such as `text/csv`: what it answers with unless the request asks for another. */
   readonly mediaType: string;
-  /** The name a browser saves it under. */
+  /** Every media type it may answer with, `mediaType` first: a request may ask for a workbook or a PDF, say. */
+  readonly mediaTypes: readonly string[];
+  /** The name a browser saves it under, unless the answer names its own. */
   readonly fileName: string;
 }
 
@@ -167,15 +169,19 @@ export function defineUpload<
   };
 }
 
-/** Defines a request that answers with a file. Its input is read as a JSON endpoint's is. */
+/**
+ * Defines a request that answers with a file. Its input is read as a JSON endpoint's is. `otherMediaTypes` are the other
+ * files it may answer with, as a request asks (an export as a workbook or a PDF).
+ */
 export function defineDownload<TMethod extends DownloadMethod, TPath extends RoutePath, TInput extends InputParts>(definition: {
   method: TMethod;
   path: TPath;
   input: TInput;
   mediaType: string;
+  otherMediaTypes?: readonly string[];
   fileName: string;
 }): DownloadEndpoint<TMethod, TPath, TInput, z.ZodString> {
-  const { method, path, input, mediaType, fileName } = definition;
+  const { method, path, input, mediaType, otherMediaTypes = [], fileName } = definition;
 
   return {
     kind: "download",
@@ -186,6 +192,7 @@ export function defineDownload<TMethod extends DownloadMethod, TPath extends Rou
     output: z.string(),
     queueable: false,
     mediaType,
+    mediaTypes: [mediaType, ...otherMediaTypes],
     fileName,
   };
 }

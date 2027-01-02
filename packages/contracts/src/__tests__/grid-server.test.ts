@@ -15,6 +15,9 @@ import {
   type GridFacets,
   GridFacetsSchema,
   type GridFacetValue,
+  GRID_EXPORT_MEDIA_TYPES,
+  GRID_MAX_EXPORT_TITLE_LENGTH,
+  GridFileExportRequestSchema,
   type GridMatch,
   GridMatchSchema,
   type GridSelectionScope,
@@ -137,6 +140,26 @@ describe("GridExportRequestSchema", () => {
   it("refuses a page or a grouping, which an export has no use for, and an unknown time zone", () => {
     expect(GridExportRequestSchema.safeParse({ ...request, grouping: [] }).success).toBe(false);
     expect(GridExportRequestSchema.safeParse({ ...request, timeZone: "Nowhere/Else" }).success).toBe(false);
+  });
+});
+
+describe("GridFileExportRequestSchema", () => {
+  const request: GridExportRequest = { sorting: [], ...match, columns: [{ field: "title", header: "Title" }], timeZone: "UTC" };
+
+  it("writes CSV titled Export unless the request names a format and a title", () => {
+    expect(GridFileExportRequestSchema.parse(request)).toEqual({ ...request, format: "csv", title: "Export" });
+    expect(GridFileExportRequestSchema.parse({ ...request, format: "xlsx", title: " Invoices " })).toMatchObject({
+      format: "xlsx",
+      title: "Invoices",
+    });
+    expect(GRID_EXPORT_MEDIA_TYPES.pdf).toBe("application/pdf");
+  });
+
+  it("refuses a format it cannot write, and an empty or overlong title", () => {
+    expect(GridFileExportRequestSchema.safeParse({ ...request, format: "json" }).success).toBe(false);
+    expect(GridFileExportRequestSchema.safeParse({ ...request, title: " " }).success).toBe(false);
+    const long = "t".repeat(GRID_MAX_EXPORT_TITLE_LENGTH + 1);
+    expect(GridFileExportRequestSchema.safeParse({ ...request, title: long }).success).toBe(false);
   });
 });
 

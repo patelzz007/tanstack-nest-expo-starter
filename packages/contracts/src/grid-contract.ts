@@ -10,6 +10,8 @@ import {
   GridBulkOutcomeSchema,
   GridExportRequestSchema,
   GridFacetRequestSchema,
+  GridFileExportRequestSchema,
+  GRID_EXPORT_MEDIA_TYPES,
   GridFacetsSchema,
   GridPageSchema,
   GridQuerySchema,
@@ -174,12 +176,13 @@ export const gridContract = {
       output: item(GridAnalyticsResultSchema(ShowcaseRowSchema)),
       queueable: false,
     }),
-    /** Every matching row, as a CSV file. */
+    /** Every matching row, as a CSV file, an Excel workbook or a PDF, as `format` asks. */
     export: defineDownload({
       method: "QUERY",
       path: "/showcase-datasets/:id/export",
-      input: { params: ShowcaseDatasetParamsSchema, body: GridExportRequestSchema },
-      mediaType: "text/csv",
+      input: { params: ShowcaseDatasetParamsSchema, body: GridFileExportRequestSchema },
+      mediaType: GRID_EXPORT_MEDIA_TYPES.csv,
+      otherMediaTypes: [GRID_EXPORT_MEDIA_TYPES.xlsx, GRID_EXPORT_MEDIA_TYPES.pdf],
       fileName: "dataset.csv",
     }),
     /** Changes some fields of one row. Held in the API's memory until it restarts. */
