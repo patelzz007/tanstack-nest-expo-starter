@@ -69,8 +69,7 @@ describe("scenario 16, Store KPI Board", () => {
     expect(groupIds(table)).toEqual(marketsBySales().map(groupIdOf));
     expect(rowIds(table)).toEqual(storesOf(HOME_MARKET));
     expect(kpiLabels("Key figures")).toEqual(["sales", "goalPace", "stores"]);
-    // A resizable column group's name ends with its resize handle's.
-    expect(screen.getByRole("columnheader", { name: /^This month against the prior year/u })).toBeDefined();
+    expect(screen.getByRole("columnheader", { name: "This month against the prior year" })).toBeDefined();
     const total = table.querySelector('tr[data-slot="data-table-total-row"]');
     expect(total?.textContent).toMatch(/Grand total/u);
     expect(total?.textContent).toMatch(/RM/u);

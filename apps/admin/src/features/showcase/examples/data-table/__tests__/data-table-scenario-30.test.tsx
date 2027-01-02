@@ -55,8 +55,7 @@ describe("scenario 30, Vendor SLA Scorecard", () => {
     expect(rowIds(table)).toEqual(slasByArea());
     expect(table.querySelectorAll('tr[data-slot="data-table-group-row"]')).toHaveLength(5);
     expect(table.querySelector('tr[data-slot="data-table-total-row"]')?.textContent).toMatch(/RM/u);
-    // A resizable column group's name ends with its resize handle's.
-    expect(screen.getByRole("columnheader", { name: /^The last twelve months/u })).toBeDefined();
+    expect(screen.getByRole("columnheader", { name: "The last twelve months" })).toBeDefined();
     expect(kpiLabels("Key figures")).toEqual(["credits", "cureNotices", "claims", "attainment"]);
     expect(await pageViolations()).toEqual([]);
   });
