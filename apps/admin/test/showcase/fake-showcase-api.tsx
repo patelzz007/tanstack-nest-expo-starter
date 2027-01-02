@@ -147,6 +147,7 @@ export interface ShowcaseAnswers {
     readonly datasetId: string;
     readonly rowId: string;
     readonly changes: ShowcaseRowCopy["changes"];
+    readonly afterRowId?: ShowcaseRowCopy["afterRowId"];
   }) => ShowcaseRowVersion | "NOT_FOUND";
   /** How a restore of a removed row ends: its id and version, or a 404. */
   readonly restore?: (asked: { readonly datasetId: string; readonly rowId: string }) => ShowcaseRowVersion | "NOT_FOUND";
@@ -278,7 +279,7 @@ function visitAnswer(call: ReceivedCall, answers: ShowcaseAnswers): Response {
     const rowId = decodeURIComponent(copiedRow);
     const ended =
       verb === "copy"
-        ? answers.copy?.({ datasetId: copied, rowId, changes: ShowcaseRowCopySchema.parse(call.body).changes })
+        ? answers.copy?.({ datasetId: copied, rowId, ...ShowcaseRowCopySchema.parse(call.body) })
         : answers.restore?.({ datasetId: copied, rowId });
     if (ended === undefined) return unknown(call);
     return ended === "NOT_FOUND"

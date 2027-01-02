@@ -359,7 +359,7 @@ describe("DataTable28Example: named views kept in the browser", () => {
 });
 
 describe("DataTable29Example: everything at once", () => {
-  it("views a row, duplicates and deletes it through the API, and adds a section at the end", async () => {
+  it("views a row, duplicates it right after itself and deletes it through the API, and adds a section at the top", async () => {
     const info = vi.spyOn(toastMessage, "info").mockImplementation((): string => "toast");
     const api = liveExamplesApi();
     render(<DataTable29Example />, { wrapper: api.Providers });
@@ -370,7 +370,15 @@ describe("DataTable29Example: everything at once", () => {
     info.mockRestore();
 
     await pickFromRowMenu("Actions for Cover page", "Duplicate");
-    await waitFor(() => expect(api.rows(KITCHEN_SINK_DATASET).at(-1)).toMatchObject({ id: "s-21", header: "Cover page (copy)" }));
+    await waitFor(() => expect(api.rows(KITCHEN_SINK_DATASET).at(1)).toMatchObject({ id: "s-21", header: "Cover page (copy)" }));
+    await waitFor(() =>
+      expect(
+        screen
+          .getAllByRole("button", { name: /^Actions for / })
+          .at(1)
+          ?.getAttribute("aria-label"),
+      ).toBe("Actions for Cover page (copy)"),
+    );
 
     await pickFromRowMenu("Actions for Cover page", "Delete");
     await waitFor((): void => {
@@ -378,7 +386,15 @@ describe("DataTable29Example: everything at once", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Add section" }));
-    await waitFor(() => expect(api.rows(KITCHEN_SINK_DATASET).at(-1)).toMatchObject({ id: "s-22", header: "Untitled section" }));
+    await waitFor(() => expect(api.rows(KITCHEN_SINK_DATASET).at(0)).toMatchObject({ id: "s-22", header: "Untitled section" }));
+    await waitFor(() =>
+      expect(
+        screen
+          .getAllByRole("button", { name: /^Actions for / })
+          .at(0)
+          ?.getAttribute("aria-label"),
+      ).toBe("Actions for Untitled section"),
+    );
     expect(api.rows(KITCHEN_SINK_DATASET).map((row) => row["id"])).not.toContain("s-1");
   });
 

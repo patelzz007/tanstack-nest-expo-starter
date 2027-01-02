@@ -71,13 +71,18 @@ class LiveDataset {
     return { rowId, version };
   }
 
-  /** Adds `row` at the end under a new id, made as the API makes one, and answers the id at version 1. */
-  public append(row: ShowcaseRow): ShowcaseRowVersion {
+  /**
+   * Adds `row` under a new id, made as the API makes one, and answers the id at version 1: at the end, or right after
+   * the row `afterRowId` (first for `null`), as the API places a row among its stored rows.
+   */
+  public append(row: ShowcaseRow, afterRowId: string | null | undefined = undefined): ShowcaseRowVersion {
     const rowId = this.nextId();
     const { rowId: idField, fields } = this.stored.meta;
     const numbered = fields.find(({ name }) => name === idField)?.kind === "number";
     this.issued.add(rowId);
-    this.rows.push({ ...row, [idField]: numbered ? Number(rowId) : rowId });
+    const at =
+      afterRowId === undefined ? this.rows.length : afterRowId === null ? 0 : (this.find(afterRowId)?.position ?? -1) + 1;
+    this.rows.splice(at, 0, { ...row, [idField]: numbered ? Number(rowId) : rowId });
     return { rowId, version: 1 };
   }
 
@@ -129,7 +134,7 @@ function writeAnswers(datasetOf: (datasetId: string) => LiveDataset): ShowcaseAn
     add: ({ datasetId, add }: AskedAdd) => {
       const dataset = datasetOf(datasetId);
       const empty = dataset.stored.meta.fields.map(({ name, kind }): [string, Cell] => [name, kind === "multi" ? [] : null]);
-      return dataset.append({ ...Object.fromEntries(empty), ...add.values });
+      return dataset.append({ ...Object.fromEntries(empty), ...add.values }, add.afterRowId);
     },
     remove: ({ datasetId, rowId, version }: AskedRemove) => {
       const dataset = datasetOf(datasetId);
@@ -147,10 +152,10 @@ function writeAnswers(datasetOf: (datasetId: string) => LiveDataset): ShowcaseAn
       }
       return { changed: matched.length };
     },
-    copy: ({ datasetId, rowId, changes }) => {
+    copy: ({ datasetId, rowId, changes, afterRowId }) => {
       const dataset = datasetOf(datasetId);
       const found = dataset.find(rowId);
-      return found === undefined ? "NOT_FOUND" : dataset.append({ ...found.row, ...changes });
+      return found === undefined ? "NOT_FOUND" : dataset.append({ ...found.row, ...changes }, afterRowId);
     },
     restore: ({ datasetId, rowId }) => datasetOf(datasetId).restore(rowId) ?? "NOT_FOUND",
     move: (asked: AskedMove) => moveAnswer(datasetOf(asked.datasetId), asked),

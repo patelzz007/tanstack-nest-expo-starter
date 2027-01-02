@@ -153,7 +153,7 @@ describe("DataTable2Example", () => {
 });
 
 describe("DataTable3Example", () => {
-  it("views a row, and duplicates and deletes it through the API", async () => {
+  it("views a row, and duplicates it right after itself and deletes it through the API", async () => {
     const user = userEvent.setup();
     const api = liveExamplesApi();
     render(<DataTable3Example />, { wrapper: api.Providers });
@@ -163,7 +163,8 @@ describe("DataTable3Example", () => {
     await user.click(await screen.findByRole("menuitem", { name: "View" }));
     await user.click(screen.getByRole("button", { name: "Actions for Cover page" }));
     await user.click(await screen.findByRole("menuitem", { name: "Duplicate" }));
-    await waitFor(() => expect(api.rows(ACTIONS_DATASET).at(-1)).toMatchObject({ id: "s-21", header: "Cover page (copy)" }));
+    await waitFor(() => expect(api.rows(ACTIONS_DATASET).at(1)).toMatchObject({ id: "s-21", header: "Cover page (copy)" }));
+    await waitFor(() => expect(rowIds().slice(0, 3)).toEqual(["s-1", "s-21", "s-2"]));
 
     await user.click(screen.getByRole("button", { name: "Actions for Cover page" }));
     await user.click(await screen.findByRole("menuitem", { name: "Delete" }));

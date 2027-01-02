@@ -11,9 +11,15 @@ import type { ShowcaseRowWrite } from "@/features/showcase/application/showcase-
 import { type PlannedChanges, type RowChangesCommand, servedBulkPort, type UniformChange } from "./data-table-extra-shared";
 import { getSectionId, type DocumentSection } from "./data-table-sample";
 
-/** A copy of a section with "(copy)" after its title: the API adds it last, under the next id. */
+/** A copy of a section with "(copy)" after its title: the API puts it right after the original, under the next id. */
 export function sectionCopy(datasetId: string, section: DocumentSection): ShowcaseRowWrite {
-  return { kind: "copy", datasetId, rowId: section.id, changes: { header: `${section.header} (copy)` } };
+  return {
+    kind: "copy",
+    datasetId,
+    rowId: section.id,
+    changes: { header: `${section.header} (copy)` },
+    afterRowId: section.id,
+  };
 }
 
 /** The removal of a section, whatever its version. */

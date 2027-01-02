@@ -57,8 +57,8 @@ export function publishSection(
 
 /**
  * The port of the row menu: each action reads its section from the API again, so it acts on what the API holds.
- * Publish answers after `delay`; Duplicate and Delete are sent to the API as a copy (last, with "(copy)" after the
- * title) and a removal.
+ * Publish answers after `delay`; Duplicate and Delete are sent to the API as a copy (right after the original, with
+ * "(copy)" after the title) and a removal.
  */
 export function sectionActionsPort(
   source: GridQueryPort<DocumentSection>,
@@ -90,7 +90,8 @@ export interface DataTable3ExampleProps {
 /**
  * The ⋯ menu at the end of each row, and the same menu on a right-click or Shift+F10. An action with `onSelect` runs in
  * the browser (View); an action without it is sent to the command port, which shows a spinner while it runs and a
- * "Try again" if it is refused: Publish, and Duplicate and Delete, which the API carries out (a copy goes last).
+ * "Try again" if it is refused: Publish, and Duplicate and Delete, which the API carries out (a copy goes right after
+ * its original).
  * `destructive` marks the entry that removes something.
  */
 export function DataTable3Example({ publishDelay = PUBLISH_LATENCY_MS }: DataTable3ExampleProps = {}): React.JSX.Element {

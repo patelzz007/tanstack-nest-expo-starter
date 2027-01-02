@@ -41,12 +41,13 @@ import { sectionActionWrites, sectionBulkPort } from "./data-table-section-write
 /** The API's twenty sections, this example's own copy: its writes change no other example's rows. */
 export const KITCHEN_SINK_DATASET = "document-sections-kitchen-sink";
 
-/** The section "Add section" adds, at the end: untitled, in progress, with nothing planned yet. */
+/** The section "Add section" adds, at the top (the API puts it first): untitled, in progress, with nothing planned yet. */
 export const NEW_SECTION: ShowcaseRowWrite = {
   kind: "add",
   datasetId: KITCHEN_SINK_DATASET,
   values: { header: "Untitled section", type: "Narrative", status: "In Process", target: 0, limit: 0, reviewer: "" },
   draftId: "new-section",
+  afterRowId: null,
 };
 
 /** The menu of each row: view it (in the browser), or copy or remove it (by the API, through `port`). */

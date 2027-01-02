@@ -16,12 +16,14 @@ import { STORED_SECTIONS } from "./data-table-examples-api";
 const COVER = DocumentSectionRowSchema.parse(STORED_SECTIONS.at(0));
 
 describe("the section examples' writes", () => {
-  it("copy a section with (copy) after its title, or remove it, and refuse one already gone", () => {
+  it("copy a section with (copy) after its title, right after it, or remove it, and refuse one already gone", () => {
     const duplicate: GridRowActionCommand = { type: "row.action", commandId: "c", actionId: "duplicate", rowId: "s-1" };
 
     expect(sectionActionWrites("sections", COVER, duplicate)).toEqual({
       ok: true,
-      changes: [{ kind: "copy", datasetId: "sections", rowId: "s-1", changes: { header: "Cover page (copy)" } }],
+      changes: [
+        { kind: "copy", datasetId: "sections", rowId: "s-1", changes: { header: "Cover page (copy)" }, afterRowId: "s-1" },
+      ],
     });
     expect(sectionActionWrites("sections", COVER, { ...duplicate, actionId: "delete" })).toEqual({
       ok: true,
