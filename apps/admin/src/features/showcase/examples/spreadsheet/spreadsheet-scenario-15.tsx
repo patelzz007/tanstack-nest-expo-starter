@@ -10,6 +10,7 @@
 // TODO(#51 engine): read-only cells — the actuals and worked-out lines are refused by the validator, but only a whole
 // column can be marked read-only for assistive technology.
 
+import type { ShowcaseRow } from "@repo/contracts";
 import {
   RETAIL_PNL_FORECAST_MONTHS,
   RETAIL_PNL_TOLERANCE_PERCENT,
@@ -17,7 +18,6 @@ import {
   SHOWCASE_CURRENCY,
   SHOWCASE_MONTHS,
   type RetailPnlLine,
-  type ShowcaseWorkbook,
 } from "@repo/contracts/showcase";
 import type { CellStyleToken, ColumnFormatInput, ConditionalRuleInput, PercentageReference } from "@repo/ui-kit-logic";
 import {
@@ -32,6 +32,7 @@ import {
 import * as React from "react";
 
 import { useShowcaseSheetRows } from "@/features/showcase/application/showcase-sheet-rows";
+import { useShowcaseWorkbookCommands, useShowcaseWorkbookSheet } from "@/features/showcase/application/showcase-workbook-sheet";
 
 import {
   inputCellValidator,
@@ -42,10 +43,11 @@ import {
   ScenarioSheetIntro,
   ScenarioWorkbookGate,
   SHEET_LOCALE,
-  sheetRecords,
+  sheetRecordOf,
   textOf,
   workbookSheet,
   type LoadedScenarioWorkbook,
+  type SheetRowReader,
   type SheetRecord,
 } from "./spreadsheet-scenario-parts";
 
@@ -65,12 +67,18 @@ const ANY_AMOUNT = 1e15;
 
 const AMOUNT_FORMAT: ColumnFormatInput = { type: "number", maximumFractionDigits: 1 };
 
-/** The records: the Outlook sheet's lines, with each input line's confidence after the workbook's columns. */
-export function outlookRecords(workbook: ShowcaseWorkbook, lines: readonly RetailPnlLine[]): SheetRecord[] {
-  return sheetRecords(workbook, OUTLOOK_SHEET).map((record): SheetRecord => {
-    const confidence = lines.find((line): boolean => line.id === record.id)?.confidence ?? null;
-    return { id: record.id, cells: new Map([...record.cells, ["confidence", confidence]]) };
-  });
+/** The column that is a field of the dataset's lines, saved to them: each line's confidence. */
+const LINE_FIELDS: ReadonlySet<string> = new Set(["confidence"]);
+
+/** Reads an Outlook sheet row the API serves as a record, with its line's confidence after the workbook's columns. */
+export function outlookRecords(lines: readonly RetailPnlLine[]): SheetRowReader<SheetRecord> {
+  const confidence = new Map(lines.map((line): [string, string | null] => [line.id, line.confidence]));
+  return {
+    parse: (row: ShowcaseRow): SheetRecord => {
+      const record = sheetRecordOf(row);
+      return { id: record.id, cells: new Map([...record.cells, ["confidence", confidence.get(record.id) ?? null]]) };
+    },
+  };
 }
 
 /** The columns, in the workbook's order (so its formulas' addresses hold), then the confidence. */
@@ -178,7 +186,9 @@ export function SpreadsheetScenario15Example(): React.JSX.Element {
 function Scenario15Sheet({ scenario }: { readonly scenario: LoadedScenarioWorkbook }): React.JSX.Element {
   const { workbook } = scenario;
   const lines = useShowcaseSheetRows(OUTLOOK_DATASET, RetailPnlLineSchema, workbookSheet(workbook, OUTLOOK_SHEET).rowIds.length);
-  const records = React.useMemo((): SheetRecord[] => outlookRecords(workbook, lines), [workbook, lines]);
+  const records = React.useMemo((): SheetRowReader<SheetRecord> => outlookRecords(lines), [lines]);
+  const source = useShowcaseWorkbookSheet(OUTLOOK_DATASET, OUTLOOK_SHEET, records);
+  const saves = useShowcaseWorkbookCommands(OUTLOOK_DATASET, OUTLOOK_SHEET, LINE_FIELDS);
   const features = React.useMemo((): SpreadsheetFeature[] => featuresOf(lines), [lines]);
   return (
     <div className="flex min-w-0 flex-col gap-3">
@@ -187,7 +197,8 @@ function Scenario15Sheet({ scenario }: { readonly scenario: LoadedScenarioWorkbo
         inputs="the tinted October to December (F) cells of the input lines, and their Confidence (High, Medium or Low). January to September are actuals; subtotals, margins, the full year and the variance are worked out. Amounts are in RM; rates are in percent."
       />
       <Spreadsheet<SheetRecord>
-        data={records}
+        source={source}
+        commandPort={saves}
         columns={COLUMNS}
         getRowId={recordId}
         features={features}

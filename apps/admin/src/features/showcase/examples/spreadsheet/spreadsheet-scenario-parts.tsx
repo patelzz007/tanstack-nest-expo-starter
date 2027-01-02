@@ -79,8 +79,13 @@ export function sheetRecordOf(row: z.core.util.JSONType): SheetRecord {
   return { id: String(id), cells: new Map(Object.entries(cells)) };
 }
 
-/** Reads the rows of a workbook's sheet (`useShowcaseWorkbookSheet`) as records. */
-export const SHEET_RECORDS = { parse: sheetRecordOf };
+/** What reads a workbook sheet's row the API serves (`useShowcaseWorkbookSheet`) into the sheet's record. */
+export interface SheetRowReader<TRecord> {
+  parse(row: z.core.util.JSONType): TRecord;
+}
+
+/** Reads the rows of a workbook's sheet as records. */
+export const SHEET_RECORDS: SheetRowReader<SheetRecord> = { parse: sheetRecordOf };
 
 /** A record's id, for `getRowId`. */
 export function recordId(record: SheetRecord): string {

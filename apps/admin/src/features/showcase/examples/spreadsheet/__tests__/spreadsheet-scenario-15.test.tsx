@@ -3,7 +3,7 @@
 // forecast pasted into October to December recalculates the full year and net revenue, undo puts it back, an actual
 // month and a bad confidence are refused, a variance past the tolerance is tinted, and axe finds nothing serious.
 import { RETAIL_PNL_FORECAST_MONTHS, RetailPnlLineSchema } from "@repo/contracts/showcase";
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -81,7 +81,7 @@ describe("SpreadsheetScenario15Example", () => {
 
   it("recalculates on a pasted forecast, and undo puts it back", async () => {
     const user = userEvent.setup();
-    await renderScenario(DATASET, <SpreadsheetScenario15Example />);
+    const { api } = await renderScenario(DATASET, <SpreadsheetScenario15Example />);
     const fullYear = amountAt("storeSales", "fullYear");
     const netRevenue = amountAt("netRevenue", "fullYear");
     await user.click(cellAt(WORKBOOK, "outlook", "storeSales", "2026-10"));
@@ -91,6 +91,13 @@ describe("SpreadsheetScenario15Example", () => {
     expect(amountAt("storeSales", "fullYear")).toBeCloseTo(fullYear + change, 1);
     expect(amountAt("netRevenue", "fullYear")).toBeCloseTo(netRevenue + change, 1);
     expect(amountAt("storeSales", "variance")).toBeCloseTo(fullYear + change - amountAt("storeSales", "budget"), 1);
+    await waitFor(() => {
+      expect(api.cells.at(0)?.changes).toEqual([
+        { rowId: "storeSales", columnId: "2026-10", value: 1000 },
+        { rowId: "storeSales", columnId: "2026-11", value: 2000 },
+        { rowId: "storeSales", columnId: "2026-12", value: 3000 },
+      ]);
+    });
     // A forecast this far under budget is past the tolerance.
     expect(cellAt(WORKBOOK, "outlook", "storeSales", "variance").className).not.toBe(
       cellAt(WORKBOOK, "outlook", "storeSales", "fullYear").className,
@@ -115,6 +122,29 @@ describe("SpreadsheetScenario15Example", () => {
     await user.keyboard("Sure{Enter}");
     expect(sheetStatus()).toBe("Confidence is High, Medium or Low.");
     await user.keyboard("{Escape}");
+  });
+
+  it("saves a confidence to its line on the API, and the sheet reads it back", async () => {
+    const user = userEvent.setup();
+    const { api } = await renderScenario(DATASET, <SpreadsheetScenario15Example />);
+    const confidence = (): Element | null =>
+      screen.getByRole("grid").querySelector(`[data-row-index="0"][data-column-index="16"]`);
+    const cell = confidence();
+    if (!(cell instanceof HTMLElement)) throw new Error("no confidence cell");
+    await user.click(cell);
+    await user.keyboard("High{Enter}");
+
+    await waitFor(() => {
+      expect(api.changes.at(0)).toMatchObject({
+        datasetId: DATASET,
+        rowId: "storeSales",
+        change: { changes: { confidence: "High" } },
+      });
+    });
+    expect(api.cells).toEqual([]);
+    await waitFor(() => {
+      expect(confidence()?.textContent).toBe("High");
+    });
   });
 });
 
