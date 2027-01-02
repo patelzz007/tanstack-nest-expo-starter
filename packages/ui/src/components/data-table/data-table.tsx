@@ -20,7 +20,6 @@ import {
   analyticsPivotSource,
   consoleGridWarnings,
   type GridAnalyticsPort,
-  gridWarning,
   gridQueryKey,
   type GridQueryPort,
   type GridRowSelection,
@@ -125,12 +124,6 @@ export interface DataTableProps<TData extends RowData> extends DataTableStatePro
   /** The read port through which a server sorts, filters, searches and pages the rows (the grid sends a `GridQuery`). */
   readonly source?: GridQueryPort<TData>;
   /**
-   * Rows to show as they are, without a `source`: the person's own input under review (a paste before it is sent,
-   * say), which no server holds yet. Nothing sorts, filters, searches or pages them in the browser (#51, round 2), so
-   * a table that lists those features is given a `source`: with `data` they do nothing, and the grid warns once.
-   */
-  readonly data?: readonly TData[];
-  /**
    * With the analytics features, the port through which a server groups, counts, aggregates and pivots the records
    * (the grid sends a `GridAnalyticsRequest`). It takes the place of `source`: the rows are the records
    * of the groups its answer opens.
@@ -171,17 +164,6 @@ export interface DataTableProps<TData extends RowData> extends DataTableStatePro
 }
 
 const NO_FEATURES: readonly DataTableFeature[] = [];
-/** The features that ask a server for rows: with `data` and no `source` they do nothing. */
-const QUERY_FEATURE_IDS: ReadonlySet<string> = new Set([
-  "sorting",
-  "filtering",
-  "globalSearch",
-  "filterBuilder",
-  "quickFilters",
-  "faceting",
-  "pagination",
-  "infiniteScroll",
-]);
 
 /** A slice pair, or nothing when neither half is given. */
 function pairOf<TValue, TSlice extends string>(
@@ -252,21 +234,6 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
   const labels: GridLabels = { ...(pack?.grid ?? DEFAULT_GRID_LABELS), ...props.labels };
   const id = React.useId();
   const announcer = useAnnouncer();
-  // Rows given as they are cannot be queried: a feature that would ask for another order, match or page does nothing.
-  const idle =
-    source === undefined && props.analyticsSource === undefined && props.data !== undefined
-      ? features
-          .filter((feature: DataTableFeature): boolean => QUERY_FEATURE_IDS.has(feature.id))
-          .map((feature: DataTableFeature): string => feature.id)
-          .join(", ")
-      : "";
-  React.useEffect((): void => {
-    if (idle === "") return;
-    warnings.warn(
-      gridWarning("invalid-option", "data", `Rows given as \`data\` show as they are; ${idle} need a source to do anything.`),
-    );
-  }, [idle, warnings]);
-
   // The server's page is read with the state the grid resolved on the previous render, so a change of sorting or
   // page goes out once, from the store, and the grid shows the page that comes back.
   const [query, setQuery] = React.useState<GridQuery | null>(null);
@@ -290,7 +257,7 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
   const treeRows = useTreeSource<TData>(source, query ?? QUERY_PLACEHOLDER, page, expanded, getRowId);
 
   const grid = useGrid<TData>({
-    data: analyticsSource !== undefined ? analyticsRows : source === undefined ? (props.data ?? noRows) : treeRows.rows,
+    data: analyticsSource !== undefined ? analyticsRows : source === undefined ? noRows : treeRows.rows,
     columns,
     getRowId,
     ...(getSubRows === undefined ? {} : { getSubRows }),
@@ -303,7 +270,7 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
     ...(props.state === undefined ? {} : { state: props.state }),
     ...(props.onStateChange === undefined ? {} : { onStateChange: props.onStateChange }),
     slices: slicePairsOf(props),
-    rowCount: analyticsSource !== undefined ? analyticsTotal : source === undefined ? (props.data?.length ?? 0) : page.total,
+    rowCount: analyticsSource !== undefined ? analyticsTotal : source === undefined ? 0 : page.total,
     labels: pack,
   });
   const { table, state, update, config, slots } = grid;
@@ -352,7 +319,7 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
         ? {
             kind: "ready",
             error: null,
-            total: props.data?.length ?? 0,
+            total: 0,
             stale: false,
             nextCursor: null,
             retry: (): void => undefined,

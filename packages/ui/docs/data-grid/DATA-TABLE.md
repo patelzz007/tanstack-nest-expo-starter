@@ -214,12 +214,12 @@ Sorting, filtering and searching always run on the server, whatever the row coun
 - **`source`**: a `GridQueryPort`, the read side under CQRS
   ([ADR-0034](../../../../docs/decisions/ADR-0034-data-grid-ports.md)). The grid sends a `GridQuery` and shows the page
   that comes back; TanStack's sorting, filtering and pagination are switched to manual. Pass one to every table.
-- **`data`** is only for rows no server holds yet, such as a paste under review before it is sent: they show exactly
-  as given. Nothing is sorted, filtered, searched or paged in the browser (#51, round 2; TanStack's client row models
-  are not registered), so a table of `data` that lists a query feature (sorting, filtering, search, the filter
-  builder, quick filters, faceting, pagination, infinite loading) warns once that it needs a `source`. A table with
-  neither shows its empty state. Tests serve their rows through a fake server (`packages/ui/test/served-data-table.tsx`
-  over `fakeGrid`), which answers through the API's engine.
+- **There is no `data` prop** (#51, round 2). Rows no server stores yet, such as a paste under review, go to the
+  server too: it reads and checks them and answers a page (the CSV import recipe's preview, `QUERY
+  /showcase-datasets/:id/import/preview`). Nothing is sorted, filtered, searched or paged in the browser, and
+  TanStack's client row models are not registered. A table with no port shows its empty state. Tests serve their rows
+  through a fake server (`packages/ui/test/served-data-table.tsx` over `fakeGrid`), which answers through the API's
+  engine.
 
 ```tsx
 import type { GridPage, GridQuery } from "@repo/contracts";
@@ -644,8 +644,8 @@ language forms its own plurals. Give only what differs.
   list once, and control the state you must keep.
 - **Do not build a new `source` on every render.** The read side loads again whenever the port object changes, so a
   port made during render loads for ever. Build it at module scope or in `useMemo`.
-- **Do not give a table `data` to query.** Pass a `source`: the server sorts, filters and searches (ADR-0054); `data`
-  rows only show as given. With both, `source` wins and `data` is ignored.
+- **Do not hold rows in the browser to show them.** Pass a `source`: the server sorts, filters and searches (ADR-0054),
+  rows the person has just typed or pasted included; a server preview reads them and stores nothing.
 - **Do not use `detailPanel()` and `expanding()` together.** They share the `expanded` slice, so opening a tree row
   would open its panel too.
 - **Do not give a local table cursor pages or `infiniteScroll()`.** Local rows page by offset: the pager replaces a

@@ -19,14 +19,6 @@ export const API_ENTRIES: readonly ApiEntry[] = [
         required: false,
       },
       {
-        name: "data",
-        type: "readonly TData[]",
-        defaultValue: null,
-        description:
-          "Rows to show as they are, without a `source`: the person's own input under review (a paste before it is sent, say), which no server holds yet. Nothing sorts, filters, searches or pages them in the browser (#51, round 2), so a table that lists those features is given a `source`: with `data` they do nothing, and the grid warns once.",
-        required: false,
-      },
-      {
         name: "analyticsSource",
         type: "GridAnalyticsPort<TData>",
         defaultValue: null,
