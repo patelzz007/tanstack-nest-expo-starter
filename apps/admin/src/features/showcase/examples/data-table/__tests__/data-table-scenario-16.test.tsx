@@ -6,6 +6,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   DataTableScenario16Example,
+  STORE_COLUMN_WIDTH,
   formatTone,
   groupIdOf,
   HOME_MARKET,
@@ -70,6 +71,8 @@ describe("scenario 16, Store KPI Board", () => {
     expect(rowIds(table)).toEqual(storesOf(HOME_MARKET));
     expect(kpiLabels("Key figures")).toEqual(["sales", "goalPace", "stores"]);
     expect(screen.getByRole("columnheader", { name: "This month against the prior year" })).toBeDefined();
+    // The store column starts wide enough for the longest store name.
+    expect(screen.getByRole("columnheader", { name: "Store, Sort" }).style.width).toBe(`${String(STORE_COLUMN_WIDTH)}px`);
     const total = table.querySelector('tr[data-slot="data-table-total-row"]');
     expect(total?.textContent).toMatch(/Grand total/u);
     expect(total?.textContent).toMatch(/RM/u);

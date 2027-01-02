@@ -166,6 +166,9 @@ function thisMonthColumns(bar: CellRendererSpecOf<StoreKpiRow, "bar">): DataTabl
   ];
 }
 
+/** The store column's first width: the longest name, 26 characters, at the table's text size and padding. */
+export const STORE_COLUMN_WIDTH = 230;
+
 /** The board's columns: the store, its market and format, this month's figures, the year's dot matrix, the pace, with every sales bar on the scale of `salesMax`, in ringgit. */
 export function storeKpiColumns(salesMax: number): DataTableColumnDef<StoreKpiRow>[] {
   return [
@@ -173,6 +176,8 @@ export function storeKpiColumns(salesMax: number): DataTableColumnDef<StoreKpiRo
       accessorKey: "store",
       header: "Store",
       cell: analyticsCell(cellRenderer<StoreKpiRow, "text">("text", {})),
+      // Wide enough for the longest store name, "Ho Chi Minh City Express 6", so no name is cut at first.
+      size: STORE_COLUMN_WIDTH,
       meta: { label: "Store" },
     },
     {
