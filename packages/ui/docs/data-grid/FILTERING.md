@@ -273,8 +273,9 @@ const address = useGridUrlState(gridUrlParamNames()); // the app's router adapte
   id `GRID_FILTER_TREE_ID` (`"__filter"`). Saved views, the address bar and controlled state carry it with the other
   filters, and clearing the filters clears it. `filterTreeOf(columnFilters)` and `withFilterTree(columnFilters, tree)`
   read and write it. A server table sends it joined with the column filters by AND (`gridFilterOf`); past the
-  contract's bounds, the column filters go alone with an `invalid-option` warning. Local rows go through TanStack's
-  filtered row model and then the tree, tested the query domain's way, so a local and a server grid show the same rows.
+  contract's bounds, the column filters go alone with an `invalid-option` warning. Nothing is filtered in the browser
+  (#51, round 2): the server applies the tree and the column filters. Faceting counts through its `port`, among the
+  rows the whole query matches (a column's own filter included); without a port there are no counts.
 - **`filterChips()`** (FIL-015): between the toolbar and the table, one chip per column filter, per condition of the
   tree and for the search, each removable, and "Clear all".
 - **`quickFilters({ quickFilters, presets })`** (FIL-014, FIL-020): toggles that add their condition to the tree's root

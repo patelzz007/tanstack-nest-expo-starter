@@ -230,8 +230,10 @@ import { aggregation, DataTable, grouping, totals } from "@repo/ui/components/da
   - Each open group shows a first page of 50 children. "Show more" asks for 50 more, up to 500 (the contract's bound).
   - The API's executor is `apps/api/src/platform/grid/grid-groups.ts`. It is behind the catalogue's `groupable` and
     `measure` allow-list, and computes exact decimals through big.js.
-- **Two implementations of the grouping semantics.** Rows in memory are grouped by `groupRows` in ui-kit-logic. A
-  server groups in `apps/api/src/platform/grid`, because the API cannot load the UI domain at run time. Both follow
+- **One implementation of the grouping semantics for the grouped view: the server's.** It groups in
+  `apps/api/src/platform/grid`. `groupRows` in ui-kit-logic is left only under the pivot's local model, which seven
+  pivot tests still read (marked `TODO(#51 local pivot)`) until the server pivot carries value filters, their hidden
+  count, the column limit's note and the domain's warnings; it goes with that model. Both follow
   the same contract (`@repo/contracts` `grid-analytics.ts`): key order, empty values in one `isEmpty` group, exact
   aggregates, half-even rounding by default. Their tests check the same hand-computed cases.
 - **Treegrid.** A grouped table has `role="treegrid"`. Each row has `aria-level`, and a group row has `aria-expanded`.

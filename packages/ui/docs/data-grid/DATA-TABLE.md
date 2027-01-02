@@ -13,6 +13,7 @@ options and English copy, the presets, and the port and command types a consumer
 A table needs rows, columns and a stable id for each row.
 
 ```tsx
+import type { GridQueryPort } from "@repo/ui-kit-logic";
 import { DataTable, type DataTableColumnDef } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
@@ -28,8 +29,9 @@ const columns: readonly DataTableColumnDef<Person>[] = [
   { accessorKey: "email", header: "Email" },
 ];
 
-export function PeopleTable({ people }: { readonly people: readonly Person[] }): React.JSX.Element {
-  return <DataTable data={people} columns={columns} getRowId={(person) => person.id} aria-label="People" />;
+// `people` is the read port the app's application layer builds over @repo/query: the server sorts, filters and pages.
+export function PeopleTable({ people }: { readonly people: GridQueryPort<Person> }): React.JSX.Element {
+  return <DataTable source={people} columns={columns} getRowId={(person) => person.id} aria-label="People" />;
 }
 ```
 
@@ -63,7 +65,7 @@ with TanStack Table, so a table without sorting carries no sorting code path
 
 ```tsx
 <DataTable
-  data={people}
+  source={people}
   columns={columns}
   getRowId={(person) => person.id}
   aria-label="People"
@@ -190,7 +192,7 @@ the whole state after both changes.
 const [sorting, setSorting] = React.useState<GridState["sorting"]>([{ id: "name", desc: false }]);
 
 <DataTable
-  data={people}
+  source={people}
   columns={columns}
   getRowId={(person) => person.id}
   aria-label="People"
@@ -212,9 +214,12 @@ Sorting, filtering and searching always run on the server, whatever the row coun
 - **`source`**: a `GridQueryPort`, the read side under CQRS
   ([ADR-0034](../../../../docs/decisions/ADR-0034-data-grid-ports.md)). The grid sends a `GridQuery` and shows the page
   that comes back; TanStack's sorting, filtering and pagination are switched to manual. Pass one to every table.
-- **`data`** is on its way out: only the grouped, pivot and totals examples still pass it, until the analytics port
-  reaches them. Do not add a new table that takes `data`; a consumer with a local array writes a port (the tests'
-  fakes do).
+- **`data`** is only for rows no server holds yet, such as a paste under review before it is sent: they show exactly
+  as given. Nothing is sorted, filtered, searched or paged in the browser (#51, round 2; TanStack's client row models
+  are not registered), so a table of `data` that lists a query feature (sorting, filtering, search, the filter
+  builder, quick filters, faceting, pagination, infinite loading) warns once that it needs a `source`. A table with
+  neither shows its empty state. Tests serve their rows through a fake server (`packages/ui/test/served-data-table.tsx`
+  over `fakeGrid`), which answers through the API's engine.
 
 ```tsx
 import type { GridPage, GridQuery } from "@repo/contracts";
@@ -462,7 +467,7 @@ is off by default, and it changes nothing else: the row dividers and the frame s
 `mobileCards()` have none.
 
 ```tsx
-<DataTable data={members} columns={columns} getRowId={(member) => member.id} aria-label="Members" hasBorder />
+<DataTable source={members} columns={columns} getRowId={(member) => member.id} aria-label="Members" hasBorder />
 ```
 
 - **The colour** is `--data-table-column-border` (`styles/components.css`), the semantic `--border` mixed a fifth of the
@@ -616,7 +621,7 @@ language forms its own plurals. Give only what differs.
 
 ```tsx
 <DataTable
-  data={people}
+  source={people}
   columns={columns}
   getRowId={(person) => person.id}
   aria-label="Orang"
@@ -639,8 +644,8 @@ language forms its own plurals. Give only what differs.
   list once, and control the state you must keep.
 - **Do not build a new `source` on every render.** The read side loads again whenever the port object changes, so a
   port made during render loads for ever. Build it at module scope or in `useMemo`.
-- **Do not give a table `data`.** Pass a `source`: the server sorts, filters and searches (ADR-0054). With both, `source`
-  wins and `data` is ignored.
+- **Do not give a table `data` to query.** Pass a `source`: the server sorts, filters and searches (ADR-0054); `data`
+  rows only show as given. With both, `source` wins and `data` is ignored.
 - **Do not use `detailPanel()` and `expanding()` together.** They share the `expanded` slice, so opening a tree row
   would open its panel too.
 - **Do not give a local table cursor pages or `infiniteScroll()`.** Local rows page by offset: the pager replaces a
