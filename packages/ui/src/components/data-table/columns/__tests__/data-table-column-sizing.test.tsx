@@ -362,6 +362,8 @@ describe("DataTable column sizing", () => {
     await user.click(button);
     await user.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: "Set width…" }));
     const dialog = await screen.findByRole("dialog", { name: "Width of Name" });
+    // The dialog moves the focus to its field once it is open; a key pressed before that goes nowhere.
+    await waitFor(() => expect(within(dialog).getByRole("textbox", { name: "Width in pixels" })).toHaveFocus());
     await user.keyboard("{ArrowUp}");
     button.removeAttribute("data-slot");
     await user.click(within(dialog).getByRole("button", { name: "Apply" }));
@@ -405,6 +407,8 @@ describe("DataTable column sizing", () => {
     await user.click(screen.getByRole("button", { name: "Options for Name" }));
     for (const element of container.querySelectorAll('[data-slot="data-table-resize-handle"]')) element.removeAttribute("id");
     await user.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: "Fit to content" }));
+    // The closing menu stays in the document, inert, until it has left; the next one is read after that.
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     await user.click(screen.getByRole("button", { name: "Options for Name" }));
     await user.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: "Fit all columns" }));
     expect(announced(container)).toBe("");
