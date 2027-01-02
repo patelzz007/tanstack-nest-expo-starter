@@ -5,7 +5,8 @@
 // and the rows, and makes the table a grid.
 //
 // PRESETS.md also lists `editing()` (move a job), `history()` and a slide to make up lost days. DataTable has no cell
-// editing or undo yet, so this board reads the schedule only; the lost days are shown as a figure per crew.
+// editing or undo yet, so this board reads the schedule only; the lost days are a figure per crew, and the Lost days
+// header carries every crew's lost days, summed by the API.
 
 import { GRID_MAX_ANALYTICS_MEASURES } from "@repo/contracts";
 import {
@@ -74,15 +75,29 @@ const DAILY_LOAD_FIGURES: readonly ShowcaseDatasetFigure[] = JOB_SCHEDULE_DAYS.m
   aggregation: "sum",
 }));
 
-/** The four weeks' day loads, worked out by the API in two requests of at most 16 days each. */
+/** The figure of the Lost days header: every crew's lost days, summed by the API. */
+const LOST_DAYS_FIGURE: ShowcaseDatasetFigure = { field: "lostDays", aggregation: "sum" };
+
+/**
+ * The four weeks' day loads and the lost days' total, worked out by the API in two requests of at most 16 figures
+ * each.
+ */
 function useDailyLoads(): ReadonlyMap<string, number> {
   const first = useShowcaseDatasetFigures(JOB_SCHEDULE_DATASET, DAILY_LOAD_FIGURES.slice(0, GRID_MAX_ANALYTICS_MEASURES));
-  const rest = useShowcaseDatasetFigures(JOB_SCHEDULE_DATASET, DAILY_LOAD_FIGURES.slice(GRID_MAX_ANALYTICS_MEASURES));
+  const rest = useShowcaseDatasetFigures(JOB_SCHEDULE_DATASET, [
+    ...DAILY_LOAD_FIGURES.slice(GRID_MAX_ANALYTICS_MEASURES),
+    LOST_DAYS_FIGURE,
+  ]);
   return React.useMemo((): ReadonlyMap<string, number> => new Map([...first, ...rest]), [first, rest]);
 }
 
-/** The day loads the API worked out, by `figureKey`; the day headers read them. */
+/** The day loads and the lost days' total the API worked out, by `figureKey`; the headers read them. */
 const DailyLoads = React.createContext<ReadonlyMap<string, number>>(new Map());
+
+/** Every crew's lost days among the figures; `null` until the API has summed them. */
+export function lostDaysTotal(figures: ReadonlyMap<string, number>): number | null {
+  return figures.get(figureKey(LOST_DAYS_FIGURE)) ?? null;
+}
 
 /** A day's load among the figures: every crew's hours that day, 0 when the API gave none. */
 export function dailyLoad(figures: ReadonlyMap<string, number>, day: string): number {
@@ -153,6 +168,26 @@ function DayHeader({ day }: { readonly day: string }): React.JSX.Element {
   );
 }
 
+/** The lost days' total as a chip: standing out when any day was lost, a dash until the API has summed them. */
+export function lostDaysChip(total: number | null): CellChip {
+  if (total === null) return chip("– in all", "outline");
+  return chip(`${String(total)} in all`, total > 0 ? "warning-light" : "outline");
+}
+
+/** The Lost days header: its name, and every crew's lost days as the API summed them. */
+function LostDaysHeader(): React.JSX.Element {
+  const { label, variant } = lostDaysChip(lostDaysTotal(React.use(DailyLoads)));
+  return (
+    <span className="flex flex-col items-end gap-1 leading-tight">
+      <span>Lost days</span>
+      <Badge variant={variant} className="font-normal tabular-nums">
+        <span className="sr-only">, all crews </span>
+        {label}
+      </Badge>
+    </span>
+  );
+}
+
 /** A day's column: its hours as the value, its chips as the cell, the day's load in its header. */
 function dayColumn(day: string): DataTableColumnDef<ScheduleLine> {
   return {
@@ -216,7 +251,7 @@ export const SCHEDULE_COLUMNS: readonly DataTableColumnDef<ScheduleLine>[] = [
   },
   {
     accessorKey: "lostDays",
-    header: "Lost days",
+    header: (): React.JSX.Element => <LostDaysHeader />,
     size: 104,
     cell: analyticsCell(cellRenderer<ScheduleLine, "number">("number", {})),
     meta: { label: "Lost days", align: "end" },

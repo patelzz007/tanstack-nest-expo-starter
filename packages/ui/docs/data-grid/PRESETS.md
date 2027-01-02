@@ -490,7 +490,7 @@ so nothing new is needed.
 - **KPIs:** Booked hours (sum of `totalHours`), Double bookings (sum of `doubleBookings`, lower is better), Busiest day (max of the daily load, no source).
 - **Size:** 8 crews, max 8; 20 workdays from Monday 2026-11-30.
 - **Defined by us:** crew count, trades and sites; the 8-hour day (`JOB_DAY_HOURS`) and the double-booking rule (two jobs over 8 hours); delivery/inspection frequencies; the slide is a toolbar action over `lostDays`.
-- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-22.tsx`: `matrixPreset()` (`columnPinning()`, `virtualization({ columns: true })`, `keyboardNavigation()`), chips day cells, each day's load in its header (summed by the API from the flat `hours-<day>` fields, #51 D1), key-figure band from the API's figures. Not built: moving jobs and lost days (`editing()` and `history()` do not exist on DataTable).
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-22.tsx`: `matrixPreset()` (`columnPinning()`, `virtualization({ columns: true })`, `keyboardNavigation()`), chips day cells, each day's load in its header (summed by the API from the flat `hours-<day>` fields, #51 D1), every crew's lost days in the Lost days header (the API's sum of `lostDays`), key-figure band from the API's figures. Not built: moving jobs and lost days (`editing()` and `history()` do not exist on DataTable).
 
 ### 23. Prospect Database
 

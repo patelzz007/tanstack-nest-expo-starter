@@ -13,6 +13,8 @@ import {
   dayOf,
   JOB_SCHEDULE_DATASET,
   loadChip,
+  lostDaysChip,
+  lostDaysTotal,
   type ScheduleLine,
   scheduleKpis,
 } from "@/features/showcase/examples/data-table/data-table-scenario-22";
@@ -95,6 +97,22 @@ describe("scenario 22, Job Schedule", () => {
     await settle((): void => {
       expect(screen.getByRole("columnheader", { name: header })).toBeDefined();
     });
+    // Past the last week, the Lost days header carries every crew's lost days, summed by the API.
+    const lost = JOB_CREWS.reduce((sum, crew) => sum + crew.lostDays, 0);
+    await settle((): void => {
+      const headers = screen.getAllByRole("columnheader").map((each) => each.textContent);
+      expect(headers).toContain(`Lost days, all crews ${String(lost)} in all`);
+    });
+  });
+
+  it("reads the lost days' total from the API's sum, and none before it", () => {
+    expect(lostDaysTotal(new Map([["lostDays:sum", 7]]))).toBe(7);
+    expect(lostDaysTotal(new Map())).toBeNull();
+    expect([lostDaysChip(7), lostDaysChip(0), lostDaysChip(null)]).toEqual([
+      { label: "7 in all", variant: "warning-light" },
+      { label: "0 in all", variant: "outline" },
+      { label: "– in all", variant: "outline" },
+    ]);
   });
 
   it("reads each day's load from the API's sums, against the crews' capacity, and the busiest day from them", () => {
