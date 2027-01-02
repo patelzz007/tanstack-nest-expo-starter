@@ -28,6 +28,8 @@ const FAILURE_CODES: Readonly<Record<ShowcaseDatasetFailure, ErrorCode>> = {
   "place-rejected": "VALIDATION_FAILED",
   "not-a-job-queue": "VALIDATION_FAILED",
   "job-not-failed": "VALIDATION_FAILED",
+  "sheet-not-found": "NOT_FOUND",
+  "cell-rejected": "VALIDATION_FAILED",
 };
 
 /** The API's error for a failure of a showcase dataset, with its message and, for a refused change or row, each field's issue. */

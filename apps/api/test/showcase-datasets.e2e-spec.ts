@@ -1088,6 +1088,47 @@ describe("the showcase datasets (e2e)", () => {
     });
   });
 
+  describe("QUERY /showcase-datasets/:id/workbook/:sheetId and PATCH its cells (D22)", () => {
+    it("reads a sheet's rows in its order, sets a cell, and describes the workbook as the save left it", async () => {
+      const read = async (): Promise<readonly ShowcaseRow[]> =>
+        parseOutput(
+          showcaseDatasets.workbookSheet,
+          (await call("fourplex-pro-forma/workbook/assumptions", "QUERY", gridQuery())).json,
+        ).rows;
+      expect((await read()).slice(0, 2)).toEqual([
+        { id: "units", label: "Units", value: 4 },
+        { id: "rent", label: "Monthly rent per unit", value: 2179 },
+      ]);
+
+      const saved = await call("fourplex-pro-forma/workbook/assumptions/cells", "PATCH", {
+        changes: [{ rowId: "rent", columnId: "value", value: 2300 }],
+      });
+      expect(parseOutput(showcaseDatasets.changeCells, saved.json)).toEqual({ changed: 1 });
+      expect((await read()).at(1)).toEqual({ id: "rent", label: "Monthly rent per unit", value: 2300 });
+      const meta = parseOutput(showcaseDatasets.meta, (await call("fourplex-pro-forma", "GET")).json);
+      expect(JSON.stringify(meta.workbook)).toContain(
+        '{"cell":{"sheetId":"assumptions","rowId":"rent","columnId":"value"},"input":{"kind":"number","value":2300}}',
+      );
+
+      const sorted = await call(
+        "fourplex-pro-forma/workbook/assumptions",
+        "QUERY",
+        gridQuery({ sorting: [{ field: "value", direction: "asc", nulls: "last" }] }),
+      );
+      expect(sorted.status).toBe(400);
+      expect((await call("fourplex-pro-forma/workbook/gone", "QUERY", gridQuery())).status).toBe(404);
+      expect((await call("risk-register/workbook/assumptions", "QUERY", gridQuery())).status).toBe(404);
+      const offSheet = await call("fourplex-pro-forma/workbook/assumptions/cells", "PATCH", {
+        changes: [{ rowId: "nowhere", columnId: "value", value: 1 }],
+      });
+      expect(offSheet.status).toBe(400);
+      expect(errorOf(offSheet)).toMatchObject({
+        message: 'The sheet has no cell in row "nowhere", column "value"',
+        fieldErrors: {},
+      });
+    });
+  });
+
   describe("a set of SLOs under a what-if (D4)", () => {
     /** The groups request that counts the SLOs in each state. */
     const byState = {

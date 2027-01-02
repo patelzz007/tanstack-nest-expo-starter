@@ -6,6 +6,7 @@ import {
   type GridFacets,
   type GridPage,
   gridContract,
+  type ShowcaseCellsChanged,
   type ShowcaseDatasetMeta,
   type ShowcaseImportPreview,
   type ShowcaseJobsAdvanced,
@@ -25,6 +26,7 @@ import { AdvanceJobsCommand } from "../../application/commands/advance-jobs.js";
 import { BookVisitsCommand } from "../../application/commands/book-visits.js";
 import { ChangeDatasetRowCommand } from "../../application/commands/change-dataset-row.js";
 import { ChangeMatchingRowsCommand } from "../../application/commands/change-matching-rows.js";
+import { ChangeWorkbookCellsCommand } from "../../application/commands/change-workbook-cells.js";
 import { CopyDatasetRowCommand } from "../../application/commands/copy-dataset-row.js";
 import { MoveDatasetRowCommand } from "../../application/commands/move-dataset-row.js";
 import { ReleaseVisitsCommand } from "../../application/commands/release-visits.js";
@@ -38,6 +40,7 @@ import { ExportDatasetQuery } from "../../application/queries/export-dataset.js"
 import { GetDatasetMetaQuery } from "../../application/queries/get-dataset-meta.js";
 import { PreviewImportQuery } from "../../application/queries/preview-import.js";
 import { ReadDatasetPageQuery } from "../../application/queries/read-dataset-page.js";
+import { ReadWorkbookSheetQuery } from "../../application/queries/read-workbook-sheet.js";
 import type { SloWhatIf } from "../../domain/slo-measure.js";
 import { ShowcaseDatasetErrorsInterceptor } from "./showcase-dataset-errors.interceptor.js";
 
@@ -94,6 +97,18 @@ export class ShowcaseDatasetsController {
   @HttpHandler(showcaseDatasets.importPreview)
   public importPreview({ params, body }: EndpointRequestInput<Datasets["importPreview"]>): Promise<ShowcaseImportPreview> {
     return this.queries.execute(new PreviewImportQuery(params.id, body.text, body.mapping, body.query));
+  }
+
+  /** One page of a workbook sheet's rows, in the sheet's order. */
+  @HttpHandler(showcaseDatasets.workbookSheet)
+  public workbookSheet({ params, body }: EndpointRequestInput<Datasets["workbookSheet"]>): Promise<GridPage<ShowcaseRow>> {
+    return this.queries.execute(new ReadWorkbookSheetQuery(params.id, params.sheetId, body));
+  }
+
+  /** Sets cells of a workbook's sheet. */
+  @HttpHandler(showcaseDatasets.changeCells)
+  public changeCells({ params, body }: EndpointRequestInput<Datasets["changeCells"]>): Promise<ShowcaseCellsChanged> {
+    return this.commands.execute(new ChangeWorkbookCellsCommand(params.id, params.sheetId, body.changes));
   }
 
   /**

@@ -53,8 +53,8 @@ function repositoryOf(): { repository: ShowcaseDatasetRepository; queue: Showcas
     workbook: null,
   };
   const stores = new Map<string, StoredShowcaseDataset>([
-    ["jobs", { dataset: queue, presentation }],
-    ["other", { dataset: other, presentation }],
+    ["jobs", { dataset: queue, workbook: null, presentation }],
+    ["other", { dataset: other, workbook: null, presentation }],
   ]);
   return { queue, repository: { find: async (id: string) => stores.get(id) ?? null } };
 }

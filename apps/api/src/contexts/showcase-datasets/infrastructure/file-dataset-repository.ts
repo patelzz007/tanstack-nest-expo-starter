@@ -3,6 +3,7 @@
 // back). A dataset whose rows are too many for a file names a seeded generator instead, the second adapter behind the
 // same port. Which files exist is read once, so a request's id only ever picks a dataset the folder already holds.
 import { GridFieldSchema, GridFilterGroupSchema } from "@repo/contracts";
+import { ShowcaseWorkbookSchema } from "@repo/contracts/showcase";
 import { z } from "zod";
 
 import type {
@@ -11,6 +12,7 @@ import type {
   StoredShowcaseDataset,
 } from "../application/ports/showcase-datasets.js";
 import { contactGuard, isContactSet } from "../domain/contact-rules.js";
+import { DatasetWorkbook } from "../domain/dataset-workbook.js";
 import { inventoryAfterWrite, isInventorySet } from "../domain/inventory-recount.js";
 import { isPurchaseLineSet, purchaseApproval } from "../domain/purchase-approval.js";
 import { isScoreTree, scoreAfterWrite, scoreRollUp } from "../domain/score-roll-up.js";
@@ -56,6 +58,11 @@ function storedKeyFigure(kpi: z.core.util.JSONType): StoredKeyFigure {
         ? null
         : { field: source.columnId, aggregation: source.aggregation, factor: source.factor ?? 1, where: source.where ?? null },
   };
+}
+
+/** A file's workbook, read with the contracts' schema, whose cells a sheet's save sets; `null` when it has none. */
+function workbookOf(json: DatasetFile["workbook"]): DatasetWorkbook | null {
+  return json === null ? null : new DatasetWorkbook(ShowcaseWorkbookSchema.parse(json));
 }
 
 /** The seeded generators by dataset id: the first `size` rows of the dataset. */
@@ -161,6 +168,7 @@ export class FileDatasetRepository implements ShowcaseDatasetRepository {
         rows,
         ...rulesOf(file),
       }),
+      workbook: workbookOf(file.workbook),
       presentation: {
         scenario: file.scenario,
         columns: file.columns,

@@ -11,10 +11,12 @@ import type {
   ShowcaseRowVersion,
 } from "@repo/contracts";
 
+import { DatasetWorkbook } from "../domain/dataset-workbook.js";
 import { type DatasetField, type DatasetRow, ShowcaseDataset } from "../domain/showcase-dataset.js";
 import { AddDatasetRowCommand, AddDatasetRowHandler } from "./commands/add-dataset-row.js";
 import { ChangeDatasetRowCommand, ChangeDatasetRowHandler } from "./commands/change-dataset-row.js";
 import { ChangeMatchingRowsCommand, ChangeMatchingRowsHandler } from "./commands/change-matching-rows.js";
+import { ChangeWorkbookCellsCommand, ChangeWorkbookCellsHandler } from "./commands/change-workbook-cells.js";
 import { CopyDatasetRowCommand, CopyDatasetRowHandler } from "./commands/copy-dataset-row.js";
 import { MoveDatasetRowCommand, MoveDatasetRowHandler } from "./commands/move-dataset-row.js";
 import { RemoveDatasetRowCommand, RemoveDatasetRowHandler } from "./commands/remove-dataset-row.js";
@@ -33,6 +35,7 @@ import { ExportDatasetHandler, ExportDatasetQuery } from "./queries/export-datas
 import { GetDatasetMetaHandler, GetDatasetMetaQuery } from "./queries/get-dataset-meta.js";
 import { PreviewImportHandler, PreviewImportQuery } from "./queries/preview-import.js";
 import { ReadDatasetPageHandler, ReadDatasetPageQuery } from "./queries/read-dataset-page.js";
+import { ReadWorkbookSheetHandler, ReadWorkbookSheetQuery } from "./queries/read-workbook-sheet.js";
 import {
   DatasetChangeRejectedError,
   DatasetMatchCountConflictError,
@@ -43,6 +46,7 @@ import {
   DatasetRowConflictError,
   DatasetRowNotFoundError,
   DatasetPlaceRejectedError,
+  DatasetSheetNotFoundError,
   DatasetRowRejectedError,
 } from "./showcase-dataset-errors.js";
 
@@ -130,7 +134,10 @@ const ANALYTICS: GridAnalyticsRequest = {
 };
 
 /** A repository holding one dataset of two rows. */
-function repositoryOf(orderField: string | null = null): {
+function repositoryOf(
+  orderField: string | null = null,
+  workbook: DatasetWorkbook | null = null,
+): {
   repository: ShowcaseDatasetRepository;
   stored: StoredShowcaseDataset;
 } {
@@ -145,6 +152,7 @@ function repositoryOf(orderField: string | null = null): {
         { id: "B", amount: 2 },
       ],
     }),
+    workbook,
     presentation: {
       scenario: {
         id: "invoices",
@@ -281,7 +289,9 @@ describe("the showcase datasets' queries", () => {
       ),
       rows: [],
     });
-    const tagged: ShowcaseDatasetRepository = { find: async () => ({ dataset: tags, presentation: stored.presentation }) };
+    const tagged: ShowcaseDatasetRepository = {
+      find: async () => ({ dataset: tags, workbook: null, presentation: stored.presentation }),
+    };
     expect(
       (await new PreviewImportHandler(tagged, grid).execute(new PreviewImportQuery("tags", "amount,tags\n1,a;b", null, QUERY)))
         .ready,
@@ -531,6 +541,63 @@ const SLO_FIELD_BASE: DatasetField = {
   groupable: false,
   measure: null,
 };
+
+/** A workbook of one sheet of two rows. */
+function quoteWorkbook(): DatasetWorkbook {
+  return new DatasetWorkbook({
+    sheets: [{ id: "quote", name: "Quote", rowIds: ["q-1", "q-2"], columnIds: ["total"] }],
+    cells: [{ cell: { sheetId: "quote", rowId: "q-1", columnId: "total" }, input: { kind: "formula", text: "=1+1" } }],
+    names: [],
+    checks: [],
+  });
+}
+
+describe("a workbook's sheets (D22)", () => {
+  it("reads a sheet's page through the grid and describes the workbook as its saves left it", async () => {
+    const { repository } = repositoryOf(null, quoteWorkbook());
+    const read = new ReadWorkbookSheetHandler(repository, grid);
+
+    expect(await read.execute(new ReadWorkbookSheetQuery("invoices", "quote", QUERY))).toEqual({
+      rows: [
+        { id: "q-1", total: "=1+1" },
+        { id: "q-2", total: null },
+      ],
+      total: 5,
+      nextCursor: null,
+    });
+    const saved = new ChangeWorkbookCellsHandler(repository);
+    expect(
+      await saved.execute(new ChangeWorkbookCellsCommand("invoices", "quote", [{ rowId: "q-2", columnId: "total", value: 3 }])),
+    ).toEqual({
+      changed: 1,
+    });
+    const meta = await new GetDatasetMetaHandler(repository, grid).execute(new GetDatasetMetaQuery("invoices"));
+    expect(meta.workbook).toMatchObject({ cells: [{ input: { kind: "formula" } }, { input: { kind: "number", value: 3 } }] });
+  });
+
+  it("fails for a missing sheet or workbook, and a cell off the sheet", async () => {
+    const { repository } = repositoryOf(null, quoteWorkbook());
+    const { repository: plain } = repositoryOf();
+
+    await expect(
+      new ReadWorkbookSheetHandler(repository, grid).execute(new ReadWorkbookSheetQuery("invoices", "gone", QUERY)),
+    ).rejects.toThrow(DatasetSheetNotFoundError);
+    await expect(
+      new ReadWorkbookSheetHandler(plain, grid).execute(new ReadWorkbookSheetQuery("invoices", "quote", QUERY)),
+    ).rejects.toThrow(DatasetSheetNotFoundError);
+    await expect(
+      new ChangeWorkbookCellsHandler(plain).execute(new ChangeWorkbookCellsCommand("invoices", "quote", [])),
+    ).rejects.toThrow(DatasetSheetNotFoundError);
+    await expect(
+      new ChangeWorkbookCellsHandler(repository).execute(new ChangeWorkbookCellsCommand("invoices", "gone", [])),
+    ).rejects.toThrow(DatasetSheetNotFoundError);
+    await expect(
+      new ChangeWorkbookCellsHandler(repository).execute(
+        new ChangeWorkbookCellsCommand("invoices", "quote", [{ rowId: "q-9", columnId: "total", value: 1 }]),
+      ),
+    ).rejects.toThrow('The sheet has no cell in row "q-9", column "total"');
+  });
+});
 
 describe("reading a set of SLOs under a what-if (D4)", () => {
   const sloFields: readonly DatasetField[] = ["objective", "window", "dailyLevels", "level", "budgetLeft", "state"].map(

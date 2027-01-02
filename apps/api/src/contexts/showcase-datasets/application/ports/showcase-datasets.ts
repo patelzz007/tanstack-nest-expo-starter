@@ -12,6 +12,7 @@ import type {
   ShowcaseDatasetMeta,
 } from "@repo/contracts";
 
+import type { DatasetWorkbook } from "../../domain/dataset-workbook.js";
 import type { KeyFigureSource } from "../../domain/key-figures.js";
 import type { DatasetJson, DatasetRow, ShowcaseDataset } from "../../domain/showcase-dataset.js";
 
@@ -36,9 +37,11 @@ export type DatasetPresentation = Pick<ShowcaseDatasetMeta, "scenario" | "column
   readonly kpis: readonly StoredKeyFigure[];
 };
 
-/** A dataset as it is stored: its rows and rules, and its presentation data. */
+/** A dataset as it is stored: its rows and rules, its workbook's cells when it has one, and its presentation data. */
 export interface StoredShowcaseDataset {
   readonly dataset: ShowcaseDataset;
+  /** A spreadsheet scenario's workbook, whose cells a sheet's save sets (#51, D22), or `null`. */
+  readonly workbook: DatasetWorkbook | null;
   readonly presentation: DatasetPresentation;
 }
 

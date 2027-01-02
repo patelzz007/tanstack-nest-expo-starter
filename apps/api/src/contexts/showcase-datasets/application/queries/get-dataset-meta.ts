@@ -32,7 +32,7 @@ export class GetDatasetMetaHandler implements IQueryHandler<GetDatasetMetaQuery>
 
   /** The dataset's description, with its rows counted and its key figures worked out as they are now. */
   public async execute({ datasetId }: GetDatasetMetaQuery): Promise<ShowcaseDatasetMeta> {
-    const { dataset, presentation } = await findDataset(this.datasets, datasetId);
+    const { dataset, workbook, presentation } = await findDataset(this.datasets, datasetId);
     const { kpis, ...shown } = presentation;
     return {
       id: dataset.id,
@@ -43,6 +43,8 @@ export class GetDatasetMetaHandler implements IQueryHandler<GetDatasetMetaQuery>
         options: field.options === null ? null : [...field.options],
       })),
       ...shown,
+      // A workbook's cells as the saves left them.
+      workbook: workbook === null ? shown.workbook : workbook.toJson(),
       kpis: kpis.map((kpi: StoredKeyFigure): DatasetJson => this.keyFigure(dataset, kpi)),
     };
   }

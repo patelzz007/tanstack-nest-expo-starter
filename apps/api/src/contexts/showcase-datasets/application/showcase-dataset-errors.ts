@@ -12,7 +12,9 @@ export type ShowcaseDatasetFailure =
   | "move-rejected"
   | "place-rejected"
   | "not-a-job-queue"
-  | "job-not-failed";
+  | "job-not-failed"
+  | "sheet-not-found"
+  | "cell-rejected";
 
 /** A use case that cannot be carried out. Nothing changed when it is thrown. */
 export class ShowcaseDatasetUseCaseError extends Error {
@@ -30,6 +32,20 @@ export class ShowcaseDatasetUseCaseError extends Error {
 export class DatasetNotFoundError extends ShowcaseDatasetUseCaseError {
   public constructor() {
     super("dataset-not-found", "This dataset does not exist");
+  }
+}
+
+/** The dataset has no workbook, or its workbook no sheet with the id. */
+export class DatasetSheetNotFoundError extends ShowcaseDatasetUseCaseError {
+  public constructor() {
+    super("sheet-not-found", "This sheet does not exist");
+  }
+}
+
+/** A save of a sheet sets a cell the sheet does not have. */
+export class DatasetCellRejectedError extends ShowcaseDatasetUseCaseError {
+  public constructor(issue: string) {
+    super("cell-rejected", issue);
   }
 }
 
