@@ -211,8 +211,11 @@ describe("DataTableScenario05Example", () => {
     await waitFor((): void => {
       expect(screen.getAllByRole("row").filter((row) => row.getAttribute("data-row-id") !== null)).toHaveLength(ready.length);
     });
+    // The tiles read the queue a render behind the table (a deferred match), so they are waited for too.
+    await waitFor((): void => {
+      expect(figure("New")).toMatch(/\D0$/u);
+    });
     expect(figure("Ready")).toContain(String(ready.length));
-    expect(figure("New")).toContain("0");
   });
 
   it("exports the queue shown as CSV, one line per application, and an open application's doors under it", async () => {
