@@ -59,13 +59,3 @@ export const JobScheduleRowSchema = z.object({
   lostDays: z.int().min(0),
 });
 export type JobScheduleRow = z.output<typeof JobScheduleRowSchema>;
-
-/** Each workday's booked hours across `rows`. */
-export function dailyLoadOf(rows: readonly JobScheduleRow[]): Record<string, number> {
-  return Object.fromEntries(
-    JOB_SCHEDULE_DAYS.map((day: string): [string, number] => [
-      day,
-      rows.reduce((sum: number, row: JobScheduleRow): number => sum + (row.days[day]?.hours ?? 0), 0),
-    ]),
-  );
-}
