@@ -24,6 +24,7 @@ import {
   DataTable,
   exporting,
   grouping,
+  pagination,
   rowSelection,
   sorting,
   totals,
@@ -245,6 +246,30 @@ describe("the analytics view over a server", () => {
       ).toEqual(["aggregate", "key"]),
     );
     expect(screen.getByRole("columnheader", { name: /^Amount/u })).toHaveAttribute("aria-sort", "descending");
+  });
+
+  it("pages the top-level groups by number with a pager, the server cutting and counting them", async () => {
+    const { port, requests } = serverPort((request: GridAnalyticsRequest) => ({
+      ok: true,
+      value: {
+        ...answerOf(),
+        childCount: 7,
+        ...(request.kind === "groups" && request.topPage?.pageIndex === 2
+          ? { children: { ...answerOf().children, groups: [regionGroup(SOUTH, [regionIs("South")], null, 30)] } }
+          : {}),
+      },
+    }));
+    renderServer(port, [pagination({ pageSizes: [3, 5] })], {
+      initialState: { pagination: { kind: "offset", pageIndex: 0, pageSize: 3 } },
+    });
+    await groupedTable();
+    expect(lastGroups(requests)).toMatchObject({ topPage: { pageIndex: 0 }, pageSizes: [3, 50] });
+    expect(screen.getByText("1–3 of 7")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Show more/u })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Last page" }));
+    await waitFor(() => expect(lastGroups(requests).topPage).toEqual({ pageIndex: 2 }));
+    expect(await screen.findByText("7–7 of 7")).toBeInTheDocument();
   });
 
   it("shows more of a group whose page ends before its records do", async () => {
@@ -589,6 +614,26 @@ describe("the analytics view over a server", () => {
       { field: "region", sort: [{ by: "aggregate", measure: "amount", aggregator: "sum", direction: "desc", nulls: "last" }] },
       { field: "product", sort: [] },
     ]);
+  });
+
+  it("pages the records of an ungrouped answer by number with a pager", async () => {
+    const { port, requests } = serverPort(() => ({
+      ok: true,
+      value: {
+        kind: "groups",
+        rowCount: 9,
+        childCount: 9,
+        total: null,
+        idField: "id",
+        children: { kind: "rows", rows: SALES.slice(0, 5), nextCursor: null },
+      },
+    }));
+    renderServer(port, [pagination({ pageSizes: [5] })], {
+      initialAnalyticsState: { grouping: [] },
+      initialState: { pagination: { kind: "offset", pageIndex: 0, pageSize: 5 } },
+    });
+    expect(await screen.findByText("1–5 of 9")).toBeInTheDocument();
+    expect(lastGroups(requests)).toMatchObject({ levels: [], topPage: { pageIndex: 0 }, pageSizes: [5, 50] });
   });
 
   it("shows more of the records of an ungrouped answer", async () => {

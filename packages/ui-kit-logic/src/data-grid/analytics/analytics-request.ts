@@ -12,6 +12,7 @@ import {
   GRID_MAX_EXPANDED_GROUPS,
   GRID_MAX_GROUP_CURSORS,
   GRID_MAX_GROUP_PAGE_SIZE,
+  GRID_MAX_TOP_PAGE_INDEX,
   GRID_MAX_GROUP_SORTS,
   GridAnalyticsAggregatorSchema,
   type GridAnalyticsGroupsRequest,
@@ -56,6 +57,11 @@ export interface AnalyticsRequestInput {
   readonly shown: ReadonlyMap<string, number>;
   /** The group filters, sent as they are; a filter on a level past the last is left out. */
   readonly having: readonly GridGroupFilter[];
+  /**
+   * The numbered page of the top level a pager shows, with its size: the top level then pages by number, not by "show
+   * more". Left out, the top level shows `pageSize` children and more on "show more".
+   */
+  readonly topPage?: { readonly pageIndex: number; readonly pageSize: number };
 }
 
 const TokensSchema = z.array(z.string()).max(GRID_MAX_ANALYTICS_LEVELS);
@@ -130,10 +136,17 @@ function groupPageSizes(shown: ReadonlyMap<string, number>): GridGroupPageSize[]
     .slice(-GRID_MAX_GROUP_CURSORS);
 }
 
+/** A page size a request carries: a whole number from 1 to the largest page. */
+function pageSizeOf(size: number): number {
+  return Math.max(1, Math.min(Math.trunc(size), GRID_MAX_GROUP_PAGE_SIZE));
+}
+
 /** The request of a grouped view. */
 export function analyticsGroupsRequest(input: AnalyticsRequestInput): GridAnalyticsGroupsRequest {
   const levels = input.levels.slice(0, GRID_MAX_ANALYTICS_LEVELS);
   const having = input.having.filter((filter: GridGroupFilter): boolean => filter.depth < levels.length);
+  const { topPage } = input;
+  const own = groupPageSizes(input.shown);
   return {
     kind: "groups",
     match: input.match,
@@ -145,9 +158,13 @@ export function analyticsGroupsRequest(input: AnalyticsRequestInput): GridAnalyt
     rowSorting: [...input.sorting],
     grandTotal: input.grandTotal,
     expansion: { default: input.expansion.default, except: expansionPaths(input.expansion.except) },
-    pageSizes: [Math.max(1, Math.min(Math.trunc(input.pageSize), GRID_MAX_GROUP_PAGE_SIZE))],
-    groupPageSizes: groupPageSizes(input.shown),
+    pageSizes: topPage === undefined ? [pageSizeOf(input.pageSize)] : [pageSizeOf(topPage.pageSize), pageSizeOf(input.pageSize)],
+    // A numbered page keeps its size: a "show more" of the top level does not change it.
+    groupPageSizes: topPage === undefined ? own : own.filter((size: GridGroupPageSize): boolean => size.path.length > 0),
     cursors: [],
+    ...(topPage === undefined
+      ? {}
+      : { topPage: { pageIndex: Math.max(0, Math.min(Math.trunc(topPage.pageIndex), GRID_MAX_TOP_PAGE_INDEX)) } }),
     ...(having.length === 0 ? {} : { having }),
   };
 }

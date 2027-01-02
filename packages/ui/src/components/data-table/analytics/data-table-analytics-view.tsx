@@ -123,6 +123,8 @@ export interface DataTableAnalyticsViewProps<TData extends RowData> extends Data
   readonly maxHeight?: number | string;
   /** The toolbar controls of the table's features (search, filters, export), drawn above the view as DataTable draws them. */
   readonly featureToolbar?: DataTableFeatureToolbar;
+  /** The nodes of the features' `footer` slots (the pager), drawn below the grouped table as DataTable draws them. */
+  readonly featureFooter?: readonly React.ReactNode[];
   /** A divider between every column, in the grouped table and the pivot (DataTable's `hasBorder`). */
   readonly hasBorder?: boolean;
 }
@@ -597,6 +599,7 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
           </table>
         </DataTableSelectAllContext>
       </div>
+      {props.featureFooter}
     </div>
   );
 }

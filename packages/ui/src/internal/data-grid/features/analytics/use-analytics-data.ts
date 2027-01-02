@@ -29,6 +29,7 @@ import * as React from "react";
 
 import type { GridFeatureConfig } from "../../grid-feature";
 import type { AnalyticsAggregation, AnalyticsMeasure } from "../aggregation/aggregation";
+import type { PaginationConfig } from "../pagination/pagination";
 import {
   GroupFiltersStateSchema,
   useAnalyticsState,
@@ -196,6 +197,8 @@ export function useAnalyticsData<TData extends RowData>(input: AnalyticsDataInpu
   }
 
   const tableView = config.pivoting === undefined || state.view === "table";
+  // With a pager, the top level is paged by number.
+  const pager: PaginationConfig | undefined = config.pagination;
   const request =
     props.analyticsSource === undefined || config.analyticsView === undefined || !tableView
       ? null
@@ -212,6 +215,10 @@ export function useAnalyticsData<TData extends RowData>(input: AnalyticsDataInpu
           pageSize: GROUP_PAGE_SIZE,
           shown,
           having,
+          // With a pager, the top level is paged by number: the server counts and cuts the groups.
+          ...(pager === undefined || query.pagination.kind !== "offset"
+            ? {}
+            : { topPage: { pageIndex: query.pagination.pageIndex, pageSize: query.pagination.pageSize } }),
         });
 
   // A new grouping, filter or search starts every group at its first page again.

@@ -8,6 +8,7 @@
 // but disabled, so focus never drops to the page at the last page. Each move is announced politely. Offset pages are
 // opened by number; cursor pages by the cursor the server gave, with the cursors passed kept to go back.
 
+import type { GridAnalyticsChildren } from "@repo/contracts";
 import { Button } from "@repo/ui/components/button";
 import {
   type PagerHistory,
@@ -67,6 +68,11 @@ function PagerButton({
   );
 }
 
+/** How many children a page of the top level holds: groups, or records when the view has no levels. */
+function topLevelCount<TRow>(children: GridAnalyticsChildren<TRow>): number {
+  return children.kind === "groups" ? children.groups.length : children.rows.length;
+}
+
 /** The pager below the table. */
 export function DataTablePager<TData extends RowData>(props: DataTablePagerProps<TData>): React.JSX.Element {
   const { view, labels, pageSizes } = props;
@@ -79,9 +85,11 @@ export function DataTablePager<TData extends RowData>(props: DataTablePagerProps
   const resetHistory = React.useCallback((): void => setHistory([null]), []);
   useFirstPageOnQueryChange(runtime, resetHistory);
 
+  // A server's grouped view paged by number pages its top level: its groups are what the pager counts.
+  const shown = view.analytics?.request.topPage === undefined ? undefined : view.analytics.answer;
   const input: PagerInput = {
-    rowsOnPage: table.getRowModel().rows.length,
-    total: data.total,
+    rowsOnPage: shown === undefined ? table.getRowModel().rows.length : topLevelCount(shown.children),
+    total: shown === undefined ? data.total : shown.childCount,
     nextCursor: data.nextCursor,
     history,
   };

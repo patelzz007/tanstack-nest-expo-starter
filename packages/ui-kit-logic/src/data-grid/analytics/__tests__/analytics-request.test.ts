@@ -2,6 +2,7 @@ import {
   GRID_MAX_EXPANDED_GROUPS,
   GRID_MAX_GROUP_CURSORS,
   GRID_MAX_GROUP_PAGE_SIZE,
+  GRID_MAX_TOP_PAGE_INDEX,
   GridAnalyticsGroupsRequestSchema,
   type GridGroupFilter,
   type GridAnalyticsMeasure,
@@ -128,6 +129,28 @@ describe("a grouped view's request", () => {
       ],
       cursors: [],
     });
+  });
+
+  it("asks for a numbered page of the top level for a pager, its size first, and no top-level show more", () => {
+    const north = groupPathId([{ kind: "value", value: "North" }]);
+    const shown = new Map([
+      [north, 120],
+      ["[]", 9999],
+    ]);
+    const request = analyticsGroupsRequest(input({ shown, pageSize: 50, topPage: { pageIndex: 2.7, pageSize: 3 } }));
+
+    expect(GridAnalyticsGroupsRequestSchema.safeParse(request).success).toBe(true);
+    expect(request).toMatchObject({
+      pageSizes: [3, 50],
+      groupPageSizes: [{ path: [{ kind: "value", value: "North" }], pageSize: 120 }],
+      topPage: { pageIndex: 2 },
+    });
+    const far = analyticsGroupsRequest(input({ topPage: { pageIndex: -1, pageSize: 0 } }));
+    expect(far).toMatchObject({ pageSizes: [1, expect.any(Number)], topPage: { pageIndex: 0 } });
+    expect(analyticsGroupsRequest(input({ topPage: { pageIndex: 1e9, pageSize: 3 } })).topPage).toEqual({
+      pageIndex: GRID_MAX_TOP_PAGE_INDEX,
+    });
+    expect(Object.hasOwn(analyticsGroupsRequest(input({})), "topPage")).toBe(false);
   });
 
   it("sends the group filters of the levels it asks for, and none when there are none", () => {

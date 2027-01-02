@@ -477,6 +477,7 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
             analytics={analytics}
             load={analyticsLoad}
             featureToolbar={{ start: toolbarStart, end: toolbarEnd }}
+            featureFooter={renderViewSlots(slots, (slot) => slot.footer, view)}
           />
           <div aria-live="polite" aria-atomic="true" className="sr-only" data-slot="data-table-announcer">
             {announcer.message}
