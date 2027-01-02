@@ -17,6 +17,7 @@ import type {
   ShowcaseRow,
   ShowcaseSloWhatIf,
   ShowcaseVisit,
+  ShowcaseJobsAdvanced,
   ShowcaseVisitsBooked,
   ShowcaseVisitTarget,
 } from "@repo/contracts";
@@ -274,6 +275,42 @@ export function showcaseVisitsBook(api: Api, input: ShowcaseVisitsBookInput): Gr
       return null;
     },
   };
+}
+
+/** A tick of a job queue, for a command route. */
+export interface ShowcaseJobsAdvanceInput {
+  readonly datasetId: string;
+  /** Told the jobs the tick changed, once it has: none says the queue has nothing left to run. */
+  readonly onAdvanced: (advanced: ShowcaseJobsAdvanced) => void;
+}
+
+/**
+ * One tick of a job queue (`POST /showcase-datasets/:id/jobs/advance`), for a command route: the API moves each running
+ * job on and starts the next queued one. It is about no one row, so a refusal names none.
+ */
+export function showcaseJobsAdvance(api: Api, input: ShowcaseJobsAdvanceInput): GridChange {
+  const { datasetId, onAdvanced } = input;
+  const calls = api.showcaseDatasets.advanceJobs;
+  return {
+    target: null,
+    send: async (queryClient: QueryClient, toast: boolean): Promise<null> => {
+      const observer = new MutationObserver(queryClient, calls.mutationOptions({ toast }));
+      onAdvanced(await observer.mutate({ params: { id: datasetId } }));
+      return null;
+    },
+  };
+}
+
+/** A retry of a failed job, for a command route. */
+export interface ShowcaseJobRetryInput {
+  readonly datasetId: string;
+  readonly rowId: string;
+}
+
+/** The retry of a failed job (`POST /showcase-datasets/:id/jobs/:rowId/retry`), for a command route; a refusal is on its row. */
+export function showcaseJobRetry(api: Api, input: ShowcaseJobRetryInput): GridChange {
+  const { datasetId, rowId } = input;
+  return gridChange(api.showcaseDatasets.retryJob, { params: { id: datasetId, rowId } }, { rowId });
 }
 
 /** A release of booked visits (a booking's Undo), for a command route. */

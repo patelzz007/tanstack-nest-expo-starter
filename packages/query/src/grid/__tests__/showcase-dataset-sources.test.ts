@@ -9,6 +9,7 @@ import {
   ShowcaseRowChangeSchema,
   ShowcaseRowsChangeSchema,
   ShowcaseVisitBookingSchema,
+  type ShowcaseJobsAdvanced,
   type ShowcaseVisitsBooked,
 } from "@repo/contracts";
 import { describe, expect, it } from "vite-plus/test";
@@ -30,6 +31,8 @@ import {
   showcaseRowsChangeMatching,
   showcaseRowCopy,
   showcaseRowMove,
+  showcaseJobRetry,
+  showcaseJobsAdvance,
   showcaseRowRestore,
   showcaseVisitsBook,
   showcaseVisitsRelease,
@@ -413,6 +416,49 @@ describe("booking a visit plan's visits and releasing them", () => {
       "POST /showcase-datasets/service-visit-planner/visits/book",
       "POST /showcase-datasets/service-visit-planner/visits/release",
       "POST /showcase-datasets/service-visit-planner/visits/book",
+    ]);
+  });
+});
+
+describe("ticking a job queue and retrying a failed job", () => {
+  it("posts the tick and the retry with no body, tells what the tick changed, and shows a refused retry on its row", async () => {
+    const advanced: ShowcaseJobsAdvanced[] = [];
+    const api = new FakeApi((call: ReceivedCall) =>
+      call.path.includes("j-5")
+        ? failure("VALIDATION_FAILED", "Only a failed job can be retried")
+        : call.path.endsWith("advance")
+          ? success(showcaseDatasets.advanceJobs, { jobs: [{ rowId: "j-1", version: 2 }] })
+          : success(showcaseDatasets.retryJob, { rowId: "j-4", version: 2 }),
+    );
+    const port = createGridCommandAdapter<{
+      readonly type: "tick" | "retry";
+      readonly commandId: string;
+      readonly rowId: string;
+    }>(createApiClient(clientConfig(api)), (calls, command) => [
+      command.type === "tick"
+        ? showcaseJobsAdvance(calls, {
+            datasetId: "background-jobs",
+            onAdvanced: (answer): void => {
+              advanced.push(answer);
+            },
+          })
+        : showcaseJobRetry(calls, { datasetId: "background-jobs", rowId: command.rowId }),
+    ]);
+
+    expect(await port.execute({ type: "tick", commandId: "t-1", rowId: "" }, {})).toEqual({ kind: "applied", commandId: "t-1" });
+    expect(advanced).toEqual([{ jobs: [{ rowId: "j-1", version: 2 }] }]);
+    expect(await port.execute({ type: "retry", commandId: "r-1", rowId: "j-4" }, {})).toEqual({
+      kind: "applied",
+      commandId: "r-1",
+    });
+    expect(await port.execute({ type: "retry", commandId: "r-2", rowId: "j-5" }, {})).toMatchObject({
+      kind: "rejected",
+      issues: [{ rowId: "j-5", columnId: null, message: "Only a failed job can be retried" }],
+    });
+    expect(api.calls.map(({ method, path, body }) => ({ method, path, body }))).toEqual([
+      { method: "POST", path: "/showcase-datasets/background-jobs/jobs/advance", body: undefined },
+      { method: "POST", path: "/showcase-datasets/background-jobs/jobs/j-4/retry", body: undefined },
+      { method: "POST", path: "/showcase-datasets/background-jobs/jobs/j-5/retry", body: undefined },
     ]);
   });
 });

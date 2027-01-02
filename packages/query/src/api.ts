@@ -103,6 +103,8 @@ export function createApi(runtime: Runtime): Api {
       changeMatching: commandCalls(runtime, ["showcaseDatasets", "changeMatching"], showcaseDatasets.changeMatching),
       bookVisits: commandCalls(runtime, ["showcaseDatasets", "bookVisits"], showcaseDatasets.bookVisits),
       releaseVisits: commandCalls(runtime, ["showcaseDatasets", "releaseVisits"], showcaseDatasets.releaseVisits),
+      advanceJobs: commandCalls(runtime, ["showcaseDatasets", "advanceJobs"], showcaseDatasets.advanceJobs),
+      retryJob: commandCalls(runtime, ["showcaseDatasets", "retryJob"], showcaseDatasets.retryJob),
     },
     generatedRecords: {
       pathKey: (): readonly ["generatedRecords"] => ["generatedRecords"],
