@@ -18,7 +18,7 @@ import {
   tableNamed,
   useScenarioHarness,
 } from "./data-table-scenario-16-30-harness";
-import { expectOpeningQuery, renderOver, settle, storedApi, storedRows } from "./data-table-scenario-api";
+import { expectOpeningQuery, renderOver, settle, storedApi, storedDataset, storedRows } from "./data-table-scenario-api";
 
 useScenarioHarness();
 
@@ -91,7 +91,7 @@ describe("scenario 24, Category Margin", () => {
     });
   });
 
-  it("sorts the departments by their year margin, highest first, and leaves the months unsorted", async () => {
+  it("sorts the departments by their year margin, highest first", async () => {
     await renderOver(storedApi(CATEGORY_MARGIN_DATASET), <DataTableScenario24Example />);
     const table = tableNamed("Category margin");
     fireEvent.click(within(table).getByRole("button", { name: /^Year margin/u }));
@@ -99,7 +99,33 @@ describe("scenario 24, Category Margin", () => {
     await settle((): void => {
       expect(rowIds(table)).toEqual(highestFirst);
     });
-    expect(within(table).queryByRole("button", { name: /^Jan/u })).toBeNull();
+  });
+
+  it("sorts the departments by a month's margin on the API, the month's own field", async () => {
+    const api = storedApi(CATEGORY_MARGIN_DATASET);
+    await renderOver(api, <DataTableScenario24Example />);
+    const table = tableNamed("Category margin");
+    const [january] = within(table).getAllByRole("button", { name: /^Jan/u });
+    if (january === undefined) throw new Error("No January header");
+    fireEvent.click(january);
+    const lowestFirst = DEPARTMENT_ROWS.toSorted((left, right) => (left.margin["2026-01"] ?? 0) - (right.margin["2026-01"] ?? 0));
+    await settle((): void => {
+      expect(api.asked.at(-1)?.query.sorting.at(0)?.field).toBe("margin-2026-01");
+      expect(rowIds(table).toSorted()).toEqual(lowestFirst.map((row) => row.id).toSorted());
+    });
+    const direction = api.asked.at(-1)?.query.sorting.at(0)?.direction;
+    const order = direction === "asc" ? lowestFirst : lowestFirst.toReversed();
+    expect(rowIds(table)).toEqual(order.map((row) => row.id));
+  });
+
+  it("reads each month's stored margin and revenue fields back by month, and refuses a row without one", () => {
+    const stored = storedDataset(CATEGORY_MARGIN_DATASET).rows.at(0);
+    const row = rowOf("d1");
+    expect(row.margin["2026-03"]).toBe(stored?.["margin-2026-03"]);
+    expect(row.revenue["2026-12"]).toBe(stored?.["revenue-2026-12"]);
+    expect(Object.keys(row.margin)).toHaveLength(12);
+    const { ["revenue-2026-05"]: _dropped, ...missing } = stored ?? {};
+    expect(CategoryMarginRowSchema.safeParse(missing).success).toBe(false);
   });
 
   it("fills the weeks with a promotion", () => {

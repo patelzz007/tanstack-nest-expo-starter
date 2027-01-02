@@ -3,8 +3,8 @@
 // promotion band, the margin and the revenue of each month under two collapsible headers, and the year's money. A
 // parent's figures are its own sums, stored with the dataset, so a department's margin is its profit over its revenue,
 // never an average of its lines' rates. The key figures come from the departments alone, so no level counts twice.
-// The API serves the tree one level at a time (#51, D3) and sorts each level among itself; the month columns hold a
-// month of a stored map, which the API does not sort, so they do not sort.
+// The API serves the tree one level at a time (#51, D3) and sorts each level among itself, by any column: each month's
+// margin and revenue is a field of its own (`margin-2026-01`, D1).
 //
 // Built on the plain view, not `financialPreset`: that preset's grouping draws the analytics view, which groups flat
 // rows by a column, while this table is a tree whose parents carry their own, ready-made figures.
@@ -13,6 +13,8 @@ import {
   CATEGORY_MARGIN_MONTHS,
   type CategoryMarginRow,
   CategoryMarginRowSchema,
+  marginMonthField,
+  revenueMonthField,
   SHOWCASE_MONTHS,
 } from "@repo/contracts/showcase";
 import {
@@ -54,11 +56,10 @@ export function promotionTiles(row: CategoryMarginRow): readonly StripTile[] {
 /** One month's margin rate. */
 function marginColumn(month: { readonly id: string; readonly label: string }): DataTableColumnDef<CategoryMarginRow> {
   return {
-    id: `margin-${month.id}`,
+    id: marginMonthField(month.id),
     accessorFn: (row: CategoryMarginRow): number | undefined => row.margin[month.id],
     header: month.label,
     size: 80,
-    enableSorting: false,
     cell: analyticsCell(cellRenderer<CategoryMarginRow, "percentage">("percentage", { format: { maximumFractionDigits: 1 } })),
     meta: { label: `Margin, ${month.label}`, align: "end" },
   };
@@ -67,11 +68,10 @@ function marginColumn(month: { readonly id: string; readonly label: string }): D
 /** One month's revenue. */
 function revenueColumn(month: { readonly id: string; readonly label: string }): DataTableColumnDef<CategoryMarginRow> {
   return {
-    id: `revenue-${month.id}`,
+    id: revenueMonthField(month.id),
     accessorFn: (row: CategoryMarginRow): number | undefined => row.revenue[month.id],
     header: month.label,
     size: 100,
-    enableSorting: false,
     cell: analyticsCell(
       cellRenderer<CategoryMarginRow, "currency">("currency", { currency: "MYR", format: { notation: "compact" } }),
     ),
@@ -118,13 +118,13 @@ export const CATEGORY_MARGIN_COLUMNS: readonly DataTableColumnDef<CategoryMargin
     id: "marginByMonth",
     header: "Margin by month",
     columns: SHOWCASE_MONTHS.map(marginColumn),
-    meta: { collapsedColumn: `margin-${LAST_MONTH}` },
+    meta: { collapsedColumn: marginMonthField(LAST_MONTH) },
   },
   {
     id: "revenueByMonth",
     header: "Revenue by month",
     columns: SHOWCASE_MONTHS.map(revenueColumn),
-    meta: { collapsedColumn: `revenue-${LAST_MONTH}` },
+    meta: { collapsedColumn: revenueMonthField(LAST_MONTH) },
   },
   {
     accessorKey: "yearRevenue",

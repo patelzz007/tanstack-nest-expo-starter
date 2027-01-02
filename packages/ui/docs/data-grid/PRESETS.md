@@ -526,7 +526,7 @@ so nothing new is needed.
   strip (52 weeks, 0/1) _(ours: weekly)_; revenue → currency MYR, sum, repeat months; yearRevenue, yearProfit →
   currency, sum. Parents hold the sums of their children; a parent's rate is its own profit over revenue.
 - **KPIs:** revenue, gross profit (vs prior year), margin — from the roots so no level counts twice (no `source`).
-- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-24.tsx`: `expanding()` (tree from `parentId`, one level a page from the API, #51 D3), `columnGroups()` (collapsible months), `columnPinning()`, `sorting()` of each level on the API (the month columns hold a stored map and do not sort), key figures from the roots. The plain view, not `financialPreset`: the rows are a tree whose parents carry their own figures.
+- **Built as:** `apps/admin/src/features/showcase/examples/data-table/data-table-scenario-24.tsx`: `expanding()` (tree from `parentId`, one level a page from the API, #51 D3), `columnGroups()` (collapsible months), `columnPinning()`, `sorting()` of each level on the API, the month columns too (each month is a stored field of its own, `margin-2026-01`, D1), key figures from the roots. The plain view, not `financialPreset`: the rows are a tree whose parents carry their own figures.
 
 ### 25. Brand Scorecard
 
