@@ -71,6 +71,7 @@ export type {
   GridAnalyticsPort,
   GridBulkActionCommand,
   GridCallOptions,
+  GridCellValue,
   GridCellEditCommand,
   GridCommandBase,
   GridCommandPort,
@@ -79,6 +80,7 @@ export type {
   GridQuerySnapshot,
   GridQueryWatch,
   GridRecordTarget,
+  GridTransactionCommand,
   ServerExportRequest,
   ServerExportResponse,
 } from "@repo/ui-kit-logic";
