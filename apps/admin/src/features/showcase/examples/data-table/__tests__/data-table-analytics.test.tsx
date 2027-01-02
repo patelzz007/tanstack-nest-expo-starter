@@ -1,15 +1,17 @@
 // @vitest-environment jsdom
 // The analytics examples on the new DataTable: footer totals, a pivot and grouping. Each draws its figures from the
 // rows the API sends (on the analytics shim until the analytics track wires them), switches what it shows from its heading, passes an axe scan and logs nothing.
+import { RegionalSaleRowSchema } from "@repo/contracts/showcase";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
 
 import { DataTable25Example } from "@/features/showcase/examples/data-table/data-table-25";
-import { DataTable31Example, pivotFor } from "@/features/showcase/examples/data-table/data-table-31";
+import { DataTable31Example, getSaleId, pivotFor } from "@/features/showcase/examples/data-table/data-table-31";
 import { DataTable32Example, groupingFor } from "@/features/showcase/examples/data-table/data-table-32";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
+import { storedRows } from "../../../../../../test/showcase/stored-showcase-data";
 import { renderSuspended } from "./data-table-examples-api";
 
 installJsdomUiShims();
@@ -90,6 +92,12 @@ describe("DataTable31Example: a pivot", () => {
     await waitFor(() => expect(regions()).toEqual(["West", "East", "South", "North"]));
     fireEvent.click(screen.getByRole("button", { name: "Largest" }));
     await waitFor(() => expect(regions()).toEqual(["East", "North", "South", "West"]));
+  });
+
+  it("names each sale by its id", () => {
+    const sale = storedRows("regional-sales", RegionalSaleRowSchema).at(0);
+
+    expect(sale === undefined ? null : getSaleId(sale)).toBe(sale?.id);
   });
 
   it("writes the configuration of each figure with its own value name", () => {

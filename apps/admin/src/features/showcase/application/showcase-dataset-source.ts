@@ -469,13 +469,18 @@ export function useShowcaseDatasetGroupFigures(
     }),
   );
   return React.useMemo((): ReadonlyMap<string, ShowcaseGroupFigures> => {
-    const groups = result.kind === "groups" && result.children.kind === "groups" ? result.children.groups : [];
+    const groups = topGroupsOf(result);
     return new Map(
       groups.flatMap((group: GridAnalyticsGroupRow<ShowcaseRow>): [string, ShowcaseGroupFigures][] =>
         group.key.kind === "value" ? [[group.key.value, { rowCount: group.rowCount, figures: figuresOf(group.aggregates) }]] : [],
       ),
     );
   }, [result]);
+}
+
+/** The top-level groups of an answer: none for a pivot, or for an answer of rows. */
+function topGroupsOf(result: GridAnalyticsResult<ShowcaseRow>): readonly GridAnalyticsGroupRow<ShowcaseRow>[] {
+  return result.kind === "groups" && result.children.kind === "groups" ? result.children.groups : [];
 }
 
 /** The most rows one level of a tree is read with, for a list beside the table. */
@@ -558,7 +563,7 @@ export function useShowcaseDatasetValues(datasetId: string, field: string): read
     }),
   );
   return React.useMemo((): readonly string[] => {
-    const groups = result.kind === "groups" && result.children.kind === "groups" ? result.children.groups : [];
+    const groups = topGroupsOf(result);
     return groups
       .flatMap(({ key }: GridAnalyticsGroupRow<ShowcaseRow>): string[] => (key.kind === "value" ? [key.value] : []))
       .toSorted((left: string, right: string): number => left.localeCompare(right, "en"));

@@ -31,8 +31,8 @@ const SALE_COLUMNS: readonly DataTableColumnDef<Sale>[] = [
   { accessorKey: "amount", header: "Amount", meta: { ...NUMERIC_META, label: "Amount" } },
 ];
 
-/** A sale's stable id. */
-function getSaleId(sale: Sale): string {
+/** A sale's stable id: the table's row id, for the records a pivot view never draws. */
+export function getSaleId(sale: Sale): string {
   return sale.id;
 }
 

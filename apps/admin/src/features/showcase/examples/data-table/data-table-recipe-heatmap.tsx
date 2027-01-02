@@ -51,7 +51,9 @@ function columnsOn(extent: { readonly min: number; readonly max: number }): read
 /** The scale's ends: the fewest and the most orders in any hour, the key figures the API keeps with the dataset. */
 function extentFrom(meta: ShowcaseDatasetMeta): { readonly min: number; readonly max: number } {
   return extentOf(
-    showcaseKpisOf(meta.kpis).flatMap(({ value }): readonly number[] => (value.current === null ? [] : [value.current])),
+    showcaseKpisOf(meta.kpis)
+      .map(({ value }): number | null => value.current)
+      .filter((current: number | null): current is number => current !== null),
   );
 }
 
