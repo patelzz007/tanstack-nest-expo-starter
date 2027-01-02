@@ -418,6 +418,23 @@ describe("booking a visit plan's visits and releasing them", () => {
 });
 
 describe("copying a row and restoring a removed one", () => {
+  it("sends where a copy or an added row goes: right after a row, or first", async () => {
+    const api = new FakeApi(() => success(showcaseDatasets.copyRow, { rowId: "s-21", version: 1 }));
+    const port = createGridCommandAdapter<{ readonly type: "place"; readonly commandId: string }>(
+      createApiClient(clientConfig(api)),
+      (calls) => [
+        showcaseRowCopy(calls, { datasetId: "document-sections", rowId: "s-1", changes: { header: "Copy" }, afterRowId: "s-1" }),
+        showcaseRowAdd(calls, { datasetId: "document-sections", values: { header: "Top" }, draftId: "d-1", afterRowId: null }),
+      ],
+    );
+
+    expect(await port.execute({ type: "place", commandId: "p-1" }, {})).toEqual({ kind: "applied", commandId: "p-1" });
+    expect(api.calls.map(({ body }) => body)).toEqual([
+      { changes: { header: "Copy" }, afterRowId: "s-1" },
+      { values: { header: "Top" }, afterRowId: null },
+    ]);
+  });
+
   it("posts the copy with its changes and the restore with no body, and shows a missing row on it", async () => {
     const api = new FakeApi((call: ReceivedCall) =>
       call.path.includes("CMP-9")

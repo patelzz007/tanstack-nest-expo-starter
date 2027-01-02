@@ -133,6 +133,8 @@ export interface ShowcaseRowAddInput {
   readonly values: Readonly<Record<string, ShowcaseNewValue>>;
   /** The grid's own id of the row being added (a draft's), which a refused field is shown on. */
   readonly draftId: string;
+  /** Where it goes: right after the row with this id, first for `null`, last when left out. */
+  readonly afterRowId?: string | null;
 }
 
 /**
@@ -140,10 +142,10 @@ export interface ShowcaseRowAddInput {
  * column of the draft row. The API keeps the row in memory until it restarts, and the grid reads the rows again.
  */
 export function showcaseRowAdd(api: Api, input: ShowcaseRowAddInput): GridChange {
-  const { datasetId, values, draftId } = input;
+  const { datasetId, values, draftId, afterRowId } = input;
   return gridChange(
     api.showcaseDatasets.addRow,
-    { params: { id: datasetId }, body: { values: { ...values } } },
+    { params: { id: datasetId }, body: { values: { ...values }, ...(afterRowId === undefined ? {} : { afterRowId }) } },
     { rowId: draftId },
   );
 }
@@ -174,6 +176,8 @@ export interface ShowcaseRowCopyInput {
   readonly datasetId: string;
   readonly rowId: string;
   readonly changes: Readonly<Record<string, ShowcaseNewValue>>;
+  /** Where the copy goes: right after the row with this id (the original, say), first for `null`, last when left out. */
+  readonly afterRowId?: string | null;
 }
 
 /**
@@ -181,10 +185,10 @@ export interface ShowcaseRowCopyInput {
  * stored field is copied, then `changes` set, under an id the API makes. A refused field is an issue on the row.
  */
 export function showcaseRowCopy(api: Api, input: ShowcaseRowCopyInput): GridChange {
-  const { datasetId, rowId, changes } = input;
+  const { datasetId, rowId, changes, afterRowId } = input;
   return gridChange(
     api.showcaseDatasets.copyRow,
-    { params: { id: datasetId, rowId }, body: { changes: { ...changes } } },
+    { params: { id: datasetId, rowId }, body: { changes: { ...changes }, ...(afterRowId === undefined ? {} : { afterRowId }) } },
     { rowId },
   );
 }
