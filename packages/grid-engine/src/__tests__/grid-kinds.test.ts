@@ -134,6 +134,32 @@ describe("a multi field", () => {
     expect(idsMatching({ filter: null, search: "ops" })).toEqual(["a", "c", "d"]);
   });
 
+  it("counts the rows that hold each value, without the list's own filter but under the others", () => {
+    const match: GridMatch = {
+      filter: {
+        kind: "group",
+        combinator: "and",
+        children: [
+          { kind: "condition", field: "tags", operator: "in", values: ["billing"] },
+          { kind: "condition", field: "id", operator: "neq", value: "a" },
+        ],
+      },
+      search: "",
+    };
+    // Without tags in billing, but with id other than a: b (no tags), c (ops) and d (Ops twice, one row).
+    expect(facetRows(SAMPLE, TASKS, { match, fields: ["tags"] }).facets).toEqual([
+      {
+        field: "tags",
+        values: [
+          { value: "ops", count: 1 },
+          { value: "Ops", count: 1 },
+          { value: null, count: 1 },
+        ],
+        otherCount: 0,
+      },
+    ]);
+  });
+
   it("counts each value a row holds once, and an empty list as empty", () => {
     const { facets } = facetRows(SAMPLE, TASKS, { match: { filter: null, search: "" }, fields: ["tags"] });
 

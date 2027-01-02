@@ -36,45 +36,22 @@ function facetsApi(): { api: FakeApi; asked: GridFacetRequest[] } {
 }
 
 describe("createGridFacetAdapter", () => {
-  it("asks once for the unconstrained fields and once for each constrained one, without its own conditions", async () => {
+  it("asks once for every field, the server counting each without its own filter, and not again while fresh", async () => {
     const { api, asked } = facetsApi();
     const port = createGridFacetAdapter(createApiClient(clientConfig(api)), (calls) => calls.todoGrid.facets);
-    const result = await port.facets({ match: { filter: done, search: "milk" }, fields: ["done", "title", "createdAt"] }, {});
-    expect(result).toEqual({
+    const request: GridFacetRequest = { match: { filter: done, search: "milk" }, fields: ["done", "title"] };
+    expect(await port.facets(request, {})).toEqual({
       ok: true,
       value: {
         facets: [
-          { field: "done", values: [{ value: "done:1", count: 1 }], otherCount: 0 },
+          { field: "done", values: [{ value: "done:2", count: 1 }], otherCount: 0 },
           { field: "title", values: [{ value: "title:2", count: 1 }], otherCount: 0 },
-          { field: "createdAt", values: [{ value: "createdAt:2", count: 1 }], otherCount: 0 },
         ],
       },
     });
-    expect(asked).toEqual(
-      expect.arrayContaining([
-        { match: { filter: done, search: "milk" }, fields: ["title", "createdAt"] },
-        { match: { filter: null, search: "milk" }, fields: ["done"] },
-      ]),
-    );
-    expect(api.requests.every((request) => request.path === "/todos/grid/facets")).toBe(true);
-  });
-
-  it("asks once when the filter constrains none of the fields, and again not while the answer is fresh", async () => {
-    const { api, asked } = facetsApi();
-    const port = createGridFacetAdapter(createApiClient(clientConfig(api)), (calls) => calls.todoGrid.facets);
-    const request: GridFacetRequest = { match: { filter: null, search: "" }, fields: ["done", "title"] };
     await port.facets(request, {});
-    await port.facets(request, {});
-    expect(asked).toHaveLength(1);
-  });
-
-  it("leaves out a facet the server did not give, when every field asked for is constrained", async () => {
-    const api = new FakeApi(() => success(gridContract.todoGrid.facets, { facets: [] }));
-    const port = createGridFacetAdapter(createApiClient(clientConfig(api)), (calls) => calls.todoGrid.facets);
-    expect(await port.facets({ match: { filter: done, search: "" }, fields: ["done"] }, {})).toEqual({
-      ok: true,
-      value: { facets: [] },
-    });
+    expect(asked).toEqual([request]);
+    expect(api.requests.map(({ method, path }) => `${method} ${path}`)).toEqual(["QUERY /todos/grid/facets"]);
   });
 
   it("fails as the read port does, and is cancelled by its signal", async () => {
@@ -88,7 +65,7 @@ describe("createGridFacetAdapter", () => {
     const slow = createGridFacetAdapter(createApiClient(clientConfig(waiting)), (calls) => calls.todoGrid.facets);
     const controller = new AbortController();
     const result = slow.facets(request, { signal: controller.signal });
-    await vi.waitFor(() => expect(waiting.calls).toHaveLength(2));
+    await vi.waitFor(() => expect(waiting.calls).toHaveLength(1));
     controller.abort();
     expect(await result).toEqual({ ok: false, error: { code: "aborted", message: "The load was cancelled" } });
   });

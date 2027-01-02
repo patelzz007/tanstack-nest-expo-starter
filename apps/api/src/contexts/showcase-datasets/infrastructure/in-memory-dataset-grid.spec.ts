@@ -1,4 +1,4 @@
-import type { GridQuery } from "@repo/contracts";
+import type { GridFilterGroup, GridQuery } from "@repo/contracts";
 import { GridRefusal } from "@repo/grid-engine";
 
 import { type DatasetField, ShowcaseDataset } from "../domain/showcase-dataset.js";
@@ -114,6 +114,28 @@ describe("InMemoryDatasetGrid", () => {
         },
       ],
     });
+  });
+
+  it("counts a field without its own filter, under the search and the other filters", () => {
+    const filter: GridFilterGroup = {
+      kind: "group",
+      combinator: "and",
+      children: [{ kind: "condition", field: "risk", operator: "eq", value: "low" }],
+    };
+    // risk = low matches INV-1 only, but the risk facet still counts every value a person could pick instead.
+    expect(grid.facets(dataset, { match: { filter, search: "" }, fields: ["risk"] }).facets).toEqual([
+      {
+        field: "risk",
+        values: [
+          { value: "high", count: 2 },
+          { value: "low", count: 1 },
+        ],
+        otherCount: 0,
+      },
+    ]);
+    expect(grid.facets(dataset, { match: { filter, search: "avelo" }, fields: ["risk"] }).facets).toEqual([
+      { field: "risk", values: [{ value: "low", count: 1 }], otherCount: 0 },
+    ]);
   });
 
   it("refuses to count a field that is not facetable, naming each", () => {

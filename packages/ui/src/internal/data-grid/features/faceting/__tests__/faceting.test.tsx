@@ -89,7 +89,7 @@ async function tagOptions(user: ReturnType<typeof userEvent.setup>): Promise<rea
 }
 
 describe("faceting over the server's counts", () => {
-  it("counts each option among the rows every filter and the search match, as the server answers", async () => {
+  it("counts each column's options without its own filter, under the search and the other filters", async () => {
     const user = userEvent.setup();
     const { container } = render(
       <DataTable
@@ -101,15 +101,15 @@ describe("faceting over the server's counts", () => {
         initialState={{ columnFilters: [{ id: "status", value: ["open"] }] }}
       />,
     );
-    // One match for every column: the status filter narrows its own counts too.
-    expect(await statusOptions(user)).toEqual(["All (2)", "Open (2)", "Done"]);
+    // The status filter leaves its own options countable (every task), and narrows the tags' counts to the open tasks.
+    expect(await statusOptions(user)).toEqual(["All (4)", "Open (2)", "Done (2)"]);
     expect(await tagOptions(user)).toEqual(["Home (1)", "Shop (1)", "Work (1)"]);
     await user.type(screen.getByRole("searchbox", { name: "Search rows" }), "report");
-    await waitFor(async () => expect(await statusOptions(user)).toEqual(["All (1)", "Open (1)", "Done"]));
+    await waitFor(async () => expect(await statusOptions(user)).toEqual(["All (2)", "Open (1)", "Done (1)"]));
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 
-  it("counts the rows the filter builder's tree matches", async () => {
+  it("counts the rows the filter builder's tree matches, each column without its own conditions", async () => {
     const user = userEvent.setup();
     render(
       <DataTable
@@ -142,7 +142,8 @@ describe("faceting over the server's counts", () => {
         }}
       />,
     );
-    expect(await statusOptions(user)).toEqual(["All (2)", "Open", "Done (2)"]);
+    // Status leaves out its own "status is done", so it counts the tasks of 2 points or more: one open, two done.
+    expect(await statusOptions(user)).toEqual(["All (3)", "Open (1)", "Done (2)"]);
     expect(await tagOptions(user)).toEqual(["Home (1)", "Shop", "Work"]);
   });
 

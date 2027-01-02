@@ -178,8 +178,8 @@ field policies, and runs the plan with `@repo/grid-engine`. A test reads through
   marked `stale` while a new query loads, a `refreshing` flag for a background read, and an optional
   `refreshEveryMs`. Failures map to `aborted`, `forbidden` (401, 403), `invalid-query` (400, 404, or input the contract
   refuses before sending) and `unavailable`.
-- **`createGridFacetAdapter(client, select)`** asks once for the fields the filter does not constrain and once per
-  constrained field without its conditions, so that picking one option keeps the others countable.
+- **`createGridFacetAdapter(client, select)`** asks once for every field; the server counts each field without its own
+  filter, so that picking one option keeps the others countable.
 - **`createGridCommandAdapter(client, route)`** turns a command into changes. `gridChange(calls, input, { rowId,
   columnId })` is one call per row, shown at once by the endpoint's registered optimistic update and taken back if
   refused; a 409 `CONFLICT` is a conflict, other refusals are rejections with an issue per field the server named.

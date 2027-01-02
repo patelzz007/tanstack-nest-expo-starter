@@ -111,7 +111,9 @@ and its search. Two filters written differently that mean the same get the same 
 ### Facets
 
 The API counts each field's values over the rows that match (`QUERY /…/facets`, read through a `GridFacetPort`),
-counting each field without its own conditions (`withoutGridField`) so that picking one option leaves the others countable. The answer is
+counting each field without its own filter (`withoutOwnFilter` in `@repo/grid-engine`: the conditions joined by `and`
+at the top that test that field alone) so that picking one option leaves the others countable. A list field counts the
+rows that hold each value. The answer is
 the API's `GridFacets`: each field's values with counts, most frequent first, an empty value last among equals, then
 by the API's text order; at most `GRID_MAX_FACET_VALUES` (100), with the rest summed in `otherCount`.
 

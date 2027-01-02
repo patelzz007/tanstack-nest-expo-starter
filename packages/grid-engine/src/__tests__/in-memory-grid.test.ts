@@ -1,4 +1,4 @@
-import type { GridFilterGroup, GridPage, GridQuery, GridSort } from "@repo/contracts";
+import type { GridFilterCondition, GridFilterGroup, GridMatch, GridPage, GridQuery, GridSort } from "@repo/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { ALPHA, gridQuery, only, ROWS, type Row, SAMPLE } from "../../test/grid-rows.js";
@@ -9,6 +9,7 @@ import {
   compilePredicate,
   compareSortKeys,
   facetRows,
+  withoutOwnFilter,
   orRefuse,
   pageRows,
   selectRows,
@@ -260,6 +261,9 @@ describe("selectRows", () => {
   });
 });
 
+const ACTIVE: GridFilterCondition = { kind: "condition", field: "active", operator: "eq", value: true };
+const FLAGGED: GridFilterCondition = { kind: "condition", field: "flag", operator: "eq", value: true };
+
 describe("facetRows", () => {
   it("counts the values of each field among the matches, the most frequent first and empty values last", () => {
     const match = { filter: only({ kind: "condition", field: "id", operator: "neq", value: "f" }), search: "" };
@@ -295,6 +299,76 @@ describe("facetRows", () => {
         },
       ],
     });
+  });
+
+  it("counts each field without its own filter, so a picked value leaves the others to pick", () => {
+    const match: GridMatch = { filter: { kind: "group", combinator: "and", children: [ACTIVE, FLAGGED] }, search: "" };
+
+    expect(facetRows(SAMPLE, ROWS, { match, fields: ["active", "flag", "amount"] }).facets).toEqual([
+      // Without active = true: the rows whose flag is true (a, d).
+      {
+        field: "active",
+        values: [
+          { value: false, count: 1 },
+          { value: true, count: 1 },
+        ],
+        otherCount: 0,
+      },
+      // Without flag = true: the active rows (a, c, e).
+      {
+        field: "flag",
+        values: [
+          { value: false, count: 1 },
+          { value: true, count: 1 },
+          { value: null, count: 1 },
+        ],
+        otherCount: 0,
+      },
+      // Under both: a only.
+      { field: "amount", values: [{ value: 10, count: 1 }], otherCount: 0 },
+    ]);
+  });
+
+  it("leaves out only the conditions of the field alone, joined by and at the top", () => {
+    const either: GridFilterGroup = { kind: "group", combinator: "or", children: [ACTIVE, FLAGGED] };
+    const flags: GridFilterGroup = { kind: "group", combinator: "or", children: [FLAGGED, { ...FLAGGED, value: false }] };
+    const nested: GridFilterGroup = { kind: "group", combinator: "and", children: [flags, ACTIVE] };
+
+    expect(withoutOwnFilter(null, "flag")).toBeNull();
+    expect(withoutOwnFilter(either, "flag")).toBe(either);
+    expect(withoutOwnFilter(flags, "flag")).toBeNull();
+    expect(withoutOwnFilter(nested, "flag")).toEqual(only(ACTIVE));
+    expect(withoutOwnFilter(nested, "amount")).toBe(nested);
+    // An or over another field too is kept whole: leaving a part out would narrow it.
+    expect(facetRows(SAMPLE, ROWS, { match: { filter: either, search: "" }, fields: ["active"] }).facets).toEqual([
+      {
+        field: "active",
+        values: [
+          { value: true, count: 3 },
+          { value: false, count: 1 },
+        ],
+        otherCount: 0,
+      },
+    ]);
+    expect(facetRows(SAMPLE, ROWS, { match: { filter: nested, search: "" }, fields: ["flag", "active"] }).facets).toEqual([
+      {
+        field: "flag",
+        values: [
+          { value: false, count: 1 },
+          { value: true, count: 1 },
+          { value: null, count: 1 },
+        ],
+        otherCount: 0,
+      },
+      {
+        field: "active",
+        values: [
+          { value: false, count: 2 },
+          { value: true, count: 2 },
+        ],
+        otherCount: 0,
+      },
+    ]);
   });
 
   it("lists at most 100 values and counts the rest", () => {

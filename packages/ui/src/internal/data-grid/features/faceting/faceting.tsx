@@ -4,8 +4,9 @@
 // would go stale.
 
 // Faceting as a grid feature (#51, FIL-010, FIL-011): counts beside the options of the filter bar's select and
-// multi-select controls, "Open (12)", among the rows the grid's whole query matches (every filter and the search). The server counts: the grid asks a `GridFacetPort` (`createGridFacetAdapter` in `@repo/query`):
-// one request per change of what is filtered, the one before cancelled, so an older answer never replaces a newer
+// multi-select controls, "Open (12)", among the rows the search and the other columns' filters match: the server counts
+// each column without its own filter, so a picked option leaves the others to pick. The grid asks a `GridFacetPort`
+// (`createGridFacetAdapter` in `@repo/query`): one request per change of what is filtered, the one before cancelled, so an older answer never replaces a newer
 // one. Without a port there are no counts, since the grid holds one page.
 
 import { GRID_MAX_FACET_FIELDS, type GridFacet, type GridFacetRequest, type GridFacetValue } from "@repo/contracts";

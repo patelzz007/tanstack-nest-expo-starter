@@ -6,6 +6,7 @@ import type {
   GridFacetRequest,
   GridFacets,
   GridFacetValue,
+  GridFilterGroup,
   GridFilterNode,
   GridMatch,
   GridPage,
@@ -378,7 +379,30 @@ function facetOf<TRow>(rows: readonly TRow[], spec: GridFieldSpec<TRow>): GridFa
   return { field: spec.name, values: listed, otherCount };
 }
 
-/** How often each value of some fields occurs among the rows a match matches (FIL-010, FIL-011). */
+/** Whether a filter node tests `field` and nothing else. */
+function onlyOn(node: GridFilterNode, field: string): boolean {
+  return node.kind === "group"
+    ? node.children.every((child: GridFilterNode): boolean => onlyOn(child, field))
+    : node.field === field;
+}
+
+/**
+ * The filter without `field`'s own conditions, as a facet counts (FIL-010): the conditions joined by `and` at the top
+ * that test that field alone. An `or` at the top keeps them (leaving one out would narrow it), unless all of it tests
+ * that field. A filter left with nothing is none.
+ */
+export function withoutOwnFilter(filter: GridFilterGroup | null, field: string): GridFilterGroup | null {
+  if (filter === null || onlyOn(filter, field)) return null;
+  if (filter.combinator === "or") return filter;
+  const children = filter.children.filter((child: GridFilterNode): boolean => !onlyOn(child, field));
+  return children.length === filter.children.length ? filter : { ...filter, children };
+}
+
+/**
+ * How often each value of some fields occurs among the rows a match matches (FIL-010, FIL-011). Each field is counted
+ * without its own filter, so a multi-select shows what else it could pick: a person who picked "Open" still sees how
+ * many are "Closed". A list field counts the rows that hold each value.
+ */
 export function facetRows<TRow>(rows: readonly TRow[], catalog: GridCatalog<TRow>, request: GridFacetRequest): GridFacets {
   const predicate = translateMatch(request.match, catalog, "body.match");
   const unknown = request.fields.filter((field: string): boolean => !catalog.fields.has(field));
@@ -391,10 +415,21 @@ export function facetRows<TRow>(rows: readonly TRow[], catalog: GridCatalog<TRow
         : {}),
     });
   }
-  const test = matchTest(rows, catalog, compilePredicate(predicate.value, catalog), request.match.treeMatch);
-  const matching = rows.filter(test);
+  // The rows each reduced filter matches, worked out once for the fields that share it.
+  const matched = new Map<string, readonly TRow[]>();
+  /** The rows `field` is counted over. */
+  const matchingFor = (field: string): readonly TRow[] => {
+    const match: GridMatch = { ...request.match, filter: withoutOwnFilter(request.match.filter, field) };
+    const key = JSON.stringify(match.filter);
+    const held = matched.get(key);
+    if (held !== undefined) return held;
+    const reduced = orRefuse(translateMatch(match, catalog, "body.match"));
+    const found = rows.filter(matchTest(rows, catalog, compilePredicate(reduced, catalog), match.treeMatch));
+    matched.set(key, found);
+    return found;
+  };
 
   return {
-    facets: request.fields.map((field: string): GridFacet => facetOf(matching, specOf(catalog, field))),
+    facets: request.fields.map((field: string): GridFacet => facetOf(matchingFor(field), specOf(catalog, field))),
   };
 }
