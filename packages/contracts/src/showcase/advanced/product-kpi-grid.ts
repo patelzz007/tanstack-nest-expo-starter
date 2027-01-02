@@ -33,6 +33,13 @@ export const ProductKpiRowSchema = z.object({
   discount: z.number().min(0).max(100),
   promoWeeks: z.array(z.union([z.literal(0), z.literal(1)])).length(PRODUCT_KPI_PROMO_WEEKS),
   marketPresence: z.array(z.int().min(0).max(3)).length(PRODUCT_KPI_MARKETS.length),
+  /** How many of the 26 weeks are on promotion: stored, so the API sorts the calendar by it. */
+  promoWeekCount: z.int().min(0).max(PRODUCT_KPI_PROMO_WEEKS),
+  /** The ten markets' presence marks added up (0–30): stored, so the API sorts the dot map by it. */
+  marketPresenceTotal: z
+    .int()
+    .min(0)
+    .max(PRODUCT_KPI_MARKETS.length * 3),
   status: z.enum(["scale", "maintain", "fix", "exit"]),
   decision: z.enum(["undecided", "keep", "promote", "reprice", "delist"]),
 });

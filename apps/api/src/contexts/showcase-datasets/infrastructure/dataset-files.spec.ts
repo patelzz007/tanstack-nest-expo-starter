@@ -88,7 +88,7 @@ const FINGERPRINTS: Readonly<Record<string, string>> = {
   "plan-features": "85044d57",
   "product-catalogue": "f4360fb6",
   "product-lines": "e87fcb51",
-  "product-kpi-grid": "90be3d7d",
+  "product-kpi-grid": "1cf2ca19",
   "project-budget": "e56102e5",
   "project-management": "2616814c",
   "proposal-outline": "2731db08",
