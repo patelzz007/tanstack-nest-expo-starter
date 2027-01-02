@@ -489,6 +489,7 @@ describe("the analytics features' English defaults are the English pack", () => 
       expect(own.rowCount(count)).toBe(EN.grouping.rowCount(count));
       expect(own.hiddenGroups(count, 1234)).toBe(EN.grouping.hiddenGroups(count, 1234));
       expect(own.hiddenGroups(1, count)).toBe(EN.grouping.hiddenGroups(1, count));
+      expect(own.showMore(count, 1234)).toBe(EN.grouping.showMore(count, 1234));
     }
   });
 

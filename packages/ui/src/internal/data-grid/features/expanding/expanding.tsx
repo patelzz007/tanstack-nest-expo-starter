@@ -49,12 +49,6 @@ declare module "../../grid-types" {
   }
 }
 
-/** A row's place among its siblings. */
-interface GridSiblingPlace {
-  readonly setSize: number;
-  readonly posInSet: number;
-}
-
 const GroupColumnShape = z.object({ columns: z.array(z.looseObject({})) });
 
 /** Whether a column definition is a group of columns. */
@@ -75,31 +69,13 @@ function withFirstLeaf<TData extends RowData>(
   return [changed, ...rest];
 }
 
-// Each body's sibling counts, worked out once per row model rather than once per row.
-const positionsByModel = new WeakMap<object, ReadonlyMap<string, GridSiblingPlace>>();
-
-/** Every row's place among its siblings in the displayed tree, walked without recursion. */
-function positionsOf<TData extends RowData>(
-  rows: readonly Row<GridTableFeatures, TData>[],
-): ReadonlyMap<string, GridSiblingPlace> {
-  const known = positionsByModel.get(rows);
-  if (known !== undefined) return known;
-  const positions = new Map<string, GridSiblingPlace>();
-  const stack: (readonly Row<GridTableFeatures, TData>[])[] = [rows];
-  for (let siblings = stack.pop(); siblings !== undefined; siblings = stack.pop()) {
-    for (const [index, row] of siblings.entries()) {
-      positions.set(row.id, { setSize: siblings.length, posInSet: index + 1 });
-      stack.push(row.subRows);
-    }
-  }
-  positionsByModel.set(rows, positions);
-  return positions;
-}
-
-/** A row's place in the tree: its level, and its place among its siblings in the sorted and filtered tree. */
+/**
+ * A row's place in the tree: its level, and its place among its siblings. The server sorts and filters each level, so
+ * a row's index among its parent's rows (or the top level's) is its place as shown.
+ */
 export function gridTreePositionOf<TData extends RowData>(row: Row<GridTableFeatures, TData>): DataTableTreePosition {
-  const place = positionsOf(row.table.getPreExpandedRowModel().rows).get(row.id) ?? { setSize: 1, posInSet: 1 };
-  return { level: row.depth + 1, ...place };
+  const siblings = row.getParentRow()?.subRows ?? row.table.getPreExpandedRowModel().rows;
+  return { level: row.depth + 1, setSize: siblings.length, posInSet: row.index + 1 };
 }
 
 /** Tree and nested rows: a toggle and indent in the first data cell, the tree keys, and expand-all in the toolbar. */
