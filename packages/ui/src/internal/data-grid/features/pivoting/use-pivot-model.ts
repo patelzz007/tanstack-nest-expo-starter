@@ -29,6 +29,7 @@ import { z } from "zod";
 
 import type { GridTableFeatures } from "../../grid-feature";
 import type { GridFeatureConfig } from "../../grid-types";
+import { useRenderedOnServer } from "../../source/use-grid-source";
 import type { AnalyticsMeasure } from "../aggregation/aggregation";
 import { columnLabel } from "../analytics/use-grouped-model";
 import type { PivotLabels } from "./pivot-labels";
@@ -125,21 +126,6 @@ function whileLoading(state: PivotModelState): PivotModelState {
   return state.status === "ready" ? { ...state, refreshing: true } : { status: "loading" };
 }
 
-/** Nothing to follow: whether the render is on the server never changes while it runs. */
-function subscribeToNothing(): () => void {
-  return (): void => undefined;
-}
-
-/** In the browser, after hydration. */
-function renderedInBrowser(): boolean {
-  return false;
-}
-
-/** On the server, and while the browser hydrates what it rendered. */
-function renderedOnServer(): boolean {
-  return true;
-}
-
 /** Tells each of a pivot's warnings once, as the grid's warnings. */
 function warnAll(warnings: GridWarnings, result: PivotResult): void {
   for (const warning of result.warnings) warnings.warn(gridWarning("invalid-option", "pivoting", warning.message));
@@ -161,7 +147,7 @@ export function usePivotModel<TData extends RowData>(input: PivotModelInput<TDat
   const asked = source !== undefined && hasValues;
 
   // On the server (and while hydrating what it rendered) the render waits for every answer, then reads them.
-  const serverSide = React.useSyncExternalStore(subscribeToNothing, renderedInBrowser, renderedOnServer);
+  const serverSide = useRenderedOnServer();
   const pending =
     serverSide && source !== undefined && hasValues && attempt === 0 ? preloadServerPivot(source, pivot, options) : null;
   if (pending !== null) React.use(pending);

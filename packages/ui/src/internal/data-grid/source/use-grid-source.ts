@@ -111,12 +111,19 @@ function renderedOnServer(): boolean {
 }
 
 /**
+ * Whether this render is on the server or hydrates what the server rendered: then a read the page needs is waited for
+ * (a port's `preload`), so the HTML carries its answer and the browser starts from it.
+ */
+export function useRenderedOnServer(): boolean {
+  return React.useSyncExternalStore(subscribeToNothing, renderedInBrowser, renderedOnServer);
+}
+
+/**
  * The read to wait for before this render can show the page: on the server or while hydrating, the port's `preload` of
  * `query` when it does not hold it yet; otherwise `null`. After hydration a table shows its loading state instead.
  */
 function useServerPreload<TRow>(source: GridQueryPort<TRow> | undefined, query: GridQuery): PromiseLike<void> | null {
-  const serverSide = React.useSyncExternalStore(subscribeToNothing, renderedInBrowser, renderedOnServer);
-  return serverSide ? (source?.preload?.(query) ?? null) : null;
+  return useRenderedOnServer() ? (source?.preload?.(query) ?? null) : null;
 }
 
 /** The page a port's cache holds for `query`, or `null`. */

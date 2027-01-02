@@ -3,13 +3,14 @@
 // The read side of a grouped view over a server (#51, round 2): a `GridAnalyticsRequest` goes out through the
 // `GridAnalyticsPort`, the groups come back. As `useGridSource` does for pages: each new request cancels the one
 // before it, an older answer never shows over a newer one, the answer before stays (marked stale) while the next one
-// loads, and an answer the port already holds (`peek`) is shown during render, so a server render carries the groups.
+// loads, and an answer the port already holds (`peek`) is shown during render. On the server (and while hydrating) a
+// port that can `preload` is waited for, so the server's HTML carries the groups and the browser does not ask again.
 
 import type { GridAnalyticsChildren, GridAnalyticsGroupRow, GridAnalyticsRequest, GridAnalyticsResult } from "@repo/contracts";
 import type { GridAnalyticsPort } from "@repo/ui-kit-logic";
 import * as React from "react";
 
-import type { GridSourceStatus } from "./use-grid-source";
+import { type GridSourceStatus, useRenderedOnServer } from "./use-grid-source";
 
 /** What the analytics read side holds. */
 export interface AnalyticsSourceResult<TRow> {
@@ -58,6 +59,9 @@ export function useAnalyticsSource<TRow>(
 ): AnalyticsSourceResult<TRow> {
   const [loaded, setLoaded] = React.useState<Loaded<TRow>>({ request: null, answer: null, error: null });
   const [attempt, setAttempt] = React.useState(0);
+  const serverSide = useRenderedOnServer();
+  const preloading = serverSide && attempt === 0 && request !== null ? (source?.preload?.(request) ?? null) : null;
+  if (preloading !== null) React.use(preloading);
   const held = attempt > 0 || request === null ? null : (source?.peek?.(request) ?? null);
   const heldKey = keyOf(attempt, request);
   // Kept as the last answer too (adjusted during render), so a newer request shows it, stale, while it loads.
