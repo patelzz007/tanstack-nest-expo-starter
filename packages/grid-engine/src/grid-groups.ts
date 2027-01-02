@@ -292,6 +292,7 @@ export function analyseGroups<TRow>(
   const measureRequests = request.measures.map((measure: GridAnalyticsMeasure) => ({
     id: measure.id,
     field: measure.field,
+    weightField: measure.weightField,
     aggregations: measure.aggregations.map((aggregator) => ({
       aggregator,
       scale: measure.scale,

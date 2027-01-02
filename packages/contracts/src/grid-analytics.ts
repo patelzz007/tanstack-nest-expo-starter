@@ -70,9 +70,11 @@ export const GRID_MAX_GROUP_FILTERS = 50;
 /**
  * The aggregations a server computes, by name: a grid names one, it never sends code. Money sums, averages and extremes
  * stay in exact minor units. `percentOfTotal` is a group's sum as a share of a base sum (0.25 is 25%), rounded to the
- * measure's `scale`: the grand total's, or the parent group's (`percentOf`).
+ * measure's `scale`: the grand total's, or the parent group's (`percentOf`). `median` is the middle value (the
+ * average of the two middle ones for an even count); `weightedAverage` weighs each value by the measure's
+ * `weightField` on the same row, a row missing either left out. Both round as an average does.
  */
-export const GRID_ANALYTICS_AGGREGATORS: readonly ["sum", "average", "min", "max", "count", "distinctCount", "percentOfTotal"] = [
+export const GRID_ANALYTICS_AGGREGATORS: readonly [
   "sum",
   "average",
   "min",
@@ -80,7 +82,9 @@ export const GRID_ANALYTICS_AGGREGATORS: readonly ["sum", "average", "min", "max
   "count",
   "distinctCount",
   "percentOfTotal",
-];
+  "median",
+  "weightedAverage",
+] = ["sum", "average", "min", "max", "count", "distinctCount", "percentOfTotal", "median", "weightedAverage"];
 export const GridAnalyticsAggregatorSchema = z.enum(GRID_ANALYTICS_AGGREGATORS);
 export type GridAnalyticsAggregator = z.infer<typeof GridAnalyticsAggregatorSchema>;
 
@@ -94,19 +98,26 @@ function isDistinct(values: readonly string[]): boolean {
  * is money, and in which currency, is the catalog's to say, never the request's. An average is rounded to `scale`
  * decimal places with `rounding`; money is always rounded to a whole minor unit. A `percentOfTotal` divides by the grand
  * total's sum, or with `percentOf: "parent"` by the sum of the group's parent (the grand total's for a top-level group).
+ * A `weightedAverage` needs `weightField`, a number or money field of the catalog that weighs each row.
  */
-export const GridAnalyticsMeasureSchema = z.strictObject({
-  id: GridFieldSchema,
-  field: GridFieldSchema,
-  aggregations: z
-    .array(GridAnalyticsAggregatorSchema)
-    .min(1)
-    .max(GRID_ANALYTICS_AGGREGATORS.length)
-    .refine(isDistinct, { error: "Ask for each aggregation once" }),
-  scale: z.number().int().min(0).max(GRID_DECIMAL_MAX_SCALE),
-  rounding: GridRoundingModeSchema,
-  percentOf: z.enum(["grand", "parent"]).optional(),
-});
+export const GridAnalyticsMeasureSchema = z
+  .strictObject({
+    id: GridFieldSchema,
+    field: GridFieldSchema,
+    aggregations: z
+      .array(GridAnalyticsAggregatorSchema)
+      .min(1)
+      .max(GRID_ANALYTICS_AGGREGATORS.length)
+      .refine(isDistinct, { error: "Ask for each aggregation once" }),
+    scale: z.number().int().min(0).max(GRID_DECIMAL_MAX_SCALE),
+    rounding: GridRoundingModeSchema,
+    percentOf: z.enum(["grand", "parent"]).optional(),
+    weightField: GridFieldSchema.optional(),
+  })
+  .refine(({ aggregations, weightField }): boolean => weightField !== undefined || !aggregations.includes("weightedAverage"), {
+    error: "A weighted average needs the field that weighs each row",
+    path: ["weightField"],
+  });
 export type GridAnalyticsMeasure = z.infer<typeof GridAnalyticsMeasureSchema>;
 
 /**
@@ -284,10 +295,14 @@ export const GridPivotSortSchema = z.discriminatedUnion("by", [
 ]);
 export type GridPivotSort = z.infer<typeof GridPivotSortSchema>;
 
-/** One measure of a pivot, as `GridAggregateRequest` names it: an aggregator the server lacks gives an error value. */
+/**
+ * One measure of a pivot, as `GridAggregateRequest` names it: an aggregator the server lacks gives an error value, as
+ * does a `weightedAverage` without its `weightField`.
+ */
 export const GridPivotMeasureSchema = z.strictObject({
   id: GridFieldSchema,
   field: GridFieldSchema,
+  weightField: GridFieldSchema.optional(),
   aggregations: z
     .array(
       z.strictObject({

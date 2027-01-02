@@ -147,10 +147,26 @@ describe("a grouped view's request", () => {
   });
 
   it("refuses an aggregation the server does not compute, and an expanded group with an empty path", () => {
-    const measure = { id: "revenue", field: "amount", aggregations: ["median"], scale: 2, rounding: "half-even" };
+    const measure = { id: "revenue", field: "amount", aggregations: ["mode"], scale: 2, rounding: "half-even" };
     expect(GridAnalyticsGroupsRequestSchema.safeParse({ ...request, measures: [measure] }).success).toBe(false);
     const expansion = { default: "collapsed", except: [[]] };
     expect(GridAnalyticsGroupsRequestSchema.safeParse({ ...request, expansion }).success).toBe(false);
+  });
+
+  it("takes a median, and a weighted average only with the field that weighs each row", () => {
+    const measure = {
+      id: "revenue",
+      field: "amount",
+      aggregations: ["median", "weightedAverage"],
+      scale: 2,
+      rounding: "half-even",
+    };
+    const weighed = GridAnalyticsGroupsRequestSchema.safeParse({ ...request, measures: [{ ...measure, weightField: "units" }] });
+    expect(weighed.success).toBe(true);
+    const bare = GridAnalyticsGroupsRequestSchema.safeParse({ ...request, measures: [measure] });
+    expect(bare.error?.issues.map(({ path, message }) => [path.join("."), message])).toEqual([
+      ["measures.0.weightField", "A weighted average needs the field that weighs each row"],
+    ]);
   });
 
   it("takes a cursor for the top level, whose path is empty", () => {

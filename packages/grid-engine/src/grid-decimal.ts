@@ -44,6 +44,11 @@ export class GridExactDecimal {
     return new GridExactDecimal(this.value.plus(other.value));
   }
 
+  /** The product, exact. */
+  public times(other: GridExactDecimal): GridExactDecimal {
+    return new GridExactDecimal(this.value.times(other.value));
+  }
+
   /** -1, 0 or 1, as this is below, equal to or above `other`. */
   public compare(other: GridExactDecimal): number {
     return this.value.cmp(other.value);

@@ -12,6 +12,9 @@
 //   unit. Money reads whole minor units, and a fraction of one is an error value, never rounded away.
 // - `count` counts the values, `distinctCount` the different ones, on any field: text, a choice, a date or a number
 //   (each value of a multi field counts). Both are 0 for an empty group, where the others are `empty`.
+// - `median` is the middle value, or the average of the two middle ones, rounded as an average is. `weightedAverage`
+//   divides the sum of each value times its row's weight by the sum of the weights, rounded once; a row whose value or
+//   weight is empty is left out, and weights that sum to zero are a division by zero.
 import type { AggregateEntryWire, AggregateValueWire, GridFilterCondition, GridGroupKey, GridGroupSort } from "@repo/contracts";
 
 import type { GridCatalog, GridFieldSpec, GridMeasureKind, GridScalar } from "./grid-catalog.js";
@@ -23,7 +26,15 @@ import { GridRefusal } from "./grid-refusal.js";
 const { compare: compareText } = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 
 /** The aggregators that need numbers, so a `measure`; every field can be counted. */
-const NUMERIC_AGGREGATORS: ReadonlySet<string> = new Set(["sum", "average", "min", "max", "percentOfTotal"]);
+const NUMERIC_AGGREGATORS: ReadonlySet<string> = new Set([
+  "sum",
+  "average",
+  "min",
+  "max",
+  "percentOfTotal",
+  "median",
+  "weightedAverage",
+]);
 
 /** The longest text of one group key the wire carries. */
 const MAX_KEY_LENGTH = 1000;
@@ -55,6 +66,8 @@ export interface GridMeasurePlan<TRow> {
   /** How its numbers aggregate, or `null` for a field without a `measure`, which can only be counted. */
   readonly kind: GridMeasureKind | null;
   readonly aggregations: readonly GridAggregationPlan[];
+  /** The number field that weighs each row in a weighted average, or `null` when the request names none. */
+  readonly weight: GridFieldSpec<TRow> | null;
 }
 
 /** A measure as a request names it. */
@@ -62,6 +75,7 @@ export interface GridMeasureRequest {
   readonly id: string;
   readonly field: string;
   readonly aggregations: readonly GridAggregationPlan[];
+  readonly weightField?: string | undefined;
 }
 
 /**
@@ -109,7 +123,13 @@ export function planMeasures<TRow>(
       issues.add(`${path}.${String(index)}.aggregations`, `The column ${spec.name} holds no numbers, so it can only be counted`);
       return [];
     }
-    return [{ id: measure.id, spec, kind, aggregations: measure.aggregations }];
+    const { weightField } = measure;
+    const weight = weightField === undefined ? null : (catalog.fields.get(weightField) ?? null);
+    if (weightField !== undefined && (weight?.measure ?? null) === null) {
+      issues.add(`${path}.${String(index)}.weightField`, `No column ${weightField} can weigh a weighted average`);
+      return [];
+    }
+    return [{ id: measure.id, spec, kind, aggregations: measure.aggregations, weight }];
   });
   return issues.result(plans);
 }
@@ -197,6 +217,31 @@ function valuesOf<TRow>(rows: readonly TRow[], measure: GridMeasurePlan<TRow>): 
   });
 }
 
+/** The exact value and weight of each row that has both, empty cells left out. */
+function weighedOf<TRow>(
+  rows: readonly TRow[],
+  measure: GridMeasurePlan<TRow>,
+  weight: GridFieldSpec<TRow>,
+): { readonly value: GridExactDecimal; readonly weight: GridExactDecimal }[] {
+  return rows.flatMap((row: TRow) => {
+    const value = measure.spec.read(row);
+    const by = weight.read(row);
+    const exact = isEmptyValue(value) ? null : GridExactDecimal.of(Number(value));
+    const weighs = isEmptyValue(by) ? null : GridExactDecimal.of(Number(by));
+    return exact === null || weighs === null ? [] : [{ value: exact, weight: weighs }];
+  });
+}
+
+/**
+ * The middle of some values, at least one (the two middle ones' average for an even count), rounded to `scale` with
+ * `mode`.
+ */
+function medianOf(values: readonly GridExactDecimal[], scale: number, mode: GridRoundingMode): GridExactDecimal {
+  const sorted = values.toSorted((left: GridExactDecimal, right: GridExactDecimal): number => left.compare(right));
+  const middle = sorted.slice(Math.ceil(sorted.length / 2) - 1, Math.floor(sorted.length / 2) + 1);
+  return sumOf(middle).dividedBy(middle.length, scale, mode);
+}
+
 /** An aggregate that is a number: a decimal, or money in minor units. */
 function numeric(kind: GridMeasureKind, value: GridExactDecimal): AggregateValueWire {
   return kind.kind === "money"
@@ -263,8 +308,26 @@ export function aggregateOf<TRow>(
     const message = `${measure.spec.name} holds a fraction of a minor unit`;
     return done({ kind: "error", code: "aggregator-failed", message }, null);
   }
+  // Money divides to a whole minor unit; a number to the measure's places.
+  const scale = kind.kind === "money" ? 0 : aggregation.scale;
+  if (aggregator === "weightedAverage") {
+    const { weight } = measure;
+    if (weight === null) {
+      const message = `A weighted average of ${measure.spec.name} needs the column that weighs each row`;
+      return done({ kind: "error", code: "aggregator-failed", message }, null);
+    }
+    const weighed = weighedOf(rows, measure, weight);
+    if (weighed.length === 0) return done({ kind: "empty" }, null);
+    const total = sumOf(weighed.map((entry) => entry.value.times(entry.weight)));
+    const average = total.ratioTo(sumOf(weighed.map((entry) => entry.weight)), scale, aggregation.rounding);
+    return average === null ? done({ kind: "division-by-zero" }, null) : done(numeric(kind, average), average);
+  }
   const first = values.at(0);
   if (first === undefined) return done({ kind: "empty" }, null);
+  if (aggregator === "median") {
+    const middle = medianOf(values, scale, aggregation.rounding);
+    return done(numeric(kind, middle), middle);
+  }
 
   if (aggregator === "percentOfTotal") {
     const own = sumOf(values);
@@ -276,7 +339,7 @@ export function aggregateOf<TRow>(
     aggregator === "sum"
       ? sumOf(values)
       : aggregator === "average"
-        ? sumOf(values).dividedBy(values.length, kind.kind === "money" ? 0 : aggregation.scale, aggregation.rounding)
+        ? sumOf(values).dividedBy(values.length, scale, aggregation.rounding)
         : extreme(first, values, aggregator === "min" ? -1 : 1);
   return done(numeric(kind, result), result);
 }

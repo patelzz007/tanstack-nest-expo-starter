@@ -71,7 +71,7 @@ describe("a pivot", () => {
         {
           id: "score",
           field: "score",
-          aggregations: [{ aggregator: "average" }, { aggregator: "median", scale: 2, rounding: "half-up" }],
+          aggregations: [{ aggregator: "average" }, { aggregator: "mode", scale: 2, rounding: "half-up" }],
         },
       ],
     });
@@ -81,15 +81,44 @@ describe("a pivot", () => {
       { measure: "score", aggregator: "average", value: { kind: "decimal", value: "0.15" } },
       {
         measure: "score",
-        aggregator: "median",
-        value: { kind: "error", code: "unknown-aggregator", message: "The server does not compute median" },
+        aggregator: "mode",
+        value: { kind: "error", code: "unknown-aggregator", message: "The server does not compute mode" },
       },
     ]);
     const unknown = pivot({
-      groupBy: [{ field: "region", sort: { by: "aggregate", measure: "amount", aggregator: "median", direction: "desc" } }],
+      groupBy: [{ field: "region", sort: { by: "aggregate", measure: "amount", aggregator: "mode", direction: "desc" } }],
       pivotBy: [],
     });
     expect(cells(unknown)).toEqual(["East ×  = 50", "North ×  = 3500", "South ×  = 4001", "∅ ×  = 15"]);
+  });
+
+  it("takes the median and the weighted average of a cell, the weight a field of the measure", () => {
+    const result = pivot({
+      pivotBy: [],
+      measures: [
+        {
+          id: "amount",
+          field: "amount",
+          weightField: "quarter",
+          aggregations: [{ aggregator: "median" }, { aggregator: "weightedAverage" }],
+        },
+        { id: "bare", field: "amount", aggregations: [{ aggregator: "weightedAverage" }] },
+      ],
+    });
+    const north = result.groups.find((group) => text(group.path) === "North");
+    expect(north?.aggregates).toEqual([
+      { measure: "amount", aggregator: "median", value: { kind: "money", currency: "MYR", minor: "1750" } },
+      { measure: "amount", aggregator: "weightedAverage", value: { kind: "money", currency: "MYR", minor: "2000" } },
+      {
+        measure: "bare",
+        aggregator: "weightedAverage",
+        value: {
+          kind: "error",
+          code: "aggregator-failed",
+          message: "A weighted average of amount needs the column that weighs each row",
+        },
+      },
+    ]);
   });
 
   it("counts the groups it leaves out past its group limit", () => {

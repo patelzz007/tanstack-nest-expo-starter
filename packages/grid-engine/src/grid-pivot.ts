@@ -72,6 +72,7 @@ export function analysePivot<TRow>(
     request.measures.map((measure: GridPivotMeasure) => ({
       id: measure.id,
       field: measure.field,
+      weightField: measure.weightField,
       aggregations: measure.aggregations.map(({ aggregator, scale, rounding, percentOf }) => ({
         aggregator,
         scale: scale ?? DEFAULT_SCALE,

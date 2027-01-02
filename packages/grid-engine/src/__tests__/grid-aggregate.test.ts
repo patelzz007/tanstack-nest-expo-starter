@@ -33,9 +33,13 @@ function field(name: string): GridFieldSpec<Sale> {
 /** No base for a percentage of total: it divides by its own sum. */
 const NO_BASES: GridPercentBases = { grand: new Map(), parent: new Map() };
 
-/** The measure of a field, with these aggregations. */
-function measure(name: string, aggregations: readonly GridAggregationPlan[] = [sum]): GridMeasurePlan<Sale> {
-  const plan = planMeasures([{ id: name, field: name, aggregations }], SALES, "body.measures");
+/** The measure of a field, with these aggregations, weighed by `weightField` when given. */
+function measure(
+  name: string,
+  aggregations: readonly GridAggregationPlan[] = [sum],
+  weightField?: string,
+): GridMeasurePlan<Sale> {
+  const plan = planMeasures([{ id: name, field: name, aggregations, weightField }], SALES, "body.measures");
   if (!plan.ok) throw new Error(`No measure ${name}`);
   const [only] = plan.value;
   if (only === undefined) throw new Error(`No measure ${name}`);
@@ -242,23 +246,75 @@ describe("aggregates", () => {
   });
 
   it("answers a sum of a field with no numbers, in a plan made by hand, with an error value", () => {
-    const byHand: GridMeasurePlan<Sale> = { id: "status", spec: field("status"), kind: null, aggregations: [sum] };
+    const byHand: GridMeasurePlan<Sale> = { id: "status", spec: field("status"), kind: null, aggregations: [sum], weight: null };
     expect(aggregatesOf(SALE_ROWS, [byHand], NO_BASES).map((entry) => entry.value)).toEqual([
       { kind: "error", code: "aggregator-failed", message: "status holds no numbers, so it can only be counted" },
     ]);
   });
 
   it("answers an aggregator it lacks, and money with a fraction of a sen, with error values", () => {
-    expect(value(SALE_ROWS, "amount", { aggregator: "median" })).toEqual({
+    expect(value(SALE_ROWS, "amount", { aggregator: "mode" })).toEqual({
       kind: "error",
       code: "unknown-aggregator",
-      message: "The server does not compute median",
+      message: "The server does not compute mode",
     });
     const fraction: Sale = { id: "f", region: "North", status: "won", amount: 1.5, score: 0, active: true, quarter: 1 };
     expect(value([fraction], "amount")).toEqual({
       kind: "error",
       code: "aggregator-failed",
       message: "amount holds a fraction of a minor unit",
+    });
+  });
+
+  it("takes the median: the middle value, or the two middle ones' average rounded, money to a whole sen", () => {
+    expect(value(SALE_ROWS, "amount", { aggregator: "median" })).toEqual({ kind: "money", currency: "MYR", minor: "50" });
+    expect(value(SALE_ROWS.slice(0, 6), "amount", { aggregator: "median" })).toEqual({
+      kind: "money",
+      currency: "MYR",
+      minor: "525",
+    });
+    expect(value(SALE_ROWS, "score", { aggregator: "median" })).toEqual({ kind: "decimal", value: "1.88" });
+    expect(value(SALE_ROWS.slice(2, 3), "score", { aggregator: "median" })).toEqual({ kind: "empty" });
+  });
+
+  it("weighs each value by its row's weight, leaving out a row missing either, and rounds once", () => {
+    const weighted: GridAggregationPlan = { ...sum, aggregator: "weightedAverage" };
+    const of = (rows: readonly Sale[], name: string): object =>
+      aggregateOf(rows, measure(name, [weighted], "quarter"), weighted, NO_BASES).value;
+    expect(of(SALE_ROWS, "amount")).toEqual({ kind: "money", currency: "MYR", minor: "536" });
+    expect(of(SALE_ROWS, "score")).toEqual({ kind: "decimal", value: "2.28" });
+    expect(aggregateOf(SALE_ROWS, measure("amount", [weighted], "score"), weighted, NO_BASES).value).toEqual({
+      kind: "money",
+      currency: "MYR",
+      minor: "72",
+    });
+    expect(of(SALE_ROWS.slice(2, 3), "score")).toEqual({ kind: "empty" });
+    expect(of([{ ...NORTH_WON, quarter: 0 }], "amount")).toEqual({ kind: "division-by-zero" });
+    expect(aggregateOf(SALE_ROWS, measure("amount", [weighted]), weighted, NO_BASES).value).toEqual({
+      kind: "error",
+      code: "aggregator-failed",
+      message: "A weighted average of amount needs the column that weighs each row",
+    });
+  });
+
+  it("weighs only by a number or money field the catalog has", () => {
+    const weighted: GridAggregationPlan = { ...sum, aggregator: "weightedAverage" };
+    const plan = planMeasures(
+      [
+        { id: "a", field: "amount", aggregations: [weighted], weightField: "status" },
+        { id: "b", field: "amount", aggregations: [weighted], weightField: "region" },
+        { id: "c", field: "amount", aggregations: [weighted], weightField: "secret" },
+      ],
+      SALES,
+      "body.measures",
+    );
+    expect(plan).toEqual({
+      ok: false,
+      errors: {
+        "body.measures.0.weightField": ["No column status can weigh a weighted average"],
+        "body.measures.1.weightField": ["No column region can weigh a weighted average"],
+        "body.measures.2.weightField": ["No column secret can weigh a weighted average"],
+      },
     });
   });
 
