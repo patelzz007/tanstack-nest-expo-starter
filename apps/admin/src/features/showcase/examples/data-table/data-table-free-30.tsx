@@ -2,6 +2,7 @@ import { type TeamMemberRow, TeamMemberRowSchema } from "@repo/contracts/showcas
 import {
   DataTable,
   grouping,
+  pagination,
   sorting,
   type DataTableAnalyticsState,
   type DataTableColumnDef,
@@ -36,10 +37,13 @@ const COLUMNS: readonly DataTableColumnDef<TeamMemberRow>[] = [
   countryColumn,
   statusColumn,
 ];
-const FEATURES = [sorting(), grouping({ columns: ["department", "team"] })];
+const FEATURES = [sorting(), grouping({ columns: ["department", "team"] }), pagination({ pageSizes: [3, 5] })];
 
-/** Inside a team, its members by name. */
-const INITIAL_STATE: Partial<GridState> = { sorting: [{ id: "name", desc: false }] };
+/** Inside a team, its members by name; three departments a page. */
+const INITIAL_STATE: Partial<GridState> = {
+  sorting: [{ id: "name", desc: false }],
+  pagination: { kind: "offset", pageIndex: 0, pageSize: 3 },
+};
 
 /** The id the grouping gives a group: the JSON list of its keys, each written `v` and the value. */
 export function groupIdOf(keys: readonly string[]): string {
@@ -55,7 +59,7 @@ const INITIAL_ANALYTICS: Partial<DataTableAnalyticsState> = {
 /**
  * Free example 30: the directory as a tree of departments, their teams and their members, grouped and counted by the
  * API (`QUERY /showcase-datasets/:id/analytics`). Open a department or a team with its toggle (or the arrow keys), or
- * everything at once from the toolbar.
+ * everything at once from the toolbar. The pager turns pages of three departments, which the API cuts and counts.
  */
 export function DataTableFree30Example(): React.JSX.Element {
   const members = useShowcaseDatasetAnalytics(FREE_MEMBERS, TeamMemberRowSchema);

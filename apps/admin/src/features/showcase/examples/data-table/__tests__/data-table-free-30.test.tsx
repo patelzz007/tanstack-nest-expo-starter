@@ -37,12 +37,29 @@ describe("free example 30, tree of departments, teams and members", () => {
       expect(groupIds()).toContain(groupIdOf(["Engineering", "Platform"]));
     });
     const departments = groupIds().filter((id): boolean => JSON.parse(id).length === 1);
-    expect(departments).toEqual(DEPARTMENTS.map((name): string => groupIdOf([name])));
+    expect(departments).toEqual(DEPARTMENTS.slice(0, 3).map((name): string => groupIdOf([name])));
     const platform = STORED_MEMBERS.filter((member): boolean => member.department === "Engineering" && member.team === "Platform")
       .toSorted((left, right): number => left.name.localeCompare(right.name, "en"))
       .map((member): string => member.id);
     expect(rowIds(TABLE)).toEqual(platform);
     await expectAccessible();
+  });
+
+  it("turns pages of three departments, which the API cuts and counts", async () => {
+    const { analyses } = await renderServed(DataTableFree30Example, TABLE);
+    await waitFor((): void => {
+      expect(groupIds()).toContain(groupIdOf(["Engineering"]));
+    });
+    expect(screen.getByText(`1–3 of ${String(DEPARTMENTS.length)}`)).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    await waitFor((): void => {
+      expect(groupIds().filter((id): boolean => JSON.parse(id).length === 1)).toEqual(
+        DEPARTMENTS.slice(3).map((name): string => groupIdOf([name])),
+      );
+    });
+    expect(screen.getByText(`4–${String(DEPARTMENTS.length)} of ${String(DEPARTMENTS.length)}`)).not.toBeNull();
+    const last = analyses.findLast(({ request }): boolean => request.kind === "groups");
+    expect(last?.request.kind === "groups" ? last.request.topPage : null).toEqual({ pageIndex: 1 });
   });
 
   it("opens a closed department with its toggle, showing its teams", async () => {
