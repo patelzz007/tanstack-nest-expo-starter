@@ -573,12 +573,28 @@ export class FormulaEngine {
 
   /** After rows, columns or sheets change: every formula is worked out again, since ranges now cover other cells. */
   private afterLayoutChange(removed: readonly FormulaCellEdit[], restore: FormulaCommand): FormulaCommandResult {
+    this.rebindUnresolved();
     const changed = this.recalculate(this.allFormulaCells());
     for (const edit of removed) {
       changed.set(formulaCellKey(edit.cell), edit.cell);
     }
     const undo: FormulaCommand[] = removed.length === 0 ? [restore] : [restore, { kind: "set-cell-inputs", edits: removed }];
     return { ok: true, changedCells: [...changed.values()], undo };
+  }
+
+  /**
+   * Binds each formula whose text named a cell or a sheet that was not there again, at the layout as it is now: rows
+   * that arrive after the formula (a sheet read from a server fills in after the sheets that refer to it) are found.
+   * A formula that was bound keeps its cells, as a sort needs.
+   */
+  private rebindUnresolved(): void {
+    for (const state of this.allFormulaCells()) {
+      if (!state.unresolved) continue;
+      this.unlink(state);
+      const rebound = this.formulaCell(state.id, state.key, state.text);
+      this.cells.set(state.key, rebound);
+      this.link(rebound);
+    }
   }
 
   /** After a name is defined or removed: the formulas that use it are re-linked and worked out again. */

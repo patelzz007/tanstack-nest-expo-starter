@@ -214,6 +214,21 @@ describe("references bound to identities (audit D8)", () => {
     expect(show(engine, "B2")).toBe("10");
   });
 
+  it("binds a formula to rows that arrive after it, on another sheet, and works it out once they hold values", () => {
+    const engine = createFormulaEngine({
+      sheets: [sheet("s1", "Sheet1"), { id: "jan", name: "Jan", rowIds: [], columnIds: ["amount"] }],
+      cells: [{ cell: { sheetId: "s1", rowId: "s1-r1", columnId: "s1-c1" }, input: { kind: "formula", text: "=Jan!A2*2" } }],
+    });
+    expect(show(engine, "A1")).toBe("#REF!");
+    expect(editText(engine, "A1")).toBe("=Jan!A2*2");
+
+    const arrived = engine.execute({ kind: "set-row-order", sheetId: "jan", rowIds: ["salary", "bonus"] });
+    engine.execute(setFormulaCellInput({ sheetId: "jan", rowId: "bonus", columnId: "amount" }, { kind: "number", value: 21 }));
+    expect(show(engine, "A1")).toBe("42");
+    undo(engine, arrived);
+    expect(show(engine, "A1")).toBe("#REF!");
+  });
+
   it("keeps formulas bound when a row is inserted above them", () => {
     const engine = workbook();
     type(engine, "A1", "4");
