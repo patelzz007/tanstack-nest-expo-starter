@@ -75,3 +75,30 @@ describe("the showcase workbook scenarios' stored datasets", () => {
     }
   });
 });
+
+describe("the sheets that save to the API (D22)", () => {
+  const repository = new FileDatasetRepository(FOLDER, GENERATED_DATASETS);
+
+  it("reads the quote's workbook sheet as its lines, an empty figure as none", async () => {
+    const found = await repository.find("quote-lines");
+    const lines = (found?.dataset.rows() ?? []).map((row) =>
+      Object.fromEntries(Object.entries(row).map(([field, value]) => [field, value === "" ? null : value])),
+    );
+
+    expect(found?.workbook?.rows("quote")).toEqual(lines);
+  });
+
+  it("keeps a draft of the budget's first four lines, whose fields a sheet edits, apart from the budget", async () => {
+    const draft = await repository.find("budget-lines-draft");
+    const budget = await repository.find("budget-lines");
+
+    expect(draft?.dataset.rows()).toEqual(budget?.dataset.rows().slice(0, 4));
+    expect(draft?.dataset.fields.filter(({ editable }) => editable).map(({ name }) => name)).toEqual([
+      "item",
+      "category",
+      "quantity",
+      "unitPrice",
+    ]);
+    expect(draft?.dataset).not.toBe(budget?.dataset);
+  });
+});

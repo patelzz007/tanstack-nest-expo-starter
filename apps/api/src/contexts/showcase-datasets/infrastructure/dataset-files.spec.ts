@@ -96,7 +96,7 @@ const FINGERPRINTS: Readonly<Record<string, string>> = {
   "project-management": "2616814c",
   "proposal-outline": "2731db08",
   "prospect-database": "29494989",
-  "quote-lines": "27a98761",
+  "quote-lines": "13fc7af5",
   "regional-sales": "a925ebd6",
   "regional-store-pnl": "2795da41",
   "resource-planning": "81b92bb8",
