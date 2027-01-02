@@ -6,6 +6,7 @@ import { createMemoryGridPreferencesStore, type GridPreferencesStore, type Pivot
 import {
   aggregation,
   columnSizing,
+  DataTable,
   pivoting,
   sorting,
   useDataTablePreferences,
@@ -18,7 +19,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
 import { ServedDataTable } from "../../../../../test/served-data-table";
-import { SALE_COLUMNS, SALES, saleId } from "../../analytics/__tests__/analytics-fixtures";
+import { SALE_COLUMNS, SALES, saleId, salesServer } from "../../analytics/__tests__/analytics-fixtures";
 
 // Sum of amount by region and product (see the pivot tests): North 35.20 · (No value) 5.00 · South 0.30; A 20.10 ·
 // B 20.40.
@@ -40,9 +41,23 @@ function pivotOf(pivot: Omit<PivotConfigInput, "version"> = CROSS_TAB): DataTabl
 function renderSales(features: readonly DataTableFeature[], dir: "ltr" | "rtl" = "ltr"): ReturnType<typeof render> {
   return render(
     <div dir={dir}>
-      <ServedDataTable rows={SALES} columns={SALE_COLUMNS} getRowId={saleId} aria-label="Sales" features={features} />
+      <DataTable
+        analyticsSource={salesServer(SALES).analytics}
+        columns={SALE_COLUMNS}
+        getRowId={saleId}
+        aria-label="Sales"
+        features={features}
+      />
     </div>,
   );
+}
+
+/**
+ * The sales pivoted over the table's own page of rows (the local pivot model). TODO(#51 local pivot): the server pivot
+ * does not yet sort the row groups by a row total the way this test reads them; it moves once it does.
+ */
+function renderLocalSales(features: readonly DataTableFeature[]): ReturnType<typeof render> {
+  return render(<ServedDataTable rows={SALES} columns={SALE_COLUMNS} getRowId={saleId} aria-label="Sales" features={features} />);
 }
 
 /** The pivot table. */
@@ -76,7 +91,7 @@ function sortHeader(name: RegExp): HTMLElement {
 
 describe("the pivot's sorting headers", () => {
   it("orders the row groups by a row total, either way, then back to key order, and says so", async () => {
-    const { container } = renderSales([REVENUE, sorting(), pivotOf()]);
+    const { container } = renderLocalSales([REVENUE, sorting(), pivotOf()]);
     const total = within(pivotTable())
       .getAllByRole("button", { name: /^Sum of Amount/u })
       .at(-1);
@@ -97,34 +112,38 @@ describe("the pivot's sorting headers", () => {
 
   it("orders the row groups by key from the corner", async () => {
     const { container } = renderSales([REVENUE, sorting(), pivotOf()]);
+    await waitFor(() => pivotTable());
     fireEvent.click(screen.getByRole("button", { name: /^Region/u }));
-    expect(rowNames()).toEqual(["South", "North", "(No value)"]);
+    await waitFor(() => expect(rowNames()).toEqual(["South", "North", "(No value)"]));
     expect(sortHeader(/^Region/u)).toHaveAttribute("aria-sort", "descending");
     await waitFor(() => expect(announced(container)).toBe("Sorted by Region, descending"));
   });
 
-  it("orders the column groups by the first measure from the column-totals row", () => {
+  it("orders the column groups by the first measure from the column-totals row", async () => {
     renderSales([REVENUE, sorting(), pivotOf()]);
+    await waitFor(() => pivotTable());
     const columnNames = (): string[] =>
       [...pivotTable().querySelectorAll("thead tr:first-child th[scope=colgroup]")].map((cell) => cell.textContent ?? "");
-    expect(columnNames()).toEqual(["A", "B", "Total"]);
+    await waitFor(() => expect(columnNames()).toEqual(["A", "B", "Total"]));
     fireEvent.click(within(pivotTable()).getByRole("button", { name: /^Total/u }));
-    expect(columnNames()).toEqual(["B", "A", "Total"]);
+    await waitFor(() => expect(columnNames()).toEqual(["B", "A", "Total"]));
     expect(sortHeader(/^Total/u)).toHaveAttribute("aria-sort", "descending");
   });
 
-  it("sorts the one slot when nothing pivots across", () => {
+  it("sorts the one slot when nothing pivots across", async () => {
     renderSales([REVENUE, sorting(), pivotOf({ ...CROSS_TAB, columns: [] })]);
+    await waitFor(() => pivotTable());
     fireEvent.click(within(pivotTable()).getByRole("button", { name: /^Sum of Amount/u }));
-    expect(rowNames()).toEqual(["North", "(No value)", "South"]);
-    expect(within(pivotTable()).queryByRole("button", { name: /^Total/u })).toBeNull();
+    await waitFor(() => expect(rowNames()).toEqual(["North", "(No value)", "South"]));
+    await waitFor(() => expect(within(pivotTable()).queryByRole("button", { name: /^Total/u })).toBeNull());
   });
 
-  it("draws plain headers without the sorting feature", () => {
+  it("draws plain headers without the sorting feature", async () => {
     renderSales([REVENUE, pivotOf()]);
-    expect(within(pivotTable()).queryByRole("button", { name: /^Sum of Amount/u })).toBeNull();
-    expect(pivotTable().querySelector("[aria-sort]")).toBeNull();
-    expect(pivotTable().querySelector("colgroup")).toBeNull();
+    await waitFor(() => pivotTable());
+    await waitFor(() => expect(within(pivotTable()).queryByRole("button", { name: /^Sum of Amount/u })).toBeNull());
+    await waitFor(() => expect(pivotTable().querySelector("[aria-sort]")).toBeNull());
+    await waitFor(() => expect(pivotTable().querySelector("colgroup")).toBeNull());
   });
 });
 
@@ -132,7 +151,8 @@ describe("the pivot's column sizing", () => {
   it("sizes the corner and each measure, one width for a measure in every column group", async () => {
     const user = userEvent.setup();
     renderSales([REVENUE, columnSizing(), pivotOf()]);
-    expect(pivotTable().style.tableLayout).toBe("fixed");
+    await waitFor(() => pivotTable());
+    await waitFor(() => expect(pivotTable().style.tableLayout).toBe("fixed"));
     expect(colWidths()).toEqual(["width: 150px;", "width: 150px;", "width: 150px;", "width: 150px;"]);
     const handles = within(pivotTable()).getAllByRole("separator", { name: "Resize Sum of Amount" });
     expect(handles).toHaveLength(3);
@@ -148,11 +168,12 @@ describe("the pivot's column sizing", () => {
     expect(handles.at(0)).toHaveAttribute("aria-valuenow", "150");
     await user.keyboard("a");
     expect(handles.at(0)).toHaveAttribute("aria-valuenow", "150");
-    expect(pivotTable().style.width).toBe("600px");
+    await waitFor(() => expect(pivotTable().style.width).toBe("600px"));
   });
 
-  it("drags the corner's edge with the pointer, and resets it on a double-click", () => {
+  it("drags the corner's edge with the pointer, and resets it on a double-click", async () => {
     renderSales([REVENUE, columnSizing(), pivotOf()]);
+    await waitFor(() => pivotTable());
     const corner = within(pivotTable()).getByRole("separator", { name: "Resize Region" });
     fireEvent.pointerDown(corner, { button: 2, clientX: 0 });
     fireEvent.pointerDown(corner, { button: 0, clientX: 0 });
@@ -167,8 +188,9 @@ describe("the pivot's column sizing", () => {
     expect(corner).toHaveAttribute("aria-valuenow", "150");
   });
 
-  it("mirrors the arrows and the drag in right-to-left text, and stops a drag when it unmounts", () => {
+  it("mirrors the arrows and the drag in right-to-left text, and stops a drag when it unmounts", async () => {
     const view = renderSales([REVENUE, columnSizing(), pivotOf()], "rtl");
+    await waitFor(() => pivotTable());
     const corner = within(pivotTable()).getByRole("separator", { name: "Resize Region" });
     fireEvent.keyDown(corner, { key: "ArrowRight" });
     expect(corner).toHaveAttribute("aria-valuenow", "140");
@@ -191,8 +213,8 @@ describe("the pivot's column sizing", () => {
         store: kept,
       });
       return (
-        <ServedDataTable
-          rows={SALES}
+        <DataTable
+          analyticsSource={salesServer(SALES).analytics}
           columns={SALE_COLUMNS}
           getRowId={saleId}
           aria-label="Sales"
@@ -203,6 +225,7 @@ describe("the pivot's column sizing", () => {
       );
     }
     const first = render(<Sales kept={store} />);
+    await waitFor(() => pivotTable());
     within(pivotTable()).getByRole("separator", { name: "Resize Region" }).focus();
     await user.keyboard("{Shift>}{ArrowRight}{/Shift}");
     await waitFor(async () => expect(await store.get("sales")).toContain('"pivot:rows":200'));
@@ -215,6 +238,7 @@ describe("the pivot's column sizing", () => {
 
   it("has no accessibility violations, sorted and sized", async () => {
     const { container } = renderSales([REVENUE, sorting(), columnSizing(), pivotOf()]);
+    await waitFor(() => pivotTable());
     fireEvent.click(within(pivotTable()).getByRole("button", { name: /^Sum of Amount/u }));
     await act(async () => {
       expect(await accessibilityViolations(container)).toEqual([]);

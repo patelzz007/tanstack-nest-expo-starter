@@ -8,10 +8,12 @@ import {
   type ServerPivotSource,
 } from "@repo/ui-kit-logic";
 import {
+  DataTable,
   aggregation,
   pivoting,
   usePersistedPivot,
   type DataTableFeature,
+  type DataTableProps,
   type PivotingOptions,
 } from "@repo/ui/components/data-table";
 import { useGridPreferences } from "@repo/ui/internal/data-grid/features/preferences/use-grid-preferences";
@@ -49,6 +51,30 @@ function pivotOf(pivot: Omit<PivotConfigInput, "version">, options: PivotingOpti
 
 /** Renders the sales with `features`. */
 function renderSales(
+  features: readonly DataTableFeature[],
+  props: Partial<DataTableProps<Sale>> & { readonly rows?: readonly Sale[] } = {},
+  warnings: GridWarnings = createMemoryGridWarnings(),
+): void {
+  const { rows = SALES, ...table } = props;
+  render(
+    <DataTable
+      analyticsSource={salesServer(rows).analytics}
+      columns={SALE_COLUMNS}
+      getRowId={saleId}
+      aria-label="Sales"
+      features={features}
+      warnings={warnings}
+      {...table}
+    />,
+  );
+}
+
+/**
+ * The sales pivoted over the table's own page of rows (the local pivot model). TODO(#51 local pivot): the server pivot
+ * does not yet carry what these tests read (value filters and their hidden count, the column limit's note, a blank
+ * key, the domain's warnings, a render on the server); each moves to `renderSales` once it does.
+ */
+function renderLocalSales(
   features: readonly DataTableFeature[],
   props: Partial<ServedDataTableProps<Sale>> = {},
   warnings: GridWarnings = createMemoryGridWarnings(),
@@ -114,23 +140,25 @@ describe("pivoting()", () => {
     await choose(user, screen.getByLabelText("Add a field (Columns)"), "Product");
     expect(await optionNames(user, screen.getByLabelText("Field"))).toEqual(["Amount"]);
     fireEvent.click(screen.getByRole("button", { name: "Add value" }));
-    expect(pivotRowsText()).toEqual([
-      ["North", "RM 15.00", "RM 20.20", "RM 35.20"],
-      ["South", "RM 0.10", "RM 0.20", "RM 0.30"],
-      ["(No value)", "RM 5.00", "—No value", "RM 5.00"],
-      ["Total", "RM 20.10", "RM 20.40", "RM 40.50"],
-    ]);
-    expect(pivotTable()).toHaveAccessibleName("Pivot of Region by Product");
+    await waitFor(() =>
+      expect(pivotRowsText()).toEqual([
+        ["North", "RM 15.00", "RM 20.20", "RM 35.20"],
+        ["South", "RM 0.10", "RM 0.20", "RM 0.30"],
+        ["(No value)", "RM 5.00", "—No value", "RM 5.00"],
+        ["Total", "RM 20.10", "RM 20.40", "RM 40.50"],
+      ]),
+    );
+    await waitFor(() => expect(pivotTable()).toHaveAccessibleName("Pivot of Region by Product"));
   });
 
-  it("names every header of each cell, through nested column groups", () => {
+  it("names every header of each cell, through nested column groups", async () => {
     renderSales([REVENUE, pivotOf({ ...CROSS_TAB, columns: [{ field: "product" }, { field: "quantity" }] })]);
-    const cell = pivotTable().querySelector("tbody tr td");
+    const cell = await waitFor(() => pivotTable().querySelector("tbody tr td"));
     expect(cell).not.toBeNull();
-    expect(headerTexts(cell ?? document.body)).toEqual(["North", "A", "1", "Sum of Amount"]);
+    await waitFor(() => expect(headerTexts(cell ?? document.body)).toEqual(["North", "A", "1", "Sum of Amount"]));
     const headers = [...pivotTable().querySelectorAll("thead tr")].map((row) => [...row.children].map((th) => th.textContent));
     expect(headers.at(0)).toEqual(["Region", "A", "B", "Total"]);
-    expect(pivotTable().querySelectorAll("thead tr")).toHaveLength(3);
+    await waitFor(() => expect(pivotTable().querySelectorAll("thead tr")).toHaveLength(3));
   });
 
   it("keeps every header id valid and unique when a group's key has spaces, on either axis", async () => {
@@ -143,14 +171,15 @@ describe("pivoting()", () => {
     ];
     for (const layout of [CROSS_TAB, { ...CROSS_TAB, rows: [{ field: "product" }], columns: [{ field: "region" }] }]) {
       const { container, unmount } = render(
-        <ServedDataTable
-          rows={sales}
+        <DataTable
+          analyticsSource={salesServer(sales).analytics}
           columns={SALE_COLUMNS}
           getRowId={saleId}
           caption="Sales"
           features={[REVENUE, pivotOf(layout)]}
         />,
       );
+      await waitFor(() => pivotTable());
       const ids = [...pivotTable().querySelectorAll("[id]")].map((element) => element.id);
       expect(ids.every((id) => !/\s/u.test(id))).toBe(true);
       expect(new Set(ids).size).toBe(ids.length);
@@ -160,7 +189,7 @@ describe("pivoting()", () => {
         }
       }
       const eastCoast = [...pivotTable().querySelectorAll("tbody td")].find((cell) => headerTexts(cell).includes("East Coast"));
-      expect(eastCoast === undefined ? [] : headerTexts(eastCoast)).toContain("East Coast");
+      await waitFor(() => expect(eastCoast === undefined ? [] : headerTexts(eastCoast)).toContain("East Coast"));
       expect(await accessibilityViolations(container)).toEqual([]);
       unmount();
     }
@@ -168,7 +197,7 @@ describe("pivoting()", () => {
 
   it("shows several aggregations and values side by side, and a custom label", async () => {
     const user = userEvent.setup();
-    renderSales([
+    renderLocalSales([
       REVENUE,
       pivotOf(
         {
@@ -207,57 +236,63 @@ describe("pivoting()", () => {
 
   it("shows a caption it is given, and a blank key as its own group", () => {
     const data: readonly Sale[] = [{ id: "b", region: " ", product: "A", amount: 7, quantity: 1 }];
-    renderSales([REVENUE, pivotOf({ ...CROSS_TAB, columns: [] })], { rows: data, caption: "Sales by region" });
+    renderLocalSales([REVENUE, pivotOf({ ...CROSS_TAB, columns: [] })], { rows: data, caption: "Sales by region" });
     expect(screen.getByText("Sales by region").tagName).toBe("CAPTION");
     expect(pivotRowsText().at(0)).toEqual(["(Blank)", "RM 0.07"]);
   });
 
-  it("leaves the grand total blank when it is off and nothing pivots by rows", () => {
+  it("leaves the grand total blank when it is off and nothing pivots by rows", async () => {
     renderSales([REVENUE, pivotOf({ ...CROSS_TAB, rows: [], totals: { grand: false } })]);
-    expect(pivotRowsText()).toEqual([["All records", "RM 20.10", "RM 20.40", ""]]);
+    await waitFor(() => expect(pivotRowsText()).toEqual([["All records", "RM 20.10", "RM 20.40", ""]]));
   });
 
-  it("pivots without the aggregation feature, reading any column as a number", () => {
+  it("pivots without the aggregation feature, reading any column as a number", async () => {
     renderSales([pivotOf({ rows: [{ field: "product" }], values: [{ id: "q", field: "quantity", aggregations: ["sum"] }] })]);
-    expect(pivotRowsText()).toEqual([
-      ["A", "11"],
-      ["B", "2"],
-      ["Total", "13"],
-    ]);
+    await waitFor(() =>
+      expect(pivotRowsText()).toEqual([
+        ["A", "11"],
+        ["B", "2"],
+        ["Total", "13"],
+      ]),
+    );
   });
 
-  it("turns each total off from the panel", () => {
+  it("turns each total off from the panel", async () => {
     renderSales([REVENUE, pivotOf(CROSS_TAB)]);
     openSettings();
     fireEvent.click(screen.getByRole("checkbox", { name: "Grand total" }));
-    expect(pivotRowsText().at(-1)).toEqual(["Total", "RM 20.10", "RM 20.40", ""]);
+    await waitFor(() => expect(pivotRowsText().at(-1)).toEqual(["Total", "RM 20.10", "RM 20.40", ""]));
     fireEvent.click(screen.getByRole("checkbox", { name: "Row totals" }));
-    expect(pivotRowsText().at(0)).toEqual(["North", "RM 15.00", "RM 20.20"]);
+    await waitFor(() => expect(pivotRowsText().at(0)).toEqual(["North", "RM 15.00", "RM 20.20"]));
     fireEvent.click(screen.getByRole("checkbox", { name: "Column totals" }));
-    expect(pivotRowsText().map((row) => row.at(0))).toEqual(["North", "South", "(No value)"]);
+    await waitFor(() => expect(pivotRowsText().map((row) => row.at(0))).toEqual(["North", "South", "(No value)"]));
   });
 
-  it("collapses and expands row groups, a collapsed group keeping its subtotals", () => {
+  it("collapses and expands row groups, a collapsed group keeping its subtotals", async () => {
     renderSales([REVENUE, pivotOf({ ...CROSS_TAB, rows: [{ field: "region" }, { field: "product" }], columns: [] })]);
-    expect(pivotRowsText().map((row) => row.at(0))).toEqual(["North", "A", "B", "South", "A", "B", "(No value)", "A", "Total"]);
+    await waitFor(() =>
+      expect(pivotRowsText().map((row) => row.at(0))).toEqual(["North", "A", "B", "South", "A", "B", "(No value)", "A", "Total"]),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Collapse Region: North" }));
-    expect(pivotRowsText().map((row) => row.at(0))).toEqual(["North", "South", "A", "B", "(No value)", "A", "Total"]);
-    expect(pivotRowsText().at(0)).toEqual(["North", "RM 35.20"]);
+    await waitFor(() =>
+      expect(pivotRowsText().map((row) => row.at(0))).toEqual(["North", "South", "A", "B", "(No value)", "A", "Total"]),
+    );
+    await waitFor(() => expect(pivotRowsText().at(0)).toEqual(["North", "RM 35.20"]));
     expect(screen.getByRole("button", { name: "Expand Region: North" })).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(screen.getByRole("button", { name: "Expand Region: North" }));
-    expect(pivotRowsText()).toHaveLength(9);
+    await waitFor(() => expect(pivotRowsText()).toHaveLength(9));
   });
 
-  it("collapses a column group into one column of its subtotals", () => {
+  it("collapses a column group into one column of its subtotals", async () => {
     renderSales([REVENUE, pivotOf({ ...CROSS_TAB, columns: [{ field: "quantity" }, { field: "product" }] })]);
-    const before = pivotTable().querySelectorAll("thead tr:first-child th").length;
+    const before = await waitFor(() => pivotTable().querySelectorAll("thead tr:first-child th").length);
     fireEvent.click(screen.getByRole("button", { name: "Collapse Qty: 1" }));
-    const quantityOne = pivotTable().querySelector("thead tr:first-child th:nth-child(2)");
+    const quantityOne = await waitFor(() => pivotTable().querySelector("thead tr:first-child th:nth-child(2)"));
     expect(quantityOne).toHaveAttribute("rowspan", "2");
     expect(quantityOne).toHaveAttribute("colspan", "1");
-    expect(pivotTable().querySelectorAll("thead tr:first-child th")).toHaveLength(before);
+    await waitFor(() => expect(pivotTable().querySelectorAll("thead tr:first-child th")).toHaveLength(before));
     // Qty 1 holds sales 2, 3 and 6: North 2020 + 490 = RM 25.10.
-    expect(pivotRowsText().at(0)?.at(1)).toBe("RM 25.10");
+    await waitFor(() => expect(pivotRowsText().at(0)?.at(1)).toBe("RM 25.10"));
   });
 
   it("orders a dimension by a value, either way, and back by name", async () => {
@@ -266,14 +301,14 @@ describe("pivoting()", () => {
     openSettings();
     const order = screen.getByLabelText("Order of Region");
     await choose(user, order, "By Sum of Amount, lowest first");
-    expect(pivotRowsText().map((row) => row.at(0))).toEqual(["South", "(No value)", "North", "Total"]);
+    await waitFor(() => expect(pivotRowsText().map((row) => row.at(0))).toEqual(["South", "(No value)", "North", "Total"]));
     expect(order).toHaveTextContent("By Sum of Amount, lowest first");
     await choose(user, order, "By Sum of Amount, highest first");
-    expect(pivotRowsText().at(0)?.at(0)).toBe("North");
+    await waitFor(() => expect(pivotRowsText().at(0)?.at(0)).toBe("North"));
     await choose(user, order, "By name, Z to A");
-    expect(pivotRowsText().map((row) => row.at(0))).toEqual(["South", "North", "(No value)", "Total"]);
+    await waitFor(() => expect(pivotRowsText().map((row) => row.at(0))).toEqual(["South", "North", "(No value)", "Total"]));
     await choose(user, order, "By name, A to Z");
-    expect(pivotRowsText().at(0)?.at(0)).toBe("North");
+    await waitFor(() => expect(pivotRowsText().at(0)?.at(0)).toBe("North"));
   });
 
   it("moves and removes dimensions", async () => {
@@ -281,23 +316,25 @@ describe("pivoting()", () => {
     renderSales([REVENUE, pivotOf({ ...CROSS_TAB, rows: [{ field: "region" }, { field: "product" }], columns: [] })]);
     openSettings();
     fireEvent.click(screen.getByRole("button", { name: "Move Product earlier" }));
-    expect(pivotRowsText().at(0)?.at(0)).toBe("A");
+    await waitFor(() => expect(pivotRowsText().at(0)?.at(0)).toBe("A"));
     fireEvent.click(screen.getByRole("button", { name: "Move Product later" }));
-    expect(pivotRowsText().at(0)?.at(0)).toBe("North");
+    await waitFor(() => expect(pivotRowsText().at(0)?.at(0)).toBe("North"));
     await choose(user, screen.getByLabelText("Order of Product"), "By name, Z to A");
-    expect(pivotRowsText().at(1)?.at(0)).toBe("B");
+    await waitFor(() => expect(pivotRowsText().at(1)?.at(0)).toBe("B"));
     expect(screen.getByLabelText("Order of Region")).toHaveTextContent("By name, A to Z");
     fireEvent.click(screen.getByRole("button", { name: "Remove Region" }));
-    expect(pivotRowsText()).toEqual([
-      ["B", "RM 20.40"],
-      ["A", "RM 20.10"],
-      ["Total", "RM 40.50"],
-    ]);
+    await waitFor(() =>
+      expect(pivotRowsText()).toEqual([
+        ["B", "RM 20.40"],
+        ["A", "RM 20.10"],
+        ["Total", "RM 40.50"],
+      ]),
+    );
   });
 
   it("filters row groups by a value, says how many records it hid, and removes the filter", async () => {
     const user = userEvent.setup();
-    renderSales([REVENUE, pivotOf(CROSS_TAB)]);
+    renderLocalSales([REVENUE, pivotOf(CROSS_TAB)]);
     openSettings();
     await choose(user, screen.getByLabelText("Comparison"), "≥");
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "5" } });
@@ -339,7 +376,7 @@ describe("pivoting()", () => {
   });
 
   it("never drops columns past the limit silently: a note, and a column that holds them", () => {
-    renderSales([REVENUE, pivotOf({ ...CROSS_TAB, maxColumns: 1 })]);
+    renderLocalSales([REVENUE, pivotOf({ ...CROSS_TAB, maxColumns: 1 })]);
     expect(screen.getByRole("note")).toHaveTextContent(
       "Showing 1 of 2 columns. The other columns hold 2 records, summed under “more columns”.",
     );
@@ -356,7 +393,7 @@ describe("pivoting()", () => {
         { dimensions: ["region"], aggregators: ["sum", "1bad"] },
       ),
     ]);
-    expect(pivotRowsText()).toEqual([["All records", "RM 40.50"]]);
+    await waitFor(() => expect(pivotRowsText()).toEqual([["All records", "RM 40.50"]]));
     openSettings();
     const add = screen.getByLabelText("Add a field (Rows)");
     expect(add).toHaveTextContent("Choose…");
@@ -364,10 +401,10 @@ describe("pivoting()", () => {
     expect(await optionNames(user, screen.getByLabelText("Aggregation"))).toEqual(["Sum"]);
     await choose(user, screen.getByLabelText("Add a field (Columns)"), "Region");
     expect(screen.queryByLabelText("Add a field (Rows)")).toBeNull();
-    expect(pivotRowsText()).toEqual([["All records", "RM 35.20", "RM 0.30", "RM 5.00", "RM 40.50"]]);
+    await waitFor(() => expect(pivotRowsText()).toEqual([["All records", "RM 35.20", "RM 0.30", "RM 5.00", "RM 40.50"]]));
   });
 
-  it("reads a decimal, a money measure with its weights and a category by its text, over rows in memory", () => {
+  it("reads a decimal, a money measure with its weights and a category by its text, over rows in memory", async () => {
     renderSales([
       aggregation({
         measures: [
@@ -386,10 +423,10 @@ describe("pivoting()", () => {
         totals: { grand: false },
       }),
     ]);
-    expect(pivotRowsText().at(0)).toHaveLength(4);
+    await waitFor(() => expect(pivotRowsText().at(0)).toHaveLength(4));
   });
 
-  it("aggregates any column as a number when there are no measures", () => {
+  it("aggregates any column as a number when there are no measures", async () => {
     renderSales([
       pivotOf(
         {
@@ -401,8 +438,8 @@ describe("pivoting()", () => {
       ),
       aggregation({ measures: [] }),
     ]);
-    expect(pivotRowsText().at(0)).toEqual(["North", "4"]);
-    expect(pivotRowsText().at(-1)).toEqual(["Total", ""]);
+    await waitFor(() => expect(pivotRowsText().at(0)).toEqual(["North", "4"]));
+    await waitFor(() => expect(pivotRowsText().at(-1)).toEqual(["Total", ""]));
   });
 
   it("warns about an initial pivot it cannot use, and starts empty", () => {
@@ -416,7 +453,7 @@ describe("pivoting()", () => {
 
   it("forwards the domain's warnings", () => {
     const warnings = createMemoryGridWarnings();
-    renderSales(
+    renderLocalSales(
       [
         REVENUE,
         pivotOf({
@@ -440,8 +477,8 @@ describe("pivoting()", () => {
   it("has no serious accessibility violations, in both directions, with the panel open", async () => {
     const { container } = render(
       <div dir="rtl">
-        <ServedDataTable
-          rows={SALES}
+        <DataTable
+          analyticsSource={salesServer(SALES).analytics}
           columns={SALE_COLUMNS}
           getRowId={saleId}
           caption="Sales"
@@ -479,12 +516,14 @@ describe("a server pivot", () => {
     renderSales([REVENUE, pivotOf(CROSS_TAB)], { pivotSource: localSource() });
     expect(screen.getByRole("status")).toHaveTextContent("Loading the pivot…");
     await waitFor(() => expect(document.querySelector("[data-slot=data-table-pivot]")).not.toBeNull());
-    expect(pivotRowsText()).toEqual([
-      ["North", "RM 15.00", "RM 20.20", "RM 35.20"],
-      ["South", "RM 0.10", "RM 0.20", "RM 0.30"],
-      ["(No value)", "RM 5.00", "—No value", "RM 5.00"],
-      ["Total", "RM 20.10", "RM 20.40", "RM 40.50"],
-    ]);
+    await waitFor(() =>
+      expect(pivotRowsText()).toEqual([
+        ["North", "RM 15.00", "RM 20.20", "RM 35.20"],
+        ["South", "RM 0.10", "RM 0.20", "RM 0.30"],
+        ["(No value)", "RM 5.00", "—No value", "RM 5.00"],
+        ["Total", "RM 20.10", "RM 20.40", "RM 40.50"],
+      ]),
+    );
   });
 
   it("says what the server left out", async () => {
@@ -529,8 +568,8 @@ describe("a server pivot", () => {
     };
     const failing: ServerPivotSource = { aggregate: async () => Promise.reject(new Error("late")) };
     const { rerender } = render(
-      <ServedDataTable
-        rows={SALES}
+      <DataTable
+        analyticsSource={salesServer(SALES).analytics}
         columns={SALE_COLUMNS}
         getRowId={saleId}
         aria-label="Sales"
@@ -539,8 +578,8 @@ describe("a server pivot", () => {
       />,
     );
     rerender(
-      <ServedDataTable
-        rows={SALES}
+      <DataTable
+        analyticsSource={salesServer(SALES).analytics}
         columns={SALE_COLUMNS}
         getRowId={saleId}
         aria-label="Sales"
@@ -579,8 +618,8 @@ describe("a server pivot that is replaced", () => {
       }),
     ];
     const { rerender } = render(
-      <ServedDataTable
-        rows={SALES}
+      <DataTable
+        analyticsSource={salesServer(SALES).analytics}
         columns={SALE_COLUMNS}
         getRowId={saleId}
         aria-label="Sales"
@@ -590,8 +629,8 @@ describe("a server pivot that is replaced", () => {
       />,
     );
     rerender(
-      <ServedDataTable
-        rows={SALES}
+      <DataTable
+        analyticsSource={salesServer(SALES).analytics}
         columns={SALE_COLUMNS}
         getRowId={saleId}
         aria-label="Sales"
@@ -628,8 +667,8 @@ describe("the pivot in the grid preferences", () => {
     });
     const { pivot, savePivot } = usePersistedPivot(preferences, warnings);
     return (
-      <ServedDataTable
-        rows={SALES}
+      <DataTable
+        analyticsSource={salesServer(SALES).analytics}
         columns={SALE_COLUMNS}
         getRowId={saleId}
         aria-label="Sales"
@@ -654,11 +693,11 @@ describe("the pivot in the grid preferences", () => {
     await choose(user, screen.getByLabelText("Add a field (Rows)"), "Region");
     fireEvent.click(screen.getByRole("button", { name: "Add value" }));
     await waitFor(async () => expect(await store.get("sales")).toContain('"pivot"'));
-    expect(pivotRowsText().at(0)).toEqual(["North", "RM 35.20"]);
+    await waitFor(() => expect(pivotRowsText().at(0)).toEqual(["North", "RM 35.20"]));
     first.unmount();
     render(<PersistedTable store={store} warnings={warnings} />);
     await waitFor(() => expect(document.querySelector("[data-slot=data-table-pivot]")).not.toBeNull());
-    expect(pivotRowsText().at(-1)).toEqual(["Total", "RM 40.50"]);
+    await waitFor(() => expect(pivotRowsText().at(-1)).toEqual(["Total", "RM 40.50"]));
     expect(warnings.list()).toEqual([]);
   });
 
