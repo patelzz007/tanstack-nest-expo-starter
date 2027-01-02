@@ -2,6 +2,7 @@ import type { ShowcaseDatasetMeta } from "@repo/contracts";
 import { Suspense, type ReactElement, type ReactNode } from "react";
 
 import { NO_ROWS, ShowcaseApiProvider, type ShowcaseAnswers } from "./fake-showcase-api";
+import { previewOf } from "./import-preview-fake";
 import { analyticsOf } from "./stored-analytics";
 import { storedDataset } from "./stored-showcase-data";
 
@@ -18,6 +19,8 @@ const EMPTY_ANSWERS: ShowcaseAnswers = {
   facets: ({ request }) => ({ facets: request.fields.map((field) => ({ field, values: [], otherCount: 0 })) }),
   // The groups and totals of no rows, over the stored dataset's fields.
   analytics: ({ datasetId, request }) => analyticsOf(storedDataset(datasetId).meta, [], request),
+  // Pasted lines are checked against the stored dataset's fields, as the API checks them.
+  importPreview: ({ datasetId, request }) => previewOf(storedDataset(datasetId).meta, request),
 };
 
 /**

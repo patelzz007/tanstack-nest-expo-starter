@@ -1,3 +1,4 @@
+import type { ShowcaseImportLine, ShowcaseImportPreview } from "@repo/contracts";
 import { ImportCustomerRowSchema } from "@repo/contracts/showcase";
 import {
   type CommitBatch,
@@ -6,7 +7,6 @@ import {
   type ImportField,
   importKey,
   itemAt,
-  parseCsv,
   textImportParser,
   type GridCommandResult,
   type ValidRecord,
@@ -33,21 +33,11 @@ import {
   useShowcaseDatasetSource,
   useShowcaseDatasetValues,
 } from "@/features/showcase/application/showcase-dataset-source";
+import { useShowcaseImportPreview } from "@/features/showcase/application/showcase-import-preview";
 
 import { useRowChanges } from "./data-table-extra-shared";
 import { DataTableFrame } from "./data-table-frame";
 
-// ── Parsing ────────────────────────────────────────────────────────────────
-
-/**
- * The CSV text as lines of fields, through the kit's CSV engine (`parseCsv` in `@repo/ui-kit-logic`): quoted fields,
- * doubled quotes, CRLF or LF, and the delimiter detected. Lines with nothing in them are left out.
- */
-export function csvLines(text: string): readonly (readonly string[])[] {
-  return parseCsv(text)
-    .rows.map((row) => row.fields)
-    .filter((fields) => fields.some((field) => field.trim() !== ""));
-}
 // ── Mapping ────────────────────────────────────────────────────────────────
 
 const targetSchema = z.enum(["name", "email", "plan", "ignore"]);
@@ -60,20 +50,24 @@ const TARGET_LABELS: Readonly<Record<ImportTarget, string>> = {
   ignore: "Skip column",
 };
 
-/** Guesses a target from a CSV heading, so the common names map themselves. */
-export function guessTarget(heading: string): ImportTarget {
-  const guessed = targetSchema.safeParse(heading.trim().toLowerCase());
-  return guessed.success ? guessed.data : "ignore";
+/** The field a column fills, as the preview's mapping names it: a column that fills none is skipped. */
+export function targetOf(field: string | null): ImportTarget {
+  return targetSchema.catch("ignore").parse(field ?? "ignore");
 }
 
-/** One CSV line after mapping: its raw cells, and the problem that stops it importing, if any. */
-export interface ImportRow {
-  readonly id: string;
-  readonly line: number;
-  readonly cells: readonly string[];
-  readonly problem: string | null;
+/** The mapping to ask the preview for: the one it was read under, with `column` now filling `target`. */
+export function remapped(mapping: readonly (string | null)[], column: number, target: ImportTarget): (string | null)[] {
+  return mapping.map((field: string | null, at: number): string | null =>
+    at === column ? (target === "ignore" ? null : target) : field,
+  );
 }
 
+/** Why a line will not import, in words: the field's label and the API's reason; empty text for a line that will. */
+export function problemText(problem: ShowcaseImportLine["problem"]): string {
+  return problem === null ? "" : `${TARGET_LABELS[targetOf(problem.field)]}: ${problem.message}`;
+}
+
+/** The rules of the kit's Import dialog below, which checks a file's rows before it saves them. */
 const customerSchema = z.object({
   name: z.string().trim().min(1, "Name is missing"),
   email: z.email("Email is not valid"),
@@ -83,39 +77,12 @@ const customerSchema = z.object({
 /** A customer, as the rules above accept one. */
 export type Customer = z.output<typeof customerSchema>;
 
-/** The first line of a CSV is its headings; the rest are checked against the mapping. */
-const FIRST_DATA_LINE = 2;
+/** A customer as the API adds one: every field of its row but the id, which the API makes. */
+const NEW_CUSTOMER = ImportCustomerRowSchema.omit({ id: true });
 
-/** Checks each line against the mapping and the customer rules, keeping the first problem it finds. */
-export function reviewRows(lines: readonly (readonly string[])[], mapping: readonly ImportTarget[]): ImportRow[] {
-  return lines.map((cells, index): ImportRow => {
-    const record: Record<string, string> = {};
-    mapping.forEach((target, column) => {
-      if (target !== "ignore") {
-        record[target] = (cells.at(column) ?? "").trim();
-      }
-    });
-    const checked = customerSchema.safeParse(record);
-    const [issue] = checked.success ? [] : checked.error.issues;
-    return {
-      id: `line-${String(index)}`,
-      line: index + FIRST_DATA_LINE,
-      cells,
-      problem: issue === undefined ? null : issue.message,
-    };
-  });
-}
-
-/** The customers the lines that will import make, in their order. */
-export function readyCustomers(lines: readonly (readonly string[])[], mapping: readonly ImportTarget[]): Customer[] {
-  return lines.flatMap((cells): Customer[] => {
-    const record = new Map<string, string>();
-    mapping.forEach((target, column) => {
-      if (target !== "ignore") record.set(target, (cells.at(column) ?? "").trim());
-    });
-    const checked = customerSchema.safeParse(Object.fromEntries(record));
-    return checked.success ? [checked.data] : [];
-  });
+/** The customers the lines that will import make, in their order, from the values the API's preview answered. */
+export function readyCustomers(ready: ShowcaseImportPreview["ready"]): Customer[] {
+  return ready.map((values): Customer => NEW_CUSTOMER.parse(values));
 }
 
 /** Each of `added` whose email is not among `emails` yet, each email once, so importing a line twice adds it once. */
@@ -265,12 +232,13 @@ function customerFeatures(book: CustomerBook): readonly DataTableFeature[] {
 // ── Component ──────────────────────────────────────────────────────────────
 
 /** The field each column fills. Read from context, so a new mapping does not rebuild the column headers. */
-const MappingContext = React.createContext<readonly ImportTarget[]>([]);
+const MappingContext = React.createContext<readonly (string | null)[]>([]);
 
 interface MappingSelectProps {
   readonly column: number;
   readonly heading: string;
-  readonly onChange: (column: number, target: ImportTarget) => void;
+  /** Asks for the preview under a new mapping: every column's field. */
+  readonly onChange: (mapping: readonly (string | null)[]) => void;
 }
 
 /** A field a column can fill, as a choice. */
@@ -287,12 +255,13 @@ const TARGET_OPTIONS: readonly TargetOption[] = targetSchema.options.map((target
 
 /** The choice in a column's header that says which field the column fills. */
 function MappingSelect({ column, heading, onChange }: MappingSelectProps): React.JSX.Element {
-  const target = itemAt(React.use(MappingContext), column, "ignore");
+  const mapping = React.use(MappingContext);
+  const target = targetOf(itemAt(mapping, column, null));
   const handlePick = React.useCallback(
     (option: TargetOption): void => {
-      onChange(column, option.target);
+      onChange(remapped(mapping, column, option.target));
     },
-    [column, onChange],
+    [mapping, column, onChange],
   );
   return (
     <div className="grid gap-1 py-1">
@@ -307,16 +276,16 @@ function MappingSelect({ column, heading, onChange }: MappingSelectProps): React
   );
 }
 
-/** A row's stable id. */
-function getImportRowId(row: ImportRow): string {
-  return row.id;
+/** A line's stable id. */
+function getImportRowId(line: ShowcaseImportLine): string {
+  return line.id;
 }
 
 /** The line number, one column per CSV heading with its field select, then what happens to the line. */
 function importColumns(
   headings: readonly string[],
   onChange: MappingSelectProps["onChange"],
-): readonly DataTableColumnDef<ImportRow>[] {
+): readonly DataTableColumnDef<ShowcaseImportLine>[] {
   return [
     {
       accessorKey: "line",
@@ -325,24 +294,24 @@ function importColumns(
       meta: { align: "end" },
       cell: ({ row }): React.JSX.Element => <span className="text-muted-foreground tabular-nums">{row.original.line}</span>,
     },
-    ...headings.map((heading, column): DataTableColumnDef<ImportRow> => ({
+    ...headings.map((heading, column): DataTableColumnDef<ShowcaseImportLine> => ({
       id: `column-${String(column)}`,
       size: 170,
       meta: { label: heading },
       header: (): React.JSX.Element => <MappingSelect column={column} heading={heading} onChange={onChange} />,
-      accessorFn: (row: ImportRow): string => row.cells.at(column) ?? "",
+      accessorFn: (line: ShowcaseImportLine): string => line.cells.at(column) ?? "",
     })),
     {
       id: "result",
       header: "Result",
       size: 240,
       // The problem, or empty text for a line that will import: the row mark reads it.
-      accessorFn: (row: ImportRow): string => row.problem ?? "",
+      accessorFn: (line: ShowcaseImportLine): string => problemText(line.problem),
       cell: ({ row }): React.JSX.Element =>
         row.original.problem === null ? (
           <Badge variant="success-light">Ready</Badge>
         ) : (
-          <Badge variant="destructive-light">{row.original.problem}</Badge>
+          <Badge variant="destructive-light">{problemText(row.original.problem)}</Badge>
         ),
     },
   ];
@@ -350,30 +319,21 @@ function importColumns(
 
 /**
  * Recipe: importing a CSV. Paste text, then map each column to a field with the select in its header (common
- * headings map themselves). Every line is checked: lines that will import are marked, lines that will be skipped
- * are struck through with the reason, and Import adds the others to the customers on the API (each email once; the
- * lines pasted are checked in the browser, as they are not stored until then). Parsing is the kit's CSV engine;
- * checking lives in the recipe; the table only shows the result. The customers table below imports a file through the
- * kit's own dialog instead.
+ * headings map themselves). The API reads and checks every line as an added customer (#51, D21): lines that will
+ * import are marked, lines that will be skipped are struck through with the reason, and Import adds the others to the
+ * customers on the API (each email once). Nothing is stored until then. The table only shows the API's answer; the
+ * customers table below imports a file through the kit's own dialog instead.
  */
 export function DataTableRecipeCsvImport(): React.JSX.Element {
   const textId = React.useId();
   const [text, setText] = React.useState(SAMPLE_CSV);
-  // Split once per text, so `headings` and `lines` keep their identity between renders and the memos below hold.
-  const { headings, lines } = React.useMemo((): {
-    readonly headings: readonly string[];
-    readonly lines: readonly (readonly string[])[];
-  } => {
-    const [first = [], ...rest] = csvLines(text);
-    return { headings: first, lines: rest };
-  }, [text]);
-  const [mappingOverrides, setMappingOverrides] = React.useState<ReadonlyMap<number, ImportTarget>>(new Map());
-  const mapping = React.useMemo(
-    (): ImportTarget[] => headings.map((heading, column) => mappingOverrides.get(column) ?? guessTarget(heading)),
-    [headings, mappingOverrides],
-  );
-  const rows = React.useMemo((): ImportRow[] => reviewRows(lines, mapping), [lines, mapping]);
-  const readyCount = rows.filter((row) => row.problem === null).length;
+  // `null` until a column is remapped: the API maps each heading that names a field.
+  const [mapping, setMapping] = React.useState<readonly (string | null)[] | null>(null);
+  // The preview follows the text a moment behind, so typing keeps the last answer on screen while the next is read.
+  const shownText = React.useDeferredValue(text);
+  const shownMapping = React.useDeferredValue(mapping);
+  const { preview, lines } = useShowcaseImportPreview(CUSTOMERS_DATASET, shownText, shownMapping);
+  const readyCount = preview.ready.length;
   const customers = useShowcaseDatasetSource(CUSTOMERS_DATASET, ImportCustomerRowSchema);
   const emails = useShowcaseDatasetValues(CUSTOMERS_DATASET, "email");
   const changes = useRowChanges();
@@ -392,20 +352,23 @@ export function DataTableRecipeCsvImport(): React.JSX.Element {
 
   const handleTextChange = React.useCallback((event: React.ChangeEvent<HTMLTextAreaElement>): void => {
     setText(event.currentTarget.value);
-    setMappingOverrides(new Map());
+    setMapping(null);
   }, []);
 
   const handleImport = React.useCallback((): void => {
-    void book.add(readyCustomers(lines, mapping));
-  }, [book, lines, mapping]);
+    void book.add(readyCustomers(preview.ready));
+  }, [book, preview]);
 
-  const handleMappingChange = React.useCallback((column: number, target: ImportTarget): void => {
-    setMappingOverrides((current) => new Map(current).set(column, target));
-  }, []);
+  const readMapping = preview.mapping;
+  // A select reads the mapping from context and asks for the whole of it, so the column headers are built once per text.
+  const handleMappingChange = setMapping;
 
+  // The headings keep their identity while the text is the same, so the column headers are not rebuilt.
+  const headingsKey = JSON.stringify(preview.headings);
   const columns = React.useMemo(
-    (): readonly DataTableColumnDef<ImportRow>[] => importColumns(headings, handleMappingChange),
-    [headings, handleMappingChange],
+    (): readonly DataTableColumnDef<ShowcaseImportLine>[] =>
+      importColumns(z.array(z.string()).parse(JSON.parse(headingsKey)), handleMappingChange),
+    [headingsKey, handleMappingChange],
   );
 
   return (
@@ -416,15 +379,21 @@ export function DataTableRecipeCsvImport(): React.JSX.Element {
       </div>
       <DataTableFrame
         title="Review import"
-        description={`${String(readyCount)} of ${String(rows.length)} lines will import.`}
+        description={`${String(readyCount)} of ${String(preview.lineCount)} lines will import.`}
         actions={
           <Button size="sm" disabled={readyCount === 0} onClick={handleImport}>
             Import {readyCount}
           </Button>
         }
       >
-        <MappingContext value={mapping}>
-          <DataTable data={rows} columns={columns} getRowId={getImportRowId} aria-label="Lines to import" features={FEATURES} />
+        <MappingContext value={readMapping}>
+          <DataTable
+            source={lines}
+            columns={columns}
+            getRowId={getImportRowId}
+            aria-label="Lines to import"
+            features={FEATURES}
+          />
         </MappingContext>
       </DataTableFrame>
       <DataTableFrame

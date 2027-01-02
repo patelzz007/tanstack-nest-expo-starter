@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-// The CSV import recipe used: a column remapped from its header changes which lines will import, a short line reads
-// its missing cells as empty, new text puts every column back on its guessed field, and each line is marked as one
-// that will import or one that will be skipped. The customers are the API's, on a fake that keeps the rows added.
+// The CSV import recipe used: the API reads and checks the pasted lines (#51, D21), a column remapped from its header
+// changes which lines will import, a short line reads its missing cells as empty, new text puts every column back on
+// its guessed field, and each line is marked as one that will import or one that will be skipped. The customers are
+// the API's, on a fake that keeps the rows added and answers the preview as the API does.
 import { gridApplied, gridRejected } from "@repo/ui-kit-logic";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -9,18 +10,17 @@ import { Suspense } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
 
 import {
-  csvLines,
   type Customer,
   DataTableRecipeCsvImport,
-  guessTarget,
   importRowStatus,
   commitOutcomeOf,
   CUSTOMERS_DATASET,
   customerWrites,
   newCustomers,
+  problemText,
   readyCustomers,
-  reviewRows,
-  SAMPLE_CSV,
+  remapped,
+  targetOf,
 } from "@/features/showcase/examples/data-table/data-table-recipe-csv-import";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
@@ -80,17 +80,21 @@ describe("DataTableRecipeCsvImport", (): void => {
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 
-  it("marks the sample's lines as importing or skipped, with the reason", async () => {
-    await renderImport();
+  it("marks the sample's lines as importing or skipped, with the API's reason", async () => {
+    const { api } = await renderImport();
 
-    expect(screen.getByText("2 of 5 lines will import.")).toBeTruthy();
+    expect(await screen.findByText("2 of 5 lines will import.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Import 2" })).toBeTruthy();
     const table = screen.getByRole("table", { name: "Lines to import" });
     // A quoted field with a comma and doubled quotes reads back whole.
     expect(within(table).getByText("Ortega, Ben")).toBeTruthy();
     const chen = within(table).getByText("chen-at-example.com").closest("tr");
     expect(chen?.getAttribute("data-status")).toBe("deleted");
-    expect(within(table).getByText("Email is not valid")).toBeTruthy();
+    expect(within(table).getByText("Email: This field takes an email address")).toBeTruthy();
+    expect(within(table).getByText("Name: This field cannot be empty")).toBeTruthy();
+    expect(within(table).getByText("Plan: This field takes one of its choices")).toBeTruthy();
+    // The lines are the API's preview: nothing was stored.
+    expect(api.rows(CUSTOMERS_DATASET)).toHaveLength(2);
     const aisha = within(table).getByText("aisha@example.com").closest("tr");
     expect(aisha?.getAttribute("data-status")).toBe("saved");
   });
@@ -100,21 +104,22 @@ describe("DataTableRecipeCsvImport", (): void => {
     await renderImport();
 
     paste(RAGGED_CSV);
+    expect(await screen.findByText("1 of 2 lines will import.")).toBeTruthy();
     const [nameColumn, emailColumn] = mappingSelects();
     expect(nameColumn?.textContent).toContain("Name");
     expect(emailColumn?.textContent).toContain("Email");
-    expect(screen.getByText("1 of 2 lines will import.")).toBeTruthy();
 
     // The email column skipped: no line has an email any more.
     await choose(user, emailColumn ?? document.body, "Skip column");
+    expect(await screen.findByText("0 of 2 lines will import.")).toBeTruthy();
     expect(mappingSelects().at(1)?.textContent).toContain("Skip column");
     // The same select, not a remounted one, so it keeps focus through the change.
     expect(mappingSelects().at(1)).toBe(emailColumn);
-    expect(screen.getByText("0 of 2 lines will import.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Import 0" }).hasAttribute("disabled")).toBe(true);
 
     // New text drops the override: the column is guessed again.
     paste(`${RAGGED_CSV}\n`);
+    expect(await screen.findByText("1 of 2 lines will import.")).toBeTruthy();
     expect(mappingSelects().at(1)?.textContent).toContain("Email");
   });
 
@@ -123,7 +128,7 @@ describe("DataTableRecipeCsvImport", (): void => {
 
     paste("");
 
-    expect(screen.getByText("0 of 0 lines will import.")).toBeTruthy();
+    expect(await screen.findByText("0 of 0 lines will import.")).toBeTruthy();
   });
 
   it("adds the lines that will import to the customers on the API, once however often Import is pressed", async () => {
@@ -131,7 +136,7 @@ describe("DataTableRecipeCsvImport", (): void => {
     const customers = screen.getByRole("table", { name: "Customers" });
     expect(screen.getByText("2 customers. Add the lines above, or import a CSV file.")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Import 2" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Import 2" }));
     await waitFor(() => expect(within(customers).getByText("aisha@example.com")).toBeTruthy());
     expect(within(customers).getByText("Ortega, Ben")).toBeTruthy();
     await waitFor(() => expect(screen.getByText("4 customers. Add the lines above, or import a CSV file.")).toBeTruthy());
@@ -166,30 +171,23 @@ describe("DataTableRecipeCsvImport", (): void => {
     expect(within(customers).getAllByText("farah@example.com")).toHaveLength(1);
   });
 
-  it("splits lines, guesses fields and checks each line", () => {
-    expect(csvLines('a,"b, c"\r\n\r\n , \r\nd,e')).toEqual([
-      ["a", "b, c"],
-      ["d", "e"],
-    ]);
-    expect(guessTarget(" Email ")).toBe("email");
-    expect(guessTarget("Notes")).toBe("ignore");
-    const [, ...lines] = csvLines(SAMPLE_CSV);
-    const rows = reviewRows(lines, ["name", "email", "plan", "ignore"]);
-    expect(rows.map((row) => importRowStatus(row.problem))).toEqual(["saved", "saved", "deleted", "deleted", "deleted"]);
-    expect(rows.map((row) => row.problem)).toEqual([
-      null,
-      null,
-      "Email is not valid",
-      "Name is missing",
-      "Plan must be starter, team or business",
-    ]);
+  it("reads the preview's mapping as fields, remaps a column, and words why a line will not import", () => {
+    expect(targetOf("email")).toBe("email");
+    expect(targetOf(null)).toBe("ignore");
+    expect(targetOf("seats")).toBe("ignore");
+    expect(remapped(["name", "email", null], 1, "ignore")).toEqual(["name", null, null]);
+    expect(remapped(["name", null], 1, "plan")).toEqual(["name", "plan"]);
+    expect(problemText(null)).toBe("");
+    expect(problemText({ field: "plan", message: "This field takes one of its choices" })).toBe(
+      "Plan: This field takes one of its choices",
+    );
+    expect(importRowStatus(null)).toBe("saved");
+    expect(importRowStatus("Plan: This field takes one of its choices")).toBe("deleted");
   });
 
   it("turns the lines that will import into customers, each email once", () => {
-    const [, ...lines] = csvLines(RAGGED_CSV);
     const ada: Customer = { name: "Ada Lovelace", email: "ada@example.com", plan: "team" };
-    // The short line has no email or plan, so it makes no customer.
-    expect(readyCustomers(lines, ["name", "email", "plan"])).toEqual([ada]);
+    expect(readyCustomers([{ name: "Ada Lovelace", email: "ada@example.com", plan: "team" }])).toEqual([ada]);
     expect(newCustomers(new Set(["ada@example.com"]), [ada])).toEqual([]);
     expect(newCustomers(new Set(), [ada, ada])).toEqual([ada]);
     expect(customerWrites([ada])).toEqual([

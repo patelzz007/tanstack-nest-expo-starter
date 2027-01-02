@@ -410,7 +410,7 @@
   {
     "id": "c-data-table-recipe-csv-import",
     "label": "CSV Import",
-    "description": "Paste CSV, map each column from its header select; lines that will import are marked, skipped lines are struck through with the reason, and Import adds them to the customers, who also import a CSV file through the kit dialog. Best for import review.",
+    "description": "Paste CSV, map each column from its header select; the API reads and checks every line, those that will import are marked, skipped lines are struck through with the reason, and Import adds them to the customers, who also import a file through the kit dialog. Best for import review.",
     "file": "data-table-recipe-csv-import",
     "export": "DataTableRecipeCsvImport",
     "group": "Recipes: workflows"

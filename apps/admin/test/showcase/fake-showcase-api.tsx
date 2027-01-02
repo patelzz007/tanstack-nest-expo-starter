@@ -18,6 +18,9 @@ import {
   GridTreeQuerySchema,
   gridContract,
   type ShowcaseDatasetMeta,
+  type ShowcaseImportPreview,
+  type ShowcaseImportPreviewRequest,
+  ShowcaseImportPreviewRequestSchema,
   type ShowcaseJobsAdvanced,
   type ShowcaseRow,
   type ShowcaseRowAdd,
@@ -164,6 +167,11 @@ export interface ShowcaseAnswers {
     readonly datasetId: string;
     readonly release: ShowcaseVisitRelease;
   }) => ShowcaseVisitsReleased;
+  /** The preview of pasted lines for a dataset (#51, D21). */
+  readonly importPreview?: (asked: {
+    readonly datasetId: string;
+    readonly request: ShowcaseImportPreviewRequest;
+  }) => ShowcaseImportPreview;
   /** How a tick of a job queue ends: the jobs it changed. */
   readonly advanceJobs?: (asked: { readonly datasetId: string }) => ShowcaseJobsAdvanced;
   /** How a retry of a job ends: its version, or a refusal of a job that has not failed. */
@@ -194,6 +202,7 @@ const BOOK_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/visits\/book$/u;
 const RELEASE_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/visits\/release$/u;
 const ADVANCE_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/jobs\/advance$/u;
 const RETRY_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/jobs\/([^/]+)\/retry$/u;
+const IMPORT_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/import\/preview$/u;
 
 /** The answer to a call the fake was not told about. */
 const unknown = (call: ReceivedCall): Response => failure("NOT_FOUND", `No fake for ${call.method} ${call.path}`);
@@ -323,7 +332,7 @@ function visitAnswer(call: ReceivedCall, answers: ShowcaseAnswers): Response {
   return jobAnswer(call, answers);
 }
 
-/** The answer to a tick of a job queue or a job's retry, when the test gives one; else a 404. */
+/** The answer to a tick of a job queue, a job's retry or an import's preview, when the test gives one; else a 404. */
 function jobAnswer(call: ReceivedCall, answers: ShowcaseAnswers): Response {
   const advanced = ADVANCE_PATH.exec(call.path)?.at(1);
   if (call.method === "POST" && advanced !== undefined && answers.advanceJobs !== undefined) {
@@ -335,6 +344,11 @@ function jobAnswer(call: ReceivedCall, answers: ShowcaseAnswers): Response {
     return ended === "VALIDATION_FAILED"
       ? failure("VALIDATION_FAILED", "Only a failed job can be retried")
       : success(showcaseDatasets.retryJob, ended);
+  }
+  const previewed = IMPORT_PATH.exec(call.path)?.at(1);
+  if (call.method === "QUERY" && previewed !== undefined && answers.importPreview !== undefined) {
+    const request = ShowcaseImportPreviewRequestSchema.parse(call.body);
+    return success(showcaseDatasets.importPreview, answers.importPreview({ datasetId: previewed, request }));
   }
   return unknown(call);
 }

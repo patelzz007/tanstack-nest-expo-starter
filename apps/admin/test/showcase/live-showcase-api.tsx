@@ -19,6 +19,7 @@ import {
   type ShowcaseAnswers,
   type ShowcaseApiFake,
 } from "./fake-showcase-api";
+import { previewOf } from "./import-preview-fake";
 import { analyticsOf, exportOf, treePageOf } from "./stored-analytics";
 import { facetsOf, pageOf, searchedFields, storedDataset, type StoredDataset } from "./stored-showcase-data";
 
@@ -167,6 +168,7 @@ function writeAnswers(datasetOf: (datasetId: string) => LiveDataset): ShowcaseAn
     },
     restore: ({ datasetId, rowId }) => datasetOf(datasetId).restore(rowId) ?? "NOT_FOUND",
     move: (asked: AskedMove) => moveAnswer(datasetOf(asked.datasetId), asked),
+    importPreview: ({ datasetId, request }) => previewOf(storedDataset(datasetId).meta, request),
     advanceJobs: ({ datasetId }) => advanceAnswer(datasetOf(datasetId)),
     retryJob: ({ datasetId, rowId }) => {
       const dataset = datasetOf(datasetId);
