@@ -75,6 +75,23 @@ describe("simplifyGridFilter", () => {
     expect(simple?.children).toHaveLength(16);
     expect(GridFilterGroupSchema.safeParse(simple).success).toBe(true);
   });
+
+  it("keeps a place for each child after a group before splicing it, and splices it once a repeat after it goes", () => {
+    const many = Array.from({ length: GRID_FILTER_MAX_CHILDREN - 1 }, (_: undefined, index: number): GridFilterCondition => ({
+      kind: "condition",
+      field: "revenue",
+      operator: "eq",
+      value: index,
+    }));
+    // Splicing the 19 first would leave no place for both of a and b: 21 children, which the contract refuses.
+    const crowded = simplifyGridFilter(and(and(...many), a, b));
+    expect(crowded).toEqual(and(and(...many), a, b));
+    expect(GridFilterGroupSchema.safeParse(crowded).success).toBe(true);
+    // The second a is a repeat; once it goes there is a place, and the 19 are spliced.
+    const spliced = simplifyGridFilter(and(and(...many), a, a));
+    expect(spliced).toEqual(and(...many, a));
+    expect(simplifyGridFilter(spliced)).toEqual(spliced);
+  });
 });
 
 describe("canonicalGridFilterKey", () => {

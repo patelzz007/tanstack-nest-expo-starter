@@ -9,9 +9,13 @@
 // - A group with nothing in it constrains nothing, so it is removed (an empty filter is `null`).
 // - A group of one child is that child.
 // - A child group with its parent's combinator is spliced into the parent: `a AND (b AND c)` is `a AND b AND c`. It is
-//   left nested when splicing would give the parent more children than `GRID_FILTER_MAX_CHILDREN`.
+//   left nested when splicing it, with a place kept for each child after it, would give the parent more children than
+//   `GRID_FILTER_MAX_CHILDREN`; a child after it is at most one child of the parent, so the bound always holds.
 // - A child that repeats an earlier one is removed: `a AND a` is `a`, `a OR a` is `a`. Repeats are recognised by
 //   `canonicalGridFilterKey`, so `b AND a` repeats `a AND b`, and `in [1, 2]` repeats `in [2, 1]`.
+//
+// One pass can free places a splice was waiting for (a repeat after the group goes), so the rules run again until a
+// pass changes nothing; each pass that changes something has fewer nodes, so this ends.
 
 import { GRID_FILTER_MAX_CHILDREN, gridConditionOperands, type GridFilterGroup, type GridFilterNode } from "@repo/contracts";
 
@@ -53,11 +57,13 @@ function simplifyNode(node: GridFilterNode): GridFilterNode | null {
     keys.add(key);
     children.push(child);
   };
-  for (const child of node.children) {
-    const simple = simplifyNode(child);
-    if (simple === null) continue;
+  const simplified = node.children
+    .map(simplifyNode)
+    .filter((child: GridFilterNode | null): child is GridFilterNode => child !== null);
+  for (const [index, simple] of simplified.entries()) {
+    const later = simplified.length - index - 1;
     const splices = simple.kind === "group" && simple.combinator === node.combinator;
-    if (splices && children.length + simple.children.length <= GRID_FILTER_MAX_CHILDREN) {
+    if (splices && children.length + simple.children.length + later <= GRID_FILTER_MAX_CHILDREN) {
       simple.children.forEach(add);
     } else {
       add(simple);
@@ -75,7 +81,8 @@ function simplifyNode(node: GridFilterNode): GridFilterNode | null {
  */
 export function simplifyGridFilter(filter: GridFilterGroup | null): GridFilterGroup | null {
   if (filter === null) return null;
-  const simple = simplifyNode(filter);
-  if (simple === null) return null;
-  return simple.kind === "group" ? simple : { kind: "group", combinator: "and", children: [simple] };
+  const node = simplifyNode(filter);
+  if (node === null) return null;
+  const simple: GridFilterGroup = node.kind === "group" ? node : { kind: "group", combinator: "and", children: [node] };
+  return JSON.stringify(simple) === JSON.stringify(filter) ? simple : simplifyGridFilter(simple);
 }
