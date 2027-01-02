@@ -64,6 +64,12 @@ export interface SelectProps<Value, Multiple extends boolean | undefined = false
   readonly invalid?: boolean;
   /** The copy of every part and of the live region; English by default. Part-level props still override. */
   readonly labels?: SelectLabels | undefined;
+  /**
+   * Whether the Select says the picked option through its own polite live region (on by default). Pass `false`
+   * only inside a component that already owns the page's one live region for its own changes, as the DataTable does:
+   * the picked label still shows on the trigger, which a screen reader reads as focus returns to it.
+   */
+  readonly announce?: boolean | undefined;
 }
 
 /**
@@ -84,6 +90,7 @@ function Select<Value, Multiple extends boolean | undefined = false>({
   ariaLabel,
   invalid = false,
   labels: labelsProp,
+  announce = true,
   open: openProp,
   defaultOpen = false,
   onOpenChange: onOpenChangeProp,
@@ -107,11 +114,11 @@ function Select<Value, Multiple extends boolean | undefined = false>({
   const handleValueChange: NonNullable<SelectPrimitive.Root.Props<Value, Multiple>["onValueChange"]> = useCallback(
     (value, details) => {
       onValueChangeProp?.(value, details);
-      if (!details.isCanceled) {
+      if (announce && !details.isCanceled) {
         setLiveLabel(describeSelection(value, items, itemToStringLabel, labels));
       }
     },
-    [items, itemToStringLabel, labels, onValueChangeProp],
+    [announce, items, itemToStringLabel, labels, onValueChangeProp],
   );
 
   const handleOpenChange = useCallback(
@@ -191,10 +198,12 @@ function Select<Value, Multiple extends boolean | undefined = false>({
         itemToStringLabel={itemToStringLabel}
         {...props}
       />
-      {/* Feature 8: sr-only selection announcement. */}
-      <span aria-live="polite" data-slot="select-live-region" className="sr-only">
-        {liveLabel}
-      </span>
+      {/* Feature 8: sr-only selection announcement, unless the surrounding component owns the live region. */}
+      {announce ? (
+        <span aria-live="polite" data-slot="select-live-region" className="sr-only">
+          {liveLabel}
+        </span>
+      ) : null}
     </SelectContext.Provider>
   );
 }

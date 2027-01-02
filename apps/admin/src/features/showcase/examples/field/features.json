@@ -37,7 +37,7 @@
   {
     "id": "c-field-6",
     "label": "OTP Input",
-    "description": "Field with OTP input. Best for a native select of delivery methods above a 6 slot code split 3 and 3 by a separator.",
+    "description": "Field with OTP input. Best for a select of delivery methods above a 6 slot code split 3 and 3 by a separator.",
     "file": "field-6",
     "export": "Field6Example"
   },

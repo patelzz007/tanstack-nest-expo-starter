@@ -1,231 +1,161 @@
 // The DataTable kitchen sink: every everyday feature at once, as the dashboard home page shows it.
 //
-// This file is the SMART layer. It owns the rows, the columns, the filters, the actions, the card a phone shows and
-// every string. `DataTable` stays dumb: it is told everything through props and knows nothing about proposals.
+// This file is the SMART layer. It owns the columns, the filters, the actions and every string; the rows are the
+// API's (#51: it sorts, filters, searches and pages them, and carries out every change). `DataTable` stays dumb: it is
+// told everything through its features and knows nothing about proposals.
 
 import { Button } from "@repo/ui/components/button";
 import {
   DataTable,
-  type DataTableCellEdit,
-  type DataTableColumnControls,
-  type DataTableColumns,
-  type DataTableEditing,
-  type DataTableExporting,
-  type DataTableFilter,
-  type DataTableHeading,
-  type DataTableLabelsOverride,
-  type DataTablePreferences,
-  type DataTableRowAction,
-  type DataTableSearch,
-  type DataTableSelection,
+  exporting,
+  recordsPreset,
+  savedViews,
+  type DataTableFeature,
+  type GridBulkActionCommand,
+  type GridCommandPort,
+  type GridQueryPort,
+  type GridRowActionCommand,
+  mobileCards,
+  type RowAction,
 } from "@repo/ui/components/data-table";
 import { toastMessage } from "@repo/ui/components/toast";
 import { CircleCheck, Copy, Eye, Plus, Trash2 } from "lucide-react";
 import * as React from "react";
 
-import { DataTableMobileCard } from "./data-table-mobile-card";
+import type { ShowcaseRowWrite } from "@/features/showcase/application/showcase-dataset-source";
+
+import { type RowChangesCommand, servedRowActionPort, useRowChanges } from "./data-table-extra-shared";
+import { DataTableFrame } from "./data-table-frame";
 import {
-  DOCUMENT_SECTIONS,
   getSectionId,
-  NUMERIC_COLUMN_META,
-  parsePageCount,
-  SECTION_PAGING,
-  SectionStatusBadge,
-  STATUS_FILTER,
-  TYPE_FILTER,
-  withSectionValue,
+  SECTION_COLUMN_DEFS,
+  SECTION_FIRST_PAGE,
+  SECTION_PAGE_SIZES,
+  STATUS_FILTER_EDITOR,
+  TYPE_FILTER_EDITOR,
   type DocumentSection,
+  useSectionsSource,
 } from "./data-table-sample";
+import { sectionActionWrites, sectionBulkPort } from "./data-table-section-writes";
 
-// The section title, the page budget and the reviewer are edited in place.
-const COLUMNS: DataTableColumns<DocumentSection> = [
-  {
-    accessorKey: "header",
-    header: "Section",
-    size: 260,
-    enableHiding: false,
-    meta: { cellEdit: {} },
-    cell: ({ row }): React.JSX.Element => <span className="font-medium">{row.original.header}</span>,
-  },
-  { accessorKey: "type", header: "Type", size: 170 },
-  {
-    accessorKey: "status",
-    header: "Status",
-    size: 140,
-    cell: ({ row }): React.JSX.Element => <SectionStatusBadge status={row.original.status} />,
-  },
-  { accessorKey: "target", header: "Target", size: 100, meta: { ...NUMERIC_COLUMN_META, cellEdit: { parse: parsePageCount } } },
-  { accessorKey: "limit", header: "Limit", size: 100, meta: { ...NUMERIC_COLUMN_META, cellEdit: { parse: parsePageCount } } },
-  { accessorKey: "reviewer", header: "Reviewer", size: 180, meta: { cellEdit: {} } },
-];
+/** The API's twenty sections, this example's own copy: its writes change no other example's rows. */
+export const KITCHEN_SINK_DATASET = "document-sections-kitchen-sink";
 
-const SEARCH: DataTableSearch<DocumentSection> = { keys: ["header", "reviewer"] };
-const FILTERS: readonly DataTableFilter[] = [STATUS_FILTER, TYPE_FILTER];
-const COLUMN_CONTROLS: DataTableColumnControls = {
-  visibility: true,
-  pinning: true,
-  resizing: true,
-  reordering: true,
-  density: true,
+/** The section "Add section" adds, at the top (the API puts it first): untitled, in progress, with nothing planned yet. */
+export const NEW_SECTION: ShowcaseRowWrite = {
+  kind: "add",
+  datasetId: KITCHEN_SINK_DATASET,
+  values: { header: "Untitled section", type: "Narrative", status: "In Process", target: 0, limit: 0, reviewer: "" },
+  draftId: "new-section",
+  afterRowId: null,
 };
-const EXPORTING: DataTableExporting<DocumentSection> = { filename: "proposal-sections" };
-const PREFERENCES: DataTablePreferences = { key: "dashboard-proposal-sections" };
 
-/** Only the strings that differ from the kit's own copy. */
-const LABELS: DataTableLabelsOverride = { actionsMenuTitle: "Section actions", openRowMenu: "Open section row menu" };
-
-function idsOf(sections: readonly DocumentSection[]): ReadonlySet<string> {
-  return new Set(sections.map(getSectionId));
+/** The menu of each row: view it (in the browser), or copy or remove it (by the API, through `port`). */
+function rowActionsOf(): readonly RowAction[] {
+  return [
+    {
+      id: "view",
+      label: "View",
+      icon: <Eye aria-hidden="true" />,
+      onSelect: (row): void => {
+        toastMessage.info({
+          title: `Viewing "${row.getValue<string>("header")}"`,
+          description: `Section type: ${row.getValue<string>("type")}`,
+        });
+      },
+    },
+    { id: "duplicate", label: "Duplicate", icon: <Copy aria-hidden="true" /> },
+    { id: "delete", label: "Delete", icon: <Trash2 aria-hidden="true" />, destructive: true },
+  ];
 }
 
-function viewSection(section: DocumentSection): void {
-  toastMessage.info({ title: `Viewing "${section.header}"`, description: `Section type: ${section.type}` });
+/** The row menu's port: each action reads its section from the API again, then copies or removes it there. */
+function rowPortOf(
+  source: GridQueryPort<DocumentSection>,
+  changes: GridCommandPort<RowChangesCommand>,
+): GridCommandPort<GridRowActionCommand> {
+  return servedRowActionPort({
+    source,
+    changes,
+    idOf: getSectionId,
+    plan: (section, command) => sectionActionWrites(KITCHEN_SINK_DATASET, section, command),
+  });
 }
 
-function renderSectionCard(
-  section: DocumentSection,
-  rowActions: readonly DataTableRowAction<DocumentSection>[],
-): React.JSX.Element {
-  return (
-    <DataTableMobileCard
-      item={section}
-      title={section.header}
-      subtitle={section.type}
-      badge={<SectionStatusBadge status={section.status} />}
-      fields={[
-        { label: "Target", value: section.target },
-        { label: "Limit", value: section.limit },
-        { label: "Reviewer", value: section.reviewer },
-      ]}
-      actions={rowActions}
-    />
-  );
+/** The grid's id, unique to this table: the browser keeps its saved views under it. */
+export const KITCHEN_SINK_GRID_ID = "showcase-kitchen-sink";
+
+/**
+ * The records preset: search, sorting, pages, the columns menu, column reordering and resizing, row selection,
+ * density and the grid keys; with the two filters, a row menu and two bulk actions; and a View picker and the Export
+ * menu (CSV, XLSX, JSON and PDF of this page or the ticked rows). The phone cards come first in the list, so the
+ * features listed after them (the row menu, the ticks) wrap the cards too and work inside them.
+ */
+function featuresFor(
+  rows: GridCommandPort<GridRowActionCommand>,
+  bulk: GridCommandPort<GridBulkActionCommand>,
+): readonly DataTableFeature[] {
+  return [
+    mobileCards(),
+    savedViews({ gridId: KITCHEN_SINK_GRID_ID }),
+    ...recordsPreset({
+      mobileCards: false,
+      filtering: { columns: { status: STATUS_FILTER_EDITOR, type: TYPE_FILTER_EDITOR } },
+      pagination: { pageSizes: SECTION_PAGE_SIZES },
+      rowSelection: { rowLabel: (row): string => row.getValue<string>("header") },
+      rowActions: {
+        actions: rowActionsOf(),
+        port: rows,
+        rowLabel: (row): string => row.getValue<string>("header"),
+        labels: { column: "Section actions" },
+      },
+      bulkActions: {
+        port: bulk,
+        actions: [
+          { id: "mark-done", label: "Mark done", icon: <CircleCheck aria-hidden="true" /> },
+          { id: "delete", label: "Delete", icon: <Trash2 aria-hidden="true" />, destructive: true },
+        ],
+      },
+    }),
+    // TODO(#51 follow-up): this export offers this page and the ticked rows, not every matching row: that
+    // choice needs a `serverExport`, which answers with a file only.
+    exporting({ title: "proposal-sections" }),
+  ];
 }
 
+/** Every everyday feature at once, over the API's rows: copies, deletes, bulk changes and added sections are its writes. */
 export function DataTable29Example(): React.JSX.Element {
-  // Edits, copies and deletes change DATA, so the rows live here, not in the table.
-  const [sections, setSections] = React.useState<readonly DocumentSection[]>(DOCUMENT_SECTIONS);
+  const source = useSectionsSource(KITCHEN_SINK_DATASET);
+  const changes = useRowChanges();
+  const features = React.useMemo(
+    (): readonly DataTableFeature[] =>
+      featuresFor(rowPortOf(source, changes), sectionBulkPort(KITCHEN_SINK_DATASET, source, changes)),
+    [source, changes],
+  );
 
   const handleAdd = React.useCallback((): void => {
-    setSections((current) => [
-      {
-        id: `s-new-${String(current.length + 1)}`,
-        header: "Untitled section",
-        type: "Narrative",
-        status: "In Process",
-        target: 0,
-        limit: 0,
-        reviewer: "",
-      },
-      ...current,
-    ]);
-  }, []);
+    void changes.execute({ type: "showcase.change-rows", commandId: crypto.randomUUID(), changes: [NEW_SECTION] }, {});
+  }, [changes]);
 
-  const heading = React.useMemo(
-    (): DataTableHeading => ({
-      title: "Proposal sections",
-      description: "Search, filter, sort, edit, select and export, in one table.",
-      actions: (
+  return (
+    <DataTableFrame
+      title="Proposal sections"
+      description="Search, filter, sort, select and act on rows, save the arrangement as a view, and export it, in one table."
+      actions={
         <Button size="sm" onClick={handleAdd}>
           <Plus aria-hidden="true" />
           Add section
         </Button>
-      ),
-    }),
-    [handleAdd],
-  );
-
-  const rowActions = React.useMemo(
-    (): readonly DataTableRowAction<DocumentSection>[] => [
-      {
-        key: "view",
-        label: "View",
-        description: "Open the whole section",
-        icon: <Eye aria-hidden="true" />,
-        onSelect: viewSection,
-      },
-      {
-        key: "duplicate",
-        label: "Duplicate",
-        description: "Adds a copy under this section",
-        icon: <Copy aria-hidden="true" />,
-        onSelect: (section: DocumentSection): void => {
-          setSections((current) => {
-            const copy: DocumentSection = {
-              ...section,
-              id: `${section.id}-copy-${String(current.length)}`,
-              header: `${section.header} (copy)`,
-            };
-            const position = current.findIndex((entry) => entry.id === section.id);
-            return [...current.slice(0, position + 1), copy, ...current.slice(position + 1)];
-          });
-        },
-      },
-      {
-        key: "delete",
-        label: "Delete",
-        description: "Remove this section from the proposal",
-        icon: <Trash2 aria-hidden="true" />,
-        tone: "destructive",
-        onSelect: (section: DocumentSection): void => {
-          setSections((current) => current.filter((entry) => entry.id !== section.id));
-        },
-      },
-    ],
-    [],
-  );
-
-  const selection = React.useMemo(
-    (): DataTableSelection<DocumentSection> => ({
-      bulkActions: [
-        {
-          key: "mark-done",
-          label: "Mark done",
-          icon: <CircleCheck aria-hidden="true" />,
-          onSelect: (selected: DocumentSection[]): void => {
-            const ids = idsOf(selected);
-            setSections((current) =>
-              current.map((section): DocumentSection => (ids.has(section.id) ? { ...section, status: "Done" } : section)),
-            );
-          },
-        },
-      ],
-      onDelete: (selected: DocumentSection[]): void => {
-        const ids = idsOf(selected);
-        setSections((current) => current.filter((section) => !ids.has(section.id)));
-      },
-    }),
-    [],
-  );
-
-  const editing = React.useMemo(
-    (): DataTableEditing<DocumentSection> => ({
-      onCellEdit: (edit: DataTableCellEdit<DocumentSection>): void => {
-        setSections((current) =>
-          current.map((section) => (section.id === edit.rowId ? withSectionValue(section, edit.columnId, edit.value) : section)),
-        );
-      },
-    }),
-    [],
-  );
-
-  return (
-    <DataTable
-      data={sections}
-      columns={COLUMNS}
-      getRowId={getSectionId}
-      heading={heading}
-      search={SEARCH}
-      filters={FILTERS}
-      paging={SECTION_PAGING}
-      rowActions={rowActions}
-      selection={selection}
-      exporting={EXPORTING}
-      columnControls={COLUMN_CONTROLS}
-      editing={editing}
-      mobileCard={renderSectionCard}
-      preferences={PREFERENCES}
-      labels={LABELS}
-    />
+      }
+    >
+      <DataTable
+        source={source}
+        columns={SECTION_COLUMN_DEFS}
+        getRowId={getSectionId}
+        aria-label="Proposal sections"
+        features={features}
+        initialState={SECTION_FIRST_PAGE}
+      />
+    </DataTableFrame>
   );
 }

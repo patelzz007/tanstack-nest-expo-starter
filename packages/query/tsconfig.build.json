@@ -2,6 +2,8 @@
   "extends": "@repo/typescript-config/library.json",
   "compilerOptions": {
     "rootDir": "src",
+    "module": "preserve",
+    "moduleResolution": "bundler",
     "outDir": "dist",
     "jsx": "react-jsx",
     "lib": ["ES2023", "DOM", "DOM.Iterable"]

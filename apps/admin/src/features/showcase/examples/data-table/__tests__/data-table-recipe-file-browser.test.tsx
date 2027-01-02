@@ -1,49 +1,45 @@
 // @vitest-environment jsdom
-// The file-browser recipe: a folder row opens the folder, a file row opens nothing, and each crumb walks back up to
-// its own depth.
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vite-plus/test";
+// The file browser recipe used: a folder opens from its name, a file's name is plain text, and the crumbs walk back up.
+// Each folder is read from the API (#51): the open folder is a scope joined to the table's query.
+import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
 
 import { DataTableRecipeFileBrowser } from "@/features/showcase/examples/data-table/data-table-recipe-file-browser";
 
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { renderWithRows } from "./data-table-examples-api";
+
+installJsdomUiShims();
+
+let consoleError: MockInstance<typeof console.error>;
+
+beforeEach((): void => {
+  consoleError = vi.spyOn(console, "error").mockImplementation((): void => undefined);
+});
 
 afterEach((): void => {
   cleanup();
+  expect(consoleError).not.toHaveBeenCalled();
+  consoleError.mockRestore();
 });
 
-function openRow(name: string): void {
-  const row = screen.getByText(name).closest("tr");
-  act((): void => {
-    fireEvent.click(row ?? document.body);
-  });
-}
-
-function crumb(name: string): void {
-  act((): void => {
-    fireEvent.click(screen.getByRole("button", { name }));
-  });
-}
-
 describe("DataTableRecipeFileBrowser", (): void => {
-  installJsdomUiShims();
+  it("opens folders from their names and walks back up through the crumbs", async (): Promise<void> => {
+    await renderWithRows(<DataTableRecipeFileBrowser />);
 
-  it("opens folders from their rows and walks back up through the crumbs", (): void => {
-    render(<DataTableRecipeFileBrowser />, { wrapper: UiKitTestProviders });
+    // A file is not a link: only folders open.
+    expect(screen.queryByRole("button", { name: "README.md" })).toBeNull();
 
-    openRow("README.md");
-    expect(screen.getByText("README.md")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Contracts" }));
+    expect(await screen.findByText("Acme master agreement.pdf")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "2025" }));
+    expect(await screen.findByText("This folder is empty")).toBeTruthy();
+    expect(screen.getByText("Files you add here will show up in this list.")).toBeTruthy();
 
-    openRow("Contracts");
-    expect(screen.getByText("Acme master agreement.pdf")).toBeTruthy();
-    openRow("2025");
-    expect(screen.getByText("This folder is empty")).toBeTruthy();
-
-    crumb("Contracts");
-    expect(screen.getByText("Acme master agreement.pdf")).toBeTruthy();
-    crumb("Files");
-    expect(screen.getByText("README.md")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Contracts" }));
+    expect(await screen.findByText("Acme master agreement.pdf")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Files" }));
+    expect(await screen.findByText("README.md")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Files" })).toBeNull();
   });
 });

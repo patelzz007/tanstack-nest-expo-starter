@@ -1,17 +1,7 @@
-// The admin queries of the todos feature: the overview, the activity, the trash, and every todo that matches. Screens
-// call these and never `@repo/query`.
-import {
-  compareTodosBy,
-  DEFAULT_TODO_ORDER,
-  DEFAULT_TODO_SORT,
-  MAX_PAGE_SIZE,
-  type SortOrder,
-  type Todo,
-  type TodoFilters,
-  type TodoSort,
-} from "@repo/contracts";
+// The admin queries of the todos feature: the overview, the activity and the trash. Screens call these and never
+// `@repo/query`.
 import type { Activity, TodoOverview, TrashedTodo } from "@repo/contracts/admin";
-import { type Api, joinPages, type PagesResult, type ReadResult } from "@repo/query";
+import { joinPages, type PagesResult, type ReadResult } from "@repo/query";
 import { adminApi } from "@repo/query/admin";
 
 /** The numbers about all todos, as a screen gets them. */
@@ -39,30 +29,4 @@ export function useActivity(): ActivityResult {
 /** The deleted todos, the latest first, as far back as was asked for. */
 export function useTrash(): TrashResult {
   return adminApi.trash.useInfiniteQuery({}, { select: joinPages });
-}
-
-/** Which todos to fetch, and how to sort them. */
-export interface MatchingTodosRequest {
-  readonly filters: TodoFilters;
-  readonly sort?: TodoSort | undefined;
-  readonly order?: SortOrder | undefined;
-}
-
-/**
- * Fetches every todo that matches the filters, past the cache. It reads by cursor and sorts afterwards: with numbered
- * pages, a todo could be skipped or repeated when someone adds or deletes one in between.
- */
-export async function fetchMatchingTodos(api: Api, { filters, sort, order }: MatchingTodosRequest): Promise<Todo[]> {
-  const todos: Todo[] = [];
-  let cursor: string | undefined;
-
-  do {
-    const query = { limit: MAX_PAGE_SIZE, cursor };
-    // One page after the other, because each says where the next begins. The API holds a limited number of todos.
-    const { data, meta } = await api.todos.search.call({ query, body: filters });
-    todos.push(...data);
-    cursor = meta.nextCursor ?? undefined;
-  } while (cursor !== undefined);
-
-  return todos.toSorted(compareTodosBy(sort ?? DEFAULT_TODO_SORT, order ?? DEFAULT_TODO_ORDER));
 }

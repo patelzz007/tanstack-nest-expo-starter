@@ -3,28 +3,31 @@ import { DataTable } from "@repo/ui-native/components/data-table";
 import type { LucideIcon } from "@repo/ui-native/components/icon";
 import * as React from "react";
 
-import { type DocumentSection, DOCUMENT_SECTIONS, SECTION_COLUMNS, SECTION_PAGINATION } from "./data-table-sample";
+import { type DocumentSection, SECTION_COLUMNS, sectionId, useSectionsTable } from "./data-table-sample";
 
 const PAGE_SIZE = 5;
 
-/** Export the selection (or every row when nothing is selected) as CSV or JSON, leaving the reviewer out. */
+/** Export the ticked rows, or every matching row when none is ticked, as CSV or JSON, leaving the reviewer out. */
 const CHECKBOX: DataTableCheckboxConfig<DocumentSection, LucideIcon> = {
   export: ["csv", "json"],
   exportFilename: "document-sections",
   exportableColumns: ["header", "type", "status", "target", "limit"],
 };
 
-// The table hands the file to the system share sheet; an app can pass its own `exporter` (save to Files, email).
+// With nothing ticked the API writes the CSV of every matching row (JSON is read from it page by page); the table
+// hands the file to the system share sheet, and an app can pass its own `exporter` (save to Files, email).
 export function DataTable5Example(): React.JSX.Element {
+  const { source, serverExport } = useSectionsTable();
   return (
     <DataTable
-      data={DOCUMENT_SECTIONS}
+      source={source}
+      getRowId={sectionId}
+      serverExport={serverExport}
       columns={SECTION_COLUMNS}
       checkbox={CHECKBOX}
-      pagination={SECTION_PAGINATION}
       pageSize={PAGE_SIZE}
       title="Export"
-      description="Share the selected rows, or all of them, as CSV or JSON."
+      description="Share the ticked rows, or every matching one, as CSV or JSON."
     />
   );
 }

@@ -1,141 +1,148 @@
-import { Spreadsheet, type SpreadsheetCellsChange, type SpreadsheetColumns } from "@repo/ui/components/spreadsheet";
-import { cn } from "@repo/ui/lib/utils";
-import * as React from "react";
-import { z } from "zod";
+import {
+  StaffDaySchema,
+  StaffShiftSchema,
+  StaffWeekRowSchema,
+  type StaffDay,
+  type StaffShift,
+  type StaffWeekRow,
+} from "@repo/contracts/showcase";
+import type { ConditionalRuleInput, GridCellValue } from "@repo/ui-kit-logic";
+import {
+  clipboard,
+  editing,
+  fillHandle,
+  formatting,
+  history,
+  rangeSelection,
+  Spreadsheet,
+  validation,
+  type SpreadsheetCellValidator,
+  type SpreadsheetColumn,
+  type SpreadsheetValidationInput,
+  type SpreadsheetValidationResult,
+} from "@repo/ui/components/spreadsheet";
+import type * as React from "react";
 
-const shiftSchema = z.enum(["D", "E", "N", "OFF"]);
-export type Shift = z.output<typeof shiftSchema>;
+import {
+  type ShowcaseValueCounts,
+  useShowcaseDatasetCounts,
+  useShowcaseDatasetSource,
+} from "@/features/showcase/application/showcase-dataset-source";
+import { useShowcaseSheetCommands } from "@/features/showcase/application/showcase-sheet-writes";
 
-const daySchema = z.enum(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
-export type Day = z.output<typeof daySchema>;
+import { DataTableFrame } from "./data-table-frame";
+
+export type Shift = StaffShift;
+export type Day = StaffDay;
 
 /** The week's days, in order: one column each. */
-const DAYS: readonly Day[] = daySchema.options;
-
-/** A week of shifts: one code for every day, so no day is ever missing. */
-type WeekShifts = Readonly<Record<Day, Shift>>;
+const DAYS: readonly Day[] = StaffDaySchema.options;
 
 /** One person's week: a shift code per day. */
-interface StaffWeek {
-  readonly id: string;
-  readonly name: string;
-  readonly shifts: WeekShifts;
-}
+type StaffWeek = StaffWeekRow;
 
-/** A week from its seven codes, Monday first. */
-function weekOf(mon: Shift, tue: Shift, wed: Shift, thu: Shift, fri: Shift, sat: Shift, sun: Shift): WeekShifts {
-  return { Mon: mon, Tue: tue, Wed: wed, Thu: thu, Fri: fri, Sat: sat, Sun: sun };
-}
-
-export const ROSTER: readonly StaffWeek[] = [
-  { id: "s-1", name: "Aisha Rahman", shifts: weekOf("D", "D", "D", "OFF", "OFF", "D", "D") },
-  { id: "s-2", name: "Ben Ortega", shifts: weekOf("E", "E", "OFF", "E", "E", "OFF", "N") },
-  { id: "s-3", name: "Chen Wei", shifts: weekOf("N", "N", "N", "OFF", "OFF", "E", "E") },
-  { id: "s-4", name: "Divya Nair", shifts: weekOf("OFF", "D", "D", "D", "D", "OFF", "OFF") },
-];
-
-const SHIFT_STYLE: Readonly<Record<Shift, { readonly label: string; readonly className: string }>> = {
-  D: { label: "Day", className: "bg-info-soft text-info-foreground" },
-  E: { label: "Evening", className: "bg-warning-soft text-warning-foreground" },
-  N: { label: "Night", className: "bg-primary/12 text-primary" },
-  OFF: { label: "Off", className: "text-muted-foreground" },
-};
+/** The API's rota: four people's week. */
+export const ROTA_DATASET = "staff-rota";
 
 /** Typed text as a shift code (`d`, `e`, `n` or `off`, any case), or `undefined` to refuse it. */
 export function parseShift(raw: string): Shift | undefined {
-  const shift = shiftSchema.safeParse(raw.trim().toUpperCase());
+  const shift = StaffShiftSchema.safeParse(raw.trim().toUpperCase());
   return shift.success ? shift.data : undefined;
 }
 
-/** How many people work each kind of shift on one day, for the coverage line. */
-export function coverageOn(roster: readonly StaffWeek[], day: Day): Readonly<Record<Shift, number>> {
-  const counts: Record<Shift, number> = { D: 0, E: 0, N: 0, OFF: 0 };
-  for (const week of roster) {
-    counts[week.shifts[day]] += 1;
-  }
-  return counts;
+/** A day's cell as the API saves it: the shift code, whatever case it was typed in; any other cell as it is. */
+export function savedShift(columnId: string, value: GridCellValue): GridCellValue {
+  const shift = columnId === "name" ? undefined : parseShift(String(value));
+  return shift ?? value;
 }
 
-/** Applies a grid write: each change sets one day of one person, refusing anything that is not a shift code. */
-export function applyRosterChanges(roster: readonly StaffWeek[], change: SpreadsheetCellsChange<StaffWeek>): StaffWeek[] {
-  return roster.map((week): StaffWeek => {
-    const mine = change.changes.filter((cell) => cell.rowId === week.id);
-    if (mine.length === 0) {
-      return week;
-    }
-    const shifts: Record<Day, Shift> = { ...week.shifts };
-    for (const day of DAYS) {
-      const written = shiftSchema.safeParse(mine.find((cell) => cell.columnId === day)?.value);
-      if (written.success) {
-        shifts[day] = written.data;
-      }
-    }
-    return { ...week, shifts };
-  });
+/** How many people work one kind of shift on one day, as the API counted the rota: none when it counted nobody. */
+export function coverOf(counts: ShowcaseValueCounts, day: Day, shift: Shift): number {
+  return counts.get(day)?.get(shift) ?? 0;
 }
 
-function ShiftCell({ shift }: { readonly shift: Shift }): React.JSX.Element {
-  const style = SHIFT_STYLE[shift];
-  return (
-    <span
-      className={cn("inline-flex min-w-10 justify-center rounded px-1.5 text-xs font-medium", style.className)}
-      title={style.label}
-    >
-      {shift}
-    </span>
-  );
-}
+/** The validator the sheet asks before it takes an edit, a paste or a fill: a day takes D, E, N or OFF, nothing else. */
+export const SHIFT_VALIDATOR: SpreadsheetCellValidator = {
+  validate: ({ columnId, text }: SpreadsheetValidationInput): SpreadsheetValidationResult =>
+    columnId === "name" || parseShift(text) !== undefined ? { ok: true } : { ok: false, message: "Type D, E, N or OFF" },
+};
 
-const COLUMNS: SpreadsheetColumns<StaffWeek> = [
-  { accessorKey: "name", header: "Person", size: 160 },
-  ...DAYS.map((day): SpreadsheetColumns<StaffWeek>[number] => ({
+/** Each shift's tint, as conditional formatting: day blue, evening amber, night neutral, off muted. */
+const SHIFT_TONES: readonly { readonly shift: Shift; readonly tone: "info" | "warning" | "neutral" | "muted" }[] = [
+  { shift: "D", tone: "info" },
+  { shift: "E", tone: "warning" },
+  { shift: "N", tone: "neutral" },
+  { shift: "OFF", tone: "muted" },
+];
+
+/** One rule per day and shift: the cell is tinted by the code it holds, whatever its case. */
+const SHIFT_RULES: readonly ConditionalRuleInput[] = DAYS.flatMap((day) =>
+  SHIFT_TONES.map(({ shift, tone }): ConditionalRuleInput => ({
+    id: `${day}-${shift}`,
+    columnId: day,
+    condition: { kind: "text", operator: "equals", value: shift },
+    style: { tone, surface: shift === "OFF" ? "text" : "soft" },
+  })),
+);
+
+/** The person (pinned, read-only), then one text column per day. */
+const COLUMNS: readonly SpreadsheetColumn<StaffWeek>[] = [
+  { id: "name", header: "Person", accessor: (week) => week.name, type: "text", readOnly: true, pin: "start", width: 160 },
+  ...DAYS.map((day): SpreadsheetColumn<StaffWeek> => ({
     id: day,
     header: day,
-    size: 72,
-    accessorFn: (week: StaffWeek): string => week.shifts[day],
-    cell: ({ row }): React.JSX.Element => <ShiftCell shift={row.original.shifts[day]} />,
-    meta: { cellClassName: "text-center", headerClassName: "text-center", cellEdit: { parse: parseShift } },
+    accessor: (week) => week[day],
+    type: "text",
+    width: 72,
   })),
 ];
 
+/** A row's stable id. */
 function getStaffId(week: StaffWeek): string {
   return week.id;
 }
 
+/** Ranges, the clipboard, editing with the shift rule, undo, the fill handle and the tints. */
+const FEATURES = [
+  rangeSelection(),
+  clipboard(),
+  editing(),
+  history(),
+  fillHandle(),
+  formatting({ rules: SHIFT_RULES }),
+  validation({ validator: SHIFT_VALIDATOR }),
+];
+
 /**
- * Recipe: a schedule matrix, on `Spreadsheet` in single-cell mode. Click a day and type D, E, N or OFF; anything
- * else is refused. Copy a day and paste it over others to repeat a pattern. The line under the grid counts who is on
- * each shift per day, recalculated from the rows.
+ * Recipe: a schedule matrix, on `Spreadsheet`. Click a day and type D, E, N or OFF; anything else is refused, in the
+ * sheet and on the API. Copy a day and paste it over others, or drag the fill handle, to repeat a pattern. Each change
+ * is saved to the API as a change of its person's days, and the line under the grid is the API's count of who is on
+ * each shift per day, read again after every save.
  */
 export function DataTableRecipeScheduleMatrix(): React.JSX.Element {
-  const [roster, setRoster] = React.useState<readonly StaffWeek[]>(ROSTER);
-
-  const handleCellsChange = React.useCallback((change: SpreadsheetCellsChange<StaffWeek>): void => {
-    setRoster((current) => applyRosterChanges(current, change));
-  }, []);
-
+  const counts = useShowcaseDatasetCounts(ROTA_DATASET, DAYS);
   return (
-    <div className="grid gap-3">
+    <DataTableFrame title="Rota" description="Type D (day), E (evening), N (night) or OFF in a day.">
       <Spreadsheet
-        data={roster}
+        source={useShowcaseDatasetSource(ROTA_DATASET, StaffWeekRowSchema)}
+        commandPort={useShowcaseSheetCommands(ROTA_DATASET, savedShift)}
         columns={COLUMNS}
         getRowId={getStaffId}
-        selectionMode="single"
-        onCellsChange={handleCellsChange}
+        features={FEATURES}
+        locale="en-MY"
+        height={240}
+        aria-label="Rota"
       />
-      <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        {DAYS.map((day) => {
-          const coverage = coverageOn(roster, day);
-          return (
-            <div key={day} className="flex gap-1">
-              <dt className="font-medium text-foreground">{day}</dt>
-              <dd className="tabular-nums">
-                {coverage.D}D · {coverage.E}E · {coverage.N}N
-              </dd>
-            </div>
-          );
-        })}
+      <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label="Cover per day">
+        {DAYS.map((day) => (
+          <div key={day} className="flex gap-1">
+            <dt className="font-medium text-foreground">{day}</dt>
+            <dd className="tabular-nums">
+              {coverOf(counts, day, "D")}D · {coverOf(counts, day, "E")}E · {coverOf(counts, day, "N")}N
+            </dd>
+          </div>
+        ))}
       </dl>
-    </div>
+    </DataTableFrame>
   );
 }

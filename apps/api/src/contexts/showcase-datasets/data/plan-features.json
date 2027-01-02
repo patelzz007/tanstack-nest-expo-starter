@@ -1,0 +1,8 @@
+{"id":"plan-features","scenario":{"id":"plan-features","number":"R-comparison","title":"Plan features","catalogue":"example","entry":"DataTable","preset":"records"},"rowId":"id","fingerprint":"85044d57","generated":false,"fields":[{"name":"id","nullable":false,"editable":false,"groupable":false,"measure":null,"kind":"text","sortable":true,"searchable":true,"facetable":false,"options":null},{"name":"feature","nullable":false,"editable":false,"groupable":false,"measure":null,"kind":"text","sortable":true,"searchable":true,"facetable":false,"options":null}],"columns":[],"workbook":null,"variants":[{"id":"plan-features","size":6,"kpis":[]}],"rows":[
+{"id":"seats","feature":"Seats","plans":{"starter":"3","team":"20","business":"100","enterprise":"Unlimited"}},
+{"id":"storage","feature":"Storage","plans":{"starter":"5 GB","team":"100 GB","business":"1 TB","enterprise":"Custom"}},
+{"id":"sso","feature":"Single sign-on","plans":{"starter":false,"team":false,"business":true,"enterprise":true}},
+{"id":"audit","feature":"Audit log","plans":{"starter":false,"team":true,"business":true,"enterprise":true}},
+{"id":"api","feature":"API access","plans":{"starter":true,"team":true,"business":true,"enterprise":true}},
+{"id":"support","feature":"Support","plans":{"starter":"Email","team":"Email","business":"Priority","enterprise":"Dedicated manager"}}
+]}

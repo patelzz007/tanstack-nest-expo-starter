@@ -1,35 +1,23 @@
+import { type StaffMemberRow, StaffMemberRowSchema } from "@repo/contracts/showcase";
 import { Avatar, AvatarFallback } from "@repo/ui/components/avatar";
 import { Badge } from "@repo/ui/components/badge";
-import {
-  DataTable,
-  type DataTableColumns,
-  type DataTableEmptyState,
-  type DataTableLayout,
-  type DataTablePaging,
-  type DataTableSortingOptions,
-  type DataTableToolbar,
-} from "@repo/ui/components/data-table";
+import { DataTable, pagination, sorting, type DataTableColumnDef, type GridState } from "@repo/ui/components/data-table";
 import { Filters } from "@repo/ui/components/filters/filters";
-import { createFilterQuery, createFilterRule, isFilterRule } from "@repo/ui/components/filters/filters-query";
-import {
-  isFilterValueList,
-  type FilterField,
-  type FilterNode,
-  type FilterOption,
-  type FilterQuery,
-  type FilterRule,
-  type FilterValue,
-  type FilterValueDisplayContext,
-  type FilterValueItem,
+import { createFilterQuery, createFilterRule } from "@repo/ui/components/filters/filters-query";
+import type {
+  FilterField,
+  FilterOption,
+  FilterQuery,
+  FilterValueDisplayContext,
 } from "@repo/ui/components/filters/filters-types";
 import { cn } from "@repo/ui/lib/utils";
 import { BriefcaseBusinessIcon, CircleDotIcon, GlobeIcon, StarIcon, UserRoundIcon, WifiIcon } from "lucide-react";
 import * as React from "react";
-import { z } from "zod";
 
-const textSchema = z.string();
-/** The stored items that print as they are written. */
-const printableSchema = z.union([z.number(), z.boolean()]);
+import { useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
+import { useScopedShowcaseSource } from "@/features/showcase/application/showcase-scoped-source";
+
+import { compileFilterQuery, type CompiledQuery, type FilterFieldMap } from "./filters-grid-filter";
 
 /* -------------------------------------------------------------------------- */
 /*                                    Tones                                   */
@@ -143,166 +131,35 @@ const STARS: ReadonlyMap<string, string> = new Map(PRIORITIES.map((tone: Tone): 
 /*                                  The rows                                  */
 /* -------------------------------------------------------------------------- */
 
-interface Staff {
-  readonly id: string;
-  readonly name: string;
-  readonly email: string;
-  readonly role: string;
-  readonly priority: string;
-  readonly status: string;
-  readonly availability: string;
-  readonly location: string;
-  readonly flag: string;
-}
+/**
+ * One member of staff: the API's `staff-directory` dataset. Each `…Rank` is where the value sits on its ladder, so
+ * the API sorts the three ranked columns by the ladder, not by the word.
+ */
+type Staff = StaffMemberRow;
 
-const STAFF: readonly Staff[] = [
-  {
-    id: "1",
-    name: "Alex Johnson",
-    email: "alex@example.com",
-    role: "Product Manager",
-    priority: "urgent",
-    status: "active",
-    availability: "online",
-    location: "United States",
-    flag: "us",
-  },
-  {
-    id: "2",
-    name: "Sarah Chen",
-    email: "sarah@example.com",
-    role: "Data Scientist",
-    priority: "high",
-    status: "active",
-    availability: "away",
-    location: "United Kingdom",
-    flag: "gb",
-  },
-  {
-    id: "3",
-    name: "Michael Rodriguez",
-    email: "michael@example.com",
-    role: "Designer",
-    priority: "medium",
-    status: "invited",
-    availability: "busy",
-    location: "Canada",
-    flag: "ca",
-  },
-  {
-    id: "4",
-    name: "Emma Wilson",
-    email: "emma@example.com",
-    role: "Developer",
-    priority: "low",
-    status: "suspended",
-    availability: "offline",
-    location: "Australia",
-    flag: "au",
-  },
-  {
-    id: "5",
-    name: "David Kim",
-    email: "david@example.com",
-    role: "Developer",
-    priority: "high",
-    status: "active",
-    availability: "online",
-    location: "Germany",
-    flag: "de",
-  },
-  {
-    id: "6",
-    name: "Aron Thompson",
-    email: "aron@example.com",
-    role: "Designer",
-    priority: "medium",
-    status: "active",
-    availability: "away",
-    location: "Malaysia",
-    flag: "my",
-  },
-  {
-    id: "7",
-    name: "James Brown",
-    email: "james@example.com",
-    role: "Product Manager",
-    priority: "low",
-    status: "invited",
-    availability: "busy",
-    location: "Spain",
-    flag: "es",
-  },
-  {
-    id: "8",
-    name: "Maria Garcia",
-    email: "maria@example.com",
-    role: "Data Scientist",
-    priority: "urgent",
-    status: "active",
-    availability: "offline",
-    location: "Japan",
-    flag: "jp",
-  },
-  {
-    id: "9",
-    name: "Nick Johnson",
-    email: "nick@example.com",
-    role: "Developer",
-    priority: "medium",
-    status: "active",
-    availability: "online",
-    location: "France",
-    flag: "fr",
-  },
-  {
-    id: "10",
-    name: "Liam Thompson",
-    email: "liam@example.com",
-    role: "Designer",
-    priority: "low",
-    status: "suspended",
-    availability: "away",
-    location: "Italy",
-    flag: "it",
-  },
-  {
-    id: "11",
-    name: "Olivia Martinez",
-    email: "olivia@example.com",
-    role: "Data Scientist",
-    priority: "high",
-    status: "active",
-    availability: "busy",
-    location: "Brazil",
-    flag: "br",
-  },
-  {
-    id: "12",
-    name: "Ethan Park",
-    email: "ethan@example.com",
-    role: "Product Manager",
-    priority: "medium",
-    status: "invited",
-    availability: "online",
-    location: "India",
-    flag: "in",
-  },
-];
+/** The API's dataset of the staff. */
+const STAFF_DATASET = "staff-directory";
 
 /**
- * Every country the rows mention, once each, in the order they introduce them.
- * Derived rather than declared, so a country cannot be offered that no row
- * carries: an option that matches nothing is a filter that looks broken.
+ * Every country the staff are in, with its ISO code for the tile. Declared, as the roles are: the rows live on the
+ * server, and the tests check this list against the countries the API stores, so no option matches nothing.
  */
-const LOCATIONS: readonly FilterOption[] = Array.from(
-  new Map(
-    STAFF.map((person: Staff): [string, FilterOption] => [
-      person.location,
-      { value: person.location, label: person.location, icon: <Flag code={person.flag} /> },
-    ]),
-  ).values(),
-);
+export const LOCATIONS: readonly FilterOption[] = (
+  [
+    ["United States", "us"],
+    ["United Kingdom", "gb"],
+    ["Canada", "ca"],
+    ["Australia", "au"],
+    ["Germany", "de"],
+    ["Malaysia", "my"],
+    ["Spain", "es"],
+    ["Japan", "jp"],
+    ["France", "fr"],
+    ["Italy", "it"],
+    ["Brazil", "br"],
+    ["India", "in"],
+  ] satisfies readonly (readonly [string, string])[]
+).map(([country, code]): FilterOption => ({ value: country, label: country, icon: <Flag code={code} /> }));
 
 /* -------------------------------------------------------------------------- */
 /*                        Stacked value display renderers                     */
@@ -388,22 +245,27 @@ export function StackedStars({ options }: StackedStarsProps): React.JSX.Element 
   );
 }
 
+/** Priority's chip value. */
 function renderPriorities({ options }: FilterValueDisplayContext): React.ReactNode {
   return <StackedStars options={options} />;
 }
 
+/** Status's chip value. */
 function renderStatuses({ options }: FilterValueDisplayContext): React.ReactNode {
   return <StackedDots options={options} empty="any status" />;
 }
 
+/** Availability's chip value. */
 function renderAvailabilities({ options }: FilterValueDisplayContext): React.ReactNode {
   return <StackedDots options={options} empty="any availability" />;
 }
 
+/** A tone as a menu option with its swatch. */
 function dotOption(tone: Tone): FilterOption {
   return { value: tone.value, label: tone.label, icon: <Dot className={tone.tone} /> };
 }
 
+/** A tone as a menu option with its star. */
 function starOption(tone: Tone): FilterOption {
   return { value: tone.value, label: tone.label, icon: <Star className={cn("size-3.5", tone.tone)} /> };
 }
@@ -498,164 +360,28 @@ const FIELDS: readonly FilterField[] = [
 ];
 
 /* -------------------------------------------------------------------------- */
-/*                          Query tree to row predicate                       */
+/*                          Query tree to server filter                       */
 /* -------------------------------------------------------------------------- */
 
 /**
- * The value one field reads from one row.
- *
- * A lookup rather than `row[path]` because the Staff column prints a name AND
- * an email: a filter named after that column has to search both, or it hides a
- * row whose visible cell holds exactly what was typed.
+ * The dataset fields each filter field reads. The Staff column prints a name AND an email, so a filter named after it
+ * reads both: otherwise it would hide a row whose visible cell holds exactly what was typed. The compiler turns the
+ * query into the API's filter; the API filters, sorts, pages and counts.
  */
-function readField(row: Staff, fieldId: string | undefined): string {
-  switch (fieldId) {
-    case "staff":
-      return `${row.name} ${row.email}`;
-    case "role":
-      return row.role;
-    case "priority":
-      return row.priority;
-    case "status":
-      return row.status;
-    case "availability":
-      return row.availability;
-    case "location":
-      return row.location;
-    default:
-      return "";
-  }
-}
-
-/** One stored item as text, for comparison. A date or a null bound has none. */
-function itemText(item: FilterValueItem | undefined): string {
-  const text = textSchema.safeParse(item);
-  if (text.success) return text.data;
-  const printable = printableSchema.safeParse(item);
-  if (printable.success) return String(printable.data);
-  return "";
-}
-
-/** A scalar value as text; a list or a date reads as "". */
-function scalarText(value: FilterValue | undefined): string {
-  return isFilterValueList(value) ? "" : itemText(value);
-}
-
-/** A list value's items as text. */
-function listTexts(value: FilterValue | undefined): readonly string[] {
-  return isFilterValueList(value) ? value.map(itemText) : [];
-}
-
-/** The two bounds of a range value, as numbers. */
-function boundsOf(value: FilterValue | undefined): readonly [from: number, to: number] {
-  const [from, to] = listTexts(value);
-  return [Number(from), Number(to)];
-}
-
-/**
- * Compiling the query to a row predicate.
- *
- * The primitive ships no compilers on purpose: every backend wants a different
- * shape, and a half-right SQL emitter is worse than none. What it does
- * guarantee is that the query is a plain serialisable tree, so a compiler is a
- * short recursive function like this one. Note it handles GROUPS as well as
- * rules, so the same code keeps working when nested groups are turned on.
- *
- * The switch covers the whole OPERATOR CATALOG rather than only the operators
- * this schema's six fields offer, which is why the numeric arms are here with
- * no number field in sight: the catalog is fixed, so a compiler written against
- * it is complete, and adding a Salary column later needs no change here.
- */
-export function testRule(actual: string, rule: FilterRule): boolean {
-  const text = scalarText(rule.value);
-  const haystack = actual.toLowerCase();
-  const needle = text.toLowerCase();
-  switch (rule.operator) {
-    case "contains":
-      return haystack.includes(needle);
-    case "not_contains":
-      return !haystack.includes(needle);
-    case "starts_with":
-      return haystack.startsWith(needle);
-    case "ends_with":
-      return haystack.endsWith(needle);
-    case "is":
-    case "eq":
-      return actual === text;
-    case "is_not":
-    case "neq":
-      return actual !== text;
-    case "is_any_of":
-      return listTexts(rule.value).includes(actual);
-    case "is_none_of":
-      return !listTexts(rule.value).includes(actual);
-    case "gt":
-      return Number(actual) > Number(text);
-    case "gte":
-      return Number(actual) >= Number(text);
-    case "lt":
-      return Number(actual) < Number(text);
-    case "lte":
-      return Number(actual) <= Number(text);
-    case "between": {
-      const [from, to] = boundsOf(rule.value);
-      return Number(actual) >= from && Number(actual) <= to;
-    }
-    case "not_between": {
-      const [from, to] = boundsOf(rule.value);
-      return !(Number(actual) >= from && Number(actual) <= to);
-    }
-    case "empty":
-      return actual === "";
-    case "not_empty":
-      return actual !== "";
-    default:
-      return true;
-  }
-}
-
-function matchesRule(row: Staff, rule: FilterRule): boolean {
-  const [fieldId] = rule.path;
-  const result = testRule(readField(row, fieldId), rule);
-  return rule.negated === true ? !result : result;
-}
-
-/**
- * A rule with nothing to test yet, which matches everything.
- *
- * `undefined` is the obvious case: the grid must not empty out while a value is
- * still being chosen. The EMPTY LIST is the one that actually bit. Unchecking
- * the last option of a many-arity operator commits `[]`, not `undefined`, so
- * `Availability is any of` was reachable with an empty value, and there the chip
- * printed "any availability" while a literal `[].includes(...)` matched no row
- * at all: the same words as an unfinished rule, and the opposite result.
- *
- * An empty list is the absence of a constraint, exactly as the chip says. Fixing
- * it here rather than in the renderer is deliberate - the word is right, the
- * predicate was wrong.
- *
- * `empty` and `not_empty` are excluded because they carry no value: for those
- * two, having none is the whole test.
- */
-function isIncomplete(rule: FilterRule): boolean {
-  if (rule.operator === "empty" || rule.operator === "not_empty") return false;
-  return rule.value === undefined || (isFilterValueList(rule.value) && rule.value.length === 0);
-}
-
-export function matches(row: Staff, node: FilterNode): boolean {
-  if (isFilterRule(node)) {
-    if (isIncomplete(node)) return true;
-    return matchesRule(row, node);
-  }
-  if (node.rules.length === 0) return true;
-  const matchesChild = (child: FilterNode): boolean => matches(row, child);
-  return node.combinator === "and" ? node.rules.every(matchesChild) : node.rules.some(matchesChild);
-}
+export const STAFF_FIELDS: FilterFieldMap = new Map<string, readonly string[]>([
+  ["staff", ["name", "email"]],
+  ["role", ["role"]],
+  ["priority", ["priority"]],
+  ["status", ["status"]],
+  ["availability", ["availability"]],
+  ["location", ["location"]],
+]);
 
 /* -------------------------------------------------------------------------- */
 /*                                 The columns                                */
 /* -------------------------------------------------------------------------- */
 
+/** A name's initials, for the avatar. */
 function initials(name: string): string {
   return name
     .split(" ")
@@ -663,42 +389,88 @@ function initials(name: string): string {
     .join("");
 }
 
-/** Where a value sits in its ladder. The sort key for the three ranked columns. */
-function rankIn(ladder: readonly Tone[], value: string): number {
-  return ladder.findIndex((entry: Tone): boolean => entry.value === value);
-}
-
 /** A value's step on its ladder. A value on no step reads as itself, in the neutral tone. */
 export function toneOf(ladder: readonly Tone[], value: string, neutral: string): Tone {
   return ladder.find((entry: Tone): boolean => entry.value === value) ?? { value, label: value, tone: neutral };
 }
-
 /** Column widths, each the widest line that column actually holds, in pixels. */
 const COLUMN_WIDTH = { staff: 200, role: 155, priority: 110, status: 110, availability: 115, location: 140 } satisfies Readonly<
   Record<string, number>
 >;
 
-// A string header becomes the table's own sortable column header.
-const COLUMNS: DataTableColumns<Staff> = [
+/** The Staff cell: initials, name and email. */
+function StaffCell({ person }: { readonly person: Staff }): React.JSX.Element {
+  // `min-w-0` on the text block and `truncate` on both lines, because a flex
+  // child's default `min-width: auto` refuses to shrink below its content.
+  return (
+    <div className="flex items-center gap-2.5">
+      <Avatar className="size-8 shrink-0">
+        <AvatarFallback>{initials(person.name)}</AvatarFallback>
+      </Avatar>
+      <div className="min-w-0">
+        <div className="truncate font-medium text-foreground">{person.name}</div>
+        <div className="truncate text-xs text-muted-foreground">{person.email}</div>
+      </div>
+    </div>
+  );
+}
+
+/** The Priority cell: the star in its ladder's tone, and the word. */
+function PriorityCell({ person }: { readonly person: Staff }): React.JSX.Element {
+  const tone = toneOf(PRIORITIES, person.priority, NEUTRAL_STAR);
+  return (
+    <span className="flex items-center gap-1.5">
+      <Star className={cn("size-3.5", tone.tone)} />
+      {tone.label}
+    </span>
+  );
+}
+
+/**
+ * The Status cell. A badge here and a bare swatch in the menu, deliberately: the option row prints the word beside
+ * the swatch already.
+ */
+function StatusCell({ person }: { readonly person: Staff }): React.JSX.Element {
+  const tone = toneOf(STATUSES, person.status, NEUTRAL_DOT);
+  return (
+    <Badge variant="outline" className="gap-1.5">
+      <Dot className={tone.tone} />
+      {tone.label}
+    </Badge>
+  );
+}
+
+/** The Availability cell: the swatch and the word. */
+function AvailabilityCell({ person }: { readonly person: Staff }): React.JSX.Element {
+  const tone = toneOf(AVAILABILITIES, person.availability, NEUTRAL_DOT);
+  return (
+    <span className="flex items-center gap-1.5">
+      <Dot className={tone.tone} />
+      {tone.label}
+    </span>
+  );
+}
+
+/** The Location cell: the country's code tile and its name. */
+function LocationCell({ person }: { readonly person: Staff }): React.JSX.Element {
+  return (
+    <span className="flex items-center gap-1.5">
+      <Flag code={person.flag} />
+      {person.location}
+    </span>
+  );
+}
+
+// A string header becomes the table's own sortable column header once `sorting()` is on. The three ranked columns
+// sort by their ladder's own order, not by the word: the API sorts by the rank it stores with each row. A module constant: the table rebuilds its columns whenever this
+// array changes.
+const COLUMNS: readonly DataTableColumnDef<Staff>[] = [
   {
     accessorKey: "name",
-    id: "name",
     header: "Staff",
-    // `min-w-0` on the text block and `truncate` on both lines, because a flex
-    // child's default `min-width: auto` refuses to shrink below its content.
-    cell: ({ row }): React.JSX.Element => (
-      <div className="flex items-center gap-2.5">
-        <Avatar className="size-8 shrink-0">
-          <AvatarFallback>{initials(row.original.name)}</AvatarFallback>
-        </Avatar>
-        <div className="min-w-0">
-          <div className="truncate font-medium text-foreground">{row.original.name}</div>
-          <div className="truncate text-xs text-muted-foreground">{row.original.email}</div>
-        </div>
-      </div>
-    ),
+    cell: ({ row }): React.JSX.Element => <StaffCell person={row.original} />,
     size: COLUMN_WIDTH.staff,
-    enableSorting: true,
+    enableHiding: false,
   },
   {
     accessorKey: "role",
@@ -706,70 +478,30 @@ const COLUMNS: DataTableColumns<Staff> = [
     // Wide enough for the longest title on ONE line.
     cell: ({ row }): React.JSX.Element => <span className="whitespace-nowrap">{row.original.role}</span>,
     size: COLUMN_WIDTH.role,
-    enableSorting: true,
   },
   {
-    // Sorted by the ladder's own order, not by the word.
-    id: "priority",
-    accessorFn: (row: Staff): number => rankIn(PRIORITIES, row.priority),
+    accessorKey: "priorityRank",
     header: "Priority",
-    cell: ({ row }): React.JSX.Element => {
-      const tone = toneOf(PRIORITIES, row.original.priority, NEUTRAL_STAR);
-      return (
-        <span className="flex items-center gap-1.5">
-          <Star className={cn("size-3.5", tone.tone)} />
-          {tone.label}
-        </span>
-      );
-    },
+    cell: ({ row }): React.JSX.Element => <PriorityCell person={row.original} />,
     size: COLUMN_WIDTH.priority,
-    enableSorting: true,
   },
   {
-    id: "status",
-    accessorFn: (row: Staff): number => rankIn(STATUSES, row.status),
+    accessorKey: "statusRank",
     header: "Status",
-    // A badge here and a bare swatch in the menu, deliberately: the option row
-    // prints the word beside the swatch already.
-    cell: ({ row }): React.JSX.Element => {
-      const tone = toneOf(STATUSES, row.original.status, NEUTRAL_DOT);
-      return (
-        <Badge variant="outline" className="gap-1.5">
-          <Dot className={tone.tone} />
-          {tone.label}
-        </Badge>
-      );
-    },
+    cell: ({ row }): React.JSX.Element => <StatusCell person={row.original} />,
     size: COLUMN_WIDTH.status,
-    enableSorting: true,
   },
   {
-    id: "availability",
-    accessorFn: (row: Staff): number => rankIn(AVAILABILITIES, row.availability),
+    accessorKey: "availabilityRank",
     header: "Availability",
-    cell: ({ row }): React.JSX.Element => {
-      const tone = toneOf(AVAILABILITIES, row.original.availability, NEUTRAL_DOT);
-      return (
-        <span className="flex items-center gap-1.5">
-          <Dot className={tone.tone} />
-          {tone.label}
-        </span>
-      );
-    },
+    cell: ({ row }): React.JSX.Element => <AvailabilityCell person={row.original} />,
     size: COLUMN_WIDTH.availability,
-    enableSorting: true,
   },
   {
     accessorKey: "location",
     header: "Location",
-    cell: ({ row }): React.JSX.Element => (
-      <span className="flex items-center gap-1.5">
-        <Flag code={row.original.flag} />
-        {row.original.location}
-      </span>
-    ),
+    cell: ({ row }): React.JSX.Element => <LocationCell person={row.original} />,
     size: COLUMN_WIDTH.location,
-    enableSorting: true,
   },
 ];
 
@@ -778,11 +510,18 @@ const COLUMNS: DataTableColumns<Staff> = [
 /* -------------------------------------------------------------------------- */
 
 const PAGE_SIZE = 5;
-const PAGING: DataTablePaging = { pageSize: PAGE_SIZE, pageSizeOptions: [PAGE_SIZE, 10, 25] };
-const SORTING: DataTableSortingOptions = { initial: [{ id: "name", desc: false }], cycle: "asc-desc-none" };
-/** Compact, because the toolbar above is the subject and the rows are the evidence. */
-const TABLE_LAYOUT: DataTableLayout = { density: "compact" };
-const EMPTY_STATE: DataTableEmptyState = { title: "No staff match these filters" };
+/** Sorting by a header and a pager. At module scope: the table reads its feature list once, on its first render. */
+const FEATURES = [sorting(), pagination({ pageSizes: [PAGE_SIZE, 10, 25] })];
+/**
+ * Sorted by name, five to a page, and compact, because the filter bar above is the subject and the rows are the
+ * evidence.
+ */
+const INITIAL_STATE: Partial<GridState> = {
+  sorting: [{ id: "name", desc: false }],
+  pagination: { kind: "offset", pageIndex: 0, pageSize: PAGE_SIZE },
+  density: "compact",
+};
+const EMPTY_MESSAGE = "No staff match these filters";
 
 const INITIAL_QUERY: FilterQuery = createFilterQuery([
   createFilterRule({
@@ -793,33 +532,45 @@ const INITIAL_QUERY: FilterQuery = createFilterQuery([
   }),
 ]);
 
+/**
+ * Says which chips the table is not applying: the grid protocol has no "does not start with" or "does not end with",
+ * so a negated rule of either kind is left out rather than run in the browser. Nothing when every chip is applied.
+ */
+export function LeftOutNote({ count }: { readonly count: number }): React.JSX.Element | null {
+  if (count === 0) return null;
+  return (
+    <p className="text-sm text-muted-foreground" role="status">
+      {count === 1 ? "One negated rule" : `${String(count)} negated rules`} (not starts with, not ends with) can't run on the
+      server yet, so the table leaves {count === 1 ? "it" : "them"} out.
+    </p>
+  );
+}
+
+/** The row's id. */
 function staffRowId(row: Staff): string {
   return row.id;
 }
 
+/** A staff table under a filter bar: every chip narrows a column the table prints, on the server. */
 export function Filters7Example(): React.JSX.Element {
   const [query, setQuery] = React.useState<FilterQuery>(INITIAL_QUERY);
-
-  // The FILTERED rows, not the full set, so the table sorts, pages and counts what the query left standing. When
-  // a narrower query leaves fewer pages, the table moves to the last page that still exists.
-  const rows = React.useMemo((): Staff[] => STAFF.filter((row: Staff): boolean => matches(row, query)), [query]);
-
-  // The query builder sits in the table's own toolbar row.
-  const toolbar = React.useMemo(
-    (): DataTableToolbar => ({ extra: <Filters fields={FIELDS} query={query} onQueryChange={setQuery} showClear /> }),
-    [query],
-  );
+  // The chips as the API's filter, joined to the table's own query: the API filters, sorts, pages and counts.
+  const compiled = React.useMemo((): CompiledQuery => compileFilterQuery(query, STAFF_FIELDS), [query]);
+  const source = useScopedShowcaseSource(useShowcaseDatasetSource(STAFF_DATASET, StaffMemberRowSchema), compiled.filter);
 
   return (
-    <DataTable
-      data={rows}
-      columns={COLUMNS}
-      getRowId={staffRowId}
-      toolbar={toolbar}
-      sorting={SORTING}
-      paging={PAGING}
-      layout={TABLE_LAYOUT}
-      emptyState={EMPTY_STATE}
-    />
+    <div className="flex min-w-0 flex-col gap-3">
+      <Filters fields={FIELDS} query={query} onQueryChange={setQuery} showClear />
+      <LeftOutNote count={compiled.leftOut} />
+      <DataTable
+        source={source}
+        columns={COLUMNS}
+        getRowId={staffRowId}
+        features={FEATURES}
+        initialState={INITIAL_STATE}
+        emptyMessage={EMPTY_MESSAGE}
+        aria-label="Staff"
+      />
+    </div>
   );
 }

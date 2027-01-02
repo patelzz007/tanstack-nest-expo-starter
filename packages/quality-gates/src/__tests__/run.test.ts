@@ -148,6 +148,11 @@ describe("run", () => {
   it("rejects an unknown command", () => {
     expect(() => gate("other")).toThrow();
   });
+
+  it("runs the bundle budgets, which warn and exit 0 even when nothing is built", () => {
+    expect(gate("budgets")).toBe(0);
+    expect(output.at(-1)).toBe("budgets: 3 warning(s). Budgets warn and never fail the build (#51, answer 47).");
+  });
 });
 
 describe("bin", () => {

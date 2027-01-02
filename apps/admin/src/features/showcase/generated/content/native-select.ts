@@ -5,12 +5,10 @@ import type { ShowcaseContent } from "../../showcase-content";
 export const SHOWCASE_COMPONENT_CONTENT: ShowcaseContent = {
   overview: {
     whenToUse: [
-      "Form fields that pick one value from a short, fixed list through the browser's own picker",
-      "Option lists sorted under group headings, with some options shown but locked",
-      "Mobile-heavy forms, where the operating system's picker is the most familiar control",
+      "Not in this project's screens. Its rules (rule 07) keep browser-native `<select>` menus out of the web interface: pick one value with [Select](/components/select), or with [Combobox](/components/combobox) when the list is long or searchable. `NativeSelect` stays in the kit as a component, and this page shows what it does",
     ],
     whenNotToUse: [
-      "Options that carry icons, avatars, badges or descriptions in the open list: use [Select](/components/select)",
+      "Any form field or filter in an app screen, on desktop or mobile: use [Select](/components/select)",
       "A long list people narrow by typing before picking: use [Combobox](/components/combobox)",
       "Choices nested more than one level deep, such as region, then country, then city: use [Cascader](/components/cascader)",
     ],
@@ -18,12 +16,12 @@ export const SHOWCASE_COMPONENT_CONTENT: ShowcaseContent = {
       "The open list is drawn by the operating system: only the closed field follows the kit's styles",
       "`NativeSelectOption` paints options with the system canvas colours, so the OS popup stays legible in light and dark mode",
     ],
-    body: "## Native Select: the browser's own picker\n\n`NativeSelect` is a native `select` element styled like the kit's other fields, with a chevron, three sizes and the shared invalid and disabled states. `NativeSelectOption` and `NativeSelectOptGroup` wrap `option` and `optgroup`.\n\n### What is Native Select?\n\nThe plain HTML select, made to look at home in the kit. Because it is native, the open list is the operating system's own — a wheel on iOS, a sheet on Android — which is exactly what many mobile users expect.\n\n### Why use Native Select?\n\nIt is the lightest select there is: no JavaScript popup, perfect keyboard and screen-reader support, form submission with no extra wiring, and the platform's own picker on touch devices.\n\n### Native Select features\n\n- **Native everything.** Keyboard, type-ahead, autofill and form submission come from the browser.\n- **Groups.** `NativeSelectOptGroup` titles a group of options.\n- **Disabled options.** `disabled` on an option shows it but locks it.\n- **Sizes and states.** `sm`, `default` and `lg`; `aria-invalid` and `disabled`.\n\n## Integrating with other components\n\nPut it in a [Field](/components/field) with a [Label](/components/label) and an error. For a richer open list, swap to [Select](/components/select) with the same field around it.",
+    body: "## Native Select: the browser's own picker\n\n`NativeSelect` is a native `select` element styled like the kit's other fields, with a chevron, three sizes and the shared invalid and disabled states. `NativeSelectOption` and `NativeSelectOptGroup` wrap `option` and `optgroup`.\n\n### What is Native Select?\n\nThe plain HTML select, made to look at home in the kit. Because it is native, the open list is the operating system's own — a wheel on iOS, a sheet on Android — which is exactly what many mobile users expect.\n\n### Why use Native Select?\n\nIt is the lightest select there is: no JavaScript popup, perfect keyboard and screen-reader support, form submission with no extra wiring, and the platform's own picker on touch devices.\n\n### Native Select features\n\n- **Native everything.** Keyboard, type-ahead, autofill and form submission come from the browser.\n- **Groups.** `NativeSelectOptGroup` titles a group of options.\n- **Disabled options.** `disabled` on an option shows it but locks it.\n- **Sizes and states.** `sm`, `default` and `lg`; `aria-invalid` and `disabled`.\n\n## Integrating with other components\n\nIn a screen, use [Select](/components/select) inside the same [Field](/components/field), with a [Label](/components/label) and an error; the label names its trigger through `htmlFor`.",
     faq: [
       {
         question: "Native Select or Select?",
         answer:
-          "`NativeSelect` for short, plain lists and mobile-first forms; [Select](/components/select) when options need icons, descriptions or custom rendering, or the list should match the app's look when open.",
+          "[Select](/components/select), in this project: every choice on the web uses it (or [Combobox](/components/combobox) for a long or searchable list), so the open list looks, behaves and animates like the rest of the interface. `NativeSelect` is kept in the kit but not used in screens.",
       },
       {
         question: "Can I search inside it?",
@@ -42,7 +40,7 @@ export const SHOWCASE_COMPONENT_CONTENT: ShowcaseContent = {
     ],
   },
   docs: {
-    body: '## Installation\n\n`NativeSelect`, `NativeSelectOption` and `NativeSelectOptGroup` ship with the kit in `packages/ui/src/components/native-select.tsx`; there is nothing to install.\n\n```showcase-example\nc-native-select-1\n```\n\n## Usage\n\n```tsx\nimport { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from "@repo/ui/components/native-select";\n```\n\n```tsx\n<NativeSelect id="country" name="country" defaultValue="MY">\n  <NativeSelectOption value="MY">Malaysia</NativeSelectOption>\n  <NativeSelectOption value="SG">Singapore</NativeSelectOption>\n</NativeSelect>\n```\n\n## Examples\n\n### Grouped options\n\n```showcase-example\nc-native-select-2\n```\n\n### With a label\n\n```showcase-example\nc-native-select-4\n```\n\n### Invalid\n\n```showcase-example\nc-native-select-6\n```\n\n## API Reference\n\n```showcase-api\n\n```\n\n## Accessibility\n\n- It is a native `select`: keyboard, type-ahead and screen-reader support come from the browser.\n- Name it with a `Label` tied by `htmlFor`; `aria-invalid` styles and announces an error.',
+    body: '## Installation\n\nThis project\'s rules (rule 07) do not use `NativeSelect` in screens: choices use [Select](/components/select), or [Combobox](/components/combobox) for a long or searchable list. The component stays in the kit, and this page documents it.\n\n`NativeSelect`, `NativeSelectOption` and `NativeSelectOptGroup` ship with the kit in `packages/ui/src/components/native-select.tsx`; there is nothing to install.\n\n```showcase-example\nc-native-select-1\n```\n\n## Usage\n\n```tsx\nimport { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from "@repo/ui/components/native-select";\n```\n\n```tsx\n<NativeSelect id="country" name="country" defaultValue="MY">\n  <NativeSelectOption value="MY">Malaysia</NativeSelectOption>\n  <NativeSelectOption value="SG">Singapore</NativeSelectOption>\n</NativeSelect>\n```\n\n## Examples\n\n### Grouped options\n\n```showcase-example\nc-native-select-2\n```\n\n### With a label\n\n```showcase-example\nc-native-select-4\n```\n\n### Invalid\n\n```showcase-example\nc-native-select-6\n```\n\n## API Reference\n\n```showcase-api\n\n```\n\n## Accessibility\n\n- It is a native `select`: keyboard, type-ahead and screen-reader support come from the browser.\n- Name it with a `Label` tied by `htmlFor`; `aria-invalid` styles and announces an error.',
     examples: [
       {
         id: "c-native-select-1",

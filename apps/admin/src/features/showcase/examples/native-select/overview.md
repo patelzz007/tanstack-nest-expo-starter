@@ -1,12 +1,10 @@
 ## When to use
 
-- Form fields that pick one value from a short, fixed list through the browser's own picker
-- Option lists sorted under group headings, with some options shown but locked
-- Mobile-heavy forms, where the operating system's picker is the most familiar control
+- Not in this project's screens. Its rules (rule 07) keep browser-native `<select>` menus out of the web interface: pick one value with [Select](/components/select), or with [Combobox](/components/combobox) when the list is long or searchable. `NativeSelect` stays in the kit as a component, and this page shows what it does
 
 ## When not to use
 
-- Options that carry icons, avatars, badges or descriptions in the open list: use [Select](/components/select)
+- Any form field or filter in an app screen, on desktop or mobile: use [Select](/components/select)
 - A long list people narrow by typing before picking: use [Combobox](/components/combobox)
 - Choices nested more than one level deep, such as region, then country, then city: use [Cascader](/components/cascader)
 
@@ -36,13 +34,13 @@ It is the lightest select there is: no JavaScript popup, perfect keyboard and sc
 
 ## Integrating with other components
 
-Put it in a [Field](/components/field) with a [Label](/components/label) and an error. For a richer open list, swap to [Select](/components/select) with the same field around it.
+In a screen, use [Select](/components/select) inside the same [Field](/components/field), with a [Label](/components/label) and an error; the label names its trigger through `htmlFor`.
 
 ## Frequently asked questions
 
 ### Native Select or Select?
 
-`NativeSelect` for short, plain lists and mobile-first forms; [Select](/components/select) when options need icons, descriptions or custom rendering, or the list should match the app's look when open.
+[Select](/components/select), in this project: every choice on the web uses it (or [Combobox](/components/combobox) for a long or searchable list), so the open list looks, behaves and animates like the rest of the interface. `NativeSelect` is kept in the kit but not used in screens.
 
 ### Can I search inside it?
 

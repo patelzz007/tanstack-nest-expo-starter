@@ -1,9 +1,14 @@
-import { NativeSelect, NativeSelectOption } from "@repo/ui/components/native-select";
 import { Pagination, PaginationContent, PaginationItem, PaginationLink } from "@repo/ui/components/pagination";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, type SelectOption } from "@repo/ui/components/select";
 import { ChevronFirstIcon, ChevronLastIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import * as React from "react";
 
 import { PAGINATION_SAMPLE_HREF } from "@/features/showcase/examples/pagination/pagination-sample";
+
+/** Pages 1 to 10: short enough for a select, so no search box. */
+const PAGE_OPTIONS: readonly SelectOption<string>[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(
+  (page: number): SelectOption<string> => ({ value: String(page), label: `Page ${String(page)}` }),
+);
 
 export function Pagination13Example(): React.JSX.Element {
   return (
@@ -20,18 +25,18 @@ export function Pagination13Example(): React.JSX.Element {
           </PaginationLink>
         </PaginationItem>
         <PaginationItem>
-          <NativeSelect className="w-26" defaultValue="1">
-            <NativeSelectOption value="1">Page 1</NativeSelectOption>
-            <NativeSelectOption value="2">Page 2</NativeSelectOption>
-            <NativeSelectOption value="3">Page 3</NativeSelectOption>
-            <NativeSelectOption value="4">Page 4</NativeSelectOption>
-            <NativeSelectOption value="5">Page 5</NativeSelectOption>
-            <NativeSelectOption value="6">Page 6</NativeSelectOption>
-            <NativeSelectOption value="7">Page 7</NativeSelectOption>
-            <NativeSelectOption value="8">Page 8</NativeSelectOption>
-            <NativeSelectOption value="9">Page 9</NativeSelectOption>
-            <NativeSelectOption value="10">Page 10</NativeSelectOption>
-          </NativeSelect>
+          <Select items={PAGE_OPTIONS} defaultValue="1" ariaLabel="Go to page">
+            <SelectTrigger className="w-26">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {PAGE_OPTIONS.map((option: SelectOption<string>): React.JSX.Element => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </PaginationItem>
         <PaginationItem>
           <PaginationLink href={PAGINATION_SAMPLE_HREF} size="icon" aria-label="Go to next page">

@@ -1,5 +1,5 @@
 import { RouterProvider } from "@tanstack/react-router";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -67,19 +67,22 @@ describe("admin routes", () => {
   it("shows the todos that match the address, and writes new filters to it", async () => {
     visit("/todos?tab=todos&done=true");
 
-    expect(await screen.findByText("Buy oats")).toBeDefined();
-    expect(screen.queryByText("Call Ann")).toBeNull();
+    // Each todo is drawn twice, as a table row and as a phone card (the switch is CSS only), so rows are looked up.
+    expect(await screen.findByRole("row", { name: /Buy oats/ })).toBeDefined();
+    expect(screen.queryByRole("row", { name: /Call Ann/ })).toBeNull();
     await waitFor(() => expect(document.title).toBe("Todos | TanStack Nest Expo Starter admin"));
-    await userEvent.click(screen.getByRole("combobox", { name: /Status/ }));
-    await userEvent.click(await screen.findByRole("option", { name: "All" }));
+    fireEvent.click(screen.getByRole("combobox", { name: /^Status/ }));
+    // Chosen with Enter: jsdom has no pointer sequence for a click to select.
+    fireEvent.keyDown(await screen.findByRole("option", { name: "All" }), { key: "Enter" });
 
-    expect(await screen.findByText("Call Ann")).toBeDefined();
+    expect(await screen.findByRole("row", { name: /Call Ann/ })).toBeDefined();
     expect(window.location.search).toBe("?tab=todos");
   });
 
   it("keeps the place before a search, and makes all of the typing one step", async () => {
     visit("/todos?tab=todos&page=2&sort=title");
-    const search = await screen.findByRole("textbox", { name: "Search todos" });
+    // The search landmark has the same name as its field, so the field is found by its role.
+    const search = await screen.findByRole("searchbox", { name: "Search todos" });
     await screen.findByRole("heading", { name: "All todos" });
     const steps = window.history.length;
     const text = (): string | null => new URLSearchParams(window.location.search).get("text");
@@ -92,7 +95,7 @@ describe("admin routes", () => {
 
     window.history.back();
     await waitFor(() => expect(window.location.search).toBe("?tab=todos&page=2&sort=title"));
-    await waitFor(() => expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Search todos" }).value).toBe(""));
+    await waitFor(() => expect(screen.getByRole<HTMLInputElement>("searchbox", { name: "Search todos" }).value).toBe(""));
 
     fireEvent.change(search, { target: { value: "ann" } });
     await waitFor(() => expect(text()).toBe("ann"));
@@ -103,7 +106,9 @@ describe("admin routes", () => {
   it("shows a message when a change of a todo fails", async () => {
     api.refusesChanges = true;
     visit("/todos?tab=todos");
-    await userEvent.click(await screen.findByRole("button", { name: "Mark as done: Call Ann" }));
+    const row = await screen.findByRole("row", { name: /Call Ann/ });
+    fireEvent.click(within(row).getByRole("button", { name: "Open the menu of Call Ann" }));
+    fireEvent.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: /^Mark as done/ }));
 
     const { textContent } = await screen.findByRole("alert");
     expect(textContent).toContain("Your change was not saved");
@@ -116,17 +121,17 @@ describe("admin routes", () => {
     await screen.findByRole("heading", { name: "Components" });
 
     expect(screen.getByRole("link", { name: /^Button\b/ }).getAttribute("href")).toBe("/components/button");
-    expect(screen.getByRole("link", { name: `data-grid${getExamples("data-grid").length}` })).toBeDefined();
+    expect(screen.getByRole("link", { name: `sonner${getExamples("sonner").length}` })).toBeDefined();
     expect(screen.queryByRole("link", { name: `button${getExamples("button").length}` })).toBeNull();
   });
 
   it("previews each example of a family without documentation", async () => {
-    visit("/components/data-grid");
+    visit("/components/sonner");
 
-    await screen.findByRole("heading", { level: 1, name: "data-grid" });
+    await screen.findByRole("heading", { level: 1, name: "sonner" });
 
     expect(screen.getAllByRole("heading", { level: 2 }).map((title) => title.textContent)).toEqual(
-      getExamples("data-grid").map((example) => example.name),
+      getExamples("sonner").map((example) => example.name),
     );
   });
 
@@ -143,7 +148,7 @@ describe("admin routes", () => {
   });
 
   it("has no docs page for a family without documentation", async () => {
-    visit("/components/data-grid/docs");
+    visit("/components/sonner/docs");
 
     expect(await screen.findByRole("heading", { name: "404" })).toBeDefined();
   });

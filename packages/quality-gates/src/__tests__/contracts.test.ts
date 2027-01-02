@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { checkContractCopies, contractSchemas } from "../contracts.ts";
+import { checkContractCopies, checkRowSchemaHomes, contractSchemas } from "../contracts.ts";
 
 const CONTRACTS = `
 import { z } from "zod";
@@ -71,5 +71,39 @@ describe("checkContractCopies", () => {
     expect(violation?.instead).toBe(
       'import { TodoSchema } from "@repo/contracts". For fields only the screen has, extend it under another name (TodoSchema.extend({ ... })) and map the result to the contract\'s type.',
     );
+  });
+});
+
+describe("checkRowSchemaHomes", () => {
+  it("refuses a frontend's own schema of a dataset's rows, under either name", () => {
+    const source = `
+      const INVOICE_ROWS = z.object({ id: z.string() });
+      export const FileRowSchema = z.discriminatedUnion("kind", []);
+      function read(): void { const LOG_ROWS = z.object({}).passthrough(); }
+    `;
+
+    expect(checkRowSchemaHomes("apps/mobile/src/features/showcase/invoices.tsx", source).map(({ problem }) => problem)).toEqual([
+      "makes INVOICE_ROWS, its own schema of the rows an API endpoint sends.",
+      "makes FileRowSchema, its own schema of the rows an API endpoint sends.",
+      "makes LOG_ROWS, its own schema of the rows an API endpoint sends.",
+    ]);
+  });
+
+  it("allows a contract's row schema imported or aliased, a parser of rows, other schemas and other files", () => {
+    const source = `
+      import { InvoiceRowSchema } from "@repo/contracts/showcase";
+      const ROWS = InvoiceRowSchema;
+      const METRIC_ROWS = { parse: (row) => row };
+      const SECTION_ROWS = contracts.SectionRowSchema;
+      const PARSED_ROWS = rows.map(read);
+      const FilterSchema = z.object({});
+      let pending;
+    `;
+
+    expect(checkRowSchemaHomes("apps/admin/src/features/showcase/invoices.tsx", source)).toEqual([]);
+    expect(checkRowSchemaHomes("apps/admin/src/features/showcase/plain.tsx", "const x = 1;")).toEqual([]);
+    expect(
+      checkRowSchemaHomes("packages/contracts/src/showcase/mobile/mobile-tables.ts", "const A_ROWS = z.object({});"),
+    ).toEqual([]);
   });
 });

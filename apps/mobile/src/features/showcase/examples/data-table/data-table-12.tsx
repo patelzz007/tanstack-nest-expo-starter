@@ -1,39 +1,29 @@
-import type { DataTableClientPagination } from "@repo/ui-kit-logic";
+import { MobileSectionRowSchema } from "@repo/contracts/showcase/mobile";
 import { DataTable } from "@repo/ui-native/components/data-table";
 import * as React from "react";
 
-import { itemAt } from "../example-support";
-import { type DocumentSection, DOCUMENT_SECTIONS, SECTION_COLUMNS } from "./data-table-sample";
+import { useShowcaseTable } from "../showcase-table-source";
+import { SECTION_COLUMNS, sectionId } from "./data-table-sample";
 
-/** Enough rows that drawing them all would be slow; the table draws only the ones in view. */
-const ROW_COUNT = 2000;
+/** A page this long would be slow to draw whole; the table draws only the rows in view. */
+const PAGE_SIZE = 1_000;
 /** The scrolling body's height, in points. */
 const MAX_HEIGHT = 420;
-const SEARCH_KEYS: readonly string[] = ["header"];
 
-/** The sample sections repeated into `ROW_COUNT` numbered rows. */
-const MANY_SECTIONS: readonly DocumentSection[] = Array.from({ length: ROW_COUNT }, (_, position: number): DocumentSection => {
-  const base = itemAt(DOCUMENT_SECTIONS, position % DOCUMENT_SECTIONS.length);
-  return { ...base, id: position + 1, header: `${base.header} #${String(position + 1)}` };
-});
-
-const PAGINATION: DataTableClientPagination<DocumentSection> = {
-  mode: "client",
-  getRowId: (row: DocumentSection): string => String(row.id),
-};
-
+// Two thousand numbered sections in the API (`mobile-many-sections`): a thousand a page, searched on the server.
 export function DataTable12Example(): React.JSX.Element {
+  const { source } = useShowcaseTable("mobile-many-sections", MobileSectionRowSchema);
   return (
     <DataTable
-      data={MANY_SECTIONS}
+      source={source}
+      getRowId={sectionId}
       columns={SECTION_COLUMNS}
-      searchKeys={SEARCH_KEYS}
+      searchable
       virtualizeRows
       maxHeight={MAX_HEIGHT}
-      pagination={PAGINATION}
-      pageSize={ROW_COUNT}
+      pageSize={PAGE_SIZE}
       title="Virtualised rows"
-      description="Two thousand rows in one scrolling body: only the rows in view are drawn."
+      description="A thousand rows a page in one scrolling body: only the rows in view are drawn."
     />
   );
 }

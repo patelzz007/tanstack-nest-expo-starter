@@ -1,7 +1,10 @@
-// A complete records table on TanStack Table, the web kit's `DataTable` for a phone:
-// search, select filters, sorting, pagination (client or server), row and bulk actions, export, column visibility
-// and pinning, inline editing, reordering, cards in place of rows, virtualised rows, and loading, empty and error
-// states — each switched on by a prop.
+// A complete records table, the web kit's `DataTable` for a phone, over a server (#51: sorting, filtering, search,
+// paging and counting always run on the server, on every platform). Its rows come from a `GridQueryPort`: each sort,
+// filter, search and page is a `GridQuery` the port answers with a page. Around that: choice filters with their
+// counts (a facet port), row and bulk actions, a selection of picked rows or of every matching row, export (through
+// the consumer's server export), column visibility and pinning, in-place edits (through a command port), reordering,
+// cards in place of rows, numbered pages or an infinite list, virtualised rows, and loading, refreshing, empty and
+// error states that screen readers hear — each switched on by a prop.
 //
 // Columns are the native kit's own small shape (`DataTableColumn`: an id, a header, the value the table sorts,
 // searches, filters and exports, and an optional cell drawing), turned into TanStack columns inside, so the
@@ -28,6 +31,9 @@ import {
   DataTableHeading,
   DataTableSearchField,
   DataTableSelectionBar,
+  DataTableBulkConfirmation,
+  DataTableLoadMore,
+  DataTableNotice,
   DataTableToolbar,
 } from "../internal/data-table/data-table-chrome";
 import { dataTableVariants, type DataTableProps } from "../internal/data-table/data-table-model";
@@ -49,9 +55,13 @@ export {
   type DataTableEmptyState,
   type DataTableFilter,
   type DataTableProps,
+  type DataTableServerExport,
+  type DataTableServerExportAnswer,
+  type DataTableServerExportRequest,
 } from "../internal/data-table/data-table-model";
+export type { DataTablePaging } from "../lib/data-table-query";
 
-/** `accessibilityState` while a refetch runs. */
+/** `accessibilityState` while a newer page is on its way. */
 const BUSY = { busy: true };
 
 type DataTableComponent = <TData extends RowData>(
@@ -73,22 +83,25 @@ const DataTableBase = React.forwardRef<ViewInstance, DataTableProps<RowData>>(fu
     layout,
     exportFormats,
     handleExport,
+    notices,
     rowContext,
     headerContext,
   } = useDataTable(props);
-  const { isLoading, isRefetching, error, virtualizeRows, className, testID } = options;
-  const showSelectionBar = checkbox.enableBulkSelection && rows.selectedCount > 0;
-  const showFooter = !isLoading && (error === undefined || error === null) && rows.totalCount > 0 && !virtualizeRows;
+  const { virtualizeRows, className, testID } = options;
+  const { status, error, retry } = engine.page;
+  const hasRows = rows.pageRows.length > 0;
+  const showSelectionBar = checkbox.enableBulkSelection && rows.selectedCount !== 0;
+  const showFooter = status !== "loading" && hasRows && options.paging === "pages" && !virtualizeRows;
   return (
     <View
       ref={ref}
       testID={testID}
-      accessibilityState={isRefetching ? BUSY : undefined}
+      accessibilityState={status === "refreshing" ? BUSY : undefined}
       className={cn(dataTableVariants(), className)}
     >
       <DataTableHeading title={options.title} description={options.description} />
       <DataTableSearchField
-        enabled={options.searchKeys.length > 0}
+        enabled={options.searchable}
         searchText={engine.search.searchText}
         onChange={engine.search.setSearchText}
         labels={labels}
@@ -97,6 +110,7 @@ const DataTableBase = React.forwardRef<ViewInstance, DataTableProps<RowData>>(fu
         filters={options.filters}
         filterValueOf={filters.filterValueOf}
         onFilterChange={filters.handleFilterChange}
+        facetCounts={filters.facetCounts}
         enableColumnVisibility={options.enableColumnVisibility}
         enableColumnPinning={options.enableColumnPinning}
         columns={layout.allColumns}
@@ -106,9 +120,16 @@ const DataTableBase = React.forwardRef<ViewInstance, DataTableProps<RowData>>(fu
         toolbarContent={options.toolbarContent}
         labels={labels}
       />
+      <DataTableNotice
+        loadError={status === "error" && hasRows ? error : null}
+        onRetry={retry}
+        notice={notices.notice}
+        onDismiss={notices.dismiss}
+        labels={labels}
+      />
       <DataTableSelectionBar
         visible={showSelectionBar}
-        selectAllPages={engine.selectAllPages}
+        allMatching={rows.selection.kind === "all-matching"}
         selectedCount={rows.selectedCount}
         totalCount={rows.totalCount}
         pageRowCount={rows.pageRows.length}
@@ -129,6 +150,10 @@ const DataTableBase = React.forwardRef<ViewInstance, DataTableProps<RowData>>(fu
         headerContext={headerContext}
         layout={layout}
         reorder={reorder}
+        status={status}
+        error={error}
+        onRetry={retry}
+        onEndReached={paging.loadMore}
       />
       <DataTableFooter
         visible={showFooter}
@@ -139,7 +164,23 @@ const DataTableBase = React.forwardRef<ViewInstance, DataTableProps<RowData>>(fu
         pageSizeItems={paging.pageSizeItems}
         onPageSize={paging.handlePageSize}
         onPageChange={paging.handlePageChange}
-        isRefetching={isRefetching}
+        isRefetching={status === "refreshing"}
+        labels={labels}
+      />
+      <DataTableLoadMore
+        visible={options.paging === "infinite" && hasRows}
+        shownCount={rows.pageRows.length}
+        totalCount={rows.totalCount}
+        hasMore={paging.hasMore}
+        loadingMore={status === "refreshing"}
+        onLoadMore={paging.loadMore}
+        labels={labels}
+      />
+      <DataTableBulkConfirmation
+        pending={selection.pendingBulkAction}
+        totalCount={rows.totalCount}
+        onConfirm={selection.confirmBulkAction}
+        onCancel={selection.cancelBulkAction}
         labels={labels}
       />
     </View>

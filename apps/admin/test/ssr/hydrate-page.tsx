@@ -67,7 +67,8 @@ export async function expectHydration(address: string, expected: Expected): Prom
     if (expected.kind === "admin") {
       // The live stream only starts once the page works, so everything before it has had its chance to fetch.
       expect(await screen.findByText("Live")).toBeDefined();
-      expect(screen.getByText(expected.shows)).toBeDefined();
+      // A list draws each row twice, as a table row and as a phone card (the switch is CSS only), so the text may repeat.
+      expect(screen.getAllByText(expected.shows).length).toBeGreaterThan(0);
       expect(screen.getByText("API: ok, running for 2 minutes")).toBeDefined();
       expect(api.log).toEqual(["GET /todos/changes"]);
     } else {

@@ -1,37 +1,62 @@
 import {
+  columnOrdering,
+  columnPinning,
+  columnSizing,
+  columnVisibility,
   DataTable,
-  type DataTableColumnControls,
-  type DataTableHeading,
-  type DataTablePreferences,
+  pagination,
+  savedViews,
+  sorting,
 } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import { DOCUMENT_SECTIONS, getSectionId, SECTION_COLUMNS, SECTION_PAGING } from "./data-table-sample";
+import { DataTableFrame } from "./data-table-frame";
+import {
+  getSectionId,
+  SECTION_COLUMN_DEFS,
+  SECTION_FIRST_PAGE,
+  SECTION_PAGE_SIZES,
+  useSectionsSource,
+} from "./data-table-sample";
+
+/** The grid's id, unique to this table: the browser keeps its views under it. */
+export const SECTIONS_VIEWS_GRID_ID = "showcase-proposal-sections";
 
 /**
- * A key unique to this table. With it the table remembers the hidden, pinned, moved and resized columns, the sort and
- * the page size, in the browser's local storage by default. Pass `storage` to keep them somewhere else (the account).
+ * The View picker, then every column control, the sort and the pager. A view keeps the sort and the columns (shown,
+ * moved, resized, pinned) under a name, in a versioned document in the browser's storage; the default view opens
+ * with the table. At module scope: the table reads its feature list once.
  */
-const PREFERENCES: DataTablePreferences = { key: "showcase-proposal-sections" };
+const FEATURES = [
+  savedViews({ gridId: SECTIONS_VIEWS_GRID_ID }),
+  sorting(),
+  pagination({ pageSizes: SECTION_PAGE_SIZES }),
+  columnVisibility(),
+  columnOrdering(),
+  columnSizing(),
+  columnPinning(),
+];
 
-const COLUMN_CONTROLS: DataTableColumnControls = { visibility: true, pinning: true, resizing: true, reordering: true };
-
-const HEADING: DataTableHeading = {
-  title: "Proposal sections",
-  description:
-    "Hide a column, sort one, resize another, change the page size, then reload the page: the table comes back as you left it.",
-};
-
+/**
+ * Named views of one table. Arrange the columns and the sort, save them as a view, and pick a view to go back to it.
+ * The views load once the page runs in the browser, so the server and the first render agree; the default view is then
+ * applied, so a reload opens the table as that view has it.
+ */
 export function DataTable28Example(): React.JSX.Element {
+  const source = useSectionsSource();
   return (
-    <DataTable
-      data={DOCUMENT_SECTIONS}
-      columns={SECTION_COLUMNS}
-      getRowId={getSectionId}
-      preferences={PREFERENCES}
-      columnControls={COLUMN_CONTROLS}
-      heading={HEADING}
-      paging={SECTION_PAGING}
-    />
+    <DataTableFrame
+      title="Proposal sections"
+      description="Hide, move, resize or pin a column, or sort one, then save it from the View menu. Mark a view as the one the table opens with, and reload the page."
+    >
+      <DataTable
+        source={source}
+        columns={SECTION_COLUMN_DEFS}
+        getRowId={getSectionId}
+        aria-label="Proposal sections"
+        features={FEATURES}
+        initialState={SECTION_FIRST_PAGE}
+      />
+    </DataTableFrame>
   );
 }

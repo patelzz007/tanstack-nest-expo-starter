@@ -4,6 +4,7 @@ import {
   type ColumnPinningState,
   type ExpandedState,
   type PaginationState,
+  type SortingState,
   type TableOptions,
 } from "@tanstack/react-table";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
@@ -104,6 +105,35 @@ interface HarnessProps {
   readonly withVisibility?: boolean;
 }
 
+/** How the test's server reads each sortable field of a person, as text. */
+const SORT_KEYS: ReadonlyMap<string, (person: Person) => string> = new Map([
+  ["name", (person: Person): string => person.name],
+  ["role", (person: Person): string => person.role],
+  ["balance", (person: Person): string => String(person.balance)],
+]);
+
+/** Orders two sort values by the locale's order, digits as numbers. */
+function compareValues(left: string, right: string): number {
+  return left.localeCompare(right, "en", { numeric: true });
+}
+
+/**
+ * The page the test's server answers: `rows` in the order `sorting` asks for, cut to the page. The grid sorts and pages
+ * nothing itself (#51, round 2), so this plays the API, as a source would.
+ */
+function servedPage(rows: readonly Person[], sorting: SortingState, pagination: PaginationState): readonly Person[] {
+  const sorted = rows.toSorted((left: Person, right: Person): number => {
+    for (const { id, desc } of sorting) {
+      const key = SORT_KEYS.get(id);
+      const order = key === undefined ? 0 : compareValues(key(left), key(right));
+      if (order !== 0) return desc ? -order : order;
+    }
+    return 0;
+  });
+  const start = pagination.pageIndex * pagination.pageSize;
+  return sorted.slice(start, start + pagination.pageSize);
+}
+
 function Harness({
   columns = HEADED,
   data = PEOPLE,
@@ -118,15 +148,21 @@ function Harness({
 }: HarnessProps): React.JSX.Element {
   const [pagination, setPagination] = React.useState<PaginationState>({ pageIndex: 0, pageSize });
   const [expanded, setExpanded] = React.useState<ExpandedState>({});
+  const [sorting, setSorting] = React.useState<SortingState>([]);
+  const page = React.useMemo(() => servedPage(data, sorting, pagination), [data, sorting, pagination]);
   const table = useTable({
     features: dataGridFeatures,
     columns,
-    data,
+    data: page,
     getRowId: (row: Person): string => row.id,
     getSubRows: (row: Person): readonly Person[] | undefined => row.reports,
     getRowCanExpand: (): boolean => true,
-    state: { pagination, expanded },
+    manualSorting: true,
+    manualPagination: true,
+    rowCount: data.length,
+    state: { pagination, expanded, sorting },
     onPaginationChange: setPagination,
+    onSortingChange: setSorting,
     onExpandedChange: setExpanded,
     initialState: { columnPinning: pinning ?? { start: [], end: [] } },
     ...options,

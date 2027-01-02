@@ -10,11 +10,12 @@
 // branch) keeps them in a group under its own key, which the function replaces.
 
 import { formatMessage, MAX_PDF_VIEWER_FILE_BYTES, type MessageValues } from "@repo/ui-kit-logic";
-import { buildFilterLabels, buildTableEngineLabels } from "@repo/ui-kit-logic";
+import { buildFilterLabels } from "@repo/ui-kit-logic";
 import { z } from "zod";
 
 import type { ColorDescription } from "../color/color-name";
 import { formatBytes } from "../format/bytes";
+import { bindDataGridLabels } from "./data-grid-messages";
 import type { UiKitLanguage } from "./language-packs";
 import type ENGLISH_MESSAGES from "./messages/en.json";
 import type { UiKitLabels } from "./ui-kit-labels";
@@ -121,8 +122,29 @@ export function bindUiKitLabels(language: UiKitLanguage, m: UiKitMessages): UiKi
       removeOption: (label) => t(m.combobox.removeOption, { label }),
       selectedCount: (count) => t(m.combobox.selectedCount, { count }),
     },
-    dataTable: m.dataTable,
-    tableEngine: buildTableEngineLabels(m.tableEngine, t),
+    dataTableCells: {
+      ...m.dataTableCells,
+      copy: (value) => t(m.dataTableCells.copy, { value }),
+      trend: (direction, change) => t(m.dataTableCells.trend, { direction, change }),
+      sparkline: (direction, first, last) => t(m.dataTableCells.sparkline, { direction, first, last }),
+      bar: (value, max) => t(m.dataTableCells.bar, { value, max }),
+      progressWithTarget: (value, max, target) => t(m.dataTableCells.progressWithTarget, { value, max, target }),
+      heatmap: (value, level) => t(m.dataTableCells.heatmap, { value, level }),
+      labelledValue: (label, value) => t(m.dataTableCells.labelledValue, { label, value }),
+      check: (answer) => t(m.dataTableCells.check, { answer }),
+      rank: (position) => t(m.dataTableCells.rank, { position }),
+      rankMedal: (medal) => t(m.dataTableCells.rankMedal, { medal }),
+      rankMovement: (direction, places) => t(m.dataTableCells.rankMovement, { direction, places }),
+      moreItems: (count, items) => t(m.dataTableCells.moreItems, { count, items }),
+      strip: (count, summary) => t(m.dataTableCells.strip, { count, summary }),
+      stripSwarm: (count, low, high, min, max) => t(m.dataTableCells.stripSwarm, { count, low, high, min, max }),
+      stripSpan: (start, end) => t(m.dataTableCells.stripSpan, { start, end }),
+      ofTarget: (value, target) => t(m.dataTableCells.ofTarget, { value, target }),
+      stacked: (total, legend) => t(m.dataTableCells.stacked, { total, legend }),
+      rangeBand: (low, high, last) => t(m.dataTableCells.rangeBand, { low, high, last }),
+      dotMatrix: (count, low, high, last) => t(m.dataTableCells.dotMatrix, { count, low, high, last }),
+    },
+    dataGrid: bindDataGridLabels(m.dataGrid, t, m.dataTableCells.listSeparator),
     datePicker: m.datePicker,
     dateSelector: m.dateSelector,
     emojiPicker: {

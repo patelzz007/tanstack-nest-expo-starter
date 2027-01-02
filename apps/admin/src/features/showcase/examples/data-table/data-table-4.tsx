@@ -1,45 +1,52 @@
-import { DataTable, type DataTableSelection } from "@repo/ui/components/data-table";
-import { CircleCheck } from "lucide-react";
+import { bulkActions, DataTable, pagination, rowSelection, type BulkAction } from "@repo/ui/components/data-table";
+import { CircleCheck, Trash2 } from "lucide-react";
 import * as React from "react";
 
-import { DOCUMENT_SECTIONS, getSectionId, SECTION_COLUMNS, SECTION_PAGING, type DocumentSection } from "./data-table-sample";
+import { useRowChanges } from "./data-table-extra-shared";
+import {
+  getSectionId,
+  SECTION_COLUMN_DEFS,
+  SECTION_FIRST_PAGE,
+  SECTION_PAGE_SIZES,
+  useSectionsSource,
+} from "./data-table-sample";
+import { sectionBulkPort } from "./data-table-section-writes";
 
-function idsOf(sections: readonly DocumentSection[]): ReadonlySet<string> {
-  return new Set(sections.map(getSectionId));
-}
+/** The API's twenty sections, its own copy for this example: its bulk changes change no other example's rows. */
+export const BULK_DATASET = "document-sections-bulk";
+
+const ACTIONS: readonly BulkAction[] = [
+  { id: "mark-done", label: "Mark done", icon: <CircleCheck aria-hidden="true" /> },
+  { id: "delete", label: "Delete", icon: <Trash2 aria-hidden="true" />, destructive: true },
+];
 
 /**
- * Row checkboxes open a bar with the bulk actions. A handler is given the ticked rows; rows are tracked by id, so a
- * tick follows its row through a sort or a page change.
+ * Row checkboxes open a bar with the bulk actions. An action is a command with a target: the ticked ids, or every row
+ * the query matches (after a count confirmation), which the API finds. Mark done is one change of the matching rows;
+ * Delete removes each. Ticks follow their rows by id through a sort or a page change, and the selection is cleared once
+ * the command applies.
  */
 export function DataTable4Example(): React.JSX.Element {
-  const [sections, setSections] = React.useState<readonly DocumentSection[]>(DOCUMENT_SECTIONS);
+  const source = useSectionsSource(BULK_DATASET);
+  const changes = useRowChanges();
 
-  const selection = React.useMemo(
-    (): DataTableSelection<DocumentSection> => ({
-      bulkActions: [
-        {
-          key: "mark-done",
-          label: "Mark done",
-          icon: <CircleCheck aria-hidden="true" />,
-          onSelect: (selected: DocumentSection[]): void => {
-            const ids = idsOf(selected);
-            setSections((current) =>
-              current.map((section): DocumentSection => (ids.has(section.id) ? { ...section, status: "Done" } : section)),
-            );
-          },
-        },
-      ],
-      // `onDelete` adds the destructive "Delete selected" action.
-      onDelete: (selected: DocumentSection[]): void => {
-        const ids = idsOf(selected);
-        setSections((current) => current.filter((section) => !ids.has(section.id)));
-      },
-    }),
-    [],
-  );
+  const features = React.useMemo(() => {
+    const port = sectionBulkPort(BULK_DATASET, source, changes);
+    return [
+      rowSelection({ rowLabel: (row): string => row.getValue<string>("header") }),
+      bulkActions({ port, actions: ACTIONS }),
+      pagination({ pageSizes: SECTION_PAGE_SIZES }),
+    ];
+  }, [source, changes]);
 
   return (
-    <DataTable data={sections} columns={SECTION_COLUMNS} getRowId={getSectionId} selection={selection} paging={SECTION_PAGING} />
+    <DataTable
+      source={source}
+      columns={SECTION_COLUMN_DEFS}
+      getRowId={getSectionId}
+      aria-label="Proposal sections"
+      features={features}
+      initialState={SECTION_FIRST_PAGE}
+    />
   );
 }

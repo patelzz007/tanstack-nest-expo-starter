@@ -1,11 +1,12 @@
 import { DataTable } from "@repo/ui-native/components/data-table";
 import * as React from "react";
 
-import { DOCUMENT_SECTIONS, SECTION_COLUMNS, SECTION_PAGINATION } from "./data-table-sample";
+import { SECTION_COLUMNS, sectionId, useSectionsTable } from "./data-table-sample";
 
-const ROWS = DOCUMENT_SECTIONS.slice(0, 4);
+const PAGE_SIZE = 4;
 
-// Rows tracked by id (`getRowId`): tick a row, sort, and the tick stays on that row.
+// Rows tracked by a unique id (`getRowId`): tick a row, sort or turn the page, and the tick stays on that row.
 export function DataTableDo1Example(): React.JSX.Element {
-  return <DataTable data={ROWS} columns={SECTION_COLUMNS} pagination={SECTION_PAGINATION} checkbox />;
+  const { source } = useSectionsTable();
+  return <DataTable source={source} getRowId={sectionId} columns={SECTION_COLUMNS} pageSize={PAGE_SIZE} checkbox />;
 }

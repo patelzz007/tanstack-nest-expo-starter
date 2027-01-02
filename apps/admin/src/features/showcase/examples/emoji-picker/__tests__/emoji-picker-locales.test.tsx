@@ -1,12 +1,14 @@
 import type { EmojiPickerData } from "@repo/ui/lib/emoji-picker/data";
 // @vitest-environment jsdom
 // The localized emoji picker example (c-emoji-picker-8): each language counts results with its own plural rule
-// and announces a pick in its own word order, and the language switch ignores a value it has no copy for.
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+// and announces a pick in its own word order; the language switch, the kit's Select, lists each language under its
+// own name and lang, switches on a pick, returns focus to itself, opens from the keyboard and passes an axe scan.
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { EmojiPicker8Example, LOCALES } from "@/features/showcase/examples/emoji-picker/emoji-picker-8";
 
+import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
 import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
 
@@ -63,18 +65,56 @@ describe("the localized emoji picker's copy", () => {
   });
 });
 
+/** Presses `option` the way a mouse does: Base UI's select commits only a click that started on the item. */
+function pick(option: HTMLElement): void {
+  fireEvent.pointerDown(option, { pointerType: "mouse", button: 0, isPrimary: true });
+  fireEvent.click(option);
+}
+
 describe("the localized emoji picker's language switch", () => {
   installJsdomUiShims();
+  const errors = vi.fn();
 
-  it("switches language, and keeps the current one for a value it has no copy for", () => {
+  beforeEach((): void => {
+    errors.mockReset();
+    vi.spyOn(console, "error").mockImplementation(errors);
+  });
+
+  afterEach((): void => {
+    vi.restoreAllMocks();
+  });
+
+  it("lists each language under its own name and lang, switches to the pick, and returns focus to the select", async () => {
     render(<EmojiPicker8Example />, { wrapper: UiKitTestProviders });
+    const german = screen.getByRole("combobox", { name: LOCALES.de.language });
+    expect(german.textContent).toContain(LOCALES.de.name);
+
+    fireEvent.click(german);
+    const names = screen.getAllByRole("option").map((option: HTMLElement): string => `${option.lang}:${option.textContent}`);
+    expect(names).toEqual(["en:English", "de:Deutsch", "fr:Français", "ja:日本語"]);
+
+    pick(screen.getByRole("option", { name: LOCALES.fr.name }));
+    const french = screen.getByRole("combobox", { name: LOCALES.fr.language });
+    expect(french.textContent).toContain(LOCALES.fr.name);
+    expect(screen.getByText(LOCALES.fr.title)).toBeTruthy();
+    await waitFor((): void => {
+      expect(document.activeElement).toBe(french);
+    });
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it("opens from the keyboard and has no axe violations", async () => {
+    const { container } = render(<EmojiPicker8Example />, { wrapper: UiKitTestProviders });
     const select = screen.getByRole("combobox", { name: LOCALES.de.language });
 
-    fireEvent.change(select, { target: { value: "fr" } });
-    const french = screen.getByRole("combobox", { name: LOCALES.fr.language });
-    expect(french).toHaveProperty("value", "fr");
+    select.focus();
+    fireEvent.keyDown(select, { key: "ArrowDown" });
+    expect(select.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.keyDown(select, { key: "Escape" });
+    await waitFor((): void => {
+      expect(select.getAttribute("aria-expanded")).toBe("false");
+    });
 
-    fireEvent.change(french, { target: { value: "xx" } });
-    expect(screen.getByRole("combobox", { name: LOCALES.fr.language })).toBeTruthy();
+    expect(await accessibilityViolations(container)).toEqual([]);
   });
 });

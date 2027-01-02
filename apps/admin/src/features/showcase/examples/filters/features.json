@@ -44,7 +44,7 @@
   {
     "id": "c-filters-7",
     "label": "Table Filtering",
-    "description": "Filtering a table. Best for a chip bar in a Card over a 12 person staff grid that sorts, pages, returns to page 1 on every edit and shows an empty message.",
+    "description": "Filtering a table. Best for a chip bar over a 12 person staff DataTable that sorts, pages and shows an empty message when no one matches.",
     "file": "filters-7",
     "export": "Filters7Example"
   },

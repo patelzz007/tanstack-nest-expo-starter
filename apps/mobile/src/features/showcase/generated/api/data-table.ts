@@ -10,10 +10,18 @@ export const API_ENTRIES: readonly ApiEntry[] = [
     description: "The table, generic over its rows.",
     props: [
       {
-        name: "data",
-        type: "readonly TData[]",
+        name: "source",
+        type: "GridQueryPort<TData>",
         defaultValue: null,
-        description: "The rows. In server mode, only the current page.",
+        description:
+          "Where the rows come from: the server sorts, filters, searches, pages and counts them; the table shows the page.",
+        required: true,
+      },
+      {
+        name: "getRowId",
+        type: "(row: TData) => string",
+        defaultValue: null,
+        description: "A row's stable id: selection, edits and exports address rows by it.",
         required: true,
       },
       {
@@ -27,7 +35,30 @@ export const API_ENTRIES: readonly ApiEntry[] = [
         name: "filters",
         type: "readonly DataTableFilter[]",
         defaultValue: null,
-        description: "Select filters above the rows, each on one column `key`.",
+        description: "Choice filters above the rows, each on one server field.",
+        required: false,
+      },
+      {
+        name: "filter",
+        type: "GridFilterGroup | null",
+        defaultValue: null,
+        description:
+          "A filter the caller sets (a filter bar beside the table, a tree's branch), joined with AND to the choice filters. A change goes back to the first page and, like any filter, resets the selection. \"Clear filters\" leaves it: it is the caller's.",
+        required: false,
+      },
+      {
+        name: "onQueryChange",
+        type: '((query: { sorting: { field: string; direction: "asc" | "desc"; nulls: "first" | "last"; }[]; filter: GridFilterGroup | null; search: string; pagination: { kind: "offset"; pageIndex: number; pageSize: number; } | { ...; }; grouping: string…',
+        defaultValue: null,
+        description:
+          "Told the query the table sends whenever it changes (its sort, filters, search and page), so a caller can act on every matching row: a bulk action over every matching row gets only the rows on screen, and the caller reads or changes the rest by this query's match (less the selection's exclusions, from `onSelectionChange`).",
+        required: false,
+      },
+      {
+        name: "facets",
+        type: "GridFacetPort",
+        defaultValue: null,
+        description: "Counts each filter's options among the matching rows, shown beside them.",
         required: false,
       },
       {
@@ -38,10 +69,10 @@ export const API_ENTRIES: readonly ApiEntry[] = [
         required: false,
       },
       {
-        name: "searchKeys",
-        type: "readonly string[]",
+        name: "searchable",
+        type: "boolean",
         defaultValue: null,
-        description: "The columns the search matches. No search field without it.",
+        description: "A search field; the server decides which fields it looks in.",
         required: false,
       },
       {
@@ -59,10 +90,17 @@ export const API_ENTRIES: readonly ApiEntry[] = [
         required: false,
       },
       {
-        name: "pagination",
-        type: "DataTablePagination<TData>",
+        name: "paging",
+        type: "DataTablePaging",
         defaultValue: null,
-        description: '`{ mode: "client" }` (the default) or `{ mode: "server", … }` when the parent fetches each page.',
+        description: "`pages` (default): numbered pages. `infinite`: one list that reads the next page at its end.",
+        required: false,
+      },
+      {
+        name: "initialSorting",
+        type: "DataTableSorting",
+        defaultValue: null,
+        description: "The sort to start with, when no saved one applies.",
         required: false,
       },
       {
@@ -91,6 +129,29 @@ export const API_ENTRIES: readonly ApiEntry[] = [
         type: "boolean | DataTableCheckboxConfig<TData, LucideIcon>",
         defaultValue: null,
         description: "Row checkboxes: `true`, or a config with bulk actions, a bulk delete and export.",
+        required: false,
+      },
+      {
+        name: "selection",
+        type: "SelectionScope",
+        defaultValue: null,
+        description:
+          "The selection, controlled: rows picked by id, or every row the query matches less some (spec §5.8). It resets when the filters or the search change. A bulk action on every matching row asks for the count to be confirmed first.",
+        required: false,
+      },
+      {
+        name: "onSelectionChange",
+        type: "((selection: SelectionScope) => void)",
+        defaultValue: null,
+        description: "",
+        required: false,
+      },
+      {
+        name: "serverExport",
+        type: "((request: DataTableServerExportRequest) => Promise<DataTableServerExportAnswer<TData>>)",
+        defaultValue: null,
+        description:
+          "Exports every matching row through the consumer's API. Without it, an export holds the rows the table holds.",
         required: false,
       },
       {
@@ -143,48 +204,6 @@ export const API_ENTRIES: readonly ApiEntry[] = [
         required: false,
       },
       {
-        name: "selectAllPages",
-        type: "boolean",
-        defaultValue: null,
-        description: "Whether the selection spans every matching row, not just the page, controlled.",
-        required: false,
-      },
-      {
-        name: "onSelectAllPagesChange",
-        type: "((selectAllPages: boolean) => void)",
-        defaultValue: null,
-        description: "",
-        required: false,
-      },
-      {
-        name: "sorting",
-        type: "DataTableSorting",
-        defaultValue: null,
-        description: "The sort, controlled (server mode: the parent's).",
-        required: false,
-      },
-      {
-        name: "onManualSortingChange",
-        type: "((sorting: DataTableSorting) => void)",
-        defaultValue: null,
-        description: "Server mode: a header press asks the parent to sort.",
-        required: false,
-      },
-      {
-        name: "manualColumnFilters",
-        type: "Readonly<Record<string, string>>",
-        defaultValue: null,
-        description: "Server mode: the filters' values, controlled.",
-        required: false,
-      },
-      {
-        name: "onManualColumnFilterChange",
-        type: "((filterKey: string, value: string | null) => void)",
-        defaultValue: null,
-        description: "",
-        required: false,
-      },
-      {
         name: "editable",
         type: "boolean",
         defaultValue: null,
@@ -202,7 +221,22 @@ export const API_ENTRIES: readonly ApiEntry[] = [
         name: "onCellEdit",
         type: "((rowIndex: number, columnId: string, value: DataTableEditedCell, row: TData) => void)",
         defaultValue: null,
-        description: "An edit, with the row it belongs to: write it back by the row's id.",
+        description: "Told of each edit, with the row it belongs to.",
+        required: false,
+      },
+      {
+        name: "commands",
+        type: "GridCommandPort<GridTransactionCommand>",
+        defaultValue: null,
+        description:
+          "Saves each edit as a `GridTransactionCommand` (one `set-cells` on the column's field). A refusal or a conflict is announced, and the table reads the row again from the source.",
+        required: false,
+      },
+      {
+        name: "ids",
+        type: "GridIdGenerator",
+        defaultValue: null,
+        description: "The ids of the commands. Default: this table's own counter (React Native has no `crypto.randomUUID`).",
         required: false,
       },
       {
@@ -224,14 +258,14 @@ export const API_ENTRIES: readonly ApiEntry[] = [
         name: "searchDebounceMs",
         type: "number",
         defaultValue: null,
-        description: "How long typing settles before the search filters.",
+        description: "How long typing settles before the search is sent. Default 300 ms.",
         required: false,
       },
       {
         name: "virtualizeRows",
         type: "boolean",
         defaultValue: null,
-        description: "Draws only the rows in view, in a body `maxHeight` tall: for long local datasets.",
+        description: 'Draws only the rows in view, in a body `maxHeight` tall: for long lists (and `paging="infinite"`).',
         required: false,
       },
       {
@@ -242,20 +276,6 @@ export const API_ENTRIES: readonly ApiEntry[] = [
         required: false,
       },
       {
-        name: "isLoading",
-        type: "boolean",
-        defaultValue: null,
-        description: "The first load: skeleton rows in place of the table.",
-        required: false,
-      },
-      {
-        name: "isRefetching",
-        type: "boolean",
-        defaultValue: null,
-        description: "A refetch: the rows stay, dimmed and announced busy.",
-        required: false,
-      },
-      {
         name: "skeletonRows",
         type: "number",
         defaultValue: null,
@@ -263,24 +283,10 @@ export const API_ENTRIES: readonly ApiEntry[] = [
         required: false,
       },
       {
-        name: "error",
-        type: "string | null",
-        defaultValue: null,
-        description: "A message in place of the rows.",
-        required: false,
-      },
-      {
-        name: "onRetry",
-        type: "(() => void)",
-        defaultValue: null,
-        description: "Offers a retry with the error.",
-        required: false,
-      },
-      {
         name: "sortCycle",
         type: "DataTableSortCycle",
         defaultValue: null,
-        description: "`asc-desc` (default), or `asc-desc-none` to return to the original order on the third press.",
+        description: "`asc-desc` (default), or `asc-desc-none` to return to the server's own order on the third press.",
         required: false,
       },
       {

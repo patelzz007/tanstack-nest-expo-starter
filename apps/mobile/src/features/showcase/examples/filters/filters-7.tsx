@@ -1,29 +1,18 @@
+import type { GridFilterGroup, GridFilterNode, GridFilterOperator } from "@repo/contracts";
+import { MobileStaffRowSchema } from "@repo/contracts/showcase/mobile";
 import { createFilterQuery, flattenFilterConditions, type FilterCondition, type FilterQuery } from "@repo/ui-kit-logic";
 import { DataTable, type DataTableColumn } from "@repo/ui-native/components/data-table";
 import { Filters } from "@repo/ui-native/components/filters";
 import type { FilterBarField } from "@repo/ui-native/lib/filters";
 import * as React from "react";
 import { View } from "react-native";
+import { z } from "zod";
 
 import { lookupOr } from "../example-support";
+import { useShowcaseTable } from "../showcase-table-source";
 import { scalarText } from "./filters-sample";
 
-interface Staff {
-  readonly id: string;
-  readonly name: string;
-  readonly team: string;
-  readonly role: string;
-  readonly years: number;
-}
-
-const STAFF: readonly Staff[] = [
-  { id: "s1", name: "Ada Lovelace", team: "platform", role: "Engineer", years: 6 },
-  { id: "s2", name: "Grace Hopper", team: "platform", role: "Lead", years: 11 },
-  { id: "s3", name: "Alan Turing", team: "growth", role: "Analyst", years: 3 },
-  { id: "s4", name: "Katherine Johnson", team: "growth", role: "Engineer", years: 8 },
-  { id: "s5", name: "Edsger Dijkstra", team: "design", role: "Designer", years: 2 },
-  { id: "s6", name: "Barbara Liskov", team: "design", role: "Lead", years: 14 },
-];
+type Staff = z.output<typeof MobileStaffRowSchema>;
 
 const TEAMS: readonly { readonly value: string; readonly label: string }[] = [
   { value: "platform", label: "Platform" },
@@ -48,62 +37,96 @@ const COLUMNS: readonly DataTableColumn<Staff>[] = [
   { id: "years", header: "Years", width: "sm", align: "end", value: (row: Staff): string => String(row.years) },
 ];
 
-/** One condition against one row: the operators these three fields offer. A server would run the same query as SQL. */
-export function staffMatches(row: Staff, condition: FilterCondition): boolean {
+/** The grid operator of a bar operator, and the one it turns into when the chip is negated. */
+const OPERATORS: Readonly<Record<string, readonly GridFilterOperator[]>> = {
+  contains: ["contains", "notContains"],
+  not_contains: ["notContains", "contains"],
+  is_any_of: ["in", "notIn"],
+  has_any_of: ["in", "notIn"],
+  is_none_of: ["notIn", "in"],
+  has_none_of: ["notIn", "in"],
+  gt: ["gt", "lte"],
+  gte: ["gte", "lt"],
+  lt: ["lt", "gte"],
+  lte: ["lte", "gt"],
+  eq: ["eq", "neq"],
+};
+
+/** A bar operator the grid has no match for. */
+const NO_OPERATOR: readonly GridFilterOperator[] = [];
+
+/**
+ * One chip as the wire's filter: the server runs it, as it would run SQL. A negated chip takes the opposite operator (a
+ * negated range is "below it or above it"). A chip these three fields do not offer, or one with no value yet, is left out.
+ */
+export function staffConditionOf(condition: FilterCondition): GridFilterNode | null {
+  const { field, negated } = condition;
   const [first = null, second = null] = condition.values;
-  const text = condition.field === "name" ? row.name.toLowerCase() : "";
-  const picks = condition.values.map(scalarText);
-  const outcome = ((): boolean => {
-    switch (condition.operator) {
-      case "contains":
-        return text.includes(scalarText(first).toLowerCase());
-      case "not_contains":
-        return !text.includes(scalarText(first).toLowerCase());
-      case "is_any_of":
-      case "has_any_of":
-        return picks.includes(row.team);
-      case "is_none_of":
-      case "has_none_of":
-        return !picks.includes(row.team);
-      case "gt":
-        return row.years > Number(first);
-      case "gte":
-        return row.years >= Number(first);
-      case "lt":
-        return row.years < Number(first);
-      case "lte":
-        return row.years <= Number(first);
-      case "eq":
-        return row.years === Number(first);
-      case "between":
-        return row.years >= Number(first) && row.years <= Number(second);
-      default:
-        return true;
-    }
-  })();
-  return condition.negated ? !outcome : outcome;
+  if (condition.operator === "between") {
+    const from = Number(first);
+    const to = Number(second);
+    return negated
+      ? {
+          kind: "group",
+          combinator: "or",
+          children: [
+            { kind: "condition", field, operator: "lt", value: from },
+            { kind: "condition", field, operator: "gt", value: to },
+          ],
+        }
+      : { kind: "condition", field, operator: "between", from, to };
+  }
+  const pair = lookupOr(OPERATORS, condition.operator, NO_OPERATOR);
+  const operator = negated ? pair.at(1) : pair.at(0);
+  switch (operator) {
+    case "contains":
+    case "notContains":
+      return scalarText(first) === "" ? null : { kind: "condition", field, operator, value: scalarText(first) };
+    case "in":
+    case "notIn":
+      return { kind: "condition", field, operator, values: condition.values.map(scalarText) };
+    case "gt":
+    case "gte":
+    case "lt":
+    case "lte":
+    case "eq":
+    case "neq":
+      return { kind: "condition", field, operator, value: Number(first) };
+    default:
+      return null;
+  }
 }
 
-/** The rows every condition keeps (the bar joins its chips with "and"). */
-export function filterStaff(rows: readonly Staff[], query: FilterQuery): readonly Staff[] {
-  const conditions = flattenFilterConditions(query);
-  return rows.filter((row: Staff): boolean =>
-    conditions.every((condition: FilterCondition): boolean => staffMatches(row, condition)),
-  );
+/** The bar's chips as one filter (the bar joins them with "and"), or `null` while it has none. */
+export function staffFilterOf(query: FilterQuery): GridFilterGroup | null {
+  const children = flattenFilterConditions(query).flatMap((condition: FilterCondition): GridFilterNode[] => {
+    const node = staffConditionOf(condition);
+    return node === null ? [] : [node];
+  });
+  return children.length === 0 ? null : { kind: "group", combinator: "and", children };
 }
 
-// The bar drives a table: each chip narrows the rows as soon as it has a value.
+/** A person's id, which the table tracks rows by. */
+function staffId(row: Staff): string {
+  return row.id;
+}
+
+// The bar drives a table: each chip goes to the server (`mobile-staff`) as part of one filter, as soon as it has a
+// value, and the API answers with the rows it keeps.
 export function Filters7Example(): React.JSX.Element {
   const [query, setQuery] = React.useState<FilterQuery>(createFilterQuery());
-  const rows = React.useMemo((): readonly Staff[] => filterStaff(STAFF, query), [query]);
+  const filter = React.useMemo((): GridFilterGroup | null => staffFilterOf(query), [query]);
+  const { source } = useShowcaseTable("mobile-staff", MobileStaffRowSchema);
   return (
     <View className="w-full gap-3">
       <Filters fields={FIELDS} query={query} onQueryChange={setQuery} />
       <DataTable
-        data={rows}
+        source={source}
+        getRowId={staffId}
+        filter={filter}
         columns={COLUMNS}
         title="Staff"
-        description={`${String(rows.length)} of ${String(STAFF.length)} people`}
+        description="Filtered on the server by the bar above."
       />
     </View>
   );

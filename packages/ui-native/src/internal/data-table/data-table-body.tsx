@@ -1,12 +1,13 @@
-// The native data table's body: the header row, and the one body the table's state calls for — skeleton rows, an
-// error, an empty state, cards, a virtualised list or the table with its pinned block.
+// The native data table's body: the header row, and the one body the load's state calls for — skeleton rows before
+// the first page, an error with a retry, an empty state, cards, a virtualised list or the table with its pinned block.
+// While a newer page is on its way the rows stay, dimmed and announced busy.
 //
 // **Design:** `DataTableBody` picks a body by state and each body is its own component (Single Responsibility,
 // Open/Closed: a new state is a new body, not another branch inside one). The rows read shared row settings through
 // one `DataTableRowContext` value (Interface Segregation: a body never sees the controls it does not draw).
 
+import { isRowInSelectionScope, type SelectionScope } from "@repo/ui-kit-logic";
 import type { Column, RowData } from "@tanstack/react-table";
-import CircleAlertIcon from "lucide-react-native/icons/circle-alert";
 import InboxIcon from "lucide-react-native/icons/inbox";
 import SearchIcon from "lucide-react-native/icons/search";
 import * as React from "react";
@@ -19,6 +20,7 @@ import { Skeleton, SkeletonGroup } from "../../components/skeleton";
 import { Sortable, SortableItem } from "../../components/sortable";
 import { cn } from "../../lib/cn";
 import type { DataTableSortCycle } from "../../lib/data-table";
+import type { GridSourceStatus } from "../../lib/grid-source";
 import { mapValue } from "../../lib/map";
 import {
   ROW_HEIGHT,
@@ -44,8 +46,8 @@ type DataTableColumns = readonly Column<DataTableFeatures, RowData>[];
 export interface DataTableRowContext {
   readonly definitions: ReadonlyMap<string, DataTableColumn<RowData>>;
   readonly selectable: boolean;
-  readonly selectAllPages: boolean;
-  readonly rowSelection: Readonly<Record<string, boolean>>;
+  /** The selection as the shared domain's scope: every matching row, or the ticked rows. */
+  readonly selection: SelectionScope;
   readonly toggleRow: (row: DataTableRow, selected: boolean) => void;
   readonly actions: readonly DataTableAction<RowData>[];
   readonly firstColumnId: string | undefined;
@@ -57,7 +59,7 @@ export interface DataTableRowContext {
 
 /** Whether a row is selected: on its own, or as one of every matching row. */
 export function isRowSelected(context: DataTableRowContext, row: DataTableRow): boolean {
-  return context.selectAllPages || context.rowSelection[row.id] === true;
+  return isRowInSelectionScope(context.selection, row.id);
 }
 
 /** One part of a row (`part` is the pinned or the scrolling columns) as a memoised `BodyRow`. */
@@ -166,6 +168,12 @@ export interface DataTableBodyProps {
   readonly headerContext: DataTableHeaderContext;
   readonly layout: DataTableColumnLayout;
   readonly reorder: DataTableReorderControls;
+  /** How far the rows are, and why the latest load failed. */
+  readonly status: GridSourceStatus;
+  readonly error: string | null;
+  readonly onRetry: () => void;
+  /** The end of a virtualised list came into view: an infinite list reads its next page. */
+  readonly onEndReached: () => void;
 }
 
 /** The first load: skeleton rows, announced as loading. */
@@ -209,15 +217,15 @@ function EmptyBody({
 
 /** Each row as the caller's card, a selection box before it when rows select. */
 function CardsBody({
-  options,
   pageRows,
   rowContext,
   renderCard,
-}: Pick<DataTableBodyProps, "options" | "pageRows" | "rowContext"> & {
+  status,
+}: Pick<DataTableBodyProps, "pageRows" | "rowContext" | "status"> & {
   readonly renderCard: NonNullable<ResolvedDataTableProps["renderCard"]>;
 }): React.JSX.Element {
   return (
-    <View className={cn(dataTableBodyVariants({ refetching: options.isRefetching }), "gap-3")}>
+    <View className={cn(dataTableBodyVariants({ refetching: status === "refreshing" }), "gap-3")}>
       {pageRows.map((row): React.JSX.Element => (
         <CardRow
           key={row.id}
@@ -255,7 +263,12 @@ function VirtualBody({
   rowContext,
   headerContext,
   layout,
-}: Pick<DataTableBodyProps, "options" | "pageRows" | "rowContext" | "headerContext" | "layout">): React.JSX.Element {
+  status,
+  onEndReached,
+}: Pick<
+  DataTableBodyProps,
+  "options" | "pageRows" | "rowContext" | "headerContext" | "layout" | "status" | "onEndReached"
+>): React.JSX.Element {
   const { scrollingColumns } = layout;
   const { maxHeight } = options;
   const bodyStyle = React.useMemo(() => (maxHeight === undefined ? undefined : { maxHeight }), [maxHeight]);
@@ -266,7 +279,7 @@ function VirtualBody({
   );
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="grow">
-      <View className={cn(dataTableBodyVariants({ refetching: options.isRefetching }), "grow")}>
+      <View className={cn(dataTableBodyVariants({ refetching: status === "refreshing" }), "grow")}>
         <DataTableHeaderRow context={headerContext} part={scrollingColumns} showUtilities dragHandle={false} />
         <FlatList
           data={pageRows}
@@ -274,6 +287,8 @@ function VirtualBody({
           keyExtractor={rowKeyOf}
           getItemLayout={rowLayoutOf}
           style={bodyStyle}
+          onEndReached={onEndReached}
+          testID="data-table-rows"
           nestedScrollEnabled
         />
       </View>
@@ -289,7 +304,8 @@ function TableBody({
   headerContext,
   layout,
   reorder,
-}: Omit<DataTableBodyProps, "labels" | "isFiltered" | "clearFilters">): React.JSX.Element {
+  status,
+}: Omit<DataTableBodyProps, "labels" | "isFiltered" | "clearFilters" | "error" | "onRetry" | "onEndReached">): React.JSX.Element {
   const { draggable } = options;
   const { pinnedColumns, scrollingColumns } = layout;
   const hasPinnedBlock = pinnedColumns.length > 0;
@@ -303,7 +319,7 @@ function TableBody({
     ),
   );
   return (
-    <View className={cn(dataTableBodyVariants({ refetching: options.isRefetching }), "flex-row")}>
+    <View className={cn(dataTableBodyVariants({ refetching: status === "refreshing" }), "flex-row")}>
       {hasPinnedBlock ? (
         <View className="border-r border-border">
           <DataTableHeaderRow context={headerContext} part={pinnedColumns} showUtilities dragHandle={false} />
@@ -340,20 +356,23 @@ function TableBody({
 }
 
 /**
- * The body the table's state calls for, in order: loading, error, empty, cards (`renderCard`), a virtualised list
- * (`virtualizeRows`) or the table.
+ * The body the load calls for, in order: skeleton rows before the first page, an error with a retry when no rows came,
+ * empty, cards (`renderCard`), a virtualised list (`virtualizeRows`) or the table. A failure after rows came keeps
+ * them (the table's notice strip says it failed).
  */
 export function DataTableBody(props: DataTableBodyProps): React.JSX.Element {
-  const { options, labels, pageRows } = props;
-  const { isLoading, error, onRetry, renderCard, virtualizeRows, skeletonRows } = options;
-  if (isLoading) {
+  const { options, labels, pageRows, status, error, onRetry } = props;
+  const { renderCard, virtualizeRows, skeletonRows } = options;
+  if (status === "loading") {
     return <LoadingBody count={skeletonRows} label={labels.loadingTableAriaLabel} />;
   }
-  if (error !== undefined && error !== null) {
-    return onRetry === undefined ? (
-      <EmptyState message={error} icon={CircleAlertIcon} iconTone="red" />
-    ) : (
-      <ErrorState message={error} retryLabel={labels.retry} onRetry={onRetry} />
+  if (status === "error" && pageRows.length === 0) {
+    return (
+      <ErrorState
+        message={error === null || error === "" ? labels.loadFailed : error}
+        retryLabel={labels.retry}
+        onRetry={onRetry}
+      />
     );
   }
   if (pageRows.length === 0) {

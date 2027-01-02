@@ -6,6 +6,9 @@ dist/
 *.log
 coverage/
 .vitest/
+# Playwright's results and HTML report (apps/admin/playwright.config.ts)
+test-results/
+playwright-report/
 packages/ui/upstream/.tmp/
 
 # env

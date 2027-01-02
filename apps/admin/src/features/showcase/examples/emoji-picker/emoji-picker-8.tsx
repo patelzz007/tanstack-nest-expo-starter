@@ -10,7 +10,7 @@ import {
   EmojiPickerSkinTone,
   type EmojiPickerI18nOverrides,
 } from "@repo/ui/components/emoji-picker";
-import { NativeSelect, NativeSelectOption } from "@repo/ui/components/native-select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, type SelectOption } from "@repo/ui/components/select";
 import * as React from "react";
 import { z } from "zod";
 
@@ -128,6 +128,12 @@ export const LOCALES: Readonly<Record<Locale, LocaleCopy>> = {
 
 const LOCALE_KEYS: readonly Locale[] = LocaleSchema.options;
 
+/** Each language under its own name, for the select's closed trigger and its list. */
+const LOCALE_OPTIONS: readonly SelectOption<Locale>[] = LOCALE_KEYS.map((key: Locale): SelectOption<Locale> => ({
+  value: key,
+  label: LOCALES[key].name,
+}));
+
 /** A style that also sets CSS custom properties, typed so it needs no cast. */
 type PanelInsetStyle = React.CSSProperties & Record<`--${string}`, string>;
 
@@ -148,10 +154,10 @@ export function EmojiPicker8Example(): React.JSX.Element {
   const titleId = React.useId();
   const { language, title, description, i18n } = LOCALES[locale];
 
-  const handleLocaleChange = React.useCallback((event: React.ChangeEvent<HTMLSelectElement>): void => {
-    const parsed = LocaleSchema.safeParse(event.target.value);
-    if (!parsed.success) return;
-    setLocale(parsed.data);
+  const handleLocaleChange = React.useCallback((next: Locale | null): void => {
+    // The list has no empty option, so a pick is always a language; a null (which Base UI's
+    // type allows) would keep the current one.
+    setLocale((current: Locale): Locale => LocaleSchema.catch(current).parse(next));
     setQuery("");
   }, []);
 
@@ -163,16 +169,22 @@ export function EmojiPicker8Example(): React.JSX.Element {
         <CardTitle id={titleId}>{title}</CardTitle>
         <CardDescription>{description}</CardDescription>
         {/* In the card header, not the panel: a second tab bar would stack
-            on the category tabs. A native select has the same API in both
-            bases, and each name carries its own lang. */}
+            on the category tabs. The list renders in a portal, outside the
+            card's `lang`, so each name carries its own; the closed trigger
+            shows the current language, which the card's `lang` already is. */}
         <CardAction>
-          <NativeSelect aria-label={language} value={locale} onChange={handleLocaleChange}>
-            {LOCALE_KEYS.map((key): React.JSX.Element => (
-              <NativeSelectOption key={key} value={key} lang={key}>
-                {LOCALES[key].name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+          <Select<Locale> items={LOCALE_OPTIONS} value={locale} onValueChange={handleLocaleChange} ariaLabel={language}>
+            <SelectTrigger fullWidth={false}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="end">
+              {LOCALE_OPTIONS.map((option: SelectOption<Locale>): React.JSX.Element => (
+                <SelectItem key={option.value} value={option.value} lang={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </CardAction>
       </CardHeader>
       {/* Each language loads its own data once, shared by every picker on

@@ -1,55 +1,63 @@
 import { DataGrid, DataGridContainer, DataGridTable } from "@repo/ui-native/components/data-grid";
-import { dataGridFeatures, type DataGridFeatures, type DataGridTableLayout } from "@repo/ui-native/lib/data-grid";
-import { useTable, type ColumnDef } from "@tanstack/react-table";
+import type { DataGridFeatures, DataGridTableLayout } from "@repo/ui-native/lib/data-grid";
+import type { ColumnDef } from "@tanstack/react-table";
 import * as React from "react";
 
-import { METRIC_COLUMN_COUNT, METRIC_ROWS, metricValue, type MetricRow } from "./data-grid-sample-records";
+import { useShowcaseDatasetSource } from "../../application/showcase-datasets";
+import { useServerGrid } from "./data-grid-sample";
+import { METRIC_FIELDS, METRIC_ROWS, METRICS_DATASET, type MetricRow } from "./data-grid-sample-records";
 
 const WIDTH = { row: 72, metric: 84, total: 96 } satisfies Record<string, number>;
 const HEIGHT = 420;
+/** All thousand rows in one page, the server's largest. */
+const PAGE_SIZE = 1000;
 
-const METRIC_COLUMNS: ColumnDef<DataGridFeatures, MetricRow>[] = Array.from(
-  { length: METRIC_COLUMN_COUNT },
-  (_, column: number): ColumnDef<DataGridFeatures, MetricRow> => ({
-    id: `m${String(column + 1)}`,
-    header: `M${String(column + 1)}`,
-    accessorFn: (row: MetricRow): number => metricValue(row.index, column),
+/** The sum of a row's metrics: its own figures, added for the Total column. */
+export function metricTotal(row: MetricRow): number {
+  return row.metrics.reduce((sum: number, value: number): number => sum + value, 0);
+}
+
+/** A row's position, counted from one. */
+function rowNumber(row: MetricRow): number {
+  return row.index + 1;
+}
+
+/** A row's id. */
+function metricRowId(row: MetricRow): string {
+  return row.id;
+}
+
+/** A row's figure in one metric column; 0 for a column the row does not have. */
+export function metricAt(row: MetricRow, column: number): number {
+  return row.metrics.at(column) ?? 0;
+}
+
+const METRIC_COLUMNS: ColumnDef<DataGridFeatures, MetricRow>[] = METRIC_FIELDS.map(
+  (field: string, column: number): ColumnDef<DataGridFeatures, MetricRow> => ({
+    id: field,
+    header: field.toUpperCase(),
+    accessorFn: (row: MetricRow): number => metricAt(row, column),
     size: WIDTH.metric,
     meta: { align: "end" },
   }),
 );
 
 const COLUMNS: ColumnDef<DataGridFeatures, MetricRow>[] = [
-  { id: "row", header: "Row", accessorFn: (row: MetricRow): number => row.index + 1, size: WIDTH.row },
+  { id: "row", header: "Row", accessorFn: rowNumber, size: WIDTH.row },
   ...METRIC_COLUMNS,
-  {
-    id: "total",
-    header: "Total",
-    accessorFn: (row: MetricRow): number =>
-      Array.from({ length: METRIC_COLUMN_COUNT }, (_, column: number): number => metricValue(row.index, column)).reduce(
-        (sum: number, value: number): number => sum + value,
-        0,
-      ),
-    size: WIDTH.total,
-    meta: { align: "end" },
-  },
+  { id: "total", header: "Total", accessorFn: metricTotal, size: WIDTH.total, meta: { align: "end" } },
 ];
 
 const LAYOUT: DataGridTableLayout = { dense: true, cellBorder: true, headerSticky: true, headerBackground: true };
 const OPTIONS = { initialState: { columnPinning: { start: ["row"], end: ["total"] } } };
 
-// A thousand rows by thirty-six metrics: rows and columns drawn only as they come into view, Row and Total pinned.
+// A thousand rows by thirty-six metrics from the API: rows and columns drawn only as they come into view, Row and Total
+// pinned.
 export function DataGrid32Example(): React.JSX.Element {
-  const table = useTable({
-    features: dataGridFeatures,
-    columns: COLUMNS,
-    data: METRIC_ROWS,
-    getRowId: (row: MetricRow): string => row.id,
-    manualPagination: true,
-    ...OPTIONS,
-  });
+  const source = useShowcaseDatasetSource(METRICS_DATASET, METRIC_ROWS);
+  const grid = useServerGrid({ source, columns: COLUMNS, getRowId: metricRowId, pageSize: PAGE_SIZE, options: OPTIONS });
   return (
-    <DataGrid table={table} recordCount={METRIC_ROWS.length} tableLayout={LAYOUT}>
+    <DataGrid table={grid.table} recordCount={grid.recordCount} isLoading={grid.isLoading} tableLayout={LAYOUT}>
       <DataGridContainer>
         <DataGridTable virtualized virtualizeColumns height={HEIGHT} />
       </DataGridContainer>

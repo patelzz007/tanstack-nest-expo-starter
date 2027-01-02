@@ -39,6 +39,8 @@ describe("the todos page in the browser", () => {
     const recovered = vi.fn();
 
     const page = new DOMParser().parseFromString(html, "text/html");
+    // The server rendered the grid's first page.
+    expect(page.body.textContent).toContain("Buy milk");
     document.replaceChild(document.adoptNode(page.documentElement), document.documentElement);
     // A parsed document does not run its scripts, and these carry the data. They remove themselves when they are done.
     const currentScript = vi.spyOn(document, "currentScript", "get");
@@ -60,7 +62,8 @@ describe("the todos page in the browser", () => {
 
     // The live stream only starts once the page works, so everything before it has had its chance to fetch.
     expect(await screen.findByText("Live")).toBeDefined();
-    expect(screen.getByText("Buy milk")).toBeDefined();
+    // The browser takes the rows over, from the data the server sent.
+    expect(await screen.findAllByText("Buy milk")).not.toEqual([]);
     expect(screen.getByText("API: ok, running for 2 minutes")).toBeDefined();
     expect(api.log).toEqual(["GET /todos/changes"]);
     expect(recovered).not.toHaveBeenCalled();

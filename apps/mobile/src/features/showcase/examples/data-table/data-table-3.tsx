@@ -7,7 +7,7 @@ import Trash2Icon from "lucide-react-native/icons/trash-2";
 import * as React from "react";
 
 import { useToast } from "../../../../providers/toast";
-import { type DocumentSection, DOCUMENT_SECTIONS, SECTION_COLUMNS } from "./data-table-sample";
+import { type DocumentSection, SECTION_COLUMNS, sectionId, useSectionsTable } from "./data-table-sample";
 
 const PAGE_SIZE = 5;
 
@@ -16,6 +16,7 @@ const LABELS: Partial<NativeDataTableLabels> = { actionsMenuTitle: "Section acti
 
 export function DataTable3Example(): React.JSX.Element {
   const toast = useToast();
+  const { source } = useSectionsTable();
   const actions = React.useMemo(
     (): DataTableAction<DocumentSection>[] => [
       {
@@ -66,7 +67,8 @@ export function DataTable3Example(): React.JSX.Element {
   );
   return (
     <DataTable
-      data={DOCUMENT_SECTIONS}
+      source={source}
+      getRowId={sectionId}
       columns={SECTION_COLUMNS}
       actions={actions}
       onRowPress={handleRowPress}

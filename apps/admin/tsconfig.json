@@ -8,7 +8,8 @@
     "__tests__/**/*.ts",
     "scripts/**/*.ts",
     "vite.config.ts",
-    "vitest.ssr.config.ts"
+    "vitest.ssr.config.ts",
+    "playwright.config.ts"
   ],
   "compilerOptions": {
     "types": ["vite/client"],

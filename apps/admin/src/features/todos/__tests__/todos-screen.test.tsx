@@ -2,15 +2,19 @@ import type { ErrorCode, Todo } from "@repo/contracts";
 import type { AdminClient } from "@repo/query/admin";
 import { Toaster, toastMessage } from "@repo/ui/components/toast";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { type ReactElement, useCallback, useEffect, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { failure, hold } from "../../../../../../packages/query/test/fake-api";
 import { FakeTodoApi } from "../../../../../../packages/query/test/fake-todo-api";
 import { todo } from "../../../../../../packages/query/test/fixtures";
+import { choose as chooseOption } from "../../../../../../packages/ui/test/choose";
 import { createTodoClient } from "../../../../test/todos/client";
 import { FakeAdminApi } from "../../../../test/todos/fake-admin-api";
 import { providersOf } from "../../../../test/todos/providers";
+import { stubResizeObserver } from "../../../../test/todos/resize-observer";
+import { TodoToolbarPart } from "../components/todo-toolbar";
 import type { TodosSearch } from "../models/todos-search";
 import { TodosScreen } from "../todos-screen";
 
@@ -79,16 +83,53 @@ async function openPage(todos: readonly Todo[] = [milk, oats], first: TodosSearc
   return page;
 }
 
-/** The titles on screen, from top to bottom. */
+/** The titles in `area`, from top to bottom. */
+function titlesIn(area: HTMLElement): string[] {
+  return [...area.querySelectorAll('[data-slot="todo-title"]')].map(({ textContent }) => textContent);
+}
+
+/**
+ * The titles in the table, from top to bottom. The cards repeat them below the `sm` width; jsdom has no stylesheet, so
+ * both are in the page, and the table is where the tests look unless they are about the cards.
+ */
 function titles(): string[] {
-  return screen
-    .queryAllByRole("button", { name: /, show details$/ })
-    .map(({ textContent }) => textContent.replace(", show details", ""));
+  return titlesIn(screen.getByRole("grid", { name: "Todos" }));
 }
 
 /** The row of a todo. */
 function row(title: string): HTMLElement {
   return screen.getByRole("row", { name: new RegExp(title) });
+}
+
+/** The list of cards, which shows instead of the table below the `sm` width. */
+function cards(): HTMLElement {
+  const list = document.querySelector<HTMLElement>('[data-slot="data-table-cards"]');
+  if (list === null) throw new Error("There are no cards");
+  return list;
+}
+
+/** The card of a todo. */
+function card(title: string): HTMLElement {
+  const found = within(cards())
+    .getAllByRole("listitem")
+    .find(({ textContent }) => textContent.includes(title));
+  if (found === undefined) throw new Error(`There is no card of ${title}`);
+  return found;
+}
+
+/**
+ * The bar of the selected todos. An open dialog hides it from assistive technology, not from the eye, so it is found by
+ * its place.
+ */
+function bulkBar(): HTMLElement {
+  const bar = document.querySelector<HTMLElement>('[data-slot="data-table-bulk-bar"]');
+  if (bar === null) throw new Error("Nothing is selected");
+  return bar;
+}
+
+/** Presses an action in the bar of the selected todos. */
+function bulk(name: string): void {
+  press(name, screen.getByRole("group", { name: "Selected todos" }));
 }
 
 /** Presses a button. A browser gives it the focus as well. */
@@ -98,20 +139,20 @@ function press(name: string, area: HTMLElement = document.body): void {
   fireEvent.click(button);
 }
 
-/** Opens the menu at the end of a row. */
-async function openMenu(title: string): Promise<HTMLElement> {
-  press(`Open the menu of ${title}`, row(title));
+/** Opens the menu at the end of a row, or on a card. */
+async function openMenu(title: string, area: HTMLElement = row(title)): Promise<HTMLElement> {
+  press(`Open the menu of ${title}`, area);
   return screen.findByRole("menu");
 }
 
-/** Chooses from the menu of a row. */
-async function choose(title: string, action: RegExp): Promise<void> {
-  fireEvent.click(within(await openMenu(title)).getByRole("menuitem", { name: action }));
+/** Chooses from the menu of a row, or of a card. */
+async function choose(title: string, action: RegExp, area: HTMLElement = row(title)): Promise<void> {
+  fireEvent.click(within(await openMenu(title, area)).getByRole("menuitem", { name: action }));
 }
 
 /** Selects a row. */
 function select(title: string): void {
-  fireEvent.click(within(row(title)).getByRole("checkbox", { name: "Select todo" }));
+  fireEvent.click(within(row(title)).getByRole("checkbox", { name: `Select ${title}` }));
 }
 
 /** Chooses in the filter with Enter: jsdom has no pointer sequence for a click to select. */
@@ -125,25 +166,17 @@ function type(label: string, value: string): void {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
 
-/** Makes the table as narrow as on a phone. */
-function narrow(): void {
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      public constructor(private readonly callback: ResizeObserverCallback) {}
-
-      public observe(target: Element): void {
-        const contentRect = new DOMRectReadOnly(0, 0, 358, 0);
-        const sizes = { borderBoxSize: [], contentBoxSize: [], devicePixelContentBoxSize: [] };
-        this.callback([{ target, contentRect, ...sizes }], this);
-      }
-
-      public unobserve(): void {}
-
-      public disconnect(): void {}
-    },
-  );
+/** The search field of the table. Its search landmark has the same name, so it is found by its role. */
+function searchField(): HTMLInputElement {
+  return screen.getByRole<HTMLInputElement>("searchbox", { name: "Search todos" });
 }
+
+/** Types into the search field of the table. */
+function search(value: string): void {
+  fireEvent.change(searchField(), { target: { value } });
+}
+
+stubResizeObserver();
 
 afterEach(() => {
   cleanup();
@@ -169,16 +202,16 @@ describe("the table", () => {
   });
 
   it("pages through all todos", async () => {
+    const user = userEvent.setup();
     const many = Array.from({ length: 12 }, (_none, index) => todo(12 - index, { title: `Todo ${12 - index}` }));
     const { onFiltersChange } = await openPage(many);
     expect(titles()).toHaveLength(10);
 
-    press("Go to page 2");
+    press("Next page");
     await waitFor(() => expect(titles()).toEqual(["Todo 2", "Todo 1"]));
     expect(onFiltersChange).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }), false);
 
-    fireEvent.click(screen.getByRole("combobox", { name: "Show per page" }));
-    fireEvent.keyDown(await screen.findByRole("option", { name: "20" }), { key: "Enter" });
+    await chooseOption(user, screen.getByRole("combobox", { name: "Rows per page" }), "20");
     await waitFor(() => expect(titles()).toHaveLength(12));
     expect(onFiltersChange).toHaveBeenLastCalledWith(expect.objectContaining({ page: undefined, size: 20 }), false);
   });
@@ -231,40 +264,49 @@ describe("the table", () => {
     await waitFor(() => expect(titles()).toEqual(["From someone else", "Buy milk"]));
   });
 
-  it("remembers which columns were hidden", async () => {
+  it("remembers which columns were hidden, and the density", async () => {
     await openPage();
     press("Columns");
     fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Added" }));
-    await waitFor(() => expect(screen.queryByRole("columnheader", { name: "Added" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("columnheader", { name: /^Added/ })).toBeNull());
+    press("Density");
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: "Compact" }));
+    await waitFor(() => expect(document.querySelector('[data-density="compact"]')).not.toBeNull());
     cleanup();
 
     await openPage();
 
-    expect(screen.queryByRole("columnheader", { name: "Added" })).toBeNull();
-    expect(screen.getByRole("columnheader", { name: "Last changed" })).toBeDefined();
+    expect(screen.queryByRole("columnheader", { name: /^Added/ })).toBeNull();
+    expect(screen.getByRole("columnheader", { name: /^Last changed/ })).toBeDefined();
+    expect(document.querySelector('[data-slot="data-table-root"]')?.getAttribute("data-density")).toBe("compact");
+  });
+
+  it("has no part of its own in a toolbar outside it", () => {
+    const { container } = render(<TodoToolbarPart />);
+
+    expect(container.childElementCount).toBe(0);
   });
 });
 
 describe("the cards", () => {
   it("replace the table where it does not fit, with the status and all actions", async () => {
-    narrow();
     const { server } = await openPage();
-    expect(screen.queryByRole("table")).toBeNull();
-    expect(titles()).toEqual(["Buy milk", "Buy oats"]);
-    expect(screen.getAllByText("To do")).toHaveLength(1);
+    // The stylesheet shows one or the other at the `sm` width; jsdom has none, so both are here.
+    expect(cards().className).toContain("sm:hidden");
+    expect(titlesIn(cards())).toEqual(["Buy milk", "Buy oats"]);
+    expect(within(card("Buy milk")).getAllByText("To do")).toHaveLength(1);
 
-    const mark = screen.getByRole("button", { name: "Mark as done: Buy milk" });
-    mark.focus();
-    fireEvent.click(mark);
+    await choose("Buy milk", /^Mark as done/, card("Buy milk"));
     await waitFor(() => expect(server.stored).toMatchObject([{ title: "Buy milk", done: true }, {}]));
-    // A card that was made anew would have lost the focus.
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Mark not done: Buy milk" }));
+    // A card that was made anew would have lost the focus, which goes back to the button of its menu.
+    const button = within(card("Buy milk")).getByRole("button", { name: "Open the menu of Buy milk" });
+    await waitFor(() => expect(document.activeElement).toBe(button));
 
-    press("Edit Buy milk");
+    await choose("Buy milk", /^Edit/, card("Buy milk"));
     expect(await screen.findByRole("dialog", { name: "Edit todo" })).toBeDefined();
     press("Cancel");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    press("Delete Buy milk");
+    await choose("Buy milk", /^Delete/, card("Buy milk"));
     expect(await screen.findByRole("alertdialog", { name: "Delete “Buy milk”?" })).toBeDefined();
   });
 });
@@ -374,7 +416,7 @@ describe("changing", () => {
     const { server } = await openPage([milk, oats, call]);
     select("Buy milk");
     select("Buy oats");
-    press("Mark as done");
+    bulk("Mark as done");
 
     await waitFor(() => expect(server.stored).toMatchObject([{ done: true }, { done: true }, { done: false }]));
     expect(server.log.filter((line) => line.startsWith("PATCH"))).toEqual([`PATCH /todos/${milk.id}`]);
@@ -436,13 +478,13 @@ describe("changing", () => {
     server.refusesChanges = true;
     select("Buy milk");
     select("Call Ann");
-    press("Mark as done");
+    bulk("Mark as done");
     await waitFor(() =>
       expect(showError.mock.calls).toEqual([[{ title: "2 of 2 changes were not saved", description: "The list is locked" }]]),
     );
 
     select("Buy milk");
-    press("Mark as done");
+    bulk("Mark as done");
     await waitFor(() =>
       expect(showError).toHaveBeenLastCalledWith({ title: "Your change was not saved", description: "The list is locked" }),
     );
@@ -460,9 +502,8 @@ describe("the focus", () => {
   });
 
   it("does so for a card", async () => {
-    narrow();
     await openPage([milk, call], { done: false });
-    press("Mark as done: Buy milk");
+    await choose("Buy milk", /^Mark as done/, card("Buy milk"));
 
     await waitFor(() => expect(titles()).toEqual(["Call Ann"]));
     expect(document.activeElement).toBe(screen.getByRole("heading", { name: "All todos" }));
@@ -482,10 +523,11 @@ describe("the focus", () => {
   it("stays with the table when the selected todos were changed", async () => {
     await openPage([milk, call], { done: false });
     select("Buy milk");
-    press("Mark as done");
+    bulk("Mark as done");
 
     await waitFor(() => expect(titles()).toEqual(["Call Ann"]));
-    expect(document.activeElement?.getAttribute("data-slot")).toBe("data-table");
+    // The bar that had it is gone with the selection, so the box that selects the page has it.
+    expect(document.activeElement).toBe(screen.getByRole("checkbox", { name: "Select all todos on this page" }));
   });
 });
 
@@ -519,20 +561,22 @@ describe("deleting", () => {
     const { server } = await openPage([milk, oats, call]);
     select("Buy milk");
     select("Call Ann");
-    press("Delete selected");
+    bulk("Delete");
     await screen.findByRole("alertdialog", { name: "Delete 2 todos?" });
     press("Keep them");
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(server.stored).toHaveLength(3);
-    expect(screen.getByText("2 rows selected")).toBeDefined();
+    // The bar says that nothing was deleted, and the selection stays for another try.
+    expect(await screen.findByText("Nothing was deleted.")).toBeDefined();
+    expect(within(bulkBar()).getByText("2 rows selected")).toBeDefined();
 
-    press("Delete selected");
+    bulk("Delete");
     press("Delete", await screen.findByRole("alertdialog"));
 
     await waitFor(() => expect(titles()).toEqual(["Buy oats"]));
     await waitFor(() => expect(server.stored).toEqual([oats]));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "All todos" })));
-    expect(screen.queryByRole("button", { name: "Delete selected" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Selected todos" })).toBeNull();
   });
 
   it("loads the todos that move up when a whole page was deleted", async () => {
@@ -545,7 +589,7 @@ describe("deleting", () => {
       return handler(received);
     };
     fireEvent.click(screen.getByRole("checkbox", { name: "Select all todos on this page" }));
-    press("Delete selected");
+    bulk("Delete");
     press("Delete", await screen.findByRole("alertdialog", { name: "Delete 10 todos?" }));
     expect(await screen.findByText("Loading todos…")).toBeDefined();
 
@@ -558,7 +602,7 @@ describe("deleting", () => {
     const { server } = await openPage([milk, oats, call]);
     select("Buy milk");
     select("Call Ann");
-    press("Delete selected");
+    bulk("Delete");
     const dialog = await screen.findByRole("alertdialog", { name: "Delete 2 todos?" });
 
     act(() => server.announce({ type: "todo.removed.v1", id: milk.id }));
@@ -576,7 +620,7 @@ describe("deleting", () => {
   it("no longer asks once the address shows other todos", async () => {
     const { server, goTo } = await openPage([milk, oats, call]);
     select("Buy milk");
-    press("Delete selected");
+    bulk("Delete");
     await screen.findByRole("alertdialog", { name: "Delete 1 todo?" });
 
     act(() => goTo({ tab: "todos", text: "oats" }));
@@ -592,7 +636,7 @@ describe("deleting", () => {
     server.refusesChanges = true;
     select("Buy milk");
     select("Call Ann");
-    press("Delete selected");
+    bulk("Delete");
     press("Delete", await screen.findByRole("alertdialog"));
 
     await waitFor(() =>
@@ -605,7 +649,7 @@ describe("deleting", () => {
   it("speaks of one todo when one is selected", async () => {
     await openPage();
     select("Buy milk");
-    press("Delete selected");
+    bulk("Delete");
 
     expect(await screen.findByRole("alertdialog", { name: "Delete 1 todo?" })).toBeDefined();
   });
@@ -622,40 +666,38 @@ describe("locking", () => {
     await waitFor(() => expect(server.stored.at(0)?.locked).toBe(true));
 
     const items = within(await openMenu("Buy milk")).getAllByRole("menuitem");
-    expect(items.map(({ textContent }) => textContent)).toEqual([
-      "ViewShow everything about it",
-      "UnlockEveryone can change it again",
-    ]);
+    expect(items.map(({ textContent }) => textContent)).toEqual(["View", "Unlock"]);
     fireEvent.click(screen.getByRole("menuitem", { name: /^Unlock/ }));
     await waitFor(() => expect(within(row("Buy milk")).queryByText("Locked")).toBeNull());
     await waitFor(() => expect(server.stored.at(0)?.locked).toBe(false));
   });
 
   it("offers the same on a card", async () => {
-    narrow();
     const { server } = await openPage([milk]);
 
-    press("Lock Buy milk");
-    // A button that was replaced by another would have lost the focus.
-    expect(document.activeElement).toBe(await screen.findByRole("button", { name: "Unlock Buy milk" }));
-    expect(screen.queryByRole("button", { name: "Edit Buy milk" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Delete Buy milk" })).toBeNull();
+    await choose("Buy milk", /^Lock/, card("Buy milk"));
+    await waitFor(() => expect(within(card("Buy milk")).getByText("Locked")).toBeDefined());
     await waitFor(() => expect(server.stored.at(0)?.locked).toBe(true));
+    // A card that was made anew would have lost the focus, which goes back to the button of its menu.
+    const button = within(card("Buy milk")).getByRole("button", { name: "Open the menu of Buy milk" });
+    await waitFor(() => expect(document.activeElement).toBe(button));
 
-    press("Unlock Buy milk");
-    expect(await screen.findByRole("button", { name: "Edit Buy milk" })).toBeDefined();
+    const items = within(await openMenu("Buy milk", card("Buy milk"))).getAllByRole("menuitem");
+    expect(items.map(({ textContent }) => textContent)).toEqual(["View", "Unlock"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: /^Unlock/ }));
+    await waitFor(() => expect(within(card("Buy milk")).queryByText("Locked")).toBeNull());
   });
 
   it("locks and unlocks the selected todos, and sends nothing for those that already are", async () => {
     const { server } = await openPage([lockedMilk, call]);
     select("Buy milk");
     select("Call Ann");
-    press("Lock");
+    bulk("Lock");
     await waitFor(() => expect(server.stored.map(({ locked }) => locked)).toEqual([true, true]));
     expect(server.log.filter((line) => line.startsWith("PUT"))).toEqual([`PUT /admin/todos/${call.id}/lock`]);
 
     select("Buy milk");
-    press("Unlock");
+    bulk("Unlock");
     await waitFor(() => expect(server.stored.map(({ locked }) => locked)).toEqual([false, true]));
   });
 
@@ -665,7 +707,7 @@ describe("locking", () => {
     server.refusesChanges = true;
     select("Buy milk");
     select("Call Ann");
-    press("Lock");
+    bulk("Lock");
 
     await waitFor(() =>
       expect(showError.mock.calls).toEqual([[{ title: "2 of 2 changes were not saved", description: "The list is locked" }]]),
@@ -698,7 +740,7 @@ describe("locking", () => {
   it("deletes none of the selected todos once all are locked", async () => {
     const { server } = await openPage([milk, call]);
     select("Buy milk");
-    press("Delete selected");
+    bulk("Delete");
     const dialog = await screen.findByRole("alertdialog", { name: "Delete 1 todo?" });
     act(() => server.announce({ type: "todo.updated.v1", todo: lockedMilk }));
 
@@ -712,7 +754,7 @@ describe("locking", () => {
     select("Buy milk");
     select("Call Ann");
 
-    press("Mark as done");
+    bulk("Mark as done");
 
     expect(await screen.findByText("1 locked todo is skipped. Unlock it first to include it.")).toBeDefined();
     await waitFor(() => expect(server.stored.map(({ done }) => done)).toEqual([false, true]));
@@ -724,7 +766,7 @@ describe("locking", () => {
     select("Buy milk");
     select("Call Ann");
 
-    press("Delete selected");
+    bulk("Delete");
     const dialog = await screen.findByRole("alertdialog", { name: "Delete 1 todo?" });
     expect(dialog.textContent).toContain("1 locked todo is skipped. Unlock it first to include it.");
     press("Delete", dialog);
@@ -738,11 +780,11 @@ describe("locking", () => {
     select("Buy milk");
     select("Call Ann");
 
-    press("Delete selected");
+    bulk("Delete");
 
     expect(await screen.findByText("2 locked todos are skipped. Unlock them first to include them.")).toBeDefined();
     expect(screen.queryByRole("alertdialog")).toBeNull();
-    expect(screen.getByText("2 rows selected")).toBeDefined();
+    expect(within(bulkBar()).getByText("2 rows selected")).toBeDefined();
     expect(server.stored).toHaveLength(2);
   });
 
@@ -750,20 +792,20 @@ describe("locking", () => {
     const { server } = await openPage([milk, call]);
     select("Buy milk");
     select("Call Ann");
-    press("Delete selected");
+    bulk("Delete");
     await screen.findByRole("alertdialog", { name: "Delete 2 todos?" });
 
     act(() => server.announce({ type: "todo.updated.v1", todo: lockedMilk }));
 
     expect(await screen.findByRole("alertdialog", { name: "Delete 1 todo?" })).toBeDefined();
     // The selection is still there after the update, too.
-    expect(screen.getByText("2 rows selected")).toBeDefined();
+    expect(within(bulkBar()).getByText("2 rows selected")).toBeDefined();
   });
 
   it("is told in the details", async () => {
     await openPage([lockedMilk]);
 
-    press("Buy milk, show details");
+    await choose("Buy milk", /^View/);
 
     expect(await screen.findByText("Yes, until an admin unlocks it")).toBeDefined();
   });
@@ -774,7 +816,7 @@ describe("details", () => {
     const { server } = await openPage();
     server.announce({ type: "todo.updated.v1", todo: { ...oats, title: "Buy more oats" } });
     await waitFor(() => expect(titles()).toEqual(["Buy milk", "Buy more oats"]));
-    press("Buy more oats, show details");
+    await choose("Buy more oats", /^View/);
 
     const dialog = await screen.findByRole("dialog", { name: "Buy more oats" });
     expect(within(dialog).getByText("Done")).toBeDefined();
@@ -784,9 +826,10 @@ describe("details", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("opens from the menu as well", async () => {
+  it("opens from a card's menu as well, and not from the title, which is plain text", async () => {
     await openPage();
-    await choose("Buy milk", /^View/);
+    expect(within(row("Buy milk")).queryByRole("link")).toBeNull();
+    await choose("Buy milk", /^View/, card("Buy milk"));
 
     expect(within(await screen.findByRole("dialog", { name: "Buy milk" })).getByText("To do")).toBeDefined();
   });
@@ -798,7 +841,7 @@ describe("details", () => {
     const { server } = await openPage();
     const { handler } = server;
     server.handler = (): Response => failure(code);
-    press("Buy milk, show details");
+    await choose("Buy milk", /^View/);
     expect(await screen.findByText(title)).toBeDefined();
     expect(screen.getByRole("dialog", { name: "Buy milk" })).toBeDefined();
 
@@ -812,12 +855,24 @@ describe("details", () => {
 describe("finding", () => {
   it("searches after a pause in typing, and leaves what is typed alone", async () => {
     const { server, onFiltersChange } = await openPage([milk, call]);
-    type("Search todos", "ann ");
+    search("ann ");
 
     await waitFor(() => expect(titles()).toEqual(["Call Ann"]));
     expect(onFiltersChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ text: "ann" }), true);
-    expect(screen.getByLabelText<HTMLInputElement>("Search todos").value).toBe("ann ");
+    expect(searchField().value).toBe("ann ");
     expect(server.log).toContain("QUERY /todos/search?limit=10&page=1");
+  });
+
+  it("starts a search at the first page, in one step for the Back button", async () => {
+    const many = Array.from({ length: 12 }, (_none, index) => todo(12 - index, { title: `Todo ${12 - index}` }));
+    const { onFiltersChange } = await openPage(many, { page: 2 });
+    expect(titles()).toEqual(["Todo 2", "Todo 1"]);
+
+    search("Todo 1");
+
+    await waitFor(() => expect(titles()).toEqual(["Todo 12", "Todo 11", "Todo 10", "Todo 1"]));
+    // The table also goes back to its first page, which the address already is on.
+    expect(onFiltersChange.mock.calls).toEqual([[{ tab: "todos", text: "Todo 1" }, true]]);
   });
 
   it("keeps the previous todos until the new ones are there", async () => {
@@ -840,23 +895,25 @@ describe("finding", () => {
 
   it("cuts a search that is too long, and shows what it searches for", async () => {
     const { onFiltersChange } = await openPage();
-    type("Search todos", "x".repeat(250));
+    search("x".repeat(250));
 
     await waitFor(() => expect(onFiltersChange).toHaveBeenCalledWith(expect.objectContaining({ text: "x".repeat(200) }), true));
-    await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>("Search todos").value).toHaveLength(200));
+    await waitFor(() => expect(searchField().value).toHaveLength(200));
   });
 
   it("clears a search and a filter that find nothing", async () => {
     const { onFiltersChange } = await openPage([milk, oats], { text: "milk", done: false, page: 1 });
-    expect(screen.getByLabelText<HTMLInputElement>("Search todos").value).toBe("milk");
-    type("Search todos", "zebra");
+    expect(searchField().value).toBe("milk");
+    search("zebra");
     expect(await screen.findByText("No todo matches")).toBeDefined();
 
-    press("Clear search and filter");
+    // The search and the filter each have their own "clear".
+    press("Clear search");
+    press("Clear filters");
 
     await waitFor(() => expect(titles()).toEqual(["Buy milk", "Buy oats"]));
     expect(onFiltersChange).toHaveBeenLastCalledWith(expect.objectContaining({ text: undefined, done: undefined }), false);
-    expect(screen.getByLabelText<HTMLInputElement>("Search todos").value).toBe("");
+    expect(searchField().value).toBe("");
   });
 
   it("shows all todos again when the filter alone is taken off", async () => {

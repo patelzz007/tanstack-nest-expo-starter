@@ -14,7 +14,9 @@
     "typecheck": "tsrs -p tsconfig.json --noEmit",
     "test": "vp test run",
     "showcase": "node scripts/showcase.ts",
-    "test:ssr": "vp test run -c vitest.ssr.config.ts"
+    "test:ssr": "vp test run -c vitest.ssr.config.ts",
+    "test:visual": "playwright test",
+    "test:visual:update": "playwright test --update-snapshots=changed"
   },
   "dependencies": {
     "@headless-tree/core": "^1.8.1",
@@ -50,6 +52,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@repo/grid-engine": "workspace:*",
     "@repo/showcase-generator": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@tanstack/devtools-vite": "^0.8.8",
@@ -63,6 +67,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
+    "fast-check": "^5.0.1",
     "jsdom": "^31.3.0",
     "typescript": "^6.0.3",
     "vite": "catalog:",

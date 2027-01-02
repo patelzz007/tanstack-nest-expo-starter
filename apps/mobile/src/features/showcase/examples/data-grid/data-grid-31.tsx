@@ -1,22 +1,25 @@
+import { MobileProductRowSchema } from "@repo/contracts/showcase/mobile";
+import { gridTransactionCommand } from "@repo/ui-kit-logic";
 import { Badge } from "@repo/ui-native/components/badge";
 import { DataGrid, DataGridContainer, DataGridTable } from "@repo/ui-native/components/data-grid";
 import {
-  dataGridFeatures,
   dataGridValueText,
   type DataGridCellsChangeDetails,
   type DataGridCopyDetails,
   type DataGridFeatures,
   type DataGridTableLayout,
 } from "@repo/ui-native/lib/data-grid";
-import { useTable, type ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 import * as Clipboard from "expo-clipboard";
 import * as React from "react";
 import { Text, View } from "react-native";
 
+import { useShowcaseTable } from "../showcase-table-source";
+import { useServerGrid } from "./data-grid-sample";
 import {
   formatUsd,
   parseCount,
-  PRODUCT_SHEET,
+  PRODUCTS_DATASET,
   productStatus,
   type Product,
   type ProductStatus,
@@ -29,18 +32,41 @@ const STATUS_TONES: Readonly<Record<ProductStatus, "success" | "warning" | "dest
   "Sold out": "destructive",
 };
 
-/** The product with the changed cells written; stock moves its status with it. */
-export function applyProductChanges(product: Product, details: DataGridCellsChangeDetails<Product>): Product {
-  return details.changes
-    .filter((change): boolean => change.rowId === product.id)
-    .reduce((next: Product, change): Product => {
-      if (change.columnId === "name") {
-        return { ...next, name: dataGridValueText(change.value) };
-      }
-      const value = parseCount(dataGridValueText(change.value)) ?? 0;
-      return change.columnId === "stock" ? { ...next, stock: value, status: productStatus(value) } : { ...next, price: value };
-    }, product);
+/** One cell the API is sent: a product's field and its new value. */
+export interface ProductCellWrite {
+  readonly rowId: string;
+  readonly columnId: string;
+  readonly value: string | number;
 }
+
+/** The cells a change writes, as the API's fields: the name as text, the stock and the price as numbers. */
+export function productCellWrites(details: DataGridCellsChangeDetails<Product>): ProductCellWrite[] {
+  return details.changes.map((change): ProductCellWrite => {
+    const text = dataGridValueText(change.value);
+    return {
+      rowId: change.rowId,
+      columnId: change.columnId,
+      value: change.columnId === "name" ? text : (parseCount(text) ?? 0),
+    };
+  });
+}
+
+/** How many changes this example has sent, for each one's command id. */
+let sent = 0;
+
+/** A product's id. */
+function productId(product: Product): string {
+  return product.id;
+}
+
+/** A product's status badge, from its stock as the server holds it. */
+function StatusBadge({ stock }: { readonly stock: number }): React.JSX.Element {
+  const status = productStatus(stock);
+  return <Badge label={status} tone={STATUS_TONES[status]} variant="light" size="sm" />;
+}
+
+/** All seven products on one page. */
+const PAGE_SIZE = 50;
 
 /** A typed product name, trimmed; a blank one is not taken. */
 export function parseName(raw: string): string | undefined {
@@ -70,10 +96,14 @@ const COLUMNS: ColumnDef<DataGridFeatures, Product>[] = [
     meta: { align: "end", cellEdit: { parse: parseCount, clearValue: 0, control: "number" } },
   },
   {
-    accessorKey: "status",
+    id: "status",
     header: "Status",
-    cell: ({ row }) => <Badge label={row.original.status} tone={STATUS_TONES[row.original.status]} variant="light" size="sm" />,
+    // Read from the stock, so it moves with an edit the moment the server has it.
+    accessorFn: (product: Product): string => productStatus(product.stock),
+    cell: ({ row }) => <StatusBadge stock={row.original.stock} />,
     size: WIDTH.status,
+    enableSorting: false,
+    meta: { cellEdit: { editable: false } },
   },
 ];
 
@@ -83,23 +113,41 @@ function readClipboard(): Promise<string> {
   return Clipboard.getStringAsync();
 }
 
-// A product sheet: tap a cell, long-press another to select the block, then copy, paste, fill, clear or edit it.
+// A product sheet from the API: tap a cell, long-press another to select the block, then copy, paste, fill, clear or
+// edit it. Each change is one transaction to the API, and the sheet reads the rows again when it lands.
 export function DataGrid31Example(): React.JSX.Element {
-  const [products, setProducts] = React.useState<readonly Product[]>(PRODUCT_SHEET);
+  const { source, commands } = useShowcaseTable(PRODUCTS_DATASET, MobileProductRowSchema);
+  const grid = useServerGrid({ source, columns: COLUMNS, getRowId: productId, pageSize: PAGE_SIZE });
   const [log, setLog] = React.useState("Tap a cell to start.");
-  const table = useTable({
-    features: dataGridFeatures,
-    columns: COLUMNS,
-    data: products,
-    getRowId: (product: Product): string => product.id,
-    manualPagination: true,
-  });
-  const change = React.useCallback((details: DataGridCellsChangeDetails<Product>): void => {
-    setProducts((current) => current.map((product: Product): Product => applyProductChanges(product, details)));
-    setLog(
-      `${details.source}: ${String(details.changes.length)} written${details.rejected.length === 0 ? "" : `, ${String(details.rejected.length)} refused`}`,
-    );
-  }, []);
+  const change = React.useCallback(
+    (details: DataGridCellsChangeDetails<Product>): void => {
+      const cells = productCellWrites(details);
+      const refused = details.rejected.length === 0 ? "" : `, ${String(details.rejected.length)} refused`;
+      if (cells.length === 0) {
+        setLog(`${details.source}: nothing written${refused}`);
+        return;
+      }
+      sent += 1;
+      const command = gridTransactionCommand({
+        id: `product-sheet-${String(sent)}`,
+        origin: details.source,
+        commands: [{ type: "set-cells", cells }],
+      });
+      commands.execute(command, {}).then(
+        (result): void => {
+          setLog(
+            result.kind === "applied"
+              ? `${details.source}: ${String(cells.length)} written${refused}`
+              : `${details.source}: the server refused it`,
+          );
+        },
+        (): void => {
+          setLog(`${details.source}: not sent; try again`);
+        },
+      );
+    },
+    [commands],
+  );
   const copy = React.useCallback((details: DataGridCopyDetails): void => {
     Clipboard.setStringAsync(details.text)
       .then((): void => {
@@ -110,8 +158,9 @@ export function DataGrid31Example(): React.JSX.Element {
   }, []);
   return (
     <DataGrid
-      table={table}
-      recordCount={products.length}
+      table={grid.table}
+      recordCount={grid.recordCount}
+      isLoading={grid.isLoading}
       tableLayout={LAYOUT}
       onCellsChange={change}
       onCellsCopy={copy}

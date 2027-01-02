@@ -2,7 +2,7 @@
 
 import { Button, buttonVariants } from "@repo/ui/components/button";
 import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
-import { DEFAULT_PAGINATION_LABELS, type PaginationLabels } from "@repo/ui/lib/table/labels";
+import { DEFAULT_PAGINATION_LABELS, type PaginationLabels } from "@repo/ui/lib/labels/pagination-labels";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from "lucide-react";

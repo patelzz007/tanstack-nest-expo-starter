@@ -1,6 +1,7 @@
 import {
   UiKitLabelsProvider,
   UiKitLanguageProvider,
+  useUiKitLabelFamily,
   useUiKitLabels,
   useUiKitLanguage,
 } from "@repo/ui/components/ui-kit-labels-provider";
@@ -129,5 +130,20 @@ describe("UiKitLanguageProvider", () => {
       expect(loaded.dialog.close).toBe(UI_KIT_LANGUAGE_PACKS[language].dialog.close);
       expect(loaded.cascader.itemCount(3)).toBe(UI_KIT_LANGUAGE_PACKS[language].cascader.itemCount(3));
     }
+  });
+});
+
+describe("useUiKitLabelFamily", () => {
+  it("is null without a provider, so a component keeps the words it was built with", (): void => {
+    const { result } = renderHook(() => useUiKitLabelFamily("dataGrid"));
+    expect(result.current).toBeNull();
+  });
+
+  it("is the nearest provider's family, as the pack binds it", (): void => {
+    const wrapper = ({ children }: { readonly children: React.ReactNode }): React.JSX.Element => (
+      <UiKitLabelsProvider labels={UI_KIT_LANGUAGE_PACKS.ms}>{children}</UiKitLabelsProvider>
+    );
+    const { result } = renderHook(() => useUiKitLabelFamily("dataGrid"), { wrapper });
+    expect(result.current).toBe(UI_KIT_LANGUAGE_PACKS.ms.dataGrid);
   });
 });

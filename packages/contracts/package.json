@@ -11,6 +11,14 @@
     "./admin": {
       "types": "./dist/admin.d.ts",
       "default": "./dist/admin.js"
+    },
+    "./showcase": {
+      "types": "./dist/showcase/index.d.ts",
+      "default": "./dist/showcase/index.js"
+    },
+    "./showcase/mobile": {
+      "types": "./dist/showcase/mobile/index.d.ts",
+      "default": "./dist/showcase/mobile/index.js"
     }
   },
   "scripts": {

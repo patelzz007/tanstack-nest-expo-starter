@@ -11,6 +11,7 @@ import { FIELDS, Filters10Example } from "@/features/showcase/examples/filters/f
 
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
 import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
+import { renderWithRows } from "../../data-table/__tests__/data-table-examples-api";
 
 /** Owner, name and an amount still waiting for its number. */
 const QUERY = createFilterQuery([
@@ -42,8 +43,8 @@ describe("Filters10Example fields", (): void => {
     expect(container.textContent).toContain("...co...");
   });
 
-  it("restores the seeded query after the panel is cleared", (): void => {
-    render(<Filters10Example />, { wrapper: UiKitTestProviders });
+  it("restores the seeded query after the panel is cleared", async (): Promise<void> => {
+    await renderWithRows(<Filters10Example />);
     const reset = screen.getByRole("button", { name: "Reset" });
     expect(reset.hasAttribute("disabled")).toBe(true);
 

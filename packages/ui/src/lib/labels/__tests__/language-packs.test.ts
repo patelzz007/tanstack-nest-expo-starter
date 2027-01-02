@@ -1,5 +1,5 @@
 import { catalogIssues, MessageCatalogSchema, type MessageCatalog } from "@repo/ui-kit-logic";
-import { FILTER_MESSAGES_EN, TABLE_ENGINE_MESSAGES_EN } from "@repo/ui-kit-logic";
+import { FILTER_MESSAGES_EN } from "@repo/ui-kit-logic";
 import { UI_KIT_LANGUAGE_PACKS } from "@repo/ui/lib/labels/all-language-packs";
 import { UI_KIT_LABELS_EN } from "@repo/ui/lib/labels/en";
 import { UI_KIT_LANGUAGE_NAMES, UI_KIT_LANGUAGES, UiKitLanguageSchema } from "@repo/ui/lib/labels/language-packs";
@@ -136,7 +136,6 @@ describe("the UI kit language packs", () => {
 
 describe("the English messages the native kit builds from @repo/ui-kit-logic", () => {
   it("are the web's English catalogue, word for word", () => {
-    expect(MessageCatalogSchema.parse(TABLE_ENGINE_MESSAGES_EN)).toEqual(CATALOGUES.en.tableEngine);
     expect(MessageCatalogSchema.parse(FILTER_MESSAGES_EN)).toEqual(CATALOGUES.en.filters);
   });
 });

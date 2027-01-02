@@ -1,11 +1,12 @@
-// The native data table's controller: composes the engine and every control into the one view the component draws
-//.
+// The native data table's controller: composes the engine and every control into the one view the component draws,
+// and says what each load, export and save came to, to screen readers too.
 //
 // **Design:** a Facade over the engine and control hooks (Single Responsibility for each hook, one entry point for
 // the component). The component stays a thin view; this hook owns the wiring between state and the chrome, so a new
 // control is a new hook composed here, not an edit inside the view (Open/Closed).
 
 import {
+  formatDataTableLabel,
   resolveDataTableCheckboxConfig,
   type DataTableExportFormat,
   type ResolvedDataTableCheckboxConfig,
@@ -13,6 +14,7 @@ import {
 import type { RowData } from "@tanstack/react-table";
 import Trash2Icon from "lucide-react-native/icons/trash-2";
 import * as React from "react";
+import { AccessibilityInfo } from "react-native";
 
 import type { LucideIcon } from "../../components/icon";
 import { DEFAULT_DATA_TABLE_LABELS } from "../../lib/data-table";
@@ -25,11 +27,13 @@ import {
   useDataTableEditing,
   useDataTableExport,
   useDataTableFilters,
+  useDataTableNotices,
   useDataTablePaging,
   useDataTableReorder,
   useDataTableSelection,
   type DataTableColumnLayout,
   type DataTableFilterControls,
+  type DataTableNotices,
   type DataTablePagingControls,
   type DataTableReorderControls,
   type DataTableRowsView,
@@ -56,6 +60,7 @@ export interface DataTableView {
   readonly layout: DataTableColumnLayout;
   readonly exportFormats: DataTableExportFormat[];
   readonly handleExport: (format: DataTableExportFormat) => void;
+  readonly notices: DataTableNotices;
   readonly rowContext: DataTableRowContext;
   readonly headerContext: DataTableHeaderContext;
 }
@@ -65,16 +70,44 @@ function useLabels(overrides: Partial<NativeDataTableLabels> | undefined): Nativ
   return React.useMemo((): NativeDataTableLabels => ({ ...DEFAULT_DATA_TABLE_LABELS, ...overrides }), [overrides]);
 }
 
+/**
+ * Tells screen readers how each load ended, once: how many rows match when a page arrives after a wait, or that it
+ * failed. A page the cache already held is shown without a word, as it needs no wait.
+ */
+export function useLoadAnnouncements(engine: DataTableEngine, totalCount: number, labels: NativeDataTableLabels): void {
+  const { status, error } = engine.page;
+  const [waited, setWaited] = React.useState(false);
+  const [announcement, setAnnouncement] = React.useState<{ readonly count: number; readonly message: string } | null>(null);
+  const waiting = status === "loading" || status === "refreshing";
+  // Adjusted during render, as React does for state derived from props: a wait, then its end, then the words.
+  if (waiting && !waited) {
+    setWaited(true);
+  }
+  if (!waiting && waited) {
+    setWaited(false);
+    const failure = error === null || error === "" ? labels.loadFailed : error;
+    setAnnouncement((previous): { readonly count: number; readonly message: string } => ({
+      count: (previous?.count ?? 0) + 1,
+      message: status === "error" ? failure : formatDataTableLabel(labels.showingPageCount, { count: totalCount }),
+    }));
+  }
+  React.useEffect((): void => {
+    if (announcement !== null) {
+      AccessibilityInfo.announceForAccessibility(announcement.message);
+    }
+  }, [announcement]);
+}
+
 /** The shared row settings, one memoised value so unchanged rows keep their memo. */
 function useRowContext(
   view: Omit<
     DataTableView,
-    "rowContext" | "headerContext" | "layout" | "exportFormats" | "handleExport" | "reorder" | "paging" | "filters"
+    "rowContext" | "headerContext" | "layout" | "exportFormats" | "handleExport" | "reorder" | "paging" | "filters" | "notices"
   >,
   editing: ReturnType<typeof useDataTableEditing>,
 ): DataTableRowContext {
   const { definitions } = view.engine.columns;
-  const { selectAllPages, rowSelection } = view.engine;
+  const { selection } = view.rows;
   const { toggleRow } = view.selection;
   const { actions, onRowPress, columns } = view.options;
   const { editableSet, handleCellCommit } = editing;
@@ -85,8 +118,7 @@ function useRowContext(
     (): DataTableRowContext => ({
       definitions,
       selectable,
-      selectAllPages,
-      rowSelection,
+      selection,
       toggleRow,
       actions,
       firstColumnId,
@@ -95,19 +127,7 @@ function useRowContext(
       onRowPress,
       labels,
     }),
-    [
-      actions,
-      definitions,
-      editableSet,
-      firstColumnId,
-      handleCellCommit,
-      labels,
-      onRowPress,
-      rowSelection,
-      selectAllPages,
-      selectable,
-      toggleRow,
-    ],
+    [actions, definitions, editableSet, firstColumnId, handleCellCommit, labels, onRowPress, selectable, selection, toggleRow],
   );
 }
 
@@ -125,13 +145,15 @@ export function useDataTable(props: DataTableProps<RowData>): DataTableView {
     () => resolveDataTableCheckboxConfig<RowData, LucideIcon>({ checkbox: checkboxProp, labels, deleteSelectedIcon: Trash2Icon }),
     [checkboxProp, labels],
   );
-  const engine = useDataTableEngine(options, checkbox.enableBulkSelection);
+  const engine = useDataTableEngine(options);
   const rows = dataTableRowsViewOf(engine);
+  const notices = useDataTableNotices();
+  useLoadAnnouncements(engine, rows.totalCount, labels);
   const filters = useDataTableFilters(engine, options);
   const selection = useDataTableSelection(engine, rows, checkbox);
-  const handleExport = useDataTableExport(engine, rows, checkbox, options);
-  const paging = useDataTablePaging(engine, rows.pageSize, options, labels);
-  const editing = useDataTableEditing(options, engine.columns.columnIds);
+  const handleExport = useDataTableExport(engine, selection, checkbox, options, notices, labels);
+  const paging = useDataTablePaging(engine, options, labels);
+  const editing = useDataTableEditing(engine, options, notices, labels);
   const reorder = useDataTableReorder(rows.pageRows, options.onRowReorder);
   const layout = useDataTableColumnLayout(engine, options.enableColumnPinning && !options.virtualizeRows);
   const exportFormats = React.useMemo(
@@ -163,6 +185,7 @@ export function useDataTable(props: DataTableProps<RowData>): DataTableView {
     layout,
     exportFormats,
     handleExport,
+    notices,
     rowContext,
     headerContext,
   };

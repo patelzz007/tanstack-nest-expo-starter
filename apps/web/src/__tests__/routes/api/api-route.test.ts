@@ -46,4 +46,21 @@ describe("/api", () => {
     expect((await send(path, change(new URL(SITE.url).origin))).status).toBe(200);
     expect(stub.api.stored.map(({ title }) => title)).toEqual(["Call Ann"]);
   });
+
+  it("forwards the grids' endpoints, which the public contract does not name", async () => {
+    const query = {
+      sorting: [],
+      filter: null,
+      search: "",
+      pagination: { kind: "offset", pageIndex: 0, pageSize: 20 },
+      grouping: [],
+    };
+    await send("/api/todos/grid", {
+      method: "QUERY",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(query),
+    });
+
+    expect(stub.api.log).toContain("QUERY /todos/grid");
+  });
 });

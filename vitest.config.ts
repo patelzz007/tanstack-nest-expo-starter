@@ -9,6 +9,7 @@ export default defineConfig({
       "packages/quality-gates",
       "packages/upstream-sync",
       "packages/contracts",
+      "packages/grid-engine",
       "packages/database",
       "packages/ui-kit-logic",
       "packages/tokens",

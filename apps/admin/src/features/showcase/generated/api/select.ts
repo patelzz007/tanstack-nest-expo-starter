@@ -67,6 +67,14 @@ export const API_ENTRIES: readonly ApiEntry[] = [
         description: "The copy of every part and of the live region; English by default. Part-level props still override.",
         required: false,
       },
+      {
+        name: "announce",
+        type: "boolean",
+        defaultValue: "true",
+        description:
+          "Whether the Select says the picked option through its own polite live region (on by default). Pass `false` only inside a component that already owns the page's one live region for its own changes, as the DataTable does: the picked label still shows on the trigger, which a screen reader reads as focus returns to it.",
+        required: false,
+      },
     ],
     inherits: ["Base UI select props"],
     signature: null,

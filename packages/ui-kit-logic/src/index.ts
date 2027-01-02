@@ -3,8 +3,6 @@
 export * from "./emoji-search/index";
 export * from "./file-type/index";
 export * from "./kanban/index";
-export * from "./table/index";
-export * from "./spreadsheet/index";
 export * from "./gantt/index";
 export * from "./event-calendar/index";
 export * from "./browser/index";
@@ -19,3 +17,4 @@ export * from "./qr/index";
 export * from "./rich-text/index";
 export * from "./time/index";
 export * from "./filters/index";
+export * from "./data-grid/index";

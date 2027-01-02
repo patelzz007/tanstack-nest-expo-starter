@@ -1,4 +1,5 @@
 import {
+  type ApiRefusal,
   batchEndpoint,
   BatchCallSchema,
   encodeOutput,
@@ -41,9 +42,14 @@ export function success<TEndpoint extends Endpoint>(endpoint: TEndpoint, value: 
 }
 
 /** The response of an endpoint that refuses. */
-export function failure(code: ErrorCode, message = "Refused", fieldErrors: Record<string, string[]> = {}): Response {
+export function failure(
+  code: ErrorCode,
+  message = "Refused",
+  fieldErrors: Record<string, string[]> = {},
+  refusal: ApiRefusal | null = null,
+): Response {
   return Response.json(
-    { success: false, error: { code, message, fieldErrors, requestId: "request-1" } },
+    { success: false, error: { code, message, fieldErrors, requestId: "request-1", ...(refusal === null ? {} : { refusal }) } },
     { status: ERROR_STATUS[code] },
   );
 }

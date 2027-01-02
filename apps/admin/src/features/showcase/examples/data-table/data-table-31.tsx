@@ -1,163 +1,141 @@
+import { type RegionalSaleRow, RegionalSaleRowSchema } from "@repo/contracts/showcase";
+import { PIVOT_CONFIG_VERSION, PivotConfigSchema, type PivotConfig, type PivotConfigInput } from "@repo/ui-kit-logic";
 import {
+  columnSizing,
   DataTable,
-  pivotDataTableRows,
-  type DataTableColumns,
-  type DataTableFooter,
-  type DataTableHeading,
-  type DataTablePivot,
-  type DataTablePivotAggregation,
+  pivotPreset,
+  sorting,
+  type DataTableAnalyticsState,
+  type DataTableColumnDef,
+  type DataTableFeature,
 } from "@repo/ui/components/data-table";
 import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
 import * as React from "react";
 import { z } from "zod";
 
-import { NUMERIC_COLUMN_META } from "./data-table-sample";
+import { useShowcaseDatasetAnalytics, useShowcaseDatasetMeta } from "@/features/showcase/application/showcase-dataset-source";
 
-/** One order line: where it was sold, in which quarter, and for how much. */
-interface Sale {
-  readonly id: string;
-  readonly region: string;
-  readonly quarter: string;
-  readonly amount: number;
+import { DataTableFrame } from "./data-table-frame";
+import { NUMERIC_META } from "./data-table-sample";
+
+/** One order line: where it was sold, in which quarter, and for how much, in whole sen: the API's `regional-sales`. */
+type Sale = RegionalSaleRow;
+
+/** The API's dataset of 48 order lines: three per region and quarter. */
+const SALES_DATASET = "regional-sales";
+
+/** The order lines as the table reads them: the pivot's dimensions and its measure. */
+const SALE_COLUMNS: readonly DataTableColumnDef<Sale>[] = [
+  { accessorKey: "region", header: "Region", meta: { label: "Region" } },
+  { accessorKey: "quarter", header: "Quarter", meta: { label: "Quarter" } },
+  { accessorKey: "amount", header: "Amount", meta: { ...NUMERIC_META, label: "Amount" } },
+];
+
+/** A sale's stable id: the table's row id, for the records a pivot view never draws. */
+export function getSaleId(sale: Sale): string {
+  return sale.id;
 }
 
-const REGIONS: readonly string[] = ["North", "South", "East", "West"];
-const QUARTERS: readonly string[] = ["Q1", "Q2", "Q3", "Q4"];
-/** Sample figures: three order lines per region and quarter, each a little bigger than the last, so every cell differs. */
-const LINES_PER_CELL = 3;
-const BASE_AMOUNT = 400;
-const REGION_STEP = 70;
-const QUARTER_STEP = 45;
-const LINE_STEP = 15;
-
-export const SALES: readonly Sale[] = REGIONS.flatMap((region, regionIndex) =>
-  QUARTERS.flatMap((quarter, quarterIndex) =>
-    Array.from({ length: LINES_PER_CELL }, (_line, line): Sale => ({
-      id: `${region}-${quarter}-${String(line)}`,
-      region,
-      quarter,
-      amount: BASE_AMOUNT + regionIndex * REGION_STEP + quarterIndex * QUARTER_STEP + line * LINE_STEP,
-    })),
-  ),
-);
-
-const aggregationSchema = z.enum(["sum", "average", "count", "max"]);
-/** The total column's title for every aggregation the helper knows; the toggle offers four of them. */
-const AGGREGATION_LABELS: Readonly<Record<DataTablePivotAggregation, string>> = {
+const aggregatorSchema = z.enum(["sum", "average", "count", "max"]);
+type Aggregator = z.output<typeof aggregatorSchema>;
+const AGGREGATOR_LABELS: Readonly<Record<Aggregator, string>> = {
   sum: "Total",
   average: "Average",
   count: "Orders",
-  min: "Smallest",
   max: "Largest",
 };
 
-/** One row of the pivoted grid: a region, with a figure per quarter and its own total. */
-interface PivotRow {
-  readonly region: string;
+/** What each figure is called in the pivot's value header. */
+const VALUE_LABELS: Readonly<Record<Aggregator, string>> = {
+  sum: "Sales",
+  average: "Average sale",
+  count: "Orders",
+  max: "Largest sale",
+};
+
+/** The pivot for a figure, as written: regions down, quarters across, the amount aggregated, with every total. */
+function pivotInputFor(aggregator: Aggregator): PivotConfigInput {
+  return {
+    version: PIVOT_CONFIG_VERSION,
+    rows: [{ field: "region" }],
+    columns: [{ field: "quarter" }],
+    values: [{ id: "amount", field: "amount", aggregations: [aggregator], label: VALUE_LABELS[aggregator] }],
+  };
 }
 
-function getPivotRowId(row: PivotRow): string {
-  return row.region;
-}
-
-const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
-const count = new Intl.NumberFormat("en-US");
-
-/** A figure as text: money for amounts, a plain number for a count, and a dash for a cell no order fell into. */
-export function formatPivotFigure(value: number | null, aggregation: DataTablePivotAggregation): string {
-  if (value === null) {
-    return "–";
-  }
-  return aggregation === "count" ? count.format(value) : money.format(value);
-}
-
-/** The grid as DataTable columns: the region, one column per quarter, and the row's total. */
-export function pivotColumns(pivot: DataTablePivot, aggregation: DataTablePivotAggregation): DataTableColumns<PivotRow> {
-  return [
-    { accessorKey: "region", header: "Region", size: 140 },
-    ...pivot.columnKeys.map((quarter): DataTableColumns<PivotRow>[number] => ({
-      id: quarter,
-      header: quarter,
-      size: 120,
-      // An empty cell sorts as its `null`, below every figure, and draws as a dash.
-      accessorFn: (row: PivotRow): number | null => pivot.cell(row.region, quarter),
-      cell: ({ row }): string => formatPivotFigure(pivot.cell(row.original.region, quarter), aggregation),
-      meta: NUMERIC_COLUMN_META,
-    })),
-    {
-      id: "total",
-      header: AGGREGATION_LABELS[aggregation],
-      size: 130,
-      accessorFn: (row: PivotRow): number | null => pivot.rowTotal(row.region),
-      cell: ({ row }): React.JSX.Element => (
-        <span className="font-medium">{formatPivotFigure(pivot.rowTotal(row.original.region), aggregation)}</span>
-      ),
-      meta: NUMERIC_COLUMN_META,
-    },
-  ];
-}
-
-/** The column totals and the grand total, as the table's footer row. */
-export function pivotFooter(pivot: DataTablePivot, aggregation: DataTablePivotAggregation): DataTableFooter {
-  const cells: Record<string, React.ReactNode> = { region: <span className="font-medium">All regions</span> };
-  for (const quarter of pivot.columnKeys) {
-    cells[quarter] = formatPivotFigure(pivot.columnTotal(quarter), aggregation);
-  }
-  cells.total = <span className="font-medium">{formatPivotFigure(pivot.grandTotal, aggregation)}</span>;
-  return { rows: [{ key: "totals", cells }] };
+/** The pivot for a figure, with every default filled in, as the analytics state holds it. */
+export function pivotFor(aggregator: Aggregator): PivotConfig {
+  return PivotConfigSchema.parse(pivotInputFor(aggregator));
 }
 
 /**
- * A pivot is a transform of the data, so DataTable has no pivot prop: `pivotDataTableRows` turns the order lines into
- * a grid of regions by quarters, and the example hands that to the table as rows, columns and a footer. Switch the
- * figure to see every cell, row total and column total recomputed from the order lines.
+ * The table opens in its pivot view; the amount is money in MYR, so every figure is exact and written as ringgit. The
+ * headers sort: "Region" by name, a quarter's or the total's figure orders the regions by it, and the footer's "Total"
+ * orders the quarters by theirs. Each column's edge resizes it.
+ */
+const FEATURES: readonly DataTableFeature[] = [
+  ...pivotPreset({
+    aggregation: { measures: [{ column: "amount", kind: "money", currency: "MYR", aggregations: ["sum"] }] },
+    dimensions: ["region", "quarter"],
+    values: ["amount"],
+    initialConfig: pivotInputFor("sum"),
+  }),
+  sorting(),
+  columnSizing(),
+];
+
+const count = new Intl.NumberFormat("en-MY");
+
+/**
+ * A pivot is a view of the records: `pivotPreset` turns the order lines into regions by quarters, with row totals,
+ * column totals and a grand total, all worked out by the table. Switch the figure in the heading to see every cell
+ * recomputed from the order lines; the table's own "Pivot" settings change the rest.
  */
 export function DataTable31Example(): React.JSX.Element {
-  const [aggregation, setAggregation] = React.useState<z.output<typeof aggregationSchema>>("sum");
+  // The API pivots the order lines (QUERY /showcase-datasets/:id/analytics); the table draws its answer.
+  const sales = useShowcaseDatasetAnalytics(SALES_DATASET, RegionalSaleRowSchema);
+  const { total } = useShowcaseDatasetMeta(SALES_DATASET);
+  const [aggregator, setAggregator] = React.useState<Aggregator>("sum");
+  // The pivot is held here, so a header's sort and the pivot settings change it as well as the figure does.
+  const [pivot, setPivot] = React.useState<PivotConfig>(() => pivotFor("sum"));
+  const analyticsState = React.useMemo((): Partial<DataTableAnalyticsState> => ({ pivot }), [pivot]);
 
-  const pivot = React.useMemo(
-    (): DataTablePivot =>
-      pivotDataTableRows(SALES, {
-        rowKey: (sale) => sale.region,
-        columnKey: (sale) => sale.quarter,
-        value: (sale) => sale.amount,
-        aggregation,
-      }),
-    [aggregation],
-  );
-  const rows = React.useMemo((): readonly PivotRow[] => pivot.rowKeys.map((region) => ({ region })), [pivot]);
-  const columns = React.useMemo((): DataTableColumns<PivotRow> => pivotColumns(pivot, aggregation), [pivot, aggregation]);
-  const footer = React.useMemo((): DataTableFooter => pivotFooter(pivot, aggregation), [pivot, aggregation]);
-
-  const handleAggregationChange = React.useCallback((values: string[]): void => {
-    const next = aggregationSchema.safeParse(values.at(0));
+  const handleAggregatorChange = React.useCallback((values: string[]): void => {
+    const next = aggregatorSchema.safeParse(values.at(0));
     if (next.success) {
-      setAggregation(next.data);
+      setAggregator(next.data);
+      // A new figure keeps the rows and the columns; a sort by the old figure no longer applies.
+      setPivot((current: PivotConfig): PivotConfig => ({ ...current, values: pivotFor(next.data).values }));
     }
   }, []);
 
-  const heading = React.useMemo(
-    (): DataTableHeading => ({
-      title: "Sales by region and quarter",
-      description: `${count.format(SALES.length)} order lines, pivoted`,
-      actions: (
-        <ToggleGroup
-          variant="outline"
-          size="sm"
-          value={[aggregation]}
-          onValueChange={handleAggregationChange}
-          aria-label="Figure"
-        >
-          {aggregationSchema.options.map((option) => (
+  const handleAnalyticsStateChange = React.useCallback((next: DataTableAnalyticsState): void => {
+    setPivot(next.pivot);
+  }, []);
+
+  return (
+    <DataTableFrame
+      title="Sales by region and quarter"
+      description={`${count.format(total)} order lines, pivoted`}
+      actions={
+        <ToggleGroup variant="outline" size="sm" value={[aggregator]} onValueChange={handleAggregatorChange} aria-label="Figure">
+          {aggregatorSchema.options.map((option) => (
             <ToggleGroupItem key={option} value={option}>
-              {AGGREGATION_LABELS[option]}
+              {AGGREGATOR_LABELS[option]}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
-      ),
-    }),
-    [aggregation, handleAggregationChange],
+      }
+    >
+      <DataTable
+        analyticsSource={sales}
+        columns={SALE_COLUMNS}
+        getRowId={getSaleId}
+        aria-label="Sales by region and quarter"
+        features={FEATURES}
+        analyticsState={analyticsState}
+        onAnalyticsStateChange={handleAnalyticsStateChange}
+      />
+    </DataTableFrame>
   );
-
-  return <DataTable data={rows} columns={columns} getRowId={getPivotRowId} heading={heading} footer={footer} />;
 }

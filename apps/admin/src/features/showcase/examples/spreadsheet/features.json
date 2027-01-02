@@ -2,36 +2,89 @@
   {
     "id": "c-spreadsheet-1",
     "label": "Overview",
-    "description": "A small budget with editable item, category, quantity and price cells and a worked-out total. Best for the smallest working Spreadsheet: data, columns, getRowId, onCellsChange.",
+    "description": "A small budget with editable item, category, quantity and price cells, in ringgit, and a read-only formula total. Best for the smallest working Spreadsheet: data, columns, getRowId.",
     "file": "spreadsheet-1",
-    "export": "Spreadsheet1Example"
+    "export": "Spreadsheet1Example",
+    "group": "Basics"
   },
   {
     "id": "c-spreadsheet-2",
     "label": "Clipboard & Fill",
-    "description": "Copy, cut, paste and clear a block of cells, and drag the fill handle to repeat them, with a live count of what was written. Best for moving data to and from other spreadsheets.",
+    "description": "Copy, cut, paste and clear a block of cells, drag the fill handle to repeat them, and undo each as one step, with what the last change wrote. Best for moving data to and from other spreadsheets.",
     "file": "spreadsheet-2",
-    "export": "Spreadsheet2Example"
+    "export": "Spreadsheet2Example",
+    "group": "Basics"
   },
   {
     "id": "c-spreadsheet-3",
     "label": "Validation & Status Marks",
-    "description": "Cells that refuse a value they cannot hold and show an invalid mark, with a dirty mark on every unsaved edit. Best for batch editing that is saved in one go.",
+    "description": "Cells that refuse a value they cannot hold and say why, and edits marked Saving until Save lands them. Best for batch editing that is saved in one go.",
     "file": "spreadsheet-3",
-    "export": "Spreadsheet3Example"
+    "export": "Spreadsheet3Example",
+    "group": "Basics"
   },
   {
     "id": "c-spreadsheet-4",
     "label": "Draft Row",
-    "description": "An add-row button under the last row that appends an empty line, tinted as new. Best for grids people grow as they type.",
+    "description": "An add-line button under the sheet that asks the API for an empty line, tinted as new until its item is typed; every edit is saved to the API. Best for grids people grow as they type.",
     "file": "spreadsheet-4",
-    "export": "Spreadsheet4Example"
+    "export": "Spreadsheet4Example",
+    "group": "Basics"
   },
   {
     "id": "c-spreadsheet-5",
     "label": "Formulas & A1 Headers",
-    "description": "A quote worked out with formulas (SUM, ROUND, cell references), column letters and row numbers, and a bar showing the focused cell's address and formula; fill moves a formula's references. Best for sheets that calculate as people type.",
+    "description": "A quote worked out with formulas (SUM, ROUND, cell references) under lettered columns and numbered rows, with the formula bar showing the active cell; fill moves a formula's references, and each cell is saved to the API's workbook. Best for sheets that calculate as people type.",
     "file": "spreadsheet-5",
-    "export": "Spreadsheet5Example"
+    "export": "Spreadsheet5Example",
+    "group": "Basics"
+  },
+  {
+    "id": "c-spreadsheet-scenario-19",
+    "label": "Category Forecast",
+    "description": "Scenario 19. Each line forecast month by month from last year and a growth percentage, by formula across Forecast and LastYear sheets, with outlook against plan toned; a growth outside −10 to 15 % is refused. Best for forecasting models. Uses spreadsheetPreset with formatting rules and validation.",
+    "file": "spreadsheet-scenario-19",
+    "export": "SpreadsheetScenario19Example",
+    "group": "Advanced scenarios"
+  },
+  {
+    "id": "c-spreadsheet-scenario-26",
+    "label": "Project Budget",
+    "description": "Scenario 26. Projects' budget, commitments, spend, estimate and contingency, with forecast, remaining, burn and risk by formula, at-risk rows tinted, and a cover, adjust or hold decision. Best for budget reviews. Uses spreadsheetPreset with a row formatting rule and validation.",
+    "file": "spreadsheet-scenario-26",
+    "export": "SpreadsheetScenario26Example",
+    "group": "Advanced scenarios"
+  },
+  {
+    "id": "c-spreadsheet-scenario-28",
+    "label": "Family Budget",
+    "description": "Scenario 28. A household's year in fourteen sheets: plan and actual per line for each month, the year summed with sheet references, and a net-worth calculator, all recalculating as you type. Best for multi-sheet plans. Uses spreadsheetPreset (sheets, formulas, editing, history) with rules and validation.",
+    "file": "spreadsheet-scenario-28",
+    "export": "SpreadsheetScenario28Example",
+    "group": "Advanced scenarios"
+  },
+  {
+    "id": "c-spreadsheet-scenario-06",
+    "label": "Stock Mix",
+    "description": "Four season sheets of 16 stores' category shares against a target mix, with store, capacity and Total pinned. Shares are typed, pasted and filled; Totals, average and gap are formulas. Validation takes whole shares 0–100, a Total off 100 % is flagged, with undo and sheet tabs.",
+    "file": "spreadsheet-scenario-06",
+    "export": "SpreadsheetScenario06Example",
+    "group": "Advanced scenarios"
+  },
+  {
+    "id": "c-spreadsheet-scenario-07",
+    "label": "Fourplex Pro Forma",
+    "description": "A fourplex's 20-year pro forma worked out from an Assumptions sheet through named ranges (Rent, Vacancy, Equity…), with line labels pinned. Only the assumptions and year 1 of the blue lines take a value; a 5/10/15/20-year horizon picker keeps edits. Uses formulas, validation, undo and sheet tabs.",
+    "file": "spreadsheet-scenario-07",
+    "export": "SpreadsheetScenario07Example",
+    "group": "Advanced scenarios"
+  },
+  {
+    "id": "c-spreadsheet-scenario-15",
+    "label": "Retail P&L Outlook",
+    "description": "An 18-line retail P&L for 2026: actuals Jan–Sep, a forecast typed or pasted into Oct–Dec, and full year, budget and variance as formulas. Validation limits edits to the forecast and each line's confidence; a variance past 5 % of budget is flagged. Uses pinned labels, clipboard, undo and formatting.",
+    "file": "spreadsheet-scenario-15",
+    "export": "SpreadsheetScenario15Example",
+    "group": "Advanced scenarios"
   }
 ]

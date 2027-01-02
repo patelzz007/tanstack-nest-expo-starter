@@ -13,8 +13,8 @@ import {
   type FilterValueDisplayContext,
 } from "@repo/ui/components/filters/filters-types";
 import { Label } from "@repo/ui/components/label";
-import { NativeSelect, NativeSelectOption } from "@repo/ui/components/native-select";
 import { RadioGroup, RadioGroupItem } from "@repo/ui/components/radio-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
 import { Switch } from "@repo/ui/components/switch";
 import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
 import { cn } from "@repo/ui/lib/utils";
@@ -24,6 +24,10 @@ import { z } from "zod";
 
 const termsSchema = z.array(z.string()).catch([]);
 const textOrBlankSchema = z.string().catch("");
+/** A stored region, or null while a new rule has none yet. */
+const regionOrNoneSchema = z.string().min(1).nullable().catch(null);
+/** A picked region; a null pick (which no row gives) becomes no value. */
+const regionPickSchema = z.string().optional().catch(undefined);
 
 /* -------------------------------------------------------------------------- */
 /*                                  Options                                   */
@@ -283,32 +287,47 @@ function EnabledSwitch({ value, commit, field }: FilterEditorProps): React.JSX.E
 }
 
 /**
- * The platform's own menu, for a list short enough that a search box is chrome.
+ * The kit's select, for a list short enough that a search box is chrome.
  *
- * A native `<select>` opens as an OS popup OUTSIDE the document: on a phone it
- * becomes the system wheel, and its menu is never clipped by the popover it
- * lives in. The empty option is what lets the filter be cleared back to "any",
- * since a select has no unselected state of its own. The select keeps the
- * field's name as its `aria-label`, where it is not already on screen.
+ * Its list renders in a portal, so the popover it lives in never clips it, and
+ * on a phone it opens under the trigger and scrolls inside the space the screen
+ * has left. The popover focuses the trigger as it opens, so Enter or an arrow
+ * key opens the list; a pick commits and closes the popover, and focus returns
+ * to the chip. A new rule has no region yet (null), so the trigger shows a
+ * placeholder. There is no "any region" row: committing no value keeps the
+ * draft, so such a row could not clear the filter; the chip's remove button
+ * does. The trigger keeps the field's name as its `aria-label`, where it is
+ * not already on screen.
  */
-function RegionSelect({ value, commit, field }: FilterEditorProps): React.JSX.Element {
-  const handleChange = React.useCallback(
-    (event: React.ChangeEvent<HTMLSelectElement>): void => {
-      commit(event.target.value === "" ? undefined : event.target.value);
+function RegionSelect({ value, commit, field, autoFocusProps }: FilterEditorProps): React.JSX.Element {
+  const handleValueChange = React.useCallback(
+    (next: string | null): void => {
+      // Every row is a region, so a pick is never null; Base UI's type allows
+      // one, and it would recommit the draft unchanged.
+      commit(regionPickSchema.parse(next));
     },
     [commit],
   );
 
   return (
     <div className="w-48 p-2">
-      <NativeSelect className="w-full" aria-label={field.label} value={pickedValue(value)} onChange={handleChange}>
-        <NativeSelectOption value="">Any region</NativeSelectOption>
-        {REGIONS.map((region: FilterOption): React.JSX.Element => (
-          <NativeSelectOption key={region.value} value={region.value}>
-            {region.label}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
+      <Select<string>
+        items={REGIONS}
+        value={regionOrNoneSchema.parse(value)}
+        onValueChange={handleValueChange}
+        ariaLabel={field.label}
+      >
+        <SelectTrigger {...autoFocusProps}>
+          <SelectValue placeholder="Pick a region" />
+        </SelectTrigger>
+        <SelectContent>
+          {REGIONS.map((region: FilterOption): React.JSX.Element => (
+            <SelectItem key={region.value} value={region.value}>
+              {region.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   );
 }

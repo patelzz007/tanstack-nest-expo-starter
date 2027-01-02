@@ -6,7 +6,6 @@ import * as React from "react";
 import { View } from "react-native";
 
 import { BalanceCell, COLUMN_WIDTH, LocationCell, PersonCell, usePeopleTable, type PersonColumns } from "./data-grid-sample";
-import { DATA_GRID_SAMPLE_PEOPLE } from "./data-grid-sample-people";
 
 /** An avatar and two text bars, standing in for a person while they load. */
 const PERSON_SKELETON = (
@@ -37,29 +36,16 @@ const COLUMNS: PersonColumns = [
   },
 ];
 
-/** How long the simulated load takes. */
-const LOAD_MS = 1500;
-
-// Placeholder rows drawn from each column's skeleton while the grid loads; Reload shows them again.
+// Placeholder rows drawn from each column's skeleton while the page loads from the API; Reload reads it again.
 export function DataGrid21Example(): React.JSX.Element {
-  const [loading, setLoading] = React.useState(true);
-  const table = usePeopleTable({ columns: COLUMNS });
-  React.useEffect((): (() => void) | undefined => {
-    if (!loading) {
-      return undefined;
-    }
-    const timer = setTimeout((): void => {
-      setLoading(false);
-    }, LOAD_MS);
-    return (): void => {
-      clearTimeout(timer);
-    };
-  }, [loading]);
+  const grid = usePeopleTable({ columns: COLUMNS });
+  const { retry, status } = grid.page;
+  const loading = grid.isLoading || status === "refreshing";
   const reload = React.useCallback((): void => {
-    setLoading(true);
-  }, []);
+    retry();
+  }, [retry]);
   return (
-    <DataGrid table={table} recordCount={DATA_GRID_SAMPLE_PEOPLE.length} isLoading={loading}>
+    <DataGrid table={grid.table} recordCount={grid.recordCount} isLoading={loading}>
       <View className="w-full gap-2.5">
         <Button label="Reload" variant="outline" size="sm" onPress={reload} disabled={loading} className="self-start" />
         <DataGridContainer>

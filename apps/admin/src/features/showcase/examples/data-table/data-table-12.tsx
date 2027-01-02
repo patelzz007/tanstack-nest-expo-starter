@@ -1,21 +1,33 @@
-import { DataTable, type DataTablePaging, type DataTableSortingOptions } from "@repo/ui/components/data-table";
+import { DataTable, pagination, sorting, type GridState } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import { DOCUMENT_SECTIONS, getSectionId, SECTION_COLUMNS } from "./data-table-sample";
+import { getSectionId, SECTION_COLUMN_DEFS, useSectionsSource } from "./data-table-sample";
 
 const PAGE_SIZE = 4;
-/** The rows per page to start with, and the sizes the reader can pick. */
-const PAGING: DataTablePaging = { pageSize: PAGE_SIZE, pageSizeOptions: [PAGE_SIZE, 8, 20] };
 
 /**
- * `initial` is the sort the table opens with (largest target first). `asc-desc-none` returns to the given order on
- * the third click; the default, `asc-desc`, flips between the two.
+ * The sizes the reader can pick, and `sorting()` with a single sort column. A sort is removable by default, so the
+ * third click on a header returns to the order the rows came in.
  */
-const SORTING: DataTableSortingOptions = { initial: [{ id: "target", desc: true }], cycle: "asc-desc-none" };
+const FEATURES = [sorting({ multi: false }), pagination({ pageSizes: [PAGE_SIZE, 8, 20] })];
 
-/** The pager shows the range, the page buttons and the page size. A change of sort or size returns to page one. */
+/** Where the table starts: largest target first, on the first page of four rows. Both are ordinary state. */
+const INITIAL_STATE: Partial<GridState> = {
+  sorting: [{ id: "target", desc: true }],
+  pagination: { kind: "offset", pageIndex: 0, pageSize: PAGE_SIZE },
+};
+
+/** The pager shows the range, the page buttons and the page size. A new sort returns to page one. */
 export function DataTable12Example(): React.JSX.Element {
+  const source = useSectionsSource();
   return (
-    <DataTable data={DOCUMENT_SECTIONS} columns={SECTION_COLUMNS} getRowId={getSectionId} paging={PAGING} sorting={SORTING} />
+    <DataTable
+      source={source}
+      columns={SECTION_COLUMN_DEFS}
+      getRowId={getSectionId}
+      aria-label="Proposal sections by target"
+      features={FEATURES}
+      initialState={INITIAL_STATE}
+    />
   );
 }

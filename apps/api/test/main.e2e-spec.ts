@@ -81,6 +81,12 @@ describe("bootstrap", () => {
         "put /todos/{id}",
         "patch /todos/{id}",
         "delete /todos/{id}",
+        "query /todos/grid",
+        "query /todos/grid/facets",
+        "query /todos/analytics",
+        "query /todos/grid/export",
+        "post /todos/grid/update",
+        "post /todos/grid/remove",
         "get /admin/overview",
         "get /admin/activity",
         "get /admin/trash",
@@ -89,6 +95,25 @@ describe("bootstrap", () => {
         "put /admin/todos/{id}/lock",
         "delete /admin/todos/{id}/lock",
         "put /admin/reset",
+        "get /showcase-datasets/{id}",
+        "query /showcase-datasets/{id}",
+        "query /showcase-datasets/{id}/facets",
+        "query /showcase-datasets/{id}/analytics",
+        "query /showcase-datasets/{id}/import/preview",
+        "query /showcase-datasets/{id}/workbook/{sheetId}",
+        "patch /showcase-datasets/{id}/workbook/{sheetId}/cells",
+        "query /showcase-datasets/{id}/export",
+        "patch /showcase-datasets/{id}/rows/{rowId}",
+        "delete /showcase-datasets/{id}/rows/{rowId}",
+        "post /showcase-datasets/{id}/rows",
+        "patch /showcase-datasets/{id}/rows",
+        "post /showcase-datasets/{id}/rows/{rowId}/copy",
+        "post /showcase-datasets/{id}/rows/{rowId}/restore",
+        "post /showcase-datasets/{id}/rows/{rowId}/move",
+        "post /showcase-datasets/{id}/visits/book",
+        "post /showcase-datasets/{id}/visits/release",
+        "post /showcase-datasets/{id}/jobs/advance",
+        "post /showcase-datasets/{id}/jobs/{rowId}/retry",
       ],
     );
     expect(search?.parameters).toEqual([
@@ -109,5 +134,6 @@ describe("bootstrap", () => {
     });
     expect(paths["/admin/overview"]?.get?.parameters).toEqual([{ name: ADMIN_KEY_HEADER, in: "header", required: false }]);
     expect(paths["/todos/{id}"]?.get?.parameters).toEqual([{ name: "id", in: "path", required: true }]);
+    expect(Object.keys(paths["/todos/grid/export"]?.query?.responses["200"]?.content ?? {})).toEqual(["text/csv"]);
   });
 });

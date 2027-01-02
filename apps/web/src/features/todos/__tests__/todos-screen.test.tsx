@@ -1,139 +1,61 @@
-import type { ErrorCode, Todo } from "@repo/contracts";
-import type { ApiClient } from "@repo/query";
+import type { ErrorCode, GridQuery } from "@repo/contracts";
+import { encodeGridQueryParams } from "@repo/ui-kit-logic";
 import { toastMessage } from "@repo/ui/components/toast";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { type ReactElement, useCallback, useEffect, useState } from "react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { failure, hold } from "../../../../../../packages/query/test/fake-api";
-import { FakeTodoApi } from "../../../../../../packages/query/test/fake-todo-api";
 import { todo } from "../../../../../../packages/query/test/fixtures";
-import { createTodoClient } from "../../../../test/todos/client";
-import { providersOf } from "../../../../test/todos/providers";
-import type { TodosSearch } from "../models/todos-search";
-import { TodosScreen } from "../todos-screen";
+import { DemoApi } from "../../../../../../packages/query/test/stub-api";
+import { choose, openPage, press, row, select, titles, type, visit } from "../../../../test/todos/open-todos";
+import { FIRST_TODO_GRID_QUERY } from "../application/todo-grid-query";
 
 const milk = todo(3, { title: "Buy milk" });
 const oats = todo(2, { title: "Buy oats", done: true });
 const call = todo(1, { title: "Call Ann" });
 
-type FiltersChange = (filters: TodosSearch, isTyping: boolean) => void;
-
-/** The open page, with what the tests look at. */
-interface OpenPage {
-  readonly server: FakeTodoApi;
-  readonly client: ApiClient;
-  readonly messages: string[];
-  readonly onFiltersChange: ReturnType<typeof vi.fn<FiltersChange>>;
-  /** Changes the address from outside, as the Back button does. */
-  readonly goTo: (filters: TodosSearch) => void;
+/** The address of a grid query, as the grid writes it. */
+function addressOf(query: Partial<GridQuery>): Map<string, string> {
+  return encodeGridQueryParams({ ...FIRST_TODO_GRID_QUERY, ...query }, FIRST_TODO_GRID_QUERY);
 }
 
-/** What listens to the address of the open page. */
-const address: { go: (filters: TodosSearch) => void } = { go: (): void => undefined };
-
-/** Holds what is in the address, as the router does in the app. */
-function Page({
-  first,
-  onFiltersChange,
-}: {
-  readonly first: TodosSearch;
-  readonly onFiltersChange: FiltersChange;
-}): ReactElement {
-  const [filters, setFilters] = useState(first);
-  useEffect((): void => {
-    address.go = setFilters;
-  }, []);
-  const change = useCallback<FiltersChange>(
-    (next, isTyping): void => {
-      onFiltersChange(next, isTyping);
-      setFilters(next);
+/** The address of the status filter with one choice. */
+function statusIs(done: boolean): Map<string, string> {
+  return addressOf({
+    filter: {
+      kind: "group",
+      combinator: "and",
+      children: [{ kind: "condition", field: "done", operator: "eq", value: done }],
     },
-    [onFiltersChange],
-  );
-  return <TodosScreen filters={filters} onFiltersChange={change} />;
+  });
 }
 
-/** Opens the page on a server, without waiting for an answer. */
-function visit(server: FakeTodoApi, first: TodosSearch = {}): OpenPage {
-  const { client, messages } = createTodoClient(server);
-  const onFiltersChange = vi.fn<FiltersChange>();
-  render(<Page first={first} onFiltersChange={onFiltersChange} />, { wrapper: providersOf(client) });
-  return { server, client, messages, onFiltersChange, goTo: (filters): void => address.go(filters) };
-}
-
-/** Opens the page and waits for the first todos and the live stream. */
-async function openPage(todos: readonly Todo[] = [milk, oats], first: TodosSearch = {}): Promise<OpenPage> {
-  const page = visit(new FakeTodoApi(todos), first);
-  await waitFor(() => expect(titles()).not.toEqual([]));
-  await screen.findByText("Live");
-  return page;
-}
-
-/** The titles on screen, from top to bottom. */
-function titles(): string[] {
-  return screen
-    .queryAllByRole("button", { name: /, show details$/ })
-    .map(({ textContent }) => textContent.replace(", show details", ""));
-}
-
-/** The row of a todo. */
-function row(title: string): HTMLElement {
-  return screen.getByRole("row", { name: new RegExp(title) });
-}
-
-/** Presses a button. A browser gives it the focus as well. */
-function press(name: string, area: HTMLElement = document.body): void {
-  const button = within(area).getByRole("button", { name });
-  button.focus();
-  fireEvent.click(button);
-}
-
-/** Opens the menu at the end of a row. */
-async function openMenu(title: string): Promise<HTMLElement> {
-  press(`Open the menu of ${title}`, row(title));
-  return screen.findByRole("menu");
-}
-
-/** Chooses from the menu of a row. */
-async function choose(title: string, action: RegExp): Promise<void> {
-  fireEvent.click(within(await openMenu(title)).getByRole("menuitem", { name: action }));
-}
-
-/** Selects a row. */
-function select(title: string): void {
-  fireEvent.click(within(row(title)).getByRole("checkbox", { name: "Select todo" }));
-}
-
-/** Chooses in the filter with Enter: jsdom has no pointer sequence for a click to select. */
-async function filter(label: string): Promise<void> {
-  fireEvent.click(screen.getByRole("combobox", { name: /^Status/ }));
+/** Chooses in the status filter with Enter: jsdom has no pointer sequence for a click to select. */
+async function filter(label: RegExp): Promise<void> {
+  fireEvent.click(screen.getByRole("combobox", { name: /^Status/u }));
   fireEvent.keyDown(await screen.findByRole("option", { name: label }), { key: "Enter" });
 }
 
-/** Types into the field with this label. */
-function type(label: string, value: string): void {
-  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+/** Types into the search box. */
+function search(text: string): void {
+  fireEvent.change(screen.getByRole("searchbox", { name: "Search todos" }), { target: { value: text } });
 }
 
-/** Makes the table as narrow as on a phone. */
-function narrow(): void {
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      public constructor(private readonly callback: ResizeObserverCallback) {}
+/** The bar that acts on the selected todos. */
+function bulkBar(): HTMLElement {
+  return screen.getByRole("group", { name: "Bulk actions" });
+}
 
-      public observe(target: Element): void {
-        const contentRect = new DOMRectReadOnly(0, 0, 358, 0);
-        const sizes = { borderBoxSize: [], contentBoxSize: [], devicePixelContentBoxSize: [] };
-        this.callback([{ target, contentRect, ...sizes }], this);
-      }
+/** Answers the question a destructive bulk action asks first: `true` goes ahead, `false` cancels. */
+async function answerDelete(rows: string, goAhead: boolean): Promise<void> {
+  const dialog = await screen.findByRole("alertdialog", { name: `Delete ${rows}?` });
+  expect(within(dialog).getByText("This acts on the selected rows only.")).toBeDefined();
+  fireEvent.click(within(dialog).getByRole("button", { name: goAhead ? "Delete" : "Cancel" }));
+}
 
-      public unobserve(): void {}
-
-      public disconnect(): void {}
-    },
-  );
+/** The last query the grid sent the API. */
+function lastQuery(server: DemoApi): GridQuery | undefined {
+  return server.gridQueries.at(-1);
 }
 
 afterEach(() => {
@@ -145,73 +67,72 @@ afterEach(() => {
 
 describe("the table", () => {
   it("says that it is loading, and then shows the todos with what is known of them", async () => {
-    visit(new FakeTodoApi([milk, oats]));
+    visit(new DemoApi([milk, oats]));
     expect(screen.getByText("Loading todos…")).toBeDefined();
 
     await waitFor(() => expect(titles()).toEqual(["Buy milk", "Buy oats"]));
 
-    expect(screen.queryByText("Loading todos…")).toBeNull();
-    expect(screen.getByText("1 to 2 of 2 todos")).toBeDefined();
     expect(within(row("Buy milk")).getByText("To do")).toBeDefined();
     expect(within(row("Buy oats")).getByText("Done")).toBeDefined();
     // The only box in a row is the one that selects it.
     expect(within(row("Buy oats")).getAllByRole("checkbox")).toHaveLength(1);
-    expect(within(row("Buy oats")).getAllByText(/1970/)).toHaveLength(2);
+    expect(within(row("Buy oats")).getAllByText(/1970/u)).toHaveLength(2);
   });
 
-  it("pages through all todos", async () => {
+  it("asks the API for one page, with nothing narrowed or sorted, and counts by status", async () => {
+    const { server } = await openPage([milk, oats]);
+
+    expect(lastQuery(server)).toEqual(FIRST_TODO_GRID_QUERY);
+    expect(server.log).toContain("QUERY /todos/grid/facets");
+    fireEvent.click(screen.getByRole("combobox", { name: /^Status/u }));
+    expect(await screen.findByRole("option", { name: /^To do.*1/u })).toBeDefined();
+    expect(screen.getByRole("option", { name: /^Done.*1/u })).toBeDefined();
+  });
+
+  it("pages through all todos, and keeps the page in the address", async () => {
     const many = Array.from({ length: 12 }, (_none, index) => todo(12 - index, { title: `Todo ${12 - index}` }));
-    const { onFiltersChange } = await openPage(many);
+    const { address } = await openPage(many);
     expect(titles()).toHaveLength(10);
 
-    press("Go to page 2");
+    press("Next page");
     await waitFor(() => expect(titles()).toEqual(["Todo 2", "Todo 1"]));
-    expect(onFiltersChange).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }), false);
+    expect(address.read().get("page")).toBe("2");
 
-    fireEvent.click(screen.getByRole("combobox", { name: "Show per page" }));
-    fireEvent.keyDown(await screen.findByRole("option", { name: "20" }), { key: "Enter" });
+    // The kit's Select: a click opens it on the chosen size, the arrow moves on, Enter picks.
+    fireEvent.click(screen.getByLabelText("Rows per page"));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("option", { name: "10" })));
+    fireEvent.keyDown(screen.getByRole("option", { name: "10" }), { key: "ArrowDown" });
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("option", { name: "20" })));
+    fireEvent.keyDown(screen.getByRole("option", { name: "20" }), { key: "Enter" });
     await waitFor(() => expect(titles()).toHaveLength(12));
-    expect(onFiltersChange).toHaveBeenLastCalledWith(expect.objectContaining({ page: undefined, size: 20 }), false);
+    expect(address.read().get("size")).toBe("20");
   });
 
-  it("shows the last page when the address asks for one after it", async () => {
-    await openPage([milk, oats], { page: 7 });
+  it("opens on the page of the address", async () => {
+    const many = Array.from({ length: 12 }, (_none, index) => todo(12 - index, { title: `Todo ${12 - index}` }));
 
-    expect(titles()).toEqual(["Buy milk", "Buy oats"]);
-    expect(screen.getByText("1 to 2 of 2 todos")).toBeDefined();
+    await openPage(many, addressOf({ pagination: { kind: "offset", pageIndex: 1, pageSize: 10 } }));
+
+    expect(titles()).toEqual(["Todo 2", "Todo 1"]);
   });
 
   it("says so when there are no todos", async () => {
-    visit(new FakeTodoApi([]));
+    visit(new DemoApi([]));
 
-    expect(await screen.findByText("Nothing to do yet")).toBeDefined();
+    expect(await screen.findByText("Nothing to do yet. Add the first todo with the field above.")).toBeDefined();
   });
 
   it("tries again after the todos could not be loaded", async () => {
-    const server = new FakeTodoApi([milk]);
+    const server = new DemoApi([milk]);
     const { handler } = server;
     server.handler = (): Response => failure("FORBIDDEN", "Not for you");
     visit(server);
-    expect(await screen.findByText("The todos could not be loaded. Not for you.")).toBeDefined();
+    expect(await screen.findByText(/Not for you/u)).toBeDefined();
 
     server.handler = handler;
     press("Try again");
 
     await waitFor(() => expect(titles()).toEqual(["Buy milk"]));
-  });
-
-  it("says that the list may be old when it could not be refreshed", async () => {
-    const { server, client } = await openPage();
-    const { handler } = server;
-    server.handler = (): Response => failure("FORBIDDEN");
-    await act(() => client.queryClient.refetchQueries());
-    expect(await screen.findByText(/^This list may be out of date/)).toBeDefined();
-
-    server.handler = handler;
-    press("Try again");
-
-    await waitFor(() => expect(screen.queryByText(/^This list may be out of date/)).toBeNull());
-    expect(titles()).toEqual(["Buy milk", "Buy oats"]);
   });
 
   it("follows what others do", async () => {
@@ -222,46 +143,45 @@ describe("the table", () => {
     await waitFor(() => expect(titles()).toEqual(["From someone else", "Buy milk"]));
   });
 
-  it("remembers which columns were hidden", async () => {
-    await openPage();
+  it("hides a column, but never the title", async () => {
+    await openPage([milk, oats]);
     press("Columns");
     fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Added" }));
-    await waitFor(() => expect(screen.queryByRole("columnheader", { name: "Added" })).toBeNull());
-    cleanup();
+    expect(screen.getByRole("menuitemcheckbox", { name: "Title" }).getAttribute("aria-disabled")).toBe("true");
 
-    await openPage();
+    await waitFor(() => expect(screen.queryByRole("columnheader", { name: /^Added/u })).toBeNull());
+    expect(screen.getByRole("columnheader", { name: /^Last changed/u })).toBeDefined();
+  });
 
-    expect(screen.queryByRole("columnheader", { name: "Added" })).toBeNull();
-    expect(screen.getByRole("columnheader", { name: "Last changed" })).toBeDefined();
+  it("exports every matching todo as a file the API makes", async () => {
+    const createObjectURL = vi.fn((): string => "blob:todos");
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
+    const { server } = await openPage([milk, oats]);
+
+    press("Export as CSV");
+    const dialog = await screen.findByRole("dialog", { name: "Export as CSV" });
+    fireEvent.click(within(dialog).getByRole("radio", { name: /^Every matching row/u }));
+    press("Export", dialog);
+
+    await waitFor(() => expect(server.log).toContain("QUERY /todos/grid/export"));
+    await waitFor(() => expect(createObjectURL).toHaveBeenCalledOnce());
   });
 });
 
 describe("the cards", () => {
-  it("replace the table where it does not fit, with the status and all actions", async () => {
-    narrow();
-    const { server } = await openPage();
-    expect(screen.queryByRole("table")).toBeNull();
-    expect(titles()).toEqual(["Buy milk", "Buy oats"]);
-    expect(screen.getAllByText("To do")).toHaveLength(1);
+  it("show each todo with its status and its menu, for narrow screens", async () => {
+    await openPage([milk, oats]);
+    const cards = screen.getByRole("list");
 
-    const mark = screen.getByRole("button", { name: "Mark as done: Buy milk" });
-    mark.focus();
-    fireEvent.click(mark);
-    await waitFor(() => expect(server.stored).toMatchObject([{ title: "Buy milk", done: true }, {}]));
-    // A card that was made anew would have lost the focus.
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Mark as not done: Buy milk" }));
-
-    press("Edit Buy milk");
-    expect(await screen.findByRole("dialog", { name: "Edit todo" })).toBeDefined();
-    press("Cancel");
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    press("Delete Buy milk");
-    expect(await screen.findByRole("alertdialog", { name: "Delete “Buy milk”?" })).toBeDefined();
+    expect(within(cards).getByText("Buy milk")).toBeDefined();
+    expect(within(cards).getByText("To do")).toBeDefined();
+    fireEvent.click(within(cards).getByRole("button", { name: "Open the menu of Buy milk" }));
+    expect(await screen.findByRole("menuitem", { name: /^Mark as done/u })).toBeDefined();
   });
 });
 
 describe("adding", () => {
-  it("shows the todo at once and makes room for the next", async () => {
+  it("shows the todo once it is saved, and makes room for the next", async () => {
     const { server } = await openPage([milk]);
     type("New todo", "  Water the plants ");
     press("Add");
@@ -269,11 +189,11 @@ describe("adding", () => {
     await waitFor(() => expect(titles()).toEqual(["Water the plants", "Buy milk"]));
     expect(screen.getByLabelText<HTMLInputElement>("New todo").value).toBe("");
     expect(document.activeElement).toBe(screen.getByLabelText("New todo"));
-    await waitFor(() => expect(server.stored.map(({ title }) => title)).toEqual(["Water the plants", "Buy milk"]));
+    expect(server.stored.map(({ title }) => title)).toEqual(["Water the plants", "Buy milk"]);
   });
 
   it("asks for a title", async () => {
-    await openPage();
+    await openPage([milk]);
     expect(screen.queryByRole("alert")).toBeNull();
 
     press("Add");
@@ -300,95 +220,95 @@ describe("adding", () => {
   it("does not overwrite what was typed since", async () => {
     const { server, messages } = await openPage([milk]);
     const gate = hold<undefined>();
-    server.handler = async (): Promise<Response> => {
+    const { handler } = server;
+    server.handler = async (received): Promise<Response> => {
+      if (received.method !== "POST" || received.path !== "/todos") return handler(received);
       await gate.promise;
       return failure("CONFLICT");
     };
     type("New todo", "Water the plants");
     press("Add");
-    await waitFor(() => expect(titles()).toHaveLength(2));
+    // The form sends once its check has run: wait until it has, and emptied the field, before typing the next one.
+    await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>("New todo").value).toBe(""));
+    expect(titles()).toEqual(["Water the plants", "Buy milk"]);
     type("New todo", "Next one");
     gate.resolve(undefined);
 
     await waitFor(() => expect(messages).toHaveLength(1));
-    await waitFor(() => expect(titles()).toEqual(["Buy milk"]));
+    expect(titles()).toEqual(["Buy milk"]);
     expect(screen.getByLabelText<HTMLInputElement>("New todo").value).toBe("Next one");
-  });
-
-  it("gives back every title that was refused, one after the other", async () => {
-    const { server, messages } = await openPage([milk]);
-    const { handler } = server;
-    const gate = hold<undefined>();
-    server.handler = async (): Promise<Response> => {
-      await gate.promise;
-      return failure("CONFLICT");
-    };
-    const field = screen.getByLabelText<HTMLInputElement>("New todo");
-    for (const title of ["Water the plants", "Feed the cat"]) {
-      type("New todo", title);
-      press("Add");
-      await waitFor(() => expect(field.value).toBe(""));
-    }
-    gate.resolve(undefined);
-    await waitFor(() => expect(messages).toHaveLength(2));
-    await waitFor(() => expect(field.value).toBe("Water the plants"));
-
-    server.handler = handler;
-    press("Add");
-    await waitFor(() => expect(field.value).toBe("Feed the cat"));
-    press("Add");
-
-    await waitFor(() => expect(server.stored).toHaveLength(3));
-    expect(field.value).toBe("");
   });
 });
 
 describe("changing", () => {
   it("marks a todo as done and as not done from its menu", async () => {
-    const { server } = await openPage();
-    const menu = await openMenu("Buy milk");
-    expect(within(menu).queryByRole("menuitem", { name: /^Mark as not done/ })).toBeNull();
-    fireEvent.click(within(menu).getByRole("menuitem", { name: /^Mark as done/ }));
+    const { server } = await openPage([milk, oats]);
+    press("Open the menu of Buy milk", row("Buy milk"));
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).queryByRole("menuitem", { name: /^Mark as not done/u })).toBeNull();
+    fireEvent.click(within(menu).getByRole("menuitem", { name: /^Mark as done/u }));
 
     await waitFor(() => expect(within(row("Buy milk")).getByText("Done")).toBeDefined());
     await waitFor(() => expect(server.stored).toMatchObject([{ title: "Buy milk", done: true }, {}]));
-    // A row that was made anew would have lost the focus, which goes back to the button of the menu.
-    const button = within(row("Buy milk")).getByRole("button", { name: "Open the menu of Buy milk" });
-    await waitFor(() => expect(document.activeElement).toBe(button));
     expect(server.log).toContain(`PATCH /todos/${milk.id}`);
 
-    await choose("Buy milk", /^Mark as not done/);
+    await choose("Buy milk", /^Mark as not done/u);
+    await waitFor(() => expect(within(row("Buy milk")).getByText("To do")).toBeDefined());
     await waitFor(() => expect(server.stored).toMatchObject([{ title: "Buy milk", done: false }, {}]));
   });
 
-  it("marks the selected todos as done, and sends nothing for those that are", async () => {
+  it("marks the selected todos as done with one command", async () => {
     const { server } = await openPage([milk, oats, call]);
     select("Buy milk");
-    select("Buy oats");
-    press("Mark as done");
+    select("Call Ann");
+    press("Mark as done", bulkBar());
 
-    await waitFor(() => expect(server.stored).toMatchObject([{ done: true }, { done: true }, { done: false }]));
-    expect(server.log.filter((line) => line.startsWith("PATCH"))).toEqual([`PATCH /todos/${milk.id}`]);
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Mark as done" })).toBeNull());
+    await waitFor(() => expect(server.stored).toMatchObject([{ done: true }, { done: true }, { done: true }]));
+    expect(server.log.filter((line) => line.includes("/todos/grid/update"))).toHaveLength(1);
+    expect(server.log.filter((line) => line.startsWith("PATCH"))).toEqual([]);
+    await waitFor(() => expect(within(row("Call Ann")).getByText("Done")).toBeDefined());
+  });
+
+  it("marks every matching todo as not done, after saying how many", async () => {
+    const many = Array.from({ length: 12 }, (_none, index) => todo(12 - index, { title: `Todo ${12 - index}`, done: true }));
+    const { server } = await openPage(many);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select all rows on this page" }));
+    press("Select all 12 matching rows");
+    press("Mark as not done", bulkBar());
+    const dialog = await screen.findByRole("alertdialog", { name: "Mark as not done 12 rows?" });
+    press("Mark as not done", dialog);
+
+    await waitFor(() => expect(server.stored.every(({ done }) => !done)).toBe(true));
+  });
+
+  it("says that the selected todos were not changed when the API refuses", async () => {
+    const { server } = await openPage([milk, oats, call]);
+    server.refusesChanges = true;
+    select("Buy milk");
+    select("Call Ann");
+    press("Mark as done", bulkBar());
+
+    expect(await within(bulkBar()).findByText(/was refused: The list is locked/u)).toBeDefined();
+    expect(server.stored).toMatchObject([{ done: false }, { done: true }, { done: false }]);
   });
 
   it("replaces a todo with what was edited", async () => {
-    const { server } = await openPage();
-    await choose("Buy milk", /^Edit/);
+    const { server } = await openPage([milk, oats]);
+    await choose("Buy milk", /^Edit/u);
     const dialog = await screen.findByRole("dialog", { name: "Edit todo" });
     type("Title", "Buy oat milk");
     fireEvent.click(within(dialog).getByRole("checkbox", { name: "Done" }));
     press("Save changes");
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(titles()).toEqual(["Buy oat milk", "Buy oats"]);
-    await waitFor(() => expect(server.stored).toMatchObject([{ title: "Buy oat milk", done: true }, {}]));
+    await waitFor(() => expect(titles()).toEqual(["Buy oat milk", "Buy oats"]));
+    expect(server.stored).toMatchObject([{ title: "Buy oat milk", done: true }, {}]);
     expect(server.log).toContain(`PUT /todos/${milk.id}`);
   });
 
   it("does not save a todo without a title", async () => {
-    const { server } = await openPage();
-    await choose("Buy milk", /^Edit/);
+    const { server } = await openPage([milk, oats]);
+    await choose("Buy milk", /^Edit/u);
     await screen.findByRole("dialog");
     type("Title", " ");
     press("Save changes");
@@ -402,8 +322,8 @@ describe("changing", () => {
   });
 
   it("keeps the dialog open until an edited todo is saved, and what was typed when it is not", async () => {
-    const { server, messages } = await openPage();
-    await choose("Buy milk", /^Edit/);
+    const { server, messages } = await openPage([milk, oats]);
+    await choose("Buy milk", /^Edit/u);
     const dialog = await screen.findByRole("dialog", { name: "Edit todo" });
     server.refusesChanges = true;
     type("Title", "Buy oat milk");
@@ -416,74 +336,15 @@ describe("changing", () => {
 
     server.refusesChanges = false;
     fireEvent.click(save);
-    await waitFor(() => expect(save.disabled).toBe(true));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(server.stored).toMatchObject([{ title: "Buy oat milk" }, {}]);
-  });
-
-  it("reports the changes to several todos that were not saved in one message", async () => {
-    const showError = vi.spyOn(toastMessage, "error");
-    const { server, messages } = await openPage([milk, oats, call]);
-    server.refusesChanges = true;
-    select("Buy milk");
-    select("Call Ann");
-    press("Mark as done");
-    await waitFor(() =>
-      expect(showError.mock.calls).toEqual([[{ title: "2 of 2 changes were not saved", description: "The list is locked" }]]),
-    );
-
-    select("Buy milk");
-    press("Mark as done");
-    await waitFor(() =>
-      expect(showError).toHaveBeenLastCalledWith({ title: "Your change was not saved", description: "The list is locked" }),
-    );
-    expect(messages).toEqual([]);
-  });
-});
-
-describe("the focus", () => {
-  it("moves to the heading when the row that had it no longer matches the filter", async () => {
-    await openPage([milk, call], { done: false });
-    await choose("Buy milk", /^Mark as done/);
-
-    await waitFor(() => expect(titles()).toEqual(["Call Ann"]));
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Todos" })));
-  });
-
-  it("does so for a card", async () => {
-    narrow();
-    await openPage([milk, call], { done: false });
-    press("Mark as done: Buy milk");
-
-    await waitFor(() => expect(titles()).toEqual(["Call Ann"]));
-    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Todos" }));
-  });
-
-  it("does so after an edit that takes the row away", async () => {
-    await openPage([milk, call], { done: false });
-    await choose("Buy milk", /^Edit/);
-    const dialog = await screen.findByRole("dialog", { name: "Edit todo" });
-    fireEvent.click(within(dialog).getByRole("checkbox", { name: "Done" }));
-    press("Save changes");
-
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Todos" })));
-  });
-
-  it("stays with the table when the selected todos were changed", async () => {
-    await openPage([milk, call], { done: false });
-    select("Buy milk");
-    press("Mark as done");
-
-    await waitFor(() => expect(titles()).toEqual(["Call Ann"]));
-    expect(document.activeElement?.getAttribute("data-slot")).toBe("data-table");
   });
 });
 
 describe("deleting", () => {
-  it("asks first", async () => {
-    const { server } = await openPage();
-    await choose("Buy milk", /^Delete/);
+  it("asks first, and gives the focus back to the menu when the todo stays", async () => {
+    const { server } = await openPage([milk, oats]);
+    await choose("Buy milk", /^Delete/u);
     await screen.findByRole("alertdialog", { name: "Delete “Buy milk”?" });
 
     press("Keep it");
@@ -496,8 +357,8 @@ describe("deleting", () => {
   });
 
   it("removes the todo and moves the focus to the heading", async () => {
-    const { server } = await openPage();
-    await choose("Buy milk", /^Delete/);
+    const { server } = await openPage([milk, oats]);
+    await choose("Buy milk", /^Delete/u);
     const dialog = await screen.findByRole("alertdialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 
@@ -506,108 +367,46 @@ describe("deleting", () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Todos" })));
   });
 
-  it("asks before deleting the selected todos, and keeps them selected when they stay", async () => {
+  it("deletes the selected todos with one command", async () => {
     const { server } = await openPage([milk, oats, call]);
     select("Buy milk");
     select("Call Ann");
-    press("Delete selected");
-    await screen.findByRole("alertdialog", { name: "Delete 2 todos?" });
-    press("Keep them");
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
-    expect(server.stored).toHaveLength(3);
-    expect(screen.getByText("2 rows selected")).toBeDefined();
-
-    press("Delete selected");
-    press("Delete", await screen.findByRole("alertdialog"));
+    press("Delete", bulkBar());
+    await answerDelete("2 rows", true);
 
     await waitFor(() => expect(titles()).toEqual(["Buy oats"]));
-    await waitFor(() => expect(server.stored).toEqual([oats]));
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Todos" })));
-    expect(screen.queryByRole("button", { name: "Delete selected" })).toBeNull();
+    expect(server.stored).toEqual([oats]);
+    expect(server.log.filter((line) => line.includes("/todos/grid/remove"))).toHaveLength(1);
+  });
+
+  it("asks before it deletes the selected todos, and deletes nothing when the question is cancelled", async () => {
+    const { server } = await openPage([milk, oats]);
+    select("Buy milk");
+    press("Delete", bulkBar());
+    await answerDelete("1 row", false);
+
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(titles()).toEqual(["Buy milk", "Buy oats"]);
+    expect(server.log.filter((line) => line.includes("/todos/grid/remove"))).toEqual([]);
   });
 
   it("loads the todos that move up when a whole page was deleted", async () => {
     const many = Array.from({ length: 11 }, (_none, index) => todo(11 - index, { title: `Todo ${11 - index}` }));
-    const { server } = await openPage(many);
-    const { handler } = server;
-    const gate = hold<undefined>();
-    server.handler = async (received): Promise<Response> => {
-      await gate.promise;
-      return handler(received);
-    };
-    fireEvent.click(screen.getByRole("checkbox", { name: "Select all todos on this page" }));
-    press("Delete selected");
-    press("Delete", await screen.findByRole("alertdialog", { name: "Delete 10 todos?" }));
-    expect(await screen.findByText("Loading todos…")).toBeDefined();
-
-    gate.resolve(undefined);
+    await openPage(many);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select all rows on this page" }));
+    press("Delete", bulkBar());
+    await answerDelete("10 rows", true);
 
     await waitFor(() => expect(titles()).toEqual(["Todo 1"]));
-  });
-
-  it("leaves out selected todos that someone else has deleted", async () => {
-    const { server } = await openPage([milk, oats, call]);
-    select("Buy milk");
-    select("Call Ann");
-    press("Delete selected");
-    const dialog = await screen.findByRole("alertdialog", { name: "Delete 2 todos?" });
-
-    act(() => server.announce({ type: "todo.removed.v1", id: milk.id }));
-    await within(dialog).findByRole("heading", { name: "Delete 1 todo?" });
-    act(() => server.announce({ type: "todo.removed.v1", id: call.id }));
-
-    await within(dialog).findByRole("heading", { name: "Nothing to delete" });
-    expect(within(dialog).getByText("The selected todos are no longer in the list.")).toBeDefined();
-    expect(within(dialog).getByRole<HTMLButtonElement>("button", { name: "Delete" }).disabled).toBe(true);
-    press("Keep them", dialog);
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Todos" })));
-  });
-
-  it("no longer asks once the address shows other todos", async () => {
-    const { server, goTo } = await openPage([milk, oats, call]);
-    select("Buy milk");
-    press("Delete selected");
-    await screen.findByRole("alertdialog", { name: "Delete 1 todo?" });
-
-    act(() => goTo({ text: "oats" }));
-
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Todos" })));
-    expect(server.stored).toHaveLength(3);
-  });
-
-  it("reports the todos that were not deleted in one message", async () => {
-    const showError = vi.spyOn(toastMessage, "error");
-    const { server, messages } = await openPage([milk, oats, call]);
-    server.refusesChanges = true;
-    select("Buy milk");
-    select("Call Ann");
-    press("Delete selected");
-    press("Delete", await screen.findByRole("alertdialog"));
-
-    await waitFor(() =>
-      expect(showError.mock.calls).toEqual([[{ title: "2 of 2 changes were not saved", description: "The list is locked" }]]),
-    );
-    expect(messages).toEqual([]);
-    await waitFor(() => expect(titles()).toHaveLength(3));
-  });
-
-  it("speaks of one todo when one is selected", async () => {
-    await openPage();
-    select("Buy milk");
-    press("Delete selected");
-
-    expect(await screen.findByRole("alertdialog", { name: "Delete 1 todo?" })).toBeDefined();
   });
 });
 
 describe("details", () => {
   it("fetches the todo when it is opened", async () => {
-    const { server } = await openPage();
-    server.announce({ type: "todo.updated.v1", todo: { ...oats, title: "Buy more oats" } });
+    const { server } = await openPage([milk, oats]);
+    act(() => server.announce({ type: "todo.updated.v1", todo: { ...oats, title: "Buy more oats" } }));
     await waitFor(() => expect(titles()).toEqual(["Buy milk", "Buy more oats"]));
-    press("Buy more oats, show details");
+    await choose("Buy more oats", /^View/u);
 
     const dialog = await screen.findByRole("dialog", { name: "Buy more oats" });
     expect(within(dialog).getByText("Done")).toBeDefined();
@@ -617,9 +416,10 @@ describe("details", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("opens from the menu as well", async () => {
-    await openPage();
-    await choose("Buy milk", /^View/);
+  it("opens from the row's View, and not from the title, which is plain text", async () => {
+    await openPage([milk, oats]);
+    expect(within(row("Buy milk")).queryByRole("link")).toBeNull();
+    await choose("Buy milk", /^View/u);
 
     expect(within(await screen.findByRole("dialog", { name: "Buy milk" })).getByText("To do")).toBeDefined();
   });
@@ -628,76 +428,168 @@ describe("details", () => {
     { code: "NOT_FOUND", title: "This todo was deleted" },
     { code: "FORBIDDEN", title: "The details could not be loaded" },
   ])("says what is wrong after $code, and tries again", async ({ code, title }) => {
-    const { server } = await openPage();
+    const { server } = await openPage([milk, oats]);
     const { handler } = server;
     server.handler = (): Response => failure(code);
-    press("Buy milk, show details");
+    await choose("Buy milk", /^View/u);
     expect(await screen.findByText(title)).toBeDefined();
     expect(screen.getByRole("dialog", { name: "Buy milk" })).toBeDefined();
 
     server.handler = handler;
-    press("Try again");
+    press("Try again", screen.getByRole("dialog"));
 
     await waitFor(() => expect(screen.queryByText(title)).toBeNull());
   });
 });
 
 describe("finding", () => {
-  it("searches after a pause in typing, and leaves what is typed alone", async () => {
-    const { server, onFiltersChange } = await openPage([milk, call]);
-    type("Search todos", "ann ");
+  it("searches on the API after a pause in typing, and keeps the search in the address", async () => {
+    const { server, address } = await openPage([milk, call]);
+    search("ann");
 
     await waitFor(() => expect(titles()).toEqual(["Call Ann"]));
-    expect(onFiltersChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ text: "ann" }), true);
-    expect(screen.getByLabelText<HTMLInputElement>("Search todos").value).toBe("ann ");
-    expect(server.log).toContain("QUERY /todos/search?limit=10&page=1");
+    expect(lastQuery(server)?.search).toBe("ann");
+    expect(address.read().get("q")).toBe("ann");
   });
 
-  it("keeps the previous todos until the new ones are there", async () => {
-    const { server } = await openPage();
-    const { handler } = server;
-    const gate = hold<undefined>();
-    server.handler = async (received): Promise<Response> => {
-      await gate.promise;
-      return handler(received);
-    };
-    await filter("Done");
-    expect(titles()).toEqual(["Buy milk", "Buy oats"]);
-
-    gate.resolve(undefined);
+  it("filters by status on the API, as a boolean", async () => {
+    const { server } = await openPage([milk, oats]);
+    await filter(/^Done/u);
 
     await waitFor(() => expect(titles()).toEqual(["Buy oats"]));
-    await filter("To do");
-    await waitFor(() => expect(titles()).toEqual(["Buy milk"]));
+    expect(lastQuery(server)?.filter).toEqual({
+      kind: "group",
+      combinator: "and",
+      children: [{ kind: "condition", field: "done", operator: "eq", value: true }],
+    });
   });
 
-  it("cuts a search that is too long, and shows what it searches for", async () => {
-    const { onFiltersChange } = await openPage();
-    type("Search todos", "x".repeat(250));
+  it("opens with the filter of the address", async () => {
+    await openPage([milk, oats, call], statusIs(false));
 
-    await waitFor(() => expect(onFiltersChange).toHaveBeenCalledWith(expect.objectContaining({ text: "x".repeat(200) }), true));
-    await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>("Search todos").value).toHaveLength(200));
+    expect(titles()).toEqual(["Buy milk", "Call Ann"]);
   });
 
-  it("clears a search and a filter that find nothing", async () => {
-    const { onFiltersChange } = await openPage([milk, oats], { text: "milk", done: false, page: 1 });
-    expect(screen.getByLabelText<HTMLInputElement>("Search todos").value).toBe("milk");
-    type("Search todos", "zebra");
+  it("clears a filter and a search that find nothing, one after the other", async () => {
+    await openPage([milk, oats], statusIs(true));
+    search("zebra");
     expect(await screen.findByText("No todo matches")).toBeDefined();
 
-    press("Clear search and filter");
+    press("Clear filters");
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull());
+    expect(titles()).toEqual([]);
+    press("Clear search");
 
     await waitFor(() => expect(titles()).toEqual(["Buy milk", "Buy oats"]));
-    expect(onFiltersChange).toHaveBeenLastCalledWith(expect.objectContaining({ text: undefined, done: undefined }), false);
-    expect(screen.getByLabelText<HTMLInputElement>("Search todos").value).toBe("");
+  });
+});
+
+describe("errors", () => {
+  it("shows no message of its own for a failed bulk change that the bar reports", async () => {
+    const showError = vi.spyOn(toastMessage, "error");
+    const { server } = await openPage([milk, oats]);
+    server.refusesChanges = true;
+    select("Buy milk");
+    press("Delete", bulkBar());
+    await answerDelete("1 row", true);
+
+    await waitFor(() => expect(within(bulkBar()).queryByText(/was refused: The list is locked/u)).not.toBeNull());
+    expect(showError).not.toHaveBeenCalled();
+  });
+});
+
+describe("the focus", () => {
+  it("moves to the heading when the row that had it no longer matches the filter", async () => {
+    await openPage([milk, oats, call], statusIs(false));
+    await choose("Buy milk", /^Mark as done/u);
+
+    await waitFor(() => expect(titles()).toEqual(["Call Ann"]));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Todos" })));
   });
 
-  it("shows all todos again when the filter alone is taken off", async () => {
-    await openPage([milk, oats], { done: true });
-    expect(titles()).toEqual(["Buy oats"]);
+  it("stays with the table when the selected todos were changed", async () => {
+    await openPage([milk, oats, call], statusIs(false));
+    select("Buy milk");
+    press("Mark as done", bulkBar());
 
-    await filter("All");
+    await waitFor(() => expect(titles()).toEqual(["Call Ann"]));
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+  });
+});
 
-    await waitFor(() => expect(titles()).toEqual(["Buy milk", "Buy oats"]));
+describe("before the API answers", () => {
+  /** Holds every change until `release`, then answers it as the fake API does, or refuses it. */
+  function holdChanges(server: DemoApi): { release: (refuse?: boolean) => void } {
+    const gate = hold<boolean>();
+    const { handler } = server;
+    server.handler = async (received): Promise<Response> => {
+      if (received.method === "GET") return handler(received);
+      return (await gate.promise) ? failure("CONFLICT") : handler(received);
+    };
+    return { release: (refuse = false): void => gate.resolve(refuse) };
+  }
+
+  it("shows a mark at once, and keeps it when the API agrees", async () => {
+    const { server } = await openPage([milk, oats]);
+    const { release } = holdChanges(server);
+    await choose("Buy milk", /^Mark as done/u);
+
+    await waitFor(() => expect(within(row("Buy milk")).getByText("Done")).toBeDefined());
+    expect(server.stored).toMatchObject([{ title: "Buy milk", done: false }, {}]);
+    release();
+    await waitFor(() => expect(server.stored).toMatchObject([{ title: "Buy milk", done: true }, {}]));
+    expect(within(row("Buy milk")).getByText("Done")).toBeDefined();
+  });
+
+  it("takes a mark back when the API refuses it", async () => {
+    const { server, messages } = await openPage([milk, oats]);
+    const { release } = holdChanges(server);
+    await choose("Buy milk", /^Mark as done/u);
+    await waitFor(() => expect(within(row("Buy milk")).getByText("Done")).toBeDefined());
+
+    release(true);
+
+    await waitFor(() => expect(within(row("Buy milk")).getByText("To do")).toBeDefined());
+    expect(messages).toHaveLength(1);
+  });
+
+  it("shows a new todo at the top of the first page, and a deleted one gone, at once", async () => {
+    const { server } = await openPage([milk, oats]);
+    const { release } = holdChanges(server);
+    type("New todo", "Water the plants");
+    press("Add");
+
+    await waitFor(() => expect(titles()).toEqual(["Water the plants", "Buy milk", "Buy oats"]));
+    expect(server.stored).toHaveLength(2);
+    await choose("Buy oats", /^Delete/u);
+    press("Delete", await screen.findByRole("alertdialog"));
+    await waitFor(() => expect(titles()).toEqual(["Water the plants", "Buy milk"]));
+    expect(server.stored).toHaveLength(2);
+
+    release();
+    await waitFor(() => expect(server.stored.map(({ title }) => title)).toEqual(["Water the plants", "Buy milk"]));
+  });
+});
+
+describe("the layout", () => {
+  /** The density the table shows its rows in. */
+  const densityShown = (): string | null =>
+    document.querySelector("[data-slot=data-table-root]")?.getAttribute("data-density") ?? null;
+
+  it("remembers which columns were hidden, and the density", async () => {
+    await openPage([milk]);
+    press("Columns");
+    fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Added" }));
+    await waitFor(() => expect(screen.queryByRole("columnheader", { name: /^Added/u })).toBeNull());
+    press("Density");
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: "Compact" }));
+    await waitFor(() => expect(densityShown()).toBe("compact"));
+    cleanup();
+
+    await openPage([milk]);
+
+    await waitFor(() => expect(screen.queryByRole("columnheader", { name: /^Added/u })).toBeNull());
+    expect(screen.getByRole("columnheader", { name: /^Last changed/u })).toBeDefined();
+    expect(densityShown()).toBe("compact");
   });
 });

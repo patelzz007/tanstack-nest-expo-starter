@@ -59,7 +59,7 @@ const NO_SERVER_ONLY: ImportPattern[] = [
       "Rule 60 §10.1: Node's modules do not run in a browser or on a phone. In a TanStack Start app, put server code in src/server.ts or a `*.server.ts` file; in a shared package, keep it in a Node-only entry.",
   },
   {
-    regex: "^@repo/(seo/compression|quality-gates|showcase-generator|upstream-sync)(/|$)",
+    regex: "^@repo/(seo/compression|quality-gates|showcase-generator|upstream-sync|grid-engine)(/|$)",
     message:
       "Rule 60 §18: this module runs only in Node (a server or the build). Import it from src/server.ts or a `*.server.ts` file, or from a build script.",
   },
@@ -138,6 +138,31 @@ const PACKAGE = [...NO_APPS, ...TEST_ONLY_AUTH];
 /** What a package that runs in a browser or on a phone refuses. */
 const NEUTRAL_PACKAGE = [...PACKAGE, ...NO_PRISMA, ...NO_BACKEND, ...NO_SERVER_ONLY];
 
+/**
+ * The UI kit renders; it never fetches or routes (#51, ADR-0034). A component takes data and callbacks, or a port such
+ * as `GridQueryPort`, and the app wires @repo/query and its router into it at the composition root.
+ */
+const UI_HAS_NO_DATA_ACCESS: ImportPattern[] = [
+  {
+    regex:
+      "^(@repo/query|@tanstack/(query-[^/]+|react-query[^/]*|react-router[^/]*|router-[^/]+|react-start[^/]*|start-[^/]+))(/|$)",
+    message:
+      "ADR-0034: @repo/ui renders and never fetches or routes. Take data and callbacks, or a port such as GridQueryPort, as props; the app wires @repo/query and its router into the component where it composes the screen.",
+  },
+];
+
+/**
+ * The data grid's domain is plain TypeScript (#51, ADR-0034): no React, no React Native, no TanStack adapter, no kit
+ * and no data layer, so the web kit, the native kit and the server can all use it.
+ */
+const DOMAIN_IS_FRAMEWORK_FREE: ImportPattern[] = [
+  {
+    regex: `^(react|react-dom|@tanstack/react-[^/]+|@repo/(ui|ui-native|query))(/|$)|${REACT_NATIVE}`,
+    message:
+      "ADR-0034: the data grid's domain is framework-free. Keep React and TanStack's adapters in packages/ui/src/internal/data-grid, and reach the outside world through a port in src/data-grid/ports.",
+  },
+];
+
 /** Inside @repo/auth, a relative path to src/testing is refused too; the testing entry itself uses its own files. */
 const AUTH_SHIPS_NO_FAKE: ImportPattern[] = [
   {
@@ -192,6 +217,34 @@ const QUERY_ON_EVERY_PLATFORM: ImportPattern[] = [
   { regex: "^node:", message: "@repo/query runs in a browser and on a phone too: no Node-only module." },
 ];
 
+/** The globals only a browser has (the DOM, its storage, its scheduling and its file objects), refused in shared code. */
+const BROWSER_ONLY_GLOBALS = [
+  "window",
+  "document",
+  "navigator",
+  "location",
+  "localStorage",
+  "sessionStorage",
+  "HTMLElement",
+  "Element",
+  "Node",
+  "Image",
+  "requestAnimationFrame",
+  "cancelAnimationFrame",
+  "requestIdleCallback",
+  "matchMedia",
+  "getComputedStyle",
+  "ResizeObserver",
+  "IntersectionObserver",
+  "MutationObserver",
+  "Blob",
+  "File",
+  "FileReader",
+  "Worker",
+  "DOMParser",
+  "XMLSerializer",
+];
+
 /** Turns pattern sets into the setting of `no-restricted-imports`. */
 function restrictImports(...sets: ImportPattern[][]): ["error", { patterns: ImportPattern[] }] {
   return ["error", { patterns: sets.flat() }];
@@ -212,6 +265,8 @@ export default defineConfig({
       "packages/database/src/prisma/contract.*",
       "packages/tokens/generated/**",
       "apps/mobile/assets/launch-colors.json",
+      // Written by the showcase datasets' generator, one row per line (apps/api/src/contexts/showcase-datasets/data/README.md).
+      "apps/api/src/contexts/showcase-datasets/data/*.json",
       "**/uniwind-types.d.ts",
       "packages/ui/upstream/**",
       "rules/**",
@@ -321,12 +376,19 @@ export default defineConfig({
         files: ["packages/{contracts,tokens,ui-kit-logic,seo}/src/**"],
         rules: { "no-restricted-imports": restrictImports(NEUTRAL_PACKAGE) },
       },
+      {
+        files: ["packages/ui-kit-logic/src/data-grid/**"],
+        rules: { "no-restricted-imports": restrictImports(NEUTRAL_PACKAGE, DOMAIN_IS_FRAMEWORK_FREE) },
+      },
       // @repo/seo's compression and testing entries are for a server and for tests, which run in Node.
       {
         files: ["packages/seo/src/{compression,testing}.ts"],
         rules: { "no-restricted-imports": restrictImports(PACKAGE, NO_PRISMA, NO_BACKEND) },
       },
-      { files: ["packages/ui/src/**"], rules: { "no-restricted-imports": restrictImports(NEUTRAL_PACKAGE, NO_NATIVE) } },
+      {
+        files: ["packages/ui/src/**"],
+        rules: { "no-restricted-imports": restrictImports(NEUTRAL_PACKAGE, NO_NATIVE, UI_HAS_NO_DATA_ACCESS) },
+      },
       { files: ["packages/ui-native/src/**"], rules: { "no-restricted-imports": restrictImports(NEUTRAL_PACKAGE, NO_DOM) } },
       // @repo/auth (#27) runs in the browsers and on the phone, except its web forms (src/web), which only web and admin
       // import: its package.json says so in "repo.entries", and these blocks hold the rest of the package to it. The
@@ -387,12 +449,32 @@ export default defineConfig({
           "no-restricted-imports": restrictImports(MOBILE_APP, AUTH_GATEWAY_VIA_THE_APPLICATION, SCREENS_USE_THE_APPLICATION),
         },
       },
+      // The showcase's examples read the API through the showcase's application layer, which alone knows @repo/query (#51).
+      {
+        files: ["apps/admin/src/features/showcase/**"],
+        rules: { "no-restricted-imports": restrictImports(WEB_APP, NO_SERVER_ONLY, SCREENS_USE_THE_APPLICATION) },
+      },
+      {
+        files: ["apps/admin/src/features/showcase/application/*.ts"],
+        rules: { "no-restricted-imports": restrictImports(WEB_APP, NO_SERVER_ONLY, TODOS_APPLICATION_ALLOWLIST) },
+      },
       {
         files: ["apps/{web,admin}/src/features/todos/application/**"],
         rules: { "no-restricted-imports": restrictImports(WEB_APP, NO_SERVER_ONLY, TODOS_APPLICATION_ALLOWLIST) },
       },
       {
         files: ["apps/mobile/src/features/todos/application/**"],
+        rules: { "no-restricted-imports": restrictImports(MOBILE_APP, TODOS_APPLICATION_ALLOWLIST) },
+      },
+      // The phone's showcase reads the API through its own application layer, which alone knows @repo/query (#51).
+      {
+        files: ["apps/mobile/src/features/showcase/**"],
+        rules: {
+          "no-restricted-imports": restrictImports(MOBILE_APP, AUTH_GATEWAY_VIA_THE_APPLICATION, SCREENS_USE_THE_APPLICATION),
+        },
+      },
+      {
+        files: ["apps/mobile/src/features/showcase/application/*.ts"],
         rules: { "no-restricted-imports": restrictImports(MOBILE_APP, TODOS_APPLICATION_ALLOWLIST) },
       },
       {
@@ -431,13 +513,16 @@ export default defineConfig({
       // Code the phone runs. Hermes, the engine of Expo Go and the phone app, lacks the methods that change an array by
       // copy, and Jest runs on Node, which has them, so only a phone would see the crash. `with` is left out: other
       // APIs have a `with` method too, so a ban on the name would hit them. `findLast` and `findLastIndex` are fine.
-      // Only the tests' block below sets `no-restricted-properties` again for these files; any other would replace this.
+      // @repo/ui-kit-logic is here too: its package.json lists react-native among its runtimes, and the native kit runs
+      // its data grid domain (packages/ui/docs/data-grid/NATIVE-COMPATIBILITY.md). Only the tests' block below sets
+      // `no-restricted-properties` again for these files; any other would replace this.
       {
         files: [
           "apps/mobile/src/**",
           "packages/auth/src/**",
           "packages/contracts/src/**",
           "packages/query/src/**",
+          "packages/ui-kit-logic/src/**",
           "packages/ui-native/src/**",
         ],
         rules: {
@@ -455,12 +540,58 @@ export default defineConfig({
               property: "toSpliced",
               message: "Hermes lacks `toSpliced`. Copy the array, then splice the copy as a statement: `copy.splice(...)`.",
             },
+            {
+              object: "Intl",
+              property: "RelativeTimeFormat",
+              message:
+                "Hermes lacks `Intl.RelativeTimeFormat`. Write the words from the i18n pack, as the native RelativeTime does, or use date-fns's formatDistance.",
+            },
+            {
+              object: "Intl",
+              property: "PluralRules",
+              message:
+                "Hermes lacks `Intl.PluralRules`. Choose the plural in the message pack, or pass the count to formatMessage.",
+            },
+            {
+              object: "Intl",
+              property: "ListFormat",
+              message: "Hermes lacks `Intl.ListFormat`. Join the items with the i18n pack's separators.",
+            },
+            {
+              object: "Intl",
+              property: "DisplayNames",
+              message: "Hermes lacks `Intl.DisplayNames`. Keep the names as data, as phone-countries does.",
+            },
+            {
+              object: "Intl",
+              property: "Segmenter",
+              message: "Hermes lacks `Intl.Segmenter`. Split on code points (`Array.from(text)`).",
+            },
+            {
+              object: "Intl",
+              property: "Locale",
+              message: "Hermes lacks `Intl.Locale`. Pass the BCP 47 tag as text.",
+            },
+          ],
+        },
+      },
+      // Shared code also runs on a phone and on a server, where there is no DOM: no browser global in @repo/contracts or
+      // @repo/ui-kit-logic. A browser adapter lives in @repo/ui and reaches the shared code through a port (ADR-0034).
+      {
+        files: ["packages/contracts/src/**", "packages/ui-kit-logic/src/**"],
+        rules: {
+          "no-restricted-globals": [
+            "error",
+            ...BROWSER_ONLY_GLOBALS.map((name) => ({
+              name,
+              message: `\`${name}\` exists only in a browser. Shared code runs on a phone and a server too: take what it needs through a port in src/data-grid/ports, and let @repo/ui adapt the browser.`,
+            })),
           ],
         },
       },
       // A test runs on Node under Jest or Vitest, never on a phone, and is not a route or a screen (rule 11 puts it beside
       // the code it tests, so the two blocks above match it).
-      { files: ["**/__tests__/**"], rules: { "no-restricted-properties": "off" } },
+      { files: ["**/__tests__/**"], rules: { "no-restricted-properties": "off", "no-restricted-globals": "off" } },
       // The layers of a bounded context of the API depend inward only: presentation and infrastructure on the
       // application, the application on the domain, and the domain on nothing.
       {
@@ -533,7 +664,10 @@ export default defineConfig({
         files: ["packages/*/src/**/__tests__/**", "packages/*/__tests__/**"],
         rules: { "no-restricted-imports": restrictImports(NO_APPS) },
       },
-      { files: ["packages/ui/src/**/__tests__/**"], rules: { "no-restricted-imports": restrictImports(NO_APPS, NO_NATIVE) } },
+      {
+        files: ["packages/ui/src/**/__tests__/**"],
+        rules: { "no-restricted-imports": restrictImports(NO_APPS, NO_NATIVE, UI_HAS_NO_DATA_ACCESS) },
+      },
       { files: ["packages/ui-native/src/**/__tests__/**"], rules: { "no-restricted-imports": restrictImports(NO_APPS, NO_DOM) } },
       {
         // WEB_APP without TEST_ONLY_AUTH: a test may use @repo/auth/testing, the fake gateway.
@@ -553,10 +687,7 @@ export default defineConfig({
         },
       },
       {
-        files: [
-          "packages/ui/src/components/cascader/cascader-virtual.tsx",
-          "packages/ui/src/components/data-grid/data-grid-table-virtual.tsx",
-        ],
+        files: ["packages/ui/src/components/cascader/cascader-virtual.tsx"],
         rules: {
           "react/incompatible-library": "off",
         },

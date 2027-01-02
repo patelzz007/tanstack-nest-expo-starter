@@ -1,73 +1,73 @@
 ## When to use
 
 - Lists of records people search, filter, sort, page and act on: orders, merchants, members, invoices
-- Admin screens with row actions, bulk actions, export, and columns people hide, pin, resize or move
+- Admin screens with row actions, bulk actions, and columns people hide, pin, resize or move
 - Lists backed by an API, a page at a time or as an endless feed
-- Records that hold records (a tree), or rows that open to show more (a detail row or a sub-table)
+- Records that hold records (a tree), or rows that open to show more (a detail row, a side sheet or a sub-table)
+- Figures read at a glance: totals, groups, a pivot, heatmaps and trends
 
 ## When not to use
 
 - A short static list with nothing to search or sort: use [Table](/components/table)
-- A grid of cells people select in blocks, copy, paste and fill, like a spreadsheet: use [Spreadsheet](/components/spreadsheet)
+- A grid of cells people edit, select in blocks, copy, paste and fill, like a spreadsheet: use [Spreadsheet](/components/spreadsheet)
 
 ## Notes
 
-- Every table needs three props: `data`, `columns` and `getRowId`. Each other prop switches one job on, and the job is off while its prop is absent
-- Keep `columns`, `filters`, `rowActions` and the other option objects stable (module constants or `useMemo`): a new object on every render redraws the table
+- Every table needs a `source`, `columns` and `getRowId`, and a name (`aria-label` or `caption`). Each job is a feature in `features`; a job whose feature is not listed is not in the table at all
+- Keep `columns` and `features` at module scope: the feature list is read once, and the engine rebuilds its columns when the array changes
 - The page owns everything about the domain (columns, filters, actions, wording) and the table only draws it
-- Rows are always named by their id, never by their position, so a tick or an edit follows its row through a sort, a filter or a page
+- Rows are always named by their id, never by their position, so a tick or a focus follows its row through a sort, a filter or a page
+- Actions that change data are commands sent to a port, which applies them, refuses them with a reason, or reports a conflict
 
 ## Data Table: the kit's one table for records
 
-`DataTable` is the only table a page imports for a list of records. It is built on TanStack Table and covers the toolbar (search and filters), sorting, paging, row actions, bulk selection, export, column controls, inline editing, drag to reorder, tree rows, detail rows, pinned rows, footer totals, virtualised rows and columns, mobile cards, and loading, empty and error states. It reads client data, one server page at a time, or an endless feed.
+`DataTable` is the only table a page imports for a list of records. It is built on TanStack Table v9, and each job is a feature registered in `features`: search and filters, sorting, paging and infinite scroll, row and bulk actions, column visibility, pinning, sizing, ordering and groups, tree rows, detail rows and side sheets, pinned rows, draft rows and row status, aggregation, totals, grouping and pivots, density, mobile cards, virtualised rows and columns, and keyboard navigation. It reads local rows or a server source, and shows loading, refreshing, stale, empty and error states.
 
 ### What is Data Table?
 
-One component for the list screens of an admin app. You pass the rows, the column definitions and one prop per job you want done. It draws the table, the toolbar, the pager and the states, with every string taken from the kit's language pack.
+One component for the list screens of an admin app. You pass the rows, the column definitions and the features you want. It draws the table, the toolbar, the pager and the states, with every string taken from each feature's labels.
 
 ### Why use Data Table?
 
-Every list screen needs the same jobs done, and building them per screen drifts in behaviour and look. `DataTable` gives each screen the same keyboard support, the same accessibility and the same wording, and remembers each reader's column choices.
+Every list screen needs the same jobs done, and building them per screen drifts in behaviour and look. `DataTable` gives each screen the same keyboard support, the same accessibility and the same wording, and a table carries only the features it lists.
 
 ### Data Table features
 
-- **Search and filters.** `search` over named columns; `filters` of kind `select` or `multi-select`, each option with its row count, and `date-range` for a span of days.
-- **Sorting and paging.** `sorting` sets the starting sort and the click cycle; `paging` sets the page sizes.
-- **Three sources.** `source` is `client` (default), `server` (one `query` object the page owns) or `infinite`.
-- **Row and bulk actions.** `rowActions` for the menu on each row; `selection` for checkboxes, bulk actions and delete.
-- **Export.** `exporting` writes CSV, JSON, PDF or a spreadsheet of the ticked rows or every matching row.
-- **Columns.** `columnControls` lets readers hide, pin, resize and move columns.
-- **Editing and reordering.** `editing` for in-place cell edits; `rowReorder` for a drag grip on every row.
-- **Row structure.** `tree`, `detail`, `rowPinning` and `rowStatus`.
-- **Look.** `layout` for density, stripes, borders, sticky header and height; `virtualize` for long or wide tables; `mobileCard` for a table narrower than 640px (a phone, or a narrow panel).
-- **Remembering.** `preferences` saves each reader's choices under a key.
+- **Search and filters.** `globalSearch()` over the columns; `filtering({ columns })` with `select`, `multi-select`, `text` and `date-range` editors.
+- **Sorting and paging.** `sorting()` and `pagination({ pageSizes })`, with the starting sort and page in `initialState`; `infiniteScroll()` for an endless feed.
+- **Rows from the server.** A `source` port the grid sends each query to (page, sort, filters, search, groups, totals) and that answers a page; there is no `data` prop, so nothing is sorted or filtered in the browser.
+- **Row and bulk actions.** `rowActions({ actions })` for the menu on each row; `rowSelection()` and `bulkActions({ port })` for acting on many rows.
+- **Columns.** `columnVisibility()`, `columnPinning()`, `columnSizing()`, `columnOrdering()` and `columnGroups()`.
+- **Rows.** `expanding()` for tree rows, `detailPanel()`, `sideSheet()`, `rowPinning()`, `rowReorder()`, `draftRows()` and `rowStatus()`.
+- **Analytics.** `aggregation()`, `totals()`, `grouping()`, `conditionalFormatting()`, `pivotPreset()` and the cell renderers.
+- **Look and scale.** `density()`, `mobileCards()` for phones, `virtualization()` for long or wide tables, and `maxHeight`.
 
 ## Integrating with other components
 
-Status cells use [Badge](/components/badge)s, the row menu is a [Dropdown Menu](/components/dropdown-menu), a destructive bulk action confirms with an [Alert Dialog](/components/alert-dialog), and a query builder such as [Filters](/components/filters) sits in the toolbar through `toolbar.extra`. The dashboard home page shows the Kitchen Sink example above.
+Status cells use [Badge](/components/badge)s or the kit's cell renderers, the row menu is a [Dropdown Menu](/components/dropdown-menu), and a query builder such as [Filters](/components/filters) sits above the table. The dashboard home page shows the Kitchen Sink example above.
 
 ## Frequently asked questions
 
 ### Data Table or Spreadsheet?
 
-`DataTable` for a list of records with a toolbar, a pager and actions. [Spreadsheet](/components/spreadsheet) for a grid of cells with range selection, copy and paste, and drag to fill.
+`DataTable` for a list of records with a toolbar, a pager and actions. [Spreadsheet](/components/spreadsheet) for a grid of cells people edit, with range selection, copy and paste, drag to fill, formulas and undo.
 
 ### How do I connect it to an API?
 
-Pass `source={{ mode: "server", totalCount, query, onQueryChange }}`. The page owns the one `query` object (page, page size, sort, filters, search), usually in the URL, and fetches again when the table reports a change.
+Pass a `source`: a read port whose `load(query, { signal })` answers a page for the grid's query (page, page size, sort, filters, search) and never throws. Control the slices the address holds (`sorting`, `pagination`, …) so the URL stays the source of truth. A port that already holds the page gives it through `peek(query)`, so a server-rendered table carries its rows.
 
 ### Does it remember people's column choices?
 
-Yes: pass `preferences={{ key }}`, and the hidden, pinned, moved and resized columns, the sort and the page size survive a reload. Pass `storage` to keep them somewhere other than the browser.
+The choices are part of the table's state, so a page can save them through `onStateChange` and pass them back in `initialState` (the Saved preferences example). Saved views arrive with the `savedViews()` feature.
 
-### How do I make a column editable?
+### How do I make a cell editable?
 
-Declare `meta: { cellEdit: {} }` on the column and pass `editing={{ onCellEdit }}`. Give `cellEdit` a `parse` function to turn typed text into the column's value, or to refuse it, and a `validate` function to show a message under the editor until the value is fixed.
+`DataTable` edits no cells. Use [Spreadsheet](/components/spreadsheet) for editing in place, or edit a row in a `sideSheet()` or a `draftRows()` editor and send the change as a command.
 
-### How do I save an edit to the server?
+### How do I save a change to the server?
 
-Return the save's promise from `onCellEdit`. The cell is marked while it saves. If the promise rejects, `onCellEdit` is called again with `source: "revert"` and the old value, the cell is marked as failed, and the failure is announced. Add `history: true` for Undo and Redo: they come back through `onCellEdit` with `source: "undo"` or `"redo"`.
+Send it as a command through a port (`bulkActions({ port })`, `rowActions({ port })`, `rowReorder({ onMove })`, `draftRows({ port })`). The port answers applied, rejected with a reason, or conflict; the table shows the action busy while it runs and the reason with Try again when it is refused.
 
 ### Is it accessible?
 
-It draws a real table. Sortable headers announce their sort, checkboxes and menus are labelled, a clickable row is reachable with the keyboard, and selection and paging are announced as they change.
+It draws a real table, or with `keyboardNavigation()` a grid with one tab stop. Sort buttons announce their sort, checkboxes, menus and handles are named, a bounded table's scroll box is reachable by keyboard, and selection, paging and command results are announced as they change.

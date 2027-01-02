@@ -1,65 +1,42 @@
-import { DataTable, type DataTableFooter } from "@repo/ui/components/data-table";
-import * as React from "react";
+import { DocumentSectionRowSchema } from "@repo/contracts/showcase";
+import { aggregation, DataTable, totals } from "@repo/ui/components/data-table";
+import type * as React from "react";
 
-import { DOCUMENT_SECTIONS, getSectionId, SECTION_COLUMNS, type DocumentSection } from "./data-table-sample";
+import { useShowcaseDatasetAnalytics } from "@/features/showcase/application/showcase-dataset-source";
 
-const SHOWN_SECTION_COUNT = 8;
-const SECTIONS: readonly DocumentSection[] = DOCUMENT_SECTIONS.slice(0, SHOWN_SECTION_COUNT);
-
-interface PageTotals {
-  readonly target: number;
-  readonly limit: number;
-}
-
-const NO_PAGES: PageTotals = { target: 0, limit: 0 };
-
-function addSection(totals: PageTotals, section: DocumentSection): PageTotals {
-  return { target: totals.target + section.target, limit: totals.limit + section.limit };
-}
-
-function isDone(section: DocumentSection): boolean {
-  return section.status === "Done";
-}
-
-const pages = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+import { DataTableFrame } from "./data-table-frame";
+import { FIRST_EIGHT_SECTIONS, getSectionId, SECTION_COLUMN_DEFS } from "./data-table-sample";
 
 /**
- * Rows under the body, each keyed by column id: a column with no entry stays empty. The table only draws them; the
- * example works the figures out, so a total can be a sum, an average or anything else.
+ * The page budget's measures: the sum and the average of the target and the limit. The table works the figures out
+ * exactly from the rows, so a total never drifts from what the rows say.
+ */
+const FEATURES = [
+  aggregation({
+    measures: [
+      { column: "target", aggregations: ["sum", "average"] },
+      { column: "limit", aggregations: ["sum", "average"] },
+    ],
+  }),
+  totals({ labels: { grandTotal: "All sections" } }),
+];
+
+/**
+ * A total row under the body, kept in view while the body scrolls: for each measured column, the sum and the average
+ * per section. A column with no measure stays empty.
  */
 export function DataTable25Example(): React.JSX.Element {
-  const footer = React.useMemo((): DataTableFooter => {
-    const all = SECTIONS.reduce(addSection, NO_PAGES);
-    const done = SECTIONS.filter(isDone).reduce(addSection, NO_PAGES);
-    return {
-      rows: [
-        {
-          key: "done",
-          cells: {
-            header: <span className="text-muted-foreground">Done</span>,
-            target: pages.format(done.target),
-            limit: pages.format(done.limit),
-          },
-        },
-        {
-          key: "average",
-          cells: {
-            header: <span className="text-muted-foreground">Average per section</span>,
-            target: pages.format(all.target / SECTIONS.length),
-            limit: pages.format(all.limit / SECTIONS.length),
-          },
-        },
-        {
-          key: "total",
-          cells: {
-            header: <span className="font-medium">Total</span>,
-            target: <span className="font-medium">{pages.format(all.target)}</span>,
-            limit: <span className="font-medium">{pages.format(all.limit)}</span>,
-          },
-        },
-      ],
-    };
-  }, []);
-
-  return <DataTable data={SECTIONS} columns={SECTION_COLUMNS} getRowId={getSectionId} footer={footer} />;
+  // The API groups, totals and pivots the rows (QUERY /showcase-datasets/:id/analytics); the table draws its answer.
+  const sections = useShowcaseDatasetAnalytics(FIRST_EIGHT_SECTIONS, DocumentSectionRowSchema);
+  return (
+    <DataTableFrame title="Page budget" description="The total and the average per section, under the rows.">
+      <DataTable
+        analyticsSource={sections}
+        columns={SECTION_COLUMN_DEFS}
+        getRowId={getSectionId}
+        aria-label="Page budget"
+        features={FEATURES}
+      />
+    </DataTableFrame>
+  );
 }

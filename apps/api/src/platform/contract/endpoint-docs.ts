@@ -75,6 +75,7 @@ export function documentEndpoint(endpoint: Endpoint, options: { status: number; 
     );
   }
   if (endpoint.kind === "stream") decorators.push(ApiProduces("text/event-stream"));
+  if (endpoint.kind === "download") decorators.push(ApiProduces(...endpoint.mediaTypes));
 
   return applyDecorators(
     ...decorators,

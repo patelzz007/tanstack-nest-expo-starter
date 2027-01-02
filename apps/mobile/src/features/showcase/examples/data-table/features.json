@@ -9,7 +9,7 @@
   {
     "id": "c-data-table-2",
     "label": "Search & Filters",
-    "description": "A search across two columns with a debounce, and select filters for status and type. Best for narrowing a long list from the toolbar without a server.",
+    "description": "A search across two columns with a debounce, and select filters for status and type. The API searches and filters; each status shows its count from the server. Best for narrowing a long list from the toolbar.",
     "file": "data-table-2",
     "export": "DataTable2Example"
   },
@@ -79,14 +79,14 @@
   {
     "id": "c-data-table-12",
     "label": "Virtualised Rows",
-    "description": "Two thousand rows in one scrolling body where only the rows in view are drawn. Best for large local datasets that should not be paged.",
+    "description": "Two thousand rows read from the API in one scrolling body where only the rows in view are drawn. Best for long lists that should not be paged.",
     "file": "data-table-12",
     "export": "DataTable12Example"
   },
   {
     "id": "c-data-table-13",
     "label": "Server Mode",
-    "description": "Paging, sorting and filtering owned by the parent, which fetches each screen from a pretend server. Best for a table backed by an API that screens on the server.",
+    "description": "One list that grows: each Load more, or the end of the scroll, asks the API for the next twenty rows, and a sort, filter or search starts again from the top. Best for feeds and long lists read from the start.",
     "file": "data-table-13",
     "export": "DataTable13Example"
   },
@@ -96,5 +96,33 @@
     "description": "Every feature at once: search, filters, actions, bulk actions, export, the columns menu, pinning, inline editing, reordering, and a switch to cards. Best for seeing how the features combine.",
     "file": "data-table-14",
     "export": "DataTable14Example"
+  },
+  {
+    "id": "c-data-table-15",
+    "label": "Shared Formatting",
+    "description": "Ringgit from whole sen, percentages and order times on the phone's own clock, written by the same formatters as the web grid; an order not yet priced sorts last either way. Best for money and dates that must read the same on every platform.",
+    "file": "data-table-15",
+    "export": "DataTable15Example"
+  },
+  {
+    "id": "c-data-table-extra-e01",
+    "label": "Customer Management",
+    "description": "Customers as cards, searched by name or company and narrowed by segment, tier and status, each moved to the Gold tier from its card. Best for a customer list worked one account at a time on a phone.",
+    "file": "data-table-extra-e01",
+    "export": "DataTableExtraE01Example"
+  },
+  {
+    "id": "c-data-table-extra-e08",
+    "label": "Approval Queue",
+    "description": "Requests as cards, approved or rejected one at a time or several at once from the selection, and only open requests change. Best for clearing a queue of decisions on the move.",
+    "file": "data-table-extra-e08",
+    "export": "DataTableExtraE08Example"
+  },
+  {
+    "id": "c-data-table-extra-e10",
+    "label": "Compliance Tracker",
+    "description": "Controls as cards, the nearest deadline first, the overdue ones marked and found with a filter, and a review recorded from the card. Best for following up on evidence and deadlines away from a desk.",
+    "file": "data-table-extra-e10",
+    "export": "DataTableExtraE10Example"
   }
 ]

@@ -1,49 +1,48 @@
-import {
-  DataTable,
-  type DataTableExporting,
-  type DataTableFilter,
-  type DataTableSelection,
-} from "@repo/ui/components/data-table";
+import { DataTable, exporting, filtering, pagination, rowSelection, sorting } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
+import { DataTableFrame } from "./data-table-frame";
 import {
-  DOCUMENT_SECTIONS,
   getSectionId,
-  SECTION_COLUMNS,
-  SECTION_PAGING,
-  STATUS_FILTER,
-  type DocumentSection,
+  SECTION_COLUMN_DEFS,
+  SECTION_FIRST_PAGE,
+  SECTION_PAGE_SIZES,
+  STATUS_FILTER_EDITOR,
+  useSectionsSource,
 } from "./data-table-sample";
 
 /**
- * The formats offered, the file's name, and the row fields written and ticked to start with (by key, in order; any field
- * of the row, shown as a column or not). `mode: "dialog"` lets
- * the reader choose the format, the rows (ticked, matching or every row) and the columns, and see the row count
- * first; leave it out for a one-click menu per format.
+ * What an export covers: the ticked rows, or the page the filter and the sort show. The Export menu offers CSV, XLSX
+ * and JSON; its dialog counts the rows of each choice before anything is written, and the file is downloaded as
+ * `proposal-sections`. Checkboxes with no bulk actions only choose the rows.
  */
-const EXPORTING: DataTableExporting<DocumentSection> = {
-  mode: "dialog",
-  formats: ["csv", "xlsx", "json"],
-  filename: "proposal-sections",
-  keys: ["header", "type", "status", "target", "limit"],
-};
+const FEATURES = [
+  filtering({ columns: { status: STATUS_FILTER_EDITOR } }),
+  sorting(),
+  rowSelection({ rowLabel: (row): string => row.getValue<string>("header") }),
+  // TODO(#51 follow-up): a local table's export offers this page and the ticked rows; "every matching row" needs a
+  // `serverExport`, which answers with a file only, so the matching rows past this page cannot be chosen here. And an
+  // export hint cannot leave a shown column out, so Reviewer is in the file beside the five the old example wrote.
+  exporting({ formats: ["csv", "xlsx", "json"], title: "proposal-sections" }),
+  pagination({ pageSizes: SECTION_PAGE_SIZES }),
+];
 
-const FILTERS: readonly DataTableFilter[] = [STATUS_FILTER];
-
-/** Checkboxes with no bulk actions: ticked rows only choose what the export covers. */
-const SELECTION: DataTableSelection<DocumentSection> = {};
-
-/** The export dialog starts on the ticked rows when there are any, otherwise on every row that matches the filters. */
+/** The rows an export starts from: the ticked rows, or the page the filter leaves. */
 export function DataTable5Example(): React.JSX.Element {
+  const source = useSectionsSource();
   return (
-    <DataTable
-      data={DOCUMENT_SECTIONS}
-      columns={SECTION_COLUMNS}
-      getRowId={getSectionId}
-      exporting={EXPORTING}
-      filters={FILTERS}
-      selection={SELECTION}
-      paging={SECTION_PAGING}
-    />
+    <DataTableFrame
+      title="Proposal sections"
+      description="Tick rows, or filter by status, then choose Export to take the sections away as CSV, XLSX or JSON."
+    >
+      <DataTable
+        source={source}
+        columns={SECTION_COLUMN_DEFS}
+        getRowId={getSectionId}
+        aria-label="Proposal sections to export"
+        features={FEATURES}
+        initialState={SECTION_FIRST_PAGE}
+      />
+    </DataTableFrame>
   );
 }

@@ -1,0 +1,12 @@
+{"id":"order-heatmap","scenario":{"id":"order-heatmap","number":"R-heatmap","title":"Orders by hour and day","catalogue":"example","entry":"DataTable","preset":"records"},"rowId":"hour","fingerprint":"cc5b9731","generated":false,"fields":[{"name":"hour","nullable":false,"editable":false,"groupable":false,"measure":null,"kind":"text","sortable":true,"searchable":true,"facetable":false,"options":null}],"columns":[],"workbook":null,"variants":[{"id":"order-heatmap","size":10,"kpis":[{"id":"fewest","label":"Fewest orders in an hour","format":{"minimumFractionDigits":0,"maximumFractionDigits":0,"useGrouping":true,"negative":"minus","notation":"standard","signDisplay":"auto","type":"number"},"value":{"current":15,"previous":null,"target":null,"forecast":null,"history":[],"polarity":"higher","flatTolerance":0}},{"id":"most","label":"Most orders in an hour","format":{"minimumFractionDigits":0,"maximumFractionDigits":0,"useGrouping":true,"negative":"minus","notation":"standard","signDisplay":"auto","type":"number"},"value":{"current":68,"previous":null,"target":null,"forecast":null,"history":[],"polarity":"higher","flatTolerance":0}}]}],"rows":[
+{"hour":"08:00","days":[24,31,29,27,25,22,20]},
+{"hour":"09:00","days":[36,34,41,39,37,22,20]},
+{"hour":"10:00","days":[48,46,44,42,49,30,28]},
+{"hour":"11:00","days":[51,58,56,54,52,39,37]},
+{"hour":"12:00","days":[63,61,68,66,64,38,36]},
+{"hour":"13:00","days":[57,55,53,51,58,36,34]},
+{"hour":"14:00","days":[42,49,47,45,43,33,31]},
+{"hour":"15:00","days":[36,34,41,39,37,22,20]},
+{"hour":"16:00","days":[30,28,26,24,31,19,17]},
+{"hour":"17:00","days":[15,22,20,18,16,17,15]}
+]}

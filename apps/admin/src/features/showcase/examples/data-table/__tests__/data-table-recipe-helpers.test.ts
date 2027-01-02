@@ -2,11 +2,8 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   extentOf,
-  HEAT_SCALE_CLASSES,
-  heatClassFor,
   normalizeToScale,
   percentChange,
-  sparklinePoints,
   trendOf,
 } from "@/features/showcase/examples/data-table/data-table-recipe-helpers";
 
@@ -29,14 +26,6 @@ describe("extentOf", () => {
   });
 });
 
-describe("heatClassFor", () => {
-  it("gives the palest step at 0 and the strongest at 1", () => {
-    expect(heatClassFor(0)).toBe(HEAT_SCALE_CLASSES.at(0));
-    expect(heatClassFor(1)).toBe(HEAT_SCALE_CLASSES.at(-1));
-    expect(heatClassFor(0.5)).toBe(HEAT_SCALE_CLASSES.at(3));
-  });
-});
-
 describe("trendOf and percentChange", () => {
   it("reads a move up, down or flat, within a tolerance", () => {
     expect(trendOf(10, 12)).toBe("up");
@@ -48,16 +37,5 @@ describe("trendOf and percentChange", () => {
     expect(percentChange(200, 250)).toBe(25);
     expect(percentChange(-100, -50)).toBe(50);
     expect(percentChange(0, 5)).toBeNull();
-  });
-});
-
-describe("sparklinePoints", () => {
-  it("draws the highest value at the top and spreads points across the width", () => {
-    expect(sparklinePoints([0, 10, 5], 100, 20)).toBe("0,20 50,0 100,10");
-  });
-
-  it("draws one point at the left, and nothing for no values", () => {
-    expect(sparklinePoints([7], 100, 20)).toBe("0,10");
-    expect(sparklinePoints([], 100, 20)).toBe("");
   });
 });

@@ -3,7 +3,7 @@
 `DataGrid` ships with the kit in `packages/ui-native/src/components/data-grid.tsx`; there is nothing to install.
 
 ```showcase-example
-c-data-grid-1
+c-native-data-grid-1
 ```
 
 ## Usage
@@ -24,151 +24,151 @@ import { DataGrid, DataGridContainer, DataGridTable } from "@repo/ui-native/comp
 ## Layouts
 
 ```showcase-example
-c-data-grid-2
+c-native-data-grid-2
 ```
 
 ```showcase-example
-c-data-grid-3
+c-native-data-grid-3
 ```
 
 ```showcase-example
-c-data-grid-4
+c-native-data-grid-4
 ```
 
 ```showcase-example
-c-data-grid-5
+c-native-data-grid-5
 ```
 
 ```showcase-example
-c-data-grid-6
+c-native-data-grid-6
 ```
 
 ## Rows
 
 ```showcase-example
-c-data-grid-7
+c-native-data-grid-7
 ```
 
 ```showcase-example
-c-data-grid-8
+c-native-data-grid-8
 ```
 
 ```showcase-example
-c-data-grid-9
+c-native-data-grid-9
 ```
 
 ```showcase-example
-c-data-grid-14
+c-native-data-grid-14
 ```
 
 ```showcase-example
-c-data-grid-29
+c-native-data-grid-29
 ```
 
 ```showcase-example
-c-data-grid-30
+c-native-data-grid-30
 ```
 
 ## Columns
 
 ```showcase-example
-c-data-grid-10
+c-native-data-grid-10
 ```
 
 ```showcase-example
-c-data-grid-11
+c-native-data-grid-11
 ```
 
 ```showcase-example
-c-data-grid-12
+c-native-data-grid-12
 ```
 
 ```showcase-example
-c-data-grid-13
+c-native-data-grid-13
 ```
 
 ```showcase-example
-c-data-grid-15
+c-native-data-grid-15
 ```
 
 ```showcase-example
-c-data-grid-16
+c-native-data-grid-16
 ```
 
 ```showcase-example
-c-data-grid-18
+c-native-data-grid-18
 ```
 
 ```showcase-example
-c-data-grid-20
+c-native-data-grid-20
 ```
 
 ## Containers and states
 
 ```showcase-example
-c-data-grid-17
+c-native-data-grid-17
 ```
 
 ```showcase-example
-c-data-grid-19
+c-native-data-grid-19
 ```
 
 ```showcase-example
-c-data-grid-21
+c-native-data-grid-21
 ```
 
 ## Admin lists
 
 ```showcase-example
-c-data-grid-22
+c-native-data-grid-22
 ```
 
 ```showcase-example
-c-data-grid-23
+c-native-data-grid-23
 ```
 
 ## Footers
 
 ```showcase-example
-c-data-grid-24
+c-native-data-grid-24
 ```
 
 ```showcase-example
-c-data-grid-25
+c-native-data-grid-25
 ```
 
 ```showcase-example
-c-data-grid-26
+c-native-data-grid-26
 ```
 
 ## Scale
 
 ```showcase-example
-c-data-grid-27
+c-native-data-grid-27
 ```
 
 ```showcase-example
-c-data-grid-28
+c-native-data-grid-28
 ```
 
 ```showcase-example
-c-data-grid-32
+c-native-data-grid-32
 ```
 
 ```showcase-example
-c-data-grid-34
+c-native-data-grid-34
 ```
 
 ## Spreadsheet editing
 
 ```showcase-example
-c-data-grid-31
+c-native-data-grid-31
 ```
 
 ## Languages
 
 ```showcase-example
-c-data-grid-33
+c-native-data-grid-33
 ```
 
 ## API Reference

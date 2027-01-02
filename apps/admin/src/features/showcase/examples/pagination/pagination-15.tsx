@@ -1,4 +1,3 @@
-import { NativeSelect, NativeSelectOption } from "@repo/ui/components/native-select";
 import {
   Pagination,
   PaginationContent,
@@ -8,6 +7,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@repo/ui/components/pagination";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, type SelectOption } from "@repo/ui/components/select";
 import * as React from "react";
 
 import {
@@ -18,6 +18,13 @@ import {
   PAGINATION_PREVIOUS_LABELS,
   PAGINATION_NEXT_LABELS,
 } from "@/features/showcase/examples/pagination/pagination-sample";
+
+const PER_PAGE_OPTIONS: readonly SelectOption<string>[] = [
+  { value: "10", label: "10 / page" },
+  { value: "20", label: "20 / page" },
+  { value: "50", label: "50 / page" },
+  { value: "100", label: "100 / page" },
+];
 
 export function Pagination15Example(): React.JSX.Element {
   return (
@@ -40,12 +47,19 @@ export function Pagination15Example(): React.JSX.Element {
           <PaginationNext href={PAGINATION_SAMPLE_HREF} text={PAGINATION_NEXT_TEXT} labels={PAGINATION_NEXT_LABELS} />
         </PaginationItem>
         <PaginationItem>
-          <NativeSelect className="w-28">
-            <NativeSelectOption value="10">10 / page</NativeSelectOption>
-            <NativeSelectOption value="20">20 / page</NativeSelectOption>
-            <NativeSelectOption value="50">50 / page</NativeSelectOption>
-            <NativeSelectOption value="100">100 / page</NativeSelectOption>
-          </NativeSelect>
+          <Select items={PER_PAGE_OPTIONS} defaultValue="10" ariaLabel="Rows per page">
+            <SelectTrigger className="w-28">
+              <SelectValue />
+            </SelectTrigger>
+            {/* The list is wider than this narrow trigger, so it lines up with the trigger's end edge. */}
+            <SelectContent align="end">
+              {PER_PAGE_OPTIONS.map((option: SelectOption<string>): React.JSX.Element => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </PaginationItem>
       </PaginationContent>
     </Pagination>

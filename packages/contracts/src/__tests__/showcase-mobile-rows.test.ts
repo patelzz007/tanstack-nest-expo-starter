@@ -1,0 +1,220 @@
+// The phone's row schemas (#51) read the rows of the API's `mobile-*` datasets, as the phone's showcase parses each page
+// with them: the first stored row of each. The API's own spec parses every stored row with the same schemas.
+import { describe, expect, it } from "vite-plus/test";
+import type { z } from "zod";
+
+import {
+  MobileApprovalRowSchema,
+  MobileControlRowSchema,
+  MobileCustomerRowSchema,
+  MobileEmployeeRowSchema,
+  MobileFileRowSchema,
+  MobileInvoiceRowSchema,
+  MobileLogRowSchema,
+  MobileMetricRowSchema,
+  MobileOrderRowSchema,
+  MobileOrgNodeRowSchema,
+  MobilePersonRowSchema,
+  MobilePricedOrderRowSchema,
+  MobileProductLineRowSchema,
+  MobileProductRowSchema,
+  MobileSectionRowSchema,
+  MobileStaffRowSchema,
+} from "../showcase/mobile/index.js";
+
+/** A dataset, the schema its rows are read with, and its first stored row. */
+const ROWS: readonly (readonly [string, z.ZodType, z.core.util.JSONType])[] = [
+  [
+    "mobile-approvals",
+    MobileApprovalRowSchema,
+    {
+      id: "APR-0001",
+      type: "expense",
+      title: "Travel claim",
+      requester: "Xanthebek Quelathi",
+      approver: "Xanthebek Odaveth",
+      status: "escalated",
+      priority: "Low",
+      amount: 1133273,
+      submittedAt: 1796221645000,
+      ageDays: 29,
+      dueOn: "2027-01-01",
+    },
+  ],
+  [
+    "mobile-controls",
+    MobileControlRowSchema,
+    {
+      id: "CTL-001",
+      framework: "ISO 27001",
+      control: "Access reviews",
+      owner: "Rovhadax Thaloro",
+      deadline: "2027-03-18",
+      status: "in-progress",
+      overdue: false,
+      evidenceCount: 1,
+      evidenceRequired: 4,
+      evidenceProgress: 25,
+      evidenceUrl: "https://example.com/evidence/CTL-001",
+      lastReviewedAt: 1796832000000,
+    },
+  ],
+  [
+    "mobile-customers",
+    MobileCustomerRowSchema,
+    {
+      id: "CUS-0001",
+      name: "Nevrabek Zelveth",
+      email: "nevrabek.zelveth.1@example.com",
+      company: "Ozvara Supplies Sdn Bhd",
+      state: "Sabah",
+      segment: "SME",
+      tier: "Bronze",
+      status: "active",
+      accountManager: "Ulvralix Zelvoro",
+      orders: 29,
+      lifetimeValue: 10092435,
+      lastOrderAt: 1795708800000,
+      signedUpOn: "2021-08-07",
+    },
+  ],
+  [
+    "mobile-employees",
+    MobileEmployeeRowSchema,
+    {
+      id: "emp-1",
+      name: "Ava Patel",
+      email: "ava.patel@example.com",
+      role: "Engineer",
+      status: "Active",
+      balance: 250,
+      transactions: 0,
+    },
+  ],
+  [
+    "mobile-files",
+    MobileFileRowSchema,
+    { id: "3", name: "Q3 financial report.pdf", kind: "file", size: 2516582, items: null, owner: "Marco Silva" },
+  ],
+  ["mobile-invoices", MobileInvoiceRowSchema, { id: "INV-001", merchant: "Acme Coffee", status: "paid", amount: "RM 250.00" }],
+  [
+    "mobile-log-rows",
+    MobileLogRowSchema,
+    { id: "row-1", index: 1, name: "Ava Patel", email: "ava.patel@example.com", balance: 250 },
+  ],
+  [
+    "mobile-metrics",
+    MobileMetricRowSchema,
+    {
+      id: "m-1",
+      index: 0,
+      m1: 31,
+      m2: 31,
+      m3: 31,
+      m4: 31,
+      m5: 31,
+      m6: 31,
+      m7: 31,
+      m8: 31,
+      m9: 31,
+      m10: 31,
+      m11: 31,
+      m12: 31,
+      m13: 31,
+      m14: 31,
+      m15: 31,
+      m16: 31,
+      m17: 31,
+      m18: 31,
+      m19: 31,
+      m20: 31,
+      m21: 31,
+      m22: 31,
+      m23: 31,
+      m24: 31,
+      m25: 31,
+      m26: 31,
+      m27: 31,
+      m28: 31,
+      m29: 31,
+      m30: 31,
+      m31: 31,
+      m32: 31,
+      m33: 31,
+      m34: 31,
+      m35: 31,
+      m36: 31,
+    },
+  ],
+  [
+    "mobile-orders",
+    MobileOrderRowSchema,
+    {
+      id: "order-1",
+      number: "#10240",
+      customer: "Nadia Patel",
+      status: "Paid",
+      items: [
+        { id: "order-1-item-1", product: "Wireless earbuds", category: "Audio", price: 129, quantity: 1 },
+        { id: "order-1-item-2", product: "Desk lamp", category: "Home office", price: 45, quantity: 2 },
+      ],
+      total: 219,
+    },
+  ],
+  [
+    "mobile-org",
+    MobileOrgNodeRowSchema,
+    { id: "dept-1", name: "Engineering", kind: "department", role: null, parentId: null, children: 2 },
+  ],
+  [
+    "mobile-people",
+    MobilePersonRowSchema,
+    {
+      id: "1",
+      name: "Alex Johnson",
+      availability: "online",
+      avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+      status: "active",
+      flag: "us",
+      email: "alex@apple.com",
+      company: "Apple",
+      role: "CEO",
+      joined: "Jan, 2024",
+      location: "United States",
+      balance: 5143.03,
+      details: "Alex is a visionary leader at Apple, focusing on innovation and team growth.",
+      order: 1,
+    },
+  ],
+  [
+    "mobile-priced-orders",
+    MobilePricedOrderRowSchema,
+    { id: "ORD-1041", customer: "Kedai Kopi Aminah", totalSen: 12450, discount: 0, placedAt: 1798736400000 },
+  ],
+  [
+    "mobile-product-lines",
+    MobileProductLineRowSchema,
+    { id: "p1", product: "Kopi O beans, 1 kg", revenueSen: 1284550, marginPercent: 32.5, updatedAt: 1798736400000 },
+  ],
+  [
+    "mobile-products",
+    MobileProductRowSchema,
+    { id: "sku-1", sku: "SKU-001", name: "Wireless earbuds", stock: 42, price: 129, status: "In stock" },
+  ],
+  [
+    "mobile-sections",
+    MobileSectionRowSchema,
+    { id: 1, header: "Cover page", type: "Cover page", status: "In Process", target: 18, limit: 5, reviewer: "Eddie Lake" },
+  ],
+  ["mobile-staff", MobileStaffRowSchema, { id: "s1", name: "Ada Lovelace", team: "platform", role: "Engineer", years: 6 }],
+];
+
+describe("the phone's showcase row schemas", () => {
+  it.each(ROWS)("read a stored row of %s", (_dataset: string, schema: z.ZodType, row: z.core.util.JSONType): void => {
+    expect(schema.safeParse(row).success).toBe(true);
+  });
+
+  it("refuse a row without its fields", () => {
+    expect(ROWS.filter(([, schema]): boolean => schema.safeParse({}).success)).toEqual([]);
+  });
+});

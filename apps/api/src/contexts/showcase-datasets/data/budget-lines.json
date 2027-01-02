@@ -1,0 +1,10 @@
+{"id":"budget-lines","scenario":{"id":"budget-lines","number":"SS","title":"Budget lines","catalogue":"example","entry":"Spreadsheet","preset":"planning"},"rowId":"id","fingerprint":"4c70fe80","generated":false,"fields":[{"name":"id","nullable":false,"editable":false,"groupable":false,"measure":null,"kind":"text","sortable":true,"searchable":true,"facetable":false,"options":null},{"name":"item","nullable":true,"editable":true,"groupable":false,"measure":null,"kind":"text","sortable":true,"searchable":true,"facetable":false,"options":null},{"name":"category","nullable":true,"editable":true,"groupable":true,"measure":null,"kind":"text","sortable":true,"searchable":true,"facetable":true,"options":["Hardware","Software","Services","Travel"]},{"name":"quantity","nullable":false,"editable":true,"groupable":false,"measure":{"kind":"number"},"kind":"number","sortable":true,"searchable":false,"facetable":true,"options":null},{"name":"unitPrice","nullable":false,"editable":true,"groupable":false,"measure":{"kind":"number"},"kind":"number","sortable":true,"searchable":false,"facetable":true,"options":null}],"columns":[],"workbook":null,"variants":[{"id":"budget-lines","size":8,"kpis":[]},{"id":"budget-lines-draft","size":4,"kpis":[]}],"rows":[
+{"id":"b-1","item":"Laptops","category":"Hardware","quantity":4,"unitPrice":5450},
+{"id":"b-2","item":"Monitors","category":"Hardware","quantity":8,"unitPrice":1320},
+{"id":"b-3","item":"Design tool seats","category":"Software","quantity":6,"unitPrice":640},
+{"id":"b-4","item":"Cloud hosting","category":"Services","quantity":12,"unitPrice":910},
+{"id":"b-5","item":"Security audit","category":"Services","quantity":1,"unitPrice":21500},
+{"id":"b-6","item":"Team offsite","category":"Travel","quantity":1,"unitPrice":15800},
+{"id":"b-7","item":"Conference tickets","category":"Travel","quantity":3,"unitPrice":3690},
+{"id":"b-8","item":"Office chairs","category":"Hardware","quantity":5,"unitPrice":1150}
+]}

@@ -10,10 +10,17 @@ The Expo app (expo-router, Uniwind). The start screen shows whether the API is u
 ## The API's address
 
 `EXPO_PUBLIC_API_URL`, see `.env.example`. A development build may leave it out: it then looks for the API on port 4000
-of the computer that runs the emulator. An emulator with Android API 37 or later may block that until Expo Go is allowed
-to reach the local network: `adb shell pm grant host.exp.exponent android.permission.ACCESS_LOCAL_NETWORK`, then restart
-the app. A real phone needs the computer's address on the network. A release build without
-an address stops at the start. Expo writes the address into the bundle, so restart Metro after changing it.
+of the computer that runs the simulator or emulator. That computer is `localhost` to the iOS simulator and
+`10.0.2.2` to the Android emulator (the emulator's own `localhost` is the emulator). An emulator with Android API 37
+or later may block that until Expo Go is allowed to reach the local network:
+`adb shell pm grant host.exp.exponent android.permission.ACCESS_LOCAL_NETWORK`, then restart the app. A real phone
+needs the computer's address on the network, or `localhost` after `adb reverse tcp:4000 tcp:4000`. A release build
+without an address stops at the start. Expo writes the address into the bundle, so restart Metro after changing it.
+
+An API on another port needs the address spelled out, for example `EXPO_PUBLIC_API_URL=http://10.0.2.2:6401 pnpm
+--filter @repo/mobile exec expo start --port 6402` for an API started with `PORT=6401`. The showcase's tables
+(DataTable and DataGrid) read every page from that API's `/showcase-datasets`, which sorts, filters and searches them
+(#51); without the API they show their error state and a retry.
 
 ## Offline
 

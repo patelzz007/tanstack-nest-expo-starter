@@ -1,89 +1,57 @@
+import { BackgroundJobRowSchema, type BackgroundJobRow, type JobState } from "@repo/contracts/showcase";
 import { Badge } from "@repo/ui/components/badge";
-import { DataTable, type DataTableColumns, type DataTableDetail, type DataTableRowAction } from "@repo/ui/components/data-table";
+import {
+  DataTable,
+  rowActions,
+  sideSheet,
+  type DataTableColumnDef,
+  type DataTableFeature,
+  type GridColumnMeta,
+  type GridCommandPort,
+  type GridRowActionCommand,
+} from "@repo/ui/components/data-table";
 import { Progress, ProgressIndicator, ProgressTrack } from "@repo/ui/components/progress";
+import { RotateCcw } from "lucide-react";
 import * as React from "react";
 
-type JobState = "queued" | "running" | "done" | "failed";
+import {
+  type ShowcaseRowWrite,
+  useShowcaseDatasetSource,
+  useShowcaseRowCommands,
+} from "@/features/showcase/application/showcase-dataset-source";
 
-/** One background job. */
-interface Job {
-  readonly id: string;
-  readonly name: string;
-  readonly queue: string;
-  readonly state: JobState;
-  /** Work done, 0..100. */
-  readonly progress: number;
-  readonly attempts: number;
-  /** What happened, newest last. */
-  readonly log: readonly string[];
-}
+import { DataTableFrame } from "./data-table-frame";
 
-export const INITIAL_JOBS: readonly Job[] = [
-  {
-    id: "j-1",
-    name: "Export orders (November)",
-    queue: "exports",
-    state: "running",
-    progress: 35,
-    attempts: 1,
-    log: ["Queued", "Started on worker-2"],
-  },
-  {
-    id: "j-2",
-    name: "Resize product images",
-    queue: "media",
-    state: "running",
-    progress: 70,
-    attempts: 1,
-    log: ["Queued", "Started on worker-1"],
-  },
-  { id: "j-3", name: "Send weekly digest", queue: "email", state: "queued", progress: 0, attempts: 0, log: ["Queued"] },
-  {
-    id: "j-4",
-    name: "Rebuild search index",
-    queue: "search",
-    state: "failed",
-    progress: 52,
-    attempts: 3,
-    log: ["Queued", "Started on worker-3", "Out of memory at 52%"],
-  },
-  {
-    id: "j-5",
-    name: "Sync payouts",
-    queue: "payments",
-    state: "done",
-    progress: 100,
-    attempts: 1,
-    log: ["Queued", "Started on worker-1", "Finished"],
-  },
-];
+/** The API's dataset of the queue: its jobs, and the steps it takes on them. */
+export const JOBS_DATASET = "background-jobs";
 
-const PROGRESS_DONE = 100;
-/** How much a running job advances per tick. */
-const PROGRESS_STEP = 5;
+/** One background job, as the API serves it. */
+type Job = BackgroundJobRow;
+
+/** How often the queue asks the API for a tick while a job runs or waits. */
 export const JOB_TICK_MS = 1000;
 
-/** One tick of the queue: running jobs advance and finish at 100, and the first queued job starts once none is running. */
-export function advanceJobs(jobs: readonly Job[]): Job[] {
-  const anyRunning = jobs.some((job) => job.state === "running");
-  const firstQueued = anyRunning ? undefined : jobs.find((job) => job.state === "queued")?.id;
-  return jobs.map((job): Job => {
-    if (job.id === firstQueued) {
-      return { ...job, state: "running", attempts: job.attempts + 1, log: [...job.log, "Started on worker-1"] };
-    }
-    if (job.state !== "running") {
-      return job;
-    }
-    const progress = Math.min(PROGRESS_DONE, job.progress + PROGRESS_STEP);
-    return progress === PROGRESS_DONE ? { ...job, progress, state: "done", log: [...job.log, "Finished"] } : { ...job, progress };
-  });
+/** A tick of the queue: the API moves each running job on, and starts the next queued one. */
+export interface JobTickCommand {
+  readonly type: "tick";
+  readonly commandId: string;
 }
 
-/** Puts a failed job back in the queue from the start. */
-export function retryJob(jobs: readonly Job[], id: string): Job[] {
-  return jobs.map((job): Job =>
-    job.id === id && job.state === "failed" ? { ...job, state: "queued", progress: 0, log: [...job.log, "Retried"] } : job,
-  );
+/** What the queue asks the API: a tick, or the Retry of a failed job's row menu. */
+export type JobQueueCommand = JobTickCommand | GridRowActionCommand;
+
+/**
+ * The writes of a command: a tick, whose answer `onAdvanced` is told, or a retry of a job. The API takes every step;
+ * a row action other than Retry is none of its business.
+ */
+export function jobQueueWrites(
+  command: JobQueueCommand,
+  onAdvanced: (changed: number) => void,
+): readonly ShowcaseRowWrite[] | null {
+  if (command.type === "tick") {
+    return [{ kind: "advanceJobs", datasetId: JOBS_DATASET, onAdvanced: ({ jobs }): void => onAdvanced(jobs.length) }];
+  }
+  return command.actionId === "retry" ? [{ kind: "retryJob", datasetId: JOBS_DATASET, rowId: command.rowId }] : null;
 }
 
 const STATE_BADGE: Readonly<
@@ -98,18 +66,21 @@ const STATE_BADGE: Readonly<
   failed: { label: "Failed", variant: "destructive-light" },
 };
 
-/** Only a failed job can be retried. */
-export function isJobFailed(job: Job): boolean {
-  return job.state === "failed";
-}
-
+/** A row's stable id. */
 function getJobId(job: Job): string {
   return job.id;
 }
 
-const COLUMNS: DataTableColumns<Job> = [
+const END_META: GridColumnMeta = { align: "end" };
+
+const COLUMNS: readonly DataTableColumnDef<Job>[] = [
   { accessorKey: "name", header: "Job", size: 230 },
-  { accessorKey: "queue", header: "Queue", size: 110, meta: { cellClassName: "font-mono text-xs" } },
+  {
+    accessorKey: "queue",
+    header: "Queue",
+    size: 110,
+    cell: ({ row }): React.JSX.Element => <span className="font-mono text-xs">{row.original.queue}</span>,
+  },
   {
     accessorKey: "state",
     header: "Status",
@@ -134,17 +105,13 @@ const COLUMNS: DataTableColumns<Job> = [
       </div>
     ),
   },
-  {
-    accessorKey: "attempts",
-    header: "Attempts",
-    size: 100,
-    meta: { cellClassName: "text-end tabular-nums", headerClassName: "text-end [&>div]:justify-end" },
-  },
+  { accessorKey: "attempts", header: "Attempts", size: 100, meta: END_META },
 ];
 
-function renderJobLog(job: Job): React.JSX.Element {
+/** A job's log, numbered, oldest first: the body of its side sheet. */
+export function JobLog({ job }: { readonly job: Job }): React.JSX.Element {
   return (
-    <ol className="grid gap-1 text-sm">
+    <ol className="grid gap-1 text-sm" aria-label={`Log of ${job.name}`}>
       {job.log.map((entry, index) => (
         // The log only grows at the end, so an entry's position is a stable key.
         <li key={`${job.id}-${String(index)}`} className="flex gap-2">
@@ -156,39 +123,84 @@ function renderJobLog(job: Job): React.JSX.Element {
   );
 }
 
-const DETAIL: DataTableDetail<Job> = { render: renderJobLog };
+/**
+ * The job queue's features: each row opens its log in a side sheet, and a failed job's menu offers Retry, which `port`
+ * sends to the API. A feature's callbacks serve every row type, so they read the row back through the job schema, or
+ * by the state column's value.
+ */
+export function jobQueueFeatures(port: GridCommandPort<GridRowActionCommand>): readonly DataTableFeature[] {
+  return [
+    // A side sheet, not a panel under the row: the queue's rows change every tick, and the table closes its row
+    // panels whenever its rows change; the sheet stays open, and its log grows as the job runs.
+    sideSheet({
+      title: (row): string => row.getValue<string>("name"),
+      // The rows are the queue's own jobs, so each reads back whole.
+      render: (row): React.ReactNode => <JobLog job={BackgroundJobRowSchema.parse(row.original)} />,
+    }),
+    rowActions({
+      port,
+      rowLabel: (row): string => row.getValue<string>("name"),
+      actions: [
+        {
+          id: "retry",
+          label: "Retry",
+          icon: <RotateCcw />,
+          visible: (row): boolean => row.getValue<string>("state") === "failed",
+        },
+      ],
+    }),
+  ];
+}
+
+/** Whether the queue still has work: set by each tick's answer and by a retry, read by the timer between renders. */
+class QueueWork {
+  private busy = true;
+
+  /** Whether a tick is worth asking for. */
+  public readonly isBusy = (): boolean => this.busy;
+
+  /** Sets whether the queue has work left. */
+  public readonly set = (busy: boolean): void => {
+    this.busy = busy;
+  };
+}
 
 /**
- * Recipe: a job queue. A timer advances running jobs and starts the next queued one; each row expands to the job's
- * log, and a failed job's Retry (an inline row action) puts it back in the queue.
+ * Recipe: a job queue on the API. While a job runs or waits, the table asks the API for a tick every second: the API
+ * moves running jobs on, finishes them at 100 and starts the next queued one, and the table reads the jobs again. Each
+ * row opens the job's log in a side sheet, and a failed job's Retry (in its row menu) asks the API to queue it again.
+ * The browser never moves a job itself. The queue is the API's, so it is where the last visitor left it.
  */
 export function DataTableRecipeJobQueue(): React.JSX.Element {
-  const [jobs, setJobs] = React.useState<readonly Job[]>(INITIAL_JOBS);
+  const source = useShowcaseDatasetSource(JOBS_DATASET, BackgroundJobRowSchema);
+  const [work] = React.useState((): QueueWork => new QueueWork());
+  const route = React.useCallback(
+    (command: JobQueueCommand): readonly ShowcaseRowWrite[] | null => {
+      // A retry queues a job again: the queue has work once more.
+      if (command.type !== "tick") work.set(true);
+      return jobQueueWrites(command, (changed: number): void => work.set(changed > 0));
+    },
+    [work],
+  );
+  const commands = useShowcaseRowCommands<JobQueueCommand>(route);
+  // Built once: the table reads its feature list on its first render.
+  const [features] = React.useState((): readonly DataTableFeature[] => jobQueueFeatures(commands));
 
   React.useEffect((): (() => void) => {
+    let tick = 0;
     const timer = window.setInterval((): void => {
-      setJobs(advanceJobs);
+      if (!work.isBusy()) return;
+      tick += 1;
+      void commands.execute({ type: "tick", commandId: `tick-${String(tick)}` }, {});
     }, JOB_TICK_MS);
     return (): void => {
       window.clearInterval(timer);
     };
-  }, []);
+  }, [commands, work]);
 
-  const rowActions = React.useMemo(
-    (): readonly DataTableRowAction<Job>[] => [
-      {
-        key: "retry",
-        label: "Retry",
-        description: "Run the failed job again",
-        inline: true,
-        isAvailable: isJobFailed,
-        onSelect: (job: Job): void => {
-          setJobs((current) => retryJob(current, job.id));
-        },
-      },
-    ],
-    [],
+  return (
+    <DataTableFrame title="Background jobs" description="Running jobs move on every second; open a row for its log.">
+      <DataTable source={source} columns={COLUMNS} getRowId={getJobId} aria-label="Background jobs" features={features} />
+    </DataTableFrame>
   );
-
-  return <DataTable data={jobs} columns={COLUMNS} getRowId={getJobId} detail={DETAIL} rowActions={rowActions} />;
 }

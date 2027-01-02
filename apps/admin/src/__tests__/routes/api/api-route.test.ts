@@ -61,4 +61,21 @@ describe("/api", () => {
     const keys = sent.mock.calls.map(([url, options]) => new Request(url, options).headers.get(ADMIN_KEY_HEADER));
     expect(keys).toEqual(["k".repeat(32)]);
   });
+
+  it("forwards the grids' endpoints, which the public contract does not name", async () => {
+    const query = {
+      sorting: [],
+      filter: null,
+      search: "",
+      pagination: { kind: "offset", pageIndex: 0, pageSize: 20 },
+      grouping: [],
+    };
+    await send("/api/todos/grid", {
+      method: "QUERY",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(query),
+    });
+
+    expect(stub.api.log).toContain("QUERY /todos/grid");
+  });
 });

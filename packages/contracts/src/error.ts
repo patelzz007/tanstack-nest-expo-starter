@@ -35,10 +35,26 @@ export const ERROR_STATUS: Readonly<Record<ErrorCode, number>> = {
 export const FieldErrorsSchema = z.record(z.string(), z.array(z.string()));
 export type FieldErrors = z.infer<typeof FieldErrorsSchema>;
 
+/** The longest name of a field a refusal names. */
+const MAX_REFUSED_FIELD_LENGTH = 128;
+
+/**
+ * Why a change was refused, as a code a client can say in its reader's own language (#51), beside the message in
+ * English: the rows it names could not be found, because its filter reads a column that cannot be filtered by
+ * (`unreadable-match`, naming the field); or the row it names is gone (`row-gone`).
+ */
+export const ApiRefusalSchema = z.discriminatedUnion("code", [
+  z.strictObject({ code: z.literal("unreadable-match"), field: z.string().min(1).max(MAX_REFUSED_FIELD_LENGTH) }),
+  z.strictObject({ code: z.literal("row-gone") }),
+]);
+export type ApiRefusal = z.infer<typeof ApiRefusalSchema>;
+
 export const ApiErrorSchema = z.object({
   code: ErrorCodeSchema,
   message: z.string(),
   fieldErrors: FieldErrorsSchema,
+  /** Why a change was refused, when the API can say it as a code; the message says it in English. */
+  refusal: ApiRefusalSchema.optional(),
   /** Finds this request in the API's log. */
   requestId: z.string(),
 });

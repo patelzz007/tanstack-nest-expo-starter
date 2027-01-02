@@ -92,6 +92,27 @@ function extraTime(calls: readonly BatchCall[]): number {
   return calls.every(({ method }): boolean => isReadMethod(method)) ? 0 : (calls.length - 1) * BATCH_CALL_TIMEOUT_MS;
 }
 
+/** A file as it arrived: its bytes, and the media type and name its headers gave, if any. */
+export interface DownloadedBody {
+  readonly bytes: Uint8Array;
+  readonly mediaType: string | null;
+  readonly fileName: string | null;
+}
+
+/** The name `filename="…"` in a `content-disposition` header. */
+const FILE_NAME = /filename="([^"]+)"/u;
+
+/** The media type of an answer, without its parameters (`text/csv; charset=utf-8` is `text/csv`), or `null`. */
+function mediaTypeOf(response: FetchResponse): string | null {
+  const type = response.headers.get("content-type")?.split(";").at(0)?.trim() ?? "";
+  return type === "" ? null : type;
+}
+
+/** The name an answer says to save it under, or `null`. */
+function fileNameOf(response: FetchResponse): string | null {
+  return FILE_NAME.exec(response.headers.get("content-disposition") ?? "")?.at(1) ?? null;
+}
+
 /** Sends requests over HTTP. It knows about headers, time limits and lost connections, and nothing about endpoints. */
 export class HttpTransport {
   private readonly baseUrl: string;
@@ -128,6 +149,27 @@ export class HttpTransport {
   public async sendForm({ request, idempotencyKey, signal }: CallToSend, body: FormData): Promise<Answer> {
     // No content type: `fetch` writes it, with the boundary that separates the form's parts.
     return this.exchange(request.path, { method: request.method, headers: keyHeader(idempotencyKey), body, signal });
+  }
+
+  /**
+   * Asks for a file and reads its bytes: an export, written by the server as it reads. It has no time limit, as a form
+   * has not, because the size of the file decides how long it takes. A failure is the JSON error envelope.
+   */
+  public async download({ request, signal }: CallToSend, mediaTypes: readonly string[]): Promise<DownloadedBody> {
+    const body = request.body === undefined ? {} : { body: JSON.stringify(request.body) };
+    const headers: Record<string, string> = {
+      accept: [...mediaTypes, JSON_TYPE].join(", "),
+      ...(request.body === undefined ? {} : { "content-type": JSON_TYPE }),
+    };
+    const response = await this.open(request.path, { method: request.method, headers, ...body, signal });
+    const failure = response.ok ? undefined : readFailure(await this.readBody(response, signal));
+    if (failure !== undefined) throw failure;
+    try {
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      return { bytes, mediaType: mediaTypeOf(response), fileName: fileNameOf(response) };
+    } catch (error) {
+      throw signal.aborted ? cancelled() : undelivered(toError(error));
+    }
   }
 
   /** Opens a stream and hands over its body, which has only begun to arrive. */

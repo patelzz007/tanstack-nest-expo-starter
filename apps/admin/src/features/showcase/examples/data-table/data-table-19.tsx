@@ -1,55 +1,39 @@
-import {
-  DataTable,
-  type DataTableHeading,
-  type DataTableInfiniteSource,
-  type DataTableLayout,
-} from "@repo/ui/components/data-table";
-import * as React from "react";
+import { DataTable, infiniteScroll, type GridState } from "@repo/ui/components/data-table";
+import type * as React from "react";
 
-import { DOCUMENT_SECTIONS, getSectionId, SECTION_COLUMNS } from "./data-table-sample";
+import { DataTableFrame } from "./data-table-frame";
+import { getSectionId, SECTION_COLUMN_DEFS, useSectionsSource } from "./data-table-sample";
 
 /** How many more rows each step reveals. */
 const BATCH_SIZE = 6;
 
+/** The scroll box; the next batch is asked for as the reader nears its end. */
 const MAX_BODY_HEIGHT = 300;
-const LAYOUT: DataTableLayout = { maxHeight: MAX_BODY_HEIGHT, stickyHeader: true };
+
+/** Infinite loading: the next cursor page is appended when the reader scrolls near the end, or presses "Load more". */
+const FEATURES = [infiniteScroll()];
+
+/** The first batch: a cursor page of six rows. */
+const INITIAL_STATE: Partial<GridState> = { pagination: { kind: "cursor", cursor: null, pageSize: BATCH_SIZE } };
 
 /**
- * Every row is already in memory; the table shows a batch and asks for the next one as the reader nears the end.
- * `hasMore` turns false once everything is shown, and the table stops asking.
+ * The table shows a batch and asks the API for the next one as the reader nears the end: each answer holds a batch
+ * and the cursor of the next. When the API says there is no next page, the table stops asking and says every row is
+ * loaded.
  */
 export function DataTable19Example(): React.JSX.Element {
-  const [shownCount, setShownCount] = React.useState(BATCH_SIZE);
-  const sections = React.useMemo(() => DOCUMENT_SECTIONS.slice(0, shownCount), [shownCount]);
-
-  const source = React.useMemo(
-    (): DataTableInfiniteSource => ({
-      mode: "infinite",
-      hasMore: shownCount < DOCUMENT_SECTIONS.length,
-      isFetchingMore: false,
-      onLoadMore: (): void => {
-        setShownCount((current) => Math.min(current + BATCH_SIZE, DOCUMENT_SECTIONS.length));
-      },
-    }),
-    [shownCount],
-  );
-
-  const heading = React.useMemo(
-    (): DataTableHeading => ({
-      title: "Proposal sections",
-      description: `Showing ${String(sections.length)} of ${String(DOCUMENT_SECTIONS.length)}`,
-    }),
-    [sections.length],
-  );
-
+  const source = useSectionsSource();
   return (
-    <DataTable
-      data={sections}
-      columns={SECTION_COLUMNS}
-      getRowId={getSectionId}
-      source={source}
-      heading={heading}
-      layout={LAYOUT}
-    />
+    <DataTableFrame title="Proposal sections" description={`${String(BATCH_SIZE)} more sections each time you near the end.`}>
+      <DataTable
+        source={source}
+        columns={SECTION_COLUMN_DEFS}
+        getRowId={getSectionId}
+        aria-label="Proposal sections"
+        features={FEATURES}
+        maxHeight={MAX_BODY_HEIGHT}
+        initialState={INITIAL_STATE}
+      />
+    </DataTableFrame>
   );
 }

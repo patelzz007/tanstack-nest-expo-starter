@@ -7,6 +7,8 @@
     "./globals.css": "./src/styles/globals.css",
     "./theme.css": "./src/styles/theme.css",
     "./lib/*": "./src/lib/*.ts",
+    "./components/data-table": "./src/components/data-table/index.ts",
+    "./components/spreadsheet": "./src/components/spreadsheet/index.ts",
     "./components/*": "./src/components/*.tsx",
     "./hooks/*": "./src/hooks/*.ts"
   },
@@ -14,6 +16,8 @@
     "typecheck": "tsrs -p tsconfig.json --noEmit",
     "add": "node ../upstream-sync/src/bin.ts add",
     "test": "vp test run",
+    "bench": "vp test bench --run --no-file-parallelism --reporter=verbose",
+    "bundle-probe": "vp build --config bundle-probe.config.ts",
     "coverage": "vp test run --coverage --coverage.reporter=text-summary"
   },
   "dependencies": {
@@ -31,6 +35,7 @@
     "@headless-tree/react": "^1.8.1",
     "@hookform/resolvers": "^7.0.34",
     "@remixicon/react": "^4.9.0",
+    "@repo/contracts": "workspace:*",
     "@repo/tokens": "workspace:*",
     "@repo/ui-kit-logic": "workspace:*",
     "@shadcn/react": "^0.3.1",
@@ -48,6 +53,7 @@
     "embla-carousel-autoplay": "^8.6.0",
     "embla-carousel-react": "^8.6.0",
     "emojibase-data": "^18.0.0",
+    "exceljs": "^4.4.0",
     "input-otp": "^1.5.0",
     "little-date": "^1.2.1",
     "lucide-react": "^1.96.0",
@@ -69,6 +75,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@repo/grid-engine": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
@@ -80,6 +87,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
     "axe-core": "^4.14.1",
+    "fast-check": "^5.0.1",
     "jsdom": "^31.3.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",

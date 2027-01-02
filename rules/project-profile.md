@@ -99,11 +99,25 @@ How rule 60's names map to this repository. Where they differ, the names here wi
   workspace's `__tests__/`. A package's `test/` keeps only support files: setup, fakes, mocks, harnesses and fixtures;
   the tests of those support files sit beside them in `test/__tests__/`, and nowhere else in `test/`.
   The API's `*.spec.ts` and `test/*.e2e-spec.ts` and the built-server suites (`test/ssr/*.ssr.ts(x)`) keep their places.
-  `pnpm architecture` refuses a test anywhere else
+  The visual-regression suites (Playwright, `*.visual.ts`) sit only in `apps/admin/test/visual/`, nested or not, with
+  their baselines in its `__screenshots__/`; Playwright collects nothing else. The benchmarks (Vitest bench,
+  `*.bench.ts(x)`) sit where unit tests do, in a `__tests__/` folder beside the code they measure; `pnpm bench`
+  collects them there, and `pnpm test` and the coverage run never do. `pnpm architecture` refuses a test or a
+  benchmark anywhere else
+- UI kit components: a component of `@repo/ui` is a file in `src/components/`, or a folder with an `index.ts` and its
+  own explicit `exports` entry, such as `@repo/ui/components/data-table`
+  ([ADR-0049](../docs/decisions/ADR-0049-nested-component-folders.md)).
+  The data grid's domain is `packages/ui-kit-logic/src/data-grid/` (DDD, CQRS and ports;
+  [ADR-0034](../docs/decisions/ADR-0034-data-grid-ports.md)). Its two web components are `DataTable` and `Spreadsheet`
+  ([ADR-0031](../docs/decisions/ADR-0031-data-grid-components.md)); the old ones were removed in #51
+- Choices on the web (rule 07): `@repo/ui`'s `Select`, or its `Combobox` for long or searchable lists. `NativeSelect`
+  stays in the kit as a component, but no kit component, example or app screen uses it, nor a bare `<select>`
 - Guardrails: the rule 60 §20 checks run in `pnpm check` (so in `pnpm ci:local`) and in CI's `checks` job, which the
   required `verify` job needs. `pnpm lint` refuses the forbidden imports (packages importing apps, Prisma or the API in
   a frontend, Node-only modules in client code, web and native kits crossing) and import cycles, through the
-  `restrictImports(...)` sets in `vite.config.ts`. `pnpm architecture` checks the rest: imports into a feature only
+  `restrictImports(...)` sets in `vite.config.ts`. They also keep `@repo/ui` from fetching or routing, and the data
+  grid's domain free of React (`UI_HAS_NO_DATA_ACCESS`, `DOMAIN_IS_FRAMEWORK_FREE`). `pnpm architecture` checks the
+  rest: imports into a feature only
   through its `index.ts`, no copy of a `@repo/contracts` schema in an app, route trees as TanStack Router generates them,
   and each workspace's `repo.runtimes`, and (rule 11) that every test sits in a `__tests__/` folder.
   `pnpm generate:feature <name> --app web|admin|mobile [--dry-run]` scaffolds a feature's screen, entry and test, the

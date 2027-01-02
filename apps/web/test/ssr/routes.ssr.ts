@@ -102,7 +102,9 @@ describe("web server rendering", () => {
 });
 
 describe("the todos page", () => {
-  it("is served with its todos and its own head", async () => {
+  // The server renders the grid's first page (#51), and sends it in the data the browser takes over too
+  // (test/ssr/todos-hydration.ssr.tsx).
+  it("is served with its table, its first page of todos and its own head", async () => {
     const response = await request("/todos", SIGNED_IN);
     const html = await response.text();
     const page = readPage(html);
@@ -114,30 +116,20 @@ describe("the todos page", () => {
     expect(page.jsonLdTypes).toEqual(["BreadcrumbList"]);
     expect(page.headings).toEqual(["Todos"]);
     expect(page.clientRendered).toBe(0);
+    expect(page.text).toContain("Last changed");
+    expect(page.text).not.toContain("Loading todos…");
     expect(page.text).toContain("Buy milk");
     expect(page.text).toContain("Buy oats");
     expect(html).not.toContain(stub.url);
   });
 
-  it("applies the filters in the address, for which search engines are sent to the page without them", async () => {
-    const page = readPage(await (await request("/todos?text=buy&done=true", SIGNED_IN)).text());
+  it("renders a shared link with its rows, and sends search engines to the page without it", async () => {
+    const html = await (await request("/todos?v=1&q=oats", SIGNED_IN)).text();
 
-    expect(page.text).toContain("Buy oats");
-    expect(page.text).not.toContain("Buy milk");
-    expect(page.canonicals).toEqual([new URL("/todos", siteUrl).href]);
-  });
-
-  it("renders the page and the order in the address", async () => {
-    const many = await StubApi.start(
-      Array.from({ length: 12 }, (_, index) => todo(index + 1, { title: `Task ${String(index + 1).padStart(2, "0")}` })),
-    );
-    vi.stubEnv("API_URL", many.url);
-    const { text } = readPage(await (await request("/todos?sort=title&order=asc&page=2", SIGNED_IN)).text());
-    await many.stop();
-
-    expect(text).toContain("Task 11");
-    expect(text).toContain("Task 12");
-    expect(text).not.toContain("Task 10");
+    expect(readPage(html).canonicals).toEqual([new URL("/todos", siteUrl).href]);
+    expect(readPage(html).text).toContain("Buy oats");
+    expect(html).toContain('value="oats"');
+    expect(html).not.toContain("Buy milk");
   });
 
   it("sends the page before the health check is answered, and the answer after it", async () => {
@@ -158,6 +150,7 @@ describe("the todos page", () => {
     }
 
     expect(stub.api.healthGate).toBeUndefined();
+    expect(html).toContain("Buy milk");
     expect(html).toContain("API: ok, running for 2 minutes");
   });
 
@@ -170,7 +163,8 @@ describe("the todos page", () => {
 
     expect(response.status).toBe(200);
     expect(readPage(html).headings).toHaveLength(1);
-    expect(html).toMatch(/API status: (?:<!-- -->)?unreachable|The todos could not be loaded/);
+    // The todos page says so in the browser, where its grid tries again: the server sends the grid loading.
+    expect(html).toMatch(/API status: (?:<!-- -->)?unreachable|Loading todos…/);
     expect(html).not.toContain("127.0.0.1");
   });
 });

@@ -34,6 +34,8 @@ const MESSAGES = {
   authWeb: "@repo/auth/web renders HTML for web and admin",
   authAllowlist: "The auth application layer imports only its own files",
   authFake: "src/testing is the tests' fake",
+  uiData: "@repo/ui renders and never fetches or routes",
+  domain: "the data grid's domain is framework-free",
 } satisfies Record<string, string>;
 
 type Refusal = keyof typeof MESSAGES;
@@ -210,6 +212,26 @@ const ROWS: Row[] = [
   ["packages/ui/src/components/sample.tsx", "react-native", "native"],
   ["packages/ui/src/components/sample.tsx", "@repo/ui-native/components/button", "native"],
   ["packages/ui/src/components/sample.tsx", "react-dom", null],
+  ["packages/ui/src/components/sample.tsx", "@repo/query", "uiData"],
+  ["packages/ui/src/components/sample.tsx", "@repo/query/admin", "uiData"],
+  ["packages/ui/src/components/sample.tsx", "@tanstack/react-query", "uiData"],
+  ["packages/ui/src/components/sample.tsx", "@tanstack/query-core", "uiData"],
+  ["packages/ui/src/components/sample.tsx", "@tanstack/react-router", "uiData"],
+  ["packages/ui/src/components/sample.tsx", "@tanstack/router-core", "uiData"],
+  ["packages/ui/src/components/sample.tsx", "@tanstack/react-start", "uiData"],
+  ["packages/ui/src/components/sample.tsx", "@tanstack/react-table", null],
+  ["packages/ui/src/internal/data-grid/sample.ts", "@repo/query", "uiData"],
+  ["packages/ui/src/internal/data-grid/sample.ts", "@tanstack/react-table", null],
+  ["packages/ui/src/internal/data-grid/sample.ts", "@repo/ui-kit-logic", null],
+  ...neutralPackageRows("packages/ui-kit-logic/src/data-grid/sample.ts"),
+  ["packages/ui-kit-logic/src/data-grid/sample.ts", "react", "domain"],
+  ["packages/ui-kit-logic/src/data-grid/sample.ts", "react-dom/server", "domain"],
+  ["packages/ui-kit-logic/src/data-grid/sample.ts", "react-native", "domain"],
+  ["packages/ui-kit-logic/src/data-grid/sample.ts", "@tanstack/react-table", "domain"],
+  ["packages/ui-kit-logic/src/data-grid/sample.ts", "@repo/ui/components/table", "domain"],
+  ["packages/ui-kit-logic/src/data-grid/sample.ts", "@repo/query", "domain"],
+  ["packages/ui-kit-logic/src/data-grid/sample.ts", "@repo/contracts", null],
+  ["packages/ui-kit-logic/src/data-grid/sample.ts", "../types/grid-result", null],
   ...neutralPackageRows("packages/ui-native/src/components/sample.tsx"),
   ["packages/ui-native/src/components/sample.tsx", "@repo/ui/components/button", "dom"],
   ["packages/ui-native/src/components/sample.tsx", "react-dom", "dom"],
@@ -288,6 +310,8 @@ const ROWS: Row[] = [
   ["packages/query/src/__tests__/sample.test.ts", "@repo/mobile", "apps"],
   ["packages/ui/src/components/__tests__/sample.test.tsx", "node:fs", null],
   ["packages/ui/src/components/__tests__/sample.test.tsx", "react-native", "native"],
+  ["packages/ui/src/components/__tests__/sample.test.tsx", "@tanstack/react-query", "uiData"],
+  ["packages/ui-kit-logic/src/data-grid/__tests__/sample.test.ts", "react", null],
   ["packages/ui-native/src/components/__tests__/sample.test.tsx", "node:path", null],
   ["packages/ui-native/src/components/__tests__/sample.test.tsx", "react-dom", "dom"],
   ["packages/seo/__tests__/sample.test.ts", "@repo/web", "apps"],
@@ -304,13 +328,21 @@ type PropertyRefusal = keyof typeof PROPERTY_MESSAGES | null;
 /** One file, one expression in it, and what refuses it. */
 type PropertyRow = [file: string, expression: string, refusal: PropertyRefusal];
 
-/** What code the phone runs may not call, and a method of the same family that Hermes has. */
+/** What code the phone runs may not call, and a method or an `Intl` service of the same family that Hermes has. */
 function hermesRows(file: string): PropertyRow[] {
   return [
     [file, "[2, 1].toSorted()", "hermes"],
     [file, "[2, 1].toReversed()", "hermes"],
     [file, "[2, 1].toSpliced(0, 1)", "hermes"],
     [file, "[2, 1].findLast(Boolean)", null],
+    [file, "Intl.RelativeTimeFormat", "hermes"],
+    [file, "Intl.PluralRules", "hermes"],
+    [file, "Intl.ListFormat", "hermes"],
+    [file, "Intl.DisplayNames", "hermes"],
+    [file, "Intl.Segmenter", "hermes"],
+    [file, "Intl.Locale", "hermes"],
+    [file, "Intl.NumberFormat", null],
+    [file, "Intl.DateTimeFormat", null],
   ];
 }
 
@@ -322,7 +354,10 @@ const PROPERTY_ROWS: PropertyRow[] = [
   ...hermesRows("packages/contracts/src/sample-properties.ts"),
   ...hermesRows("packages/query/src/sample-properties.ts"),
   ...hermesRows("packages/ui-native/src/sample-properties.ts"),
+  ...hermesRows("packages/ui-kit-logic/src/sample-properties.ts"),
+  ...hermesRows("packages/ui-kit-logic/src/data-grid/sample-properties.ts"),
   ["packages/ui/src/sample-properties.ts", "[2, 1].toSorted()", null],
+  ["packages/ui/src/sample-properties.ts", "Intl.PluralRules", null],
   ["apps/web/src/routes/sample-properties.tsx", "context.auth", "contextAuth"],
   ["apps/web/src/routes/sample-properties.tsx", "context.client", null],
   ["apps/web/src/routes/sample-properties.tsx", "[2, 1].toSorted()", null],
@@ -336,11 +371,40 @@ const PROPERTY_ROWS: PropertyRow[] = [
   ["apps/web/src/router.tsx", "context.auth", null],
 ];
 
+/** One file, one expression in it, and whether `no-restricted-globals` refuses it as browser-only. */
+type GlobalRow = [file: string, expression: string, refused: boolean];
+
+/** Shared code (contracts and ui-kit-logic) runs on a phone and a server too: no browser global, in any folder of it. */
+function sharedGlobalRows(file: string): GlobalRow[] {
+  return [
+    [file, "window.innerWidth", true],
+    [file, "document.title", true],
+    [file, "navigator.language", true],
+    [file, "localStorage.length", true],
+    [file, "requestAnimationFrame", true],
+    [file, "new Blob([])", true],
+    [file, "globalThis.window", false],
+    [file, "new Intl.NumberFormat()", false],
+    [file, "new AbortController()", false],
+  ];
+}
+
+// The global samples sit in files of their own too. A browser adapter in @repo/ui, and a test, may use them.
+const GLOBAL_ROWS: GlobalRow[] = [
+  ...sharedGlobalRows("packages/ui-kit-logic/src/sample-globals.ts"),
+  ...sharedGlobalRows("packages/ui-kit-logic/src/data-grid/format/sample-globals.ts"),
+  ...sharedGlobalRows("packages/contracts/src/sample-globals.ts"),
+  ["packages/ui/src/sample-globals.ts", "window.innerWidth", false],
+  ["packages/ui/src/sample-globals.ts", "localStorage.length", false],
+  ["packages/ui-kit-logic/src/data-grid/__tests__/sample-globals.test.ts", "document.title", false],
+];
+
 const DiagnosticsSchema = z.object({
   diagnostics: z.array(
     z.object({
       code: z.string(),
       filename: z.string(),
+      message: z.string().default(""),
       help: z.string().default(""),
       labels: z.array(z.object({ span: z.object({ line: z.number() }) })),
     }),
@@ -377,6 +441,12 @@ beforeAll(() => {
       ([, expression], line) => `export const sample${line} = ${expression};`,
     );
     write(path, `declare const context: { auth: number; client: number };\n${lines.join("\n")}\n`);
+  }
+  for (const path of new Set(GLOBAL_ROWS.map(([sample]) => sample))) {
+    const lines = GLOBAL_ROWS.filter(([sample]) => sample === path).map(
+      ([, expression], line) => `export const sample${line} = ${expression};`,
+    );
+    write(path, `${lines.join("\n")}\n`);
   }
   // Two modules that import each other, once in shipped code and once in tests.
   for (const folder of ["apps/web/src/lib", "apps/web/test", "apps/web/src/lib/__tests__"]) {
@@ -425,6 +495,24 @@ describe("the import boundaries of rule 60", () => {
 
     if (refusal === null) expect(refusals).toEqual([]);
     else expect(refusals.some((help) => help.includes(PROPERTY_MESSAGES[refusal]))).toBe(true);
+  });
+
+  it.each(
+    GLOBAL_ROWS.map(([file, expression, refused]): [string, string, boolean, number] => [
+      file,
+      expression,
+      refused,
+      GLOBAL_ROWS.filter(([sample]) => sample === file).findIndex(([, other]) => other === expression) + 1,
+    ]),
+  )("in %s, the global in %s is refused as browser-only: %s", (file, _expression, refused, line) => {
+    // `no-restricted-globals` puts the configured text in the message; the help is the rule's own.
+    const refusals = diagnostics
+      .filter(({ code, filename }) => filename === file && code === "eslint(no-restricted-globals)")
+      .filter(({ labels }) => labels.some(({ span }) => span.line === line))
+      .map(({ message }) => message);
+
+    if (refused) expect(refusals.some((message) => message.includes("exists only in a browser"))).toBe(true);
+    else expect(refusals).toEqual([]);
   });
 
   it("refuses an import cycle in shipped code, and leaves tests alone", () => {

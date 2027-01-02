@@ -1,37 +1,43 @@
-import { DataTable, type DataTableRowMove, type DataTableRowReorder } from "@repo/ui/components/data-table";
+import { DataTable, rowReorder, type GridRowMoveCommand } from "@repo/ui/components/data-table";
 import * as React from "react";
 
-import { DOCUMENT_SECTIONS, getSectionId, SECTION_COLUMNS, type DocumentSection } from "./data-table-sample";
+import { type ShowcaseRowWrite, useShowcaseRowCommands } from "@/features/showcase/application/showcase-dataset-source";
+import { orderedByDefault, useOrderedShowcaseSource } from "@/features/showcase/application/showcase-ordered-source";
 
-const SHOWN_SECTION_COUNT = 6;
-const SECTIONS: readonly DocumentSection[] = DOCUMENT_SECTIONS.slice(0, SHOWN_SECTION_COUNT);
+import { getSectionId, SECTION_COLUMN_DEFS, useSectionsSource } from "./data-table-sample";
+
+/** The API's dataset of six sections in a manual order: each row's place is its `order`, which only a move changes. */
+export const ORDERED_SECTIONS_DATASET = "section-order";
+
+/** The rows in their manual order: the API sorts by each row's place, which the table does not show. */
+const MANUAL_ORDER = orderedByDefault("order");
 
 /**
- * The rows in the order a move left them. The table names rows by id, so the new order is read from `orderedIds`;
- * a row the table was not showing (hidden by a filter) keeps its place after the ones that were.
+ * The write a move command makes: the row put just before `beforeRowId`, or last when that is `null`. The API numbers
+ * every place again, so the order means the same whatever is on screen.
  */
-export function reorderSections(sections: readonly DocumentSection[], orderedIds: readonly string[]): readonly DocumentSection[] {
-  const byId = new Map(sections.map((section) => [section.id, section]));
-  const shown = orderedIds.flatMap((id) => {
-    const section = byId.get(id);
-    return section === undefined ? [] : [section];
-  });
-  const shownIds = new Set(orderedIds);
-  return [...shown, ...sections.filter((section) => !shownIds.has(section.id))];
+export function moveWrites(move: GridRowMoveCommand): readonly ShowcaseRowWrite[] {
+  return [{ kind: "move", datasetId: ORDERED_SECTIONS_DATASET, rowId: move.rowId, beforeRowId: move.beforeRowId, version: null }];
 }
 
-/** Drag a row by its grip, or focus the grip and use Space and the arrow keys. */
+/**
+ * Drag a row by its grip, or use its Move up and Move down buttons, or focus the grip and use Space and the arrow keys.
+ * Each move is a command the API carries out (`POST /showcase-datasets/section-order/rows/:rowId/move`); the table
+ * then reads the rows again in their new order.
+ */
 export function DataTable7Example(): React.JSX.Element {
-  const [sections, setSections] = React.useState<readonly DocumentSection[]>(SECTIONS);
+  const source = useOrderedShowcaseSource(useSectionsSource(ORDERED_SECTIONS_DATASET), MANUAL_ORDER);
+  const port = useShowcaseRowCommands(moveWrites);
 
-  const rowReorder = React.useMemo(
-    (): DataTableRowReorder => ({
-      onReorder: (move: DataTableRowMove): void => {
-        setSections((current) => reorderSections(current, move.orderedIds));
-      },
-    }),
-    [],
+  const features = React.useMemo(() => [rowReorder({ port, rowLabel: (row): string => row.getValue<string>("header") })], [port]);
+
+  return (
+    <DataTable
+      source={source}
+      columns={SECTION_COLUMN_DEFS}
+      getRowId={getSectionId}
+      aria-label="Proposal sections in order"
+      features={features}
+    />
   );
-
-  return <DataTable data={sections} columns={SECTION_COLUMNS} getRowId={getSectionId} rowReorder={rowReorder} />;
 }

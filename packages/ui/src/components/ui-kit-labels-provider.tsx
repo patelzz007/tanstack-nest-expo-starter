@@ -69,6 +69,15 @@ export function useUiKitLanguage(): UiKitLanguageState | null {
 }
 
 /**
+ * The nearest `UiKitLabelsProvider`'s copy of one family, or `null` when there is none. For a component that builds
+ * its copy outside React (the data grid's features take their English words as options) and lays the language on
+ * screen over it when it renders.
+ */
+export function useUiKitLabelFamily<Family extends UiKitLabelFamily>(family: Family): UiKitLabels[Family] | null {
+  return React.useContext(UiKitLabelsContext)?.[family] ?? null;
+}
+
+/**
  * A component family's copy: the component's English `defaults`, the nearest `UiKitLabelsProvider`'s strings
  * laid over them, then the component's own `labels` prop (if any). A provider is optional: without one the
  * component reads in English.

@@ -1,32 +1,32 @@
-import { Spreadsheet, type SpreadsheetCellStatus, type SpreadsheetRowStatus } from "@repo/ui/components/spreadsheet";
+import { Spreadsheet } from "@repo/ui/components/spreadsheet";
 import type * as React from "react";
 
-import { BUDGET_COLUMNS, BUDGET_LINES, getBudgetLineId, type BudgetLine } from "./spreadsheet-sample";
+import { BUDGET_COLUMNS, getBudgetLineId, savesAfter, SHEET_LOCALE, useBudgetLines } from "./spreadsheet-sample";
 
+/** The sheet asks the API for its first three lines. */
 const SHOWN_LINE_COUNT = 3;
-const LINES: readonly BudgetLine[] = BUDGET_LINES.slice(0, SHOWN_LINE_COUNT);
 
-/** The one cell this sample treats as edited and not yet saved. */
-const EDITED_ROW_ID = "b-2";
-const EDITED_COLUMN_ID = "quantity";
+/** How long the pretend server takes to save a change. */
+export const SAVE_LATENCY_MS = 2000;
 
-function getCellStatus(line: BudgetLine, columnId: string): SpreadsheetCellStatus | undefined {
-  return line.id === EDITED_ROW_ID && columnId === EDITED_COLUMN_ID ? "dirty" : undefined;
-}
+/** The pretend server. At module scope: the sheet reads its port on every change. */
+const SAVES = savesAfter(SAVE_LATENCY_MS);
 
-function getRowStatus(line: BudgetLine): SpreadsheetRowStatus | undefined {
-  return line.id === EDITED_ROW_ID ? "dirty" : undefined;
-}
-
-/** The unsaved cell carries a mark and its row a tint, so the reader sees what a save will write. */
+/**
+ * The sheet saves through its `commandPort`, so an edited cell is marked "Saving" until the server answers. A refusal
+ * would roll the cell back and list it with Try again, so the reader always sees what a save will write.
+ */
 export function SpreadsheetDo2Example(): React.JSX.Element {
   return (
     <Spreadsheet
-      data={LINES}
+      source={useBudgetLines()}
+      pageSize={SHOWN_LINE_COUNT}
       columns={BUDGET_COLUMNS}
       getRowId={getBudgetLineId}
-      cellStatus={getCellStatus}
-      rowStatus={getRowStatus}
+      commandPort={SAVES}
+      locale={SHEET_LOCALE}
+      height={180}
+      aria-label="Budget"
     />
   );
 }

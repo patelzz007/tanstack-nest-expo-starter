@@ -123,6 +123,12 @@ describe("Select labels", () => {
       "2 sélectionnés : All stores, Selected stores only",
     );
   });
+
+  it("describes a multiple selection in English by default", (): void => {
+    expect(describeSelection(["ALL_LOCATIONS", "SELECTED"], SCOPE_OPTIONS, undefined, DEFAULT_SELECT_LABELS)).toBe(
+      "2 selected: All stores, Selected stores only",
+    );
+  });
 });
 
 describe("Select refs", () => {
@@ -152,16 +158,18 @@ interface ScopeSelectProps {
   readonly value: string | null;
   readonly defaultOpen?: boolean;
   readonly onValueChange?: (value: string | null) => void;
+  readonly announce?: boolean;
 }
 
 /** A controlled scope select — the shape every form field uses. */
-function ScopeSelect({ value, defaultOpen = false, onValueChange = noop }: ScopeSelectProps): React.JSX.Element {
+function ScopeSelect({ value, defaultOpen = false, onValueChange = noop, announce }: ScopeSelectProps): React.JSX.Element {
   return (
     <Select<string>
       items={SCOPE_OPTIONS}
       value={value}
       onValueChange={onValueChange}
       defaultOpen={defaultOpen}
+      announce={announce}
       ariaLabel="Availability"
     >
       <SelectTrigger>
@@ -216,6 +224,22 @@ describe("Select value label", () => {
     expect(document.querySelector("[data-slot='select-live-region']")?.textContent).toBe(
       DEFAULT_SELECT_LABELS.selectedOne("Selected stores only"),
     );
+  });
+
+  it("renders no live region of its own when told not to announce, and still hands back the pick", (): void => {
+    const onValueChange = vi.fn<(value: string | null) => void>();
+    const { container } = render(<ScopeSelect value="ALL_LOCATIONS" onValueChange={onValueChange} announce={false} />);
+    act((): void => {
+      fireEvent.click(screen.getByRole("combobox", { name: "Availability" }));
+    });
+    const option = screen.getByRole("option", { name: "Selected stores only" });
+    act((): void => {
+      fireEvent.pointerDown(option, { pointerType: "mouse" });
+      fireEvent.click(option);
+    });
+    expect(onValueChange.mock.calls[LIST_SLOT_INDEX.first]?.[LIST_SLOT_INDEX.first]).toBe("SELECTED");
+    expect(document.querySelector("[data-slot='select-live-region']")).toBeNull();
+    expect(container.querySelector("[aria-live]")).toBeNull();
   });
 });
 

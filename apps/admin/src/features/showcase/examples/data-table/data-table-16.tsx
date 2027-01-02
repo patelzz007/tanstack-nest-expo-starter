@@ -1,40 +1,47 @@
-import { DataTable, type DataTableHeading, type DataTableLayout, type DataTableVirtualize } from "@repo/ui/components/data-table";
+import { DataTable, infiniteScroll, sorting, virtualization, type GridState } from "@repo/ui/components/data-table";
 import type * as React from "react";
 
-import { DOCUMENT_SECTIONS, getSectionId, SECTION_COLUMNS, type DocumentSection } from "./data-table-sample";
+import { DataTableFrame } from "./data-table-frame";
+import { getSectionId, SECTION_COLUMN_DEFS, useSectionsSource } from "./data-table-sample";
 
-/** How many times the sample is repeated: 20 sections x 250 = 5,000 rows. */
-const REPEAT_COUNT = 250;
+/** The API's dataset of the twenty sections repeated 250 times: 5,000 rows. */
+const COPIES_DATASET = "section-copies";
+const COPY_COUNT = 5000;
+/** Rows per request: the table asks for the next batch as the reader scrolls near the end of what it holds. */
+const BATCH_SIZE = 200;
 
-const MANY_SECTIONS: readonly DocumentSection[] = Array.from({ length: REPEAT_COUNT }, (_repeat, repeat) =>
-  DOCUMENT_SECTIONS.map((section): DocumentSection => ({
-    ...section,
-    id: `${section.id}-${String(repeat)}`,
-    header: `${section.header} ${String(repeat + 1)}`,
-  })),
-).flat();
+/** Only the rows in view are mounted, so the body needs a height to scroll in; the header sticks to its top. */
+const MAX_BODY_HEIGHT = 420;
 
-const HEADING: DataTableHeading = {
-  title: "Proposal sections",
-  description: `${MANY_SECTIONS.length.toLocaleString("en-US")} rows, drawn a screenful at a time.`,
+/** Sorting, and a row window. At module scope: the table reads its feature list once, on its first render. */
+const FEATURES = [sorting(), infiniteScroll(), virtualization()];
+
+/** Compact rows, so more of the 5,000 fit on screen, read a batch at a time. */
+const INITIAL_STATE: Partial<GridState> = {
+  density: "compact",
+  pagination: { kind: "cursor", cursor: null, pageSize: BATCH_SIZE },
 };
 
-/** Only the rows in view are in the page, so the body needs a height to scroll in. */
-const MAX_BODY_HEIGHT = 420;
-const LAYOUT: DataTableLayout = { maxHeight: MAX_BODY_HEIGHT, stickyHeader: true, density: "compact" };
-
-const VIRTUALIZE: DataTableVirtualize = { rows: true };
-
-/** Scroll the body: sorting still orders all 5,000 rows, but the page only ever holds the ones on screen. */
+/**
+ * Scroll the body: the API sorts all 5,000 rows and sends them a batch at a time, and the page only ever holds the ones
+ * on screen.
+ */
 export function DataTable16Example(): React.JSX.Element {
+  const source = useSectionsSource(COPIES_DATASET);
   return (
-    <DataTable
-      data={MANY_SECTIONS}
-      columns={SECTION_COLUMNS}
-      getRowId={getSectionId}
-      heading={HEADING}
-      layout={LAYOUT}
-      virtualize={VIRTUALIZE}
-    />
+    <DataTableFrame
+      title="Proposal sections"
+      description={`${COPY_COUNT.toLocaleString("en-MY")} rows, drawn a screenful at a time.`}
+    >
+      <DataTable
+        source={source}
+        columns={SECTION_COLUMN_DEFS}
+        getRowId={getSectionId}
+        aria-label="Proposal sections"
+        features={FEATURES}
+        maxHeight={MAX_BODY_HEIGHT}
+        initialState={INITIAL_STATE}
+      />
+    </DataTableFrame>
   );
 }

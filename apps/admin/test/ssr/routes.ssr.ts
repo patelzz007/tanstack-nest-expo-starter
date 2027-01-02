@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 
+import type { ShowcaseDatasetMeta } from "@repo/contracts";
 import { type CrawledPage, loadServer, readPage, sitemapPaths } from "@repo/seo/testing";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
@@ -7,11 +8,41 @@ import { todo } from "../../../../packages/query/test/fixtures";
 import { StubApi } from "../../../../packages/query/test/stub-api";
 import { pagePaths } from "../../src/lib/pages";
 import { LOCAL_EMAILS, type LocalAccount, localSessionCookie } from "../auth/local-session";
+import { storedDataset } from "../showcase/stored-showcase-data";
 import { FakeAdminApi } from "../todos/fake-admin-api";
 
 const server = await loadServer(new URL("../../dist/server/server.js", import.meta.url));
 const stub = await StubApi.start([todo(2, { title: "Buy milk" }), todo(1, { title: "Call Ann" })]);
 FakeAdminApi.addTo(stub.api);
+// Each dataset describes itself as the API stores it (its fields, column hints and key figures); its pages hold no rows.
+stub.api.showcaseMeta = (id: string): ShowcaseDatasetMeta | null => {
+  try {
+    return storedDataset(id).meta;
+  } catch {
+    return null;
+  }
+};
+/** The one member the stub's dataset of 487 answers, as the API would send it. */
+const SERVER_RENDERED_MEMBER = {
+  id: "MEM-0001",
+  name: "Serena Rendered",
+  initials: "SR",
+  email: "serena@example.com",
+  company: "Orthavi Foods",
+  department: "Engineering",
+  team: "Platform",
+  role: "Software engineer",
+  country: "Malaysia",
+  countryCode: "MY",
+  flag: "🇲🇾",
+  status: "active",
+  presence: "online",
+  balance: 125_000,
+  transactions: 12,
+  joinedAt: 1_700_000_000_000,
+  lastActiveAt: 1_700_000_000_000,
+  bio: "Looks after the release pipeline.",
+};
 const siteUrl = process.env["VITE_SITE_URL"] ?? "http://localhost:3001";
 
 const cookies = new Map<LocalAccount, string>([
@@ -143,16 +174,26 @@ describe("admin server rendering", () => {
     expect(readPage(await response.text()).headings).toHaveLength(1);
   });
 
+  it("renders a data table's first page, as the API answered it, into the HTML", async () => {
+    // Free example 34 reads /showcase-datasets/team-members-487; the server waits for its first page (#51).
+    stub.api.showcasePages.set("team-members-487", { rows: [SERVER_RENDERED_MEMBER], total: 487, nextCursor: null });
+    const html = await (await request("/components/data-table")).text();
+    stub.api.showcasePages.clear();
+
+    expect(readPage(html).text).toContain("Serena Rendered");
+    expect(readPage(html).text).toContain("of 487");
+  });
+
   it("includes the live previews, not only their frames", async () => {
     const button = await (await request("/components/button")).text();
-    const family = await (await request("/components/data-grid")).text();
+    const family = await (await request("/components/sonner")).text();
 
     expect(button).toMatch(/data-slot="preview-snapshot">(<!--\$-->)?<[a-z]+[^>]*>/);
     expect(button).not.toContain('data-slot="feature-set-loading"');
     expect(family).toContain('data-slot="preview-snapshot"');
   });
 
-  it.each(["/nowhere", "/components/nope", "/components/nope/docs", "/components/button/nope", "/components/data-grid/docs"])(
+  it.each(["/nowhere", "/components/nope", "/components/nope/docs", "/components/button/nope", "/components/sonner/docs"])(
     "answers %s with a 404 that asks not to be indexed",
     async (path) => {
       const response = await request(path);

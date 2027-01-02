@@ -1,12 +1,10 @@
 // The commands of the todos feature: the changes its screens can ask for. Each is shown at once and taken back when the
-// API refuses it. The client tells the person when one change fails; for changes made together, the screen passes in how
-// to tell them once. Screens call these and never `@repo/query`. The API decides, also whether a todo is locked: what a
-// screen disables is only a hint.
-import type { CreateTodo, RemovedTodo, ReplaceTodo, Todo, UpdateTodo } from "@repo/contracts";
+// API refuses it. The client tells the person when one fails. Once a change has settled, the client reads the todos and
+// the todos grid again, also when the screen that asked for it is gone. Screens call these and never `@repo/query`. The
+// API decides, also whether a todo is locked: what a screen disables is only a hint.
+import type { CreateTodo, ReplaceTodo, UpdateTodo } from "@repo/contracts";
 import { api, useApiClient } from "@repo/query";
 import { useCallback } from "react";
-
-import { type ReportFailedChanges, reportTogether } from "./report-failures";
 
 /** A change to the todos, ready to use from a screen. */
 export interface TodoChangeHandle<TInput> {
@@ -66,40 +64,10 @@ export function useUpdateTodo(): TodoChangeHandle<WithId<UpdateTodo>> {
   return { run };
 }
 
-/** Changes some fields of several todos, and tells `report` once what failed. */
-export function useUpdateTodos(report: ReportFailedChanges): TodoChangeHandle<readonly WithId<UpdateTodo>[]> {
-  const { mutateAsync } = api.todos.update.useMutation({ toast: false });
-  const run = useCallback(
-    (todos: readonly WithId<UpdateTodo>[]): void =>
-      void reportTogether(
-        todos.map(({ id, ...body }): Promise<Todo> => mutateAsync({ params: { id }, body })),
-        report,
-      ),
-    [mutateAsync, report],
-  );
-
-  return { run };
-}
-
 /** Deletes a todo. */
 export function useRemoveTodo(): TodoChangeHandle<{ readonly id: string }> {
   const { mutate } = api.todos.remove.useMutation();
   const run = useCallback(({ id }: { readonly id: string }): void => mutate({ params: { id } }), [mutate]);
-
-  return { run };
-}
-
-/** Deletes several todos, and tells `report` once what failed. */
-export function useRemoveTodos(report: ReportFailedChanges): TodoChangeHandle<readonly { readonly id: string }[]> {
-  const { mutateAsync } = api.todos.remove.useMutation({ toast: false });
-  const run = useCallback(
-    (todos: readonly { readonly id: string }[]): void =>
-      void reportTogether(
-        todos.map(({ id }): Promise<RemovedTodo> => mutateAsync({ params: { id } })),
-        report,
-      ),
-    [mutateAsync, report],
-  );
 
   return { run };
 }

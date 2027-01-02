@@ -1,4 +1,4 @@
-import { type ApiError, ERROR_STATUS, type ErrorCode, type FieldErrors, toFieldErrors } from "@repo/contracts";
+import { type ApiError, type ApiRefusal, ERROR_STATUS, type ErrorCode, type FieldErrors, toFieldErrors } from "@repo/contracts";
 import { z } from "zod";
 
 /**
@@ -46,6 +46,11 @@ export class RequestError extends Error {
   /** Messages by input field, such as `body.title`. Empty unless the input was refused. */
   public get fieldErrors(): FieldErrors {
     return this.error.fieldErrors;
+  }
+
+  /** Why a change was refused, as a code a client says in its reader's language; `null` when the API gave none. */
+  public get refusal(): ApiRefusal | null {
+    return this.error.refusal ?? null;
   }
 
   /** Finds the request in the API's log. Empty when the API did not answer. */

@@ -1,0 +1,6 @@
+{"id":"integrations","scenario":{"id":"integrations","number":"R-animated-icons","title":"Integrations","catalogue":"example","entry":"DataTable","preset":"records"},"rowId":"id","fingerprint":"2807fabc","generated":false,"fields":[{"name":"id","nullable":false,"editable":false,"groupable":false,"measure":null,"kind":"text","sortable":true,"searchable":true,"facetable":false,"options":null},{"name":"name","nullable":false,"editable":false,"groupable":false,"measure":null,"kind":"text","sortable":true,"searchable":true,"facetable":false,"options":null},{"name":"events","nullable":false,"editable":false,"groupable":false,"measure":{"kind":"number"},"kind":"number","sortable":true,"searchable":false,"facetable":true,"options":null},{"name":"lastSync","nullable":false,"editable":false,"groupable":false,"measure":null,"kind":"text","sortable":true,"searchable":true,"facetable":false,"options":null}],"columns":[],"workbook":null,"variants":[{"id":"integrations","size":4,"kpis":[]}],"rows":[
+{"id":"chat","name":"Team chat","events":1284,"lastSync":"2 minutes ago"},
+{"id":"repo","name":"Code host","events":342,"lastSync":"1 hour ago"},
+{"id":"billing","name":"Billing provider","events":97,"lastSync":"Yesterday"},
+{"id":"crm","name":"CRM","events":2210,"lastSync":"5 minutes ago"}
+]}

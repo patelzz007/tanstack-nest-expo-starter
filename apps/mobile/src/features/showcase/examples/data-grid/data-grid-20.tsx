@@ -14,7 +14,6 @@ import {
   usePeopleTable,
   type PersonColumns,
 } from "./data-grid-sample";
-import { DATA_GRID_SAMPLE_PEOPLE } from "./data-grid-sample-people";
 
 const COLUMNS: PersonColumns = [
   { accessorKey: "name", header: "Name", cell: PersonCell, size: COLUMN_WIDTH.person, enableHiding: false },
@@ -27,9 +26,9 @@ const TITLE = "Team";
 
 // A Columns button in the card's header shows or hides each column that can be hidden (Name cannot).
 export function DataGrid20Example(): React.JSX.Element {
-  const table = usePeopleTable({ columns: COLUMNS });
+  const grid = usePeopleTable({ columns: COLUMNS });
   return (
-    <DataGrid table={table} recordCount={DATA_GRID_SAMPLE_PEOPLE.length}>
+    <DataGrid table={grid.table} recordCount={grid.recordCount} isLoading={grid.isLoading}>
       <Card className="w-full">
         <CardHeader>
           <View className="flex-row items-center justify-between gap-3">

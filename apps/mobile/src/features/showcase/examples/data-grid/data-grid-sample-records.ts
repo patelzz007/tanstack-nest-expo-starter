@@ -1,114 +1,60 @@
 // The records the larger DataGrid examples work over, beside the sample people: employees with balances (the CRUD,
 // footer and pinning examples), orders with line items (the sub-table), a department tree, a product sheet, long
-// generated lists (infinite scroll, column virtualisation), and a simulated server that pages, sorts and filters.
-// Sample data only, generated deterministically so every run shows the same rows.
+// lists (virtualised rows, an infinite feed, column virtualisation) and the product lines of the formatting example.
+// The rows live in the API (`mobile-*` datasets, #51), which sorts, filters, searches and pages them; here are only
+// their schemas (how a row from the API is read) and how their values read.
 
-import type { SortingState } from "@tanstack/react-table";
+import {
+  type MobileEmployeeRow,
+  type MobileEmployeeStatus,
+  type MobileLogRow,
+  MobileMetricRowSchema,
+  type MobileOrderItem,
+  type MobileOrderRow,
+  type MobileOrderStatus,
+  type MobileOrgNodeRow,
+  type MobileProductRow,
+} from "@repo/contracts/showcase/mobile";
+import { CurrencyFormatSpecSchema, formatCurrencyValue, formatResultText } from "@repo/ui-kit-logic";
+import { z } from "zod";
 
-import { itemAt, type NonEmpty } from "../example-support";
+import type { ShowcaseRowParser } from "../../application/showcase-datasets";
+import type { NonEmpty } from "../example-support";
 
 // ── Employees ──────────────────────────────────────────────────────────────
 
-export type EmployeeStatus = "Active" | "Inactive" | "Pending" | "Blocked";
-
 export const EMPLOYEE_STATUSES: NonEmpty<EmployeeStatus> = ["Active", "Inactive", "Pending", "Blocked"];
 
-export interface Employee {
-  readonly id: string;
-  readonly name: string;
-  readonly email: string;
-  readonly role: string;
-  readonly status: EmployeeStatus;
-  readonly balance: number;
-  readonly transactions: number;
-}
+export type EmployeeStatus = MobileEmployeeStatus;
 
-const FIRST_NAMES: NonEmpty<string> = [
-  "Ava",
-  "Liam",
-  "Noah",
-  "Mia",
-  "Zara",
-  "Omar",
-  "Iris",
-  "Kenji",
-  "Lena",
-  "Ravi",
-  "Sofia",
-  "Theo",
-  "Nadia",
-  "Hugo",
-  "Priya",
-  "Jonas",
-];
-const LAST_NAMES: NonEmpty<string> = [
-  "Patel",
-  "Chen",
-  "Garcia",
-  "Okafor",
-  "Silva",
-  "Kim",
-  "Novak",
-  "Haddad",
-  "Ito",
-  "Muller",
-  "Rossi",
-  "Tan",
-];
-const ROLES: NonEmpty<string> = ["Engineer", "Designer", "Product manager", "Analyst", "Support lead", "Marketing"];
+/** An employee as the API sends one (`mobile-employees`, 48 of them, and its copies). */
+export type Employee = MobileEmployeeRow;
 
-/** Steps through the lists so neighbouring rows differ (prime strides). */
-const NAME_STRIDE = 5;
-const ROLE_STRIDE = 7;
-const BALANCE_SEED = 1237;
-const BALANCE_RANGE = 9000;
-const BALANCE_FLOOR = 250;
-const TRANSACTION_SEED = 37;
-const TRANSACTION_RANGE = 180;
-const CENTS = 100;
+/** All 48 employees: the server-side example's. */
+export const EMPLOYEES_DATASET = "mobile-employees";
+/** The first 12: the pinning and status examples'. */
+export const EMPLOYEES_12_DATASET = "mobile-employees-12";
+/** The first 12 again, for the CRUD examples alone: a removal there leaves the other examples' rows as they are. */
+export const EMPLOYEES_CRUD_DATASET = "mobile-employees-crud";
+/** The first 6: the footer examples', whose figures are the API's over every row they show. */
+export const EMPLOYEES_6_DATASET = "mobile-employees-6";
 
-/** Wraps an index into a list of `length`. */
-function cycle(index: number, length: number): number {
-  return ((index % length) + length) % length;
-}
-
-/** The item at `index` of a list that repeats: any index, negative ones too, lands on an item. */
-function cyclicItem<T>(items: NonEmpty<T>, index: number): T {
-  return itemAt(items, cycle(index, items.length));
-}
-
-/** The `index`-th generated employee. */
-export function employeeAt(index: number): Employee {
-  const first = cyclicItem(FIRST_NAMES, index);
-  const last = cyclicItem(LAST_NAMES, index * NAME_STRIDE);
-  return {
-    id: `emp-${String(index + 1)}`,
-    name: `${first} ${last}`,
-    email: `${first.toLowerCase()}.${last.toLowerCase()}@example.com`,
-    role: cyclicItem(ROLES, index * ROLE_STRIDE),
-    status: cyclicItem(EMPLOYEE_STATUSES, index),
-    balance: Math.round((BALANCE_FLOOR + ((index * BALANCE_SEED) % BALANCE_RANGE)) * CENTS + index) / CENTS,
-    transactions: (index * TRANSACTION_SEED) % TRANSACTION_RANGE,
-  };
-}
-
-export const EMPLOYEE_COUNT = 12;
-export const EMPLOYEES: readonly Employee[] = Array.from({ length: EMPLOYEE_COUNT }, (_, index: number): Employee =>
-  employeeAt(index),
-);
-
+/** An employee's id, which the grid tracks rows by. */
 export function employeeId(employee: Employee): string {
   return employee.id;
 }
 
-const USD = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 });
+/** US dollars with the currency's symbol, the shared money format's default. */
+const USD = CurrencyFormatSpecSchema.parse({});
 
+/** An amount as US dollars, e.g. `$1,234.50`: whole cents through the data grid's shared money formatter. */
 export function formatUsd(amount: number): string {
-  return USD.format(amount);
+  return formatResultText(formatCurrencyValue(Math.round(amount * 100), "USD", USD, "en-US"), "");
 }
 
 // ── Summary statistics ─────────────────────────────────────────────────────
 
+/** A column's total, lowest, highest and mean, as the API worked them out. */
 export interface Summary {
   readonly sum: number;
   readonly min: number;
@@ -116,130 +62,50 @@ export interface Summary {
   readonly average: number;
 }
 
-/** Total, lowest, highest and mean of `values` (all zero for none). */
-export function summarize(values: readonly number[]): Summary {
-  if (values.length === 0) {
-    return { sum: 0, min: 0, max: 0, average: 0 };
-  }
-  const sum = values.reduce((total: number, value: number): number => total + value, 0);
-  return { sum, min: Math.min(...values), max: Math.max(...values), average: sum / values.length };
+/** The footers' figures of the employees shown: each column's summary, how many there are and how many are active. */
+export interface EmployeeFigures {
+  readonly balance: Summary;
+  readonly transactions: Summary;
+  readonly count: number;
+  readonly active: number;
+}
+
+/** A column's summary out of the API's figures by `field:aggregation` (zero for a figure it gave none of). */
+export function summaryOf(figures: ReadonlyMap<string, number>, field: string): Summary {
+  return {
+    sum: figures.get(`${field}:sum`) ?? 0,
+    min: figures.get(`${field}:min`) ?? 0,
+    max: figures.get(`${field}:max`) ?? 0,
+    average: figures.get(`${field}:average`) ?? 0,
+  };
 }
 
 // ── Orders ─────────────────────────────────────────────────────────────────
 
-export interface OrderItem {
-  readonly id: string;
-  readonly product: string;
-  readonly category: string;
-  readonly price: number;
-  readonly quantity: number;
-}
+export type OrderItem = MobileOrderItem;
 
-export type OrderStatus = "Paid" | "Shipped" | "Pending" | "Refunded";
+export type OrderStatus = MobileOrderStatus;
 
-export interface Order {
-  readonly id: string;
-  readonly number: string;
-  readonly customer: string;
-  readonly status: OrderStatus;
-  readonly items: readonly OrderItem[];
-}
+/** An order as the API sends one (`mobile-orders`): its line items ride along, its total is the server's. */
+export type Order = MobileOrderRow;
 
-const PRODUCTS: NonEmpty<{ readonly name: string; readonly category: string; readonly price: number }> = [
-  { name: "Wireless earbuds", category: "Audio", price: 129 },
-  { name: "Mechanical keyboard", category: "Accessories", price: 89.5 },
-  { name: "4K monitor", category: "Displays", price: 349 },
-  { name: "USB-C hub", category: "Accessories", price: 39.99 },
-  { name: "Smart watch", category: "Wearables", price: 199 },
-  { name: "Desk lamp", category: "Home office", price: 45 },
-  { name: "Webcam", category: "Video", price: 74.9 },
-];
-const ORDER_STATUSES: NonEmpty<OrderStatus> = ["Paid", "Shipped", "Pending", "Refunded"];
-const ORDER_COUNT = 6;
-const ITEMS_BASE = 2;
-const ITEMS_SPREAD = 4;
-const ORDER_NUMBER_BASE = 10_240;
-const MAX_QUANTITY = 3;
-
-export const ORDERS: readonly Order[] = Array.from({ length: ORDER_COUNT }, (_, index: number): Order => {
-  const customer = employeeAt(index + EMPLOYEE_COUNT).name;
-  return {
-    id: `order-${String(index + 1)}`,
-    number: `#${String(ORDER_NUMBER_BASE + index)}`,
-    customer,
-    status: cyclicItem(ORDER_STATUSES, index),
-    items: Array.from({ length: ITEMS_BASE + cycle(index * ROLE_STRIDE, ITEMS_SPREAD) }, (_unused, item: number): OrderItem => {
-      const product = cyclicItem(PRODUCTS, index + item * NAME_STRIDE);
-      return {
-        id: `order-${String(index + 1)}-item-${String(item + 1)}`,
-        product: product.name,
-        category: product.category,
-        price: product.price,
-        quantity: 1 + cycle(index + item, MAX_QUANTITY),
-      };
-    }),
-  };
-});
-
-export function orderTotal(order: Order): number {
-  return order.items.reduce((total: number, item: OrderItem): number => total + item.price * item.quantity, 0);
-}
+export const ORDERS_DATASET = "mobile-orders";
 
 // ── A department tree ──────────────────────────────────────────────────────
 
-export interface TreeNode {
-  readonly id: string;
-  readonly name: string;
-  readonly kind: "department" | "team" | "member";
-  readonly role?: string | undefined;
-  readonly children?: readonly TreeNode[] | undefined;
-}
+/** One node of the organisation (`mobile-org`), with its parent's id and how many children it has. */
+export type OrgNode = MobileOrgNodeRow;
 
-const DEPARTMENTS: readonly { readonly name: string; readonly teams: readonly string[] }[] = [
-  { name: "Engineering", teams: ["Platform", "Mobile"] },
-  { name: "Design", teams: ["Product design", "Brand"] },
-  { name: "Operations", teams: ["Support", "Finance"] },
-  { name: "Sales", teams: ["Enterprise"] },
-  { name: "People", teams: ["Recruiting"] },
-];
-const MEMBERS_PER_TEAM = 2;
-
-export const ORG_TREE: readonly TreeNode[] = DEPARTMENTS.map((department, d: number): TreeNode => ({
-  id: `dept-${String(d + 1)}`,
-  name: department.name,
-  kind: "department",
-  children: department.teams.map((team: string, t: number): TreeNode => ({
-    id: `dept-${String(d + 1)}-team-${String(t + 1)}`,
-    name: team,
-    kind: "team",
-    children: Array.from({ length: MEMBERS_PER_TEAM }, (_, m: number): TreeNode => {
-      const person = employeeAt(d * NAME_STRIDE + t * MEMBERS_PER_TEAM + m);
-      return {
-        id: `dept-${String(d + 1)}-team-${String(t + 1)}-member-${String(m + 1)}`,
-        name: person.name,
-        kind: "member",
-        role: person.role,
-      };
-    }),
-  })),
-}));
-
-export function treeChildren(node: TreeNode): readonly TreeNode[] | undefined {
-  return node.children;
-}
+export const ORG_DATASET = "mobile-org";
 
 // ── A product sheet ────────────────────────────────────────────────────────
 
 export type ProductStatus = "In stock" | "Low stock" | "Sold out";
 
-export interface Product {
-  readonly id: string;
-  readonly sku: string;
-  readonly name: string;
-  readonly stock: number;
-  readonly price: number;
-  readonly status: ProductStatus;
-}
+/** A product as the API sends one (`mobile-products`); its name, stock and price can be changed. */
+export type Product = MobileProductRow;
+
+export const PRODUCTS_DATASET = "mobile-products";
 
 const LOW_STOCK = 10;
 
@@ -247,21 +113,6 @@ const LOW_STOCK = 10;
 export function productStatus(stock: number): ProductStatus {
   return stock <= 0 ? "Sold out" : stock < LOW_STOCK ? "Low stock" : "In stock";
 }
-
-/** One stock level per product, in the same order. */
-const STOCK_LEVELS: NonEmpty<number> = [42, 7, 0, 18, 3, 64, 25];
-
-export const PRODUCT_SHEET: readonly Product[] = PRODUCTS.map((product, index: number): Product => {
-  const stock = cyclicItem(STOCK_LEVELS, index);
-  return {
-    id: `sku-${String(index + 1)}`,
-    sku: `SKU-${String(index + 1).padStart(3, "0")}`,
-    name: product.name,
-    stock,
-    price: product.price,
-    status: productStatus(stock),
-  };
-});
 
 /** A typed number from a cell's text ("1,200", " 8 "), or `undefined` when it is not one. */
 export function parseCount(raw: string): number | undefined {
@@ -272,124 +123,40 @@ export function parseCount(raw: string): number | undefined {
 
 // ── Long lists ─────────────────────────────────────────────────────────────
 
-export interface LogRow {
-  readonly id: string;
-  readonly index: number;
-  readonly name: string;
-  readonly email: string;
-  readonly balance: number;
-}
+/** A numbered row of a long list (`mobile-log-rows`, 200; `mobile-log-rows-60`, the feed's). */
+export type LogRow = MobileLogRow;
 
-export function logRowAt(index: number): LogRow {
-  const person = employeeAt(index);
-  return { id: `row-${String(index + 1)}`, index: index + 1, name: person.name, email: person.email, balance: person.balance };
-}
+export const LOG_ROWS_DATASET = "mobile-log-rows";
+export const FEED_DATASET = "mobile-log-rows-60";
 
-export const LOCAL_ROW_COUNT = 200;
-export const LOCAL_ROWS: readonly LogRow[] = Array.from({ length: LOCAL_ROW_COUNT }, (_, index: number): LogRow =>
-  logRowAt(index),
-);
-
+/** A log row's id, which the grid tracks rows by. */
 export function logRowId(row: LogRow): string {
   return row.id;
 }
 
-/** One page of a feed a server would send; `null` once there is nothing more. */
-export interface FeedPage {
-  readonly rows: readonly LogRow[];
-  readonly next: number | null;
-}
+// ── A metric matrix ────────────────────────────────────────────────────────
 
-export const FEED_TOTAL = 60;
-
-/** The rows from `cursor`, `size` of them. */
-export function feedPage(cursor: number, size: number): FeedPage {
-  const end = Math.min(FEED_TOTAL, cursor + size);
-  return {
-    rows: Array.from({ length: Math.max(0, end - cursor) }, (_, offset: number): LogRow => logRowAt(cursor + offset)),
-    next: end >= FEED_TOTAL ? null : end,
-  };
-}
-
-// ── A wide matrix ──────────────────────────────────────────────────────────
-
-export const METRIC_ROW_COUNT = 1000;
 export const METRIC_COLUMN_COUNT = 36;
-const METRIC_ROW_SEED = 31;
-const METRIC_COLUMN_SEED = 17;
-const METRIC_RANGE = 1000;
 
+/** The metric fields, `m1` to `m36`, in order. */
+export const METRIC_FIELDS: readonly string[] = Array.from(
+  { length: METRIC_COLUMN_COUNT },
+  (_, column: number): string => `m${String(column + 1)}`,
+);
+
+/** A row of the matrix: its position and its 36 metrics, in field order. */
 export interface MetricRow {
   readonly id: string;
   readonly index: number;
+  readonly metrics: readonly number[];
 }
 
-export const METRIC_ROWS: readonly MetricRow[] = Array.from({ length: METRIC_ROW_COUNT }, (_, index: number): MetricRow => ({
-  id: `m-${String(index + 1)}`,
-  index,
-}));
+/** Reads a row of `mobile-metrics` (1,000 rows by 36 metrics) into its position and its metrics. */
+export const METRIC_ROWS: ShowcaseRowParser<MetricRow> = {
+  parse: (row): MetricRow => {
+    const { id, index } = MobileMetricRowSchema.parse(row);
+    return { id, index, metrics: METRIC_FIELDS.map((field: string): number => z.number().parse(row[field])) };
+  },
+};
 
-/** One cell of the matrix: a stable figure for a row and a metric. */
-export function metricValue(row: number, column: number): number {
-  return ((row + 1) * METRIC_ROW_SEED + (column + 1) * METRIC_COLUMN_SEED * (row % METRIC_COLUMN_SEED)) % METRIC_RANGE;
-}
-
-// ── A server that pages ────────────────────────────────────────────────────
-
-export const SERVER_RECORD_COUNT = 48;
-export const SERVER_RECORDS: readonly Employee[] = Array.from({ length: SERVER_RECORD_COUNT }, (_, index: number): Employee =>
-  employeeAt(index),
-);
-
-export interface ServerRequest {
-  readonly pageIndex: number;
-  readonly pageSize: number;
-  readonly sorting: SortingState;
-  readonly search: string;
-  readonly status: EmployeeStatus | null;
-}
-
-export interface ServerResponse {
-  readonly rows: readonly Employee[];
-  readonly total: number;
-}
-
-type SortableKey = "name" | "role" | "balance";
-
-function compareBy(key: SortableKey, a: Employee, b: Employee): number {
-  return key === "balance" ? a.balance - b.balance : a[key].localeCompare(b[key]);
-}
-
-function isSortableKey(id: string): id is SortableKey {
-  return id === "name" || id === "role" || id === "balance";
-}
-
-/** What the server answers: the records matching the search and status, sorted, one page of them. */
-export function answerServerRequest(request: ServerRequest, records: readonly Employee[] = SERVER_RECORDS): ServerResponse {
-  const needle = request.search.trim().toLowerCase();
-  const matching = records.filter(
-    (record: Employee): boolean =>
-      (needle === "" || record.name.toLowerCase().includes(needle) || record.email.includes(needle)) &&
-      (request.status === null || record.status === request.status),
-  );
-  const [sort] = request.sorting;
-  const key = sort === undefined || !isSortableKey(sort.id) ? null : sort.id;
-  const direction = sort?.desc === true ? -1 : 1;
-  // Sorted in place (a statement), not with `toSorted`, which Hermes may lack. `matching` is this function's own list.
-  if (key !== null) {
-    matching.sort((a: Employee, b: Employee): number => direction * compareBy(key, a, b));
-  }
-  const start = request.pageIndex * request.pageSize;
-  return { rows: matching.slice(start, start + request.pageSize), total: matching.length };
-}
-
-/** How long the simulated server takes to answer. */
-export const SERVER_LATENCY_MS = 450;
-
-export function fetchServerPage(request: ServerRequest): Promise<ServerResponse> {
-  return new Promise((resolve: (response: ServerResponse) => void): void => {
-    setTimeout((): void => {
-      resolve(answerServerRequest(request));
-    }, SERVER_LATENCY_MS);
-  });
-}
+export const METRICS_DATASET = "mobile-metrics";

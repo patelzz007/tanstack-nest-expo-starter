@@ -1,97 +1,139 @@
-import { DataTable, type DataTableRowAction } from "@repo/ui/components/data-table";
+import { gridRejected } from "@repo/ui-kit-logic";
+import {
+  DataTable,
+  pagination,
+  rowActions,
+  type GridCommandPort,
+  type GridCommandResult,
+  type GridQueryPort,
+  type GridRowActionCommand,
+  type RowAction,
+} from "@repo/ui/components/data-table";
 import { toastMessage } from "@repo/ui/components/toast";
 import { Copy, Eye, Send, Trash2 } from "lucide-react";
 import * as React from "react";
 
-import { DOCUMENT_SECTIONS, getSectionId, SECTION_COLUMNS, SECTION_PAGING, type DocumentSection } from "./data-table-sample";
+import { type RowChangesCommand, servedRowActionPort, servedTargetRows, useRowChanges } from "./data-table-extra-shared";
+import {
+  getSectionId,
+  SECTION_COLUMN_DEFS,
+  SECTION_FIRST_PAGE,
+  SECTION_PAGE_SIZES,
+  type DocumentSection,
+  useSectionsSource,
+} from "./data-table-sample";
+import { sectionActionWrites } from "./data-table-section-writes";
 
-function viewSection(section: DocumentSection): void {
-  toastMessage.info({ title: `Viewing "${section.header}"`, description: `Section type: ${section.type}` });
-}
+/** The API's twenty sections, its own copy for this example: its copies and removals change no other example's rows. */
+export const ACTIONS_DATASET = "document-sections-actions";
 
-/** How long the pretend server takes to publish a section. */
+/** How long publishing a section takes. */
 const PUBLISH_LATENCY_MS = 800;
 
 /**
- * Publishes a section the way a request would: it takes a moment, and it is refused for a section still in
- * progress. Returning the promise is all the table needs to show the wait and, on a refusal, a retry button.
+ * Publishes a section as the API holds it now: it takes a moment, and it is refused for a section still in progress.
+ * The answer is a command result, so the table shows the wait on the row's menu button and, on a refusal, the reason
+ * with "Try again". A section deleted before its command arrived is refused at once. Publishing writes nothing.
  */
-export function publishSection(section: DocumentSection): Promise<void> {
-  return new Promise<void>((resolve, reject): void => {
+export function publishSection(
+  section: DocumentSection | undefined,
+  commandId: string,
+  delay: number = PUBLISH_LATENCY_MS,
+): Promise<GridCommandResult> {
+  if (section === undefined) {
+    return Promise.resolve({ kind: "rejected", commandId, reason: "The section was deleted", issues: [] });
+  }
+  return new Promise<GridCommandResult>((resolve): void => {
     setTimeout((): void => {
       if (section.status === "Done") {
         toastMessage.success({ title: `Published "${section.header}"` });
-        resolve();
+        resolve({ kind: "applied", commandId });
       } else {
-        reject(new Error(`"${section.header}" is still in progress`));
+        resolve({ kind: "rejected", commandId, reason: `"${section.header}" is still in progress`, issues: [] });
       }
-    }, PUBLISH_LATENCY_MS);
+    }, delay);
   });
 }
 
 /**
- * An inline button and the ⋯ menu at the end of each row. `tone: "destructive"` marks the entry that removes
- * something. An action that returns a promise shows a spinner while it runs, and a retry button if it fails.
+ * The port of the row menu: each action reads its section from the API again, so it acts on what the API holds.
+ * Publish answers after `delay`; Duplicate and Delete are sent to the API as a copy (right after the original, with
+ * "(copy)" after the title) and a removal.
  */
-export function DataTable3Example(): React.JSX.Element {
-  const [sections, setSections] = React.useState<readonly DocumentSection[]>(DOCUMENT_SECTIONS);
+export function sectionActionsPort(
+  source: GridQueryPort<DocumentSection>,
+  changes: GridCommandPort<RowChangesCommand>,
+  delay: number = PUBLISH_LATENCY_MS,
+): GridCommandPort<GridRowActionCommand> {
+  const writes = servedRowActionPort({
+    source,
+    changes,
+    idOf: getSectionId,
+    plan: (section, command) => sectionActionWrites(ACTIONS_DATASET, section, command),
+  });
+  return {
+    execute: async (command, call): Promise<GridCommandResult> => {
+      if (command.actionId !== "publish") return writes.execute(command, call);
+      const found = await servedTargetRows(source, { kind: "rows", rowIds: [command.rowId] }, getSectionId, call);
+      return found.ok
+        ? publishSection(found.rows.at(0), command.commandId, delay)
+        : gridRejected(command.commandId, found.reason);
+    },
+  };
+}
 
-  const rowActions = React.useMemo(
-    (): readonly DataTableRowAction<DocumentSection>[] => [
-      // `inline`: a button in the row itself. Publishing an "In Process" section fails, to show the retry.
+/** The props of the example: how long publishing takes, which a test shortens. */
+export interface DataTable3ExampleProps {
+  readonly publishDelay?: number;
+}
+
+/**
+ * The ⋯ menu at the end of each row, and the same menu on a right-click or Shift+F10. An action with `onSelect` runs in
+ * the browser (View); an action without it is sent to the command port, which shows a spinner while it runs and a
+ * "Try again" if it is refused: Publish, and Duplicate and Delete, which the API carries out (a copy goes right after
+ * its original).
+ * `destructive` marks the entry that removes something.
+ */
+export function DataTable3Example({ publishDelay = PUBLISH_LATENCY_MS }: DataTable3ExampleProps = {}): React.JSX.Element {
+  const source = useSectionsSource(ACTIONS_DATASET);
+  const changes = useRowChanges();
+
+  const features = React.useMemo(() => {
+    const actions: readonly RowAction[] = [
+      // No `onSelect`: the table sends a `row.action` command to the port. Publishing an "In Process" section fails.
+      { id: "publish", label: "Publish", icon: <Send aria-hidden="true" /> },
       {
-        key: "publish",
-        label: "Publish",
-        description: "Send the section to the reviewer",
-        icon: <Send aria-hidden="true" />,
-        inline: true,
-        onSelect: publishSection,
-      },
-      {
-        key: "view",
+        id: "view",
         label: "View",
-        description: "Open the whole section",
         icon: <Eye aria-hidden="true" />,
-        onSelect: viewSection,
-      },
-      {
-        key: "duplicate",
-        label: "Duplicate",
-        description: "Adds a copy under this section",
-        icon: <Copy aria-hidden="true" />,
-        onSelect: (section: DocumentSection): void => {
-          setSections((current) => {
-            const copy: DocumentSection = {
-              ...section,
-              id: `${section.id}-copy-${String(current.length)}`,
-              header: `${section.header} (copy)`,
-            };
-            const position = current.findIndex((entry) => entry.id === section.id);
-            return [...current.slice(0, position + 1), copy, ...current.slice(position + 1)];
+        onSelect: (row): void => {
+          toastMessage.info({
+            title: `Viewing "${row.getValue<string>("header")}"`,
+            description: "The whole section opens here",
           });
         },
       },
-      {
-        key: "delete",
-        label: "Delete",
-        description: "Remove this section from the proposal",
-        icon: <Trash2 aria-hidden="true" />,
-        tone: "destructive",
-        onSelect: (section: DocumentSection): void => {
-          setSections((current) => current.filter((entry) => entry.id !== section.id));
-        },
-      },
-    ],
-    [],
-  );
+      { id: "duplicate", label: "Duplicate", icon: <Copy aria-hidden="true" /> },
+      { id: "delete", label: "Delete", icon: <Trash2 aria-hidden="true" />, destructive: true },
+    ];
+    return [
+      rowActions({
+        actions,
+        port: sectionActionsPort(source, changes, publishDelay),
+        rowLabel: (row): string => row.getValue<string>("header"),
+      }),
+      pagination({ pageSizes: SECTION_PAGE_SIZES }),
+    ];
+  }, [source, changes, publishDelay]);
 
   return (
     <DataTable
-      data={sections}
-      columns={SECTION_COLUMNS}
+      source={source}
+      columns={SECTION_COLUMN_DEFS}
       getRowId={getSectionId}
-      rowActions={rowActions}
-      paging={SECTION_PAGING}
+      aria-label="Proposal sections"
+      features={features}
+      initialState={SECTION_FIRST_PAGE}
     />
   );
 }

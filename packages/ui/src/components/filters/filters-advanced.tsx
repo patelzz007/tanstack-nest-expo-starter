@@ -986,10 +986,14 @@ export const FiltersAdvanced = React.forwardRef<HTMLDivElement, FiltersAdvancedP
       >
         <ListFilterIcon aria-hidden="true" />
         {actions.labels.advancedFilter}
+        {/* The name holds the visible words in order (WCAG 2.5.3), so the count is a word of its own, not "filter3". */}
         {ruleCount > 0 ? (
-          <span aria-hidden="true" className="rounded-sm bg-muted px-1.5 text-xs tabular-nums">
-            {ruleCount}
-          </span>
+          <>
+            {" "}
+            <span aria-hidden="true" className="rounded-sm bg-muted px-1.5 text-xs tabular-nums">
+              {ruleCount}
+            </span>
+          </>
         ) : null}
       </Button>
     ),

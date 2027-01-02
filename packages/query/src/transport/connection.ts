@@ -1,5 +1,6 @@
 import {
   contract,
+  type DownloadEndpoint,
   type EndpointInput,
   type EndpointOutput,
   type EndpointRequest,
@@ -19,7 +20,7 @@ import type { UploadFile } from "../ports.js";
 import { cancelled, invalid, toError, undelivered } from "../request-error.js";
 import { Batcher } from "./batcher.js";
 import { type ConnectionSignal, openEventStream } from "./event-stream.js";
-import { type CallToSend, type HttpConfig, HttpTransport, readAnswer } from "./http.js";
+import { type CallToSend, type DownloadedBody, type HttpConfig, HttpTransport, readAnswer } from "./http.js";
 import { linkSignals } from "./signals.js";
 
 /** What a batch may hold. The API runs only calls of the public contract from a batch, so any other has to go alone. */
@@ -104,6 +105,18 @@ export class Connection {
       const call: CallToSend = { request, idempotencyKey, signal: followed };
       return readAnswer(endpoint, await this.transport.sendForm(call, form));
     });
+  }
+
+  /** Asks for a file and returns it as it arrived. Every failure is a `RequestError`. */
+  public async download<TEndpoint extends DownloadEndpoint>(
+    endpoint: TEndpoint,
+    input: EndpointInput<TEndpoint> | undefined,
+    { signal }: SendOptions,
+  ): Promise<DownloadedBody> {
+    const request = buildRequest(endpoint, input);
+    return this.follow(signal, async (followed): Promise<DownloadedBody> =>
+      this.transport.download({ request, idempotencyKey: undefined, signal: followed }, endpoint.mediaTypes),
+    );
   }
 
   /**

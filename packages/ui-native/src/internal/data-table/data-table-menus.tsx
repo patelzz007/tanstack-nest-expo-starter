@@ -23,28 +23,34 @@ const PIN_PREFIX = "pin:";
 interface FilterMenuProps {
   readonly filter: DataTableFilter;
   readonly value: string | null;
+  /** How many matching rows hold each option, from the facet port; no numbers without it. */
+  readonly counts?: ReadonlyMap<string, number> | undefined;
   readonly onChange: (key: string, value: string | null) => void;
   readonly labels: NativeDataTableLabels;
 }
 
 /**
- * One select filter: "All" plus each of the filter's options, as radio items.
+ * One select filter: "All" plus each of the filter's options, as radio items, each with its count when known.
  *
  * Use it in the table's toolbar, once per `DataTableFilter`; `onChange` receives the filter's key and the picked
  * value (`null` for "All").
  */
-export function FilterMenu({ filter, value, onChange, labels }: FilterMenuProps): React.JSX.Element {
+export function FilterMenu({ filter, value, counts, onChange, labels }: FilterMenuProps): React.JSX.Element {
   const items = React.useMemo(
     (): DropdownMenuItemData<string>[] => [
       { value: FILTER_ALL, label: labels.filterAll, kind: "radio", checked: value === null },
-      ...filter.options.map((option): DropdownMenuItemData<string> => ({
-        value: option.value,
-        label: option.label,
-        kind: "radio",
-        checked: value === option.value,
-      })),
+      ...filter.options.map((option): DropdownMenuItemData<string> => {
+        const count = counts === undefined ? undefined : (counts.get(option.value) ?? 0);
+        return {
+          value: option.value,
+          label:
+            count === undefined ? option.label : formatDataTableLabel(labels.filterOptionCount, { label: option.label, count }),
+          kind: "radio",
+          checked: value === option.value,
+        };
+      }),
     ],
-    [filter.options, labels.filterAll, value],
+    [counts, filter.options, labels.filterAll, labels.filterOptionCount, value],
   );
   const chosen = filter.options.find((option): boolean => option.value === value)?.label ?? labels.filterAll;
   const handleSelect = React.useCallback(

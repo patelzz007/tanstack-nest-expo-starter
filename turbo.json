@@ -14,14 +14,36 @@
     "test": {
       "dependsOn": ["^build"]
     },
+    "bench": {
+      "dependsOn": ["^build"],
+      "cache": false
+    },
     "test:ssr": {
       "dependsOn": ["build"],
       "env": ["SITE_URL", "VITE_SITE_URL"]
+    },
+    "test:visual": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "env": ["VISUAL_PORT", "CI"],
+      "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"]
+    },
+    "test:visual:update": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "env": ["VISUAL_PORT", "CI"],
+      "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"]
     },
     "dev": {
       "dependsOn": ["^build"],
       "cache": false,
       "persistent": true
+    },
+    "@repo/admin#dev": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true,
+      "with": ["@repo/api#dev"]
     }
   }
 }

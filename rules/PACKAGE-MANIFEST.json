@@ -98,6 +98,7 @@
     "regular/medium weights",
     "shadows only on floating layers",
     "motion under 300ms; no bounce",
+    "no native select or date/time pickers",
     "390px, dark mode, keyboard checks"
   ],
   "security_resource_lifecycle_policy": {

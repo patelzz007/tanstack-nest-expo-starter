@@ -5,18 +5,23 @@ import CircleCheckIcon from "lucide-react-native/icons/circle-check";
 import * as React from "react";
 
 import { useToast } from "../../../../providers/toast";
-import { type DocumentSection, DOCUMENT_SECTIONS, SECTION_COLUMNS, SECTION_PAGINATION } from "./data-table-sample";
+import { changeShowcaseRows, useShowcaseBulkTarget } from "../showcase-table-source";
+import { type DocumentSection, SECTION_COLUMNS, sectionId, useSectionsTable } from "./data-table-sample";
 
 const PAGE_SIZE = 5;
 
-/** How many rows an action covers: the selected rows, or every matching row once "select all" spans the pages. */
+/** How many rows an action covers: the ticked rows, or every matching row once "select all" reaches past the page. */
 export function selectedCount(rows: readonly DocumentSection[], context: DataTableBulkSelectionContext): number {
   return context.selectAllPages ? context.totalMatchingRows : rows.length;
 }
 
+// Tick rows on any page, or every row that matches: an action on more than the page asks first, with the count.
 export function DataTable4Example(): React.JSX.Element {
   const toast = useToast();
-  const [rows, setRows] = React.useState<readonly DocumentSection[]>(DOCUMENT_SECTIONS);
+  const { source, commands } = useSectionsTable();
+  // With every matching row selected, the rows are read by the table's query, less the ones unticked.
+  const target = useShowcaseBulkTarget(source, sectionId);
+  const { idsOf } = target;
   const checkbox = React.useMemo(
     (): DataTableCheckboxConfig<DocumentSection, LucideIcon> => ({
       bulkActions: [
@@ -24,36 +29,35 @@ export function DataTable4Example(): React.JSX.Element {
           key: "mark-done",
           label: "Mark as done",
           icon: CircleCheckIcon,
-          onClick: (selected: DocumentSection[], context: DataTableBulkSelectionContext): void => {
-            const ids = new Set(selected.map(({ id }): number => id));
-            setRows((current): readonly DocumentSection[] =>
-              current.map((row): DocumentSection =>
-                context.selectAllPages || ids.has(row.id) ? { ...row, status: "Done" } : row,
-              ),
-            );
-            toast.success(`Marked ${String(selectedCount(selected, context))} as done`);
+          onClick: async (selected: DocumentSection[], context: DataTableBulkSelectionContext): Promise<void> => {
+            // The rows are changed on the server, and the page is read again.
+            const applied = await changeShowcaseRows(commands, await idsOf(selected), { status: "Done" });
+            const count = String(selectedCount(selected, context));
+            if (applied) {
+              toast.success(`Marked ${count} as done`);
+            } else {
+              toast.error("Nothing was changed. Try again.", { title: `Could not mark ${count}` });
+            }
           },
         },
       ],
       onDeleteAll: (selected: DocumentSection[], context: DataTableBulkSelectionContext): void => {
-        const ids = new Set(selected.map(({ id }): number => id));
-        setRows((current): readonly DocumentSection[] =>
-          context.selectAllPages ? [] : current.filter((row): boolean => !ids.has(row.id)),
-        );
-        toast.success(`Removed ${String(selectedCount(selected, context))}`);
+        toast.error("A demo: nothing was removed.", { title: `Removed ${String(selectedCount(selected, context))}` });
       },
     }),
-    [toast],
+    [commands, idsOf, toast],
   );
   return (
     <DataTable
-      data={rows}
+      source={source}
+      getRowId={sectionId}
       columns={SECTION_COLUMNS}
       checkbox={checkbox}
-      pagination={SECTION_PAGINATION}
+      onQueryChange={target.onQueryChange}
+      onSelectionChange={target.onSelectionChange}
       pageSize={PAGE_SIZE}
       title="Bulk selection"
-      description="Tick rows, or select every page, then act on them at once."
+      description="Tick rows, or select every matching row, then act on them at once."
     />
   );
 }

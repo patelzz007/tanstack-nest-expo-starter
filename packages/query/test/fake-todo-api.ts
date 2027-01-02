@@ -4,6 +4,7 @@ import {
   CreateTodoSchema,
   DEFAULT_TODO_ORDER,
   DEFAULT_TODO_SORT,
+  type GridQuery,
   type JsonValue,
   lastPageNumber,
   type Page,
@@ -17,21 +18,32 @@ import {
 
 import { FakeApi, failure, type ReceivedCall, success } from "./fake-api.ts";
 import { FakeStream } from "./fake-stream.ts";
+import { TodoGridEndpoints } from "./fake-todo-grid.ts";
 
 const { todos } = contract;
 const PAGE_SIZE = 2;
 
-/** The API's todos in memory: newest first, two to a page unless a numbered page is asked for. It answers as the contract says, so the client cannot tell. */
+/**
+ * The API's todos in memory: newest first, two to a page unless a numbered page is asked for, and the grid's endpoints
+ * (`gridContract.todoGrid`) over the same todos. It answers as the contract says, so the client cannot tell.
+ */
 export class FakeTodoApi extends FakeApi {
   /** The live streams that were opened. */
   public readonly streams: FakeStream[] = [];
   /** Set to refuse every change. */
   public refusesChanges = false;
   private readonly todos: Map<string, Todo>;
+  private readonly grid: TodoGridEndpoints;
 
   public constructor(seed: readonly Todo[]) {
-    super((call): Response => this.respond(call));
+    super((call): Response | Promise<Response> => (TodoGridEndpoints.serves(call) ? this.grid.answer(call) : this.respond(call)));
     this.todos = new Map(seed.map((todo): [string, Todo] => [todo.id, todo]));
+    this.grid = new TodoGridEndpoints(this);
+  }
+
+  /** Every grid query the API was asked, in order. */
+  public get gridQueries(): readonly GridQuery[] {
+    return this.grid.gridQueries;
   }
 
   /** The todos as the server has them, newest first. */

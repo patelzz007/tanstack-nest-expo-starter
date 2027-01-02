@@ -1,21 +1,16 @@
+import type { GridFilterGroup } from "@repo/contracts";
+import { MobileEmployeeRowSchema } from "@repo/contracts/showcase/mobile";
 import { DataGrid, DataGridContainer, DataGridTable } from "@repo/ui-native/components/data-grid";
 import { DataGridColumnHeader, DataGridPagination } from "@repo/ui-native/components/data-grid-parts";
 import { DropdownMenu, type DropdownMenuItemData } from "@repo/ui-native/components/dropdown-menu";
 import { Input } from "@repo/ui-native/components/input";
-import { dataGridFeatures } from "@repo/ui-native/lib/data-grid";
-import { useTable, type PaginationState, type SortingState } from "@tanstack/react-table";
+import { dataGridQueryOf } from "@repo/ui-native/lib/data-grid-source";
 import * as React from "react";
 import { Text, View } from "react-native";
 
-import { EmployeeBalanceCell, EmployeeCell, EmployeeStatusCell, type EmployeeColumns } from "./data-grid-sample";
-import {
-  EMPLOYEE_STATUSES,
-  employeeId,
-  fetchServerPage,
-  type Employee,
-  type EmployeeStatus,
-  type ServerRequest,
-} from "./data-grid-sample-records";
+import { useShowcaseDatasetSource } from "../../application/showcase-datasets";
+import { EmployeeBalanceCell, EmployeeCell, EmployeeStatusCell, useServerGrid, type EmployeeColumns } from "./data-grid-sample";
+import { EMPLOYEE_STATUSES, EMPLOYEES_DATASET, employeeId, type EmployeeStatus } from "./data-grid-sample-records";
 
 const WIDTH = { person: 200, status: 110, balance: 120 } satisfies Record<string, number>;
 const PAGE_SIZE = 5;
@@ -39,57 +34,23 @@ const COLUMNS: EmployeeColumns = [
   },
 ];
 
-// The server pages, sorts, searches and filters: the grid sends what is asked and shows the page that comes back.
+/** The employees with one status, or every employee for none. */
+export function statusFilter(status: EmployeeStatus | null): GridFilterGroup | null {
+  return status === null
+    ? null
+    : { kind: "group", combinator: "and", children: [{ kind: "condition", field: "status", operator: "eq", value: status }] };
+}
+
+// The server pages, sorts, searches and filters: the grid sends what is asked (shown under it) and shows the page that
+// comes back.
 export function DataGrid34Example(): React.JSX.Element {
-  const [pagination, setPagination] = React.useState<PaginationState>({ pageIndex: 0, pageSize: PAGE_SIZE });
-  const [sorting, setSorting] = React.useState<SortingState>([]);
   const [search, setSearch] = React.useState("");
   const [status, setStatus] = React.useState<EmployeeStatus | null>(null);
-  const request = React.useMemo(
-    (): ServerRequest => ({ pageIndex: pagination.pageIndex, pageSize: pagination.pageSize, sorting, search, status }),
-    [pagination, search, sorting, status],
-  );
-  const requestText = JSON.stringify(request);
-  /** The last answer, with the request it answered: while they differ, the grid is loading. */
-  const [answer, setAnswer] = React.useState<{
-    readonly request: string;
-    readonly rows: readonly Employee[];
-    readonly total: number;
-  } | null>(null);
-
-  React.useEffect((): (() => void) => {
-    let current = true;
-    fetchServerPage(request)
-      .then((response): void => {
-        if (current) {
-          setAnswer({ request: JSON.stringify(request), rows: response.rows, total: response.total });
-        }
-      })
-      // The simulated server always answers; a real one's failure would show an error state here.
-      .catch((): void => undefined);
-    return (): void => {
-      current = false;
-    };
-  }, [request]);
-  const loading = answer?.request !== requestText;
-  const page = answer ?? { rows: [], total: 0 };
-
-  const table = useTable({
-    features: dataGridFeatures,
-    columns: COLUMNS,
-    data: page.rows,
-    getRowId: employeeId,
-    manualPagination: true,
-    manualSorting: true,
-    rowCount: page.total,
-    state: { pagination, sorting },
-    onPaginationChange: setPagination,
-    onSortingChange: setSorting,
-  });
-  const changeSearch = React.useCallback((text: string): void => {
-    setSearch(text);
-    setPagination((current) => ({ ...current, pageIndex: 0 }));
-  }, []);
+  const filter = statusFilter(status);
+  const source = useShowcaseDatasetSource(EMPLOYEES_DATASET, MobileEmployeeRowSchema);
+  const grid = useServerGrid({ source, columns: COLUMNS, getRowId: employeeId, pageSize: PAGE_SIZE, search, filter });
+  const { sorting, pagination } = grid;
+  const queryText = JSON.stringify(dataGridQueryOf({ sorting, pagination, globalFilter: search, filter }));
   const items = React.useMemo(
     (): readonly DropdownMenuItemData<string>[] => [
       { value: ALL, label: "All statuses", kind: "radio", checked: status === null },
@@ -104,16 +65,21 @@ export function DataGrid34Example(): React.JSX.Element {
   );
   const changeStatus = React.useCallback((value: string): void => {
     setStatus(EMPLOYEE_STATUSES.find((option: EmployeeStatus): boolean => option === value) ?? null);
-    setPagination((current) => ({ ...current, pageIndex: 0 }));
   }, []);
   return (
-    <DataGrid table={table} recordCount={page.total} isLoading={loading} loadingMode="spinner" emptyMessage="No records match.">
+    <DataGrid
+      table={grid.table}
+      recordCount={grid.recordCount}
+      isLoading={grid.isLoading || grid.page.status === "refreshing"}
+      loadingMode="spinner"
+      emptyMessage={grid.page.error ?? "No records match."}
+    >
       <View className="w-full gap-2.5">
         <View className="flex-row items-center gap-2">
           <View className="flex-1">
             <Input
               value={search}
-              onChange={changeSearch}
+              onChange={setSearch}
               placeholder="Search the server"
               accessibilityLabel="Search the server"
               size="sm"
@@ -132,8 +98,8 @@ export function DataGrid34Example(): React.JSX.Element {
           <DataGridTable />
         </DataGridContainer>
         <DataGridPagination />
-        <Text numberOfLines={2} className="text-caption font-mono text-muted-foreground">
-          {requestText}
+        <Text numberOfLines={3} className="text-caption font-mono text-muted-foreground">
+          {queryText}
         </Text>
       </View>
     </DataGrid>

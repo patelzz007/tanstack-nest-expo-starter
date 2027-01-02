@@ -4,21 +4,15 @@ import EyeIcon from "lucide-react-native/icons/eye";
 import * as React from "react";
 
 import { useToast } from "../../../../providers/toast";
-import {
-  type DocumentSection,
-  DOCUMENT_SECTIONS,
-  SECTION_COLUMNS,
-  SECTION_PAGINATION,
-  SectionStatusBadge,
-} from "./data-table-sample";
+import { type DocumentSection, SECTION_COLUMNS, sectionId, SectionStatusBadge, useSectionsTable } from "./data-table-sample";
 
 const PAGE_SIZE = 4;
 
 function fieldsOf(item: DocumentSection): readonly DataTableCardField[] {
   return [
     { label: "Type", value: item.type },
-    { label: "Target", value: item.target },
-    { label: "Limit", value: item.limit },
+    { label: "Target", value: String(item.target) },
+    { label: "Limit", value: String(item.limit) },
   ];
 }
 
@@ -37,6 +31,7 @@ function renderSectionCard(item: DocumentSection, actions: readonly DataTableBou
 
 export function DataTable10Example(): React.JSX.Element {
   const toast = useToast();
+  const { source } = useSectionsTable();
   const actions = React.useMemo(
     (): DataTableAction<DocumentSection>[] => [
       {
@@ -53,11 +48,11 @@ export function DataTable10Example(): React.JSX.Element {
   );
   return (
     <DataTable
-      data={DOCUMENT_SECTIONS}
+      source={source}
+      getRowId={sectionId}
       columns={SECTION_COLUMNS}
       actions={actions}
       renderCard={renderSectionCard}
-      pagination={SECTION_PAGINATION}
       pageSize={PAGE_SIZE}
       title="Cards"
       description="Each row as a card: the same rows, search and paging, read down the screen."
