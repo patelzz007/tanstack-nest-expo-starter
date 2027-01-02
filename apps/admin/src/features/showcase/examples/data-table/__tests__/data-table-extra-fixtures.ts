@@ -3,7 +3,7 @@
 // stand-in pages with the free examples' small query reader; a change it is sent is kept, so the table shows it when
 // it reads again, as it would from the API. The API's own tests check its semantics in full.
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
@@ -31,8 +31,10 @@ import type {
 import { analyticsOf, exportOf } from "../../../../../../test/showcase/stored-analytics";
 import { matchRows, pageOf } from "./data-table-free-fixtures";
 
-// The tests run from the admin app's folder.
-const DATA_FOLDER = join(process.cwd(), "..", "api", "src", "contexts", "showcase-datasets", "data");
+// The app's own tests start in its folder, the root's coverage run in the repository's.
+const DATA_PATH = ["api", "src", "contexts", "showcase-datasets", "data"];
+const FROM_APP = join(process.cwd(), "..", ...DATA_PATH);
+const DATA_FOLDER = existsSync(FROM_APP) ? FROM_APP : join(process.cwd(), "apps", ...DATA_PATH);
 
 /** A stored dataset file, as far as the tests read it. */
 const StoredFileSchema = z.object({

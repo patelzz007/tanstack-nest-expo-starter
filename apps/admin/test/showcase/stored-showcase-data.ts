@@ -20,8 +20,10 @@ import type {
 import { ShowcaseFieldSchema, ShowcaseScenarioSchema } from "@repo/contracts";
 import { z } from "zod";
 
-// The tests run from the admin app's folder.
-const DATA_FOLDER = join(process.cwd(), "..", "api", "src", "contexts", "showcase-datasets", "data");
+// The app's own tests start in its folder, the root's coverage run in the repository's.
+const DATA_PATH = ["api", "src", "contexts", "showcase-datasets", "data"];
+const FROM_APP = join(process.cwd(), "..", ...DATA_PATH);
+const DATA_FOLDER = existsSync(FROM_APP) ? FROM_APP : join(process.cwd(), "apps", ...DATA_PATH);
 
 /** A stored dataset file, as far as the tests read it. */
 const StoredFileSchema = z.object({
