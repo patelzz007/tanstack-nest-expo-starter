@@ -1,7 +1,7 @@
 // The grouping feature (spec §5.5, Phase 5.2). It lets a DataTable sort its rows into groups by one or more columns,
-// with counts, expand and collapse, group-level sorting and group-level filtering (`having`). The computation is the
-// domain's `groupRows` (exact, with stable ids and named null and empty buckets); TanStack's grouped row model is not
-// used. This module only says how the feature is configured; the analytics view draws it.
+// with counts, expand and collapse, group-level sorting and group-level filtering (`having`). The server groups
+// (#51, round 2: the analytics port's grouped view, exact, with stable ids and named null buckets); TanStack's grouped
+// row model is not used. This module only says how the feature is configured; the analytics view draws it.
 
 import type { GroupExpansion } from "@repo/ui-kit-logic";
 import { ALL_GROUPS_COLLAPSED, ALL_GROUPS_EXPANDED } from "@repo/ui-kit-logic";

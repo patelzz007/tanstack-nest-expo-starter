@@ -1,6 +1,6 @@
 // The pivoting feature (spec §5.5, Phase 9 UI): a pivot view of a DataTable's records, beside the table view. The
-// cross-tab is the domain's: `pivotRows` over the table's filtered, sorted rows, or the server's through the
-// GridAggregateSource port (`pivotSource` on DataTable). The configuration is the versioned PivotConfig, so it can
+// cross-tab is the server's (#51, round 2): the table's analytics port answers it (`pivotSource` on DataTable
+// overrides that source); nothing is pivoted in the browser. The configuration is the versioned PivotConfig, so it can
 // be saved in the grid preferences' pivot blob and restored; it lives in the analytics state, controlled or not.
 
 import {

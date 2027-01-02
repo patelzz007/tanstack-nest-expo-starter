@@ -80,3 +80,12 @@ export function compareAggregatesForSort(left: AggregateValue, right: AggregateV
   }
   return direction === "asc" ? leftNumber.compare(rightNumber) : rightNumber.compare(leftNumber);
 }
+
+/** The aggregate `aggregator` of `measure` in a list of entries, when it is there. */
+export function findAggregate(
+  aggregates: readonly Pick<AggregateEntry, "measure" | "aggregator" | "value">[],
+  measure: string,
+  aggregator: string,
+): AggregateValue | undefined {
+  return aggregates.find((entry) => entry.measure === measure && entry.aggregator === aggregator)?.value;
+}

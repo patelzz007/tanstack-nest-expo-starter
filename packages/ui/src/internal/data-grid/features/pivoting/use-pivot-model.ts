@@ -1,19 +1,26 @@
 "use client";
 
-// The pivot of a DataTable: computed from the table's filtered, sorted rows by the domain's `pivotRows`, memoised on
-// (rows, configuration), or loaded from the server through the GridAggregateSource port. Either way the view gets a
-// PivotResult, so one table draws both.
+// The pivot of a DataTable (#51, round 2): computed by the server, through the pivot source the table makes of its
+// analytics port (`analyticsPivotSource`), and never in the browser. The configuration is checked against the table's
+// columns first (`resolvePivotConfig`, in the load: an unknown field, an aggregator the server lacks, a sort on an aggregate the
+// pivot does not compute), each problem told once as a warning. A server render waits for the answers
+// (`preloadServerPivot`), which the page then carries, so the pivot is read from what the source holds
+// (`peekServerPivot`) and a hydrated page does not ask again. While a new answer loads, the last one stays on screen,
+// marked as refreshing, so a control that was pressed keeps focus.
 
 import {
   gridWarning,
   type GridWarnings,
   iso4217CurrencyMinorUnitLookup,
   loadServerPivot,
-  type NumericCellInput,
+  peekServerPivot,
   type PivotConfig,
-  type PivotField,
+  type PivotFieldSet,
   type PivotResult,
-  pivotRows,
+  preloadServerPivot,
+  type ServerPivotLoadResult,
+  type ServerPivotOptions,
+  type ServerPivotResult,
   type ServerPivotSource,
 } from "@repo/ui-kit-logic";
 import type { Column, ReactTable, RowData } from "@tanstack/react-table";
@@ -23,8 +30,8 @@ import { z } from "zod";
 import type { GridTableFeatures } from "../../grid-feature";
 import type { GridFeatureConfig } from "../../grid-types";
 import type { AnalyticsMeasure } from "../aggregation/aggregation";
-import { numericInput, readCell } from "../analytics/cell-values";
-import { columnLabel, domainMeasure, type GridRow } from "../analytics/use-grouped-model";
+import { columnLabel } from "../analytics/use-grouped-model";
+import type { PivotLabels } from "./pivot-labels";
 
 /** A field the pivot panel offers. */
 export interface PivotFieldOption {
@@ -32,7 +39,7 @@ export interface PivotFieldOption {
   readonly label: string;
 }
 
-/** Where the pivot is: nothing to aggregate yet, loading, failed, or ready. */
+/** Where the pivot is: nothing to aggregate yet, loading, failed, or ready (and maybe refreshing). */
 export type PivotModelState =
   | { readonly status: "idle" }
   | { readonly status: "loading" }
@@ -41,6 +48,8 @@ export type PivotModelState =
       readonly status: "ready";
       readonly result: PivotResult;
       readonly serverTruncated: { readonly hiddenGroups: number; readonly hiddenRows: number } | null;
+      /** Whether this is the last answer, shown while the one for the current configuration loads. */
+      readonly refreshing: boolean;
     };
 
 /** The pivot, the fields it may use, and a way to load it again after a failure. */
@@ -58,53 +67,34 @@ export interface PivotModelInput<TData extends RowData> {
   readonly pivot: PivotConfig;
   readonly source: ServerPivotSource | undefined;
   readonly warnings: GridWarnings;
+  readonly labels: PivotLabels;
 }
 
 /** The fields of the pivot, built from the table's columns. */
-interface PivotFields<TData extends RowData> {
-  readonly fields: readonly PivotField<GridRow<TData>>[];
+interface PivotFields {
+  readonly fields: PivotFieldSet;
   readonly dimensions: readonly PivotFieldOption[];
   readonly values: readonly PivotFieldOption[];
 }
 
-/** The fields: every allowed dimension column groups by its value; every value column aggregates as its measure. */
+/** The fields: the allowed dimension columns group, the value columns aggregate (the measures, else every column). */
 function buildFields<TData extends RowData>(
   table: ReactTable<GridTableFeatures, TData>,
   config: Partial<GridFeatureConfig>,
-): PivotFields<TData> {
+): PivotFields {
   const columns = table.getAllLeafColumns();
-  const measures = new Map(
-    (config.aggregation?.measures ?? []).map((measure: AnalyticsMeasure): [string, AnalyticsMeasure] => [
-      measure.columnId,
-      measure,
-    ]),
-  );
+  const measures = (config.aggregation?.measures ?? []).map((measure: AnalyticsMeasure): string => measure.columnId);
   const dimensionIds = new Set(config.pivoting?.dimensions ?? columns.map((column) => column.id));
-  const valueIds = new Set(
-    config.pivoting?.values ?? (measures.size > 0 ? [...measures.keys()] : columns.map((column) => column.id)),
-  );
-  const fields = columns.flatMap((column: Column<GridTableFeatures, TData>): PivotField<GridRow<TData>>[] => {
-    const id = column.id;
-    if (!dimensionIds.has(id) && !valueIds.has(id)) {
-      return [];
-    }
-    const measure = measures.get(id);
-    const read = (row: GridRow<TData>): NumericCellInput => numericInput(readCell(row, id));
-    return [
-      {
-        id,
-        dimension: dimensionIds.has(id) ? (row: GridRow<TData>) => readCell(row, id) : undefined,
-        measure: valueIds.has(id)
-          ? measure === undefined
-            ? { kind: "decimal", read }
-            : domainMeasure<TData>(measure)
-          : undefined,
-      },
-    ];
-  });
+  const valueIds = new Set(config.pivoting?.values ?? (measures.length > 0 ? measures : columns.map((column) => column.id)));
   const options = (ids: ReadonlySet<string>): PivotFieldOption[] =>
-    columns.filter((column) => ids.has(column.id)).map((column) => ({ id: column.id, label: columnLabel(column) }));
-  return { fields, dimensions: options(dimensionIds), values: options(valueIds) };
+    columns
+      .filter((column: Column<GridTableFeatures, TData>): boolean => ids.has(column.id))
+      .map((column: Column<GridTableFeatures, TData>): PivotFieldOption => ({ id: column.id, label: columnLabel(column) }));
+  return {
+    fields: { dimensions: dimensionIds, measures: valueIds },
+    dimensions: options(dimensionIds),
+    values: options(valueIds),
+  };
 }
 
 /** Why a load rejected, as text. */
@@ -120,73 +110,104 @@ interface PivotRequest {
   readonly attempt: number;
 }
 
-/** Whether two requests ask a server the same, whatever groups each has collapsed. */
-function sameAnswers(left: PivotRequest, right: PivotRequest): boolean {
-  const { collapsed: _left, ...leftPivot } = left.pivot;
-  const { collapsed: _right, ...rightPivot } = right.pivot;
-  return (
-    left.source === right.source && left.attempt === right.attempt && JSON.stringify(leftPivot) === JSON.stringify(rightPivot)
-  );
+/** A load's outcome as the model shows it. */
+function stateOf(loaded: ServerPivotLoadResult): PivotModelState {
+  return loaded.ok ? readyState(loaded.value, false) : { status: "failed", issues: loaded.issues };
 }
 
-/** The pivot of the table, local or from the server. */
-export function usePivotModel<TData extends RowData>(input: PivotModelInput<TData>): PivotModel {
-  const { table, config, pivot, source, warnings } = input;
-  const [fields] = React.useState(() => buildFields(table, config));
-  const rows = table.getPrePaginatedRowModel().rows;
-  const hasValues = pivot.values.length > 0;
+/** A pivot ready to draw. */
+function readyState(result: ServerPivotResult, refreshing: boolean): PivotModelState {
+  return { status: "ready", result, serverTruncated: result.serverTruncated, refreshing };
+}
 
-  const local = React.useMemo((): PivotResult | null => {
-    if (source !== undefined || !hasValues) {
-      return null;
-    }
-    const result = pivotRows(rows, pivot, { fields: fields.fields });
-    for (const warning of result.warnings) warnings.warn(gridWarning("invalid-option", "pivoting", warning.message));
-    return result;
-  }, [rows, pivot, fields, source, hasValues, warnings]);
+/** The same state, shown while a newer one loads: a ready pivot marked as refreshing, anything else as loading. */
+function whileLoading(state: PivotModelState): PivotModelState {
+  return state.status === "ready" ? { ...state, refreshing: true } : { status: "loading" };
+}
+
+/** Nothing to follow: whether the render is on the server never changes while it runs. */
+function subscribeToNothing(): () => void {
+  return (): void => undefined;
+}
+
+/** In the browser, after hydration. */
+function renderedInBrowser(): boolean {
+  return false;
+}
+
+/** On the server, and while the browser hydrates what it rendered. */
+function renderedOnServer(): boolean {
+  return true;
+}
+
+/** Tells each of a pivot's warnings once, as the grid's warnings. */
+function warnAll(warnings: GridWarnings, result: PivotResult): void {
+  for (const warning of result.warnings) warnings.warn(gridWarning("invalid-option", "pivoting", warning.message));
+}
+
+/** The pivot of the table, from its server. */
+export function usePivotModel<TData extends RowData>(input: PivotModelInput<TData>): PivotModel {
+  const { table, config, pivot, source, warnings, labels } = input;
+  const [fields] = React.useState(() => buildFields(table, config));
+  const hasValues = pivot.values.length > 0;
+  const options = React.useMemo(
+    (): ServerPivotOptions => ({ lookup: iso4217CurrencyMinorUnitLookup, fields: fields.fields }),
+    [fields],
+  );
 
   // Each load answers one request (a source, a configuration, an attempt); an answer to an older one is not shown.
   const [attempt, setAttempt] = React.useState(0);
   const request = React.useMemo((): PivotRequest => ({ source, pivot, attempt }), [source, pivot, attempt]);
-  const [remote, setRemote] = React.useState<{ readonly request: PivotRequest; readonly state: PivotModelState } | null>(null);
+  const asked = source !== undefined && hasValues;
+
+  // On the server (and while hydrating what it rendered) the render waits for every answer, then reads them.
+  const serverSide = React.useSyncExternalStore(subscribeToNothing, renderedInBrowser, renderedOnServer);
+  const pending =
+    serverSide && source !== undefined && hasValues && attempt === 0 ? preloadServerPivot(source, pivot, options) : null;
+  if (pending !== null) React.use(pending);
+  const held = React.useMemo(
+    (): ServerPivotLoadResult | null =>
+      request.source === undefined || request.attempt > 0 ? null : peekServerPivot(request.source, request.pivot, options),
+    [request, options],
+  );
+
+  const [loaded, setLoaded] = React.useState<{ readonly request: PivotRequest; readonly state: PivotModelState } | null>(null);
+  // A held answer is also kept as the last one (adjusted during render, as React does for state derived from props), so
+  // a newer configuration the source does not hold shows it, refreshing, while it loads.
+  if (held !== null && loaded?.request !== request) setLoaded({ request, state: stateOf(held) });
   React.useEffect((): (() => void) | undefined => {
     const { source: server, pivot: configuration } = request;
-    if (server === undefined || configuration.values.length === 0) {
+    if (server === undefined || configuration.values.length === 0) return undefined;
+    if (held !== null) {
+      // Read from what the source holds: nothing to ask, but its warnings are told as a load's are.
+      if (held.ok) warnAll(warnings, held.value);
       return undefined;
     }
     const controller = new AbortController();
-    /** Shows an answer, unless a newer request replaced this one. */
+    /** Keeps an answer, unless a newer request replaced this one. */
     const settle = (state: PivotModelState): void => {
-      if (!controller.signal.aborted) {
-        setRemote({ request, state });
-      }
+      if (!controller.signal.aborted) setLoaded({ request, state });
     };
-    loadServerPivot(server, configuration, { signal: controller.signal, lookup: iso4217CurrencyMinorUnitLookup }).then(
-      (loaded): void => {
-        if (!loaded.ok) {
-          settle({ status: "failed", issues: loaded.issues });
-          return;
-        }
-        if (!controller.signal.aborted) {
-          for (const warning of loaded.value.warnings) warnings.warn(gridWarning("invalid-option", "pivoting", warning.message));
-        }
-        settle({ status: "ready", result: loaded.value, serverTruncated: loaded.value.serverTruncated });
+    loadServerPivot(server, configuration, { ...options, signal: controller.signal }).then(
+      (answer: ServerPivotLoadResult): void => {
+        if (!controller.signal.aborted && answer.ok) warnAll(warnings, answer.value);
+        settle(stateOf(answer));
       },
       (reason: Error | string | null): void => settle({ status: "failed", issues: [reasonText(reason)] }),
     );
     return (): void => controller.abort();
-  }, [request, warnings]);
-  // A new collapse asks again, for the answers carry it, but the same groups come back: the pivot stays on screen, so
-  // the toggle that was pressed keeps focus, until the new answer replaces it.
-  const shown =
-    remote !== null && (remote.request === request || (remote.state.status === "ready" && sameAnswers(remote.request, request)));
-  const remoteState: PivotModelState = remote !== null && shown ? remote.state : { status: "loading" };
+  }, [request, held, options, warnings]);
 
+  /** What is shown: the answer to this request, or the last one while this one loads. */
+  const current = (): PivotModelState => {
+    if (loaded === null) return held === null ? { status: "loading" } : stateOf(held);
+    return loaded.request === request ? loaded.state : whileLoading(loaded.state);
+  };
   const state: PivotModelState = !hasValues
     ? { status: "idle" }
-    : local === null
-      ? remoteState
-      : { status: "ready", result: local, serverTruncated: null };
+    : !asked
+      ? { status: "failed", issues: [labels.noSource] }
+      : current();
   return {
     state,
     dimensions: fields.dimensions,

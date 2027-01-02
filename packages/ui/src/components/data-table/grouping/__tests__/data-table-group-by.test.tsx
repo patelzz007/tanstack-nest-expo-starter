@@ -1,4 +1,3 @@
-import type { GroupNode } from "@repo/ui-kit-logic";
 import { DEFAULT_GROUPING_LABELS } from "@repo/ui/components/data-table";
 import type { GroupFilterState, GroupingLevelState } from "@repo/ui/components/data-table";
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -106,19 +105,8 @@ describe("DataTableGroupBy", () => {
 
 describe("group names", () => {
   it("names a group of a level it does not know by the level's field", () => {
-    const node: GroupNode<string> = {
-      id: "x",
-      field: "gone",
-      key: { kind: "null" },
-      path: [],
-      depth: 0,
-      rowCount: 0,
-      rowIndexes: [],
-      members: [],
-      aggregates: [],
-      children: [],
-    };
-    expect(groupName(node, [], DEFAULT_GROUPING_LABELS)).toBe("gone: (No value)");
+    expect(groupName({ field: "gone", key: { kind: "null" } }, [], DEFAULT_GROUPING_LABELS)).toBe("gone: (No value)");
     expect(keyText({ kind: "empty" }, DEFAULT_GROUPING_LABELS)).toBe("(Blank)");
+    expect(keyText({ kind: "value", value: "  " }, DEFAULT_GROUPING_LABELS)).toBe("(Blank)");
   });
 });

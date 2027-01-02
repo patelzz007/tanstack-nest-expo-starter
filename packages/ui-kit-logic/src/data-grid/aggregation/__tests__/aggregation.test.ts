@@ -1,5 +1,5 @@
 import * as fc from "fast-check";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { LIST_SLOT_INDEX } from "../../../list/list-slot-index";
 import { GridDecimal } from "../../decimal/decimal";
@@ -22,7 +22,7 @@ import {
   type AggregateEntry,
   type AggregateValue,
 } from "../aggregate-value";
-import { BUILT_IN_AGGREGATOR_IDS, sumOfSample, type GridAggregator } from "../aggregators";
+import { BUILT_IN_AGGREGATOR_IDS, BUILT_IN_AGGREGATORS, sumOfSample, type GridAggregator } from "../aggregators";
 import {
   classifyCategoryCell,
   classifyDecimalCell,
@@ -33,7 +33,6 @@ import {
   type GridMeasure,
   type NumericCellInput,
 } from "../measure";
-import { createAggregatorRegistry, DuplicateAggregatorIdError } from "../registry";
 
 const MYR: CurrencyUnit = { code: "MYR", exponent: 2 };
 
@@ -322,56 +321,24 @@ describe("empty groups, division by zero and errors", () => {
   });
 });
 
-describe("custom aggregators", () => {
-  const range: GridAggregator = {
-    id: "range",
-    accepts: "numeric",
-    aggregate: (sample): AggregateValue => {
-      const sorted = sample.values.toSorted((left, right) => left.compare(right));
-      const low = sorted.at(LIST_SLOT_INDEX.first);
-      const high = sorted.at(-1);
-      return low === undefined || high === undefined ? { kind: "empty" } : { kind: "decimal", value: high.minus(low) };
-    },
-  };
-
-  it("registers a custom aggregator beside the built-ins", () => {
-    const registry = createAggregatorRegistry([range]);
-    expect(registry.ids).toEqual([...BUILT_IN_AGGREGATOR_IDS, "range"]);
+describe("an aggregator that throws", () => {
+  it("is an error value, never a thrown error", () => {
+    const sum = BUILT_IN_AGGREGATORS.find((aggregator: GridAggregator): boolean => aggregator.id === "sum");
+    if (sum === undefined) throw new Error("No sum aggregator.");
     const sample = sampleMeasure(classifyMeasure(SALES, AMOUNT));
-    expect(show(computeAggregate(sample, { aggregator: "range" }, { registry }))).toBe("decimal:20.1");
-    expect(show(computeAggregate(sampleMeasure(classifyMeasure([], AMOUNT)), { aggregator: "range" }, { registry }))).toBe(
-      "empty",
-    );
-  });
-
-  it("throws for a duplicate id, the one configuration error that throws", () => {
-    expect(() => createAggregatorRegistry([{ ...range, id: "sum" }])).toThrow(DuplicateAggregatorIdError);
-    expect(() => createAggregatorRegistry([range, range])).toThrow('Two aggregators share the id "range"');
-  });
-
-  it("turns a throwing custom aggregator into an error value", () => {
-    const failing: GridAggregator = {
-      id: "failing",
-      accepts: "any",
-      aggregate: (): AggregateValue => {
-        throw new Error("boom");
-      },
-    };
-    const failingWithText: GridAggregator = {
-      id: "failingWithText",
-      accepts: "any",
-      aggregate: (): AggregateValue => {
-        throw "plain text";
-      },
-    };
-    const registry = createAggregatorRegistry([failing, failingWithText]);
-    const sample = sampleMeasure(classifyMeasure(SALES, REGION));
-    expect(computeAggregate(sample, { aggregator: "failing" }, { registry })).toEqual({
+    const spy = vi.spyOn(sum, "aggregate").mockImplementation((): AggregateValue => {
+      throw new Error("boom");
+    });
+    expect(computeAggregate(sample, { aggregator: "sum" })).toEqual({
       kind: "error",
       code: "aggregator-failed",
       message: "boom",
     });
-    expect(computeAggregate(sample, { aggregator: "failingWithText" }, { registry })).toMatchObject({ message: "plain text" });
+    spy.mockImplementation((): AggregateValue => {
+      throw "plain text";
+    });
+    expect(computeAggregate(sample, { aggregator: "sum" })).toMatchObject({ message: "plain text" });
+    spy.mockRestore();
   });
 });
 

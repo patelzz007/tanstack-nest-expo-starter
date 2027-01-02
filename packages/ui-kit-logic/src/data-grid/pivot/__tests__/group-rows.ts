@@ -1,37 +1,69 @@
-// Multi-level grouping: rows into a tree of groups by the values of one or more fields, with each group's row count
+// A test double (#51, round 2: the server groups; nothing is grouped in the browser): the grouping the in-memory
+// aggregate source answers the pivot tests with. Multi-level grouping: rows into a tree of groups by the values of one or more fields, with each group's row count
 // and subtotals, and the grand total. Every aggregate is computed from the group's own source rows (never from its
 // children's aggregates, which would make an average of averages). Siblings are ordered deterministically: by key
 // (the default), by an aggregate (ties by key), or in first-seen order. Groups whose aggregate fails a `having` filter
 // are hidden, and counted: nothing leaves the tree without a count saying so.
 
-import { itemAt } from "../../list/item-at";
-import { mapValue, requireMapValue } from "../../list/map-value";
-import { computeAggregate, type AggregationRequest } from "../aggregation/aggregate";
+import { itemAt } from "../../../list/item-at";
+import { mapValue, requireMapValue } from "../../../list/map-value";
+import { computeAggregate, type AggregationRequest } from "../../aggregation/aggregate";
 import {
   aggregateValueAsDecimal,
   compareAggregatesForSort,
   type AggregateEntry,
   type AggregateValue,
-} from "../aggregation/aggregate-value";
-import { sumOfSample, type AggregationContext } from "../aggregation/aggregators";
+} from "../../aggregation/aggregate-value";
+import { sumOfSample, type AggregationContext } from "../../aggregation/aggregators";
 import {
   classifyMeasure,
   sampleMeasure,
   type ClassifiedMeasure,
   type GridMeasure,
   type MeasureSample,
-} from "../aggregation/measure";
-import { DEFAULT_AGGREGATOR_REGISTRY, type AggregatorRegistry } from "../aggregation/registry";
-import { GridDecimal } from "../decimal/decimal";
-import {
-  compareGroupKeys,
-  groupKeyToken,
-  groupPathId,
-  toGroupKey,
-  type GroupKey,
-  type GroupKeyInput,
-  type GroupKeyOrder,
-} from "./group-key";
+} from "../../aggregation/measure";
+import { GridDecimal } from "../../decimal/decimal";
+import { groupKeyToken, groupPathId, toGroupKey, type GroupKey, type GroupKeyInput } from "../../grouping/group-key";
+import type { GroupComparisonOperator } from "../pivot-config";
+
+/** How keys are ordered: by value in `direction`, with the null and empty buckets first or last either way. */
+export interface GroupKeyOrder {
+  readonly direction: "asc" | "desc";
+  /** Where the null and empty buckets go: `last` (the default) puts them after every value, empty before null. */
+  readonly nulls: "first" | "last";
+  /** Compares two value texts (a locale collation, say). By default numbers compare as numbers, before any text. */
+  readonly compare?: (left: string, right: string) => number;
+}
+
+/** Where a bucket sorts among the buckets when the null and empty ones go last: values, then empty, then null. */
+const BUCKET_RANK: Readonly<Record<GroupKey["kind"], number>> = { value: 0, empty: 1, null: 2 };
+
+/** The default comparison of value texts: as exact numbers when both are numbers, numbers before text, else by code unit. */
+export function compareGroupKeyText(left: string, right: string): number {
+  const leftNumber = GridDecimal.parse(left);
+  const rightNumber = GridDecimal.parse(right);
+  if (leftNumber.ok && rightNumber.ok) {
+    return leftNumber.value.compare(rightNumber.value);
+  }
+  if (leftNumber.ok !== rightNumber.ok) {
+    return leftNumber.ok ? -1 : 1;
+  }
+  if (left === right) {
+    return 0;
+  }
+  return left < right ? -1 : 1;
+}
+
+/** Orders two keys by `order`. */
+export function compareGroupKeys(left: GroupKey, right: GroupKey, order: GroupKeyOrder): number {
+  if (left.kind === "value" && right.kind === "value") {
+    const compare = order.compare ?? compareGroupKeyText;
+    return order.direction === "asc" ? compare(left.value, right.value) : compare(right.value, left.value);
+  }
+  return order.nulls === "last"
+    ? BUCKET_RANK[left.kind] - BUCKET_RANK[right.kind]
+    : BUCKET_RANK[right.kind] - BUCKET_RANK[left.kind];
+}
 
 /** The bounds on a grouping. */
 export interface GroupingLimits {
@@ -78,9 +110,6 @@ export interface GroupMeasureSpec<TRow> {
   readonly classified?: ClassifiedMeasure;
 }
 
-/** How a `having` filter compares a group's aggregate with its value. */
-export type GroupComparisonOperator = "eq" | "ne" | "gt" | "gte" | "lt" | "lte";
-
 /**
  * Hides the groups of one level (`depth`, 0 for the first; the deepest level when omitted) whose aggregate fails the
  * comparison. An aggregate that is not a number (`empty`, `division-by-zero`, an error) fails every comparison.
@@ -99,7 +128,6 @@ export interface GroupingOptions<TRow> {
   readonly levels: readonly GroupLevel<TRow>[];
   readonly measures?: readonly GroupMeasureSpec<TRow>[];
   readonly having?: readonly GroupHavingFilter[];
-  readonly registry?: AggregatorRegistry;
 }
 
 /** A row of a group, and its index in the rows given. */
@@ -197,7 +225,6 @@ interface GroupingRun<TRow> {
   readonly sorts: readonly ResolvedSort[];
   readonly measures: readonly PreparedMeasure[];
   readonly having: readonly ResolvedHavingFilter[];
-  readonly registry: AggregatorRegistry;
   readonly grandTotals: ReadonlyMap<string, GridDecimal>;
   readonly hidden: { groups: number; rows: number };
 }
@@ -270,7 +297,7 @@ function aggregatesOf<TRow>(
     return measure.aggregations.map((request) => ({
       measure: measure.id,
       aggregator: request.aggregator,
-      value: computeAggregate(sample, request, { registry: run.registry, context }),
+      value: computeAggregate(sample, request, { context }),
       stats: sample.stats,
     }));
   });
@@ -298,7 +325,6 @@ function sortDrafts<TRow>(
   const keyed = drafts.map((draft) => ({
     draft,
     value: computeAggregate(requireMapValue(draft.samples, sort.measure, "Measure"), sort.request, {
-      registry: run.registry,
       context,
     }),
   }));
@@ -380,7 +406,7 @@ function buildLevel<TRow>(
     const visible = filters.every((filter) => {
       const context = contextOf(run.grandTotals, filter.measure, parentSums, precedingBefore);
       const sample = requireMapValue(draft.samples, filter.measure, "Measure");
-      return passes(computeAggregate(sample, filter.request, { registry: run.registry, context }), filter);
+      return passes(computeAggregate(sample, filter.request, { context }), filter);
     });
     if (visible) {
       nodes.push({
@@ -474,7 +500,6 @@ export function groupRows<TRow>(rows: readonly TRow[], options: GroupingOptions<
     sorts: levels.map((level) => resolveSort(level, measures, warnings)),
     measures,
     having,
-    registry: options.registry ?? DEFAULT_AGGREGATOR_REGISTRY,
     grandTotals,
     hidden: { groups: 0, rows: 0 },
   };
@@ -485,13 +510,4 @@ export function groupRows<TRow>(rows: readonly TRow[], options: GroupingOptions<
     hidden: { groups: run.hidden.groups, rows: run.hidden.rows },
     warnings,
   };
-}
-
-/** The aggregate `aggregator` of `measure` in a list of entries, when it is there. */
-export function findAggregate(
-  aggregates: readonly Pick<AggregateEntry, "measure" | "aggregator" | "value">[],
-  measure: string,
-  aggregator: string,
-): AggregateValue | undefined {
-  return aggregates.find((entry) => entry.measure === measure && entry.aggregator === aggregator)?.value;
 }

@@ -918,6 +918,7 @@
       "chooseValue": "Add a value in the pivot settings to see the cross-tab.",
       "loading": "Loading the pivot…",
       "failed": "The pivot could not be loaded.",
+      "noSource": "This table's source does not compute pivots: give the table an analytics source.",
       "retry": "Try again",
       "valueFilters": "Value filters",
       "noValueFilters": "Every row group is shown.",

@@ -57,7 +57,7 @@ export function DataTablePivotView<TData extends RowData>(props: DataTablePivotV
   const { table, config, pivoting, pivot, onPivotChange, source, warnings, locale, density } = props;
   const { labels } = pivoting;
   const aggregationLabels = config.aggregation?.labels ?? DEFAULT_AGGREGATION_LABELS;
-  const model = usePivotModel({ table, config, pivot, source, warnings });
+  const model = usePivotModel({ table, config, pivot, source, warnings, labels });
   const fieldNames = new Map([...model.dimensions, ...model.values].map((option) => [option.id, option.label]));
   const fieldLabel = (fieldId: string): string => mapValue(fieldNames, fieldId, fieldId);
   const fieldOfValue = new Map(pivot.values.map((value) => [value.id, value.field]));
@@ -152,7 +152,7 @@ export function DataTablePivotView<TData extends RowData>(props: DataTablePivotV
           </div>
         );
       case "ready": {
-        const { result, serverTruncated } = state;
+        const { result, serverTruncated, refreshing } = state;
         const hidden = result.counts.filteredOut + result.counts.hiddenByValueFilter;
         return (
           <>
@@ -175,7 +175,11 @@ export function DataTablePivotView<TData extends RowData>(props: DataTablePivotV
                 {labels.serverTruncated(serverTruncated.hiddenGroups)}
               </p>
             )}
-            <div className="overflow-x-auto">
+            <div
+              className="overflow-x-auto data-[refreshing=true]:opacity-70"
+              data-refreshing={refreshing}
+              aria-busy={refreshing}
+            >
               <DataTablePivotTable
                 result={result}
                 fieldLabel={fieldLabel}

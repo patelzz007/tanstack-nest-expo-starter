@@ -2,6 +2,7 @@
 // contract it parses with (@repo/contracts' grid schemas), load and run under the native kit's Jest, with no DOM, and
 // inside a Hermes-like runtime that lacks the array methods and Intl services Hermes lacks.
 import {
+  aggregateRows,
   createDefaultGridPreferences,
   createGridQuery,
   createMemoryGridPreferencesStore,
@@ -14,7 +15,6 @@ import {
   formatNumberValue,
   formatPercentageValue,
   formatResultText,
-  groupRows,
   handleGridPreferencesCommand,
   iso4217CurrencyMinorUnitLookup,
   loadGridPreferences,
@@ -92,19 +92,15 @@ describe("the shared data grid domain under React Native's Jest", () => {
     });
   });
 
-  it("groups, aggregates, allocates money and reads the clipboard without the array methods Hermes lacks", () => {
+  it("aggregates, allocates money and reads the clipboard without the array methods Hermes lacks", () => {
     const result = withHermesRuntime(() => {
-      const grouped = groupRows(SALES, {
-        levels: [{ field: "region", key: (sale) => sale.region }],
-        measures: [{ measure: AMOUNT, aggregations: [{ aggregator: "sum" }, { aggregator: "median" }] }],
-      });
+      const aggregates = aggregateRows(SALES, AMOUNT, [{ aggregator: "sum" }, { aggregator: "median" }]);
       const unit = resolveCurrencyUnit("MYR", iso4217CurrencyMinorUnitLookup);
       const total = unit.ok ? Money.parse("10.00", unit.value) : unit;
       const shares = total.ok ? total.value.allocate([1, 1, 1]) : total;
       return {
-        regions: grouped.groups.map((group) => `${group.key.kind === "value" ? group.key.value : group.key.kind}`),
-        selangor: decimalText(findAggregate(grouped.groups.at(-1)?.aggregates ?? [], "amount", "sum")),
-        median: decimalText(findAggregate(grouped.total.aggregates, "amount", "median")),
+        sum: decimalText(findAggregate(aggregates, "amount", "sum")),
+        median: decimalText(findAggregate(aggregates, "amount", "median")),
         shares: shares.ok ? shares.value.map((share) => share.toDecimalString()) : [],
         pasted: parseTsvClipboard(
           writeTsvClipboard([
@@ -116,8 +112,7 @@ describe("the shared data grid domain under React Native's Jest", () => {
     });
 
     expect(result).toEqual({
-      regions: ["Johor", "Penang", "Selangor"],
-      selangor: "130.75",
+      sum: "255.75",
       median: "62.5",
       shares: ["3.34", "3.33", "3.33"],
       pasted: [

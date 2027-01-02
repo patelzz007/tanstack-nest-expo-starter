@@ -118,6 +118,32 @@ describe("createGridAnalyticsAdapter", () => {
     expect(asked).toEqual([filtered]);
   });
 
+  it("preloads an answer once for a server render, then not while the cache holds it or after it failed", async () => {
+    const { api, asked } = analyticsApi();
+    const client = createApiClient(clientConfig(api));
+    const port = createGridAnalyticsAdapter(client, (calls) => calls.todoGrid.analytics);
+    let told = 0;
+    port.subscribe((): void => {
+      told += 1;
+    });
+
+    const waiting = port.preload(request);
+    expect(port.preload(request)).toBe(waiting);
+    await waiting;
+    expect(asked).toEqual([request]);
+    expect(port.preload(request)).toBeNull();
+    expect(port.peek(request)).toEqual(answer);
+    await client.queryClient.invalidateQueries({ queryKey: ["todoGrid"], refetchType: "none" });
+    expect(told).toBe(1);
+
+    const refused = new FakeApi(() => failure("VALIDATION_FAILED", "No"));
+    const failing = createGridAnalyticsAdapter(createApiClient(clientConfig(refused)), (calls) => calls.todoGrid.analytics, {
+      retry: 0,
+    });
+    await failing.preload(request);
+    expect(failing.preload(request)).toBeNull();
+  });
+
   it("fails as the read port does", async () => {
     const refused = new FakeApi(() => failure("VALIDATION_FAILED", "No column title can be grouped by"));
     const port = createGridAnalyticsAdapter(createApiClient(clientConfig(refused)), (calls) => calls.todoGrid.analytics, {

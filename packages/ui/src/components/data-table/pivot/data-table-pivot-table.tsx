@@ -13,7 +13,6 @@
 
 import {
   type ColumnFormat,
-  type GroupKey,
   groupPathId,
   nextPivotKeySort,
   nextPivotValueSort,
@@ -52,6 +51,7 @@ import * as React from "react";
 
 import { AggregateValueText } from "../analytics/aggregate-values";
 import { DENSITY_CELL_CLASS } from "../analytics/analytics-rows";
+import { keyText } from "../analytics/group-names";
 import { DataTableSortToggle } from "../sorting/data-table-sort-button";
 import { PIVOT_COLUMN_BORDER_CLASS } from "../table/data-table-cells";
 import { DataTablePivotResizeHandle } from "./data-table-pivot-resize-handle";
@@ -131,18 +131,6 @@ const GRAND_ONLY: ReadonlySet<Slot["kind"]> = new Set(["total"]);
 
 /** In the column-totals row, the row-totals slot, or the one slot when nothing pivots, is the grand total. */
 const GRAND_IN_FOOTER: ReadonlySet<Slot["kind"]> = new Set(["total", "all"]);
-
-/** A group key as a person reads it. */
-function keyText(key: GroupKey, labels: PivotLabels): string {
-  switch (key.kind) {
-    case "null":
-      return labels.noValue;
-    case "empty":
-      return labels.blank;
-    case "value":
-      return key.value;
-  }
-}
 
 /** How many shown leaf columns a column node spans. */
 function spanOf(node: PivotAxisNode, shown: ReadonlySet<string>): number {

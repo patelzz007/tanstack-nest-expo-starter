@@ -1,7 +1,7 @@
-// Integration test "pivot + export" (spec §11.5): the pivot domain's cross-tab, written through the export dialog and
-// the kit's writers. The pivot feature is not built yet, so the cross-tab becomes an export matrix here, as that
-// feature will do; what is tested is that the dialog exports the pivot on screen, not the records under it, as CSV and
-// as an XLSX workbook.
+// Integration test "pivot + export" (spec §11.5): a server's cross-tab (the fake server's, through the grid engine),
+// written through the export dialog and the kit's writers. The cross-tab becomes an export matrix here, as the pivot
+// view does; what is tested is that the dialog exports the pivot on screen, not the records under it, as CSV and as an
+// XLSX workbook.
 
 import {
   type AggregateValue,
@@ -11,11 +11,12 @@ import {
   PivotConfigSchema,
   type PivotExportMatrix,
   type PivotExportRow,
-  type PivotField,
   type PivotMeasureColumn,
   type PivotResult,
+  analyticsPivotSource,
   emptyGridQuery,
-  pivotRows,
+  iso4217CurrencyMinorUnitLookup,
+  loadServerPivot,
 } from "@repo/ui-kit-logic";
 import { DataTableExportMenu } from "@repo/ui/components/data-table/exporting/data-table-export-menu";
 import { memorySink, textOf } from "@repo/ui/internal/data-grid/features/exporting/__tests__/export-fixtures";
@@ -26,39 +27,37 @@ import userEvent from "@testing-library/user-event";
 import ExcelJS from "exceljs";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { fakeGrid } from "../../../../../test/grid-fake";
+
 /** One sale. */
 interface Sale {
   readonly id: string;
   readonly region: string | null;
   readonly quarter: string;
-  readonly amount: string;
+  readonly amount: number;
 }
 
 const SALES: readonly Sale[] = [
-  { id: "s1", region: "North", quarter: "Q1", amount: "100.00" },
-  { id: "s2", region: "North", quarter: "Q1", amount: "50.50" },
-  { id: "s3", region: "North", quarter: "Q2", amount: "25.25" },
-  { id: "s4", region: "South", quarter: "Q1", amount: "10.00" },
-  { id: "s5", region: null, quarter: "Q2", amount: "5" },
+  { id: "s1", region: "North", quarter: "Q1", amount: 100 },
+  { id: "s2", region: "North", quarter: "Q1", amount: 50.5 },
+  { id: "s3", region: "North", quarter: "Q2", amount: 25.25 },
+  { id: "s4", region: "South", quarter: "Q1", amount: 10 },
+  { id: "s5", region: null, quarter: "Q2", amount: 5 },
 ];
 
-const FIELDS: readonly PivotField<Sale>[] = [
-  { id: "region", dimension: (sale: Sale): string | null => sale.region },
-  { id: "quarter", dimension: (sale: Sale): string => sale.quarter },
-  { id: "amount", measure: { kind: "decimal", read: (sale: Sale): string => sale.amount } },
-];
-
-/** Regions down, quarters across, the sum of the amount. */
-const PIVOT: PivotResult = pivotRows(
-  SALES,
+/** Regions down, quarters across, the sum of the amount: the fake server's pivot. */
+const LOADED = await loadServerPivot(
+  analyticsPivotSource(fakeGrid(SALES).analytics, { filter: null, search: "" }),
   PivotConfigSchema.parse({
     version: 1,
     rows: [{ field: "region" }],
     columns: [{ field: "quarter" }],
     values: [{ id: "amount", field: "amount", aggregations: ["sum"] }],
   }),
-  { fields: FIELDS },
+  { signal: new AbortController().signal, lookup: iso4217CurrencyMinorUnitLookup },
 );
+if (!LOADED.ok) throw new Error(LOADED.issues.join("; "));
+const PIVOT: PivotResult = LOADED.value;
 
 /** A group key in words. */
 function keyText(key: GroupKey): string {
@@ -101,7 +100,7 @@ function matrixOf(pivot: PivotResult): PivotExportMatrix {
 /** The grid in pivot mode: the records on the page, the cross-tab on screen. */
 const SOURCE: DataTableExportSource<Sale> = {
   title: "Sales",
-  columns: [{ id: "amount", header: "Amount", value: (sale: Sale): string => sale.amount }],
+  columns: [{ id: "amount", header: "Amount", value: (sale: Sale): string => String(sale.amount) }],
   rowId: (sale: Sale): string => sale.id,
   currentPage: SALES,
   loadedRows: SALES,

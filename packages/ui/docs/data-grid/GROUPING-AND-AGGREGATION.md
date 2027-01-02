@@ -2,20 +2,22 @@
 
 ## Purpose
 
-This guide covers the grid's grouping and aggregation domain. It sorts rows into a tree of groups and computes the
-counts, subtotals and grand totals of each group exactly. No float is involved, so a total of 0.1 and 0.2 is 0.3 and
+This guide covers the grid's grouping and aggregation domain: the exact aggregates of a set of rows, the group keys,
+and the wire a server answers a grouping with. Since #51 (round 2) the server groups (`@repo/grid-engine`, the one
+executor, behind the API); the browser aggregates only a flat list it already holds (`aggregateRows`). No float is involved, so a total of 0.1 and 0.2 is 0.3 and
 an average of money is never off by a fraction of a cent.
 
 ## Scope
 
 These parts are in place, all of them in `@repo/ui-kit-logic` under `src/data-grid/`:
 
-| Module         | What it holds                                                                                        |
-| -------------- | ---------------------------------------------------------------------------------------------------- |
-| `decimal/`     | `GridDecimal`, the exact decimal number (over big.js), and the rounding modes                        |
-| `money/`       | `Money` in integer minor units, `CurrencyUnit`, and the `CurrencyMinorUnitLookup` port               |
-| `aggregation/` | Measures, the built-in and custom aggregators, `AggregateValue`, and the server aggregation contract |
-| `grouping/`    | Group keys, `groupRows`, expand and collapse (`flattenGroupTree`), and the in-memory server adapter  |
+| Module         | What it holds                                                                                      |
+| -------------- | -------------------------------------------------------------------------------------------------- |
+| `decimal/`     | `GridDecimal`, the exact decimal number (over big.js), and the rounding modes                      |
+| `money/`       | `Money` in integer minor units, `CurrencyUnit`, and the `CurrencyMinorUnitLookup` port             |
+| `aggregation/` | Measures, the built-in aggregators, `AggregateValue`, and the server aggregation contract          |
+| `grouping/`    | Group keys (`toGroupKey`, `groupKeyToken`, `groupPathId`), expansion state and the grouping limits |
+| `analytics/`   | The grouped view's read model: the server's answer as a tree and the lines a grid draws            |
 
 The table features that draw groups and totals in `DataTable` are in `packages/ui`, and have their own section,
 [In DataTable](#in-datatable). Pivoting has a guide of its own, [PIVOTING.md](PIVOTING.md).
@@ -27,19 +29,18 @@ flowchart LR
   rows["rows (any shape)"] --> measure["GridMeasure: read each cell once"]
   measure --> classified["ClassifiedMeasure: value | blank | invalid"]
   classified --> sample["MeasureSample of any row set"]
-  sample --> engine["computeAggregate + AggregatorRegistry"]
+  sample --> engine["computeAggregate (the built-in aggregators)"]
   engine --> value["AggregateValue (decimal | money | count | empty | division-by-zero | error)"]
-  rows --> group["groupRows: levels, sorts, having"]
-  classified --> group
-  group --> tree["GroupNode tree + GroupTotals"]
+  request["GridAnalyticsRequest"] --> server["the API: grid-engine groups, filters (having) and aggregates"]
+  server --> tree["readAnalyticsTree: the group tree + its lines"]
 ```
 
 - **The domain is framework-free.** It uses no React, DOM, router or TanStack Query and does no I/O. It runs in the
   browser, in Node and on the phone.
 - **The objects are value objects.** `GridDecimal` and `Money` are immutable and can only be built through
   constructors that check their input. Aggregates are tagged unions, so a result is never a bare float.
-- **Errors are values.** A bad cell, an unknown aggregator or a division by zero comes back as data. Only a duplicate
-  id throws (`DuplicateAggregatorIdError`, `DuplicateMeasureIdError`), because it would make results ambiguous.
+- **Errors are values.** A bad cell, an unknown aggregator, an aggregator that throws or a division by zero comes back
+  as data.
 - **big.js is hidden.** Only `decimal/decimal.ts` imports it, through a private constructor. Its global settings are
   never touched.
 - **The ports are interfaces in this package:**
@@ -91,25 +92,23 @@ Sums, minimums, maximums and running totals are exact.
 - Mixing currencies is a `currency-mismatch` error value.
 - A money measure has one currency. It aggregates in minor units and its results are `Money`.
 
-**Grouping (`groupRows`).**
+**Grouping (on the server).**
 
-- **Keys:** `null` and `undefined` go to the **null bucket**, and blank text goes to the **empty bucket**. Every other
-  value is compared by its text, so `1` and `"1"` are one key.
+- **Keys:** `null`, `undefined` and empty text go to the **null bucket** ("(No value)"). Every other value is compared
+  by its text, so `1` and `"1"` are one key; a value of spaces only is named "(Blank)".
 - **Ids:** a group's id is the JSON array of its path's key tokens, such as `["vNorth","n"]`. The same data always
   gives the same ids.
 - **Subtotals** come from each group's own source rows, never from its children, so there is no average of averages.
   The grand total is in `result.total`.
-- **Order:** groups are sorted `by: "key"` by default, ascending, with numbers compared as numbers and the null and
-  empty buckets last. A level can also sort `by: "aggregate"` (ties go by key, then by first appearance) or keep
-  `by: "first-seen"` order. The result never depends on the input order.
-- **`ensureKeys`** gives a level buckets that exist with no rows, such as every month of a year.
+- **Order:** groups are sorted by key by default, ascending, with numbers compared as numbers and the null bucket last.
+  A level can also sort by an aggregate (ties go by key). The result never depends on the input order.
 - **`having` filters** hide the groups of one level whose aggregate fails a comparison. Anything that is not a number
   fails. The groups they hid, and those groups' rows, are counted in `result.hidden`. Totals, percentages and running
   totals are computed before the filter hides anything.
-- **Bounds:** at most 8 levels. Any more are ignored, with a warning in `result.warnings`.
+- **Bounds:** at most 8 levels (`GROUPING_LIMITS`).
 
-**Expand and collapse.** `flattenGroupTree(groups, collapsed)` lists the lines a grid draws. A collapsed group shows
-only its header, which still carries its count and subtotals.
+**Expand and collapse.** The analytics tree (`analytics/analytics-tree.ts`) lists the lines a grid draws. A collapsed
+group shows only its header, which still carries its count and subtotals.
 
 **Server aggregation.**
 
@@ -125,10 +124,9 @@ only its header, which still carries its count and subtotals.
 ## How to use it
 
 ```ts
-import { classifyMeasure, computeAggregate, findAggregate, groupRows, sampleMeasure, type GridMeasure } from "@repo/ui-kit-logic";
+import { aggregateRows, findAggregate, type GridMeasure } from "@repo/ui-kit-logic";
 
 interface Sale {
-  readonly region: string | null;
   readonly amountMinor: number; // whole sen
   readonly quantity: number;
 }
@@ -141,24 +139,13 @@ const revenue: GridMeasure<Sale> = {
   weight: (sale) => sale.quantity,
 };
 
-const result = groupRows(sales, {
-  levels: [
-    {
-      field: "region",
-      key: (sale) => sale.region,
-      sort: { by: "aggregate", measure: "revenue", aggregator: "sum", direction: "desc" },
-    },
-  ],
-  measures: [{ measure: revenue, aggregations: [{ aggregator: "sum" }, { aggregator: "percentOfTotal", scale: 4 }] }],
-});
-
-for (const group of result.groups) {
-  const sum = findAggregate(group.aggregates, "revenue", "sum"); // { kind: "money", value: Money } | { kind: "empty" } | …
-}
+const aggregates = aggregateRows(sales, revenue, [{ aggregator: "sum" }, { aggregator: "weightedAverage" }]);
+const sum = findAggregate(aggregates, "revenue", "sum"); // { kind: "money", value: Money } | { kind: "empty" } | …
 ```
 
-To aggregate a flat list, use `aggregateRows(rows, measure, requests)`. To aggregate any set of rows, classify once and
-sample by index: `computeAggregate(sampleMeasure(classified, indexes), request)`.
+To group, ask the server: a `GridAnalyticsPort` (below). To aggregate a flat list, use
+`aggregateRows(rows, measure, requests)`. To aggregate any set of rows, classify once and sample by index:
+`computeAggregate(sampleMeasure(classified, indexes), request)`.
 
 DataTable offers no custom aggregators: a server computes every aggregate, and it runs named aggregations only, never
 code sent from the browser (#51, D5).
@@ -230,12 +217,10 @@ import { aggregation, DataTable, grouping, totals } from "@repo/ui/components/da
   - Each open group shows a first page of 50 children. "Show more" asks for 50 more, up to 500 (the contract's bound).
   - The API's executor is `apps/api/src/platform/grid/grid-groups.ts`. It is behind the catalogue's `groupable` and
     `measure` allow-list, and computes exact decimals through big.js.
-- **One implementation of the grouping semantics for the grouped view: the server's.** It groups in
-  `apps/api/src/platform/grid`. `groupRows` in ui-kit-logic is left only under the pivot's local model, which seven
-  pivot tests still read (marked `TODO(#51 local pivot)`) until the server pivot carries value filters, their hidden
-  count, the column limit's note and the domain's warnings; it goes with that model. Both follow
-  the same contract (`@repo/contracts` `grid-analytics.ts`): key order, empty values in one `isEmpty` group, exact
-  aggregates, half-even rounding by default. Their tests check the same hand-computed cases.
+- **One implementation of the grouping semantics: the server's.** `@repo/grid-engine` groups, for the grouped view
+  and the pivot alike; nothing groups in the browser. It follows the contract (`@repo/contracts` `grid-analytics.ts`):
+  key order, empty values in one `isEmpty` group, exact aggregates, half-even rounding by default. The pivot's unit
+  tests answer through a test-only grouping double (`pivot/__tests__/group-rows.ts`).
 - **Treegrid.** A grouped table has `role="treegrid"`. Each row has `aria-level`, and a group row has `aria-expanded`.
   On a group's toggle, the right arrow opens a closed group and the left arrow closes an open one; they swap in
   right-to-left text. Changes are said through the grid's one live region. Rows glide and fade when groups sort, open
@@ -276,13 +261,11 @@ import { aggregation, DataTable, grouping, totals } from "@repo/ui/components/da
 ## Testing requirements
 
 - **Hand-computed reference datasets.** The tests are in `decimal/__tests__`, `money/__tests__`,
-  `aggregation/__tests__` and `grouping/__tests__`. Each aggregator has its own case, and so do empty groups, nulls,
+  `aggregation/__tests__` and `grouping/__tests__`, and the grouping itself in `@repo/grid-engine`. Each aggregator has its own case, and so do empty groups, nulls,
   invalid cells, large values, division by zero, scale and rounding.
 - **Property tests (fast-check, spec §11.4):**
   - Every aggregate is the same whatever the input order.
   - The sums of two parts equal the sum of the whole.
-  - Group sums at every level equal the grand total, and group counts add up to the row count.
-  - The group tree does not depend on the input order.
   - Money allocation always adds up to the original amount.
   - Decimal and money text round-trips, and so does every wire value.
 - **Coverage:** 100% on statements, branches, functions and lines for every file.
@@ -304,10 +287,7 @@ import { aggregation, DataTable, grouping, totals } from "@repo/ui/components/da
   `(row) => monthOf(row.at)`, not aggregated.
 - **Distinct counts compare text.** A category's distinct count uses each value's text, so `true` and `"true"` count
   as one.
-- **Speed.** On the development Mac, grouping 100,000 rows by two levels with sum, average and median takes about 0.4 s,
-  measured once, during development. The figures for Phase 11 belong in `PERFORMANCE.md`.
-- **`runningTotal` across siblings** uses the siblings' final order. Sorting a level by `runningTotal` sorts it by
-  each group's own sum.
+- **`runningTotal`** is a local aggregator of a flat list; a server does not compute it.
 
 ## Red Flags & Anti-Patterns
 
@@ -316,6 +296,6 @@ import { aggregation, DataTable, grouping, totals } from "@repo/ui/components/da
 - `Math.min(...values)` or `Math.max(...values)` on a large group (a `RangeError`).
 - A total shown as `0` for a group with no values.
 - An invalid cell silently counted as zero.
-- An aggregator keyed by a plain object built from saved input (a prototype-pollution risk). The registry uses a
+- An aggregator keyed by a plain object built from saved input (a prototype-pollution risk). The aggregators are in a
   `Map`.
-- Throwing for anything other than a duplicate id.
+- Throwing from an aggregate: every failure is a value.

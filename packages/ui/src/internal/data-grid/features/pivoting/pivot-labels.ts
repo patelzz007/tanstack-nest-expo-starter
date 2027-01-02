@@ -42,6 +42,8 @@ export interface PivotLabels {
   readonly chooseValue: string;
   readonly loading: string;
   readonly failed: string;
+  /** Why there is no pivot when the table's source computes none. */
+  readonly noSource: string;
   readonly retry: string;
   readonly valueFilters: string;
   readonly noValueFilters: string;
@@ -103,6 +105,7 @@ export const DEFAULT_PIVOT_LABELS: PivotLabels = {
   chooseValue: "Add a value in the pivot settings to see the cross-tab.",
   loading: "Loading the pivot…",
   failed: "The pivot could not be loaded.",
+  noSource: "This table's source does not compute pivots: give the table an analytics source.",
   retry: "Try again",
   valueFilters: "Value filters",
   noValueFilters: "Every row group is shown.",

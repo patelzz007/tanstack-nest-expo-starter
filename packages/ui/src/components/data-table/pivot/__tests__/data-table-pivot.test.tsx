@@ -5,6 +5,7 @@ import {
   type GridPreferencesStore,
   type GridWarnings,
   type PivotConfigInput,
+  type ServerPivotResponse,
   type ServerPivotSource,
 } from "@repo/ui-kit-logic";
 import {
@@ -25,8 +26,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
 import { choose, optionNames } from "../../../../../test/choose";
-import { fakeGrid } from "../../../../../test/grid-fake";
-import { ServedDataTable, type ServedDataTableProps } from "../../../../../test/served-data-table";
+import { ServedDataTable } from "../../../../../test/served-data-table";
 import { SALE_COLUMNS, SALES, saleId, salesServer, type Sale } from "../../analytics/__tests__/analytics-fixtures";
 
 // The reference cross-tab of the sales fixture, sum of amount in MYR (worked out by hand from the fixture):
@@ -65,29 +65,6 @@ function renderSales(
       features={features}
       warnings={warnings}
       {...table}
-    />,
-  );
-}
-
-/**
- * The sales pivoted over the table's own page of rows (the local pivot model). TODO(#51 local pivot): the server pivot
- * does not yet carry what these tests read (value filters and their hidden count, the column limit's note, a blank
- * key, the domain's warnings, a render on the server); each moves to `renderSales` once it does.
- */
-function renderLocalSales(
-  features: readonly DataTableFeature[],
-  props: Partial<ServedDataTableProps<Sale>> = {},
-  warnings: GridWarnings = createMemoryGridWarnings(),
-): void {
-  render(
-    <ServedDataTable
-      rows={SALES}
-      columns={SALE_COLUMNS}
-      getRowId={saleId}
-      aria-label="Sales"
-      features={features}
-      warnings={warnings}
-      {...props}
     />,
   );
 }
@@ -197,7 +174,7 @@ describe("pivoting()", () => {
 
   it("shows several aggregations and values side by side, and a custom label", async () => {
     const user = userEvent.setup();
-    renderLocalSales([
+    renderSales([
       REVENUE,
       pivotOf(
         {
@@ -210,16 +187,16 @@ describe("pivoting()", () => {
         { values: ["amount", "quantity"] },
       ),
     ]);
+    await waitFor(() => expect(pivotRowsText().at(0)).toEqual(["North", "RM 35.20", "3", "2"]));
     const measures = [...pivotTable().querySelectorAll("thead tr th[scope=col]")].map((th) => th.textContent);
     expect(measures).toEqual(["Region", "Sum of Amount", "Count of Amount", "Most units"]);
-    expect(pivotRowsText().at(0)).toEqual(["North", "RM 35.20", "3", "2"]);
     expect(pivotRowsText().at(-1)).toEqual(["Total", "RM 40.50", "6", "5"]);
     openSettings();
     await choose(user, screen.getByLabelText("Aggregate"), "Maximum of Qty");
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "2" } });
     fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
     expect(screen.getByRole("button", { name: "Remove the filter Maximum of Qty > 2" })).toBeInTheDocument();
-    expect(pivotRowsText().map((row) => row.at(0))).toEqual(["South", "(No value)", "Total"]);
+    await waitFor(() => expect(pivotRowsText().map((row) => row.at(0))).toEqual(["South", "(No value)", "Total"]));
     await choose(user, screen.getByLabelText("Field"), "Qty");
     fireEvent.click(screen.getByRole("button", { name: "Add value" }));
     expect(screen.getByRole("button", { name: "Remove Sum of Qty" })).toBeInTheDocument();
@@ -234,11 +211,11 @@ describe("pivoting()", () => {
     expect(screen.getByRole("button", { name: "Add value" })).toBeDisabled();
   });
 
-  it("shows a caption it is given, and a blank key as its own group", () => {
+  it("shows a caption it is given, and a blank key as its own group", async () => {
     const data: readonly Sale[] = [{ id: "b", region: " ", product: "A", amount: 7, quantity: 1 }];
-    renderLocalSales([REVENUE, pivotOf({ ...CROSS_TAB, columns: [] })], { rows: data, caption: "Sales by region" });
+    renderSales([REVENUE, pivotOf({ ...CROSS_TAB, columns: [] })], { rows: data, caption: "Sales by region" });
+    await waitFor(() => expect(pivotRowsText().at(0)).toEqual(["(Blank)", "RM 0.07"]));
     expect(screen.getByText("Sales by region").tagName).toBe("CAPTION");
-    expect(pivotRowsText().at(0)).toEqual(["(Blank)", "RM 0.07"]);
   });
 
   it("leaves the grand total blank when it is off and nothing pivots by rows", async () => {
@@ -334,15 +311,16 @@ describe("pivoting()", () => {
 
   it("filters row groups by a value, says how many records it hid, and removes the filter", async () => {
     const user = userEvent.setup();
-    renderLocalSales([REVENUE, pivotOf(CROSS_TAB)]);
+    renderSales([REVENUE, pivotOf(CROSS_TAB)]);
     openSettings();
     await choose(user, screen.getByLabelText("Comparison"), "≥");
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "5" } });
     fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
-    expect(screen.getByRole("note")).toHaveTextContent("2 records hidden by the filters.");
-    expect(pivotRowsText().map((row) => row.at(0))).toEqual(["North", "(No value)", "Total"]);
+    expect(await screen.findByRole("note")).toHaveTextContent("2 records hidden by the filters.");
+    await waitFor(() => expect(pivotRowsText().map((row) => row.at(0))).toEqual(["North", "(No value)", "Total"]));
+    expect(pivotRowsText().at(-1)).toEqual(["Total", "RM 20.00", "RM 20.20", "RM 40.20"]);
     fireEvent.click(screen.getByRole("button", { name: "Remove the filter Sum of Amount ≥ 5" }));
-    expect(screen.queryByRole("note")).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("note")).toBeNull());
   });
 
   it("refuses a filter value that is not a number", () => {
@@ -375,9 +353,9 @@ describe("pivoting()", () => {
     expect(screen.getByText("Add a value to aggregate.")).toBeInTheDocument();
   });
 
-  it("never drops columns past the limit silently: a note, and a column that holds them", () => {
-    renderLocalSales([REVENUE, pivotOf({ ...CROSS_TAB, maxColumns: 1 })]);
-    expect(screen.getByRole("note")).toHaveTextContent(
+  it("never drops columns past the limit silently: a note, and a column that holds them", async () => {
+    renderSales([REVENUE, pivotOf({ ...CROSS_TAB, maxColumns: 1 })]);
+    expect(await screen.findByRole("note")).toHaveTextContent(
       "Showing 1 of 2 columns. The other columns hold 2 records, summed under “more columns”.",
     );
     expect(screen.getByRole("columnheader", { name: "1 more column" })).toBeInTheDocument();
@@ -451,9 +429,9 @@ describe("pivoting()", () => {
     expect(screen.getByText("Add a value in the pivot settings to see the cross-tab.")).toBeInTheDocument();
   });
 
-  it("forwards the domain's warnings", () => {
+  it("forwards the pivot's warnings, once", async () => {
     const warnings = createMemoryGridWarnings();
-    renderLocalSales(
+    renderSales(
       [
         REVENUE,
         pivotOf({
@@ -465,6 +443,7 @@ describe("pivoting()", () => {
       {},
       warnings,
     );
+    await waitFor(() => expect(warnings.list()).toHaveLength(2));
     expect(warnings.list().map((warning) => warning.message)).toEqual([
       'The pivot has no field "nowhere"; it is left out.',
       'The dimension "product" sorts by amount.median, which the pivot does not compute; it sorts by key instead.',
@@ -491,10 +470,10 @@ describe("pivoting()", () => {
     expect(await accessibilityViolations(document.body)).toEqual([]);
   });
 
-  it("renders on the server", () => {
+  it("renders what the source holds on the server", () => {
     const html = renderToString(
-      <ServedDataTable
-        rows={SALES}
+      <DataTable
+        analyticsSource={salesServer(SALES).analytics}
         columns={SALE_COLUMNS}
         getRowId={saleId}
         aria-label="Sales"
@@ -513,7 +492,8 @@ describe("a server pivot", () => {
   }
 
   it("loads through the port, says so while it loads, and shows the same exact cross-tab", async () => {
-    renderSales([REVENUE, pivotOf(CROSS_TAB)], { pivotSource: localSource() });
+    const { aggregate } = localSource();
+    renderSales([REVENUE, pivotOf(CROSS_TAB)], { pivotSource: { aggregate } });
     expect(screen.getByRole("status")).toHaveTextContent("Loading the pivot…");
     await waitFor(() => expect(document.querySelector("[data-slot=data-table-pivot]")).not.toBeNull());
     await waitFor(() =>
@@ -524,6 +504,44 @@ describe("a server pivot", () => {
         ["Total", "RM 20.10", "RM 20.40", "RM 40.50"],
       ]),
     );
+  });
+
+  it("says why there is no pivot when the table's source computes none", () => {
+    render(
+      <ServedDataTable
+        rows={SALES}
+        columns={SALE_COLUMNS}
+        getRowId={saleId}
+        aria-label="Sales"
+        features={[REVENUE, pivotOf(CROSS_TAB)]}
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "This table's source does not compute pivots: give the table an analytics source.",
+    );
+  });
+
+  it("shows why an answer the source holds does not parse, asking nothing", () => {
+    const aggregate = vi.fn<ServerPivotSource["aggregate"]>();
+    const peek = (): ServerPivotResponse => ({ groups: [], total: { rowCount: -1, aggregates: [] } });
+    renderSales([REVENUE, pivotOf(CROSS_TAB)], { pivotSource: { aggregate, peek } });
+    expect(screen.getByRole("alert")).toHaveTextContent(/Request 1: total\.rowCount/u);
+    expect(aggregate).not.toHaveBeenCalled();
+  });
+
+  it("names an aggregator the server does not compute by its id, and warns that it is left out", async () => {
+    const warnings = createMemoryGridWarnings();
+    renderSales(
+      [REVENUE, pivotOf({ ...CROSS_TAB, values: [{ id: "amount", field: "amount", aggregations: ["sum", "mode"] }] })],
+      {},
+      warnings,
+    );
+    await waitFor(() => expect(pivotRowsText().at(-1)).toEqual(["Total", "RM 20.10", "RM 20.40", "RM 40.50"]));
+    expect(warnings.list().map((warning) => warning.message)).toEqual([
+      'The value "amount" asks for "mode", which the server does not compute.',
+    ]);
+    openSettings();
+    expect(screen.getByRole("button", { name: "Remove mode of Amount" })).toBeInTheDocument();
   });
 
   it("says what the server left out", async () => {
@@ -596,9 +614,9 @@ describe("a server pivot", () => {
 });
 
 describe("a server pivot that is replaced", () => {
-  it("ignores a rejection that arrives after it was aborted, and forwards the server pivot's warnings", async () => {
+  it("ignores a rejection that arrives after it was aborted, and sends the value filters to the server", async () => {
     const waiting: (() => void)[] = [];
-    const source = analyticsPivotSource(fakeGrid(SALES).analytics, { filter: null, search: "" });
+    const source = analyticsPivotSource(salesServer().analytics, { filter: null, search: "" });
     const slow: ServerPivotSource = {
       aggregate: async (request, options) => {
         await new Promise<void>((resolve) => {
@@ -644,9 +662,10 @@ describe("a server pivot that is replaced", () => {
       for (const resume of waiting) resume();
     });
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(warnings.list().map((warning) => warning.message)).toContain(
-      "Value filters are not applied to a server pivot; they are ignored.",
-    );
+    // Sum of amount > 1 by region: South (RM 0.30) is left out by the server, and its 2 records counted.
+    await waitFor(() => expect(pivotRowsText().map((row) => row.at(0))).toEqual(["North", "(No value)", "Total"]));
+    expect(screen.getByRole("note")).toHaveTextContent("2 records hidden by the filters.");
+    expect(warnings.list()).toEqual([]);
   });
 });
 

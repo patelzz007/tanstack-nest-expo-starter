@@ -918,6 +918,7 @@
       "chooseValue": "Tambah nilai dalam tetapan pangsi untuk melihat jadual silang.",
       "loading": "Memuatkan pangsi…",
       "failed": "Pangsi tidak dapat dimuatkan.",
+      "noSource": "Sumber jadual ini tidak mengira pangsi: berikan jadual itu sumber analitik.",
       "retry": "Cuba lagi",
       "valueFilters": "Penapis nilai",
       "noValueFilters": "Setiap kumpulan baris ditunjukkan.",

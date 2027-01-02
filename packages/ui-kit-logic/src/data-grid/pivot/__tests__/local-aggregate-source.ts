@@ -6,10 +6,9 @@ import type { AggregateEntryWire, GridAggregateRequest, GridAggregateResponse } 
 
 import type { AggregateEntry } from "../../aggregation/aggregate-value";
 import type { GridMeasureSource } from "../../aggregation/measure";
-import type { AggregatorRegistry } from "../../aggregation/registry";
 import { toWireAggregateValue, type GridAggregateSource } from "../../aggregation/server";
 import type { GroupKeyInput } from "../../grouping/group-key";
-import { groupRows, type GroupLevel, type GroupNode, type GroupSort } from "../../grouping/group-rows";
+import { groupRows, type GroupLevel, type GroupNode, type GroupSort } from "./group-rows";
 
 /** A field the local source can group by (`dimension`) or aggregate (`measure`). */
 export interface LocalAggregateField<TRow> {
@@ -23,7 +22,6 @@ export interface LocalAggregateSourceOptions<TRow, TQuery> {
   readonly fields: readonly LocalAggregateField<TRow>[];
   /** Whether a record matches the query; every record matches when omitted. */
   readonly matches?: (row: TRow, query: TQuery) => boolean;
-  readonly registry?: AggregatorRegistry;
 }
 
 /** The grouping sort of a wire sort. */
@@ -71,7 +69,6 @@ export function createLocalAggregateSource<TRow, TQuery>(
           measure: { ...(fields.get(measure.field)?.measure ?? unknownField), id: measure.id },
           aggregations: measure.aggregations,
         })),
-        registry: options.registry,
       });
       const flatten = (nodes: readonly GroupNode<TRow>[]): GroupNode<TRow>[] =>
         nodes.flatMap((node) => {

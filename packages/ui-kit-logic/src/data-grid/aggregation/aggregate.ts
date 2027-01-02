@@ -1,6 +1,6 @@
 // Running an aggregation: a request (which aggregator, at which scale, rounded how) applied to a sample, with every
-// failure returned as an aggregate value, never thrown. A custom aggregator that throws gives an
-// `aggregator-failed` value, so one bad aggregator cannot break a whole grid.
+// failure returned as an aggregate value, never thrown. An aggregator that throws gives an `aggregator-failed` value,
+// so one bad aggregate cannot break a whole grid. The aggregators are the built-in ones, by id.
 
 import { AggregationRequestSchema, AggregatorIdSchema } from "@repo/contracts";
 import { z } from "zod";
@@ -9,7 +9,13 @@ import { itemAt } from "../../list/item-at";
 import { GridDecimal } from "../decimal/decimal";
 import { DEFAULT_GRID_ROUNDING_MODE } from "../decimal/rounding";
 import { EMPTY_AGGREGATE, type AggregateEntry, type AggregateValue } from "./aggregate-value";
-import { numericAggregate, type AggregationContext, type ResolvedAggregationRequest } from "./aggregators";
+import {
+  BUILT_IN_AGGREGATORS,
+  numericAggregate,
+  type AggregationContext,
+  type GridAggregator,
+  type ResolvedAggregationRequest,
+} from "./aggregators";
 import {
   classifyMeasure,
   sampleMeasure,
@@ -18,10 +24,14 @@ import {
   type MeasureSample,
   type NumericCell,
 } from "./measure";
-import { DEFAULT_AGGREGATOR_REGISTRY, type AggregatorRegistry } from "./registry";
 
 /** Places kept by a decimal result that divides, when a request names none. */
 export const DEFAULT_AGGREGATION_SCALE = 10;
+
+/** The built-in aggregators, by id: a Map, so an id from a saved configuration can never reach a prototype. */
+const AGGREGATORS: ReadonlyMap<string, GridAggregator> = new Map(
+  BUILT_IN_AGGREGATORS.map((aggregator: GridAggregator): [string, GridAggregator] => [aggregator.id, aggregator]),
+);
 
 /** What a row index past the rows reads as. */
 const BLANK_CELL: NumericCell = { kind: "blank" };
@@ -35,9 +45,8 @@ export { AggregationRequestSchema };
 /** One aggregation request. */
 export type AggregationRequest = z.infer<typeof AggregationRequestSchema>;
 
-/** Where an aggregation runs: the registry of aggregators, and the totals around the sample. */
+/** Where an aggregation runs: the totals around the sample. */
 export interface AggregationOptions {
-  readonly registry?: AggregatorRegistry;
   readonly context?: AggregationContext;
 }
 
@@ -57,8 +66,7 @@ export function computeAggregate(
   request: AggregationRequest,
   options: AggregationOptions = {},
 ): AggregateValue {
-  const registry = options.registry ?? DEFAULT_AGGREGATOR_REGISTRY;
-  const aggregator = registry.get(request.aggregator);
+  const aggregator = AGGREGATORS.get(request.aggregator);
   if (aggregator === undefined) {
     return { kind: "error", code: "unknown-aggregator", message: `There is no aggregator "${request.aggregator}".` };
   }

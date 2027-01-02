@@ -10,8 +10,13 @@ import type { DataValue } from "../../rich-text/data-value";
 import { AggregatorIdSchema } from "../aggregation/aggregate";
 import { DECIMAL_LIMITS, GridDecimal } from "../decimal/decimal";
 import { GridRoundingModeSchema } from "../decimal/rounding";
-import { GROUP_KEY_LIMITS, GroupKeySchema, groupKeyToken } from "../grouping/group-key";
-import { GROUPING_LIMITS } from "../grouping/group-rows";
+import { GROUP_KEY_LIMITS, GROUPING_LIMITS, GroupKeySchema, groupKeyToken } from "../grouping/group-key";
+
+/** How a value filter (a `having`) compares a group's aggregate with its value. */
+export const GroupComparisonOperatorSchema = z.enum(["eq", "ne", "gt", "gte", "lt", "lte"]);
+
+/** One of {@link GroupComparisonOperatorSchema}'s comparisons. */
+export type GroupComparisonOperator = z.infer<typeof GroupComparisonOperatorSchema>;
 
 /** The version this release writes. */
 export const PIVOT_CONFIG_VERSION = 1;
@@ -117,7 +122,7 @@ const DecimalTextSchema = z
 export const PivotValueFilterSchema = z.object({
   value: FieldIdSchema,
   aggregator: AggregatorIdSchema,
-  operator: z.enum(["eq", "ne", "gt", "gte", "lt", "lte"]),
+  operator: GroupComparisonOperatorSchema,
   operand: DecimalTextSchema,
   depth: z
     .number()

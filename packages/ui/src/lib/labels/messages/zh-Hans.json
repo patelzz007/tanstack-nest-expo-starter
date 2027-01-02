@@ -905,6 +905,7 @@
       "chooseValue": "请在数据透视设置中添加值以查看交叉表。",
       "loading": "正在加载数据透视…",
       "failed": "无法加载数据透视。",
+      "noSource": "此表格的数据源不计算数据透视：请为表格提供分析数据源。",
       "retry": "重试",
       "valueFilters": "值筛选",
       "noValueFilters": "显示所有行分组。",

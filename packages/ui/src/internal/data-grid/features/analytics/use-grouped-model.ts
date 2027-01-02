@@ -5,14 +5,13 @@
 // groups and aggregates the records (`use-analytics-data.ts` asks it); this only resolves what the view draws and
 // warns once of what it leaves out. Nothing is grouped or aggregated in the browser.
 
-import { gridWarning, type CellScalar, type GridMeasure, type GridWarnings, type NumericCellInput } from "@repo/ui-kit-logic";
+import { gridWarning, type GridWarnings } from "@repo/ui-kit-logic";
 import type { Column, ReactTable, Row, RowData } from "@tanstack/react-table";
 import * as React from "react";
 
 import type { GridFeatureConfig, GridTableFeatures } from "../../grid-feature";
 import type { AnalyticsMeasure } from "../aggregation/aggregation";
 import { GroupingStateSchema, type DataTableAnalyticsState, type GroupingLevelState } from "./analytics-state";
-import { numericInput, readCell } from "./cell-values";
 
 /** A TanStack row of the grid. */
 export type GridRow<TData extends RowData> = Row<GridTableFeatures, TData>;
@@ -46,26 +45,6 @@ export interface GroupedModelInput<TData extends RowData> {
 export function columnLabel<TData extends RowData>(column: Column<GridTableFeatures, TData>): string {
   const header = column.columnDef.header;
   return column.columnDef.meta?.label ?? (String(header) === header ? header : column.id);
-}
-
-/** The domain's measure of an applied measure, reading the row's cells by column id: the pivot's, over rows in memory. */
-export function domainMeasure<TData extends RowData>(measure: AnalyticsMeasure): GridMeasure<GridRow<TData>> {
-  const read = (row: GridRow<TData>): NumericCellInput => numericInput(readCell(row, measure.columnId));
-  const weightColumnId = measure.weightColumnId;
-  const weight =
-    weightColumnId === null ? undefined : (row: GridRow<TData>): NumericCellInput => numericInput(readCell(row, weightColumnId));
-  switch (measure.source.kind) {
-    case "decimal":
-      return { id: measure.columnId, kind: "decimal", read, weight };
-    case "money":
-      return { id: measure.columnId, kind: "money", unit: measure.source.unit, read, weight };
-    case "category":
-      return {
-        id: measure.columnId,
-        kind: "category",
-        read: (row: GridRow<TData>): CellScalar => readCell(row, measure.columnId),
-      };
-  }
 }
 
 /** The levels the table can apply: known columns the grouping feature allows, each once. */

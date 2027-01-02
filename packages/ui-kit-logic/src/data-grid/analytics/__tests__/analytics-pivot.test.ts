@@ -2,6 +2,7 @@ import {
   type GridAggregateRequest,
   type GridAnalyticsRequest,
   type GridAnalyticsResult,
+  type GridGroupFilter,
   GRID_AGGREGATE_LIMITS,
   GRID_MAX_PIVOT_GROUPS,
 } from "@repo/contracts";
@@ -96,5 +97,60 @@ describe("the pivot over the analytics port", () => {
     const { port } = portAnswering(gridErr({ code: "aborted", message: "Aborted" }));
 
     await expect(analyticsPivotSource(port, match).aggregate(request, { signal: controller.signal })).rejects.toBe(reason);
+  });
+});
+
+describe("the pivot over the analytics port, during a render", () => {
+  const filtered: GridAnalyticsResult<Sale> = { ...pivot, hidden: { rowCount: 3 } };
+
+  it("passes the value filters and the column scope on, and the rows they hid back", async () => {
+    const { port, asked } = portAnswering(gridOk(filtered));
+    const filter: GridGroupFilter = { depth: 0, measure: "amount", aggregator: "sum", operator: "gt", value: "1" };
+    const valueFilters = { levels: [{ field: "region" }], filters: [filter] };
+    const answer = await analyticsPivotSource(port, match).aggregate(
+      { ...request, valueFilters },
+      { signal: new AbortController().signal },
+    );
+    expect(answer.hidden).toEqual({ rowCount: 3 });
+    expect(asked.at(0)).toMatchObject({ valueFilters });
+  });
+
+  it("peeks at what the port holds and preloads what it does not, for a request the contract takes", async () => {
+    const held: GridAnalyticsRequest[] = [];
+    const port: GridAnalyticsPort<Sale> = {
+      analyse: async () => gridOk(pivot),
+      peek: (sent: GridAnalyticsRequest) => (held.length > 0 && sent.kind === "pivot" ? filtered : null),
+      preload: (sent: GridAnalyticsRequest) => {
+        held.push(sent);
+        return Promise.resolve();
+      },
+    };
+    const source = analyticsPivotSource(port, match);
+    expect(source.peek?.(request)).toBeNull();
+    await source.preload?.(request);
+    expect(held.at(0)).toMatchObject({ kind: "pivot", match });
+    expect(source.peek?.(request)).toEqual({
+      groups: pivot.groups,
+      total: pivot.total,
+      truncated: null,
+      hidden: { rowCount: 3 },
+    });
+    expect(source.peek?.({ ...request, maxGroups: 0 })).toBeNull();
+    expect(source.preload?.({ ...request, maxGroups: 0 })).toBeNull();
+    const groups: GridAnalyticsPort<Sale> = {
+      analyse: async () => gridOk(pivot),
+      peek: () => ({
+        kind: "groups",
+        rowCount: 0,
+        childCount: 0,
+        total: null,
+        idField: "id",
+        children: { kind: "rows", rows: [], nextCursor: null },
+      }),
+    };
+    expect(analyticsPivotSource(groups, match).peek?.(request)).toBeNull();
+    expect(analyticsPivotSource(groups, match).preload?.(request)).toBeNull();
+    const { port: plain } = portAnswering(gridOk(pivot));
+    expect(analyticsPivotSource(plain, match).peek?.(request)).toBeNull();
   });
 });

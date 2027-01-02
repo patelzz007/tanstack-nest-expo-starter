@@ -1,7 +1,6 @@
 // The grouped view's read model (#51, round 2): the group tree a grid draws, whoever computed it. A server answers a
 // `GridAnalyticsGroupsResult` through the `GridAnalyticsPort`, read here into the tree with its aggregates in the
-// grid's exact values; a table whose rows are all in memory maps the domain's `groupRows` result into the same tree.
-// One tree, one list of lines, one renderer.
+// grid's exact values. One tree, one list of lines, one renderer; nothing is grouped in the browser.
 //
 // A group carries its id (from its path, as `groupPathId` makes it), the filter conditions that match its rows, its
 // counts and, when open, one page of its children. The lines list the open groups depth first, with a "show more"

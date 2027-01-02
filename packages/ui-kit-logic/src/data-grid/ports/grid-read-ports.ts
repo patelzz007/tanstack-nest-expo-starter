@@ -36,6 +36,8 @@ export interface GridFacetPort {
 export interface GridAnalyticsPort<TRow> {
   analyse(request: GridAnalyticsRequest, options: GridCallOptions): Promise<GridResult<GridAnalyticsResult<TRow>, GridLoadError>>;
   peek?(request: GridAnalyticsRequest): GridAnalyticsResult<TRow> | null;
+  /** Starts the read of `request` for a server render to wait for; `null` once it is held, or when it failed. */
+  preload?(request: GridAnalyticsRequest): PromiseLike<void> | null;
   subscribe?(notify: () => void): () => void;
 }
 

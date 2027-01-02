@@ -18,7 +18,6 @@ import type * as React from "react";
 import { describe, expect, it } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
-import { ServedDataTable } from "../../../../../test/served-data-table";
 import { SALE_COLUMNS, SALES, saleId, salesServer } from "../../analytics/__tests__/analytics-fixtures";
 
 // Sum of amount by region and product (see the pivot tests): North 35.20 · (No value) 5.00 · South 0.30; A 20.10 ·
@@ -52,14 +51,6 @@ function renderSales(features: readonly DataTableFeature[], dir: "ltr" | "rtl" =
   );
 }
 
-/**
- * The sales pivoted over the table's own page of rows (the local pivot model). TODO(#51 local pivot): the server pivot
- * does not yet sort the row groups by a row total the way this test reads them; it moves once it does.
- */
-function renderLocalSales(features: readonly DataTableFeature[]): ReturnType<typeof render> {
-  return render(<ServedDataTable rows={SALES} columns={SALE_COLUMNS} getRowId={saleId} aria-label="Sales" features={features} />);
-}
-
 /** The pivot table. */
 function pivotTable(): HTMLElement {
   const table = document.querySelector<HTMLElement>("[data-slot=data-table-pivot]");
@@ -91,20 +82,21 @@ function sortHeader(name: RegExp): HTMLElement {
 
 describe("the pivot's sorting headers", () => {
   it("orders the row groups by a row total, either way, then back to key order, and says so", async () => {
-    const { container } = renderLocalSales([REVENUE, sorting(), pivotOf()]);
+    const { container } = renderSales([REVENUE, sorting(), pivotOf()]);
+    await waitFor(() => pivotTable());
     const total = within(pivotTable())
       .getAllByRole("button", { name: /^Sum of Amount/u })
       .at(-1);
     if (total === undefined) throw new Error("No total header.");
     expect(within(pivotTable()).getAllByRole("button", { name: /^Sum of Amount/u })).toHaveLength(1);
     fireEvent.click(total);
-    expect(rowNames()).toEqual(["North", "(No value)", "South"]);
+    await waitFor(() => expect(rowNames()).toEqual(["North", "(No value)", "South"]));
     expect(total.closest("th")).toHaveAttribute("aria-sort", "descending");
     await waitFor(() => expect(announced(container)).toBe("Sorted by Sum of Amount, descending"));
     fireEvent.click(total);
-    expect(rowNames()).toEqual(["South", "(No value)", "North"]);
+    await waitFor(() => expect(rowNames()).toEqual(["South", "(No value)", "North"]));
     fireEvent.click(total);
-    expect(rowNames()).toEqual(["North", "South", "(No value)"]);
+    await waitFor(() => expect(rowNames()).toEqual(["North", "South", "(No value)"]));
     expect(total.closest("th")).toHaveAttribute("aria-sort", "none");
     expect(sortHeader(/^Region/u)).toHaveAttribute("aria-sort", "ascending");
     await waitFor(() => expect(announced(container)).toBe("Sum of Amount is no longer sorted"));
