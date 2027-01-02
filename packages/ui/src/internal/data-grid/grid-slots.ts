@@ -88,6 +88,12 @@ export interface GridSlots {
   readonly overlay?: GridViewSlot;
   readonly leadingColumns?: GridColumnsSlot;
   readonly trailingColumns?: GridColumnsSlot;
+  /** Marks after a header's label that are part of the header's name, such as a filtered column's "filtered". */
+  readonly headerMark?: GridHeaderSlot;
+  /**
+   * Controls after a header's label and marks, such as a resize handle or a group's toggle: each keeps its own name,
+   * which the header's name leaves out.
+   */
   readonly headerEnd?: GridHeaderSlot;
   /**
    * Items for the column's header menu (`DropdownMenuItem`s and the like), one group per feature; `null` when the

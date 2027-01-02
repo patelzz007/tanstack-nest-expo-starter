@@ -1,6 +1,7 @@
 import { type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table";
 import { columnGroups } from "@repo/ui/internal/data-grid/features/column-groups/column-groups";
 import { columnPinning } from "@repo/ui/internal/data-grid/features/column-pinning/column-pinning";
+import { columnSizing } from "@repo/ui/internal/data-grid/features/column-sizing/column-sizing";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -83,6 +84,14 @@ describe("DataTable column groups", () => {
     expect(leaves(container)).toEqual(["name", "price", "tax", "paid", "id"]);
     expect(announced(container)).toBe("Money expanded");
     expect(screen.getByRole("button", { name: "Collapse Money" })).toHaveFocus();
+  });
+
+  it("names a group's header by its label alone, beside its toggle and resize handle", () => {
+    renderItems([columnGroups(), columnSizing()]);
+
+    expect(screen.getByRole("columnheader", { name: "Money" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Charges" })).toBeInTheDocument();
+    expect(screen.getByRole("separator", { name: "Resize Money" })).toBeInTheDocument();
   });
 
   it("collapses nested groups on their own, and gives a one-column group no toggle", async () => {

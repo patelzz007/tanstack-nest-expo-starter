@@ -109,7 +109,8 @@ describe("DataTable column sizing", () => {
     expect(handle("Age")).toHaveAttribute("aria-valuemin", "80");
     expect(handle("Place")).toHaveAttribute("aria-valuenow", "400");
     expect(screen.queryByRole("separator", { name: "Resize Note" })).toBeNull();
-    expect(screen.getByRole("columnheader", { name: /^Name/u })).toHaveStyle({ width: "150px" });
+    // The header is named by its column alone; the separator keeps its own name.
+    expect(screen.getByRole("columnheader", { name: "Name" })).toHaveStyle({ width: "150px" });
   });
 
   it("follows a pointer drag and commits each width as a user change", async () => {

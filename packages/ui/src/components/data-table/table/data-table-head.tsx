@@ -100,9 +100,13 @@ function DataTableHeadCell<TData extends RowData>({
       );
   const description = column.columnDef.meta?.description;
   const border = columnBorderSideOf(header, borders);
+  // The header is named by its label, its sort state, its description and its marks alone, never by the names of the
+  // controls beside them (a resize handle, a group's toggle, the menu button), which keep their names for themselves.
+  const labelId = React.useId();
   return (
     <TableHead
       colSpan={colSpan}
+      aria-labelledby={header.isPlaceholder ? undefined : labelId}
       scope={header.subHeaders.length > 0 ? "colgroup" : "col"}
       aria-colindex={colIndex}
       aria-sort={attributes.ariaSort}
@@ -123,8 +127,15 @@ function DataTableHeadCell<TData extends RowData>({
       )}
     >
       <div className={cn("flex min-w-0 items-center gap-1", JUSTIFY_CLASS[column.columnDef.meta?.align ?? "start"])}>
-        {wrapped}
-        {description === undefined ? null : <span className="sr-only">{`, ${description}`}</span>}
+        {header.isPlaceholder ? null : (
+          <span id={labelId} className="contents">
+            {wrapped}
+            {description === undefined ? null : <span className="sr-only">{`, ${description}`}</span>}
+            {slots.map((slot: GridSlots, index: number): React.ReactNode => (
+              <React.Fragment key={index}>{slot.headerMark?.(header, view)}</React.Fragment>
+            ))}
+          </span>
+        )}
         {slots.map((slot: GridSlots, index: number): React.ReactNode =>
           header.isPlaceholder ? null : <React.Fragment key={index}>{slot.headerEnd?.(header, view)}</React.Fragment>,
         )}

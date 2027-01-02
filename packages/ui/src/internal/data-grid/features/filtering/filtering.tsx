@@ -104,7 +104,7 @@ export function filtering(options: FilteringOptions = {}): GridFeature {
         toolbarStart: (view) => (
           <DataTableFilterBar view={view} entries={columns} labels={labels} timeZone={timeZone} debounceMs={debounceMs} />
         ),
-        headerEnd: (header, view) => (
+        headerMark: (header, view) => (
           <DataTableFilterIndicator
             filtered={view.runtime.state.columnFilters.some((filter: ColumnFilter): boolean => filter.id === header.column.id)}
             labels={labels}
