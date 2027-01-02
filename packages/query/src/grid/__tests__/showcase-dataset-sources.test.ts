@@ -322,6 +322,7 @@ describe("adding, removing and changing all matching rows", () => {
         datasetId: "invoice-manager",
         match: { filter: null, search: "open" },
         changes: { title: command.title },
+        ...(command.version === null ? {} : { confirmed: { match: { filter: null, search: "" }, count: 2 } }),
       }),
     ]);
 
@@ -343,7 +344,11 @@ describe("adding, removing and changing all matching rows", () => {
       {
         method: "PATCH",
         path: "/showcase-datasets/invoice-manager/rows",
-        body: { match: { filter: null, search: "open" }, changes: { title: "Done" } },
+        body: {
+          match: { filter: null, search: "open" },
+          changes: { title: "Done" },
+          confirmed: { match: { filter: null, search: "" }, count: 2 },
+        },
       },
       { method: "POST", path: "/showcase-datasets/invoice-manager/rows", body: { values: { title: "Done", tags: ["new"] } } },
       { method: "DELETE", path: "/showcase-datasets/invoice-manager/rows/INV-2", body: undefined },

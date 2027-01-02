@@ -15,6 +15,7 @@ import type {
   GridTreeQuery,
   ShowcaseNewValue,
   ShowcaseRow,
+  ShowcaseRowsChange,
   ShowcaseSloWhatIf,
   ShowcaseVisit,
   ShowcaseJobsAdvanced,
@@ -235,6 +236,8 @@ export interface ShowcaseRowsChangeMatchingInput {
   /** The filter and search of the rows to change: the table's own, for "all matching". */
   readonly match: GridMatch;
   readonly changes: Readonly<Record<string, ShowcaseNewValue>>;
+  /** The rows the person confirmed and how many: the API refuses the change as a conflict if it finds another number. */
+  readonly confirmed?: ShowcaseRowsChange["confirmed"];
 }
 
 /**
@@ -242,10 +245,10 @@ export interface ShowcaseRowsChangeMatchingInput {
  * route. It is about no one row, so a refusal names none. The API keeps the change in memory until it restarts.
  */
 export function showcaseRowsChangeMatching(api: Api, input: ShowcaseRowsChangeMatchingInput): GridChange {
-  const { datasetId, match, changes } = input;
+  const { datasetId, match, changes, confirmed } = input;
   return gridChange(
     api.showcaseDatasets.changeMatching,
-    { params: { id: datasetId }, body: { match, changes: { ...changes } } },
+    { params: { id: datasetId }, body: { match, changes: { ...changes }, ...(confirmed === undefined ? {} : { confirmed }) } },
     null,
   );
 }
