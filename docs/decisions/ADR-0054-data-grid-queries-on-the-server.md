@@ -34,7 +34,7 @@ not), a browser that held every row, and a first paint without rows when the que
 
 - **`source` is how rows reach a table.** The grid builds one `GridQuery` from its state and the port answers a page;
   features that act on the page (selection, pinning, expanding, drafts) stay in the browser. `data` and the client
-  query path are removed once the analytics examples have their port (see Temporary).
+  query path are gone (round 2): a grouped, pivot or totals view reads through `GridAnalyticsPort` (`analyticsSource`).
 - **The showcase's datasets are an API context**, `apps/api/src/contexts/showcase-datasets`, DDD + CQRS + hexagonal:
   a `ShowcaseDataset` aggregate with its allow-list and versioned row changes; queries for the description, a page,
   facets, analytics and the export, and a `ChangeDatasetRowCommand`; a file repository over `data/*.json` and a seeded
@@ -47,7 +47,7 @@ not), a browser that held every row, and a first paint without rows when the que
   and the client parses each page with it. An unknown dataset is a 404; a field the allow-list does not name is a
   `VALIDATION_FAILED` with the path of the part that named it.
 - **One semantics.** The API's executor gained what only the browser's had (multi and date kinds, enum choices, search
-  over them). The client engine in `@repo/ui-kit-logic` goes once nothing reads `data` any more (see Temporary).
+  over them). The client engine in `@repo/ui-kit-logic` is gone; `@repo/grid-engine` is the one executor (ADR-0056).
 - **Writes are commands too.** Besides `PATCH …/rows/:rowId`, a dataset adds a row (`POST …/rows`, the id made by the
   server), removes one at the version seen (`DELETE …/rows/:rowId`) and changes every row a filter and search match
   (`PATCH …/rows`), so no example keeps a row store in the browser. A table that shows part of a dataset (a filter bar
@@ -74,15 +74,17 @@ not), a browser that held every row, and a first paint without rows when the que
 - **Bad:** the admin's dev server, the visual suite and any demo need the API running (turbo starts it with the
   admin's dev server; Playwright starts it for the visual suite). A table cannot be shown from rows alone: a consumer
   with a local array writes a port (the tests' fakes do).
-- **Temporary:** the grouped, pivot and totals examples read through `GridAnalyticsPort` (`analyticsSource`), the
-  rest through `source`. A few small examples still hand `DataTable` their rows as `data`; once they move to the
-  API's writes, `data`, TanStack's client row models and the client engine are removed (round 2, items l and n). A few examples that reorder rows by hand keep that order
-  over the page in the browser: the API has no manual order.
+- **Temporary:** none left from round 1. Every example reads through `source` or `analyticsSource`; `DataTable`
+  and `Spreadsheet` take no `data`; TanStack's client sorted, filtered, paginated and faceted row models and the
+  client engine are removed on the web and on the phone; a manual order is the API's (a move command), and a pivot,
+  its value filters and its overflow column are computed on the server. What a server pivot does not do (groups with
+  no records, percent of a row or column, first-seen order, record filters) is warned about, not worked out locally.
 - **Shared memory:** the showcase's writes live in one process until it restarts, and every visitor sees them.
-- **Not migrated:** the phone's `DataTable` has no source path yet; NATIVE-COMPATIBILITY.md says what it needs.
+- **Not migrated:** nothing. The phone's grids read the API through `useServerGrid` with manual sorting, filtering
+  and paging; only the expanded row model stays, to lay out a tree's children a page already holds.
 
 ## Look at this again when
 
 - a dataset grows past what one process holds in memory, or changes must outlive a restart (a database adapter
   behind the same repository port);
-- the phone's table gets a source path.
+- a consumer needs a grid over rows it holds without a server (it writes a port, as the tests' fakes do).
