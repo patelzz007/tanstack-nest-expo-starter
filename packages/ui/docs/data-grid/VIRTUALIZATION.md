@@ -26,7 +26,7 @@ From `internal/data-grid/features/virtualization/virtualization.ts`:
 
 ```tsx
 <DataTable
-  data={lines}
+  source={lines}
   columns={columns}
   getRowId={(line) => line.id}
   aria-label="Order lines"

@@ -9,10 +9,12 @@ import {
   type GridIdGenerator,
   type GridPlatform,
 } from "@repo/ui-kit-logic";
-import { Spreadsheet, type SpreadsheetColumn, type SpreadsheetProps } from "@repo/ui/components/spreadsheet";
+import type { SpreadsheetColumn } from "@repo/ui/components/spreadsheet";
 import { fireEvent, render, screen, waitFor, within, type RenderResult } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, vi } from "vite-plus/test";
+
+import { ServedSpreadsheet, type ServedSpreadsheetProps } from "../../../../test/served-spreadsheet";
 
 /** Gives every element a 420 by 1024 box, as a browser would lay the grid out, so the row window has rows. */
 export function useViewport(height = 420): void {
@@ -73,16 +75,16 @@ export class MemoryClipboard implements GridClipboard {
   }
 }
 
-/** Renders a Spreadsheet of the budget lines. */
+/** Renders a Spreadsheet of the budget lines, served by a fake server in their order; `rows` serves others. */
 export function renderSheet(
-  overrides: Partial<SpreadsheetProps<Line>> = {},
+  overrides: Partial<ServedSpreadsheetProps<Line>> = {},
   platform: GridPlatform = "other",
 ): RenderResult & { readonly user: UserEvent; readonly warnings: ReturnType<typeof createMemoryGridWarnings> } {
   const warnings = createMemoryGridWarnings();
   const user = userEvent.setup();
   const view = render(
-    <Spreadsheet<Line>
-      data={LINES}
+    <ServedSpreadsheet<Line>
+      rows={LINES}
       columns={COLUMNS}
       getRowId={(line) => line.id}
       platform={staticGridPlatform(platform)}

@@ -258,13 +258,13 @@ cross-sheet formulas (answer 32), and sends every change out as a transaction.
 ### Using it
 
 ```tsx
+import type { GridCommandPort, GridQueryPort } from "@repo/ui-kit-logic";
 import {
   Spreadsheet,
   spreadsheetPreset,
   validation,
   type SpreadsheetCellValidator,
   type SpreadsheetColumn,
-  type SpreadsheetTransactionEvent,
 } from "@repo/ui/components/spreadsheet";
 
 interface Line {
@@ -289,17 +289,25 @@ const validator: SpreadsheetCellValidator = {
   validate: ({ value }) => (Number(value) < 0 ? { ok: false, message: "Amounts can't be negative" } : { ok: true }),
 };
 
-<Spreadsheet
-  data={lines}
-  columns={columns}
-  getRowId={(line) => line.id}
-  features={[...spreadsheetPreset(), validation({ validator })]}
-  onTransaction={(event: SpreadsheetTransactionEvent) => save(event)}
-  locale="en-MY"
-/>;
+// `source` reads the lines from the app's API and `commandPort` saves each change there; an app builds both in its
+// application layer over @repo/query.
+function Budget(props: { readonly source: GridQueryPort<Line>; readonly saves: GridCommandPort }): React.JSX.Element {
+  return (
+    <Spreadsheet
+      source={props.source}
+      commandPort={props.saves}
+      columns={columns}
+      getRowId={(line) => line.id}
+      features={[...spreadsheetPreset(), validation({ validator })]}
+      locale="en-MY"
+    />
+  );
+}
 ```
 
-A formula column holds `=` text in the record (`"=SUM(B1:B3)"`); the workbook works it out. An `accessor` also gets
+There is no `data` prop (#51, round 2): the records' sheet always reads its rows through a `source`, as a `DataTable`
+does, and a sheet with a `commandPort` saves every change. `onTransaction` still tells of each change, for a sheet
+whose edits stay in the browser. A formula column holds `=` text in the record (`"=SUM(B1:B3)"`); the workbook works it out. An `accessor` also gets
 the row the record sits on now (`{ rowNumber }`), so a formula about its own row stays right when rows are reordered. Money is in major units
 (`12.5` is RM 12.50); the display converts to exact minor units for the shared currency formatter. A `date` column
 holds calendar dates as epoch days.
@@ -307,7 +315,7 @@ holds calendar dates as epoch days.
 ### Rows from the server: sort, filter and search
 
 The owner's rule (ADR-0054): sorting, filtering and searching always run on the server, the Spreadsheet's too. A
-sheet of records therefore takes a `source`, the same `GridQueryPort` a `DataTable` reads, instead of `data`:
+sheet of records therefore takes a `source`, the same `GridQueryPort` a `DataTable` reads:
 
 ```tsx
 import { Spreadsheet, type GridQueryPort, type SpreadsheetColumn } from "@repo/ui/components/spreadsheet";
@@ -364,19 +372,21 @@ order shown. References are positional, as in any spreadsheet: `B3` is whatever 
   sort or filter;
 - a range over rows (`=SUM(D1:D4)`) covers the rows now on 1 to 4: after a sort or filter it adds other records, and
   rows the filter left out are not in the sheet at all;
-- a new sort, filter or search replaces the sheet's rows, as a new `data` does: the sheet starts again and its undo
-  history goes.
+- a new sort, filter or search replaces the sheet's rows: the sheet starts again and its undo history goes.
 
 A sheet whose formulas name other rows by position (a quote's subtotal, a workbook whose other sheets read the
-records' sheet by address) must not be reordered. It reads its rows once, in the server's order, and passes them as
-`data`: without a `source` there is no sort or filter bar, and nothing is sorted or filtered anywhere.
+records' sheet by address) must not be reordered. Its port says it sorts, filters and searches nothing
+(`capabilities` all `false`), so the bar offers none of them and only counts the rows, and the server answers the rows
+in their stored order. Its edits go through the `commandPort`, so the server's next answer holds them and the sheet
+keeps what the person typed. A formula that names a row of a sheet whose rows have not come yet (another tab reading
+the records' sheet) shows `#REF!` until they come, then is worked out.
 
-The same goes for a sheet that keeps a draft the server does not hold yet (edits, added or deleted lines that nothing
-saves): a new page from a `source` would start the sheet again and lose the draft. Until its edits go through the
-`commandPort`, such a sheet also reads its rows once and passes `data`. In the admin showcase, the workbook scenarios
-(Stock Mix, Fourplex Pro Forma, Retail P&L Outlook, Category Forecast, Project Budget, Family Budget) read their
-workbook and key figures from the dataset's description and their lines once; the product sheet, the stock allocation
-and the rota read their rows once.
+In the admin showcase every sheet reads the API: the workbook scenarios (Stock Mix, Fourplex Pro Forma, Retail P&L
+Outlook, Category Forecast, Project Budget, Family Budget) and the quote read their first sheet from the dataset's
+workbook (`QUERY /showcase-datasets/:id/workbook/:sheetId`) and save each typed cell to it
+(`PATCH …/workbook/:sheetId/cells`); a field that belongs to a dataset row (a confidence, a growth, a decision) is saved
+to that row. The product sheet, the budget, the stock allocation and the rota read dataset rows and save row changes.
+The other tabs of a workbook are built from the dataset's description, and their edits stay in the browser.
 
 ### Features
 
@@ -454,11 +464,10 @@ lost.
 ### Known limitations of the component
 
 - `columns`, `features`, `sheets` and `sheetName` are read once, when it mounts; give it a new `key` to change them.
-- A new `data`, or a new page from a `source` (another sort, filter or search), that differs from what the sheet shows
-  restarts that sheet (its history goes); the same rows keep it.
-- Rows keep the order they come in (the server sorts a `source` sheet); no inserting or deleting rows from the
-  Spreadsheet yet.
-- A `source` sheet shows one page (`pageSize`, at most 1,000 rows), one sort and one filter condition.
+- A new page from the `source` (another sort, filter or search, or rows a write changed) that differs from what the
+  sheet shows restarts that sheet (its history goes); the same rows keep it.
+- Rows keep the order they come in (the server sorts them); no inserting or deleting rows from the Spreadsheet yet.
+- The records' sheet shows one page (`pageSize`, at most 1,000 rows), one sort and one filter condition.
 - Columns are not virtualised; a sheet of thousands of columns draws them all.
 - In the editor the arrows move the caret (Excel's edit mode); Enter, Tab and Escape leave it.
 - Ctrl/Cmd+Enter checks only the synchronous rules; asynchronous rules run for single-cell edits.

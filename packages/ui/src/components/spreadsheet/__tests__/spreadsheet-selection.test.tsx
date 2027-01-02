@@ -5,6 +5,7 @@ import type { SpreadsheetColumn } from "@repo/ui/components/spreadsheet";
 import { fireEvent } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { ServedSpreadsheet } from "../../../../test/served-spreadsheet";
 import { activeAddress, cell, COLUMNS, grid, LINES, renderSheet, screen, useViewport, type Line } from "./spreadsheet-fixtures";
 
 useViewport();
@@ -203,7 +204,7 @@ describe("virtualised rows and pinned columns", () => {
   const many: Line[] = Array.from({ length: 1000 }, (_, index) => ({ id: `r${index}`, item: `Item ${index}`, amount: index }));
 
   it("draws a window of rows with their true row indices, and keeps the active row through Ctrl+End and PageDown", async () => {
-    const { user } = renderSheet({ data: many });
+    const { user } = renderSheet({ rows: many });
     expect(grid()).toHaveAttribute("aria-rowcount", "1001");
     const rows = screen.getAllByRole("row");
     expect(rows.length).toBeLessThan(40);
@@ -239,7 +240,7 @@ describe("virtualised rows and pinned columns", () => {
   });
 
   it("shows an empty sheet with no active cell", async () => {
-    const { user } = renderSheet({ data: [] });
+    const { user } = renderSheet({ rows: [] });
     expect(grid()).not.toHaveAttribute("aria-activedescendant");
     grid().focus();
     await user.keyboard("{ArrowDown}x{Delete}");
@@ -262,8 +263,7 @@ describe("controlled selection", () => {
     );
     expect(onStateChange).toHaveBeenCalled();
     expect(activeAddress()).toBe("A1");
-    const { Spreadsheet } = await import("@repo/ui/components/spreadsheet");
-    rerender(<Spreadsheet<Line> data={LINES} columns={COLUMNS} getRowId={(line) => line.id} selection={given} />);
+    rerender(<ServedSpreadsheet<Line> rows={LINES} columns={COLUMNS} getRowId={(line) => line.id} selection={given} />);
     expect(activeAddress()).toBe("B2");
   });
 });

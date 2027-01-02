@@ -4,10 +4,11 @@
 // editing with validation, fills, undo and redo, formulas across sheets, formats and a status bar. Built on the grid
 // engine (`useGrid` takes the records in and checks their ids; `useGridState` holds the selection and the active sheet,
 // each controllable on its own or as a whole) and on the framework-free workbook in @repo/ui-kit-logic, which decides
-// every change. Changes go out through `onTransaction` and, for a server-backed sheet, the `commandPort`. A sheet the
-// server fills (`source`) reads its rows through the grid's read port: the person's sort, filter and search go out in
-// the query, the server answers the rows in that order, and the formulas are worked out over those rows. On the server
-// the render waits for the first page, so the HTML carries the rows.
+// every change. Changes go out through `onTransaction` and, for a server-backed sheet, the `commandPort`. The server
+// fills the records' sheet (`source`, #51 round 2: there is no `data`): its rows come through the grid's read port,
+// the person's sort, filter and search (where the port does them) go out in the query, the server answers the rows in
+// that order, and the formulas are worked out over those rows. On the server the render waits for the first page, so
+// the HTML carries the rows.
 
 import { GRID_MAX_PAGE_SIZE } from "@repo/contracts";
 import {
@@ -89,16 +90,14 @@ export const SPREADSHEET_DATA_SHEET_ID = "data";
 
 /** The Spreadsheet's props. */
 export interface SpreadsheetProps<TRow extends RowData> {
-  /** The records, in the order they show. Give `data` or `source`, not both. */
-  readonly data?: readonly TRow[] | undefined;
   /**
-   * Reads the records from a server instead: the sort, filter and search the person picks go out in the query and the
-   * server answers the rows, in its order. The first `pageSize` rows that match are shown.
+   * Reads the records from a server: the sort, filter and search the person picks (those the port says it does) go
+   * out in the query and the server answers the rows, in its order. The first `pageSize` rows that match are shown.
    */
-  readonly source?: GridQueryPort<TRow> | undefined;
-  /** How many rows a `source` sheet asks for. 1,000 (the most one page holds) by default. */
+  readonly source: GridQueryPort<TRow>;
+  /** How many rows the sheet asks for. 1,000 (the most one page holds) by default. */
   readonly pageSize?: number | undefined;
-  /** The sort, filter and search a `source` sheet starts with; read once. */
+  /** The sort, filter and search the sheet starts with; read once. */
   readonly initialQuery?: Partial<SpreadsheetQuery> | undefined;
   /** Read once, when the Spreadsheet mounts; remount (a new `key`) to change them. */
   readonly columns: readonly SpreadsheetColumn<TRow>[];
@@ -145,8 +144,6 @@ export interface SpreadsheetProps<TRow extends RowData> {
 const PRESET = spreadsheetPreset();
 /** How long typing in the search or the filter pauses before the server is asked. */
 const TYPING_PAUSE_MS = 250;
-/** The query of a sheet without a `source`, which asks nothing. */
-const NO_QUERY = spreadsheetGridQuery(EMPTY_SPREADSHEET_QUERY, { sortable: [], filterable: [], search: false }, 1);
 const NO_PINS = { start: 0, end: 0 };
 
 /** What the Spreadsheet sets up once, on its first render. */
@@ -160,18 +157,17 @@ interface SpreadsheetSetup {
 interface SpreadsheetRead<TRow> {
   readonly query: SpreadsheetQuery;
   readonly setQuery: (query: SpreadsheetQuery) => void;
-  /** `null` without a `source`: nothing to sort or filter on the server. */
-  readonly options: SpreadsheetQueryOptions | null;
+  readonly options: SpreadsheetQueryOptions;
   readonly page: GridSourceResult<TRow>;
 }
 
 /**
  * The read side of a `source` sheet: the person's sort, filter and search, the grid query they make (typing pauses
  * first, so a word is one request), and the page the server answers. The query is kept by content, so a render that
- * builds an equal one does not ask again. Without a source it holds nothing and asks nothing.
+ * builds an equal one does not ask again.
  */
 function useSpreadsheetRead<TRow>(
-  source: GridQueryPort<TRow> | undefined,
+  source: GridQueryPort<TRow>,
   columns: readonly SpreadsheetColumn<TRow>[],
   pageSize: number,
   initialQuery: Partial<SpreadsheetQuery> | undefined,
@@ -179,13 +175,13 @@ function useSpreadsheetRead<TRow>(
   const [query, setQuery] = React.useState((): SpreadsheetQuery => ({ ...EMPTY_SPREADSHEET_QUERY, ...initialQuery }));
   const search = useDebouncedValue(query.search, TYPING_PAUSE_MS);
   const filterValue = useDebouncedValue(query.filter?.value ?? "", TYPING_PAUSE_MS);
-  const options = source === undefined ? null : spreadsheetQueryOptions(columns, source.capabilities);
+  const options = spreadsheetQueryOptions(columns, source.capabilities);
   const asked: SpreadsheetQuery = {
     ...query,
     search,
     filter: query.filter === null ? null : { ...query.filter, value: filterValue },
   };
-  const next = options === null ? NO_QUERY : spreadsheetGridQuery(asked, options, pageSize);
+  const next = spreadsheetGridQuery(asked, options, pageSize);
   const [kept, setKept] = React.useState(next);
   const same = JSON.stringify(kept) === JSON.stringify(next);
   if (!same) setKept(next);
@@ -196,7 +192,6 @@ function useSpreadsheetRead<TRow>(
 /** A Spreadsheet over typed records. */
 export function Spreadsheet<TRow extends RowData>(props: SpreadsheetProps<TRow>): React.JSX.Element {
   const {
-    data,
     source,
     pageSize = GRID_MAX_PAGE_SIZE,
     columns,
@@ -230,9 +225,7 @@ export function Spreadsheet<TRow extends RowData>(props: SpreadsheetProps<TRow>)
   );
   const [initialQuery] = React.useState(props.initialQuery);
   const read = useSpreadsheetRead(source, ordered, pageSize, initialQuery);
-  const [noRows] = React.useState((): readonly TRow[] => []);
-  const records = source === undefined ? (data ?? noRows) : read.page.rows;
-  const grid = useGrid({ data: records, columns: gridColumns, getRowId, features, warnings, labels: pack });
+  const grid = useGrid({ data: read.page.rows, columns: gridColumns, getRowId, features, warnings, labels: pack });
   const rows = grid.table.getCoreRowModel().rows;
   const snapshots = React.useMemo(
     () => rows.map((row, index) => toRowSnapshot(row.id, row.original, ordered, index)),
@@ -326,17 +319,15 @@ export function Spreadsheet<TRow extends RowData>(props: SpreadsheetProps<TRow>)
 
   return (
     <div ref={root} dir={dir} data-density={density} className={cn("flex flex-col gap-2", className)}>
-      {read.options === null ? null : (
-        <SpreadsheetQueryBar
-          id={`${gridId}-query`}
-          query={read.query}
-          options={read.options}
-          onQueryChange={read.setQuery}
-          page={read.page}
-          shown={rows.length}
-          labels={labels}
-        />
-      )}
+      <SpreadsheetQueryBar
+        id={`${gridId}-query`}
+        query={read.query}
+        options={read.options}
+        onQueryChange={read.setQuery}
+        page={read.page}
+        shown={rows.length}
+        labels={labels}
+      />
       <SpreadsheetToolbar
         controller={controller}
         capabilities={capabilities}

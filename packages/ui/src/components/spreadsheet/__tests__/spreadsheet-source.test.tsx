@@ -247,10 +247,4 @@ describe("a sheet the server fills", () => {
     expect(screen.queryByRole("textbox", { name: "Filter value" })).toBeNull();
     expect(screen.getByRole("button", { name: "Clear sort and filter" })).toBeDefined();
   });
-
-  it("is an empty sheet with neither records nor a source", () => {
-    render(<Spreadsheet<Entry> columns={COLUMNS} getRowId={(entry) => entry.id} platform={staticGridPlatform("other")} />);
-    expect(screen.getByRole("grid")).toHaveAttribute("aria-rowcount", "1");
-    expect(screen.queryByRole("group", { name: "Sort and filter the rows" })).toBeNull();
-  });
 });

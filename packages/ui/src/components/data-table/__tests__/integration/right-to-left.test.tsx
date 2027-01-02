@@ -10,7 +10,7 @@ import {
   keyboardNavigation,
   recordsPreset,
 } from "@repo/ui/components/data-table";
-import { Spreadsheet, type SpreadsheetColumn } from "@repo/ui/components/spreadsheet";
+import type { SpreadsheetColumn } from "@repo/ui/components/spreadsheet";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -18,6 +18,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { accessibilityViolations } from "../../../../../test/axe";
 import { InTestRtlLocale } from "../../../../../test/rtl-locale";
 import { ServedDataTable } from "../../../../../test/served-data-table";
+import { ServedSpreadsheet } from "../../../../../test/served-spreadsheet";
 
 interface Person {
   readonly id: string;
@@ -151,8 +152,8 @@ describe("the Spreadsheet right to left", () => {
     const user = userEvent.setup();
     const { container } = render(
       <InTestRtlLocale>
-        <Spreadsheet<Line>
-          data={lines}
+        <ServedSpreadsheet<Line>
+          rows={lines}
           columns={sheetColumns}
           getRowId={(line) => line.id}
           platform={staticGridPlatform("other")}

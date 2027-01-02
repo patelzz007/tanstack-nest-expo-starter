@@ -49,7 +49,7 @@ describe("copy and cut", () => {
       { id: "evil", item: '=HYPERLINK("https://evil.example")', amount: -5, code: "+cmd" },
       { id: "total", item: "@SUM(1)", amount: "=SUM(B1:B1)", code: "T" },
     ];
-    const { user } = renderSheet({ data: lines });
+    const { user } = renderSheet({ rows: lines });
     await user.click(cell("A1"));
     await user.keyboard("{Shift>}{End}{ArrowDown}{/Shift}");
     expect(copyFromGrid("copy").text).toBe(`"'=HYPERLINK(""https://evil.example"")"\t-5\t'+cmd\r\n'@SUM(1)\t=SUM(B1:B1)\tT\r\n`);
@@ -60,7 +60,7 @@ describe("copy and cut", () => {
       { id: "evil", item: "=HYPERLINK(1)", amount: 1, code: "R" },
       { id: "other", item: "Other", amount: 2, code: "F" },
     ];
-    const { user } = renderSheet({ data: lines });
+    const { user } = renderSheet({ rows: lines });
     await user.click(cell("A1"));
     const { text } = copyFromGrid("copy");
     await user.click(cell("A2"));

@@ -1,13 +1,13 @@
 // A server render hydrates with no mismatch, and axe finds no serious or critical issue in the grid, the toolbar, the
 // tabs, an open editor with an error, the issues list or the paste preview.
 import { staticGridPlatform } from "@repo/ui-kit-logic";
-import { Spreadsheet } from "@repo/ui/components/spreadsheet";
 import { act } from "@testing-library/react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../test/axe";
+import { ServedSpreadsheet } from "../../../../test/served-spreadsheet";
 import { cell, COLUMNS, counterIds, LINES, renderSheet, screen, useViewport, type Line } from "./spreadsheet-fixtures";
 
 useViewport();
@@ -15,8 +15,8 @@ useViewport();
 /** The Spreadsheet as a page renders it. */
 function page(): React.JSX.Element {
   return (
-    <Spreadsheet<Line>
-      data={LINES}
+    <ServedSpreadsheet<Line>
+      rows={LINES}
       columns={COLUMNS}
       getRowId={(line) => line.id}
       platform={staticGridPlatform("other")}

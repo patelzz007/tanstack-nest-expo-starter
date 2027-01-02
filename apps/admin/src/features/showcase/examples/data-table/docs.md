@@ -9,6 +9,7 @@ c-data-table-1
 ## Usage
 
 ```tsx
+import type { GridQueryPort } from "@repo/ui-kit-logic";
 import {
   DataTable,
   filtering,
@@ -60,12 +61,13 @@ function getInvoiceId(invoice: Invoice): string {
   return invoice.id;
 }
 
-export function Invoices({ invoices }: { readonly invoices: readonly Invoice[] }): React.JSX.Element {
-  return <DataTable data={invoices} columns={COLUMNS} getRowId={getInvoiceId} features={FEATURES} aria-label="Invoices" />;
+// The app builds the source in its application layer, over its API (createGridQueryAdapter in @repo/query).
+export function Invoices({ invoices }: { readonly invoices: GridQueryPort<Invoice> }): React.JSX.Element {
+  return <DataTable source={invoices} columns={COLUMNS} getRowId={getInvoiceId} features={FEATURES} aria-label="Invoices" />;
 }
 ```
 
-`data`, `columns` and `getRowId` are required, and `aria-label` or `caption` names the table. Everything else is a feature in `features`: with none, the table is a plain, accessible `<table>`. The list is read once, so keep it (and the columns) at module scope. A string `header` is the column's title; `sorting()` makes it a sort button. Presets bundle the usual lists: `recordsPreset()` for a list of records, `minimalPreset()`, `analyticsPreset()` and `pivotPreset()`.
+`source`, `columns` and `getRowId` are required (there is no `data` prop: the API sorts, filters, searches and pages the rows), and `aria-label` or `caption` names the table. Everything else is a feature in `features`: with none, the table is a plain, accessible `<table>`. The list is read once, so keep it (and the columns) at module scope. A string `header` is the column's title; `sorting()` makes it a sort button. Presets bundle the usual lists: `recordsPreset()` for a list of records, `minimalPreset()`, `analyticsPreset()` and `pivotPreset()`.
 
 ## Finding rows
 
@@ -350,8 +352,7 @@ c-data-table-scenario-27
 
 | Prop                            | Type                                   | What it does                                                                                      |
 | ------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `data`                          | `readonly Row[]`                       | The rows of a local table.                                                                        |
-| `source`                        | `GridQueryPort<Row>`                   | Instead of `data`: a read port the grid sends each query to.                                      |
+| `source`                        | `GridQueryPort<Row>`                   | The read port the grid sends each query to; the server answers each page.                         |
 | `columns`                       | `readonly DataTableColumnDef<Row>[]`   | TanStack v9 column definitions, with `meta` (`label`, `align`, `nulls`, `access`, `description`). |
 | `getRowId`                      | `(row) => string`                      | A row's stable id.                                                                                |
 | `features`                      | `readonly DataTableFeature[]`          | The jobs the table does, in order. Read once.                                                     |

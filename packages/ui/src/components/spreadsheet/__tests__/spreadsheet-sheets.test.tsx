@@ -249,8 +249,14 @@ describe("the status bar", () => {
   });
 
   it("does not add up more than 100,000 cells", async () => {
-    const many = Array.from({ length: 40_000 }, (_, index) => ({ id: `r${index}`, item: "x", amount: 1 }));
-    const { user } = renderSheet({ data: many });
+    // A server page holds 1,000 records at most, so the big range is on a sheet of the workbook's own.
+    const columns = ["a", "b", "c"].map((id) => workbookColumn(id, { label: id.toUpperCase() }));
+    const rows = Array.from({ length: 40_000 }, (_, index) => ({
+      rowId: `r${index}`,
+      values: columns.map((column) => ({ columnId: column.id, value: 1 })),
+    }));
+    const { user } = renderSheet({ sheets: [{ id: "big", name: "Big", columns, rows }] });
+    await user.click(screen.getByRole("tab", { name: "Big" }));
     await user.click(cell("A1"));
     await user.keyboard("{Control>}a{/Control}");
     expect(screen.getByText("Too many cells to add up")).toBeInTheDocument();

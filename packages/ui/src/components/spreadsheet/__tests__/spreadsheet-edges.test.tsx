@@ -12,7 +12,7 @@ const many: Line[] = Array.from({ length: 200 }, (_, index) => ({ id: `r${index}
 
 describe("the grid's edges", () => {
   it("ignores header and corner clicks on an empty sheet", async () => {
-    const { user, container } = renderSheet({ data: [] });
+    const { user, container } = renderSheet({ rows: [] });
     await user.click(container.querySelector('[data-spreadsheet-part="column-header"]') ?? document.body);
     await user.click(container.querySelector('[data-spreadsheet-part="corner"]') ?? document.body);
     expect(grid()).not.toHaveAttribute("aria-activedescendant");
@@ -39,14 +39,14 @@ describe("the grid's edges", () => {
 
   it("pages by its own height before the browser has measured it", async () => {
     vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(0);
-    const { user } = renderSheet({ data: many, height: 360 });
+    const { user } = renderSheet({ rows: many, height: 360 });
     grid().focus();
     await user.keyboard("{PageDown}");
     expect(screen.getByRole("combobox", { name: "Name box" })).toHaveValue("A10");
   });
 
   it("draws the rows scrolled into view", () => {
-    renderSheet({ data: many });
+    renderSheet({ rows: many });
     fireEvent.scroll(grid(), { target: { scrollTop: 3600 } });
     expect(shown("A100")).toBe("Item 99");
   });

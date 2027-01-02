@@ -10,32 +10,25 @@ export const API_ENTRIES: readonly ApiEntry[] = [
     description: "A Spreadsheet over typed records.",
     props: [
       {
-        name: "data",
-        type: "readonly TRow[]",
-        defaultValue: null,
-        description: "The records, in the order they show. Give `data` or `source`, not both.",
-        required: false,
-      },
-      {
         name: "source",
         type: "GridQueryPort<TRow>",
         defaultValue: null,
         description:
-          "Reads the records from a server instead: the sort, filter and search the person picks go out in the query and the server answers the rows, in its order. The first `pageSize` rows that match are shown.",
-        required: false,
+          "Reads the records from a server: the sort, filter and search the person picks (those the port says it does) go out in the query and the server answers the rows, in its order. The first `pageSize` rows that match are shown.",
+        required: true,
       },
       {
         name: "pageSize",
         type: "number",
         defaultValue: "GRID_MAX_PAGE_SIZE",
-        description: "How many rows a `source` sheet asks for. 1,000 (the most one page holds) by default.",
+        description: "How many rows the sheet asks for. 1,000 (the most one page holds) by default.",
         required: false,
       },
       {
         name: "initialQuery",
         type: "Partial<SpreadsheetQuery>",
         defaultValue: null,
-        description: "The sort, filter and search a `source` sheet starts with; read once.",
+        description: "The sort, filter and search the sheet starts with; read once.",
         required: false,
       },
       {

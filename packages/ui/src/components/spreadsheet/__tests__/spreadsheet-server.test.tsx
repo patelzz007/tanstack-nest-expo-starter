@@ -12,6 +12,7 @@ import {
 import { act } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { ServedSpreadsheet } from "../../../../test/served-spreadsheet";
 import { cell, renderSheet, screen, shown, status, useViewport, within } from "./spreadsheet-fixtures";
 
 useViewport();
@@ -130,11 +131,10 @@ describe("paste, formulas and undo together", () => {
 
   it("follows new records, and restarts the history when they differ", async () => {
     const { rerender, user } = renderSheet();
-    const { Spreadsheet } = await import("@repo/ui/components/spreadsheet");
     const { COLUMNS, LINES } = await import("./spreadsheet-fixtures");
     await user.click(cell("A1"));
     await user.keyboard("x{Enter}");
-    rerender(<Spreadsheet data={LINES.slice(1)} columns={COLUMNS} getRowId={(line) => line.id} />);
+    rerender(<ServedSpreadsheet rows={LINES.slice(1)} columns={COLUMNS} getRowId={(line) => line.id} />);
     expect(shown("A1")).toBe("Food");
     expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
   });

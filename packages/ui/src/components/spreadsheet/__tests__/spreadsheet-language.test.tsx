@@ -2,13 +2,13 @@
 // and its formula errors come from the pack; a consumer's `labels` still win; without a provider, English.
 
 import { staticGridPlatform } from "@repo/ui-kit-logic";
-import { Spreadsheet, type SpreadsheetProps } from "@repo/ui/components/spreadsheet";
 import { UiKitLabelsProvider } from "@repo/ui/components/ui-kit-labels-provider";
 import { UI_KIT_LANGUAGE_PACKS } from "@repo/ui/lib/labels/all-language-packs";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
 
+import { ServedSpreadsheet, type ServedSpreadsheetProps } from "../../../../test/served-spreadsheet";
 import { cell, COLUMNS, counterIds, grid, type Line, status, useViewport } from "./spreadsheet-fixtures";
 
 useViewport();
@@ -20,11 +20,11 @@ const ROWS: readonly Line[] = [
 ];
 
 /** A Spreadsheet of the rows under the pack of `language`. */
-function renderInLanguage(language: "ms" | "zh-Hans" | "ta", overrides: Partial<SpreadsheetProps<Line>> = {}): void {
+function renderInLanguage(language: "ms" | "zh-Hans" | "ta", overrides: Partial<ServedSpreadsheetProps<Line>> = {}): void {
   render(
     <UiKitLabelsProvider labels={UI_KIT_LANGUAGE_PACKS[language]}>
-      <Spreadsheet<Line>
-        data={ROWS}
+      <ServedSpreadsheet<Line>
+        rows={ROWS}
         columns={COLUMNS}
         getRowId={(line) => line.id}
         platform={staticGridPlatform("other")}

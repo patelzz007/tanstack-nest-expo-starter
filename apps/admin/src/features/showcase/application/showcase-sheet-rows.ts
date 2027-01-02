@@ -1,7 +1,8 @@
-// The rows of a Spreadsheet that works on its own copy (#51). Most sheets read through `useShowcaseDatasetSource`, and
-// the API sorts, filters and searches them. A sheet whose formulas name other rows by position (a quote's subtotal,
-// `=SUM(D1:D4)`) or that adds lines of its own cannot be reordered, so it reads its first rows once, in the API's
-// order, and offers no sort or filter: nothing is ever sorted or filtered in the browser.
+// A dataset's rows as a sheet needs them beside the rows it shows (#51). Every Spreadsheet reads its own rows through a
+// source (`useShowcaseDatasetSource`, or `useShowcaseWorkbookSheet` for a workbook sheet); this is what it reads besides:
+// the dataset rows a workbook sheet joins a field from (a confidence, a growth, a decision), the figures a validator
+// weighs a change against, the product the side panel shows. They come in the API's order, and are read again after a
+// save, as every read of the dataset is; nothing is sorted or filtered in the browser.
 
 import { type ShowcaseRowParser, useApiSuspenseQuery } from "@repo/query";
 import * as React from "react";

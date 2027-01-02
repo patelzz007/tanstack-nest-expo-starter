@@ -109,12 +109,8 @@ const columns: readonly DataTableColumnDef<Line>[] = [
 // Through the server: every commit is a cell.edit command on the port.
 <DataTable source={source} columns={columns} features={[keyboardNavigation(), editing({ port: lineEdits })]} />;
 
-// Local rows: the consumer applies each edit to its own state.
-<DataTable
-  data={lines}
-  columns={columns}
-  features={[keyboardNavigation(), editing({ onCellEdit: (edit) => setLines(apply(edit)) })]}
-/>;
+// Without a port: the consumer is told of each edit and saves it its own way.
+<DataTable source={source} columns={columns} features={[keyboardNavigation(), editing({ onCellEdit: (edit) => save(edit) })]} />;
 ```
 
 `editing(options)` takes:

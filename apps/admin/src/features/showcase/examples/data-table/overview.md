@@ -13,7 +13,7 @@
 
 ## Notes
 
-- Every table needs `data` (or a `source`), `columns` and `getRowId`, and a name (`aria-label` or `caption`). Each job is a feature in `features`; a job whose feature is not listed is not in the table at all
+- Every table needs a `source`, `columns` and `getRowId`, and a name (`aria-label` or `caption`). Each job is a feature in `features`; a job whose feature is not listed is not in the table at all
 - Keep `columns` and `features` at module scope: the feature list is read once, and the engine rebuilds its columns when the array changes
 - The page owns everything about the domain (columns, filters, actions, wording) and the table only draws it
 - Rows are always named by their id, never by their position, so a tick or a focus follows its row through a sort, a filter or a page
@@ -35,7 +35,7 @@ Every list screen needs the same jobs done, and building them per screen drifts 
 
 - **Search and filters.** `globalSearch()` over the columns; `filtering({ columns })` with `select`, `multi-select`, `text` and `date-range` editors.
 - **Sorting and paging.** `sorting()` and `pagination({ pageSizes })`, with the starting sort and page in `initialState`; `infiniteScroll()` for an endless feed.
-- **Two sources.** Local `data`, or a `source` port the grid sends each query to (page, sort, filters, search) and that answers a page.
+- **Rows from the server.** A `source` port the grid sends each query to (page, sort, filters, search, groups, totals) and that answers a page; there is no `data` prop, so nothing is sorted or filtered in the browser.
 - **Row and bulk actions.** `rowActions({ actions })` for the menu on each row; `rowSelection()` and `bulkActions({ port })` for acting on many rows.
 - **Columns.** `columnVisibility()`, `columnPinning()`, `columnSizing()`, `columnOrdering()` and `columnGroups()`.
 - **Rows.** `expanding()` for tree rows, `detailPanel()`, `sideSheet()`, `rowPinning()`, `rowReorder()`, `draftRows()` and `rowStatus()`.

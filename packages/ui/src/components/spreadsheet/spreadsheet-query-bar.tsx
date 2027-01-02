@@ -101,7 +101,7 @@ function RowCount(props: Pick<SpreadsheetQueryBarProps, "page" | "shown" | "labe
     );
   }
   if (page.status === "ready") return <span>{labels.rowsShown(shown, page.total)}</span>;
-  // Idle never shows here: the bar is drawn only for a sheet with a source.
+  // Idle never shows here: every sheet has a source, which is asked at once.
   return <span>{page.status === "refreshing" ? labels.rowsUpdating : labels.rowsLoading}</span>;
 }
 

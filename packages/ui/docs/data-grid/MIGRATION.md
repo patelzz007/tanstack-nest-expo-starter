@@ -99,24 +99,24 @@ The old `Spreadsheet` switched each behaviour on with a prop and handed every wr
 takes `features` (`spreadsheetPreset()` by default) and sends every applied change out as a transaction
 ([SPREADSHEET.md](SPREADSHEET.md)).
 
-| Old                                          | New                                                                                                                                                       |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `data`, `columns`, `getRowId`                | The same three props; the columns are `SpreadsheetColumn<TRow>[]` (`id`, `header`, `accessor`, `type`, `format`, `formulas`, `pin`), read once.           |
-| `onCellsChange`, `onCellEditRequest`         | `onTransaction({ sheetId, kind, transaction, document })`; with a `commandPort` each change is saved, rolled back on a rejection, or shown as a conflict. |
-| `selectionMode="range"`, `onSelectionChange` | `rangeSelection()` and `selection`/`onSelectionChange` (a `GridCellSelection`). Without `rangeSelection()` one cell is selected.                          |
-| `onCopy`                                     | `clipboard({ pastePolicy, confirmAbove, clipboard })`: TSV and plain text, with a paste preview.                                                          |
-| `fillHandle`                                 | `fillHandle()`, with fill down, up, left and right.                                                                                                       |
-| `editing`                                    | `editing()`, and `validation({ validator })` for the consumer's rules; `history()` for undo and redo.                                                     |
-| `formulas`, `headers="a1"`                   | `formulas()` and `formulas: true` on a column; the sheet always has A1 addresses.                                                                         |
-| `rowStatus`, `cellStatus`                    | Saving, rejected and conflict marks come from the `commandPort`'s answers; validation marks from `validation()`.                                          |
-| `draftRow`                                   | No draft row in the sheet; `DataTable`'s `draftRows()` adds records above a table.                                                                        |
-| `layout`, `virtualize`                       | `density` and `height`; rows are always virtualised.                                                                                                      |
-| `labels` (`TableEngineLabels`)               | `labels` (`SpreadsheetLabels`), and the language pack's `dataGrid` family.                                                                                |
-| `ref` (`SpreadsheetApi`)                     | No imperative handle: control `selection` and `activeSheet`, or the whole `state`.                                                                        |
+| Old                                          | New                                                                                                                                                                                                        |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data`, `columns`, `getRowId`                | `source` (a `GridQueryPort`; there is no `data` prop), `columns` and `getRowId`; the columns are `SpreadsheetColumn<TRow>[]` (`id`, `header`, `accessor`, `type`, `format`, `formulas`, `pin`), read once. |
+| `onCellsChange`, `onCellEditRequest`         | `onTransaction({ sheetId, kind, transaction, document })`; with a `commandPort` each change is saved, rolled back on a rejection, or shown as a conflict.                                                  |
+| `selectionMode="range"`, `onSelectionChange` | `rangeSelection()` and `selection`/`onSelectionChange` (a `GridCellSelection`). Without `rangeSelection()` one cell is selected.                                                                           |
+| `onCopy`                                     | `clipboard({ pastePolicy, confirmAbove, clipboard })`: TSV and plain text, with a paste preview.                                                                                                           |
+| `fillHandle`                                 | `fillHandle()`, with fill down, up, left and right.                                                                                                                                                        |
+| `editing`                                    | `editing()`, and `validation({ validator })` for the consumer's rules; `history()` for undo and redo.                                                                                                      |
+| `formulas`, `headers="a1"`                   | `formulas()` and `formulas: true` on a column; the sheet always has A1 addresses.                                                                                                                          |
+| `rowStatus`, `cellStatus`                    | Saving, rejected and conflict marks come from the `commandPort`'s answers; validation marks from `validation()`.                                                                                           |
+| `draftRow`                                   | No draft row in the sheet; `DataTable`'s `draftRows()` adds records above a table.                                                                                                                         |
+| `layout`, `virtualize`                       | `density` and `height`; rows are always virtualised.                                                                                                                                                       |
+| `labels` (`TableEngineLabels`)               | `labels` (`SpreadsheetLabels`), and the language pack's `dataGrid` family.                                                                                                                                 |
+| `ref` (`SpreadsheetApi`)                     | No imperative handle: control `selection` and `activeSheet`, or the whole `state`.                                                                                                                         |
 
 ## From local rows to a source (ADR-0054)
 
-Sorting, filtering and searching always run on the server. A table (and a Spreadsheet) that took `data` takes a
+Sorting, filtering and searching always run on the server. A table or a Spreadsheet that took `data` takes a
 `source` instead: a `GridQueryPort` over the app's own endpoint (`createGridQueryAdapter` in `@repo/query`), with a
 `GridFacetPort` for counts and a `GridCommandPort` for writes. In the showcase, the rows moved from
 `apps/admin/src/features/showcase/sample-data` to `apps/api/src/contexts/showcase-datasets/data`, and each example

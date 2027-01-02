@@ -183,7 +183,7 @@ currency.
 import { aggregation, DataTable, pivoting } from "@repo/ui/components/data-table";
 
 <DataTable
-  data={sales}
+  source={sales}
   columns={columns}
   getRowId={(sale) => sale.id}
   aria-label="Sales"

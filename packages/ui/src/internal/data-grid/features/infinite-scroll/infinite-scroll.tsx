@@ -2,7 +2,7 @@
 // table reads cursor pages through its `GridQueryPort`; with this feature on, the DataTable appends the page after the
 // last one loaded instead of replacing it (the source's `accumulate`, keyed on this feature's id). Nearing the end of
 // the rows, or pressing "Load more", asks for the next cursor. A new sort, filter or search starts from the first
-// page again. Local rows all show already, so on a local table the feature only warns.
+// page again.
 
 import { DataTableLoadMore } from "@repo/ui/components/data-table/pagination/data-table-load-more";
 

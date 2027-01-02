@@ -97,7 +97,7 @@ c-spreadsheet-4
 
 ### Formulas and A1 addresses
 
-Columns are lettered and rows numbered, and the formula bar shows the active cell's address and formula. `formulas()` works out every value that starts with `=` in a `formulas: true` column: A1 references (`B2`; `$B$2` stays put when filled), ranges (`A1:C4`), arithmetic, comparisons and functions such as `SUM`, `AVERAGE`, `ROUND` and `IF` (the full list is in `packages/ui/docs/data-grid/FORMULA-ENGINE.md`). A fill or a paste moves a formula's references. Your data keeps the formula text.
+Columns are lettered and rows numbered, and the formula bar shows the active cell's address and formula. `formulas()` works out every value that starts with `=` in a `formulas: true` column: A1 references (`B2`; `$B$2` stays put when filled), ranges (`A1:C4`), arithmetic, comparisons and functions such as `SUM`, `AVERAGE`, `ROUND` and `IF` (the full list is in `packages/ui/docs/data-grid/FORMULA-ENGINE.md`). A fill or a paste moves a formula's references. A record keeps the formula text, and a saved cell sends it to the API as typed.
 
 ```showcase-example
 c-spreadsheet-5
@@ -121,22 +121,22 @@ c-spreadsheet-scenario-28
 
 ## Props at a glance
 
-| Prop            | Type                                       | What it does                                                                  |
-| --------------- | ------------------------------------------ | ----------------------------------------------------------------------------- |
-| `data`          | `readonly Row[]`                           | The records. A new `data` that differs from what the sheet shows restarts it. |
-| `columns`       | `readonly SpreadsheetColumn<Row>[]`        | The columns, read once.                                                       |
-| `getRowId`      | `(row, index) => string`                   | A record's stable id.                                                         |
-| `features`      | `readonly SpreadsheetFeature[]`            | The features, read once; `spreadsheetPreset()` by default.                    |
-| `onTransaction` | `(event) => void`                          | Every change applied, with the sheet's document after it.                     |
-| `commandPort`   | `GridCommandPort<GridTransactionCommand>`  | Saves each change; without it the sheet is local.                             |
-| `sheetName`     | `string`                                   | The records' sheet's tab name; `Sheet1` by default.                           |
-| `sheets`        | `readonly SpreadsheetSheetInput[]`         | More sheets after the records' sheet, read once.                              |
-| `selection`     | `GridCellSelection \| null`                | The selection on the active sheet, with `onSelectionChange`.                  |
-| `activeSheet`   | `string`                                   | The sheet shown, with `onActiveSheetChange`.                                  |
-| `locale`        | `string`                                   | The locale numbers and dates are written in; `en-US` by default.              |
-| `height`        | `number`                                   | The grid's height in pixels; 420 by default.                                  |
-| `density`       | `"compact"` \| `"default"` \| `"spacious"` | The rows' height.                                                             |
-| `labels`        | `Partial<SpreadsheetLabels>`               | The sheet's words, for another language.                                      |
+| Prop            | Type                                       | What it does                                                                |
+| --------------- | ------------------------------------------ | --------------------------------------------------------------------------- |
+| `source`        | `GridQueryPort<Row>`                       | Reads the records from the API; a new page that differs restarts the sheet. |
+| `columns`       | `readonly SpreadsheetColumn<Row>[]`        | The columns, read once.                                                     |
+| `getRowId`      | `(row, index) => string`                   | A record's stable id.                                                       |
+| `features`      | `readonly SpreadsheetFeature[]`            | The features, read once; `spreadsheetPreset()` by default.                  |
+| `onTransaction` | `(event) => void`                          | Every change applied, with the sheet's document after it.                   |
+| `commandPort`   | `GridCommandPort<GridTransactionCommand>`  | Saves each change; without it the sheet is local.                           |
+| `sheetName`     | `string`                                   | The records' sheet's tab name; `Sheet1` by default.                         |
+| `sheets`        | `readonly SpreadsheetSheetInput[]`         | More sheets after the records' sheet, read once.                            |
+| `selection`     | `GridCellSelection \| null`                | The selection on the active sheet, with `onSelectionChange`.                |
+| `activeSheet`   | `string`                                   | The sheet shown, with `onActiveSheetChange`.                                |
+| `locale`        | `string`                                   | The locale numbers and dates are written in; `en-US` by default.            |
+| `height`        | `number`                                   | The grid's height in pixels; 420 by default.                                |
+| `density`       | `"compact"` \| `"default"` \| `"spacious"` | The rows' height.                                                           |
+| `labels`        | `Partial<SpreadsheetLabels>`               | The sheet's words, for another language.                                    |
 
 ## Keyboard
 

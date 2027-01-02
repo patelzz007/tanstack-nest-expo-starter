@@ -168,7 +168,7 @@ import { UiKitLabelsProvider } from "@repo/ui/components/ui-kit-labels-provider"
 import { UI_KIT_LANGUAGE_PACKS } from "@repo/ui/lib/labels";
 
 <UiKitLabelsProvider labels={UI_KIT_LANGUAGE_PACKS.ms}>
-  <DataTable data={rows} columns={columns} getRowId={idOf} aria-label="Pelanggan" features={recordsPreset()} />
+  <DataTable source={rows} columns={columns} getRowId={idOf} aria-label="Pelanggan" features={recordsPreset()} />
 </UiKitLabelsProvider>;
 ```
 

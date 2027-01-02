@@ -13,7 +13,7 @@
 
 ## Notes
 
-- Every spreadsheet needs `data`, `columns` and `getRowId`. A column is editable unless it is `readOnly`
+- Every spreadsheet needs a `source` (its rows come from the server), `columns` and `getRowId`. A column is editable unless it is `readOnly`
 - The sheet keeps its own document and applies every change itself; `onTransaction` tells the page what changed, with the sheet's document after it
 - Give the sheet a `commandPort` to save: each change is marked "Saving" until the server answers, and a refusal is rolled back with Try again
 - `columns`, `features` and `sheets` are read once, when the sheet mounts: keep them as module constants
