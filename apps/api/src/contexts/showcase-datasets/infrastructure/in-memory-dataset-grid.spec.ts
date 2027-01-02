@@ -145,7 +145,7 @@ describe("InMemoryDatasetGrid", () => {
   });
 
   it("exports every matching row in the columns asked for", () => {
-    const table = grid.exportTable(dataset, {
+    const sheet = grid.exportSheet(dataset, {
       sorting: [{ field: "customer", direction: "asc", nulls: "last" }],
       filter: null,
       search: "tech",
@@ -153,8 +153,11 @@ describe("InMemoryDatasetGrid", () => {
       timeZone: "Asia/Kuala_Lumpur",
     });
 
-    expect(table.header).toEqual(["Customer"]);
-    expect([...table.rows]).toEqual([["Borin Tech"], ["Cerith Tech"]]);
+    expect(sheet.columns).toEqual([{ header: "Customer", kind: "text", currency: null }]);
+    expect([...sheet.rows]).toEqual([
+      [{ text: "Borin Tech", value: "Borin Tech" }],
+      [{ text: "Cerith Tech", value: "Cerith Tech" }],
+    ]);
   });
 
   it("reads a tree one level at a time, keeping the rows above a nested match", () => {

@@ -6,6 +6,7 @@ import {
   parseOutput,
   type ShowcaseRow,
 } from "@repo/contracts";
+import ExcelJS from "exceljs";
 import { z } from "zod";
 
 import { errorOf, send, startApp, type TestApp } from "./support/test-app.js";
@@ -415,6 +416,61 @@ describe("the showcase datasets (e2e)", () => {
       expect(response.headers.get("content-type")).toContain("text/csv");
       expect(lines.at(0)).toBe("Invoice,Risk");
       expect(lines).toHaveLength(121);
+    });
+
+    /** The export of the 60 invoices of scenario 27, by balance, in a format. */
+    const exportOf = (format: string): Promise<Response> =>
+      fetch(`${server.origin}/showcase-datasets/invoice-manager-60/export`, {
+        method: "QUERY",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          sorting: [{ field: "balanceMyr", direction: "desc", nulls: "last" }],
+          filter: null,
+          search: "",
+          columns: [
+            { field: "id", header: "Invoice" },
+            { field: "balanceMyr", header: "Balance in ringgit" },
+            { field: "dueAt", header: "Due" },
+          ],
+          timeZone: "Asia/Kuala_Lumpur",
+          format,
+          title: "Invoices",
+        }),
+      });
+
+    it("writes every matching row as an Excel workbook that reads back: 60 invoices, numbers and dates kept", async () => {
+      const response = await exportOf("xlsx");
+      const workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.load(await response.arrayBuffer());
+      const sheet = workbook.worksheets.at(0);
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("content-type")).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      expect(response.headers.get("content-disposition")).toBe('attachment; filename="Invoices.xlsx"');
+      expect(sheet?.name).toBe("Invoices");
+      expect(sheet?.getRow(1).values).toEqual([undefined, "Invoice", "Balance in ringgit", "Due"]);
+      expect(sheet?.rowCount).toBe(61);
+      const balances = Array.from({ length: 60 }, (_: undefined, index: number) => sheet?.getRow(index + 2).getCell(2).value);
+      expect(balances.every((balance) => z.number().safeParse(balance).success)).toBe(true);
+      expect(balances).toEqual(balances.toSorted((a, b) => Number(b) - Number(a)));
+      expect(sheet?.getRow(2).getCell(3).value).toBeInstanceOf(Date);
+    });
+
+    it("writes every matching row as a PDF of pages, the headings first", async () => {
+      const response = await exportOf("pdf");
+      const text = new TextDecoder("latin1").decode(await response.arrayBuffer());
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("content-type")).toBe("application/pdf");
+      expect(text.startsWith("%PDF-")).toBe(true);
+      expect(text).toContain("(Invoice)");
+      expect(text.match(/\/Type \/Page\b/gu)?.length).toBeGreaterThan(1);
+    });
+
+    it("refuses a format it cannot write", async () => {
+      const response = await exportOf("json");
+
+      expect(response.status).toBe(400);
     });
 
     it("refuses a column the dataset does not list before writing anything", async () => {

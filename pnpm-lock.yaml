@@ -410,6 +410,15 @@ importers:
       big.js:
         specifier: ^7.0.1
         version: 7.0.1
+      exceljs:
+        specifier: ^4.4.0
+        version: 4.4.0
+      jspdf:
+        specifier: ^4.2.1
+        version: 4.2.1
+      jspdf-autotable:
+        specifier: ^5.0.9
+        version: 5.0.9(jspdf@4.2.1)
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2

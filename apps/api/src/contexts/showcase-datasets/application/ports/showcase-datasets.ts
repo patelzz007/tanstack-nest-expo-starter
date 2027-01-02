@@ -1,6 +1,7 @@
 import type {
   GridAnalyticsRequest,
   GridAnalyticsResult,
+  GridExportFormat,
   GridExportRequest,
   GridFacetRequest,
   GridFacets,
@@ -31,10 +32,54 @@ export interface ShowcaseDatasetRepository {
   find(id: string): Promise<StoredShowcaseDataset | null>;
 }
 
-/** The headings and rows of an export, as text. The rows are made only as the file is written. */
-export interface DatasetExportTable {
-  readonly header: readonly string[];
-  readonly rows: Iterable<readonly string[]>;
+/**
+ * One column of an export: its heading, what it holds (an instant is epoch milliseconds), and the currency of a field
+ * that holds money in whole minor units, else `null`.
+ */
+export interface DatasetExportColumn {
+  readonly header: string;
+  readonly kind: "text" | "number" | "instant" | "boolean";
+  readonly currency: string | null;
+}
+
+/** One cell of an export: the text every file agrees on, and the value a workbook keeps (`null` when empty). */
+export interface DatasetExportCell {
+  readonly text: string;
+  readonly value: string | number | boolean | null;
+}
+
+/** The columns and rows of an export. The rows are made only as the file is written. */
+export interface DatasetExportSheet {
+  readonly columns: readonly DatasetExportColumn[];
+  readonly rows: Iterable<readonly DatasetExportCell[]>;
+}
+
+/** What a file is written with: its format, the title of its sheet or first page, and the zone of its instants. */
+export interface DatasetFileOptions {
+  readonly format: GridExportFormat;
+  readonly title: string;
+  readonly timeZone: string;
+}
+
+/** The content of a written file: text chunks written as they are made (CSV), or the bytes of a whole file. */
+export type DatasetFileContent =
+  | { readonly kind: "text"; readonly chunks: Iterable<string> }
+  | { readonly kind: "bytes"; readonly bytes: Uint8Array };
+
+/** A written export: its media type, the name to save it under, and its content. */
+export interface DatasetExportFile {
+  readonly mediaType: string;
+  readonly fileName: string;
+  readonly content: DatasetFileContent;
+}
+
+/**
+ * Writes an export as a file of the format asked for: CSV as it is read, a workbook or a PDF whole. The adapters
+ * (ExcelJS, jsPDF) live in the infrastructure; the query only asks for a format.
+ */
+export const DatasetFileWriter = Symbol("DatasetFileWriter");
+export interface DatasetFileWriter {
+  write(sheet: DatasetExportSheet, options: DatasetFileOptions): Promise<DatasetExportFile>;
 }
 
 /**
@@ -52,7 +97,7 @@ export interface ShowcaseDatasetGrid {
   /** The matching rows grouped and aggregated, with a page of every open group's rows, or a pivot of them. */
   analytics(dataset: ShowcaseDataset, request: GridAnalyticsRequest): GridAnalyticsResult<DatasetRow>;
   /** Every matching row, in the order asked for, in the columns asked for. */
-  exportTable(dataset: ShowcaseDataset, request: GridExportRequest): DatasetExportTable;
+  exportSheet(dataset: ShowcaseDataset, request: GridExportRequest): DatasetExportSheet;
   /** The ids of every row a filter and search match, for a change of all matching rows. */
   matchingIds(dataset: ShowcaseDataset, match: GridMatch): readonly string[];
 }

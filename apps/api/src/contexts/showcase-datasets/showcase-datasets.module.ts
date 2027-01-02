@@ -1,7 +1,8 @@
 import { Module } from "@nestjs/common";
 
-import { ShowcaseDatasetGrid, ShowcaseDatasetRepository } from "./application/ports/showcase-datasets.js";
+import { DatasetFileWriter, ShowcaseDatasetGrid, ShowcaseDatasetRepository } from "./application/ports/showcase-datasets.js";
 import { SHOWCASE_DATASET_HANDLERS } from "./application/showcase-dataset-handlers.js";
+import { FormatFileWriter } from "./infrastructure/export/format-file-writer.js";
 import { FileDatasetRepository } from "./infrastructure/file-dataset-repository.js";
 import { GENERATED_DATASETS } from "./infrastructure/generated/generated-datasets.js";
 import { InMemoryDatasetGrid } from "./infrastructure/in-memory-dataset-grid.js";
@@ -25,6 +26,7 @@ export const DATASET_FOLDER = new URL("./data/", import.meta.url);
       useFactory: (): FileDatasetRepository => new FileDatasetRepository(DATASET_FOLDER, GENERATED_DATASETS),
     },
     { provide: ShowcaseDatasetGrid, useFactory: (): InMemoryDatasetGrid => new InMemoryDatasetGrid() },
+    { provide: DatasetFileWriter, useFactory: (): FormatFileWriter => new FormatFileWriter() },
   ],
 })
 export class ShowcaseDatasetsModule {}

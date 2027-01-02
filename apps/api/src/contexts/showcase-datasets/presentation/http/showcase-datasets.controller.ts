@@ -15,9 +15,8 @@ import {
   type ShowcaseVisitsBooked,
   type ShowcaseVisitsReleased,
 } from "@repo/contracts";
-import { csvChunks } from "@repo/grid-engine";
 
-import { DownloadHandler, fileOf } from "../../../../platform/contract/download-handler.decorator.js";
+import { DownloadHandler, downloadOf } from "../../../../platform/contract/download-handler.decorator.js";
 import { HttpHandler } from "../../../../platform/contract/http-handler.decorator.js";
 import { AddDatasetRowCommand } from "../../application/commands/add-dataset-row.js";
 import { BookVisitsCommand } from "../../application/commands/book-visits.js";
@@ -28,7 +27,7 @@ import { MoveDatasetRowCommand } from "../../application/commands/move-dataset-r
 import { ReleaseVisitsCommand } from "../../application/commands/release-visits.js";
 import { RemoveDatasetRowCommand } from "../../application/commands/remove-dataset-row.js";
 import { RestoreDatasetRowCommand } from "../../application/commands/restore-dataset-row.js";
-import type { DatasetExportTable } from "../../application/ports/showcase-datasets.js";
+import type { DatasetExportFile } from "../../application/ports/showcase-datasets.js";
 import { AnalyseDatasetQuery } from "../../application/queries/analyse-dataset.js";
 import { CountDatasetFacetsQuery } from "../../application/queries/count-dataset-facets.js";
 import { ExportDatasetQuery } from "../../application/queries/export-dataset.js";
@@ -86,11 +85,14 @@ export class ShowcaseDatasetsController {
     return this.queries.execute(new AnalyseDatasetQuery(params.id, body, sloWhatIfOf(query)));
   }
 
-  /** Every matching row as a CSV file, written as it is sent. A bad query is refused before the first byte. */
+  /**
+   * Every matching row as the file asked for: CSV written as it is sent, or an Excel workbook or a PDF. A bad query is
+   * refused before the first byte.
+   */
   @DownloadHandler(showcaseDatasets.export)
   public async export({ params, body }: EndpointRequestInput<Datasets["export"]>): Promise<StreamableFile> {
-    const table: DatasetExportTable = await this.queries.execute(new ExportDatasetQuery(params.id, body));
-    return fileOf(showcaseDatasets.export, csvChunks(table));
+    const file: DatasetExportFile = await this.queries.execute(new ExportDatasetQuery(params.id, body));
+    return downloadOf(file);
   }
 
   /** Sets some fields of one row, if it is still at the version the editor saw. */

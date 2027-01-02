@@ -3,6 +3,7 @@ import type {
   GridAnalyticsResult,
   GridExportRequest,
   GridFacetRequest,
+  GridFileExportRequest,
   GridFacets,
   GridMatch,
   GridPage,
@@ -19,7 +20,9 @@ import { MoveDatasetRowCommand, MoveDatasetRowHandler } from "./commands/move-da
 import { RemoveDatasetRowCommand, RemoveDatasetRowHandler } from "./commands/remove-dataset-row.js";
 import { RestoreDatasetRowCommand, RestoreDatasetRowHandler } from "./commands/restore-dataset-row.js";
 import type {
-  DatasetExportTable,
+  DatasetExportSheet,
+  DatasetFileOptions,
+  DatasetFileWriter,
   ShowcaseDatasetGrid,
   ShowcaseDatasetRepository,
   StoredShowcaseDataset,
@@ -87,12 +90,30 @@ const QUERY: GridQuery = {
   grouping: [],
 };
 const FACETS: GridFacetRequest = { match: { filter: null, search: "" }, fields: ["amount"] };
-const EXPORT: GridExportRequest = {
+const EXPORT: GridFileExportRequest = {
   sorting: [],
   filter: null,
   search: "",
   columns: [{ field: "amount", header: "Amount" }],
   timeZone: "UTC",
+  format: "xlsx",
+  title: "Invoices",
+};
+
+/** A file writer that writes the headings and texts as chunks, and names what it was asked for. */
+const files: DatasetFileWriter = {
+  write: (sheet: DatasetExportSheet, options: DatasetFileOptions) =>
+    Promise.resolve({
+      mediaType: options.format,
+      fileName: `${options.title} in ${options.timeZone}`,
+      content: {
+        kind: "text",
+        chunks: [
+          ...sheet.columns.map((column) => column.header),
+          ...[...sheet.rows].flatMap((row) => row.map((cell) => cell.text)),
+        ],
+      },
+    }),
 };
 
 const ANALYTICS: GridAnalyticsRequest = {
@@ -154,9 +175,9 @@ const grid: ShowcaseDatasetGrid = {
     total: null,
     truncated: { hiddenGroups: request.kind === "pivot" ? request.maxGroups : 0, hiddenRows: dataset.size },
   }),
-  exportTable: (dataset: ShowcaseDataset, request: GridExportRequest): DatasetExportTable => ({
-    header: request.columns.map(({ header }) => header),
-    rows: [[dataset.id]],
+  exportSheet: (dataset: ShowcaseDataset, request: GridExportRequest): DatasetExportSheet => ({
+    columns: request.columns.map(({ header }) => ({ header, kind: "text", currency: null })),
+    rows: [[{ text: dataset.id, value: dataset.id }]],
   }),
   // Every row when the search is empty, else the row whose id is the search.
   matchingIds: (dataset: ShowcaseDataset, match: GridMatch): readonly string[] =>
@@ -189,9 +210,10 @@ describe("the showcase datasets' queries", () => {
       total: null,
       truncated: { hiddenGroups: 10, hiddenRows: 2 },
     });
-    expect(await new ExportDatasetHandler(repository, grid).execute(new ExportDatasetQuery("invoices", EXPORT))).toEqual({
-      header: ["Amount"],
-      rows: [["invoices"]],
+    expect(await new ExportDatasetHandler(repository, grid, files).execute(new ExportDatasetQuery("invoices", EXPORT))).toEqual({
+      mediaType: "xlsx",
+      fileName: "Invoices in UTC",
+      content: { kind: "text", chunks: ["Amount", "invoices"] },
     });
   });
 
@@ -221,7 +243,7 @@ describe("the showcase datasets' queries", () => {
     [
       "the export",
       (repository: ShowcaseDatasetRepository) =>
-        new ExportDatasetHandler(repository, grid).execute(new ExportDatasetQuery("x", EXPORT)),
+        new ExportDatasetHandler(repository, grid, files).execute(new ExportDatasetQuery("x", EXPORT)),
     ],
     [
       "the description",

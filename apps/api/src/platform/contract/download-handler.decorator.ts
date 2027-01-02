@@ -32,10 +32,30 @@ export function DownloadHandler<TEndpoint extends DownloadEndpoint>(
   };
 }
 
+/** The content of a download: text chunks written as they are read, or the bytes of a whole file. */
+export type DownloadContent =
+  | { readonly kind: "text"; readonly chunks: Iterable<string> }
+  | { readonly kind: "bytes"; readonly bytes: Uint8Array };
+
+/** A file to answer with: its media type, the name to save it under, and its content. */
+export interface DownloadFile {
+  readonly mediaType: string;
+  readonly fileName: string;
+  readonly content: DownloadContent;
+}
+
+/**
+ * The answer of a download of one of the files the endpoint may answer with. Text is sent as UTF-8 as it is read; bytes
+ * (a workbook, a PDF) are sent as they are.
+ */
+export function downloadOf({ mediaType, fileName, content }: DownloadFile): StreamableFile {
+  const disposition = `attachment; filename="${fileName}"`;
+  return content.kind === "text"
+    ? new StreamableFile(Readable.from(content.chunks), { type: `${mediaType}; charset=utf-8`, disposition })
+    : new StreamableFile(content.bytes, { type: mediaType, disposition, length: content.bytes.byteLength });
+}
+
 /** The answer of a download: its text, written as it is read, with its media type and the name to save it under. */
 export function fileOf(endpoint: DownloadEndpoint, chunks: Iterable<string>): StreamableFile {
-  return new StreamableFile(Readable.from(chunks), {
-    type: `${endpoint.mediaType}; charset=utf-8`,
-    disposition: `attachment; filename="${endpoint.fileName}"`,
-  });
+  return downloadOf({ mediaType: endpoint.mediaType, fileName: endpoint.fileName, content: { kind: "text", chunks } });
 }

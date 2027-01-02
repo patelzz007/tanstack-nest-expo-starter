@@ -8,9 +8,9 @@ import type {
   GridPage,
   GridTreeQuery,
 } from "@repo/contracts";
-import { analyseRows, exportTable, GridRefusal, facetRows, pageRows, selectRows } from "@repo/grid-engine";
+import { analyseRows, exportSheet, GridRefusal, facetRows, pageRows, selectRows } from "@repo/grid-engine";
 
-import type { DatasetExportTable, ShowcaseDatasetGrid } from "../application/ports/showcase-datasets.js";
+import type { DatasetExportSheet, ShowcaseDatasetGrid } from "../application/ports/showcase-datasets.js";
 import type { DatasetField, DatasetRow, ShowcaseDataset } from "../domain/showcase-dataset.js";
 import { datasetCatalog } from "./dataset-catalog.js";
 
@@ -50,8 +50,8 @@ export class InMemoryDatasetGrid implements ShowcaseDatasetGrid {
   }
 
   /** Every matching row, as text. */
-  public exportTable(dataset: ShowcaseDataset, request: GridExportRequest): DatasetExportTable {
-    return exportTable(dataset.rows(), datasetCatalog(dataset), request);
+  public exportSheet(dataset: ShowcaseDataset, request: GridExportRequest): DatasetExportSheet {
+    return exportSheet(dataset.rows(), datasetCatalog(dataset), request);
   }
 
   /** The ids of every row the match matches, in stored order. A field the allow-list lacks is invalid input. */
