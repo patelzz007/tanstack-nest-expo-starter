@@ -13,8 +13,8 @@
 // Everything runs on the API: it filters, sorts and pages the products, sums the band's revenue and margin, and counts
 // the products outside the guardrails through a filter the sliders build (revenue below, margin below or discount
 // above). A decision, from the menu or its cell, is a change of the product's row; Undo writes the earlier one back.
-// Three columns do not sort, as no stored field holds what they show: the guardrails a product breaks (the viewer's
-// sliders decide), its promotion weeks and its market presence (lists, whose counts and totals no query names).
+// The promotion calendar sorts by its weeks on promotion and the dot map by its presence marks added up, fields the
+// dataset stores beside the lists (D1). Only Guardrails does not sort: the viewer's sliders decide what it shows.
 
 import type { GridFilterCondition, GridMatch, GridSort } from "@repo/contracts";
 import {
@@ -281,21 +281,17 @@ export function productColumns(guardrails: Guardrails): readonly DataTableColumn
       ),
     },
     {
-      id: "promoWeeks",
-      accessorFn: (product: ProductKpiRow): number => product.promoWeeks.filter((week): boolean => week === 1).length,
-      enableSorting: false,
+      accessorKey: "promoWeekCount",
       header: "Promotions, 26 weeks",
       size: 220,
       meta: { description: "Weeks on promotion over the next 26 weeks; sorts by how many" },
       cell: analyticsCell(cellRenderer<ProductKpiRow, "strip">("strip", { tiles: promotionTiles })),
     },
     {
-      id: "marketPresence",
-      accessorFn: (product: ProductKpiRow): number => product.marketPresence.reduce((sum, level): number => sum + level, 0),
-      enableSorting: false,
+      accessorKey: "marketPresenceTotal",
       header: "Markets",
       size: 130,
-      meta: { description: `Presence in ten markets (${PRODUCT_KPI_MARKETS.join(", ")}), none to strong` },
+      meta: { description: `Presence in ten markets (${PRODUCT_KPI_MARKETS.join(", ")}), none to strong; sorts by the total` },
       cell: analyticsCell(
         cellRenderer<ProductKpiRow, "sparkline">("sparkline", {
           variant: "dot-matrix",

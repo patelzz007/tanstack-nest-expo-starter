@@ -153,6 +153,33 @@ describe("DataTableScenario08Example", () => {
     });
   });
 
+  it.each([
+    ["Promotions, 26 weeks", "promoWeekCount", (product: ProductKpiRow): number => product.promoWeekCount],
+    ["Markets", "marketPresenceTotal", (product: ProductKpiRow): number => product.marketPresenceTotal],
+  ])("sorts %s on the API by the total it stores, the most first", async (name, field, total) => {
+    const user = userEvent.setup();
+    const api = storedApi(PRODUCT_KPI_DATASET);
+    await renderOver(api, <DataTableScenario08Example />);
+    const header = screen.getByRole("columnheader", { name: new RegExp(`^${name}`, "u") });
+    await user.click(within(header).getByRole("button", { name: new RegExp(`^${name}`, "u") }));
+    await waitFor((): void => {
+      expect(api.asked.at(-1)?.query.sorting.at(0)).toEqual({ field, direction: "desc", nulls: "last" });
+    });
+    const most = Math.max(...PRODUCTS.map(total));
+    await waitFor((): void => {
+      const [, firstBodyRow] = screen.getAllByRole("row");
+      const first = PRODUCTS.find((product) => product.id === firstBodyRow?.getAttribute("data-row-id"));
+      expect(first === undefined ? null : total(first)).toBe(most);
+    });
+  });
+
+  it("stores each product's promotion weeks and market presence added up, as the lists hold them", () => {
+    for (const product of PRODUCTS) {
+      expect(product.promoWeekCount).toBe(product.promoWeeks.filter((week) => week === 1).length);
+      expect(product.marketPresenceTotal).toBe(product.marketPresence.reduce((sum, level) => sum + level, 0));
+    }
+  });
+
   it("opens a product in the side sheet", async () => {
     const user = userEvent.setup();
     await renderOver(storedApi(PRODUCT_KPI_DATASET), <DataTableScenario08Example />);
