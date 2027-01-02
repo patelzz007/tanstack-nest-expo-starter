@@ -90,6 +90,8 @@ export const PivotValueSchema = z.object({
   rounding: GridRoundingModeSchema.optional(),
   percentOf: z.enum(["grand", "row", "column"]).default("grand"),
   label: z.string().max(PIVOT_LIMITS.maxFieldIdLength).optional(),
+  /** The field that weighs each row of a `weightedAverage`; a weighted average without one is an error value. */
+  weightField: FieldIdSchema.optional(),
 });
 
 /** Exact decimal text, read into a decimal. */

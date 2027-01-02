@@ -73,19 +73,26 @@ function scaleOf(aggregation: AnalyticsAggregation): number {
   return aggregation.request.scale ?? (aggregation.request.aggregator === "percentOfTotal" ? 10 : 2);
 }
 
-/** A measure as the server is asked for it, or `null` when the server computes none of its aggregations. */
+/**
+ * A measure as the server is asked for it, or `null` when the server computes none of its aggregations. A weighted
+ * average is weighed by the measure's `weightColumn`, and left out, with a warning, when it has none.
+ */
 function wireMeasure(measure: AnalyticsMeasure, warnings: GridWarnings): GridAnalyticsMeasure | null {
   const ids = [
     ...new Set(measure.aggregations.map((aggregation: AnalyticsAggregation): string => aggregation.request.aggregator)),
   ];
+  const { weightColumnId } = measure;
   const aggregations = ids.flatMap((id: string): GridAnalyticsMeasure["aggregations"] => {
     const known = GRID_ANALYTICS_AGGREGATORS.find((candidate: string): boolean => candidate === id);
-    if (known !== undefined) return [known];
+    const unweighed = known === "weightedAverage" && weightColumnId === null;
+    if (known !== undefined && !unweighed) return [known];
     warnings.warn(
       gridWarning(
         "invalid-option",
         "aggregation",
-        `The server does not compute "${id}" of "${measure.columnId}"; it is left out.`,
+        unweighed
+          ? `The weighted average of "${measure.columnId}" needs a weightColumn; it is left out.`
+          : `The server does not compute "${id}" of "${measure.columnId}"; it is left out.`,
       ),
     );
     return [];
@@ -106,6 +113,7 @@ function wireMeasure(measure: AnalyticsMeasure, warnings: GridWarnings): GridAna
     scale: Math.max(...measure.aggregations.map(scaleOf)),
     rounding,
     ...(base === undefined ? {} : { percentOf: base }),
+    ...(weightColumnId === null || !aggregations.includes("weightedAverage") ? {} : { weightField: weightColumnId }),
   };
 }
 

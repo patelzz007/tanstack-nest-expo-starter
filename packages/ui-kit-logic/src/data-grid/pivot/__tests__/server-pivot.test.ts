@@ -122,6 +122,21 @@ describe("server pivots", () => {
     expect(planServerPivot(config({ rows: [{ field: "region" }] }))).toEqual([]);
   });
 
+  it("asks for a weighted average with the field that weighs it", () => {
+    const weighed = config({
+      ...CROSS_TAB_INPUT,
+      values: [{ id: "amount", field: "amount", aggregations: ["weightedAverage"], weightField: "revenue" }],
+    });
+    expect(planServerPivot(weighed).at(0)?.request.measures).toEqual([
+      {
+        id: "amount",
+        field: "amount",
+        weightField: "revenue",
+        aggregations: [{ aggregator: "weightedAverage", scale: undefined, rounding: undefined }],
+      },
+    ]);
+  });
+
   it("gives exactly the local pivot: the same axes, counts and every cell, collapsed groups included", async () => {
     const server = await load(CROSS_TAB);
     const local = pivotRows(SALES, CROSS_TAB, { fields: FIELDS });

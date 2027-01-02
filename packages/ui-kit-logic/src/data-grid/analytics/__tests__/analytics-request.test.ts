@@ -90,8 +90,8 @@ describe("a grouped view's request", () => {
   });
 
   it("orders by no aggregate whose first aggregator a server does not compute", () => {
-    const median = { id: "amount", field: "amount", aggregations: ["median", "sum"] };
-    expect(levelGroupSorts({ field: "region", sort: [] }, [byAmount], [median])).toEqual([]);
+    const running = { id: "amount", field: "amount", aggregations: ["runningTotal", "sum"] };
+    expect(levelGroupSorts({ field: "region", sort: [] }, [byAmount], [running])).toEqual([]);
   });
 
   it("asks for the levels, measures, order, open groups and page sizes, as the contract takes them", () => {

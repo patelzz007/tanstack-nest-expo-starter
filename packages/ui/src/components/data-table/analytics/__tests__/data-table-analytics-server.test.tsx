@@ -563,19 +563,33 @@ describe("the analytics view over a server", () => {
               column: "amount",
               kind: "money",
               currency: "MYR",
-              aggregations: ["sum", { aggregator: "average", scale: 4, rounding: "half-up" }, "median"],
+              aggregations: ["sum", { aggregator: "average", scale: 4, rounding: "half-up" }, "median", "weightedAverage"],
+              weightColumn: "quantity",
             },
-            { column: "quantity", aggregations: ["median"] },
+            { column: "quantity", aggregations: ["runningTotal", "weightedAverage"] },
           ],
         }),
       ],
     });
     await groupedTable();
     expect(lastGroups(requests)).toMatchObject({
-      measures: [{ id: "amount", aggregations: ["sum", "average"], scale: 4, rounding: "half-up" }],
+      measures: [
+        {
+          id: "amount",
+          aggregations: ["sum", "average", "median", "weightedAverage"],
+          scale: 4,
+          rounding: "half-up",
+          weightField: "quantity",
+        },
+      ],
       grandTotal: false,
     });
-    expect(warn).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining(`"median" of "quantity"`) }));
+    expect(warn).toHaveBeenCalledWith(
+      expect.objectContaining({ message: expect.stringContaining(`"runningTotal" of "quantity"`) }),
+    );
+    expect(warn).toHaveBeenCalledWith(
+      expect.objectContaining({ message: expect.stringContaining(`weighted average of "quantity" needs a weightColumn`) }),
+    );
   });
 
   it("asks for a level's own order, by key or by an aggregate the request has", async () => {

@@ -124,6 +124,7 @@ export function planServerPivot(config: PivotConfig, maxGroups: number = GRID_AG
   const measures = config.values.map((value) => ({
     id: value.id,
     field: value.field,
+    ...(value.weightField === undefined ? {} : { weightField: value.weightField }),
     aggregations: value.aggregations.map((aggregator) => ({ aggregator, scale: value.scale, rounding: value.rounding })),
   }));
   const plan: ServerPivotRequest[] = [];
