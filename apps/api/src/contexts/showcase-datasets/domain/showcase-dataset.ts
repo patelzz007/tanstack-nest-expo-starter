@@ -386,24 +386,8 @@ export class ShowcaseDataset {
    */
   public add(values: ReadonlyMap<string, DatasetNewValue>, place: DatasetPlace = undefined): DatasetAddOutcome {
     if (!this.canPlace(place)) return { kind: "misplaced", issue: NO_SUCH_ROW };
-    const issues = new Map<string, string>();
-    for (const name of values.keys()) {
-      if (name === this.rowId) issues.set(name, "The API makes a new row's id");
-      else if (name === this.orderField) issues.set(name, "The API gives a new row its place: say where it goes instead");
-      else if (!this.byName.has(name)) issues.set(name, "This field cannot be set");
-    }
-    const row: DatasetRow = {};
-    for (const field of this.fields) {
-      if (field.name === this.rowId || field.name === this.orderField) continue;
-      const given = values.get(field.name);
-      const value = given ?? (field.kind === "multi" ? [] : null);
-      const problem = misfitNew(field, value);
-      if (problem === null) row[field.name] = isDatasetList(value) ? [...value] : value;
-      else issues.set(field.name, problem);
-    }
+    const { row, issues } = this.newRow(values);
     if (issues.size > 0) return { kind: "rejected", issues };
-    const broken = this.brokenRules(row);
-    if (broken.size > 0) return { kind: "rejected", issues: broken };
 
     const id = this.nextId();
     const idField = this.byName.get(this.rowId);
@@ -501,6 +485,37 @@ export class ShowcaseDataset {
   }
 
   /** Why a row as it would be written breaks the dataset's guard, by field; none when it keeps it or there is none. */
+  /**
+   * Why a row of `values` would be refused, by field, as `add` checks it (an import's preview, say); empty when it would
+   * be added. Nothing is stored.
+   */
+  public checkNew(values: ReadonlyMap<string, DatasetNewValue>): ReadonlyMap<string, string> {
+    return this.newRow(values).issues;
+  }
+
+  /** The row `values` make, with why each field is refused: the fields first, then the dataset's rules. */
+  private newRow(values: ReadonlyMap<string, DatasetNewValue>): {
+    readonly row: DatasetRow;
+    readonly issues: ReadonlyMap<string, string>;
+  } {
+    const issues = new Map<string, string>();
+    for (const name of values.keys()) {
+      if (name === this.rowId) issues.set(name, "The API makes a new row's id");
+      else if (name === this.orderField) issues.set(name, "The API gives a new row its place: say where it goes instead");
+      else if (!this.byName.has(name)) issues.set(name, "This field cannot be set");
+    }
+    const row: DatasetRow = {};
+    for (const field of this.fields) {
+      if (field.name === this.rowId || field.name === this.orderField) continue;
+      const given = values.get(field.name);
+      const value = given ?? (field.kind === "multi" ? [] : null);
+      const problem = misfitNew(field, value);
+      if (problem === null) row[field.name] = isDatasetList(value) ? [...value] : value;
+      else issues.set(field.name, problem);
+    }
+    return { row, issues: issues.size > 0 ? issues : this.brokenRules(row) };
+  }
+
   private brokenRules(row: DatasetRow): ReadonlyMap<string, string> {
     return this.guard === null ? new Map() : this.guard(row);
   }
@@ -590,7 +605,7 @@ function placeOf(value: DatasetJson | undefined): number {
 const NUMBERED_ID = /^(?<prefix>.*?)(?<digits>\d+)$/u;
 
 /** Whether a new value is a list field's texts rather than one value. */
-function isDatasetList(value: DatasetNewValue): value is readonly string[] {
+export function isDatasetList(value: DatasetNewValue): value is readonly string[] {
   return value !== null && value !== true && value !== false && value !== String(value) && value !== Number(value);
 }
 

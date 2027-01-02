@@ -15,10 +15,11 @@ import { AnalyseDatasetHandler } from "./queries/analyse-dataset.js";
 import { CountDatasetFacetsHandler } from "./queries/count-dataset-facets.js";
 import { ExportDatasetHandler } from "./queries/export-dataset.js";
 import { GetDatasetMetaHandler } from "./queries/get-dataset-meta.js";
+import { PreviewImportHandler } from "./queries/preview-import.js";
 import { ReadDatasetPageHandler } from "./queries/read-dataset-page.js";
 
 /**
- * Every handler of the showcase datasets: the grid's reads, the description, and the writes: change, add and remove a
+ * Every handler of the showcase datasets: the grid's reads, the description, an import's preview, and the writes: change, add and remove a
  * row, copy a row and restore a removed one, move a row in a manual order, change all matching rows, book a visit plan's visits and release them, and tick a job queue and retry a failed job.
  */
 export const SHOWCASE_DATASET_HANDLERS: readonly Type[] = [
@@ -27,6 +28,7 @@ export const SHOWCASE_DATASET_HANDLERS: readonly Type[] = [
   AnalyseDatasetHandler,
   ExportDatasetHandler,
   GetDatasetMetaHandler,
+  PreviewImportHandler,
   ChangeDatasetRowHandler,
   AddDatasetRowHandler,
   RemoveDatasetRowHandler,

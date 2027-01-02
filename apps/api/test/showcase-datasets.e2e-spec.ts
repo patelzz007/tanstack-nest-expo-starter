@@ -1053,6 +1053,41 @@ describe("the showcase datasets (e2e)", () => {
     });
   });
 
+  describe("QUERY /showcase-datasets/:id/import/preview", () => {
+    it("reads pasted lines, checks each as an added row, pages them, and stores nothing; a bad email is refused on add too", async () => {
+      const text = "Name,Email,Plan\nHana Lee,hana@example.com,team\nNo Plan,np@example.com,\nBad,not-an-email,starter";
+      const answer = await call("import-customers/import/preview", "QUERY", {
+        text,
+        mapping: null,
+        query: gridQuery({ pagination: { kind: "offset", pageIndex: 0, pageSize: 2 } }),
+      });
+
+      expect(answer.status).toBe(200);
+      const preview = parseOutput(showcaseDatasets.importPreview, answer.json);
+      expect(preview).toMatchObject({
+        headings: ["Name", "Email", "Plan"],
+        mapping: ["name", "email", "plan"],
+        lineCount: 3,
+        ready: [{ name: "Hana Lee", email: "hana@example.com", plan: "team" }],
+      });
+      expect(preview.page.total).toBe(3);
+      expect(preview.page.rows.map(({ line, problem }) => [line, problem])).toEqual([
+        [2, null],
+        [3, { field: "plan", message: "This field cannot be empty" }],
+      ]);
+      const stored = parseOutput(showcaseDatasets.page, (await call("import-customers", "QUERY", gridQuery())).json);
+      expect(stored.total).toBe(2);
+
+      const added = await call("import-customers/rows", "POST", {
+        values: { name: "Bad", email: "not-an-email", plan: "starter" },
+      });
+      expect(added.status).toBe(400);
+      expect(errorOf(added).fieldErrors).toEqual({ "body.values.email": ["This field takes an email address"] });
+      const missing = await call("nothing-here/import/preview", "QUERY", { text, mapping: null, query: gridQuery() });
+      expect(missing.status).toBe(404);
+    });
+  });
+
   describe("a set of SLOs under a what-if (D4)", () => {
     /** The groups request that counts the SLOs in each state. */
     const byState = {

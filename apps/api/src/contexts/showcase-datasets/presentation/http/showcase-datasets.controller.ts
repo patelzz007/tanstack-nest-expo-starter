@@ -7,6 +7,7 @@ import {
   type GridPage,
   gridContract,
   type ShowcaseDatasetMeta,
+  type ShowcaseImportPreview,
   type ShowcaseJobsAdvanced,
   type ShowcaseRow,
   type ShowcaseRowRemoved,
@@ -35,6 +36,7 @@ import { AnalyseDatasetQuery } from "../../application/queries/analyse-dataset.j
 import { CountDatasetFacetsQuery } from "../../application/queries/count-dataset-facets.js";
 import { ExportDatasetQuery } from "../../application/queries/export-dataset.js";
 import { GetDatasetMetaQuery } from "../../application/queries/get-dataset-meta.js";
+import { PreviewImportQuery } from "../../application/queries/preview-import.js";
 import { ReadDatasetPageQuery } from "../../application/queries/read-dataset-page.js";
 import type { SloWhatIf } from "../../domain/slo-measure.js";
 import { ShowcaseDatasetErrorsInterceptor } from "./showcase-dataset-errors.interceptor.js";
@@ -86,6 +88,12 @@ export class ShowcaseDatasetsController {
     body,
   }: EndpointRequestInput<Datasets["analytics"]>): Promise<GridAnalyticsResult<ShowcaseRow>> {
     return this.queries.execute(new AnalyseDatasetQuery(params.id, body, sloWhatIfOf(query)));
+  }
+
+  /** A preview of pasted lines: each read, mapped and checked as an added row would be. Nothing is stored. */
+  @HttpHandler(showcaseDatasets.importPreview)
+  public importPreview({ params, body }: EndpointRequestInput<Datasets["importPreview"]>): Promise<ShowcaseImportPreview> {
+    return this.queries.execute(new PreviewImportQuery(params.id, body.text, body.mapping, body.query));
   }
 
   /**

@@ -10,6 +10,7 @@ import type {
   StoredKeyFigure,
   StoredShowcaseDataset,
 } from "../application/ports/showcase-datasets.js";
+import { contactGuard, isContactSet } from "../domain/contact-rules.js";
 import { inventoryAfterWrite, isInventorySet } from "../domain/inventory-recount.js";
 import { isPurchaseLineSet, purchaseApproval } from "../domain/purchase-approval.js";
 import { isScoreTree, scoreAfterWrite, scoreRollUp } from "../domain/score-roll-up.js";
@@ -66,11 +67,12 @@ interface DatasetEntry {
   readonly variant: DatasetFile["variants"][number];
 }
 
-/** The write guard of a dataset, by what its fields make it: purchase lines, product lines, stock allocations, or none. */
+/** The write guard of a dataset, by what its fields make it: purchase lines, product lines, stock allocations, contacts, or none. */
 function guardOf(fields: readonly DatasetField[]): DatasetWriteGuard | null {
   if (isPurchaseLineSet(fields)) return purchaseApproval;
   if (isProductLineSet(fields)) return productLineGuard;
-  return isStockAllocationSet(fields) ? stockAllocationGuard : null;
+  if (isStockAllocationSet(fields)) return stockAllocationGuard;
+  return isContactSet(fields) ? contactGuard : null;
 }
 
 /** The write rule of a dataset, by what its fields make it: a set of SLOs, stock lines, a scorecard tree, or none. */

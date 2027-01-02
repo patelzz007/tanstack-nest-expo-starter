@@ -31,6 +31,7 @@ import { AnalyseDatasetHandler, AnalyseDatasetQuery } from "./queries/analyse-da
 import { CountDatasetFacetsHandler, CountDatasetFacetsQuery } from "./queries/count-dataset-facets.js";
 import { ExportDatasetHandler, ExportDatasetQuery } from "./queries/export-dataset.js";
 import { GetDatasetMetaHandler, GetDatasetMetaQuery } from "./queries/get-dataset-meta.js";
+import { PreviewImportHandler, PreviewImportQuery } from "./queries/preview-import.js";
 import { ReadDatasetPageHandler, ReadDatasetPageQuery } from "./queries/read-dataset-page.js";
 import {
   DatasetChangeRejectedError,
@@ -238,6 +239,56 @@ describe("the showcase datasets' queries", () => {
       fileName: "Invoices in UTC",
       content: { kind: "text", chunks: ["Amount", "invoices"] },
     });
+  });
+
+  it("preview pasted lines, checked as added rows, and page them through the grid", async () => {
+    const { repository, stored } = repositoryOf();
+    // The grid pages the lines: here it answers line 3, and a row the preview does not hold, which is left out.
+    const paging: ShowcaseDatasetGrid = {
+      ...grid,
+      page: (): GridPage<DatasetRow> => ({ rows: [{ id: "line-3" }, { id: "gone" }], total: 2, nextCursor: null }),
+    };
+    const text = "amount,risk\n5,low\nmany,high";
+
+    expect(
+      await new PreviewImportHandler(repository, paging).execute(new PreviewImportQuery("invoices", text, null, QUERY)),
+    ).toEqual({
+      headings: ["amount", "risk"],
+      mapping: ["amount", "risk"],
+      lineCount: 2,
+      ready: [{ amount: 5, risk: "low" }],
+      page: {
+        rows: [
+          { id: "line-3", line: 3, cells: ["many", "high"], problem: { field: "amount", message: "This field takes a number" } },
+        ],
+        total: 2,
+        nextCursor: null,
+      },
+    });
+    expect(
+      (
+        await new PreviewImportHandler(repository, grid).execute(new PreviewImportQuery("invoices", text, [null, "risk"], QUERY))
+      ).page.rows.map((line) => line.problem?.field ?? null),
+    ).toEqual(["amount", "amount"]);
+    // Nothing is stored.
+    expect(stored.dataset.size).toBe(2);
+    // A list field's values go as lists.
+    const tags = new ShowcaseDataset({
+      id: "tags",
+      rowId: "id",
+      fields: FIELDS.map((one: DatasetField): DatasetField =>
+        one.name === "risk" ? { ...one, name: "tags", kind: "multi", options: null } : one,
+      ),
+      rows: [],
+    });
+    const tagged: ShowcaseDatasetRepository = { find: async () => ({ dataset: tags, presentation: stored.presentation }) };
+    expect(
+      (await new PreviewImportHandler(tagged, grid).execute(new PreviewImportQuery("tags", "amount,tags\n1,a;b", null, QUERY)))
+        .ready,
+    ).toEqual([{ amount: 1, tags: ["a", "b"] }]);
+    await expect(
+      new PreviewImportHandler(repository, grid).execute(new PreviewImportQuery("missing", text, null, QUERY)),
+    ).rejects.toThrow(DatasetNotFoundError);
   });
 
   it("describe the dataset with its rows counted and its key figures worked out as they are now", async () => {

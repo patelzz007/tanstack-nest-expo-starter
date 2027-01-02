@@ -99,6 +99,7 @@ describe("bootstrap", () => {
         "query /showcase-datasets/{id}",
         "query /showcase-datasets/{id}/facets",
         "query /showcase-datasets/{id}/analytics",
+        "query /showcase-datasets/{id}/import/preview",
         "query /showcase-datasets/{id}/export",
         "patch /showcase-datasets/{id}/rows/{rowId}",
         "delete /showcase-datasets/{id}/rows/{rowId}",
