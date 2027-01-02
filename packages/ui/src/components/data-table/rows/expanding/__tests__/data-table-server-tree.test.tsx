@@ -230,6 +230,27 @@ describe("DataTable over a server tree", () => {
     expect(rowIds()).toEqual(["approach", "design", "architecture", "pricing", "notes"]);
   });
 
+  it("draws the children its read brings over the older ones its port held, the same rows otherwise", async () => {
+    const page = levelOf({
+      sorting: [],
+      filter: null,
+      search: "",
+      pagination: { kind: "offset", pageIndex: 0, pageSize: 10 },
+      grouping: [],
+      parentId: "approach",
+    });
+    const held = { ...page, rows: page.rows.map((row) => ({ ...row, title: `${row.title} (older)` })) };
+    const older = (query: GridTreeQuery): GridPage<Section> | null => (query.parentId === "approach" ? held : null);
+    const port = treePort(older);
+    renderTree(port);
+    await port.calls.at(0)?.answer();
+    fireEvent.click(toggleOf("Approach"));
+    expect(screen.getByText("Design (older)")).toBeTruthy();
+    await port.childCalls("approach").at(0)?.answer();
+    expect(screen.getByText("Design")).toBeTruthy();
+    expect(screen.queryByText("Design (older)")).toBeNull();
+  });
+
   it("settles over a watched port still loading rows that form no tree, whose empty page is new each render", () => {
     const loading: GridQuerySnapshot<Section> = {
       status: "loading",

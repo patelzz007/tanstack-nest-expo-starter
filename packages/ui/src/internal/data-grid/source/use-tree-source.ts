@@ -192,16 +192,19 @@ export function useTreeSource<TRow>(
     };
   }, [flights]);
 
-  // The top level as a new array whenever a branch changes (a read, a status), kept while nothing does.
+  // The top level as a new array whenever a branch changes (a read, a status, a newer page), kept while nothing does.
   const signature = JSON.stringify([
     wantedKey,
     [...loads.values()].map(({ status }: GridTreeLoad): string => status),
     [...pages.keys()],
   ]);
-  const [held, setHeld] = React.useState({ top: top.rows, signature, rows: top.rows });
+  // A newer page of a branch (its read after the rows its port held) is a new `shown`, so it is drawn too.
+  const [held, setHeld] = React.useState({ top: top.rows, signature, shown, rows: top.rows });
   if (top.tree === null) return { rows: top.rows, getSubRows: undefined, getRowCanExpand: undefined, tree: null };
   const current =
-    held.top === top.rows && held.signature === signature ? held : { top: top.rows, signature, rows: [...top.rows] };
+    held.top === top.rows && held.signature === signature && held.shown === shown
+      ? held
+      : { top: top.rows, signature, shown, rows: [...top.rows] };
   if (current !== held) setHeld(current);
   return {
     rows: current.rows,
