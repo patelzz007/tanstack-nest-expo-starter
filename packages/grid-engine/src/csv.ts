@@ -20,12 +20,19 @@ const FORMULA_START = /^[=+\-@\t\r＝＋－＠]/u;
 const NEEDS_QUOTES = /[",\r\n]|^\s|\s$/u;
 
 /**
- * One cell as CSV. Text that a spreadsheet would run as a formula gets a `'` in front (spec §10: CSV formula
- * injection), except a plain number such as `-5`. A cell with a comma, a quote, a line break or spaces around it is
- * quoted, with its quotes doubled.
+ * Text a spreadsheet will not run as a formula (spec §10: formula injection): a `'` in front of text that starts like
+ * one, except a plain number such as `-5`. A workbook's text cells get it too.
+ */
+export function formulaSafeText(text: string): string {
+  return FORMULA_START.test(text) && !PLAIN_NUMBER.test(text) ? `'${text}` : text;
+}
+
+/**
+ * One cell as CSV: formula-safe (`formulaSafeText`), and quoted, with its quotes doubled, when it holds a comma, a
+ * quote, a line break or spaces around it.
  */
 export function csvCell(text: string): string {
-  const safe = FORMULA_START.test(text) && !PLAIN_NUMBER.test(text) ? `'${text}` : text;
+  const safe = formulaSafeText(text);
   return NEEDS_QUOTES.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 

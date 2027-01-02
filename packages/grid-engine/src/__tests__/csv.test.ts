@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { CSV_BOM, csvCell, csvChunks, csvLine } from "../csv.js";
+import { CSV_BOM, csvCell, csvChunks, csvLine, formulaSafeText } from "../csv.js";
+
+describe("formulaSafeText", () => {
+  it("guards text that starts like a formula, and nothing else, without quoting", () => {
+    expect(formulaSafeText("=1+1")).toBe("'=1+1");
+    expect(formulaSafeText("-5")).toBe("-5");
+    expect(formulaSafeText("a,b")).toBe("a,b");
+  });
+});
 
 describe("csvCell", () => {
   it.each([
