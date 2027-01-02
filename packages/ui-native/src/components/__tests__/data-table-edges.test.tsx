@@ -215,6 +215,8 @@ describe("DataTable edits through the command port", () => {
       {
         type: "grid-transaction",
         commandId: "edit-1",
+        // A table edit is its set-cells command; only a sheet adds the cells its formulas worked out.
+        changes: [],
         transaction: {
           id: "edit-1",
           origin: "edit",

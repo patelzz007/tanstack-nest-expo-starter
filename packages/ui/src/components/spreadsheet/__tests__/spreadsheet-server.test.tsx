@@ -53,6 +53,8 @@ describe("a server-backed sheet", () => {
     expect(server.sent.at(0)?.transaction.commands).toEqual([
       { type: "set-cells", cells: [{ rowId: "rent", columnId: "amount", value: 5 }] },
     ]);
+    // What the edit did to the sheet travels with it, for a server that keeps cells rather than commands.
+    expect(server.sent.at(0)?.changes).toEqual([{ kind: "cell", rowId: "rent", columnId: "amount", previous: 1200, value: 5 }]);
     await user.keyboard("{Control>}z{/Control}");
     expect(status()).toBe("Undo waits until the last change is saved.");
     await server.answer(gridApplied("t1"));

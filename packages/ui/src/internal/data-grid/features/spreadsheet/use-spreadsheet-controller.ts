@@ -334,7 +334,11 @@ export function useSpreadsheetController(options: SpreadsheetControllerOptions):
       return;
     }
     const { signal } = aliveRef.current;
-    void commitGridTransaction(commandPort, commit, { signal }).then((result): void => {
+    // What the commit did to the sheet, as the document worked it out: a server that keeps rows saves these.
+    const changes = workbook
+      .sheetOrFirst(targetSheet)
+      .document.pending.find(({ transaction }) => transaction.id === commit.id)?.changes;
+    void commitGridTransaction(commandPort, commit, { signal }, changes).then((result): void => {
       workbook.settle(targetSheet, commit.id, result);
     });
   };

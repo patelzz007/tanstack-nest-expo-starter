@@ -40,15 +40,21 @@ export interface GridConflict {
 /**
  * A transaction as the grid's write port carries it: one command, whose id is the transaction's. The consumer
  * implements `GridCommandPort<GridTransactionCommand>` and answers with Phase 1's `GridCommandResult`; a conflict's
- * `cells` give the server's values.
+ * `cells` give the server's values. `changes` are what the transaction did to the sheet, as the sheet worked them
+ * out: each cell's value before and after, and each row it added or took away. A server that keeps rows, not
+ * commands, saves these: a fill or a paste is already its cells' values here.
  */
 export interface GridTransactionCommand extends GridCommandBase<"grid-transaction"> {
   readonly transaction: GridTransaction;
+  readonly changes: readonly GridModelChange[];
 }
 
-/** The command that sends `transaction`. */
-export function gridTransactionCommand(transaction: GridTransaction): GridTransactionCommand {
-  return { type: "grid-transaction", commandId: transaction.id, transaction };
+/** The command that sends `transaction`, with what it changed (none when the sender did not work that out). */
+export function gridTransactionCommand(
+  transaction: GridTransaction,
+  changes: readonly GridModelChange[] = [],
+): GridTransactionCommand {
+  return { type: "grid-transaction", commandId: transaction.id, transaction, changes };
 }
 
 /** Why a pending transaction exists: a new step, or an undo or redo of one, which a refusal must take back. */
@@ -257,16 +263,18 @@ export function settleGridTransaction(
 }
 
 /**
- * Sends a transaction through the write port, as a `GridTransactionCommand`. A port that throws (the network is down,
- * the request was aborted) is read as a rejection, `unreachable`, so the change is rolled back and kept, never lost.
+ * Sends a transaction through the write port, as a `GridTransactionCommand` carrying `changes`, what it did to the
+ * sheet. A port that throws (the network is down, the request was aborted) is read as a rejection, `unreachable`, so
+ * the change is rolled back and kept, never lost.
  */
 export async function commitGridTransaction(
   port: GridCommandPort<GridTransactionCommand>,
   transaction: GridTransaction,
   options: GridCallOptions = {},
+  changes: readonly GridModelChange[] = [],
 ): Promise<GridCommandResult> {
   try {
-    return await port.execute(gridTransactionCommand(transaction), options);
+    return await port.execute(gridTransactionCommand(transaction, changes), options);
   } catch {
     return gridRejected(transaction.id, "unreachable");
   }

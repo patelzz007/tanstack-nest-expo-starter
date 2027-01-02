@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { GridCommandPort } from "../../ports/grid-ports";
 import { gridApplied, gridConflict, gridRejected, type GridCommandResult } from "../../types/grid-command";
+import type { GridModelChange } from "../command-handlers";
 import {
   acceptGridServerValues,
   commitGridTransaction,
@@ -180,6 +181,10 @@ describe("a server document", () => {
       ["grid-transaction", "down"],
       ["grid-transaction", "up"],
     ]);
+    const change: GridModelChange = { kind: "cell", rowId: "r0", columnId: "qty", previous: 0, value: 1 };
+    await commitGridTransaction(port, tx("told", [setCell("r0", "qty", 1)]), {}, [change]);
+    expect(sent.at(2)?.changes).toEqual([change]);
+    expect(sent.at(0)?.changes).toEqual([]);
   });
 
   it("reports a conflict and lets the consumer keep theirs or keep the server's", () => {
