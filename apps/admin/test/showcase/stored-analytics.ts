@@ -15,13 +15,17 @@ import type {
 } from "@repo/contracts";
 import { analyseRows, csvChunks, exportTable, pageRows, recordCatalog } from "@repo/grid-engine";
 
-/** The API's answer to an analytics request over `rows`, read with the fields and row id of `meta`. */
+/**
+ * The API's answer to an analytics request over `rows`, read with the fields and row id of `meta`, and of a tree the
+ * `parentField` its match mode walks.
+ */
 export function analyticsOf(
   meta: ShowcaseDatasetMeta,
   rows: readonly ShowcaseRow[],
   request: GridAnalyticsRequest,
+  parentField: string | null = null,
 ): GridAnalyticsResult<ShowcaseRow> {
-  return analyseRows(rows, recordCatalog(meta.fields, meta.rowId), request);
+  return analyseRows(rows, recordCatalog(meta.fields, meta.rowId, parentField), request);
 }
 
 /**

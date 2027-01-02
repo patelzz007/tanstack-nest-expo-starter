@@ -166,6 +166,43 @@ describe("DataTableScenario05Example", () => {
     expect(named.length).toBeGreaterThan(0);
   });
 
+  it("shows every door of an application the search finds", async () => {
+    const user = userEvent.setup();
+    await renderOver(storedApi(WHOLESALE_DATASET), <DataTableScenario05Example />);
+    const application = withDoors();
+    await user.type(screen.getByRole("searchbox", { name: "Search rows" }), application.company);
+    await waitFor((): void => {
+      expect(rowOf(UNIQUE.find((other) => other.id !== application.id)?.id ?? "")).toBeNull();
+    });
+    await user.click(inGrid().getByRole("button", { name: `Expand ${application.company}` }));
+    await waitFor((): void => {
+      for (const door of doorsOf(application)) expect(rowOf(door.id)).not.toBeNull();
+    });
+  });
+
+  it("shows an application for a door the search finds, with only that door, and counts it in its queue's tile", async () => {
+    const user = userEvent.setup();
+    await renderOver(storedApi(WHOLESALE_DATASET), <DataTableScenario05Example />);
+    const application = APPLICATIONS.find(
+      (candidate) =>
+        doorsOf(candidate).length > 1 && LINES.filter((line) => line.company === firstDoor(candidate).company).length === 1,
+    );
+    if (application === undefined) throw new Error("no application with a uniquely named door");
+    const [door, other] = doorsOf(application);
+    await user.type(screen.getByRole("searchbox", { name: "Search rows" }), door?.company ?? "");
+    await waitFor((): void => {
+      expect(figure(application.queue ?? "")).toMatch(/\D1$/u);
+    });
+    for (const queue of ["New", "Credit check", "Awaiting documents", "Ready"].filter((name) => name !== application.queue)) {
+      expect(figure(queue)).toMatch(/\D0$/u);
+    }
+    await user.click(inGrid().getByRole("button", { name: `Expand ${application.company}` }));
+    await waitFor((): void => {
+      expect(rowOf(door?.id ?? "")).not.toBeNull();
+    });
+    expect(rowOf(other?.id ?? "")).toBeNull();
+  });
+
   it("narrows the queue to one from its preset, and counts its applications on the API", async () => {
     const user = userEvent.setup();
     await renderOver(storedApi(WHOLESALE_DATASET), <DataTableScenario05Example />);

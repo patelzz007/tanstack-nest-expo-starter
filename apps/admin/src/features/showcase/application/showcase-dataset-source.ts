@@ -16,6 +16,7 @@ import type {
   GridExportColumn,
   GridMatch,
   GridQuery,
+  GridTreeMatch,
   ShowcaseDatasetMeta,
   ShowcaseRow,
   ShowcaseSloWhatIf,
@@ -75,24 +76,41 @@ export type {
 
 import * as React from "react";
 
+/** How a dataset's rows are read: under a what-if, of SLOs, and which rows of a tree a filter or search keeps. */
+export interface ShowcaseReading {
+  readonly whatIf?: ShowcaseSloWhatIf;
+  readonly treeMatch?: GridTreeMatch;
+}
+
 /**
  * The read port of one showcase dataset, made once per API client (a server render has its own). Its `peek` shows the
  * page the cache holds and its `preload` lets a server render wait for the first page, so the HTML carries the rows.
  * `rowSchema` must be the same object on every render, as a module's schema is. Of a dataset of SLOs, `whatIf` sets
  * one objective or window for every SLO, and the API reads the rows under it (#51, D4); a new what-if is a new port.
+ * Of a dataset of tree rows, `treeMatch` says which rows the filter and search keep (the API's default: the rows that
+ * match and those above them).
  */
 export function useShowcaseDatasetSource<TRow>(
   datasetId: string,
   rowSchema: ShowcaseRowParser<TRow>,
-  whatIf?: ShowcaseSloWhatIf,
+  reading: ShowcaseReading = {},
 ): GridQueryPort<TRow> {
   const client = useApiClient();
+  const { whatIf, treeMatch } = reading;
   const objective = whatIf?.objective;
   const window = whatIf?.window;
   return React.useMemo((): GridQueryPort<TRow> => {
-    const options = objective === undefined && window === undefined ? {} : { whatIf: sloWhatIf(objective, window) };
+    const options = {
+      ...(objective === undefined && window === undefined ? {} : { whatIf: sloWhatIf(objective, window) }),
+      ...(treeMatch === undefined ? {} : { treeMatch }),
+    };
     return createGridQueryAdapter(client, showcaseDatasetSource(datasetId, rowSchema, options));
-  }, [client, datasetId, rowSchema, objective, window]);
+  }, [client, datasetId, rowSchema, objective, window, treeMatch]);
+}
+
+/** The match an analytics request carries: the filter, the search and the tree match mode, when one is set. */
+function matchOf({ filter, search, treeMatch }: GridMatch): GridMatch {
+  return treeMatch === undefined ? { filter, search } : { filter, search, treeMatch };
 }
 
 /** A what-if with only the parts that are set, as the address carries them. */
@@ -340,7 +358,7 @@ export function useShowcaseDatasetFigures(
       params: { id: datasetId },
       body: {
         kind: "groups",
-        match: { filter: shown.filter, search: shown.search },
+        match: matchOf(shown),
         levels: [],
         measures: figureMeasures(figures),
         rowSorting: [],
@@ -410,7 +428,7 @@ export function useShowcaseDatasetGroupFigures(
       ...(shownWhatIf.objective === undefined && shownWhatIf.window === undefined ? {} : { query: shownWhatIf }),
       body: {
         kind: "groups",
-        match: { filter: shown.filter, search: shown.search },
+        match: matchOf(shown),
         levels: [{ field, sort: [] }],
         measures: figureMeasures(figures),
         rowSorting: [],

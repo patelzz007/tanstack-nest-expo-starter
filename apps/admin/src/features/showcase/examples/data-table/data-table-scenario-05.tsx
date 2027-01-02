@@ -11,12 +11,13 @@
 // and a bulk action names its rows one by one. The queue presets are quick filters over the filter builder's tree,
 // which `quickFilters()` needs.
 //
-// Everything runs on the API (#51, D3): the doors are child rows of their application, read when it opens; a search
-// or a filter keeps a line that matches or holds a match below it, so a door found by its name shows under its
-// application. Decisions and edits are changes of the rows on the API, Undo writing the earlier decisions back, and
-// the queue tiles are the API's count of each queue's applications over the table's search and filter.
+// Everything runs on the API (#51, D3): the doors are child rows of their application, read when it opens. A search
+// or a filter keeps whole subtrees (`treeMatch: "subtree"`): an application that matches shows all of its doors, and
+// a door that matches shows under its application with the other doors that match. Decisions and edits are changes
+// of the rows on the API, Undo writing the earlier decisions back, and the queue tiles are the API's count of each
+// queue's applications among those the table shows, under the same match.
 
-import type { GridMatch, GridTreeQuery } from "@repo/contracts";
+import type { GridMatch, GridTreeMatch, GridTreeQuery } from "@repo/contracts";
 import {
   SHOWCASE_CURRENCY,
   WholesaleApplicationRowSchema,
@@ -459,10 +460,17 @@ export function queueTiles(
   });
 }
 
-/** The queue tiles over the applications the table's search and filter leave, counted by the API. */
+/**
+ * Which lines a search or filter keeps: an application that matches with every door, and an application with a door
+ * that matches, with the doors that do.
+ */
+export const WHOLESALE_TREE_MATCH = "subtree" satisfies GridTreeMatch;
+
+/** The queue tiles over every application the table shows under its search and filter, counted by the API. */
 function QueueBand({ kpis, match }: { readonly kpis: readonly ShowcaseKpi[]; readonly match: GridMatch }): React.JSX.Element {
-  const queues = useShowcaseDatasetGroupFigures(WHOLESALE_DATASET, "queue", NO_FIGURES, match);
-  const figures = useShowcaseDatasetFigures(WHOLESALE_DATASET, kpiFigures(kpis), match);
+  const shown: GridMatch = { ...match, treeMatch: WHOLESALE_TREE_MATCH };
+  const queues = useShowcaseDatasetGroupFigures(WHOLESALE_DATASET, "queue", NO_FIGURES, shown);
+  const figures = useShowcaseDatasetFigures(WHOLESALE_DATASET, kpiFigures(kpis), shown);
   return <ScenarioKpiBand label="Applications by queue" kpis={queueTiles(kpis, queues, figures)} />;
 }
 
@@ -672,7 +680,7 @@ const INITIAL_STATE: Partial<GridState> = {
  * sheet; Export writes the queue shown as CSV.
  */
 export function DataTableScenario05Example({ exportSink }: ExampleExportProps = {}): React.JSX.Element {
-  const source = useShowcaseDatasetSource(WHOLESALE_DATASET, WholesaleLineRowSchema);
+  const source = useShowcaseDatasetSource(WHOLESALE_DATASET, WholesaleLineRowSchema, { treeMatch: WHOLESALE_TREE_MATCH });
   const kpis = showcaseKpisOf(useShowcaseDatasetMeta(WHOLESALE_DATASET).kpis);
   const [last, setLast] = React.useState<DecisionUndo | null>(null);
   const port = useShowcaseRowCommands(onboardingWrites);

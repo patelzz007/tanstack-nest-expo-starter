@@ -539,7 +539,7 @@ const AS_MEASURED: SloOverride = { objective: null, window: null };
 export function DataTableScenario04Example(): React.JSX.Element {
   const [override, setOverride] = React.useState<SloOverride>(AS_MEASURED);
   const whatIf = whatIfOf(override);
-  const source = useOrderedShowcaseSource(useShowcaseDatasetSource(SLO_DATASET, SloRowSchema, whatIf), levelSorting);
+  const source = useOrderedShowcaseSource(useShowcaseDatasetSource(SLO_DATASET, SloRowSchema, { whatIf }), levelSorting);
   const kpis = showcaseKpisOf(useShowcaseDatasetMeta(SLO_DATASET).kpis);
   const port = useShowcaseRowCommands(sloWrites);
   const [last, setLast] = React.useState<SloUndo | null>(null);

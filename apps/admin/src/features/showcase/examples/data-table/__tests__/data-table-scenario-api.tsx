@@ -280,9 +280,9 @@ export function fixturesApi(datasets: ReadonlyMap<string, FixtureDataset>, answe
     meta: (id: string) => datasets.get(id)?.meta ?? null,
     facets: ({ datasetId, request }: AskedFacets) => facetsOf(rowsOf(datasetId), request),
     analytics: ({ datasetId, request, whatIf }: AskedAnalytics) => {
-      const meta = datasets.get(datasetId)?.meta;
-      if (meta === undefined) throw new Error(`No fixture dataset ${datasetId}`);
-      return analyticsOf(meta, slosUnder(rowsOf(datasetId), whatIf), request);
+      const dataset = datasets.get(datasetId);
+      if (dataset === undefined) throw new Error(`No fixture dataset ${datasetId}`);
+      return analyticsOf(dataset.meta, slosUnder(rowsOf(datasetId), whatIf), request, dataset.parentField ?? null);
     },
     export: ({ datasetId, request }) => {
       const meta = datasets.get(datasetId)?.meta;
