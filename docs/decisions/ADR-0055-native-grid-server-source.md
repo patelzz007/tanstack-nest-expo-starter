@@ -1,6 +1,6 @@
-# ADR-00XX: The native grid reads from a server source
+# ADR-0055: The native grid reads from a server source
 
-- **Status:** Proposed (#51 round 2; the number is a placeholder for the coordinator to assign)
+- **Status:** Accepted (2027-01-01, #51 round 2)
 - **Decided by:** Owner ("sorting, filtering & searching should be done on the server regardless of how many rows are
   there"; "Everything, Spreadsheet too"; for the phone: "Add that rebuild to this PR"). Agent: the native props, the
   read hook, the query-based selection and where the showcase's adapters live; the owner did not choose those

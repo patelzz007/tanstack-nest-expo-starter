@@ -55,9 +55,12 @@ Small implementation details are not here; they are in comments beside the code.
 | [ADR-0048](ADR-0048-data-grid-virtualisation.md)            | One grid renderer, virtualised with TanStack Virtual's core class                                                | Spec and agent        | Accepted               |
 | [ADR-0049](ADR-0049-nested-component-folders.md)            | Low-level components in `@repo/ui` may be nested folders                                                         | Owner                 | Accepted               |
 | [ADR-0050](ADR-0050-reui-data-grid-not-vendored.md)         | The ReUI data-grid is no longer vendored or synced                                                               | Owner                 | Accepted               |
-| [ADR-0051](ADR-0051-data-grid-import-export.md)             | The grid's import and export: one table document, a port per format                                              |
-| [ADR-0052](ADR-0052-data-grid-server-translation.md)        | The API translates grid queries from an allow-list into a typed predicate                                        |
-| [ADR-0053](ADR-0053-data-grid-performance-measurement.md)   | How the data grid's performance is measured                                                                      |
+| [ADR-0051](ADR-0051-data-grid-import-export.md)             | The grid's import and export: one table document, a port per format                                              | Owner and agent       | Accepted               |
+| [ADR-0052](ADR-0052-data-grid-server-translation.md)        | The API translates grid queries from an allow-list into a typed predicate                                        | Owner and agent       | Accepted               |
+| [ADR-0053](ADR-0053-data-grid-performance-measurement.md)   | How the data grid's performance is measured                                                                      | Owner and agent       | Accepted               |
+| [ADR-0054](ADR-0054-data-grid-queries-on-the-server.md)     | Every grid query runs on the server, and the showcase's data lives in the API                                    | Owner and agent       | Accepted               |
+| [ADR-0055](ADR-0055-native-grid-server-source.md)           | The native grid reads from a server source                                                                       | Owner and agent       | Accepted               |
+| [ADR-0056](ADR-0056-grid-engine-one-executor.md)            | `@repo/grid-engine` is the one executor of grid queries, and it runs only on the server                          | Owner and agent       | Accepted               |
 
 ## Reading them honestly
 
@@ -88,5 +91,5 @@ Use the next number and never reuse one. An accepted record is not rewritten: wh
 replaces it and set the old one to "Superseded by ADR-N". See
 [rule 49](../../rules/00-governance-and-agent-control/49-engineering-governance-grill-documentation-adr-plan-progress.md).
 
-ADR-0030 to ADR-0053 are new in the unmerged data grid PR (#51) and are not yet on `main`. Until that PR merges they are
+ADR-0030 to ADR-0056 are new in the unmerged data grid PR (#51) and are not yet on `main`. Until that PR merges they are
 drafts of the PR, so they are corrected in place, with "As built" sections, instead of being superseded.

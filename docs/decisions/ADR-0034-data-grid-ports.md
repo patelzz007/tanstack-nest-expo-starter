@@ -1,6 +1,8 @@
 # ADR-0034: Domain, ports and adapters: the data-source contract with CQRS read and write ports
 
-- **Status:** Accepted (2027-01-01, at the Phase 0 gate); built in Phases 1 and 3
+- **Status:** Accepted (2027-01-01, at the Phase 0 gate); built in Phases 1 and 3. Superseded in part: `data` and the
+  browser's query path by [ADR-0054](ADR-0054-data-grid-queries-on-the-server.md); the client evaluator, `sortGridRows`
+  and the local array ports by [ADR-0056](ADR-0056-grid-engine-one-executor.md). The ports themselves stand.
 - **Decided by:** Owner (answer 13: `packages/ui` gets a data-source port and `@repo/query` the adapter; answer 14: a
   router port filled by each app; answer 33: contracts in `@repo/contracts` with todos as the reference; answer 37:
   conflicts are reported and the consumer chooses; answer 38: exporting everything matching goes through a consumer

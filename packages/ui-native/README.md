@@ -37,7 +37,7 @@ JetBrains Mono in the mobile app).
 
 ## Tables read from a server
 
-The `DataTable` and the low-level `DataGrid` never sort, filter, search or page rows on the phone (#51, ADR-00XX
+The `DataTable` and the low-level `DataGrid` never sort, filter, search or page rows on the phone (#51, ADR-0055
 placeholder): the server does, and the table shows the page it answers.
 
 ```tsx

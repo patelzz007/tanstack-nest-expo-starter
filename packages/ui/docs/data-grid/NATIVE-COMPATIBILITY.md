@@ -21,7 +21,7 @@ boundary"; answer 19 "shared logic only"; answer 26 "show whatever the native si
 | `apps/mobile/src/runtime/grid-preferences-store.ts` (AsyncStorage)                     | No      | No            | Yes     |
 
 The native components keep their own look and controls (answer 19). Since #51 round 2 they read their rows from the
-server as the web grid does (ADR-00XX, placeholder number): the native `DataTable` takes a `source: GridQueryPort`,
+server as the web grid does (ADR-0055): the native `DataTable` takes a `source: GridQueryPort`,
 and a low-level `DataGrid` gets its page from `useDataGridSource`. What changed inside them is listed under
 Responsibilities.
 
@@ -165,7 +165,7 @@ From Hermes's own sources (`lib/Platform/Intl/PlatformIntlApple.mm`, `java/com/f
 - **The web `DataTable`'s views and renderers**: the native grid keeps its own TanStack feature bundle
   (`dataGridFeatures`) and its own cells. No native view lays out grouping, aggregation or pivot results; one that does
   reads them from the server's analytics endpoint, as the web does.
-- **Local sorting, filtering and search.** No native table sorts, filters or searches rows on the phone (ADR-00XX).
+- **Local sorting, filtering and search.** No native table sorts, filters or searches rows on the phone (ADR-0055).
 
 ## What the native table needs to read the API
 

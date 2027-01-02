@@ -193,6 +193,9 @@ Exit criterion: the same results for every supported operator on the client and 
   normalisation is idempotent; the evaluator agrees with a simplified tree.
   **Done** (query track): `planGridQuery` in `@repo/contracts`, `normalizeGridQuery`, `simplifyGridFilter`,
   `gridQueryKey` (the match identity) and `gridViewKey` (the whole view), the client evaluator and `sortGridRows`.
+  Round 2 removed the client evaluator and `sortGridRows`: every query runs on the server, in `@repo/grid-engine`
+  ([ADR-0054](../../decisions/ADR-0054-data-grid-queries-on-the-server.md),
+  [ADR-0056](../../decisions/ADR-0056-grid-engine-one-executor.md)).
 - **3.2 Features:** `filterBuilder()` (the `components/filters` builder connected), `quickFilters()`, `faceting()`
   (client counts; server facets through the read port), filter chips.
   **Logic done** (query track): quick filters, presets, filter commands, chips with removal paths, named filters, and

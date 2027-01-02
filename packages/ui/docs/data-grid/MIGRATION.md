@@ -145,7 +145,7 @@ source (next section).
 
 ## The native DataTable (`@repo/ui-native`)
 
-Since #51 round 2 the native `DataTable` reads its rows from the server (ADR-00XX, placeholder number): the owner's
+Since #51 round 2 the native `DataTable` reads its rows from the server (ADR-0055): the owner's
 rule that sorting, filtering, search and paging run on the server holds on the phone too. It has no local engine.
 
 | Old prop                                                              | Now                                                                                                                         |
