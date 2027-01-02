@@ -34,11 +34,10 @@ import {
   formatFileSize,
 } from "@/features/showcase/examples/data-table/data-table-recipe-file-browser";
 import {
-  advanceJobs,
   DataTableRecipeJobQueue,
-  INITIAL_JOBS,
   JOB_TICK_MS,
-  retryJob,
+  jobQueueWrites,
+  JOBS_DATASET,
 } from "@/features/showcase/examples/data-table/data-table-recipe-job-queue";
 import {
   DataTableRecipePermissionsMatrix,
@@ -229,8 +228,9 @@ describe("DataTableRecipePermissionsMatrix", () => {
 });
 
 describe("DataTableRecipeJobQueue", () => {
-  it("opens a job's log, retries a failed job, and moves the queue on every tick", async (): Promise<void> => {
-    await show(<DataTableRecipeJobQueue />);
+  it("opens a job's log, retries a failed job on the API, and asks the API to move the queue on every tick", async (): Promise<void> => {
+    const api = liveExamplesApi();
+    await show(<DataTableRecipeJobQueue />, api.Providers);
 
     // Only the failed job has a menu: Retry is offered on failed rows only.
     expect(screen.getAllByRole("button", { name: /^Actions for/u })).toHaveLength(1);
@@ -243,27 +243,61 @@ describe("DataTableRecipeJobQueue", () => {
     expect(within(log).getByText("Out of memory at 52%")).toBeTruthy();
     expect(within(log).getByText("Retried")).toBeTruthy();
 
+    expect(api.rows(JOBS_DATASET).find((row) => row["id"] === "j-4")?.["state"]).toBe("queued");
+
     await waitFor(
       (): void => {
         expect(screen.getByText("40%")).toBeTruthy();
       },
       { timeout: JOB_TICK_MS * 3 },
     );
+    expect(api.rows(JOBS_DATASET).find((row) => row["id"] === "j-1")?.["progress"]).toBe(40);
   });
 
-  it("starts the first queued job once none runs, and finishes a job at 100", () => {
-    // Both running jobs finish within 13 ticks (from 35% and 70%, 5% a tick); the 14th starts the queued one.
-    let started = [...INITIAL_JOBS];
-    for (let tick = 0; tick < 14; tick += 1) started = advanceJobs(started);
-    expect(started.find((job) => job.id === "j-3")?.state).toBe("running");
-    expect(started.find((job) => job.id === "j-3")?.attempts).toBe(1);
+  it("stops asking for ticks once the API says the queue has nothing left to run, and asks again after a retry", async (): Promise<void> => {
+    const ticks: string[] = [];
+    const api = liveExamplesApi({
+      advanceJobs: ({ datasetId }) => {
+        ticks.push(datasetId);
+        return { jobs: [] };
+      },
+    });
+    await show(<DataTableRecipeJobQueue />, api.Providers);
+    await waitFor(
+      (): void => {
+        expect(ticks).toHaveLength(1);
+      },
+      { timeout: JOB_TICK_MS * 2 },
+    );
+    await new Promise((resolve): void => {
+      setTimeout(resolve, JOB_TICK_MS * 1.5);
+    });
+    expect(ticks).toHaveLength(1);
 
-    expect(started.find((job) => job.id === "j-2")?.state).toBe("done");
+    await pickRowAction("Actions for Rebuild search index", "Retry");
+    await waitFor(
+      (): void => {
+        expect(ticks).toHaveLength(2);
+      },
+      { timeout: JOB_TICK_MS * 2 },
+    );
   });
 
-  it("retries only a failed job", () => {
-    expect(retryJob(INITIAL_JOBS, "j-4").find((job) => job.id === "j-4")?.state).toBe("queued");
-    expect(retryJob(INITIAL_JOBS, "j-5").find((job) => job.id === "j-5")?.state).toBe("done");
+  it("sends a tick and a retry as the API's own steps, and no other row action", () => {
+    const told: number[] = [];
+    const [tick] =
+      jobQueueWrites({ type: "tick", commandId: "t-1" }, (changed): void => {
+        told.push(changed);
+      }) ?? [];
+    expect(tick).toMatchObject({ kind: "advanceJobs", datasetId: JOBS_DATASET });
+    if (tick?.kind === "advanceJobs") tick.onAdvanced({ jobs: [{ rowId: "j-1", version: 2 }] });
+    expect(told).toEqual([1]);
+    expect(
+      jobQueueWrites({ type: "row.action", commandId: "r-1", actionId: "retry", rowId: "j-4" }, (): void => undefined),
+    ).toEqual([{ kind: "retryJob", datasetId: JOBS_DATASET, rowId: "j-4" }]);
+    expect(
+      jobQueueWrites({ type: "row.action", commandId: "r-2", actionId: "other", rowId: "j-4" }, (): void => undefined),
+    ).toBeNull();
   });
 });
 

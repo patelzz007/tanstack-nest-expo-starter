@@ -362,7 +362,7 @@
   {
     "id": "c-data-table-recipe-job-queue",
     "label": "Job Queue",
-    "description": "Running jobs advance every second. Open a job to see its live log in a side sheet; a failed job's row menu offers Retry. Best for background work.",
+    "description": "Running jobs advance every second on the API. Open a job to see its live log in a side sheet; a failed job's row menu offers Retry. Best for background work.",
     "file": "data-table-recipe-job-queue",
     "export": "DataTableRecipeJobQueue",
     "group": "Recipes: workflows"

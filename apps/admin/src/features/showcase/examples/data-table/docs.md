@@ -302,7 +302,7 @@ Recipes are whole screens built only from the public features: the table draws t
 | Analytics | Heatmap, Cohort Retention, Conditional Formatting, Production Dashboard, KPIs With Sparklines, Anomaly Investigation, Comparison, Live Status, Deployments, Log Viewer                               |
 | Workflows | People Directory, Job Queue, Tree Variants, File Browser, Inventory Allocation (on `Spreadsheet`), Permissions Matrix, Change Review, CSV Import, Schedule Matrix (on `Spreadsheet`), Animated Icons |
 
-The job queue shows `RowAction.visible`: Retry is offered on failed jobs only, and each job opens in a side sheet that stays open while the queue ticks.
+The job queue shows `RowAction.visible`: Retry is offered on failed jobs only, and each job opens in a side sheet that stays open while the queue ticks. The queue is the API's: each second the table asks it for a tick (`POST /showcase-datasets/background-jobs/jobs/advance`), which moves running jobs on and starts the next queued one, and Retry asks it to queue a failed job again. The table stops asking once the API says nothing is left to run.
 
 ```showcase-example
 c-data-table-recipe-job-queue

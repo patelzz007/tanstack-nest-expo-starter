@@ -18,6 +18,7 @@ import {
   GridTreeQuerySchema,
   gridContract,
   type ShowcaseDatasetMeta,
+  type ShowcaseJobsAdvanced,
   type ShowcaseRow,
   type ShowcaseRowAdd,
   ShowcaseRowAddSchema,
@@ -163,6 +164,10 @@ export interface ShowcaseAnswers {
     readonly datasetId: string;
     readonly release: ShowcaseVisitRelease;
   }) => ShowcaseVisitsReleased;
+  /** How a tick of a job queue ends: the jobs it changed. */
+  readonly advanceJobs?: (asked: { readonly datasetId: string }) => ShowcaseJobsAdvanced;
+  /** How a retry of a job ends: its version, or a refusal of a job that has not failed. */
+  readonly retryJob?: (asked: { readonly datasetId: string; readonly rowId: string }) => ShowcaseRowVersion | "VALIDATION_FAILED";
 }
 
 /** What a test that does not say answers: no rows, so an example renders its empty table. */
@@ -187,6 +192,8 @@ const COPY_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/rows\/([^/]+)\/(copy|rest
 const MOVE_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/rows\/([^/]+)\/move$/u;
 const BOOK_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/visits\/book$/u;
 const RELEASE_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/visits\/release$/u;
+const ADVANCE_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/jobs\/advance$/u;
+const RETRY_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/jobs\/([^/]+)\/retry$/u;
 
 /** The answer to a call the fake was not told about. */
 const unknown = (call: ReceivedCall): Response => failure("NOT_FOUND", `No fake for ${call.method} ${call.path}`);
@@ -305,6 +312,22 @@ function visitAnswer(call: ReceivedCall, answers: ShowcaseAnswers): Response {
   if (call.method === "POST" && released !== undefined && answers.releaseVisits !== undefined) {
     const release = ShowcaseVisitReleaseSchema.parse(call.body);
     return success(showcaseDatasets.releaseVisits, answers.releaseVisits({ datasetId: released, release }));
+  }
+  return jobAnswer(call, answers);
+}
+
+/** The answer to a tick of a job queue or a job's retry, when the test gives one; else a 404. */
+function jobAnswer(call: ReceivedCall, answers: ShowcaseAnswers): Response {
+  const advanced = ADVANCE_PATH.exec(call.path)?.at(1);
+  if (call.method === "POST" && advanced !== undefined && answers.advanceJobs !== undefined) {
+    return success(showcaseDatasets.advanceJobs, answers.advanceJobs({ datasetId: advanced }));
+  }
+  const [, retriedIn, retriedRow] = RETRY_PATH.exec(call.path) ?? [];
+  if (call.method === "POST" && retriedIn !== undefined && retriedRow !== undefined && answers.retryJob !== undefined) {
+    const ended = answers.retryJob({ datasetId: retriedIn, rowId: decodeURIComponent(retriedRow) });
+    return ended === "VALIDATION_FAILED"
+      ? failure("VALIDATION_FAILED", "Only a failed job can be retried")
+      : success(showcaseDatasets.retryJob, ended);
   }
   return unknown(call);
 }

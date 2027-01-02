@@ -4,9 +4,9 @@
 // leave. Reads answer as `examplesApi` does, over the rows as they are now; the matching rows of a bulk change are found
 // by the API's own executor (@repo/grid-engine). A test may replace any answer, to refuse a write say.
 
-import type { GridPage, ShowcaseRow, ShowcaseRowVersion } from "@repo/contracts";
+import type { GridPage, ShowcaseJobsAdvanced, ShowcaseRow, ShowcaseRowVersion } from "@repo/contracts";
 import { recordCatalog, selectRows } from "@repo/grid-engine";
-import type { z } from "zod";
+import { z } from "zod";
 
 import {
   type AskedAdd,
@@ -159,7 +159,50 @@ function writeAnswers(datasetOf: (datasetId: string) => LiveDataset): ShowcaseAn
     },
     restore: ({ datasetId, rowId }) => datasetOf(datasetId).restore(rowId) ?? "NOT_FOUND",
     move: (asked: AskedMove) => moveAnswer(datasetOf(asked.datasetId), asked),
+    advanceJobs: ({ datasetId }) => advanceAnswer(datasetOf(datasetId)),
+    retryJob: ({ datasetId, rowId }) => {
+      const dataset = datasetOf(datasetId);
+      const found = dataset.find(rowId);
+      if (found?.row["state"] !== "failed") return "VALIDATION_FAILED";
+      return dataset.replace(found.position, {
+        ...found.row,
+        state: "queued",
+        progress: 0,
+        log: [...logOf(found.row), "Retried"],
+      });
+    },
   };
+}
+
+/** A job's log, or none. */
+function logOf(row: ShowcaseRow): Cell[] {
+  const log = row["log"];
+  return log === null || log === undefined || Object.getPrototypeOf(log) !== Array.prototype
+    ? []
+    : [...z.array(z.json()).parse(log)];
+}
+
+/** A tick of a job queue, as the API makes it: running jobs 5 points on and done at 100, else the first queued starts. */
+function advanceAnswer(dataset: LiveDataset): ShowcaseJobsAdvanced {
+  const running = dataset.rows.filter((row: ShowcaseRow): boolean => row["state"] === "running");
+  const queued = running.length === 0 ? dataset.rows.find((row: ShowcaseRow): boolean => row["state"] === "queued") : undefined;
+  const changed = running.map((row: ShowcaseRow): ShowcaseRow => {
+    const progress = Math.min(100, Number(row["progress"]) + 5);
+    return progress === 100 ? { ...row, progress, state: "done", log: [...logOf(row), "Finished"] } : { ...row, progress };
+  });
+  if (queued !== undefined) {
+    changed.push({
+      ...queued,
+      state: "running",
+      attempts: Number(queued["attempts"]) + 1,
+      log: [...logOf(queued), "Started on worker-1"],
+    });
+  }
+  const jobs = changed.map((row: ShowcaseRow): ShowcaseRowVersion => {
+    const found = dataset.find(dataset.idOf(row));
+    return found === undefined ? { rowId: dataset.idOf(row), version: 1 } : dataset.replace(found.position, row);
+  });
+  return { jobs };
 }
 
 /** A move in the manual order, as the API makes it: before a row or last, every place numbered again from 1. */

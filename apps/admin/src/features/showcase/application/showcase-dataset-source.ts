@@ -53,6 +53,10 @@ import {
   type ShowcaseRowRestoreInput,
   showcaseVisitsBook,
   type ShowcaseVisitsBookInput,
+  showcaseJobRetry,
+  type ShowcaseJobRetryInput,
+  showcaseJobsAdvance,
+  type ShowcaseJobsAdvanceInput,
   showcaseVisitsRelease,
   type ShowcaseVisitsReleaseInput,
   useApiClient,
@@ -237,7 +241,8 @@ export function useShowcaseDatasetAnalytics<TRow>(
  * (`"copy"`), a removed row put back (`"restore"`), a row moved in a manual order (`"move"`), or the same change of
  * every row a filter and search match (`"changeMatching"`, the "all matching" of a bulk action); and on a visit plan, a booking of the visits
  * still to book (`"bookVisits"`) or the release of booked ones (`"releaseVisits"`), domain commands whose figures the
- * API works out again.
+ * API works out again; and on a job queue, a tick (`"advanceJobs"`) or a failed job's retry (`"retryJob"`), whose
+ * steps the API takes.
  */
 export type ShowcaseRowWrite =
   | (ShowcaseRowChangeInput & { readonly kind?: "change" })
@@ -248,7 +253,9 @@ export type ShowcaseRowWrite =
   | (ShowcaseRowMoveInput & { readonly kind: "move" })
   | (ShowcaseRowsChangeMatchingInput & { readonly kind: "changeMatching" })
   | (ShowcaseVisitsBookInput & { readonly kind: "bookVisits" })
-  | (ShowcaseVisitsReleaseInput & { readonly kind: "releaseVisits" });
+  | (ShowcaseVisitsReleaseInput & { readonly kind: "releaseVisits" })
+  | (ShowcaseJobsAdvanceInput & { readonly kind: "advanceJobs" })
+  | (ShowcaseJobRetryInput & { readonly kind: "retryJob" });
 
 /** The call of one write. */
 function writeOf(api: Api, write: ShowcaseRowWrite): GridChange {
@@ -272,6 +279,10 @@ function writeOf(api: Api, write: ShowcaseRowWrite): GridChange {
       return showcaseVisitsBook(api, write);
     case "releaseVisits":
       return showcaseVisitsRelease(api, write);
+    case "advanceJobs":
+      return showcaseJobsAdvance(api, write);
+    case "retryJob":
+      return showcaseJobRetry(api, write);
   }
 }
 
