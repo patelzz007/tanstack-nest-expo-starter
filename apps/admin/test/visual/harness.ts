@@ -99,8 +99,12 @@ export async function openExample(page: Page, example: ShowcaseExample, theme: T
 
 /** Picks `density` in the example's own density menu, as a reader would. */
 export async function setDensity(page: Page, preview: Locator, density: GridDensity): Promise<void> {
-  await preview.getByRole("button", { name: DENSITY_MENU.trigger, exact: true }).click();
-  await page.getByRole("menuitemradio", { name: DENSITY_MENU.names[density], exact: true }).click();
+  // With the keyboard, as a reader may: the examples above go live as the page settles and move this one, so a click
+  // at the trigger's place could land beside it. The table has its rows first.
+  await expect(preview.locator('[data-slot="data-table-root"]:not([aria-busy])')).toHaveCount(1);
+  await preview.getByRole("button", { name: DENSITY_MENU.trigger, exact: true }).press("Enter");
+  await expect(page.getByRole("menu")).toHaveCount(1);
+  await page.getByRole("menuitemradio", { name: DENSITY_MENU.names[density], exact: true }).press("Enter");
   // The item closes the menu as it picks, and the table marks its root with the density it now has.
   await expect(page.getByRole("menu")).toHaveCount(0);
   await expect(preview.locator(`[data-slot="data-table-root"][data-density="${density}"]`)).toHaveCount(1);
