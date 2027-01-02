@@ -1,4 +1,11 @@
-import { contract, GridBulkOutcomeSchema, gridContract, type GridSelectionScope, type Todo } from "@repo/contracts";
+import {
+  type ApiRefusal,
+  contract,
+  GridBulkOutcomeSchema,
+  gridContract,
+  type GridSelectionScope,
+  type Todo,
+} from "@repo/contracts";
 import type { GridCommandBase, GridCommandPort } from "@repo/ui-kit-logic";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -212,5 +219,17 @@ describe("gridBulkChange", () => {
   it("rejects without row issues when the server refuses the request itself", async () => {
     const { port } = bulkPort(() => failure("VALIDATION_FAILED", "Bad", { "body.selection": ["Too many"] }));
     expect(await port.execute(command, {})).toEqual({ kind: "rejected", commandId: "b1", reason: "Bad", issues: [] });
+  });
+
+  it("keeps the server's code for why it refused, for the grid to say it in its reader's language", async () => {
+    const refusal: ApiRefusal = { code: "unreadable-match", field: "secret" };
+    const { port } = bulkPort(() => failure("VALIDATION_FAILED", "The rows could not be found", {}, refusal));
+    expect(await port.execute(command, {})).toEqual({
+      kind: "rejected",
+      commandId: "b1",
+      reason: "The rows could not be found",
+      issues: [],
+      because: refusal,
+    });
   });
 });

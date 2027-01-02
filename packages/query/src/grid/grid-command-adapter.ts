@@ -10,7 +10,7 @@
 //
 // Only types come from `@repo/ui-kit-logic`, so the built package needs nothing of it at run time.
 
-import type { EndpointInput, GridBulkOutcome } from "@repo/contracts";
+import type { ApiRefusal, EndpointInput, GridBulkOutcome } from "@repo/contracts";
 import type { GridCallOptions, GridCommandBase, GridCommandIssue, GridCommandPort, GridCommandResult } from "@repo/ui-kit-logic";
 import { MutationObserver, type QueryClient } from "@tanstack/react-query";
 
@@ -30,6 +30,8 @@ export interface GridChangeFailure {
   readonly kind: "conflict" | "rejected";
   readonly issues: readonly GridCommandIssue[];
   readonly reason: string;
+  /** Why, as the API's code for it, when it gave one. */
+  readonly because?: ApiRefusal;
 }
 
 /**
@@ -118,7 +120,13 @@ async function sendOne(change: GridChange, queryClient: QueryClient, toast: bool
   } catch (thrown) {
     const error = toRequestError(thrown);
     const kind = error.code === "CONFLICT" ? "conflict" : "rejected";
-    return { kind, issues: issuesOf(error, change.target), reason: error.message };
+    const { refusal } = error;
+    return {
+      kind,
+      issues: issuesOf(error, change.target),
+      reason: error.message,
+      ...(refusal === null ? {} : { because: refusal }),
+    };
   }
 }
 
@@ -156,7 +164,9 @@ export function createGridCommandAdapter<TCommand extends GridCommandBase<string
       }
       const first = failures.at(0);
       if (first === undefined) return { kind: "applied", commandId };
-      return { kind: "rejected", commandId, reason: first.reason, issues: failures.flatMap((failure) => failure.issues) };
+      const issues = failures.flatMap((failure) => failure.issues);
+      const { reason, because } = first;
+      return { kind: "rejected", commandId, reason, issues, ...(because === undefined ? {} : { because }) };
     },
   };
 }

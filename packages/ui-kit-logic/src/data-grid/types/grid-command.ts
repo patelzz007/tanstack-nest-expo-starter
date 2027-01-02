@@ -3,6 +3,8 @@
 // through the read port. The concrete commands, transactions and history are the sheet track's (ADR-0046); this file
 // holds the base types every command and handler shares.
 
+import type { ApiRefusal } from "@repo/contracts";
+
 /** What every command carries: what it is, and an id that names it once (for history, retries and conflicts). */
 export interface GridCommandBase<TType extends string> {
   readonly type: TType;
@@ -28,6 +30,8 @@ export interface GridCommandRejected {
   readonly commandId: string;
   readonly reason: string;
   readonly issues: readonly GridCommandIssue[];
+  /** Why, as a code the grid says in its reader's language (`reason` is the server's English); none when unknown. */
+  readonly because?: ApiRefusal;
 }
 
 /** A value one cell holds: text, a finite number, a boolean, or `null` for an empty cell. */

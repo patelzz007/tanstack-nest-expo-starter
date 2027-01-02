@@ -6,6 +6,8 @@
 // Pure and immutable; keyed by cell, so the newest write of a cell is the one that counts, and an answer for an older
 // write of the same cell changes nothing on screen.
 
+import type { ApiRefusal } from "@repo/contracts";
+
 import type { GridCommandResult } from "../types/grid-command";
 import { areGridEditValuesEqual, type GridEditCell, gridEditCellKey, type GridEditValue } from "./edit-value";
 
@@ -24,7 +26,7 @@ export interface GridCellEditWrite {
 
 /** Why a cell's last write did not stick. */
 export type GridCellFailure =
-  | { readonly kind: "rejected"; readonly reason: string }
+  | { readonly kind: "rejected"; readonly reason: string; readonly because?: ApiRefusal }
   | { readonly kind: "conflict"; readonly reason: string }
   | { readonly kind: "unavailable" };
 
@@ -72,7 +74,7 @@ function failureOf(result: GridCommandResult | null): GridCellFailure | null {
     case "applied":
       return null;
     case "rejected":
-      return { kind: "rejected", reason: result.reason };
+      return { kind: "rejected", reason: result.reason, ...(result.because === undefined ? {} : { because: result.because }) };
     case "conflict":
       return { kind: "conflict", reason: result.conflicts.at(0)?.message ?? "" };
   }

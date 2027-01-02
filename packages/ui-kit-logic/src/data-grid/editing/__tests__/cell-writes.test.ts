@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { gridApplied, gridConflict, gridRejected } from "../../types/grid-command";
+import { gridApplied, gridConflict, type GridCommandResult, gridRejected } from "../../types/grid-command";
 import {
   beginGridCellWrite,
   dismissGridCellFailure,
@@ -46,6 +46,16 @@ describe("optimistic cell writes", () => {
     expect(outcome).toMatchObject({ kind: "failed", failure: { kind: "rejected", reason: "Title is locked" } });
     expect(gridCellShownValue(state, cell, "Old")).toBe("Old");
     expect(gridCellFailure(state, cell)).toEqual({ kind: "rejected", reason: "Title is locked" });
+  });
+
+  it("keep the server's code for why a write was refused, for the cell to say it in its own words", () => {
+    const refused: GridCommandResult = { ...gridRejected("c1", "This row does not exist"), because: { code: "row-gone" } };
+    const { state } = settleGridCellWrite(pending(), "c1", refused);
+    expect(gridCellFailure(state, cell)).toEqual({
+      kind: "rejected",
+      reason: "This row does not exist",
+      because: { code: "row-gone" },
+    });
   });
 
   it("roll back a write that could not be sent", () => {
