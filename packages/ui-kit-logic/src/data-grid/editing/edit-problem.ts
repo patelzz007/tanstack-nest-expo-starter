@@ -3,8 +3,9 @@
 // language on screen. Only a consumer's own check speaks for itself, with `custom`.
 //
 // A column checks its value with a zod schema, a function, or both (schema first). A schema's built-in checks become
-// the codes below, so "at least 3 characters" is said in Malay under a Malay pack; a refinement (`.refine(…, "…")`)
-// carries the consumer's own message, which is theirs to translate.
+// the codes below, so "at least 3 characters" is said in Malay under a Malay pack; a refinement (`.refine(…, "…")`),
+// or a built-in check given its own words (`.min(1, { error: "Enter a title" })`), carries the consumer's own message,
+// which is theirs to translate.
 
 import { z } from "zod";
 
@@ -96,11 +97,34 @@ export function gridEditProblemOfIssue(issue: z.core.$ZodIssue, value: GridEditV
   }
 }
 
-/** The first problem `rule` finds with `value`, or `null` when the value may be written. */
+/**
+ * The words a parse gives a check that has none of its own. A schema's own words come before a parse's (zod's order),
+ * so an issue with any other message says what the schema told it to; a blank is a plain refusal.
+ */
+const NO_OWN_WORDS = " ";
+
+/** The first issue `schema` finds with `value`, with a blank for a check that has no words of its own. */
+function firstIssue(schema: z.ZodType<GridEditValue> | undefined, value: GridEditValue): z.core.$ZodIssue | undefined {
+  const parsed = schema?.safeParse(value, { error: (): string => NO_OWN_WORDS });
+  return parsed === undefined || parsed.success ? undefined : parsed.error.issues.at(0);
+}
+
+/** Whether an issue says what its schema told it to: a refinement's words, or a built-in check's own. */
+function hasOwnWords(issue: z.core.$ZodIssue): boolean {
+  return issue.code !== "custom" && issue.message !== NO_OWN_WORDS;
+}
+
+/**
+ * The first problem `rule` finds with `value`, or `null` when the value may be written. An emptied cell is also read
+ * as empty text, so a text schema's own words for empty text (`min(1, { error: "Enter a title" })`) say why.
+ */
 export function validateGridEditValue(value: GridEditValue, rule: GridEditRule): GridEditProblem | null {
-  const parsed = rule.schema?.safeParse(value);
-  const issue = parsed === undefined || parsed.success ? undefined : parsed.error.issues.at(0);
-  if (issue !== undefined) return gridEditProblemOfIssue(issue, value);
+  const issue = firstIssue(rule.schema, value);
+  if (issue !== undefined) {
+    const blank = value === null ? firstIssue(rule.schema, "") : undefined;
+    if (blank !== undefined && hasOwnWords(blank)) return customOf(blank.message);
+    return hasOwnWords(issue) ? customOf(issue.message) : gridEditProblemOfIssue(issue, value);
+  }
   const message = rule.validate?.(value) ?? null;
   return message === null ? null : customOf(message);
 }

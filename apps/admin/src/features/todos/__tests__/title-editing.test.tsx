@@ -81,14 +81,14 @@ describe("a todo's title", () => {
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 
-  it("is not sent when it is empty, and the cell says why", async () => {
+  it("is not sent when it is empty, and the cell says why in the contract's words", async () => {
     const { server } = await openPage();
 
     await retitle(milk.id, " ");
 
     const editor = screen.getByRole("textbox", { name: "Title of Buy milk" });
     expect(editor.getAttribute("aria-invalid")).toBe("true");
-    expect(document.getElementById(editor.getAttribute("aria-describedby") ?? "")?.textContent).toBe("Enter a value.");
+    expect(document.getElementById(editor.getAttribute("aria-describedby") ?? "")?.textContent).toBe("Enter a title");
     expect(sentTitles(server)).toEqual([]);
   });
 

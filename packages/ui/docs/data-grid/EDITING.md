@@ -34,7 +34,8 @@ model: `editing()` edits typed values, one cell at a time, through a command por
     - Money is in minor units, using the ISO 4217 exponent of each currency (big.js; no floating-point rounding).
     - A picked day is read in the viewer's time zone. An instant keeps its previous time of day.
   - `edit-problem.ts`: why a value is refused, as codes with the numbers they need. A zod schema's issues map onto the
-    codes, so the packs can word them.
+    codes, so the packs can word them. A check the schema gave its own words (`.min(1, { error: "Enter a title" })`)
+    says them instead, as a refinement does; an emptied cell is also read as empty text for them.
   - `cell-writes.ts`: the optimistic layer.
     - A write shows at once and stays pending until its answer comes.
     - An applied write stays shown until the rows catch up.

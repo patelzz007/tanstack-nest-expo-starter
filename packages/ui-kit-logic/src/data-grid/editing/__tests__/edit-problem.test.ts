@@ -47,6 +47,15 @@ describe("validating an edit", () => {
     expect(long).toEqual({ code: "custom", message: "x".repeat(GRID_MAX_EDIT_MESSAGE_LENGTH) });
   });
 
+  it("says a built-in check in the schema's own words when it gives some, as the contract's title does", () => {
+    const title = z.string().trim().min(1, { error: "Enter a title" }).max(5, { error: "Too long a title" });
+    expect(problemOf(title, "  ")).toEqual({ code: "custom", message: "Enter a title" });
+    expect(problemOf(title, "abcdefg")).toEqual({ code: "custom", message: "Too long a title" });
+    expect(problemOf(z.string().trim().min(1), "  ")).toEqual({ code: "required" });
+    expect(validateGridEditValue(null, { schema: title })).toEqual({ code: "custom", message: "Enter a title" });
+    expect(validateGridEditValue(null, { schema: z.string().min(1) })).toEqual({ code: "required" });
+  });
+
   it("checks the schema before the function", () => {
     expect(validateGridEditValue("", { schema: z.string().min(1), validate: () => "never asked" })).toEqual({ code: "required" });
   });
