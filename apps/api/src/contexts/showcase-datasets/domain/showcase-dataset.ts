@@ -98,6 +98,8 @@ export interface DatasetDefinition {
   readonly afterWrite?: DatasetWriteRule | null;
   /** The rule every written row must keep, such as a limit a manager must approve past; none by default. */
   readonly guard?: DatasetWriteGuard | null;
+  /** The rule that works other rows out again after a write, such as a parent's score from its children's; none by default. */
+  readonly rollUp?: DatasetRollUp | null;
 }
 
 /**
@@ -112,6 +114,17 @@ export type DatasetWriteRule = (row: DatasetRow, changed: ReadonlySet<string>) =
  * be stored breaks it, and no entry when it does not. A row that breaks it is not written.
  */
 export type DatasetWriteGuard = (row: DatasetRow) => ReadonlyMap<string, string>;
+
+/**
+ * A domain rule over other rows than the one written, such as a tree whose parents are scored from their children:
+ * `refused` answers, by field, why a write that sets `changed` on `row` is not made (a field the rule works out for
+ * that row), and `above` the rows it works out again over `rows`, the dataset after a write of `from` (changed,
+ * added, copied, removed or put back). Each row it answers replaces the row of its id, at its next version.
+ */
+export interface DatasetRollUp {
+  readonly refused: (row: DatasetRow, changed: ReadonlySet<string>) => ReadonlyMap<string, string>;
+  readonly above: (rows: readonly DatasetRow[], from: DatasetRow) => readonly DatasetRow[];
+}
 
 /** A dataset that breaks its own rules: a mistake in the stored data, found when it is loaded. */
 export class DatasetDefinitionError extends Error {
@@ -173,6 +186,7 @@ export class ShowcaseDataset {
   public readonly fields: readonly DatasetField[];
   private readonly afterWrite: DatasetWriteRule | null;
   private readonly guard: DatasetWriteGuard | null;
+  private readonly rollUp: DatasetRollUp | null;
   private readonly current: DatasetRow[];
   private readonly positions = new Map<string, number>();
   private readonly versions = new Map<string, number>();
@@ -196,6 +210,7 @@ export class ShowcaseDataset {
     rows,
     afterWrite = null,
     guard = null,
+    rollUp = null,
   }: DatasetDefinition) {
     this.id = id;
     this.rowId = rowId;
@@ -204,6 +219,7 @@ export class ShowcaseDataset {
     this.fields = fields;
     this.afterWrite = afterWrite;
     this.guard = guard;
+    this.rollUp = rollUp;
     for (const field of fields) this.byName.set(field.name, field);
     if (!this.byName.has(rowId)) throw new DatasetDefinitionError(`The id field ${rowId} is not a field of ${id}`);
     if (parentField !== null && (parentField === rowId || this.byName.get(parentField)?.kind !== "text")) {
@@ -250,12 +266,15 @@ export class ShowcaseDataset {
 
     const issues = this.changeIssues(changes);
     if (issues.size > 0) return { kind: "rejected", issues };
+    const refused = this.rollUp?.refused(row, new Set(changes.keys())) ?? new Map<string, string>();
+    if (refused.size > 0) return { kind: "rejected", issues: refused };
 
     const next = this.written({ ...row, ...storedValues(changes) }, changes.keys());
     const broken = this.brokenRules(next);
     if (broken.size > 0) return { kind: "rejected", issues: broken };
     this.current.splice(position, 1, next);
     this.versions.set(rowId, now + 1);
+    this.rolledUp(next);
     return { kind: "applied", version: now + 1 };
   }
 
@@ -348,7 +367,9 @@ export class ShowcaseDataset {
     row[this.rowId] = idField?.kind === "number" ? Number(id) : id;
     this.positions.set(id, this.current.length);
     this.issued.add(id);
-    this.current.push(this.written(row, values.keys()));
+    const added = this.written(row, values.keys());
+    this.current.push(added);
+    this.rolledUp(added);
     return { kind: "applied", rowId: id, version: 1 };
   }
 
@@ -365,6 +386,7 @@ export class ShowcaseDataset {
     this.positions.delete(rowId);
     this.versions.delete(rowId);
     this.reindexFrom(position);
+    this.rolledUp(row);
     return { kind: "applied" };
   }
 
@@ -380,6 +402,7 @@ export class ShowcaseDataset {
     this.current.splice(position, 0, held.row);
     this.versions.set(rowId, held.version + 1);
     this.reindexFrom(position);
+    this.rolledUp(held.row);
     return { kind: "applied", rowId, version: held.version + 1 };
   }
 
@@ -412,7 +435,9 @@ export class ShowcaseDataset {
     copied[this.rowId] = idField?.kind === "number" ? Number(id) : id;
     this.positions.set(id, this.current.length);
     this.issued.add(id);
-    this.current.push(this.written(copied, changes.keys()));
+    const written = this.written(copied, changes.keys());
+    this.current.push(written);
+    this.rolledUp(written);
     return { kind: "applied", rowId: id, version: 1 };
   }
 
@@ -428,6 +453,16 @@ export class ShowcaseDataset {
   /** Why a row as it would be written breaks the dataset's guard, by field; none when it keeps it or there is none. */
   private brokenRules(row: DatasetRow): ReadonlyMap<string, string> {
     return this.guard === null ? new Map() : this.guard(row);
+  }
+
+  /** Works out again, by the dataset's roll-up, the rows a write of `from` moves; each that changed goes to its next version. */
+  private rolledUp(from: DatasetRow): void {
+    if (this.rollUp === null) return;
+    for (const row of this.rollUp.above(this.current, from)) {
+      this.revise(idOf(row, this.rowId), (held: DatasetRow): DatasetRow | null =>
+        JSON.stringify(held) === JSON.stringify(row) ? null : row,
+      );
+    }
   }
 
   /** A written row after the dataset's write rule, told the fields the write set; as it is when there is none. */

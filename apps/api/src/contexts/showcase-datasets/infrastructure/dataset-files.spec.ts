@@ -18,6 +18,7 @@ import {
   MobileStaffRowSchema,
 } from "@repo/contracts/showcase/mobile";
 
+import { scoreRollUp } from "../domain/score-roll-up.js";
 import { withVisitFigures } from "../domain/service-visit-plan.js";
 // The stored datasets themselves: every file of data/ loads, every size of it is served, its allow-list makes a grid
 // catalog, and its first rows and workbook are still the ones the admin's seeded generators made. The fingerprints are
@@ -233,6 +234,16 @@ describe("the stored showcase datasets", () => {
         doors.reduce((sum, door) => sum + door.monthlyVolume, 0),
         application.id,
       ).toBe(application.monthlyVolume);
+    }
+  });
+
+  it("hold a scorecard whose every node above a KPI is its roll-up, scored by weight", async () => {
+    const rows = (await repository.find("strategy-scorecard"))?.dataset.rows() ?? [];
+    const rollUp = scoreRollUp("parentId", "id");
+
+    expect(rows).toHaveLength(43);
+    for (const kpi of rows.filter((row) => row["kind"] === "kpi")) {
+      for (const node of rollUp.above(rows, kpi)) expect(rows, String(node["id"])).toContainEqual(node);
     }
   });
 

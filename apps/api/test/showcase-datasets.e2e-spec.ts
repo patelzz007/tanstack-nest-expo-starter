@@ -606,6 +606,73 @@ describe("the showcase datasets (e2e)", () => {
       });
     });
 
+    it("scores a scorecard's nodes above a KPI whose score changes, and its overall score with them", async () => {
+      /** The overall score: the perspectives' scores weighted by their weights, worked out by the API. */
+      const overall = async (): Promise<object | null | undefined> => {
+        const answer = parseOutput(
+          showcaseDatasets.analytics,
+          (
+            await call("strategy-scorecard/analytics", "QUERY", {
+              kind: "groups",
+              match: {
+                filter: {
+                  kind: "group",
+                  combinator: "and",
+                  children: [{ kind: "condition", field: "kind", operator: "eq", value: "perspective" }],
+                },
+                search: "",
+              },
+              levels: [],
+              measures: [
+                {
+                  id: "score",
+                  field: "score",
+                  aggregations: ["weightedAverage"],
+                  scale: 1,
+                  rounding: "half-even",
+                  weightField: "weight",
+                },
+              ],
+              rowSorting: [],
+              grandTotal: true,
+              expansion: { default: "collapsed", except: [] },
+              pageSizes: [1],
+              groupPageSizes: [],
+              cursors: [],
+            })
+          ).json,
+        );
+        return answer.kind === "groups" ? answer.total?.aggregates.at(0)?.value : null;
+      };
+      const level = async (parentId: string | null): Promise<readonly Record<string, z.core.util.JSONType>[]> =>
+        parseOutput(
+          showcaseDatasets.page,
+          (
+            await call("strategy-scorecard", "QUERY", {
+              ...gridQuery({ pagination: { kind: "offset", pageIndex: 0, pageSize: 50 } }),
+              parentId,
+            })
+          ).json,
+        ).rows;
+      expect(await overall()).toEqual({ kind: "decimal", value: "61.5" });
+
+      const changed = await call("strategy-scorecard/rows/P1.O1.K1", "PATCH", { changes: { score: 98 }, version: null });
+      expect(changed.status).toBe(200);
+      const objective = (await level("P1")).find((row) => row["id"] === "P1.O1");
+      const perspective = (await level(null)).find((row) => row["id"] === "P1");
+      expect(objective).toMatchObject({ score: 75.6, status: "on-track" });
+      expect(perspective?.["score"]).toBeGreaterThan(71.7);
+      expect(await overall()).not.toEqual({ kind: "decimal", value: "61.5" });
+
+      const refused = await call("strategy-scorecard/rows/P1", "PATCH", { changes: { score: 99 }, version: null });
+      expect(refused.status).toBe(400);
+      expect(errorOf(refused).fieldErrors).toEqual({
+        "body.changes.score": ["This score is worked out from the scores under it: change a KPI's score instead"],
+      });
+      await call("strategy-scorecard/rows/P1.O1.K1", "PATCH", { changes: { score: 58 }, version: null });
+      expect(await overall()).toEqual({ kind: "decimal", value: "61.5" });
+    });
+
     it("refuses a change the contract does not allow", async () => {
       const reply = await call("risk-register/rows/x", "PATCH", { changes: {}, version: null });
 

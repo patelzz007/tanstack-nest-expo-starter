@@ -4,7 +4,8 @@
 // same port. Which files exist is read once, so a request's id only ever picks a dataset the folder already holds.
 import type { ShowcaseDatasetRepository, StoredShowcaseDataset } from "../application/ports/showcase-datasets.js";
 import { isPurchaseLineSet, purchaseApproval } from "../domain/purchase-approval.js";
-import { type DatasetRow, ShowcaseDataset } from "../domain/showcase-dataset.js";
+import { isScoreTree, scoreAfterWrite, scoreRollUp } from "../domain/score-roll-up.js";
+import { type DatasetDefinition, type DatasetRow, ShowcaseDataset } from "../domain/showcase-dataset.js";
 import { isSloSet, sloAfterWrite } from "../domain/slo-measure.js";
 import { type DatasetFile, listDatasetFiles, readDatasetFile } from "./dataset-file.js";
 
@@ -15,6 +16,17 @@ export type DatasetGenerators = ReadonlyMap<string, (size: number) => DatasetRow
 interface DatasetEntry {
   readonly file: DatasetFile;
   readonly variant: DatasetFile["variants"][number];
+}
+
+/** The domain rules of a dataset, by what its fields make it: a set of SLOs, of purchase lines, or a scorecard tree. */
+function rulesOf(file: DatasetFile): Pick<DatasetDefinition, "afterWrite" | "guard" | "rollUp"> {
+  const parentField = file.parentField ?? null;
+  const rollUp = parentField === null || !isScoreTree(file.fields) ? null : scoreRollUp(parentField, file.rowId);
+  return {
+    afterWrite: isSloSet(file.fields) ? sloAfterWrite : rollUp === null ? null : scoreAfterWrite,
+    guard: isPurchaseLineSet(file.fields) ? purchaseApproval : null,
+    rollUp,
+  };
 }
 
 /** A file that names a generator no adapter has, or two datasets with one id: a mistake in the data. */
@@ -80,8 +92,7 @@ export class FileDatasetRepository implements ShowcaseDatasetRepository {
         orderField: file.orderField ?? null,
         fields: file.fields,
         rows,
-        afterWrite: isSloSet(file.fields) ? sloAfterWrite : null,
-        guard: isPurchaseLineSet(file.fields) ? purchaseApproval : null,
+        ...rulesOf(file),
       }),
       presentation: { scenario: file.scenario, columns: file.columns, kpis: variant.kpis, workbook: file.workbook },
     };
