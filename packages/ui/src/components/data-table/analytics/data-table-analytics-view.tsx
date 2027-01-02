@@ -59,7 +59,6 @@ import type {
 } from "@repo/ui/internal/data-grid/features/analytics/analytics-state";
 import { readCell } from "@repo/ui/internal/data-grid/features/analytics/cell-values";
 import type { AnalyticsData } from "@repo/ui/internal/data-grid/features/analytics/use-analytics-data";
-import type { BulkActionsConfig } from "@repo/ui/internal/data-grid/features/bulk-actions/bulk-actions-config";
 import {
   columnLabel,
   useGroupedModel,
@@ -67,6 +66,7 @@ import {
   type AppliedMeasure,
   type GridRow,
 } from "@repo/ui/internal/data-grid/features/analytics/use-grouped-model";
+import type { BulkActionsConfig } from "@repo/ui/internal/data-grid/features/bulk-actions/bulk-actions-config";
 import { useConditionalStyles } from "@repo/ui/internal/data-grid/features/conditional-formatting/use-conditional-styles";
 import { DEFAULT_GROUPING_LABELS } from "@repo/ui/internal/data-grid/features/grouping/grouping-labels";
 import { ROW_SELECTION_COLUMN_ID } from "@repo/ui/internal/data-grid/features/row-selection/row-selection";
@@ -569,9 +569,7 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
           </Button>
         </div>
       ) : null}
-      {bulkConfig === undefined ? null : (
-        <DataTableBulkBar view={analyticsBulkView(view, selection)} config={bulkConfig} />
-      )}
+      {bulkConfig === undefined ? null : <DataTableBulkBar view={analyticsBulkView(view, selection)} config={bulkConfig} />}
       {/* The one scroll container around the table, framed as the plain DataTable frames it; bounded, the rows
           scroll under the sticky header and grand total. */}
       <div

@@ -11,19 +11,19 @@ one no longer matches).
 
 ## A file
 
-| Key           | What it holds                                                                                                      |
-| ------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `id`          | The dataset's id, also the file's name                                                                             |
-| `scenario`    | The showcase scenario it serves: its catalogue number, title, public component and preset                          |
-| `rowId`       | The field no two rows share                                                                                        |
+| Key           | What it holds                                                                                                          |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `id`          | The dataset's id, also the file's name                                                                                 |
+| `scenario`    | The showcase scenario it serves: its catalogue number, title, public component and preset                              |
+| `rowId`       | The field no two rows share                                                                                            |
 | `parentField` | Of tree rows only: the text field that holds a row's parent id; a page then holds one level (the top, or `parentId`'s) |
-| `fingerprint` | A hash of the first 100 rows and the workbook (`dataset-files.spec.ts` checks it and pins every one)               |
-| `generated`   | `true` when a seeded generator makes the rows (`infrastructure/generated/`), which the file then leaves out        |
-| `fields`      | The allow-list: each field's kind, whether it may be empty, sorted, searched, counted and changed, and its choices |
-| `columns`     | The column hints of the demos (renderer, format, aggregation), which the API stores and never reads                |
-| `workbook`    | A spreadsheet scenario's formulas, as the kit's formula engine takes them, or `null`                               |
-| `variants`    | The sizes it is served at, each under its own id (`team-members-200`) with its own key figures                     |
-| `rows`        | The rows, one per line, so that a change of a row is a change of one line                                          |
+| `fingerprint` | A hash of the first 100 rows and the workbook (`dataset-files.spec.ts` checks it and pins every one)                   |
+| `generated`   | `true` when a seeded generator makes the rows (`infrastructure/generated/`), which the file then leaves out            |
+| `fields`      | The allow-list: each field's kind, whether it may be empty, sorted, searched, counted and changed, and its choices     |
+| `columns`     | The column hints of the demos (renderer, format, aggregation), which the API stores and never reads                    |
+| `workbook`    | A spreadsheet scenario's formulas, as the kit's formula engine takes them, or `null`                                   |
+| `variants`    | The sizes it is served at, each under its own id (`team-members-200`) with its own key figures                         |
+| `rows`        | The rows, one per line, so that a change of a row is a change of one line                                              |
 
 A field that is not listed cannot be sorted, filtered, searched, counted, exported or changed: a query that names it is
 refused with `VALIDATION_FAILED` and the path of the part that named it.
