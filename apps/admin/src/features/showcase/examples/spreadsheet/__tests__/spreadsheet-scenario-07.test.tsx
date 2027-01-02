@@ -4,7 +4,7 @@
 // Assumptions tab reaches the Pro Forma through its named range, the horizon picker shows 5 to 20 years and keeps
 // what was typed, and axe finds nothing serious.
 import { FourplexLineSchema } from "@repo/contracts/showcase";
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -78,12 +78,19 @@ describe("SpreadsheetScenario07Example", () => {
 
   it("recalculates on a year-1 expense, refuses a worked-out cell, and undoes", async () => {
     const user = userEvent.setup();
-    await renderScenario(DATASET, <SpreadsheetScenario07Example />);
+    const { api } = await renderScenario(DATASET, <SpreadsheetScenario07Example />);
     const expenses = amountAt("totalExpenses", "y1");
     const insurance = amountAt("insurance", "y1");
     await user.click(cellAt(WORKBOOK, "pro-forma", "insurance", "y1"));
     await user.keyboard(`${String(insurance + 1000)}{Enter}`);
     expect(amountAt("totalExpenses", "y1")).toBeCloseTo(expenses + 1000, 2);
+    await waitFor(() => {
+      expect(api.cells.at(0)).toEqual({
+        datasetId: DATASET,
+        sheetId: "pro-forma",
+        changes: [{ rowId: "insurance", columnId: "y1", value: insurance + 1000 }],
+      });
+    });
 
     await user.click(cellAt(WORKBOOK, "pro-forma", "insurance", "y2"));
     await user.keyboard("5{Enter}");

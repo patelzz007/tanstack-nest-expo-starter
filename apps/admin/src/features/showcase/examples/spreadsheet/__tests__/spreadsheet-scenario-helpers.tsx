@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import type * as React from "react";
 import { afterEach, beforeEach, vi } from "vite-plus/test";
 
+import type { ShowcaseApiFake } from "../../../../../../test/showcase/fake-showcase-api";
 import { storedApi, storedDataset } from "../../data-table/__tests__/data-table-scenario-api";
 import { parseWorkbook, workbookSheet } from "../spreadsheet-scenario-parts";
 
@@ -28,12 +29,15 @@ export function storedWorkbook(datasetId: string): ShowcaseWorkbook {
   return workbook;
 }
 
-/** Draws a scenario over the API's stored dataset, as the preview frame does, and waits for its sheet. */
-export async function renderScenario(datasetId: string, element: React.ReactElement): Promise<RenderResult> {
+/** Draws a scenario over the API's stored dataset, as the preview frame does, and waits for its sheet; with the fake API, whose record says what the sheet saved. */
+export async function renderScenario(
+  datasetId: string,
+  element: React.ReactElement,
+): Promise<RenderResult & { readonly api: ShowcaseApiFake }> {
   const api = storedApi(datasetId);
   const view = render(<Suspense fallback="Loading the dataset">{element}</Suspense>, { wrapper: api.Providers });
   await screen.findByRole("grid");
-  return view;
+  return { ...view, api };
 }
 
 /** The checks a workbook states on one sheet. */

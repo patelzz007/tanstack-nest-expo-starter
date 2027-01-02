@@ -70,6 +70,18 @@ export function splitFirst<TItem>(list: readonly TItem[]): { readonly first: TIt
   return { first, rest };
 }
 
+/** What a sheet row of a workbook on the API holds: its id, and each column's cell as typed. */
+const SheetRowCellsSchema = z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]));
+
+/** A sheet row the API serves as a record: its id, and its other cells by column id. */
+export function sheetRecordOf(row: z.core.util.JSONType): SheetRecord {
+  const { id, ...cells } = SheetRowCellsSchema.parse(row);
+  return { id: String(id), cells: new Map(Object.entries(cells)) };
+}
+
+/** Reads the rows of a workbook's sheet (`useShowcaseWorkbookSheet`) as records. */
+export const SHEET_RECORDS = { parse: sheetRecordOf };
+
 /** A record's id, for `getRowId`. */
 export function recordId(record: SheetRecord): string {
   return record.id;

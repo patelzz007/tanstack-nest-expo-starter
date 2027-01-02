@@ -5,7 +5,8 @@
 // sheet with 5, 10, 15 or 20 year columns and keeps what was typed.
 //
 // TODO(#51 engine): columns that change without a remount — the horizon picker gives the Spreadsheet a new `key`, so
-// the edits are carried over by the example and undo starts afresh.
+// the Pro Forma reads its saved cells from the API again, the example carries the Assumptions tab's edits over, and
+// undo starts afresh.
 // TODO(#51 engine): cell formats and styles the consumer seeds — the blue input cells, and money as MYR beside ROI as
 // a percentage in one year column (a column has one format, so the sheet writes plain numbers, in RM and percent).
 // TODO(#51 engine): pinned rows — the Total ROI line as a footer that stays in view.
@@ -37,6 +38,7 @@ import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
 import * as React from "react";
 
 import { useShowcaseSheetRows } from "@/features/showcase/application/showcase-sheet-rows";
+import { useShowcaseWorkbookCommands, useShowcaseWorkbookSheet } from "@/features/showcase/application/showcase-workbook-sheet";
 
 import {
   documentRecords,
@@ -50,6 +52,7 @@ import {
   ScenarioSheetIntro,
   ScenarioWorkbookGate,
   SHEET_LOCALE,
+  SHEET_RECORDS,
   sheetColumn,
   sheetRecords,
   workbookSheet,
@@ -197,10 +200,9 @@ function featuresOf(workbook: ShowcaseWorkbook, lines: readonly FourplexLine[]):
   );
 }
 
-/** What the sheet shows: the horizon, and both sheets' records with every edit so far. */
+/** What the sheet shows: the horizon, and the Assumptions tab's records with every edit so far. */
 interface FourplexView {
   readonly horizon: number;
-  readonly proForma: readonly SheetRecord[];
   readonly assumptions: readonly SheetRecord[];
 }
 
@@ -210,14 +212,10 @@ export interface FourplexSheet {
   readonly features: readonly SpreadsheetFeature[];
 }
 
-/** The Spreadsheet's props from the dataset's workbook and lines. */
+/** The Spreadsheet's props from the dataset's workbook and lines; the Pro Forma's rows are read from the API. */
 export function fourplexSheet(workbook: ShowcaseWorkbook, lines: readonly FourplexLine[]): FourplexSheet {
   return {
-    view: {
-      horizon: DEFAULT_HORIZON,
-      proForma: sheetRecords(workbook, PRO_FORMA_SHEET),
-      assumptions: seededAssumptions(workbook),
-    },
+    view: { horizon: DEFAULT_HORIZON, assumptions: seededAssumptions(workbook) },
     features: featuresOf(workbook, lines),
   };
 }
@@ -229,9 +227,10 @@ export function horizonOf(values: readonly string[]): number | null {
 }
 
 /**
- * Scenario 7, Fourplex Pro Forma: assumptions and a pro forma worked out from them, over a chosen horizon. The
- * workbook and the lines come from the dataset, read once: the formulas name cells by position, so the sheet keeps
- * the workbook's row order and offers no sort.
+ * Scenario 7, Fourplex Pro Forma: assumptions and a pro forma worked out from them, over a chosen horizon. The Pro
+ * Forma's rows come from the API's workbook, in its order (the formulas name cells by position, so it offers no
+ * sort), and every year-1 input typed is saved there; the Assumptions tab and the lines' styles come from the
+ * dataset's description, read once.
  */
 export function SpreadsheetScenario07Example(): React.JSX.Element {
   return (
@@ -253,25 +252,26 @@ function Scenario07Sheet({ scenario }: { readonly scenario: LoadedScenarioWorkbo
   return <FourplexSheetView sheet={sheet} />;
 }
 
-/** The horizon picker and the sheet, which remounts with the edits kept when the horizon changes. */
+/**
+ * The horizon picker and the sheet, which remounts when the horizon changes: the Pro Forma reads its saved cells from
+ * the API again, and the Assumptions tab keeps what was typed in it.
+ */
 function FourplexSheetView({ sheet }: { readonly sheet: FourplexSheet }): React.JSX.Element {
   const [view, setView] = React.useState(sheet.view);
-  // The sheets' records after the latest change, kept for the next remount; read only in the horizon's handler.
-  const latest = React.useRef(new Map<string, readonly SheetRecord[]>());
+  const source = useShowcaseWorkbookSheet(FOURPLEX_DATASET, PRO_FORMA_SHEET, SHEET_RECORDS);
+  const saves = useShowcaseWorkbookCommands(FOURPLEX_DATASET, PRO_FORMA_SHEET);
+  // The Assumptions tab's records after its latest change, kept for the next remount; read only in the horizon's handler.
+  const latest = React.useRef<readonly SheetRecord[]>([]);
   const onTransaction = React.useCallback((event: SpreadsheetTransactionEvent): void => {
-    latest.current.set(event.sheetId, documentRecords(event.document));
+    if (event.sheetId === ASSUMPTIONS_SHEET) latest.current = documentRecords(event.document);
   }, []);
   const onHorizonChange = (values: string[]): void => {
     const horizon = horizonOf(values);
     if (horizon === null) {
       return;
     }
-    setView({
-      horizon,
-      proForma: mergeRecords(view.proForma, latest.current.get(SPREADSHEET_DATA_SHEET_ID) ?? []),
-      assumptions: mergeRecords(view.assumptions, latest.current.get(ASSUMPTIONS_SHEET) ?? []),
-    });
-    latest.current = new Map();
+    setView({ horizon, assumptions: mergeRecords(view.assumptions, latest.current) });
+    latest.current = [];
   };
   const columns = React.useMemo(() => proFormaColumns(view.horizon), [view.horizon]);
   const sheets = React.useMemo(
@@ -302,7 +302,8 @@ function FourplexSheetView({ sheet }: { readonly sheet: FourplexSheet }): React.
       </ScenarioSheetIntro>
       <Spreadsheet<SheetRecord>
         key={view.horizon}
-        data={view.proForma}
+        source={source}
+        commandPort={saves}
         columns={columns}
         getRowId={recordId}
         features={sheet.features}
