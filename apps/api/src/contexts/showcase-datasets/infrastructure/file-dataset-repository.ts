@@ -5,8 +5,15 @@
 import type { ShowcaseDatasetRepository, StoredShowcaseDataset } from "../application/ports/showcase-datasets.js";
 import { isPurchaseLineSet, purchaseApproval } from "../domain/purchase-approval.js";
 import { isScoreTree, scoreAfterWrite, scoreRollUp } from "../domain/score-roll-up.js";
-import { type DatasetDefinition, type DatasetRow, ShowcaseDataset } from "../domain/showcase-dataset.js";
+import {
+  type DatasetDefinition,
+  type DatasetField,
+  type DatasetRow,
+  type DatasetWriteGuard,
+  ShowcaseDataset,
+} from "../domain/showcase-dataset.js";
 import { isSloSet, sloAfterWrite } from "../domain/slo-measure.js";
+import { isProductLineSet, isStockAllocationSet, productLineGuard, stockAllocationGuard } from "../domain/stock-rules.js";
 import { type DatasetFile, listDatasetFiles, readDatasetFile } from "./dataset-file.js";
 
 /** The seeded generators by dataset id: the first `size` rows of the dataset. */
@@ -18,13 +25,23 @@ interface DatasetEntry {
   readonly variant: DatasetFile["variants"][number];
 }
 
-/** The domain rules of a dataset, by what its fields make it: a set of SLOs, of purchase lines, or a scorecard tree. */
+/** The write guard of a dataset, by what its fields make it: purchase lines, product lines, stock allocations, or none. */
+function guardOf(fields: readonly DatasetField[]): DatasetWriteGuard | null {
+  if (isPurchaseLineSet(fields)) return purchaseApproval;
+  if (isProductLineSet(fields)) return productLineGuard;
+  return isStockAllocationSet(fields) ? stockAllocationGuard : null;
+}
+
+/**
+ * The domain rules of a dataset, by what its fields make it: a set of SLOs, of purchase lines, of product lines or of
+ * stock allocations, or a scorecard tree.
+ */
 function rulesOf(file: DatasetFile): Pick<DatasetDefinition, "afterWrite" | "guard" | "rollUp"> {
   const parentField = file.parentField ?? null;
   const rollUp = parentField === null || !isScoreTree(file.fields) ? null : scoreRollUp(parentField, file.rowId);
   return {
     afterWrite: isSloSet(file.fields) ? sloAfterWrite : rollUp === null ? null : scoreAfterWrite,
-    guard: isPurchaseLineSet(file.fields) ? purchaseApproval : null,
+    guard: guardOf(file.fields),
     rollUp,
   };
 }

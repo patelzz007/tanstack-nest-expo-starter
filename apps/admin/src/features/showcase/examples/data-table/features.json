@@ -74,7 +74,7 @@
   {
     "id": "c-data-table-6",
     "label": "Inline Editing",
-    "description": "Sections edited in place on a Spreadsheet: double-click, Enter or F2, page counts that refuse text and fractions, a title that cannot be left empty, and Undo and Redo. Best for fixing values in a list without a form.",
+    "description": "Sections edited in place on a Spreadsheet: double-click, Enter or F2, page counts that refuse text and fractions, a title that cannot be left empty, and Undo and Redo; each edit is saved to the API as you make it. Best for fixing values in a list without a form.",
     "file": "data-table-6",
     "export": "DataTable6Example",
     "group": "Acting on rows"
@@ -386,7 +386,7 @@
   {
     "id": "c-data-table-recipe-inventory-allocation",
     "label": "Inventory Allocation",
-    "description": "On the Spreadsheet: type Allocated or Reserved in place; a figure that promises more than is on hand is refused with the reason. Free is a formula of its row, the bars below show how each line's stock is spoken for, with Undo and Redo. Best for stock planning.",
+    "description": "On the Spreadsheet: type Allocated or Reserved in place; a figure that promises more than is on hand is refused with the reason, here and on the API, which saves each edit. Free is a formula of its row; the bars show how stock is spoken for. Best for stock planning.",
     "file": "data-table-recipe-inventory-allocation",
     "export": "DataTableRecipeInventoryAllocation",
     "group": "Recipes: workflows"
@@ -418,7 +418,7 @@
   {
     "id": "c-data-table-recipe-schedule-matrix",
     "label": "Schedule Matrix",
-    "description": "On the Spreadsheet: type D, E, N or OFF in a day (anything else is refused); copy, paste or drag the fill handle to repeat a pattern. Shifts are tinted by conditional formatting; the cover line recounts after every change. Best for shift planning.",
+    "description": "On the Spreadsheet: type D, E, N or OFF in a day (anything else is refused); copy, paste or drag the fill handle to repeat a pattern. Shifts are tinted by conditional formatting; each change is saved to the API, and the cover line is the API's count, read again after every save. Best for shift planning.",
     "file": "data-table-recipe-schedule-matrix",
     "export": "DataTableRecipeScheduleMatrix",
     "group": "Recipes: workflows"
@@ -770,7 +770,7 @@
   {
     "id": "c-data-table-free-31",
     "label": "Editable Product Sheet",
-    "description": "Free example 31: a product sheet on the Spreadsheet where cells are selected, edited in place, copied, cut, pasted, filled and undone, with stock, price and status checked as typed, plus Add product and a confirmed Delete product. Best for editing many records like a spreadsheet.",
+    "description": "Free example 31: a product sheet on the Spreadsheet: cells edited, copied, pasted, filled and undone, stock, price and status checked as typed, plus Add product and a confirmed Delete; every change is saved to the API, which checks the same rules. Best for editing records like a spreadsheet.",
     "file": "data-table-free-31",
     "export": "DataTableFree31Example",
     "group": "Free examples"

@@ -494,6 +494,34 @@ export function useShowcaseDatasetLevel<TRow>(
   return React.useMemo((): readonly TRow[] => page.rows.map((row) => rowSchema.parse(row)), [page, rowSchema]);
 }
 
+/** How many of a dataset's rows hold each value of a field: by field, then by value. */
+export type ShowcaseValueCounts = ReadonlyMap<string, ReadonlyMap<string, number>>;
+
+/**
+ * How many of a dataset's rows hold each value of each of `fields` (facetable fields), as the API counts them over
+ * every row: a key figure such as the cover of each day of a rota. Read again whenever a change of the dataset lands,
+ * so it follows edits. `fields` must be the same array on every render, as a module's constant is. The render waits
+ * for the counts, on the server too.
+ */
+export function useShowcaseDatasetCounts(datasetId: string, fields: readonly string[]): ShowcaseValueCounts {
+  const result = useApiSuspenseQuery((api) =>
+    api.showcaseDatasets.facets.queryOptions({
+      params: { id: datasetId },
+      body: { match: { filter: null, search: "" }, fields: [...fields] },
+    }),
+  );
+  return React.useMemo(
+    (): ShowcaseValueCounts =>
+      new Map(
+        result.facets.map(({ field, values }): [string, ReadonlyMap<string, number>] => [
+          field,
+          new Map(values.map(({ value, count }): [string, number] => [String(value), count])),
+        ]),
+      ),
+    [result],
+  );
+}
+
 /**
  * The values of a groupable field among a dataset's current rows, as the API groups them (the keys of the groups by
  * `field`), in English order; an empty value is left out. An example reads from it what the rows' values decide, such as

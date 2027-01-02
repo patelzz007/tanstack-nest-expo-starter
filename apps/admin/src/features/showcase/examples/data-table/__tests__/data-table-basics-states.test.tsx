@@ -5,10 +5,11 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { Suspense } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
+import type { z } from "zod";
 
 import {
   DataTable6Example,
-  unsavedAfter,
+  SECTIONS_DATASET,
   validateSectionCell,
   validateSectionTitle,
 } from "@/features/showcase/examples/data-table/data-table-6";
@@ -138,21 +139,26 @@ describe("DataTable6Example", () => {
     return found;
   }
 
-  it("edits a cell, refuses an empty title, and counts the edits, undo included", async () => {
+  it("saves an edit to the API, refuses an empty title, and sends an undo back", async () => {
     const user = userEvent.setup();
+    const api = liveExamplesApi();
     // The sections are read from the API first: the preview frame's Suspense boundary waits for them.
     const { container } = render(
       <Suspense fallback={null}>
         <DataTable6Example />
       </Suspense>,
-      { wrapper: ExamplesApiProviders },
+      { wrapper: api.Providers },
     );
-    expect(await screen.findByText("No unsaved edits.")).toBeTruthy();
+    expect(await screen.findByText("Each edit is saved as you make it; Undo takes it back.")).toBeTruthy();
+    const sectionOn = (rowId: string): Readonly<Record<string, z.core.util.JSONType>> | undefined =>
+      api.rows(SECTIONS_DATASET).find((row) => row["id"] === rowId);
 
     await user.click(cell(0, 2));
     await user.keyboard("7{Enter}");
+    await waitFor((): void => {
+      expect(sectionOn("s-1")?.["target"]).toBe(7);
+    });
     expect(cell(0, 2).textContent).toBe("7");
-    expect(screen.getByText("1 unsaved edit.")).toBeTruthy();
 
     await user.dblClick(cell(1, 0));
     const editor = screen.getByRole("textbox", { name: /Edit/u });
@@ -160,10 +166,14 @@ describe("DataTable6Example", () => {
     await user.keyboard("{Enter}");
     expect(editor.getAttribute("aria-invalid")).toBe("true");
     await user.keyboard("Contents{Enter}");
-    expect(screen.getByText("2 unsaved edits.")).toBeTruthy();
+    await waitFor((): void => {
+      expect(sectionOn("s-2")?.["header"]).toBe("Contents");
+    });
 
     await user.keyboard("{Control>}z{/Control}");
-    expect(screen.getByText("1 unsaved edit.")).toBeTruthy();
+    await waitFor((): void => {
+      expect(sectionOn("s-2")?.["header"]).toBe(STORED_SECTIONS.at(1)?.header);
+    });
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 
@@ -178,9 +188,5 @@ describe("DataTable6Example", () => {
     });
     expect(validateSectionCell({ ...input, columnId: "limit", value: 3, text: "3" })).toEqual({ ok: true });
     expect(validateSectionCell({ ...input, columnId: "reviewer" })).toEqual({ ok: true });
-  });
-
-  it("never counts below zero", () => {
-    expect(unsavedAfter(0, "undo")).toBe(0);
   });
 });

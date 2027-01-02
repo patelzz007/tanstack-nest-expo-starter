@@ -1,5 +1,5 @@
 import { ProductLineRowSchema, SHOWCASE_CURRENCY, type ProductLineRow } from "@repo/contracts/showcase";
-import { gridCellValue, type GridRecordModel } from "@repo/ui-kit-logic";
+import type { GridCommandResult } from "@repo/ui-kit-logic";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,10 +21,8 @@ import {
   Spreadsheet,
   validation,
   type GridCellSelection,
-  type GridDocument,
   type SpreadsheetCellValidator,
   type SpreadsheetColumn,
-  type SpreadsheetTransactionEvent,
   type SpreadsheetValidationInput,
   type SpreadsheetValidationResult,
 } from "@repo/ui/components/spreadsheet";
@@ -32,10 +30,16 @@ import { Plus, Trash2 } from "lucide-react";
 import * as React from "react";
 import { z } from "zod";
 
+import {
+  type ShowcaseRowWrite,
+  useShowcaseDatasetSource,
+  useShowcaseRowCommands,
+} from "@/features/showcase/application/showcase-dataset-source";
 import { useShowcaseSheetRows } from "@/features/showcase/application/showcase-sheet-rows";
+import { useShowcaseSheetCommands } from "@/features/showcase/application/showcase-sheet-writes";
 
 /** The API's product lines: the catalogue's top-level products, restocked 30 days after their last change. */
-const PRODUCT_LINES_DATASET = "product-lines";
+export const PRODUCT_LINES_DATASET = "product-lines";
 /** The most products the sheet reads: every line the dataset holds. */
 const MOST_PRODUCTS = 100;
 
@@ -86,33 +90,30 @@ const VALIDATOR: SpreadsheetCellValidator = { validate: validateProductCell };
 /** One sheet, no formulas: a product list is data, not a model. */
 const FEATURES = [rangeSelection(), clipboard(), editing(), history(), fillHandle(), validation({ validator: VALIDATOR })];
 
-const Text = z.string().min(1).nullable().catch(null);
-const Whole = z.number().nullable().catch(null);
+/** What the sheet's buttons ask the API: a new draft line, numbered after the ones added before it, or a removal. */
+export type ProductCommand =
+  | { readonly type: "add-product"; readonly commandId: string; readonly serial: number }
+  | { readonly type: "delete-product"; readonly commandId: string; readonly rowId: string };
 
-/** The product line of `rowId` as the sheet holds it now. */
-function lineOf(model: GridRecordModel, rowId: string): ProductLine {
-  const read = (columnId: string): string | number | boolean | null => gridCellValue(model, rowId, columnId);
-  return {
-    id: rowId,
-    sku: z.string().catch(rowId).parse(read("sku")),
-    name: Text.parse(read("name")),
-    category: Text.parse(read("category")),
-    restockOn: Whole.parse(read("restockOn")),
-    stock: Whole.parse(read("stock")),
-    price: Whole.parse(read("price")),
-    status: Text.parse(read("status")),
-  };
+/** A new, empty product's values, numbered after the ones added before it: the API gives it its id. */
+export function newProductValues(serial: number): Omit<ProductLine, "id"> {
+  const sku = `NEW-${String(serial).padStart(3, "0")}`;
+  return { sku, name: null, category: null, restockOn: null, stock: 0, price: null, status: "Draft" };
 }
 
-/** The product lines a sheet's document holds, in its order: what the page keeps after every change. */
-export function productLinesOf(document: GridDocument): ProductLine[] {
-  return document.model.rowIds.map((rowId): ProductLine => lineOf(document.model, rowId));
+/** The API's write of a button's command: the draft line added last, or the line removed whatever its version. */
+export function productWrites(command: ProductCommand): readonly ShowcaseRowWrite[] {
+  return command.type === "add-product"
+    ? [{ kind: "add", datasetId: PRODUCT_LINES_DATASET, values: newProductValues(command.serial), draftId: command.commandId }]
+    : [{ kind: "remove", datasetId: PRODUCT_LINES_DATASET, rowId: command.rowId, version: null }];
 }
 
-/** A new, empty product, numbered after the ones added before it. */
-export function newProductLine(serial: number): ProductLine {
-  const id = `NEW-${String(serial).padStart(3, "0")}`;
-  return { id, sku: id, name: null, category: null, restockOn: null, stock: 0, price: null, status: "Draft" };
+/** What the page says of a button's command that did not land, or `null` when it did. */
+export function productRefusal(action: string, result: GridCommandResult): string | null {
+  if (result.kind === "applied") return null;
+  return result.kind === "rejected"
+    ? `${action} was refused: ${result.reason}`
+    : `${action} was refused: the line changed. Try again.`;
 }
 
 /** The product of the active cell, or `null` when no cell is selected. */
@@ -131,28 +132,21 @@ export function productTitle(line: ProductLine | undefined): string {
  * Cmd and Z. Stock, price and status are checked as they are typed. "Add product" appends a draft line, and "Delete
  * product" removes the line of the active cell once confirmed.
  *
- * The products are read once from the API, and the sheet is a draft over them: its edits, additions and deletions
- * stay on the page. A sort or filter on the server would start the sheet again from the rows it sends, losing the
- * draft, so this sheet offers neither. TODO(#51 sheet saves): save the draft through the Spreadsheet's `commandPort`
- * (a route from its cell transactions to row changes) and the buttons through the API's add and remove commands,
- * then read the rows with `source` so the sheet sorts and filters on the server.
+ * Every edit, paste and fill is saved to the API as a change of its row, which checks stock, price and status too
+ * and refuses what breaks them (the cell rolls back and says why). The buttons ask the API to add or remove a line,
+ * and the sheet reads its lines again; the API sorts and filters them.
  */
 export function DataTableFree31Example(): React.JSX.Element {
-  const products = useShowcaseSheetRows(PRODUCT_LINES_DATASET, ProductLineRowSchema, MOST_PRODUCTS);
-  return <ProductSheet products={products} />;
-}
-
-/** The product sheet, its add and delete buttons, and the delete confirmation. */
-function ProductSheet({ products }: { readonly products: readonly ProductLine[] }): React.JSX.Element {
-  const [lines, setLines] = React.useState<readonly ProductLine[]>(products);
+  // The API's lines, read again after every change: the count, and the name the delete confirmation gives.
+  const lines = useShowcaseSheetRows(PRODUCT_LINES_DATASET, ProductLineRowSchema, MOST_PRODUCTS);
+  const source = useShowcaseDatasetSource(PRODUCT_LINES_DATASET, ProductLineRowSchema);
+  const commandPort = useShowcaseSheetCommands(PRODUCT_LINES_DATASET);
+  const buttons = useShowcaseRowCommands<ProductCommand>(productWrites);
   const [selection, setSelection] = React.useState<GridCellSelection | null>(null);
   const [added, setAdded] = React.useState(0);
   const [doomed, setDoomed] = React.useState<string | null>(null);
+  const [refusal, setRefusal] = React.useState<string | null>(null);
   const target = activeProduct(lines, selection);
-
-  const handleTransaction = React.useCallback((event: SpreadsheetTransactionEvent): void => {
-    setLines(productLinesOf(event.document));
-  }, []);
 
   const handleSelectionChange = React.useCallback((next: GridCellSelection | null): void => {
     setSelection(next);
@@ -161,11 +155,15 @@ function ProductSheet({ products }: { readonly products: readonly ProductLine[] 
   const handleAdd = (): void => {
     const serial = added + 1;
     setAdded(serial);
-    setLines((current): readonly ProductLine[] => [...current, newProductLine(serial)]);
+    void buttons.execute({ type: "add-product", commandId: `add-${String(serial)}`, serial }, {}).then((result): void => {
+      setRefusal(productRefusal("Add product", result));
+    });
   };
 
-  const handleDelete = (): void => {
-    setLines((current): readonly ProductLine[] => current.filter((line): boolean => line.id !== doomed));
+  const handleDelete = (rowId: string): void => {
+    void buttons.execute({ type: "delete-product", commandId: `delete-${rowId}`, rowId }, {}).then((result): void => {
+      setRefusal(productRefusal("Delete product", result));
+    });
     setSelection(null);
     setDoomed(null);
   };
@@ -207,12 +205,17 @@ function ProductSheet({ products }: { readonly products: readonly ProductLine[] 
         </CardAction>
       </CardHeader>
       <CardContent>
+        {refusal === null ? null : (
+          <p role="alert" className="mb-2 text-sm text-destructive">
+            {refusal}
+          </p>
+        )}
         <Spreadsheet<ProductLine>
-          data={lines}
+          source={source}
+          commandPort={commandPort}
           columns={COLUMNS}
           getRowId={(line): string => line.id}
           features={FEATURES}
-          onTransaction={handleTransaction}
           onSelectionChange={handleSelectionChange}
           sheetName="Products"
           locale="en-MY"
@@ -220,27 +223,34 @@ function ProductSheet({ products }: { readonly products: readonly ProductLine[] 
           aria-label="Products"
         />
       </CardContent>
-      <AlertDialog
-        open={doomed !== null}
-        onOpenChange={(): void => {
-          setDoomed(null);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete this product?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {`${productTitle(lines.find((line): boolean => line.id === doomed))} and its cells are removed from the sheet. Adding or deleting a line starts a new undo history.`}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={handleDelete}>
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {doomed === null ? null : (
+        <AlertDialog
+          open
+          onOpenChange={(): void => {
+            setDoomed(null);
+          }}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete this product?</AlertDialogTitle>
+              <AlertDialogDescription>
+                {`${productTitle(lines.find((line): boolean => line.id === doomed))} is removed from the catalogue on the API.`}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                variant="destructive"
+                onClick={(): void => {
+                  handleDelete(doomed);
+                }}
+              >
+                Delete
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
     </Card>
   );
 }

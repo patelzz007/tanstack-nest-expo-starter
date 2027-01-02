@@ -1,27 +1,49 @@
 // @vitest-environment jsdom
+import type { ShowcaseRow } from "@repo/contracts";
 import { ProductLineRowSchema } from "@repo/contracts/showcase";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { gridApplied, gridConflict, gridRejected } from "@repo/ui-kit-logic";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Suspense } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { DataTableFree31Example, newProductLine, productTitle, validateProductCell } from "../data-table-free-31";
+import { RefusedFields, type ShowcaseAnswers } from "../../../../../../test/showcase/fake-showcase-api";
+import { liveExamplesApi, type LiveShowcaseApi } from "../../../../../../test/showcase/live-showcase-api";
+import {
+  DataTableFree31Example,
+  newProductValues,
+  PRODUCT_LINES_DATASET,
+  productRefusal,
+  productTitle,
+  productWrites,
+  validateProductCell,
+} from "../data-table-free-31";
 import { expectAccessible, watchFreeExamples } from "./data-table-free-harness";
-import { storedApi, storedRows } from "./data-table-scenario-api";
+import { storedRows } from "./data-table-scenario-api";
 
 const DATASET = "product-lines";
 /** The product lines the API stores, in their stored order. */
 const PRODUCT_LINES = storedRows(DATASET, ProductLineRowSchema);
 
-/** Renders the sheet over the API of its stored dataset, inside the preview frame's Suspense boundary, and waits for it. */
-async function renderSheet(): Promise<void> {
+/**
+ * Renders the sheet over an API that keeps its writes (or refuses as `rules` say), inside the preview frame's Suspense
+ * boundary, and waits for it.
+ */
+async function renderSheet(rules?: (kept: ShowcaseAnswers) => ShowcaseAnswers): Promise<LiveShowcaseApi> {
+  const api = liveExamplesApi({}, rules);
   render(
     <Suspense fallback={null}>
       <DataTableFree31Example />
     </Suspense>,
-    { wrapper: storedApi(DATASET).Providers },
+    { wrapper: api.Providers },
   );
   await screen.findByRole("grid", { name: "Products" });
+  return api;
+}
+
+/** The stored line `rowId` as the API holds it now. */
+function lineOn(api: LiveShowcaseApi, rowId: string | undefined): ShowcaseRow | undefined {
+  return api.rows(DATASET).find((row) => row["id"] === rowId);
 }
 
 /** The sheet. */
@@ -90,15 +112,35 @@ describe("free example 31, an editable product sheet", () => {
     await expectAccessible();
   });
 
-  it("edits a cell in place, and undoes it", async () => {
+  it("saves an edit to the API, and undoes it there too", async () => {
     const user = userEvent.setup();
-    await renderSheet();
+    const api = await renderSheet();
+    const first = PRODUCT_LINES.at(0);
     await user.click(cell(0, 1));
     await user.keyboard("Renamed lamp{Enter}");
-    expect(shown(0, 1)).toBe("Renamed lamp");
+    expect(shown(0, 1)).toMatch(/^Renamed lamp/u);
+    await waitFor((): void => {
+      expect(lineOn(api, first?.id)?.["name"]).toBe("Renamed lamp");
+    });
     await user.click(cell(0, 1));
     await user.keyboard("{Control>}z{/Control}");
-    expect(shown(0, 1)).toBe(PRODUCT_LINES.at(0)?.name);
+    await waitFor((): void => {
+      expect(lineOn(api, first?.id)?.["name"]).toBe(first?.name);
+    });
+    expect(shown(0, 1)).toBe(first?.name);
+  });
+
+  it("rolls a cell back and says why when the API refuses its value", async () => {
+    const user = userEvent.setup();
+    await renderSheet((kept: ShowcaseAnswers): ShowcaseAnswers => ({
+      ...kept,
+      change: () => new RefusedFields({ stock: "Stock is a whole number of at least 0" }),
+    }));
+    await user.click(cell(0, 4));
+    await user.keyboard("7{Enter}");
+    await waitFor((): void => {
+      expect(shown(0, 4)).toBe(`${String(PRODUCT_LINES.at(0)?.stock)}Not saved`);
+    });
   });
 
   it("refuses negative stock, a negative price and an unknown status", async () => {
@@ -115,24 +157,25 @@ describe("free example 31, an editable product sheet", () => {
     expect(shown(0, 6)).toBe(PRODUCT_LINES.at(0)?.status);
   });
 
-  it("copies a cell and pastes it into another", async () => {
+  it("copies a cell, pastes it into another and saves the pasted cell", async () => {
     const user = userEvent.setup();
-    await renderSheet();
+    const api = await renderSheet();
     await user.click(cell(0, 2));
     const text = copyFromSheet();
     expect(text.trim()).toBe(PRODUCT_LINES.at(0)?.category);
     await user.click(cell(1, 2));
     await user.paste(text);
-    expect(shown(1, 2)).toBe(PRODUCT_LINES.at(0)?.category);
+    await waitFor((): void => {
+      expect(lineOn(api, PRODUCT_LINES.at(1)?.id)?.["category"]).toBe(PRODUCT_LINES.at(0)?.category);
+    });
   });
 
-  it("adds a draft product at the end", async () => {
+  it("asks the API for a draft product, which the sheet reads back", async () => {
     const user = userEvent.setup();
-    await renderSheet();
+    const api = await renderSheet();
     await user.click(screen.getByRole("button", { name: "Add product" }));
-    expect(screen.getByText(/^13 products\./u)).toBeDefined();
-    expect(shown(12, 0)).toBe("NEW-001");
-    expect(shown(12, 6)).toBe("Draft");
+    expect(await screen.findByText(/^13 products\./u)).toBeDefined();
+    expect(api.rows(DATASET).at(-1)).toMatchObject({ sku: "NEW-001", status: "Draft", stock: 0 });
   });
 
   it("deletes the active cell's product once confirmed, and keeps it on cancel", async () => {
@@ -141,15 +184,17 @@ describe("free example 31, an editable product sheet", () => {
     await user.click(cell(1, 1));
     await user.click(screen.getByRole("button", { name: "Delete product" }));
     const dialog = screen.getByRole("alertdialog", { name: "Delete this product?" });
-    expect(within(dialog).getByText(new RegExp(`^${PRODUCT_LINES.at(1)?.name ?? "?"} and its cells`, "u"))).toBeDefined();
+    expect(within(dialog).getByText(new RegExp(`^${PRODUCT_LINES.at(1)?.name ?? "?"} is removed`, "u"))).toBeDefined();
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(screen.getByText(/^12 products\./u)).toBeDefined();
 
     await user.click(cell(1, 1));
     await user.click(screen.getByRole("button", { name: "Delete product" }));
     await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
-    expect(screen.getByText(/^11 products\./u)).toBeDefined();
-    expect(shown(1, 0)).toBe(PRODUCT_LINES.at(2)?.sku);
+    expect(await screen.findByText(/^11 products\./u)).toBeDefined();
+    await waitFor((): void => {
+      expect(shown(1, 0)).toBe(PRODUCT_LINES.at(2)?.sku);
+    });
   });
 
   it("checks each column's rule, and lets an empty cell through", () => {
@@ -162,8 +207,28 @@ describe("free example 31, an editable product sheet", () => {
     });
     expect(validateProductCell({ ...base, columnId: "price", value: 12.5 })).toEqual({ ok: true });
     expect(validateProductCell({ ...base, columnId: "status", value: "Active" })).toEqual({ ok: true });
-    expect(newProductLine(12).id).toBe("NEW-012");
-    expect(productTitle({ ...newProductLine(1), name: null })).toBe("NEW-001");
+    expect(newProductValues(12).sku).toBe("NEW-012");
+    expect(productTitle({ ...newProductValues(1), id: "x", name: null })).toBe("NEW-001");
     expect(productTitle(undefined)).toBe("This product");
+  });
+
+  it("asks the API to add or remove a line, and says why a button's command did not land", () => {
+    expect(productWrites({ type: "delete-product", commandId: "d-1", rowId: "PRD-0002" })).toEqual([
+      { kind: "remove", datasetId: PRODUCT_LINES_DATASET, rowId: "PRD-0002", version: null },
+    ]);
+    expect(productRefusal("Add product", gridApplied("a-1"))).toBeNull();
+    expect(productRefusal("Add product", gridRejected("a-1", "The row is not valid"))).toBe(
+      "Add product was refused: The row is not valid",
+    );
+    expect(productRefusal("Delete product", gridConflict("d-1", []))).toBe(
+      "Delete product was refused: the line changed. Try again.",
+    );
+  });
+
+  it("shows a refused button's reason above the sheet", async () => {
+    const user = userEvent.setup();
+    await renderSheet((kept: ShowcaseAnswers): ShowcaseAnswers => ({ ...kept, add: () => "VALIDATION_FAILED" }));
+    await user.click(screen.getByRole("button", { name: "Add product" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Add product was refused: The row is not valid");
   });
 });

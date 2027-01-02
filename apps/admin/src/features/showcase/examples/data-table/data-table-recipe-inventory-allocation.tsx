@@ -19,12 +19,14 @@ import { cn } from "@repo/ui/lib/utils";
 import * as React from "react";
 import { z } from "zod";
 
+import { useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
 import { useShowcaseSheetRows } from "@/features/showcase/application/showcase-sheet-rows";
+import { useShowcaseSheetCommands } from "@/features/showcase/application/showcase-sheet-writes";
 
 import { DataTableFrame } from "./data-table-frame";
 
 /** The API's stock allocations: six SKUs in their warehouses. */
-const ALLOCATIONS_DATASET = "stock-allocations";
+export const ALLOCATIONS_DATASET = "stock-allocations";
 /** The most rows the recipe reads: every allocation the dataset holds. */
 const MOST_ALLOCATIONS = 100;
 
@@ -127,7 +129,7 @@ function AllocationBar({ row }: { readonly row: Allocation }): React.JSX.Element
 /** Fewer free units than this is shown as tight. */
 const TIGHT_BELOW = 5;
 
-/** Each row's stock as a bar with its figures, recalculated from the sheet after every change. */
+/** Each row's stock as a bar with its figures, as the API holds them after every save. */
 function AllocationSummary({ rows }: { readonly rows: readonly Allocation[] }): React.JSX.Element {
   return (
     <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="How the stock is spoken for">
@@ -184,21 +186,17 @@ function getAllocationId(row: Allocation): string {
 
 /**
  * Recipe: inventory allocation, on the `Spreadsheet`. Allocated and Reserved are edited in place; each refuses a
- * figure that would promise more than is on the shelf, with the reason under the editor. Free is a formula of its
- * row, and the bars under the sheet show how each row's stock is spoken for. Undo and Redo walk back through the
- * edits. The allocations are read once from the API: the bars and the validator weigh every row, and the edits live
- * in the sheet, which a new sort or filter would start again from, so this sheet offers neither.
+ * figure that would promise more than is on the shelf, with the reason under the editor, and the API refuses it too.
+ * Free is a formula of its row. Each edit is saved to the API as a change of its row, and the bars under the sheet
+ * show how each row's stock is spoken for as the API holds it. Undo and Redo walk back through the edits.
  */
 export function DataTableRecipeInventoryAllocation(): React.JSX.Element {
+  // The API's allocations, read again after every save: the bars show them, and the validator starts from them.
   const allocations = useShowcaseSheetRows(ALLOCATIONS_DATASET, StockAllocationRowSchema, MOST_ALLOCATIONS);
-  return <AllocationSheet allocations={allocations} />;
-}
-
-/** The sheet of the allocations and the bars under it. */
-function AllocationSheet({ allocations }: { readonly allocations: readonly Allocation[] }): React.JSX.Element {
-  const [rows, setRows] = React.useState<readonly Allocation[]>(allocations);
+  const source = useShowcaseDatasetSource(ALLOCATIONS_DATASET, StockAllocationRowSchema);
+  const commandPort = useShowcaseSheetCommands(ALLOCATIONS_DATASET);
   // Built once: the sheet reads its features when it mounts. The book is what the validator weighs a new figure
-  // against: the rows as the sheet holds them after its last change.
+  // against: the rows as the sheet holds them after its last change, or as the API sent them since.
   const [{ book, features }] = React.useState(() => {
     const created = createAllocationBook(allocations);
     return {
@@ -215,11 +213,13 @@ function AllocationSheet({ allocations }: { readonly allocations: readonly Alloc
     };
   });
 
+  React.useEffect((): void => {
+    book.update(allocations);
+  }, [allocations, book]);
+
   const handleTransaction = React.useCallback(
     (event: SpreadsheetTransactionEvent): void => {
-      const next = allocationsFromModel(allocations, event.document.model);
-      book.update(next);
-      setRows(next);
+      book.update(allocationsFromModel(allocations, event.document.model));
     },
     [allocations, book],
   );
@@ -227,7 +227,8 @@ function AllocationSheet({ allocations }: { readonly allocations: readonly Alloc
   return (
     <DataTableFrame title="Stock allocation" description="Allocated and Reserved are editable; Free is worked out from them.">
       <Spreadsheet
-        data={allocations}
+        source={source}
+        commandPort={commandPort}
         columns={COLUMNS}
         getRowId={getAllocationId}
         features={features}
@@ -236,7 +237,7 @@ function AllocationSheet({ allocations }: { readonly allocations: readonly Alloc
         height={280}
         aria-label="Stock allocation"
       />
-      <AllocationSummary rows={rows} />
+      <AllocationSummary rows={allocations} />
     </DataTableFrame>
   );
 }

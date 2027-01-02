@@ -75,18 +75,17 @@ export type StaffShift = z.output<typeof StaffShiftSchema>;
 export const StaffDaySchema = z.enum(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
 export type StaffDay = z.output<typeof StaffDaySchema>;
 
-/** One person's week of the rota (`staff-rota`): a shift code for every day, so no day is ever missing. */
+/** One person's week of the rota (`staff-rota`): a shift code for every day, each day a field of its own (so the API
+ * saves, checks and counts a day), and no day ever missing. */
 export const StaffWeekRowSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
-  shifts: z.object({
-    Mon: StaffShiftSchema,
-    Tue: StaffShiftSchema,
-    Wed: StaffShiftSchema,
-    Thu: StaffShiftSchema,
-    Fri: StaffShiftSchema,
-    Sat: StaffShiftSchema,
-    Sun: StaffShiftSchema,
-  }),
+  Mon: StaffShiftSchema,
+  Tue: StaffShiftSchema,
+  Wed: StaffShiftSchema,
+  Thu: StaffShiftSchema,
+  Fri: StaffShiftSchema,
+  Sat: StaffShiftSchema,
+  Sun: StaffShiftSchema,
 });
 export type StaffWeekRow = z.output<typeof StaffWeekRowSchema>;

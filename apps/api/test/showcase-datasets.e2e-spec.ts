@@ -939,6 +939,37 @@ describe("the showcase datasets (e2e)", () => {
     });
   });
 
+  describe("saving a sheet's cells as row changes", () => {
+    it("keeps a product line's, an allocation's, a rota day's and a section's edited cells", async () => {
+      const saves = [
+        await call("product-lines/rows/PRD-0001", "PATCH", {
+          changes: { stock: 12, price: null, status: "Draft" },
+          version: null,
+        }),
+        await call("stock-allocations/rows/a-1", "PATCH", { changes: { allocated: 90 }, version: null }),
+        await call("staff-rota/rows/s-1", "PATCH", { changes: { Mon: "N", Sun: "OFF" }, version: null }),
+        await call("document-sections-8/rows/s-1", "PATCH", { changes: { target: 20, limit: 6 }, version: null }),
+      ];
+
+      expect(saves.map((save) => save.status)).toEqual([200, 200, 200, 200]);
+      const rota = parseOutput(showcaseDatasets.page, (await call("staff-rota", "QUERY", gridQuery())).json);
+      expect(rota.rows.at(0)).toMatchObject({ id: "s-1", Mon: "N", Sun: "OFF" });
+    });
+
+    it("refuses a stock below 0, an allocation past the shelf and a shift that is not one, each on its field", async () => {
+      const stock = await call("product-lines/rows/PRD-0002", "PATCH", { changes: { stock: -1 }, version: null });
+      const shelf = await call("stock-allocations/rows/a-1", "PATCH", { changes: { allocated: 500 }, version: null });
+      const shift = await call("staff-rota/rows/s-2", "PATCH", { changes: { Tue: "X" }, version: null });
+
+      expect([stock.status, shelf.status, shift.status]).toEqual([400, 400, 400]);
+      expect(errorOf(stock).fieldErrors).toEqual({ "body.changes.stock": ["Stock is a whole number of at least 0"] });
+      expect(errorOf(shelf).fieldErrors["body.changes.allocated"]).toEqual([
+        expect.stringMatching(/^At most \d+ can be allocated here$/u),
+      ]);
+      expect(errorOf(shift).fieldErrors).toEqual({ "body.changes.Tue": ["This field takes one of its choices"] });
+    });
+  });
+
   describe("POST /showcase-datasets/:id/jobs/advance and /jobs/:rowId/retry", () => {
     /** The jobs of the queue, as the API serves them now, by id. */
     const jobs = async (): Promise<ReadonlyMap<string, Record<string, z.core.util.JSONType>>> => {

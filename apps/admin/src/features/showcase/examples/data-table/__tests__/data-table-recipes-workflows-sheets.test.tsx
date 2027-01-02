@@ -6,7 +6,7 @@
 import { StaffWeekRowSchema, StockAllocationRowSchema } from "@repo/contracts/showcase";
 import { gridCellValue } from "@repo/ui-kit-logic";
 import type { SpreadsheetValidationResult } from "@repo/ui/components/spreadsheet";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { Suspense } from "react";
 import type * as React from "react";
@@ -22,22 +22,25 @@ import {
   type Allocation,
 } from "@/features/showcase/examples/data-table/data-table-recipe-inventory-allocation";
 import {
-  coverageOn,
+  coverOf,
   DataTableRecipeScheduleMatrix,
   parseShift,
-  rosterFromModel,
+  savedShift,
   SHIFT_VALIDATOR,
 } from "@/features/showcase/examples/data-table/data-table-recipe-schedule-matrix";
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { storedApi, storedRows } from "./data-table-scenario-api";
+import { liveExamplesApi, type LiveShowcaseApi } from "../../../../../../test/showcase/live-showcase-api";
+import { storedRows } from "./data-table-scenario-api";
 
 const ALLOCATIONS_DATASET = "stock-allocations";
 const ROTA_DATASET = "staff-rota";
 /** The allocations and the rota the API stores, in their stored order. */
 const ALLOCATIONS = storedRows(ALLOCATIONS_DATASET, StockAllocationRowSchema);
 const ROSTER = storedRows(ROTA_DATASET, StaffWeekRowSchema);
+/** The API every test renders over: it keeps the sheets' saves. */
+let api: LiveShowcaseApi = liveExamplesApi();
 
 installJsdomUiShims();
 
@@ -45,6 +48,7 @@ let consoleError: MockInstance<typeof console.error>;
 
 beforeEach((): void => {
   consoleError = vi.spyOn(console, "error").mockImplementation((): void => undefined);
+  api = liveExamplesApi();
   // A browser lays the sheet out; jsdom gives every box 0, which would leave the row window empty.
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(420);
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1024);
@@ -57,15 +61,12 @@ afterEach((): void => {
 });
 
 /**
- * Renders a recipe over the API of its stored dataset, inside the preview frame's Suspense boundary, waits for its
- * sheet, and gives a user to drive it.
+ * Renders a recipe over an API that keeps its saves, inside the preview frame's Suspense boundary, waits for its sheet,
+ * and gives a user to drive it.
  */
-async function show(
-  datasetId: string,
-  element: React.JSX.Element,
-): Promise<{ readonly container: HTMLElement; readonly user: UserEvent }> {
+async function show(element: React.JSX.Element): Promise<{ readonly container: HTMLElement; readonly user: UserEvent }> {
   const user = userEvent.setup();
-  const view = render(<Suspense fallback={null}>{element}</Suspense>, { wrapper: storedApi(datasetId).Providers });
+  const view = render(<Suspense fallback={null}>{element}</Suspense>, { wrapper: api.Providers });
   await screen.findByRole("grid");
   return { container: view.container, user };
 }
@@ -93,13 +94,13 @@ function allocation(id: string): Allocation {
 
 describe("DataTableRecipeInventoryAllocation", () => {
   it("has no serious accessibility problem", async () => {
-    const { container } = await show(ALLOCATIONS_DATASET, <DataTableRecipeInventoryAllocation />);
+    const { container } = await show(<DataTableRecipeInventoryAllocation />);
 
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 
-  it("refuses a figure that promises more than the shelf, and works Free out again from an accepted one", async () => {
-    const { user } = await show(ALLOCATIONS_DATASET, <DataTableRecipeInventoryAllocation />);
+  it("refuses a figure that promises more than the shelf, saves an accepted one and works Free out again", async () => {
+    const { user } = await show(<DataTableRecipeInventoryAllocation />);
     const summary = screen.getByRole("list", { name: "How the stock is spoken for" });
     expect(within(summary).getByText("84 allocated · 10 reserved ·", { exact: false })).toBeTruthy();
     expect(cellAt("Stock allocation", 0, 5).textContent).toBe("26");
@@ -113,7 +114,9 @@ describe("DataTableRecipeInventoryAllocation", () => {
     await user.click(cellAt("Stock allocation", 0, 3));
     await user.keyboard("100{Enter}");
     expect(cellAt("Stock allocation", 0, 5).textContent).toBe("10");
-    expect(within(summary).getByText("100 allocated · 10 reserved ·", { exact: false })).toBeTruthy();
+    // The bars are the API's figures, read again once the save lands.
+    expect(await within(summary).findByText("100 allocated · 10 reserved ·", { exact: false })).toBeTruthy();
+    expect(api.rows(ALLOCATIONS_DATASET).at(0)?.["allocated"]).toBe(100);
 
     // The reserved figure is now weighed against the new allocation: at most 20.
     await user.click(cellAt("Stock allocation", 0, 4));
@@ -121,8 +124,11 @@ describe("DataTableRecipeInventoryAllocation", () => {
     expect(status()).toBe("At most 20 can be reserved here");
     await user.keyboard("{Escape}");
 
-    // Undo walks the allocation back.
+    // Undo walks the allocation back, on the API too.
     await user.keyboard("{Control>}z{/Control}");
+    await waitFor((): void => {
+      expect(api.rows(ALLOCATIONS_DATASET).at(0)?.["allocated"]).toBe(84);
+    });
     expect(cellAt("Stock allocation", 0, 3).textContent).toBe("84");
   });
 
@@ -173,13 +179,13 @@ describe("DataTableRecipeInventoryAllocation", () => {
 
 describe("DataTableRecipeScheduleMatrix", () => {
   it("has no serious accessibility problem", async () => {
-    const { container } = await show(ROTA_DATASET, <DataTableRecipeScheduleMatrix />);
+    const { container } = await show(<DataTableRecipeScheduleMatrix />);
 
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 
-  it("refuses anything but a shift code, and counts cover again from an accepted one", async () => {
-    const { user } = await show(ROTA_DATASET, <DataTableRecipeScheduleMatrix />);
+  it("refuses anything but a shift code, saves an accepted one as its code, and shows the API's cover again", async () => {
+    const { user } = await show(<DataTableRecipeScheduleMatrix />);
     expect(screen.getAllByRole("definition").at(0)?.textContent).toBe("1D · 1E · 1N");
 
     // Aisha's Monday.
@@ -190,16 +196,24 @@ describe("DataTableRecipeScheduleMatrix", () => {
 
     await user.click(cellAt("Rota", 0, 1));
     await user.keyboard("n{Enter}");
-    expect(cellAt("Rota", 0, 1).textContent).toBe("n");
-    expect(screen.getAllByRole("definition").at(0)?.textContent).toBe("0D · 1E · 2N");
+    await waitFor((): void => {
+      expect(screen.getAllByRole("definition").at(0)?.textContent).toBe("0D · 1E · 2N");
+    });
+    expect(api.rows(ROTA_DATASET).at(0)?.["Mon"]).toBe("N");
+    expect(cellAt("Rota", 0, 1).textContent).toBe("N");
   });
 
-  it("reads codes in any case, counts each day, and keeps a code the model does not hold", () => {
+  it("reads codes in any case, saves a day as its code, and reads the API's cover of a day", () => {
     expect(parseShift(" off ")).toBe("OFF");
     expect(parseShift("d")).toBe("D");
     expect(parseShift("X")).toBeUndefined();
-    expect(coverageOn(ROSTER, "Sun")).toEqual({ D: 1, E: 1, N: 1, OFF: 1 });
-    expect(rosterFromModel(ROSTER, { columnIds: [], rowIds: [], records: new Map() })).toEqual(ROSTER);
+    expect(savedShift("Mon", "e")).toBe("E");
+    expect(savedShift("Mon", "evening")).toBe("evening");
+    expect(savedShift("name", "d")).toBe("d");
+    const counts = new Map([["Sun", new Map([["D", ROSTER.filter((week) => week.Sun === "D").length]])]]);
+    expect(coverOf(counts, "Sun", "D")).toBe(1);
+    expect(coverOf(counts, "Sun", "E")).toBe(0);
+    expect(coverOf(counts, "Mon", "D")).toBe(0);
     const check = (columnId: string, text: string): SpreadsheetValidationResult | undefined =>
       SHIFT_VALIDATOR.validate?.({ sheetId: "sheet", rowId: "s-1", columnId, value: text, text });
     expect(check("name", "anything")).toEqual({ ok: true });

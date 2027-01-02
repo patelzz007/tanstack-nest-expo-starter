@@ -7,21 +7,20 @@ import {
   validation,
   type SpreadsheetCellValidator,
   type SpreadsheetColumn,
-  type SpreadsheetTransactionEvent,
   type SpreadsheetValidationInput,
   type SpreadsheetValidationResult,
 } from "@repo/ui/components/spreadsheet";
-import * as React from "react";
+import type * as React from "react";
 import { z } from "zod";
 
-import { useShowcaseSheetRows } from "@/features/showcase/application/showcase-sheet-rows";
+import { useShowcaseDatasetSource } from "@/features/showcase/application/showcase-dataset-source";
+import { useShowcaseSheetCommands } from "@/features/showcase/application/showcase-sheet-writes";
 
 import { DataTableFrame } from "./data-table-frame";
 import { getSectionId, parsePageCount, type DocumentSection } from "./data-table-sample";
 
 /** The API's first eight proposal sections. */
-const SECTIONS_DATASET = "document-sections-8";
-const SHOWN_SECTION_COUNT = 8;
+export const SECTIONS_DATASET = "document-sections-8";
 
 /** A section title must say something: the editor stays open with this message until it does. */
 export function validateSectionTitle(value: SpreadsheetValidationInput["value"]): string | undefined {
@@ -61,38 +60,22 @@ const COLUMNS: readonly SpreadsheetColumn<DocumentSection>[] = [
 /** Selecting cells, editing them, the example's rules, and Undo and Redo (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z). */
 const FEATURES = [rangeSelection(), editing(), history(), validation({ validator: VALIDATOR })];
 
-/** How many edits are unsaved after an event of `kind`: a change, a redo or a retry adds one, an undo takes one back. */
-export function unsavedAfter(count: number, kind: SpreadsheetTransactionEvent["kind"]): number {
-  return kind === "undo" ? Math.max(0, count - 1) : count + 1;
-}
-
 /**
  * Cells edited in place. The DataTable shows and manages records; cell-by-cell editing is the Spreadsheet's job, so
  * this example puts the sections in one. Double-click a cell, or select it and type, press Enter or F2; Enter commits,
  * Escape cancels. A page count refuses text and fractions, and a title cannot be left empty: the editor stays open
- * and says why. Every applied change is reported through `onTransaction`, undo and redo included. The sections are
- * read once from the API: the edits are unsaved and live in the sheet, which a new sort or filter would start again
- * from, so this sheet offers neither.
+ * and says why. Each edit is saved to the API as a change of its row (the cell is marked while it saves), and Undo
+ * sends the old value back; the API sorts and filters the sections.
  */
 export function DataTable6Example(): React.JSX.Element {
-  const sections = useShowcaseSheetRows(SECTIONS_DATASET, DocumentSectionRowSchema, SHOWN_SECTION_COUNT);
-  const [unsaved, setUnsaved] = React.useState(0);
-
-  const onTransaction = React.useCallback((event: SpreadsheetTransactionEvent): void => {
-    setUnsaved((count) => unsavedAfter(count, event.kind));
-  }, []);
-
   return (
-    <DataTableFrame
-      title="Proposal sections"
-      description={unsaved === 0 ? "No unsaved edits." : `${String(unsaved)} unsaved ${unsaved === 1 ? "edit" : "edits"}.`}
-    >
+    <DataTableFrame title="Proposal sections" description="Each edit is saved as you make it; Undo takes it back.">
       <Spreadsheet
-        data={sections}
+        source={useShowcaseDatasetSource(SECTIONS_DATASET, DocumentSectionRowSchema)}
+        commandPort={useShowcaseSheetCommands(SECTIONS_DATASET)}
         columns={COLUMNS}
         getRowId={getSectionId}
         features={FEATURES}
-        onTransaction={onTransaction}
         locale="en-MY"
         height={320}
         aria-label="Proposal sections"

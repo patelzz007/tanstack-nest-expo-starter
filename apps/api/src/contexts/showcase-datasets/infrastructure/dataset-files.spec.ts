@@ -116,7 +116,7 @@ const FINGERPRINTS: Readonly<Record<string, string>> = {
   "service-visit-planner": "48242913",
   "slo-reliability-index": "a71058d7",
   "staff-directory": "f0ac8ae9",
-  "staff-rota": "bf709df8",
+  "staff-rota": "7042d4de",
   "stock-levels": "953d837f",
   "stock-allocations": "aba36329",
   "stock-mix": "6d94c2d9",

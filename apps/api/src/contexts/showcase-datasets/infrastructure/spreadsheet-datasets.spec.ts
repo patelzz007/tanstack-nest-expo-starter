@@ -32,7 +32,7 @@ const SHEET_DATASETS: readonly (readonly [string, z.ZodType, number, readonly st
   ["stored-lines", StoredLineRowSchema, 3, ["id", "item", "quantity", "unitPrice", "total"]],
   ["product-lines", ProductLineRowSchema, 12, ["id", "sku", "name", "category", "restockOn", "stock", "price", "status"]],
   ["stock-allocations", StockAllocationRowSchema, 6, ["id", "sku", "warehouse", "onHand", "allocated", "reserved"]],
-  ["staff-rota", StaffWeekRowSchema, 4, ["id", "name"]],
+  ["staff-rota", StaffWeekRowSchema, 4, ["id", "name", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]],
 ];
 
 describe("the showcase Spreadsheet examples' stored datasets", () => {
