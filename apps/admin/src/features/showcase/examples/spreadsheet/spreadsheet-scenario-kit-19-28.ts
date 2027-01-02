@@ -9,6 +9,8 @@ import { workbookColumn, type SpreadsheetColumn, type SpreadsheetSheetInput } fr
 
 import type { ShowcaseColumnHint } from "@/features/showcase/utils/showcase-presentation";
 
+import { sheetRecordOf, type SheetRowReader } from "./spreadsheet-scenario-parts";
+
 /** What one cell of a sheet holds: a number, text, or a formula's `=` text. */
 export type WorkbookCellValue = string | number | boolean | null;
 
@@ -105,6 +107,24 @@ export function sheetOf(sheets: readonly WorkbookSheetView[], id: string): Workb
 export function workbookRecordId(record: WorkbookRecord): string {
   return record.id;
 }
+
+/**
+ * Reads the rows of the records' sheet the API serves (`useShowcaseWorkbookSheet`), each with `field` from the
+ * dataset's row of the same id laid over its cells (a line's growth, a project's decision), or as the workbook holds
+ * it for a row the dataset does not have (a total).
+ */
+export function joinedRecords(field: string, byId: ReadonlyMap<string, WorkbookCellValue>): SheetRowReader<WorkbookRecord> {
+  return {
+    parse: (row): WorkbookRecord => {
+      const { id, cells } = sheetRecordOf(row);
+      const joined = byId.get(id);
+      return { id, values: joined === undefined ? cells : new Map([...cells, [field, joined]]) };
+    },
+  };
+}
+
+/** Reads the rows of the records' sheet the API serves as they are. */
+export const WORKBOOK_RECORDS: SheetRowReader<WorkbookRecord> = joinedRecords("", new Map());
 
 /** The records' sheet's columns, in the workbook's order; the first one stays in view. */
 export function recordColumns(

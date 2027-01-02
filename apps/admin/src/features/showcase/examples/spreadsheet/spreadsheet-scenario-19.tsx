@@ -3,7 +3,14 @@
 // twelve forecast months (`=ROUND(LastYear!B2*(1+$B2/100),2)`), the outlook, the plan and outlook against plan;
 // "LastYear" holds last year's months. Change a growth and its line's months, outlook and the totals follow.
 
-import { CATEGORY_GROWTH_RANGE, SHOWCASE_CURRENCY, SHOWCASE_MONTHS, type ShowcaseWorkbook } from "@repo/contracts/showcase";
+import {
+  CATEGORY_GROWTH_RANGE,
+  CategoryForecastRowSchema,
+  SHOWCASE_CURRENCY,
+  SHOWCASE_MONTHS,
+  type CategoryForecastRow,
+  type ShowcaseWorkbook,
+} from "@repo/contracts/showcase";
 import {
   formatting,
   Spreadsheet,
@@ -17,9 +24,12 @@ import {
 } from "@repo/ui/components/spreadsheet";
 import * as React from "react";
 
+import { useShowcaseSheetRows } from "@/features/showcase/application/showcase-sheet-rows";
+import { useShowcaseWorkbookCommands, useShowcaseWorkbookSheet } from "@/features/showcase/application/showcase-workbook-sheet";
 import { ScenarioKpiBand } from "@/features/showcase/examples/data-table/data-table-scenario-kit-16-30";
 import {
   hintFormat,
+  joinedRecords,
   recordColumns,
   sheetInput,
   sheetOf,
@@ -28,17 +38,28 @@ import {
   type ColumnSpecBase,
   type SheetColumnSpec,
   type WorkbookColumnSpec,
+  type WorkbookCellValue,
   type WorkbookRecord,
 } from "@/features/showcase/examples/spreadsheet/spreadsheet-scenario-kit-19-28";
 import {
   ScenarioWorkbookGate,
   SHEET_LOCALE,
   type LoadedScenarioWorkbook,
+  type SheetRowReader,
 } from "@/features/showcase/examples/spreadsheet/spreadsheet-scenario-parts";
 import type { ShowcaseColumnHint } from "@/features/showcase/utils/showcase-presentation";
 
-/** The dataset the sheet reads: its workbook, key figures and column hints. */
+/** The dataset the sheet reads: its lines, workbook, key figures and column hints. */
 const CATEGORY_FORECAST_DATASET = "category-forecast";
+/** The records' sheet of the workbook. */
+const FORECAST_SHEET = "forecast";
+/** The column that is a field of the dataset's lines, saved to them: each line's growth. */
+const LINE_FIELDS: ReadonlySet<string> = new Set(["growth"]);
+
+/** Each line's growth, by line id, as the dataset holds it. */
+export function growthById(lines: readonly CategoryForecastRow[]): ReadonlyMap<string, WorkbookCellValue> {
+  return new Map(lines.map((line): [string, WorkbookCellValue] => [line.id, line.growth]));
+}
 
 /** Amounts in ringgit, as the records' sheet takes a format. */
 const MONEY: WorkbookColumnSpec["format"] = { type: "currency", currency: SHOWCASE_CURRENCY };
@@ -75,9 +96,8 @@ function lastYearSpecs(hints: readonly ShowcaseColumnHint[]): Map<string, SheetC
   ]);
 }
 
-/** What the Spreadsheet is given: the Forecast sheet as records, LastYear as a second sheet. */
+/** What the Spreadsheet is given beside the Forecast rows the API serves: their columns, and LastYear as a second sheet. */
 export interface CategoryForecastSheets {
-  readonly records: readonly WorkbookRecord[];
   readonly columns: readonly SpreadsheetColumn<WorkbookRecord>[];
   readonly sheetName: string;
   readonly sheets: readonly SpreadsheetSheetInput[];
@@ -86,18 +106,22 @@ export interface CategoryForecastSheets {
 /** The forecasting workbook, as the Spreadsheet's props. */
 export function categoryForecastSheets(workbook: ShowcaseWorkbook, hints: readonly ShowcaseColumnHint[]): CategoryForecastSheets {
   const sheets = workbookSheets(workbook);
-  const forecast = sheetOf(sheets, "forecast");
+  const forecast = sheetOf(sheets, FORECAST_SHEET);
   return {
-    records: forecast.records,
     columns: recordColumns(forecast, FORECAST_SPECS),
     sheetName: forecast.name,
     sheets: [sheetInput(sheetOf(sheets, "last-year"), lastYearSpecs(hints))],
   };
 }
 
-/** A growth is a whole percentage in the slider's range; an amount is never negative. */
+/** The total line, which holds no growth of its own. */
+const TOTAL_LINE = "total";
+
+/** A growth is a whole percentage in the slider's range, on a category's line; an amount is never negative. */
 export function validateForecastCell(input: SpreadsheetValidationInput): SpreadsheetValidationResult {
   if (input.columnId === "growth") {
+    if (input.rowId === TOTAL_LINE)
+      return { ok: false, message: "A growth is typed on a category's line; the total adds them up." };
     const { min, max } = CATEGORY_GROWTH_RANGE;
     const growth = Number(input.value);
     const valid = Number.isInteger(growth) && growth >= min && growth <= max && input.text.trim() !== "";
@@ -131,8 +155,9 @@ const FEATURES: readonly SpreadsheetFeature[] = [
 
 /**
  * The forecast: the key figures, then the Forecast sheet, whose growth column is the one input most people change.
- * The LastYear tab holds the history every month's formula reads. The workbook and the key figures come from the
- * dataset's description; the formulas name cells by position, so the sheet keeps the workbook's row order.
+ * The LastYear tab holds the history every month's formula reads. The Forecast rows come from the API's workbook, in
+ * its order (the formulas name cells by position), each line's growth from the dataset's line, where a typed growth
+ * is saved; the LastYear tab and the key figures come from the dataset's description.
  */
 export function SpreadsheetScenario19Example(): React.JSX.Element {
   return (
@@ -144,8 +169,12 @@ export function SpreadsheetScenario19Example(): React.JSX.Element {
 
 /** The scenario's sheet, over its dataset's workbook. */
 function Scenario19Sheet({ scenario }: { readonly scenario: LoadedScenarioWorkbook }): React.JSX.Element {
-  const { workbook, kpis, hints } = scenario;
+  const { workbook, kpis, hints, total } = scenario;
   const sheets = React.useMemo((): CategoryForecastSheets => categoryForecastSheets(workbook, hints), [workbook, hints]);
+  const lines = useShowcaseSheetRows(CATEGORY_FORECAST_DATASET, CategoryForecastRowSchema, total);
+  const records = React.useMemo((): SheetRowReader<WorkbookRecord> => joinedRecords("growth", growthById(lines)), [lines]);
+  const source = useShowcaseWorkbookSheet(CATEGORY_FORECAST_DATASET, FORECAST_SHEET, records);
+  const saves = useShowcaseWorkbookCommands(CATEGORY_FORECAST_DATASET, FORECAST_SHEET, LINE_FIELDS);
   return (
     <div className="flex w-full min-w-0 flex-col gap-4">
       <ScenarioKpiBand kpis={kpis} label="Category forecast key figures" previousLabel="vs plan" />
@@ -154,7 +183,8 @@ function Scenario19Sheet({ scenario }: { readonly scenario: LoadedScenarioWorkbo
         the totals recalculate. The key figures are the saved plan&apos;s.
       </p>
       <Spreadsheet
-        data={sheets.records}
+        source={source}
+        commandPort={saves}
         columns={sheets.columns}
         getRowId={workbookRecordId}
         sheetName={sheets.sheetName}

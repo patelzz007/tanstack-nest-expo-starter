@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -39,11 +39,15 @@ describe("scenario 19, Category Forecast", () => {
 
   it("recalculates a line's months when its growth changes, and refuses a growth out of range", async () => {
     const user = userEvent.setup();
-    await renderScenario(DATASET, <SpreadsheetScenario19Example />);
+    const { api } = await renderScenario(DATASET, <SpreadsheetScenario19Example />);
     const before = shownAt("C1");
     await user.click(sheetCell("B1"));
     await user.keyboard("15{Enter}");
     expect(shownAt("C1")).not.toBe(before);
+    await waitFor(() => {
+      expect(api.changes.at(0)).toMatchObject({ datasetId: DATASET, rowId: "D1C1", change: { changes: { growth: 15 } } });
+    });
+    expect(api.cells).toEqual([]);
     await user.click(sheetCell("B2"));
     await user.keyboard("40{Enter}");
     expect(statusText()).toBe("Growth is a whole percentage from -10 to 15.");
@@ -61,6 +65,10 @@ describe("scenario 19, Category Forecast", () => {
     expect(validateForecastCell(input("growth", "-11")).ok).toBe(false);
     expect(validateForecastCell(input("growth", "2.5")).ok).toBe(false);
     expect(validateForecastCell(input("growth", "")).ok).toBe(false);
+    expect(validateForecastCell({ ...input("growth", "5"), rowId: "total" })).toEqual({
+      ok: false,
+      message: "A growth is typed on a category's line; the total adds them up.",
+    });
     expect(validateForecastCell(input("plan", "-1"))).toEqual({ ok: false, message: "An amount cannot be negative." });
     expect(validateForecastCell(input("plan", "100"))).toEqual({ ok: true });
   });
