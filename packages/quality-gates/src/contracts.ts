@@ -59,3 +59,48 @@ export function checkContractCopies(file: string, source: string, schemas: Map<s
 
   return violations;
 }
+
+/** The name of a dataset row's schema: `InvoiceRowSchema`, or the older `EMPLOYEE_ROWS`. */
+const ROW_SCHEMA_NAME = /(?:RowSchema|_ROWS)$/;
+
+/** Whether a value is a call of zod, such as `z.object({ … })` or `z.discriminatedUnion(…)`: a schema made here. */
+function isZodSchema(value: ts.Expression): boolean {
+  let callee: ts.Expression = value;
+  while (ts.isCallExpression(callee) || ts.isPropertyAccessExpression(callee)) callee = callee.expression;
+  return ts.isIdentifier(callee) && callee.text === "z" && value !== callee;
+}
+
+/**
+ * Check 7 of rule 60, for the rows an API endpoint sends (#51): a frontend must not make its own schema of a dataset's
+ * row. The API's rows are its response, whose schema lives in @repo/contracts (the admin's in
+ * `@repo/contracts/showcase`, the phone's in `@repo/contracts/showcase/mobile`), so the API's own tests read its data
+ * with the very schema the app reads it with.
+ */
+export function checkRowSchemaHomes(file: string, source: string): Violation[] {
+  if (!FRONTEND_SOURCE.test(file)) return [];
+  if (!source.includes("RowSchema") && !source.includes("_ROWS")) return [];
+  const violations: Violation[] = [];
+
+  /** Reports each row schema the file makes. */
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      ROW_SCHEMA_NAME.test(node.name.text) &&
+      node.initializer &&
+      isZodSchema(node.initializer)
+    ) {
+      violations.push({
+        file,
+        problem: `makes ${node.name.text}, its own schema of the rows an API endpoint sends.`,
+        rule: "rule 60 §7.3, check 7 (no duplicate API contract schema): a dataset's row schema lives in @repo/contracts.",
+        why: "the API's tests then read its rows with another schema than the app's, and the two drift apart unseen.",
+        instead: `declare it in @repo/contracts (the showcase's rows in @repo/contracts/showcase, the phone's in @repo/contracts/showcase/mobile) and import it.`,
+      });
+    }
+    node.forEachChild(visit);
+  };
+  visit(ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true));
+
+  return violations;
+}

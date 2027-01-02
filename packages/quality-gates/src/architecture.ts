@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { checkContractCopies, contractSchemas } from "./contracts.ts";
+import { checkContractCopies, checkRowSchemaHomes, contractSchemas } from "./contracts.ts";
 import { checkFeatureImports } from "./features.ts";
 import { listFiles } from "./files.ts";
 import { checkRouteTrees } from "./route-trees.ts";
@@ -36,6 +36,7 @@ export function checkArchitecture(root: string): Violation[] {
   return [
     ...sources.flatMap(({ file, text }) => checkFeatureImports(file, text)),
     ...sources.flatMap(({ file, text }) => checkContractCopies(file, text, schemas)),
+    ...sources.flatMap(({ file, text }) => checkRowSchemaHomes(file, text)),
     ...checkRouteTrees(root, routeTreeApps),
     ...checkRuntimes(workspaces),
     ...files.flatMap((file) => checkTestPlacement(file)),
