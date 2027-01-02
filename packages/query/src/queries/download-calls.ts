@@ -3,12 +3,15 @@ import type { DownloadEndpoint } from "@repo/contracts";
 import type { CallArgs, EndpointName, Runtime } from "../runtime.js";
 import type { SendOptions } from "../transport/connection.js";
 
-/** A file an endpoint answered with: its text, and what the contract says it is. */
+/** A file an endpoint answered with: its bytes, its text, and what it is. */
 export interface DownloadedFile {
+  /** The file's text, read as UTF-8 (a CSV). */
   readonly text: string;
-  /** The media type, such as `text/csv`. */
+  /** The file's bytes, as they arrived (a workbook, a PDF, or the CSV with its byte order mark). */
+  readonly bytes: Uint8Array;
+  /** The media type, such as `text/csv`: the answer's, else the contract's. */
   readonly mediaType: string;
-  /** The name to save it under. */
+  /** The name to save it under: the answer's, else the contract's. */
   readonly fileName: string;
 }
 
@@ -34,8 +37,13 @@ export function downloadCalls<TEndpoint extends DownloadEndpoint>(
     endpoint,
     pathKey: (): EndpointName => name,
     call: async (...[input, options]): Promise<DownloadedFile> => {
-      const text = await connection.download(endpoint, input, options ?? {});
-      return { text, mediaType: endpoint.mediaType, fileName: endpoint.fileName };
+      const { bytes, mediaType, fileName } = await connection.download(endpoint, input, options ?? {});
+      return {
+        text: new TextDecoder().decode(bytes),
+        bytes,
+        mediaType: mediaType ?? endpoint.mediaType,
+        fileName: fileName ?? endpoint.fileName,
+      };
     },
   };
 }
