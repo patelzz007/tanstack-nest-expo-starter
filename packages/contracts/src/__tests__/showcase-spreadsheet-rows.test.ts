@@ -12,8 +12,10 @@ import {
 const LINE = { id: "b-3", item: "Design tool seats", category: "Software", quantity: 6, unitPrice: 640 };
 
 describe("the Spreadsheet examples' rows", () => {
-  it("read a budget line, and refuse an id without its number or a part quantity", () => {
+  it("read a budget line, one just added without its item or category, and refuse an id without its number or a part quantity", () => {
     expect(BudgetLineRowSchema.parse(LINE)).toEqual(LINE);
+    const added = { ...LINE, id: "b-9", item: null, category: null };
+    expect(BudgetLineRowSchema.parse(added)).toEqual(added);
     expect(BudgetLineRowSchema.safeParse({ ...LINE, id: "seats" }).success).toBe(false);
     expect(BudgetLineRowSchema.safeParse({ ...LINE, quantity: 1.5 }).success).toBe(false);
   });
@@ -21,6 +23,7 @@ describe("the Spreadsheet examples' rows", () => {
   it("read a quote line of figures or formulas", () => {
     const subtotal = { id: "q-5", item: "Subtotal", quantity: "=SUM(B1:B4)", unitPrice: "", total: "=SUM(D1:D4)" };
     expect(QuoteLineRowSchema.parse(subtotal)).toEqual(subtotal);
+    expect(QuoteLineRowSchema.parse({ ...subtotal, unitPrice: null })).toEqual({ ...subtotal, unitPrice: null });
     expect(QuoteLineRowSchema.safeParse({ ...subtotal, total: true }).success).toBe(false);
   });
 

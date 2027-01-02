@@ -5,18 +5,21 @@
 
 import { z } from "zod";
 
-/** One budget line. Its id ends in a number (`b-3`); the unit price is in ringgit (major units). */
+/**
+ * One budget line. Its id ends in a number (`b-3`); the unit price is in ringgit (major units). A line just added has
+ * no item or category yet.
+ */
 export const BudgetLineRowSchema = z.object({
   id: z.string().regex(/^[a-z]+-\d+$/u),
-  item: z.string(),
-  category: z.string(),
+  item: z.string().nullable(),
+  category: z.string().nullable(),
   quantity: z.int().nonnegative(),
   unitPrice: z.number().nonnegative(),
 });
 export type BudgetLineRow = z.output<typeof BudgetLineRowSchema>;
 
-/** A quote's figure: a number, or a formula (text starting with `=`), or empty text. */
-const QuoteFigureSchema = z.union([z.number(), z.string()]);
+/** A quote's figure: a number, or a formula (text starting with `=`), or empty (empty text, or none in its workbook). */
+const QuoteFigureSchema = z.union([z.number(), z.string(), z.null()]);
 
 /** One line of a quote; its last lines add the totals up with formulas. */
 export const QuoteLineRowSchema = z.object({
