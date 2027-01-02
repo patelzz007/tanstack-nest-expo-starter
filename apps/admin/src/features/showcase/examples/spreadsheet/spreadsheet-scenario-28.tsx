@@ -18,12 +18,14 @@ import {
 } from "@repo/ui/components/spreadsheet";
 import * as React from "react";
 
+import { useShowcaseWorkbookCommands, useShowcaseWorkbookSheet } from "@/features/showcase/application/showcase-workbook-sheet";
 import { ScenarioKpiBand } from "@/features/showcase/examples/data-table/data-table-scenario-kit-16-30";
 import {
   hintFormat,
   recordColumns,
   sheetInput,
   sheetOf,
+  WORKBOOK_RECORDS,
   workbookRecordId,
   workbookSheets,
   type ColumnSpecBase,
@@ -41,6 +43,8 @@ import type { ShowcaseColumnHint } from "@/features/showcase/utils/showcase-pres
 
 /** The dataset the sheet reads: its workbook, key figures and column hints. */
 const FAMILY_BUDGET_DATASET = "family-budget";
+/** The records' sheet of the workbook: January. */
+const JANUARY_SHEET = "m01";
 
 /** Amounts in ringgit, as the records' sheet takes a format. */
 const MONEY: WorkbookColumnSpec["format"] = { type: "currency", currency: SHOWCASE_CURRENCY };
@@ -96,7 +100,10 @@ function specsOf(sheet: WorkbookSheetView, format: SheetMoney): ReadonlyMap<stri
   }
 }
 
-/** What the Spreadsheet is given: January as the records' sheet, the other months, the year and the net worth. */
+/**
+ * What the Spreadsheet is given beside January's rows, which the API serves: January's columns, the other months,
+ * the year and the net worth; `records` are January's rows as the description seeds them, in the sheet's order.
+ */
 export interface FamilyBudgetSheets {
   readonly records: readonly WorkbookRecord[];
   readonly columns: readonly SpreadsheetColumn<WorkbookRecord>[];
@@ -108,7 +115,7 @@ export interface FamilyBudgetSheets {
 export function familyBudgetSheets(workbook: ShowcaseWorkbook, hints: readonly ShowcaseColumnHint[]): FamilyBudgetSheets {
   const format = hintFormat(hints, "plan");
   const all = workbookSheets(workbook);
-  const january = sheetOf(all, "m01");
+  const january = sheetOf(all, JANUARY_SHEET);
   const others = all.filter((sheet): boolean => sheet.id !== january.id);
   return {
     records: january.records,
@@ -142,8 +149,9 @@ const FEATURES: readonly SpreadsheetFeature[] = [
 
 /**
  * The budget: the year's key figures, then the workbook, opened on January. The tabs under the grid reach every month,
- * the year and the net-worth calculator. The workbook and the key figures come from the dataset's description; the
- * formulas name cells by position, so the sheets keep the workbook's row order.
+ * the year and the net-worth calculator. January's rows come from the API's workbook, in its order (the formulas name
+ * cells by position), and every amount typed there is saved to it; the other tabs and the key figures come from the
+ * dataset's description.
  */
 export function SpreadsheetScenario28Example(): React.JSX.Element {
   return (
@@ -157,6 +165,8 @@ export function SpreadsheetScenario28Example(): React.JSX.Element {
 function Scenario28Sheet({ scenario }: { readonly scenario: LoadedScenarioWorkbook }): React.JSX.Element {
   const { workbook, kpis, hints } = scenario;
   const sheets = React.useMemo((): FamilyBudgetSheets => familyBudgetSheets(workbook, hints), [workbook, hints]);
+  const source = useShowcaseWorkbookSheet(FAMILY_BUDGET_DATASET, JANUARY_SHEET, WORKBOOK_RECORDS);
+  const saves = useShowcaseWorkbookCommands(FAMILY_BUDGET_DATASET, JANUARY_SHEET);
   return (
     <div className="flex w-full min-w-0 flex-col gap-4">
       <ScenarioKpiBand kpis={kpis} label="Family budget key figures" previousLabel="vs target" />
@@ -165,7 +175,8 @@ function Scenario28Sheet({ scenario }: { readonly scenario: LoadedScenarioWorkbo
         the plan as the forecast. The key figures are the saved budget&apos;s.
       </p>
       <Spreadsheet
-        data={sheets.records}
+        source={source}
+        commandPort={saves}
         columns={sheets.columns}
         getRowId={workbookRecordId}
         sheetName={sheets.sheetName}

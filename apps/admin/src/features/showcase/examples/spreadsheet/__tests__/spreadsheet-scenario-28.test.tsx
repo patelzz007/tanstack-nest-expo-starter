@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -57,13 +57,20 @@ describe("scenario 28, Family Budget", () => {
 
   it("moves the year when a month's actual changes, refuses a negative amount, and shows the net worth", async () => {
     const user = userEvent.setup();
-    await renderScenario(DATASET, <SpreadsheetScenario28Example />);
+    const { api } = await renderScenario(DATASET, <SpreadsheetScenario28Example />);
     const salary = rowOf("salary");
     await user.click(screen.getByRole("tab", { name: "Year" }));
     const before = shownAt(`C${salary}`);
     await user.click(screen.getByRole("tab", { name: "Jan" }));
     await user.click(sheetCell(`C${salary}`));
     await user.keyboard("0{Enter}");
+    await waitFor(() => {
+      expect(api.cells.at(0)).toEqual({
+        datasetId: DATASET,
+        sheetId: "m01",
+        changes: [{ rowId: "salary", columnId: "actual", value: 0 }],
+      });
+    });
     await user.click(screen.getByRole("tab", { name: "Year" }));
     expect(shownAt(`C${salary}`)).not.toBe(before);
     await user.click(screen.getByRole("tab", { name: "Jan" }));
