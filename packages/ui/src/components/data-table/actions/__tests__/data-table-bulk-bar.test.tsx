@@ -20,6 +20,7 @@ import { ArchiveIcon } from "lucide-react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
+import { ServedDataTable } from "../../../../../test/served-data-table";
 import { hydrateFromServer } from "../../../../../test/server-render";
 
 interface Person {
@@ -167,8 +168,8 @@ describe("DataTable bulk actions", () => {
     const user = userEvent.setup();
     const commands = commandPort();
     render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -206,8 +207,8 @@ describe("DataTable bulk actions", () => {
     const user = userEvent.setup();
     const commands = commandPort();
     const { container } = render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -268,8 +269,8 @@ describe("DataTable bulk actions", () => {
     const user = userEvent.setup();
     const commands = commandPort();
     const { container } = render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -294,8 +295,8 @@ describe("DataTable bulk actions", () => {
     const user = userEvent.setup();
     const commands = commandPort();
     const { container, unmount } = render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -351,8 +352,8 @@ describe("DataTable bulk actions", () => {
       throw new TypeError("not a secure context");
     });
     render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -367,8 +368,8 @@ describe("DataTable bulk actions", () => {
 
   it("passes axe and renders on the server with the same markup", async () => {
     const element = (
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -393,8 +394,8 @@ describe("DataTable bulk actions that confirm picked rows", () => {
     const user = userEvent.setup();
     const commands = commandPort();
     const { container } = render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"

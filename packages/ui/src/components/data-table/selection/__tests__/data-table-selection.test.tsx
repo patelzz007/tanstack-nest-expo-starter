@@ -7,6 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
+import { ServedDataTable } from "../../../../../test/served-data-table";
 import { hydrateFromServer } from "../../../../../test/server-render";
 
 interface Person {
@@ -76,8 +77,8 @@ describe("DataTable row selection", () => {
     const user = userEvent.setup();
     const onRowSelectionChange = vi.fn();
     const { container } = render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -108,8 +109,8 @@ describe("DataTable row selection", () => {
   it("ticks the visible rows between two with Shift, skipping the rows that cannot be selected", async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -133,7 +134,7 @@ describe("DataTable row selection", () => {
   it("toggles a focused checkbox with Space, and a range with Shift and Space", async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <DataTable data={people} columns={columns} getRowId={idOf} aria-label="People" features={[byName]} />,
+      <ServedDataTable rows={people} columns={columns} getRowId={idOf} aria-label="People" features={[byName]} />,
     );
     await user.tab();
     expect(screen.getByRole("checkbox", { name: "Select all rows on this page" })).toHaveFocus();
@@ -152,7 +153,7 @@ describe("DataTable row selection", () => {
   it("ticks the page from the header, with a dash for part of it, and unticks it", async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <DataTable data={people} columns={columns} getRowId={idOf} aria-label="People" features={[byName]} />,
+      <ServedDataTable rows={people} columns={columns} getRowId={idOf} aria-label="People" features={[byName]} />,
     );
     const page = screen.getByRole("checkbox", { name: "Select all rows on this page" });
     expect(page).not.toBeChecked();
@@ -172,8 +173,8 @@ describe("DataTable row selection", () => {
   it("selects one row at a time in single mode, the header naming the column", async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -290,8 +291,8 @@ describe("DataTable row selection", () => {
 
   it("disables the header's checkbox when no row on the page can be selected", () => {
     render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -303,8 +304,8 @@ describe("DataTable row selection", () => {
 
   it("passes axe and renders on the server with the same markup", async () => {
     const element = (
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"

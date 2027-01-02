@@ -7,11 +7,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
-import { columnPinning, DataTable, type DataTableColumnDef, rowSelection } from "@repo/ui/components/data-table";
+import { columnPinning, type DataTableColumnDef, rowSelection } from "@repo/ui/components/data-table";
 import { toneClass } from "@repo/ui/components/data-table-cells/shared/cell-style";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
+
+import { ServedDataTable } from "../../../../test/served-data-table";
 
 const SOURCE = join(import.meta.dirname, "..", "..", "..");
 
@@ -96,8 +98,8 @@ describe("selection and pinning under forced colours", () => {
   it("mark a selected row, its pinned cells and the pinned block's edge in system colours", async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={(person: Person): string => person.id}
         aria-label="People"

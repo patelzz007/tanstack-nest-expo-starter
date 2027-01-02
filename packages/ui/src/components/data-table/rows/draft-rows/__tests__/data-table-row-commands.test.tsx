@@ -20,6 +20,7 @@ import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../../test/axe";
+import { ServedDataTable } from "../../../../../../test/served-data-table";
 import { hydrateFromServer } from "../../../../../../test/server-render";
 
 interface Person {
@@ -145,7 +146,7 @@ describe("DataTable row commands", () => {
     const user = userEvent.setup();
     const { port, commands, answer } = controlledPort();
     const { container } = render(
-      <DataTable data={people} columns={columns} getRowId={idOf} aria-label="People" features={[featureFor(port)]} />,
+      <ServedDataTable rows={people} columns={columns} getRowId={idOf} aria-label="People" features={[featureFor(port)]} />,
     );
     await choose(user, "Chen", "Duplicate");
     expect(commands.at(0)).toEqual({ type: "row.duplicate", commandId: "c1", target: { kind: "rows", rowIds: ["1"] } });
@@ -170,7 +171,7 @@ describe("DataTable row commands", () => {
     const { port, commands, answer } = controlledPort();
     const feature = featureFor(port);
     const { container, rerender } = render(
-      <DataTable data={people} columns={columns} getRowId={idOf} aria-label="People" features={[feature]} />,
+      <ServedDataTable rows={people} columns={columns} getRowId={idOf} aria-label="People" features={[feature]} />,
     );
     await user.click(screen.getByRole("button", { name: "Actions for Aisha" }));
     expect(await screen.findByRole("menuitem", { name: "Restore" })).toBeInTheDocument();
@@ -192,7 +193,7 @@ describe("DataTable row commands", () => {
     await answer(gridApplied("c5"));
     expect(screen.getByRole("status")).toHaveTextContent("Chen deleted.");
     const chenDeleted = people.map((person) => ({ ...person, deleted: true }));
-    rerender(<DataTable data={chenDeleted} columns={columns} getRowId={idOf} aria-label="People" features={[feature]} />);
+    rerender(<ServedDataTable rows={chenDeleted} columns={columns} getRowId={idOf} aria-label="People" features={[feature]} />);
     await choose(user, "Chen", "Restore");
     await answer(gridApplied("c6"));
     expect(screen.queryByRole("status")).toBeNull();
@@ -202,8 +203,8 @@ describe("DataTable row commands", () => {
     const user = userEvent.setup();
     const { port, commands, answer } = controlledPort();
     const { container } = render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -231,7 +232,7 @@ describe("DataTable row commands", () => {
     const user = userEvent.setup();
     const { port, commands } = controlledPort();
     const plain = rowCommands({ port, rowLabel: (row) => `person ${row.id}` });
-    const element = <DataTable data={people} columns={columns} getRowId={idOf} aria-label="People" features={[plain]} />;
+    const element = <ServedDataTable rows={people} columns={columns} getRowId={idOf} aria-label="People" features={[plain]} />;
     const { container, unmount } = render(element);
     expect(await accessibilityViolations(container)).toEqual([]);
     await choose(user, "person 2", "Delete");

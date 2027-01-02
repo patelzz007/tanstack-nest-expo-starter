@@ -1,4 +1,4 @@
-import { DataTable, type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table";
+import { type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table";
 import { mobileCards } from "@repo/ui/internal/data-grid/features/mobile-cards/mobile-cards";
 import { pagination } from "@repo/ui/internal/data-grid/features/pagination/pagination";
 import { rowActions } from "@repo/ui/internal/data-grid/features/row-actions/row-actions";
@@ -10,6 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
+import { ServedDataTable } from "../../../../../test/served-data-table";
 import { hydrateFromServer } from "../../../../../test/server-render";
 
 interface Task {
@@ -51,7 +52,13 @@ describe("DataTable mobile cards", () => {
     const user = userEvent.setup();
     const onEdit = vi.fn();
     const { container } = render(
-      <DataTable data={tasks} columns={columnsWith(onEdit)} getRowId={idOf} aria-label="Tasks" features={[mobileCards()]} />,
+      <ServedDataTable
+        rows={tasks}
+        columns={columnsWith(onEdit)}
+        getRowId={idOf}
+        aria-label="Tasks"
+        features={[mobileCards()]}
+      />,
     );
     const cards = within(cardList()).getAllByRole("listitem");
     expect(cards).toHaveLength(2);
@@ -86,8 +93,8 @@ describe("DataTable mobile cards", () => {
       },
     };
     render(
-      <DataTable
-        data={tasks}
+      <ServedDataTable
+        rows={tasks}
         columns={columnsWith(vi.fn())}
         getRowId={idOf}
         aria-label="Tasks"
@@ -104,13 +111,15 @@ describe("DataTable mobile cards", () => {
 
   it("leaves the table on every screen when there are no rows, and a card of controls without a title", () => {
     const { container, rerender } = render(
-      <DataTable data={[]} columns={columnsWith(vi.fn())} getRowId={idOf} aria-label="Tasks" features={[mobileCards()]} />,
+      <ServedDataTable rows={[]} columns={columnsWith(vi.fn())} getRowId={idOf} aria-label="Tasks" features={[mobileCards()]} />,
     );
     expect(screen.queryByRole("list")).toBeNull();
     expect(container.querySelector('[data-slot="data-table-wide"]')).toBeNull();
     expect(screen.getByRole("cell", { name: "No rows" })).toBeInTheDocument();
     const controlsOnly: readonly DataTableColumnDef<Task>[] = [{ id: "only", header: "Only", cell: () => "·" }];
-    rerender(<DataTable data={tasks} columns={controlsOnly} getRowId={idOf} aria-label="Tasks" features={[mobileCards()]} />);
+    rerender(
+      <ServedDataTable rows={tasks} columns={controlsOnly} getRowId={idOf} aria-label="Tasks" features={[mobileCards()]} />,
+    );
     const card = within(cardList()).getAllByRole("listitem").at(0);
     expect(card?.querySelector('[data-slot="data-table-card-title"]')).toBeEmptyDOMElement();
     expect(card?.querySelector("dl")).toBeNull();
@@ -118,7 +127,13 @@ describe("DataTable mobile cards", () => {
 
   it("passes axe and renders on the server with the same markup", async () => {
     const element = (
-      <DataTable data={tasks} columns={columnsWith(vi.fn())} getRowId={idOf} aria-label="Tasks" features={[mobileCards()]} />
+      <ServedDataTable
+        rows={tasks}
+        columns={columnsWith(vi.fn())}
+        getRowId={idOf}
+        aria-label="Tasks"
+        features={[mobileCards()]}
+      />
     );
     const { container, unmount } = render(element);
     expect(await accessibilityViolations(container)).toEqual([]);
@@ -138,8 +153,8 @@ describe("DataTable mobile cards with row actions, in either order", () => {
   ])("shows each card's actions menu with mobileCards listed %s rowActions", (_order, listed) => {
     const features = listed(mobileCards(), rowActions({ actions: [{ id: "edit", label: "Edit", onSelect: () => undefined }] }));
     render(
-      <DataTable
-        data={tasks}
+      <ServedDataTable
+        rows={tasks}
         columns={[{ accessorKey: "title", header: "Title" }]}
         getRowId={idOf}
         aria-label="Tasks"
@@ -176,8 +191,8 @@ describe("DataTable's table wrappers, in every feature order", () => {
         return make();
       });
       const { unmount } = render(
-        <DataTable
-          data={tasks}
+        <ServedDataTable
+          rows={tasks}
           columns={[{ accessorKey: "title", header: "Title" }]}
           getRowId={idOf}
           aria-label="Tasks"
@@ -199,8 +214,8 @@ describe("DataTable mobile cards in batches", () => {
   it("draws the first batch, adds the next on request with focus on its first card, and says how many show", async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <DataTable
-        data={many}
+      <ServedDataTable
+        rows={many}
         columns={[{ accessorKey: "title", header: "Title" }]}
         getRowId={idOf}
         aria-label="Tasks"
@@ -226,8 +241,8 @@ describe("DataTable mobile cards in batches", () => {
 
   it("takes its batch size and its words from the options", () => {
     render(
-      <DataTable
-        data={many.slice(0, 3)}
+      <ServedDataTable
+        rows={many.slice(0, 3)}
         columns={[{ accessorKey: "title", header: "Title" }]}
         getRowId={idOf}
         aria-label="Tasks"

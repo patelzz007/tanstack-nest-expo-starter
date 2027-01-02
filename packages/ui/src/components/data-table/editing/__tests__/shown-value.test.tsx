@@ -1,11 +1,13 @@
 // A cell's context with a write over its value: the context and the row answer the written value for that column, and
 // everything else reads through, even from a context React has frozen.
-import { DataTable, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import { type DataTableColumnDef } from "@repo/ui/components/data-table";
 import { contextShowing } from "@repo/ui/components/data-table/editing/shown-value";
 import type { GridTableFeatures } from "@repo/ui/internal/data-grid/grid-types";
 import type { CellContext, CellData, RowData } from "@tanstack/react-table";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
+
+import { ServedDataTable } from "../../../../../test/served-data-table";
 
 interface Person {
   readonly id: string;
@@ -41,8 +43,8 @@ const columns: readonly DataTableColumnDef<Person>[] = [
 describe("a cell context showing a write", () => {
   it("answers the written value for its column, in the context and the row, and the rest as they are", () => {
     render(
-      <DataTable
-        data={[{ id: "1", name: "Chen", age: 30 }]}
+      <ServedDataTable
+        rows={[{ id: "1", name: "Chen", age: 30 }]}
         columns={columns}
         getRowId={(person) => person.id}
         aria-label="People"

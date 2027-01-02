@@ -21,6 +21,7 @@ import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../../test/axe";
+import { ServedDataTable } from "../../../../../../test/served-data-table";
 import { memorySink } from "./export-fixtures";
 
 interface Todo {
@@ -98,8 +99,8 @@ describe("exporting", () => {
     const user = userEvent.setup();
     const sink = memorySink();
     render(
-      <DataTable
-        data={TASKS}
+      <ServedDataTable
+        rows={TASKS}
         columns={TASK_COLUMNS}
         getRowId={(task: Task): string => task.id}
         getSubRows={(task: Task): readonly Task[] | undefined => task.steps}
@@ -144,8 +145,8 @@ describe("exporting", () => {
     const user = userEvent.setup();
     const sink = memorySink();
     render(
-      <DataTable
-        data={TODOS}
+      <ServedDataTable
+        rows={TODOS}
         columns={COLUMNS}
         getRowId={idOf}
         aria-label="Todos"
@@ -181,8 +182,8 @@ describe("exporting", () => {
       { accessorKey: "id", header: "Id" },
     ];
     render(
-      <DataTable
-        data={TODOS}
+      <ServedDataTable
+        rows={TODOS}
         columns={columns}
         getRowId={idOf}
         aria-label="Todos"
@@ -229,7 +230,7 @@ describe("exporting", () => {
 
   it("passes axe with its menu in the toolbar", async () => {
     const { container } = render(
-      <DataTable data={TODOS} columns={COLUMNS} getRowId={idOf} aria-label="Todos" features={[exporting()]} />,
+      <ServedDataTable rows={TODOS} columns={COLUMNS} getRowId={idOf} aria-label="Todos" features={[exporting()]} />,
     );
     expect(screen.getByRole("button", { name: "Export" })).toBeInTheDocument();
     expect(await accessibilityViolations(container)).toEqual([]);

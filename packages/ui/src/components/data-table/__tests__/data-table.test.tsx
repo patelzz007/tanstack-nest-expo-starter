@@ -1,11 +1,12 @@
 import { createMemoryGridWarnings } from "@repo/ui-kit-logic";
-import { DataTable, type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table";
+import { type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table";
 import { rowSortingFeature } from "@tanstack/react-table";
 import { render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../test/axe";
+import { ServedDataTable } from "../../../../test/served-data-table";
 
 interface Invoice {
   readonly id: string;
@@ -28,7 +29,7 @@ const idOf = (invoice: Invoice): string => invoice.id;
 
 describe("DataTable with no features", () => {
   it("renders a named table with a header and a row per record, addressed by id", () => {
-    render(<DataTable data={invoices} columns={columns} getRowId={idOf} caption="Invoices" />);
+    render(<ServedDataTable rows={invoices} columns={columns} getRowId={idOf} caption="Invoices" />);
     const table = screen.getByRole("table", { name: "Invoices" });
     expect(
       within(table)
@@ -42,23 +43,23 @@ describe("DataTable with no features", () => {
   });
 
   it("says so when there are no rows", () => {
-    render(<DataTable data={[]} columns={columns} getRowId={idOf} aria-label="Invoices" emptyMessage="No invoices yet" />);
+    render(<ServedDataTable rows={[]} columns={columns} getRowId={idOf} aria-label="Invoices" emptyMessage="No invoices yet" />);
     const cell = screen.getByRole("cell", { name: "No invoices yet" });
     expect(cell).toHaveAttribute("colspan", "2");
   });
 
   it("says 'No rows' by default", () => {
-    render(<DataTable data={[]} columns={columns} getRowId={idOf} aria-label="Invoices" />);
+    render(<ServedDataTable rows={[]} columns={columns} getRowId={idOf} aria-label="Invoices" />);
     expect(screen.getByRole("cell", { name: "No rows" })).toBeInTheDocument();
   });
 
   it("has no serious accessibility violations", async () => {
-    const { container } = render(<DataTable data={invoices} columns={columns} getRowId={idOf} caption="Invoices" />);
+    const { container } = render(<ServedDataTable rows={invoices} columns={columns} getRowId={idOf} caption="Invoices" />);
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 
   it("renders on the server to the same table", () => {
-    const html = renderToString(<DataTable data={invoices} columns={columns} getRowId={idOf} aria-label="Invoices" />);
+    const html = renderToString(<ServedDataTable rows={invoices} columns={columns} getRowId={idOf} aria-label="Invoices" />);
     expect(html).toContain('aria-label="Invoices"');
     expect(html).toContain("INV-2");
     expect(html).toContain('data-row-id="b"');
@@ -69,14 +70,14 @@ describe("DataTable with no features", () => {
       { accessorKey: "number", header: "Number" },
       { id: "money", header: "Money", columns: [{ accessorKey: "amount", header: "Amount" }] },
     ];
-    render(<DataTable data={invoices} columns={grouped} getRowId={idOf} aria-label="Invoices" />);
+    render(<ServedDataTable rows={invoices} columns={grouped} getRowId={idOf} aria-label="Invoices" />);
     expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["", "Money", "Number", "Amount"]);
   });
 
   it("throws when two rows share an id", () => {
     vi.spyOn(console, "error").mockImplementation((): void => undefined);
     expect(() =>
-      render(<DataTable data={invoices} columns={columns} getRowId={(): string => "x"} aria-label="Invoices" />),
+      render(<ServedDataTable rows={invoices} columns={columns} getRowId={(): string => "x"} aria-label="Invoices" />),
     ).toThrow('Two rows have the id "x".');
   });
 });
@@ -86,8 +87,8 @@ describe("DataTable features", () => {
     const warnings = createMemoryGridWarnings();
     const orphan: DataTableFeature = { id: "sortMenu", requires: ["sorting"], tableFeatures: {} };
     render(
-      <DataTable
-        data={invoices}
+      <ServedDataTable
+        rows={invoices}
         columns={columns}
         getRowId={idOf}
         aria-label="Invoices"
@@ -102,7 +103,7 @@ describe("DataTable features", () => {
   it("warns to the console by default", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation((): void => undefined);
     const orphan: DataTableFeature = { id: "sortMenu", requires: ["sorting"], tableFeatures: {} };
-    render(<DataTable data={invoices} columns={columns} getRowId={idOf} aria-label="Invoices" features={[orphan]} />);
+    render(<ServedDataTable rows={invoices} columns={columns} getRowId={idOf} aria-label="Invoices" features={[orphan]} />);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("[data-grid] feature-missing-dependency"));
   });
 
@@ -116,11 +117,11 @@ describe("DataTable features", () => {
     };
     const warnings = createMemoryGridWarnings();
     const { rerender } = render(
-      <DataTable data={invoices} columns={columns} getRowId={idOf} aria-label="Invoices" warnings={warnings} />,
+      <ServedDataTable rows={invoices} columns={columns} getRowId={idOf} aria-label="Invoices" warnings={warnings} />,
     );
     rerender(
-      <DataTable
-        data={invoices}
+      <ServedDataTable
+        rows={invoices}
         columns={columns}
         getRowId={idOf}
         aria-label="Invoices"
@@ -129,8 +130,8 @@ describe("DataTable features", () => {
       />,
     );
     rerender(
-      <DataTable
-        data={invoices}
+      <ServedDataTable
+        rows={invoices}
         columns={columns}
         getRowId={idOf}
         aria-label="Invoices"

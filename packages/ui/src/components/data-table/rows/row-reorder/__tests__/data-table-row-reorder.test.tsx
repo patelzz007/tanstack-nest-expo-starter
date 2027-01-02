@@ -6,7 +6,7 @@ import {
   gridRejected,
   type GridRowMoveCommand,
 } from "@repo/ui-kit-logic";
-import { DataTable, type DataTableColumnDef, type DataTableFeature, sorting } from "@repo/ui/components/data-table";
+import { type DataTableColumnDef, type DataTableFeature, sorting } from "@repo/ui/components/data-table";
 import { gridRowLabel } from "@repo/ui/components/data-table/rows/row-label";
 import { gridRowNamesOf } from "@repo/ui/components/data-table/rows/row-reorder/data-table-row-reorder";
 import { expanding } from "@repo/ui/internal/data-grid/features/expanding/expanding";
@@ -19,6 +19,7 @@ import * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../../test/axe";
+import { ServedDataTable } from "../../../../../../test/served-data-table";
 import { hydrateFromServer } from "../../../../../../test/server-render";
 
 interface Task {
@@ -66,7 +67,7 @@ function LocalTasks({
       ...options,
     }),
   );
-  return <DataTable data={rows} columns={columns} getRowId={idOf} aria-label="Tasks" features={[...features, feature]} />;
+  return <ServedDataTable rows={rows} columns={columns} getRowId={idOf} aria-label="Tasks" features={[...features, feature]} />;
 }
 
 /** The titles of the body rows, top to bottom. */
@@ -195,8 +196,8 @@ describe("DataTable row reorder", () => {
     vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(ROW_HEIGHT);
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 300, ROW_HEIGHT));
     const { container } = render(
-      <DataTable
-        data={many}
+      <ServedDataTable
+        rows={many}
         columns={columns}
         getRowId={idOf}
         aria-label="Tasks"
@@ -277,7 +278,9 @@ describe("DataTable row reorder", () => {
   it("sends moves to a port: the row is busy until the answer, and a refused move shows why until dismissed", async () => {
     const user = userEvent.setup();
     const { port, commands, answer } = controlledPort();
-    render(<DataTable data={tasks} columns={columns} getRowId={idOf} aria-label="Tasks" features={[rowReorder({ port })]} />);
+    render(
+      <ServedDataTable rows={tasks} columns={columns} getRowId={idOf} aria-label="Tasks" features={[rowReorder({ port })]} />,
+    );
     await user.click(screen.getByRole("button", { name: "Move Charlie up" }));
     expect(commands.at(0)?.commandId).toMatch(/^[0-9a-f-]{36}$/u);
     expect(commands.at(0)).toMatchObject({ rowId: "c", beforeRowId: "b" });
@@ -331,8 +334,8 @@ describe("DataTable row reorder", () => {
     };
     const tree: readonly Task[] = [{ id: "p", title: "Plan", steps: [{ id: "p1", title: "Draft" }] }, ...tasks];
     render(
-      <DataTable
-        data={tree}
+      <ServedDataTable
+        rows={tree}
         columns={columns}
         getRowId={idOf}
         getSubRows={(task: Task) => task.steps}
@@ -353,7 +356,9 @@ describe("DataTable row reorder", () => {
   });
 
   it("passes axe and renders on the server with the same markup", async () => {
-    const element = <DataTable data={tasks} columns={columns} getRowId={idOf} aria-label="Tasks" features={[rowReorder()]} />;
+    const element = (
+      <ServedDataTable rows={tasks} columns={columns} getRowId={idOf} aria-label="Tasks" features={[rowReorder()]} />
+    );
     const { container, unmount } = render(element);
     expect(await accessibilityViolations(container)).toEqual([]);
     unmount();

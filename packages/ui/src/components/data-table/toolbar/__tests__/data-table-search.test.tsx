@@ -8,6 +8,7 @@ import * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
+import { ServedDataTable } from "../../../../../test/served-data-table";
 import { hydrateFromServer } from "../../../../../test/server-render";
 
 interface Person {
@@ -87,8 +88,8 @@ describe("DataTable search", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const onGlobalFilterChange = vi.fn();
     const { container } = render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -120,8 +121,8 @@ describe("DataTable search", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const onGlobalFilterChange = vi.fn();
     render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -141,8 +142,8 @@ describe("DataTable search", () => {
   it("clears at once with Escape or the clear button, keeping focus in the field", async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -172,8 +173,8 @@ describe("DataTable search", () => {
   it("does not say the same count again while typing narrows nothing, and says a new one", async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -202,7 +203,7 @@ describe("DataTable search", () => {
     const onKeyDown = vi.fn();
     render(
       <div onKeyDown={(event: React.KeyboardEvent) => onKeyDown(event.key)}>
-        <DataTable data={people} columns={columns} getRowId={idOf} aria-label="People" features={[globalSearch()]} />
+        <ServedDataTable rows={people} columns={columns} getRowId={idOf} aria-label="People" features={[globalSearch()]} />
       </div>,
     );
     await user.type(screen.getByRole("searchbox"), "ch");
@@ -221,8 +222,8 @@ describe("DataTable search", () => {
           <button type="button" onClick={() => setSearch("")}>
             Reset
           </button>
-          <DataTable
-            data={people}
+          <ServedDataTable
+            rows={people}
             columns={columns}
             getRowId={idOf}
             aria-label="People"
@@ -300,8 +301,8 @@ describe("DataTable search", () => {
 
   it("passes axe and renders on the server with the same markup", async () => {
     const element = (
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"

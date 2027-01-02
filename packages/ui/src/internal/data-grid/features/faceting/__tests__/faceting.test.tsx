@@ -23,6 +23,7 @@ import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../../test/axe";
+import { fakeGrid } from "../../../../../../test/grid-fake";
 
 interface Task {
   readonly id: string;
@@ -59,6 +60,9 @@ const filters = filtering({
   timeZone: "UTC",
 });
 
+/** The server the tables of local-count tests read, its counts through the engine the API runs. */
+const served = fakeGrid(tasks, { keepOrder: true });
+
 afterEach(() => {
   cleanup();
 });
@@ -84,32 +88,32 @@ async function tagOptions(user: ReturnType<typeof userEvent.setup>): Promise<rea
   return names;
 }
 
-describe("faceting on local rows", () => {
-  it("counts each option among the rows the other filters match, its own filter left out", async () => {
+describe("faceting over the server's counts", () => {
+  it("counts each option among the rows every filter and the search match, as the server answers", async () => {
     const user = userEvent.setup();
     const { container } = render(
       <DataTable
-        data={tasks}
+        source={served.source}
         columns={columns}
         getRowId={(task) => task.id}
         aria-label="Tasks"
-        features={[filters, globalSearch({ debounceMs: 0 }), faceting()]}
+        features={[filters, globalSearch({ debounceMs: 0 }), faceting({ port: served.facets })]}
         initialState={{ columnFilters: [{ id: "status", value: ["open"] }] }}
       />,
     );
-    // The status filter does not narrow its own counts; it narrows the tags'.
-    expect(await statusOptions(user)).toEqual(["All (4)", "Open (2)", "Done (2)"]);
+    // One match for every column: the status filter narrows its own counts too.
+    expect(await statusOptions(user)).toEqual(["All (2)", "Open (2)", "Done"]);
     expect(await tagOptions(user)).toEqual(["Home (1)", "Shop (1)", "Work (1)"]);
     await user.type(screen.getByRole("searchbox", { name: "Search rows" }), "report");
-    await waitFor(async () => expect(await statusOptions(user)).toEqual(["All (2)", "Open (1)", "Done (1)"]));
+    await waitFor(async () => expect(await statusOptions(user)).toEqual(["All (1)", "Open (1)", "Done"]));
     expect(await accessibilityViolations(container)).toEqual([]);
   });
 
-  it("leaves out a column's conditions in the filter builder's tree, and keeps the others", async () => {
+  it("counts the rows the filter builder's tree matches", async () => {
     const user = userEvent.setup();
     render(
       <DataTable
-        data={tasks}
+        source={served.source}
         columns={columns}
         getRowId={(task) => task.id}
         aria-label="Tasks"
@@ -119,7 +123,7 @@ describe("faceting on local rows", () => {
             columns: { status: { kind: "enum", options: STATUS }, points: { kind: "number" } },
             timeZone: "UTC",
           }),
-          faceting({ columns: ["status", "tags", "missing", "owner"] }),
+          faceting({ port: served.facets, columns: ["status", "tags"] }),
         ]}
         initialState={{
           columnFilters: [
@@ -138,18 +142,18 @@ describe("faceting on local rows", () => {
         }}
       />,
     );
-    expect(await statusOptions(user)).toEqual(["All (3)", "Open (1)", "Done (2)"]);
+    expect(await statusOptions(user)).toEqual(["All (2)", "Open", "Done (2)"]);
     expect(await tagOptions(user)).toEqual(["Home (1)", "Shop", "Work"]);
   });
 
   it("renders the same counts on the server", () => {
     const element = (
       <DataTable
-        data={tasks}
+        source={served.source}
         columns={columns}
         getRowId={(task) => task.id}
         aria-label="Tasks"
-        features={[filters, faceting()]}
+        features={[filters, faceting({ port: served.facets })]}
       />
     );
     expect(renderToString(element)).toContain("Status");
@@ -313,7 +317,7 @@ describe("faceting on a server table", () => {
 });
 
 describe("faceting without the filtering feature", () => {
-  it("counts the columns it is given for any control that reads them, and none by default", () => {
+  it("counts the columns it is given for any control that reads them, and none by default", async () => {
     function TagsCounts(): React.JSX.Element {
       const tags = useGridFacetCounts("tags");
       const status = useGridFacetCounts("status");
@@ -322,18 +326,24 @@ describe("faceting without the filtering feature", () => {
     const probe = { id: "probe", requires: [], tableFeatures: {}, slots: { footer: () => <TagsCounts /> } };
     render(
       <DataTable
-        data={tasks}
+        source={served.source}
         columns={columns}
         getRowId={(task) => task.id}
         aria-label="Tasks"
-        features={[faceting({ columns: ["tags"] }), probe]}
+        features={[faceting({ port: served.facets, columns: ["tags"] }), probe]}
       />,
     );
-    // A list counts each of its values once per row.
-    expect(screen.getByTestId("counts")).toHaveTextContent("1/4/true");
+    // A list counts each of its values once per row; the total is what the server counted, a list's values each.
+    await waitFor(() => expect(screen.getByTestId("counts")).toHaveTextContent("1/5/true"));
     cleanup();
     render(
-      <DataTable data={tasks} columns={columns} getRowId={(task) => task.id} aria-label="Tasks" features={[faceting(), probe]} />,
+      <DataTable
+        source={served.source}
+        columns={columns}
+        getRowId={(task) => task.id}
+        aria-label="Tasks"
+        features={[faceting({ port: served.facets }), probe]}
+      />,
     );
     expect(screen.getByTestId("counts")).toHaveTextContent("undefined/undefined/true");
   });

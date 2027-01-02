@@ -1,6 +1,6 @@
 // Spec §11.5, "column pinning + resizing + horizontal scrolling": the column features working together on one table.
 
-import { DataTable, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import { type DataTableColumnDef } from "@repo/ui/components/data-table";
 import { columnPinning } from "@repo/ui/internal/data-grid/features/column-pinning/column-pinning";
 import { columnSizing } from "@repo/ui/internal/data-grid/features/column-sizing/column-sizing";
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -8,6 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
+import { ServedDataTable } from "../../../../../test/served-data-table";
 
 interface Row {
   readonly id: string;
@@ -43,8 +44,8 @@ function cellsOf(container: HTMLElement, id: string): readonly HTMLElement[] {
 function renderWide(dir: "ltr" | "rtl" = "ltr"): ReturnType<typeof render> {
   return render(
     <div dir={dir}>
-      <DataTable
-        data={rows}
+      <ServedDataTable
+        rows={rows}
         columns={columns}
         getRowId={(row: Row) => row.id}
         aria-label="Totals"

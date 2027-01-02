@@ -62,7 +62,15 @@ export interface FakeGridOptions {
   readonly fields?: Readonly<Record<string, FakeFieldHint>>;
   /** Fields the global search looks in; every text field unless set. */
   readonly search?: readonly string[];
+  /**
+   * Whether a page asked in no order keeps the order the rows are held in, as a dataset with a manual order field
+   * reads when the grid sorts by it; unset, it is in id order, as the API's is.
+   */
+  readonly keepOrder?: boolean;
 }
+
+/** The field a fake that keeps its order reads each row's place from. */
+const ORDER_FIELD = "__fakeOrder";
 
 /** One thing the grid asked of the fake server. */
 export type FakeGridAsk =
@@ -112,9 +120,15 @@ function fieldOf(name: string, values: readonly z.core.util.JSONType[], hint: Fa
   };
 }
 
-/** The fields of `records`: every name any record has, in the order first seen, then any hinted name none has. */
-function fieldsOf(records: readonly GridRecord[], hints: Readonly<Record<string, FakeFieldHint>>): RecordField[] {
-  const names = [...new Set([...records.flatMap((record: GridRecord): string[] => Object.keys(record)), ...Object.keys(hints)])];
+/** The fields of `records`: every name any record has, in the order first seen, then any hinted name none has, and the ones it always has (the id of no rows, the place of rows kept in order). */
+function fieldsOf(
+  records: readonly GridRecord[],
+  hints: Readonly<Record<string, FakeFieldHint>>,
+  always: readonly string[],
+): RecordField[] {
+  const names = [
+    ...new Set([...records.flatMap((record: GridRecord): string[] => Object.keys(record)), ...Object.keys(hints), ...always]),
+  ];
   return names.map((name: string): RecordField =>
     fieldOf(
       name,
@@ -126,16 +140,24 @@ function fieldsOf(records: readonly GridRecord[], hints: Readonly<Record<string,
 
 /** The catalog of `rows`: each field read from the row's JSON, so the answers hold the test's own row objects. */
 function catalogOf<TRow extends object>(rows: readonly TRow[], options: FakeGridOptions): GridCatalog<TRow> {
-  // Each row read as JSON once, on its first read.
+  // Each row read as JSON once, on its first read; with its place among the rows when the fake keeps their order.
+  const places = new Map(rows.map((row: TRow, index: number): readonly [TRow, number] => [row, index]));
   const records = new WeakMap<TRow, GridRecord>();
   const read = (row: TRow): GridRecord => {
     const held = records.get(row);
     if (held !== undefined) return held;
-    const record = recordOf(row);
+    const record = options.keepOrder === true ? { ...recordOf(row), [ORDER_FIELD]: places.get(row) ?? null } : recordOf(row);
     records.set(row, record);
     return record;
   };
-  const stored = recordCatalog(fieldsOf(rows.map(read), options.fields ?? {}), options.rowId ?? "id", options.parentField);
+  const stored = recordCatalog(
+    fieldsOf(rows.map(read), options.fields ?? {}, [
+      ...(rows.length === 0 ? [options.rowId ?? "id"] : []),
+      ...(options.keepOrder === true ? [ORDER_FIELD] : []),
+    ]),
+    options.rowId ?? "id",
+    options.parentField,
+  );
   const specs = [...stored.fields.values()].map((spec: GridFieldSpec<GridRecord>): GridFieldSpec<TRow> => {
     const { readList, exportText: _exportText, ...rest } = spec;
     return {
@@ -193,6 +215,12 @@ function valueOf<TValue>(result: GridResult<TValue, GridLoadError>): TValue | nu
   return result.ok ? result.value : null;
 }
 
+/** `query`, in the rows' own order when it asks for none and the fake keeps that order. */
+function orderedQuery(query: GridTreeQuery, options: FakeGridOptions): GridTreeQuery {
+  if (options.keepOrder !== true || query.sorting.length > 0) return query;
+  return { ...query, sorting: [{ field: ORDER_FIELD, direction: "asc", nulls: "last" }] };
+}
+
 /** A fake server holding `initial`, whose ports answer through the grid engine. */
 export function fakeGrid<TRow extends object>(initial: readonly TRow[], options: FakeGridOptions = {}): FakeGrid<TRow> {
   let rows = initial;
@@ -200,7 +228,7 @@ export function fakeGrid<TRow extends object>(initial: readonly TRow[], options:
   const listeners = new Set<() => void>();
   const asked: FakeGridAsk[] = [];
   const pages = new Answers<GridTreeQuery, GridPage<TRow>>(
-    (query: GridTreeQuery): GridPage<TRow> => pageRows(rows, catalog, query),
+    (query: GridTreeQuery): GridPage<TRow> => pageRows(rows, catalog, orderedQuery(query, options)),
     (query: GridTreeQuery): void => {
       asked.push({ kind: "page", query });
     },

@@ -3,7 +3,6 @@
 
 import { createMemoryGridPreferencesStore, createMemoryGridUrlState, gridUrlParamNames } from "@repo/ui-kit-logic";
 import {
-  DataTable,
   filterBuilder,
   filtering,
   globalSearch,
@@ -17,6 +16,8 @@ import {
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
+
+import { ServedDataTable } from "../../../../../test/served-data-table";
 
 interface Task {
   readonly id: string;
@@ -61,8 +62,8 @@ describe("the address and saved views together", () => {
     const store = createMemoryGridPreferencesStore();
     const address = createMemoryGridUrlState(gridUrlParamNames());
     const { unmount } = render(
-      <DataTable
-        data={tasks}
+      <ServedDataTable
+        rows={tasks}
         columns={columns}
         getRowId={(task) => task.id}
         aria-label="Tasks"
@@ -107,8 +108,8 @@ describe("the address and saved views together", () => {
     // The address opened later (a shared link) shows the view's grid.
     const opened = createMemoryGridUrlState(gridUrlParamNames(), link);
     render(
-      <DataTable
-        data={tasks}
+      <ServedDataTable
+        rows={tasks}
         columns={columns}
         getRowId={(task) => task.id}
         aria-label="Tasks"

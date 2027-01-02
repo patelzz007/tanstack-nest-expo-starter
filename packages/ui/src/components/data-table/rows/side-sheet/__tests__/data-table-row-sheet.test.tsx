@@ -1,10 +1,11 @@
-import { DataTable, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import { type DataTableColumnDef } from "@repo/ui/components/data-table";
 import { sideSheet } from "@repo/ui/internal/data-grid/features/side-sheet/side-sheet";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../../test/axe";
+import { ServedDataTable } from "../../../../../../test/served-data-table";
 import { hydrateFromServer } from "../../../../../../test/server-render";
 
 interface Contact {
@@ -39,7 +40,7 @@ const sheet = sideSheet({
 describe("DataTable side sheet", () => {
   it("opens one row in a named sheet from its button, and puts focus back on the button on close", async () => {
     const user = userEvent.setup();
-    render(<DataTable data={contacts} columns={columns} getRowId={idOf} aria-label="Contacts" features={[sheet]} />);
+    render(<ServedDataTable rows={contacts} columns={columns} getRowId={idOf} aria-label="Contacts" features={[sheet]} />);
     const opener = screen.getByRole("button", { name: "Open Aisha" });
     expect(opener).toHaveAttribute("aria-haspopup", "dialog");
     expect(opener).toHaveAttribute("aria-expanded", "false");
@@ -69,7 +70,7 @@ describe("DataTable side sheet", () => {
       rowLabel: (row) => `contact ${row.id}`,
       labels: { close: "Shut" },
     });
-    render(<DataTable data={contacts} columns={columns} getRowId={idOf} aria-label="Contacts" features={[titled]} />);
+    render(<ServedDataTable rows={contacts} columns={columns} getRowId={idOf} aria-label="Contacts" features={[titled]} />);
     const opener = screen.getByRole("button", { name: "Open contact c1" });
     await user.click(opener);
     const dialog = await screen.findByRole("dialog", { name: "Contact Chen" });
@@ -85,14 +86,14 @@ describe("DataTable side sheet", () => {
     const user = userEvent.setup();
     const { rerender } = render(
       <div dir="rtl">
-        <DataTable data={contacts} columns={columns} getRowId={idOf} aria-label="Contacts" features={[sheet]} />
+        <ServedDataTable rows={contacts} columns={columns} getRowId={idOf} aria-label="Contacts" features={[sheet]} />
       </div>,
     );
     await user.click(screen.getByRole("button", { name: "Open Chen" }));
     expect(await screen.findByRole("dialog", { name: "Chen" })).toHaveAttribute("data-side", "left");
     rerender(
       <div dir="rtl">
-        <DataTable data={contacts.slice(1)} columns={columns} getRowId={idOf} aria-label="Contacts" features={[sheet]} />
+        <ServedDataTable rows={contacts.slice(1)} columns={columns} getRowId={idOf} aria-label="Contacts" features={[sheet]} />
       </div>,
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -100,7 +101,9 @@ describe("DataTable side sheet", () => {
 
   it("passes axe open and closed, and hydrates cleanly", async () => {
     const user = userEvent.setup();
-    const element = <DataTable data={contacts} columns={columns} getRowId={idOf} aria-label="Contacts" features={[sheet]} />;
+    const element = (
+      <ServedDataTable rows={contacts} columns={columns} getRowId={idOf} aria-label="Contacts" features={[sheet]} />
+    );
     const { container, unmount } = render(element);
     expect(await accessibilityViolations(container)).toEqual([]);
     await user.click(screen.getByRole("button", { name: "Open Chen" }));

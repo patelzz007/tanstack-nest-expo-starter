@@ -1,12 +1,13 @@
 // Spec §11.5 and plan 4.5: tree rows + selection + keyboard navigation, operated from the keyboard alone.
 
 import type { GridRowSelection } from "@repo/ui-kit-logic";
-import { DataTable, expanding, keyboardNavigation, rowSelection, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import { expanding, keyboardNavigation, rowSelection, type DataTableColumnDef } from "@repo/ui/components/data-table";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
+import { ServedDataTable } from "../../../../../test/served-data-table";
 
 interface Team {
   readonly id: string;
@@ -46,8 +47,8 @@ describe("tree rows, selection and the keyboard together", () => {
     const user = userEvent.setup();
     const onRowSelectionChange = vi.fn<(next: GridRowSelection) => void>();
     const { container } = render(
-      <DataTable
-        data={teams}
+      <ServedDataTable
+        rows={teams}
         columns={columns}
         getRowId={idOf}
         getSubRows={childrenOf}

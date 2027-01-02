@@ -1,6 +1,6 @@
 import type { GridFilterCondition } from "@repo/contracts";
 import { createMemoryGridWarnings, type GridFilterPreset, type GridQuickFilter } from "@repo/ui-kit-logic";
-import { DataTable, type DataTableColumnDef } from "@repo/ui/components/data-table/data-table";
+import { type DataTableColumnDef } from "@repo/ui/components/data-table/data-table";
 import { filterBuilder, filterChips } from "@repo/ui/internal/data-grid/features/filter-builder/filter-builder";
 import { filtering } from "@repo/ui/internal/data-grid/features/filtering/filtering";
 import { globalSearch } from "@repo/ui/internal/data-grid/features/global-search/global-search";
@@ -10,6 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../../test/axe";
+import { ServedDataTable } from "../../../../../../test/served-data-table";
 
 interface Task {
   readonly id: string;
@@ -59,8 +60,8 @@ function chips(): readonly string[] {
 /** A grid with the filter builder, the search, the chips and the quick filters. */
 function renderGrid(): ReturnType<typeof render> {
   return render(
-    <DataTable
-      data={tasks}
+    <ServedDataTable
+      rows={tasks}
       columns={columns}
       getRowId={(task) => task.id}
       aria-label="Tasks"
@@ -111,8 +112,8 @@ describe("quickFilters", () => {
   it("is turned off, with a warning, on a grid without the filter builder", () => {
     const warnings = createMemoryGridWarnings();
     render(
-      <DataTable
-        data={tasks}
+      <ServedDataTable
+        rows={tasks}
         columns={columns}
         getRowId={(task) => task.id}
         aria-label="Tasks"

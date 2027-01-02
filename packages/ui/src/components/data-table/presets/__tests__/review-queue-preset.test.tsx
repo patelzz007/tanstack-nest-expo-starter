@@ -1,8 +1,9 @@
-import { DataTable, reviewQueuePreset, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import { reviewQueuePreset, type DataTableColumnDef } from "@repo/ui/components/data-table";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
+import { ServedDataTable } from "../../../../../test/served-data-table";
 
 /** An application, with the lines it covers. */
 interface Application {
@@ -66,8 +67,8 @@ describe("reviewQueuePreset", () => {
 
   it("renders a tree of records that opens a row's children and passes axe", async () => {
     const { container } = render(
-      <DataTable
-        data={applications}
+      <ServedDataTable
+        rows={applications}
         columns={columns}
         getRowId={idOf}
         getSubRows={childrenOf}

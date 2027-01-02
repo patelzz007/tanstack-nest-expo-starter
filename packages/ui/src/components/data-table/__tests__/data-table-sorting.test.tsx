@@ -1,9 +1,10 @@
-import { DataTable, sorting, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import { sorting, type DataTableColumnDef } from "@repo/ui/components/data-table";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../test/axe";
+import { ServedDataTable } from "../../../../test/served-data-table";
 import { hydrateFromServer } from "../../../../test/server-render";
 
 interface Person {
@@ -39,8 +40,8 @@ function announced(container: HTMLElement): string {
 /** Renders the people with the sorting feature. */
 function renderPeople(onSortingChange = vi.fn()): { readonly container: HTMLElement } {
   return render(
-    <DataTable
-      data={people}
+    <ServedDataTable
+      rows={people}
       columns={columns}
       getRowId={(person: Person) => person.id}
       aria-label="People"
@@ -105,8 +106,8 @@ describe("DataTable sorting", () => {
 
   it("passes axe and renders on the server with the same markup", async () => {
     const { container } = render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={(person: Person) => person.id}
         aria-label="People"
@@ -116,8 +117,8 @@ describe("DataTable sorting", () => {
     );
     expect(await accessibilityViolations(container)).toEqual([]);
     const hydrated = await hydrateFromServer(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={(person: Person) => person.id}
         aria-label="People"

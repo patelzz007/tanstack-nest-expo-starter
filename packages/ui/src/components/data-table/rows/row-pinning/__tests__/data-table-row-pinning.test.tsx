@@ -1,10 +1,11 @@
-import { DataTable, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import { type DataTableColumnDef } from "@repo/ui/components/data-table";
 import { rowPinning } from "@repo/ui/internal/data-grid/features/row-pinning/row-pinning";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../../test/axe";
+import { ServedDataTable } from "../../../../../../test/served-data-table";
 import { hydrateFromServer } from "../../../../../../test/server-render";
 
 interface City {
@@ -42,8 +43,8 @@ describe("DataTable row pinning", () => {
     const user = userEvent.setup();
     const onRowPinningChange = vi.fn();
     const { container } = render(
-      <DataTable
-        data={cities}
+      <ServedDataTable
+        rows={cities}
         columns={columns}
         getRowId={idOf}
         aria-label="Cities"
@@ -77,8 +78,8 @@ describe("DataTable row pinning", () => {
   it("closes the menu with Escape, keeping the row and focus where they were", async () => {
     const user = userEvent.setup();
     render(
-      <DataTable
-        data={cities}
+      <ServedDataTable
+        rows={cities}
         columns={columns}
         getRowId={idOf}
         aria-label="Cities"
@@ -101,8 +102,8 @@ describe("DataTable row pinning", () => {
 
   it("passes axe and hydrates a pinned row cleanly", async () => {
     const element = (
-      <DataTable
-        data={cities}
+      <ServedDataTable
+        rows={cities}
         columns={columns}
         getRowId={idOf}
         aria-label="Cities"

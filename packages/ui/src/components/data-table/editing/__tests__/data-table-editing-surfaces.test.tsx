@@ -9,7 +9,6 @@ import {
   type GridCommandResult,
 } from "@repo/ui-kit-logic";
 import {
-  DataTable,
   type DataTableCellEdit,
   type DataTableColumnDef,
   type DataTableFeature,
@@ -27,6 +26,8 @@ import * as React from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
+
+import { ServedDataTable } from "../../../../../test/served-data-table";
 
 interface Part {
   readonly id: string;
@@ -106,7 +107,7 @@ function Parts(props: { readonly options?: EditingOptions; readonly extra?: read
     }),
     ...(props.extra ?? []),
   ]);
-  return <DataTable data={parts} columns={columns} getRowId={(part) => part.id} aria-label="Parts" features={features} />;
+  return <ServedDataTable rows={parts} columns={columns} getRowId={(part) => part.id} aria-label="Parts" features={features} />;
 }
 
 /** The body cell of row `id` and column `column` in the table. */
@@ -229,7 +230,7 @@ describe("cell editing's toolbar, reasons and columns", () => {
     const { port, answer } = controlledPort();
     const features = [keyboardNavigation(), editing({ port, newCommandId: counter() })];
     const { rerender } = render(
-      <DataTable data={PARTS} columns={columns} getRowId={(part) => part.id} aria-label="Parts" features={features} />,
+      <ServedDataTable rows={PARTS} columns={columns} getRowId={(part) => part.id} aria-label="Parts" features={features} />,
     );
     expect(cellOf("1", "code").querySelector('[data-slot="data-table-editable-cell"]')).toBeNull();
     await user.dblClick(cellOf("1", "code"));
@@ -239,8 +240,12 @@ describe("cell editing's toolbar, reasons and columns", () => {
     await answer(gridApplied("c1"));
     expect(cellOf("1", "qty")).toHaveTextContent("5");
     const caughtUp = PARTS.map((part) => (part.id === "1" ? { ...part, qty: 5 } : part));
-    rerender(<DataTable data={caughtUp} columns={columns} getRowId={(part) => part.id} aria-label="Parts" features={features} />);
-    rerender(<DataTable data={PARTS} columns={columns} getRowId={(part) => part.id} aria-label="Parts" features={features} />);
+    rerender(
+      <ServedDataTable rows={caughtUp} columns={columns} getRowId={(part) => part.id} aria-label="Parts" features={features} />,
+    );
+    rerender(
+      <ServedDataTable rows={PARTS} columns={columns} getRowId={(part) => part.id} aria-label="Parts" features={features} />,
+    );
     expect(cellOf("1", "qty")).toHaveTextContent("4");
   });
 
@@ -315,7 +320,13 @@ function Tickets(): React.JSX.Element {
     }),
   ]);
   return (
-    <DataTable data={tickets} columns={ticketColumns} getRowId={(ticket) => ticket.id} aria-label="Tickets" features={features} />
+    <ServedDataTable
+      rows={tickets}
+      columns={ticketColumns}
+      getRowId={(ticket) => ticket.id}
+      aria-label="Tickets"
+      features={features}
+    />
   );
 }
 

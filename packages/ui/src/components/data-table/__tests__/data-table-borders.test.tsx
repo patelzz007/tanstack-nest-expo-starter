@@ -10,7 +10,6 @@ import {
   columnGroups,
   columnPinning,
   columnSizing,
-  DataTable,
   type DataTableColumnDef,
   type DataTableFeature,
   type DataTableProps,
@@ -22,6 +21,7 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../test/axe";
+import { ServedDataTable } from "../../../../test/served-data-table";
 
 interface Person {
   readonly id: string;
@@ -62,8 +62,8 @@ function renderPeople(
   props: Partial<DataTableProps<Person>> = {},
 ): HTMLElement {
   render(
-    <DataTable
-      data={PEOPLE}
+    <ServedDataTable
+      rows={PEOPLE}
       columns={columns}
       getRowId={personId}
       aria-label="People"
@@ -171,8 +171,8 @@ describe("DataTable with hasBorder", () => {
   it("mirrors every line right to left, through logical borders under forced colours", () => {
     render(
       <div dir="rtl">
-        <DataTable
-          data={PEOPLE}
+        <ServedDataTable
+          rows={PEOPLE}
           columns={FLAT}
           getRowId={personId}
           aria-label="People"
@@ -226,8 +226,8 @@ describe("DataTable with hasBorder", () => {
 
   it("is accessible with pinning, groups, selection and the handles", async () => {
     const { container } = render(
-      <DataTable
-        data={PEOPLE}
+      <ServedDataTable
+        rows={PEOPLE}
         columns={GROUPED}
         getRowId={personId}
         aria-label="People"
@@ -241,7 +241,14 @@ describe("DataTable with hasBorder", () => {
 
   it("does not reach the phone cards", () => {
     render(
-      <DataTable data={PEOPLE} columns={FLAT} getRowId={personId} aria-label="People" features={[mobileCards()]} hasBorder />,
+      <ServedDataTable
+        rows={PEOPLE}
+        columns={FLAT}
+        getRowId={personId}
+        aria-label="People"
+        features={[mobileCards()]}
+        hasBorder
+      />,
     );
     const cards = screen.getByRole("list");
     expect(cards.querySelectorAll("[data-column-border]")).toHaveLength(0);

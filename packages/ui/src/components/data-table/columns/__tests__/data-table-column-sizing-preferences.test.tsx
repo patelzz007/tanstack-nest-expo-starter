@@ -2,11 +2,13 @@
 // preferences document's `columns.widths`, so a width dragged, typed or reset is there the next time the grid mounts.
 
 import { createMemoryGridPreferencesStore, type GridPreferencesStore } from "@repo/ui-kit-logic";
-import { columnSizing, DataTable, type DataTableColumnDef, useDataTablePreferences } from "@repo/ui/components/data-table";
+import { columnSizing, type DataTableColumnDef, useDataTablePreferences } from "@repo/ui/components/data-table";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as React from "react";
 import { describe, expect, it } from "vite-plus/test";
+
+import { ServedDataTable } from "../../../../../test/served-data-table";
 
 interface Person {
   readonly id: string;
@@ -25,8 +27,8 @@ const FEATURES = [columnSizing()];
 function People({ store }: { readonly store: GridPreferencesStore }): React.JSX.Element {
   const { preferences, update } = useDataTablePreferences({ scope: { gridId: "people" }, columnIds: ["name", "city"], store });
   return (
-    <DataTable
-      data={people}
+    <ServedDataTable
+      rows={people}
       columns={columns}
       getRowId={(person: Person): string => person.id}
       aria-label="People"

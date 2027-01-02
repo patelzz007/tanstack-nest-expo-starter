@@ -10,6 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../../test/axe";
+import { ServedDataTable } from "../../../../../../test/served-data-table";
 
 interface Task {
   readonly id: string;
@@ -83,8 +84,8 @@ describe("filterBuilder and filterChips on a DataTable", () => {
     const user = userEvent.setup();
     const warnings = createMemoryGridWarnings();
     render(
-      <DataTable
-        data={tasks}
+      <ServedDataTable
+        rows={tasks}
         columns={columns}
         getRowId={(task) => task.id}
         aria-label="Tasks"
@@ -115,8 +116,8 @@ describe("filterBuilder and filterChips on a DataTable", () => {
   it("names and removes a column filter's chip, and clears everything at once", async () => {
     const user = userEvent.setup();
     render(
-      <DataTable
-        data={tasks}
+      <ServedDataTable
+        rows={tasks}
         columns={columns}
         getRowId={(task) => task.id}
         aria-label="Tasks"
@@ -124,7 +125,6 @@ describe("filterBuilder and filterChips on a DataTable", () => {
         initialState={{
           columnFilters: [
             { id: "status", value: ["open"] },
-            { id: "gone", value: "x" },
             {
               id: GRID_FILTER_TREE_ID,
               value: {
@@ -153,8 +153,8 @@ describe("filterBuilder and filterChips on a DataTable", () => {
   it("clears the column filters, the tree and the search with Clear all", async () => {
     const user = userEvent.setup();
     render(
-      <DataTable
-        data={tasks}
+      <ServedDataTable
+        rows={tasks}
         columns={columns}
         getRowId={(task) => task.id}
         aria-label="Tasks"
@@ -207,8 +207,8 @@ describe("filterChips without the filter builder", () => {
   it("names column filters by their filtering control, or the column, and leaves out what cannot be read", () => {
     const due = Date.UTC(2027, 0, 1);
     render(
-      <DataTable
-        data={tasks}
+      <ServedDataTable
+        rows={tasks}
         columns={[...columns, { id: "due", accessorFn: () => due, header: "Due" }]}
         getRowId={(task) => task.id}
         aria-label="Tasks"
@@ -247,8 +247,8 @@ describe("filterBuilder in the viewer's zone", () => {
     const user = userEvent.setup();
     const warnings = createMemoryGridWarnings();
     render(
-      <DataTable
-        data={tasks}
+      <ServedDataTable
+        rows={tasks}
         columns={columns}
         getRowId={(task) => task.id}
         aria-label="Tasks"
@@ -279,8 +279,8 @@ describe("filterBuilder in the viewer's zone", () => {
 describe("filterChips with only a search", () => {
   it("shows the search's chip on a grid without column filters", () => {
     render(
-      <DataTable
-        data={tasks}
+      <ServedDataTable
+        rows={tasks}
         columns={columns}
         getRowId={(task) => task.id}
         aria-label="Tasks"

@@ -4,10 +4,12 @@
 // that will catch one that is not disconnected.
 
 import { createMemoryGridWarnings, type GridCoreEvent, type GridEventBus } from "@repo/ui-kit-logic";
-import { DataTable, type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table";
+import { type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table";
 import { render } from "@testing-library/react";
 import * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+
+import { ServedDataTable } from "../../../../test/served-data-table";
 
 interface Invoice {
   readonly id: string;
@@ -100,7 +102,14 @@ function cycle(strict: boolean): Residue {
   const features = [lifecycleFeature(counts, buses)];
   const warnings = createMemoryGridWarnings();
   const table = (
-    <DataTable data={invoices} columns={columns} getRowId={idOf} aria-label="Invoices" features={features} warnings={warnings} />
+    <ServedDataTable
+      rows={invoices}
+      columns={columns}
+      getRowId={idOf}
+      aria-label="Invoices"
+      features={features}
+      warnings={warnings}
+    />
   );
   const element = strict ? <React.StrictMode>{table}</React.StrictMode> : table;
   // One mount first, outside the count: React adds its root listeners to the document once, for its whole life.
@@ -158,7 +167,9 @@ describe("DataTable mounted and unmounted many times (spec §13.5)", () => {
         return undefined;
       },
     };
-    const element = <DataTable data={invoices} columns={columns} getRowId={idOf} aria-label="Invoices" features={[leaky]} />;
+    const element = (
+      <ServedDataTable rows={invoices} columns={columns} getRowId={idOf} aria-label="Invoices" features={[leaky]} />
+    );
 
     const leaked = netListeners(window, (): void => {
       for (let round = 0; round < 3; round += 1) render(element).unmount();

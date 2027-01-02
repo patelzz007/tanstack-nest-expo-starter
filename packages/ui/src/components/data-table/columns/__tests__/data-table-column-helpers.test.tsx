@@ -1,4 +1,4 @@
-import { DataTable, sorting } from "@repo/ui/components/data-table";
+import { sorting } from "@repo/ui/components/data-table";
 import { DataTableDateText } from "@repo/ui/components/data-table/columns/data-table-date-text";
 import {
   createDataTableColumnHelper,
@@ -13,6 +13,7 @@ import type * as React from "react";
 import { describe, expect, it } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
+import { ServedDataTable } from "../../../../../test/served-data-table";
 import { hydrateFromServer } from "../../../../../test/server-render";
 
 interface Order {
@@ -27,6 +28,11 @@ const orders: readonly Order[] = [
   { id: "b", price: 10, quantity: 1, placed: null },
   { id: "c", price: 1, quantity: 1, placed: new Date(Number.NaN) },
 ];
+/** The orders as the server holds them: with the total it sorts by, which the browser computes for the column. */
+const servedOrders = orders.map((order: Order): Order & { readonly total: number } => ({
+  ...order,
+  total: order.price * order.quantity,
+}));
 
 const helper = createDataTableColumnHelper<Order>();
 // `columns` keeps each column's own value type and gives the grid's column type, as in TanStack.
@@ -76,15 +82,17 @@ function dynamicTable(timeZone?: string): React.JSX.Element {
     labels: { yes: "Paid", no: "Owed" },
     ...(timeZone === undefined ? {} : { timeZone }),
   });
-  return <DataTable data={records} columns={columns} getRowId={(row: Record_) => String(row["id"])} aria-label="Invoices" />;
+  return (
+    <ServedDataTable rows={records} columns={columns} getRowId={(row: Record_) => String(row["id"])} aria-label="Invoices" />
+  );
 }
 
 describe("DataTable helper columns", () => {
-  it("shows computed and template columns, and sorts by a computed value", async () => {
+  it("shows computed and template columns, and sorts a computed column by the server's field of its id", async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <DataTable
-        data={orders}
+      <ServedDataTable
+        rows={servedOrders}
         columns={orderColumns}
         getRowId={(order: Order) => order.id}
         aria-label="Orders"
@@ -127,7 +135,9 @@ describe("DataTable helper columns", () => {
     render(<DataTableDateText value={0} />);
     expect(screen.getByText(/1970|1969/u).tagName).toBe("TIME");
     const columns = createDataTableColumnHelper<Record_>().dynamic(fields, readDynamicField, { locale: "de" });
-    render(<DataTable data={records} columns={columns} getRowId={(row: Record_) => String(row["id"])} aria-label="Plain" />);
+    render(
+      <ServedDataTable rows={records} columns={columns} getRowId={(row: Record_) => String(row["id"])} aria-label="Plain" />,
+    );
     const table = screen.getByRole("table", { name: "Plain" });
     const first = within(table).getAllByRole("row").at(1);
     const cells =
@@ -158,7 +168,7 @@ describe("DataTable helper columns", () => {
       ]),
       (id: string) => id !== "total" && id !== "quantity",
     );
-    render(<DataTable data={orders} columns={columns} getRowId={(order: Order) => order.id} aria-label="Orders" />);
+    render(<ServedDataTable rows={orders} columns={columns} getRowId={(order: Order) => order.id} aria-label="Orders" />);
     expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["", "Money", "Id", "Price"]);
   });
 });

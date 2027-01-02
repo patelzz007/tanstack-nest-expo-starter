@@ -17,6 +17,7 @@ import { z } from "zod";
 
 import { accessibilityViolations } from "../../../../../test/axe";
 import { fakeGrid } from "../../../../../test/grid-fake";
+import { ServedDataTable } from "../../../../../test/served-data-table";
 
 /** One store's month: a region, a name and sales in sen. */
 interface Store {
@@ -123,8 +124,8 @@ describe("the scenario presets", () => {
   it("financial and scorecard: the grouped view's columns resize, at the widths the preset is given", () => {
     for (const preset of [financialPreset, scorecardPreset]) {
       const { unmount } = render(
-        <DataTable
-          data={STORES}
+        <ServedDataTable
+          rows={STORES}
           columns={COLUMNS}
           getRowId={idOf}
           aria-label="Stores"
@@ -148,8 +149,8 @@ describe("the scenario presets", () => {
     });
     expect(idsOf(features)).toEqual(["detailPanel", "columnPinning", "virtualization", "keyboardNavigation"]);
     const { container } = render(
-      <DataTable
-        data={STORES}
+      <ServedDataTable
+        rows={STORES}
         columns={COLUMNS}
         getRowId={idOf}
         aria-label="Stores"
@@ -178,7 +179,7 @@ describe("the scenario presets", () => {
     const features = crmPreset({ sideSheet: { render: (row) => <p>Sheet of {row.id}</p> } });
     expect(idsOf(features).at(-1)).toBe("sideSheet");
     const { container } = render(
-      <DataTable data={STORES} columns={COLUMNS} getRowId={idOf} aria-label="Stores" features={features} />,
+      <ServedDataTable rows={STORES} columns={COLUMNS} getRowId={idOf} aria-label="Stores" features={features} />,
     );
     const grid = screen.getByRole("grid", { name: "Stores" });
     expect(grid.querySelectorAll("tbody tr[data-row-id]")).toHaveLength(3);
@@ -205,7 +206,7 @@ describe("the scenario presets", () => {
     const filters: FilteringOptions = { columns: { region: { kind: "select", options: [{ value: "North", label: "North" }] } } };
     expect(idsOf(crmPreset({ filtering: filters, filterBuilder: builder })).filter((id) => id === "filtering")).toHaveLength(1);
     const { container } = render(
-      <DataTable data={STORES} columns={COLUMNS} getRowId={idOf} aria-label="Stores" features={features} />,
+      <ServedDataTable rows={STORES} columns={COLUMNS} getRowId={idOf} aria-label="Stores" features={features} />,
     );
     expect(screen.getByRole("button", { name: /^Filter/u })).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: /View/u })).toBeInTheDocument();
@@ -224,7 +225,7 @@ describe("the scenario presets", () => {
     expect(idsOf(features).at(-1)).toBe("importing");
     expect(idsOf(inventoryPreset())).not.toContain("importing");
     const { container } = render(
-      <DataTable data={STORES} columns={COLUMNS} getRowId={idOf} aria-label="Stores" features={features} />,
+      <ServedDataTable rows={STORES} columns={COLUMNS} getRowId={idOf} aria-label="Stores" features={features} />,
     );
     fireEvent.click(screen.getByRole("button", { name: /^Import/u }));
     const dialog = await screen.findByRole("dialog");

@@ -9,6 +9,7 @@ import * as React from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../test/axe";
+import { ServedDataTable } from "../../../../test/served-data-table";
 
 interface Item {
   readonly id: string;
@@ -47,7 +48,7 @@ describe("DataTable extension points", () => {
       slots: { headerMenuItems: (header) => (header.column.id === "name" ? <DropdownMenuItem>Pin</DropdownMenuItem> : false) },
     };
     const { container } = render(
-      <DataTable data={items} columns={columns} getRowId={idOf} aria-label="Items" features={[hiding, pinning]} />,
+      <ServedDataTable rows={items} columns={columns} getRowId={idOf} aria-label="Items" features={[hiding, pinning]} />,
     );
     expect(screen.queryByRole("button", { name: "Options for Price" })).toBeNull();
     expect(within(screen.getByRole("columnheader", { name: /^Money/u })).getByRole("button")).toHaveAccessibleName(
@@ -83,7 +84,7 @@ describe("DataTable extension points", () => {
       },
     };
     const reading: readonly DataTableColumnDef<Item>[] = [{ id: "cell", header: "Cell", cell: () => <Reader where="cell" /> }];
-    render(<DataTable data={items} columns={reading} getRowId={idOf} aria-label="Items" features={[shared]} />);
+    render(<ServedDataTable rows={items} columns={reading} getRowId={idOf} aria-label="Items" features={[shared]} />);
     expect(screen.getByText("toolbar: shared")).toBeInTheDocument();
     expect(screen.getByText("overlay: shared")).toBeInTheDocument();
     expect(screen.getAllByText("cell: shared")).toHaveLength(2);
@@ -91,7 +92,7 @@ describe("DataTable extension points", () => {
 
   it("fixes each column at its size when a feature sizes columns, a group header spanning its columns", () => {
     const sizing: DataTableFeature = { id: "columnSizing", requires: [], tableFeatures: { columnSizingFeature } };
-    render(<DataTable data={items} columns={columns} getRowId={idOf} aria-label="Items" features={[sizing]} />);
+    render(<ServedDataTable rows={items} columns={columns} getRowId={idOf} aria-label="Items" features={[sizing]} />);
     const table = screen.getByRole("table");
     expect(table).toHaveStyle({ width: "270px", tableLayout: "fixed" });
     expect(table).toHaveClass("min-w-full");
@@ -121,15 +122,15 @@ describe("DataTable extension points", () => {
       },
     };
     const { rerender } = render(
-      <DataTable data={items} columns={columns} getRowId={idOf} aria-label="Items" features={[collapsing, wrapping]} />,
+      <ServedDataTable rows={items} columns={columns} getRowId={idOf} aria-label="Items" features={[collapsing, wrapping]} />,
     );
     expect(screen.getByRole("columnheader", { name: "Price" })).toBeInTheDocument();
     const row = screen.getAllByRole("row").find((element) => element.getAttribute("data-row-id") === "a");
     expect(wrapped).toContain("a");
     expect(row).toHaveStyle({ opacity: "0.5" });
     rerender(
-      <DataTable
-        data={items}
+      <ServedDataTable
+        rows={items}
         columns={columns}
         getRowId={idOf}
         aria-label="Items"

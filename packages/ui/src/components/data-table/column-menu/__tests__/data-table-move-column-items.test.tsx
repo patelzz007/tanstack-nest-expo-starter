@@ -1,4 +1,4 @@
-import { DataTable, type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table";
+import { type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table";
 import { columnOrdering } from "@repo/ui/internal/data-grid/features/column-ordering/column-ordering";
 import { columnPinningFeature, columnSizingFeature, columnVisibilityFeature } from "@tanstack/react-table";
 import { render, screen, waitFor, within } from "@testing-library/react";
@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
+import { ServedDataTable } from "../../../../../test/served-data-table";
 import { hydrateFromServer } from "../../../../../test/server-render";
 
 interface Person {
@@ -69,7 +70,7 @@ describe("Move left and Move right in the header menu", () => {
   it("lists only the moves that can happen, and moves past the next column with an announcement", async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <DataTable data={people} columns={columns} getRowId={idOf} aria-label="People" features={[columnOrdering()]} />,
+      <ServedDataTable rows={people} columns={columns} getRowId={idOf} aria-label="People" features={[columnOrdering()]} />,
     );
     expect(screen.queryByRole("button", { name: "Options for Pick" })).toBeNull();
     expect(await menuOf(user, "Name")).toEqual(["Move right"]);
@@ -88,7 +89,7 @@ describe("Move left and Move right in the header menu", () => {
     const user = userEvent.setup();
     const { unmount } = render(
       <div dir="rtl">
-        <DataTable data={people} columns={columns} getRowId={idOf} aria-label="People" features={[columnOrdering()]} />
+        <ServedDataTable rows={people} columns={columns} getRowId={idOf} aria-label="People" features={[columnOrdering()]} />
       </div>,
     );
     expect(await menuOf(user, "Name")).toEqual(["Move left"]);
@@ -96,8 +97,8 @@ describe("Move left and Move right in the header menu", () => {
     expect(headers()).toEqual(["Pick", "City", "Name", "Age"]);
     unmount();
     render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -110,8 +111,8 @@ describe("Move left and Move right in the header menu", () => {
   it("moves within the pinned block, past hidden columns, and offers nothing to a column alone in its block", async () => {
     const user = userEvent.setup();
     render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={[...columns, { accessorKey: "team", header: "Team" }]}
         getRowId={idOf}
         aria-label="People"
@@ -133,7 +134,7 @@ describe("Move left and Move right in the header menu", () => {
   it("passes axe with the menu open and renders on the server with the same markup", async () => {
     const user = userEvent.setup();
     const element = (
-      <DataTable data={people} columns={columns} getRowId={idOf} aria-label="People" features={[columnOrdering()]} />
+      <ServedDataTable rows={people} columns={columns} getRowId={idOf} aria-label="People" features={[columnOrdering()]} />
     );
     const { container, unmount } = render(element);
     await menuOf(user, "City");

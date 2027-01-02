@@ -1,10 +1,11 @@
-import { DataTable, type DataTableColumnDef, keyboardNavigation } from "@repo/ui/components/data-table";
+import { type DataTableColumnDef, keyboardNavigation } from "@repo/ui/components/data-table";
 import { detailPanel } from "@repo/ui/internal/data-grid/features/detail-panel/detail-panel";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../../test/axe";
+import { ServedDataTable } from "../../../../../../test/served-data-table";
 import { hydrateFromServer } from "../../../../../../test/server-render";
 
 interface Order {
@@ -36,8 +37,8 @@ describe("DataTable detail panel", () => {
     const user = userEvent.setup();
     const onExpandedChange = vi.fn();
     render(
-      <DataTable
-        data={orders}
+      <ServedDataTable
+        rows={orders}
         columns={columns}
         getRowId={idOf}
         aria-label="Orders"
@@ -65,14 +66,14 @@ describe("DataTable detail panel", () => {
   it("stays open when the rows change but keep their ids, such as after an edit", async () => {
     const user = userEvent.setup();
     const { rerender } = render(
-      <DataTable data={orders} columns={columns} getRowId={idOf} aria-label="Orders" features={[panel]} />,
+      <ServedDataTable rows={orders} columns={columns} getRowId={idOf} aria-label="Orders" features={[panel]} />,
     );
     await user.click(screen.getByRole("button", { name: "Show details for Chen" }));
     expect(screen.getByRole("region", { name: "Details for Chen" })).toHaveTextContent("Total 30");
 
     // A new array with a changed order: the same ids, so the open panel stays open and shows the new value.
     const edited = orders.map((order) => (order.id === "o1" ? { ...order, total: 45 } : order));
-    rerender(<DataTable data={edited} columns={columns} getRowId={idOf} aria-label="Orders" features={[panel]} />);
+    rerender(<ServedDataTable rows={edited} columns={columns} getRowId={idOf} aria-label="Orders" features={[panel]} />);
     // The table resets some state a moment after its rows change; let that moment pass.
     await act(async (): Promise<void> => {
       await new Promise((resolve) => setTimeout(resolve, 0));
@@ -81,13 +82,13 @@ describe("DataTable detail panel", () => {
     expect(screen.getByRole("button", { name: "Show details for Chen" })).toHaveAttribute("aria-expanded", "true");
 
     // A row that is gone takes its panel with it.
-    rerender(<DataTable data={edited.slice(1)} columns={columns} getRowId={idOf} aria-label="Orders" features={[panel]} />);
+    rerender(<ServedDataTable rows={edited.slice(1)} columns={columns} getRowId={idOf} aria-label="Orders" features={[panel]} />);
     expect(screen.queryByRole("region")).toBeNull();
   });
 
   it("closes with Escape or its close button, putting focus back on the toggle", async () => {
     const user = userEvent.setup();
-    render(<DataTable data={orders} columns={columns} getRowId={idOf} aria-label="Orders" features={[panel]} />);
+    render(<ServedDataTable rows={orders} columns={columns} getRowId={idOf} aria-label="Orders" features={[panel]} />);
     const toggle = screen.getByRole("button", { name: "Show details for Aisha" });
     toggle.focus();
     await user.keyboard("{Enter}");
@@ -113,7 +114,7 @@ describe("DataTable detail panel", () => {
       rowLabel: (row) => `order ${row.id}`,
       labels: { toggle: (row) => `More about ${row}` },
     });
-    render(<DataTable data={orders} columns={columns} getRowId={idOf} aria-label="Orders" features={[everyRow]} />);
+    render(<ServedDataTable rows={orders} columns={columns} getRowId={idOf} aria-label="Orders" features={[everyRow]} />);
     await user.click(screen.getByRole("button", { name: "More about order o3" }));
     await user.click(screen.getByRole("textbox", { name: "Note" }));
     await user.keyboard("{Escape}");
@@ -122,8 +123,8 @@ describe("DataTable detail panel", () => {
 
   it("takes a row of its own, indexed after its row's, which the rows after it and the row count include", async () => {
     const { container } = render(
-      <DataTable
-        data={orders}
+      <ServedDataTable
+        rows={orders}
         columns={columns}
         getRowId={idOf}
         aria-label="Orders"
@@ -143,8 +144,8 @@ describe("DataTable detail panel", () => {
 
   it("takes no focus for a panel open from the start, passes axe, and hydrates cleanly", async () => {
     const element = (
-      <DataTable
-        data={orders}
+      <ServedDataTable
+        rows={orders}
         columns={columns}
         getRowId={idOf}
         aria-label="Orders"

@@ -1,10 +1,11 @@
-import { DataTable, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import { type DataTableColumnDef } from "@repo/ui/components/data-table";
 import { columnVisibility } from "@repo/ui/internal/data-grid/features/column-visibility/column-visibility";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
+import { ServedDataTable } from "../../../../../test/served-data-table";
 import { hydrateFromServer } from "../../../../../test/server-render";
 
 interface Person {
@@ -47,8 +48,8 @@ describe("DataTable Columns menu", () => {
     const user = userEvent.setup();
     const onColumnVisibilityChange = vi.fn();
     const { container } = render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -76,8 +77,8 @@ describe("DataTable Columns menu", () => {
   it("keeps the last visible column, saying why, and brings every column back with Show all", async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={[
           { id: "pick", header: "Pick", enableHiding: false, cell: () => "·" },
           { accessorKey: "city", header: "City" },
@@ -105,8 +106,8 @@ describe("DataTable Columns menu", () => {
   it("is operated from the keyboard: Enter opens, arrows move, Space toggles, Escape returns focus", async () => {
     const user = userEvent.setup();
     render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -130,8 +131,8 @@ describe("DataTable Columns menu", () => {
   it("passes axe with its menu open and renders on the server with the same markup", async () => {
     const user = userEvent.setup();
     const element = (
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"

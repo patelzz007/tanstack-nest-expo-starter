@@ -6,7 +6,7 @@ import {
   type GridPreferencesStore,
   savedViewsKey,
 } from "@repo/ui-kit-logic";
-import { DataTable, type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table/data-table";
+import { type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table/data-table";
 import { savedFilters, savedViews } from "@repo/ui/internal/data-grid/features/saved-views/saved-views";
 import type { GridRuntime } from "@repo/ui/internal/data-grid/grid-runtime";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
@@ -15,6 +15,7 @@ import type * as React from "react";
 import { describe, expect, it } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../../test/axe";
+import { ServedDataTable } from "../../../../../../test/served-data-table";
 
 interface Todo {
   readonly id: string;
@@ -123,7 +124,9 @@ async function saveAs(name: string): Promise<void> {
 
 /** A grid with `features`, the probe last. */
 function renderGrid(features: readonly DataTableFeature[]): ReturnType<typeof render> {
-  return render(<DataTable data={TODOS} columns={COLUMNS} getRowId={idOf} aria-label="Todos" features={[...features, probe]} />);
+  return render(
+    <ServedDataTable rows={TODOS} columns={COLUMNS} getRowId={idOf} aria-label="Todos" features={[...features, probe]} />,
+  );
 }
 
 describe("savedViews", () => {

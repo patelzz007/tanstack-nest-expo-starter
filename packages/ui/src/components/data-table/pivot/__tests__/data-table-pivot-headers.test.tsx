@@ -6,7 +6,6 @@ import { createMemoryGridPreferencesStore, type GridPreferencesStore, type Pivot
 import {
   aggregation,
   columnSizing,
-  DataTable,
   pivoting,
   sorting,
   useDataTablePreferences,
@@ -18,6 +17,7 @@ import type * as React from "react";
 import { describe, expect, it } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
+import { ServedDataTable } from "../../../../../test/served-data-table";
 import { SALE_COLUMNS, SALES, saleId } from "../../analytics/__tests__/analytics-fixtures";
 
 // Sum of amount by region and product (see the pivot tests): North 35.20 · (No value) 5.00 · South 0.30; A 20.10 ·
@@ -40,7 +40,7 @@ function pivotOf(pivot: Omit<PivotConfigInput, "version"> = CROSS_TAB): DataTabl
 function renderSales(features: readonly DataTableFeature[], dir: "ltr" | "rtl" = "ltr"): ReturnType<typeof render> {
   return render(
     <div dir={dir}>
-      <DataTable data={SALES} columns={SALE_COLUMNS} getRowId={saleId} aria-label="Sales" features={features} />
+      <ServedDataTable rows={SALES} columns={SALE_COLUMNS} getRowId={saleId} aria-label="Sales" features={features} />
     </div>,
   );
 }
@@ -191,8 +191,8 @@ describe("the pivot's column sizing", () => {
         store: kept,
       });
       return (
-        <DataTable
-          data={SALES}
+        <ServedDataTable
+          rows={SALES}
           columns={SALE_COLUMNS}
           getRowId={saleId}
           aria-label="Sales"

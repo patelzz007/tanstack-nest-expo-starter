@@ -25,6 +25,8 @@ import { act, render, screen, within } from "@testing-library/react";
 import * as React from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { ServedDataTable } from "../../../../test/served-data-table";
+
 interface Item {
   readonly id: string;
   readonly name: string;
@@ -58,8 +60,8 @@ const rowPinning: DataTableFeature = { id: "rowPinning", requires: [], tableFeat
 describe("DataTable pinning", () => {
   it("sticks pinned columns to their side with an edge shadow, and pinned rows to the top and bottom", () => {
     render(
-      <DataTable
-        data={items}
+      <ServedDataTable
+        rows={items}
         columns={[...columns, { accessorKey: "id", header: "Id" }]}
         getRowId={idOf}
         getSubRows={(item: Item) => item.children}
@@ -87,8 +89,8 @@ describe("DataTable pinning", () => {
 
   it("leaves a block's inner columns without the edge shadow, and needs no edge on a side with no pins", () => {
     const { rerender } = render(
-      <DataTable
-        data={items}
+      <ServedDataTable
+        rows={items}
         columns={[...columns, { accessorKey: "id", header: "Id" }]}
         getRowId={idOf}
         aria-label="Items"
@@ -99,8 +101,8 @@ describe("DataTable pinning", () => {
     expect(screen.getByRole("columnheader", { name: "Name" }).className).not.toContain("shadow-");
     expect(screen.getByRole("columnheader", { name: /^Price/u }).className).toContain("shadow-");
     rerender(
-      <DataTable
-        data={items}
+      <ServedDataTable
+        rows={items}
         columns={[...columns, { accessorKey: "id", header: "Id" }]}
         getRowId={idOf}
         aria-label="Items"
@@ -115,8 +117,8 @@ describe("DataTable pinning", () => {
 
   it("puts end-pinned columns right of the scrolling ones, the first casting the shadow", () => {
     render(
-      <DataTable
-        data={items}
+      <ServedDataTable
+        rows={items}
         columns={[...columns, { accessorKey: "id", header: "Id" }]}
         getRowId={idOf}
         aria-label="Items"
@@ -135,7 +137,7 @@ describe("DataTable pinning", () => {
       tableFeatures: {},
       slots: { headerEnd: (header) => <span>{`menu ${header.id}`}</span>, headerAttributes: () => ({}) },
     };
-    render(<DataTable data={items} columns={columns} getRowId={idOf} aria-label="Items" features={[menus]} />);
+    render(<ServedDataTable rows={items} columns={columns} getRowId={idOf} aria-label="Items" features={[menus]} />);
     expect(screen.getAllByText(/^menu /u)).toHaveLength(3);
     const price = screen.getByRole("columnheader", { name: /^Price, in ringgit/u });
     expect(price).toHaveAttribute("aria-colindex", "2");

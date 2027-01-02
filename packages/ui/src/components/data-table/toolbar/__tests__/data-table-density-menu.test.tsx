@@ -1,4 +1,4 @@
-import { DataTable, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import { type DataTableColumnDef } from "@repo/ui/components/data-table";
 import { density } from "@repo/ui/internal/data-grid/features/density/density";
 import { DEFAULT_DENSITY_LABELS } from "@repo/ui/internal/data-grid/features/density/density-labels";
 import { render, screen, waitFor, within } from "@testing-library/react";
@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
+import { ServedDataTable } from "../../../../../test/served-data-table";
 import { hydrateFromServer } from "../../../../../test/server-render";
 
 interface Person {
@@ -35,8 +36,8 @@ describe("DataTable density menu", () => {
     const user = userEvent.setup();
     const onDensityChange = vi.fn();
     const { container } = render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -61,8 +62,8 @@ describe("DataTable density menu", () => {
     const user = userEvent.setup();
     const onDensityChange = vi.fn();
     const { container } = render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -91,8 +92,8 @@ describe("DataTable density menu", () => {
   it("takes its copy from its options, with English by default", async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -116,8 +117,8 @@ describe("DataTable density menu", () => {
   it("passes axe with its menu open and renders on the server with the same markup", async () => {
     const user = userEvent.setup();
     const element = (
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"

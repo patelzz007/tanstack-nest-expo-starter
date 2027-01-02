@@ -6,7 +6,6 @@ import { staticGridPlatform } from "@repo/ui-kit-logic";
 import {
   columnPinning,
   columnSizing,
-  DataTable,
   type DataTableColumnDef,
   keyboardNavigation,
   recordsPreset,
@@ -18,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { accessibilityViolations } from "../../../../../test/axe";
 import { InTestRtlLocale } from "../../../../../test/rtl-locale";
+import { ServedDataTable } from "../../../../../test/served-data-table";
 
 interface Person {
   readonly id: string;
@@ -51,8 +51,8 @@ describe("the DataTable right to left", () => {
   it("sticks pinned columns to the inline start and end, and mirrors the pinned block's edge", () => {
     render(
       <InTestRtlLocale>
-        <DataTable
-          data={people}
+        <ServedDataTable
+          rows={people}
           columns={columns}
           getRowId={idOf}
           aria-label="People"
@@ -75,7 +75,13 @@ describe("the DataTable right to left", () => {
     const user = userEvent.setup();
     render(
       <InTestRtlLocale>
-        <DataTable data={people} columns={columns} getRowId={idOf} aria-label="People" features={[columnSizing({ step: 5 })]} />
+        <ServedDataTable
+          rows={people}
+          columns={columns}
+          getRowId={idOf}
+          aria-label="People"
+          features={[columnSizing({ step: 5 })]}
+        />
       </InTestRtlLocale>,
     );
     const handle = screen.getByRole("separator", { name: "Resize Name" });
@@ -91,7 +97,7 @@ describe("the DataTable right to left", () => {
     const user = userEvent.setup();
     render(
       <InTestRtlLocale>
-        <DataTable data={people} columns={columns} getRowId={idOf} aria-label="People" features={[keyboardNavigation()]} />
+        <ServedDataTable rows={people} columns={columns} getRowId={idOf} aria-label="People" features={[keyboardNavigation()]} />
       </InTestRtlLocale>,
     );
     act((): void => cellAt("p0", 1).focus());
@@ -104,8 +110,8 @@ describe("the DataTable right to left", () => {
   it("passes axe with the records preset", async () => {
     const { container } = render(
       <InTestRtlLocale>
-        <DataTable
-          data={people}
+        <ServedDataTable
+          rows={people}
           columns={columns}
           getRowId={idOf}
           aria-label="People"

@@ -134,3 +134,18 @@ describe("fakeGrid", () => {
     expect(grid.source.peek?.(query())?.rows.map((row) => row.id)).toEqual(["root"]);
   });
 });
+
+describe("fakeGrid that keeps its order", () => {
+  it("answers a page asked in no order in the order the rows are held, and a sorted one as asked", () => {
+    const grid = fakeGrid(ITEMS, { keepOrder: true });
+    expect(grid.source.peek?.(query())?.rows.map((item: Item): string => item.id)).toEqual(["b", "a", "c"]);
+    const byAmount = query("", [{ field: "amount", direction: "asc", nulls: "last" }]);
+    expect(grid.source.peek?.(byAmount)?.rows.map((item: Item): string => item.id)).toEqual(["c", "a", "b"]);
+  });
+
+  it("answers an empty page over no rows, sorted by the id or in its own order", () => {
+    const byId = query("", [{ field: "id", direction: "desc", nulls: "last" }]);
+    expect(fakeGrid<Item>([]).source.peek?.(byId)).toEqual({ rows: [], total: 0, nextCursor: null });
+    expect(fakeGrid<Item>([], { keepOrder: true }).source.peek?.(query())?.rows).toEqual([]);
+  });
+});

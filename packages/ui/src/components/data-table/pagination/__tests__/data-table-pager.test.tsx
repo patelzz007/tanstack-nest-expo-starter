@@ -7,6 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
+import { ServedDataTable } from "../../../../../test/served-data-table";
 import { hydrateFromServer } from "../../../../../test/server-render";
 
 interface Item {
@@ -95,8 +96,8 @@ describe("DataTable pagination of local rows", () => {
     const user = userEvent.setup();
     const onPaginationChange = vi.fn();
     const { container } = render(
-      <DataTable
-        data={items}
+      <ServedDataTable
+        rows={items}
         columns={columns}
         getRowId={idOf}
         aria-label="Items"
@@ -135,7 +136,7 @@ describe("DataTable pagination of local rows", () => {
   it("is operated from the keyboard", async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <DataTable data={items} columns={columns} getRowId={idOf} aria-label="Items" features={[pagination()]} />,
+      <ServedDataTable rows={items} columns={columns} getRowId={idOf} aria-label="Items" features={[pagination()]} />,
     );
     button("Next page").focus();
     await user.keyboard("{Enter}");
@@ -154,8 +155,8 @@ describe("DataTable pagination of local rows", () => {
   it("starts again from the first page with a new page size, and offers the sizes it was given", async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <DataTable
-        data={items}
+      <ServedDataTable
+        rows={items}
         columns={columns}
         getRowId={idOf}
         aria-label="Items"
@@ -176,21 +177,19 @@ describe("DataTable pagination of local rows", () => {
     expect(pagerText(container)).toEqual(["1–20 of 23", "Page 1 of 2"]);
   });
 
-  it("warns about page sizes it cannot use, and about a cursor on local rows, which it pages by offset", () => {
+  it("warns about page sizes it cannot use", () => {
     const warnings = createMemoryGridWarnings();
     const { container } = render(
-      <DataTable
-        data={items}
+      <ServedDataTable
+        rows={items}
         columns={columns}
         getRowId={idOf}
         aria-label="Items"
         warnings={warnings}
         features={[pagination({ pageSizes: [0] })]}
-        initialState={{ pagination: { kind: "cursor", cursor: null, pageSize: 10 } }}
       />,
     );
     expect(warnings.list().map((warning) => [warning.code, warning.subject])).toEqual([
-      ["invalid-option", "pagination"],
       ["invalid-option", "pagination.pageSizes"],
     ]);
     expect(pagerText(container)).toEqual(["1–10 of 23", "Page 1 of 3"]);
@@ -200,8 +199,8 @@ describe("DataTable pagination of local rows", () => {
   it("goes back to the first page when the search changes", async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <DataTable
-        data={items}
+      <ServedDataTable
+        rows={items}
         columns={columns}
         getRowId={idOf}
         aria-label="Items"
@@ -216,8 +215,8 @@ describe("DataTable pagination of local rows", () => {
 
   it("passes axe and renders on the server with the same markup", async () => {
     const element = (
-      <DataTable
-        data={items}
+      <ServedDataTable
+        rows={items}
         columns={columns}
         getRowId={idOf}
         aria-label="Items"

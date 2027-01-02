@@ -1,4 +1,4 @@
-import { DataTable, type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table";
+import { type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table";
 import { expanding } from "@repo/ui/internal/data-grid/features/expanding/expanding";
 import { rowSelectionFeature } from "@tanstack/react-table";
 import { act, render, screen, within } from "@testing-library/react";
@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../../test/axe";
+import { ServedDataTable } from "../../../../../../test/served-data-table";
 import { hydrateFromServer } from "../../../../../../test/server-render";
 
 interface Team {
@@ -59,7 +60,14 @@ function announced(container: HTMLElement): string {
 /** Renders the teams as a tree. */
 function renderTeams(features: readonly DataTableFeature[] = [expanding()]): { readonly container: HTMLElement } {
   return render(
-    <DataTable data={teams} columns={columns} getRowId={idOf} getSubRows={childrenOf} aria-label="Teams" features={features} />,
+    <ServedDataTable
+      rows={teams}
+      columns={columns}
+      getRowId={idOf}
+      getSubRows={childrenOf}
+      aria-label="Teams"
+      features={features}
+    />,
   );
 }
 
@@ -125,8 +133,8 @@ describe("DataTable tree rows", () => {
     const user = userEvent.setup();
     const onExpandedChange = vi.fn();
     const { container } = render(
-      <DataTable
-        data={teams}
+      <ServedDataTable
+        rows={teams}
         columns={columns}
         getRowId={idOf}
         getSubRows={childrenOf}
@@ -147,7 +155,9 @@ describe("DataTable tree rows", () => {
   });
 
   it("shows no expand-all button and no toggles when no row has children", () => {
-    render(<DataTable data={teams.slice(1)} columns={columns} getRowId={idOf} aria-label="Teams" features={[expanding()]} />);
+    render(
+      <ServedDataTable rows={teams.slice(1)} columns={columns} getRowId={idOf} aria-label="Teams" features={[expanding()]} />,
+    );
     expect(screen.queryByRole("button")).toBeNull();
     expect(rowOf("ops")).toHaveAttribute("data-level", "1");
   });
@@ -163,8 +173,8 @@ describe("DataTable tree rows", () => {
       { accessorKey: "size", header: "People", cell: "many" },
     ];
     render(
-      <DataTable
-        data={teams}
+      <ServedDataTable
+        rows={teams}
         columns={grouped}
         getRowId={idOf}
         getSubRows={childrenOf}
@@ -223,8 +233,8 @@ describe("DataTable tree rows", () => {
 
   it("passes axe and renders an open tree on the server with the same markup", async () => {
     const element = (
-      <DataTable
-        data={teams}
+      <ServedDataTable
+        rows={teams}
         columns={columns}
         getRowId={idOf}
         getSubRows={childrenOf}

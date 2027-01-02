@@ -21,6 +21,8 @@ import userEvent from "@testing-library/user-event";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
+import { ServedDataTable } from "../../../../../../test/served-data-table";
+
 interface Task {
   readonly id: string;
   readonly title: string;
@@ -91,8 +93,8 @@ describe("urlState", () => {
     const user = userEvent.setup();
     const address = createMemoryGridUrlState(gridUrlParamNames());
     render(
-      <DataTable
-        data={tasks}
+      <ServedDataTable
+        rows={tasks}
         columns={columns}
         getRowId={(task) => task.id}
         aria-label="Tasks"
@@ -137,8 +139,8 @@ describe("urlState", () => {
       ]),
     );
     render(
-      <DataTable
-        data={tasks}
+      <ServedDataTable
+        rows={tasks}
         columns={columns}
         getRowId={(task) => task.id}
         aria-label="Tasks"
@@ -158,8 +160,8 @@ describe("urlState", () => {
     const warnings = createMemoryGridWarnings();
     const address = createMemoryGridUrlState(gridUrlParamNames());
     render(
-      <DataTable
-        data={tasks}
+      <ServedDataTable
+        rows={tasks}
         columns={columns}
         getRowId={(task) => task.id}
         aria-label="Tasks"
@@ -197,8 +199,8 @@ describe("urlState", () => {
       ]),
     );
     const html = renderToString(
-      <DataTable
-        data={tasks}
+      <ServedDataTable
+        rows={tasks}
         columns={columns}
         getRowId={(task) => task.id}
         aria-label="Tasks"
@@ -225,8 +227,8 @@ describe("gridUrlFieldsOf", () => {
       },
     };
     render(
-      <DataTable
-        data={tasks}
+      <ServedDataTable
+        rows={tasks}
         columns={[...columns, { id: "note", accessorFn: () => "", header: "Note", enableSorting: false }]}
         getRowId={(task) => task.id}
         aria-label="Tasks"
@@ -268,8 +270,8 @@ describe("urlState without filters", () => {
       ]),
     );
     render(
-      <DataTable
-        data={tasks.slice(0, 3)}
+      <ServedDataTable
+        rows={tasks.slice(0, 3)}
         columns={columns}
         getRowId={(task) => task.id}
         aria-label="Tasks"
@@ -305,8 +307,10 @@ describe("urlState on the first render", () => {
       ...columns,
       { id: "done", accessorFn: (task) => task.rank % 2 === 0, header: "Done" },
     ];
+    // The server holds whether each task is done, which the browser computes for the column.
+    const served = tasks.map((task: Task): Task & { readonly done: boolean } => ({ ...task, done: task.rank % 2 === 0 }));
     const html = renderToString(
-      <DataTable data={tasks} columns={withDone} getRowId={(task) => task.id} aria-label="Tasks" features={features} />,
+      <ServedDataTable rows={served} columns={withDone} getRowId={(task) => task.id} aria-label="Tasks" features={features} />,
     );
     // Even milk tasks are done; the highest rank first.
     expect(html).toContain("Milk 28");
@@ -349,8 +353,8 @@ describe("urlState defaults", () => {
         ]),
       );
       render(
-        <DataTable
-          data={tasks}
+        <ServedDataTable
+          rows={tasks}
           columns={withNulls}
           getRowId={(task) => task.id}
           aria-label="Tasks"

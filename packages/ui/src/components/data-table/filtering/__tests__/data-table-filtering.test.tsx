@@ -8,6 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
+import { ServedDataTable } from "../../../../../test/served-data-table";
 import { hydrateFromServer } from "../../../../../test/server-render";
 
 interface Task {
@@ -77,8 +78,8 @@ function pick(name: string): void {
 /** Renders the tasks with every kind of filter. */
 function renderTasks(onColumnFiltersChange = vi.fn(), initial: ColumnFiltersState = []): { readonly container: HTMLElement } {
   return render(
-    <DataTable
-      data={tasks}
+    <ServedDataTable
+      rows={tasks}
       columns={columns}
       getRowId={idOf}
       aria-label="Tasks"
@@ -202,8 +203,8 @@ describe("DataTable column filters", () => {
   it("warns about a filter for a column the table does not have, and shows no bar without filters", () => {
     const warnings = createMemoryGridWarnings();
     const { container } = render(
-      <DataTable
-        data={tasks}
+      <ServedDataTable
+        rows={tasks}
         columns={columns}
         getRowId={idOf}
         aria-label="Tasks"
@@ -217,8 +218,8 @@ describe("DataTable column filters", () => {
 
   it("passes axe and renders on the server with the same markup", async () => {
     const element = (
-      <DataTable
-        data={tasks}
+      <ServedDataTable
+        rows={tasks}
         columns={columns}
         getRowId={idOf}
         aria-label="Tasks"

@@ -1,4 +1,4 @@
-import { DataTable, type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table";
+import { type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table";
 import { columnGroups } from "@repo/ui/internal/data-grid/features/column-groups/column-groups";
 import { columnPinning } from "@repo/ui/internal/data-grid/features/column-pinning/column-pinning";
 import { render, screen } from "@testing-library/react";
@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
+import { ServedDataTable } from "../../../../../test/served-data-table";
 import { hydrateFromServer } from "../../../../../test/server-render";
 
 interface Item {
@@ -51,8 +52,8 @@ function leaves(container: HTMLElement): readonly string[] {
 /** Renders the items with column groups. */
 function renderItems(features: readonly DataTableFeature[] = [columnGroups()], onChange = vi.fn()): ReturnType<typeof render> {
   return render(
-    <DataTable
-      data={items}
+    <ServedDataTable
+      rows={items}
       columns={columns}
       getRowId={(item: Item) => item.id}
       aria-label="Items"
@@ -107,8 +108,8 @@ describe("DataTable column groups", () => {
       { id: "open", header: "Open", meta: { collapsible: false }, columns: [{ accessorKey: "name" }, { accessorKey: "tax" }] },
     ];
     const { container } = render(
-      <DataTable
-        data={items}
+      <ServedDataTable
+        rows={items}
         columns={named}
         getRowId={(item: Item) => item.id}
         aria-label="Items"
@@ -136,8 +137,8 @@ describe("DataTable column groups", () => {
     const { container } = renderItems();
     expect(await accessibilityViolations(container)).toEqual([]);
     const hydrated = await hydrateFromServer(
-      <DataTable
-        data={items}
+      <ServedDataTable
+        rows={items}
         columns={columns}
         getRowId={(item: Item) => item.id}
         aria-label="Items"

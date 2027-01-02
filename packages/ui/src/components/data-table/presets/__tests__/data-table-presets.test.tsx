@@ -1,9 +1,10 @@
 import { gridApplied, type GridCommandResult } from "@repo/ui-kit-logic";
-import { DataTable, minimalPreset, recordsPreset, rowPinning, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import { minimalPreset, recordsPreset, rowPinning, type DataTableColumnDef } from "@repo/ui/components/data-table";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
+import { ServedDataTable } from "../../../../../test/served-data-table";
 import { hydrateFromServer } from "../../../../../test/server-render";
 
 interface Person {
@@ -75,7 +76,9 @@ describe("the DataTable presets", () => {
   });
 
   it("renders a records table that passes axe and hydrates cleanly", async () => {
-    const element = <DataTable data={people} columns={columns} getRowId={idOf} aria-label="People" features={recordsPreset()} />;
+    const element = (
+      <ServedDataTable rows={people} columns={columns} getRowId={idOf} aria-label="People" features={recordsPreset()} />
+    );
     const { container, unmount } = render(element);
     expect(screen.getByRole("grid", { name: "People" })).toBeInTheDocument();
     expect(screen.getByRole("searchbox")).toBeInTheDocument();
@@ -90,8 +93,8 @@ describe("the DataTable presets", () => {
 
   it("renders a records table with row menus and cards on small screens, each card's menu inside the menus' provider", () => {
     render(
-      <DataTable
-        data={people.slice(0, 2)}
+      <ServedDataTable
+        rows={people.slice(0, 2)}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -103,7 +106,7 @@ describe("the DataTable presets", () => {
 
   it("renders a minimal table that passes axe", async () => {
     const { container } = render(
-      <DataTable data={people} columns={columns} getRowId={idOf} aria-label="People" features={minimalPreset()} />,
+      <ServedDataTable rows={people} columns={columns} getRowId={idOf} aria-label="People" features={minimalPreset()} />,
     );
     expect(screen.getByRole("table", { name: "People" })).toBeInTheDocument();
     expect(await accessibilityViolations(container)).toEqual([]);

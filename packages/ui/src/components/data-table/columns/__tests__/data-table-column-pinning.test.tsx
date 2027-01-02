@@ -7,6 +7,7 @@ import type * as React from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
+import { ServedDataTable } from "../../../../../test/served-data-table";
 import { hydrateFromServer } from "../../../../../test/server-render";
 
 interface Person {
@@ -63,8 +64,8 @@ function renderPeople(
   } = {},
 ): ReturnType<typeof render> {
   return render(
-    <DataTable
-      data={people}
+    <ServedDataTable
+      rows={people}
       columns={columns}
       getRowId={idOf}
       aria-label="People"
@@ -173,8 +174,8 @@ describe("DataTable column pinning", () => {
     const { container } = renderPeople({ initialState });
     expect(await accessibilityViolations(container)).toEqual([]);
     const hydrated = await hydrateFromServer(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"

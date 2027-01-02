@@ -1,4 +1,4 @@
-import { DataTable, type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table";
+import { type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table";
 import { columnLayout } from "@repo/ui/internal/data-grid/features/column-layout/column-layout";
 import type { GridLayoutPreset } from "@repo/ui/internal/data-grid/features/column-layout/column-layout-state";
 import { columnOrdering } from "@repo/ui/internal/data-grid/features/column-ordering/column-ordering";
@@ -10,6 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
+import { ServedDataTable } from "../../../../../test/served-data-table";
 import { hydrateFromServer } from "../../../../../test/server-render";
 
 interface Person {
@@ -67,8 +68,8 @@ describe("DataTable Layout menu", () => {
     const user = userEvent.setup();
     const onStateChange = vi.fn();
     const { container } = render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -105,8 +106,8 @@ describe("DataTable Layout menu", () => {
   it("is operated from the keyboard, a preset keeping the slices it does not name", async () => {
     const user = userEvent.setup();
     render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -130,8 +131,8 @@ describe("DataTable Layout menu", () => {
   it("offers only the reset when there are no presets", async () => {
     const user = userEvent.setup();
     render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -153,8 +154,8 @@ describe("DataTable Layout menu", () => {
     });
     const user = userEvent.setup();
     const { container } = render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -178,8 +179,8 @@ describe("DataTable Layout menu", () => {
   it("fits nothing when the table cannot be found", async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -194,7 +195,7 @@ describe("DataTable Layout menu", () => {
 
   it("passes axe with its menu open and renders on the server with the same markup", async () => {
     const user = userEvent.setup();
-    const element = <DataTable data={people} columns={columns} getRowId={idOf} aria-label="People" features={features} />;
+    const element = <ServedDataTable rows={people} columns={columns} getRowId={idOf} aria-label="People" features={features} />;
     const { container, unmount } = render(element);
     await openLayout(user);
     expect(await accessibilityViolations(document.body)).toEqual([]);

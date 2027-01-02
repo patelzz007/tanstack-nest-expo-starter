@@ -6,7 +6,6 @@ import {
   type GridCommandResult,
 } from "@repo/ui-kit-logic";
 import {
-  DataTable,
   type DataTableCellEdit,
   type DataTableColumnDef,
   type DataTableFeature,
@@ -22,6 +21,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { z } from "zod";
 
 import { accessibilityViolations } from "../../../../../test/axe";
+import { ServedDataTable } from "../../../../../test/served-data-table";
 
 interface Item {
   readonly id: string;
@@ -105,7 +105,7 @@ function LocalTable(props: {
         }),
       ],
   );
-  return <DataTable data={items} columns={columns} getRowId={idOf} aria-label="Items" features={features} />;
+  return <ServedDataTable rows={items} columns={columns} getRowId={idOf} aria-label="Items" features={features} />;
 }
 
 /** Numbered command ids. */
@@ -200,7 +200,7 @@ describe("DataTable cell editing", () => {
     const user = userEvent.setup();
     const { port, commands, answer } = controlledPort();
     const features = [keyboardNavigation(), editing({ port, newCommandId: counter() })];
-    render(<DataTable data={ITEMS} columns={columns} getRowId={idOf} aria-label="Items" features={features} />);
+    render(<ServedDataTable rows={ITEMS} columns={columns} getRowId={idOf} aria-label="Items" features={features} />);
     await focusCell("1", "name");
     await user.keyboard("{Enter}{Control>}a{/Control}Rivet{Enter}");
     expect(commands).toEqual([
@@ -220,7 +220,7 @@ describe("DataTable cell editing", () => {
     const user = userEvent.setup();
     const { port, answer } = controlledPort();
     const features = [keyboardNavigation(), editing({ port, newCommandId: counter() })];
-    render(<DataTable data={ITEMS} columns={columns} getRowId={idOf} aria-label="Items" features={features} />);
+    render(<ServedDataTable rows={ITEMS} columns={columns} getRowId={idOf} aria-label="Items" features={features} />);
     await focusCell("1", "name");
     await user.keyboard("{Enter}{Control>}a{/Control}Rivet{Enter}");
     await answer(

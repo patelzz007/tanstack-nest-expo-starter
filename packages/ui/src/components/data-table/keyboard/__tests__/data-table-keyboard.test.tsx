@@ -1,11 +1,12 @@
 import type { GridWarning } from "@repo/ui-kit-logic";
-import { DataTable, sorting, type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table";
+import { sorting, type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table";
 import { keyboardNavigation, virtualization } from "@repo/ui/internal/data-grid";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
+import { ServedDataTable } from "../../../../../test/served-data-table";
 import { hydrateFromServer } from "../../../../../test/server-render";
 
 interface Line {
@@ -60,7 +61,7 @@ function renderGrid(
   features: readonly DataTableFeature[] = [keyboardNavigation()],
   data: readonly Line[] = lines,
 ): ReturnType<typeof render> {
-  return render(<DataTable data={data} columns={columns} getRowId={idOf} aria-label="Lines" features={features} />);
+  return render(<ServedDataTable rows={data} columns={columns} getRowId={idOf} aria-label="Lines" features={features} />);
 }
 
 afterEach(() => {
@@ -69,7 +70,7 @@ afterEach(() => {
 
 describe("DataTable keyboard navigation", () => {
   it("stays a plain table with its own tab order when the feature is off", () => {
-    render(<DataTable data={lines} columns={columns} getRowId={idOf} aria-label="Lines" />);
+    render(<ServedDataTable rows={lines} columns={columns} getRowId={idOf} aria-label="Lines" />);
     expect(screen.getByRole("table")).not.toHaveAttribute("role");
     expect(headerOf("n")).not.toHaveAttribute("tabindex");
     expect(screen.getByRole("button", { name: "Edit Line 0" })).not.toHaveAttribute("tabindex");
@@ -140,8 +141,8 @@ describe("DataTable keyboard navigation", () => {
     const user = userEvent.setup();
     const onSort = vi.fn();
     render(
-      <DataTable
-        data={lines}
+      <ServedDataTable
+        rows={lines}
         columns={[...columns, { id: "note", header: "Note", cell: () => <input aria-label="Note" /> }]}
         getRowId={idOf}
         aria-label="Lines"
@@ -177,7 +178,9 @@ describe("DataTable keyboard navigation", () => {
         ),
       },
     ];
-    render(<DataTable data={lines} columns={handled} getRowId={idOf} aria-label="Lines" features={[keyboardNavigation()]} />);
+    render(
+      <ServedDataTable rows={lines} columns={handled} getRowId={idOf} aria-label="Lines" features={[keyboardNavigation()]} />,
+    );
     await user.click(screen.getByRole("button", { name: "Copy Line 3" }));
     expect(tabStops()).toEqual([cellOf("r3", "actions")]);
     const own = screen.getAllByRole("button", { name: "Own" }).at(0);
@@ -191,7 +194,7 @@ describe("DataTable keyboard navigation", () => {
       ...columns,
       { id: "mark", header: "Mark", cell: () => <svg tabIndex={0} role="img" aria-label="Mark" /> },
     ];
-    render(<DataTable data={lines} columns={drawn} getRowId={idOf} aria-label="Lines" features={[keyboardNavigation()]} />);
+    render(<ServedDataTable rows={lines} columns={drawn} getRowId={idOf} aria-label="Lines" features={[keyboardNavigation()]} />);
     act(() => screen.getAllByRole("img", { name: "Mark" }).at(0)?.focus());
     expect(tabStops()).toEqual([headerOf("n")]);
   });
@@ -208,7 +211,9 @@ describe("DataTable keyboard navigation", () => {
         ],
       },
     ];
-    render(<DataTable data={lines} columns={grouped} getRowId={idOf} aria-label="Lines" features={[keyboardNavigation()]} />);
+    render(
+      <ServedDataTable rows={lines} columns={grouped} getRowId={idOf} aria-label="Lines" features={[keyboardNavigation()]} />,
+    );
     act(() => cellOf("r0", "name").focus());
     await user.keyboard("{ArrowUp}{ArrowUp}");
     expect(headerOf("line")).toHaveFocus();
@@ -220,7 +225,7 @@ describe("DataTable keyboard navigation", () => {
     const user = userEvent.setup();
     render(
       <div dir="rtl">
-        <DataTable data={lines} columns={columns} getRowId={idOf} aria-label="Lines" features={[keyboardNavigation()]} />
+        <ServedDataTable rows={lines} columns={columns} getRowId={idOf} aria-label="Lines" features={[keyboardNavigation()]} />
       </div>,
     );
     act(() => cellOf("r0", "n").focus());
@@ -261,8 +266,8 @@ describe("DataTable keyboard navigation", () => {
   it("has no tab stop without cells, and warns about a page size that is not a positive whole number", () => {
     const warn = vi.fn<(warning: GridWarning) => void>();
     render(
-      <DataTable
-        data={lines}
+      <ServedDataTable
+        rows={lines}
         columns={[]}
         getRowId={idOf}
         aria-label="Lines"
@@ -278,7 +283,7 @@ describe("DataTable keyboard navigation", () => {
 
   it("passes axe, and renders the grid the same on the server", async () => {
     const element = (
-      <DataTable data={lines} columns={columns} getRowId={idOf} aria-label="Lines" features={[keyboardNavigation()]} />
+      <ServedDataTable rows={lines} columns={columns} getRowId={idOf} aria-label="Lines" features={[keyboardNavigation()]} />
     );
     const { container, unmount } = render(element);
     expect(await accessibilityViolations(container)).toEqual([]);
@@ -342,8 +347,8 @@ describe("DataTable keyboard navigation in a window", () => {
       size: 100,
     }));
     render(
-      <DataTable
-        data={many.slice(0, 20)}
+      <ServedDataTable
+        rows={many.slice(0, 20)}
         columns={wide}
         getRowId={idOf}
         aria-label="Wide"

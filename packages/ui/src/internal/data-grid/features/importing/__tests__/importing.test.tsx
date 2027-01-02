@@ -20,6 +20,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { z } from "zod";
 
 import { accessibilityViolations } from "../../../../../../test/axe";
+import { ServedDataTable } from "../../../../../../test/served-data-table";
 
 const schema = z.object({ title: z.string().min(1) });
 type Todo = z.output<typeof schema>;
@@ -84,7 +85,9 @@ describe("importing", () => {
     const feature = importing(options(committer(), { keyFields: ["nope"] }));
     expect(feature.id).toBe("importing");
     expect(feature.tableFeatures).toEqual({});
-    render(<DataTable data={[]} columns={COLUMNS} getRowId={idOf} aria-label="Todos" warnings={warnings} features={[feature]} />);
+    render(
+      <ServedDataTable rows={[]} columns={COLUMNS} getRowId={idOf} aria-label="Todos" warnings={warnings} features={[feature]} />,
+    );
     expect(screen.getByRole("button", { name: "Import" })).toBeInTheDocument();
     expect(warnings.list().map((warning) => warning.subject)).toEqual(["importing.keyFields"]);
   });
@@ -125,8 +128,8 @@ describe("importing", () => {
     const user = userEvent.setup();
     const saving = committer();
     const { container } = render(
-      <DataTable
-        data={[{ id: "1", title: "Milk" }]}
+      <ServedDataTable
+        rows={[{ id: "1", title: "Milk" }]}
         columns={COLUMNS}
         getRowId={idOf}
         aria-label="Todos"

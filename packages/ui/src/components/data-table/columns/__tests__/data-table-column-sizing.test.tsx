@@ -7,6 +7,7 @@ import type * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
+import { ServedDataTable } from "../../../../../test/served-data-table";
 import { hydrateFromServer } from "../../../../../test/server-render";
 
 interface Person {
@@ -62,8 +63,8 @@ function renderPeople(
   } = {},
 ): ReturnType<typeof render> {
   return render(
-    <DataTable
-      data={people}
+    <ServedDataTable
+      rows={people}
       columns={columns}
       getRowId={idOf}
       aria-label="People"
@@ -186,7 +187,7 @@ describe("DataTable column sizing", () => {
     const user = userEvent.setup();
     render(
       <div dir="rtl">
-        <DataTable data={people} columns={columns} getRowId={idOf} aria-label="People" features={[columnSizing()]} />
+        <ServedDataTable rows={people} columns={columns} getRowId={idOf} aria-label="People" features={[columnSizing()]} />
       </div>,
     );
     await drag(user, handle("Name"), -40);
@@ -414,8 +415,8 @@ describe("DataTable column sizing", () => {
     expect(await accessibilityViolations(container)).toEqual([]);
     const hydrated = await hydrateFromServer(
       <div dir="rtl">
-        <DataTable
-          data={people}
+        <ServedDataTable
+          rows={people}
           columns={columns}
           getRowId={idOf}
           aria-label="People"

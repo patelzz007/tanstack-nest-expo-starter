@@ -1,6 +1,6 @@
 // Which cell an edit is on: only a column with an editor has one, a cell the table no longer holds has none, a name
 // falls back to the ids when the table no longer has the row or column, and an editor reads the rest of its row.
-import { DataTable, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import { type DataTableColumnDef } from "@repo/ui/components/data-table";
 import { cellEditor } from "@repo/ui/components/data-table-cells/data-table-cells";
 import { cellIdsOf, closestCellOf } from "@repo/ui/components/data-table/editing/data-table-edit-surface";
 import {
@@ -14,6 +14,8 @@ import {
 import { initialGridEditingState } from "@repo/ui/internal/data-grid/features/editing/editing-state";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
+
+import { ServedDataTable } from "../../../../../test/served-data-table";
 
 interface Line {
   readonly id: string;
@@ -56,8 +58,8 @@ const columns: readonly DataTableColumnDef<Line>[] = [
 describe("an edit's target", () => {
   it("is only a column with an editor, in a row and column the table holds, reading the rest of its row", () => {
     render(
-      <DataTable
-        data={[{ id: "1", item: "Bolt", price: 12_345, currency: "JPY" }]}
+      <ServedDataTable
+        rows={[{ id: "1", item: "Bolt", price: 12_345, currency: "JPY" }]}
         columns={columns}
         getRowId={(line) => line.id}
         aria-label="Lines"

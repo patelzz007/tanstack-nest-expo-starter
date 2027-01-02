@@ -1,10 +1,4 @@
-import {
-  DataTable,
-  keyboardNavigation,
-  sorting,
-  type DataTableColumnDef,
-  type DataTableFeature,
-} from "@repo/ui/components/data-table";
+import { keyboardNavigation, sorting, type DataTableColumnDef, type DataTableFeature } from "@repo/ui/components/data-table";
 import { virtualization } from "@repo/ui/internal/data-grid";
 import { columnPinningFeature, columnSizingFeature, columnVisibilityFeature, rowPinningFeature } from "@tanstack/react-table";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -12,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
+import { ServedDataTable } from "../../../../../test/served-data-table";
 import { hydrateFromServer } from "../../../../../test/server-render";
 
 interface Line {
@@ -81,7 +76,7 @@ afterEach(() => {
 describe("DataTable virtualisation", () => {
   it("mounts only the rows in the viewport, between spacers, with their true row indices", () => {
     const { container } = render(
-      <DataTable data={lines} columns={columns} getRowId={idOf} aria-label="Lines" features={[virtualization()]} />,
+      <ServedDataTable rows={lines} columns={columns} getRowId={idOf} aria-label="Lines" features={[virtualization()]} />,
     );
     const ids = mountedIds(container);
     expect(ids.length).toBeGreaterThan(5);
@@ -97,7 +92,13 @@ describe("DataTable virtualisation", () => {
   it("moves the window as the viewport scrolls, and keeps row indices right after sorting (audit D2)", async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <DataTable data={lines} columns={columns} getRowId={idOf} aria-label="Lines" features={[sorting(), virtualization()]} />,
+      <ServedDataTable
+        rows={lines}
+        columns={columns}
+        getRowId={idOf}
+        aria-label="Lines"
+        features={[sorting(), virtualization()]}
+      />,
     );
     scrollTo(viewportOf(container), 40 * 500);
     const ids = mountedIds(container);
@@ -115,8 +116,8 @@ describe("DataTable virtualisation", () => {
   it("keeps pinned rows outside the window, stuck to the top and the bottom", () => {
     const pinning: DataTableFeature = { id: "rowPinning", requires: [], tableFeatures: { rowPinningFeature } };
     const { container } = render(
-      <DataTable
-        data={lines}
+      <ServedDataTable
+        rows={lines}
         columns={columns}
         getRowId={idOf}
         aria-label="Lines"
@@ -148,8 +149,8 @@ describe("DataTable virtualisation", () => {
       tableFeatures: { columnPinningFeature, columnSizingFeature, columnVisibilityFeature },
     };
     const { container } = render(
-      <DataTable
-        data={lines.slice(0, 50)}
+      <ServedDataTable
+        rows={lines.slice(0, 50)}
         columns={wide}
         getRowId={idOf}
         aria-label="Wide"
@@ -193,8 +194,8 @@ describe("DataTable virtualisation", () => {
       slots: { afterRow: (row) => (row.id === "r0" ? <p>Details of r0</p> : null) },
     };
     const { container } = render(
-      <DataTable
-        data={lines.slice(0, 20)}
+      <ServedDataTable
+        rows={lines.slice(0, 20)}
         columns={grouped}
         getRowId={idOf}
         aria-label="Grouped"
@@ -224,8 +225,8 @@ describe("DataTable virtualisation", () => {
     }));
     const { container } = render(
       <div dir="rtl">
-        <DataTable
-          data={lines.slice(0, 5)}
+        <ServedDataTable
+          rows={lines.slice(0, 5)}
           columns={wide}
           getRowId={idOf}
           aria-label="Wide"
@@ -255,8 +256,8 @@ describe("DataTable virtualisation", () => {
     const user = userEvent.setup();
     render(
       <div dir="rtl">
-        <DataTable
-          data={lines.slice(0, 5)}
+        <ServedDataTable
+          rows={lines.slice(0, 5)}
           columns={wide}
           getRowId={idOf}
           aria-label="Wide"
@@ -272,10 +273,10 @@ describe("DataTable virtualisation", () => {
 
   it("says why there are no rows in a windowed body, and reaches the last row with no space after it", () => {
     const { container, rerender } = render(
-      <DataTable data={[]} columns={columns} getRowId={idOf} aria-label="Lines" features={[virtualization()]} />,
+      <ServedDataTable rows={[]} columns={columns} getRowId={idOf} aria-label="Lines" features={[virtualization()]} />,
     );
     expect(screen.getByRole("cell", { name: "No rows" })).toBeInTheDocument();
-    rerender(<DataTable data={lines} columns={columns} getRowId={idOf} aria-label="Lines" features={[virtualization()]} />);
+    rerender(<ServedDataTable rows={lines} columns={columns} getRowId={idOf} aria-label="Lines" features={[virtualization()]} />);
     scrollTo(viewportOf(container), 60_000);
     expect(mountedIds(container)).toContain("r999");
     expect(container.querySelectorAll('tr[data-slot="data-table-spacer"]')).toHaveLength(1);
@@ -290,7 +291,13 @@ describe("DataTable virtualisation", () => {
       slots: { toolbarStart: () => <button type="button">Elsewhere</button> },
     };
     const { container } = render(
-      <DataTable data={lines} columns={columns} getRowId={idOf} aria-label="Lines" features={[elsewhere, virtualization()]} />,
+      <ServedDataTable
+        rows={lines}
+        columns={columns}
+        getRowId={idOf}
+        aria-label="Lines"
+        features={[elsewhere, virtualization()]}
+      />,
     );
     await user.click(screen.getByRole("button", { name: "Open Line 2" }));
     scrollTo(viewportOf(container), 40 * 600);
@@ -318,7 +325,7 @@ describe("DataTable virtualisation", () => {
       },
     };
     const into = vi.spyOn(Element.prototype, "scrollIntoView");
-    render(<DataTable data={lines.slice(0, 5)} columns={columns} getRowId={idOf} aria-label="Lines" features={[jump]} />);
+    render(<ServedDataTable rows={lines.slice(0, 5)} columns={columns} getRowId={idOf} aria-label="Lines" features={[jump]} />);
     act(() => screen.getByRole("button", { name: "near" }).click());
     expect(into).toHaveBeenCalledWith({ block: "nearest" });
     act(() => screen.getByRole("button", { name: "unknown" }).click());
@@ -328,7 +335,7 @@ describe("DataTable virtualisation", () => {
   it("gives focus back to the cell that had it once its row is mounted again", async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <DataTable data={lines} columns={columns} getRowId={idOf} aria-label="Lines" features={[virtualization()]} />,
+      <ServedDataTable rows={lines} columns={columns} getRowId={idOf} aria-label="Lines" features={[virtualization()]} />,
     );
     await user.click(screen.getByRole("button", { name: "Open Line 2" }));
     expect(screen.getByRole("button", { name: "Open Line 2" })).toHaveFocus();
@@ -352,7 +359,7 @@ describe("DataTable virtualisation", () => {
       },
     };
     const { container } = render(
-      <DataTable data={lines} columns={columns} getRowId={idOf} aria-label="Lines" features={[jump, virtualization()]} />,
+      <ServedDataTable rows={lines} columns={columns} getRowId={idOf} aria-label="Lines" features={[jump, virtualization()]} />,
     );
     act(() => screen.getByRole("button", { name: "jump" }).click());
     await waitFor(() => expect(mountedIds(container)).toContain("r700"));
@@ -366,7 +373,13 @@ describe("DataTable virtualisation", () => {
       slots: { afterRow: (row) => (row.id === "r1" ? <p>Details of r1</p> : null) },
     };
     render(
-      <DataTable data={lines} columns={columns} getRowId={idOf} aria-label="Lines" features={[details, virtualization()]} />,
+      <ServedDataTable
+        rows={lines}
+        columns={columns}
+        getRowId={idOf}
+        aria-label="Lines"
+        features={[details, virtualization()]}
+      />,
     );
     const group = screen.getByText("Details of r1").closest("tbody");
     expect(group).toHaveAttribute("data-slot", "data-table-row-group");
@@ -387,7 +400,7 @@ describe("DataTable virtualisation", () => {
       },
     };
     const { container } = render(
-      <DataTable data={lines} columns={columns} getRowId={idOf} aria-label="Lines" features={[search, virtualization()]} />,
+      <ServedDataTable rows={lines} columns={columns} getRowId={idOf} aria-label="Lines" features={[search, virtualization()]} />,
     );
     scrollTo(viewportOf(container), 4000);
     act(() => screen.getByRole("button", { name: "narrow" }).click());
@@ -396,7 +409,13 @@ describe("DataTable virtualisation", () => {
 
   it("passes axe and renders the same window on the server and in the browser", async () => {
     const element = (
-      <DataTable data={lines.slice(0, 100)} columns={columns} getRowId={idOf} aria-label="Lines" features={[virtualization()]} />
+      <ServedDataTable
+        rows={lines.slice(0, 100)}
+        columns={columns}
+        getRowId={idOf}
+        aria-label="Lines"
+        features={[virtualization()]}
+      />
     );
     const { container, unmount } = render(element);
     expect(await accessibilityViolations(container)).toEqual([]);

@@ -7,6 +7,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
 
+import { ServedDataTable } from "../../../../../test/served-data-table";
+
 interface Task {
   readonly id: string;
   readonly title: string;
@@ -35,7 +37,7 @@ const features = [filtering({ columns: { title: { kind: "text" } }, debounceMs: 
 describe("filtering, sorting and pagination together", () => {
   it("filters first, sorts what matches, pages the result and goes back to the first page on a change", async () => {
     const user = userEvent.setup();
-    render(<DataTable data={tasks} columns={columns} getRowId={idOf} aria-label="Tasks" features={features} />);
+    render(<ServedDataTable rows={tasks} columns={columns} getRowId={idOf} aria-label="Tasks" features={features} />);
     expect(rowIds()).toHaveLength(10);
     await user.click(screen.getByRole("button", { name: "Next page" }));
     expect(rowIds().at(0)).toBe("t10");

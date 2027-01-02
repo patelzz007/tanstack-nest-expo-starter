@@ -18,6 +18,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../../test/axe";
+import { ServedDataTable } from "../../../../../../test/served-data-table";
 import { hydrateFromServer } from "../../../../../../test/server-render";
 
 interface Person {
@@ -121,7 +122,7 @@ describe("DataTable draft rows", () => {
     const user = userEvent.setup();
     const { port, answer } = controlledPort();
     const { container } = render(
-      <DataTable data={people} columns={columns} getRowId={idOf} aria-label="People" features={[featureFor(port)]} />,
+      <ServedDataTable rows={people} columns={columns} getRowId={idOf} aria-label="People" features={[featureFor(port)]} />,
     );
     await user.click(screen.getByRole("button", { name: "Add row" }));
     await user.keyboard("Eve");
@@ -155,7 +156,7 @@ describe("DataTable draft rows", () => {
       renderEditor: (draft) => <span>{draft.name}</span>,
       labels: { add: "New person" },
     });
-    render(<DataTable data={people} columns={columns} getRowId={idOf} aria-label="People" features={[plain]} />);
+    render(<ServedDataTable rows={people} columns={columns} getRowId={idOf} aria-label="People" features={[plain]} />);
     await user.click(screen.getByRole("button", { name: "New person" }));
     await user.click(screen.getByRole("button", { name: "New person" }));
     const list = screen.getByRole("region", { name: "New rows" });
@@ -174,7 +175,7 @@ describe("DataTable draft rows", () => {
     const user = userEvent.setup();
     const { port } = controlledPort();
     const element = (
-      <DataTable data={people} columns={columns} getRowId={idOf} aria-label="People" features={[featureFor(port)]} />
+      <ServedDataTable rows={people} columns={columns} getRowId={idOf} aria-label="People" features={[featureFor(port)]} />
     );
     const { container, unmount } = render(element);
     await user.click(screen.getByRole("button", { name: "Add row" }));

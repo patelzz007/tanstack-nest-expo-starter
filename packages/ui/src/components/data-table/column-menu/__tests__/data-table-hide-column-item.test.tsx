@@ -1,10 +1,11 @@
-import { DataTable, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import { type DataTableColumnDef } from "@repo/ui/components/data-table";
 import { columnVisibility } from "@repo/ui/internal/data-grid/features/column-visibility/column-visibility";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
+import { ServedDataTable } from "../../../../../test/served-data-table";
 import { hydrateFromServer } from "../../../../../test/server-render";
 
 interface Person {
@@ -34,7 +35,9 @@ function announced(container: HTMLElement): string {
 
 describe("Hide column in the header menu", () => {
   it("is offered for hideable leaf columns only", () => {
-    render(<DataTable data={people} columns={columns} getRowId={idOf} aria-label="People" features={[columnVisibility()]} />);
+    render(
+      <ServedDataTable rows={people} columns={columns} getRowId={idOf} aria-label="People" features={[columnVisibility()]} />,
+    );
     expect(screen.getByRole("button", { name: "Options for Name" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Options for City" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Options for Pick" })).toBeNull();
@@ -44,7 +47,7 @@ describe("Hide column in the header menu", () => {
   it("hides the column from the keyboard, moving focus to the Columns menu where it comes back", async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <DataTable data={people} columns={columns} getRowId={idOf} aria-label="People" features={[columnVisibility()]} />,
+      <ServedDataTable rows={people} columns={columns} getRowId={idOf} aria-label="People" features={[columnVisibility()]} />,
     );
     screen.getByRole("button", { name: "Options for Name" }).focus();
     await user.keyboard("{Enter}");
@@ -63,8 +66,8 @@ describe("Hide column in the header menu", () => {
   it("is disabled for the last visible column, with the reason", async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -83,7 +86,7 @@ describe("Hide column in the header menu", () => {
 
   it("renders on the server with the same markup", async () => {
     const hydrated = await hydrateFromServer(
-      <DataTable data={people} columns={columns} getRowId={idOf} aria-label="People" features={[columnVisibility()]} />,
+      <ServedDataTable rows={people} columns={columns} getRowId={idOf} aria-label="People" features={[columnVisibility()]} />,
     );
     expect(hydrated.html).toContain("Options for City");
     expect(hydrated.recoverable).toEqual([]);

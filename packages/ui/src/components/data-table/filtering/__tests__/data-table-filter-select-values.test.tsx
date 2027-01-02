@@ -7,6 +7,8 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
+import { ServedDataTable } from "../../../../../test/served-data-table";
+
 interface Task {
   readonly id: string;
   readonly title: string;
@@ -65,7 +67,9 @@ async function pick(user: ReturnType<typeof userEvent.setup>, name: RegExp, opti
 describe("a select filter on a boolean or number column", () => {
   it("keeps the picked value as the column's own type, so local rows match and the select shows it", async () => {
     const user = userEvent.setup();
-    render(<DataTable data={tasks} columns={columns} getRowId={(task) => task.id} aria-label="Tasks" features={features} />);
+    render(
+      <ServedDataTable rows={tasks} columns={columns} getRowId={(task) => task.id} aria-label="Tasks" features={features} />,
+    );
     await pick(user, /Done/u, "Done");
     expect(rowIds()).toEqual(["2"]);
     expect(screen.getByRole("combobox", { name: /Done/u })).toHaveTextContent("Done");
@@ -99,8 +103,8 @@ describe("a select filter on a boolean or number column", () => {
 
   it("shows a typed value the state holds, and filters local rows by it", () => {
     render(
-      <DataTable
-        data={tasks}
+      <ServedDataTable
+        rows={tasks}
         columns={columns}
         getRowId={(task) => task.id}
         aria-label="Tasks"
@@ -116,8 +120,8 @@ describe("a select filter on a boolean or number column", () => {
 describe("the chip of a typed select value", () => {
   it("names the option the value picks", () => {
     render(
-      <DataTable
-        data={tasks}
+      <ServedDataTable
+        rows={tasks}
         columns={columns}
         getRowId={(task) => task.id}
         aria-label="Tasks"

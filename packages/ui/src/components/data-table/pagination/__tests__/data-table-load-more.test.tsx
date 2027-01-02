@@ -229,10 +229,10 @@ describe("DataTable infinite loading", () => {
     expect(warnings.list()).toEqual([]);
   });
 
-  it("warns and moves a grid given an offset pagination to cursor pages, and only warns on local rows", async () => {
+  it("warns and moves a grid given an offset pagination to cursor pages", async () => {
     const warnings = createMemoryGridWarnings();
     const port = manualPort();
-    const { unmount } = render(
+    render(
       <DataTable
         source={port}
         columns={columns}
@@ -248,20 +248,6 @@ describe("DataTable infinite loading", () => {
       CURSOR_FIRST,
     ]);
     expect(warnings.list().map((warning) => warning.code)).toEqual(["invalid-option"]);
-    unmount();
-    const local = createMemoryGridWarnings();
-    const { container } = render(
-      <DataTable
-        data={items}
-        columns={columns}
-        getRowId={idOf}
-        aria-label="Items"
-        warnings={local}
-        features={[infiniteScroll()]}
-      />,
-    );
-    expect(local.list().map((warning) => warning.message)).toEqual(["Infinite loading needs a source; local rows all show."]);
-    expect(container.querySelector('[data-slot="data-table-load-more"]')).toBeNull();
   });
 
   it("passes axe and renders on the server with the same markup", async () => {

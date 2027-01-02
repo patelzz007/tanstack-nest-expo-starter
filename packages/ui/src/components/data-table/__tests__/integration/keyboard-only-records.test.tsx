@@ -2,12 +2,13 @@
 // actions and the density menu, and resize a column, reaching every control with Tab. Each step is said once through
 // the table's one polite region, focus comes back to the control that opened a menu, nothing traps focus, and axe
 // passes at the end.
-import { DataTable, type DataTableColumnDef, recordsPreset } from "@repo/ui/components/data-table";
+import { type DataTableColumnDef, recordsPreset } from "@repo/ui/components/data-table";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
+import { ServedDataTable } from "../../../../../test/served-data-table";
 
 interface Person {
   readonly id: string;
@@ -42,8 +43,8 @@ describe("a records table from the keyboard alone", () => {
     const user = userEvent.setup();
     const edit = vi.fn();
     const { container } = render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"

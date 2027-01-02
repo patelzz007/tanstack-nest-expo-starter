@@ -22,6 +22,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../test/axe";
+import { ServedDataTable } from "../../../../test/served-data-table";
 
 interface Todo {
   readonly id: string;
@@ -72,8 +73,8 @@ describe("DataTable state props", () => {
       },
     };
     render(
-      <DataTable
-        data={todos}
+      <ServedDataTable
+        rows={todos}
         columns={columns}
         getRowId={idOf}
         aria-label="Todos"
@@ -104,8 +105,8 @@ describe("DataTable state props", () => {
       },
     };
     render(
-      <DataTable
-        data={todos}
+      <ServedDataTable
+        rows={todos}
         columns={columns}
         getRowId={idOf}
         aria-label="Todos"
@@ -176,7 +177,7 @@ describe("DataTable slots", () => {
       tableFeatures: {},
       slots: { headerAttributes: () => ({ ariaSort: "descending" }), rowAttributes: () => ({}) },
     };
-    render(<DataTable data={todos} columns={columns} getRowId={idOf} aria-label="Todos" features={[parts, empty]} />);
+    render(<ServedDataTable rows={todos} columns={columns} getRowId={idOf} aria-label="Todos" features={[parts, empty]} />);
     for (const text of ["start", "end", "above", "footer", "overlay", "menu title", "details of 2"]) {
       expect(screen.getByText(text)).toBeInTheDocument();
     }
@@ -211,7 +212,7 @@ describe("DataTable slots", () => {
     };
     const user = userEvent.setup();
     const { container } = render(
-      <DataTable data={todos} columns={columns} getRowId={idOf} aria-label="Todos" features={[speaker]} />,
+      <ServedDataTable rows={todos} columns={columns} getRowId={idOf} aria-label="Todos" features={[speaker]} />,
     );
     await user.click(screen.getByRole("button", { name: "speak" }));
     const region = container.querySelector('[data-slot="data-table-announcer"]');
@@ -243,7 +244,7 @@ describe("DataTable layout and copy", () => {
 
   it("scrolls in a box with a sticky header when given a height, and counts rows and columns", () => {
     const { container } = render(
-      <DataTable data={todos} columns={columns} getRowId={idOf} caption="Todos" maxHeight={200} className="custom" />,
+      <ServedDataTable rows={todos} columns={columns} getRowId={idOf} caption="Todos" maxHeight={200} className="custom" />,
     );
     const table = screen.getByRole("table", { name: "Todos" });
     expect(table).toHaveAttribute("aria-rowcount", "4");
@@ -256,16 +257,16 @@ describe("DataTable layout and copy", () => {
 
   it("makes a bounded scroll box a tab stop, so the keyboard can scroll a table with no control in it", async () => {
     const { container, rerender } = render(
-      <DataTable data={todos} columns={columns} getRowId={idOf} aria-label="Todos" maxHeight={200} />,
+      <ServedDataTable rows={todos} columns={columns} getRowId={idOf} aria-label="Todos" maxHeight={200} />,
     );
     const viewport = container.querySelector('[data-slot="data-table-viewport"]');
     expect(viewport).toHaveAttribute("tabindex", "0");
     expect(await accessibilityViolations(container)).toEqual([]);
-    rerender(<DataTable data={todos} columns={columns} getRowId={idOf} aria-label="Todos" />);
+    rerender(<ServedDataTable rows={todos} columns={columns} getRowId={idOf} aria-label="Todos" />);
     expect(container.querySelector('[data-slot="data-table-viewport"]')).not.toHaveAttribute("tabindex");
     rerender(
-      <DataTable
-        data={todos}
+      <ServedDataTable
+        rows={todos}
         columns={columns}
         getRowId={idOf}
         aria-label="Todos"
@@ -278,12 +279,19 @@ describe("DataTable layout and copy", () => {
 
   it("says 'no rows match' when the search hides every row, and takes other copy", () => {
     const { rerender } = render(
-      <DataTable data={todos} columns={columns} getRowId={idOf} aria-label="Todos" features={[searchable]} globalFilter="zzz" />,
+      <ServedDataTable
+        rows={todos}
+        columns={columns}
+        getRowId={idOf}
+        aria-label="Todos"
+        features={[searchable]}
+        globalFilter="zzz"
+      />,
     );
     expect(screen.getByRole("cell", { name: "No rows match" })).toBeInTheDocument();
     rerender(
-      <DataTable
-        data={todos}
+      <ServedDataTable
+        rows={todos}
         columns={columns}
         getRowId={idOf}
         aria-label="Todos"
@@ -493,8 +501,8 @@ describe("DataTable selection and the query", () => {
       },
     };
     render(
-      <DataTable
-        data={todos}
+      <ServedDataTable
+        rows={todos}
         columns={columns}
         getRowId={idOf}
         aria-label="Todos"

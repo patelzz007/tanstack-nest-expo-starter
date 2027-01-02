@@ -23,6 +23,7 @@ import { PencilIcon } from "lucide-react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
+import { ServedDataTable } from "../../../../../test/served-data-table";
 import { hydrateFromServer } from "../../../../../test/server-render";
 
 interface Person {
@@ -116,8 +117,8 @@ describe("DataTable row actions", () => {
     const user = userEvent.setup();
     const edit = vi.fn();
     render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -143,8 +144,8 @@ describe("DataTable row actions", () => {
   it("hides the actions a row does not offer, and the whole menu when it offers none", async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -164,8 +165,8 @@ describe("DataTable row actions", () => {
     const user = userEvent.setup();
     const chosen = vi.fn();
     render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -197,8 +198,8 @@ describe("DataTable row actions", () => {
     const user = userEvent.setup();
     const edit = vi.fn();
     const { container } = render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -271,8 +272,8 @@ describe("DataTable row actions", () => {
     const user = userEvent.setup();
     const commands = commandPort();
     render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -325,8 +326,8 @@ describe("DataTable row actions", () => {
   it("does nothing for an action with neither onSelect nor a port", async () => {
     const user = userEvent.setup();
     render(
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"
@@ -348,8 +349,8 @@ describe("DataTable row actions", () => {
   it("passes axe with a menu open, and renders on the server with the same markup", async () => {
     const user = userEvent.setup();
     const element = (
-      <DataTable
-        data={people}
+      <ServedDataTable
+        rows={people}
         columns={columns}
         getRowId={idOf}
         aria-label="People"

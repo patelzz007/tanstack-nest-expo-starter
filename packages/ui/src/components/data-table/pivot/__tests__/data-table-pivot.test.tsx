@@ -9,11 +9,9 @@ import {
 } from "@repo/ui-kit-logic";
 import {
   aggregation,
-  DataTable,
   pivoting,
   usePersistedPivot,
   type DataTableFeature,
-  type DataTableProps,
   type PivotingOptions,
 } from "@repo/ui/components/data-table";
 import { useGridPreferences } from "@repo/ui/internal/data-grid/features/preferences/use-grid-preferences";
@@ -26,6 +24,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { accessibilityViolations } from "../../../../../test/axe";
 import { choose, optionNames } from "../../../../../test/choose";
 import { fakeGrid } from "../../../../../test/grid-fake";
+import { ServedDataTable, type ServedDataTableProps } from "../../../../../test/served-data-table";
 import { SALE_COLUMNS, SALES, saleId, salesServer, type Sale } from "../../analytics/__tests__/analytics-fixtures";
 
 // The reference cross-tab of the sales fixture, sum of amount in MYR (worked out by hand from the fixture):
@@ -51,12 +50,12 @@ function pivotOf(pivot: Omit<PivotConfigInput, "version">, options: PivotingOpti
 /** Renders the sales with `features`. */
 function renderSales(
   features: readonly DataTableFeature[],
-  props: Partial<DataTableProps<Sale>> = {},
+  props: Partial<ServedDataTableProps<Sale>> = {},
   warnings: GridWarnings = createMemoryGridWarnings(),
 ): void {
   render(
-    <DataTable
-      data={SALES}
+    <ServedDataTable
+      rows={SALES}
       columns={SALE_COLUMNS}
       getRowId={saleId}
       aria-label="Sales"
@@ -144,7 +143,13 @@ describe("pivoting()", () => {
     ];
     for (const layout of [CROSS_TAB, { ...CROSS_TAB, rows: [{ field: "product" }], columns: [{ field: "region" }] }]) {
       const { container, unmount } = render(
-        <DataTable data={sales} columns={SALE_COLUMNS} getRowId={saleId} caption="Sales" features={[REVENUE, pivotOf(layout)]} />,
+        <ServedDataTable
+          rows={sales}
+          columns={SALE_COLUMNS}
+          getRowId={saleId}
+          caption="Sales"
+          features={[REVENUE, pivotOf(layout)]}
+        />,
       );
       const ids = [...pivotTable().querySelectorAll("[id]")].map((element) => element.id);
       expect(ids.every((id) => !/\s/u.test(id))).toBe(true);
@@ -202,7 +207,7 @@ describe("pivoting()", () => {
 
   it("shows a caption it is given, and a blank key as its own group", () => {
     const data: readonly Sale[] = [{ id: "b", region: " ", product: "A", amount: 7, quantity: 1 }];
-    renderSales([REVENUE, pivotOf({ ...CROSS_TAB, columns: [] })], { data, caption: "Sales by region" });
+    renderSales([REVENUE, pivotOf({ ...CROSS_TAB, columns: [] })], { rows: data, caption: "Sales by region" });
     expect(screen.getByText("Sales by region").tagName).toBe("CAPTION");
     expect(pivotRowsText().at(0)).toEqual(["(Blank)", "RM 0.07"]);
   });
@@ -435,8 +440,8 @@ describe("pivoting()", () => {
   it("has no serious accessibility violations, in both directions, with the panel open", async () => {
     const { container } = render(
       <div dir="rtl">
-        <DataTable
-          data={SALES}
+        <ServedDataTable
+          rows={SALES}
           columns={SALE_COLUMNS}
           getRowId={saleId}
           caption="Sales"
@@ -451,8 +456,8 @@ describe("pivoting()", () => {
 
   it("renders on the server", () => {
     const html = renderToString(
-      <DataTable
-        data={SALES}
+      <ServedDataTable
+        rows={SALES}
         columns={SALE_COLUMNS}
         getRowId={saleId}
         aria-label="Sales"
@@ -524,8 +529,8 @@ describe("a server pivot", () => {
     };
     const failing: ServerPivotSource = { aggregate: async () => Promise.reject(new Error("late")) };
     const { rerender } = render(
-      <DataTable
-        data={SALES}
+      <ServedDataTable
+        rows={SALES}
         columns={SALE_COLUMNS}
         getRowId={saleId}
         aria-label="Sales"
@@ -534,8 +539,8 @@ describe("a server pivot", () => {
       />,
     );
     rerender(
-      <DataTable
-        data={SALES}
+      <ServedDataTable
+        rows={SALES}
         columns={SALE_COLUMNS}
         getRowId={saleId}
         aria-label="Sales"
@@ -574,8 +579,8 @@ describe("a server pivot that is replaced", () => {
       }),
     ];
     const { rerender } = render(
-      <DataTable
-        data={SALES}
+      <ServedDataTable
+        rows={SALES}
         columns={SALE_COLUMNS}
         getRowId={saleId}
         aria-label="Sales"
@@ -585,8 +590,8 @@ describe("a server pivot that is replaced", () => {
       />,
     );
     rerender(
-      <DataTable
-        data={SALES}
+      <ServedDataTable
+        rows={SALES}
         columns={SALE_COLUMNS}
         getRowId={saleId}
         aria-label="Sales"
@@ -623,8 +628,8 @@ describe("the pivot in the grid preferences", () => {
     });
     const { pivot, savePivot } = usePersistedPivot(preferences, warnings);
     return (
-      <DataTable
-        data={SALES}
+      <ServedDataTable
+        rows={SALES}
         columns={SALE_COLUMNS}
         getRowId={saleId}
         aria-label="Sales"

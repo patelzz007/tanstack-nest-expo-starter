@@ -1,9 +1,10 @@
-import { DataTable, type DataTableColumnDef } from "@repo/ui/components/data-table";
+import { type DataTableColumnDef } from "@repo/ui/components/data-table";
 import { rowStatus, type GridRowStatus } from "@repo/ui/internal/data-grid/features/row-status/row-status";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../../test/axe";
+import { ServedDataTable } from "../../../../../../test/served-data-table";
 import { hydrateFromServer } from "../../../../../../test/server-render";
 
 interface Invoice {
@@ -34,8 +35,8 @@ function rowOf(id: string): HTMLElement {
 
 /** The invoices table with the status feature. */
 const element = (
-  <DataTable
-    data={invoices}
+  <ServedDataTable
+    rows={invoices}
     columns={columns}
     getRowId={(invoice: Invoice) => invoice.id}
     aria-label="Invoices"

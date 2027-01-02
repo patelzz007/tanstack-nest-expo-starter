@@ -28,6 +28,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { z } from "zod";
 
 import { fakeGrid } from "../../../../test/grid-fake";
+import { ServedDataTable } from "../../../../test/served-data-table";
 
 interface Invoice {
   readonly id: string;
@@ -46,7 +47,9 @@ function inLanguage(labels: UiKitLabels, node: React.ReactNode): React.JSX.Eleme
 
 describe("DataTable's core copy", () => {
   it("is the pack's under a provider", () => {
-    render(inLanguage(UI_KIT_LANGUAGE_PACKS.ms, <DataTable data={[]} columns={columns} getRowId={idOf} aria-label="Invois" />));
+    render(
+      inLanguage(UI_KIT_LANGUAGE_PACKS.ms, <ServedDataTable rows={[]} columns={columns} getRowId={idOf} aria-label="Invois" />),
+    );
     expect(screen.getByRole("cell", { name: UI_KIT_LANGUAGE_PACKS.ms.dataGrid.grid.empty })).toBeInTheDocument();
   });
 
@@ -54,14 +57,14 @@ describe("DataTable's core copy", () => {
     render(
       inLanguage(
         UI_KIT_LANGUAGE_PACKS["zh-Hans"],
-        <DataTable data={[]} columns={columns} getRowId={idOf} aria-label="发票" labels={{ empty: "还没有发票" }} />,
+        <ServedDataTable rows={[]} columns={columns} getRowId={idOf} aria-label="发票" labels={{ empty: "还没有发票" }} />,
       ),
     );
     expect(screen.getByRole("cell", { name: "还没有发票" })).toBeInTheDocument();
   });
 
   it("is English without a provider", () => {
-    render(<DataTable data={[]} columns={columns} getRowId={idOf} aria-label="Invoices" />);
+    render(<ServedDataTable rows={[]} columns={columns} getRowId={idOf} aria-label="Invoices" />);
     expect(screen.getByRole("cell", { name: "No rows" })).toBeInTheDocument();
   });
 });
@@ -79,7 +82,7 @@ describe("DataTable's features", () => {
     render(
       inLanguage(
         UI_KIT_LANGUAGE_PACKS.ms,
-        <DataTable data={invoices} columns={columns} getRowId={idOf} aria-label="Invois" features={FEATURES} />,
+        <ServedDataTable rows={invoices} columns={columns} getRowId={idOf} aria-label="Invois" features={FEATURES} />,
       ),
     );
     expect(screen.getByRole("searchbox", { name: pack.globalSearch.label })).toBeInTheDocument();
@@ -99,7 +102,7 @@ describe("DataTable's features", () => {
     const view = (language: "ms" | "zh-Hans"): React.JSX.Element =>
       inLanguage(
         UI_KIT_LANGUAGE_PACKS[language],
-        <DataTable data={invoices} columns={columns} getRowId={idOf} aria-label="Invois" features={FEATURES} />,
+        <ServedDataTable rows={invoices} columns={columns} getRowId={idOf} aria-label="Invois" features={FEATURES} />,
       );
     const { rerender } = render(view("ms"));
     fireEvent.click(screen.getByRole("checkbox", { name: UI_KIT_LANGUAGE_PACKS.ms.dataGrid.rowSelection.selectRow("a") }));
@@ -115,8 +118,8 @@ describe("DataTable's features", () => {
     render(
       inLanguage(
         UI_KIT_LANGUAGE_PACKS.ta,
-        <DataTable
-          data={invoices}
+        <ServedDataTable
+          rows={invoices}
           columns={columns}
           getRowId={idOf}
           aria-label="Invoices"
@@ -173,8 +176,8 @@ describe("DataTable's filter editors", () => {
     render(
       inLanguage(
         pack,
-        <DataTable
-          data={orders}
+        <ServedDataTable
+          rows={orders}
           columns={[{ accessorKey: "region", header: "Region" }]}
           getRowId={(order: Order): string => order.id}
           aria-label="Pesanan"
@@ -211,8 +214,8 @@ describe("DataTable's cards", () => {
     render(
       inLanguage(
         UI_KIT_LANGUAGE_PACKS.ta,
-        <DataTable
-          data={many}
+        <ServedDataTable
+          rows={many}
           columns={[{ accessorKey: "region", header: "Region" }]}
           getRowId={(order: Order): string => order.id}
           aria-label="Orders"
@@ -233,8 +236,8 @@ describe("DataTable's filter builder and chips", () => {
     render(
       inLanguage(
         UI_KIT_LANGUAGE_PACKS.ms,
-        <DataTable
-          data={orders}
+        <ServedDataTable
+          rows={orders}
           columns={[{ accessorKey: "region", header: "Region" }]}
           getRowId={(order: Order): string => order.id}
           aria-label="Pesanan"
@@ -259,8 +262,8 @@ describe("DataTable's saved views and saved filters", () => {
     render(
       inLanguage(
         UI_KIT_LANGUAGE_PACKS.ms,
-        <DataTable
-          data={orders}
+        <ServedDataTable
+          rows={orders}
           columns={[{ accessorKey: "region", header: "Region" }]}
           getRowId={(order: Order): string => order.id}
           aria-label="Pesanan"
@@ -282,8 +285,8 @@ describe("DataTable's export menu", () => {
     render(
       inLanguage(
         UI_KIT_LANGUAGE_PACKS.ms,
-        <DataTable
-          data={orders}
+        <ServedDataTable
+          rows={orders}
           columns={[{ accessorKey: "region", header: "Region" }]}
           getRowId={(order: Order): string => order.id}
           aria-label="Pesanan"
@@ -306,8 +309,8 @@ describe("DataTable's import dialog", () => {
     render(
       inLanguage(
         UI_KIT_LANGUAGE_PACKS.ms,
-        <DataTable
-          data={orders}
+        <ServedDataTable
+          rows={orders}
           columns={[{ accessorKey: "region", header: "Region" }]}
           getRowId={(order: Order): string => order.id}
           aria-label="Pesanan"

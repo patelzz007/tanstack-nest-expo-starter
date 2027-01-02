@@ -5,11 +5,12 @@
 // measured in a browser, separately (docs/data-grid/PERFORMANCE.md).
 
 import { createMemoryGridWarnings } from "@repo/ui-kit-logic";
-import { DataTable, type DataTableColumnDef, virtualization } from "@repo/ui/components/data-table";
+import { type DataTableColumnDef, virtualization } from "@repo/ui/components/data-table";
 import { render, type RenderResult } from "@testing-library/react";
 import { afterAll, beforeAll, describe, vi } from "vite-plus/test";
 
 import { benchmark } from "../../../../test/bench";
+import { ServedDataTable } from "../../../../test/served-data-table";
 
 /** A record of `width` numbers. */
 interface Record {
@@ -50,7 +51,7 @@ for (const [count, width] of [
   describe(`DataTable in jsdom, ${String(count)} rows × ${String(width)} columns, every row in the DOM`, () => {
     benchmark("mount, then unmount", () => {
       const { unmount } = render(
-        <DataTable data={first} columns={columns} getRowId={idOf} aria-label="Records" warnings={warnings} />,
+        <ServedDataTable rows={first} columns={columns} getRowId={idOf} aria-label="Records" warnings={warnings} />,
       );
       unmount();
     });
@@ -62,13 +63,19 @@ for (const [count, width] of [
       () => {
         flip = !flip;
         mounted?.rerender(
-          <DataTable data={flip ? next : first} columns={columns} getRowId={idOf} aria-label="Records" warnings={warnings} />,
+          <ServedDataTable
+            rows={flip ? next : first}
+            columns={columns}
+            getRowId={idOf}
+            aria-label="Records"
+            warnings={warnings}
+          />,
         );
       },
       {
         beforeEach: (): void => {
           mounted ??= render(
-            <DataTable data={first} columns={columns} getRowId={idOf} aria-label="Records" warnings={warnings} />,
+            <ServedDataTable rows={first} columns={columns} getRowId={idOf} aria-label="Records" warnings={warnings} />,
           );
         },
       },
@@ -103,7 +110,14 @@ for (const [count, width, columnWindow] of [
     });
     benchmark("mount the window, then unmount", () => {
       const { unmount } = render(
-        <DataTable data={rows} columns={columns} getRowId={idOf} aria-label="Records" warnings={warnings} features={features} />,
+        <ServedDataTable
+          rows={rows}
+          columns={columns}
+          getRowId={idOf}
+          aria-label="Records"
+          warnings={warnings}
+          features={features}
+        />,
       );
       unmount();
     });
