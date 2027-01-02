@@ -5,14 +5,24 @@ import type { GridMatch, ShowcaseRowsChanged } from "@repo/contracts";
 import type { DatasetNewValue } from "../../domain/showcase-dataset.js";
 import { ShowcaseDatasetGrid, ShowcaseDatasetRepository } from "../ports/showcase-datasets.js";
 import { findDataset } from "../queries/find-dataset.js";
-import { DatasetChangeRejectedError } from "../showcase-dataset-errors.js";
+import { DatasetChangeRejectedError, DatasetMatchCountConflictError } from "../showcase-dataset-errors.js";
 
-/** Sets the same fields on every row of a dataset that a filter and search match ("all matching"). */
+/** The rows a person confirmed for a change: what they picked, and how many rows that was. */
+export interface ConfirmedRows {
+  readonly match: GridMatch;
+  readonly count: number;
+}
+
+/**
+ * Sets the same fields on every row of a dataset that a filter and search match ("all matching"), once the rows the
+ * person confirmed, when they confirmed a number (`null` when not), are still as many.
+ */
 export class ChangeMatchingRowsCommand extends Command<ShowcaseRowsChanged> {
   public constructor(
     public readonly datasetId: string,
     public readonly match: GridMatch,
     public readonly changes: ReadonlyMap<string, DatasetNewValue>,
+    public readonly confirmed: ConfirmedRows | null = null,
   ) {
     super();
   }
@@ -29,9 +39,16 @@ export class ChangeMatchingRowsHandler implements ICommandHandler<ChangeMatching
     @Inject(ShowcaseDatasetGrid) private readonly grid: ShowcaseDatasetGrid,
   ) {}
 
-  /** How many rows changed. Fails when the dataset is missing, the match is not valid, or a field is refused. */
-  public async execute({ datasetId, match, changes }: ChangeMatchingRowsCommand): Promise<ShowcaseRowsChanged> {
+  /**
+   * How many rows changed. Fails when the dataset is missing, the match is not valid, the rows confirmed are now
+   * another number (a conflict: nothing changes), or a field is refused.
+   */
+  public async execute({ datasetId, match, changes, confirmed }: ChangeMatchingRowsCommand): Promise<ShowcaseRowsChanged> {
     const { dataset } = await findDataset(this.datasets, datasetId);
+    if (confirmed !== null) {
+      const now = this.grid.matchingIds(dataset, confirmed.match).length;
+      if (now !== confirmed.count) throw new DatasetMatchCountConflictError(confirmed.count, now);
+    }
     const outcome = dataset.changeMany(this.grid.matchingIds(dataset, match), changes);
     if (outcome.kind === "rejected") throw new DatasetChangeRejectedError(outcome.issues);
     return { changed: outcome.changed };

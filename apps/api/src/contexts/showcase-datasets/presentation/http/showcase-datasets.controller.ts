@@ -118,10 +118,12 @@ export class ShowcaseDatasetsController {
     return this.commands.execute(new RemoveDatasetRowCommand(params.id, params.rowId, query.version ?? null));
   }
 
-  /** Sets the same fields on every row the filter and search match. */
+  /** Sets the same fields on every row the filter and search match, if the rows confirmed are still as many. */
   @HttpHandler(showcaseDatasets.changeMatching)
   public changeMatching({ params, body }: EndpointRequestInput<Datasets["changeMatching"]>): Promise<ShowcaseRowsChanged> {
-    return this.commands.execute(new ChangeMatchingRowsCommand(params.id, body.match, new Map(Object.entries(body.changes))));
+    return this.commands.execute(
+      new ChangeMatchingRowsCommand(params.id, body.match, new Map(Object.entries(body.changes)), body.confirmed ?? null),
+    );
   }
 
   /** Adds a copy of a row, every stored field copied, with the changes set on the copy, last or where it is asked. */

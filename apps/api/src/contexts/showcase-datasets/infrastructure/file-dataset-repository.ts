@@ -2,7 +2,14 @@
 // with the changes made to them until the API stops (ADR-0016: in-memory storage; a restart brings the stored rows
 // back). A dataset whose rows are too many for a file names a seeded generator instead, the second adapter behind the
 // same port. Which files exist is read once, so a request's id only ever picks a dataset the folder already holds.
-import type { ShowcaseDatasetRepository, StoredShowcaseDataset } from "../application/ports/showcase-datasets.js";
+import { GridFieldSchema, GridFilterGroupSchema } from "@repo/contracts";
+import { z } from "zod";
+
+import type {
+  ShowcaseDatasetRepository,
+  StoredKeyFigure,
+  StoredShowcaseDataset,
+} from "../application/ports/showcase-datasets.js";
 import { inventoryAfterWrite, isInventorySet } from "../domain/inventory-recount.js";
 import { isPurchaseLineSet, purchaseApproval } from "../domain/purchase-approval.js";
 import { isScoreTree, scoreAfterWrite, scoreRollUp } from "../domain/score-roll-up.js";
@@ -17,6 +24,38 @@ import {
 import { isSloSet, sloAfterWrite } from "../domain/slo-measure.js";
 import { isProductLineSet, isStockAllocationSet, productLineGuard, stockAllocationGuard } from "../domain/stock-rules.js";
 import { type DatasetFile, listDatasetFiles, readDatasetFile } from "./dataset-file.js";
+
+/** A stored key figure's JSON, by key. */
+const KeyFigureEntrySchema = z.record(z.string(), z.json());
+
+/**
+ * What the API reads of a key figure: its value, and what it sums up, when it does (`where` and `factor` are the
+ * API's: the rows counted, such as the high risks, and a multiplier, such as 12 for a year of a monthly figure).
+ */
+const KeyFigureRuleSchema = z.object({
+  value: KeyFigureEntrySchema,
+  source: z
+    .object({
+      columnId: GridFieldSchema,
+      aggregation: z.enum(["sum", "count", "average", "min", "max"]),
+      where: GridFilterGroupSchema.optional(),
+      factor: z.number().positive().optional(),
+    })
+    .optional(),
+});
+
+/** A key figure as the file stores it, read for the API: a figure that does not parse stops the dataset loading. */
+function storedKeyFigure(kpi: z.core.util.JSONType): StoredKeyFigure {
+  const { value, source } = KeyFigureRuleSchema.parse(kpi);
+  return {
+    entry: KeyFigureEntrySchema.parse(kpi),
+    value,
+    source:
+      source === undefined
+        ? null
+        : { field: source.columnId, aggregation: source.aggregation, factor: source.factor ?? 1, where: source.where ?? null },
+  };
+}
 
 /** The seeded generators by dataset id: the first `size` rows of the dataset. */
 export type DatasetGenerators = ReadonlyMap<string, (size: number) => DatasetRow[]>;
@@ -120,7 +159,12 @@ export class FileDatasetRepository implements ShowcaseDatasetRepository {
         rows,
         ...rulesOf(file),
       }),
-      presentation: { scenario: file.scenario, columns: file.columns, kpis: variant.kpis, workbook: file.workbook },
+      presentation: {
+        scenario: file.scenario,
+        columns: file.columns,
+        kpis: variant.kpis.map(storedKeyFigure),
+        workbook: file.workbook,
+      },
     };
   }
 }

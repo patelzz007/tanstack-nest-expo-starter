@@ -34,6 +34,7 @@ import { GetDatasetMetaHandler, GetDatasetMetaQuery } from "./queries/get-datase
 import { ReadDatasetPageHandler, ReadDatasetPageQuery } from "./queries/read-dataset-page.js";
 import {
   DatasetChangeRejectedError,
+  DatasetMatchCountConflictError,
   DatasetMoveRejectedError,
   DatasetNotAnSloSetError,
   DatasetNotFoundError,
@@ -153,7 +154,28 @@ function repositoryOf(orderField: string | null = null): {
         preset: "financial",
       },
       columns: [],
-      kpis: [{ id: "count" }],
+      kpis: [
+        { entry: { id: "note", value: { current: 7 } }, value: { current: 7 }, source: null },
+        {
+          entry: { id: "total", value: { current: 0, previous: 2 } },
+          value: { current: 0, previous: 2 },
+          source: { field: "amount", aggregation: "sum", factor: 10, where: null },
+        },
+        {
+          entry: { id: "big", value: { current: 0 } },
+          value: { current: 0 },
+          source: {
+            field: "id",
+            aggregation: "count",
+            factor: 1,
+            where: {
+              kind: "group",
+              combinator: "and",
+              children: [{ kind: "condition", field: "amount", operator: "gte", value: 2 }],
+            },
+          },
+        },
+      ],
       workbook: null,
     },
   };
@@ -218,16 +240,35 @@ describe("the showcase datasets' queries", () => {
     });
   });
 
-  it("describe the dataset with its rows counted as they are now", async () => {
+  it("describe the dataset with its rows counted and its key figures worked out as they are now", async () => {
     const { repository, stored } = repositoryOf();
+    // A filter keeps row B alone; the rows are found by the grid, as for any match.
+    const filtering: ShowcaseDatasetGrid = {
+      ...grid,
+      matchingIds: (dataset: ShowcaseDataset, match: GridMatch): readonly string[] =>
+        match.filter === null ? grid.matchingIds(dataset, match) : ["B"],
+    };
+    const describe = new GetDatasetMetaHandler(repository, filtering);
 
-    expect(await new GetDatasetMetaHandler(repository).execute(new GetDatasetMetaQuery("invoices"))).toEqual({
+    expect(await describe.execute(new GetDatasetMetaQuery("invoices"))).toEqual({
       id: "invoices",
       rowId: "id",
       total: 2,
       fields: FIELDS,
-      ...stored.presentation,
+      scenario: stored.presentation.scenario,
+      columns: [],
+      workbook: null,
+      kpis: [
+        { id: "note", value: { current: 7 } },
+        { id: "total", value: { current: 30, previous: 2 } },
+        { id: "big", value: { current: 1 } },
+      ],
     });
+    stored.dataset.change("A", new Map([["amount", 5]]), null);
+    expect((await describe.execute(new GetDatasetMetaQuery("invoices"))).kpis.slice(1)).toEqual([
+      { id: "total", value: { current: 70, previous: 2 } },
+      { id: "big", value: { current: 1 } },
+    ]);
   });
 
   it.each([
@@ -248,7 +289,8 @@ describe("the showcase datasets' queries", () => {
     ],
     [
       "the description",
-      (repository: ShowcaseDatasetRepository) => new GetDatasetMetaHandler(repository).execute(new GetDatasetMetaQuery("x")),
+      (repository: ShowcaseDatasetRepository) =>
+        new GetDatasetMetaHandler(repository, grid).execute(new GetDatasetMetaQuery("x")),
     ],
   ])("fail for %s of a dataset that does not exist", async (_, run) => {
     await expect(run(repositoryOf().repository)).rejects.toThrow(DatasetNotFoundError);
@@ -400,6 +442,28 @@ describe("adding, removing and changing all matching rows", () => {
     await expect(
       handler.execute(new ChangeMatchingRowsCommand("x", { filter: null, search: "" }, new Map([["amount", 1]]))),
     ).rejects.toThrow(DatasetNotFoundError);
+  });
+
+  it("changes nothing, as a conflict, when the rows the person confirmed are another number now", async () => {
+    const { repository, stored } = repositoryOf();
+    const handler = new ChangeMatchingRowsHandler(repository, grid);
+    const every = { filter: null, search: "" };
+
+    await expect(
+      handler.execute(new ChangeMatchingRowsCommand("invoices", every, new Map([["amount", 4]]), { match: every, count: 3 })),
+    ).rejects.toEqual(new DatasetMatchCountConflictError(3, 2));
+    expect(stored.dataset.rows()).toEqual([
+      { id: "A", amount: 1 },
+      { id: "B", amount: 2 },
+    ]);
+    expect(
+      await handler.execute(
+        new ChangeMatchingRowsCommand("invoices", { filter: null, search: "B" }, new Map([["amount", 4]]), {
+          match: every,
+          count: 2,
+        }),
+      ),
+    ).toEqual({ changed: 1 });
   });
 });
 

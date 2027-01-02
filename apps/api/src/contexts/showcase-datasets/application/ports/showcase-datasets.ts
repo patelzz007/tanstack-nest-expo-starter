@@ -4,6 +4,7 @@ import type {
   GridExportFormat,
   GridExportRequest,
   GridFacetRequest,
+  GridFilterGroup,
   GridFacets,
   GridMatch,
   GridPage,
@@ -11,10 +12,29 @@ import type {
   ShowcaseDatasetMeta,
 } from "@repo/contracts";
 
-import type { DatasetRow, ShowcaseDataset } from "../../domain/showcase-dataset.js";
+import type { KeyFigureSource } from "../../domain/key-figures.js";
+import type { DatasetJson, DatasetRow, ShowcaseDataset } from "../../domain/showcase-dataset.js";
 
-/** What a demo shows beside a dataset's rows: stored with it, never read by the API. */
-export type DatasetPresentation = Pick<ShowcaseDatasetMeta, "scenario" | "columns" | "kpis" | "workbook">;
+/** The JSON of a stored object, by key. */
+export type StoredJsonObject = Readonly<Record<string, DatasetJson>>;
+
+/**
+ * A key figure as stored: its JSON, its value's, and what it sums up when it sums up a column, of the rows `where`
+ * keeps (`null` keeps them all). The API works the value's `current` out of the rows as they are now, on every read.
+ */
+export interface StoredKeyFigure {
+  readonly entry: StoredJsonObject;
+  readonly value: StoredJsonObject;
+  readonly source: (KeyFigureSource & { readonly where: GridFilterGroup | null }) | null;
+}
+
+/**
+ * What a demo shows beside a dataset's rows, stored with it: the API reads none of it but the key figures, whose
+ * current values it works out from the rows.
+ */
+export type DatasetPresentation = Pick<ShowcaseDatasetMeta, "scenario" | "columns" | "workbook"> & {
+  readonly kpis: readonly StoredKeyFigure[];
+};
 
 /** A dataset as it is stored: its rows and rules, and its presentation data. */
 export interface StoredShowcaseDataset {

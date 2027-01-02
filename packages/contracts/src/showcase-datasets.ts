@@ -207,6 +207,12 @@ export type ShowcaseRowRemoved = z.infer<typeof ShowcaseRowRemovedSchema>;
 export const ShowcaseRowsChangeSchema = z.strictObject({
   match: GridMatchSchema,
   changes: ShowcaseRowChangeSchema.shape.changes,
+  /**
+   * The rows the person confirmed, when they confirmed a number: the match of what they picked (the change's `match`
+   * may narrow it further) and how many rows it found. A server that finds another number now changes nothing and
+   * answers a conflict.
+   */
+  confirmed: z.strictObject({ match: GridMatchSchema, count: z.number().int().min(0) }).optional(),
 });
 export type ShowcaseRowsChange = z.infer<typeof ShowcaseRowsChangeSchema>;
 

@@ -759,6 +759,23 @@ describe("the showcase datasets (e2e)", () => {
       expect(errorOf(refused).refusal).toBeUndefined();
     });
 
+    it("changes nothing, as a conflict, when the rows the person confirmed are another number now", async () => {
+      const every = { filter: null, search: "" };
+      const all = (await rowsWhere("status", "mitigating")).length;
+      const stale = await call("risk-register/rows", "PATCH", {
+        match: every,
+        changes: { status: "mitigating" },
+        confirmed: { match: every, count: 1 },
+      });
+
+      expect(stale.status).toBe(409);
+      expect(errorOf(stale)).toMatchObject({
+        code: "CONFLICT",
+        message: expect.stringMatching(/^1 rows were confirmed, but \d+ match now/u),
+      });
+      expect(await rowsWhere("status", "mitigating")).toHaveLength(all);
+    });
+
     it("refuses a change whose filter reads a column it cannot filter by, naming the column and what to do", async () => {
       const unreadable = await call("risk-register/rows", "PATCH", {
         match: {

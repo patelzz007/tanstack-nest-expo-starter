@@ -18,6 +18,7 @@ import {
   MobileStaffRowSchema,
 } from "@repo/contracts/showcase/mobile";
 
+import { GetDatasetMetaHandler, GetDatasetMetaQuery } from "../application/queries/get-dataset-meta.js";
 import { scoreRollUp } from "../domain/score-roll-up.js";
 import { withVisitFigures } from "../domain/service-visit-plan.js";
 // The stored datasets themselves: every file of data/ loads, every size of it is served, its allow-list makes a grid
@@ -28,6 +29,7 @@ import { listDatasetFiles, readDatasetFile } from "./dataset-file.js";
 import { FileDatasetRepository } from "./file-dataset-repository.js";
 import { GENERATED_DATASETS } from "./generated/generated-datasets.js";
 import { seedOf } from "./generated/sample-random.js";
+import { InMemoryDatasetGrid } from "./in-memory-dataset-grid.js";
 
 const FOLDER = new URL("../data/", import.meta.url);
 
@@ -167,6 +169,18 @@ describe("the stored showcase datasets", () => {
 
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) expect(schema.safeParse(row).success, id).toBe(true);
+  });
+
+  it("keep key figures that are what their rows give, so the API's working out changes no figure shown", async () => {
+    const files = await Promise.all((await listDatasetFiles(FOLDER)).map(readDatasetFile));
+    const describe = new GetDatasetMetaHandler(new FileDatasetRepository(FOLDER, GENERATED_DATASETS), new InMemoryDatasetGrid());
+    const variants = files.flatMap((file) => file.variants);
+
+    for (const variant of variants) {
+      const meta = await describe.execute(new GetDatasetMetaQuery(variant.id));
+      expect(meta.kpis, variant.id).toEqual(variant.kpis);
+    }
+    expect(variants.length).toBeGreaterThan(files.length);
   });
 
   it("are the datasets of the showcase, each with its pinned fingerprint", async () => {

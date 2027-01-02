@@ -55,8 +55,12 @@ function file(parts: Record<string, object | string | boolean> = {}): object {
     columns: [{ id: "amount", header: "Amount", renderer: "currency" }],
     workbook: null,
     variants: [
-      { id: "invoices", size: 3, kpis: [{ id: "count", value: 3 }] },
-      { id: "invoices-2", size: 2, kpis: [{ id: "count", value: 2 }] },
+      {
+        id: "invoices",
+        size: 3,
+        kpis: [{ id: "count", value: { current: 3 }, source: { columnId: "amount", aggregation: "count" } }],
+      },
+      { id: "invoices-2", size: 2, kpis: [{ id: "note", value: { current: 2 } }] },
     ],
     rows: [
       { id: "INV-1", amount: 1 },
@@ -97,12 +101,20 @@ describe("FileDatasetRepository", () => {
     expect(whole?.presentation).toEqual({
       scenario: SCENARIO,
       columns: [{ id: "amount", header: "Amount", renderer: "currency" }],
-      kpis: [{ id: "count", value: 3 }],
+      kpis: [
+        {
+          entry: { id: "count", value: { current: 3 }, source: { columnId: "amount", aggregation: "count" } },
+          value: { current: 3 },
+          source: { field: "amount", aggregation: "count", factor: 1, where: null },
+        },
+      ],
       workbook: null,
     });
     expect(two?.dataset.size).toBe(2);
     expect(two?.dataset.id).toBe("invoices-2");
-    expect(two?.presentation.kpis).toEqual([{ id: "count", value: 2 }]);
+    expect(two?.presentation.kpis).toEqual([
+      { entry: { id: "note", value: { current: 2 } }, value: { current: 2 }, source: null },
+    ]);
   });
 
   it("keeps a dataset, with its changes, once loaded, even when asked for twice at once", async () => {
