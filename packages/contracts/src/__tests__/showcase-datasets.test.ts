@@ -8,11 +8,14 @@ import {
   toRequest,
   SHOWCASE_MAX_CHANGED_FIELDS,
   SHOWCASE_MAX_FIELDS_OF_ROW,
+  SHOWCASE_MAX_IMPORT_COLUMNS,
+  SHOWCASE_MAX_IMPORT_TEXT_LENGTH,
   SHOWCASE_MAX_LIST_ITEMS,
   SHOWCASE_MAX_TEXT_LENGTH,
   ShowcaseDatasetIdSchema,
   type ShowcaseDatasetMeta,
   ShowcaseDatasetMetaSchema,
+  ShowcaseImportPreviewRequestSchema,
   ShowcaseRowChangeSchema,
   ShowcaseRowCopySchema,
   ShowcaseRowMoveSchema,
@@ -126,6 +129,36 @@ describe("the showcase datasets' endpoints", () => {
       "/showcase-datasets/slo?window=7d",
     );
     expect(toRequest(showcaseDatasets.page, { params: { id: "slo" }, body: query }).path).toBe("/showcase-datasets/slo");
+  });
+
+  it("previews pasted lines under a mapping or none, bounded, and answers the lines with why each will not import", () => {
+    const asked = { text: "name,email\nA,a@example.com", mapping: ["name", null], query };
+    expect(parseInput(showcaseDatasets.importPreview, { params: { id: "import-customers" }, body: asked }).body).toEqual(asked);
+    expect(toRequest(showcaseDatasets.importPreview, { params: { id: "import-customers" }, body: asked }).path).toBe(
+      "/showcase-datasets/import-customers/import/preview",
+    );
+    for (const refused of [
+      { ...asked, text: "x".repeat(SHOWCASE_MAX_IMPORT_TEXT_LENGTH + 1) },
+      { ...asked, mapping: Array.from({ length: SHOWCASE_MAX_IMPORT_COLUMNS + 1 }, (): null => null) },
+      { ...asked, mapping: undefined },
+    ]) {
+      expect(ShowcaseImportPreviewRequestSchema.safeParse(refused).success).toBe(false);
+    }
+    const preview = {
+      headings: ["name", "email"],
+      mapping: ["name", null],
+      lineCount: 2,
+      ready: [{ name: "A" }],
+      page: {
+        rows: [
+          { id: "line-2", line: 2, cells: ["A", "a@example.com"], problem: null },
+          { id: "line-3", line: 3, cells: ["", "b"], problem: { field: "name", message: "This field cannot be empty" } },
+        ],
+        total: 2,
+        nextCursor: null,
+      },
+    };
+    expect(parseOutput(showcaseDatasets.importPreview, encodeOutput(showcaseDatasets.importPreview, preview))).toEqual(preview);
   });
 
   it("answers any JSON row, keeping every field", () => {

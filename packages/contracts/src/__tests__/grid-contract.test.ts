@@ -53,6 +53,7 @@ describe("gridContract", () => {
       { method: "QUERY", path: "/showcase-datasets/:id", queueable: false },
       { method: "QUERY", path: "/showcase-datasets/:id/facets", queueable: false },
       { method: "QUERY", path: "/showcase-datasets/:id/analytics", queueable: false },
+      { method: "QUERY", path: "/showcase-datasets/:id/import/preview", queueable: false },
       { method: "QUERY", path: "/showcase-datasets/:id/export", queueable: false },
       { method: "PATCH", path: "/showcase-datasets/:id/rows/:rowId", queueable: false },
       { method: "POST", path: "/showcase-datasets/:id/rows", queueable: false },

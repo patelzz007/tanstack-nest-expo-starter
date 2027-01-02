@@ -5,7 +5,7 @@
 // so they travel as JSON too and the client parses them with the kit's schemas.
 import { z } from "zod";
 
-import { GridFieldSchema, GridMatchSchema } from "./grid.js";
+import { GridFieldSchema, GridMatchSchema, GridPageSchema, GridQuerySchema } from "./grid.js";
 
 /** The longest id of a dataset. */
 const MAX_DATASET_ID_LENGTH = 64;
@@ -268,6 +268,45 @@ export type ShowcaseVisitsReleased = z.infer<typeof ShowcaseVisitsReleasedSchema
 /** A tick of a job queue: the jobs it moved on, started or finished, each with its new version. */
 export const ShowcaseJobsAdvancedSchema = z.strictObject({ jobs: z.array(ShowcaseRowVersionSchema) });
 export type ShowcaseJobsAdvanced = z.infer<typeof ShowcaseJobsAdvancedSchema>;
+
+/** The longest text an import preview reads. */
+export const SHOWCASE_MAX_IMPORT_TEXT_LENGTH = 100_000;
+/** The most columns an import preview maps. */
+export const SHOWCASE_MAX_IMPORT_COLUMNS = 64;
+
+/**
+ * What a preview of an import reads (#51, D21): the pasted text (its first line the headings) and, for each column,
+ * the field it fills or `null` to skip it. Without a mapping the API maps each heading that names a field the row may
+ * set. `query` is the grid's, for the page of lines to show. Nothing is stored.
+ */
+export const ShowcaseImportPreviewRequestSchema = z.strictObject({
+  text: z.string().max(SHOWCASE_MAX_IMPORT_TEXT_LENGTH),
+  mapping: z.array(GridFieldSchema.nullable()).max(SHOWCASE_MAX_IMPORT_COLUMNS).nullable(),
+  query: GridQuerySchema,
+});
+export type ShowcaseImportPreviewRequest = z.infer<typeof ShowcaseImportPreviewRequestSchema>;
+
+/** One pasted line as the API read it: where it stands, its cells, and why it will not import, or `null` when it will. */
+export const ShowcaseImportLineSchema = z.strictObject({
+  id: z.string().min(1).max(MAX_ROW_ID_LENGTH),
+  line: z.int().min(1),
+  cells: z.array(z.string()),
+  problem: z.strictObject({ field: z.string(), message: z.string() }).nullable(),
+});
+export type ShowcaseImportLine = z.infer<typeof ShowcaseImportLineSchema>;
+
+/**
+ * A preview of an import: the headings, the mapping it read the lines under, how many lines there are and will import,
+ * the values of each line that will import (in order, for the import to add), and the page of lines the query asked for.
+ */
+export const ShowcaseImportPreviewSchema = z.strictObject({
+  headings: z.array(z.string()).max(SHOWCASE_MAX_IMPORT_COLUMNS),
+  mapping: z.array(z.string().nullable()).max(SHOWCASE_MAX_IMPORT_COLUMNS),
+  lineCount: z.int().min(0),
+  ready: z.array(z.record(z.string(), ShowcaseNewValueSchema)),
+  page: GridPageSchema(ShowcaseImportLineSchema),
+});
+export type ShowcaseImportPreview = z.infer<typeof ShowcaseImportPreviewSchema>;
 
 /** The windows a service-level objective's level may be measured over. */
 export const ShowcaseSloWindowSchema = z.enum(["7d", "28d", "30d", "90d"]);

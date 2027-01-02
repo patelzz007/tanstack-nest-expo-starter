@@ -21,6 +21,8 @@ import {
 import {
   ShowcaseDatasetMetaSchema,
   ShowcaseDatasetParamsSchema,
+  ShowcaseImportPreviewRequestSchema,
+  ShowcaseImportPreviewSchema,
   ShowcaseJobsAdvancedSchema,
   ShowcaseRowAddSchema,
   ShowcaseRowChangeSchema,
@@ -175,6 +177,17 @@ export const gridContract = {
       path: "/showcase-datasets/:id/analytics",
       input: { params: ShowcaseDatasetParamsSchema, query: ShowcaseSloWhatIfSchema, body: GridAnalyticsRequestSchema },
       output: item(GridAnalyticsResultSchema(ShowcaseRowSchema)),
+      queueable: false,
+    }),
+    /**
+     * A preview of pasted lines for the dataset (#51, D21): each line read, mapped and checked against the rules an
+     * added row keeps, with the values of those that will import. Nothing is stored until they are added.
+     */
+    importPreview: defineHttp({
+      method: "QUERY",
+      path: "/showcase-datasets/:id/import/preview",
+      input: { params: ShowcaseDatasetParamsSchema, body: ShowcaseImportPreviewRequestSchema },
+      output: item(ShowcaseImportPreviewSchema),
       queueable: false,
     }),
     /** Every matching row, as a CSV file, an Excel workbook or a PDF, as `format` asks. */
