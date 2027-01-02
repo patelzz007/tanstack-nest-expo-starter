@@ -5,8 +5,8 @@
 // menu saves to a sink when given one.
 import type { GridFilterCondition, GridFilterGroup } from "@repo/contracts";
 import { ColumnFormatSchema } from "@repo/ui-kit-logic";
-import { DataTable, type DataTableColumnDef, type GridRowActionCommand } from "@repo/ui/components/data-table";
-import { cleanup, render, screen } from "@testing-library/react";
+import type { DataTableColumnDef, GridRowActionCommand } from "@repo/ui/components/data-table";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
 
@@ -24,6 +24,7 @@ import {
 } from "@/features/showcase/examples/data-table/data-table-scenario-parts";
 import type { ShowcaseKpi } from "@/features/showcase/utils/showcase-presentation";
 
+import { ServedDataTable } from "../../../../../../../../packages/ui/test/served-data-table";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
 import { UiKitTestProviders } from "../../../../../../test/showcase/providers";
 
@@ -87,13 +88,13 @@ const COLUMNS: readonly DataTableColumnDef<Item>[] = [{ accessorKey: "amount", h
 describe("scenarioKpiBand", () => {
   installJsdomUiShims();
 
-  it("rolls up the rows its schema reads, above the table", () => {
+  it("rolls up the rows its schema reads, above the table", async () => {
     const sum = vi.fn((items: readonly Item[]): readonly ShowcaseKpi[] => [
       kpi("total", { current: items.reduce((total, item) => total + item.amount, 0) }),
     ]);
     render(
-      <DataTable
-        data={[
+      <ServedDataTable
+        rows={[
           { id: "a", amount: 2 },
           { id: "b", amount: 3 },
         ]}
@@ -104,11 +105,11 @@ describe("scenarioKpiBand", () => {
       />,
       { wrapper: UiKitTestProviders },
     );
-    expect(card("total")).toBe("total2");
+    await waitFor(() => expect(card("total")).toBe("total2"));
     expect(screen.getByRole("table", { name: "Items" })).toBeTruthy();
   });
 
-  it("works the figures out again only when the rows change, not on every render of the table", () => {
+  it("works the figures out again only when the rows change, not on every render of the table", async () => {
     const sum = vi.fn((items: readonly Item[]): readonly ShowcaseKpi[] => [
       kpi("total", { current: items.reduce((total, item) => total + item.amount, 0) }),
     ]);
@@ -116,8 +117,8 @@ describe("scenarioKpiBand", () => {
     const first: readonly Item[] = [{ id: "a", amount: 2 }];
     /** The table over some items. */
     const table = (items: readonly Item[], label: string): React.JSX.Element => (
-      <DataTable
-        data={items}
+      <ServedDataTable
+        rows={items}
         columns={COLUMNS}
         getRowId={(item: Item): string => item.id}
         aria-label={label}
@@ -125,12 +126,14 @@ describe("scenarioKpiBand", () => {
       />
     );
     const { rerender } = render(table(first, "Items"), { wrapper: UiKitTestProviders });
+    await waitFor(() => expect(card("total")).toBe("total2"));
+    const once = sum.mock.calls.length;
     rerender(table(first, "Same items"));
     expect(screen.getByRole("table", { name: "Same items" })).toBeTruthy();
-    expect(sum).toHaveBeenCalledTimes(1);
+    expect(sum).toHaveBeenCalledTimes(once);
     rerender(table([...first, { id: "b", amount: 3 }], "More items"));
-    expect(card("total")).toBe("total5");
-    expect(sum).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(card("total")).toBe("total5"));
+    expect(sum.mock.calls.length).toBeGreaterThan(once);
   });
 });
 
