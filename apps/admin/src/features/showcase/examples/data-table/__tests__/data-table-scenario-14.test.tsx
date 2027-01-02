@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // Scenario 14, Strategy Scorecard, used: the three-level tree with the perspectives open on their objectives, the band
-// of key figures of every node, a KPI's menu that scores it another way (with Undo), the side sheet that checks a
+// of key figures of every node, a KPI's score entered in its cell (the API scoring the nodes above it and the overall
+// score again), a KPI's menu that scores it another way (with Undo), the side sheet that checks a
 // node's children's weights, the tree and board helpers; axe finds nothing serious.
 import { type StrategyScorecardRow, StrategyScorecardRowSchema } from "@repo/contracts/showcase";
 import type { GridCommandPort, GridRowActionCommand } from "@repo/ui/components/data-table";
@@ -39,6 +40,18 @@ function firstOf(kind: StrategyScorecardRow["kind"]): StrategyScorecardRow {
 /** Whether a row of the grid shows `name`. */
 function shown(name: string): boolean {
   return screen.queryAllByRole("row").some((row): boolean => row.textContent.includes(name));
+}
+
+/** The table cell of a node's column. */
+function cellOf(id: string, column: string): HTMLElement {
+  const cell = document.querySelector<HTMLElement>(`tr[data-row-id="${id}"] > td[data-column-id="${column}"]`);
+  if (cell === null) throw new Error(`no cell ${id}/${column}`);
+  return cell;
+}
+
+/** The figure a key figure's card shows. */
+function figure(id: string): string {
+  return document.querySelector(`[data-kpi-id="${id}"]`)?.textContent ?? "";
 }
 
 /** A row action's command for the KPI `rowId`. */
@@ -112,6 +125,38 @@ describe("DataTableScenario14Example", () => {
     expect(screen.queryByText(`${kpi.name} is scored another way.`)).toBeNull();
   });
 
+  it("enters a KPI's score in its cell, and the API scores its objective, perspective and the overall score again", async () => {
+    const user = userEvent.setup();
+    await renderOver(storedApi(STRATEGY_DATASET), <DataTableScenario14Example />);
+    const objective = firstOf("objective");
+    const kpi = firstOf("kpi");
+    await waitFor((): void => {
+      expect(figure("overall")).toContain("61.5");
+    });
+    await user.dblClick(cellOf(objective.id, "score"));
+    expect(within(cellOf(objective.id, "score")).queryByRole("textbox")).toBeNull();
+    await user.click(await screen.findByRole("button", { name: new RegExp(`^Expand ${objective.name}`) }));
+    await waitFor((): void => {
+      expect(shown(kpi.name)).toBe(true);
+    });
+    await user.dblClick(cellOf(kpi.id, "score"));
+    await user.keyboard("{Control>}a{/Control}101{Enter}");
+    expect(within(cellOf(kpi.id, "score")).getByRole("textbox").getAttribute("aria-invalid")).toBe("true");
+    await user.keyboard("{Control>}a{/Control}98{Enter}");
+    await waitFor((): void => {
+      expect(cellOf(kpi.id, "score").textContent).toContain("98");
+    });
+    await waitFor((): void => {
+      expect(cellOf(kpi.id, "score").textContent).toContain("98");
+    });
+    await waitFor((): void => {
+      expect(cellOf(objective.id, "score").textContent).toContain("75.6");
+    });
+    await waitFor((): void => {
+      expect(figure("overall")).not.toContain("61.5");
+    });
+  });
+
   it("opens a perspective in the side sheet, with its objectives' weights checked against 100 %", async () => {
     const user = userEvent.setup();
     await renderOver(storedApi(STRATEGY_DATASET), <DataTableScenario14Example />);
@@ -169,6 +214,20 @@ describe("DataTableScenario14Example", () => {
       { datasetId: STRATEGY_DATASET, rowId: kpi.id, changes: { scoring: "Threshold" }, version: null },
     ]);
     expect(scorecardWrites(command("Threshold", kpi.id))).toBeNull();
+    const edit = (columnId: string, value: number): ScorecardCommand => ({
+      type: "cell.edit",
+      commandId: "c2",
+      rowId: kpi.id,
+      columnId,
+      value,
+      previous: kpi.score,
+      origin: "edit",
+    });
+    expect(scorecardWrites(edit("score", 40))).toEqual([
+      { datasetId: STRATEGY_DATASET, rowId: kpi.id, columnId: "score", changes: { score: 40 }, version: null },
+    ]);
+    expect(scorecardWrites(edit("score", 140))).toBeNull();
+    expect(scorecardWrites(edit("weight", 40))).toBeNull();
   });
 
   it("scores only a KPI, and offers no Undo for a change the API refused", async () => {
@@ -194,12 +253,22 @@ describe("DataTableScenario14Example", () => {
     const [overall, offTrack, count, kept] = scorecardFigures(
       [...showcaseKpisOf(storedDataset(STRATEGY_DATASET).meta.kpis), unknown],
       new Map([
-        ["perspective", { rowCount: 4, figures: new Map([["offTrackKpis:sum", 6]]) }],
+        [
+          "perspective",
+          {
+            rowCount: 4,
+            figures: new Map([
+              ["offTrackKpis:sum", 6],
+              ["score:weightedAverage", 64.25],
+            ]),
+          },
+        ],
         ["kpi", { rowCount: 30, figures: new Map() }],
       ]),
     );
     expect(scorecardFigures([first], new Map()).at(0)?.value.current).toBe(first.id === "kpis" ? 0 : first.value.current);
     expect(overall?.id).toBe("overall");
+    expect(overall?.value.current).toBe(64.25);
     expect(offTrack?.value.current).toBe(6);
     expect(count?.value.current).toBe(30);
     expect(kept).toBe(unknown);

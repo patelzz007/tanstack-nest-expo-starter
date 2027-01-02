@@ -294,6 +294,7 @@ export function fixturesApi(datasets: ReadonlyMap<string, FixtureDataset>, answe
       const at = rows.findIndex((row) => row.id === rowId);
       const row = rows.at(at);
       if (at >= 0 && row !== undefined) rows.splice(at, 1, sloAfterChange({ ...row, ...change.changes }, change.changes));
+      if (Object.hasOwn(change.changes, "score")) scoresRolledUp(rows, rowId);
       return { rowId, version: (change.version ?? 1) + 1 };
     },
     ...rowAnswers(held),
@@ -337,6 +338,36 @@ export function slosUnder(rows: readonly ShowcaseRow[], whatIf: ShowcaseSloWhatI
 function sloAfterChange(row: ShowcaseRow, changes: ShowcaseRowChange["changes"]): ShowcaseRow {
   if (!Object.hasOwn(changes, "objective") && !Object.hasOwn(changes, "window")) return row;
   return measuredSlo(row, Number(row["objective"]), String(row["window"]));
+}
+
+/** The status of a scorecard node with `score`, as the API's roll-up reads it: on track from 75, at risk from 55. */
+function scoreStatus(score: number): string {
+  if (score >= 75) return "on-track";
+  return score >= 55 ? "at-risk" : "off-track";
+}
+
+/**
+ * The nodes of a scorecard tree after a KPI's score changed, as the API's roll-up leaves them (#51): the KPI's status
+ * and count from its score, then every node above it scored from its children by weight, to one decimal place.
+ */
+function scoresRolledUp(rows: ShowcaseRow[], rowId: string): void {
+  const number = (row: ShowcaseRow, name: string): number => Number(row[name] ?? 0);
+  const at = (id: string): number => rows.findIndex((row) => row["id"] === id);
+  const kpi = rows.at(at(rowId));
+  if (kpi === undefined) return;
+  const own = scoreStatus(number(kpi, "score"));
+  rows.splice(at(rowId), 1, { ...kpi, status: own, offTrackKpis: own === "off-track" ? 1 : 0 });
+  for (let parent = kpi["parentId"]; parent !== null && parent !== undefined;) {
+    const node = rows.at(at(String(parent)));
+    if (node === undefined) return;
+    const children = rows.filter((row) => row["parentId"] === node["id"]);
+    const weight = children.reduce((sum, child) => sum + number(child, "weight"), 0);
+    const score =
+      Math.round((children.reduce((sum, child) => sum + number(child, "weight") * number(child, "score"), 0) / weight) * 10) / 10;
+    const offTrackKpis = children.reduce((sum, child) => sum + number(child, "offTrackKpis"), 0);
+    rows.splice(at(String(node["id"])), 1, { ...node, score, status: scoreStatus(score), offTrackKpis });
+    parent = node["parentId"];
+  }
 }
 
 /** The start of a visit plan's day fields. */

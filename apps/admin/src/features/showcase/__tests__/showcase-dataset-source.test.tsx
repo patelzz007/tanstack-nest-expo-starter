@@ -307,6 +307,7 @@ describe("the showcase's datasets over the API", () => {
           { measure: "score", aggregator: "min", value: { kind: "empty" } },
           { measure: "score", aggregator: "sum", value: { kind: "division-by-zero" } },
           { measure: "score", aggregator: "max", value: { kind: "error", code: "aggregator-failed", message: "No" } },
+          { measure: "score", aggregator: "weightedAverage", value: { kind: "decimal", value: "2.75" } },
         ],
       },
     };
@@ -315,6 +316,7 @@ describe("the showcase's datasets over the API", () => {
       { field: "sales", aggregation: "max" },
       { field: "score", aggregation: "average" },
       { field: "score", aggregation: "count" },
+      { field: "score", aggregation: "weightedAverage", weightField: "sales" },
     ] satisfies readonly ShowcaseDatasetFigure[];
     /** Shows the figures. */
     function Figures(): React.JSX.Element {
@@ -328,9 +330,18 @@ describe("the showcase's datasets over the API", () => {
     );
 
     await waitFor((): void => {
-      expect(screen.getByText('[["sales:max",1250],["score:average",2.5],["score:count",3]]')).toBeDefined();
+      expect(
+        screen.getByText('[["sales:max",1250],["score:average",2.5],["score:count",3],["score:weightedAverage",2.75]]'),
+      ).toBeDefined();
     });
     expect(fake.analyses.at(0)?.request).toMatchObject({ kind: "groups", levels: [], grandTotal: true });
+    // A weighted figure names the field that weighs each row, once for its field.
+    expect(fake.analyses.at(0)?.request).toMatchObject({
+      measures: [
+        { field: "sales", aggregations: ["max"] },
+        { field: "score", aggregations: ["average", "count", "weightedAverage"], weightField: "sales" },
+      ],
+    });
     expect(figureKey({ field: "sales", aggregation: "max" })).toBe("sales:max");
   });
   it("read no figures from an answer without a grand total, or from a pivot", async () => {

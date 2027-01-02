@@ -1,21 +1,24 @@
 // ReUI Advanced scenario 14, Strategy Scorecard (PRESETS.md §14): a balanced scorecard as a three-level tree, four
 // perspectives over nine objectives over thirty KPIs. Each node shows its weight in its parent, its 0–100 score against
 // the target of 75 (a parent's is the weighted average of its children's), its status, this month's change and a year
-// of scores as a dot matrix. A KPI's menu changes how it is scored, with Undo; the side sheet opens a node with its
+// of scores as a dot matrix. A KPI's score edits in its cell, and every node above it and the overall score follow; its menu
+// changes how it is scored, with Undo; the side sheet opens a node with its
 // children and checks that their weights add up to 100 %. The Export menu writes the open rows as an Excel workbook,
 // each objective and KPI an outline level under its parent.
 //
-// The plain table path: the API serves the tree one level at a time (#51, D3), each node with its roll-up stored
-// (weighted, like aggregation's weightedAverage), and the band of key figures is the API's count over every node, open
-// or not.
+// The plain table path: the API serves the tree one level at a time (#51, D3). A KPI's score edits in its cell; the API
+// scores every node above it again on the change (weighted, like aggregation's weightedAverage: a domain rule on
+// write), and the band of key figures, the overall score among them, is the API's over every node, open or not.
 
 import { type StrategyScorecardRow, StrategyScorecardRowSchema } from "@repo/contracts/showcase";
+import type { GridCellEditCommand } from "@repo/ui-kit-logic";
 import { Button } from "@repo/ui/components/button";
 import {
   analyticsCell,
   columnPinning,
   columnVisibility,
   DataTable,
+  editing,
   expanding,
   keyboardNavigation,
   rowActions,
@@ -29,8 +32,14 @@ import {
   type GridState,
   type RowAction,
 } from "@repo/ui/components/data-table";
-import { cellRenderer, ProgressCell, type StatusCellOption } from "@repo/ui/components/data-table-cells/data-table-cells";
+import {
+  cellEditor,
+  cellRenderer,
+  ProgressCell,
+  type StatusCellOption,
+} from "@repo/ui/components/data-table-cells/data-table-cells";
 import * as React from "react";
+import { z } from "zod";
 
 import {
   figureKey,
@@ -49,6 +58,9 @@ import { exportingTo, recordOf, ScenarioKpiBand, withRecord, type ExampleExportP
 
 /** The score every node aims for. */
 export const SCORE_TARGET = 75;
+
+/** A KPI's score as it may be entered: 0 to 100. */
+const KpiScoreSchema = z.number().min(0).max(100);
 
 /** How a KPI can be scored. */
 type Scoring = NonNullable<StrategyScorecardRow["scoring"]>;
@@ -112,7 +124,13 @@ const COLUMNS: readonly DataTableColumnDef<StrategyScorecardRow>[] = [
     accessorKey: "score",
     header: "Score",
     size: 170,
-    meta: { description: `0 to 100, against a target of ${String(SCORE_TARGET)}` },
+    // A KPI's score is entered; every node above it is scored from its children by the API, on every change.
+    meta: {
+      description: `0 to 100, against a target of ${String(SCORE_TARGET)}`,
+      editor: cellEditor("number", {}),
+      editable: (row): boolean => recordOf(StrategyScorecardRowSchema, row)?.kind === "kpi",
+      validate: { schema: KpiScoreSchema },
+    },
     cell: analyticsCell(
       cellRenderer<StrategyScorecardRow, "progress">("progress", {
         variant: "bar",
@@ -200,13 +218,37 @@ export interface ScoreKpiCommand extends GridCommandBase<"score-kpi"> {
   readonly scoring: Scoring;
 }
 
-/** What the scorecard's command port carries: a KPI scored another way. The menu's items send their own commands. */
-export type ScorecardCommand = GridRowActionCommand | ScoreKpiCommand;
+/**
+ * What the scorecard's command port carries: a KPI's score entered in its cell, or a KPI scored another way. The
+ * menu's items send their own commands.
+ */
+export type ScorecardCommand = GridCellEditCommand | GridRowActionCommand | ScoreKpiCommand;
 
-/** The change of a KPI's scoring on the API, or `null` for a plain row action. */
+/**
+ * The change of a KPI's score or scoring on the API, or `null` for a plain row action, an edit of another cell, or a
+ * score out of 0 to 100. The API scores every node above the KPI again, by weight.
+ */
 export function scorecardWrites(command: ScorecardCommand): readonly ShowcaseRowWrite[] | null {
-  if (command.type === "row.action") return null;
-  return [{ datasetId: STRATEGY_DATASET, rowId: command.rowId, changes: { scoring: command.scoring }, version: null }];
+  switch (command.type) {
+    case "row.action":
+      return null;
+    case "cell.edit": {
+      const score = command.columnId === "score" ? KpiScoreSchema.safeParse(command.value) : null;
+      return score?.success === true
+        ? [
+            {
+              datasetId: STRATEGY_DATASET,
+              rowId: command.rowId,
+              columnId: "score",
+              changes: { score: score.data },
+              version: null,
+            },
+          ]
+        : null;
+    }
+    case "score-kpi":
+      return [{ datasetId: STRATEGY_DATASET, rowId: command.rowId, changes: { scoring: command.scoring }, version: null }];
+  }
 }
 
 /** The last scoring change, for the Undo notice: the KPI, and how it was scored before. */
@@ -325,21 +367,28 @@ function NodeSheet({
 /** A node's name, in its toggle's, menu's and sheet's names. */
 const rowLabel: GridRowLabel = (row): string => row.getValue<string>("name");
 
-/** The figures the API works out by kind of node: the off-track KPIs summed over the perspectives. */
-const KIND_FIGURES: readonly ShowcaseDatasetFigure[] = [{ field: "offTrackKpis", aggregation: "sum" }];
+/** The overall score: the perspectives' scores weighted by their weights, worked out by the API. */
+const OVERALL_FIGURE: ShowcaseDatasetFigure = { field: "score", aggregation: "weightedAverage", weightField: "weight" };
 
 /**
- * The key figures from the API's groups by kind of node, over the rows as they are now: the off-track KPIs under the
- * perspectives, and the count of KPIs. The overall score is the weighted score of the perspectives, as the dataset
- * states it: no change this example makes moves a score. A figure the API adds that the scenario does not know stays as
- * sent.
+ * The figures the API works out by kind of node: the off-track KPIs summed, and the overall score, over the
+ * perspectives.
+ */
+const KIND_FIGURES: readonly ShowcaseDatasetFigure[] = [{ field: "offTrackKpis", aggregation: "sum" }, OVERALL_FIGURE];
+
+/**
+ * The key figures from the API's groups by kind of node, over the rows as they are now: the overall score, the
+ * off-track KPIs under the perspectives, and the count of KPIs. A KPI's new score moves every node above it on the API,
+ * so the overall score follows. A figure the API adds that the scenario does not know stays as sent.
  */
 export function scorecardFigures(
   figures: readonly ShowcaseKpi[],
   kinds: ReadonlyMap<string, ShowcaseGroupFigures>,
 ): ShowcaseKpi[] {
+  const perspectives = kinds.get("perspective")?.figures;
   const current: ReadonlyMap<string, number | undefined> = new Map([
-    ["offTrack", kinds.get("perspective")?.figures.get(figureKey({ field: "offTrackKpis", aggregation: "sum" }))],
+    ["overall", perspectives?.get(figureKey(OVERALL_FIGURE))],
+    ["offTrack", perspectives?.get(figureKey({ field: "offTrackKpis", aggregation: "sum" }))],
     ["kpis", kinds.get("kpi")?.rowCount ?? 0],
   ]);
   return figures.map((kpi: ShowcaseKpi): ShowcaseKpi => {
@@ -373,6 +422,8 @@ function scorecardFeatures(
     columnVisibility(),
     columnPinning(),
     keyboardNavigation(),
+    // A KPI's score edits in its cell (Enter or a double-click), saved on the API, which scores every node above it.
+    editing({ port, rowLabel, labels: { undo: "Undo edit", redo: "Redo edit" } }),
     rowActions({ actions: SCORINGS.map((scoring) => scoringAction(scoring, port, onScored)), port, rowLabel }),
     sideSheet({
       title: rowLabel,

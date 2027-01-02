@@ -310,7 +310,9 @@ const FIGURE_SCALE = 4;
 /** One figure of a whole dataset that the API works out: an aggregation of a measure field over every row. */
 export interface ShowcaseDatasetFigure {
   readonly field: string;
-  readonly aggregation: "sum" | "min" | "max" | "average" | "count";
+  readonly aggregation: "sum" | "min" | "max" | "average" | "count" | "median" | "weightedAverage";
+  /** The number field that weighs each row of a `weightedAverage`: the same for every figure of one field. */
+  readonly weightField?: string;
 }
 
 /** The key of a figure in the answer of `useShowcaseDatasetFigures`: `field:aggregation`, such as `sales:max`. */
@@ -379,15 +381,18 @@ export function useShowcaseDatasetFigures(
 /** The measures of an analytics request that work out `figures`: one per field, with each aggregation asked of it. */
 function figureMeasures(figures: readonly ShowcaseDatasetFigure[]): GridAnalyticsGroupsRequest["measures"] {
   const fields = [...new Set(figures.map(({ field }: ShowcaseDatasetFigure): string => field))];
-  return fields.map((field: string) => ({
-    id: field,
-    field,
-    aggregations: figures
-      .filter((figure: ShowcaseDatasetFigure): boolean => figure.field === field)
-      .map(({ aggregation }: ShowcaseDatasetFigure) => aggregation),
-    scale: FIGURE_SCALE,
-    rounding: "half-even",
-  }));
+  return fields.map((field: string) => {
+    const own = figures.filter((figure: ShowcaseDatasetFigure): boolean => figure.field === field);
+    const weightField = own.find((figure: ShowcaseDatasetFigure): boolean => figure.weightField !== undefined)?.weightField;
+    return {
+      id: field,
+      field,
+      aggregations: own.map(({ aggregation }: ShowcaseDatasetFigure) => aggregation),
+      scale: FIGURE_SCALE,
+      rounding: "half-even",
+      ...(weightField === undefined ? {} : { weightField }),
+    };
+  });
 }
 
 /** Aggregates by `figureKey`, those with no value left out. */
