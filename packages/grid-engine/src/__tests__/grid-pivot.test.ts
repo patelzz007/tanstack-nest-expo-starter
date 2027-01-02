@@ -183,3 +183,76 @@ describe("a pivot's percentage of total", () => {
     expect(total).toEqual(["1", "1"]);
   });
 });
+
+describe("a pivot's value filters and column scope (#51, round 2)", () => {
+  it("leaves out the rows of the row groups whose aggregate fails a filter, everywhere, and counts them", () => {
+    const result = pivot({
+      valueFilters: {
+        levels: [{ field: "region" }],
+        filters: [{ depth: 0, measure: "amount", aggregator: "sum", operator: "gte", value: "35" }],
+      },
+    });
+
+    // East (RM 0.50) and the empty region (RM 0.15) fall below RM 35: their 3 rows count in no column and no total.
+    expect(cells(result).filter((cell: string): boolean => cell.includes(" ×  ="))).toEqual([
+      "North ×  = 3500",
+      "South ×  = 4001",
+    ]);
+    expect(result.total?.rowCount).toBe(4);
+    expect(result.hidden).toEqual({ rowCount: 3 });
+    expect(pivot().hidden).toBeUndefined();
+  });
+
+  it("screens a deeper level inside the groups that pass, and stops at the deepest filter", () => {
+    const result = pivot({
+      groupBy: [{ field: "region", sort: { by: "key", direction: "asc", nulls: "last" } }],
+      pivotBy: [],
+      valueFilters: {
+        levels: [{ field: "region" }, { field: "status" }],
+        filters: [
+          { depth: 0, measure: "amount", aggregator: "sum", operator: "gt", value: "1" },
+          { depth: 1, measure: "amount", aggregator: "sum", operator: "lt", value: "30" },
+        ],
+      },
+    });
+
+    // East and the empty region fail the first (3 rows). Inside the rest, North won (RM 10) and lost (RM 25) are under
+    // RM 30 and stay; South won (RM 40) is left out, South lost (RM 0.01) stays.
+    expect(cells(result)).toEqual(["North ×  = 3500", "South ×  = 1"]);
+    expect(result.hidden).toEqual({ rowCount: 4 });
+    const inner = pivot({
+      pivotBy: [],
+      valueFilters: {
+        levels: [{ field: "region" }, { field: "status" }],
+        filters: [{ depth: 1, measure: "amount", aggregator: "sum", operator: "lt", value: "30" }],
+      },
+    });
+    expect(inner.hidden).toEqual({ rowCount: 1 });
+  });
+
+  it("works the pivot out within the column groups of the scope only", () => {
+    const result = pivot({
+      pivotBy: [],
+      columnScope: { fields: ["quarter"], paths: [[{ kind: "value", value: "2" }], [{ kind: "value", value: "10" }]] },
+    });
+
+    expect(cells(result)).toEqual(["East ×  = 50", "North ×  = 2500", "South ×  = 1", "∅ ×  = 8"]);
+    expect(result.total?.rowCount).toBe(4);
+  });
+
+  it("refuses a value filter or a scope on a field it cannot group by", () => {
+    let errors: Readonly<Record<string, readonly string[]>> = {};
+    try {
+      pivot({
+        valueFilters: {
+          levels: [{ field: "secret" }],
+          filters: [{ depth: 0, measure: "amount", aggregator: "sum", operator: "gt", value: "0" }],
+        },
+        columnScope: { fields: ["secret"], paths: [[{ kind: "null" }]] },
+      });
+    } catch (error) {
+      if (error instanceof GridRefusal) errors = error.fieldErrors;
+    }
+    expect(Object.keys(errors)).toEqual(["body.valueFilters.levels.0.field", "body.columnScope.fields.0.field"]);
+  });
+});

@@ -140,7 +140,7 @@ function minorDigitsOf(currency: string): number {
  * Whether a group's aggregates pass a group filter. Its aggregate is compared with the filter's value, money in major
  * units; an aggregate that is no number fails.
  */
-function passesFilter(aggregates: readonly GridComputedAggregate[], filter: GridGroupFilter): boolean {
+export function passesFilter(aggregates: readonly GridComputedAggregate[], filter: GridGroupFilter): boolean {
   const aggregate = aggregates.find(
     (entry: GridComputedAggregate): boolean => entry.measure === filter.measure && entry.aggregator === filter.aggregator,
   );
