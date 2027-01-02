@@ -23,11 +23,6 @@ import {
   columnSizingFeature,
   columnVisibilityFeature,
   createExpandedRowModel,
-  createFacetedRowModel,
-  createFacetedUniqueValues,
-  createFilteredRowModel,
-  createPaginatedRowModel,
-  createSortedRowModel,
   globalFilteringFeature,
   metaHelper,
   rowExpandingFeature,
@@ -35,12 +30,6 @@ import {
   rowPinningFeature,
   rowSelectionFeature,
   rowSortingFeature,
-  sortFn_alphanumeric,
-  sortFn_alphanumericCaseSensitive,
-  sortFn_basic,
-  sortFn_datetime,
-  sortFn_text,
-  sortFn_textCaseSensitive,
   tableFeatures,
   type CellData,
   type CellSelectionBounds,
@@ -142,6 +131,11 @@ export interface DataGridColumnMeta {
  * The features every grid's table declares (`useTable({ features: dataGridFeatures, … })`), the web's set. Column
  * resizing is declared for its options and state (`enableResizing`, `column.getCanResize()`); its drag handler reads DOM
  * pointer events, so the native grid drags its own handle and writes `columnSizing`.
+ *
+ * No row model sorts, filters, pages or counts (#51, round 2): the server does, so a table is `manualSorting`,
+ * `manualFiltering` and `manualPagination` over the page a source gives (`useDataGridSource`), and its sort, filter
+ * and page states are the query it asks. Only the expanded row model is kept: it lays out the children a tree's
+ * branches already hold, as the web's `expanding()` does.
  */
 export const dataGridFeatures = tableFeatures({
   columnVisibilityFeature,
@@ -158,21 +152,7 @@ export const dataGridFeatures = tableFeatures({
   rowExpandingFeature,
   rowPinningFeature,
   cellSelectionFeature,
-  sortedRowModel: createSortedRowModel(),
-  filteredRowModel: createFilteredRowModel(),
-  paginatedRowModel: createPaginatedRowModel(),
   expandedRowModel: createExpandedRowModel(),
-  facetedRowModel: createFacetedRowModel(),
-  facetedUniqueValues: createFacetedUniqueValues(),
-  // Every built-in: a string `sortFn` and `"auto"` resolve against this map alone.
-  sortFns: {
-    alphanumeric: sortFn_alphanumeric,
-    alphanumericCaseSensitive: sortFn_alphanumericCaseSensitive,
-    basic: sortFn_basic,
-    datetime: sortFn_datetime,
-    text: sortFn_text,
-    textCaseSensitive: sortFn_textCaseSensitive,
-  },
   columnMeta: metaHelper<DataGridColumnMeta>(),
 });
 
