@@ -1,4 +1,5 @@
 import type { ShowcaseRow } from "@repo/contracts";
+import { MobileEmployeeRowSchema, MobilePersonRowSchema, MobileProductRowSchema } from "@repo/contracts/showcase/mobile";
 import type { DataGridCellsChangeDetails } from "@repo/ui-native/lib/data-grid";
 
 import { storedRows } from "../../../../../../test/fake-showcase-api";
@@ -12,13 +13,11 @@ import { parseName, productCellWrites } from "../data-grid-31";
 import { metricTotal } from "../data-grid-32";
 import { statusFilter } from "../data-grid-34";
 import { countStatuses, statusesFilter } from "../data-grid-crud";
-import { DATA_GRID_SAMPLE_PERSON_ROWS, type DataGridSamplePerson } from "../data-grid-sample-people";
+import { type DataGridSamplePerson } from "../data-grid-sample-people";
 import {
-  EMPLOYEE_ROWS,
   formatUsd,
   METRIC_ROWS,
   parseCount,
-  PRODUCT_ROWS,
   productStatus,
   summaryOf,
   type Employee,
@@ -31,8 +30,8 @@ function rowsOf<TRow>(datasetId: string, parse: (row: ShowcaseRow) => TRow): TRo
   return (storedRows(datasetId) ?? []).map(parse);
 }
 
-const PEOPLE: readonly DataGridSamplePerson[] = rowsOf("mobile-people", (row) => DATA_GRID_SAMPLE_PERSON_ROWS.parse(row));
-const EMPLOYEES: readonly Employee[] = rowsOf("mobile-employees-12", (row) => EMPLOYEE_ROWS.parse(row));
+const PEOPLE: readonly DataGridSamplePerson[] = rowsOf("mobile-people", (row) => MobilePersonRowSchema.parse(row));
+const EMPLOYEES: readonly Employee[] = rowsOf("mobile-employees-12", (row) => MobileEmployeeRowSchema.parse(row));
 
 /** The first item of a list a test needs to exist. */
 function firstOf<T>(list: readonly T[]): T {
@@ -147,7 +146,7 @@ describe("what the examples send the server", () => {
   });
 
   it("writes a product's changed cells as the API's fields", () => {
-    const product: Product = firstOf(rowsOf("mobile-products", (row) => PRODUCT_ROWS.parse(row)));
+    const product: Product = firstOf(rowsOf("mobile-products", (row) => MobileProductRowSchema.parse(row)));
     const details: DataGridCellsChangeDetails<Product> = {
       source: "paste",
       rejected: [],

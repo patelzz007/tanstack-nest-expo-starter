@@ -4,6 +4,7 @@
 // filters, searches and pages the customers, so the card, the filters and the search follow what it holds.
 
 import type { ShowcaseCellValue } from "@repo/contracts";
+import { MobileCustomerRowSchema } from "@repo/contracts/showcase/mobile";
 import { Badge, type BadgeTone } from "@repo/ui-native/components/badge";
 import {
   DataTable,
@@ -19,7 +20,7 @@ import * as React from "react";
 
 import { useToast } from "../../../../providers/toast";
 import { changeShowcaseRows, useShowcaseTable } from "../showcase-table-source";
-import { type ExtraCustomer, ExtraCustomerSchema, extraInstantText, extraMoneyText } from "./data-table-extra-sample";
+import { type ExtraCustomer, extraInstantText, extraMoneyText } from "./data-table-extra-sample";
 
 const CUSTOMERS_DATASET = "mobile-customers";
 const PAGE_SIZE = 5;
@@ -118,7 +119,7 @@ function customerCard(timeZone: string): (row: ExtraCustomer, actions: readonly 
 export function DataTableExtraE01Example(): React.JSX.Element {
   const timeZone = useGridTimeZone();
   const toast = useToast();
-  const { source, facets, commands } = useShowcaseTable(CUSTOMERS_DATASET, ExtraCustomerSchema);
+  const { source, facets, commands } = useShowcaseTable(CUSTOMERS_DATASET, MobileCustomerRowSchema);
   const renderCard = React.useMemo(() => customerCard(timeZone), [timeZone]);
   const actions = React.useMemo(
     (): DataTableAction<ExtraCustomer>[] => [

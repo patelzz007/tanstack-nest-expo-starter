@@ -1,3 +1,4 @@
+import { MobileLogRowSchema } from "@repo/contracts/showcase/mobile";
 import { DataGrid, DataGridContainer, DataGridTable } from "@repo/ui-native/components/data-grid";
 import { dataGridFeatures, type DataGridFeatures, type DataGridTableLayout } from "@repo/ui-native/lib/data-grid";
 import { useDataGridSource } from "@repo/ui-native/lib/data-grid-source";
@@ -6,7 +7,7 @@ import * as React from "react";
 import { Text } from "react-native";
 
 import { useShowcaseDatasetSource } from "../../application/showcase-datasets";
-import { FEED_DATASET, formatUsd, LOG_ROWS, logRowId, type LogRow } from "./data-grid-sample-records";
+import { FEED_DATASET, formatUsd, logRowId, type LogRow } from "./data-grid-sample-records";
 
 const WIDTH = { index: 64, name: 160, email: 230, balance: 120 } satisfies Record<string, number>;
 const PAGE_SIZE = 15;
@@ -35,7 +36,7 @@ const LAYOUT: DataGridTableLayout = { headerSticky: true, headerBackground: true
 // A feed: the API's next page (by the cursor its last page gave) is fetched and appended as the reader reaches the
 // end, until the server says there is no more.
 export function DataGrid28Example(): React.JSX.Element {
-  const source = useShowcaseDatasetSource(FEED_DATASET, LOG_ROWS);
+  const source = useShowcaseDatasetSource(FEED_DATASET, MobileLogRowSchema);
   const [cursor, setCursor] = React.useState<string | null>(null);
   const page = useDataGridSource(source, { sorting: NO_SORTING, pagination: FIRST_PAGE, cursor });
   const { nextCursor } = page;

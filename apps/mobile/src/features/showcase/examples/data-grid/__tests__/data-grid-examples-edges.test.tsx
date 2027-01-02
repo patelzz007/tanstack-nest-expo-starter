@@ -1,4 +1,5 @@
 import type { GridQuery } from "@repo/contracts";
+import { MobilePersonRowSchema } from "@repo/contracts/showcase/mobile";
 import {
   gridErr,
   gridRejected,
@@ -27,7 +28,7 @@ import { DataGrid31Example } from "../data-grid-31";
 import { metricAt } from "../data-grid-32";
 import { DataGrid33Example } from "../data-grid-33";
 import { PersonSummary } from "../data-grid-sample";
-import { DATA_GRID_SAMPLE_PERSON_ROWS, getDataGridSampleInitials } from "../data-grid-sample-people";
+import { getDataGridSampleInitials } from "../data-grid-sample-people";
 
 /** The first item of a list a test needs to exist. */
 function firstOf<T>(list: readonly T[]): T {
@@ -100,7 +101,7 @@ afterEach((): void => {
 describe("the sample's pieces", () => {
   it("draw initials, a person without their email, and a missing metric as 0", async () => {
     expect(getDataGridSampleInitials("Ada King Lovelace")).toBe("AKL");
-    const person = DATA_GRID_SAMPLE_PERSON_ROWS.parse(firstOf(storedRows("mobile-people") ?? []));
+    const person = MobilePersonRowSchema.parse(firstOf(storedRows("mobile-people") ?? []));
     await render(<PersonSummary person={person} />);
     expect(screen.getByText(person.name)).toBeOnTheScreen();
     expect(screen.queryByText(person.email)).toBeNull();
@@ -140,7 +141,7 @@ describe("the API's add and move commands", () => {
     const records: ShowcaseApiRecord[] = [];
     await renderShowcaseExample(<DataGrid14Example />, "example", { record: (made): number => records.push(made) });
     await settle();
-    const [first, second] = (storedRows("mobile-people-order") ?? []).map((row) => DATA_GRID_SAMPLE_PERSON_ROWS.parse(row));
+    const [first, second] = (storedRows("mobile-people-order") ?? []).map((row) => MobilePersonRowSchema.parse(row));
 
     const handle = firstOf(screen.getAllByLabelText(/^Reorder /u));
     await fireEvent(handle, "accessibilityAction", { nativeEvent: { actionName: "down" } });

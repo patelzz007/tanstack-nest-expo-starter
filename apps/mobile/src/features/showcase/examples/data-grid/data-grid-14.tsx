@@ -1,3 +1,4 @@
+import { MobilePersonRowSchema } from "@repo/contracts/showcase/mobile";
 import { DataGrid, DataGridContainer, DataGridTable, type DataGridRowMove } from "@repo/ui-native/components/data-grid";
 import { DataGridRowHandle } from "@repo/ui-native/components/data-grid-parts";
 import type { DataGridTableLayout } from "@repo/ui-native/lib/data-grid";
@@ -7,7 +8,7 @@ import * as React from "react";
 import { useToast } from "../../../../providers/toast";
 import { type ShowcaseRowWrite, useShowcaseDatasetSource, useShowcaseWrite } from "../../application/showcase-datasets";
 import { COLUMN_WIDTH, EmailCell, PersonCell, useServerGrid, type PersonColumns } from "./data-grid-sample";
-import { DATA_GRID_SAMPLE_PERSON_ROWS, type DataGridSamplePerson, getDataGridSamplePersonId } from "./data-grid-sample-people";
+import { type DataGridSamplePerson, getDataGridSamplePersonId } from "./data-grid-sample-people";
 
 const HANDLE_WIDTH = 44;
 /** The six people of their own dataset, in its manual order. */
@@ -62,7 +63,7 @@ export function moveMessage(rows: readonly DataGridSamplePerson[], move: DataGri
 export function DataGrid14Example(): React.JSX.Element {
   const toast = useToast();
   const write = useShowcaseWrite();
-  const source = useShowcaseDatasetSource(ORDERED_DATASET, DATA_GRID_SAMPLE_PERSON_ROWS);
+  const source = useShowcaseDatasetSource(ORDERED_DATASET, MobilePersonRowSchema);
   const grid = useServerGrid({
     source,
     columns: COLUMNS,

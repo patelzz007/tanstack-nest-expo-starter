@@ -1,4 +1,5 @@
 import type { GridFilterGroup, GridFilterNode, GridFilterOperator } from "@repo/contracts";
+import { MobileStaffRowSchema } from "@repo/contracts/showcase/mobile";
 import { createFilterQuery, flattenFilterConditions, type FilterCondition, type FilterQuery } from "@repo/ui-kit-logic";
 import { DataTable, type DataTableColumn } from "@repo/ui-native/components/data-table";
 import { Filters } from "@repo/ui-native/components/filters";
@@ -11,16 +12,7 @@ import { lookupOr } from "../example-support";
 import { useShowcaseTable } from "../showcase-table-source";
 import { scalarText } from "./filters-sample";
 
-/** A person as this example reads them from the API. */
-const STAFF_ROWS = z.object({
-  id: z.string(),
-  name: z.string(),
-  team: z.string(),
-  role: z.string(),
-  years: z.number(),
-});
-
-type Staff = z.output<typeof STAFF_ROWS>;
+type Staff = z.output<typeof MobileStaffRowSchema>;
 
 const TEAMS: readonly { readonly value: string; readonly label: string }[] = [
   { value: "platform", label: "Platform" },
@@ -124,7 +116,7 @@ function staffId(row: Staff): string {
 export function Filters7Example(): React.JSX.Element {
   const [query, setQuery] = React.useState<FilterQuery>(createFilterQuery());
   const filter = React.useMemo((): GridFilterGroup | null => staffFilterOf(query), [query]);
-  const { source } = useShowcaseTable("mobile-staff", STAFF_ROWS);
+  const { source } = useShowcaseTable("mobile-staff", MobileStaffRowSchema);
   return (
     <View className="w-full gap-3">
       <Filters fields={FIELDS} query={query} onQueryChange={setQuery} />

@@ -1,3 +1,4 @@
+import { MobileFileRowSchema } from "@repo/contracts/showcase/mobile";
 import { getFileType, getFileTypeCategory, type FileTypeCategory } from "@repo/ui-kit-logic";
 import { DataGrid, DataGridContainer, DataGridTable } from "@repo/ui-native/components/data-grid";
 import { DataGridColumnHeader } from "@repo/ui-native/components/data-grid-parts";
@@ -12,15 +13,7 @@ import { z } from "zod";
 import { useShowcaseDatasetSource } from "../../application/showcase-datasets";
 import { formatFileSize } from "./file-type-sample";
 
-/**
- * A file or a folder as the API sends one (`mobile-files`): a file has its size in bytes; a folder counts its items
- * and has no byte size (so it sorts last by size).
- */
-const FILE_ROWS = z.discriminatedUnion("kind", [
-  z.object({ id: z.string(), name: z.string(), owner: z.string(), kind: z.literal("file"), size: z.number() }),
-  z.object({ id: z.string(), name: z.string(), owner: z.string(), kind: z.literal("folder"), items: z.number() }),
-]);
-type FileItem = z.output<typeof FILE_ROWS>;
+type FileItem = z.output<typeof MobileFileRowSchema>;
 
 /** Every file on one page. */
 const FIRST_PAGE = { pageIndex: 0, pageSize: 100 };
@@ -125,7 +118,7 @@ const INITIAL_SORTING: SortingState = [{ id: "name", desc: false }];
 // A file browser over the API's files: folders sorted ahead of files, a Type column read from each file's family, item counts in place of sizes for folders.
 export function FileType6Example(): React.JSX.Element {
   const [sorting, setSorting] = React.useState<SortingState>(INITIAL_SORTING);
-  const source = useShowcaseDatasetSource("mobile-files", FILE_ROWS);
+  const source = useShowcaseDatasetSource("mobile-files", MobileFileRowSchema);
   const page = useDataGridSource(source, { sorting: serverSortOf(sorting), pagination: FIRST_PAGE });
   // No pager: every file shows on one page the server sorted.
   const table = useTable({

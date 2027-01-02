@@ -4,6 +4,7 @@
 // (most of the basic examples are only a column set and a layout).
 
 import type { GridFilterGroup } from "@repo/contracts";
+import { MobilePersonRowSchema } from "@repo/contracts/showcase/mobile";
 import type { GridQueryPort } from "@repo/ui-kit-logic";
 import { Avatar } from "@repo/ui-native/components/avatar";
 import { Badge } from "@repo/ui-native/components/badge";
@@ -36,7 +37,6 @@ import {
   DATA_GRID_SAMPLE_FLAGS,
   DATA_GRID_SAMPLE_PAGE_SIZE,
   DATA_GRID_SAMPLE_PEOPLE_DATASET,
-  DATA_GRID_SAMPLE_PERSON_ROWS,
   formatDataGridSampleBalance,
   getDataGridSamplePersonId,
   type DataGridSamplePerson,
@@ -150,7 +150,7 @@ export function usePeopleTable({
   sorting = INITIAL_SORTING,
   options,
 }: PeopleTableOptions): ServerGrid<DataGridSamplePerson> {
-  const source = useShowcaseDatasetSource(DATA_GRID_SAMPLE_PEOPLE_DATASET, DATA_GRID_SAMPLE_PERSON_ROWS);
+  const source = useShowcaseDatasetSource(DATA_GRID_SAMPLE_PEOPLE_DATASET, MobilePersonRowSchema);
   return useServerGrid({ source, columns, getRowId: getDataGridSamplePersonId, pageSize, sorting, options });
 }
 

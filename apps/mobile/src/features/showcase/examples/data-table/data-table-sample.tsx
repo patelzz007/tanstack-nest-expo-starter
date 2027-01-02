@@ -1,40 +1,27 @@
-// The sample the DataTable examples share: a proposal's document sections, schema first with the type derived
-// from it, so every example works on the same rows and differs only in the table feature it shows. The rows are the
-// API's (#51): each example reads them through `useSectionsTable`, and the server sorts, filters, searches and pages.
+// The sample the DataTable examples share: a proposal's document sections, read by @repo/contracts' schema, so every
+// example works on the same rows and differs only in the table feature it shows. The rows are the API's (#51): each
+// example reads them through `useSectionsTable`, and the server sorts, filters, searches and pages.
 
+import { type MobileSectionRow, MobileSectionRowSchema, type MobileSectionStatus } from "@repo/contracts/showcase/mobile";
 import { Badge } from "@repo/ui-native/components/badge";
 import type { DataTableColumn, DataTableFilter } from "@repo/ui-native/components/data-table";
 import CircleCheckIcon from "lucide-react-native/icons/circle-check";
 import CircleDashedIcon from "lucide-react-native/icons/circle-dashed";
 import * as React from "react";
-import { z } from "zod";
 
 import { type ShowcaseTableSource, useShowcaseTable } from "../showcase-table-source";
 
-const sectionStatusSchema = z.enum(["Done", "In Process"]);
-export type SectionStatus = z.output<typeof sectionStatusSchema>;
+export type SectionStatus = MobileSectionStatus;
 
-const documentSectionSchema = z.object({
-  id: z.number().int().positive(),
-  header: z.string().min(1),
-  type: z.string().min(1),
-  status: sectionStatusSchema,
-  target: z.number(),
-  limit: z.number(),
-  reviewer: z.string(),
-});
-
-export type DocumentSection = z.output<typeof documentSectionSchema>;
+/** A section as the API sends one (`mobile-sections`). */
+export type DocumentSection = MobileSectionRow;
 
 /** The sections live in the API (`mobile-sections`): it sorts, filters, searches and pages them (#51). */
 export const SECTIONS_DATASET = "mobile-sections";
 
-/** How a row from the API is read: the schema drops any field the example does not show. A module constant. */
-export const SECTION_ROWS = documentSectionSchema;
-
 /** The sections' read, facet, command and export ports, for a table's props. */
 export function useSectionsTable(): ShowcaseTableSource<DocumentSection> {
-  return useShowcaseTable(SECTIONS_DATASET, SECTION_ROWS);
+  return useShowcaseTable(SECTIONS_DATASET, MobileSectionRowSchema);
 }
 
 export const STATUS_FILTER: DataTableFilter = {

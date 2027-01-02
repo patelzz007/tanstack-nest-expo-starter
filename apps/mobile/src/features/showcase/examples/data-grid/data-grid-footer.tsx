@@ -3,6 +3,7 @@
 // a change of a balance moves its footer too.
 
 import type { GridMatch } from "@repo/contracts";
+import { MobileEmployeeRowSchema } from "@repo/contracts/showcase/mobile";
 import { Card, CardContent, CardHeader, CardTitle } from "@repo/ui-native/components/card";
 import { DataGrid, DataGridTable, type DataGridFootRow } from "@repo/ui-native/components/data-grid";
 import { DataGridColumnHeader } from "@repo/ui-native/components/data-grid-parts";
@@ -16,7 +17,7 @@ import {
   useShowcaseDatasetSource,
 } from "../../application/showcase-datasets";
 import { EmployeeBalanceCell, EmployeeCell, EmployeeStatusCell, useServerGrid, type EmployeeColumns } from "./data-grid-sample";
-import { EMPLOYEE_ROWS, EMPLOYEES_6_DATASET, type EmployeeFigures, employeeId, summaryOf } from "./data-grid-sample-records";
+import { EMPLOYEES_6_DATASET, type EmployeeFigures, employeeId, summaryOf } from "./data-grid-sample-records";
 
 const WIDTH = { person: 200, status: 110, balance: 130, transactions: 120 } satisfies Record<string, number>;
 /** Six people: enough to sum, short enough to show the footer without scrolling; the dataset holds these six. */
@@ -96,7 +97,7 @@ export function FooterGrid({
   readonly title: string;
   readonly footer: (figures: EmployeeFigures) => readonly DataGridFootRow[];
 }): React.JSX.Element {
-  const source = useShowcaseDatasetSource(EMPLOYEES_6_DATASET, EMPLOYEE_ROWS);
+  const source = useShowcaseDatasetSource(EMPLOYEES_6_DATASET, MobileEmployeeRowSchema);
   const grid = useServerGrid({ source, columns: FOOTER_COLUMNS, getRowId: employeeId, pageSize: SHOWN });
   const figures = useEmployeeFigures();
   const footRows = React.useMemo((): readonly DataGridFootRow[] => footer(figures), [footer, figures]);

@@ -1,3 +1,4 @@
+import { MobileProductLineRowSchema } from "@repo/contracts/showcase/mobile";
 import {
   CurrencyFormatSpecSchema,
   formatCurrencyValue,
@@ -23,18 +24,7 @@ import {
 } from "../../application/showcase-datasets";
 import { useServerGrid } from "./data-grid-sample";
 
-/**
- * A made-up product line as the API sends one (`mobile-product-lines`): revenue in sen (integer minor units), the
- * margin in percent, the last update in epoch ms.
- */
-const PRODUCT_LINE_ROWS = z.object({
-  id: z.string(),
-  product: z.string(),
-  revenueSen: z.number(),
-  marginPercent: z.number(),
-  updatedAt: z.number(),
-});
-type ProductLine = z.output<typeof PRODUCT_LINE_ROWS>;
+type ProductLine = z.output<typeof MobileProductLineRowSchema>;
 
 /** All four lines on one page. */
 const PAGE_SIZE = 20;
@@ -122,7 +112,7 @@ export function revenueFooter(figures: ReadonlyMap<string, number>): readonly Da
 export function DataGrid35Example(): React.JSX.Element {
   const timeZone = useGridTimeZone();
   const columns = React.useMemo((): ColumnDef<DataGridFeatures, ProductLine>[] => columnsFor(timeZone), [timeZone]);
-  const source = useShowcaseDatasetSource(LINES_DATASET, PRODUCT_LINE_ROWS);
+  const source = useShowcaseDatasetSource(LINES_DATASET, MobileProductLineRowSchema);
   const grid = useServerGrid({ source, columns, getRowId: lineId, pageSize: PAGE_SIZE });
   const figures = useShowcaseDatasetFigures(LINES_DATASET, REVENUE);
   const footer = React.useMemo((): readonly DataGridFootRow[] => revenueFooter(figures), [figures]);

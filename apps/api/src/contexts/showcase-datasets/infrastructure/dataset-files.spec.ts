@@ -1,4 +1,22 @@
 import { TeamMemberRowSchema, WHOLESALE_APPLICATION_COUNT, WholesaleLineRowSchema } from "@repo/contracts/showcase";
+import {
+  MobileApprovalRowSchema,
+  MobileControlRowSchema,
+  MobileCustomerRowSchema,
+  MobileEmployeeRowSchema,
+  MobileFileRowSchema,
+  MobileInvoiceRowSchema,
+  MobileLogRowSchema,
+  MobileMetricRowSchema,
+  MobileOrderRowSchema,
+  MobileOrgNodeRowSchema,
+  MobilePersonRowSchema,
+  MobilePricedOrderRowSchema,
+  MobileProductLineRowSchema,
+  MobileProductRowSchema,
+  MobileSectionRowSchema,
+  MobileStaffRowSchema,
+} from "@repo/contracts/showcase/mobile";
 
 import { withVisitFigures } from "../domain/service-visit-plan.js";
 // The stored datasets themselves: every file of data/ loads, every size of it is served, its allow-list makes a grid
@@ -121,6 +139,32 @@ describe("the stored showcase datasets", () => {
     const members = await repository.find("team-members-2000");
 
     expect(members?.dataset.rows().map((row) => TeamMemberRowSchema.parse(row))).toHaveLength(2000);
+  });
+
+  it.each([
+    ["mobile-approvals", MobileApprovalRowSchema],
+    ["mobile-controls", MobileControlRowSchema],
+    ["mobile-customers", MobileCustomerRowSchema],
+    ["mobile-employees", MobileEmployeeRowSchema],
+    ["mobile-files", MobileFileRowSchema],
+    ["mobile-invoices", MobileInvoiceRowSchema],
+    ["mobile-log-rows", MobileLogRowSchema],
+    ["mobile-many-sections", MobileSectionRowSchema],
+    ["mobile-metrics", MobileMetricRowSchema],
+    ["mobile-orders", MobileOrderRowSchema],
+    ["mobile-org", MobileOrgNodeRowSchema],
+    ["mobile-people", MobilePersonRowSchema],
+    ["mobile-priced-orders", MobilePricedOrderRowSchema],
+    ["mobile-product-lines", MobileProductLineRowSchema],
+    ["mobile-products", MobileProductRowSchema],
+    ["mobile-sections", MobileSectionRowSchema],
+    ["mobile-staff", MobileStaffRowSchema],
+  ])("hold rows of %s the phone's schema reads, from @repo/contracts/showcase/mobile", async (id, schema) => {
+    const stored = await repository.find(id);
+    const rows = stored?.dataset.rows() ?? [];
+
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) expect(schema.safeParse(row).success, id).toBe(true);
   });
 
   it("are the datasets of the showcase, each with its pinned fingerprint", async () => {

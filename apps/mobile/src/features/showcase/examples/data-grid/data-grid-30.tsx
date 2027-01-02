@@ -1,4 +1,5 @@
 import type { GridFilterGroup, GridQuery } from "@repo/contracts";
+import { MobileOrgNodeRowSchema } from "@repo/contracts/showcase/mobile";
 import type { GridQueryPort } from "@repo/ui-kit-logic";
 import { Badge } from "@repo/ui-native/components/badge";
 import { DataGrid, DataGridContainer, DataGridTable } from "@repo/ui-native/components/data-grid";
@@ -10,7 +11,7 @@ import { Text, View } from "react-native";
 
 import { useShowcaseDatasetSource } from "../../application/showcase-datasets";
 import { useServerGrid } from "./data-grid-sample";
-import { ORG_DATASET, ORG_ROWS, type OrgNode } from "./data-grid-sample-records";
+import { ORG_DATASET, type OrgNode } from "./data-grid-sample-records";
 
 const WIDTH = { name: 240, kind: 120, role: 150 } satisfies Record<string, number>;
 const PAGE_SIZE = 4;
@@ -125,7 +126,7 @@ function nodeId(node: OrgNode): string {
 // departments only.
 export function DataGrid30Example(): React.JSX.Element {
   const [expanded, setExpanded] = React.useState<ExpandedState>({});
-  const source = useShowcaseDatasetSource(ORG_DATASET, ORG_ROWS);
+  const source = useShowcaseDatasetSource(ORG_DATASET, MobileOrgNodeRowSchema);
   const branches = useBranches(source, expanded);
   const options = React.useMemo(
     () => ({

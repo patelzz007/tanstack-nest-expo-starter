@@ -1,3 +1,4 @@
+import { MobilePersonRowSchema } from "@repo/contracts/showcase/mobile";
 import { Button } from "@repo/ui-native/components/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@repo/ui-native/components/card";
 import { DataGrid, DataGridTable } from "@repo/ui-native/components/data-grid";
@@ -17,7 +18,7 @@ import {
   useServerGrid,
   type PersonColumns,
 } from "./data-grid-sample";
-import { DATA_GRID_SAMPLE_PERSON_ROWS, getDataGridSamplePersonId } from "./data-grid-sample-people";
+import { getDataGridSamplePersonId } from "./data-grid-sample-people";
 
 const header: PersonColumns[number]["header"] = ({ column }) => <DataGridColumnHeader column={column} />;
 
@@ -49,7 +50,7 @@ export const NEW_USER = {
 // The grid in a Card: a title and an Add user action in its header, the pager in its footer. Add user is the API's add
 // command; the grid reads its rows again, and the new user shows in the server's order.
 export function DataGrid19Example(): React.JSX.Element {
-  const source = useShowcaseDatasetSource(USERS_DATASET, DATA_GRID_SAMPLE_PERSON_ROWS);
+  const source = useShowcaseDatasetSource(USERS_DATASET, MobilePersonRowSchema);
   const grid = useServerGrid({ source, columns: COLUMNS, getRowId: getDataGridSamplePersonId, sorting: INITIAL_SORTING });
   const toast = useToast();
   const write = useShowcaseWrite();

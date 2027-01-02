@@ -1,8 +1,9 @@
+import { MobileSectionRowSchema } from "@repo/contracts/showcase/mobile";
 import { DataTable, type DataTableFilter } from "@repo/ui-native/components/data-table";
 import * as React from "react";
 
 import { useShowcaseTable } from "../showcase-table-source";
-import { SECTION_COLUMNS, SECTION_ROWS, sectionId, STATUS_FILTER } from "./data-table-sample";
+import { SECTION_COLUMNS, sectionId, STATUS_FILTER } from "./data-table-sample";
 
 const PAGE_SIZE = 20;
 const FILTERS: readonly DataTableFilter[] = [STATUS_FILTER];
@@ -10,7 +11,7 @@ const FILTERS: readonly DataTableFilter[] = [STATUS_FILTER];
 // One list that grows: each "Load more" asks the API for the page after the last, by its cursor. A sort, a filter or
 // a search starts the list again from its first page.
 export function DataTable13Example(): React.JSX.Element {
-  const { source, facets } = useShowcaseTable("mobile-many-sections", SECTION_ROWS);
+  const { source, facets } = useShowcaseTable("mobile-many-sections", MobileSectionRowSchema);
   return (
     <DataTable
       source={source}

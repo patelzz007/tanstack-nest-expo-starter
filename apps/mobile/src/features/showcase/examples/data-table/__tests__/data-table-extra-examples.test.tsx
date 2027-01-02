@@ -1,3 +1,4 @@
+import { MobileApprovalRowSchema, MobileControlRowSchema, MobileCustomerRowSchema } from "@repo/contracts/showcase/mobile";
 import { fireEvent, screen } from "@testing-library/react-native";
 
 import { type ShowcaseApiRecord, storedRows } from "../../../../../../test/fake-showcase-api";
@@ -13,21 +14,22 @@ import {
 import { CONTROL_COLUMNS, controlLook, DataTableExtraE10Example, evidenceText, reviewChange } from "../data-table-extra-e10";
 import {
   type ExtraApproval,
-  ExtraApprovalSchema,
   EXTRA_AS_OF_MS,
   type ExtraControl,
-  ExtraControlSchema,
   type ExtraCustomer,
-  ExtraCustomerSchema,
   extraDateText,
   extraInstantText,
   extraMoneyText,
 } from "../data-table-extra-sample";
 
 /** The rows the API holds for each example, read through the example's own schema. */
-const CUSTOMERS: readonly ExtraCustomer[] = (storedRows("mobile-customers") ?? []).map((row) => ExtraCustomerSchema.parse(row));
-const APPROVALS: readonly ExtraApproval[] = (storedRows("mobile-approvals") ?? []).map((row) => ExtraApprovalSchema.parse(row));
-const CONTROLS: readonly ExtraControl[] = (storedRows("mobile-controls") ?? []).map((row) => ExtraControlSchema.parse(row));
+const CUSTOMERS: readonly ExtraCustomer[] = (storedRows("mobile-customers") ?? []).map((row) =>
+  MobileCustomerRowSchema.parse(row),
+);
+const APPROVALS: readonly ExtraApproval[] = (storedRows("mobile-approvals") ?? []).map((row) =>
+  MobileApprovalRowSchema.parse(row),
+);
+const CONTROLS: readonly ExtraControl[] = (storedRows("mobile-controls") ?? []).map((row) => MobileControlRowSchema.parse(row));
 
 /** The first item of a list a test needs to exist. */
 function firstOf<T>(list: readonly T[]): T {

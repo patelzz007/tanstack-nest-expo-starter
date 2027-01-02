@@ -1,3 +1,4 @@
+import { MobileEmployeeRowSchema } from "@repo/contracts/showcase/mobile";
 import { Button } from "@repo/ui-native/components/button";
 import { DataGrid, DataGridContainer, DataGridTable } from "@repo/ui-native/components/data-grid";
 import { DataGridPagination, DataGridRowPin } from "@repo/ui-native/components/data-grid-parts";
@@ -8,7 +9,7 @@ import { Text, View } from "react-native";
 
 import { useShowcaseDatasetSource } from "../../application/showcase-datasets";
 import { EmployeeBalanceCell, EmployeeCell, EmployeeStatusCell, useServerGrid, type EmployeeColumns } from "./data-grid-sample";
-import { EMPLOYEE_ROWS, EMPLOYEES_12_DATASET, employeeId } from "./data-grid-sample-records";
+import { EMPLOYEES_12_DATASET, employeeId } from "./data-grid-sample-records";
 
 const WIDTH = { pin: 44, person: 200, status: 110, balance: 120 } satisfies Record<string, number>;
 const PAGE_SIZE = 5;
@@ -27,7 +28,7 @@ const LAYOUT: DataGridTableLayout = { rowsPinnable: true };
 // row's id and the row sits above its page whenever that page is on screen (the phone holds no other page's rows).
 export function DataGrid29Example(): React.JSX.Element {
   const [rowPinning, setRowPinning] = React.useState<RowPinningState>(NO_PINS);
-  const source = useShowcaseDatasetSource(EMPLOYEES_12_DATASET, EMPLOYEE_ROWS);
+  const source = useShowcaseDatasetSource(EMPLOYEES_12_DATASET, MobileEmployeeRowSchema);
   const options = React.useMemo(
     () => ({ keepPinnedRows: false, state: { rowPinning }, onRowPinningChange: setRowPinning }),
     [rowPinning],

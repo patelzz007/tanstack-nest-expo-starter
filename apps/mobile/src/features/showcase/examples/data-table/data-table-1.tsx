@@ -1,18 +1,11 @@
+import { MobileInvoiceRowSchema } from "@repo/contracts/showcase/mobile";
 import { DataTable, type DataTableColumn, type DataTableFilter } from "@repo/ui-native/components/data-table";
 import * as React from "react";
 import { z } from "zod";
 
 import { useShowcaseTable } from "../showcase-table-source";
 
-/** An invoice as this example reads it from the API (`mobile-invoices`), which sorts, filters, searches and pages. */
-const INVOICE_ROWS = z.object({
-  id: z.string(),
-  merchant: z.string(),
-  status: z.enum(["paid", "pending", "overdue"]),
-  amount: z.string(),
-});
-
-type Invoice = z.output<typeof INVOICE_ROWS>;
+type Invoice = z.output<typeof MobileInvoiceRowSchema>;
 
 // Module constants: a new array per render would reset the table's state.
 const COLUMNS: readonly DataTableColumn<Invoice>[] = [
@@ -43,7 +36,7 @@ function invoiceId(row: Invoice): string {
 
 // The API searches the invoice and the merchant, and filters by status: the table sends what the reader asks for.
 export function DataTable1Example(): React.JSX.Element {
-  const { source, facets } = useShowcaseTable("mobile-invoices", INVOICE_ROWS);
+  const { source, facets } = useShowcaseTable("mobile-invoices", MobileInvoiceRowSchema);
   return (
     <DataTable
       source={source}

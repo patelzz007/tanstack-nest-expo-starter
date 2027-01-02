@@ -4,6 +4,17 @@
 // The rows live in the API (`mobile-*` datasets, #51), which sorts, filters, searches and pages them; here are only
 // their schemas (how a row from the API is read) and how their values read.
 
+import {
+  type MobileEmployeeRow,
+  type MobileEmployeeStatus,
+  type MobileLogRow,
+  MobileMetricRowSchema,
+  type MobileOrderItem,
+  type MobileOrderRow,
+  type MobileOrderStatus,
+  type MobileOrgNodeRow,
+  type MobileProductRow,
+} from "@repo/contracts/showcase/mobile";
 import { CurrencyFormatSpecSchema, formatCurrencyValue, formatResultText } from "@repo/ui-kit-logic";
 import { z } from "zod";
 
@@ -14,20 +25,10 @@ import type { NonEmpty } from "../example-support";
 
 export const EMPLOYEE_STATUSES: NonEmpty<EmployeeStatus> = ["Active", "Inactive", "Pending", "Blocked"];
 
-const MobileEmployeeStatusSchema = z.enum(["Active", "Inactive", "Pending", "Blocked"]);
-export type EmployeeStatus = z.output<typeof MobileEmployeeStatusSchema>;
+export type EmployeeStatus = MobileEmployeeStatus;
 
-/** An employee as the API sends one (`mobile-employees`, 48 of them; `mobile-employees-12`, the first 12). */
-export const EMPLOYEE_ROWS = z.object({
-  id: z.string(),
-  name: z.string(),
-  email: z.string(),
-  role: z.string(),
-  status: MobileEmployeeStatusSchema,
-  balance: z.number(),
-  transactions: z.number(),
-});
-export type Employee = z.output<typeof EMPLOYEE_ROWS>;
+/** An employee as the API sends one (`mobile-employees`, 48 of them, and its copies). */
+export type Employee = MobileEmployeeRow;
 
 /** All 48 employees: the server-side example's. */
 export const EMPLOYEES_DATASET = "mobile-employees";
@@ -81,46 +82,19 @@ export function summaryOf(figures: ReadonlyMap<string, number>, field: string): 
 
 // ── Orders ─────────────────────────────────────────────────────────────────
 
-const OrderItemSchema = z.object({
-  id: z.string(),
-  product: z.string(),
-  category: z.string(),
-  price: z.number(),
-  quantity: z.number(),
-});
-export type OrderItem = z.output<typeof OrderItemSchema>;
+export type OrderItem = MobileOrderItem;
 
-const MobileOrderStatusSchema = z.enum(["Paid", "Shipped", "Pending", "Refunded"]);
-export type OrderStatus = z.output<typeof MobileOrderStatusSchema>;
+export type OrderStatus = MobileOrderStatus;
 
 /** An order as the API sends one (`mobile-orders`): its line items ride along, its total is the server's. */
-export const ORDER_ROWS = z.object({
-  id: z.string(),
-  number: z.string(),
-  customer: z.string(),
-  status: MobileOrderStatusSchema,
-  items: z.array(OrderItemSchema),
-  total: z.number(),
-});
-export type Order = z.output<typeof ORDER_ROWS>;
+export type Order = MobileOrderRow;
 
 export const ORDERS_DATASET = "mobile-orders";
 
 // ── A department tree ──────────────────────────────────────────────────────
 
-/**
- * One node of the organisation as the API sends it (`mobile-org`): a row with its parent's id (`null` for a
- * department) and how many children it has, so a branch is a query for the rows whose parent it is.
- */
-export const ORG_ROWS = z.object({
-  id: z.string(),
-  name: z.string(),
-  kind: z.enum(["department", "team", "member"]),
-  role: z.string().nullable(),
-  parentId: z.string().nullable(),
-  children: z.number(),
-});
-export type OrgNode = z.output<typeof ORG_ROWS>;
+/** One node of the organisation (`mobile-org`), with its parent's id and how many children it has. */
+export type OrgNode = MobileOrgNodeRow;
 
 export const ORG_DATASET = "mobile-org";
 
@@ -129,14 +103,7 @@ export const ORG_DATASET = "mobile-org";
 export type ProductStatus = "In stock" | "Low stock" | "Sold out";
 
 /** A product as the API sends one (`mobile-products`); its name, stock and price can be changed. */
-export const PRODUCT_ROWS = z.object({
-  id: z.string(),
-  sku: z.string(),
-  name: z.string(),
-  stock: z.number(),
-  price: z.number(),
-});
-export type Product = z.output<typeof PRODUCT_ROWS>;
+export type Product = MobileProductRow;
 
 export const PRODUCTS_DATASET = "mobile-products";
 
@@ -156,15 +123,8 @@ export function parseCount(raw: string): number | undefined {
 
 // ── Long lists ─────────────────────────────────────────────────────────────
 
-/** A numbered row of a long list as the API sends one (`mobile-log-rows`, 200; `mobile-log-rows-60`, the feed's). */
-export const LOG_ROWS = z.object({
-  id: z.string(),
-  index: z.number(),
-  name: z.string(),
-  email: z.string(),
-  balance: z.number(),
-});
-export type LogRow = z.output<typeof LOG_ROWS>;
+/** A numbered row of a long list (`mobile-log-rows`, 200; `mobile-log-rows-60`, the feed's). */
+export type LogRow = MobileLogRow;
 
 export const LOG_ROWS_DATASET = "mobile-log-rows";
 export const FEED_DATASET = "mobile-log-rows-60";
@@ -191,15 +151,12 @@ export interface MetricRow {
   readonly metrics: readonly number[];
 }
 
-const MetricRowBaseSchema = z.object({ id: z.string(), index: z.number() });
-const MetricValueSchema = z.number();
-
 /** Reads a row of `mobile-metrics` (1,000 rows by 36 metrics) into its position and its metrics. */
 export const METRIC_ROWS: ShowcaseRowParser<MetricRow> = {
-  parse: (row): MetricRow => ({
-    ...MetricRowBaseSchema.parse(row),
-    metrics: METRIC_FIELDS.map((field: string): number => MetricValueSchema.parse(row[field])),
-  }),
+  parse: (row): MetricRow => {
+    const { id, index } = MobileMetricRowSchema.parse(row);
+    return { id, index, metrics: METRIC_FIELDS.map((field: string): number => z.number().parse(row[field])) };
+  },
 };
 
 export const METRICS_DATASET = "mobile-metrics";

@@ -2,35 +2,22 @@
 // are the API's (`mobile-people`, #51); here is how one is read and how its values look.
 // Sample data only: avatars come from Unsplash (as the kanban examples' do), and countries render as emoji flags.
 
+import {
+  type MobileCountry,
+  type MobilePersonAvailability,
+  type MobilePersonRow,
+  type MobilePersonStatus,
+} from "@repo/contracts/showcase/mobile";
 import { CurrencyFormatSpecSchema, formatCurrencyValue, formatResultText } from "@repo/ui-kit-logic";
-import { z } from "zod";
 
-const AvailabilitySchema = z.enum(["online", "away", "busy", "offline"]);
-export type DataGridSampleAvailability = z.output<typeof AvailabilitySchema>;
+export type DataGridSampleAvailability = MobilePersonAvailability;
 
-const StatusSchema = z.enum(["active", "inactive"]);
-export type DataGridSampleStatus = z.output<typeof StatusSchema>;
+export type DataGridSampleStatus = MobilePersonStatus;
 
-const CountrySchema = z.enum(["us", "gb", "ca", "au", "de", "my", "es", "jp", "fr", "it", "br", "in"]);
-export type DataGridSampleCountry = z.output<typeof CountrySchema>;
+export type DataGridSampleCountry = MobileCountry;
 
-/** A person as the API sends one (`mobile-people`). A module constant: the read port is made once per schema. */
-export const DATA_GRID_SAMPLE_PERSON_ROWS = z.object({
-  id: z.string(),
-  name: z.string(),
-  availability: AvailabilitySchema,
-  avatar: z.string(),
-  status: StatusSchema,
-  flag: CountrySchema,
-  email: z.string(),
-  company: z.string(),
-  role: z.string(),
-  joined: z.string(),
-  location: z.string(),
-  balance: z.number(),
-  details: z.string(),
-});
-export type DataGridSamplePerson = z.output<typeof DATA_GRID_SAMPLE_PERSON_ROWS>;
+/** A person as the API sends one (`mobile-people`), read by `MobilePersonRowSchema` of @repo/contracts. */
+export type DataGridSamplePerson = MobilePersonRow;
 
 /** The people live in the API: it sorts, filters, searches and pages them (#51). */
 export const DATA_GRID_SAMPLE_PEOPLE_DATASET = "mobile-people";

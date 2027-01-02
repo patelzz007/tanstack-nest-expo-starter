@@ -1,3 +1,4 @@
+import { MobileOrderRowSchema } from "@repo/contracts/showcase/mobile";
 import { Badge } from "@repo/ui-native/components/badge";
 import { DataGrid, DataGridContainer, DataGridTable } from "@repo/ui-native/components/data-grid";
 import { DataGridColumnHeader, DataGridPagination, DataGridRowExpand } from "@repo/ui-native/components/data-grid-parts";
@@ -8,7 +9,7 @@ import { Text, View } from "react-native";
 
 import { useShowcaseDatasetSource } from "../../application/showcase-datasets";
 import { useServerGrid } from "./data-grid-sample";
-import { formatUsd, ORDER_ROWS, ORDERS_DATASET, type Order, type OrderItem, type OrderStatus } from "./data-grid-sample-records";
+import { formatUsd, ORDERS_DATASET, type Order, type OrderItem, type OrderStatus } from "./data-grid-sample-records";
 
 const STATUS_TONES: Readonly<Record<OrderStatus, "success" | "info" | "warning" | "neutral">> = {
   Paid: "success",
@@ -137,7 +138,7 @@ const OPTIONS = { getRowCanExpand: (): boolean => true };
 
 // Orders from the API (sorted and paged there), each opening into a grid of the line items that came with it.
 export function DataGrid9Example(): React.JSX.Element {
-  const source = useShowcaseDatasetSource(ORDERS_DATASET, ORDER_ROWS);
+  const source = useShowcaseDatasetSource(ORDERS_DATASET, MobileOrderRowSchema);
   const grid = useServerGrid({ source, columns: COLUMNS, getRowId: orderId, pageSize: ORDERS_PAGE_SIZE, options: OPTIONS });
   return (
     <DataGrid table={grid.table} recordCount={grid.recordCount} isLoading={grid.isLoading}>

@@ -4,6 +4,7 @@
 // its remove command.
 
 import type { GridFacets, GridFilterGroup } from "@repo/contracts";
+import { MobileEmployeeRowSchema } from "@repo/contracts/showcase/mobile";
 import type { GridFacetPort } from "@repo/ui-kit-logic";
 import { Badge } from "@repo/ui-native/components/badge";
 import { DataGrid, DataGridTable } from "@repo/ui-native/components/data-grid";
@@ -29,7 +30,6 @@ import { useShowcaseWrite } from "../../application/showcase-datasets";
 import { changeShowcaseRows, useShowcaseTable } from "../showcase-table-source";
 import { EmployeeBalanceCell, EmployeeCell, EmployeeStatusCell, useServerGrid, type EmployeeColumns } from "./data-grid-sample";
 import {
-  EMPLOYEE_ROWS,
   EMPLOYEE_STATUSES,
   EMPLOYEES_CRUD_DATASET,
   employeeId,
@@ -192,7 +192,7 @@ function employeeColumns(act: RowMenuProps["onAction"]): EmployeeColumns {
 
 /** The admin list: its own rows, search, status filter, selection and row actions; `frame` lays them out. */
 export function CrudGrid({ layout, frame }: CrudGridProps): React.JSX.Element {
-  const { source, facets, commands } = useShowcaseTable(EMPLOYEES_CRUD_DATASET, EMPLOYEE_ROWS);
+  const { source, facets, commands } = useShowcaseTable(EMPLOYEES_CRUD_DATASET, MobileEmployeeRowSchema);
   const write = useShowcaseWrite();
   const [search, setSearch] = React.useState("");
   const [statuses, setStatuses] = React.useState<readonly EmployeeStatus[]>([]);

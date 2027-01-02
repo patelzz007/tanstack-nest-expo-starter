@@ -4,6 +4,7 @@
 // every card. The API sorts, filters and pages the controls.
 
 import type { GridFilterGroup, ShowcaseCellValue } from "@repo/contracts";
+import { MobileControlRowSchema } from "@repo/contracts/showcase/mobile";
 import type { DataTableSorting } from "@repo/ui-kit-logic";
 import { Badge, type BadgeTone } from "@repo/ui-native/components/badge";
 import {
@@ -22,13 +23,7 @@ import { View } from "react-native";
 
 import { useToast } from "../../../../providers/toast";
 import { changeShowcaseRows, useShowcaseTable } from "../showcase-table-source";
-import {
-  type ExtraControl,
-  EXTRA_AS_OF_MS,
-  ExtraControlSchema,
-  extraDateText,
-  extraInstantText,
-} from "./data-table-extra-sample";
+import { type ExtraControl, EXTRA_AS_OF_MS, extraDateText, extraInstantText } from "./data-table-extra-sample";
 
 const CONTROLS_DATASET = "mobile-controls";
 const PAGE_SIZE = 5;
@@ -139,7 +134,7 @@ function controlCard(timeZone: string): (row: ExtraControl, actions: readonly Da
 export function DataTableExtraE10Example(): React.JSX.Element {
   const timeZone = useGridTimeZone();
   const toast = useToast();
-  const { source, facets, commands } = useShowcaseTable(CONTROLS_DATASET, ExtraControlSchema);
+  const { source, facets, commands } = useShowcaseTable(CONTROLS_DATASET, MobileControlRowSchema);
   const [overdueOnly, setOverdueOnly] = React.useState(false);
   const renderCard = React.useMemo(() => controlCard(timeZone), [timeZone]);
   const actions = React.useMemo(

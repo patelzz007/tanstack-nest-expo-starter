@@ -1,4 +1,5 @@
 import type { GridFilterGroup } from "@repo/contracts";
+import { MobileEmployeeRowSchema } from "@repo/contracts/showcase/mobile";
 import { DataGrid, DataGridContainer, DataGridTable } from "@repo/ui-native/components/data-grid";
 import { DataGridColumnHeader, DataGridPagination } from "@repo/ui-native/components/data-grid-parts";
 import { DropdownMenu, type DropdownMenuItemData } from "@repo/ui-native/components/dropdown-menu";
@@ -9,7 +10,7 @@ import { Text, View } from "react-native";
 
 import { useShowcaseDatasetSource } from "../../application/showcase-datasets";
 import { EmployeeBalanceCell, EmployeeCell, EmployeeStatusCell, useServerGrid, type EmployeeColumns } from "./data-grid-sample";
-import { EMPLOYEE_ROWS, EMPLOYEE_STATUSES, EMPLOYEES_DATASET, employeeId, type EmployeeStatus } from "./data-grid-sample-records";
+import { EMPLOYEE_STATUSES, EMPLOYEES_DATASET, employeeId, type EmployeeStatus } from "./data-grid-sample-records";
 
 const WIDTH = { person: 200, status: 110, balance: 120 } satisfies Record<string, number>;
 const PAGE_SIZE = 5;
@@ -46,7 +47,7 @@ export function DataGrid34Example(): React.JSX.Element {
   const [search, setSearch] = React.useState("");
   const [status, setStatus] = React.useState<EmployeeStatus | null>(null);
   const filter = statusFilter(status);
-  const source = useShowcaseDatasetSource(EMPLOYEES_DATASET, EMPLOYEE_ROWS);
+  const source = useShowcaseDatasetSource(EMPLOYEES_DATASET, MobileEmployeeRowSchema);
   const grid = useServerGrid({ source, columns: COLUMNS, getRowId: employeeId, pageSize: PAGE_SIZE, search, filter });
   const { sorting, pagination } = grid;
   const queryText = JSON.stringify(dataGridQueryOf({ sorting, pagination, globalFilter: search, filter }));

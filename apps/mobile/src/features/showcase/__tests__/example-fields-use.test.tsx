@@ -1,3 +1,4 @@
+import { MobilePersonRowSchema } from "@repo/contracts/showcase/mobile";
 import type { FilterOperator } from "@repo/ui-kit-logic";
 import { DEFAULT_FILTER_LABELS, type FilterBarEditorProps, type FilterBarField } from "@repo/ui-native/lib/filters";
 import type { UploadFile } from "@repo/ui-native/lib/use-file-upload";
@@ -10,7 +11,6 @@ import { GroupAndDot } from "../examples/cascader/cascader-19";
 import { PersonSummary } from "../examples/data-grid/data-grid-sample";
 import {
   DATA_GRID_SAMPLE_PEOPLE_DATASET,
-  DATA_GRID_SAMPLE_PERSON_ROWS,
   type DataGridSamplePerson,
   getDataGridSampleInitials,
 } from "../examples/data-grid/data-grid-sample-people";
@@ -43,7 +43,7 @@ function firstSamplePerson(): DataGridSamplePerson {
   if (row === undefined) {
     throw new Error("The data grid samples list no people.");
   }
-  return DATA_GRID_SAMPLE_PERSON_ROWS.parse(row);
+  return MobilePersonRowSchema.parse(row);
 }
 
 function editorProps(field: FilterBarField): FilterBarEditorProps {

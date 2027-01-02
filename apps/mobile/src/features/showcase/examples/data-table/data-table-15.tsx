@@ -1,3 +1,4 @@
+import { MobilePricedOrderRowSchema } from "@repo/contracts/showcase/mobile";
 import {
   CurrencyFormatSpecSchema,
   formatCurrencyValue,
@@ -16,21 +17,7 @@ import { z } from "zod";
 
 import { useShowcaseTable } from "../showcase-table-source";
 
-/**
- * A made-up order, as the API (`mobile-priced-orders`) holds it: money in sen (integer minor units, `null` while the
- * order is still being priced), the discount in percent, the time it was placed in epoch milliseconds. The first was
- * placed at 1:00 on 1 January 2027 in Kuala Lumpur, which is still 31 December 2026 in New York: each reader sees it
- * on their own phone's clock.
- */
-const ORDER_ROWS = z.object({
-  id: z.string(),
-  customer: z.string(),
-  totalSen: z.number().int().nullable(),
-  discount: z.number(),
-  placedAt: z.number().int(),
-});
-
-type Order = z.output<typeof ORDER_ROWS>;
+type Order = z.output<typeof MobilePricedOrderRowSchema>;
 
 /** An order's id, which the table tracks rows by. */
 function orderId(row: Order): string {
@@ -93,7 +80,7 @@ function columnsFor(timeZone: string): readonly DataTableColumn<Order>[] {
 export function DataTable15Example(): React.JSX.Element {
   const timeZone = useGridTimeZone();
   const columns = React.useMemo((): readonly DataTableColumn<Order>[] => columnsFor(timeZone), [timeZone]);
-  const { source } = useShowcaseTable("mobile-priced-orders", ORDER_ROWS);
+  const { source } = useShowcaseTable("mobile-priced-orders", MobilePricedOrderRowSchema);
   return (
     <DataTable
       source={source}

@@ -1,3 +1,4 @@
+import { MobileProductRowSchema } from "@repo/contracts/showcase/mobile";
 import { gridTransactionCommand } from "@repo/ui-kit-logic";
 import { Badge } from "@repo/ui-native/components/badge";
 import { DataGrid, DataGridContainer, DataGridTable } from "@repo/ui-native/components/data-grid";
@@ -18,7 +19,6 @@ import { useServerGrid } from "./data-grid-sample";
 import {
   formatUsd,
   parseCount,
-  PRODUCT_ROWS,
   PRODUCTS_DATASET,
   productStatus,
   type Product,
@@ -116,7 +116,7 @@ function readClipboard(): Promise<string> {
 // A product sheet from the API: tap a cell, long-press another to select the block, then copy, paste, fill, clear or
 // edit it. Each change is one transaction to the API, and the sheet reads the rows again when it lands.
 export function DataGrid31Example(): React.JSX.Element {
-  const { source, commands } = useShowcaseTable(PRODUCTS_DATASET, PRODUCT_ROWS);
+  const { source, commands } = useShowcaseTable(PRODUCTS_DATASET, MobileProductRowSchema);
   const grid = useServerGrid({ source, columns: COLUMNS, getRowId: productId, pageSize: PAGE_SIZE });
   const [log, setLog] = React.useState("Tap a cell to start.");
   const change = React.useCallback(

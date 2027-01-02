@@ -3,6 +3,7 @@
 // requests (pending or escalated) it reaches, so a request already decided never changes by accident, and their
 // new status is sent to the API (`mobile-approvals`), which also sorts, filters and pages the queue.
 
+import { MobileApprovalRowSchema } from "@repo/contracts/showcase/mobile";
 import type { DataTableCheckboxConfig } from "@repo/ui-kit-logic";
 import { Badge, type BadgeTone } from "@repo/ui-native/components/badge";
 import {
@@ -20,7 +21,7 @@ import * as React from "react";
 
 import { useToast } from "../../../../providers/toast";
 import { changeShowcaseRows, useShowcaseBulkTarget, useShowcaseTable } from "../showcase-table-source";
-import { type ExtraApproval, ExtraApprovalSchema, extraDateText, extraMoneyText } from "./data-table-extra-sample";
+import { type ExtraApproval, extraDateText, extraMoneyText } from "./data-table-extra-sample";
 
 const APPROVALS_DATASET = "mobile-approvals";
 const PAGE_SIZE = 5;
@@ -124,7 +125,7 @@ function renderRequestCard(row: ExtraApproval, actions: readonly DataTableBoundA
 
 export function DataTableExtraE08Example(): React.JSX.Element {
   const toast = useToast();
-  const { source, facets, commands } = useShowcaseTable(APPROVALS_DATASET, ExtraApprovalSchema);
+  const { source, facets, commands } = useShowcaseTable(APPROVALS_DATASET, MobileApprovalRowSchema);
   const target = useShowcaseBulkTarget(source, requestId);
   const { rowsOf } = target;
   const decide = React.useCallback(
