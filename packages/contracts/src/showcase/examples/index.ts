@@ -4,6 +4,7 @@
 /** The catalogue these datasets belong to, as a dataset's `scenario.catalogue` names it. */
 export const SHOWCASE_EXAMPLES_CATALOGUE = "example";
 
+export * from "./background-jobs.js";
 export * from "./cohort-retention.js";
 export * from "./crm-employees.js";
 export * from "./deployments.js";

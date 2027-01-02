@@ -259,6 +259,10 @@ export type ShowcaseVisitRelease = z.infer<typeof ShowcaseVisitReleaseSchema>;
 export const ShowcaseVisitsReleasedSchema = z.strictObject({ released: z.int().min(0) });
 export type ShowcaseVisitsReleased = z.infer<typeof ShowcaseVisitsReleasedSchema>;
 
+/** A tick of a job queue: the jobs it moved on, started or finished, each with its new version. */
+export const ShowcaseJobsAdvancedSchema = z.strictObject({ jobs: z.array(ShowcaseRowVersionSchema) });
+export type ShowcaseJobsAdvanced = z.infer<typeof ShowcaseJobsAdvancedSchema>;
+
 /** The windows a service-level objective's level may be measured over. */
 export const ShowcaseSloWindowSchema = z.enum(["7d", "28d", "30d", "90d"]);
 export type ShowcaseSloWindow = z.infer<typeof ShowcaseSloWindowSchema>;

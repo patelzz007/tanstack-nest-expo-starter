@@ -21,6 +21,7 @@ import {
 import {
   ShowcaseDatasetMetaSchema,
   ShowcaseDatasetParamsSchema,
+  ShowcaseJobsAdvancedSchema,
   ShowcaseRowAddSchema,
   ShowcaseRowChangeSchema,
   ShowcaseRowCopySchema,
@@ -264,6 +265,25 @@ export const gridContract = {
       path: "/showcase-datasets/:id/visits/release",
       input: { params: ShowcaseDatasetParamsSchema, body: ShowcaseVisitReleaseSchema },
       output: item(ShowcaseVisitsReleasedSchema),
+      queueable: false,
+    }),
+    /**
+     * One tick of a job queue (a dataset of jobs only): each running job moves on, finishing at 100, and the first
+     * queued job starts when none was running. Answers the jobs it changed. Held in memory until the API restarts.
+     */
+    advanceJobs: defineHttp({
+      method: "POST",
+      path: "/showcase-datasets/:id/jobs/advance",
+      input: { params: ShowcaseDatasetParamsSchema },
+      output: item(ShowcaseJobsAdvancedSchema),
+      queueable: false,
+    }),
+    /** Puts a failed job back in its queue from the start. Answers the job's version. */
+    retryJob: defineHttp({
+      method: "POST",
+      path: "/showcase-datasets/:id/jobs/:rowId/retry",
+      input: { params: ShowcaseRowParamsSchema },
+      output: item(ShowcaseRowVersionSchema),
       queueable: false,
     }),
   },

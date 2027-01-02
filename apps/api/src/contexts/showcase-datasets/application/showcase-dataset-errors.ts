@@ -10,7 +10,9 @@ export type ShowcaseDatasetFailure =
   | "count-conflict"
   | "not-ordered"
   | "move-rejected"
-  | "place-rejected";
+  | "place-rejected"
+  | "not-a-job-queue"
+  | "job-not-failed";
 
 /** A use case that cannot be carried out. Nothing changed when it is thrown. */
 export class ShowcaseDatasetUseCaseError extends Error {
@@ -97,6 +99,20 @@ export class DatasetNotOrderedError extends ShowcaseDatasetUseCaseError {
 export class DatasetPlaceRejectedError extends ShowcaseDatasetUseCaseError {
   public constructor(public readonly issue: string) {
     super("place-rejected", "The row cannot go there");
+  }
+}
+
+/** A tick or a retry of a dataset that holds no job queue. */
+export class DatasetNotAJobQueueError extends ShowcaseDatasetUseCaseError {
+  public constructor() {
+    super("not-a-job-queue", "This dataset holds no job queue");
+  }
+}
+
+/** A retry of a job that has not failed: only a failed job goes back in the queue. */
+export class DatasetJobNotFailedError extends ShowcaseDatasetUseCaseError {
+  public constructor() {
+    super("job-not-failed", "Only a failed job can be retried");
   }
 }
 

@@ -109,6 +109,8 @@ describe("bootstrap", () => {
         "post /showcase-datasets/{id}/rows/{rowId}/move",
         "post /showcase-datasets/{id}/visits/book",
         "post /showcase-datasets/{id}/visits/release",
+        "post /showcase-datasets/{id}/jobs/advance",
+        "post /showcase-datasets/{id}/jobs/{rowId}/retry",
       ],
     );
     expect(search?.parameters).toEqual([

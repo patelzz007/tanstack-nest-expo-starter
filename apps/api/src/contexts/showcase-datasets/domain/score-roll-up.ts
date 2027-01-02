@@ -11,6 +11,7 @@ import {
   type DatasetRollUp,
   type DatasetRow,
   type DatasetWriteRule,
+  isDatasetJsonList,
   isDatasetNumber,
   isDatasetText,
 } from "./showcase-dataset.js";
@@ -51,15 +52,10 @@ function numberOf(row: DatasetRow, name: string): number {
   return isDatasetNumber(value) ? value : 0;
 }
 
-/** Whether a value is a list, as the JSON of a row's history is: an object whose prototype is the array one. */
-function isList(value: DatasetJson | undefined): value is DatasetJson[] {
-  return value !== null && value !== undefined && Object.getPrototypeOf(value) === Array.prototype;
-}
-
 /** `row` with its status, off-track count and this month's history worked out from `score`, its off-track KPIs `offTrack`. */
 function scored(row: DatasetRow, score: number, offTrack: number): DatasetRow {
   const history: DatasetJson | undefined = row["history"];
-  const months = isList(history) ? history : null;
+  const months = isDatasetJsonList(history) ? history : null;
   return {
     ...row,
     score,

@@ -107,6 +107,7 @@ const FINGERPRINTS: Readonly<Record<string, string>> = {
   "section-order": "d0656f75",
   "pricing-changes": "fab6a28b",
   "purchase-order-lines": "f80a5039",
+  "background-jobs": "c480a427",
   "role-permissions": "073db57f",
   "section-due-dates": "10907e98",
   "section-revisions": "f6784200",

@@ -939,6 +939,43 @@ describe("the showcase datasets (e2e)", () => {
     });
   });
 
+  describe("POST /showcase-datasets/:id/jobs/advance and /jobs/:rowId/retry", () => {
+    /** The jobs of the queue, as the API serves them now, by id. */
+    const jobs = async (): Promise<ReadonlyMap<string, Record<string, z.core.util.JSONType>>> => {
+      const page = parseOutput(showcaseDatasets.page, (await call("background-jobs", "QUERY", gridQuery())).json);
+      return new Map(page.rows.map((row) => [String(row["id"]), row]));
+    };
+
+    it("moves the running jobs on each tick and retries a failed job; a job that has not failed is refused", async () => {
+      const ticked = await call("background-jobs/jobs/advance", "POST");
+
+      expect(ticked.status).toBe(201);
+      expect(parseOutput(showcaseDatasets.advanceJobs, ticked.json)).toEqual({
+        jobs: [
+          { rowId: "j-1", version: 2 },
+          { rowId: "j-2", version: 2 },
+        ],
+      });
+      expect((await jobs()).get("j-1")).toMatchObject({ state: "running", progress: 40 });
+
+      const retried = await call("background-jobs/jobs/j-4/retry", "POST");
+
+      expect(parseOutput(showcaseDatasets.retryJob, retried.json)).toEqual({ rowId: "j-4", version: 2 });
+      expect((await jobs()).get("j-4")).toMatchObject({
+        state: "queued",
+        progress: 0,
+        log: ["Queued", "Started on worker-3", "Out of memory at 52%", "Retried"],
+      });
+
+      const refused = await call("background-jobs/jobs/j-5/retry", "POST");
+      expect(refused.status).toBe(400);
+      expect(errorOf(refused).message).toBe("Only a failed job can be retried");
+      const notAQueue = await call("risk-register/jobs/advance", "POST");
+      expect(notAQueue.status).toBe(400);
+      expect(errorOf(notAQueue).message).toBe("This dataset holds no job queue");
+    });
+  });
+
   describe("a set of SLOs under a what-if (D4)", () => {
     /** The groups request that counts the SLOs in each state. */
     const byState = {

@@ -7,6 +7,7 @@ import {
   type GridPage,
   gridContract,
   type ShowcaseDatasetMeta,
+  type ShowcaseJobsAdvanced,
   type ShowcaseRow,
   type ShowcaseRowRemoved,
   type ShowcaseRowsChanged,
@@ -19,6 +20,7 @@ import {
 import { DownloadHandler, downloadOf } from "../../../../platform/contract/download-handler.decorator.js";
 import { HttpHandler } from "../../../../platform/contract/http-handler.decorator.js";
 import { AddDatasetRowCommand } from "../../application/commands/add-dataset-row.js";
+import { AdvanceJobsCommand } from "../../application/commands/advance-jobs.js";
 import { BookVisitsCommand } from "../../application/commands/book-visits.js";
 import { ChangeDatasetRowCommand } from "../../application/commands/change-dataset-row.js";
 import { ChangeMatchingRowsCommand } from "../../application/commands/change-matching-rows.js";
@@ -27,6 +29,7 @@ import { MoveDatasetRowCommand } from "../../application/commands/move-dataset-r
 import { ReleaseVisitsCommand } from "../../application/commands/release-visits.js";
 import { RemoveDatasetRowCommand } from "../../application/commands/remove-dataset-row.js";
 import { RestoreDatasetRowCommand } from "../../application/commands/restore-dataset-row.js";
+import { RetryJobCommand } from "../../application/commands/retry-job.js";
 import type { DatasetExportFile } from "../../application/ports/showcase-datasets.js";
 import { AnalyseDatasetQuery } from "../../application/queries/analyse-dataset.js";
 import { CountDatasetFacetsQuery } from "../../application/queries/count-dataset-facets.js";
@@ -151,5 +154,17 @@ export class ShowcaseDatasetsController {
   @HttpHandler(showcaseDatasets.releaseVisits)
   public releaseVisits({ params, body }: EndpointRequestInput<Datasets["releaseVisits"]>): Promise<ShowcaseVisitsReleased> {
     return this.commands.execute(new ReleaseVisitsCommand(params.id, body.visits));
+  }
+
+  /** One tick of a job queue: running jobs move on, and the first queued one starts when none ran. */
+  @HttpHandler(showcaseDatasets.advanceJobs)
+  public advanceJobs({ params }: EndpointRequestInput<Datasets["advanceJobs"]>): Promise<ShowcaseJobsAdvanced> {
+    return this.commands.execute(new AdvanceJobsCommand(params.id));
+  }
+
+  /** Puts a failed job back in its queue from the start. */
+  @HttpHandler(showcaseDatasets.retryJob)
+  public retryJob({ params }: EndpointRequestInput<Datasets["retryJob"]>): Promise<ShowcaseRowVersion> {
+    return this.commands.execute(new RetryJobCommand(params.id, params.rowId));
   }
 }

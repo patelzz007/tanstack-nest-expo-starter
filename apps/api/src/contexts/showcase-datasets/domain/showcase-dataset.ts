@@ -151,6 +151,11 @@ export function isDatasetDay(value: DatasetJson | undefined): value is string {
   return isDatasetText(value) && CALENDAR_DAY.test(value);
 }
 
+/** Whether a value is a list, as the JSON of a list field is: an object whose prototype is the array one. */
+export function isDatasetJsonList(value: DatasetJson | undefined): value is DatasetJson[] {
+  return value !== null && value !== undefined && Object.getPrototypeOf(value) === Array.prototype;
+}
+
 /** Whether a value is a finite number. */
 export function isDatasetNumber(value: DatasetJson | undefined): value is number {
   return value === Number(value) && Number.isFinite(value);
