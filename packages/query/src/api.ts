@@ -94,6 +94,7 @@ export function createApi(runtime: Runtime): Api {
       facets: queryCalls(runtime, ["showcaseDatasets", "facets"], showcaseDatasets.facets),
       analytics: queryCalls(runtime, ["showcaseDatasets", "analytics"], showcaseDatasets.analytics),
       importPreview: queryCalls(runtime, ["showcaseDatasets", "importPreview"], showcaseDatasets.importPreview),
+      workbookSheet: queryCalls(runtime, ["showcaseDatasets", "workbookSheet"], showcaseDatasets.workbookSheet),
       export: downloadCalls(runtime, ["showcaseDatasets", "export"], showcaseDatasets.export),
       changeRow: commandCalls(runtime, ["showcaseDatasets", "changeRow"], showcaseDatasets.changeRow),
       addRow: commandCalls(runtime, ["showcaseDatasets", "addRow"], showcaseDatasets.addRow),
@@ -106,6 +107,7 @@ export function createApi(runtime: Runtime): Api {
       releaseVisits: commandCalls(runtime, ["showcaseDatasets", "releaseVisits"], showcaseDatasets.releaseVisits),
       advanceJobs: commandCalls(runtime, ["showcaseDatasets", "advanceJobs"], showcaseDatasets.advanceJobs),
       retryJob: commandCalls(runtime, ["showcaseDatasets", "retryJob"], showcaseDatasets.retryJob),
+      changeCells: commandCalls(runtime, ["showcaseDatasets", "changeCells"], showcaseDatasets.changeCells),
     },
     generatedRecords: {
       pathKey: (): readonly ["generatedRecords"] => ["generatedRecords"],

@@ -67,6 +67,10 @@ export {
   type ShowcaseVisitsBookInput,
   showcaseVisitsRelease,
   type ShowcaseVisitsReleaseInput,
+  FIXED_ORDER_GRID_CAPABILITIES,
+  showcaseCellsChange,
+  type ShowcaseCellsChangeInput,
+  showcaseWorkbookSheetSource,
 } from "./grid/showcase-dataset-sources.js";
 // The grid's port types the adapters above fill, named here so an app's application layer, which knows only this
 // package and the contracts, can spell them without importing the kit's logic.

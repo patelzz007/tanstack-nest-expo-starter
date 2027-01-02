@@ -13,6 +13,7 @@ import type {
   GridPage,
   GridTreeMatch,
   GridTreeQuery,
+  ShowcaseCellChange,
   ShowcaseImportLine,
   ShowcaseImportPreview,
   ShowcaseImportPreviewRequest,
@@ -25,6 +26,7 @@ import type {
   ShowcaseVisitsBooked,
   ShowcaseVisitTarget,
 } from "@repo/contracts";
+import type { GridQueryCapabilities } from "@repo/ui-kit-logic";
 import { MutationObserver, type QueryClient } from "@tanstack/react-query";
 
 import type { Api } from "../api.js";
@@ -370,4 +372,65 @@ export interface ShowcaseVisitsReleaseInput {
 export function showcaseVisitsRelease(api: Api, input: ShowcaseVisitsReleaseInput): GridChange {
   const { datasetId, visits } = input;
   return gridChange(api.showcaseDatasets.releaseVisits, { params: { id: datasetId }, body: { visits: [...visits] } }, null);
+}
+
+/**
+ * What a source whose rows keep their order may ask: no sort, filter or search, as a sheet whose formulas name cells
+ * by position needs; the server pages the rows and counts them.
+ */
+export const FIXED_ORDER_GRID_CAPABILITIES: GridQueryCapabilities = {
+  ...SERVER_GRID_CAPABILITIES,
+  sorting: false,
+  filtering: false,
+  search: false,
+};
+
+/**
+ * The source of a Spreadsheet over one sheet of a dataset's workbook (#51, D22): a row per sheet row, in the sheet's
+ * order, each column's cell as typed (a formula as its `=` text), read by `rowSchema`, which may join the row to more.
+ * The sheet's formulas name cells by position, so it is never sorted, filtered or searched.
+ */
+export function showcaseWorkbookSheetSource<TRow>(
+  datasetId: string,
+  sheetId: string,
+  rowSchema: ShowcaseRowParser<TRow>,
+): GridQuerySource<GridPage<ShowcaseRow>, TRow> {
+  const parsed = new WeakMap<GridPage<ShowcaseRow>, GridPage<TRow>>();
+  return {
+    capabilities: FIXED_ORDER_GRID_CAPABILITIES,
+    read: (api: Api, query: GridTreeQuery, read: GridReadOptions): GridReadQuery<GridPage<ShowcaseRow>> =>
+      api.showcaseDatasets.workbookSheet.queryOptions(
+        { params: { id: datasetId, sheetId }, body: { ...query, sorting: [], filter: null, search: "" } },
+        read,
+      ),
+    page: (output: GridPage<ShowcaseRow>): GridPage<TRow> => {
+      const held = parsed.get(output);
+      if (held !== undefined) return held;
+      const page: GridPage<TRow> = { ...output, rows: output.rows.map((row: ShowcaseRow): TRow => rowSchema.parse(row)) };
+      parsed.set(output, page);
+      return page;
+    },
+  };
+}
+
+/** The cells one save of a workbook's sheet sets, for a command route. */
+export interface ShowcaseCellsChangeInput {
+  readonly datasetId: string;
+  readonly sheetId: string;
+  readonly changes: readonly ShowcaseCellChange[];
+}
+
+/**
+ * The cells of one save of a workbook's sheet (`PATCH /showcase-datasets/:id/workbook/:sheetId/cells`), all or none,
+ * for a command route: a refusal of one cell is shown on it. The API keeps them until it restarts.
+ */
+export function showcaseCellsChange(api: Api, input: ShowcaseCellsChangeInput): GridChange {
+  const { datasetId, sheetId, changes } = input;
+  const [only, ...more] = changes;
+  const target = only === undefined || more.length > 0 ? null : { rowId: only.rowId, columnId: only.columnId };
+  return gridChange(
+    api.showcaseDatasets.changeCells,
+    { params: { id: datasetId, sheetId }, body: { changes: changes.map((change): ShowcaseCellChange => ({ ...change })) } },
+    target,
+  );
 }

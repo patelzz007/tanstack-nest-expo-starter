@@ -37,6 +37,9 @@ import {
   showcaseRowRestore,
   showcaseVisitsBook,
   showcaseVisitsRelease,
+  FIXED_ORDER_GRID_CAPABILITIES,
+  showcaseCellsChange,
+  showcaseWorkbookSheetSource,
 } from "../showcase-dataset-sources.js";
 
 const { showcaseDatasets } = gridContract;
@@ -582,5 +585,81 @@ describe("moving a row in a manual order", () => {
       { method: "POST", path: "/showcase-datasets/section-order/rows/s-3/move", body: { beforeRowId: "s-1", version: 1 } },
     ]);
     expect(await port.execute({ type: "move", commandId: "m-2", rowId: "s-9" }, {})).toMatchObject({ kind: "conflict" });
+  });
+});
+
+describe("a workbook's sheet", () => {
+  it("reads the sheet's rows in its order, never sorted, filtered or searched, each parsed once per answer", async () => {
+    const api = new FakeApi(() =>
+      success(showcaseDatasets.workbookSheet, { rows: [{ id: "q-1", total: "=B1*C1" }], total: 7, nextCursor: null }),
+    );
+    const RowSchema = z.object({ id: z.string(), total: z.string() });
+    const source = showcaseWorkbookSheetSource("quote-lines", "quote", RowSchema);
+    const port = createGridQueryAdapter(createApiClient(clientConfig(api)), source);
+
+    expect(source.capabilities).toBe(FIXED_ORDER_GRID_CAPABILITIES);
+    expect(FIXED_ORDER_GRID_CAPABILITIES).toMatchObject({ sorting: false, filtering: false, search: false, totals: true });
+    const sorting: GridQuery["sorting"] = [{ field: "total", direction: "asc", nulls: "last" }];
+    const asked: GridQuery = { ...QUERY, sorting, search: "x" };
+    expect(await port.load(asked, {})).toEqual({
+      ok: true,
+      value: { rows: [{ id: "q-1", total: "=B1*C1" }], total: 7, nextCursor: null },
+    });
+    expect(api.calls.at(0)).toMatchObject({
+      method: "QUERY",
+      path: "/showcase-datasets/quote-lines/workbook/quote",
+      body: { sorting: [], filter: null, search: "" },
+    });
+    const answer = { rows: [{ id: "q-1", total: "=1" }], total: 1, nextCursor: null };
+    expect(source.page(answer)).toBe(source.page(answer));
+  });
+
+  it("sets a save's cells in one change, a refusal of a single cell shown on it", async () => {
+    const api = new FakeApi((call: ReceivedCall) =>
+      JSON.stringify(call.body).includes("nowhere")
+        ? failure("VALIDATION_FAILED", 'The sheet has no cell in row "nowhere", column "total"')
+        : success(showcaseDatasets.changeCells, { changed: 2 }),
+    );
+    const port = createGridCommandAdapter<{
+      readonly type: "save";
+      readonly commandId: string;
+      readonly rowId: string;
+      readonly many: boolean;
+    }>(createApiClient(clientConfig(api)), (calls, command) => [
+      showcaseCellsChange(calls, {
+        datasetId: "quote-lines",
+        sheetId: "quote",
+        changes: command.many
+          ? [
+              { rowId: command.rowId, columnId: "total", value: "=B4*C4" },
+              { rowId: command.rowId, columnId: "quantity", value: null },
+            ]
+          : [{ rowId: command.rowId, columnId: "total", value: 3 }],
+      }),
+    ]);
+
+    expect(await port.execute({ type: "save", commandId: "s-1", rowId: "q-4", many: true }, {})).toEqual({
+      kind: "applied",
+      commandId: "s-1",
+    });
+    expect(api.calls.at(0)).toMatchObject({
+      method: "PATCH",
+      path: "/showcase-datasets/quote-lines/workbook/quote/cells",
+      body: {
+        changes: [
+          { rowId: "q-4", columnId: "total", value: "=B4*C4" },
+          { rowId: "q-4", columnId: "quantity", value: null },
+        ],
+      },
+    });
+    expect(await port.execute({ type: "save", commandId: "s-2", rowId: "nowhere", many: false }, {})).toMatchObject({
+      kind: "rejected",
+      issues: [{ rowId: "nowhere", columnId: "total", message: 'The sheet has no cell in row "nowhere", column "total"' }],
+    });
+    expect(await port.execute({ type: "save", commandId: "s-3", rowId: "nowhere", many: true }, {})).toMatchObject({
+      kind: "rejected",
+      reason: 'The sheet has no cell in row "nowhere", column "total"',
+      issues: [],
+    });
   });
 });
