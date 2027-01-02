@@ -47,6 +47,8 @@ export interface DataTableExportDialogProps<TRow> {
   /** What the grid holds when the dialog opens. */
   readonly source: DataTableExportSource<TRow>;
   readonly serverExport: DataTableServerExport | undefined;
+  /** The rows it opens on when nothing is selected and they are offered. */
+  readonly defaultRows: ExportRowsChoice;
   readonly loaders: ExportWriterLoaders;
   /** Where finished files go; the browser's downloads when left out. */
   readonly sink: FileSink | undefined;
@@ -168,11 +170,11 @@ function ChoiceGroup({
 
 /** The dialog of one export, open while it is mounted. Mount it per opening, so it starts from the grid as it is then. */
 export function DataTableExportDialog<TRow>(props: DataTableExportDialogProps<TRow>): React.JSX.Element {
-  const { format, source, serverExport, loaders, sink, labels, announce, onClose } = props;
+  const { format, source, serverExport, defaultRows, loaders, sink, labels, announce, onClose } = props;
   const id = React.useId();
   const rowsOptions = exportRowsOptions(source, serverExport !== undefined);
   const counts = exportColumnCounts(source.columns);
-  const [rows, setRows] = React.useState<ExportRowsChoice>(() => defaultExportRows(rowsOptions));
+  const [rows, setRows] = React.useState<ExportRowsChoice>(() => defaultExportRows(rowsOptions, defaultRows));
   const [columns, setColumns] = React.useState<ColumnScope>("visible");
   const [values, setValues] = React.useState<ExportChoices["values"]>(() => defaultExportValues(format));
   const [phase, setPhase] = React.useState<Phase>({ kind: "choosing" });

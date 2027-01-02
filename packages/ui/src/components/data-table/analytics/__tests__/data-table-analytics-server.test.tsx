@@ -715,6 +715,30 @@ describe("the export of an analytics view over a server", () => {
     expect(textOf(sink.files.at(0))).toBe("Region\r\nNorth");
   });
 
+  it("opens on every matching row where the grid asks it to, in the formats the server writes", async () => {
+    const user = userEvent.setup();
+    const sink = memorySink();
+    const file = { name: "Sales.xlsx", mediaType: "application/octet-stream", bytes: new Uint8Array([1]) };
+    const serverExport = vi.fn<DataTableServerExport>(() => Promise.resolve({ kind: "file", file }));
+    const { port } = serverPort();
+    renderServer(port, [
+      exporting({ formats: ["xlsx", "json"], sink, serverExport, serverFormats: ["xlsx"], defaultRows: "all-matching" }),
+    ]);
+    await groupedTable();
+    await user.click(screen.getByRole("button", { name: "Export" }));
+    await user.click(await screen.findByRole("menuitem", { name: "JSON" }));
+    const json = await screen.findByRole("dialog");
+    expect(within(json).getByRole("radio", { name: /^This page/u })).toBeChecked();
+    await user.click(within(json).getByRole("button", { name: "Cancel" }));
+    await user.click(screen.getByRole("button", { name: "Export" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Excel (XLSX)" }));
+    const xlsx = await screen.findByRole("dialog");
+    expect(within(xlsx).getByRole("radio", { name: "Every matching row (6 rows)" })).toBeChecked();
+    await user.click(within(xlsx).getByRole("button", { name: "Export" }));
+    await waitFor(() => expect(sink.files).toHaveLength(1));
+    expect(serverExport).toHaveBeenCalledWith(expect.objectContaining({ format: "xlsx" }));
+  });
+
   it("writes no grand total when the server sent none, and names a group of a level it does not know by its key", async () => {
     const user = userEvent.setup();
     const sink = memorySink();

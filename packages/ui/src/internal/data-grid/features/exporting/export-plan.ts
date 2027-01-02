@@ -147,10 +147,18 @@ export function exportRowsOptions<TRow>(source: DataTableExportSource<TRow>, can
   return [page, ...selected, ...all];
 }
 
-/** The rows a dialog opens on: the selection when it can be exported, the page otherwise. */
-export function defaultExportRows(options: readonly ExportRowsOption[]): ExportRowsChoice {
-  const selected = options.find((option: ExportRowsOption): boolean => option.rows === "selected");
-  return selected !== undefined && selected.unavailable === null ? "selected" : "current-page";
+/**
+ * The rows a dialog opens on: the selection when it can be exported; else `preferred` when it is offered (every
+ * matching row, when a grid's view is only a summary of them); else the page.
+ */
+export function defaultExportRows(
+  options: readonly ExportRowsOption[],
+  preferred: ExportRowsChoice = "current-page",
+): ExportRowsChoice {
+  const available = (rows: ExportRowsChoice): boolean =>
+    options.some((option: ExportRowsOption): boolean => option.rows === rows && option.unavailable === null);
+  if (available("selected")) return "selected";
+  return available(preferred) ? preferred : "current-page";
 }
 
 /** How many columns each column choice exports. */

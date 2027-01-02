@@ -13,7 +13,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@repo/ui/components/dropdown-menu";
-import type { DataTableExportSource, DataTableServerExport } from "@repo/ui/internal/data-grid/features/exporting/export-plan";
+import type {
+  DataTableExportSource,
+  DataTableServerExport,
+  ExportRowsChoice,
+} from "@repo/ui/internal/data-grid/features/exporting/export-plan";
 import {
   DEFAULT_EXPORT_WRITER_LOADERS,
   type ExportWriterLoaders,
@@ -34,6 +38,8 @@ export interface DataTableExportMenuProps<TRow> {
   readonly serverExport?: DataTableServerExport;
   /** The formats the server export writes; every format by default. Another format offers no "every matching row". */
   readonly serverFormats?: readonly ExportFormat[];
+  /** The rows the dialog opens on when nothing is selected and they are offered; this page by default. */
+  readonly defaultRows?: ExportRowsChoice;
   readonly labels: ExportingLabels;
   /** Says a message through the grid's polite live region. */
   readonly announce: (message: string) => void;
@@ -99,6 +105,7 @@ export function DataTableExportMenu<TRow>(props: DataTableExportMenuProps<TRow>)
           serverExport={
             props.serverFormats === undefined || props.serverFormats.includes(opening.format) ? serverExport : undefined
           }
+          defaultRows={props.defaultRows ?? "current-page"}
           loaders={loaders}
           sink={props.sink}
           labels={labels}

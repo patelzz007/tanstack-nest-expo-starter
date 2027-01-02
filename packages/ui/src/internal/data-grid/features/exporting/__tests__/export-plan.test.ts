@@ -66,6 +66,12 @@ describe("defaultExportRows", () => {
     expect(defaultExportRows(exportRowsOptions(todoSource(selectionOf([])), false))).toBe("current-page");
     expect(defaultExportRows(exportRowsOptions(todoSource(null), true))).toBe("current-page");
   });
+
+  it("opens on every matching row when asked to and it is offered, the selection still first", () => {
+    expect(defaultExportRows(exportRowsOptions(todoSource(null), true), "all-matching")).toBe("all-matching");
+    expect(defaultExportRows(exportRowsOptions(todoSource(null), false), "all-matching")).toBe("current-page");
+    expect(defaultExportRows(exportRowsOptions(todoSource(selectionOf(["1"])), true), "all-matching")).toBe("selected");
+  });
 });
 
 describe("defaultExportValues", () => {

@@ -19,7 +19,13 @@ import { DEFAULT_GROUPING_LABELS } from "../grouping/grouping-labels";
 import { DEFAULT_TOTALS_LABELS } from "../totals/totals";
 import { analyticsExportOf, type AnalyticsExportNames } from "./analytics-export";
 import { type ExportColumnHint, exportColumnsOf } from "./export-columns";
-import { type DataTableExportSource, type DataTableServerExport, exportRowDepths, exportRowIds } from "./export-plan";
+import {
+  type DataTableExportSource,
+  type DataTableServerExport,
+  type ExportRowsChoice,
+  exportRowDepths,
+  exportRowIds,
+} from "./export-plan";
 import type { ExportWriterLoaders } from "./export-writers";
 import { DEFAULT_EXPORTING_LABELS, type ExportingLabels } from "./exporting-labels";
 
@@ -34,6 +40,11 @@ export interface ExportingOptions {
   readonly serverExport?: DataTableServerExport;
   /** The formats the server export writes (an API may write CSV only); every format by default. */
   readonly serverFormats?: readonly ExportFormat[];
+  /**
+   * The rows the dialog opens on when nothing is selected: this page by default, or `"all-matching"` where the page
+   * is only a summary (a grouped view's sections) and a file is wanted of every record; that needs `serverExport`.
+   */
+  readonly defaultRows?: Exclude<ExportRowsChoice, "selected">;
   /** A column's value type, text or width in the file, by column id. */
   readonly columns?: Readonly<Record<string, ExportColumnHint>>;
   /** The file's title and the start of its name; the grid's id by default. */
@@ -128,6 +139,7 @@ function ExportControl<TData extends RowData>({ view, options, config }: ExportC
       announce={view.runtime.announce}
       {...(options.serverExport === undefined ? {} : { serverExport: options.serverExport })}
       {...(options.serverFormats === undefined ? {} : { serverFormats: options.serverFormats })}
+      {...(options.defaultRows === undefined ? {} : { defaultRows: options.defaultRows })}
       {...(options.loaders === undefined ? {} : { loaders: options.loaders })}
       {...(options.sink === undefined ? {} : { sink: options.sink })}
     />
