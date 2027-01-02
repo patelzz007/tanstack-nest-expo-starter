@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 
+import type { ShowcaseDatasetMeta } from "@repo/contracts";
 import { type CrawledPage, loadServer, readPage, sitemapPaths } from "@repo/seo/testing";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
@@ -7,11 +8,20 @@ import { todo } from "../../../../packages/query/test/fixtures";
 import { StubApi } from "../../../../packages/query/test/stub-api";
 import { pagePaths } from "../../src/lib/pages";
 import { LOCAL_EMAILS, type LocalAccount, localSessionCookie } from "../auth/local-session";
+import { storedDataset } from "../showcase/stored-showcase-data";
 import { FakeAdminApi } from "../todos/fake-admin-api";
 
 const server = await loadServer(new URL("../../dist/server/server.js", import.meta.url));
 const stub = await StubApi.start([todo(2, { title: "Buy milk" }), todo(1, { title: "Call Ann" })]);
 FakeAdminApi.addTo(stub.api);
+// Each dataset describes itself as the API stores it (its fields, column hints and key figures); its pages hold no rows.
+stub.api.showcaseMeta = (id: string): ShowcaseDatasetMeta | null => {
+  try {
+    return storedDataset(id).meta;
+  } catch {
+    return null;
+  }
+};
 /** The one member the stub's dataset of 487 answers, as the API would send it. */
 const SERVER_RENDERED_MEMBER = {
   id: "MEM-0001",
