@@ -547,3 +547,6 @@ format. Each one was reconciled with Phase 1's definitions, which win:
     - its scenarios 9, 10, 12 and 13 use demo-b's matrix and scorecard presets, with sorting and the side sheet beside
       them;
     - `recordsPreset` keeps `mobileCards` first, although the order no longer matters.
+- **Round 2 (PR #52 review):** every query, group, pivot, facet and export runs on the server in `@repo/grid-engine`
+  (ADR-0054, ADR-0056); `DataTable` and `Spreadsheet` take no `data`; the browser's and the phone's client row
+  models and query engine are removed. PROGRESS.md's "R2" rows hold the items and their commits.
