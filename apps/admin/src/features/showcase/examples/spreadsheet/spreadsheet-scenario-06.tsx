@@ -28,6 +28,8 @@ import {
 } from "@repo/ui/components/spreadsheet";
 import * as React from "react";
 
+import { useShowcaseWorkbookCommands, useShowcaseWorkbookSheet } from "@/features/showcase/application/showcase-workbook-sheet";
+
 import {
   documentRecords,
   extraSheet,
@@ -39,6 +41,7 @@ import {
   ScenarioSheetIntro,
   ScenarioWorkbookGate,
   SHEET_LOCALE,
+  SHEET_RECORDS,
   sheetColumn,
   sheetRecords,
   splitFirst,
@@ -213,9 +216,9 @@ export function stockMixSheet(workbook: ShowcaseWorkbook): StockMixSheet {
 }
 
 /**
- * Scenario 6, Stock Mix: a sheet per season of each store's category shares against the target mix. The workbook
- * comes from the dataset's description; the sheet keeps its workbook's row order, because its formulas name cells by
- * position.
+ * Scenario 6, Stock Mix: a sheet per season of each store's category shares against the target mix. The first
+ * season's rows come from the API's workbook, in its order (its formulas name cells by position), and every share
+ * typed there is saved to it; the other seasons' tabs come from the dataset's description.
  */
 export function SpreadsheetScenario06Example(): React.JSX.Element {
   return (
@@ -235,6 +238,8 @@ function Scenario06Sheet({ scenario }: { readonly scenario: LoadedScenarioWorkbo
 /** The sheet and the line under it, which names every store off 100 %. */
 function StockMixView({ sheet }: { readonly sheet: StockMixSheet }): React.JSX.Element {
   const [seasons, setSeasons] = React.useState(sheet.seasons);
+  const source = useShowcaseWorkbookSheet(STOCK_MIX_DATASET, SEASONS.first.id, SHEET_RECORDS);
+  const saves = useShowcaseWorkbookCommands(STOCK_MIX_DATASET, SEASONS.first.id);
   const onTransaction = React.useCallback((event: SpreadsheetTransactionEvent): void => {
     const seasonId = event.sheetId === SPREADSHEET_DATA_SHEET_ID ? SEASONS.first.id : event.sheetId;
     setSeasons((current) => new Map(current).set(seasonId, documentRecords(event.document)));
@@ -248,7 +253,8 @@ function StockMixView({ sheet }: { readonly sheet: StockMixSheet }): React.JSX.E
         inputs="the category shares of the target row and of every store, as whole percentages from 0 to 100. Capacity, the Totals and the average and gap rows are worked out."
       />
       <Spreadsheet<SheetRecord>
-        data={sheet.records}
+        source={source}
+        commandPort={saves}
         columns={COLUMNS}
         getRowId={recordId}
         features={sheet.features}

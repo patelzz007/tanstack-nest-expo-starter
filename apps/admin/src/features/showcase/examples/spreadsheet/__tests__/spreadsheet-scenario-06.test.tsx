@@ -3,7 +3,7 @@
 // Total and names the store off 100 %, a share out of range and a worked-out cell are refused, undo puts it back, a
 // pasted row and a fill down recalculate, the tabs switch seasons, and axe finds nothing serious.
 import { STOCK_MIX_SEASONS, StockMixRowSchema, type ShowcaseWorkbookCheck } from "@repo/contracts/showcase";
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -83,11 +83,18 @@ describe("SpreadsheetScenario06Example", () => {
 
   it("recalculates the Total on an edit, flags the store, refuses a bad share and a worked-out cell, and undoes", async () => {
     const user = userEvent.setup();
-    await renderScenario(DATASET, <SpreadsheetScenario06Example />);
+    const { api } = await renderScenario(DATASET, <SpreadsheetScenario06Example />);
     const store = firstStore();
     const apparel = shownAt(WORKBOOK, "cny", store, "apparel");
     await user.click(cellAt(WORKBOOK, "cny", store, "apparel"));
     await user.keyboard("0{Enter}");
+    await waitFor(() => {
+      expect(api.cells.at(0)).toEqual({
+        datasetId: DATASET,
+        sheetId: "cny",
+        changes: [{ rowId: store, columnId: "apparel", value: 0 }],
+      });
+    });
     const total = Number.parseFloat(shownAt(WORKBOOK, "cny", store, "total"));
     expect(total).toBe(100 - Number.parseFloat(apparel));
     expect(screen.getByTestId("stock-mix-status").textContent).toContain("Not 100%: CNY · ");
