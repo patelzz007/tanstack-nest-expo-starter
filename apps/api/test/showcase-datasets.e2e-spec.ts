@@ -66,6 +66,38 @@ describe("the showcase datasets (e2e)", () => {
       expect(nested.tree).toEqual([{ childCount: 0, matched: true }]);
     });
 
+    it("shows every row under a chapter the search finds, under treeMatch subtree, and counts the rows shown", async () => {
+      const search = { ...gridQuery({ search: "Technical approach" }), treeMatch: "subtree" };
+      const top = parseOutput(showcaseDatasets.page, (await call("proposal-outline", "QUERY", search)).json);
+      expect(top.rows.map((row) => row["id"])).toEqual(["approach"]);
+      expect(top.tree).toEqual([{ childCount: 2, matched: true }]);
+      const under = parseOutput(
+        showcaseDatasets.page,
+        (await call("proposal-outline", "QUERY", { ...search, parentId: "approach" })).json,
+      );
+      expect(under.rows.map((row) => row["id"]).toSorted()).toEqual(["approach-architecture", "approach-design"]);
+
+      const counted = parseOutput(
+        showcaseDatasets.analytics,
+        (
+          await call("proposal-outline/analytics", "QUERY", {
+            kind: "groups",
+            match: { filter: null, search: "Technical approach", treeMatch: "subtree" },
+            levels: [],
+            measures: [],
+            rowSorting: [],
+            grandTotal: false,
+            expansion: { default: "collapsed", except: [] },
+            pageSizes: [1],
+            groupPageSizes: [],
+            cursors: [],
+          })
+        ).json,
+      );
+      // The chapter, its two sections and the two under its architecture.
+      expect(counted.kind === "groups" ? counted.rowCount : 0).toBe(5);
+    });
+
     it("refuses a parent asked of a dataset that is no tree", async () => {
       const reply = await call("team-members", "QUERY", { ...gridQuery(), parentId: "someone" });
 

@@ -53,6 +53,7 @@ import { GridExactDecimal } from "./grid-decimal.js";
 import { translateSorting } from "./grid-order.js";
 import { translateMatch } from "./grid-predicate.js";
 import { GridRefusal } from "./grid-refusal.js";
+import { matchTest } from "./grid-tree.js";
 import { compareSortKeys, compilePredicate, orRefuse, sortKeyOf } from "./in-memory-grid.js";
 
 const FINGERPRINT_LENGTH = 16;
@@ -311,7 +312,7 @@ export function analyseGroups<TRow>(
     sort: level.sort,
   }));
 
-  const test = compilePredicate(predicate, catalog);
+  const test = matchTest(rows, catalog, compilePredicate(predicate, catalog), request.match.treeMatch);
   const keyOf = sortKeyOf(order, catalog);
   const compare = compareSortKeys(order, catalog);
   const matching = rows

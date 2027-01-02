@@ -208,17 +208,27 @@ export type GridQuery = z.infer<typeof GridQuerySchema>;
 export const GRID_MAX_PARENT_ID_LENGTH = 128;
 
 /**
- * A grid query over tree rows: the rows under `parentId`, or the top level when it is left out or `null`. Every other
- * part is the grid query's, and applies to each level alike.
+ * Which rows of a tree a filter or search keeps (#51). `path`, the default: a row that matches, and the rows above it
+ * for context. `subtree`: besides, every row under a row that matches, so a matching parent shows all of its children.
+ * Over rows that form no tree, a row matches or not, whichever is asked.
+ */
+export const GridTreeMatchSchema = z.enum(["path", "subtree"]);
+export type GridTreeMatch = z.infer<typeof GridTreeMatchSchema>;
+
+/**
+ * A grid query over tree rows: the rows under `parentId`, or the top level when it is left out or `null`, kept as
+ * `treeMatch` says. Every other part is the grid query's, and applies to each level alike.
  */
 export const GridTreeQuerySchema = GridQuerySchema.extend({
   parentId: z.string().min(1).max(GRID_MAX_PARENT_ID_LENGTH).nullable().optional(),
+  treeMatch: GridTreeMatchSchema.optional(),
 });
 export type GridTreeQuery = z.infer<typeof GridTreeQuerySchema>;
 
 /**
  * A tree row's place in a page: how many children it has under the same filter and search (what the level under it
- * holds), and whether it matched them itself; `false` says it is kept only because a row under it matched.
+ * holds), and whether it matched them; `false` says it is kept only because a row under it matched. Under
+ * `treeMatch: "subtree"` a row under a row that matched matched too.
  */
 export const GridTreeNodeSchema = z.strictObject({
   childCount: z.int().min(0),
@@ -276,7 +286,10 @@ const MAX_TIME_ZONE_LENGTH = 64;
 const CountSchema = z.number().int().nonnegative();
 
 /** Which rows a query matches: its filter and its search, without an order or a page. */
-export const GridMatchSchema = GridQuerySchema.pick({ filter: true, search: true });
+/** The rows a grid's filter and search keep; over tree rows, `treeMatch` says which (the rows that match by default). */
+export const GridMatchSchema = GridQuerySchema.pick({ filter: true, search: true }).extend({
+  treeMatch: GridTreeMatchSchema.optional(),
+});
 export type GridMatch = z.infer<typeof GridMatchSchema>;
 
 /** Rows picked one by one. */

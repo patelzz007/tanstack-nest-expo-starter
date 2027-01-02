@@ -19,7 +19,7 @@ import { gridCursor, queryFingerprint, readGridCursor } from "./grid-cursor.js";
 import { type GridOrder, type GridOrderKey, translateSorting } from "./grid-order.js";
 import { type GridPredicate, type GridTextOp, type GridTranslation, translateMatch } from "./grid-predicate.js";
 import { GridRefusal } from "./grid-refusal.js";
-import { treeLevel } from "./grid-tree.js";
+import { matchTest, treeLevel } from "./grid-tree.js";
 
 /** A test of a row, compiled once for a query. */
 export type RowTest<TRow> = (row: TRow) => boolean;
@@ -196,8 +196,9 @@ export function selectRows<TRow>(
 ): TRow[] {
   const predicate = orRefuse(translateMatch(request, catalog, path));
   const order = orRefuse(translateSorting(request.sorting, catalog, `${path}.sorting`));
+  const test = matchTest(rows, catalog, compilePredicate(predicate, catalog), request.treeMatch);
 
-  return sortedMatches(rows, catalog, predicate, order).map(({ row }: KeyedRow<TRow>): TRow => row);
+  return sortedRows(rows.filter(test), catalog, order).map(({ row }: KeyedRow<TRow>): TRow => row);
 }
 
 /** How many sorted matches come before the page that a cursor asks for. */
@@ -266,8 +267,13 @@ function pageTreeLevel<TRow>(
   order: GridOrder,
 ): GridPage<TRow> {
   const parentId = query.parentId ?? null;
-  const level = treeLevel(rows, catalog, predicate.kind === "all" ? null : compilePredicate(predicate, catalog), parentId);
-  const match = { filter: query.filter, search: query.search };
+  const { treeMatch } = query;
+  const test = predicate.kind === "all" ? null : compilePredicate(predicate, catalog);
+  const level = treeLevel(rows, catalog, test, parentId, treeMatch);
+  const match =
+    treeMatch === undefined
+      ? { filter: query.filter, search: query.search }
+      : { filter: query.filter, search: query.search, treeMatch };
   const page = pageOf(
     sortedRows(level.rows, catalog, order),
     catalog,
@@ -359,7 +365,7 @@ export function facetRows<TRow>(rows: readonly TRow[], catalog: GridCatalog<TRow
         : {}),
     });
   }
-  const test = compilePredicate(predicate.value, catalog);
+  const test = matchTest(rows, catalog, compilePredicate(predicate.value, catalog), request.match.treeMatch);
   const matching = rows.filter(test);
 
   return {

@@ -1,10 +1,11 @@
-import type { GridFilterGroup, GridTreeQuery } from "@repo/contracts";
+import type { GridFilterGroup, GridMatch, GridTreeQuery } from "@repo/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { defineGridCatalog } from "../grid-catalog.js";
+import { analyseGroups } from "../grid-groups.js";
 import { GridRefusal } from "../grid-refusal.js";
-import { treeLevel } from "../grid-tree.js";
-import { pageRows } from "../in-memory-grid.js";
+import { matchTest, treeLevel } from "../grid-tree.js";
+import { facetRows, pageRows, selectRows } from "../in-memory-grid.js";
 import { type GridRecord, type RecordField, recordCatalog } from "../record-catalog.js";
 
 /** A text field, sortable and searchable. */
@@ -130,6 +131,68 @@ describe("pageRows over tree rows", () => {
     const level = treeLevel(cycle, TREE, (row: GridRecord): boolean => row.title === "Second", "b");
     expect(ids(level.rows)).toEqual(["a"]);
     expect(level.nodeOf(cycle.at(0) ?? {})).toEqual({ childCount: 1, matched: false });
+  });
+});
+
+describe("a tree's match modes", () => {
+  it("shows every row under a parent that matches, as matched, under treeMatch subtree", () => {
+    const top = pageRows(ROWS, TREE, query({ search: "technical", treeMatch: "subtree" }));
+    expect(ids(top.rows)).toEqual(["approach"]);
+    expect(top.tree).toEqual([{ childCount: 1, matched: true }]);
+    const middle = pageRows(ROWS, TREE, query({ search: "technical", treeMatch: "subtree", parentId: "approach" }));
+    expect(middle.tree).toEqual([{ childCount: 1, matched: true }]);
+    const leaf = pageRows(ROWS, TREE, query({ search: "technical", treeMatch: "subtree", parentId: "approach-architecture" }));
+    expect(ids(leaf.rows)).toEqual(["approach-api"]);
+    expect(pageRows(ROWS, TREE, query({ search: "technical", parentId: "approach" })).rows).toEqual([]);
+  });
+
+  it("keeps a parent for a child that matches, with only its matching children, under treeMatch subtree", () => {
+    const top = pageRows(ROWS, TREE, query({ search: "cover", treeMatch: "subtree" }));
+    expect(ids(top.rows)).toEqual(["front"]);
+    expect(top.tree).toEqual([{ childCount: 1, matched: false }]);
+    expect(ids(pageRows(ROWS, TREE, query({ search: "cover", treeMatch: "subtree", parentId: "front" })).rows)).toEqual([
+      "front-cover",
+    ]);
+    expect(ids(pageRows(ROWS, TREE, query({ search: "cover", treeMatch: "path" })).rows)).toEqual(["front"]);
+  });
+
+  it("counts, groups and selects the rows a tree shows under its match mode, and the matching rows without one", () => {
+    const shown: GridMatch = { filter: null, search: "cover", treeMatch: "subtree" };
+    expect(ids(selectRows(ROWS, TREE, { ...shown, sorting: [] }, "body"))).toEqual(["front", "front-cover"]);
+    expect(ids(selectRows(ROWS, TREE, { ...shown, treeMatch: undefined, sorting: [] }, "body"))).toEqual(["front-cover"]);
+    expect(ids(selectRows(ROWS, FLAT, { ...shown, sorting: [] }, "body"))).toEqual(["front-cover"]);
+    const facets = facetRows(ROWS, TREE, { match: { ...shown, search: "technical" }, fields: ["parentId"] });
+    expect(
+      facets.facets
+        .at(0)
+        ?.values.map(({ value }) => value)
+        .toSorted(),
+    ).toEqual(["approach", "approach-architecture", null]);
+    const groups = analyseGroups(ROWS, TREE, {
+      kind: "groups",
+      match: shown,
+      levels: [],
+      measures: [],
+      rowSorting: [],
+      grandTotal: false,
+      expansion: { default: "collapsed", except: [] },
+      pageSizes: [],
+      groupPageSizes: [],
+      cursors: [],
+    });
+    expect(groups.rowCount).toBe(2);
+  });
+
+  it("walks up a cycle in the stored rows without running away, and remembers each row's answer", () => {
+    const cycle: readonly GridRecord[] = [
+      { id: "a", parentId: "b", title: "First" },
+      { id: "b", parentId: "a", title: "Second" },
+      { id: "c", parentId: "d", title: "Under top" },
+      { id: "d", parentId: null, title: "Top" },
+    ];
+    const test = matchTest(cycle, TREE, (row: GridRecord): boolean => row.title === "Top", "subtree");
+    expect(cycle.map(test)).toEqual([false, false, true, true]);
+    expect(cycle.map(test)).toEqual([false, false, true, true]);
   });
 });
 

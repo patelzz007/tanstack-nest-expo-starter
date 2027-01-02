@@ -30,6 +30,7 @@ import {
 import type { GridCatalog } from "./grid-catalog.js";
 import type { GridExactDecimal } from "./grid-decimal.js";
 import { translateMatch } from "./grid-predicate.js";
+import { matchTest } from "./grid-tree.js";
 import { compilePredicate, orRefuse } from "./in-memory-grid.js";
 
 /** The places an average rounds to, and how, when a pivot's measure does not say: the grid's own defaults. */
@@ -85,7 +86,7 @@ export function analysePivot<TRow>(
   refuseUnlessValid([rowPlans, columnPlans, measurePlans, match]);
   const levels = [...orRefuse(rowPlans), ...orRefuse(columnPlans)];
   const measures = orRefuse(measurePlans);
-  const matching = rows.filter(compilePredicate(orRefuse(match), catalog));
+  const matching = rows.filter(matchTest(rows, catalog, compilePredicate(orRefuse(match), catalog), request.match.treeMatch));
   const split = rowLevels.length;
 
   const grand = sumsOf(matching, measures);

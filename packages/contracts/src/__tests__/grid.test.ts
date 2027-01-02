@@ -22,6 +22,7 @@ import {
   type GridQuery,
   GridQuerySchema,
   GridTreeQuerySchema,
+  GridMatchSchema,
   GridSortSchema,
   item,
 } from "../index.js";
@@ -286,6 +287,17 @@ describe("GridTreeQuerySchema", () => {
     expect(GridTreeQuerySchema.parse(topLevel)).toEqual(topLevel);
     expect(GridTreeQuerySchema.parse({ ...topLevel, parentId: null }).parentId).toBeNull();
     expect(GridTreeQuerySchema.parse({ ...topLevel, parentId: "region-north" }).parentId).toBe("region-north");
+  });
+
+  it("keeps the matching rows' paths or their whole subtrees, as treeMatch says, in a query and in a match", () => {
+    expect(GridTreeQuerySchema.parse({ ...topLevel, treeMatch: "subtree" }).treeMatch).toBe("subtree");
+    expect(GridTreeQuerySchema.safeParse({ ...topLevel, treeMatch: "all" }).success).toBe(false);
+    expect(GridMatchSchema.parse({ filter: null, search: "", treeMatch: "path" })).toEqual({
+      filter: null,
+      search: "",
+      treeMatch: "path",
+    });
+    expect(GridMatchSchema.parse({ filter: null, search: "" })).not.toHaveProperty("treeMatch");
   });
 
   it("refuses an empty parent id and one longer than the bound", () => {
