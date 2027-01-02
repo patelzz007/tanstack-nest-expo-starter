@@ -939,6 +939,35 @@ describe("the showcase datasets (e2e)", () => {
     });
   });
 
+  describe("recounting a stock line (scenario 29)", () => {
+    it("works the line's figures out from the count it is sent, and refuses a figure sent by hand", async () => {
+      const filter = {
+        kind: "group",
+        combinator: "and",
+        children: [{ kind: "condition", field: "id", operator: "eq", value: "ITM-000001" }],
+      };
+      const lineOf = async (): Promise<Record<string, z.core.util.JSONType> | undefined> =>
+        parseOutput(showcaseDatasets.page, (await call("inventory-manager", "QUERY", { ...gridQuery(), filter })).json).rows.at(
+          0,
+        );
+      const before = await lineOf();
+      const recount = await call("inventory-manager/rows/ITM-000001", "PATCH", { changes: { monthEndCount: 0 }, version: null });
+      const byHand = await call("inventory-manager/rows/ITM-000001", "PATCH", { changes: { status: "in stock" }, version: null });
+
+      expect(recount.status).toBe(200);
+      expect(await lineOf()).toMatchObject({
+        monthEndCount: 0,
+        countVariance: -Number(before?.["closing"]),
+        stockValue: 0,
+        needsReorder: true,
+        poValue: Number(before?.["reorderQuantity"]) * Number(before?.["unitCost"]),
+        status: "out of stock",
+      });
+      expect(byHand.status).toBe(400);
+      expect(errorOf(byHand).fieldErrors).toEqual({ "body.changes.status": ["This field cannot be changed"] });
+    });
+  });
+
   describe("saving a sheet's cells as row changes", () => {
     it("keeps a product line's, an allocation's, a rota day's and a section's edited cells", async () => {
       const saves = [

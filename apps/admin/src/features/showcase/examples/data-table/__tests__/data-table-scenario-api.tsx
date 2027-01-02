@@ -293,7 +293,9 @@ export function fixturesApi(datasets: ReadonlyMap<string, FixtureDataset>, answe
       const rows = held.get(datasetId) ?? [];
       const at = rows.findIndex((row) => row.id === rowId);
       const row = rows.at(at);
-      if (at >= 0 && row !== undefined) rows.splice(at, 1, sloAfterChange({ ...row, ...change.changes }, change.changes));
+      if (at >= 0 && row !== undefined) {
+        rows.splice(at, 1, recountedLine(sloAfterChange({ ...row, ...change.changes }, change.changes), change.changes));
+      }
       if (Object.hasOwn(change.changes, "score")) scoresRolledUp(rows, rowId);
       return { rowId, version: (change.version ?? 1) + 1 };
     },
@@ -338,6 +340,28 @@ export function slosUnder(rows: readonly ShowcaseRow[], whatIf: ShowcaseSloWhatI
 function sloAfterChange(row: ShowcaseRow, changes: ShowcaseRowChange["changes"]): ShowcaseRow {
   if (!Object.hasOwn(changes, "objective") && !Object.hasOwn(changes, "window")) return row;
   return measuredSlo(row, Number(row["objective"]), String(row["window"]));
+}
+
+/**
+ * A changed stock line after the API's inventory rule (#51): a new month-end count works its variance, value, reorder
+ * flag, purchase order and status out again.
+ */
+function recountedLine(row: ShowcaseRow, changes: ShowcaseRowChange["changes"]): ShowcaseRow {
+  if (!Object.hasOwn(changes, "monthEndCount")) return row;
+  const count = Number(row["monthEndCount"]);
+  const unitCost = Number(row["unitCost"]);
+  const reorderPoint = Number(row["reorderPoint"]);
+  const needsReorder = count <= reorderPoint;
+  let status = needsReorder ? "low" : "in stock";
+  if (count === 0) status = "out of stock";
+  return {
+    ...row,
+    countVariance: count - Number(row["closing"]),
+    stockValue: count * unitCost,
+    needsReorder,
+    poValue: needsReorder ? Number(row["reorderQuantity"]) * unitCost : 0,
+    status,
+  };
 }
 
 /** The status of a scorecard node with `score`, as the API's roll-up reads it: on track from 75, at risk from 55. */

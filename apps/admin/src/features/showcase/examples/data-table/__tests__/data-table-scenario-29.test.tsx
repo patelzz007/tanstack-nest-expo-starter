@@ -13,8 +13,8 @@ import {
   inventoryDatasetOf,
   linesOfSkus,
   linesOfSkusQuery,
-  linesAfterCounts,
-  recounted,
+  countsOfLines,
+  type LineCount,
   recountChanges,
   stockCountCommitter,
 } from "@/features/showcase/examples/data-table/data-table-scenario-29";
@@ -213,23 +213,13 @@ describe("scenario 29, Inventory Manager", () => {
     await waitFor((): void => expect(bodyCell(table, line.id, "status").textContent).toContain("Out of stock"));
   });
 
-  it("recounts a line by the dataset's rules, and leaves the lines a sheet does not name", async () => {
-    const line = { ...lineAt(0), reorderPoint: 10, reorderQuantity: 24, unitCost: 500, closing: 30 };
-    expect(recounted(line, 30)).toMatchObject({
-      countVariance: 0,
-      stockValue: 15_000,
-      needsReorder: false,
-      poValue: 0,
-      status: "in stock",
-    });
-    expect(recounted(line, 8)).toMatchObject({ countVariance: -22, needsReorder: true, poValue: 12_000, status: "low" });
-    expect(recounted(line, 0)).toMatchObject({ needsReorder: true, status: "out of stock" });
+  it("sends the API each counted line's count alone, and none of the lines a sheet does not name", async () => {
     const [first, second] = [lineAt(0), lineAt(1)];
-    const after = linesAfterCounts([first, second], [{ sku: first.sku, monthEndCount: 0 }]);
-    expect(after.at(0)?.monthEndCount).toBe(0);
-    expect(after.at(1)).toBe(second);
+    expect(countsOfLines([first, second], [{ sku: first.sku, monthEndCount: 0 }])).toEqual([
+      { rowId: first.id, monthEndCount: 0 },
+    ]);
     const asked: string[][] = [];
-    const sent: InventoryRow[][] = [];
+    const sent: LineCount[][] = [];
     const committer = stockCountCommitter(
       (skus) => {
         asked.push([...skus]);
@@ -248,7 +238,7 @@ describe("scenario 29, Inventory Manager", () => {
       ],
     });
     expect(asked).toEqual([[first.sku, "X"]]);
-    expect(sent).toEqual([[recounted(first, 3)]]);
+    expect(sent).toEqual([[{ rowId: first.id, monthEndCount: 3 }]]);
     const unmatched = stockCountCommitter(
       () => Promise.resolve([]),
       (lines) => {
@@ -266,14 +256,9 @@ describe("scenario 29, Inventory Manager", () => {
       combinator: "and",
       children: [{ kind: "condition", field: "sku", operator: "in", values: ["A"] }],
     });
-    expect(recountChanges({ type: "recount", commandId: "c", datasetId: "d", lines: [recounted(first, 3)] })).toEqual([
-      {
-        datasetId: "d",
-        rowId: first.id,
-        changes: expect.objectContaining({ monthEndCount: 3, countVariance: 3 - first.closing }),
-        version: null,
-      },
-    ]);
+    expect(
+      recountChanges({ type: "recount", commandId: "c", datasetId: "d", counts: [{ rowId: first.id, monthEndCount: 3 }] }),
+    ).toEqual([{ datasetId: "d", rowId: first.id, columnId: "monthEndCount", changes: { monthEndCount: 3 }, version: null }]);
     expect(outcome).toEqual({ kind: "committed", rejected: [{ sourceRow: 3, message: "No stock line has the SKU X." }] });
   });
 });

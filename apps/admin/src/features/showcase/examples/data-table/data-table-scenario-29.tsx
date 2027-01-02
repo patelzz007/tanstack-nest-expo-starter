@@ -4,8 +4,8 @@
 // Department and status filters, search and sorting are the grid's; the key figures sum every line. The API holds the
 // lines (`/showcase-datasets/inventory-manager`), sorts, filters and searches them and sends a cursor page at a time;
 // the window mounts only the lines in view. "Import" takes the month-end
-// count sheet (CSV or Excel: a SKU and its count per line) and recounts each line it names, so its variance, value,
-// status and reorder follow; "Needs reorder" is a one-press filter over the filter builder; and Views keeps the
+// count sheet (CSV or Excel: a SKU and its count per line) and sends each line it names its count; the API works the
+// line's variance, value, status and reorder out from it (none of them can be written by hand); "Needs reorder" is a one-press filter over the filter builder; and Views keeps the
 // person's own arrangements of the list by name, in this browser.
 //
 // Left out, and why: department rails (`grouping`) and `totals` draw the analytics view, which the row window does not
@@ -112,31 +112,18 @@ const COUNT_FIELDS: readonly ImportField[] = [
   { id: "monthEndCount", label: "Month-end count", type: "number", required: true, aliases: ["counted", "count", "qty"] },
 ];
 
-/**
- * A line recounted at `count` units: its variance against the book closing, its value at cost, whether it needs
- * reordering and the PO that would draft, and its status, by the dataset's own rules.
- */
-export function recounted(row: InventoryRow, count: number): InventoryRow {
-  const needsReorder = count <= row.reorderPoint;
-  let status: InventoryRow["status"] = needsReorder ? "low" : "in stock";
-  if (count === 0) status = "out of stock";
-  return {
-    ...row,
-    monthEndCount: count,
-    countVariance: count - row.closing,
-    stockValue: count * row.unitCost,
-    needsReorder,
-    poValue: needsReorder ? row.reorderQuantity * row.unitCost : 0,
-    status,
-  };
+/** A line's new month-end count, by the line's id: what a recount sends the API. */
+export interface LineCount {
+  readonly rowId: string;
+  readonly monthEndCount: number;
 }
 
-/** The lines after `counts`: each line whose SKU is counted takes its count, and the rest stay as they are. */
-export function linesAfterCounts(rows: readonly InventoryRow[], counts: readonly StockCount[]): readonly InventoryRow[] {
+/** The counts of `rows` that `counts` name by SKU; a line the sheet does not name is not sent. */
+export function countsOfLines(rows: readonly InventoryRow[], counts: readonly StockCount[]): readonly LineCount[] {
   const bySku = new Map(counts.map((count: StockCount): [string, number] => [count.sku, count.monthEndCount]));
-  return rows.map((row: InventoryRow): InventoryRow => {
+  return rows.flatMap((row: InventoryRow): LineCount[] => {
     const count = bySku.get(row.sku);
-    return count === undefined ? row : recounted(row, count);
+    return count === undefined ? [] : [{ rowId: row.id, monthEndCount: count }];
   });
 }
 
@@ -164,11 +151,12 @@ function runsOf<TItem>(items: readonly TItem[], size: number): TItem[][] {
 
 /**
  * The count sheet's committer: it finds the lines of the counted SKUs through `lookup` (the API), refuses a count for
- * a SKU no line has with its row number, and sends the recounted lines to `send` (the API keeps them).
+ * a SKU no line has with its row number, and sends the counted lines' counts to `send` (the API keeps them, and works
+ * out what follows).
  */
 export function stockCountCommitter(
   lookup: (skus: readonly string[]) => Promise<readonly InventoryRow[]>,
-  send: (lines: readonly InventoryRow[]) => Promise<void>,
+  send: (counts: readonly LineCount[]) => Promise<void>,
 ): ImportCommitter<StockCount> {
   return {
     supportsAtomic: true,
@@ -180,11 +168,11 @@ export function stockCountCommitter(
       const rejected = batch.records
         .filter((entry): boolean => !known.has(entry.record.sku))
         .map((entry) => ({ sourceRow: entry.sourceRow, message: `No stock line has the SKU ${entry.record.sku}.` }));
-      const lines = linesAfterCounts(
+      const counts = countsOfLines(
         found,
         kept.map((entry): StockCount => entry.record),
       );
-      if (lines.length > 0) await send(lines);
+      if (counts.length > 0) await send(counts);
       return { kind: "committed", rejected };
     },
   };
@@ -199,25 +187,19 @@ export async function linesOfSkus(
   return page.ok ? page.value.rows : [];
 }
 
-/** A recount sent to the API: the recounted lines of a dataset. */
+/** A recount sent to the API: the new counts of lines of a dataset. */
 export interface RecountCommand extends GridCommandBase<"recount"> {
   readonly datasetId: string;
-  readonly lines: readonly InventoryRow[];
+  readonly counts: readonly LineCount[];
 }
 
-/** What the API is asked to change for a recount: each line's count and what follows from it, whatever its version. */
+/** What the API is asked to change for a recount: each line's count alone, whatever its version. */
 export function recountChanges(command: RecountCommand): readonly ShowcaseRowChangeInput[] {
-  return command.lines.map((line: InventoryRow): ShowcaseRowChangeInput => ({
+  return command.counts.map(({ rowId, monthEndCount }: LineCount): ShowcaseRowChangeInput => ({
     datasetId: command.datasetId,
-    rowId: line.id,
-    changes: {
-      monthEndCount: line.monthEndCount,
-      countVariance: line.countVariance,
-      stockValue: line.stockValue,
-      needsReorder: line.needsReorder,
-      poValue: line.poValue,
-      status: line.status,
-    },
+    rowId,
+    columnId: "monthEndCount",
+    changes: { monthEndCount },
     version: null,
   }));
 }
@@ -423,8 +405,8 @@ export function DataTableScenario29Example({
     inventoryFeatures(
       stockCountCommitter(
         async (skus: readonly string[]): Promise<readonly InventoryRow[]> => linesOfSkus(source, skus),
-        async (lines: readonly InventoryRow[]): Promise<void> => {
-          await recounts.execute({ type: "recount", commandId: crypto.randomUUID(), datasetId, lines }, {});
+        async (counts: readonly LineCount[]): Promise<void> => {
+          await recounts.execute({ type: "recount", commandId: crypto.randomUUID(), datasetId, counts }, {});
         },
       ),
       importParsers,

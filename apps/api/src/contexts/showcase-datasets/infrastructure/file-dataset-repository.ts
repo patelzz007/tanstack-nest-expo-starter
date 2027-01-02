@@ -3,6 +3,7 @@
 // back). A dataset whose rows are too many for a file names a seeded generator instead, the second adapter behind the
 // same port. Which files exist is read once, so a request's id only ever picks a dataset the folder already holds.
 import type { ShowcaseDatasetRepository, StoredShowcaseDataset } from "../application/ports/showcase-datasets.js";
+import { inventoryAfterWrite, isInventorySet } from "../domain/inventory-recount.js";
 import { isPurchaseLineSet, purchaseApproval } from "../domain/purchase-approval.js";
 import { isScoreTree, scoreAfterWrite, scoreRollUp } from "../domain/score-roll-up.js";
 import {
@@ -10,6 +11,7 @@ import {
   type DatasetField,
   type DatasetRow,
   type DatasetWriteGuard,
+  type DatasetWriteRule,
   ShowcaseDataset,
 } from "../domain/showcase-dataset.js";
 import { isSloSet, sloAfterWrite } from "../domain/slo-measure.js";
@@ -32,15 +34,22 @@ function guardOf(fields: readonly DatasetField[]): DatasetWriteGuard | null {
   return isStockAllocationSet(fields) ? stockAllocationGuard : null;
 }
 
+/** The write rule of a dataset, by what its fields make it: a set of SLOs, stock lines, a scorecard tree, or none. */
+function afterWriteOf(fields: readonly DatasetField[], scored: boolean): DatasetWriteRule | null {
+  if (isSloSet(fields)) return sloAfterWrite;
+  if (isInventorySet(fields)) return inventoryAfterWrite;
+  return scored ? scoreAfterWrite : null;
+}
+
 /**
- * The domain rules of a dataset, by what its fields make it: a set of SLOs, of purchase lines, of product lines or of
- * stock allocations, or a scorecard tree.
+ * The domain rules of a dataset, by what its fields make it: a set of SLOs, of stock lines, of purchase lines, of
+ * product lines or of stock allocations, or a scorecard tree.
  */
 function rulesOf(file: DatasetFile): Pick<DatasetDefinition, "afterWrite" | "guard" | "rollUp"> {
   const parentField = file.parentField ?? null;
   const rollUp = parentField === null || !isScoreTree(file.fields) ? null : scoreRollUp(parentField, file.rowId);
   return {
-    afterWrite: isSloSet(file.fields) ? sloAfterWrite : rollUp === null ? null : scoreAfterWrite,
+    afterWrite: afterWriteOf(file.fields, rollUp !== null),
     guard: guardOf(file.fields),
     rollUp,
   };
