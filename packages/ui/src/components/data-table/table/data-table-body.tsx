@@ -238,7 +238,7 @@ function DataTableRow<TData extends RowData>(props: {
 
 /** What the body says instead of rows, or `null` when there are rows (or bones stand in for them while they load). */
 function stateOf<TData extends RowData>(view: GridView<TData>, rowCount: number, emptyMessage: React.ReactNode): React.ReactNode {
-  const { runtime, table } = view;
+  const { runtime } = view;
   const { data, labels, state } = runtime;
   if (rowCount > 0 || data.kind === "loading") return null;
   if (data.kind === "error") {
@@ -255,10 +255,8 @@ function stateOf<TData extends RowData>(view: GridView<TData>, rowCount: number,
     );
   }
   const narrowed = state.globalFilter.trim() !== "" || state.columnFilters.length > 0;
-  // A local table with rows that the search hides says "no match"; a server table cannot tell, so a narrowed query
-  // that returned nothing says "no match" too.
-  const anyRows = data.server || table.getCoreRowModel().rows.length > 0;
-  return narrowed && anyRows ? labels.noResults : emptyMessage;
+  // A server cannot tell whether a narrowed query that returned nothing hides rows, so it says "no match".
+  return narrowed ? labels.noResults : emptyMessage;
 }
 
 /** How many cells a full-width row spans: the mounted columns and the column window's spacers. */

@@ -27,10 +27,10 @@ function gridWith(features: readonly GridFeature[], pageIndex = 0): GridHandle<I
 }
 
 describe("pagination", () => {
-  it("registers TanStack's row pagination, which pages local rows", () => {
+  it("registers TanStack's row pagination and shows the rows as the server paged them", () => {
     const grid = gridWith([pagination()], 2);
     expect(hasTableFeature(grid.table, "rowPaginationFeature")).toBe(true);
-    expect(grid.table.getRowModel().rows.map((row) => row.id)).toEqual(["10", "11"]);
+    expect(grid.table.getRowModel().rows).toHaveLength(12);
     expect(grid.config.pagination?.pageSizes).toEqual(DEFAULT_PAGE_SIZES);
     expect(grid.config.pagination?.labels.nextPage).toBe("Next page");
   });

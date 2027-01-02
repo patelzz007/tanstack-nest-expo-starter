@@ -73,7 +73,7 @@ export function DataTableSearch<TData extends RowData>({
   }, [text, committed, debounceMs, commit]);
 
   // A failed load settles the search too: the table shows the error, and a later load is not this search's answer.
-  const settled = data.kind === "error" || ((data.kind === "local" || data.kind === "ready") && !data.stale);
+  const settled = data.kind === "error" || (data.kind === "ready" && !data.stale);
   React.useEffect((): void => {
     if (!pending.current || !settled) return;
     pending.current = false;

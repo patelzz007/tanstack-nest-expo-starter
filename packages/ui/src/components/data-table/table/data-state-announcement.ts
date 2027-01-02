@@ -23,7 +23,6 @@ export function dataStateMessage(data: GridDataStatus, rowCount: number, labels:
       return narrowed ? null : labels.empty;
     }
     case "refreshing":
-    case "local":
       return null;
   }
 }

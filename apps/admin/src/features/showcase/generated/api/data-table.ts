@@ -11,17 +11,19 @@ export const API_ENTRIES: readonly ApiEntry[] = [
       "A records table on the grid engine. With no `features` it renders a plain accessible table; each capability is a feature passed in `features`. Rows are addressed by `getRowId`.",
     props: [
       {
-        name: "data",
-        type: "readonly TData[]",
-        defaultValue: null,
-        description: "The rows, when the grid sorts, filters and pages them itself.",
-        required: false,
-      },
-      {
         name: "source",
         type: "GridQueryPort<TData>",
         defaultValue: null,
-        description: "A read port, when a server sorts, filters and pages the rows (the grid sends a `GridQuery`).",
+        description:
+          "The read port through which a server sorts, filters, searches and pages the rows (the grid sends a `GridQuery`).",
+        required: false,
+      },
+      {
+        name: "data",
+        type: "readonly TData[]",
+        defaultValue: null,
+        description:
+          "Rows to show as they are, without a `source`: the person's own input under review (a paste before it is sent, say), which no server holds yet. Nothing sorts, filters, searches or pages them in the browser (#51, round 2), so a table that lists those features is given a `source`: with `data` they do nothing, and the grid warns once.",
         required: false,
       },
       {
@@ -29,7 +31,7 @@ export const API_ENTRIES: readonly ApiEntry[] = [
         type: "GridAnalyticsPort<TData>",
         defaultValue: null,
         description:
-          "With the analytics features, the port through which a server groups, counts, aggregates and pivots the records (the grid sends a `GridAnalyticsRequest`). It takes the place of `data` and `source`: the rows are the records of the groups its answer opens.",
+          "With the analytics features, the port through which a server groups, counts, aggregates and pivots the records (the grid sends a `GridAnalyticsRequest`). It takes the place of `source`: the rows are the records of the groups its answer opens.",
         required: false,
       },
       {
@@ -51,7 +53,7 @@ export const API_ENTRIES: readonly ApiEntry[] = [
         type: "((row: TData) => readonly TData[] | undefined)",
         defaultValue: null,
         description:
-          "A row's children, for tree rows in `data`. A `source` whose pages are of tree rows brings their children itself: an open parent's are read through it, by the parent's id.",
+          "A row's children, when a page's rows hold them. A `source` whose pages are of tree rows brings their children itself instead: an open parent's are read through it, by the parent's id.",
         required: false,
       },
       {

@@ -71,14 +71,9 @@ import { type GridSlicePairs, type GridStateHandle, useGridState } from "./use-g
 
 export type { GridColumnDef } from "./grid-types";
 
-/** How the rows reach the grid: as they are, or already sorted, filtered and paged by a server. */
-export interface GridServerMode {
-  /** How many rows the server's query matches; `null` when it does not count. */
-  readonly rowCount: number | null;
-}
-
 /** The options of `useGrid`. */
 export interface UseGridOptions<TData extends RowData> {
+  /** The rows to show, as a server sorted, filtered and paged them: the grid never queries them itself. */
   readonly data: readonly TData[];
   readonly columns: readonly GridColumnDef<TData>[];
   /** The row's stable id. Rows are addressed by id, never by position; two rows with one id throw. */
@@ -99,8 +94,8 @@ export interface UseGridOptions<TData extends RowData> {
   readonly onStateChange?: (next: GridState, change: GridStateChange<GridSliceKey>) => void;
   /** A controlled value and change callback per slice; a slice pair wins over `state`. */
   readonly slices?: GridSlicePairs<GridState>;
-  /** Set when a server sorts, filters and pages the rows; the grid then only shows them. */
-  readonly server?: GridServerMode | null;
+  /** How many rows the server's query matches; `null` or left out when it does not count. */
+  readonly rowCount?: number | null;
   /**
    * The words of the language on screen (the `dataGrid` family of a `UiKitLabelsProvider`), laid over each feature's
    * English defaults and under its own `labels`; `null` or left out, the features read as they were built.
@@ -254,7 +249,7 @@ function loadedRowIdsOf<TData extends RowData>(
 
 /** The grid engine: a TanStack table with the active features only, its state, introspection and events. */
 export function useGrid<TData extends RowData>(options: UseGridOptions<TData>): GridHandle<TData> {
-  const { data, columns, getRowId, getSubRows, getRowCanExpand, features, warnings, server = null } = options;
+  const { data, columns, getRowId, getSubRows, getRowCanExpand, features, warnings, rowCount = null } = options;
   const selection = options.selection ?? selectionScopeModel;
   const [setup] = React.useState((): GridSetup<TData> => createGridSetup<TData>(features, warnings));
   const pack = options.labels ?? null;
@@ -315,10 +310,11 @@ export function useGrid<TData extends RowData>(options: UseGridOptions<TData>): 
     ...(getRowCanExpand === undefined
       ? {}
       : { getRowCanExpand: (row: Row<GridTableFeatures, TData>): boolean => getRowCanExpand(row.id) }),
-    manualSorting: server !== null,
-    manualFiltering: server !== null,
-    manualPagination: server !== null,
-    ...(server === null || server.rowCount === null ? {} : { rowCount: server.rowCount }),
+    // Every sort, filter, search and page is the server's (#51, round 2); TanStack only shows the rows it is given.
+    manualSorting: true,
+    manualFiltering: true,
+    manualPagination: true,
+    ...(rowCount === null ? {} : { rowCount }),
     state: {
       sorting: state.sorting,
       columnFilters: state.columnFilters,

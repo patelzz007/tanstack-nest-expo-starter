@@ -18,16 +18,14 @@ import type { GridStateHandle } from "./use-grid-state";
 
 /** Where the rows come from and how far along they are. */
 export interface GridDataStatus {
-  /** `local` rows are the consumer's array; the others describe a read port's last load. */
-  readonly kind: "local" | "loading" | "refreshing" | "ready" | "error";
+  /** How far the read port's last load is. */
+  readonly kind: "loading" | "refreshing" | "ready" | "error";
   /** Why the last load failed, when `kind` is `error`. */
   readonly error: string | null;
-  /** How many rows match: the array's filtered length, the server's total, or `null` when the server does not count. */
+  /** How many rows match: the server's total, or `null` when the server does not count. */
   readonly total: number | null;
   /** Whether the rows shown belong to an older query than the one asked for. */
   readonly stale: boolean;
-  /** Whether the rows are sorted, filtered and paged by the server (`manual*` in TanStack's words). */
-  readonly server: boolean;
   /** The cursor of the next page, for cursor pages and infinite loading; `null` on the last page. */
   readonly nextCursor: string | null;
   /** Loads the same query again. */

@@ -9,7 +9,6 @@ import { DataTableSearch } from "@repo/ui/components/data-table/toolbar/data-tab
 import { globalFilteringFeature } from "@tanstack/react-table";
 
 import { type GridFeature, localisedGridFeature } from "../../grid-feature";
-import { createGridFilteredRowModel } from "../filter-builder/filter-tree-rows";
 import { DEFAULT_GLOBAL_SEARCH_LABELS, type GlobalSearchLabels } from "./global-search-labels";
 
 /** How the search feature behaves. */
@@ -42,7 +41,7 @@ export function globalSearch(options: GlobalSearchOptions = {}): GridFeature {
     (labels: GlobalSearchLabels): GridFeature => ({
       id: "globalSearch",
       requires: [],
-      tableFeatures: { globalFilteringFeature, filteredRowModel: createGridFilteredRowModel() },
+      tableFeatures: { globalFilteringFeature },
       config: { globalSearch: { debounceMs, labels } },
       slots: {
         toolbarStart: (view) => <DataTableSearch view={view} debounceMs={debounceMs} labels={labels} />,

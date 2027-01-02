@@ -4,24 +4,17 @@
 // would go stale.
 
 // Faceting as a grid feature (#51, FIL-010, FIL-011): counts beside the options of the filter bar's select and
-// multi-select controls, "Open (12)". Each column's counts leave out that column's own filter (its column filter and
-// its conditions in the filter builder's tree), so picking "Open" keeps "Done" countable; every other filter and the
-// search narrow them. Local rows are counted here, from the results TanStack's filtering already holds for each row
-// and the filter builder's test. A server table asks a `GridFacetPort` (`createGridFacetAdapter` in `@repo/query`):
+// multi-select controls, "Open (12)", among the rows the grid's whole query matches (every filter and the search). The server counts: the grid asks a `GridFacetPort` (`createGridFacetAdapter` in `@repo/query`):
 // one request per change of what is filtered, the one before cancelled, so an older answer never replaces a newer
-// one. A server table without a port shows no counts, since it holds one page.
+// one. Without a port there are no counts, since the grid holds one page.
 
 import { GRID_MAX_FACET_FIELDS, type GridFacet, type GridFacetRequest, type GridFacetValue } from "@repo/contracts";
-import { type GridFacetPort, gridWarning, type GridWarnings, withoutGridField } from "@repo/ui-kit-logic";
-import type { CellData, Column, ColumnFilter, FilterFn, Row, RowData, Table } from "@tanstack/react-table";
+import { type GridFacetPort, gridWarning, type GridWarnings } from "@repo/ui-kit-logic";
+import type { RowData } from "@tanstack/react-table";
 import * as React from "react";
-import { z } from "zod";
 
 import type { GridFeature } from "../../grid-feature";
 import type { GridRuntime, GridView } from "../../grid-runtime";
-import type { GridTableFeatures } from "../../grid-types";
-import { GRID_FILTER_TREE_FN } from "../filter-builder/filter-tree-rows";
-import { filterTreeOf, GRID_FILTER_TREE_ID, isFilterTreeEntry } from "../filter-builder/filter-tree-slice";
 import type { GridColumnFilterEntry } from "../filtering/filtering";
 import { type GridFacetCounts, type GridFacetCountsByColumn, GridFacetCountsContext } from "./faceting-context";
 
@@ -36,20 +29,6 @@ export interface FacetingOptions {
   readonly port?: GridFacetPort;
 }
 
-/** The id TanStack keeps the search's result under in each row's filter results. */
-const GLOBAL_FILTER_ID = "__global__";
-
-const CountedValueSchema = z.union([z.string(), z.number(), z.boolean()]);
-const CountedListSchema = z.array(CountedValueSchema);
-
-/** The values a cell is counted under, as text: each distinct item of a list once, nothing for an empty cell. */
-function countedValuesOf(value: CellData): readonly string[] {
-  const list = CountedListSchema.safeParse(value);
-  if (list.success) return [...new Set(list.data.map(String))];
-  const single = CountedValueSchema.safeParse(value);
-  return single.success ? [String(single.data)] : [];
-}
-
 /** The columns to count: those given, or the filtering feature's select and multi-select columns. */
 function facetColumnsOf(runtime: GridRuntime, options: FacetingOptions): readonly string[] {
   return (
@@ -57,48 +36,6 @@ function facetColumnsOf(runtime: GridRuntime, options: FacetingOptions): readonl
     (runtime.config.filtering?.columns ?? [])
       .filter((entry: GridColumnFilterEntry): boolean => entry.editor.kind === "select" || entry.editor.kind === "multi-select")
       .map((entry: GridColumnFilterEntry): string => entry.id)
-  );
-}
-
-/**
- * Local counts. A row counts for a column when no other column filter, and not the search, failed it (TanStack keeps
- * each filter's result on the row), and when it passes the filter builder's tree without the column's conditions.
- */
-function localCounts<TData extends RowData>(
-  table: Table<GridTableFeatures, TData>,
-  runtime: GridRuntime,
-  ids: readonly string[],
-): GridFacetCountsByColumn {
-  // The filtered row model is what records each row's results; it is built once per change of filter.
-  table.getFilteredRowModel();
-  const rows = table.getPreFilteredRowModel().rows;
-  const { columnFilters, globalFilter } = runtime.state;
-  const tree = filterTreeOf(columnFilters);
-  const fns: Readonly<Record<string, FilterFn<GridTableFeatures, TData>>> | undefined = table.options.features.filterFns;
-  const test = fns?.[GRID_FILTER_TREE_FN];
-  const known = new Set(table.getAllLeafColumns().map((column: Column<GridTableFeatures, TData>): string => column.id));
-  return new Map(
-    ids
-      .filter((id: string): boolean => known.has(id))
-      .map((id: string): readonly [string, GridFacetCounts] => {
-        const others = [
-          ...columnFilters
-            .filter((filter: ColumnFilter): boolean => filter.id !== id && !isFilterTreeEntry(filter))
-            .map((filter: ColumnFilter): string => filter.id),
-          ...(globalFilter === "" ? [] : [GLOBAL_FILTER_ID]),
-        ];
-        const rest = withoutGridField(tree, id);
-        const counted = rows.filter(
-          (row: Row<GridTableFeatures, TData>): boolean =>
-            others.every((other: string): boolean => row.columnFilters[other] !== false) &&
-            (rest === null || test === undefined || test(row, GRID_FILTER_TREE_ID, rest)),
-        );
-        const counts = new Map<string, number>();
-        for (const row of counted) {
-          for (const value of countedValuesOf(row.getValue(id))) counts.set(value, (counts.get(value) ?? 0) + 1);
-        }
-        return [id, { counts, total: counted.length }];
-      }),
   );
 }
 
@@ -168,13 +105,12 @@ function FacetCountsRoot<TData extends RowData>({
   readonly options: FacetingOptions;
   readonly children: React.ReactNode;
 }): React.JSX.Element {
-  const { table, runtime } = view;
+  const { runtime } = view;
   const { warnings } = runtime;
   const ids = facetColumnsOf(runtime, options);
   const port = options.port ?? null;
-  const asksServer = port !== null && runtime.data.server;
-  const remote = useRemoteCounts(asksServer ? port : null, asksServer ? requestOf(runtime, ids) : null, warnings);
-  const dropped = asksServer ? ids.slice(GRID_MAX_FACET_FIELDS).join(", ") : "";
+  const remote = useRemoteCounts(port, port === null ? null : requestOf(runtime, ids), warnings);
+  const dropped = port !== null ? ids.slice(GRID_MAX_FACET_FIELDS).join(", ") : "";
   React.useEffect((): void => {
     if (dropped !== "") {
       warnings.warn(
@@ -186,7 +122,7 @@ function FacetCountsRoot<TData extends RowData>({
       );
     }
   }, [dropped, warnings]);
-  const counts = runtime.data.server ? (remote ?? new Map()) : localCounts(table, runtime, ids);
+  const counts = remote ?? new Map();
   return <GridFacetCountsContext.Provider value={counts}>{children}</GridFacetCountsContext.Provider>;
 }
 

@@ -12,21 +12,10 @@
 
 import { DataTableFilterBar } from "@repo/ui/components/data-table/filtering/data-table-filter-bar";
 import { DataTableFilterIndicator } from "@repo/ui/components/data-table/filtering/data-table-filter-indicator";
-import {
-  type ColumnFilter,
-  columnFilteringFeature,
-  filterFn_arrHas,
-  filterFn_equals,
-  filterFn_inDateRange,
-  filterFn_includesString,
-  type RowData,
-} from "@tanstack/react-table";
+import { type ColumnFilter, columnFilteringFeature } from "@tanstack/react-table";
 import type * as React from "react";
 
 import { type GridFeature, localisedGridFeature } from "../../grid-feature";
-import type { GridColumnDefaults } from "../../grid-types";
-import { createGridFilteredRowModel } from "../filter-builder/filter-tree-rows";
-import { filterFn_gridDateRange, gridColumnFilterFn } from "./filter-values";
 import { DEFAULT_FILTERING_LABELS, type FilteringLabels } from "./filtering-labels";
 
 /** One choice of a select or multi-select filter. */
@@ -97,11 +86,6 @@ declare module "../../grid-types" {
 /** How long a text filter waits when nobody says. */
 export const DEFAULT_FILTER_DEBOUNCE_MS = 300;
 
-/** The column default: the filter function the value's shape asks for. A column's own `filterFn` wins. */
-function filterDefaults<TData extends RowData>(): GridColumnDefaults<TData> {
-  return { filterFn: gridColumnFilterFn };
-}
-
 /** Column filters with text, select, multi-select and date-range controls. */
 export function filtering(options: FilteringOptions = {}): GridFeature {
   const columns = Object.entries(options.columns ?? {}).map(
@@ -114,19 +98,8 @@ export function filtering(options: FilteringOptions = {}): GridFeature {
     (labels: FilteringLabels): GridFeature => ({
       id: "filtering",
       requires: [],
-      tableFeatures: {
-        columnFilteringFeature,
-        filteredRowModel: createGridFilteredRowModel(),
-        filterFns: {
-          includesString: filterFn_includesString,
-          arrHas: filterFn_arrHas,
-          equals: filterFn_equals,
-          inDateRange: filterFn_inDateRange,
-          gridDateRange: filterFn_gridDateRange,
-        },
-      },
+      tableFeatures: { columnFilteringFeature },
       config: { filtering: { columns, timeZone, labels } },
-      columnDefaults: filterDefaults,
       slots: {
         toolbarStart: (view) => (
           <DataTableFilterBar view={view} entries={columns} labels={labels} timeZone={timeZone} debounceMs={debounceMs} />

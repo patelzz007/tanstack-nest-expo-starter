@@ -34,7 +34,7 @@ export function DataTableSelectionBanner<TData extends RowData>({
   const self = React.useRef<HTMLDivElement>(null);
   const page = table.getRowModel().rows;
   const total = data.total;
-  const moreMatch = total === null ? data.server : total > page.length;
+  const moreMatch = total === null || total > page.length;
   const allMatching = rowSelection.kind === "all-matching";
   if (!allMatching && !(moreMatch && table.getIsAllPageRowsSelected())) return null;
 

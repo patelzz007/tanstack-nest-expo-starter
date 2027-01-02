@@ -3,11 +3,9 @@ import { useGrid, type GridColumnDef, type GridFeature, type GridHandle } from "
 import { globalSearch } from "@repo/ui/internal/data-grid/features/global-search/global-search";
 import { DEFAULT_GLOBAL_SEARCH_LABELS } from "@repo/ui/internal/data-grid/features/global-search/global-search-labels";
 import { hasTableFeature } from "@repo/ui/internal/data-grid/grid-columns";
-import { filterFn_includesString, type Row } from "@tanstack/react-table";
+import { filterFn_includesString } from "@tanstack/react-table";
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
-
-import type { GridTableFeatures } from "../../../grid-types";
 
 interface Item {
   readonly id: string;
@@ -42,25 +40,7 @@ function gridOf(features: readonly GridFeature[], search: string): GridHandle<It
   ).result.current;
 }
 
-/** The ids of the rows a search keeps. */
-function matching(search: string): readonly string[] {
-  return gridOf([globalSearch()], search)
-    .table.getRowModel()
-    .rows.map((row: Row<GridTableFeatures, Item>) => row.id);
-}
-
 describe("globalSearch", () => {
-  it("keeps the rows with a column containing the text, case ignored, numbers included", () => {
-    expect(matching("")).toEqual(["a", "b", "c"]);
-    expect(matching("CHE")).toEqual(["c"]);
-    expect(matching("25")).toEqual(["b"]);
-    expect(matching("a")).toEqual(["a", "b"]);
-  });
-
-  it("leaves out a column that opts out of the search", () => {
-    expect(matching("lagos")).toEqual([]);
-  });
-
   it("matches with TanStack's includesString through its automatic filter function", () => {
     const { table } = gridOf([globalSearch()], "x");
     expect(hasTableFeature(table, "globalFilteringFeature")).toBe(true);

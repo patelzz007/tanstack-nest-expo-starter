@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 /** A read port's status of `kind`. */
 function status(kind: GridDataStatus["kind"], error: string | null = null): GridDataStatus {
-  return { kind, error, total: null, stale: false, server: kind !== "local", nextCursor: null, retry: vi.fn() };
+  return { kind, error, total: null, stale: false, nextCursor: null, retry: vi.fn() };
 }
 
 const labels = DEFAULT_GRID_LABELS;
@@ -20,10 +20,9 @@ describe("what the grid says about its rows", () => {
     expect(dataStateMessage(status("ready"), 0, labels, plain)).toBe("No rows");
   });
 
-  it("stays quiet on rows, a refresh, local rows, and an empty result a search or a filter says itself", () => {
+  it("stays quiet on rows, a refresh, and an empty result a search or a filter says itself", () => {
     expect(dataStateMessage(status("ready"), 2, labels, plain)).toBeNull();
     expect(dataStateMessage(status("refreshing"), 0, labels, plain)).toBeNull();
-    expect(dataStateMessage(status("local"), 0, labels, plain)).toBeNull();
     expect(dataStateMessage(status("ready"), 0, labels, createInitialGridState({ globalFilter: "zz" }))).toBeNull();
     expect(
       dataStateMessage(status("ready"), 0, labels, createInitialGridState({ columnFilters: [{ id: "a", value: "b" }] })),

@@ -71,7 +71,7 @@ function useFilterAnnouncement<TData extends RowData>(view: GridView<TData>, lab
   const key = JSON.stringify(state.columnFilters);
   const last = React.useRef(key);
   const pending = React.useRef(false);
-  const settled = data.kind === "local" || data.kind === "ready";
+  const settled = data.kind === "ready";
   const empty = state.columnFilters.length === 0;
   const { total } = data;
   React.useEffect((): void => {

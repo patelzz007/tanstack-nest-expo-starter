@@ -26,7 +26,7 @@ declare module "../../grid-types" {
 
 /** Reads a server table again once an import has saved records. */
 function refreshAfter<TRecord>(result: ImportResult<TRecord>, data: GridDataStatus): void {
-  if (result.kind === "committed" && data.kind !== "local") data.retry();
+  if (result.kind === "committed") data.retry();
 }
 
 /** An Import button that brings CSV, XLSX or JSON rows in through the consumer's schema and committer. */

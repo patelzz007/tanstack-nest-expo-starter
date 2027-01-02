@@ -9,9 +9,10 @@
 //
 // State (ADR-0033): every slice can be controlled on its own (`sorting` with `onSortingChange`, …) or all at once
 // (`state` with `onStateChange`); what nobody controls starts from `initialState` and lives in the grid's one store.
-// Rows come from `data` (the grid sorts, filters and pages them) or from `source`, a `GridQueryPort` (the server does,
-// and the grid only shows the page it gets back; a page of tree rows is the top level, and each open parent's children
-// come through the same port, #51 D3). With the analytics features, `analyticsSource`, a
+// Rows come from `source`, a `GridQueryPort`: the server sorts, filters, searches and pages them, and the grid only
+// shows the page it gets back (#51, round 2: nothing is queried in the browser). A page of tree rows is the top level,
+// and each open parent's children come through the same port (#51 D3). `data` is for rows no server holds yet, shown
+// exactly as given. With the analytics features, `analyticsSource`, a
 // `GridAnalyticsPort`, groups, counts and pivots on the server, and the rows are the records its answer holds.
 
 import type { GridAnalyticsRequest, GridQuery } from "@repo/contracts";
@@ -19,6 +20,7 @@ import {
   analyticsPivotSource,
   consoleGridWarnings,
   type GridAnalyticsPort,
+  gridWarning,
   gridQueryKey,
   type GridQueryPort,
   type GridRowSelection,
@@ -120,13 +122,17 @@ export interface DataTableStateProps {
 
 /** The props of `DataTable`. */
 export interface DataTableProps<TData extends RowData> extends DataTableStateProps, DataTableAnalyticsProps {
-  /** The rows, when the grid sorts, filters and pages them itself. */
-  readonly data?: readonly TData[];
-  /** A read port, when a server sorts, filters and pages the rows (the grid sends a `GridQuery`). */
+  /** The read port through which a server sorts, filters, searches and pages the rows (the grid sends a `GridQuery`). */
   readonly source?: GridQueryPort<TData>;
   /**
+   * Rows to show as they are, without a `source`: the person's own input under review (a paste before it is sent,
+   * say), which no server holds yet. Nothing sorts, filters, searches or pages them in the browser (#51, round 2), so
+   * a table that lists those features is given a `source`: with `data` they do nothing, and the grid warns once.
+   */
+  readonly data?: readonly TData[];
+  /**
    * With the analytics features, the port through which a server groups, counts, aggregates and pivots the records
-   * (the grid sends a `GridAnalyticsRequest`). It takes the place of `data` and `source`: the rows are the records
+   * (the grid sends a `GridAnalyticsRequest`). It takes the place of `source`: the rows are the records
    * of the groups its answer opens.
    */
   readonly analyticsSource?: GridAnalyticsPort<TData>;
@@ -134,8 +140,8 @@ export interface DataTableProps<TData extends RowData> extends DataTableStatePro
   /** The row's stable id. Two rows with one id throw, because selection and edits are keyed by it. */
   readonly getRowId: (row: TData, index: number) => string;
   /**
-   * A row's children, for tree rows in `data`. A `source` whose pages are of tree rows brings their children itself:
-   * an open parent's are read through it, by the parent's id.
+   * A row's children, when a page's rows hold them. A `source` whose pages are of tree rows brings their children
+   * itself instead: an open parent's are read through it, by the parent's id.
    */
   readonly getSubRows?: (row: TData) => readonly TData[] | undefined;
   /** The optional features, in any order. None by default. */
@@ -165,6 +171,17 @@ export interface DataTableProps<TData extends RowData> extends DataTableStatePro
 }
 
 const NO_FEATURES: readonly DataTableFeature[] = [];
+/** The features that ask a server for rows: with `data` and no `source` they do nothing. */
+const QUERY_FEATURE_IDS: ReadonlySet<string> = new Set([
+  "sorting",
+  "filtering",
+  "globalSearch",
+  "filterBuilder",
+  "quickFilters",
+  "faceting",
+  "pagination",
+  "infiniteScroll",
+]);
 
 /** A slice pair, or nothing when neither half is given. */
 function pairOf<TValue, TSlice extends string>(
@@ -235,6 +252,20 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
   const labels: GridLabels = { ...(pack?.grid ?? DEFAULT_GRID_LABELS), ...props.labels };
   const id = React.useId();
   const announcer = useAnnouncer();
+  // Rows given as they are cannot be queried: a feature that would ask for another order, match or page does nothing.
+  const idle =
+    source === undefined && props.analyticsSource === undefined && props.data !== undefined
+      ? features
+          .filter((feature: DataTableFeature): boolean => QUERY_FEATURE_IDS.has(feature.id))
+          .map((feature: DataTableFeature): string => feature.id)
+          .join(", ")
+      : "";
+  React.useEffect((): void => {
+    if (idle === "") return;
+    warnings.warn(
+      gridWarning("invalid-option", "data", `Rows given as \`data\` show as they are; ${idle} need a source to do anything.`),
+    );
+  }, [idle, warnings]);
 
   // The server's page is read with the state the grid resolved on the previous render, so a change of sorting or
   // page goes out once, from the store, and the grid shows the page that comes back.
@@ -257,8 +288,6 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
   // A server tree's open branches, read with the expanded state of the render before, as the query is.
   const [expanded, setExpanded] = React.useState<GridState["expanded"]>({});
   const treeRows = useTreeSource<TData>(source, query ?? QUERY_PLACEHOLDER, page, expanded, getRowId);
-  const server =
-    analyticsSource !== undefined ? { rowCount: analyticsTotal } : source === undefined ? null : { rowCount: page.total };
 
   const grid = useGrid<TData>({
     data: analyticsSource !== undefined ? analyticsRows : source === undefined ? (props.data ?? noRows) : treeRows.rows,
@@ -274,7 +303,7 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
     ...(props.state === undefined ? {} : { state: props.state }),
     ...(props.onStateChange === undefined ? {} : { onStateChange: props.onStateChange }),
     slices: slicePairsOf(props),
-    server,
+    rowCount: analyticsSource !== undefined ? analyticsTotal : source === undefined ? (props.data?.length ?? 0) : page.total,
     labels: pack,
   });
   const { table, state, update, config, slots } = grid;
@@ -316,17 +345,15 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
           error: analyticsLoad.error,
           total: analyticsTotal,
           stale: analyticsLoad.stale,
-          server: true,
           nextCursor: null,
           retry: analyticsLoad.retry,
         }
       : source === undefined
         ? {
-            kind: "local",
+            kind: "ready",
             error: null,
-            total: table.getPrePaginatedRowModel().rows.length,
+            total: props.data?.length ?? 0,
             stale: false,
-            server: false,
             nextCursor: null,
             retry: (): void => undefined,
           }
@@ -335,7 +362,6 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
             error: page.error,
             total: page.total,
             stale: page.stale,
-            server: true,
             nextCursor: page.nextCursor,
             retry: page.retry,
             ...(treeRows.tree === null ? {} : { tree: treeRows.tree }),

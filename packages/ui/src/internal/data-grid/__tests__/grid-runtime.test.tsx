@@ -49,7 +49,7 @@ function fakeRuntime(): GridRuntime {
     events: createGridEventBus(),
     warnings: createMemoryGridWarnings(),
     labels: DEFAULT_GRID_LABELS,
-    data: { kind: "local", error: null, total: 0, stale: false, server: false, nextCursor: null, retry: (): void => undefined },
+    data: { kind: "ready", error: null, total: 0, stale: false, nextCursor: null, retry: (): void => undefined },
     selection: selectionScopeModel,
     queryKey: "",
     query: { sorting: [], filter: null, search: "", pagination: { kind: "offset", pageIndex: 0, pageSize: 10 }, grouping: [] },

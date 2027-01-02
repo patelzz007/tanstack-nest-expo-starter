@@ -1,15 +1,14 @@
 // The filter builder and filter chips as grid features (#51, FIL-012, FIL-013, FIL-015). `filterBuilder()` puts the
 // builder's button at the start of the toolbar; it edits the tree the grid keeps in the filtering feature's
 // `columnFilters` slice (one reserved entry), so saved views, the address bar and controlled state carry it like any
-// other filter. On local rows the filtering feature's row model applies it with the test registered here; on a server
-// table `gridQueryOf` sends it. `filterChips()` lists what the grid is filtered by between the toolbar and the table:
+// other filter, and `gridQueryOf` sends it to the server. `filterChips()` lists what the grid is filtered by between the toolbar and the table:
 // each column filter, each of the tree's conditions and the search, each removable on its own.
 //
 // Only columns the table has are offered: a column `meta.access` hides is never a field, so the builder neither names
 // nor filters it.
 
 import type { GridFieldKind, GridFilterGroup, GridFilterNode } from "@repo/contracts";
-import { type GridFieldOption, gridWarning, type GridWarning, type GridWarnings } from "@repo/ui-kit-logic";
+import { type GridFieldOption, gridWarning, type GridWarnings } from "@repo/ui-kit-logic";
 import { useDataTableCellFormat } from "@repo/ui/components/data-table-cells/shared/cell-format-context";
 import { DataTableFilterBuilder } from "@repo/ui/components/data-table/filter-builder/data-table-filter-builder";
 import { DataTableFilterChips } from "@repo/ui/components/data-table/filter-builder/data-table-filter-chips";
@@ -26,7 +25,6 @@ import { DEFAULT_FILTER_BUILDER_LABELS, type FilterBuilderLabels } from "./filte
 import { type FilterConditionChip, filterWithoutChip } from "./filter-chips";
 import { DEFAULT_FILTER_CHIPS_LABELS, type FilterChipsLabels } from "./filter-chips-labels";
 import type { FilterBuilderField } from "./filter-draft";
-import { createFilterTreeFn, GRID_FILTER_TREE_FN } from "./filter-tree-rows";
 import { filterTreeOf, isFilterTreeEntry, withFilterTree } from "./filter-tree-slice";
 
 /** A column the builder may filter: its kind, and the choices of an enum or multi-select column. */
@@ -208,28 +206,13 @@ function FilterBuilderControl<TData extends RowData>({
 
 /** The filter builder: nested AND/OR conditions, typed per column, edited in a dialog and applied as one filter. */
 export function filterBuilder(options: FilterBuilderOptions): GridFeature {
-  const fields = Object.entries(options.columns).map(([id, column]: readonly [string, FilterBuilderColumn]) => ({
-    id,
-    label: column.label ?? id,
-    kind: column.kind,
-    options: column.options ?? [],
-  }));
-  // The test is built with the feature, before the grid has given its warnings; it says them through the grid's sink.
-  const sink: { current: GridWarnings } = { current: SILENT };
-  const warnings: GridWarnings = { warn: (warning: GridWarning): void => sink.current.warn(warning) };
-  // Made once, outside the build: every language's build shares the test and its warning sink.
-  const filterFns = { [GRID_FILTER_TREE_FN]: createFilterTreeFn(fields, warnings) };
   return localisedGridFeature(
     (pack): FilterBuilderLabels => ({ ...(pack?.filterBuilder ?? DEFAULT_FILTER_BUILDER_LABELS), ...options.labels }),
     (labels: FilterBuilderLabels): GridFeature => ({
       id: "filterBuilder",
       requires: ["filtering"],
-      tableFeatures: { filterFns },
+      tableFeatures: {},
       config: { filterBuilder: { columns: options.columns, timeZone: options.timeZone ?? null, labels } },
-      setup: ({ warnings: grid }): undefined => {
-        sink.current = grid;
-        return undefined;
-      },
       slots: { toolbarStart: (view) => <FilterBuilderControl view={view} options={options} labels={labels} /> },
     }),
   );

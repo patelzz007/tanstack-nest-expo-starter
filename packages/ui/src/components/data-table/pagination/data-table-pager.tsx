@@ -8,7 +8,6 @@
 // but disabled, so focus never drops to the page at the last page. Each move is announced politely. Offset pages are
 // opened by number; cursor pages by the cursor the server gave, with the cursors passed kept to go back.
 
-import { gridWarning } from "@repo/ui-kit-logic";
 import { Button } from "@repo/ui/components/button";
 import {
   type PagerHistory,
@@ -72,23 +71,13 @@ function PagerButton({
 export function DataTablePager<TData extends RowData>(props: DataTablePagerProps<TData>): React.JSX.Element {
   const { view, labels, pageSizes } = props;
   const { table, runtime } = view;
-  const { state, data, update, announce, warnings } = runtime;
+  const { state, data, update, announce } = runtime;
   const { pagination } = state;
+  const { pageSize } = pagination;
   const [history, setHistory] = React.useState<PagerHistory>([null]);
   const sizeId = React.useId();
   const resetHistory = React.useCallback((): void => setHistory([null]), []);
   useFirstPageOnQueryChange(runtime, resetHistory);
-
-  // Local rows are paged by TanStack, which counts pages by offset; a cursor means nothing to them.
-  const localCursor = !data.server && pagination.kind === "cursor";
-  const { pageSize } = pagination;
-  React.useEffect((): void => {
-    if (!localCursor) return;
-    warnings.warn(
-      gridWarning("invalid-option", "pagination", "A table of local rows pages by offset; its cursor pagination is ignored."),
-    );
-    update("pagination", { kind: "offset", pageIndex: 0, pageSize }, "api");
-  }, [localCursor, pageSize, update, warnings]);
 
   const input: PagerInput = {
     rowsOnPage: table.getRowModel().rows.length,

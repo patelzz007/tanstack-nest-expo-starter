@@ -313,12 +313,12 @@ describe("useGrid state", () => {
     expect(gridVisibleCells(table.getRow("1")).map((cell) => cell.column.id)).toEqual(["title"]);
   });
 
-  it("lets the server page the rows: manual modes and the server's count", () => {
+  it("leaves every query to the server: manual modes and the server's count", () => {
     const paging: GridFeature = { id: "pagination", requires: [], tableFeatures: { rowPaginationFeature } };
-    const { result } = renderGrid([paging], { server: { rowCount: 40 } });
+    const { result } = renderGrid([paging], { rowCount: 40 });
     expect(result.current.table.options.manualPagination).toBe(true);
     expect(result.current.table.getRowCount()).toBe(40);
-    const unknown = renderGrid([paging], { server: { rowCount: null } });
+    const unknown = renderGrid([paging], { rowCount: null });
     expect(unknown.result.current.table.options.rowCount).toBeUndefined();
   });
 

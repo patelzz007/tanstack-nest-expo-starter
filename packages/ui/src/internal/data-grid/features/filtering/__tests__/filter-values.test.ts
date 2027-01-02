@@ -1,15 +1,13 @@
 import { createMemoryGridWarnings } from "@repo/ui-kit-logic";
-import { useGrid, type GridColumnDef, type GridFeature } from "@repo/ui/internal/data-grid";
+import { useGrid, type GridColumnDef } from "@repo/ui/internal/data-grid";
 import {
   dateRangeOfDays,
   daysOfDateRange,
-  filterFn_gridDateRange,
   selectedOptionOf,
   selectFilterValueOf,
 } from "@repo/ui/internal/data-grid/features/filtering/filter-values";
 import { filtering } from "@repo/ui/internal/data-grid/features/filtering/filtering";
 import { hasTableFeature } from "@repo/ui/internal/data-grid/grid-columns";
-import type { ColumnFiltersState } from "@tanstack/react-table";
 import { renderHook } from "@testing-library/react";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vite-plus/test";
@@ -35,43 +33,9 @@ const columns: readonly GridColumnDef<Task>[] = [
   { accessorKey: "status", header: "Status" },
   { accessorKey: "points", header: "Points" },
   { accessorKey: "due", header: "Due" },
-  { id: "own", accessorFn: (task: Task) => task.title, header: "Own", filterFn: (row, _id, value) => row.id === value },
 ];
 
-/** The ids of the rows `filters` keep. */
-function kept(filters: ColumnFiltersState, features: readonly GridFeature[] = [filtering()]): readonly string[] {
-  const { result } = renderHook(() =>
-    useGrid<Task>({
-      data: tasks,
-      columns,
-      getRowId: (task: Task) => task.id,
-      features,
-      warnings: createMemoryGridWarnings(),
-      initialState: { columnFilters: filters },
-    }),
-  );
-  return result.current.table.getRowModel().rows.map((row) => row.id);
-}
-
 describe("column filter values", () => {
-  it("keeps rows whose text contains the filter's, case aside", () => {
-    expect(kept([{ id: "title", value: "milk" }])).toEqual(["a"]);
-  });
-
-  it("keeps rows whose value is one of a list's, equal to a number's, and in a date range", () => {
-    expect(kept([{ id: "status", value: ["done", "closed"] }])).toEqual(["b"]);
-    expect(kept([{ id: "points", value: 5 }])).toEqual(["b", "c"]);
-    const firstOfJanuary = { from: at("2027-01-01T00:00:00Z"), to: at("2027-01-02T00:00:00Z") };
-    expect(kept([{ id: "due", value: firstOfJanuary }])).toEqual(["a"]);
-    expect(kept([{ id: "due", value: { from: null, to: null } }])).toEqual(["a", "b"]);
-    expect(kept([{ id: "due", value: { from: at("2027-01-02T00:00:00Z"), to: null } }])).toEqual(["b"]);
-  });
-
-  it("lets a column's own filter function win, and filters nothing when the feature is off", () => {
-    expect(kept([{ id: "own", value: "c" }])).toEqual(["c"]);
-    expect(kept([{ id: "title", value: "milk" }], [])).toEqual(["a", "b", "c"]);
-  });
-
   it("registers TanStack's column filtering only when it is on", () => {
     const { result } = renderHook(() =>
       useGrid<Task>({
@@ -87,10 +51,6 @@ describe("column filter values", () => {
       columns: [{ id: "status", editor: { kind: "select", options: [] } }],
       timeZone: "UTC",
     });
-  });
-
-  it("reads a value that is not a range as an open range of dated rows", () => {
-    expect(filterFn_gridDateRange.resolveFilterValue?.("nonsense")).toEqual([Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY]);
   });
 });
 

@@ -6,7 +6,7 @@
 import { GRID_MAX_PAGE_SIZE } from "@repo/contracts";
 import { gridWarning } from "@repo/ui-kit-logic";
 import { DataTablePager } from "@repo/ui/components/data-table/pagination/data-table-pager";
-import { createPaginatedRowModel, rowPaginationFeature } from "@tanstack/react-table";
+import { rowPaginationFeature } from "@tanstack/react-table";
 import { z } from "zod";
 
 import { type GridFeature, type GridFeatureContext, localisedGridFeature } from "../../grid-feature";
@@ -57,7 +57,7 @@ export function pagination(options: PaginationOptions = {}): GridFeature {
     (labels: PaginationLabels): GridFeature => ({
       id: "pagination",
       requires: [],
-      tableFeatures: { rowPaginationFeature, paginatedRowModel: createPaginatedRowModel() },
+      tableFeatures: { rowPaginationFeature },
       config: { pagination: { pageSizes, labels } },
       ...(parsed.success ? {} : { setup: warnAboutSizes }),
       slots: {

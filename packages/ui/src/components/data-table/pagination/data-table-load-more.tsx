@@ -86,12 +86,7 @@ export function DataTableLoadMore<TData extends RowData>(props: DataTableLoadMor
 
   // Pages are appended by cursor only: an offset grid is moved to its first cursor page, once, with a warning.
   const offset = pagination.kind === "offset";
-  const { server } = data;
   React.useEffect((): void => {
-    if (!server) {
-      warnings.warn(gridWarning("invalid-option", "infiniteScroll", "Infinite loading needs a source; local rows all show."));
-      return;
-    }
     if (!offset) return;
     warnings.warn(
       gridWarning(
@@ -101,10 +96,10 @@ export function DataTableLoadMore<TData extends RowData>(props: DataTableLoadMor
       ),
     );
     update("pagination", { kind: "cursor", cursor: null, pageSize }, "api");
-  }, [server, offset, pageSize, update, warnings]);
+  }, [offset, pageSize, update, warnings]);
 
   const busy = data.kind === "loading" || data.kind === "refreshing";
-  const next = server && !offset && !busy ? data.nextCursor : null;
+  const next = !offset && !busy ? data.nextCursor : null;
   /** Asks for the page after the rows loaded; only offered while there is one and nothing is loading. */
   const loadNext = (): void => update("pagination", { kind: "cursor", cursor: next, pageSize }, "user");
   useNearEnd(sentinel, next !== null, loadNext, margin);
@@ -119,7 +114,6 @@ export function DataTableLoadMore<TData extends RowData>(props: DataTableLoadMor
     if (appending && added > 0) announce(labels.loaded(added));
   }, [loaded, appending, announce, labels]);
 
-  if (!server) return null;
   const more = data.nextCursor !== null;
   const status = busy && appending ? labels.loadingMore : !busy && !more && loaded > 0 ? labels.allLoaded(loaded) : "";
   return (

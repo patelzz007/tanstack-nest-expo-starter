@@ -1,5 +1,8 @@
-import { DataTable, sorting } from "@repo/ui/components/data-table";
 // @vitest-environment jsdom
+import type { GridPage } from "@repo/contracts";
+import type { TeamMemberRow } from "@repo/contracts/showcase";
+import { gridOk, type GridLoadError, type GridQueryPort, type GridResult } from "@repo/ui-kit-logic";
+import { DataTable, sorting } from "@repo/ui/components/data-table";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import type * as React from "react";
 import { describe, expect, it } from "vite-plus/test";
@@ -18,6 +21,15 @@ import {
 } from "./data-table-free-harness";
 
 const TABLE = "Staff";
+
+/** The stored members as one page the server sent. */
+const MEMBERS_PAGE: GridPage<TeamMemberRow> = { rows: STORED_MEMBERS, total: STORED_MEMBERS.length, nextCursor: null };
+/** A server that answers every query with that page, at once. */
+const MEMBERS: GridQueryPort<TeamMemberRow> = {
+  capabilities: { sorting: true, filtering: false, search: false, grouping: false, totals: false },
+  load: (): Promise<GridResult<GridPage<TeamMemberRow>, GridLoadError>> => Promise.resolve(gridOk(MEMBERS_PAGE)),
+  peek: (): GridPage<TeamMemberRow> => MEMBERS_PAGE,
+};
 
 /** Opens the header menu of `column`, once no other menu is open. */
 async function openMenu(column: string): Promise<void> {
@@ -63,7 +75,7 @@ describe("free example 11, header sort menu", () => {
   it("adds nothing to a column that does not sort", async (): Promise<void> => {
     renderFree((): React.JSX.Element => (
       <DataTable
-        data={STORED_MEMBERS}
+        source={MEMBERS}
         columns={[nameColumn, { ...roleColumn, enableSorting: false }]}
         getRowId={getMemberId}
         aria-label="Plain"

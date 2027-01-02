@@ -224,7 +224,7 @@ describe("DataTable slots", () => {
 });
 
 describe("DataTable layout and copy", () => {
-  it("shows the empty message with neither rows nor a source, and a local table's retry does nothing", () => {
+  it("shows the empty message with neither rows nor a source, and its retry does nothing", () => {
     const retry: DataTableFeature = {
       id: "retry",
       requires: [],

@@ -30,13 +30,7 @@ export type {
 } from "@repo/ui/internal/data-grid";
 
 // Reading and sorting.
-export {
-  gridSortFn,
-  sorting,
-  type GridSortValue,
-  type SortingConfig,
-  type SortingOptions,
-} from "@repo/ui/internal/data-grid/features/sorting/sorting";
+export { sorting, type SortingConfig, type SortingOptions } from "@repo/ui/internal/data-grid/features/sorting/sorting";
 export { DEFAULT_SORTING_LABELS, type SortingLabels } from "@repo/ui/internal/data-grid/features/sorting/sorting-labels";
 export {
   DEFAULT_FILTER_DEBOUNCE_MS,
@@ -52,8 +46,6 @@ export { DEFAULT_FILTERING_LABELS, type FilteringLabels } from "@repo/ui/interna
 export {
   dateRangeOfDays,
   daysOfDateRange,
-  filterFn_gridDateRange,
-  gridColumnFilterFn,
   GridDateRangeFilterSchema,
   GridSetFilterSchema,
   type GridDateRangeFilter,

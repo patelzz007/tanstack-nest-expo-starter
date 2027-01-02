@@ -17,6 +17,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { accessibilityViolations } from "../../../../../test/axe";
 import { choose, optionNames } from "../../../../../test/choose";
+import { fakeGrid } from "../../../../../test/grid-fake";
 import { bodyLines, rowValues, SALE_COLUMNS, SALES, saleId, salesServer, type Sale } from "./analytics-fixtures";
 
 const REVENUE: DataTableFeature = aggregation({
@@ -230,11 +231,15 @@ describe("grouping()", () => {
     expect(bodyLines(table)).toEqual(["▾ Region: (No value)1 row", "#x"]);
   });
 
-  it("lists the table's own rows, ungrouped, without a server, and warns once of the grouping", () => {
+  it("lists the source's rows, ungrouped, without an analytics source, and warns once of the grouping", () => {
     const warnings = createMemoryGridWarnings();
     const table = renderSales(
       [grouping()],
-      { data: SALES, analyticsSource: undefined, initialAnalyticsState: groupedBy("region") },
+      {
+        source: fakeGrid(SALES, { keepOrder: true }).source,
+        analyticsSource: undefined,
+        initialAnalyticsState: groupedBy("region"),
+      },
       warnings,
     );
     expect(bodyLines(table)).toEqual(["#1", "#2", "#3", "#4", "#5", "#6"]);
