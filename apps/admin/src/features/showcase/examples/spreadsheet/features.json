@@ -26,7 +26,7 @@
   {
     "id": "c-spreadsheet-4",
     "label": "Draft Row",
-    "description": "An add-line button under the sheet that appends an empty line, tinted as new until its item is typed, keeping every edit made before. Best for grids people grow as they type.",
+    "description": "An add-line button under the sheet that asks the API for an empty line, tinted as new until its item is typed; every edit is saved to the API. Best for grids people grow as they type.",
     "file": "spreadsheet-4",
     "export": "Spreadsheet4Example",
     "group": "Basics"
@@ -34,7 +34,7 @@
   {
     "id": "c-spreadsheet-5",
     "label": "Formulas & A1 Headers",
-    "description": "A quote worked out with formulas (SUM, ROUND, cell references) under lettered columns and numbered rows, with the formula bar showing the active cell; fill moves a formula's references. Best for sheets that calculate as people type.",
+    "description": "A quote worked out with formulas (SUM, ROUND, cell references) under lettered columns and numbered rows, with the formula bar showing the active cell; fill moves a formula's references, and each cell is saved to the API's workbook. Best for sheets that calculate as people type.",
     "file": "spreadsheet-5",
     "export": "Spreadsheet5Example",
     "group": "Basics"

@@ -1,24 +1,15 @@
-// The budget sample's own rules: reading typed numbers, the validator, reading a sheet's document back into lines,
-// and the write port that holds changes until Save.
-import {
-  createGridDocument,
-  createGridRecordModel,
-  gridTransactionCommand,
-  type GridTransactionCommand,
-  type SpreadsheetValidationResult,
-} from "@repo/ui-kit-logic";
+// The budget sample's own rules: reading typed numbers, the validator, and the write port that holds changes until
+// Save.
+import { gridTransactionCommand, type GridTransactionCommand, type SpreadsheetValidationResult } from "@repo/ui-kit-logic";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
-  applyBudgetChanges,
   BUDGET_VALIDATOR,
   holdSaves,
   parsePrice,
   parseQuantity,
   savesAfter,
 } from "@/features/showcase/examples/spreadsheet/spreadsheet-sample";
-
-import { BUDGET_ROWS } from "./spreadsheet-api";
 
 /** What the validator says about `text` in `columnId`. */
 function verdict(columnId: string, text: string): SpreadsheetValidationResult | undefined {
@@ -62,23 +53,6 @@ describe("the budget's validator", () => {
   it("refuses a part quantity and a negative price, saying why", () => {
     expect(verdict("quantity", "1.5")).toEqual({ ok: false, message: "Quantity is a whole number, 0 or more." });
     expect(verdict("unitPrice", "-1")).toEqual({ ok: false, message: "Unit price can't be below zero." });
-  });
-});
-
-describe("applyBudgetChanges", () => {
-  const columns = ["item", "category", "quantity", "unitPrice"];
-
-  it("reads each line's cells back, empty cells as blank text and zero", () => {
-    const model = createGridRecordModel(columns, [
-      { rowId: "b-1", values: [{ columnId: "item", value: "Pens" }] },
-      { rowId: "b-2", values: [{ columnId: "quantity", value: 1.5 }] },
-    ]);
-    const lines = applyBudgetChanges(BUDGET_ROWS.slice(0, 3), createGridDocument(model, { mode: "local" }));
-
-    expect(lines.at(0)).toEqual({ id: "b-1", item: "Pens", category: "", quantity: 0, unitPrice: 0 });
-    // A quantity the schema refuses keeps the line as it was, and so does a line the sheet does not hold.
-    expect(lines.at(1)).toBe(BUDGET_ROWS.at(1));
-    expect(lines.at(2)).toBe(BUDGET_ROWS.at(2));
   });
 });
 

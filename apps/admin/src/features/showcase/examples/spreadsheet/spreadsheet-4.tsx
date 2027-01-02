@@ -9,23 +9,21 @@ import {
   history,
   rangeSelection,
   Spreadsheet,
-  type SpreadsheetTransactionEvent,
 } from "@repo/ui/components/spreadsheet";
 import { Plus } from "lucide-react";
 import * as React from "react";
 
-import { useShowcaseSheetRows } from "@/features/showcase/application/showcase-sheet-rows";
-
 import {
-  applyBudgetChanges,
-  BUDGET_COLUMNS,
-  BUDGET_DATASET,
-  getBudgetLineId,
-  SHEET_LOCALE,
-  type BudgetLine,
-} from "./spreadsheet-sample";
+  type ShowcaseRowWrite,
+  useShowcaseDatasetSource,
+  useShowcaseRowCommands,
+} from "@/features/showcase/application/showcase-dataset-source";
+import { useShowcaseSheetCommands } from "@/features/showcase/application/showcase-sheet-writes";
 
-const SHOWN_LINE_COUNT = 4;
+import { BUDGET_COLUMNS, getBudgetLineId, SHEET_LOCALE } from "./spreadsheet-sample";
+
+/** The draft budget's dataset in the API: a copy of the budget's first four lines, which this sheet edits and adds to. */
+export const BUDGET_DRAFT_DATASET = "budget-lines-draft";
 
 /**
  * Every feature of the preset, with one conditional rule: a line with no item yet is tinted as new, the whole row, until its item is
@@ -51,38 +49,39 @@ const FEATURES = [
   }),
 ];
 
-/** The lines with one empty line added at the end. Its id ends in its row number, as every line's does. */
-export function addBudgetLine(lines: readonly BudgetLine[]): readonly BudgetLine[] {
-  const line: BudgetLine = { id: `new-${String(lines.length + 1)}`, item: "", category: "", quantity: 0, unitPrice: 0 };
-  return [...lines, line];
+/** The command the "Add budget line" button sends. */
+interface AddLineCommand {
+  readonly type: "add-budget-line";
+  readonly commandId: string;
+}
+
+/** An empty line, added after the last: no item or category yet, and nothing bought. The API makes its id. */
+export function addLineWrite(command: AddLineCommand): readonly ShowcaseRowWrite[] {
+  return [{ kind: "add", datasetId: BUDGET_DRAFT_DATASET, values: { quantity: 0, unitPrice: 0 }, draftId: command.commandId }];
 }
 
 /**
- * The sheet keeps its own copy of the first lines the API serves (it adds lines of its own, so it is not reordered:
- * no sort or filter), so a new line is the example's to add: "Add budget line" appends an empty line to `data`, tinted as new until its item is typed. Every change the sheet made is read back into the lines first
- * (`onTransaction`), so adding a line never loses an edit.
+ * A draft budget on the API (`budget-lines-draft`): every edit is saved there, and "Add budget line" asks the API for an
+ * empty line, which comes back last, tinted as new until its item is typed. A new line's total is a formula of the row
+ * it sits on, so the sheet keeps the API's order: no sort or filter.
  */
 export function Spreadsheet4Example(): React.JSX.Element {
-  const served = useShowcaseSheetRows(BUDGET_DATASET, BudgetLineRowSchema, SHOWN_LINE_COUNT);
-  const [lines, setLines] = React.useState<readonly BudgetLine[]>(served);
-
-  const handleTransaction = React.useCallback((event: SpreadsheetTransactionEvent): void => {
-    // The budget is the only sheet here: no `sheets()` feature adds another.
-    setLines((current) => applyBudgetChanges(current, event.document));
-  }, []);
+  const source = useShowcaseDatasetSource(BUDGET_DRAFT_DATASET, BudgetLineRowSchema, { fixedOrder: true });
+  const saves = useShowcaseSheetCommands(BUDGET_DRAFT_DATASET);
+  const lines = useShowcaseRowCommands(addLineWrite);
 
   const handleAdd = React.useCallback((): void => {
-    setLines(addBudgetLine);
-  }, []);
+    void lines.execute({ type: "add-budget-line", commandId: crypto.randomUUID() }, {});
+  }, [lines]);
 
   return (
     <div className="flex w-full flex-col items-start gap-2">
       <Spreadsheet
-        data={lines}
+        source={source}
+        commandPort={saves}
         columns={BUDGET_COLUMNS}
         getRowId={getBudgetLineId}
         features={FEATURES}
-        onTransaction={handleTransaction}
         locale={SHEET_LOCALE}
         height={280}
         aria-label="Budget"

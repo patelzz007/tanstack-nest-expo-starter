@@ -190,6 +190,15 @@ describe("the showcase's datasets over the API", () => {
     expect(result.current.source.capabilities.sorting).toBe(true);
   });
 
+  it("read a dataset in the API's order only, when its sheet names rows by position", () => {
+    const fake = fakeShowcaseApi(NO_ROWS);
+    const { result } = renderHook(() => useShowcaseDatasetSource("team-members", TeamMemberRowSchema, { fixedOrder: true }), {
+      wrapper: fake.Providers,
+    });
+
+    expect(result.current.capabilities).toMatchObject({ sorting: false, filtering: false, search: false });
+  });
+
   it("change a row through the API, and refuse a command the example cannot carry out", async () => {
     const fake = fakeShowcaseApi(NO_ROWS, { change: ({ rowId }) => (rowId === "RSK-9" ? "CONFLICT" : { rowId, version: 2 }) });
     const { result } = renderHook(() => useShowcaseRowCommands(closeRoute), { wrapper: fake.Providers });

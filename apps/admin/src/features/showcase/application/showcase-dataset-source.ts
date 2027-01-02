@@ -59,6 +59,9 @@ import {
   type ShowcaseJobsAdvanceInput,
   showcaseVisitsRelease,
   type ShowcaseVisitsReleaseInput,
+  showcaseCellsChange,
+  type ShowcaseCellsChangeInput,
+  FIXED_ORDER_GRID_CAPABILITIES,
   useApiClient,
   type GridCommandBase,
   type ServerExportRequest,
@@ -80,10 +83,15 @@ export type {
 
 import * as React from "react";
 
-/** How a dataset's rows are read: under a what-if, of SLOs, and which rows of a tree a filter or search keeps. */
+/**
+ * How a dataset's rows are read: under a what-if, of SLOs, which rows of a tree a filter or search keeps, and, with
+ * `fixedOrder`, in the API's order only, never sorted, filtered or searched (a sheet whose formulas or added lines
+ * name rows by position).
+ */
 export interface ShowcaseReading {
   readonly whatIf?: ShowcaseSloWhatIf;
   readonly treeMatch?: GridTreeMatch;
+  readonly fixedOrder?: boolean;
 }
 
 /**
@@ -100,7 +108,7 @@ export function useShowcaseDatasetSource<TRow>(
   reading: ShowcaseReading = {},
 ): GridQueryPort<TRow> {
   const client = useApiClient();
-  const { whatIf, treeMatch } = reading;
+  const { whatIf, treeMatch, fixedOrder = false } = reading;
   const objective = whatIf?.objective;
   const window = whatIf?.window;
   return React.useMemo((): GridQueryPort<TRow> => {
@@ -108,8 +116,9 @@ export function useShowcaseDatasetSource<TRow>(
       ...(objective === undefined && window === undefined ? {} : { whatIf: sloWhatIf(objective, window) }),
       ...(treeMatch === undefined ? {} : { treeMatch }),
     };
-    return createGridQueryAdapter(client, showcaseDatasetSource(datasetId, rowSchema, options));
-  }, [client, datasetId, rowSchema, objective, window, treeMatch]);
+    const port = createGridQueryAdapter(client, showcaseDatasetSource(datasetId, rowSchema, options));
+    return fixedOrder ? { ...port, capabilities: FIXED_ORDER_GRID_CAPABILITIES } : port;
+  }, [client, datasetId, rowSchema, objective, window, treeMatch, fixedOrder]);
 }
 
 /** The match an analytics request carries: the filter, the search and the tree match mode, when one is set. */
@@ -255,7 +264,8 @@ export type ShowcaseRowWrite =
   | (ShowcaseVisitsBookInput & { readonly kind: "bookVisits" })
   | (ShowcaseVisitsReleaseInput & { readonly kind: "releaseVisits" })
   | (ShowcaseJobsAdvanceInput & { readonly kind: "advanceJobs" })
-  | (ShowcaseJobRetryInput & { readonly kind: "retryJob" });
+  | (ShowcaseJobRetryInput & { readonly kind: "retryJob" })
+  | (ShowcaseCellsChangeInput & { readonly kind: "changeCells" });
 
 /** The call of one write. */
 function writeOf(api: Api, write: ShowcaseRowWrite): GridChange {
@@ -283,6 +293,8 @@ function writeOf(api: Api, write: ShowcaseRowWrite): GridChange {
       return showcaseJobsAdvance(api, write);
     case "retryJob":
       return showcaseJobRetry(api, write);
+    case "changeCells":
+      return showcaseCellsChange(api, write);
   }
 }
 
@@ -290,7 +302,7 @@ function writeOf(api: Api, write: ShowcaseRowWrite): GridChange {
  * The command port of one showcase dataset: `route` turns a grid command into the writes it makes (or `null` when the
  * example cannot carry it out). A change is sent as `PATCH /showcase-datasets/:id/rows/:rowId`, an added row as
  * `POST /showcase-datasets/:id/rows`, a removal as `DELETE /showcase-datasets/:id/rows/:rowId` and a change of all
- * matching rows as `PATCH /showcase-datasets/:id/rows` and a move as `POST /showcase-datasets/:id/rows/:rowId/move`. The API keeps them until it restarts; a stale version is a
+ * matching rows as `PATCH /showcase-datasets/:id/rows` and a move as `POST /showcase-datasets/:id/rows/:rowId/move`. A save of a workbook's sheet is `PATCH /showcase-datasets/:id/workbook/:sheetId/cells`. The API keeps them until it restarts; a stale version is a
  * conflict. `route` must be the same function on every render.
  */
 export function useShowcaseRowCommands<TCommand extends GridCommandBase<string>>(

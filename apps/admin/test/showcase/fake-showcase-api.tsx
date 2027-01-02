@@ -17,6 +17,8 @@ import {
   type GridTreeQuery,
   GridTreeQuerySchema,
   gridContract,
+  ShowcaseCellsChangeSchema,
+  type ShowcaseCellChange,
   type ShowcaseDatasetMeta,
   type ShowcaseImportPreview,
   type ShowcaseImportPreviewRequest,
@@ -49,6 +51,7 @@ import { TooltipProvider } from "@repo/ui/components/tooltip";
 import * as React from "react";
 
 import { FakeApi, failure, type ReceivedCall, success } from "../../../../packages/query/test/fake-api";
+import { FakeWorkbooks } from "./workbook-fake";
 
 const { showcaseDatasets } = gridContract;
 
@@ -188,6 +191,15 @@ export interface ShowcaseCalls {
   /** The analytics requests: a grouped or pivot example asks for these rather than pages. */
   readonly analyses: AskedAnalytics[];
   readonly changes: AskedChange[];
+  /** The saves of a workbook's sheet (#51, D22). */
+  readonly cells: AskedCells[];
+}
+
+/** One save of a workbook's sheet, with the dataset and the sheet it named. */
+export interface AskedCells {
+  readonly datasetId: string;
+  readonly sheetId: string;
+  readonly changes: readonly ShowcaseCellChange[];
 }
 
 const PAGE_PATH = /^\/showcase-datasets\/([a-z0-9-]+)$/u;
@@ -203,6 +215,8 @@ const RELEASE_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/visits\/release$/u;
 const ADVANCE_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/jobs\/advance$/u;
 const RETRY_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/jobs\/([^/]+)\/retry$/u;
 const IMPORT_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/import\/preview$/u;
+const SHEET_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/workbook\/([^/]+)$/u;
+const CELLS_PATH = /^\/showcase-datasets\/([a-z0-9-]+)\/workbook\/([^/]+)\/cells$/u;
 
 /** The answer to a call the fake was not told about. */
 const unknown = (call: ReceivedCall): Response => failure("NOT_FOUND", `No fake for ${call.method} ${call.path}`);
@@ -214,6 +228,7 @@ function whatIfOf(search: string): { readonly whatIf?: ShowcaseSloWhatIf } {
 
 /** A client over a fake API that answers with `answer` and `answers`, and records what it heard in `calls`. */
 function fakeClient(answer: ShowcaseAnswer, answers: ShowcaseAnswers, calls: ShowcaseCalls): AdminClient {
+  const workbooks = new FakeWorkbooks((datasetId: string): ShowcaseDatasetMeta | null => answers.meta?.(datasetId) ?? null);
   const api = new FakeApi((call: ReceivedCall): Response => {
     const [path = "", search = ""] = call.path.split("?");
     const page = PAGE_PATH.exec(path)?.at(1);
@@ -227,7 +242,7 @@ function fakeClient(answer: ShowcaseAnswer, answers: ShowcaseAnswers, calls: Sho
       return answered === null ? failure("NOT_FOUND", "This dataset does not exist") : success(showcaseDatasets.page, answered);
     }
     if (call.method === "GET" && page !== undefined) {
-      const meta = answers.meta?.(page) ?? null;
+      const meta = workbooks.meta(page);
       return meta === null ? unknown(call) : success(showcaseDatasets.meta, meta);
     }
     if (call.method === "QUERY" && facets !== undefined && answers.facets !== undefined) {
@@ -255,7 +270,7 @@ function fakeClient(answer: ShowcaseAnswer, answers: ShowcaseAnswers, calls: Sho
       if (ended === "VALIDATION_FAILED") return failure("VALIDATION_FAILED", "The change is not valid");
       return ended instanceof RefusedFields ? refusedAnswer(ended) : success(showcaseDatasets.changeRow, ended);
     }
-    return writeAnswer(call, answers);
+    return workbookAnswer(call, workbooks, calls) ?? writeAnswer(call, answers);
   });
   return createAdminClient({ baseUrl: "https://api.test", fetch: api.fetch, onChangeFailed: (): void => undefined });
 }
@@ -353,6 +368,26 @@ function jobAnswer(call: ReceivedCall, answers: ShowcaseAnswers): Response {
   return unknown(call);
 }
 
+/** The answer to a read or a save of a workbook's sheet, as the API gives it; `null` for any other call. */
+function workbookAnswer(call: ReceivedCall, workbooks: FakeWorkbooks, calls: ShowcaseCalls): Response | null {
+  const [, sheetIn, sheetId] = SHEET_PATH.exec(call.path) ?? [];
+  if (call.method === "QUERY" && sheetIn !== undefined && sheetId !== undefined) {
+    const page = workbooks.page(sheetIn, decodeURIComponent(sheetId), GridTreeQuerySchema.parse(call.body));
+    return page === null ? failure("NOT_FOUND", "This sheet does not exist") : success(showcaseDatasets.workbookSheet, page);
+  }
+  const [, cellsIn, cellsSheet] = CELLS_PATH.exec(call.path) ?? [];
+  if (call.method === "PATCH" && cellsIn !== undefined && cellsSheet !== undefined) {
+    const asked = { datasetId: cellsIn, sheetId: decodeURIComponent(cellsSheet), ...ShowcaseCellsChangeSchema.parse(call.body) };
+    calls.cells.push(asked);
+    const ended = workbooks.change(asked.datasetId, asked.sheetId, asked.changes);
+    if (ended === null) return failure("NOT_FOUND", "This sheet does not exist");
+    return ended.kind === "rejected"
+      ? failure("VALIDATION_FAILED", ended.issue)
+      : success(showcaseDatasets.changeCells, { changed: ended.changed });
+  }
+  return null;
+}
+
 /** The providers the app's root gives every example, over a fake API made once per mount. */
 export function ShowcaseApiProvider(props: {
   readonly answer: ShowcaseAnswer;
@@ -362,7 +397,7 @@ export function ShowcaseApiProvider(props: {
 }): React.ReactElement {
   const { answer, answers = {}, calls, children } = props;
   const [client] = React.useState((): AdminClient =>
-    fakeClient(answer, answers, calls ?? { asked: [], facets: [], analyses: [], changes: [] }),
+    fakeClient(answer, answers, calls ?? { asked: [], facets: [], analyses: [], changes: [], cells: [] }),
   );
   return (
     <AdminApiProvider client={client}>
@@ -378,7 +413,7 @@ export interface ShowcaseApiFake extends ShowcaseCalls {
 
 /** The API of the showcase's datasets, answering each page query with `answer`, and the other calls with `answers`. */
 export function fakeShowcaseApi(answer: ShowcaseAnswer, answers: ShowcaseAnswers = {}): ShowcaseApiFake {
-  const calls: ShowcaseCalls = { asked: [], facets: [], analyses: [], changes: [] };
+  const calls: ShowcaseCalls = { asked: [], facets: [], analyses: [], changes: [], cells: [] };
   /** The providers, over this fake. */
   const Providers = ({ children }: { readonly children: React.ReactNode }): React.ReactElement => (
     <ShowcaseApiProvider answer={answer} answers={answers} calls={calls}>

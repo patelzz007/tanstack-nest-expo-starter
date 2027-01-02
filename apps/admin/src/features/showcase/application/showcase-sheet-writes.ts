@@ -28,9 +28,29 @@ export function sheetRowWrites(
   command: GridTransactionCommand,
   valueOf: SheetValueOf = asTyped,
 ): readonly ShowcaseRowWrite[] | null {
-  const byRow = new Map<string, Map<string, GridCellValue>>();
+  const cells: SheetCellChange[] = [];
   for (const change of command.changes) {
     if (change.kind !== "cell") return null;
+    cells.push(change);
+  }
+  return cellRowWrites(datasetId, cells, valueOf);
+}
+
+/** One cell a save changed: its row, its column and its value now. */
+export interface SheetCellChange {
+  readonly rowId: string;
+  readonly columnId: string;
+  readonly value: GridCellValue;
+}
+
+/** The row changes of some changed cells: each cell is its column's field, saved as `valueOf` says, a row's fields together. */
+export function cellRowWrites(
+  datasetId: string,
+  cells: readonly SheetCellChange[],
+  valueOf: SheetValueOf = asTyped,
+): readonly ShowcaseRowWrite[] {
+  const byRow = new Map<string, Map<string, GridCellValue>>();
+  for (const change of cells) {
     const fields = byRow.get(change.rowId) ?? new Map<string, GridCellValue>();
     fields.set(change.columnId, valueOf(change.columnId, change.value));
     byRow.set(change.rowId, fields);

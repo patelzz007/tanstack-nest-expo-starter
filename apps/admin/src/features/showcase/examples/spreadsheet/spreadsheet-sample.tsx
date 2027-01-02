@@ -1,7 +1,6 @@
 import { BudgetLineRowSchema, type BudgetLineRow } from "@repo/contracts/showcase";
 import type {
   GridCommandPort,
-  GridDocument,
   GridQueryPort,
   GridTransactionCommand,
   SpreadsheetCellValidator,
@@ -96,27 +95,6 @@ export const BUDGET_VALIDATOR: SpreadsheetCellValidator = {
     return refusal === null ? { ok: true } : { ok: false, message: refusal };
   },
 };
-
-/**
- * The lines as the sheet holds them after a change: each line's cells read back from the sheet's document, checked
- * against the schema. A line the document no longer holds, or whose cells the schema refuses, stays as it was.
- */
-export function applyBudgetChanges(lines: readonly BudgetLine[], document: GridDocument): readonly BudgetLine[] {
-  return lines.map((line): BudgetLine => {
-    const record = document.model.records.get(line.id);
-    if (record === undefined) {
-      return line;
-    }
-    const written = BudgetLineRowSchema.safeParse({
-      id: line.id,
-      item: record.get("item") ?? "",
-      category: record.get("category") ?? "",
-      quantity: record.get("quantity") ?? 0,
-      unitPrice: record.get("unitPrice") ?? 0,
-    });
-    return written.success ? written.data : line;
-  });
-}
 
 /** Saves that wait for the reader's Save: the sheet's write port, and the button's side of it. */
 export interface HeldSaves {

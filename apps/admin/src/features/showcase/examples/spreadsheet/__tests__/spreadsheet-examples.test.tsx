@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import { Spreadsheet1Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-1";
 import { cellsOfCommand, describeTransaction, Spreadsheet2Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-2";
 import { Spreadsheet3Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-3";
-import { addBudgetLine, Spreadsheet4Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-4";
+import { Spreadsheet4Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-4";
 import { Spreadsheet5Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-5";
 import { SpreadsheetDo1Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-do-1";
 import { SAVE_LATENCY_MS, SpreadsheetDo2Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-do-2";
@@ -19,7 +19,7 @@ import { SpreadsheetDont2Example } from "@/features/showcase/examples/spreadshee
 
 import { accessibilityViolations } from "../../../../../../../../packages/ui/test/axe";
 import { installJsdomUiShims } from "../../../../../../test/showcase/jsdom-ui-shims";
-import { BUDGET_ROWS, sheetApi } from "./spreadsheet-api";
+import { sheetApi } from "./spreadsheet-api";
 
 installJsdomUiShims();
 
@@ -234,33 +234,50 @@ describe("Spreadsheet3Example", () => {
 });
 
 describe("Spreadsheet4Example", () => {
-  it("adds an empty line under the last one and keeps the edits made before", async () => {
+  it("saves an edit, asks the API for an empty line that comes back last, and saves what is typed in it", async () => {
     const user = await show(Spreadsheet4Example);
+    expect(api.asked.at(0)).toMatchObject({ datasetId: "budget-lines-draft", query: { sorting: [], filter: null, search: "" } });
+    expect(screen.queryByRole("searchbox")).toBeNull();
     await type(user, "C1", "7{Enter}");
+    await waitFor(() => expect(api.rows("budget-lines-draft").at(0)).toMatchObject({ quantity: 7 }));
 
     await user.click(screen.getByRole("button", { name: "Add budget line" }));
 
-    expect(shown("A5")).toBe("");
+    await waitFor(() => expect(shown("A5")).toBe(""));
+    expect(api.rows("budget-lines-draft").at(4)).toEqual({ id: "b-5", item: null, category: null, quantity: 0, unitPrice: 0 });
     expect(shown("C1")).toBe("7");
     await type(user, "A5", "Whiteboards{Enter}");
+    await waitFor(() => expect(api.rows("budget-lines-draft").at(4)).toMatchObject({ item: "Whiteboards" }));
     expect(shown("A5")).toBe("Whiteboards");
-  });
-
-  it("numbers a new line after the lines before it", () => {
-    expect(addBudgetLine(BUDGET_ROWS.slice(0, 2)).at(-1)?.id).toBe("new-3");
+    expect(api.rows("budget-lines")).toHaveLength(8);
   });
 });
 
 describe("Spreadsheet5Example", () => {
   it("works the quote out, and every total follows a quantity", async () => {
     const user = await show(Spreadsheet5Example);
-    expect(api.asked.at(0)?.query.pagination).toEqual({ kind: "offset", pageIndex: 0, pageSize: 7 });
     expect(shown("D5")).toBe("RM 35,800.00");
 
     await type(user, "B1", "5{Enter}");
 
     expect(shown("D1")).toBe("RM 27,250.00");
     expect(shown("D7")).toBe("RM 44,550.00");
+    await waitFor(() =>
+      expect(api.cells.at(0)).toEqual({
+        datasetId: "quote-lines",
+        sheetId: "quote",
+        changes: [{ rowId: "q-1", columnId: "quantity", value: 5 }],
+      }),
+    );
+  });
+
+  it("saves a formula as its text, and reads the sheet again with it", async () => {
+    const user = await show(Spreadsheet5Example);
+
+    await type(user, "D4", "=B4*C4{Enter}");
+
+    await waitFor(() => expect(api.cells.at(0)?.changes).toEqual([{ rowId: "q-4", columnId: "total", value: "=B4*C4" }]));
+    expect(shown("D4")).toBe("RM 540.00");
   });
 
   it("shows the active cell's formula in the formula bar", async () => {
