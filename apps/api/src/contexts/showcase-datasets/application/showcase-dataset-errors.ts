@@ -9,7 +9,8 @@ export type ShowcaseDatasetFailure =
   | "not-an-slo-set"
   | "count-conflict"
   | "not-ordered"
-  | "move-rejected";
+  | "move-rejected"
+  | "place-rejected";
 
 /** A use case that cannot be carried out. Nothing changed when it is thrown. */
 export class ShowcaseDatasetUseCaseError extends Error {
@@ -89,6 +90,13 @@ export class DatasetMatchCountConflictError extends ShowcaseDatasetUseCaseError 
 export class DatasetNotOrderedError extends ShowcaseDatasetUseCaseError {
   public constructor() {
     super("not-ordered", "This dataset keeps no manual order");
+  }
+}
+
+/** An added row or a copy cannot go where it is asked: after a row the dataset does not hold. */
+export class DatasetPlaceRejectedError extends ShowcaseDatasetUseCaseError {
+  public constructor(public readonly issue: string) {
+    super("place-rejected", "The row cannot go there");
   }
 }
 

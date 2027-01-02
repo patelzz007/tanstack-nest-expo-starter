@@ -160,6 +160,32 @@ describe("InMemoryDatasetGrid", () => {
     ]);
   });
 
+  it("serves a dataset with a manual order in that order when no sort is asked, and by the sort asked otherwise", () => {
+    const steps = new ShowcaseDataset({
+      id: "steps",
+      rowId: "id",
+      orderField: "place",
+      fields: [field("id", "text"), field("place", "number")],
+      rows: [
+        { id: "a", place: 2 },
+        { id: "b", place: 1 },
+      ],
+    });
+    const ids = (sorting: GridQuery["sorting"]): readonly string[] =>
+      grid.page(steps, query({ sorting })).rows.map((row) => String(row["id"]));
+    const sheet = grid.exportSheet(steps, {
+      sorting: [],
+      filter: null,
+      search: "",
+      columns: [{ field: "id", header: "Id" }],
+      timeZone: "Asia/Kuala_Lumpur",
+    });
+
+    expect(ids([])).toEqual(["b", "a"]);
+    expect(ids([{ field: "id", direction: "asc", nulls: "last" }])).toEqual(["a", "b"]);
+    expect([...sheet.rows].map((cells) => cells.at(0)?.text)).toEqual(["b", "a"]);
+  });
+
   it("reads a tree one level at a time, keeping the rows above a nested match", () => {
     const outline = new ShowcaseDataset({
       id: "outline",

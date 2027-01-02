@@ -54,9 +54,16 @@ export type DatasetChangeManyOutcome =
   | { readonly kind: "rejected"; readonly issues: ReadonlyMap<string, string> };
 
 /** How an added row ended: its id and first version, or why it was refused. */
+/** Where an added row or a copy goes: right after the row with this id, first when `null`, last when left out. */
+export type DatasetPlace = string | null | undefined;
+
+/** Why a row cannot go after a row: the dataset holds none with that id. */
+const NO_SUCH_ROW = "No row has this id";
+
 export type DatasetAddOutcome =
   | { readonly kind: "applied"; readonly rowId: string; readonly version: number }
-  | { readonly kind: "rejected"; readonly issues: ReadonlyMap<string, string> };
+  | { readonly kind: "rejected"; readonly issues: ReadonlyMap<string, string> }
+  | { readonly kind: "misplaced"; readonly issue: string };
 
 /** How a removal ended. */
 export type DatasetRemoveOutcome =
@@ -327,31 +334,62 @@ export class ShowcaseDataset {
 
     const others = this.inOrder(orderField).filter((id: string): boolean => id !== rowId);
     const at = beforeRowId === null ? others.length : others.indexOf(beforeRowId);
-    const order = [...others.slice(0, at), rowId, ...others.slice(at)];
+    this.numbered(orderField, [...others.slice(0, at), rowId, ...others.slice(at)]);
+    return { kind: "applied", version: this.versionOf(rowId) };
+  }
+
+  /** Numbers every row's place in the manual order from 1, as `order` lists them; a row whose place changed is revised. */
+  private numbered(orderField: string, order: readonly string[]): void {
     for (const [index, id] of order.entries()) {
       const place = index + 1;
       this.revise(id, (row: DatasetRow): DatasetRow | null =>
         row[orderField] === place ? null : { ...row, [orderField]: place },
       );
     }
-    return { kind: "applied", version: this.versionOf(rowId) };
+  }
+
+  /** Whether a row can go where `place` says: last, first, or after a row the dataset holds. */
+  private canPlace(place: DatasetPlace): boolean {
+    return place === undefined || place === null || this.positions.has(place);
+  }
+
+  /**
+   * Puts the row just added last where `place` says: in the manual order, every place numbered again, when the dataset
+   * keeps one (last there when no place is asked), and among the stored rows otherwise.
+   */
+  private placed(rowId: string, place: DatasetPlace): void {
+    const { orderField } = this;
+    if (orderField !== null) {
+      const others = this.inOrder(orderField).filter((id: string): boolean => id !== rowId);
+      const at = place === undefined ? others.length : place === null ? 0 : others.indexOf(place) + 1;
+      this.numbered(orderField, [...others.slice(0, at), rowId, ...others.slice(at)]);
+      // The row is new: its place is part of it, not a change of it.
+      this.versions.delete(rowId);
+      return;
+    }
+    if (place === undefined) return;
+    const at = place === null ? 0 : this.current.findIndex((row: DatasetRow): boolean => idOf(row, this.rowId) === place) + 1;
+    this.current.splice(at, 0, ...this.current.splice(-1, 1));
+    this.reindexFrom(at);
   }
 
   /**
    * Adds a row at the end, with an id made here: the next number after the stored ids' own (`INV-0081` after
    * `INV-0080`), never one a row had before. Any field of the allow-list but the id may be given; a field left out is
    * empty (a list field an empty list), so a field that cannot be empty must be given. Nothing is added unless every
-   * field is accepted.
+   * field is accepted. `place` puts it right after a row, or first, rather than last.
    */
-  public add(values: ReadonlyMap<string, DatasetNewValue>): DatasetAddOutcome {
+  public add(values: ReadonlyMap<string, DatasetNewValue>, place: DatasetPlace = undefined): DatasetAddOutcome {
+    if (!this.canPlace(place)) return { kind: "misplaced", issue: NO_SUCH_ROW };
     const issues = new Map<string, string>();
     for (const name of values.keys()) {
       if (name === this.rowId) issues.set(name, "The API makes a new row's id");
+      else if (name === this.orderField) issues.set(name, "The API gives a new row its place: say where it goes instead");
       else if (!this.byName.has(name)) issues.set(name, "This field cannot be set");
     }
     const row: DatasetRow = {};
     for (const field of this.fields) {
-      if (field.name === this.rowId) continue;
+      if (field.name === this.rowId || field.name === this.orderField) continue;
       const given = values.get(field.name);
       const value = given ?? (field.kind === "multi" ? [] : null);
       const problem = misfitNew(field, value);
@@ -369,8 +407,9 @@ export class ShowcaseDataset {
     this.issued.add(id);
     const added = this.written(row, values.keys());
     this.current.push(added);
+    this.placed(id, place);
     this.rolledUp(added);
-    return { kind: "applied", rowId: id, version: 1 };
+    return { kind: "applied", rowId: id, version: this.versionOf(id) };
   }
 
   /** Removes a row. With a `version`, the row must still be at it. Its id is never given to another row. */
@@ -407,14 +446,19 @@ export class ShowcaseDataset {
   }
 
   /**
-   * Adds a copy of a row at the end, every stored field copied (those no grid reads too), then `changes` set: any
-   * field of the allow-list but the id, each fitting its field. The copy gets a new id, made as `add` makes one.
-   * Nothing is added unless every field is accepted.
+   * Adds a copy of a row at the end (or right after a row, or first, by `place`), every stored field copied (those no
+   * grid reads too), then `changes` set: any field of the allow-list but the id, each fitting its field. The copy gets
+   * a new id, made as `add` makes one. Nothing is added unless every field is accepted.
    */
-  public copy(rowId: string, changes: ReadonlyMap<string, DatasetNewValue>): DatasetAddOutcome | { readonly kind: "missing" } {
+  public copy(
+    rowId: string,
+    changes: ReadonlyMap<string, DatasetNewValue>,
+    place: DatasetPlace = undefined,
+  ): DatasetAddOutcome | { readonly kind: "missing" } {
     const position = this.positions.get(rowId);
     const row = position === undefined ? undefined : this.current.at(position);
     if (row === undefined) return { kind: "missing" };
+    if (!this.canPlace(place)) return { kind: "misplaced", issue: NO_SUCH_ROW };
     const issues = new Map<string, string>();
     for (const [name, value] of changes) {
       const field = this.byName.get(name);
@@ -437,8 +481,9 @@ export class ShowcaseDataset {
     this.issued.add(id);
     const written = this.written(copied, changes.keys());
     this.current.push(written);
+    this.placed(id, place);
     this.rolledUp(written);
-    return { kind: "applied", rowId: id, version: 1 };
+    return { kind: "applied", rowId: id, version: this.versionOf(id) };
   }
 
   /**

@@ -6,6 +6,7 @@ import { ApiException } from "../../../../platform/errors/api-exception.js";
 import {
   DatasetChangeRejectedError,
   DatasetMoveRejectedError,
+  DatasetPlaceRejectedError,
   DatasetNotFoundError,
   DatasetNotOrderedError,
   DatasetRowConflictError,
@@ -50,6 +51,10 @@ describe("the showcase datasets' errors", () => {
     expect(answerOf(new DatasetMoveRejectedError("No row has this id"))).toEqual({
       code: "VALIDATION_FAILED",
       fieldErrors: { "body.beforeRowId": ["No row has this id"] },
+    });
+    expect(answerOf(new DatasetPlaceRejectedError("No row has this id"))).toEqual({
+      code: "VALIDATION_FAILED",
+      fieldErrors: { "body.afterRowId": ["No row has this id"] },
     });
   });
 

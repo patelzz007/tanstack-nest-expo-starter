@@ -143,8 +143,17 @@ export const ShowcaseRowChangeSchema = z.strictObject({
 });
 export type ShowcaseRowChange = z.infer<typeof ShowcaseRowChangeSchema>;
 
-/** A copy of a row: the fields set on the copy, such as its name and status. */
-export const ShowcaseRowCopySchema = z.strictObject({ changes: ShowcaseRowChangeSchema.shape.changes });
+/**
+ * Where an added row or a copy goes: right after the row with this id, first when `null`, last when left out. In a
+ * dataset with a manual order it is a place in that order, every row numbered again as a move numbers them.
+ */
+export const ShowcaseRowPlaceSchema = z.string().min(1).max(MAX_ROW_ID_LENGTH).nullable().optional();
+
+/** A copy of a row: the fields set on the copy, such as its name and status, and where it goes (last by default). */
+export const ShowcaseRowCopySchema = z.strictObject({
+  changes: ShowcaseRowChangeSchema.shape.changes,
+  afterRowId: ShowcaseRowPlaceSchema,
+});
 export type ShowcaseRowCopy = z.infer<typeof ShowcaseRowCopySchema>;
 
 /** How a change ended: the row's new version. Never the row: the grid reads it again (CQRS). */
@@ -155,8 +164,8 @@ export const ShowcaseRowVersionSchema = z.strictObject({
 export type ShowcaseRowVersion = z.infer<typeof ShowcaseRowVersionSchema>;
 
 /**
- * A row to add: the values of its fields. The server makes its id; a field left out is empty (a list field an empty
- * list), and a field that cannot be empty must be given.
+ * A row to add: the values of its fields, and where it goes (last by default). The server makes its id; a field left
+ * out is empty (a list field an empty list), and a field that cannot be empty must be given.
  */
 export const ShowcaseRowAddSchema = z.strictObject({
   values: z
@@ -164,6 +173,7 @@ export const ShowcaseRowAddSchema = z.strictObject({
     .refine((values: Record<string, ShowcaseNewValue>): boolean => Object.keys(values).length <= SHOWCASE_MAX_FIELDS_OF_ROW, {
       error: `Give at most ${String(SHOWCASE_MAX_FIELDS_OF_ROW)} fields`,
     }),
+  afterRowId: ShowcaseRowPlaceSchema,
 });
 export type ShowcaseRowAdd = z.infer<typeof ShowcaseRowAddSchema>;
 

@@ -791,6 +791,29 @@ describe("the showcase datasets (e2e)", () => {
     });
   });
 
+  describe("placing an added row or a copy", () => {
+    it("copies a section right after its original, adds one first, and refuses a place that names no row", async () => {
+      const ids = async (): Promise<readonly string[]> =>
+        parseOutput(showcaseDatasets.page, (await call("document-sections-3", "QUERY", gridQuery())).json).rows.map((row) =>
+          String(row["id"]),
+        );
+      const copied = await call("document-sections-3/rows/s-1/copy", "POST", { changes: { header: "Copy" }, afterRowId: "s-1" });
+      const { rowId: copy } = parseOutput(showcaseDatasets.copyRow, copied.json);
+      const added = await call("document-sections-3/rows", "POST", {
+        values: { header: "Top", type: "Narrative", status: "In Process", target: 0, limit: 0, reviewer: "" },
+        afterRowId: null,
+      });
+      const { rowId: top } = parseOutput(showcaseDatasets.addRow, added.json);
+
+      expect(await ids()).toEqual([top, "s-1", copy, "s-2", "s-3"]);
+      const nowhere = await call("document-sections-3/rows/s-1/copy", "POST", { changes: { header: "X" }, afterRowId: "s-99" });
+      expect(nowhere.status).toBe(400);
+      expect(errorOf(nowhere).fieldErrors).toEqual({ "body.afterRowId": ["No row has this id"] });
+      await call(`document-sections-3/rows/${copy}`, "DELETE");
+      await call(`document-sections-3/rows/${top}`, "DELETE");
+    });
+  });
+
   describe("POST /showcase-datasets/:id/rows/:rowId/move", () => {
     it("moves a section in the manual order, numbers every place again, and refuses a place it cannot take", async () => {
       const order = async (): Promise<readonly string[]> =>
@@ -811,7 +834,7 @@ describe("the showcase datasets (e2e)", () => {
       const nowhere = await call("section-order/rows/s-3/move", "POST", { beforeRowId: "s-99", version: null });
       expect(nowhere.status).toBe(400);
       expect(errorOf(nowhere).fieldErrors).toEqual({ "body.beforeRowId": ["No row has this id"] });
-      expect((await call("document-sections/rows/s-3/move", "POST", { beforeRowId: null, version: null })).status).toBe(400);
+      expect((await call("section-copies/rows/s-3/move", "POST", { beforeRowId: null, version: null })).status).toBe(400);
 
       await call("section-order/rows/s-3/move", "POST", { beforeRowId: "s-4", version: null });
       expect(await order()).toEqual(["s-1:1", "s-2:2", "s-3:3", "s-4:4", "s-5:5", "s-6:6"]);

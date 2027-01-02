@@ -6,6 +6,7 @@ import type {
   GridFacets,
   GridMatch,
   GridPage,
+  GridSort,
   GridTreeQuery,
 } from "@repo/contracts";
 import { analyseRows, exportSheet, GridRefusal, facetRows, pageRows, selectRows } from "@repo/grid-engine";
@@ -17,12 +18,19 @@ import { datasetCatalog } from "./dataset-catalog.js";
 /**
  * The showcase datasets' grid over the rows in memory: the query is checked against the dataset's allow-list and run
  * here by the platform's in-memory executor (ADR-0016), the same one the todos' grid uses, so every grid of the API
- * sorts, filters, searches, counts, groups and aggregates alike.
+ * sorts, filters, searches, counts, groups and aggregates alike. A dataset with a manual order serves its rows in that
+ * order when no other is asked, so a row placed first, or right after another, shows there.
  */
+/** The sorting asked for, or, when none is and the dataset keeps a manual order, that order. */
+function sortingOf(dataset: ShowcaseDataset, sorting: GridSort[]): GridSort[] {
+  const { orderField } = dataset;
+  return sorting.length > 0 || orderField === null ? sorting : [{ field: orderField, direction: "asc", nulls: "last" }];
+}
+
 export class InMemoryDatasetGrid implements ShowcaseDatasetGrid {
   /** One page of the rows the query asks for. */
   public page(dataset: ShowcaseDataset, query: GridTreeQuery): GridPage<DatasetRow> {
-    return pageRows(dataset.rows(), datasetCatalog(dataset), query);
+    return pageRows(dataset.rows(), datasetCatalog(dataset), { ...query, sorting: sortingOf(dataset, query.sorting) });
   }
 
   /** How often each value of some columns occurs among the matching rows. Only facetable fields can be counted. */
@@ -51,7 +59,7 @@ export class InMemoryDatasetGrid implements ShowcaseDatasetGrid {
 
   /** Every matching row, as text. */
   public exportSheet(dataset: ShowcaseDataset, request: GridExportRequest): DatasetExportSheet {
-    return exportSheet(dataset.rows(), datasetCatalog(dataset), request);
+    return exportSheet(dataset.rows(), datasetCatalog(dataset), { ...request, sorting: sortingOf(dataset, request.sorting) });
   }
 
   /** The ids of every row the match matches, in stored order. A field the allow-list lacks is invalid input. */

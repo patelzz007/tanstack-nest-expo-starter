@@ -488,3 +488,58 @@ describe("moving a row in the manual order", () => {
     expect(() => new ShowcaseDataset(ordered("missing"))).toThrow(DatasetDefinitionError);
   });
 });
+
+describe("placing an added row or a copy", () => {
+  /** The ids of the rows in their stored order. */
+  const idsOf = (dataset: ShowcaseDataset): readonly string[] => dataset.rows().map((row) => String(row["id"]));
+  const values = new Map<string, DatasetNewValue>([["title", "New"]]);
+
+  it("adds last when no place is asked, first for none, and right after a row, each row reachable where it went", () => {
+    const dataset = tasks([
+      { id: "T-001", title: "A", tags: [], note: null },
+      { id: "T-002", title: "B", tags: [], note: null },
+    ]);
+
+    expect(dataset.add(values, null)).toEqual({ kind: "applied", rowId: "T-003", version: 1 });
+    expect(dataset.add(values, "T-001")).toEqual({ kind: "applied", rowId: "T-004", version: 1 });
+    expect(dataset.add(values)).toEqual({ kind: "applied", rowId: "T-005", version: 1 });
+    expect(idsOf(dataset)).toEqual(["T-003", "T-001", "T-004", "T-002", "T-005"]);
+    expect(dataset.change("T-002", new Map([["note", "moved"]]), 1)).toEqual({ kind: "applied", version: 2 });
+    expect(dataset.rows().at(3)?.["note"]).toBe("moved");
+  });
+
+  it("copies a row right after its original, and refuses a place that names no row, adding nothing", () => {
+    const dataset = invoices();
+
+    expect(dataset.copy("INV-1", new Map(), "INV-1")).toEqual({ kind: "applied", rowId: "INV-3", version: 1 });
+    expect(idsOf(dataset)).toEqual(["INV-1", "INV-3", "INV-2"]);
+    const refused = { kind: "misplaced", issue: "No row has this id" };
+    expect(dataset.copy("INV-1", new Map(), "INV-9")).toEqual(refused);
+    expect(tasks().add(values, "T-404")).toEqual(refused);
+    expect(idsOf(dataset)).toEqual(["INV-1", "INV-3", "INV-2"]);
+  });
+
+  it("places a row in the manual order of a dataset that keeps one, every place numbered again", () => {
+    const dataset = steps();
+
+    const copied = dataset.copy("a", new Map([["name", "First again"]]), "a");
+    expect(copied).toEqual({ kind: "applied", rowId: "added-1", version: 1 });
+    expect(order(dataset)).toEqual({ a: 1, "added-1": 2, b: 3, c: 4, d: 5 });
+    expect(dataset.add(new Map([["name", "Zeroth"]]), null)).toEqual({ kind: "applied", rowId: "added-2", version: 1 });
+    expect(order(dataset)).toEqual({ "added-2": 1, a: 2, "added-1": 3, b: 4, c: 5, d: 6 });
+    expect(dataset.versionOf("a")).toBe(2);
+    expect(dataset.add(new Map([["name", "Last"]]))).toEqual({ kind: "applied", rowId: "added-3", version: 1 });
+    expect(Object.entries(order(dataset)).at(-1)).toEqual(["added-3", 7]);
+    expect(
+      dataset.add(
+        new Map<string, DatasetNewValue>([
+          ["name", "Placed"],
+          ["place", 1],
+        ]),
+      ),
+    ).toEqual({
+      kind: "rejected",
+      issues: new Map([["place", "The API gives a new row its place: say where it goes instead"]]),
+    });
+  });
+});

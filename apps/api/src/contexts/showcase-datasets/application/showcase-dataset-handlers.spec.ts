@@ -40,6 +40,7 @@ import {
   DatasetNotOrderedError,
   DatasetRowConflictError,
   DatasetRowNotFoundError,
+  DatasetPlaceRejectedError,
   DatasetRowRejectedError,
 } from "./showcase-dataset-errors.js";
 
@@ -310,6 +311,15 @@ describe("adding, removing and changing all matching rows", () => {
       new DatasetRowRejectedError(new Map([["risk", "This field cannot be empty"]])),
     );
     await expect(handler.execute(new AddDatasetRowCommand("x", new Map()))).rejects.toThrow(DatasetNotFoundError);
+    const first = new Map<string, number | string>([
+      ["amount", 8],
+      ["risk", "low"],
+    ]);
+    expect(await handler.execute(new AddDatasetRowCommand("invoices", first, null))).toEqual({ rowId: "added-2", version: 1 });
+    expect(stored.dataset.rows().at(0)).toEqual({ id: "added-2", amount: 8, risk: "low" });
+    await expect(handler.execute(new AddDatasetRowCommand("invoices", first, "Z"))).rejects.toEqual(
+      new DatasetPlaceRejectedError("No row has this id"),
+    );
   });
 
   it("removes a row at the version the remover saw", async () => {
@@ -336,6 +346,9 @@ describe("adding, removing and changing all matching rows", () => {
       version: 1,
     });
     await expect(copy.execute(new CopyDatasetRowCommand("invoices", "Z", new Map()))).rejects.toThrow(DatasetRowNotFoundError);
+    await expect(copy.execute(new CopyDatasetRowCommand("invoices", "A", new Map(), "Z"))).rejects.toEqual(
+      new DatasetPlaceRejectedError("No row has this id"),
+    );
     await expect(copy.execute(new CopyDatasetRowCommand("invoices", "A", new Map([["risk", "none"]])))).rejects.toEqual(
       new DatasetChangeRejectedError(new Map([["risk", "This field takes one of its choices"]])),
     );

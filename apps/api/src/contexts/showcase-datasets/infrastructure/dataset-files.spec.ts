@@ -47,7 +47,7 @@ const FINGERPRINTS: Readonly<Record<string, string>> = {
   "crm-employees": "5d8613a6",
   "customer-management": "1cad7209",
   deployments: "cf438dd6",
-  "document-sections": "39609d1e",
+  "document-sections": "e948a480",
   "factory-scorecard": "ebfbe2d3",
   "family-budget": "6ba81182",
   "file-entries": "debc0ab3",

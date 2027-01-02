@@ -41,17 +41,17 @@ const FOLDER = new URL("../data/", import.meta.url);
 
 /** Each example dataset, its row schema and how many rows it holds. */
 const EXAMPLE_DATASETS: readonly (readonly [string, z.ZodType, number])[] = [
-  ["document-sections", DocumentSectionRowSchema, 20],
-  ["document-sections-0", DocumentSectionRowSchema, 0],
-  ["document-sections-3", DocumentSectionRowSchema, 3],
-  ["document-sections-5", DocumentSectionRowSchema, 5],
-  ["document-sections-6", DocumentSectionRowSchema, 6],
-  ["document-sections-8", DocumentSectionRowSchema, 8],
-  ["document-sections-12", DocumentSectionRowSchema, 12],
-  ["document-sections-actions", DocumentSectionRowSchema, 20],
-  ["document-sections-bulk", DocumentSectionRowSchema, 20],
-  ["document-sections-drafts", DocumentSectionRowSchema, 5],
-  ["document-sections-kitchen-sink", DocumentSectionRowSchema, 20],
+  ["document-sections", OrderedSectionRowSchema, 20],
+  ["document-sections-0", OrderedSectionRowSchema, 0],
+  ["document-sections-3", OrderedSectionRowSchema, 3],
+  ["document-sections-5", OrderedSectionRowSchema, 5],
+  ["document-sections-6", OrderedSectionRowSchema, 6],
+  ["document-sections-8", OrderedSectionRowSchema, 8],
+  ["document-sections-12", OrderedSectionRowSchema, 12],
+  ["document-sections-actions", OrderedSectionRowSchema, 20],
+  ["document-sections-bulk", OrderedSectionRowSchema, 20],
+  ["document-sections-drafts", OrderedSectionRowSchema, 5],
+  ["document-sections-kitchen-sink", OrderedSectionRowSchema, 20],
   ["section-copies", DocumentSectionRowSchema, 5000],
   ["section-due-dates", DueSectionRowSchema, 12],
   ["section-order", OrderedSectionRowSchema, 6],
@@ -106,12 +106,13 @@ describe("the showcase examples' stored datasets", () => {
     expect(fields).toEqual(["type", "status", "target", "limit", "reviewer"]);
   });
 
-  it("keeps the sections of example 7 in a manual order, which a move changes", async () => {
+  it("keeps the sections of example 7, and the proposal sections, in a manual order, which a move changes", async () => {
     const dataset = (await repository.find("section-order"))?.dataset;
 
     expect(dataset?.orderField).toBe("order");
     expect(dataset?.rows().map((row) => row["order"])).toEqual([1, 2, 3, 4, 5, 6]);
-    expect((await repository.find("document-sections"))?.dataset.orderField).toBeNull();
+    expect((await repository.find("document-sections"))?.dataset.orderField).toBe("order");
+    expect((await repository.find("section-copies"))?.dataset.orderField).toBeNull();
   });
 
   it("lets the search read only the fields a recipe searches", async () => {

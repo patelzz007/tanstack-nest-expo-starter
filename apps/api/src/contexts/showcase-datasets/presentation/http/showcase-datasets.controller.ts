@@ -103,10 +103,10 @@ export class ShowcaseDatasetsController {
     );
   }
 
-  /** Adds a row with the values given; the API makes its id. */
+  /** Adds a row with the values given, last or right after a row (first, for `null`); the API makes its id. */
   @HttpHandler(showcaseDatasets.addRow)
   public addRow({ params, body }: EndpointRequestInput<Datasets["addRow"]>): Promise<ShowcaseRowVersion> {
-    return this.commands.execute(new AddDatasetRowCommand(params.id, new Map(Object.entries(body.values))));
+    return this.commands.execute(new AddDatasetRowCommand(params.id, new Map(Object.entries(body.values)), body.afterRowId));
   }
 
   /** Removes one row, if it is still at the version the remover saw. */
@@ -121,10 +121,12 @@ export class ShowcaseDatasetsController {
     return this.commands.execute(new ChangeMatchingRowsCommand(params.id, body.match, new Map(Object.entries(body.changes))));
   }
 
-  /** Adds a copy of a row, every stored field copied, with the changes set on the copy. */
+  /** Adds a copy of a row, every stored field copied, with the changes set on the copy, last or where it is asked. */
   @HttpHandler(showcaseDatasets.copyRow)
   public copyRow({ params, body }: EndpointRequestInput<Datasets["copyRow"]>): Promise<ShowcaseRowVersion> {
-    return this.commands.execute(new CopyDatasetRowCommand(params.id, params.rowId, new Map(Object.entries(body.changes))));
+    return this.commands.execute(
+      new CopyDatasetRowCommand(params.id, params.rowId, new Map(Object.entries(body.changes)), body.afterRowId),
+    );
   }
 
   /** Puts a removed row back where it stood, a removal's Undo. */
