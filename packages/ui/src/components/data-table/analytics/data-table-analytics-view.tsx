@@ -570,7 +570,7 @@ export function DataTableAnalyticsView<TData extends RowData>(props: DataTableAn
             )}
           >
             {caption === undefined ? null : <caption className="mt-4 text-sm text-muted-foreground">{caption}</caption>}
-            <DataTableColGroup view={view} columnWindow={undefined} />
+            <DataTableColGroup view={view} columnWindow={undefined} viewport={viewportRef} />
             <DataTableHead view={view} slots={slots} edges={edges} columnIndex={columnIndex} sticky={bounded} />
             <TableBody>{bodyRows()}</TableBody>
             {showGrandTotal && total !== null ? (

@@ -528,7 +528,7 @@ function DataTableGrid<TData extends RowData>(props: DataTableProps<TData>): Rea
         )}
       >
         {caption === undefined ? null : <caption className="mt-4 text-sm text-muted-foreground">{caption}</caption>}
-        <DataTableColGroup view={view} columnWindow={columnWindow} />
+        <DataTableColGroup view={view} columnWindow={columnWindow} viewport={viewportRef} />
         <DataTableHead
           view={view}
           slots={slots}
