@@ -6,12 +6,14 @@ import {
   parseInput,
   parseOutput,
   toRequest,
+  SHOWCASE_MAX_CHANGED_CELLS,
   SHOWCASE_MAX_CHANGED_FIELDS,
   SHOWCASE_MAX_FIELDS_OF_ROW,
   SHOWCASE_MAX_IMPORT_COLUMNS,
   SHOWCASE_MAX_IMPORT_TEXT_LENGTH,
   SHOWCASE_MAX_LIST_ITEMS,
   SHOWCASE_MAX_TEXT_LENGTH,
+  ShowcaseCellsChangeSchema,
   ShowcaseDatasetIdSchema,
   type ShowcaseDatasetMeta,
   ShowcaseDatasetMetaSchema,
@@ -159,6 +161,29 @@ describe("the showcase datasets' endpoints", () => {
       },
     };
     expect(parseOutput(showcaseDatasets.importPreview, encodeOutput(showcaseDatasets.importPreview, preview))).toEqual(preview);
+  });
+
+  it("reads a workbook's sheet by its address, and sets its cells, a formula as its text, bounded", () => {
+    const sheet = { params: { id: "quote-lines", sheetId: "quote" }, body: query };
+    expect(toRequest(showcaseDatasets.workbookSheet, sheet).path).toBe("/showcase-datasets/quote-lines/workbook/quote");
+    expect(() => parseInput(showcaseDatasets.workbookSheet, { ...sheet, params: { id: "quote-lines", sheetId: "" } })).toThrow();
+    const cells = {
+      changes: [
+        { rowId: "q-4", columnId: "total", value: "=B4*C4" },
+        { rowId: "q-1", columnId: "quantity", value: null },
+      ],
+    };
+    expect(parseInput(showcaseDatasets.changeCells, { params: sheet.params, body: cells }).body).toEqual(cells);
+    for (const refused of [
+      { changes: [] },
+      { changes: Array.from({ length: SHOWCASE_MAX_CHANGED_CELLS + 1 }, () => ({ rowId: "r", columnId: "c", value: 1 })) },
+      { changes: [{ rowId: "r", columnId: "c", value: [1] }] },
+    ]) {
+      expect(ShowcaseCellsChangeSchema.safeParse(refused).success).toBe(false);
+    }
+    expect(parseOutput(showcaseDatasets.changeCells, encodeOutput(showcaseDatasets.changeCells, { changed: 2 }))).toEqual({
+      changed: 2,
+    });
   });
 
   it("answers any JSON row, keeping every field", () => {

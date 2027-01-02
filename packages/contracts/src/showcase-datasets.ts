@@ -269,6 +269,39 @@ export type ShowcaseVisitsReleased = z.infer<typeof ShowcaseVisitsReleasedSchema
 export const ShowcaseJobsAdvancedSchema = z.strictObject({ jobs: z.array(ShowcaseRowVersionSchema) });
 export type ShowcaseJobsAdvanced = z.infer<typeof ShowcaseJobsAdvancedSchema>;
 
+/** The longest id of a workbook's sheet. */
+const MAX_SHEET_ID_LENGTH = 64;
+/** The most cells one save of a sheet may change. */
+export const SHOWCASE_MAX_CHANGED_CELLS = 5000;
+
+/** The address of one sheet of a dataset's workbook (#51, D22). */
+export const ShowcaseSheetParamsSchema = z.strictObject({
+  id: ShowcaseDatasetIdSchema,
+  sheetId: z.string().min(1).max(MAX_SHEET_ID_LENGTH),
+});
+export type ShowcaseSheetParams = z.infer<typeof ShowcaseSheetParamsSchema>;
+
+/**
+ * One cell a save of a sheet sets: its row, its column, and what it holds now. A text that starts with `=` is a
+ * formula, stored as typed; empty is `null`.
+ */
+export const ShowcaseCellChangeSchema = z.strictObject({
+  rowId: z.string().min(1).max(MAX_ROW_ID_LENGTH),
+  columnId: z.string().min(1).max(MAX_ROW_ID_LENGTH),
+  value: ShowcaseCellValueSchema,
+});
+export type ShowcaseCellChange = z.infer<typeof ShowcaseCellChangeSchema>;
+
+/** The cells one save of a sheet sets. */
+export const ShowcaseCellsChangeSchema = z.strictObject({
+  changes: z.array(ShowcaseCellChangeSchema).min(1).max(SHOWCASE_MAX_CHANGED_CELLS),
+});
+export type ShowcaseCellsChange = z.infer<typeof ShowcaseCellsChangeSchema>;
+
+/** How many cells a save changed: a cell set to what it held already does not count. */
+export const ShowcaseCellsChangedSchema = z.strictObject({ changed: z.int().min(0) });
+export type ShowcaseCellsChanged = z.infer<typeof ShowcaseCellsChangedSchema>;
+
 /** The longest text an import preview reads. */
 export const SHOWCASE_MAX_IMPORT_TEXT_LENGTH = 100_000;
 /** The most columns an import preview maps. */

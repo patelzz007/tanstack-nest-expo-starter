@@ -20,7 +20,10 @@ import {
 } from "./grid.js";
 import {
   ShowcaseDatasetMetaSchema,
+  ShowcaseCellsChangedSchema,
+  ShowcaseCellsChangeSchema,
   ShowcaseDatasetParamsSchema,
+  ShowcaseSheetParamsSchema,
   ShowcaseImportPreviewRequestSchema,
   ShowcaseImportPreviewSchema,
   ShowcaseJobsAdvancedSchema,
@@ -188,6 +191,26 @@ export const gridContract = {
       path: "/showcase-datasets/:id/import/preview",
       input: { params: ShowcaseDatasetParamsSchema, body: ShowcaseImportPreviewRequestSchema },
       output: item(ShowcaseImportPreviewSchema),
+      queueable: false,
+    }),
+    /**
+     * One sheet of the dataset's workbook as rows (#51, D22): a row per sheet row, in the sheet's order, with each
+     * column's cell as the person typed it (a formula as its text). The query pages them; a sheet names its rows by
+     * position, so it is never sorted or filtered.
+     */
+    workbookSheet: defineHttp({
+      method: "QUERY",
+      path: "/showcase-datasets/:id/workbook/:sheetId",
+      input: { params: ShowcaseSheetParamsSchema, body: GridQuerySchema },
+      output: item(GridPageSchema(ShowcaseRowSchema)),
+      queueable: false,
+    }),
+    /** Sets cells of one sheet of the dataset's workbook. Held in the API's memory until it restarts. */
+    changeCells: defineHttp({
+      method: "PATCH",
+      path: "/showcase-datasets/:id/workbook/:sheetId/cells",
+      input: { params: ShowcaseSheetParamsSchema, body: ShowcaseCellsChangeSchema },
+      output: item(ShowcaseCellsChangedSchema),
       queueable: false,
     }),
     /** Every matching row, as a CSV file, an Excel workbook or a PDF, as `format` asks. */
