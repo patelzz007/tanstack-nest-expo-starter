@@ -142,6 +142,18 @@ describe("showcaseDatasetSource", () => {
   });
 });
 
+describe("a tree's match mode", () => {
+  it("reads every level with the treeMatch it is given", async () => {
+    const api = datasetsApi();
+    const source = showcaseDatasetSource("wholesale-onboarding", InvoiceSchema, { treeMatch: "subtree" });
+    const port = createGridQueryAdapter(createApiClient(clientConfig(api)), source);
+    await port.load({ ...QUERY, parentId: "app-1" }, {});
+
+    expect(api.calls.at(0)).toMatchObject({ body: { ...QUERY, parentId: "app-1", treeMatch: "subtree" } });
+    expect(Object.keys(source)).not.toContain("treeMatch");
+  });
+});
+
 describe("preload", () => {
   it("starts one read per query, and has nothing to wait for once the page is held", async () => {
     const api = datasetsApi();

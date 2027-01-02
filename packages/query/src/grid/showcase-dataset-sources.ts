@@ -11,6 +11,7 @@ import type {
   GridFacets,
   GridMatch,
   GridPage,
+  GridTreeMatch,
   GridTreeQuery,
   ShowcaseNewValue,
   ShowcaseRow,
@@ -38,11 +39,12 @@ export interface ShowcaseRowParser<TRow> {
 
 /**
  * What an app may set on a dataset's source, and of a dataset of SLOs the what-if its rows are read under (#51, D4):
- * the API measures every SLO again under it, so the page is sorted, filtered and counted by the new state.
+ * the API measures every SLO again under it, so the page is sorted, filtered and counted by the new state. Of a dataset
+ * of tree rows, `treeMatch` says which rows its filter and search keep, on every level it reads.
  */
 export type ShowcaseDatasetSourceOptions<TRow> = Partial<
   Omit<GridQuerySource<GridPage<ShowcaseRow>, TRow>, "read" | "page" | "capabilities">
-> & { readonly whatIf?: ShowcaseSloWhatIf };
+> & { readonly whatIf?: ShowcaseSloWhatIf; readonly treeMatch?: GridTreeMatch };
 
 /**
  * The source of a grid over one showcase dataset: `createGridQueryAdapter(client, showcaseDatasetSource("invoice-manager",
@@ -55,17 +57,19 @@ export function showcaseDatasetSource<TRow>(
   options: ShowcaseDatasetSourceOptions<TRow> = {},
 ): GridQuerySource<GridPage<ShowcaseRow>, TRow> {
   const parsed = new WeakMap<GridPage<ShowcaseRow>, GridPage<TRow>>();
-  const { whatIf, ...source } = options;
+  const { whatIf, treeMatch, ...source } = options;
   return {
     ...source,
     capabilities: SERVER_GRID_CAPABILITIES,
-    read: (api: Api, query: GridTreeQuery, read: GridReadOptions): GridReadQuery<GridPage<ShowcaseRow>> =>
-      api.showcaseDatasets.page.queryOptions(
+    read: (api: Api, asked: GridTreeQuery, read: GridReadOptions): GridReadQuery<GridPage<ShowcaseRow>> => {
+      const query = treeMatch === undefined ? asked : { ...asked, treeMatch };
+      return api.showcaseDatasets.page.queryOptions(
         whatIf === undefined
           ? { params: { id: datasetId }, body: query }
           : { params: { id: datasetId }, query: whatIf, body: query },
         read,
-      ),
+      );
+    },
     page: (output: GridPage<ShowcaseRow>): GridPage<TRow> => {
       const held = parsed.get(output);
       if (held !== undefined) return held;
