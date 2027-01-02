@@ -52,7 +52,7 @@ const FINGERPRINTS: Readonly<Record<string, string>> = {
   "mobile-metrics": "7e4fc63c",
   "mobile-orders": "0f32629d",
   "mobile-org": "c1dce845",
-  "mobile-people": "d7d365e6",
+  "mobile-people": "cb54c1f3",
   "mobile-priced-orders": "b9ffa723",
   "mobile-product-lines": "f556a6ec",
   "mobile-products": "f3e5dadf",
