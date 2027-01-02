@@ -311,6 +311,31 @@ describe("the showcase datasets (e2e)", () => {
       });
     });
 
+    it("cuts a numbered page of the top-level groups for a pager, counting them all", async () => {
+      /** The top-level keys, how many groups there are and the top level's cursor of the answer to `parts`. */
+      const topOf = async (parts: object): Promise<{ keys: string[]; count: number; cursor: string | null }> => {
+        const result = parseOutput(
+          showcaseDatasets.analytics,
+          (await call("invoice-manager/analytics", "QUERY", byRisk(parts))).json,
+        );
+        if (result.kind !== "groups" || result.children.kind !== "groups") throw new Error("Not a grouped answer");
+        return {
+          keys: result.children.groups.map(({ key }): string => JSON.stringify(key)),
+          count: result.childCount,
+          cursor: result.children.nextCursor,
+        };
+      };
+      const first = await topOf({ pageSizes: [2, 5], topPage: { pageIndex: 0 } });
+      const second = await topOf({ pageSizes: [2, 5], topPage: { pageIndex: 1 } });
+      const all = await topOf({});
+
+      expect(first.keys).toHaveLength(2);
+      expect([...first.keys, ...second.keys]).toEqual(all.keys);
+      expect([first.count, first.cursor]).toEqual([all.count, null]);
+      const refused = await call("invoice-manager/analytics", "QUERY", byRisk({ topPage: { pageIndex: 10_001 } }));
+      expect(refused.status).toBe(400);
+    });
+
     it("pivots a dataset by two of its fields, with the grand total", async () => {
       const result = parseOutput(
         showcaseDatasets.analytics,

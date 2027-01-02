@@ -166,6 +166,30 @@ describe("pages of a group's children", () => {
     expect(shrunk.children).toEqual({ kind: "groups", groups: [], nextCursor: null });
   });
 
+  it("gives a numbered page of the top level for a pager, counting every group, and no cursor on from it", () => {
+    const second = analyse({ pageSizes: [2, 1], topPage: { pageIndex: 1 } });
+    expect(second.childCount).toBe(4);
+    expect(keysOf(second.children)).toEqual(["South", "∅"]);
+    expect(second.children.nextCursor).toBeNull();
+    const first = analyse({ pageSizes: [2, 1], topPage: { pageIndex: 0 } });
+    expect(keysOf(first.children)).toEqual(["East", "North"]);
+    expect(first.children.nextCursor).toBeNull();
+    expect(idsOf(groupsOf(first.children).at(1)?.children ?? null)).toEqual(["s1"]);
+    expect(groupsOf(first.children).at(1)?.children?.nextCursor).not.toBeNull();
+    expect(analyse({ pageSizes: [2], topPage: { pageIndex: 9 } }).children).toEqual({
+      kind: "groups",
+      groups: [],
+      nextCursor: null,
+    });
+  });
+
+  it("pages the records themselves by number when there is no level", () => {
+    const records = analyse({ levels: [], pageSizes: [2], topPage: { pageIndex: 1 } });
+    expect(idsOf(records.children)).toHaveLength(2);
+    expect(records.children.nextCursor).toBeNull();
+    expect(idsOf(records.children)).toEqual(idsOf(analyse({ levels: [], pageSizes: [4] }).children).slice(2, 4));
+  });
+
   it("refuses a cursor of another group, of another request, or not of ours", () => {
     const cursor = analyse({ pageSizes: [2] }).children.nextCursor;
     if (cursor === null) throw new Error("There was no next page");

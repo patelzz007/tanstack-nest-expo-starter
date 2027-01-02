@@ -10,6 +10,7 @@ import {
   GRID_MAX_GROUP_PAGE_SIZE,
   GRID_MAX_GROUP_SORTS,
   GRID_MAX_PIVOT_GROUPS,
+  GRID_MAX_TOP_PAGE_INDEX,
   type GridAnalyticsChildren,
   type GridAnalyticsGroupRow,
   type GridAnalyticsGroupsRequest,
@@ -113,6 +114,18 @@ describe("a grouped view's request", () => {
     expect(GridAnalyticsGroupsRequestSchema.safeParse({ ...request, groupPageSizes: [size, size] }).success).toBe(false);
     const measure = { id: "revenue", field: "amount", aggregations: ["sum", "sum"], scale: 2, rounding: "half-even" };
     expect(GridAnalyticsGroupsRequestSchema.safeParse({ ...request, measures: [measure] }).success).toBe(false);
+  });
+
+  it("reads a numbered page of the top level for a pager, bounded, and refuses a cursor of the top level beside it", () => {
+    const paged = { ...request, cursors: [], topPage: { pageIndex: 2 } };
+    expect(GridAnalyticsGroupsRequestSchema.parse(paged).topPage).toEqual({ pageIndex: 2 });
+    expect(GridAnalyticsGroupsRequestSchema.safeParse({ ...paged, topPage: { pageIndex: -1 } }).success).toBe(false);
+    const past = { pageIndex: GRID_MAX_TOP_PAGE_INDEX + 1 };
+    expect(GridAnalyticsGroupsRequestSchema.safeParse({ ...paged, topPage: past }).success).toBe(false);
+    expect(GridAnalyticsGroupsRequestSchema.safeParse({ ...paged, cursors: [{ path: [], cursor: "x" }] }).success).toBe(false);
+    expect(GridAnalyticsGroupsRequestSchema.safeParse({ ...paged, cursors: [{ path: [north], cursor: "x" }] }).success).toBe(
+      true,
+    );
   });
 
   it("bounds the levels, the sort keys, the expansion and the page sizes", () => {

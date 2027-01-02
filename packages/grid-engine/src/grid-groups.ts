@@ -88,6 +88,8 @@ interface TreeContext<TRow> {
   readonly groupPageSizes: ReadonlyMap<string, number>;
   readonly isOpen: (path: readonly GridGroupKey[]) => boolean;
   readonly startOf: (path: readonly GridGroupKey[]) => number;
+  /** Whether the top level is one numbered page, for a pager: its page then leads to no cursor. */
+  readonly topPaged: boolean;
   readonly cursorAt: (path: readonly GridGroupKey[], offset: number) => string;
   budget: number;
 }
@@ -237,9 +239,11 @@ function childrenOf<TRow>(
 ): GridAnalyticsChildren<TRow> {
   const start = context.startOf(path);
   const level = context.levels.at(depth);
+  const cursorOf = (next: number | null): string | null =>
+    next === null || (context.topPaged && path.length === 0) ? null : context.cursorAt(path, next);
   if (level === undefined) {
     const { end, next } = pageSlice(context, depth, path, start, rows.length);
-    return { kind: "rows", rows: rows.slice(start, end), nextCursor: next === null ? null : context.cursorAt(path, next) };
+    return { kind: "rows", rows: rows.slice(start, end), nextCursor: cursorOf(next) };
   }
 
   const eager = sortsByAggregate(level.sort) || filtersAt(context, depth).length > 0;
@@ -262,7 +266,7 @@ function childrenOf<TRow>(
         : null,
     };
   });
-  return { kind: "groups", groups: page, nextCursor: next === null ? null : context.cursorAt(path, next) };
+  return { kind: "groups", groups: page, nextCursor: cursorOf(next) };
 }
 
 /** The fingerprint of what a cursor belongs to: everything but the expansion, the page sizes and the cursors. */
@@ -329,6 +333,7 @@ export function analyseGroups<TRow>(
       return [text, position.offset];
     }),
   );
+  const { topPage } = request;
   const except = new Set(request.expansion.except.map(pathText));
   const openByDefault = request.expansion.default === "expanded";
 
@@ -347,7 +352,12 @@ export function analyseGroups<TRow>(
       request.groupPageSizes.map(({ path, pageSize }): readonly [string, number] => [pathText(path), pageSize]),
     ),
     isOpen: (path: readonly GridGroupKey[]): boolean => except.has(pathText(path)) !== openByDefault,
-    startOf: (path: readonly GridGroupKey[]): number => starts.get(pathText(path)) ?? 0,
+    // A numbered page of the top level starts where the pages before it end.
+    startOf: (path: readonly GridGroupKey[]): number =>
+      topPage !== undefined && path.length === 0
+        ? topPage.pageIndex * pageSizeAt(context, 0, path)
+        : (starts.get(pathText(path)) ?? 0),
+    topPaged: topPage !== undefined,
     cursorAt: (path: readonly GridGroupKey[], offset: number): string =>
       encodeCursor({ query: fingerprint, path: pathText(path), offset }),
     budget: GRID_MAX_ANALYTICS_NODES,

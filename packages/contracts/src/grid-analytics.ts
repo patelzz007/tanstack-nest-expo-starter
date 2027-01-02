@@ -56,6 +56,8 @@ export const GRID_MAX_EXPANDED_GROUPS = 500;
 export const GRID_MAX_GROUP_PAGE_SIZE = 500;
 /** How many groups may ask for a page after a cursor in one request. */
 export const GRID_MAX_GROUP_CURSORS = 100;
+/** The last page of top-level groups a pager may ask for, counted from 0. */
+export const GRID_MAX_TOP_PAGE_INDEX = 10_000;
 /** The most group rows and records one answer may hold, at every depth together. */
 export const GRID_MAX_ANALYTICS_NODES = 5000;
 /** The most groups a pivot answer may hold. */
@@ -182,6 +184,15 @@ export const GridGroupFilterSchema = z.strictObject({
 });
 export type GridGroupFilter = z.infer<typeof GridGroupFilterSchema>;
 
+/**
+ * One page of the top level's children for a pager (#51): the page `pageIndex` (from 0) of `pageSizes[0]` groups, or
+ * of records when the view has no levels. The top level then has no cursor to page on.
+ */
+export const GridTopPageSchema = z.strictObject({
+  pageIndex: z.number().int().min(0).max(GRID_MAX_TOP_PAGE_INDEX),
+});
+export type GridTopPage = z.infer<typeof GridTopPageSchema>;
+
 /** The text of a path, to compare paths. */
 function pathText(path: readonly z.infer<typeof GroupKeySchema>[]): string {
   return JSON.stringify(path);
@@ -196,6 +207,7 @@ function pathText(path: readonly z.infer<typeof GroupKeySchema>[]): string {
  *   past the list takes the last size. `groupPageSizes` gives one group its own, such as one whose "Show more" was
  *   pressed, so the rest of its depth stays as it is.
  * - `cursors` start a group's page after an earlier answer's cursor, for a reader that pages on.
+ * - `topPage` asks for one numbered page of the top level, for a pager; the top level then takes no cursor.
  * - `having` leaves out the groups whose aggregates fail a group filter; none when left out.
  */
 export const GridAnalyticsGroupsRequestSchema = z
@@ -213,6 +225,7 @@ export const GridAnalyticsGroupsRequestSchema = z
       .max(GRID_MAX_ANALYTICS_LEVELS + 1),
     groupPageSizes: z.array(GridGroupPageSizeSchema).max(GRID_MAX_GROUP_CURSORS),
     cursors: z.array(GridGroupCursorSchema).max(GRID_MAX_GROUP_CURSORS),
+    topPage: GridTopPageSchema.optional(),
     having: z.array(GridGroupFilterSchema).max(GRID_MAX_GROUP_FILTERS).optional(),
   })
   .refine(({ levels }): boolean => isDistinct(levels.map((level: GridAnalyticsLevel): string => level.field)), {
@@ -248,6 +261,11 @@ export const GridAnalyticsGroupsRequestSchema = z
     error: "Give each group one cursor",
     path: ["cursors"],
   })
+  .refine(
+    ({ cursors, topPage }): boolean =>
+      topPage === undefined || cursors.every((cursor: GridGroupCursor): boolean => cursor.path.length > 0),
+    { error: "A numbered page of the top level takes no cursor", path: ["cursors"] },
+  )
   .refine(
     ({ groupPageSizes }): boolean => isDistinct(groupPageSizes.map((size: GridGroupPageSize): string => pathText(size.path))),
     { error: "Give each group one page size", path: ["groupPageSizes"] },
