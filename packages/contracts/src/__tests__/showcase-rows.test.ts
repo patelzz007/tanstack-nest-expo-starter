@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  CATEGORY_MARGIN_MONTHS,
+  CategoryMarginRecordSchema,
+  CategoryMarginRowSchema,
+  marginMonthField,
+  revenueMonthField,
   FREIGHT_DESTINATIONS,
   type FreightLane,
   freightLaneField,
@@ -140,5 +145,43 @@ describe("a serviced site with its visits stored as flat fields", () => {
     expect(row.visits["2026-12-29"]).toBe("unbooked");
     expect(Object.keys(row.visits)).toEqual(SERVICE_VISIT_DAYS);
     expect(ServiceVisitRowSchema.safeParse({ ...stored, [serviceVisitField("2026-12-29")]: "late" }).success).toBe(false);
+  });
+});
+
+describe("CategoryMarginRowSchema", () => {
+  const stored = {
+    id: "d1",
+    parentId: null,
+    depth: 0,
+    path: ["Fresh"],
+    name: "Fresh",
+    grossProfit: { "2026-01": 30 },
+    ...Object.fromEntries(CATEGORY_MARGIN_MONTHS.map((month: string): [string, number] => [marginMonthField(month), 30.5])),
+    ...Object.fromEntries(CATEGORY_MARGIN_MONTHS.map((month: string): [string, number] => [revenueMonthField(month), 100])),
+    yearRevenue: 1200,
+    yearProfit: 360,
+    marginRate: 30,
+    priorYearRevenue: 1100,
+    priorYearProfit: 330,
+    momBps: -4,
+    yoyBps: 12,
+    promoWeeks: Array.from({ length: 52 }, (): number => 0),
+  };
+
+  it("reads each month's margin and revenue fields back by month", () => {
+    const row = CategoryMarginRowSchema.parse(stored);
+
+    expect(marginMonthField("2026-01")).toBe("margin-2026-01");
+    expect(row.margin["2026-01"]).toBe(30.5);
+    expect(row.revenue["2026-12"]).toBe(100);
+    expect(Object.keys(row.revenue)).toEqual(CATEGORY_MARGIN_MONTHS);
+    expect(CategoryMarginRecordSchema.parse(row)).toEqual(row);
+  });
+
+  it("refuses a month's field that is missing or does not fit, on the field's own path", () => {
+    const read = CategoryMarginRowSchema.safeParse({ ...stored, [revenueMonthField("2026-05")]: -1 });
+
+    expect(read.success).toBe(false);
+    expect(read.error?.issues.at(0)?.path).toEqual(["revenue-2026-05"]);
   });
 });

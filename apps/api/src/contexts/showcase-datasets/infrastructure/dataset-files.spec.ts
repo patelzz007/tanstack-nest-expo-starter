@@ -40,7 +40,7 @@ const FINGERPRINTS: Readonly<Record<string, string>> = {
   "budget-lines": "4c70fe80",
   "campaign-target-review": "2ead7b1e",
   "category-forecast": "63778b8b",
-  "category-margin": "2b97c1d4",
+  "category-margin": "ef5954fa",
   "cohort-retention": "e7f1b940",
   "compliance-tracker": "25401072",
   "crm-employees": "5d8613a6",
