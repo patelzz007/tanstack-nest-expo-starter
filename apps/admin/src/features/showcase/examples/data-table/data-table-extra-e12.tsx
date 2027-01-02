@@ -3,7 +3,7 @@
 // and seats) above it. Renewals and the MRR change on last month read at a glance. The filter builder narrows the
 // subscriptions by plan, status, billing, seats and owner, and the plans and the grand total follow; "Export" writes
 // the plans as shown (their totals and the grand total, from the API) as CSV or an Excel workbook, and the API writes
-// every matching subscription as CSV.
+// every matching subscription as CSV or an Excel workbook.
 
 import { type SubscriptionRow, SubscriptionRowSchema } from "@repo/contracts/showcase";
 import {
@@ -121,7 +121,7 @@ const PLANS = ["Starter", "Growth", "Scale", "Enterprise"].map((plan) => ({ valu
 
 /**
  * The plans as sections with their exact MRR and seats, the grand total, the filter builder over the subscriptions,
- * and the Export menu (every matching subscription through the API's CSV), saving to `exportSink` when one is given.
+ * and the Export menu (every matching subscription through the API's CSV or Excel file), saving to `exportSink` when one is given.
  */
 function subscriptionFeatures(
   exportSink: ExampleExportProps["exportSink"],
@@ -154,7 +154,7 @@ function subscriptionFeatures(
         owner: { kind: "text" },
       },
     }),
-    exportingTo(exportSink, { title: "Subscriptions", formats: ["csv", "xlsx"], serverExport, serverFormats: ["csv"] }),
+    exportingTo(exportSink, { title: "Subscriptions", formats: ["csv", "xlsx"], serverExport, serverFormats: ["csv", "xlsx"] }),
   ];
 }
 

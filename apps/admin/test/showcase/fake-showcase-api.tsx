@@ -7,8 +7,9 @@ import {
   type GridAnalyticsRequest,
   GridAnalyticsRequestSchema,
   type GridAnalyticsResult,
-  type GridExportRequest,
-  GridExportRequestSchema,
+  GRID_EXPORT_MEDIA_TYPES,
+  type GridFileExportRequest,
+  GridFileExportRequestSchema,
   type GridFacetRequest,
   GridFacetRequestSchema,
   type GridFacets,
@@ -125,8 +126,11 @@ export interface ShowcaseAnswers {
   readonly meta?: (datasetId: string) => ShowcaseDatasetMeta | null;
   /** The groups, totals or pivot of a dataset, as the API computes them. */
   readonly analytics?: (asked: AskedAnalytics) => GridAnalyticsResult<ShowcaseRow>;
-  /** The CSV file of every row an export request matches. */
-  readonly export?: (asked: { readonly datasetId: string; readonly request: GridExportRequest }) => string;
+  /**
+   * The file of every row an export request matches, as text: CSV, whatever the format asked for, which the answer
+   * names by its media type.
+   */
+  readonly export?: (asked: { readonly datasetId: string; readonly request: GridFileExportRequest }) => string;
   /**
    * How a change ends: its new version, the HTTP refusal to send (`"CONFLICT"`, `"VALIDATION_FAILED"`), or a refusal
    * with the reason on each field, as the API refuses a row that breaks a domain rule.
@@ -221,8 +225,9 @@ function fakeClient(answer: ShowcaseAnswer, answers: ShowcaseAnswers, calls: Sho
     }
     const exported = EXPORT_PATH.exec(call.path)?.at(1);
     if (call.method === "QUERY" && exported !== undefined && answers.export !== undefined) {
-      const text = answers.export({ datasetId: exported, request: GridExportRequestSchema.parse(call.body) });
-      return new Response(text, { headers: { "content-type": "text/csv" } });
+      const request = GridFileExportRequestSchema.parse(call.body);
+      const text = answers.export({ datasetId: exported, request });
+      return new Response(text, { headers: { "content-type": GRID_EXPORT_MEDIA_TYPES[request.format] } });
     }
     const [, datasetId, rowId] = row ?? [];
     if (call.method === "PATCH" && datasetId !== undefined && rowId !== undefined && answers.change !== undefined) {

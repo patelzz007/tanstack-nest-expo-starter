@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { GridFileExportRequest } from "@repo/contracts";
 import { InvoiceRowSchema } from "@repo/contracts/showcase";
 import { toastMessage } from "@repo/ui/components/toast";
 import { act, fireEvent, screen, within } from "@testing-library/react";
@@ -173,13 +174,37 @@ describe("scenario 27, Invoice Manager", () => {
     expect(timelineTile(3).label).toBe("Expected payment");
   });
 
-  it("exports the sections as shown as an Excel workbook, and offers a PDF too", async () => {
+  it("exports every one of the 60 invoices through the API's Excel workbook, and its PDF too", async () => {
+    const user = userEvent.setup();
+    const sink = memoryExportSink();
+    const asked: GridFileExportRequest[] = [];
+    const api = storedApi(INVOICE_DATASET, {
+      export: ({ request }) => {
+        asked.push(request);
+        // The fake writes the rows the request matches as CSV lines, one per invoice, whatever the format.
+        return ["Invoice", ...INVOICE_ROWS.map((row) => row.id)].join("\r\n");
+      },
+    });
+    await renderOver(api, <DataTableScenario27Example exportSink={sink} />);
+    const excel = await openExport(user, "Excel (XLSX)");
+    expect(within(excel).getByRole("radio", { name: "Every matching row (60 rows)", checked: true })).toBeTruthy();
+    await user.click(within(excel).getByRole("button", { name: "Cancel" }));
+    const workbook = await exportFile(user, sink, "Excel (XLSX)");
+    expect(workbook.file?.name).toBe("Invoices.xlsx");
+    expect(workbook.file?.mediaType).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    expect(new TextDecoder().decode(workbook.file?.bytes).split("\r\n")).toHaveLength(61);
+    expect(asked.at(0)).toMatchObject({ format: "xlsx", title: "Invoices", search: "" });
+    expect(asked.at(0)?.columns.map(({ field }) => field)).toContain("balanceMyr");
+    const pdf = await exportFile(user, sink, "PDF");
+    expect(pdf.file).toMatchObject({ name: "Invoices.pdf", mediaType: "application/pdf" });
+    expect(asked.at(1)).toMatchObject({ format: "pdf" });
+  });
+
+  it("exports the sections as shown as an Excel workbook, when this page is picked", async () => {
     const user = userEvent.setup();
     const sink = memoryExportSink();
     await renderOver(storedApi(INVOICE_DATASET), <DataTableScenario27Example exportSink={sink} />);
-    const pdf = await openExport(user, "PDF");
-    await user.click(within(pdf).getByRole("button", { name: "Cancel" }));
-    const { file, message } = await exportFile(user, sink, "Excel (XLSX)");
+    const { file, message } = await exportFile(user, sink, "Excel (XLSX)", /^This page/u);
     expect(file?.name).toBe("Invoices.xlsx");
     expect(file?.mediaType).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     expect(file?.bytes.byteLength).toBeGreaterThan(0);

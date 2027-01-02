@@ -3,7 +3,7 @@ import type {
   GridAnalyticsGroupRow,
   GridAnalyticsRequest,
   GridAnalyticsResult,
-  GridExportRequest,
+  GridFileExportRequest,
   GridGroupKey,
   GridMatch,
   ShowcaseDatasetMeta,
@@ -412,7 +412,7 @@ describe("the showcase's datasets over the API", () => {
   });
 
   it("ask the API for the CSV of every matching row, in the columns it can name, with or without a signal", async () => {
-    const asked: GridExportRequest[] = [];
+    const asked: GridFileExportRequest[] = [];
     const fake = fakeShowcaseApi(NO_ROWS, {
       export: ({ datasetId, request }) => {
         asked.push(request);
@@ -440,6 +440,22 @@ describe("the showcase's datasets over the API", () => {
     const bare = await result.current({ ...base, signal: undefined });
     expect(signalled.file.name).toBe("Risks.csv");
     expect(new TextDecoder().decode(bare.file.bytes)).toBe("risk-register\r\nRSK-1");
-    expect(asked.at(0)).toMatchObject({ search: "fire", columns: [{ field: "title", header: "Title" }] });
+    expect(asked.at(0)).toMatchObject({
+      search: "fire",
+      columns: [{ field: "title", header: "Title" }],
+      format: "csv",
+      title: "Risks",
+    });
+
+    const workbook = await result.current({ ...base, format: "xlsx", signal: undefined });
+    expect(workbook.file).toMatchObject({
+      name: "Risks.xlsx",
+      mediaType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
+    expect(asked.at(2)).toMatchObject({ format: "xlsx" });
+    await expect(result.current({ ...base, format: "json", signal: undefined })).rejects.toThrow(
+      "The API does not write json files",
+    );
+    expect(asked).toHaveLength(3);
   });
 });

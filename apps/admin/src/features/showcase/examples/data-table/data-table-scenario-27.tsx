@@ -4,7 +4,8 @@
 // three); every subtotal, the grand total and the key figures are in ringgit, from the seeded `balanceMyr`. The API
 // groups, sorts and totals the invoices (`QUERY /showcase-datasets/:id/analytics`) and works the key figures out over
 // them; recording a payment is a row change on the API, so the sections, totals and key figures follow. Sending a
-// reminder is the example's own note. The Export menu writes the sections as a PDF or an Excel workbook.
+// reminder is the example's own note. The Export menu writes the sections on screen as a PDF or an Excel workbook, or
+// every matching invoice, all 60, through the API's own PDF and Excel files.
 
 import type { GridMatch } from "@repo/contracts";
 import { type InvoiceRow, InvoiceRowSchema, SHOWCASE_CURRENCY } from "@repo/contracts/showcase";
@@ -34,9 +35,11 @@ import * as React from "react";
 
 import {
   figureKey,
+  type ShowcaseDatasetExport,
   type ShowcaseDatasetFigure,
   type ShowcaseRowChangeInput,
   useShowcaseDatasetAnalytics,
+  useShowcaseDatasetExport,
   useShowcaseDatasetFigures,
   useShowcaseDatasetMeta,
   useShowcaseRowCommands,
@@ -231,11 +234,29 @@ export function invoiceColumns(handlers: InvoiceHandlers): DataTableColumnDef<In
   ];
 }
 
+/** The headings of the columns in the API's files, by field, as the table names them. */
+const EXPORT_HEADERS: ReadonlyMap<string, string> = new Map([
+  ["id", "Invoice"],
+  ["customer", "Customer"],
+  ["nextStep", "Next step"],
+  ["currency", "Currency"],
+  ["amount", "Amount"],
+  ["balance", "Balance"],
+  ["balanceMyr", "Balance in ringgit"],
+  ["dueAt", "Due"],
+  ["expectedPayAt", "Expected payment"],
+  ["expectedDaysLate", "Days late"],
+  ["risk", "Risk"],
+]);
+
 /**
  * The next steps as sections, the most overdue first, each with its ringgit subtotal in its header row and the grand
  * total under the ledger; the key figures above; and the Export menu, saving to `exportSink` when one is given.
  */
-function invoiceFeatures(exportSink: ExampleExportProps["exportSink"]): readonly DataTableFeature[] {
+function invoiceFeatures(
+  exportSink: ExampleExportProps["exportSink"],
+  serverExport: ShowcaseDatasetExport,
+): readonly DataTableFeature[] {
   return [
     sorting(),
     grouping({ columns: ["nextStep", "currency", "risk"] }),
@@ -247,7 +268,13 @@ function invoiceFeatures(exportSink: ExampleExportProps["exportSink"]): readonly
     }),
     totals(),
     analytics({ chart: false }),
-    exportingTo(exportSink, { title: "Invoices", formats: ["pdf", "xlsx"] }),
+    exportingTo(exportSink, {
+      title: "Invoices",
+      formats: ["pdf", "xlsx"],
+      serverExport,
+      serverFormats: ["pdf", "xlsx"],
+      defaultRows: "all-matching",
+    }),
   ];
 }
 
@@ -323,7 +350,8 @@ function useInvoiceKpis(kpis: readonly ShowcaseKpi[]): ShowcaseKpi[] {
 export function DataTableScenario27Example({ exportSink }: ExampleExportProps = {}): React.JSX.Element {
   const invoices = useShowcaseDatasetAnalytics(INVOICE_DATASET, InvoiceRowSchema);
   const kpis = useInvoiceKpis(showcaseKpisOf(useShowcaseDatasetMeta(INVOICE_DATASET).kpis));
-  const [features] = React.useState((): readonly DataTableFeature[] => invoiceFeatures(exportSink));
+  const serverExport = useShowcaseDatasetExport(INVOICE_DATASET, EXPORT_HEADERS);
+  const [features] = React.useState((): readonly DataTableFeature[] => invoiceFeatures(exportSink, serverExport));
   const payments = useShowcaseRowCommands(paymentChanges);
   const [reminded, setReminded] = React.useState<ReadonlySet<string>>(new Set());
   const [lastAction, setLastAction] = React.useState("");

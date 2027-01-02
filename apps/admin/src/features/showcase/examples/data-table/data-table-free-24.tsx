@@ -269,7 +269,7 @@ function useMemberActions(): {
     columnSizing(),
     columnPinning(),
     rowActions({ actions: memberActions(port, onDone), rowLabel: (row): string => String(row.getValue("name")) }),
-    exporting({ title: "Member balances", formats: ["csv", "xlsx"], serverExport, serverFormats: ["csv"] }),
+    exporting({ title: "Member balances", formats: ["csv", "xlsx"], serverExport, serverFormats: ["csv", "xlsx"] }),
     balanceTotal(),
     pagination({ pageSizes: [5, 10, 25] }),
   ]);

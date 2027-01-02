@@ -20,7 +20,7 @@ import type {
   ShowcaseRow,
   ShowcaseSloWhatIf,
 } from "@repo/contracts";
-import { GRID_MAX_GROUP_PAGE_SIZE } from "@repo/contracts";
+import { GRID_MAX_GROUP_PAGE_SIZE, GridExportFormatSchema } from "@repo/contracts";
 import {
   type Api,
   createGridAnalyticsAdapter,
@@ -106,11 +106,15 @@ export type ShowcaseDatasetFile = Extract<ServerExportResponse<ShowcaseRow>, { r
 /** Writes the file of every row of a dataset that a grid's query matches. */
 export type ShowcaseDatasetExport = (request: ServerExportRequest<GridQuery>) => Promise<ShowcaseDatasetFile>;
 
+/** The formats the API writes an export in: for `exporting({ serverExport, serverFormats })`. */
+export const SHOWCASE_SERVER_FORMATS = GridExportFormatSchema.options;
+
 /**
- * The server export of one dataset, for `exporting({ serverExport, serverFormats: ["csv"] })`: the API writes every
- * matching row as CSV (`QUERY /showcase-datasets/:id/export`), in the grid's order and filter, in the columns the grid
- * may export that `headers` names (a field the API does not hold is left out by it), in the viewer's zone. `headers`
- * must be the same object on every render, as a module's constant is.
+ * The server export of one dataset, for `exporting({ serverExport, serverFormats: SHOWCASE_SERVER_FORMATS })`: the API
+ * writes every matching row (`QUERY /showcase-datasets/:id/export`) as the CSV, Excel workbook or PDF asked for, in the
+ * grid's order and filter, in the columns the grid may export that `headers` names (a field the API does not hold is
+ * left out by it), in the viewer's zone, titled with the file's name. A format the API does not write (JSON) fails.
+ * `headers` must be the same object on every render, as a module's constant is.
  */
 export function useShowcaseDatasetExport(datasetId: string, headers: ReadonlyMap<string, string>): ShowcaseDatasetExport {
   const client = useApiClient();
@@ -122,14 +126,17 @@ export function useShowcaseDatasetExport(datasetId: string, headers: ReadonlyMap
           const header = headers.get(field);
           return header === undefined ? [] : [{ field, header }];
         });
+        const format = GridExportFormatSchema.safeParse(request.format);
+        if (!format.success) throw new Error(`The API does not write ${request.format} files`);
         const { timeZone } = new Intl.DateTimeFormat().resolvedOptions();
+        const title = request.fileName;
         const file = await client.api.showcaseDatasets.export.call(
-          { params: { id: datasetId }, body: { sorting, filter, search, columns, timeZone } },
+          { params: { id: datasetId }, body: { sorting, filter, search, columns, timeZone, format: format.data, title } },
           request.signal === undefined ? {} : { signal: request.signal },
         );
         return {
           kind: "file",
-          file: { name: `${request.fileName}.csv`, mediaType: file.mediaType, bytes: new TextEncoder().encode(file.text) },
+          file: { name: `${request.fileName}.${format.data}`, mediaType: file.mediaType, bytes: file.bytes },
         };
       },
     [client, datasetId, headers],
