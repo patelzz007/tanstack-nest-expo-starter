@@ -19,6 +19,7 @@ import type { ImportingLabels } from "../../internal/data-grid/features/importin
 import type { GridRowPinPosition } from "../../internal/data-grid/features/row-pinning/row-pinning-labels";
 import type { SpreadsheetLabels } from "../../internal/data-grid/features/spreadsheet/spreadsheet-labels";
 import type { DataGridLabels } from "../../internal/data-grid/grid-labels";
+import type { RefusalsLabels } from "../../internal/data-grid/refusals/refusal-reason";
 import type ENGLISH_MESSAGES from "./messages/en.json";
 
 /** One language's `dataGrid` block: English's shape. */
@@ -157,10 +158,11 @@ function bindImportingLabels(m: DataGridMessages["importing"], t: DataGridMessag
 }
 
 /** Cell editing's labels, from its catalogue block. */
-function bindEditingLabels(m: DataGridMessages["editing"], t: DataGridMessageFormatter): EditingLabels {
+function bindEditingLabels(m: DataGridMessages["editing"], t: DataGridMessageFormatter, refusals: RefusalsLabels): EditingLabels {
   const p = m.problem;
   return {
     ...m,
+    refusals,
     editor: (column, row) => t(m.editor, { column, row }),
     edit: (column) => t(m.edit, { column }),
     editing: (column, row) => t(m.editing, { column, row }),
@@ -193,6 +195,11 @@ export function bindDataGridLabels(m: DataGridMessages, t: DataGridMessageFormat
   const list = (names: readonly string[]): string => names.join(listSeparator);
   const { thenSeparator, ...grouping } = m.grouping;
   const filterBuilder = bindFilterBuilderLabels(m.filterBuilder, t);
+  // Why the server refused a change, as each feature that sends one says it.
+  const refusals: RefusalsLabels = {
+    unreadableMatch: (column) => t(m.refusals.unreadableMatch, { column }),
+    rowGone: m.refusals.rowGone,
+  };
   return {
     grid: {
       ...m.grid,
@@ -329,6 +336,7 @@ export function bindDataGridLabels(m: DataGridMessages, t: DataGridMessageFormat
     },
     bulkActions: {
       ...m.bulkActions,
+      refusals,
       selected: (count, allMatching) => {
         if (count === null) return m.bulkActions.selected.uncounted;
         return t(allMatching ? m.bulkActions.selected.allCounted : m.bulkActions.selected.counted, { count });
@@ -347,6 +355,7 @@ export function bindDataGridLabels(m: DataGridMessages, t: DataGridMessageFormat
     },
     rowActions: {
       ...m.rowActions,
+      refusals,
       menu: (row) => t(m.rowActions.menu, { row }),
       applied: (action, row) => t(m.rowActions.applied, { action, row }),
       rejected: (action, row, reason) => t(m.rowActions.rejected, { action, row, reason }),
@@ -378,6 +387,7 @@ export function bindDataGridLabels(m: DataGridMessages, t: DataGridMessageFormat
     },
     rowReorder: {
       ...m.rowReorder,
+      refusals,
       handle: (row) => t(m.rowReorder.handle, { row }),
       moveUp: (row) => t(m.rowReorder.moveUp, { row }),
       moveDown: (row) => t(m.rowReorder.moveDown, { row }),
@@ -395,6 +405,7 @@ export function bindDataGridLabels(m: DataGridMessages, t: DataGridMessageFormat
     },
     draftRows: {
       ...m.draftRows,
+      refusals,
       draft: (number) => t(m.draftRows.draft, { number }),
       saved: (number) => t(m.draftRows.saved, { number }),
       discarded: (number) => t(m.draftRows.discarded, { number }),
@@ -402,6 +413,7 @@ export function bindDataGridLabels(m: DataGridMessages, t: DataGridMessageFormat
     },
     rowCommands: {
       ...m.rowCommands,
+      refusals,
       menu: (row) => t(m.rowCommands.menu, { row }),
       confirmTitle: (row) => t(m.rowCommands.confirmTitle, { row }),
       duplicated: (row) => t(m.rowCommands.duplicated, { row }),
@@ -411,7 +423,7 @@ export function bindDataGridLabels(m: DataGridMessages, t: DataGridMessageFormat
       rejected: (reason) => t(m.rowCommands.rejected, { reason }),
     },
     rowStatus: m.rowStatus,
-    editing: bindEditingLabels(m.editing, t),
+    editing: bindEditingLabels(m.editing, t, refusals),
     aggregation: {
       ...m.aggregation,
       aggregateOf: (aggregator, column) => t(m.aggregation.aggregateOf, { aggregator, column }),

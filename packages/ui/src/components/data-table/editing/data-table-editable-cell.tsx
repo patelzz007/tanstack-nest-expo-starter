@@ -29,6 +29,7 @@ import { editProblemMessage, type EditingLabels } from "@repo/ui/internal/data-g
 import type { GridEditingState } from "@repo/ui/internal/data-grid/features/editing/editing-state";
 import { useGridRuntime } from "@repo/ui/internal/data-grid/grid-runtime";
 import type { GridColumnDef, GridTableFeatures } from "@repo/ui/internal/data-grid/grid-types";
+import { refusalReason } from "@repo/ui/internal/data-grid/refusals/refusal-reason";
 import { cn } from "@repo/ui/lib/utils";
 import { type CellContext, type CellData, flexRender, type RowData } from "@tanstack/react-table";
 import { CircleAlertIcon, PencilIcon } from "lucide-react";
@@ -83,7 +84,7 @@ function failureMessage(
 ): string {
   switch (failure.kind) {
     case "rejected":
-      return labels.rejected(names.column, names.row, failure.reason);
+      return labels.rejected(names.column, names.row, refusalReason(failure, labels.refusals));
     case "conflict":
       return labels.conflict(names.column, names.row);
     case "unavailable":

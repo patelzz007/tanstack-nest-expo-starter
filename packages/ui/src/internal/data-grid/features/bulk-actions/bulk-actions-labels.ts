@@ -1,5 +1,6 @@
 // The bulk-action feature's copy, in English by default; a grid passes its own through `bulkActions({ labels })`.
 
+import { DEFAULT_REFUSALS_LABELS, type RefusalsLabels } from "../../refusals/refusal-reason";
 import { formatRowCount } from "../row-selection/row-selection-labels";
 
 /** "1 row", "1,234 rows", or "all matching rows" when the server does not count. */
@@ -31,6 +32,8 @@ export interface BulkActionsLabels {
   readonly applied: (action: string, count: number | null) => string;
   /** Why the action was refused. */
   readonly rejected: (action: string, reason: string) => string;
+  /** Why the server refused a change, when it says it as a code. */
+  readonly refusals: RefusalsLabels;
   /** The rows the refusal points at. */
   readonly issueRows: (rowIds: readonly string[]) => string;
   readonly retry: string;
@@ -58,6 +61,7 @@ export const DEFAULT_BULK_ACTIONS_LABELS: BulkActionsLabels = {
   cancel: "Cancel",
   applied: (action: string, count: number | null): string => `${action}: done for ${rows(count)}`,
   rejected: (action: string, reason: string): string => `${action} was refused: ${reason}`,
+  refusals: DEFAULT_REFUSALS_LABELS,
   issueRows: (rowIds: readonly string[]): string => `Rows: ${rowIds.join(", ")}`,
   retry: "Try again",
   conflict: (action: string): string =>

@@ -4,6 +4,8 @@
 
 import type { GridCommandBase, GridCommandPort, GridCommandResult } from "@repo/ui-kit-logic";
 
+import { refusalReason, type RefusalsLabels } from "../../refusals/refusal-reason";
+
 /** Sends `command` to `port`: its result, or `null` when the call itself failed. */
 export async function executeGridCommand<TCommand extends GridCommandBase<string>>(
   port: GridCommandPort<TCommand>,
@@ -15,6 +17,7 @@ export async function executeGridCommand<TCommand extends GridCommandBase<string
 /** The copy that says why a command did not apply. */
 export interface GridCommandFailureLabels {
   readonly rejected: (reason: string) => string;
+  readonly refusals: RefusalsLabels;
   readonly conflict: string;
   readonly unavailable: string;
 }
@@ -26,7 +29,7 @@ export function gridCommandFailure(result: GridCommandResult | null, labels: Gri
     case "applied":
       return null;
     case "rejected":
-      return labels.rejected(result.reason);
+      return labels.rejected(refusalReason(result, labels.refusals));
     case "conflict":
       return labels.conflict;
   }

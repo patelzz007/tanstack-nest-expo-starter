@@ -5,6 +5,8 @@
 
 import type { GridEditProblem } from "@repo/ui-kit-logic";
 
+import { DEFAULT_REFUSALS_LABELS, type RefusalsLabels } from "../../refusals/refusal-reason";
+
 /** What each validation problem says. */
 export interface EditingProblemLabels {
   readonly required: string;
@@ -40,6 +42,8 @@ export interface EditingLabels {
   readonly saved: (column: string, row: string) => string;
   /** Said, and shown on the cell, when the handler refused a save, with its reason. */
   readonly rejected: (column: string, row: string, reason: string) => string;
+  /** Why the server refused a change, when it says it as a code. */
+  readonly refusals: RefusalsLabels;
   /** Said, and shown on the cell, when a save met someone else's change. */
   readonly conflict: (column: string, row: string) => string;
   /** Said, and shown on the cell, when a save did not reach the handler. */
@@ -76,6 +80,7 @@ export const DEFAULT_EDITING_LABELS: EditingLabels = {
   saving: "Saving",
   saved: (column: string, row: string): string => `${column} of ${row} saved`,
   rejected: (column: string, row: string, reason: string): string => `${column} of ${row} not saved: ${reason}`,
+  refusals: DEFAULT_REFUSALS_LABELS,
   conflict: (column: string, row: string): string =>
     `${column} of ${row} not saved: someone else changed it. The latest value is shown.`,
   unavailable: (column: string, row: string): string =>

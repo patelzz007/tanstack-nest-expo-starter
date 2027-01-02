@@ -755,6 +755,10 @@
       "conflict": "Tidak dilakukan: baris ini telah berubah sementara itu. Semak baris ini dan cuba lagi.",
       "unavailable": "Tidak dilakukan: perubahan tidak berjaya. Cuba lagi."
     },
+    "refusals": {
+      "unreadableMatch": "penapis {column} tidak dapat dibaca di sini. Kosongkan penapis itu dan cuba lagi.",
+      "rowGone": "baris ini sudah tiada. Jadual kini menunjukkan baris seperti yang ada sekarang."
+    },
     "rowStatus": {
       "column": "Status",
       "status": {

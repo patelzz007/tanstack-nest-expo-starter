@@ -1,5 +1,7 @@
 // The row commands' copy, in English by default; a grid passes its own through `rowCommands({ labels })`.
 
+import { DEFAULT_REFUSALS_LABELS, type RefusalsLabels } from "../../refusals/refusal-reason";
+
 /** The copy of the row commands. */
 export interface RowCommandsLabels {
   /** The name of the column of row menus, for its header. */
@@ -27,6 +29,8 @@ export interface RowCommandsLabels {
   readonly dismiss: string;
   /** Shown when the handler refused a command, with its reason. */
   readonly rejected: (reason: string) => string;
+  /** Why the server refused a change, when it says it as a code. */
+  readonly refusals: RefusalsLabels;
   /** Shown when a command met someone else's change. */
   readonly conflict: string;
   /** Shown when a command did not reach the handler. */
@@ -51,6 +55,7 @@ export const DEFAULT_ROW_COMMANDS_LABELS: RowCommandsLabels = {
   undo: "Undo",
   dismiss: "Dismiss",
   rejected: (reason: string): string => `Not done: ${reason}`,
+  refusals: DEFAULT_REFUSALS_LABELS,
   conflict: "Not done: the row changed meanwhile. Check it and try again.",
   unavailable: "Not done: the change did not go through. Try again.",
 };

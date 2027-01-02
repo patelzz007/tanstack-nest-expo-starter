@@ -570,6 +570,11 @@ Every call fails with a `RequestError`.
 | `status`      | The HTTP status, or 0 when there was no answer         |
 | `fieldErrors` | Messages by field, such as `body.title`                |
 | `requestId`   | Finds the request in the API's log                     |
+| `refusal`     | Why a change was refused, as a code, or `null`         |
+
+`refusal` lets a screen say the reason in its reader's language. `unreadable-match` names the `field` whose filter
+the API cannot read; `row-gone` says the row is no longer there. The data grid says both in the language on screen, and
+shows `message` for any other refusal.
 
 | `reason`      | Means                                                       |
 | ------------- | ----------------------------------------------------------- |

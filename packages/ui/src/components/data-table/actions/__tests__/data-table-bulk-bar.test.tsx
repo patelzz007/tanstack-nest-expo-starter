@@ -238,6 +238,36 @@ describe("DataTable bulk actions", () => {
     expect(announced(container)).toBe("Archive: done for 3 rows");
   });
 
+  it("says a match the server could not read in its own words, naming the column by its header", async () => {
+    const user = userEvent.setup();
+    const commands = commandPort();
+    render(
+      <ServedDataTable
+        rows={people}
+        columns={columns}
+        getRowId={idOf}
+        aria-label="People"
+        features={[byName, bulkActions({ port: commands.port, actions: [{ id: "archive", label: "Archive" }] })]}
+      />,
+    );
+    await user.click(screen.getByRole("checkbox", { name: "Select all rows on this page" }));
+    const bar = screen.getByRole("group", { name: "Bulk actions" });
+    await user.click(within(bar).getByRole("button", { name: "Archive" }));
+    await commands.answer((commandId) => ({
+      ...gridRejected(commandId, "The rows could not be found"),
+      because: { code: "unreadable-match", field: "name" },
+    }));
+    expect(within(bar).getByRole("alert")).toHaveTextContent(
+      "Archive was refused: the filter on Name cannot be read here. Clear that filter and try again.",
+    );
+    await user.click(within(bar).getByRole("button", { name: "Try again" }));
+    await commands.answer((commandId) => ({
+      ...gridRejected(commandId, "The rows could not be found"),
+      because: { code: "unreadable-match", field: "team" },
+    }));
+    expect(within(bar).getByRole("alert")).toHaveTextContent("the filter on team cannot be read here");
+  });
+
   it("says when the rows changed under the action and reloads them, the selection kept", async () => {
     const user = userEvent.setup();
     const commands = commandPort();

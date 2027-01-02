@@ -14,6 +14,7 @@ import { Button } from "@repo/ui/components/button";
 import type { RowAction, RowActionsConfig } from "@repo/ui/internal/data-grid/features/row-actions/row-actions-config";
 import type { GridRuntime, GridView } from "@repo/ui/internal/data-grid/grid-runtime";
 import type { GridTableFeatures } from "@repo/ui/internal/data-grid/grid-types";
+import { refusalReason } from "@repo/ui/internal/data-grid/refusals/refusal-reason";
 import type { Row, RowData } from "@tanstack/react-table";
 import { CircleAlertIcon } from "lucide-react";
 import * as React from "react";
@@ -125,7 +126,7 @@ export function DataTableRowActionsProvider<TData extends RowData>({
     setProblem(
       result.kind === "conflict"
         ? problemOf("conflict", labels.conflict(action.label, rowLabel))
-        : problemOf("rejected", labels.rejected(action.label, rowLabel, result.reason)),
+        : problemOf("rejected", labels.rejected(action.label, rowLabel, refusalReason(result, labels.refusals))),
     );
   };
 

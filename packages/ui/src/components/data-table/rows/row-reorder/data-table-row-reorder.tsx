@@ -37,6 +37,7 @@ import { createDragAndDropAccessibility, DRAG_AND_DROP_PRESETS } from "@repo/ui/
 import type { RowReorderLabels } from "@repo/ui/internal/data-grid/features/row-reorder/row-reorder-labels";
 import { type GridRuntime, type GridView, useGridRuntime } from "@repo/ui/internal/data-grid/grid-runtime";
 import type { GridTableFeatures } from "@repo/ui/internal/data-grid/grid-types";
+import { refusalReason } from "@repo/ui/internal/data-grid/refusals/refusal-reason";
 import type { Row, RowData, Table } from "@tanstack/react-table";
 import { cn } from "cn";
 import { ArrowDownIcon, ArrowUpIcon, GripVerticalIcon } from "lucide-react";
@@ -119,7 +120,7 @@ function messageOf(result: GridCommandResult | null, row: string, labels: RowReo
     case "applied":
       return null;
     case "rejected":
-      return labels.rejected(row, result.reason);
+      return labels.rejected(row, refusalReason(result, labels.refusals));
     case "conflict":
       return labels.conflict(row);
   }

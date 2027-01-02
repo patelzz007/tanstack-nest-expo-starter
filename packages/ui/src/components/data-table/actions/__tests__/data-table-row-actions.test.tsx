@@ -268,6 +268,29 @@ describe("DataTable row actions", () => {
     expect(button).not.toHaveAttribute("aria-busy");
   });
 
+  it("says a row the server no longer holds in the pack's words", async () => {
+    const user = userEvent.setup();
+    const commands = commandPort();
+    render(
+      <ServedDataTable
+        rows={people}
+        columns={columns}
+        getRowId={idOf}
+        aria-label="People"
+        features={[rowActions({ actions: [archive], port: commands.port, rowLabel: nameOf })]}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Actions for Bala" }));
+    await user.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: "Archive" }));
+    await commands.answer((commandId) => ({
+      ...gridRejected(commandId, "This row does not exist"),
+      because: { code: "row-gone" },
+    }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Archive for Bala was refused: this row is no longer there. The table now shows the rows as they are.",
+    );
+  });
+
   it("shows a refusal above the table with Try again (the same command) and Dismiss, focus back on the row's button", async () => {
     const user = userEvent.setup();
     const commands = commandPort();

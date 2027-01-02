@@ -22,12 +22,14 @@ import {
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from "@repo/ui/components/alert-dialog";
 import { Button } from "@repo/ui/components/button";
 import { Spinner } from "@repo/ui/components/spinner";
+import { columnLabel } from "@repo/ui/internal/data-grid/features/analytics/use-grouped-model";
 import {
   type BulkAction,
   bulkActionConfirmOf,
   type BulkActionsConfig,
 } from "@repo/ui/internal/data-grid/features/bulk-actions/bulk-actions-config";
 import type { GridRuntime, GridView } from "@repo/ui/internal/data-grid/grid-runtime";
+import { refusalReason } from "@repo/ui/internal/data-grid/refusals/refusal-reason";
 import { cn } from "@repo/ui/lib/utils";
 import type { RowData } from "@tanstack/react-table";
 import { CircleAlertIcon } from "lucide-react";
@@ -103,7 +105,12 @@ export function DataTableBulkBar<TData extends RowData>({
       return;
     }
     const rowIds = [...new Set(result.issues.map((issue): string => issue.rowId))];
-    setRun({ kind: "rejected", action, command, message: labels.rejected(action.label, result.reason), rowIds });
+    // The server's reason said in the reader's language, a column it names by its header.
+    const reason = refusalReason(result, labels.refusals, (field: string): string => {
+      const column = view.table.getAllLeafColumns().find((candidate): boolean => candidate.id === field);
+      return column === undefined ? field : columnLabel(column);
+    });
+    setRun({ kind: "rejected", action, command, message: labels.rejected(action.label, reason), rowIds });
   };
 
   /** Sends the command and waits for its result; a command that cannot be sent is shown like a refusal. */

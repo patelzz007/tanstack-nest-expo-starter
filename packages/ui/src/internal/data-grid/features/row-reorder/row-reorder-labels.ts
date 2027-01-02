@@ -1,5 +1,7 @@
 // The row reorder feature's copy, in English by default; a grid passes its own through `rowReorder({ labels })`.
 
+import { DEFAULT_REFUSALS_LABELS, type RefusalsLabels } from "../../refusals/refusal-reason";
+
 /** The copy of the row reorder feature. Each function takes rows by their names (`rowLabel`). */
 export interface RowReorderLabels {
   /** The name of the column of handles, for its header. */
@@ -20,6 +22,8 @@ export interface RowReorderLabels {
   readonly moved: (row: string, before: string | null) => string;
   /** Shown when the move was refused, with the reason given. */
   readonly rejected: (row: string, reason: string) => string;
+  /** Why the server refused a change, when it says it as a code. */
+  readonly refusals: RefusalsLabels;
   /** Shown when someone else changed the rows meanwhile. */
   readonly conflict: (row: string) => string;
   /** Shown when the move could not be sent at all. */
@@ -47,6 +51,7 @@ export const DEFAULT_ROW_REORDER_LABELS: RowReorderLabels = {
   moved: (row: string, before: string | null): string =>
     before === null ? `Moved ${row} to the end` : `Moved ${row} before ${before}`,
   rejected: (row: string, reason: string): string => `${row} could not be moved: ${reason}`,
+  refusals: DEFAULT_REFUSALS_LABELS,
   conflict: (row: string): string => `${row} was not moved, because someone else changed these rows. The order is as saved.`,
   failed: (row: string): string => `${row} could not be moved. Try again.`,
   dismiss: "Dismiss",

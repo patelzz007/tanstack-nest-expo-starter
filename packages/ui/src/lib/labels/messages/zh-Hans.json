@@ -742,6 +742,10 @@
       "conflict": "未完成：这期间该行已发生变化。请检查后重试。",
       "unavailable": "未完成：更改未能提交。请重试。"
     },
+    "refusals": {
+      "unreadableMatch": "此处无法读取“{column}”的筛选条件。请清除该筛选条件后重试。",
+      "rowGone": "此行已不存在。表格现在显示当前的行。"
+    },
     "rowStatus": {
       "column": "状态",
       "status": {

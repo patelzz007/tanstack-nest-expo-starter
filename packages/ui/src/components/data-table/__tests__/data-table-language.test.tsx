@@ -1,7 +1,13 @@
 // The DataTable in the language on screen (#51, plan 12.4): under a `UiKitLabelsProvider` the grid's core copy and
 // each feature's words come from the pack; the consumer's own `labels` still win; without a provider, English.
 
-import { type CommitOutcome, createMemoryGridPreferencesStore } from "@repo/ui-kit-logic";
+import {
+  type CommitOutcome,
+  createMemoryGridPreferencesStore,
+  type GridBulkActionCommand,
+  type GridCommandResult,
+  gridRejected,
+} from "@repo/ui-kit-logic";
 import {
   aggregation,
   DataTable,
@@ -18,7 +24,9 @@ import {
   totals,
 } from "@repo/ui/components/data-table";
 import { UiKitLabelsProvider } from "@repo/ui/components/ui-kit-labels-provider";
+import { bulkActions } from "@repo/ui/internal/data-grid/features/bulk-actions/bulk-actions";
 import { filtering } from "@repo/ui/internal/data-grid/features/filtering/filtering";
+import { rowSelection } from "@repo/ui/internal/data-grid/features/row-selection/row-selection";
 import { UI_KIT_LANGUAGE_PACKS } from "@repo/ui/lib/labels/all-language-packs";
 import type { UiKitLabels } from "@repo/ui/lib/labels/ui-kit-labels";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
@@ -303,6 +311,40 @@ describe("DataTable's export menu", () => {
 });
 
 describe("DataTable's import dialog", () => {
+  it("says why the server refused a bulk action in the pack's words, the column by its header", async () => {
+    const user = userEvent.setup();
+    const port = {
+      execute: (command: GridBulkActionCommand): Promise<GridCommandResult> =>
+        Promise.resolve({
+          ...gridRejected(command.commandId, "The rows could not be found"),
+          because: { code: "unreadable-match", field: "number" },
+        }),
+    };
+    render(
+      inLanguage(
+        UI_KIT_LANGUAGE_PACKS.ms,
+        <ServedDataTable
+          rows={[{ id: "1", number: "INV-1" }]}
+          columns={columns}
+          getRowId={idOf}
+          aria-label="Invois"
+          features={[
+            rowSelection({ rowLabel: (row) => row.getValue<string>("number") }),
+            bulkActions({ port, actions: [{ id: "archive", label: "Arkib" }] }),
+          ]}
+        />,
+      ),
+    );
+    await user.click(screen.getAllByRole("checkbox").at(0) ?? document.body);
+    await user.click(screen.getByRole("button", { name: "Arkib" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      UI_KIT_LANGUAGE_PACKS.ms.dataGrid.bulkActions.rejected(
+        "Arkib",
+        "penapis Number tidak dapat dibaca di sini. Kosongkan penapis itu dan cuba lagi.",
+      ),
+    );
+  });
+
   it("speaks the language on screen: its button, title and file field", async () => {
     const words = UI_KIT_LANGUAGE_PACKS.ms.dataGrid.importing;
     const user = userEvent.setup();

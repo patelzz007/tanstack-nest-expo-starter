@@ -39,6 +39,7 @@ import {
   withGridEditFlash,
   withGridHistoryMove,
 } from "@repo/ui/internal/data-grid/features/editing/editing-state";
+import { refusalReason } from "@repo/ui/internal/data-grid/refusals/refusal-reason";
 
 import type { GridTableStore } from "../rows/table-store";
 
@@ -123,7 +124,7 @@ function settledMessage(
   }
   switch (failure.kind) {
     case "rejected":
-      return labels.rejected(column, row, failure.reason);
+      return labels.rejected(column, row, refusalReason(failure, labels.refusals));
     case "conflict":
       return labels.conflict(column, row);
     case "unavailable":
